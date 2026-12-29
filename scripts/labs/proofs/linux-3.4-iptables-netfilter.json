@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "8744eee8d142103c2de3022e837730dad5b3cfb3758eb740b4fd21cc7f018d55",
+  "page_sha256": "335b7346c09339ffc75ea935df4e4fdd02d098301426586272c6f33881ccbce1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -14,7 +14,7 @@
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "# Not a lab check: a helper that runs a bash block of the lesson above the exercise, byte for byte.\nrm -rf /var/tmp/kd-proof; mkdir /var/tmp/kd-proof && cat > /var/tmp/kd-proof/lib <<'EOF'\nPAGE=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md\"\nblock() { awk -v m=\"$1\" '/^```/ { if (inside) { inside = 0; if (bash && index(b, m)) { printf \"%s\", b; found = 1; exit } } else { inside = 1; bash = ($0 == \"```bash\"); b = \"\" } next } inside { b = b $0 \"\\n\" } END { exit !found }' \"$PAGE\"; }\nlesson() { block \"$1\" > /var/tmp/kd-proof/block.sh && bash --noprofile --norc -c '. /var/tmp/kd-nf-lab/env; . /var/tmp/kd-proof/block.sh' 2>&1; }\nhas() { grep -qF -- \"$2\" <<< \"$1\" || { echo \"MISSING: $2\"; return 1; }; }\nEOF",
+        "# Not a lab check: a helper that runs a bash block of the lesson above the exercise, byte for byte.\nrm -rf /var/tmp/kd-proof; mkdir /var/tmp/kd-proof && cat > /var/tmp/kd-proof/lib <<'EOF'\nPAGE=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md\"\nblock() { awk -v m=\"$1\" '/^```/ { if (inside) { inside = 0; if (bash && index(b, m)) { printf \"%s\", b; found = 1; exit } } else { inside = 1; bash = ($0 == \"```bash\"); b = \"\" } next } inside { b = b $0 \"\\n\" } END { exit !found }' \"$PAGE\"; }\nlesson() { block \"$1\" > /var/tmp/kd-proof/block.sh && bash --noprofile --norc -c '. /var/tmp/kd-nf-lab/env; . /var/tmp/kd-proof/block.sh' 2>&1; }\nhas() { grep -qF -- \"$2\" <<< \"$1\" || { echo \"MISSING: $2\"; return 1; }; }\ncounters() { node iptables-save -c -t filter; node iptables-save -c -t nat; }\ndelta() { counters > /var/tmp/kd-proof/c0; \"$@\" >&2; local x=$?; counters | diff /var/tmp/kd-proof/c0 - | grep '^> [:[]'; return $x; }\nEOF",
         "sudo iptables-save | grep -v '^#' | sed 's/\\[[0-9:]*\\]//' > /var/tmp/kd-proof/host.rules; sysctl -n net.ipv4.ip_forward > /var/tmp/kd-proof/host.forward; ip -br link | cut -d' ' -f1 > /var/tmp/kd-proof/host.links"
       ],
       "expect_output": [
@@ -122,7 +122,7 @@
       ],
       "verify": [
         "node iptables -S INPUT 1 | grep 'RELATED,ESTABLISHED -j ACCEPT' && fetch client http://192.0.2.1:8080/ && fetch node http://10.244.1.5:8080/",
-        "# Quiz 7: a missing rule for NEW, then a shadowed one. Port 8080 plays SSH. A connection that is already open survives the DROP.\nnode iptables -D INPUT 3; node iptables -Z; fetch client http://192.0.2.1:8080/; a=$?; o=$(node iptables-save -c -t filter); node iptables -I INPUT 3 -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT; client bash -c 'exec 3<>/dev/tcp/192.0.2.1/8080; : > /var/tmp/kd-proof/open; timeout 10 bash -c \"until [ -e /var/tmp/kd-proof/go ]; do sleep 0.1; done\"; printf \"GET / HTTP/1.0\\r\\n\\r\\n\" >&3; timeout 3 cat <&3' > /var/tmp/kd-proof/old.txt & p=$!; timeout 10 bash -c 'until [ -e /var/tmp/kd-proof/open ]; do sleep 0.1; done'; node iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP; node iptables -Z; fetch client http://192.0.2.1:8080/; b=$?; s=$(node iptables-save -c -t filter); touch /var/tmp/kd-proof/go; wait $p; node iptables -D INPUT 2; echo \"$o\"; echo \"$s\"; cat /var/tmp/kd-proof/old.txt; test $a$b = 2828 && grep -E '^:INPUT DROP \\[[1-9]' <<< \"$o\" && ! grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A INPUT' <<< \"$o\" && grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A INPUT .*-j DROP' <<< \"$s\" && grep -E '^\\[0:0\\] -A INPUT .*NEW -j ACCEPT' <<< \"$s\" && grep 'hello from node' /var/tmp/kd-proof/old.txt"
+        "# Quiz 7: a missing rule for NEW, then a shadowed one. Port 8080 plays SSH. A connection that is already open survives the DROP.\n. /var/tmp/kd-proof/lib; node iptables -D INPUT 3; o=$(delta fetch client http://192.0.2.1:8080/); a=$?; node iptables -I INPUT 3 -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT; client bash -c 'exec 3<>/dev/tcp/192.0.2.1/8080; : > /var/tmp/kd-proof/open; timeout 10 bash -c \"until [ -e /var/tmp/kd-proof/go ]; do sleep 0.1; done\"; printf \"GET / HTTP/1.0\\r\\n\\r\\n\" >&3; timeout 3 cat <&3' > /var/tmp/kd-proof/old.txt & p=$!; timeout 10 bash -c 'until [ -e /var/tmp/kd-proof/open ]; do sleep 0.1; done'; node iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP; s=$(delta fetch client http://192.0.2.1:8080/); b=$?; touch /var/tmp/kd-proof/go; wait $p; node iptables -D INPUT 2; echo \"missing: $o\"; echo \"shadowed: $s\"; cat /var/tmp/kd-proof/old.txt; test $a$b = 2828 && has \"$o\" ':INPUT DROP' && ! grep -- '-A INPUT' <<< \"$o\" && grep -- '-A INPUT .*-j DROP' <<< \"$s\" && ! grep 'NEW -j ACCEPT' <<< \"$s\" && ! grep ':INPUT DROP' <<< \"$s\" && has \"$(cat /var/tmp/kd-proof/old.txt)\" 'hello from node'"
       ]
     },
     {
@@ -213,14 +213,22 @@
       "heading": "Part 2: Publish a backend",
       "line": 800,
       "lang": "bash",
-      "sha256": "788d31fa0dc79073457346f7f6b38c9d3d88b2ea9503b71ae157c836a568ed66",
-      "statements": 7,
+      "sha256": "c205b93ad75ad76b2ed8f098640e3dcda3319b7915c32511ce37c92d2385a8c7",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "hello from web1"
       ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "-A FORWARD"
+          ]
+        }
+      ],
       "verify": [
-        "# Both rules for port 80 in INPUT stay at 0, and the rule for NEW in FORWARD counts. Both rules are gone again.\ntest \"$(awk '/dpt:80 *$/ && $1 == 0' \"$__lp_out/b14s4.stdout\" | wc -l)\" = 2 && awk '/dpt:8080 ctstate NEW/ && $1 >= 1 { f = 1 } END { exit !f }' \"$__lp_out/b14s5.stdout\" && ! node iptables -S INPUT | grep 'dport 80 '",
+        "# One request moves no rule for port 80 in INPUT, but the rule for NEW in FORWARD. Both rules for port 80 are gone again.\n! grep -- '-A INPUT\\|:INPUT' \"$__lp_out/b14s4.stdout\" && grep -- '^> .*-A FORWARD .*NEW -j ACCEPT' \"$__lp_out/b14s4.stdout\" && ! node iptables -S INPUT | grep 'dport 80 '",
         "# Quiz 2: two public ports, one backend port. Only the original port tells them apart.\nnode iptables -t nat -A PREROUTING -d 192.0.2.1 -p tcp --dport 8088 -j DNAT --to-destination 10.244.1.5:8080; two() { fetch client http://192.0.2.1:8088/ >&2; x=$?; fetch client http://192.0.2.1/ >&2; echo \"$x $?\"; }; all=$(two); node iptables -I FORWARD 1 -p tcp --dport 8088 -j DROP; none=$(two); node iptables -R FORWARD 1 -p tcp --dport 8080 -j DROP; both=$(two); node iptables -R FORWARD 1 -p tcp -m conntrack --ctorigdstport 8088 -j DROP; fetch client http://192.0.2.1:8088/; x=$?; c1=$(node iptables-save -c | grep ctorigdstport); fetch client http://192.0.2.1/; y=$?; c2=$(node iptables-save -c | grep ctorigdstport); node iptables -D FORWARD 1; node iptables -t nat -D PREROUTING -d 192.0.2.1 -p tcp --dport 8088 -j DNAT --to-destination 10.244.1.5:8080; echo \"$all / $none / $both / $x $y\"; echo \"$c1\"; echo \"$c2\"; test \"$all/$none/$both/$x $y\" = '0 0/0 0/28 28/28 0' && grep -E '^\\[[1-9]' <<< \"$c1\" && test \"$c1\" = \"$c2\"",
         "# Go further: in FORWARD, the source is still the client.\nnode iptables -I FORWARD 1 -d 10.244.1.5 ! -s 192.0.2.10 -j DROP; fetch client http://192.0.2.1/; b=$?; node iptables -D FORWARD 1; test $b = 0"
       ]
@@ -228,7 +236,7 @@
     {
       "n": 15,
       "heading": "Part 3: Give the backends a way out",
-      "line": 817,
+      "line": 816,
       "lang": "bash",
       "sha256": "3f89a4fa822947a31e34d0173f8c962a07338cb9802e2c308fa3337949a6ec1a",
       "statements": 1,
@@ -248,7 +256,7 @@
     {
       "n": 16,
       "heading": "Part 3: Give the backends a way out",
-      "line": 834,
+      "line": 833,
       "lang": "bash",
       "sha256": "58ee1f554877ac205a3acfb027c67a7afad0559709c5383a80e6920df7c6c084",
       "statements": 2,
@@ -268,7 +276,7 @@
     {
       "n": 17,
       "heading": "Part 3: Give the backends a way out",
-      "line": 841,
+      "line": 840,
       "lang": "bash",
       "sha256": "5c24bd348fa9657a636869cf4b7d121471ef52e63f087071d288d4071c0a6fc0",
       "statements": 2,
@@ -277,13 +285,13 @@
         "hello from client"
       ],
       "verify": [
-        "# Quiz 3: a range that does not fit, then a forwarding failure.\nnode iptables -t nat -R POSTROUTING 1 -s 10.224.0.0/16 -o uplink -j MASQUERADE; node iptables -Z; node iptables -t nat -Z; fetch web1 http://192.0.2.10:8080/; a=$?; r=$(node iptables-save -c); node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE; node iptables -D FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT; node iptables -Z; node iptables -t nat -Z; fetch web1 http://192.0.2.10:8080/; b=$?; f=$(node iptables-save -c); node iptables -A FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT; echo \"$r\"; echo \"$f\"; test $a$b = 2828 && grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A FORWARD -s 10.244.0.0/16' <<< \"$r\" && grep -F ':FORWARD DROP [0:0]' <<< \"$r\" && grep -E '^:POSTROUTING ACCEPT \\[[1-9]' <<< \"$r\" && grep -E '^\\[0:0\\] .*MASQUERADE' <<< \"$r\" && grep -E '^:FORWARD DROP \\[[1-9]' <<< \"$f\" && grep -E '^\\[0:0\\] .*MASQUERADE' <<< \"$f\" && test \"$(grep -c '^:POSTROUTING ACCEPT \\[0:0\\]' <<< \"$f\")\" -ge 1 && fetch web1 http://192.0.2.10:8080/"
+        "# Quiz 3: a range that does not fit, then a forwarding failure.\n. /var/tmp/kd-proof/lib; node iptables -t nat -R POSTROUTING 1 -s 10.224.0.0/16 -o uplink -j MASQUERADE; r=$(delta fetch web1 http://192.0.2.10:8080/); a=$?; node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE; node iptables -D FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT; f=$(delta fetch web1 http://192.0.2.10:8080/); b=$?; node iptables -A FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT; echo \"range: $r\"; echo \"forwarding: $f\"; test $a$b = 2828 && has \"$r\" '-A FORWARD -s 10.244.0.0/16' && has \"$r\" ':POSTROUTING ACCEPT' && ! grep 'MASQUERADE\\|:FORWARD DROP' <<< \"$r\" && has \"$f\" ':FORWARD DROP' && ! grep 'POSTROUTING' <<< \"$f\" && fetch web1 http://192.0.2.10:8080/"
       ]
     },
     {
       "n": 18,
       "heading": "Part 3: Give the backends a way out",
-      "line": 849,
+      "line": 848,
       "lang": "bash",
       "sha256": "05e2cc4309b98a8c275d840993bb9c97391baeebbd9ab5a0bffb655b72b17790",
       "statements": 2,
@@ -295,7 +303,7 @@
     {
       "n": 19,
       "heading": "Part 4: Build a Service by hand",
-      "line": 860,
+      "line": 859,
       "lang": "bash",
       "sha256": "84b0130a60ae1cd85669fed9a5df76ce4884db6e9ddec5dd27c82936f7655be2",
       "statements": 8,
@@ -304,7 +312,7 @@
     {
       "n": 20,
       "heading": "Part 4: Build a Service by hand",
-      "line": 873,
+      "line": 872,
       "lang": "bash",
       "sha256": "5947bdc7737a42e51b98faf7423e8099822dddaf7aa6e4f21041a3120e025309",
       "statements": 2,
@@ -320,7 +328,7 @@
     {
       "n": 21,
       "heading": "Part 4: Build a Service by hand",
-      "line": 882,
+      "line": 881,
       "lang": "bash",
       "sha256": "763d42baba1e4596b56b8201f1a42b791e0fefe7715e5af9f6d93346b910e91d",
       "statements": 1,
@@ -337,7 +345,7 @@
     {
       "n": 22,
       "heading": "Part 4: Build a Service by hand",
-      "line": 899,
+      "line": 898,
       "lang": "bash",
       "sha256": "36c120d82231aea03e3648a795b820d63777fbafd969cd3ea3fd251661214519",
       "statements": 3,
@@ -350,7 +358,7 @@
     {
       "n": 23,
       "heading": "Part 4: Build a Service by hand",
-      "line": 912,
+      "line": 911,
       "lang": "bash",
       "sha256": "6d0f2eb95a33f1e4a39d793d99d1aba4ae40bc93582ea07f20721ae668977f70",
       "statements": 11,
@@ -379,7 +387,7 @@
     {
       "n": 24,
       "heading": "Part 4: Build a Service by hand",
-      "line": 930,
+      "line": 929,
       "lang": "text",
       "sha256": "f62acb41d278b7a2731562afd6830894f3546e6b0ef4d87c62d8ec231249b32c",
       "run": "skip",
@@ -388,7 +396,7 @@
     {
       "n": 25,
       "heading": "Part 4: Build a Service by hand",
-      "line": 946,
+      "line": 945,
       "lang": "bash",
       "sha256": "c5f775d10b612584f4f0b39a21feaa4abdf989d04c436975fd7145333d2ec672",
       "statements": 4,
@@ -404,7 +412,7 @@
     {
       "n": 26,
       "heading": "Part 4: Build a Service by hand",
-      "line": 953,
+      "line": 952,
       "lang": "text",
       "sha256": "a89270f06cbdd4d67ba1e804b8af9c299bd3f87063a4730c687d7e930c2acc4e",
       "run": "skip",
@@ -413,7 +421,7 @@
     {
       "n": 27,
       "heading": "Part 5: Find four faults",
-      "line": 964,
+      "line": 963,
       "lang": "bash",
       "sha256": "6a8e1fbfeb656d4396e258718f1196bc45bcbfd83fd4e434d95b5995470040f8",
       "statements": 4,
@@ -426,7 +434,7 @@
     {
       "n": 28,
       "heading": "Part 5: Find four faults",
-      "line": 1024,
+      "line": 1023,
       "lang": "bash",
       "sha256": "1ab0cb0cc743ed7bd41f111d8ef3820066a393423f8fb5e898f394b45c620c03",
       "statements": 1,
@@ -435,7 +443,7 @@
     {
       "n": 29,
       "heading": "Part 5: Find four faults",
-      "line": 1046,
+      "line": 1045,
       "lang": "bash",
       "sha256": "ab56791b62d137972bcf5d10bc0e53d18f378d18a0db00a5da7da47116f12b7d",
       "statements": 2,
@@ -454,7 +462,7 @@
     {
       "n": 30,
       "heading": "Part 6: Clean up",
-      "line": 1080,
+      "line": 1079,
       "lang": "bash",
       "sha256": "36c68c25b465effa6976d2e2578b4be864d33d3002aac90123e889cbe09cb4ac",
       "statements": 2,

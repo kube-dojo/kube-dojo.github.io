@@ -794,19 +794,18 @@ The client still gets a page. There are two explanations: an earlier rule in INP
 <details>
 <summary>One way to test it</summary>
 
-A rule without a target at the top of INPUT counts every packet to port 80 that arrives there. Compare it with the `DROP` at the end, and with FORWARD:
+A rule without a target at the top of INPUT counts every packet to port 80 that arrives there. Take a snapshot of all counters before and after one request:
 
 ```bash
 node iptables -I INPUT 1 -p tcp --dport 80
-node iptables -Z
+node iptables-save -c -t filter > "$LAB/before"
 fetch client http://192.0.2.1/
-node iptables -L INPUT -nv
-node iptables -L FORWARD -nv
+node iptables-save -c -t filter | diff "$LAB/before" -
 node iptables -D INPUT 1
 node iptables -D INPUT -p tcp --dport 80 -j DROP
 ```
 
-If an earlier rule accepted the packet, the first counter would grow and the `DROP` would stay at `0`. Here both stay at `0`, and the rule for `NEW` in FORWARD counts. So the packet bypasses INPUT: this is the scenario from the beginning of the lesson. To close the port, you must work in FORWARD.
+`diff` prints only what changed. If an earlier rule in INPUT accepted the packet, the counting rule would appear, and the `DROP` would not. Here neither appears, but the rule for `NEW` in FORWARD does. So the packet bypasses INPUT: this is the scenario from the beginning of the lesson. To close the port, you must work in FORWARD.
 </details>
 
 ### Part 3: Give the backends a way out
