@@ -536,7 +536,7 @@ A bound PVC and a `Pending` pod can signal a zone conflict. Check the pod's `Fai
 
 Parameter failures often look like ordinary pending PVCs until you inspect events. A typo in a storage account type, disk type, encryption parameter, or filesystem option can pass Kubernetes API validation because the parameter map is mostly opaque to Kubernetes. The CSI driver is the component that knows whether the backend accepts the option. That is why a valid YAML file can still produce a failed provisioning event, and why vendor documentation belongs in the troubleshooting loop.
 
-Default-class surprises are especially common during migrations. A platform team may introduce a new default class while the older one still has the default annotation, or a lab may patch a temporary class to default and forget to remove it. PVC authors who omit `storageClassName` have delegated the choice to the cluster. If that delegation is not intentional, write the class explicitly. If the claim must bind to a static PV, use the empty string, not omission.
+Default-class surprises are especially common during migrations. A platform team may introduce a new default class while the older one still has the default annotation, or a lab may patch a temporary class to default and forget to remove it. PVC authors who omit `storageClassName` have delegated the choice to the cluster. If that delegation is not intentional, write the class explicitly. For a static PV, match the PV's `storageClassName` on the claim. Use `storageClassName: ""` only for a classless PV. To request a specific PV, also set `spec.volumeName` on the claim to the PV's name.
 
 ```
 +---------------------+     +-------------------------+
@@ -651,7 +651,7 @@ Use the decision process below when you need to design or debug a class. Start w
 |----------|-------------|------------|--------|
 | Unknown cluster provisioner | Inspect existing classes and CSI pods | Guessing a driver name | Provisioner names are installation-specific |
 | Zonal block storage | `WaitForFirstConsumer` | `Immediate` | Delayed binding prevents wrong-zone volumes |
-| Static PV binding | `storageClassName: ""` on PV and PVC | Omitting the field on the PVC | Omission may invoke the default class |
+| Static PV binding | Match the PV's class on the PVC. Use `""` only for a classless PV | Omitting the field on the PVC | Omission may invoke the default class |
 | Production data deletion | `Retain` plus cleanup runbook | `Delete` by habit | Human review protects data during mistakes |
 | Lab or preview environments | `Delete` plus quotas | `Retain` everywhere | Automatic cleanup prevents leaked disks |
 | Database growth | Expansion enabled and monitored | Recreating PVCs during pressure | Expansion is safer than migration during incidents |
@@ -681,7 +681,7 @@ The framework also helps during failure analysis. If a PVC is pending, classify 
 | Forgetting `allowVolumeExpansion` | The first PVC works, so future growth is ignored until an incident | Enable expansion where the driver supports it and govern growth with quotas |
 | Wrong parameters for the provisioner | Parameter names look portable but are driver-specific strings | Check vendor documentation and read provisioner logs for backend rejection messages |
 | Trying to shrink a PVC | Operators assume storage requests behave like CPU and memory requests | Migrate data to a smaller PVC because Kubernetes supports expansion, not shrink |
-| Omitting `storageClassName` for static binding | The empty field is confused with the empty string | Use `storageClassName: ""` on the PVC and matching static PV when opting out |
+| Omitting `storageClassName` for static binding | The empty field is confused with the empty string | Set the PVC's `storageClassName` to the PV's class name or `""` for a classless PV |
 
 ---
 
@@ -704,7 +704,7 @@ When `storageClassName` is omitted, Kubernetes can apply the default StorageClas
 <details>
 <summary>Q3: A database PVC is patched from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe</code> shows <code>FileSystemResizePending</code>. Should the operator recreate the PVC?</summary>
 
-Recreating the PVC is the wrong first reaction because `FileSystemResizePending` can be part of a normal expansion flow. It means the backend capacity has been handled, but the filesystem inside the mounted volume still needs to grow. The operator should check whether the pod is running, whether the driver supports online filesystem expansion, and whether a remount or restart is needed. Recreate or migrate only if the driver cannot complete expansion.
+Recreating the PVC is the wrong first reaction because `FileSystemResizePending` can be part of a normal expansion flow. It means the backend capacity has been handled, but the filesystem inside the mounted volume still needs to grow. The operator should check whether the pod is running, whether the driver supports online filesystem expansion, and whether a remount or restart is needed. Check the Pod events for node-side resize errors. If recovery requires deleting the PVC, first verify a database backup and confirm that the bound PV's reclaim policy is `Retain`. With `Delete`, removing the claim can delete the backing disk.
 
 </details>
 
