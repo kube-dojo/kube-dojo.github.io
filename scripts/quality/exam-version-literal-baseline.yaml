@@ -159,11 +159,6 @@ files:
     - {literal: "1.35", context: "ds in a disposable Kubernetes 1.35+ lab cluster or the linked Ki", kind: claim}
     - {literal: "1.35", context: "ur cluster reports Kubernetes 1.35+ ( shows a compatible server", kind: claim}
 
-  "src/content/docs/k8s/ckad/part2-deployment/module-2.3-kustomize.md":
-    - {literal: "1.35", context: "te the mistake. On Kubernetes 1.35 and newer exam environments,", kind: claim}
-    - {literal: "1.14", context: "into kubectl since Kubernetes 1.14. That means a Kubernetes 1.35", kind: historical}
-    - {literal: "1.35", context: "1.14. That means a Kubernetes 1.35 or newer exam environment can", kind: claim}
-
   "src/content/docs/k8s/ckad/part2-deployment/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "yment workflows on Kubernetes 1.35+", kind: claim}
     - {literal: "v1.35", context: "on CKAD page names Kubernetes v1.35 and lists deployment-strategy", kind: claim}
