@@ -125,6 +125,7 @@ The historical enhancement record for API audit logging reached stable status be
 Audit logging does nothing until the API server has a policy file and at least one backend. On kubeadm-style clusters, those flags usually live in `/etc/kubernetes/manifests/kube-apiserver.yaml`, and the manifest also needs hostPath volumes for the policy and any local log directory. Kubernetes documents `--audit-policy-file` as the path to the policy file, `--audit-log-path` as the file backend path, and `--audit-webhook-config-file` as the kubeconfig for a webhook backend. ([Kubernetes Audit](https://v1-35.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [Kube-apiserver Reference](https://v1-35.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/))
 
 ```yaml
+# Merge these audit flags, volumeMounts, and volumes into your existing /etc/kubernetes/manifests/kube-apiserver.yaml
 apiVersion: v1
 kind: Pod
 metadata:
@@ -133,6 +134,7 @@ metadata:
 spec:
   containers:
     - name: kube-apiserver
+      image: registry.k8s.io/kube-apiserver:v1.37.0
       command:
         - kube-apiserver
         - --audit-policy-file=/etc/kubernetes/audit-policy.yaml
@@ -259,14 +261,18 @@ When an expected event is missing, debug in this order: policy file path, YAML v
 ```bash
 sudo grep -- '--audit-' /etc/kubernetes/manifests/kube-apiserver.yaml
 sudo ls -l /etc/kubernetes/audit-policy.yaml /var/log/kubernetes/audit
-kubectl create namespace audit-lab
-kubectl create secret generic audit-lab-secret -n audit-lab --from-literal=password=redacted
-kubectl get secret audit-lab-secret -n audit-lab
-sudo tail -n 200 /var/log/kubernetes/audit/audit.log | jq -c '
-  select(.objectRef.namespace == "audit-lab")
-  | {stage, level, verb, resource: .objectRef.resource, name: .objectRef.name, user: .user.username, status: .responseStatus.code}
-'
-kubectl delete namespace audit-lab
+if AUDIT_NS_UID=$(kubectl create namespace audit-lab -o jsonpath='{.metadata.uid}') && [[ -n $AUDIT_NS_UID ]]; then
+  kubectl create secret generic audit-lab-secret -n audit-lab --from-literal=password=redacted
+  kubectl get secret audit-lab-secret -n audit-lab
+  sudo tail -n 200 /var/log/kubernetes/audit/audit.log | jq -c '
+    select(.objectRef.namespace == "audit-lab")
+    | {stage, level, verb, resource: .objectRef.resource, name: .objectRef.name, user: .user.username, status: .responseStatus.code}
+  '
+  if [[ "$(kubectl get namespace audit-lab -o jsonpath='{.metadata.uid}' 2>/dev/null)" == "$AUDIT_NS_UID" ]]; then
+    kubectl delete namespace audit-lab
+  fi
+  unset AUDIT_NS_UID
+fi
 ```
 
 ## Policy Review Drills
@@ -410,7 +416,8 @@ Use both a rotated file backend and a webhook or shipper-based downstream pipeli
 Create a disposable policy file and use it as a review artifact before touching a real API server manifest. The point of this practice is not to apply a policy to your current cluster blindly; it is to learn the operator reading path that CKS tasks expect. Review the order, identify the first matching rule for each scenario, and explain why body logging is or is not needed for the investigation. ([Kubernetes Audit](https://v1-35.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [Audit Policy API](https://v1-35.docs.kubernetes.io/docs/reference/config-api/apiserver-audit.v1/))
 
 ```bash
-cat > /tmp/cks-audit-policy.yaml <<'EOF'
+if AUDIT_LAB_DIR=$(mktemp -d); then
+  cat > "$AUDIT_LAB_DIR/cks-audit-policy.yaml" <<'EOF'
 apiVersion: audit.k8s.io/v1
 kind: Policy
 omitStages:
@@ -441,7 +448,8 @@ rules:
   - level: Metadata
 EOF
 
-cat /tmp/cks-audit-policy.yaml
+  cat "$AUDIT_LAB_DIR/cks-audit-policy.yaml"
+fi
 ```
 
 Use the review questions below against the policy. Which rule captures `kubectl get secret db -n prod`? Which rule captures a RoleBinding patch? Which rule captures exec? Which rule captures a health probe? Which sensitive request would still be captured only at the catch-all level? Answering these questions from top to bottom is the habit that prevents first-match mistakes in both CKS tasks and production reviews.
@@ -455,30 +463,36 @@ sudo test -d /var/log/kubernetes/audit && sudo ls -lh /var/log/kubernetes/audit
 If you have a disposable cluster with audit logging enabled, generate one request for each target category and search the last part of the audit log. Use unique object names so you can separate your test from controller noise. Never use production Secret values for this exercise; the point is to prove metadata capture and policy matching, not to create sensitive data in a lab log.
 
 ```bash
-kubectl create namespace audit-lab
-kubectl create secret generic audit-lab-token -n audit-lab --from-literal=token=redacted
-kubectl get secret audit-lab-token -n audit-lab
-kubectl create role audit-lab-reader -n audit-lab --verb=get --resource=pods
-kubectl create rolebinding audit-lab-reader -n audit-lab --role=audit-lab-reader --user=audit-user
+if AUDIT_NS_UID=$(kubectl create namespace audit-lab -o jsonpath='{.metadata.uid}') && [[ -n $AUDIT_NS_UID ]]; then
+  kubectl create secret generic audit-lab-token -n audit-lab --from-literal=token=redacted
+  kubectl get secret audit-lab-token -n audit-lab
+  kubectl create role audit-lab-reader -n audit-lab --verb=get --resource=pods
+  kubectl create rolebinding audit-lab-reader -n audit-lab --role=audit-lab-reader --user=audit-user
 
-sudo tail -n 500 /var/log/kubernetes/audit/audit.log | jq -c '
-  select(.objectRef.namespace == "audit-lab")
-  | {
-      time: .requestReceivedTimestamp,
-      level,
-      stage,
-      verb,
-      group: .objectRef.apiGroup,
-      resource: .objectRef.resource,
-      subresource: .objectRef.subresource,
-      name: .objectRef.name,
-      user: .user.username,
-      status: .responseStatus.code
-    }
-'
+  sudo tail -n 500 /var/log/kubernetes/audit/audit.log | jq -c '
+    select(.objectRef.namespace == "audit-lab")
+    | {
+        time: .requestReceivedTimestamp,
+        level,
+        stage,
+        verb,
+        group: .objectRef.apiGroup,
+        resource: .objectRef.resource,
+        subresource: .objectRef.subresource,
+        name: .objectRef.name,
+        user: .user.username,
+        status: .responseStatus.code
+      }
+  '
 
-kubectl delete namespace audit-lab
-rm -f /tmp/cks-audit-policy.yaml
+  if [[ "$(kubectl get namespace audit-lab -o jsonpath='{.metadata.uid}' 2>/dev/null)" == "$AUDIT_NS_UID" ]]; then
+    kubectl delete namespace audit-lab
+  fi
+  unset AUDIT_NS_UID
+fi
+if [[ -n ${AUDIT_LAB_DIR:-} && -d $AUDIT_LAB_DIR ]]; then
+  rm -f -- "$AUDIT_LAB_DIR/cks-audit-policy.yaml" && rmdir -- "$AUDIT_LAB_DIR" && unset AUDIT_LAB_DIR
+fi
 ```
 
 ## Next Module

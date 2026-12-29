@@ -663,7 +663,15 @@ This two-part lab uses a disposable multi-node `kind` cluster (`kind` v0.33.0 de
 - [ ] Create a 3-node `kind` cluster with default CNI disabled (so Cilium acts as the CNI) using the v1.37.0 node image (`kind` v0.33.0 publishes `kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5`). <!-- exam-version-literal: example 1.37 -->
 
 ```bash
-cat <<'EOF' > kind-p2p-137.yaml
+[[ -z ${P2P_CREATED:-} && -z ${P2P_DIR:-} ]] ||
+  { echo 'This shell already records a lab run; run the cleanup block first.' >&2; false; } &&
+  { P2P_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n $P2P_DOCKER_ID ]] ||
+    { echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+      unset P2P_DOCKER_ID; false; }; } &&
+  P2P_DIR=$(mktemp -d /tmp/cks-p2p.XXXXXXXX) &&
+  P2P_CLUSTER=cks-p2p-$(printf %s "${P2P_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+  printf '%s\n' "$P2P_DOCKER_ID" > "$P2P_DIR/docker-id" &&
+  cat <<'EOF' > "$P2P_DIR/kind-p2p-137.yaml" &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -676,17 +684,8 @@ nodes:
 networking:
   disableDefaultCNI: true
 EOF
-
-[[ -z ${P2P_CREATED:-} && -z ${P2P_DIR:-} ]] ||
-  { echo 'This shell already records a lab run; run the cleanup block first.' >&2; false; } &&
-  { P2P_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n $P2P_DOCKER_ID ]] ||
-    { echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
-      unset P2P_DOCKER_ID; false; }; } &&
-  P2P_DIR=$(mktemp -d /tmp/cks-p2p.XXXXXXXX) &&
-  P2P_CLUSTER=cks-p2p-$(printf %s "${P2P_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-  printf '%s\n' "$P2P_DOCKER_ID" > "$P2P_DIR/docker-id" &&
   printf 'P2P_DIR=%s\nP2P_CLUSTER=%s\nP2P_DOCKER_ID=%s\n' "$P2P_DIR" "$P2P_CLUSTER" "$P2P_DOCKER_ID" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$P2P_CLUSTER" --config kind-p2p-137.yaml \
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$P2P_CLUSTER" --config "$P2P_DIR/kind-p2p-137.yaml" \
     --kubeconfig "$P2P_DIR/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
   P2P_CREATED=true &&
@@ -694,7 +693,7 @@ EOF
   kubectl --context "kind-${P2P_CLUSTER:?}" get nodes
 ```
 
-The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private directory with `mktemp -d`, derives a per-run cluster name such as `cks-p2p-ab3de5fg` from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets), writing its kubeconfig into that directory so your usual kubeconfig is not changed. `--image` applies the same pinned digest to every node. Only after creation succeeds does it set `P2P_CREATED` and export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so `kubectl` and Helm in this terminal reach only this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. kind names the worker nodes `<cluster>-worker` and `<cluster>-worker2` and the context `kind-<cluster>`; the commands below build those names from `P2P_CLUSTER`, and every `kubectl`, `helm install` and `istioctl` command passes that context (`--context` or `--kube-context`). In a terminal without `P2P_CLUSTER` Bash refuses to run them, and in one without this run's `KUBECONFIG` they stop because the context does not exist, so no command can fall back to your default cluster. Use this terminal for the whole lab. Continue only when the block printed the `P2P_DIR=...`, `P2P_CLUSTER=...` and `P2P_DOCKER_ID=...` lines and `kubectl get nodes` listed the three nodes. If `kind create cluster` fails, `P2P_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's directory with `rm -f "$P2P_DIR/kubeconfig"; kept_id=$(<"$P2P_DIR/docker-id"); rm -f "$P2P_DIR/docker-id" && rmdir "$P2P_DIR" && unset P2P_DIR P2P_CLUSTER P2P_DOCKER_ID || { printf '%s\n' "$kept_id" > "$P2P_DIR/docker-id"; false; }`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$P2P_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for the `P2P_CLUSTER` name the block printed. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `P2P_CREATED=true` and then the Cleanup block, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
+The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private directory with `mktemp -d`, derives a per-run cluster name such as `cks-p2p-ab3de5fg` from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets), writing its kubeconfig into that directory so your usual kubeconfig is not changed. `--image` applies the same pinned digest to every node. Only after creation succeeds does it set `P2P_CREATED` and export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so `kubectl` and Helm in this terminal reach only this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. kind names the worker nodes `<cluster>-worker` and `<cluster>-worker2` and the context `kind-<cluster>`; the commands below build those names from `P2P_CLUSTER`, and every `kubectl`, `helm install` and `istioctl` command passes that context (`--context` or `--kube-context`). In a terminal without `P2P_CLUSTER` Bash refuses to run them, and in one without this run's `KUBECONFIG` they stop because the context does not exist, so no command can fall back to your default cluster. Use this terminal for the whole lab. Continue only when the block printed the `P2P_DIR=...`, `P2P_CLUSTER=...` and `P2P_DOCKER_ID=...` lines and `kubectl get nodes` listed the three nodes. If `kind create cluster` fails, `P2P_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's directory with `rm -f "$P2P_DIR/kubeconfig" "$P2P_DIR/kind-p2p-137.yaml"; kept_id=$(<"$P2P_DIR/docker-id"); rm -f "$P2P_DIR/docker-id" && rmdir "$P2P_DIR" && unset P2P_DIR P2P_CLUSTER P2P_DOCKER_ID || { printf '%s\n' "$kept_id" > "$P2P_DIR/docker-id"; false; }`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$P2P_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for the `P2P_CLUSTER` name the block printed. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `P2P_CREATED=true` and then the Cleanup block, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
 
 *(Nodes remain `NotReady` until Cilium is installed—that is expected.)*
 
@@ -837,27 +836,29 @@ kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- 
 # 2) Start bounded captures on BOTH cilium_wg0 (decoding VXLAN UDP 8472 to inspect the inner
 #    CLIENT_IP <-> SERVER_IP Pod flow in default tunnel mode; in native routing mode, filter
 #    cilium_wg0 directly on "host ${CLIENT_IP} and host ${SERVER_IP}") and eth0 (UDP 51871):
-kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- \
-  timeout 15 tcpdump -l -n -v -T vxlan -c 20 -i cilium_wg0 \
-  "udp port 8472 and host ${WORKER1_IP} and host ${WORKER2_IP}" > /tmp/wg0-capture.txt 2>&1 &
-PID_WG=$!
+if [[ -n ${P2P_DIR:-} && -d $P2P_DIR ]]; then
+  kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- \
+    timeout 15 tcpdump -l -n -v -T vxlan -c 20 -i cilium_wg0 \
+    "udp port 8472 and host ${WORKER1_IP} and host ${WORKER2_IP}" > "$P2P_DIR/wg0-capture.txt" 2>&1 &
+  PID_WG=$!
 
-kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- \
-  timeout 15 tcpdump -l -n -c 20 -i eth0 \
-  "udp port 51871 and host ${WORKER1_IP} and host ${WORKER2_IP}" > /tmp/eth0-capture.txt 2>&1 &
-PID_ETH=$!
+  kubectl --context "kind-${P2P_CLUSTER:?}" -n kube-system exec "${CILIUM_W1}" -- \
+    timeout 15 tcpdump -l -n -c 20 -i eth0 \
+    "udp port 51871 and host ${WORKER1_IP} and host ${WORKER2_IP}" > "$P2P_DIR/eth0-capture.txt" 2>&1 &
+  PID_ETH=$!
 
-sleep 2
-# 3) Send the correlated cross-node HTTP request while both captures are running
-kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code}\n" http://web-server
+  sleep 2
+  # 3) Send the correlated cross-node HTTP request while both captures are running
+  kubectl --context "kind-${P2P_CLUSTER:?}" -n cni-test exec web-client -- curl -s -o /dev/null -w "HTTP %{http_code}\n" http://web-server
 
-# 4) Wait for both bounded captures to finish and inspect correlated timestamps and inner Pod IPs
-wait "${PID_WG}" "${PID_ETH}" || true
-echo "=== cilium_wg0 (decoded VXLAN inner headers should show ${CLIENT_IP} <-> ${SERVER_IP}) ==="
-cat /tmp/wg0-capture.txt
-echo "=== eth0 (encrypted WireGuard UDP 51871 frames between ${WORKER2_IP} and ${WORKER1_IP}) ==="
-cat /tmp/eth0-capture.txt
-rm -f /tmp/wg0-capture.txt /tmp/eth0-capture.txt
+  # 4) Wait for both bounded captures to finish and inspect correlated timestamps and inner Pod IPs
+  wait "${PID_WG}" "${PID_ETH}" || true
+  echo "=== cilium_wg0 (decoded VXLAN inner headers should show ${CLIENT_IP} <-> ${SERVER_IP}) ==="
+  cat "$P2P_DIR/wg0-capture.txt"
+  echo "=== eth0 (encrypted WireGuard UDP 51871 frames between ${WORKER2_IP} and ${WORKER1_IP}) ==="
+  cat "$P2P_DIR/eth0-capture.txt"
+  rm -f -- "$P2P_DIR/wg0-capture.txt" "$P2P_DIR/eth0-capture.txt"
+fi
 ```
 
 ### Step 3 - Install Istio and Deploy Meshed vs Unmeshed Workloads
@@ -1024,7 +1025,7 @@ if [[ ${P2P_CREATED:-} == true && -n ${P2P_CLUSTER:-} && -d ${P2P_DIR:-} && -n $
   elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$P2P_CLUSTER" --kubeconfig "$P2P_DIR/kubeconfig" &&
     p2p_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$P2P_CLUSTER" <<<"$p2p_clusters"; then
-    rm -rf -- "$P2P_DIR/cache" && rm -f -- "$P2P_DIR/kubeconfig" kind-p2p-137.yaml && if ! extra=$(find "$P2P_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $P2P_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$P2P_DIR/docker-id" && rmdir -- "$P2P_DIR"; then true; else printf '%s\n' "$recorded" > "$P2P_DIR/docker-id"; false; fi &&
+    rm -rf -- "$P2P_DIR/cache" && rm -f -- "$P2P_DIR/kubeconfig" "$P2P_DIR/kind-p2p-137.yaml" "$P2P_DIR/wg0-capture.txt" "$P2P_DIR/eth0-capture.txt" && if ! extra=$(find "$P2P_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $P2P_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$P2P_DIR/docker-id" && rmdir -- "$P2P_DIR"; then true; else printf '%s\n' "$recorded" > "$P2P_DIR/docker-id"; false; fi &&
       unset KUBECONFIG KUBECACHEDIR P2P_DIR P2P_CLUSTER P2P_CREATED P2P_DOCKER_ID p2p_clusters p2p_daemon
   else
     echo "Could not confirm that kind deleted $P2P_CLUSTER; kept $P2P_DIR. Fix the error and run this block again." >&2

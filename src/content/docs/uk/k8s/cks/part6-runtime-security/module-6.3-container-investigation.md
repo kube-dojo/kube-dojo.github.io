@@ -295,6 +295,7 @@ ResourceQuota не є першим важелем локалізації для 
 ```bash
 kubectl get pod "$POD" -n "$NS" -o yaml > evidence-final-pod.yaml
 kubectl logs "$POD" -n "$NS" --all-containers --since=2h > evidence-final-logs.txt
+# Deletes the confirmed target Pod $POD in $NS after capturing final manifest and logs
 kubectl delete pod "$POD" -n "$NS"
 kubectl rollout status deployment/web -n "$NS" --timeout=120s
 kubectl get pods -n "$NS" -l app=web -o wide
@@ -380,17 +381,16 @@ kubectl get pods -n "$NS" -l app=web -o wide
 Використайте цю одноразову лабораторну послідовність, щоб попрактикувати половину робочого процесу, пов'язану з локалізацією. Вона створює Под із записуваним файлом у `/tmp`, фіксує докази Kubernetes, позначає єдиний Под для ізоляції, застосовує deny-all для вхідного та вихідного трафіку, а потім прибирає лабораторні об'єкти після того, як ви їх оглянули. Лабораторна робота навмисно мала, щоб ви могли зосередитися на послідовності, а не на різноманітності інструментів. Перш ніж застосувати політику, зазначте, які докази існують на рівні Kubernetes. Після входу в контейнер для налагодження зазначте, які докази існують лише в живому процесі чи вигляді простору імен. Після прибирання запитайте, які факти досі були б доступні, якби ви пропустили кроки захоплення. Ця самоперевірка і є суттю вправи.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: cks-63-lab
----
+LAB_NS=cks-63-lab
+if [[ -z ${LAB_NS_UID:-} && -z ${LAB_DIR:-} ]] &&
+  LAB_NS_UID=$(kubectl create namespace "$LAB_NS" -o jsonpath='{.metadata.uid}') &&
+  [[ -n $LAB_NS_UID ]] &&
+  LAB_DIR=$(mktemp -d); then
+  cat <<'EOF' | kubectl apply -n "$LAB_NS" -f - &&
 apiVersion: v1
 kind: Pod
 metadata:
   name: suspicious-app
-  namespace: cks-63-lab
   labels:
     app: suspicious
 spec:
@@ -404,18 +404,15 @@ spec:
           echo 'suspicious data' > /tmp/exfil.txt
           while true; do sleep 10; done
 EOF
-
-kubectl wait pod/suspicious-app -n cks-63-lab --for=condition=Ready --timeout=90s
-kubectl get pod suspicious-app -n cks-63-lab -o yaml > lab-pod-before.yaml
-kubectl logs suspicious-app -n cks-63-lab > lab-pod-logs.txt
-kubectl label pod suspicious-app -n cks-63-lab incident=cks-63 --overwrite
-
-cat <<'EOF' | kubectl apply -f -
+  kubectl wait pod/suspicious-app -n "$LAB_NS" --for=condition=Ready --timeout=90s &&
+  kubectl get pod suspicious-app -n "$LAB_NS" -o yaml > "$LAB_DIR/lab-pod-before.yaml" &&
+  kubectl logs suspicious-app -n "$LAB_NS" > "$LAB_DIR/lab-pod-logs.txt" &&
+  kubectl label pod suspicious-app -n "$LAB_NS" incident=cks-63 --overwrite &&
+  cat <<'EOF' | kubectl apply -n "$LAB_NS" -f - &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: isolate-suspicious-app
-  namespace: cks-63-lab
 spec:
   podSelector:
     matchLabels:
@@ -426,12 +423,12 @@ spec:
   ingress: []
   egress: []
 EOF
-
-kubectl debug -n cks-63-lab -it pod/suspicious-app \
-  --image=nicolaka/netshoot:latest \
-  --target=app \
-  --container=investigator \
-  -- /bin/bash
+  kubectl debug -n "$LAB_NS" -it pod/suspicious-app \
+    --image=nicolaka/netshoot:latest \
+    --target=app \
+    --container=investigator \
+    -- /bin/bash
+fi
 ```
 
 > **Застереження щодо забезпечення CNI:** NetworkPolicy забезпечується лише CNI з підтримкою політик, як-от Calico чи Cilium. На типовому кластері `kind`/`kindnet` політику `isolate-suspicious-app` прийнято, але вона мовчки НЕ забезпечується, тож вихідний трафік усе одно тече — підтвердьте, що об'єкт існує, за допомогою `kubectl get netpol -n cks-63-lab`, та використайте кластер із Calico, щоб спостерігати реальне блокування вихідного трафіку під час ізоляції.
@@ -450,8 +447,12 @@ find /proc/1/root/tmp -maxdepth 1 -type f -ls 2>/dev/null
 Після практики прибирайте лише після того, як ви підтвердили, які файли доказів зафіксували й на які запитання вони відповідають. Крок прибирання має відчуватися інакше, ніж крок локалізації. Локалізація тримає підозрюваний об'єкт доступним, зменшуючи шкоду. Прибирання прибирає лабораторні об'єкти, бо вправу завершено. У продакшені та сама різниця має значення. Ви маєте знати, чи команда зберігає, ізолює, збирає чи знищує докази, перш ніж її запускати. Якщо ви не можете назвати цю категорію, зробіть паузу й оберіть спершу менш руйнівну команду спостереження. Ця звичка перетворює швидке реагування на повторюваний робочий процес інциденту.
 
 ```bash
-kubectl delete namespace cks-63-lab
-rm -f lab-pod-before.yaml lab-pod-logs.txt
+if [[ -n ${LAB_NS_UID:-} && "$(kubectl get namespace "${LAB_NS:-cks-63-lab}" -o jsonpath='{.metadata.uid}' 2>/dev/null)" == "$LAB_NS_UID" ]]; then
+  kubectl delete namespace "${LAB_NS:-cks-63-lab}" && unset LAB_NS_UID
+fi
+if [[ -n ${LAB_DIR:-} && -d $LAB_DIR ]]; then
+  rm -f -- "$LAB_DIR/lab-pod-before.yaml" "$LAB_DIR/lab-pod-logs.txt" && rmdir -- "$LAB_DIR" && unset LAB_DIR
+fi
 ```
 
 ## Наступний модуль
