@@ -125,15 +125,10 @@ flowchart TD
 ```bash
 # Check whether the resource metrics API is available.
 kubectl top nodes
+```
 
-# If metrics are not available, install metrics-server.
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-
-# For local clusters such as kind or some minikube setups, this may be needed.
-kubectl patch deployment metrics-server -n kube-system --type=json \
-  -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
-
-# Wait for metrics-server to become ready and collect its first samples.
+```bash
+# Only for an existing metrics-server deployment in kube-system after a rollout.
 kubectl rollout status deployment metrics-server -n kube-system
 sleep 15
 
