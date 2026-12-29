@@ -1042,7 +1042,7 @@ Expected results: `mode: iptables`, the value kind writes into its kube-proxy co
 - in that `KUBE-SVC-<hash>` chain, a rule with the same comment that sends traffic not from the Pod subnet (`! -s 10.244.0.0/16`) to `KUBE-MARK-MASQ`, and two rules commented `"trace-lab/trace-svc -> 10.244.0.x:80"`, the first with `-m statistic --mode random --probability 0.50000000000`, each jumping to a `KUBE-SEP-<hash>` chain;
 - in each `KUBE-SEP-<hash>` chain, a `-s 10.244.0.x/32 ... -j KUBE-MARK-MASQ` rule (the hairpin masquerade from Part 1) and a `-j DNAT --to-destination 10.244.0.x:80` rule.
 
-The two summary lines list the same two `10.244.0.x:80` addresses: kube-proxy turned the EndpointSlice into exactly one DNAT rule per ready endpoint. If the DNAT list is empty, check the mode line first; under `nftables` mode the same evidence is in `nft list table ip kube-proxy`.
+The two summary lines list the same two `10.244.0.x:80` addresses: kube-proxy turned the EndpointSlice into exactly one DNAT rule per ready endpoint. If the block prints `FAIL: could not extract DNAT targets from the NAT table`, check the mode line first. In `nftables` mode, look for the targets with `nft list table ip kube-proxy`.
 
 ### Task 5: Observe a Packet Capture
 
