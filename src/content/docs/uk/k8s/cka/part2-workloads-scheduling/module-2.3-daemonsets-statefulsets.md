@@ -783,6 +783,7 @@ DaemonSet має створити один Pod на кожній придатн�
 Тепер створіть headless-сервіс та StatefulSet. Селектор Сервісу та мітки StatefulSet мусять збігатися, а `serviceName` StatefulSet мусить посилатися на Сервіс. Поспостерігайте, як Pod'и з'являються в порядковому порядку, потім зробіть запит DNS-імен, специфічних для Pod'а, із тимчасового Pod'а BusyBox. Це доводить, що Kubernetes підтримує ідентичність, а не лише кількість реплік.
 
 ```bash
+unset web_set
 if web_set_file=$(mktemp); then
 cat > "$web_set_file" << 'EOF'
 apiVersion: v1
@@ -818,7 +819,7 @@ spec:
         - containerPort: 80
 EOF
 
-if ! web_set=$(kubectl create -f "$web_set_file" -o name); then unset web_set; fi
+if kubectl create -f "$web_set_file"; then web_set=yes; fi
 fi
 ```
 
@@ -845,8 +846,10 @@ kubectl get pods -l app=nginx -w
 ```
 
 ```bash
-if [[ -n ${web_set:-} ]]; then kubectl delete "$web_set" && unset web_set; fi
-if [[ -n ${web_set_file:-} ]]; then rm -- "$web_set_file" && unset web_set_file; fi
+if [[ ${web_set:-} == yes ]] && kubectl delete -f "$web_set_file"; then
+  unset web_set
+  rm -- "$web_set_file" && unset web_set_file
+fi
 ```
 
 <details>

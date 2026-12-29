@@ -960,7 +960,7 @@ kubectl get pods -n scheduler-lab -l app=web-app -o wide
 
 # Try draining a node that has a web-app pod with a client-side dry run first.
 NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
-kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --dry-run=client
+kubectl drain "$NODE" --ignore-daemonsets --dry-run=client
 
 # Eviction risk for unrelated workloads
 kubectl drain "$NODE" --ignore-daemonsets --timeout=120s
