@@ -32,6 +32,12 @@ No topic is declared absent based on a filename or heading scan. Match outcomes 
 
 ## Work packages
 
+After each finished lesson, the lead adds or updates its entry in [page-reviews.json](page-reviews.json).
+Use the path relative to `src/content/docs`, the disposition and the SHA-256 of the file on main.
+Link the approved head and whole-page score in `reviewer_refs`, and the build, matching green lab index and post-deploy page check in `evidence_refs`.
+In `independent_statuses`, mark only steps proved for those bytes `pass`. Leave the rest `unknown`, including sources until a source receipt exists.
+Omit `acceptance_refs` until the lead explicitly accepts the page.
+
 The companion [track program](track-program.md), [book program](book-program.md), and [acceptance contract](evidence-and-acceptance.md) define the detailed work. GitHub workstreams cover the full portfolios; execution issues and PRs remain bounded by explicit page paths and outcomes.
 
 1. **Inventory and evidence ledger.** Enumerate every EN and UK page, route, section, type, source revision, and counterpart. Record review disposition and evidence separately from structural metrics. Audit new pages added during delivery too. Existing page count must not become a frozen denominator that hides later additions.
