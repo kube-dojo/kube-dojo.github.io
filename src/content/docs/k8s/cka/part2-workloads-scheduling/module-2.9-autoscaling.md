@@ -39,7 +39,7 @@ Autoscaling is Kubernetes' answer to that mismatch between static configuration 
 
 The CKA exam expects you to create and troubleshoot HorizontalPodAutoscalers quickly, but the operational skill goes deeper than remembering `kubectl autoscale`. You need to know why an HPA reports `<unknown>`, why missing CPU requests break utilization math, why scale-down often waits even after load stops, and why adding pods may not help a workload that is constrained by memory, a single-writer database, or an exhausted node group. This module teaches the control loops as engineering tools, not magic switches.
 
-The thermostat analogy still helps, provided you do not stretch it too far. A thermostat reads the current temperature, compares it with a target, and turns heating or cooling on within practical limits. HPA reads a workload metric, compares it with a target, and changes replica count within `minReplicas` and `maxReplicas`, but it also has to account for missing data, not-yet-ready pods, stabilization windows. The scheduler can still leave every new Pod Pending.
+The thermostat analogy still helps, provided you do not stretch it too far. A thermostat reads the current temperature, compares it with a target, and turns heating or cooling on within practical limits. HPA reads a workload metric, compares it with a target, and changes replica count within `minReplicas` and `maxReplicas`, but it also has to account for missing data, not-yet-ready pods and stabilization windows. The scheduler can still leave every new Pod Pending.
 
 You will build a small web Deployment, attach an HPA, generate load, watch the autoscaler react, and then use the same reasoning to compare HPA with Vertical Pod Autoscaler and node autoscaling. The goal is not to memorize every controller flag. The goal is to look at a scaling symptom, identify which control loop owns that layer, and make the smallest safe change that improves capacity without creating oscillation.
 
@@ -154,7 +154,7 @@ The success of this test depends on more than the autoscaler object. The Deploym
 
 The controller keeps the highest recent recommendation in its rolling scale-down window. Traffic can continue while utilization falls. If the count never rose above the minimum, there is nothing to scale down.
 
-Exercise scenario: suppose your watch shows `web   Deployment/web   cpu: 120%/50%   1   5   5   4m`, and users still report timeouts. Raising the CPU target would make scaling less aggressive. Check node capacity, upstream bottlenecks, application logs and whether the maximum was too low for the event.
+Exercise scenario: suppose your watch shows `web-load   Deployment/web   cpu: 120%/50%   1   5   5   4m`, and users still report timeouts. Raising the CPU target would make scaling less aggressive. Check node capacity, upstream bottlenecks, application logs and whether the maximum was too low for the event.
 
 Another common interpretation error is assuming that more replicas always mean lower latency. If your pods spend most of their time waiting on a shared database, more pods may increase connection pressure and worsen the incident. If your pods are CPU-bound and stateless, more replicas may help quickly. Autoscaling is powerful only when the scaling unit matches the bottleneck.
 
@@ -394,7 +394,7 @@ A custom metric such as queue depth or messages per worker is the better signal 
 
 ### Your practice place
 
-Use a fresh Bash shell with Docker, kind v0.33.0, kubectl {{exam-version cka}} and GNU `timeout` for the whole exercise. The private kubeconfig and cache point plain `kubectl` at a new cluster. Metrics Server needs cluster-wide access, and `--kubelet-insecure-tls` skips kubelet certificate verification only for this practice cluster. Continue only after the ready line confirms node samples.
+Use Bash with Docker, kind v0.33.0, kubectl {{exam-version cka}} and GNU `timeout` in one fresh shell. The private kubeconfig and cache point plain `kubectl` at a new cluster. Metrics Server needs cluster-wide access, and `--kubelet-insecure-tls` skips kubelet certificate verification only for this practice cluster. Save the folder from the ready line before continuing.
 
 ```bash
 if [[ -n ${hpa_dir:-} ]]; then
@@ -407,7 +407,8 @@ else
     echo "Docker unavailable or cluster name taken" >&2
     rm -r -- "$hpa_dir" && unset hpa_dir
     false
-  elif kind create cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+  elif printf '%s\n' "$hpa_daemon" > "$hpa_dir/daemon" &&
+    kind create cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     [[ $(kubectl config current-context) == "kind-$hpa_name" ]] &&
     kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.8.1/components.yaml &&
     kubectl patch deployment metrics-server -n kube-system --type=json -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' &&
@@ -415,16 +416,15 @@ else
     timeout 120s bash -c 'until kubectl top nodes; do sleep 2; done'; then
     echo "Practice place ready: $hpa_name in $hpa_dir"
   else
-    echo "Cluster or node metrics failed" >&2
+    echo "Setup failed" >&2
     if [[ $(docker info --format '{{.ID}}') != "$hpa_daemon" ]]; then echo "Restore the original Docker daemon for cleanup" >&2
-    else kind delete cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" && rm -r -- "$hpa_dir" && unset hpa_dir
-    fi
+    else kind delete cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" && rm -r -- "$hpa_dir" && unset hpa_dir; fi
     false
   fi
 fi
 ```
 
-**Is my practice place active?** Before resuming a drill, check for the matching context or return to setup.
+**Is my practice place active?** If the check fails, use Cleanup before starting again.
 
 ```bash
 [[ -n ${hpa_dir:-} && $KUBECONFIG == "$hpa_dir/config" && $(kubectl config current-context) == "kind-$hpa_name" ]] && kubectl top nodes
@@ -489,15 +489,15 @@ Look for current CPU and memory values and a `FailedGetPodsMetric` warning. The 
 
 ### Test web under load
 
-Replace the multi-metric HPA with the Part 4 test. Start at one replica with a 50% target.
+Replace the multi-metric HPA with `web-load`. A fresh HPA name keeps the earlier controller recommendations out of this test. Start at one replica with a 50% target.
 
 ```bash
 kubectl delete hpa web-hpa
 kubectl scale deployment web --replicas=1
 kubectl expose deployment web --port=80
 kubectl rollout status deployment/web --timeout=120s
-kubectl autoscale deployment web --min=1 --max=5 --cpu=50%
-kubectl wait --for=condition=ScalingActive hpa/web --timeout=120s
+kubectl autoscale deployment web --name=web-load --min=1 --max=5 --cpu=50%
+kubectl wait --for=condition=ScalingActive hpa/web-load --timeout=120s
 kubectl run load-generator --image=busybox:1.36.1 --restart=Never --command -- \
   sh -c 'while wget -qO /dev/null http://web; do :; done'
 kubectl wait --for=condition=Ready pod/load-generator --timeout=120s
@@ -506,10 +506,10 @@ kubectl wait --for=condition=Ready pod/load-generator --timeout=120s
 Each watch ends after 45 seconds. Expect a timeout message even if the HPA never changes. Compare the rows with events for this HPA's UID.
 
 ```bash
-timeout --verbose 45s kubectl get hpa web -w
-kubectl get events --field-selector "involvedObject.uid=$(kubectl get hpa web -o jsonpath='{.metadata.uid}'),reason=SuccessfulRescale"
+timeout --verbose 45s kubectl get hpa web-load -w
+kubectl get events --field-selector "involvedObject.uid=$(kubectl get hpa web-load -o jsonpath='{.metadata.uid}'),reason=SuccessfulRescale"
 kubectl delete pod load-generator
-timeout --verbose 45s kubectl get hpa web -w
+timeout --verbose 45s kubectl get hpa web-load -w
 ```
 
 ### Challenge: Auto-Scale a Web Application
@@ -605,18 +605,21 @@ Check the HPA's events and recent readings. The default 300-second window keeps 
 
 ### Cleanup
 
-Run both passes in the original shell. The second confirms the first removed the cluster and folder.
+If the shell closed, set `hpa_dir` in fresh Bash to your exact saved folder before running both passes.
 
 ```bash
 for pass in 1 2; do
   if [[ -z ${hpa_dir:-} ]]; then
     echo "Already clean"
-  elif [[ $hpa_dir != /tmp/cka29-???????? || $KUBECONFIG != "$hpa_dir/config" ||
-          ${hpa_dir,,} != "/tmp/$hpa_name" || -z $hpa_daemon ||
-          $(docker info --format '{{.ID}}') != "$hpa_daemon" ]]; then
-    echo "Check the original shell and Docker daemon" >&2
+  elif [[ $hpa_dir != /tmp/cka29-???????? || ! -s $hpa_dir/daemon ]]; then
+    echo "Check your saved folder" >&2
     false
-  elif kind delete cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" &&
+  elif ! hpa_daemon=$(cat "$hpa_dir/daemon") || [[ -z $hpa_daemon ||
+          $(docker info --format '{{.ID}}') != "$hpa_daemon" ]]; then
+    echo "Check the original Docker daemon" >&2
+    false
+  elif hpa_name=${hpa_dir##*/} && hpa_name=${hpa_name,,} &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$hpa_name" --kubeconfig "$hpa_dir/config" &&
     rm -r -- "$hpa_dir"; then
     unset hpa_dir
     echo "Practice place removed"

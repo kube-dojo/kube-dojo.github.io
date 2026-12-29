@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "30f76fe1e1dd6cdad2ef8a2697d5c763750b90cd3ab3845cf20b20a08e04941a",
+  "page_sha256": "1fcb48f74ef74ea244fc60016b0ab7f22340444b64717674180f74bbc881a04f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Your practice place",
       "line": 400,
       "lang": "bash",
-      "sha256": "0be62e9d0c91e7b506428a78561ba6f26abe5ba3655dd556a8a5b801b66fefbb",
+      "sha256": "63f7505b0b2456b469ff2f075c201b1737485b853bea40e0ff112dda6b41b33d",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -21,7 +21,7 @@
         "CPU(cores)"
       ],
       "verify": [
-        "[[ -d $hpa_dir && -f $KUBECONFIG && $KUBECONFIG == \"$hpa_dir/config\" && $KUBECACHEDIR == \"$hpa_dir/cache\" ]]",
+        "[[ -d $hpa_dir && -f $KUBECONFIG && $KUBECONFIG == \"$hpa_dir/config\" && $KUBECACHEDIR == \"$hpa_dir/cache\" ]] && [[ $(<\"$hpa_dir/daemon\") == \"$hpa_daemon\" && -n $hpa_daemon ]]",
         "[[ $(kubectl config current-context) == \"kind-$hpa_name\" ]]",
         "kubectl version | grep -Fx \"Server Version: v1.37.0\"",
         "kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '\"usage\"'"
@@ -79,12 +79,13 @@
       "heading": "Test web under load",
       "line": 495,
       "lang": "bash",
-      "sha256": "e076815d75f719a5c3a31743a84438ba9bf8bd99e5bb05144482e287f3ec94b7",
+      "sha256": "7d2849edec465e59968a0f6cdab093603a68647fe5f3973e1851871e84d466cb",
       "statements": 8,
       "run": "required",
       "verify": [
-        "[[ $(kubectl get hpa -o name) == horizontalpodautoscaler.autoscaling/web ]]",
-        "[[ $(kubectl get pod load-generator -o jsonpath='{.status.phase}') == Running ]]"
+        "[[ $(kubectl get hpa -o name) == horizontalpodautoscaler.autoscaling/web-load ]]",
+        "[[ $(kubectl get pod load-generator -o jsonpath='{.status.phase}') == Running ]]",
+        "[[ $(kubectl get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == web/1/5/50 ]]"
       ]
     },
     {
@@ -92,7 +93,7 @@
       "heading": "Test web under load",
       "line": 509,
       "lang": "bash",
-      "sha256": "eea551b71ef4b6921dcab7bddbf2e505da155a763d66492e8d7d793e7f3a3006",
+      "sha256": "3f5526d3f2f4dacbf0330315ebc27f5e29a938614b6a1421f7d99370edaab91f",
       "statements": 4,
       "run": "required",
       "expect_failures": [
@@ -100,14 +101,16 @@
           "statement": 1,
           "output": [
             "cpu:",
-            "sending signal TERM"
+            "sending signal TERM",
+            "web-load"
           ]
         },
         {
           "statement": 4,
           "output": [
             "cpu:",
-            "sending signal TERM"
+            "sending signal TERM",
+            "web-load"
           ]
         }
       ],
@@ -175,7 +178,7 @@
       "heading": "Cleanup",
       "line": 611,
       "lang": "bash",
-      "sha256": "156405c31198281ac4cdd3326867412b98524cfa2f074d899e903096b4bf776c",
+      "sha256": "207293463569040eea1164b005078c07a46908f010abbf61fe9f3feee7979676",
       "statements": 1,
       "run": "required",
       "expect_output": [
