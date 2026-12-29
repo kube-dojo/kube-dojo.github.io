@@ -799,11 +799,24 @@ YAML показує запитану конфігурацію, але не до�
 
 ```bash
 # Step 1: Check AppArmor is enabled (run on node)
+# Use the same shell through cleanup.
 cat /sys/module/apparmor/parameters/enabled
 # Should output: Y
+```
 
+```bash
 # Step 2: Create the profile
-if sudo bash -C -c 'cat > /etc/apparmor.d/k8s-deny-network' <<'EOF'
+profile=/etc/apparmor.d/k8s-deny-network
+own_pod() {
+  [[ -n ${pod_uid:-} && $(kubectl get pod no-network-pod -o jsonpath='{.metadata.uid}') == "$pod_uid" ]]
+}
+
+own_profile() {
+  [[ -n ${profile_id:-} && $(sudo stat -c '%d:%i' "$profile") == "$profile_id" ]]
+}
+
+if [[ -z ${profile_id:-}${profile_loaded:-}${pod_uid:-} ]] &&
+  sudo bash -C -c 'cat > /etc/apparmor.d/k8s-deny-network' <<'EOF'
 #include <tunables/global>
 
 profile k8s-deny-network flags=(attach_disconnected,mediate_deleted) {
@@ -816,16 +829,30 @@ profile k8s-deny-network flags=(attach_disconnected,mediate_deleted) {
   deny network,
 }
 EOF
-
-# Step 3: Load the profile
 then
-if sudo apparmor_parser -a /etc/apparmor.d/k8s-deny-network; then
+  profile_id=$(sudo stat -c '%d:%i' "$profile")
+else
+  echo 'Profile creation failed or this lab is already recorded.' >&2
+  false
+fi
+```
 
+```bash
+# Step 3: Load the profile
+if own_profile && [[ -z ${profile_loaded:-} ]] && sudo apparmor_parser -a "$profile"; then
+  profile_loaded=yes
+fi
+```
+
+```bash
 # Step 4: Verify it's loaded
 sudo aa-status | grep k8s-deny-network
+```
 
+```bash
 # Step 5: Create pod with the profile using Kubernetes 1.35+ appArmorProfile
-if kubectl create -f - <<'EOF'
+if [[ ${profile_loaded:-} == yes && -z ${pod_uid:-} ]] && own_profile; then
+  pod_uid=$(kubectl create -f - -o jsonpath='{.metadata.uid}' <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -840,29 +867,56 @@ spec:
         type: Localhost
         localhostProfile: k8s-deny-network
 EOF
+)
+fi
+```
 
-then
+```bash
 # Step 6: Wait for pod
-kubectl wait --for=condition=Ready pod/no-network-pod --timeout=60s
+if own_pod; then
+  kubectl wait --for=condition=Ready pod/no-network-pod --timeout=60s
+fi
+```
 
+```bash
 # Step 7: Verify the profile label
-kubectl exec no-network-pod -- cat /proc/1/attr/current
+if own_pod; then
+  kubectl exec no-network-pod -- cat /proc/1/attr/current
+fi
+```
 
+```bash
 # Step 8: Test network is blocked
-kubectl exec no-network-pod -- curl -s https://kubernetes.io --connect-timeout 5
+if own_pod; then
+  kubectl exec no-network-pod -- curl -s https://kubernetes.io --connect-timeout 5
+fi
 # Should fail due to AppArmor denying network
+```
 
+```bash
 # Step 9: Create pod without restriction for comparison
-kubectl run network-allowed --image=curlimages/curl --rm -i --restart=Never -- \
-  curl -s https://kubernetes.io -o /dev/null -w "%{http_code}"
+if own_pod; then
+  kubectl run network-allowed --image=curlimages/curl --rm -i --restart=Never -- \
+    curl -s https://kubernetes.io -o /dev/null -w "%{http_code}"
+fi
 # Should succeed (200)
+```
 
+```bash
 # Cleanup
-kubectl delete pod no-network-pod
-fi
 # Unload only if no other workloads use this lab profile.
-sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-network
+if [[ -n ${pod_uid:-} ]] &&
+  current_uid=$(kubectl get pod no-network-pod --ignore-not-found -o jsonpath='{.metadata.uid}') &&
+  { [[ $current_uid != "$pod_uid" ]] || kubectl delete pod no-network-pod; }; then
+  unset pod_uid
 fi
+if [[ -z ${pod_uid:-} && -n ${profile_id:-} ]] && own_profile; then
+  if [[ ${profile_loaded:-} == yes ]]; then
+    sudo apparmor_parser -R "$profile" && unset profile_loaded
+  fi
+  if [[ -z ${profile_loaded:-} ]]; then
+    sudo rm -- "$profile" && unset profile_id
+  fi
 fi
 ```
 

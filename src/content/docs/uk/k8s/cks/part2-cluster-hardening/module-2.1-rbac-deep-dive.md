@@ -414,7 +414,7 @@ roleRef:
 EOF
 ```
 
-Зробіть паузу та спрогнозуйте: ви виконуєте `kubectl auth can-i list secrets -A --as=system:serviceaccount:default:default` і бачите права на `get`, `list` та `watch` Secret у межах усього кластера, але ви не створювали жодних RoleBinding для default ServiceAccount. Найімовірніше пояснення — що ClusterRoleBinding, прив'язка до групи чи раніше встановлене доповнення приєднали широкі права до цієї ідентичності або до групи, до якої вона належить. Наступний крок — інспектувати прив'язки, а не припускати, що `default` ServiceAccount чарівний.
+Зробіть паузу та спрогнозуйте: ви виконуєте `kubectl auth can-i list secrets -A --as=system:serviceaccount:default:default` і бачите відповідь «так» на запит про право `list` Secret у межах усього кластера, але ви не створювали жодних RoleBinding для default ServiceAccount. Найімовірніше пояснення — що ClusterRoleBinding, прив'язка до групи чи раніше встановлене доповнення приєднали широкі права до цієї ідентичності або до групи, до якої вона належить. Наступний крок — інспектувати прив'язки, а не припускати, що `default` ServiceAccount чарівний.
 
 Діагностика відмов RBAC використовує ту саму логіку у зворотному напрямку. Відповідь «ні» каже вам, що ефективному набору прав бракує запитаного дієслова, ресурсу, групи API, області дії чи імені ресурсу. Не виправляйте це наданням широкої вбудованої ролі, якщо вимога справді не відповідає цій ролі. Натомість визначте відсутню операцію, додайте вузьке правило та перевірте і щойно дозволену дію, і принаймні одну дію, яка все ще має бути заборонена.
 
@@ -664,9 +664,16 @@ Role коректна для читання відомого ConfigMap за ім
 
 ```bash
 # Setup: Create overpermissive configuration
-if ns_uid=$(kubectl create namespace rbac-test -o jsonpath='{.metadata.uid}'); then
-if kubectl create serviceaccount admin-app -n rbac-test &&
-   role_uid=$(kubectl create -f - -o jsonpath='{.metadata.uid}' <<'EOF'
+# Keep this shell open through cleanup. Revisit Tasks 1 and 2 before Task 4.
+rbac_owns() {
+  [[ -n $3 && $(kubectl get "$1" "$2" -o jsonpath='{.metadata.uid}') == "$3" ]]
+}
+
+if [[ -z ${ns_uid:-}${role_uid:-}${binding_uid:-} ]] &&
+  ns_uid=$(kubectl create namespace rbac-test -o jsonpath='{.metadata.uid}') &&
+  [[ -n $ns_uid ]] &&
+  kubectl create serviceaccount admin-app -n rbac-test &&
+  role_uid=$(kubectl create -f - -o jsonpath='{.metadata.uid}' <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -676,21 +683,40 @@ rules:
   resources: ["*"]
   verbs: ["*"]
 EOF
-); then
-if binding_uid=$(kubectl create clusterrolebinding admin-app-binding --clusterrole=overpermissive \
-   --serviceaccount=rbac-test:admin-app -o jsonpath='{.metadata.uid}'); then
+) &&
+  [[ -n $role_uid ]] &&
+  binding_uid=$(kubectl create clusterrolebinding admin-app-binding --clusterrole=overpermissive \
+   --serviceaccount=rbac-test:admin-app -o jsonpath='{.metadata.uid}') &&
+  [[ -n $binding_uid ]]; then
+  echo 'Wildcard grant active. Run Tasks 1 and 2 before replacing it.'
+else
+  echo 'Setup failed or is already recorded. Run cleanup before retrying.' >&2
+  false
+fi
+```
 
+```bash
 # Task 1: Audit the permissions
-kubectl auth can-i --list -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
-for verb in get list watch; do
-  kubectl auth can-i "$verb" secrets -A --as=system:serviceaccount:rbac-test:admin-app
-done
+if rbac_owns clusterrolebinding admin-app-binding "${binding_uid:-}"; then
+  kubectl auth can-i --list -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
+  for verb in get list watch; do
+    kubectl auth can-i "$verb" secrets -A --as=system:serviceaccount:rbac-test:admin-app
+  done
+fi
+```
 
+```bash
 # Task 2: Confirm it can read secrets (expected with the wildcard grant)
-kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
+if rbac_owns clusterrolebinding admin-app-binding "${binding_uid:-}"; then
+  kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
+fi
+```
 
+```bash
 # Task 3: Create a restricted role (only pods in namespace)
-cat <<EOF | kubectl create -f -
+if rbac_owns namespace rbac-test "${ns_uid:-}" &&
+  rbac_owns clusterrolebinding admin-app-binding "${binding_uid:-}"; then
+  kubectl create -f - <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -701,11 +727,16 @@ rules:
   resources: ["pods"]
   verbs: ["get", "list", "watch", "create", "delete"]
 EOF
+fi
+```
 
+```bash
 # Task 4: Replace the ClusterRoleBinding with RoleBinding
-if [ -n "$binding_uid" ] && [ "$binding_uid" = "$(kubectl get clusterrolebinding admin-app-binding -o jsonpath='{.metadata.uid}')" ] &&
-   kubectl delete clusterrolebinding admin-app-binding; then
-cat <<EOF | kubectl create -f -
+if rbac_owns namespace rbac-test "${ns_uid:-}" &&
+  rbac_owns clusterrolebinding admin-app-binding "${binding_uid:-}" &&
+  kubectl delete clusterrolebinding admin-app-binding; then
+  unset binding_uid
+  kubectl create -f - <<'EOF'
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -720,27 +751,37 @@ roleRef:
   name: pod-manager
   apiGroup: rbac.authorization.k8s.io
 EOF
+fi
+```
 
+```bash
 # Task 5: Verify permissions are now restricted
-kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
-# Should return "no"
+if rbac_owns namespace rbac-test "${ns_uid:-}" && [[ -z ${binding_uid:-} ]]; then
+  kubectl auth can-i get secrets -n rbac-test --as=system:serviceaccount:rbac-test:admin-app
+  # Should return "no"
 
-kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n rbac-test
-# Should return "yes"
+  kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n rbac-test
+  # Should return "yes"
 
-kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n default
-# Should return "no" (namespace-scoped)
+  kubectl auth can-i get pods --as=system:serviceaccount:rbac-test:admin-app -n default
+  # Should return "no" (namespace-scoped)
+fi
+```
 
+```bash
 # Cleanup
-fi
-fi
-if [ -n "$role_uid" ] && [ "$role_uid" = "$(kubectl get clusterrole overpermissive -o jsonpath='{.metadata.uid}')" ]; then
-  kubectl delete clusterrole overpermissive
-fi
-fi
-if [ -n "$ns_uid" ] && [ "$ns_uid" = "$(kubectl get namespace rbac-test -o jsonpath='{.metadata.uid}')" ]; then
-  kubectl delete namespace rbac-test
-fi
+# Remove the wildcard grant first, even if you stopped before Task 4.
+rbac_remove() {
+  [[ -n $3 ]] || return 0
+  local current
+  current=$(kubectl get "$1" "$2" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1
+  [[ $current != "$3" ]] || kubectl delete "$1" "$2"
+}
+
+if rbac_remove clusterrolebinding admin-app-binding "${binding_uid:-}" &&
+  rbac_remove clusterrole overpermissive "${role_uid:-}" &&
+  rbac_remove namespace rbac-test "${ns_uid:-}"; then
+  unset binding_uid role_uid ns_uid
 fi
 ```
 

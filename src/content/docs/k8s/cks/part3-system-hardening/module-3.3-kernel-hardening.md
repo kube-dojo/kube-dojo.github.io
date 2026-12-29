@@ -681,10 +681,25 @@ Check `net.ipv4.ip_forward`, `net.bridge.bridge-nf-call-iptables`, and the CNI d
 # how kernel hardening concepts translate to container security.
 
 # Step 1: Create namespace for testing
-if kernel_uid=$(kubectl create namespace kernel-test -o jsonpath='{.metadata.uid}'); then
+# Use the same shell for all steps. Revisit the comparisons before cleanup.
+kernel_owns_namespace() {
+  [[ -n ${kernel_uid:-} && $(kubectl get namespace kernel-test -o jsonpath='{.metadata.uid}') == "$kernel_uid" ]]
+}
 
+if [[ -z ${kernel_uid:-} ]] &&
+  kernel_uid=$(kubectl create namespace kernel-test -o jsonpath='{.metadata.uid}') &&
+  [[ -n $kernel_uid ]]; then
+  echo 'Namespace created. Run Steps 2 and 3 to start the Pods.'
+else
+  echo 'Setup failed or is already recorded. Run cleanup before retrying.' >&2
+  false
+fi
+```
+
+```bash
 # Step 2: Deploy pod WITHOUT security hardening (insecure baseline)
-cat <<EOF | kubectl apply -f -
+if kernel_owns_namespace; then
+  kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -697,9 +712,13 @@ spec:
     command: ["sleep", "3600"]
     # No security context = dangerous!
 EOF
+fi
+```
 
+```bash
 # Step 3: Deploy pod WITH security hardening (secure)
-cat <<EOF | kubectl apply -f -
+if kernel_owns_namespace; then
+  kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -724,55 +743,88 @@ spec:
         drop:
           - ALL
 EOF
+fi
 
 # Wait for pods to be ready
-kubectl wait --for=condition=Ready pod/insecure-pod -n kernel-test --timeout=60s
-kubectl wait --for=condition=Ready pod/secure-pod -n kernel-test --timeout=60s
+if kernel_owns_namespace; then
+  kubectl wait --for=condition=Ready pod/insecure-pod -n kernel-test --timeout=60s &&
+  kubectl wait --for=condition=Ready pod/secure-pod -n kernel-test --timeout=60s
+fi
+```
 
+```bash
 # Step 4: Compare what each pod can do
-echo "=== Insecure Pod: Who am I? ==="
-kubectl exec -n kernel-test insecure-pod -- id
+if kernel_owns_namespace; then
+  echo "=== Insecure Pod: Who am I? ==="
+  kubectl exec -n kernel-test insecure-pod -- id
 
-echo "=== Secure Pod: Who am I? ==="
-kubectl exec -n kernel-test secure-pod -- id
+  echo "=== Secure Pod: Who am I? ==="
+  kubectl exec -n kernel-test secure-pod -- id
+fi
+```
 
+```bash
 # Step 5: Test filesystem access
-echo "=== Insecure Pod: Can write to /tmp? ==="
-kubectl exec -n kernel-test insecure-pod -- sh -c "echo 'test' > /tmp/test.txt && echo 'Write succeeded' || echo 'Write failed'"
+if kernel_owns_namespace; then
+  echo "=== Insecure Pod: Can write to /tmp? ==="
+  kubectl exec -n kernel-test insecure-pod -- sh -c "echo 'test' > /tmp/test.txt && echo 'Write succeeded' || echo 'Write failed'"
 
-echo "=== Secure Pod: Can write to /tmp? (should fail - readOnlyRootFilesystem) ==="
-kubectl exec -n kernel-test secure-pod -- sh -c "echo 'test' > /tmp/test.txt && echo 'Write succeeded' || echo 'Write blocked!'"
+  echo "=== Secure Pod: Can write to /tmp? (should fail - readOnlyRootFilesystem) ==="
+  kubectl exec -n kernel-test secure-pod -- sh -c "echo 'test' > /tmp/test.txt && echo 'Write succeeded' || echo 'Write blocked!'"
+fi
+```
 
+```bash
 # Step 6: Observe default Pod PID namespace visibility
-echo "=== Insecure Pod: Process list inside its Pod PID namespace ==="
-kubectl exec -n kernel-test insecure-pod -- ps aux | head -5
+if kernel_owns_namespace; then
+  echo "=== Insecure Pod: Process list inside its Pod PID namespace ==="
+  kubectl exec -n kernel-test insecure-pod -- ps aux | head -5
 
-echo "=== Secure Pod: Process list inside its Pod PID namespace ==="
-kubectl exec -n kernel-test secure-pod -- ps aux | head -5
-echo "Both Pods use normal isolated Pod PID namespaces; host hidepid must be checked on the node."
+  echo "=== Secure Pod: Process list inside its Pod PID namespace ==="
+  kubectl exec -n kernel-test secure-pod -- ps aux | head -5
+  echo "Both Pods use normal isolated Pod PID namespaces; host hidepid must be checked on the node."
+fi
+```
 
+```bash
 # Step 7: Check proc access
-echo "=== Checking /proc access in secure pod ==="
-kubectl exec -n kernel-test secure-pod -- cat /proc/1/cmdline 2>&1 | tr '\0' ' ' && echo ""
+if kernel_owns_namespace; then
+  echo "=== Checking /proc access in secure pod ==="
+  kubectl exec -n kernel-test secure-pod -- cat /proc/1/cmdline 2>&1 | tr '\0' ' ' && echo ""
+fi
+```
 
+```bash
 # Step 8: Check security context applied
-echo "=== Security Context Comparison ==="
-echo "Insecure pod security context:"
-kubectl get pod insecure-pod -n kernel-test -o jsonpath='{.spec.securityContext}' && echo ""
-echo "Secure pod security context:"
-kubectl get pod secure-pod -n kernel-test -o jsonpath='{.spec.securityContext}' && echo ""
+if kernel_owns_namespace; then
+  echo "=== Security Context Comparison ==="
+  echo "Insecure pod security context:"
+  kubectl get pod insecure-pod -n kernel-test -o jsonpath='{.spec.securityContext}' && echo ""
+  echo "Secure pod security context:"
+  kubectl get pod secure-pod -n kernel-test -o jsonpath='{.spec.securityContext}' && echo ""
+fi
+```
 
+```bash
 # Step 9: Verify allowPrivilegeEscalation through no_new_privs
-echo "=== no_new_privs flag (allowPrivilegeEscalation=false) ==="
-echo "Insecure pod:"
-kubectl exec -n kernel-test insecure-pod -- sh -c "grep NoNewPrivs /proc/self/status"
-echo "Secure pod:"
-kubectl exec -n kernel-test secure-pod -- sh -c "grep NoNewPrivs /proc/self/status"
+if kernel_owns_namespace; then
+  echo "=== no_new_privs flag (allowPrivilegeEscalation=false) ==="
+  echo "Insecure pod:"
+  kubectl exec -n kernel-test insecure-pod -- sh -c "grep NoNewPrivs /proc/self/status"
+  echo "Secure pod:"
+  kubectl exec -n kernel-test secure-pod -- sh -c "grep NoNewPrivs /proc/self/status"
+fi
+```
 
+```bash
 # Step 10: Check non-root permissions without confusing them for no_new_privs
-echo "=== Non-root file permission check ==="
-kubectl exec -n kernel-test secure-pod -- sh -c "cat /etc/shadow 2>&1" || echo "Root-only file blocked for non-root user (expected)"
+if kernel_owns_namespace; then
+  echo "=== Non-root file permission check ==="
+  kubectl exec -n kernel-test secure-pod -- sh -c "cat /etc/shadow 2>&1" || echo "Root-only file blocked for non-root user (expected)"
+fi
+```
 
+```bash
 # Step 11: Check host sysctl (if running on actual node)
 echo ""
 echo "=== Host Kernel Checks (run on actual node) ==="
@@ -782,23 +834,26 @@ echo "  sysctl kernel.dmesg_restrict        # Should be 1"
 echo "  sysctl kernel.kptr_restrict         # Should be 1 or 2"
 echo "  sysctl net.ipv4.conf.all.accept_redirects  # Should be 0"
 echo "  findmnt -no OPTIONS /proc           # Check host hidepid options on the node"
+```
 
+```bash
 # Cleanup
 echo ""
 echo "=== Cleanup ==="
-if [ -n "$kernel_uid" ] && [ "$kernel_uid" = "$(kubectl get namespace kernel-test -o jsonpath='{.metadata.uid}')" ]; then
-  kubectl delete namespace kernel-test
-fi
+if [[ -n ${kernel_uid:-} ]] &&
+  current_uid=$(kubectl get namespace kernel-test --ignore-not-found -o jsonpath='{.metadata.uid}') &&
+  { [[ $current_uid != "$kernel_uid" ]] || kubectl delete namespace kernel-test; }; then
+  unset kernel_uid
 
-echo ""
-echo "=== Exercise Complete ==="
-echo "Key learnings demonstrated:"
-echo "1. ✓ runAsNonRoot prevents root execution"
-echo "2. ✓ readOnlyRootFilesystem blocks writes"
-echo "3. ✓ Dropping capabilities limits syscalls"
-echo "4. ✓ allowPrivilegeEscalation=false maps to NoNewPrivs"
-echo "5. ✓ seccompProfile applies syscall filtering"
-echo "6. ✓ default Pod PID namespaces are not the same as host hidepid"
+  echo ""
+  echo "=== Exercise Complete ==="
+  echo "Key learnings demonstrated:"
+  echo "1. ✓ runAsNonRoot prevents root execution"
+  echo "2. ✓ readOnlyRootFilesystem blocks writes"
+  echo "3. ✓ Dropping capabilities limits syscalls"
+  echo "4. ✓ allowPrivilegeEscalation=false maps to NoNewPrivs"
+  echo "5. ✓ seccompProfile applies syscall filtering"
+  echo "6. ✓ default Pod PID namespaces are not the same as host hidepid"
 fi
 ```
 

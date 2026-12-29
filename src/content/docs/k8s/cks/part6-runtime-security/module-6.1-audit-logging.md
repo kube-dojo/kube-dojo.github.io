@@ -416,7 +416,7 @@ Use both a rotated file backend and a webhook or shipper-based downstream pipeli
 Create a disposable policy file and use it as a review artifact before touching a real API server manifest. The point of this practice is not to apply a policy to your current cluster blindly; it is to learn the operator reading path that CKS tasks expect. Review the order, identify the first matching rule for each scenario, and explain why body logging is or is not needed for the investigation. ([Kubernetes Audit](https://v1-35.docs.kubernetes.io/docs/tasks/debug/debug-cluster/audit/), [Audit Policy API](https://v1-35.docs.kubernetes.io/docs/reference/config-api/apiserver-audit.v1/))
 
 ```bash
-if AUDIT_LAB_DIR=$(mktemp -d); then
+if [[ -d ${AUDIT_LAB_DIR:-} ]] || AUDIT_LAB_DIR=$(mktemp -d); then
   cat > "$AUDIT_LAB_DIR/cks-audit-policy.yaml" <<'EOF'
 apiVersion: audit.k8s.io/v1
 kind: Policy

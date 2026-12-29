@@ -135,13 +135,15 @@ flowchart LR
 NS=production
 POD=web-7d96c8f4d9-r2x5b
 CONTAINER=app
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
 kubectl get pod "$POD" -n "$NS" \
-  -o jsonpath='node={.spec.nodeName} phase={.status.phase} podIP={.status.podIP}{"\n"}'
-kubectl get pod "$POD" -n "$NS" -o yaml > evidence-pod.yaml
-kubectl describe pod "$POD" -n "$NS" > evidence-describe.txt
+  -o jsonpath='node={.spec.nodeName} phase={.status.phase} podIP={.status.podIP}{"\n"}' &&
+kubectl get pod "$POD" -n "$NS" -o yaml > "$EVIDENCE_DIR/evidence-pod.yaml" &&
+kubectl describe pod "$POD" -n "$NS" > "$EVIDENCE_DIR/evidence-describe.txt" &&
 kubectl get events -n "$NS" \
   --field-selector involvedObject.name="$POD" \
-  --sort-by=.lastTimestamp > evidence-events.txt
+  --sort-by=.lastTimestamp > "$EVIDENCE_DIR/evidence-events.txt"
 ```
 
 На ноді використовуйте метадані CRI перед сирими командами середовища виконання, тому що Kubernetes стандартизує поверхню CRI для різних середовищ виконання контейнерів. Документація crictl від Kubernetes показує `crictl pods`, `crictl ps`, `crictl inspect`, `crictl logs` та налаштування ендпоінта середовища виконання для налагодження нод. Репозиторій `cri-tools` є джерелом клієнта `crictl`, тож це основна довідка щодо реалізації, коли важать прапорець команди чи форма виводу. Це має значення у змішаних парках. Одна нода може запускати containerd, інша — CRI-O, а підказка CKS може й не сказати вам, яке середовище виконання забезпечує kubelet. Команди CRI зберігають перший крок розслідування переносним. Спускайтеся до інструментів, специфічних для середовища виконання, лише коли вивід CRI не може відповісти на запитання. ([crictl для нод Kubernetes](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/), [kubernetes-sigs/cri-tools](https://github.com/kubernetes-sigs/cri-tools))
@@ -154,7 +156,9 @@ sudo crictl pods --namespace "$NS" --name "$POD"
 POD_ID=$(sudo crictl pods --namespace "$NS" --name "$POD" -q)
 sudo crictl ps --pod "$POD_ID"
 CID=$(sudo crictl ps --pod "$POD_ID" --name "$CONTAINER" -q)
-sudo crictl inspect "$CID" > evidence-crictl-inspect.json
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
+sudo crictl inspect "$CID" > "$EVIDENCE_DIR/evidence-crictl-inspect.json"
 sudo crictl inspect "$CID" | jq -r '.status.id, .status.image.image, .status.imageRef, .info.pid'
 PID=$(sudo crictl inspect "$CID" | jq -r '.info.pid')
 sudo runc state "$CID" 2>/dev/null || true   # containerd: add --root /run/containerd/runc/k8s.io to query runc directly
@@ -272,7 +276,9 @@ EOF
 Використовуйте мітки обережно, бо NetworkPolicy вибирає Поди за міткою, а не за іменем Пода. Якщо наявні мітки ізолювали б кожну репліку за Деплойментом, застосуйте політику з обома мітками в селекторі; вона збігається з нульовою кількістю Подів, доки не існує мітки інциденту, потім додайте мітку, щоб атомарно запустити ізоляцію. Це уникає вікна гонитви, де позначений Под досі не ізольований. Ця правка мітки змінює об'єкт Kubernetes. Спершу зафіксуйте оригінальний маніфест та включіть зміну мітки в нотатки про інцидент. Також перевірте кількість вибраних Подів після застосування політики. Правильна на вигляд політика deny-all, що вибирає нуль Подів, — це взагалі не локалізація, тоді як широкий селектор може спричинити збій у роботі здорових реплік. Пам'ятайте, що NetworkPolicy сама по собі не вибирає за нодою, образом чи посиланням на власника. Якщо вам потрібні ці поля, використайте `kubectl`, щоб ідентифікувати Под, а потім застосуйте мітку, що перетворює ваше рішення розслідування на селектор політики. ([Мережеві політики](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/), [kubectl get](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/))
 
 ```bash
-kubectl get pod "$POD" -n "$NS" -o yaml > evidence-before-label.yaml
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
+kubectl get pod "$POD" -n "$NS" -o yaml > "$EVIDENCE_DIR/evidence-before-label.yaml" &&
 kubectl label pod "$POD" -n "$NS" incident=cks-63 --overwrite
 kubectl get networkpolicy isolate-suspicious-pod -n "$NS" -o yaml
 ```
@@ -293,10 +299,15 @@ ResourceQuota не є першим важелем локалізації для 
 Усунення наслідків також потребує сигналу верифікації. Спостерігайте за розгортанням, перевірте дайджест нового образу, підтвердьте повноваження сервісного акаунта й тримайте політику ізоляції, доки поведінка заміни не буде доведена. Потім видаляйте тимчасові мітки та політики інциденту свідомо, а не як забуте сміття. Фінальний запис має поєднати знахідку з виправленням: підозрілий процес походив із записуваного шляху завантаження, виправлення прибирає шлях запису; зловживання API використовувало широкий сервісний акаунт, виправлення звужує прив'язку; ексфільтрація використовувала необмежений вихідний трафік, виправлення додає default-deny та явні дозволи. ([NIST SP 800-61 Revision 2](https://csrc.nist.gov/pubs/sp/800/61/r2/final), [Авторизація RBAC](https://v1-35.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/), [Мережеві політики](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/), [kubectl get](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/))
 
 ```bash
-kubectl get pod "$POD" -n "$NS" -o yaml > evidence-final-pod.yaml
-kubectl logs "$POD" -n "$NS" --all-containers --since=2h > evidence-final-logs.txt
-# Deletes the confirmed target Pod $POD in $NS after capturing final manifest and logs
-kubectl delete pod "$POD" -n "$NS"
+EVIDENCE_DIR=$(mktemp -d) &&
+printf 'Evidence: %s\n' "$EVIDENCE_DIR" &&
+kubectl get pod "$POD" -n "$NS" -o yaml > "$EVIDENCE_DIR/evidence-final-pod.yaml" &&
+kubectl logs "$POD" -n "$NS" --all-containers --since=2h > "$EVIDENCE_DIR/evidence-final-logs.txt" &&
+# Confirm the target and run the printed command once before checking the rollout.
+printf 'kubectl delete pod %q -n %q\n' "$POD" "$NS"
+```
+
+```bash
 kubectl rollout status deployment/web -n "$NS" --timeout=120s
 kubectl get pods -n "$NS" -l app=web -o wide
 ```
@@ -428,6 +439,9 @@ EOF
     --target=app \
     --container=investigator \
     -- /bin/bash
+else
+  echo 'Setup failed or is already recorded in this shell. Run cleanup before retrying.' >&2
+  false
 fi
 ```
 
@@ -447,8 +461,13 @@ find /proc/1/root/tmp -maxdepth 1 -type f -ls 2>/dev/null
 Після практики прибирайте лише після того, як ви підтвердили, які файли доказів зафіксували й на які запитання вони відповідають. Крок прибирання має відчуватися інакше, ніж крок локалізації. Локалізація тримає підозрюваний об'єкт доступним, зменшуючи шкоду. Прибирання прибирає лабораторні об'єкти, бо вправу завершено. У продакшені та сама різниця має значення. Ви маєте знати, чи команда зберігає, ізолює, збирає чи знищує докази, перш ніж її запускати. Якщо ви не можете назвати цю категорію, зробіть паузу й оберіть спершу менш руйнівну команду спостереження. Ця звичка перетворює швидке реагування на повторюваний робочий процес інциденту.
 
 ```bash
-if [[ -n ${LAB_NS_UID:-} && "$(kubectl get namespace "${LAB_NS:-cks-63-lab}" -o jsonpath='{.metadata.uid}' 2>/dev/null)" == "$LAB_NS_UID" ]]; then
-  kubectl delete namespace "${LAB_NS:-cks-63-lab}" && unset LAB_NS_UID
+if [[ -n ${LAB_NS_UID:-} ]] &&
+  current_uid=$(kubectl get namespace cks-63-lab --ignore-not-found -o jsonpath='{.metadata.uid}'); then
+  if [[ $current_uid != "$LAB_NS_UID" ]]; then
+    unset LAB_NS_UID
+  else
+    kubectl delete namespace cks-63-lab && unset LAB_NS_UID
+  fi
 fi
 if [[ -n ${LAB_DIR:-} && -d $LAB_DIR ]]; then
   rm -f -- "$LAB_DIR/lab-pod-before.yaml" "$LAB_DIR/lab-pod-logs.txt" && rmdir -- "$LAB_DIR" && unset LAB_DIR
