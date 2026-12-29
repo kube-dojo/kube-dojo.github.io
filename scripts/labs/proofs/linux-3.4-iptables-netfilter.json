@@ -1,20 +1,20 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "06c450ef1c5bfc01bca93367a345314790a09291092f56860fc078435da85017",
+  "page_sha256": "430b4c0a79b3423cf5f90c7c740bb644e0b7a6385843997d0a55ab1821d0eb7a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup: Build the practice network",
-      "line": 568,
+      "line": 612,
       "lang": "bash",
       "sha256": "3225222c747856aa7add10aebc3c43c1952619c9e0bb16e96f4b2396cdd7b261",
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "# Not a lab check: a helper that runs a bash block of the lesson above the exercise, byte for byte.\nrm -rf /var/tmp/kd-proof; mkdir /var/tmp/kd-proof && cat > /var/tmp/kd-proof/lib <<'EOF'\nPAGE=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md\"\nblock() { awk -v m=\"$1\" '/^```/ { if (inside) { inside = 0; if (bash && index(b, m)) { printf \"%s\", b; found = 1; exit } } else { inside = 1; bash = ($0 == \"```bash\"); b = \"\" } next } inside { b = b $0 \"\\n\" } END { exit !found }' \"$PAGE\"; }\nlesson() { block \"$1\" > /var/tmp/kd-proof/block.sh && bash --noprofile --norc -c '. /var/tmp/kd-nf-lab/env; . /var/tmp/kd-proof/block.sh' 2>&1; }\nhas() { grep -qF -- \"$2\" <<< \"$1\" || { echo \"MISSING: $2\"; return 1; }; }\nEOF",
+        "# Not a lab check: a helper that runs a bash block of the lesson above the exercise, byte for byte.\nrm -rf /var/tmp/kd-proof; mkdir /var/tmp/kd-proof && cat > /var/tmp/kd-proof/lib <<'EOF'\nPAGE=\"$GITHUB_WORKSPACE/src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md\"\nblock() { awk -v m=\"$1\" '/^```/ { if (inside) { inside = 0; if (bash && index(b, m)) { printf \"%s\", b; found = 1; exit } } else { inside = 1; bash = ($0 == \"```bash\"); b = \"\" } next } inside { b = b $0 \"\\n\" } END { exit !found }' \"$PAGE\"; }\nlesson() { block \"$1\" > /var/tmp/kd-proof/block.sh && bash --noprofile --norc -c '. /var/tmp/kd-nf-lab/env; . /var/tmp/kd-proof/block.sh' 2>&1; }\nhas() { grep -qF -- \"$2\" <<< \"$1\" || { echo \"MISSING: $2\"; return 1; }; }\ncounters() { node iptables-save -c -t filter; node iptables-save -c -t nat; }\ndelta() { counters > /var/tmp/kd-proof/c0; \"$@\" >&2; local x=$?; counters | diff /var/tmp/kd-proof/c0 - | grep '^> [:[]'; return $x; }\nEOF",
         "sudo iptables-save | grep -v '^#' | sed 's/\\[[0-9:]*\\]//' > /var/tmp/kd-proof/host.rules; sysctl -n net.ipv4.ip_forward > /var/tmp/kd-proof/host.forward; ip -br link | cut -d' ' -f1 > /var/tmp/kd-proof/host.links"
       ],
       "expect_output": [
@@ -22,13 +22,13 @@
       ],
       "verify": [
         "# A second setup must refuse while the lab exists.\n. \"$__lp_out/b1s3.sh\"; . \"$__lp_out/b1s4.sh\" | grep 'STOP, already in use: /var/tmp/kd-nf-lab'",
-        "# An interruption right after the first block: the clean-up works, and the lab starts again.\n. \"$__lp_out/b27s1.sh\" && test ! -e \"$LAB\" && mkdir \"$LAB\""
+        "# An interruption right after the first block: the clean-up works, and the lab starts again.\n. \"$__lp_out/b30s1.sh\" && test ! -e \"$LAB\" && mkdir \"$LAB\""
       ]
     },
     {
       "n": 2,
       "heading": "Setup: Build the practice network",
-      "line": 583,
+      "line": 627,
       "lang": "bash",
       "sha256": "6f29d3df27183376aecf8f42caa14ddd46436c2e3c985579636d6e8b4866beb7",
       "statements": 12,
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Setup: Build the practice network",
-      "line": 616,
+      "line": 660,
       "lang": "bash",
       "sha256": "ea6e2b1522e9f3ec94f720d426e3afed6f4221369eb0f89bd3fbeefa92338179",
       "statements": 2,
@@ -60,14 +60,17 @@
         "# Lesson: the reading commands, on this machine itself.\n. /var/tmp/kd-proof/lib; o=$(lesson 'sudo ip6tables -S'); echo \"$o\" | head -40; has \"$o\" 'nf_tables' && has \"$o\" '-P INPUT'",
         "# Lesson: -L without -v hides the interface, and REJECT is no policy.\nnode iptables -A INPUT -i lo -j ACCEPT; a=$(node iptables -L INPUT -n); b=$(node iptables -L INPUT -nv); node iptables -D INPUT -i lo -j ACCEPT; echo \"$a\"; echo \"$b\"; ! grep -w lo <<< \"$a\" && grep -w lo <<< \"$b\" && ! node iptables -P INPUT REJECT",
         "# Lesson: each backend shows only its own rules, and the kernel applies both. In a namespace of its own.\nsudo ip netns add kd-t; n() { sudo ip netns exec kd-t \"$@\"; }; n ip link set lo up; n ping -c 1 -W 1 127.0.0.1; a=$?; n iptables-legacy -A INPUT -p icmp -j DROP; r=$(n iptables -S 2>&1); n ping -c 1 -W 1 127.0.0.1; b=$?; sudo ip netns delete kd-t; echo \"$r\"; echo \"$a $b\"; test $a = 0 && test $b = 1 && ! grep -- '-j DROP' <<< \"$r\" && grep 'iptables-legacy tables present' <<< \"$r\"",
-        "# Lesson: TRACE, and the removal of its rules.\n. /var/tmp/kd-proof/lib; o=$(lesson 'xtables-monitor --trace'); echo \"$o\"; cat \"$LAB/trace.txt\"; has \"$(tail -n 1 <<< \"$o\")\" DROP; x=$?; lesson 'iptables -t raw -D PREROUTING'; y=$?; test $x$y = 00 && test \"$(node iptables -S | grep -c -- '^-A')$(node iptables -t raw -S | grep -c -- '^-A')\" = 00",
-        "# Lesson: rp_filter drops between PREROUTING and INPUT, and no rule counts it. The higher value of all and the interface wins.\nnode iptables -t raw -A PREROUTING -s 10.55.0.1; node iptables -A INPUT -s 10.55.0.1; all=$(node sysctl -n net.ipv4.conf.all.rp_filter); up=$(node sysctl -n net.ipv4.conf.uplink.rp_filter); client ip addr add 10.55.0.1/32 dev lo; node ip route add 10.55.0.0/24 dev web1; count() { node iptables-save -c | grep 10.55; }; node sysctl -w net.ipv4.conf.all.rp_filter=2 net.ipv4.conf.uplink.rp_filter=1; client ping -c 1 -W 1 -I 10.55.0.1 192.0.2.1; loose=$(count); node sysctl -w net.ipv4.conf.all.rp_filter=0; node iptables -Z INPUT; client ping -c 1 -W 1 -I 10.55.0.1 192.0.2.1; strict=$(count); node nstat -az TcpExtIPReversePathFilter; client ip addr del 10.55.0.1/32 dev lo; node ip route del 10.55.0.0/24 dev web1; node sysctl -w net.ipv4.conf.all.rp_filter=$all net.ipv4.conf.uplink.rp_filter=$up; node iptables -t raw -F; node iptables -F INPUT; echo \"loose: $loose\"; echo \"strict: $strict\"; grep -F '[1:84] -A INPUT' <<< \"$loose\" && grep -F '[2:168] -A PREROUTING' <<< \"$strict\" && grep -F '[0:0] -A INPUT' <<< \"$strict\""
+        "# Lesson: TRACE on the closed rule set, and the removal of all its rules.\n. /var/tmp/kd-proof/lib; lesson 'iptables -A INPUT -s 192.0.2.0/24 -p tcp -j DROP' || exit 1; o=$(lesson 'xtables-monitor --trace'); echo \"$o\"; cat \"$LAB/trace.txt\"; has \"$(tail -n 1 <<< \"$o\")\" 'filter:INPUT:rule:' && has \"$(tail -n 1 <<< \"$o\")\" 'DROP  -4 -t filter -A INPUT -s 192.0.2.0/24 -p tcp -j DROP'; x=$?; lesson 'iptables -t raw -D PREROUTING'; y=$?; test $x$y = 00 && test \"$(node iptables -S | grep -c -- '^-A')$(node iptables -t raw -S | grep -c -- '^-A')\" = 00",
+        "# Lesson: rp_filter drops between PREROUTING and INPUT, and no rule counts it. The higher value of all and the interface wins.\nnode iptables -t raw -A PREROUTING -s 10.55.0.1; node iptables -A INPUT -s 10.55.0.1; all=$(node sysctl -n net.ipv4.conf.all.rp_filter); up=$(node sysctl -n net.ipv4.conf.uplink.rp_filter); client ip addr add 10.55.0.1/32 dev lo; node ip route add 10.55.0.0/24 dev web1; count() { node iptables-save -c | grep 10.55; }; node sysctl -w net.ipv4.conf.all.rp_filter=2 net.ipv4.conf.uplink.rp_filter=1; client ping -c 1 -W 1 -I 10.55.0.1 192.0.2.1; loose=$(count); node sysctl -w net.ipv4.conf.all.rp_filter=0; node iptables -Z INPUT; client ping -c 1 -W 1 -I 10.55.0.1 192.0.2.1; strict=$(count); node nstat -az TcpExtIPReversePathFilter; client ip addr del 10.55.0.1/32 dev lo; node ip route del 10.55.0.0/24 dev web1; node sysctl -w net.ipv4.conf.all.rp_filter=$all net.ipv4.conf.uplink.rp_filter=$up; node iptables -t raw -F; node iptables -F INPUT; echo \"loose: $loose\"; echo \"strict: $strict\"; grep -F '[1:84] -A INPUT' <<< \"$loose\" && grep -F '[2:168] -A PREROUTING' <<< \"$strict\" && grep -F '[0:0] -A INPUT' <<< \"$strict\"",
+        "# Lesson: a packet that the routing decision throws away. Rules without a target in mangle INPUT and FORWARD stay at 0.\nfor c in PREROUTING INPUT FORWARD; do node iptables -t mangle -A $c -p tcp --dport 8080; done; node sysctl -qw net.ipv4.ip_forward=0; fetch web1 http://10.244.2.6:8080/; a=$?; o=$(node iptables-save -c -t mangle | grep 8080); node sysctl -qw net.ipv4.ip_forward=1; node iptables -t mangle -F; echo \"$o\"; test $a = 28 && grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING' <<< \"$o\" && test \"$(grep -c '^\\[0:0\\]' <<< \"$o\")\" = 2",
+        "# Quiz 1: a blocked request, then blocked replies. Port 8080 of kd-client plays the HTTPS server.\nnode iptables -A OUTPUT -p tcp --dport 8080 -j DROP; node iptables -Z; fetch node http://192.0.2.10:8080/; a=$?; o=$(node iptables-save -c -t filter); node iptables -F OUTPUT; node iptables -P INPUT DROP; node iptables -A OUTPUT -p tcp --dport 8080 -j ACCEPT; node iptables -Z; fetch node http://192.0.2.10:8080/; b=$?; i=$(node iptables-save -c -t filter); node iptables -P INPUT ACCEPT; node iptables -F OUTPUT; echo \"$o\"; echo \"$i\"; test $a$b = 2828 && grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A OUTPUT .*DROP' <<< \"$o\" && grep -F ':INPUT ACCEPT [0:0]' <<< \"$o\" && grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A OUTPUT .*ACCEPT' <<< \"$i\" && grep -E '^:INPUT DROP \\[[1-9]' <<< \"$i\"",
+        "# Quiz 1: a rule that accepts everything from port 443 admits a new connection from outside.\nnode iptables -A INPUT -p tcp --sport 443 -j ACCEPT; node iptables -P INPUT DROP; fetch client http://192.0.2.1:8080/; a=$?; client curl -sS --noproxy '*' -m 2 --local-port 443 http://192.0.2.1:8080/; b=$?; node iptables -P INPUT ACCEPT; node iptables -F INPUT; test $a = 28 && test $b = 0"
       ]
     },
     {
       "n": 4,
       "heading": "Part 1: Protect the node",
-      "line": 651,
+      "line": 695,
       "lang": "bash",
       "sha256": "86783160d0c8d2e8aa87c1cf8053a18404f9929959b89af0283b2dec080b2372",
       "statements": 5,
@@ -76,7 +79,7 @@
     {
       "n": 5,
       "heading": "Part 1: Protect the node",
-      "line": 662,
+      "line": 706,
       "lang": "bash",
       "sha256": "7a0fe2ee500db07a606c5318e05a793ea1e836d3ab77c142343f30311e984090",
       "statements": 4,
@@ -98,7 +101,7 @@
     {
       "n": 6,
       "heading": "Part 1: Protect the node",
-      "line": 671,
+      "line": 715,
       "lang": "bash",
       "sha256": "697f49cd7b45ac81f8bc863cacc007acac20d6e18e282d7c16e775a68761ac77",
       "statements": 4,
@@ -118,20 +121,30 @@
         }
       ],
       "verify": [
-        "node iptables -S INPUT 1 | grep 'RELATED,ESTABLISHED -j ACCEPT' && fetch client http://192.0.2.1:8080/ && fetch node http://10.244.1.5:8080/"
+        "node iptables -S INPUT 1 | grep 'RELATED,ESTABLISHED -j ACCEPT' && fetch client http://192.0.2.1:8080/ && fetch node http://10.244.1.5:8080/",
+        "# Quiz 7: a missing rule for NEW, then a shadowed one. Port 8080 plays SSH. A connection that is already open survives the DROP.\n. /var/tmp/kd-proof/lib; node iptables -D INPUT 3; o=$(delta fetch client http://192.0.2.1:8080/); a=$?; node iptables -I INPUT 3 -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT; client bash -c 'exec 3<>/dev/tcp/192.0.2.1/8080; : > /var/tmp/kd-proof/open; timeout 10 bash -c \"until [ -e /var/tmp/kd-proof/go ]; do sleep 0.1; done\"; printf \"GET / HTTP/1.0\\r\\n\\r\\n\" >&3; timeout 3 cat <&3' > /var/tmp/kd-proof/old.txt & p=$!; timeout 10 bash -c 'until [ -e /var/tmp/kd-proof/open ]; do sleep 0.1; done'; node iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP; s=$(delta fetch client http://192.0.2.1:8080/); b=$?; touch /var/tmp/kd-proof/go; wait $p; node iptables -D INPUT 2; echo \"missing: $o\"; echo \"shadowed: $s\"; cat /var/tmp/kd-proof/old.txt; test $a$b = 2828 && has \"$o\" ':INPUT DROP' && ! grep -- '-A INPUT' <<< \"$o\" | grep -v 'RELATED,ESTABLISHED' && grep -- '-A INPUT .*-j DROP' <<< \"$s\" && ! grep 'NEW -j ACCEPT' <<< \"$s\" && ! grep ':INPUT DROP' <<< \"$s\" && has \"$(cat /var/tmp/kd-proof/old.txt)\" 'hello from node'"
       ]
     },
     {
       "n": 7,
       "heading": "Part 2: Publish a backend",
-      "line": 688,
+      "line": 735,
       "lang": "bash",
-      "sha256": "d27bdda2b9173124db65306645edcea4056360bbd48d640658892a7a1163734c",
-      "statements": 5,
+      "sha256": "f2933b124be6c0f7ecb87a98d70f5e041c3b36bf7253675de8181b4d12c0e3b4",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Part 2: Publish a backend",
+      "line": 745,
+      "lang": "bash",
+      "sha256": "c246ad1be8edf98653e8ff4ab5ea65f447085adbdd765ebaaade099f9b359066",
+      "statements": 1,
       "run": "required",
       "expect_failures": [
         {
-          "statement": 5,
+          "statement": 1,
           "output": [
             "timed out"
           ]
@@ -139,30 +152,31 @@
       ]
     },
     {
-      "n": 8,
+      "n": 9,
       "heading": "Part 2: Publish a backend",
-      "line": 698,
+      "line": 751,
       "lang": "bash",
       "sha256": "bda32f6a23a24ffa49756212cff3251549bf935f7e22a1fea132648799a013e0",
       "statements": 2,
       "run": "required",
       "verify": [
-        "# The symptom of the page: DNAT counts, both FORWARD rules do not, the policy does.\no=$(node iptables-save -c); echo \"$o\"; grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING .*DNAT' <<< \"$o\" && test \"$(grep -c '^\\[0:0\\] -A FORWARD' <<< \"$o\")\" = 2 && grep -E '^:FORWARD DROP \\[[1-9]' <<< \"$o\""
+        "# The symptom of the page: DNAT counts, both FORWARD rules do not, the policy does.\no=$(node iptables-save -c); echo \"$o\"; grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING .*DNAT' <<< \"$o\" && test \"$(grep -c '^\\[0:0\\] -A FORWARD' <<< \"$o\")\" = 2 && grep -E '^:FORWARD DROP \\[[1-9]' <<< \"$o\"",
+        "# One connection attempt, at least two packets in the nat table, and no entry in conntrack: the dropped packets were never confirmed.\nn=$(node iptables-save -c -t nat | sed -n 's/^\\[\\([0-9]*\\):.*DNAT.*/\\1/p'); c=$(node conntrack -L -p tcp --orig-port-dst 80 2>/dev/null); echo \"$n packets, entries: $c\"; test \"$n\" -ge 2 && test -z \"$c\""
       ]
     },
     {
-      "n": 9,
+      "n": 10,
       "heading": "Part 2: Publish a backend",
-      "line": 703,
+      "line": 759,
       "lang": "text",
       "sha256": "a4b4270d9bfece78cdf0ce4af29d85c9c0745ec4db28be52cfa637c521848ba7",
       "run": "skip",
       "reason": "Sample output of the commands around it, not a command. The blocks and checks of the proof run those commands."
     },
     {
-      "n": 10,
+      "n": 11,
       "heading": "Part 2: Publish a backend",
-      "line": 720,
+      "line": 773,
       "lang": "bash",
       "sha256": "78db7860a412635d02f34198bb11080e5623f75c87395825c2b1c99f15dc491e",
       "statements": 3,
@@ -174,34 +188,55 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "heading": "Part 2: Publish a backend",
-      "line": 726,
+      "line": 779,
       "lang": "text",
       "sha256": "333c9254ede1c7c045bc016f4cac28b671e198dd998e92749f9ea2f331689157",
       "run": "skip",
       "reason": "Sample output of the commands around it, not a command. The blocks and checks of the proof run those commands."
     },
     {
-      "n": 12,
+      "n": 13,
       "heading": "Part 2: Publish a backend",
-      "line": 735,
+      "line": 788,
       "lang": "bash",
-      "sha256": "24657f2f180c5eb3a13676c4437f005410e635576358de9be42e290e0727254a",
-      "statements": 4,
+      "sha256": "ce2535c71f49c40769cd0a8a5894990bdf1a633a820dc5be2d8478a0d4df9e5d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "hello from web1"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Part 2: Publish a backend",
+      "line": 800,
+      "lang": "bash",
+      "sha256": "c205b93ad75ad76b2ed8f098640e3dcda3319b7915c32511ce37c92d2385a8c7",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "hello from web1"
       ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "-A FORWARD"
+          ]
+        }
+      ],
       "verify": [
-        "grep -E '^ +0 +0 DROP' \"$__lp_out/b12s3.stdout\"",
-        "# Quiz 2: the original port still matches in FORWARD, and Go further: the source is still the client.\nnode iptables -I FORWARD 1 -p tcp -m conntrack --ctorigdstport 80 -j DROP; fetch client http://192.0.2.1/; a=$?; node iptables -D FORWARD 1; node iptables -I FORWARD 1 -d 10.244.1.5 ! -s 192.0.2.10 -j DROP; fetch client http://192.0.2.1/; b=$?; node iptables -D FORWARD 1; test $a = 28 && test $b = 0"
+        "# One request moves no rule for port 80 in INPUT, but the rule for NEW in FORWARD. Both rules for port 80 are gone again.\n! grep -- '-A INPUT .*--dport 80\\b' \"$__lp_out/b14s4.stdout\" && grep -- '^> .*-A FORWARD .*NEW -j ACCEPT' \"$__lp_out/b14s4.stdout\" && ! node iptables -S INPUT | grep 'dport 80 '",
+        "# Quiz 2: two public ports, one backend port. Only the original port tells them apart.\nnode iptables -t nat -A PREROUTING -d 192.0.2.1 -p tcp --dport 8088 -j DNAT --to-destination 10.244.1.5:8080; two() { fetch client http://192.0.2.1:8088/ >&2; x=$?; fetch client http://192.0.2.1/ >&2; echo \"$x $?\"; }; all=$(two); node iptables -I FORWARD 1 -p tcp --dport 8088 -j DROP; none=$(two); node iptables -R FORWARD 1 -p tcp --dport 8080 -j DROP; both=$(two); node iptables -D FORWARD 1; node iptables -I FORWARD 1 -p tcp -m conntrack --ctorigdstport 8088 -j DROP; fetch client http://192.0.2.1:8088/; x=$?; c1=$(node iptables-save -c | grep ctorigdstport); fetch client http://192.0.2.1/; y=$?; c2=$(node iptables-save -c | grep ctorigdstport); node iptables -D FORWARD 1; node iptables -t nat -D PREROUTING -d 192.0.2.1 -p tcp --dport 8088 -j DNAT --to-destination 10.244.1.5:8080; echo \"$all / $none / $both / $x $y\"; echo \"$c1\"; echo \"$c2\"; test \"$all/$none/$both/$x $y\" = '0 0/0 0/28 28/28 0' && grep -E '^\\[[1-9]' <<< \"$c1\" && test \"$c1\" = \"$c2\"",
+        "# Go further: in FORWARD, the source is still the client.\nnode iptables -I FORWARD 1 -d 10.244.1.5 ! -s 192.0.2.10 -j DROP; fetch client http://192.0.2.1/; b=$?; node iptables -D FORWARD 1; test $b = 0"
       ]
     },
     {
-      "n": 13,
+      "n": 15,
       "heading": "Part 3: Give the backends a way out",
-      "line": 752,
+      "line": 816,
       "lang": "bash",
       "sha256": "3f89a4fa822947a31e34d0173f8c962a07338cb9802e2c308fa3337949a6ec1a",
       "statements": 1,
@@ -219,9 +254,9 @@
       ]
     },
     {
-      "n": 14,
+      "n": 16,
       "heading": "Part 3: Give the backends a way out",
-      "line": 769,
+      "line": 833,
       "lang": "bash",
       "sha256": "58ee1f554877ac205a3acfb027c67a7afad0559709c5383a80e6920df7c6c084",
       "statements": 2,
@@ -239,42 +274,45 @@
       ]
     },
     {
-      "n": 15,
+      "n": 17,
       "heading": "Part 3: Give the backends a way out",
-      "line": 776,
+      "line": 840,
       "lang": "bash",
       "sha256": "5c24bd348fa9657a636869cf4b7d121471ef52e63f087071d288d4071c0a6fc0",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "hello from client"
+      ],
+      "verify": [
+        "# Quiz 3: a range that does not fit, then a forwarding failure.\n. /var/tmp/kd-proof/lib; node iptables -t nat -R POSTROUTING 1 -s 10.224.0.0/16 -o uplink -j MASQUERADE; r=$(delta fetch web1 http://192.0.2.10:8080/); a=$?; node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE; node iptables -D FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT; f=$(delta fetch web1 http://192.0.2.10:8080/); b=$?; node iptables -A FORWARD -s 10.244.0.0/16 -m conntrack --ctstate NEW -j ACCEPT; echo \"range: $r\"; echo \"forwarding: $f\"; test $a$b = 2828 && has \"$r\" '-A FORWARD -s 10.244.0.0/16' && has \"$r\" ':POSTROUTING ACCEPT' && ! grep 'MASQUERADE\\|:FORWARD DROP' <<< \"$r\" && has \"$f\" ':FORWARD DROP' && ! grep 'POSTROUTING' <<< \"$f\" && fetch web1 http://192.0.2.10:8080/"
       ]
     },
     {
-      "n": 16,
+      "n": 18,
       "heading": "Part 3: Give the backends a way out",
-      "line": 784,
+      "line": 848,
       "lang": "bash",
       "sha256": "05e2cc4309b98a8c275d840993bb9c97391baeebbd9ab5a0bffb655b72b17790",
       "statements": 2,
       "run": "required",
       "verify": [
-        "grep '^192.0.2.1 ' \"$__lp_out/b16s1.stdout\" && grep '^192.0.2.10 ' \"$__lp_out/b16s2.stdout\""
+        "grep '^192.0.2.1 ' \"$__lp_out/b18s1.stdout\" && grep '^192.0.2.10 ' \"$__lp_out/b18s2.stdout\""
       ]
     },
     {
-      "n": 17,
+      "n": 19,
       "heading": "Part 4: Build a Service by hand",
-      "line": 795,
+      "line": 859,
       "lang": "bash",
       "sha256": "84b0130a60ae1cd85669fed9a5df76ce4884db6e9ddec5dd27c82936f7655be2",
       "statements": 8,
       "run": "required"
     },
     {
-      "n": 18,
+      "n": 20,
       "heading": "Part 4: Build a Service by hand",
-      "line": 808,
+      "line": 872,
       "lang": "bash",
       "sha256": "5947bdc7737a42e51b98faf7423e8099822dddaf7aa6e4f21041a3120e025309",
       "statements": 2,
@@ -288,9 +326,9 @@
       ]
     },
     {
-      "n": 19,
+      "n": 21,
       "heading": "Part 4: Build a Service by hand",
-      "line": 817,
+      "line": 881,
       "lang": "bash",
       "sha256": "763d42baba1e4596b56b8201f1a42b791e0fefe7715e5af9f6d93346b910e91d",
       "statements": 1,
@@ -300,33 +338,35 @@
         "hello from web2"
       ],
       "verify": [
-        "! grep 'hello from web1' \"$__lp_out/b19s1.stdout\"",
-        "# The packets come back to web1 and vanish in the routing decision, before INPUT.\nweb1 iptables -t raw -A PREROUTING -s 10.244.1.5 -p tcp --dport 8080; web1 iptables -A INPUT -s 10.244.1.5 -p tcp --dport 8080; for i in $(seq 8); do fetch web1 http://10.96.0.100/; done; r=$(web1 iptables-save -c | grep 10.244.1.5); web1 iptables -t raw -F; web1 iptables -F INPUT; echo \"$r\"; grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING' <<< \"$r\" && grep -F '[0:0] -A INPUT' <<< \"$r\""
+        "! grep 'hello from web1' \"$__lp_out/b21s1.stdout\"",
+        "# The packets come back to web1 and vanish in the routing decision, before INPUT.\nweb1 iptables -t raw -A PREROUTING -s 10.244.1.5 -p tcp --dport 8080; web1 iptables -A INPUT -s 10.244.1.5 -p tcp --dport 8080; for i in $(seq 8); do fetch web1 http://10.96.0.100/; done; r=$(web1 iptables-save -c | grep 10.244.1.5); web1 iptables -t raw -F; web1 iptables -F INPUT; echo \"$r\"; grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING' <<< \"$r\" && grep -F '[0:0] -A INPUT' <<< \"$r\"",
+        "# A request that hung leaves an entry in conntrack. With the right rules, a new request from the same source port still hangs.\np=$(node conntrack -L -p tcp 2>/dev/null | sed -n 's/.*SYN_SENT src=10.244.1.5 dst=10.96.0.100 sport=\\([0-9]*\\) .*/\\1/p' | head -n 1); echo \"$p\" > /var/tmp/kd-proof/stale; node iptables -t nat -A POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE; web1 curl -sS --noproxy '*' -m 2 --local-port \"$p\" http://10.96.0.100/; x=$?; node iptables -t nat -D POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE; echo \"source port $p: exit $x\"; test -n \"$p\" && test $x = 28"
       ]
     },
     {
-      "n": 20,
+      "n": 22,
       "heading": "Part 4: Build a Service by hand",
-      "line": 834,
+      "line": 898,
       "lang": "bash",
-      "sha256": "36c120d82231aea03e3648a795b820d63777fbafd969cd3ea3fd251661214519",
-      "statements": 3,
+      "sha256": "6a33ccd61c050c204e6c1b8b00d19fd13d111f601b38ead4985bea5c0c874a06",
+      "statements": 4,
       "run": "required",
       "verify": [
-        "! grep -i 'timed\\|curl' \"$__lp_out/b20s3.stdout\" && test \"$(awk '{ n += $1 } END { print n }' \"$__lp_out/b20s3.stdout\")\" = 10",
-        "# The rules, the forwarding setting and the devices of this machine itself did not change.\nsudo iptables-save | grep -v '^#' | sed 's/\\[[0-9:]*\\]//' | diff /var/tmp/kd-proof/host.rules - && test \"$(sysctl -n net.ipv4.ip_forward)\" = \"$(cat /var/tmp/kd-proof/host.forward)\" && ip -br link | cut -d' ' -f1 | diff /var/tmp/kd-proof/host.links -"
+        "! grep -i 'timed\\|curl' \"$__lp_out/b22s4.stdout\" && test \"$(awk '{ n += $1 } END { print n }' \"$__lp_out/b22s4.stdout\")\" = 10",
+        "# The rules, the forwarding setting and the devices of this machine itself did not change.\nsudo iptables-save | grep -v '^#' | sed 's/\\[[0-9:]*\\]//' | diff /var/tmp/kd-proof/host.rules - && test \"$(sysctl -n net.ipv4.ip_forward)\" = \"$(cat /var/tmp/kd-proof/host.forward)\" && ip -br link | cut -d' ' -f1 | diff /var/tmp/kd-proof/host.links -",
+        "# After conntrack -F, the same source port works.\nweb1 curl -sS --noproxy '*' -m 2 --local-port \"$(cat /var/tmp/kd-proof/stale)\" http://10.96.0.100/"
       ]
     },
     {
-      "n": 21,
+      "n": 23,
       "heading": "Part 4: Build a Service by hand",
-      "line": 847,
+      "line": 914,
       "lang": "bash",
       "sha256": "6d0f2eb95a33f1e4a39d793d99d1aba4ae40bc93582ea07f20721ae668977f70",
       "statements": 11,
       "run": "required",
       "preconditions": [
-        "# Docker does not answer: the block records no cluster.\nexport DOCKER_HOST=unix:///nonexistent; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; test -z \"$DAEMON\" && test ! -e \"$LAB/cluster\"",
+        "# Docker does not answer: the block records no cluster.\nexport DOCKER_HOST=unix:///nonexistent; . \"$__lp_out/b23s1.sh\"; . \"$__lp_out/b23s2.sh\"; test -z \"$DAEMON\" && test ! -e \"$LAB/cluster\"",
         "node iptables-save | grep -- '^-A' | sort > /var/tmp/kd-proof/built.rules"
       ],
       "expect_output": [
@@ -342,22 +382,24 @@
       "verify": [
         "# Lesson: the way of a NodePort, and the last rule of KUBE-SERVICES.\ndocker exec kd-nf-control-plane iptables-save -t nat | grep -E 'KUBE-(SERVICES|NODEPORTS|EXT|MARK|POSTROUTING)'; docker exec kd-nf-control-plane iptables -t nat -S KUBE-SERVICES | tail -n 1 | grep 'dst-type LOCAL -j KUBE-NODEPORTS'",
         "# externalTrafficPolicy: Local uses a KUBE-SVL chain, which does not exist before.\ndocker exec kd-nf-control-plane iptables-save -t nat | grep KUBE-SVL- && exit 1; cluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Local\"}}' && sleep 3; docker exec kd-nf-control-plane iptables-save -t nat | grep default/web | grep -- '-A KUBE-SVL-'; x=$?; cluster patch service web -p '{\"spec\":{\"externalTrafficPolicy\":\"Cluster\"}}'; test $x = 0",
-        "# Quiz 5: the check for the mode, on a node in iptables mode.\ndocker exec kd-nf-control-plane sh -c 'curl -s http://localhost:10249/proxyMode; echo; nft list tables' | tee /dev/stderr | grep -x iptables"
+        "# Quiz 5: the check for the mode, on a node in iptables mode.\ndocker exec kd-nf-control-plane sh -c 'curl -s http://localhost:10249/proxyMode; echo; nft list tables' | tee /dev/stderr | grep -x iptables",
+        "# Quiz 5: in iptables mode, exactly one of the two backends names the ClusterIP. Both must be readable.\nl=$(docker exec kd-nf-control-plane iptables-legacy-save) || { echo \"legacy: not readable\"; exit 1; }; n=$(docker exec kd-nf-control-plane iptables-nft-save) || { echo \"nft: not readable\"; exit 1; }; ip=$(cluster get service web -o jsonpath='{.spec.clusterIP}'); a=$(grep -cF -- \"-d $ip/32\" <<< \"$l\"); b=$(grep -cF -- \"-d $ip/32\" <<< \"$n\"); echo \"ClusterIP $ip, legacy: $a, nft: $b\"; test -n \"$ip\" && { { test $a = 0 && test $b -gt 0; } || { test $b = 0 && test $a -gt 0; }; }",
+        "# Quiz 5: with internalTrafficPolicy Local, the rule of the ClusterIP leads to a KUBE-SVL chain, before and after to KUBE-SVC.\nip=$(cluster get service web -o jsonpath='{.spec.clusterIP}'); jump() { docker exec kd-nf-control-plane iptables-save -t nat | grep -F -- \"-A KUBE-SERVICES -d $ip/32\" | grep -o 'KUBE-SV[CL]-'; }; policy() { cluster patch service web -p \"{\\\"spec\\\":{\\\"internalTrafficPolicy\\\":\\\"$1\\\"}}\" && sleep 3; }; a=$(jump); policy Local; b=$(jump); w=$(docker exec kd-nf-control-plane curl -s -m 5 \"http://$ip/hostname\"); policy Cluster; c=$(jump); echo \"$a $b $c, answer: $w\"; test \"$a $b $c\" = 'KUBE-SVC- KUBE-SVL- KUBE-SVC-' && grep '^web-' <<< \"$w\""
       ]
     },
     {
-      "n": 22,
+      "n": 24,
       "heading": "Part 4: Build a Service by hand",
-      "line": 865,
+      "line": 932,
       "lang": "text",
       "sha256": "f62acb41d278b7a2731562afd6830894f3546e6b0ef4d87c62d8ec231249b32c",
       "run": "skip",
       "reason": "Sample output of the commands around it, not a command. The blocks and checks of the proof run those commands."
     },
     {
-      "n": 23,
+      "n": 25,
       "heading": "Part 4: Build a Service by hand",
-      "line": 881,
+      "line": 948,
       "lang": "bash",
       "sha256": "c5f775d10b612584f4f0b39a21feaa4abdf989d04c436975fd7145333d2ec672",
       "statements": 4,
@@ -365,34 +407,46 @@
       "expect_output": [
         "has no endpoints",
         "REJECT"
+      ],
+      "verify": [
+        "# Quiz 5: the same node in nftables mode. A Service still works, the table is there, and no iptables backend holds KUBE-SVC.\ncluster -n kube-system get configmap kube-proxy -o yaml | sed 's/mode: \"\\?iptables\"\\?/mode: nftables/' | cluster apply -f - && cluster -n kube-system rollout restart daemonset/kube-proxy && cluster -n kube-system rollout status daemonset/kube-proxy --timeout=120s && timeout 60 bash -c 'until docker exec kd-nf-control-plane nft list tables | grep -q \"ip kube-proxy\"; do sleep 1; done' && sleep 3; e() { docker exec kd-nf-control-plane \"$@\"; }; m=$(e curl -s http://localhost:10249/proxyMode) && t=$(e nft list tables) && v=$(e curl -sk -m 5 https://10.96.0.1/version) && l=$(e iptables-legacy-save) && n=$(e iptables-nft-save) || { echo \"a reading failed\"; exit 1; }; echo \"$m\"; echo \"$t\"; echo \"$v\"; echo \"lines read: legacy $(grep -c . <<< \"$l\"), nft $(grep -c . <<< \"$n\")\"; test \"$m\" = nftables && grep -E '^table ip kube-proxy' <<< \"$t\" && grep gitVersion <<< \"$v\" && ! grep KUBE-SVC <<< \"$l$n\""
       ]
     },
     {
-      "n": 24,
+      "n": 26,
       "heading": "Part 4: Build a Service by hand",
-      "line": 888,
+      "line": 955,
       "lang": "text",
       "sha256": "a89270f06cbdd4d67ba1e804b8af9c299bd3f87063a4730c687d7e930c2acc4e",
       "run": "skip",
       "reason": "Sample output of the commands around it, not a command. The blocks and checks of the proof run those commands."
     },
     {
-      "n": 25,
+      "n": 27,
       "heading": "Part 5: Find four faults",
-      "line": 902,
+      "line": 966,
       "lang": "bash",
-      "sha256": "7a94e3916567b89dd836eecd40969daf42dc65237d785284c0157453a520028a",
-      "statements": 5,
+      "sha256": "6a8e1fbfeb656d4396e258718f1196bc45bcbfd83fd4e434d95b5995470040f8",
+      "statements": 4,
       "run": "required",
       "verify": [
         "test \"$(sudo bash \"$LAB/check\" | grep -c ' ok$')\" = 5",
-        "# The good rules are the rules that the learner built.\nnode iptables-save | grep -- '^-A' | sort | diff /var/tmp/kd-proof/built.rules - "
+        "# The good rules are the rules that the learner built.\nnode iptables-save | grep -- '^-A' | sort | diff /var/tmp/kd-proof/built.rules -"
       ]
     },
     {
-      "n": 26,
+      "n": 28,
       "heading": "Part 5: Find four faults",
-      "line": 976,
+      "line": 1026,
+      "lang": "bash",
+      "sha256": "1ab0cb0cc743ed7bd41f111d8ef3820066a393423f8fb5e898f394b45c620c03",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 29,
+      "heading": "Part 5: Find four faults",
+      "line": 1048,
       "lang": "bash",
       "sha256": "ab56791b62d137972bcf5d10bc0e53d18f378d18a0db00a5da7da47116f12b7d",
       "statements": 2,
@@ -409,16 +463,16 @@
       ]
     },
     {
-      "n": 27,
+      "n": 30,
       "heading": "Part 6: Clean up",
-      "line": 1010,
+      "line": 1082,
       "lang": "bash",
       "sha256": "36c68c25b465effa6976d2e2578b4be864d33d3002aac90123e889cbe09cb4ac",
       "statements": 2,
       "run": "required",
       "preconditions": [
         "test -n \"$(docker ps -q --filter name=kd-nf-control-plane)\"",
-        "# Docker answers from another daemon: the clean-up removes the namespaces, but keeps the cluster and its record. The block then runs again.\nexport DOCKER_HOST=unix:///nonexistent; . \"$__lp_out/b27s1.sh\" | grep 'STOP: the cluster kd-nf' && test -s \"$LAB/cluster\" && test -s \"$LAB/kubeconfig\" && ! ip netns list | grep -E 'kd-(client|node|web1|web2)'"
+        "# Docker answers from another daemon: the clean-up removes the namespaces, but keeps the cluster and its record. The block then runs again.\nexport DOCKER_HOST=unix:///nonexistent; . \"$__lp_out/b30s1.sh\" | grep 'STOP: the cluster kd-nf' && test -s \"$LAB/cluster\" && test -s \"$LAB/kubeconfig\" && ! ip netns list | grep -E 'kd-(client|node|web1|web2)'"
       ],
       "expect_output": [
         "no lab namespaces"
@@ -426,9 +480,9 @@
       "verify": [
         "test ! -e /var/tmp/kd-nf-lab && ! pgrep -f 'http.server 8080'",
         "# The cluster is gone, and the default kubeconfig never knew it.\ntest -z \"$(docker ps -aq --filter name=kd-nf)\" && ! grep -s kd-nf ~/.kube/config",
-        "for i in 1 2; do . \"$__lp_out/b27s$i.sh\" || exit 1; done",
-        "# Interrupted half-way: one namespace is gone, its server too, and the directory is still there.\nmkdir /var/tmp/kd-nf-lab && sudo ip netns add kd-web2 && for i in 1 2; do . \"$__lp_out/b27s$i.sh\" || exit 1; done; test ! -e /run/netns/kd-web2 && test ! -e /var/tmp/kd-nf-lab",
-        "# Without the directory of the lab, the clean-up leaves a namespace of somebody else alone.\nsudo ip netns add kd-web2; . \"$__lp_out/b27s1.sh\"; ip netns list | grep kd-web2; x=$?; sudo ip netns delete kd-web2; test $x = 0"
+        "for i in 1 2; do . \"$__lp_out/b30s$i.sh\" || exit 1; done",
+        "# Interrupted half-way: one namespace is gone, its server too, and the directory is still there.\nmkdir /var/tmp/kd-nf-lab && sudo ip netns add kd-web2 && for i in 1 2; do . \"$__lp_out/b30s$i.sh\" || exit 1; done; test ! -e /run/netns/kd-web2 && test ! -e /var/tmp/kd-nf-lab",
+        "# Without the directory of the lab, the clean-up leaves a namespace of somebody else alone.\nsudo ip netns add kd-web2; . \"$__lp_out/b30s1.sh\"; ip netns list | grep kd-web2; x=$?; sudo ip netns delete kd-web2; test $x = 0"
       ]
     }
   ]
