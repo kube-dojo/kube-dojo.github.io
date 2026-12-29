@@ -4,6 +4,188 @@
   "superseded": {"reason": "Workflow change", "order": "OO-KD-REREVIEW-1102 / C-4156", "date": "2026-11-02", "history": "Reviews, receipts, acceptance references and findings remain valid history and are not deleted."},
   "pages": [
     {
+      "path": "linux/foundations/container-primitives/module-2.1-namespaces.md",
+      "page_digest": "sha256:afedcdc93588ff584c3df106c5e4c9e9e8e31a5572e98ca45f5cd5d9697dae23",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5047#issuecomment-8118278527",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4905#issuecomment-8127404451 (scored before corrections)"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/e7401917a655ddff028551a1c15e93a7dd341d0d/src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095929086/job/161085383155",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095929112/artifacts/17970742766 (linux-2.1-namespaces/index.json, 23 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/container-primitives/module-2.1-namespaces/ HTTP 200 at 2026-12-29T00:17:06Z, revised text present. HTML sha256:b9294a5e8da2a2528dc7fd850d2d1233a8096526d41d0cafd68c440646b8ad3c"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "unknown", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "linux/foundations/container-primitives/module-2.2-cgroups.md",
+      "page_digest": "sha256:849faeda1a060adcaa23ed54c15e999a60b4a874a7f2cabfbd21e592814b158e",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5047#issuecomment-8118278527",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4905#issuecomment-8127404451 (scored before corrections)"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/e7401917a655ddff028551a1c15e93a7dd341d0d/src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095929086/job/161085383155",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095929112/artifacts/17970648378 (linux-2.2-cgroups/index.json, 26 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/container-primitives/module-2.2-cgroups/ HTTP 200 at 2026-12-29T00:17:07Z, revised text present. HTML sha256:daf5e90a3caf1375aa846eb6148766a17d837b20a379b090229f231e264d60de"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "unknown", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
+      "page_digest": "sha256:491b771c4e299e4c17d9b0141d3676f3d7f5bbccd1e141b9498c9f17c0e716b8",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5050#issuecomment-8118241209",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5050#issuecomment-8117621282",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5050 (whole page 39/40 at d92ecf0ef, identical lesson bytes)"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/74aa8a1ea9c4e5db950debc97b571e86abed0df1/src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095489387/job/161083981731",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095489267/artifacts/17971015929 (linux-2.3-capabilities-lsms/index.json, 23 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/container-primitives/module-2.3-capabilities-lsms/ HTTP 200 at 2026-12-29T00:17:07Z, revised text present. HTML sha256:6e021e5bc1a8f767643a9de11d4711af8c2814203d59c903686db6e45dc3df19"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "linux/foundations/container-primitives/module-2.4-union-filesystems.md",
+      "page_digest": "sha256:aacea42a17f74a016e877cd417626f606bc04fc9243077cf998d3d5a9ebdc079",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5050#issuecomment-8118241209",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5050#issuecomment-8117621282",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5050 (whole page 40/40 at d92ecf0ef, identical lesson bytes)"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/74aa8a1ea9c4e5db950debc97b571e86abed0df1/src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095489387/job/161083981731",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52095489267/artifacts/17969429882 (linux-2.4-union-filesystems/index.json, 21 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/container-primitives/module-2.4-union-filesystems/ HTTP 200 at 2026-12-29T00:17:08Z, revised text present. HTML sha256:68cc6a58be1241cede77dc23c88585143018a3eb547edb02a719a545068b0672"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
+      "page_digest": "sha256:4ea696f37bcb852183c750435ae0c441e1cd543d6b6eb75341f501b92b9e5c8e",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5052#issuecomment-8152443325",
+        "Whole page 36/40 at 22b4930d76df57c0d7acf089d820b5c02bcfc0e7"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/22b4930d76df57c0d7acf089d820b5c02bcfc0e7/src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52304756088/job/161760171439",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52304756103/artifacts/18052549654 (linux-3.1-tcp-ip-essentials/index.json, 21 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/networking/module-3.1-tcp-ip-essentials/ HTTP 200 at 2026-12-29T00:17:08Z, revised text present. HTML sha256:1d66412d2292e4a8689e2d6340cf350084dbc2a0bd5cf1e279ce2bc06fa146a8"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "linux/foundations/networking/module-3.2-dns-linux.md",
+      "page_digest": "sha256:80dbbb69e37caf5d0302749490d5d23a327ad56408bf60de80e4523d4fc768b2",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5048#issuecomment-8118557202",
+        "Whole page 37/40 at 2a1c572603d1b5fd49d06bbe1ef6fa8b54af3ee1"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/2a1c572603d1b5fd49d06bbe1ef6fa8b54af3ee1/src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52097057064/job/161089148351",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52097057099/artifacts/17970668123 (linux-3.2-dns-linux/index.json, 26 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/networking/module-3.2-dns-linux/ HTTP 200 at 2026-12-29T00:17:08Z, revised text present. HTML sha256:ff1d2bf72d3bea59821c2ffd7ac75e21dc1d50eee53e9a19526437dd720582bf"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "linux/foundations/networking/module-3.3-network-namespaces.md",
+      "page_digest": "sha256:e66cbc6af2963d68efa1afcf1210d365f729cb7ef5a450a08108d0faa7e00538",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5053#issuecomment-8167025215",
+        "Whole page 34/40 at d951255d7aa97c8ca65d2dd7f926b3d26659a28a"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/d951255d7aa97c8ca65d2dd7f926b3d26659a28a/src/content/docs/linux/foundations/networking/module-3.3-network-namespaces.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52401694530/job/162091511818",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52401694536/artifacts/18094372240 (linux-3.3-network-namespaces/index.json, 13 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/linux/foundations/networking/module-3.3-network-namespaces/ HTTP 200 at 2026-12-29T00:17:09Z, revised text present. HTML sha256:1511d6e7f17608e4191b42b4218a24fc594649bc37d5948dd97bcdb2b2b72c74"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "k8s/ckad/part1-design-build/module-1.1-container-images.md",
+      "page_digest": "sha256:d7a04cd551dfc7d7dd522b68b3d35ed63f7564f81f6b5aefbc21d28f09c66dcf",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5044#issuecomment-8108891001",
+        "Change approved without a recorded whole-page score."
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/2ac158cc820156f49097e972da9ab31813d087cb/src/content/docs/k8s/ckad/part1-design-build/module-1.1-container-images.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52038182198/job/160900490250",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52038182203/artifacts/17947541556 (ckad-1.1-container-images/index.json, 10 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/k8s/ckad/part1-design-build/module-1.1-container-images/ HTTP 200 at 2026-12-29T00:17:05Z, revised text present. HTML sha256:7c94c1ccd7509987ec66b7690a8758b59e8c2dab7f4103527cf1f15da2954527"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "unknown", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md",
+      "page_digest": "sha256:25ddd068bc2f87133512d4e4d1a128390bbf3cb06de9c4f69d73bc9dcb313dad",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5056#issuecomment-8168521408",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8166944883 (scored before #5056)"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/a14d47979b61db34f1cd4db43ebc1ea6c699a7f4/src/content/docs/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52410253240/job/162120386004",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52410253232/artifacts/18098383576 (ckad-1.2-jobs-cronjobs/index.json, 13 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52414576566",
+        "https://kube-dojo.github.io/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs/ HTTP 200 at 2026-12-29T00:17:06Z, revised text present. HTML sha256:67a93dfe354de1ce38a8a499f64f8db0d3ab9c445852f21c14a481ad1f165eb5"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "unknown", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
       "path": "k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
       "page_digest": "sha256:ec078af9555040db1c3f081ff966483cc50b9902c1ab2e3545786c7c303d678c",
       "disposition": "retain",
