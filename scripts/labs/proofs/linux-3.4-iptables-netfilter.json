@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "70382d7b84f9899ad19d55d4ad4f9892e8c16a7ddcc8f5e860d1f8dc2da3649e",
+  "page_sha256": "8c23f97c9c68209320979c2ce72eaec501abbe7cc326932c539e95e7ca051fbe",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -339,7 +339,8 @@
       ],
       "verify": [
         "! grep 'hello from web1' \"$__lp_out/b21s1.stdout\"",
-        "# The packets come back to web1 and vanish in the routing decision, before INPUT.\nweb1 iptables -t raw -A PREROUTING -s 10.244.1.5 -p tcp --dport 8080; web1 iptables -A INPUT -s 10.244.1.5 -p tcp --dport 8080; for i in $(seq 8); do fetch web1 http://10.96.0.100/; done; r=$(web1 iptables-save -c | grep 10.244.1.5); web1 iptables -t raw -F; web1 iptables -F INPUT; echo \"$r\"; grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING' <<< \"$r\" && grep -F '[0:0] -A INPUT' <<< \"$r\""
+        "# The packets come back to web1 and vanish in the routing decision, before INPUT.\nweb1 iptables -t raw -A PREROUTING -s 10.244.1.5 -p tcp --dport 8080; web1 iptables -A INPUT -s 10.244.1.5 -p tcp --dport 8080; for i in $(seq 8); do fetch web1 http://10.96.0.100/; done; r=$(web1 iptables-save -c | grep 10.244.1.5); web1 iptables -t raw -F; web1 iptables -F INPUT; echo \"$r\"; grep -E '^\\[[1-9][0-9]*:[0-9]+\\] -A PREROUTING' <<< \"$r\" && grep -F '[0:0] -A INPUT' <<< \"$r\"",
+        "# A request that hung leaves an entry in conntrack. With the right rules, a new request from the same source port still hangs.\np=$(node conntrack -L -p tcp 2>/dev/null | sed -n 's/.*SYN_SENT src=10.244.1.5 dst=10.96.0.100 sport=\\([0-9]*\\) .*/\\1/p' | head -n 1); echo \"$p\" > /var/tmp/kd-proof/stale; node iptables -t nat -A POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE; web1 curl -sS --noproxy '*' -m 2 --local-port \"$p\" http://10.96.0.100/; x=$?; node iptables -t nat -D POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE; echo \"source port $p: exit $x\"; test -n \"$p\" && test $x = 28"
       ]
     },
     {
@@ -347,18 +348,19 @@
       "heading": "Part 4: Build a Service by hand",
       "line": 898,
       "lang": "bash",
-      "sha256": "36c120d82231aea03e3648a795b820d63777fbafd969cd3ea3fd251661214519",
-      "statements": 3,
+      "sha256": "6a33ccd61c050c204e6c1b8b00d19fd13d111f601b38ead4985bea5c0c874a06",
+      "statements": 4,
       "run": "required",
       "verify": [
         "! grep -i 'timed\\|curl' \"$__lp_out/b22s3.stdout\" && test \"$(awk '{ n += $1 } END { print n }' \"$__lp_out/b22s3.stdout\")\" = 10",
-        "# The rules, the forwarding setting and the devices of this machine itself did not change.\nsudo iptables-save | grep -v '^#' | sed 's/\\[[0-9:]*\\]//' | diff /var/tmp/kd-proof/host.rules - && test \"$(sysctl -n net.ipv4.ip_forward)\" = \"$(cat /var/tmp/kd-proof/host.forward)\" && ip -br link | cut -d' ' -f1 | diff /var/tmp/kd-proof/host.links -"
+        "# The rules, the forwarding setting and the devices of this machine itself did not change.\nsudo iptables-save | grep -v '^#' | sed 's/\\[[0-9:]*\\]//' | diff /var/tmp/kd-proof/host.rules - && test \"$(sysctl -n net.ipv4.ip_forward)\" = \"$(cat /var/tmp/kd-proof/host.forward)\" && ip -br link | cut -d' ' -f1 | diff /var/tmp/kd-proof/host.links -",
+        "# After conntrack -F, the same source port works.\nweb1 curl -sS --noproxy '*' -m 2 --local-port \"$(cat /var/tmp/kd-proof/stale)\" http://10.96.0.100/"
       ]
     },
     {
       "n": 23,
       "heading": "Part 4: Build a Service by hand",
-      "line": 911,
+      "line": 914,
       "lang": "bash",
       "sha256": "6d0f2eb95a33f1e4a39d793d99d1aba4ae40bc93582ea07f20721ae668977f70",
       "statements": 11,
@@ -387,7 +389,7 @@
     {
       "n": 24,
       "heading": "Part 4: Build a Service by hand",
-      "line": 929,
+      "line": 932,
       "lang": "text",
       "sha256": "f62acb41d278b7a2731562afd6830894f3546e6b0ef4d87c62d8ec231249b32c",
       "run": "skip",
@@ -396,7 +398,7 @@
     {
       "n": 25,
       "heading": "Part 4: Build a Service by hand",
-      "line": 945,
+      "line": 948,
       "lang": "bash",
       "sha256": "c5f775d10b612584f4f0b39a21feaa4abdf989d04c436975fd7145333d2ec672",
       "statements": 4,
@@ -412,7 +414,7 @@
     {
       "n": 26,
       "heading": "Part 4: Build a Service by hand",
-      "line": 952,
+      "line": 955,
       "lang": "text",
       "sha256": "a89270f06cbdd4d67ba1e804b8af9c299bd3f87063a4730c687d7e930c2acc4e",
       "run": "skip",
@@ -421,13 +423,12 @@
     {
       "n": 27,
       "heading": "Part 5: Find four faults",
-      "line": 963,
+      "line": 966,
       "lang": "bash",
       "sha256": "6a8e1fbfeb656d4396e258718f1196bc45bcbfd83fd4e434d95b5995470040f8",
       "statements": 4,
       "run": "required",
       "verify": [
-        "# TEMPORARY measurement after the first check.\nuname -r; ask() { sudo ip netns exec kd-web1 bash -c 'for i in $(seq '\"$1\"'); do curl -s --noproxy \"*\" -m '\"$2\"' -w \"%{http_code} port %{local_port} connect %{time_connect} total %{time_total} \" http://10.96.0.100/ | paste -sd\" \"; done'; }\nshow() { sed -n 's/.*port \\([0-9]*\\) connect \\([0-9.]*\\) .*/\\1 \\2/p' <<< \"$1\" | awk '{ printf \"%s%s \", $1, ($2 + 0 > 0.5 || $2 + 0 == 0) ? \"!\" : \"\" } END { print \"\" }'; for p in $(awk '$0 ~ /(^| )000 port/ { for (i = 1; i < NF; i++) if ($i == \"port\") print $(i + 1) }' <<< \"$1\"); do echo \"hang on $p:\"; node conntrack -L 2>/dev/null | grep \"sport=$p \"; done; }\necho \"== $(date +%T.%N)\"; node conntrack -L -p tcp 2>/dev/null | grep SYN_SENT; o=$(ask 40 1); show \"$o\"; true",
         "test \"$(sudo bash \"$LAB/check\" | grep -c ' ok$')\" = 5",
         "# The good rules are the rules that the learner built.\nnode iptables-save | grep -- '^-A' | sort | diff /var/tmp/kd-proof/built.rules -"
       ]
@@ -435,7 +436,7 @@
     {
       "n": 28,
       "heading": "Part 5: Find four faults",
-      "line": 1023,
+      "line": 1026,
       "lang": "bash",
       "sha256": "1ab0cb0cc743ed7bd41f111d8ef3820066a393423f8fb5e898f394b45c620c03",
       "statements": 1,
@@ -444,7 +445,7 @@
     {
       "n": 29,
       "heading": "Part 5: Find four faults",
-      "line": 1045,
+      "line": 1048,
       "lang": "bash",
       "sha256": "ab56791b62d137972bcf5d10bc0e53d18f378d18a0db00a5da7da47116f12b7d",
       "statements": 2,
@@ -457,14 +458,13 @@
         "FAILED"
       ],
       "verify": [
-        "# Each fault has the symptom of the table, and the repair of the table repairs it.\nthrough='client -> node, port 80|web1   -> client|web1   -> Service, 10 times'; failed() { grep FAILED <<< \"$out\" | cut -c1-27 | sed 's/ *$//' | paste -sd'|'; }; one() { client curl -s --noproxy '*' -m 1 -o /dev/null \"$1\"; node iptables-save -c > \"$LAB/after\"; diff \"$LAB/before\" \"$LAB/after\"; }; for i in 1 2 3 4; do for f in a b c d; do grep -qx $f \"$LAB/order\" || case \" $done \" in *\" $f \"*) ;; *) now=$f ;; esac; done; out=$(sudo bash \"$LAB/check\"); echo \"fault $now: $(failed)\"; echo \"$out\"; node iptables-save -c > \"$LAB/before\"; case $now in a) test \"$(failed)\" = 'client -> node, port 8080' || exit 1; one http://192.0.2.1:8080/ | grep -E '^> .*INPUT .*DROP' || exit 1; node iptables -D INPUT 2 ;; b) test \"$(failed)\" = \"$through\" || exit 1; o=$(one http://192.0.2.1/); grep -E '^> :FORWARD DROP' <<< \"$o\" && grep -E '^> .*-A FORWARD .*NEW' <<< \"$o\" || exit 1; node iptables -R FORWARD 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT ;; c) test \"$(failed)\" = 'web1   -> client' || exit 1; node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE ;; d) test \"$(failed)\" = \"$through\" || exit 1; one http://192.0.2.1/ | grep FORWARD && exit 1; node sysctl -w net.ipv4.ip_forward=1 ;; esac; test \"$(sudo bash \"$LAB/check\" | grep -c ' ok$')\" = 5 || exit 1; done=\"$done $now\"; sudo bash \"$LAB/break-next\"; done; sudo bash \"$LAB/break-next\" | grep 'No fault left'",
-        "# TEMPORARY reproduction: hanging requests, hairpin rules, a pause, requests.\nask() { sudo ip netns exec kd-web1 bash -c 'for i in $(seq '\"$1\"'); do curl -s --noproxy \"*\" -m '\"$2\"' -w \"%{http_code} port %{local_port} connect %{time_connect} total %{time_total} \" http://10.96.0.100/ | paste -sd\" \"; done'; }\nshow() { sed -n 's/.*port \\([0-9]*\\) connect \\([0-9.]*\\) .*/\\1 \\2/p' <<< \"$1\" | awk '{ printf \"%s%s \", $1, ($2 + 0 > 0.5 || $2 + 0 == 0) ? \"!\" : \"\" } END { print \"\" }'; for p in $(awk '$0 ~ /(^| )000 port/ { for (i = 1; i < NF; i++) if ($i == \"port\") print $(i + 1) }' <<< \"$1\"); do echo \"hang on $p:\"; node conntrack -L 2>/dev/null | grep \"sport=$p \"; done; }\nnode iptables-restore < \"$LAB/good.rules\"\nfor round in 1 2 3; do node iptables -t nat -D POSTROUTING 3; node iptables -t nat -D POSTROUTING 2; echo \"== round $round, without hairpin rules\"; show \"$(ask 18 1)\" | grep -v 'conntrack\\|SYN_SENT\\|hang'; node iptables-restore < \"$LAB/good.rules\"; echo \"with the rules\"; show \"$(ask 10 2)\"; sleep 40; echo \"after 40 seconds\"; show \"$(ask 40 1)\"; done; true"
+        "# Each fault has the symptom of the table, and the repair of the table repairs it.\nthrough='client -> node, port 80|web1   -> client|web1   -> Service, 10 times'; failed() { grep FAILED <<< \"$out\" | cut -c1-27 | sed 's/ *$//' | paste -sd'|'; }; one() { client curl -s --noproxy '*' -m 1 -o /dev/null \"$1\"; node iptables-save -c > \"$LAB/after\"; diff \"$LAB/before\" \"$LAB/after\"; }; for i in 1 2 3 4; do for f in a b c d; do grep -qx $f \"$LAB/order\" || case \" $done \" in *\" $f \"*) ;; *) now=$f ;; esac; done; out=$(sudo bash \"$LAB/check\"); echo \"fault $now: $(failed)\"; echo \"$out\"; node iptables-save -c > \"$LAB/before\"; case $now in a) test \"$(failed)\" = 'client -> node, port 8080' || exit 1; one http://192.0.2.1:8080/ | grep -E '^> .*INPUT .*DROP' || exit 1; node iptables -D INPUT 2 ;; b) test \"$(failed)\" = \"$through\" || exit 1; o=$(one http://192.0.2.1/); grep -E '^> :FORWARD DROP' <<< \"$o\" && grep -E '^> .*-A FORWARD .*NEW' <<< \"$o\" || exit 1; node iptables -R FORWARD 1 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT ;; c) test \"$(failed)\" = 'web1   -> client' || exit 1; node iptables -t nat -R POSTROUTING 1 -s 10.244.0.0/16 -o uplink -j MASQUERADE ;; d) test \"$(failed)\" = \"$through\" || exit 1; one http://192.0.2.1/ | grep FORWARD && exit 1; node sysctl -w net.ipv4.ip_forward=1 ;; esac; test \"$(sudo bash \"$LAB/check\" | grep -c ' ok$')\" = 5 || exit 1; done=\"$done $now\"; sudo bash \"$LAB/break-next\"; done; sudo bash \"$LAB/break-next\" | grep 'No fault left'"
       ]
     },
     {
       "n": 30,
       "heading": "Part 6: Clean up",
-      "line": 1079,
+      "line": 1082,
       "lang": "bash",
       "sha256": "36c68c25b465effa6976d2e2578b4be864d33d3002aac90123e889cbe09cb4ac",
       "statements": 2,

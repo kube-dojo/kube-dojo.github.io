@@ -897,8 +897,11 @@ If the Service chooses `kd-web1` itself, the packet comes back to it with its ow
 ```bash
 node iptables -t nat -A POSTROUTING -s 10.244.1.5 -d 10.244.1.5 -j MASQUERADE
 node iptables -t nat -A POSTROUTING -s 10.244.2.6 -d 10.244.2.6 -j MASQUERADE
+node conntrack -F
 for i in $(seq 10); do fetch web1 http://10.96.0.100/ 2>&1; done | cut -c1-40 | sort | uniq -c
 ```
+
+`conntrack -F` makes the node forget its old connections. Each request that hung has left an entry that keeps the old translation for up to [120 seconds](https://docs.kernel.org/networking/nf_conntrack-sysctl.html). A new request that happens to get the same source port would hang as well, although the rules are now right.
 
 Now all ten requests succeed. kube-proxy solves it in each endpoint's chain: if the source is the endpoint itself, the packet gets a mark, and marked packets are masqueraded.
 </details>
