@@ -573,7 +573,7 @@ If neither counter moves, the packet did not come as far as FORWARD. Check `ip_f
 Ask kube-proxy on the silent node for its mode: `curl http://localhost:10249/proxyMode`.
 
 - **It says `nftables`:** the mode differs. `nft list tables` shows a table `kube-proxy`, and neither iptables backend needs a `KUBE-SVC` chain.
-- **It says `iptables`:** the rules must be somewhere on this node. Compare `iptables-legacy-save` with `iptables-nft-save`. If only one of them prints `KUBE-SVC`, your `iptables-save` belongs to the other backend. If neither does, although the Service has usable endpoints, you have found a real fault.
+- **It says `iptables`:** the rules must be somewhere on this node. Search for the ClusterIP itself in `iptables-legacy-save` and in `iptables-nft-save`. If only one of them knows it, and your `iptables-save` does not, you have asked the wrong backend. Then follow the jump of its rule: with [`internalTrafficPolicy: Local`](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/), it leads to a `KUBE-SVL-...` chain, and no `KUBE-SVC` is needed for this address. Only if neither backend names the ClusterIP have you found a real fault: even a Service without endpoints has a rule that stops its connections.
 - **Nobody answers:** perhaps there is no kube-proxy, because an eBPF network plugin replaces it. Look at the pods in `kube-system`.
 
 That the Service works on both nodes decides nothing: each of these data planes can serve it.
