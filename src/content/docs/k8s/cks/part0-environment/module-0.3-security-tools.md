@@ -155,7 +155,7 @@ trivy fs /path/to/project
 trivy config ./manifests/
 
 # Kubernetes scan (scan running cluster)
-trivy k8s --report summary cluster
+trivy k8s --report summary
 ```
 
 The image scan is the CKS workhorse, but the other scan types explain why Trivy often appears in broader platform pipelines. A filesystem scan can inspect a checked-out project before an image is built. A config scan can flag manifest problems similar to kubesec, though the scoring model and rule coverage differ. A Kubernetes scan can summarize findings from a live cluster, which is useful for inventory but less focused than a targeted image scan during an exam task.
@@ -363,15 +363,16 @@ The condition in this custom rule is deliberately narrow. It matches `cat` readi
 
 ```bash
 # Trigger shell detection
-kubectl run test --image=nginx --restart=Never
-kubectl wait --for=condition=Ready pod/test --timeout=60s
-kubectl exec test -- /bin/sh -c "exit"
+if kubectl run test --image=nginx --restart=Never; then
+  kubectl wait --for=condition=Ready pod/test --timeout=60s
+  kubectl exec test -- /bin/sh -c "exit"
 
-# Check Falco logs for alert
-kubectl logs -n falco -l app.kubernetes.io/name=falco | grep "shell"
+  # Check Falco logs for alert
+  kubectl logs -n falco -l app.kubernetes.io/name=falco | grep "shell"
 
-# Cleanup
-kubectl delete pod test --force
+  # Cleanup
+  kubectl delete pod test --force
+fi
 ```
 
 A test that intentionally triggers an alert gives you more confidence than a rule file that merely parses. It proves the event reaches Falco, the condition matches, the output destination is visible, and the alert includes useful investigation fields. If the test fails, do not immediately rewrite the rule. First verify the Falco pods are running, the namespace and label selector are correct, and the container actually executed the command you expected.
@@ -388,9 +389,11 @@ kube-bench answers a different question from Trivy and Falco: does the cluster c
 
 ```bash
 # Run as Kubernetes Job
-kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
-kubectl wait --for=condition=complete job/kube-bench --timeout=120s
-kubectl logs job/kube-bench
+if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml; then
+  kubectl wait --for=condition=complete job/kube-bench --timeout=120s
+  kubectl logs job/kube-bench
+  kubectl delete job kube-bench
+fi
 
 # Run specific checks
 ./kube-bench run --targets=master  # Control plane only
@@ -681,18 +684,20 @@ trivy image --severity HIGH,CRITICAL nginx:1.25
 
 # 2. Check Falco is detecting events
 echo "=== Falco Test ==="
-kubectl run falco-test --image=nginx --restart=Never
-kubectl wait --for=condition=Ready pod/falco-test --timeout=60s
-kubectl exec falco-test -- cat /etc/passwd
-kubectl logs -n falco -l app.kubernetes.io/name=falco --tail=5
-kubectl delete pod falco-test --force
+if kubectl run falco-test --image=nginx --restart=Never; then
+  kubectl wait --for=condition=Ready pod/falco-test --timeout=60s
+  kubectl exec falco-test -- cat /etc/passwd
+  kubectl logs -n falco -l app.kubernetes.io/name=falco --tail=5
+  kubectl delete pod falco-test --force
+fi
 
 # 3. Run kube-bench
 echo "=== kube-bench ==="
-kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
-kubectl wait --for=condition=complete job/kube-bench --timeout=120s
-kubectl logs job/kube-bench | grep -E "^\[FAIL\]" | head -10
-kubectl delete job kube-bench
+if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml; then
+  kubectl wait --for=condition=complete job/kube-bench --timeout=120s
+  kubectl logs job/kube-bench | grep -E "^\[FAIL\]" | head -10
+  kubectl delete job kube-bench
+fi
 
 # 4. Scan a manifest with kubesec
 echo "=== kubesec Scan ==="

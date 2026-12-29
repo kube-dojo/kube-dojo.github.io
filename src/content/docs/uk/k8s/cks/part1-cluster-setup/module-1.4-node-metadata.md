@@ -338,9 +338,12 @@ URL токена керованої ідентичності без `resource=` 
 Завжди запускайте зонд із Пода, обраного політикою. Тестування з вашого ноутбука, з оболонки вузла чи з Пода в іншому просторі імен майже нічого не каже про робоче навантаження, яке ви мали намір захистити. Найкорисніший тест називає простір імен, використовує короткий тайм-аут та виводить явне повідомлення для обох результатів.
 
 ```bash
-# Create test pod
-kubectl run test-pod --image=curlimages/curl --rm -i --restart=Never -- \
-  curl -s --connect-timeout 2 http://169.254.169.254/latest/meta-data/
+# Create test pod in production (omit --rm so you can inspect its labels below)
+if ! kubectl get pod test-pod -n production >/dev/null 2>&1; then
+  kubectl run test-pod -n production --image=curlimages/curl -i --restart=Never -- \
+    curl -s --connect-timeout 2 http://169.254.169.254/latest/meta-data/ || true
+  TEST_POD_UID=$(kubectl get pod test-pod -n production -o jsonpath='{.metadata.uid}')
+fi
 
 # Expected: Connection timeout or refused
 # If you see instance metadata, protection isn't working!
@@ -377,6 +380,10 @@ kubectl describe networkpolicy block-metadata -n production
 
 # Check if pod is selected by policy
 kubectl get pod test-pod -n production --show-labels
+
+# Cleanup (deletes only the test-pod created above)
+[ -n "${TEST_POD_UID:-}" ] && [ "$(kubectl get pod test-pod -n production -o jsonpath='{.metadata.uid}')" = "$TEST_POD_UID" ] && \
+  kubectl delete pod test-pod -n production
 ```
 
 Зробіть ще одну перевірку на випадкові правила повторного дозволу. NetworkPolicies поєднуються адитивно, тож інша політика вихідного трафіку може дозволити трафік, навіть коли ваша політика метаданих виглядає правильною сама по собі. У малих іспитових кластерах `kubectl get networkpolicy -A` досить швидкий, щоб переглянути вручну. У продакшні експортуйте політики й переглядайте їх за допомогою тестів політик як коду.
@@ -639,8 +646,10 @@ spec:
 ### Крок 1: Створіть простір імен робочого навантаження та доведіть, що нормальний вихідний трафік працює
 
 ```bash
-# Setup namespace
-kubectl create namespace metadata-test
+# Setup namespace (record its UID so Cleanup only removes a namespace this lab created)
+if kubectl create namespace metadata-test; then
+  NS_UID=$(kubectl get ns metadata-test -o jsonpath='{.metadata.uid}')
+fi
 
 # External egress should work before protection
 kubectl run external-before \
@@ -761,8 +770,9 @@ kubectl run gcp-metadata-after \
 - [ ] Будь-який Под, якому легітимно потрібен хмарний доступ, використовує ідентичність робочого навантаження, а не метадані вузла, і прив'язка має найменші привілеї.
 
 ```bash
-# Cleanup
-kubectl delete namespace metadata-test
+# Cleanup (deletes only the metadata-test namespace created in Step 1)
+[ -n "${NS_UID:-}" ] && [ "$(kubectl get ns metadata-test -o jsonpath='{.metadata.uid}')" = "$NS_UID" ] && \
+  kubectl delete namespace metadata-test
 ```
 
 ### Критерії успіху

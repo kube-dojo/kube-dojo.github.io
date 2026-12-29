@@ -337,9 +337,12 @@ Use this check early in your validation flow to confirm the policy is active for
 Always run the probe from a pod selected by the policy. Testing from your laptop, from a node shell, or from a pod in another namespace tells you almost nothing about the workload you meant to protect. The most useful test names the namespace, uses a short timeout, and prints an explicit message for both outcomes.
 
 ```bash
-# Create test pod
-kubectl run test-pod --image=curlimages/curl --rm -i --restart=Never -- \
-  curl -s --connect-timeout 2 http://169.254.169.254/latest/meta-data/
+# Create test pod in production (omit --rm so you can inspect its labels below)
+if ! kubectl get pod test-pod -n production >/dev/null 2>&1; then
+  kubectl run test-pod -n production --image=curlimages/curl -i --restart=Never -- \
+    curl -s --connect-timeout 2 http://169.254.169.254/latest/meta-data/ || true
+  TEST_POD_UID=$(kubectl get pod test-pod -n production -o jsonpath='{.metadata.uid}')
+fi
 
 # Expected: Connection timeout or refused
 # If you see instance metadata, protection isn't working!
@@ -376,6 +379,10 @@ kubectl describe networkpolicy block-metadata -n production
 
 # Check if pod is selected by policy
 kubectl get pod test-pod -n production --show-labels
+
+# Cleanup (deletes only the test-pod created above)
+[ -n "${TEST_POD_UID:-}" ] && [ "$(kubectl get pod test-pod -n production -o jsonpath='{.metadata.uid}')" = "$TEST_POD_UID" ] && \
+  kubectl delete pod test-pod -n production
 ```
 
 Do one more check for accidental re-allow rules. NetworkPolicies combine additively, so another egress policy can allow traffic even when your metadata policy looks correct by itself. In small exam clusters, `kubectl get networkpolicy -A` is quick enough to review manually. In production, export policies and review them with policy-as-code tests.
@@ -638,8 +645,10 @@ The final layer is documentation for exceptions. Every namespace or workload tha
 ### Step 1: Create a workload namespace and prove normal egress works
 
 ```bash
-# Setup namespace
-kubectl create namespace metadata-test
+# Setup namespace (record its UID so Cleanup only removes a namespace this lab created)
+if kubectl create namespace metadata-test; then
+  NS_UID=$(kubectl get ns metadata-test -o jsonpath='{.metadata.uid}')
+fi
 
 # External egress should work before protection
 kubectl run external-before \
@@ -760,8 +769,9 @@ kubectl run gcp-metadata-after \
 - [ ] Any pod that legitimately needs cloud access uses workload identity rather than node metadata, and the binding is least privilege.
 
 ```bash
-# Cleanup
-kubectl delete namespace metadata-test
+# Cleanup (deletes only the metadata-test namespace created in Step 1)
+[ -n "${NS_UID:-}" ] && [ "$(kubectl get ns metadata-test -o jsonpath='{.metadata.uid}')" = "$NS_UID" ] && \
+  kubectl delete namespace metadata-test
 ```
 
 ### Success Criteria

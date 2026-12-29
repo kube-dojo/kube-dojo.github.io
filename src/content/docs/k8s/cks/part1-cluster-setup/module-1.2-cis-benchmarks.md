@@ -139,10 +139,11 @@ spec:
 After the job completes, collect the logs and immediately think in terms of ownership. A finding about `/etc/kubernetes/manifests/kube-apiserver.yaml` belongs to the control-plane configuration owner. A finding about `/var/lib/kubelet/config.yaml` belongs to node bootstrap and node configuration management. A finding about RBAC or admission behavior may require a cluster policy change rather than a host edit. The output is useful only when each line lands in the right operational queue.
 
 ```bash
-k apply -f kube-bench-job.yaml
-k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
-k logs job/kube-bench -n kube-system
-k delete job kube-bench -n kube-system
+if k create -f kube-bench-job.yaml; then
+  k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
+  k logs job/kube-bench -n kube-system
+  k delete job kube-bench -n kube-system
+fi
 ```
 
 Before running this in a shared cluster, what output do you expect from the `k wait` command if the job cannot mount a host path because the node policy blocks it? A timeout is more likely than a clean benchmark report, and that difference tells you the failure happened before the benchmark could inspect configuration. That is a useful diagnostic clue because it separates audit-runner permissions from benchmark findings.
@@ -195,6 +196,8 @@ sudo stat -c '%a %U:%G %n' /etc/kubernetes/manifests/kube-apiserver.yaml
 A common failed check concerns anonymous access. The API server has historically supported anonymous requests for specific unauthenticated paths, and clusters sometimes keep that behavior wider than intended. In a hardened environment, you want anonymous access disabled unless a specific design requires it and compensating controls are documented. This is not simply a checkbox; anonymous access changes how failed credentials, missing credentials, and probing traffic appear to the authorization layer and audit logs.
 
 ```yaml
+# Merge these flags into your existing /etc/kubernetes/manifests/kube-apiserver.yaml
+# (preserve its existing flags, TLS paths, and volumes).
 apiVersion: v1
 kind: Pod
 metadata:
@@ -202,13 +205,14 @@ metadata:
   namespace: kube-system
 spec:
   containers:
-  - command:
+  - name: kube-apiserver
+    image: registry.k8s.io/kube-apiserver:v1.37.0
+    command:
     - kube-apiserver
     - --anonymous-auth=false
     - --authorization-mode=Node,RBAC
     - --enable-admission-plugins=NodeRestriction
     - --audit-log-path=/var/log/kubernetes/audit/audit.log
-    name: kube-apiserver
 ```
 
 The authorization mode check is another place where the benchmark teaches a security principle. `RBAC` gives you policy objects that can be reviewed, versioned, and constrained. `Node` authorization limits kubelet access to the objects related to the node it serves. A permissive mode might feel easier during bootstrap, but it becomes dangerous once workloads, service accounts, and automation start to depend on the cluster API.
@@ -315,11 +319,11 @@ jobs:
       run: ./scripts/ci/configure-kubeconfig.sh
     - name: Run kube-bench job
       run: |
-        alias k=kubectl
-        k apply -f security/kube-bench-job.yaml
-        k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
-        k logs job/kube-bench -n kube-system > kube-bench.txt
-        k delete job kube-bench -n kube-system
+        kubectl create -f security/kube-bench-job.yaml && {
+          kubectl wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
+          kubectl logs job/kube-bench -n kube-system > kube-bench.txt
+          kubectl delete job kube-bench -n kube-system
+        }
     - name: Store audit result
       uses: actions/upload-artifact@v4
       with:
@@ -332,8 +336,8 @@ The checkout step disables persisted credentials because later audit steps do no
 The pipeline should preserve raw output because raw evidence is easier to review than a summarized badge. At the same time, humans need a concise diff. A practical implementation parses check identifiers, compares them with the previous successful run, and prints new failures separately from known exceptions. The goal is to make a new insecure API server flag feel as urgent as a failing unit test while keeping historical provider-owned warnings from blocking unrelated work.
 
 ```bash
-awk '/\\[FAIL\\]/ { print }' kube-bench.txt > kube-bench-failures.txt
-awk '/\\[WARN\\]/ { print }' kube-bench.txt > kube-bench-warnings.txt
+awk '$1=="[FAIL]"' kube-bench.txt > kube-bench-failures.txt
+awk '$1=="[WARN]"' kube-bench.txt > kube-bench-warnings.txt
 test ! -s kube-bench-failures.txt
 ```
 
@@ -503,10 +507,11 @@ k get pods -n kube-system > kube-system-pods.txt
 Create the audit job manifest from the earlier example, apply it in `kube-system`, wait for completion, and save the logs. Keep the raw output because later tasks depend on check identifiers and component grouping.
 
 ```bash
-k apply -f kube-bench-job.yaml
-k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
-k logs job/kube-bench -n kube-system | tee kube-bench.txt
-k delete job kube-bench -n kube-system
+if k create -f kube-bench-job.yaml; then
+  k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
+  k logs job/kube-bench -n kube-system | tee kube-bench.txt
+  k delete job kube-bench -n kube-system
+fi
 ```
 
 <details><summary>Solution guidance</summary>
@@ -520,8 +525,8 @@ The success condition is not a perfect report; it is a complete report that you 
 Parse the report into failures and warnings, then classify each item by the component that owns the evidence. Use a simple text file if you do not have a formal risk register in the lab.
 
 ```bash
-awk '/\\[FAIL\\]/ { print }' kube-bench.txt | tee failures.txt
-awk '/\\[WARN\\]/ { print }' kube-bench.txt | tee warnings.txt
+awk '$1=="[FAIL]"' kube-bench.txt | tee failures.txt
+awk '$1=="[WARN]"' kube-bench.txt | tee warnings.txt
 cat > finding-register.md <<'EOF'
 | Check | Component | Evidence | Decision | Owner |
 | --- | --- | --- | --- | --- |
@@ -572,7 +577,7 @@ A strong remediation record names the durable configuration source. If you are w
 Sketch a pipeline step that reruns kube-bench after cluster build or upgrade, stores the raw output, and fails only on unapproved required failures. Use the earlier GitHub Actions example or adapt it to your CI system.
 
 ```bash
-awk '/\\[FAIL\\]/ { print }' kube-bench.txt > current-failures.txt
+awk '$1=="[FAIL]"' kube-bench.txt > current-failures.txt
 comm -23 <(sort current-failures.txt) <(sort approved-exceptions.txt 2>/dev/null) > new-failures.txt
 test ! -s new-failures.txt
 ```

@@ -147,10 +147,11 @@ spec:
 Після завершення Job зберіть журнали й одразу мисліть у термінах відповідальності. Висновок про `/etc/kubernetes/manifests/kube-apiserver.yaml` належить власнику конфігурації площини управління. Висновок про `/var/lib/kubelet/config.yaml` належить процесу початкового завантаження ноди та керуванню конфігурацією ноди. Висновок про RBAC або поведінку допуску може потребувати зміни політики кластера, а не редагування на хості. Цей вивід корисний лише тоді, коли кожен рядок потрапляє до правильної операційної черги.
 
 ```bash
-k apply -f kube-bench-job.yaml
-k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
-k logs job/kube-bench -n kube-system
-k delete job kube-bench -n kube-system
+if k create -f kube-bench-job.yaml; then
+  k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
+  k logs job/kube-bench -n kube-system
+  k delete job kube-bench -n kube-system
+fi
 ```
 
 Перш ніж запускати це у спільному кластері, який вивід ви очікуєте від команди `k wait`, якщо Job не може змонтувати шлях хоста, бо політика ноди це блокує? Тайм-аут більш імовірний, ніж чистий звіт бенчмарка, і ця різниця підказує вам, що збій стався ще до того, як бенчмарк зміг інспектувати конфігурацію. Це корисний діагностичний натяк, тому що він відокремлює права раннера аудиту від висновків бенчмарка.
@@ -203,6 +204,8 @@ sudo stat -c '%a %U:%G %n' /etc/kubernetes/manifests/kube-apiserver.yaml
 Поширений провалений пункт стосується анонімного доступу. API-сервер історично підтримував анонімні запити для певних неавтентифікованих шляхів, і кластери інколи зберігають цю поведінку ширшою, ніж задумано. У посиленому середовищі ви хочете, щоб анонімний доступ був вимкнений, доки конкретний дизайн його не вимагає та компенсаційні засоби контролю не задокументовано. Це не просто галочка; анонімний доступ змінює те, як невдалі облікові дані, відсутні облікові дані та зондувальний трафік виглядають для рівня авторизації та журналів аудиту.
 
 ```yaml
+# Merge these flags into your existing /etc/kubernetes/manifests/kube-apiserver.yaml
+# (preserve its existing flags, TLS paths, and volumes).
 apiVersion: v1
 kind: Pod
 metadata:
@@ -210,13 +213,14 @@ metadata:
   namespace: kube-system
 spec:
   containers:
-  - command:
+  - name: kube-apiserver
+    image: registry.k8s.io/kube-apiserver:v1.37.0
+    command:
     - kube-apiserver
     - --anonymous-auth=false
     - --authorization-mode=Node,RBAC
     - --enable-admission-plugins=NodeRestriction
     - --audit-log-path=/var/log/kubernetes/audit/audit.log
-    name: kube-apiserver
 ```
 
 Перевірка режиму авторизації — це ще одне місце, де бенчмарк навчає принципу безпеки. `RBAC` дає вам об'єкти політики, які можна переглядати, версіонувати та обмежувати. Авторизація `Node` обмежує доступ kubelet до об'єктів, пов'язаних із нодою, яку він обслуговує. Дозвільний режим може здаватися простішим під час початкового завантаження, але він стає небезпечним, щойно робочі навантаження, сервісні акаунти й автоматизація починають залежати від API кластера.
@@ -323,11 +327,11 @@ jobs:
       run: ./scripts/ci/configure-kubeconfig.sh
     - name: Run kube-bench job
       run: |
-        alias k=kubectl
-        k apply -f security/kube-bench-job.yaml
-        k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
-        k logs job/kube-bench -n kube-system > kube-bench.txt
-        k delete job kube-bench -n kube-system
+        kubectl create -f security/kube-bench-job.yaml && {
+          kubectl wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
+          kubectl logs job/kube-bench -n kube-system > kube-bench.txt
+          kubectl delete job kube-bench -n kube-system
+        }
     - name: Store audit result
       uses: actions/upload-artifact@v4
       with:
@@ -340,8 +344,8 @@ jobs:
 Конвеєр має зберігати сирий вивід, бо сирі докази легше переглядати, ніж узагальнений значок. Водночас людям потрібен стислий diff. Практична реалізація парсить ідентифікатори перевірок, порівнює їх із попереднім успішним запуском та друкує нові провали окремо від відомих винятків. Мета — зробити так, щоб новий небезпечний прапорець API-сервера відчувався так само терміново, як провалений модульний тест, водночас не даючи історичним попередженням на боці провайдера блокувати непов'язану роботу.
 
 ```bash
-awk '/\\[FAIL\\]/ { print }' kube-bench.txt > kube-bench-failures.txt
-awk '/\\[WARN\\]/ { print }' kube-bench.txt > kube-bench-warnings.txt
+awk '$1=="[FAIL]"' kube-bench.txt > kube-bench-failures.txt
+awk '$1=="[WARN]"' kube-bench.txt > kube-bench-warnings.txt
 test ! -s kube-bench-failures.txt
 ```
 
@@ -511,10 +515,11 @@ k get pods -n kube-system > kube-system-pods.txt
 Створіть маніфест Job аудиту з попереднього прикладу, застосуйте його в `kube-system`, дочекайтеся завершення та збережіть журнали. Зберігайте сирий вивід, бо пізніші завдання залежать від ідентифікаторів перевірок та групування за компонентами.
 
 ```bash
-k apply -f kube-bench-job.yaml
-k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
-k logs job/kube-bench -n kube-system | tee kube-bench.txt
-k delete job kube-bench -n kube-system
+if k create -f kube-bench-job.yaml; then
+  k wait --for=condition=complete job/kube-bench -n kube-system --timeout=180s
+  k logs job/kube-bench -n kube-system | tee kube-bench.txt
+  k delete job kube-bench -n kube-system
+fi
 ```
 
 <details><summary>Настанова до розв'язку</summary>
@@ -528,8 +533,8 @@ k delete job kube-bench -n kube-system
 Розпарсіть звіт на провали та попередження, а потім класифікуйте кожен пункт за компонентом, який володіє доказами. Використовуйте простий текстовий файл, якщо у вас немає формального реєстру ризиків у лабораторії.
 
 ```bash
-awk '/\\[FAIL\\]/ { print }' kube-bench.txt | tee failures.txt
-awk '/\\[WARN\\]/ { print }' kube-bench.txt | tee warnings.txt
+awk '$1=="[FAIL]"' kube-bench.txt | tee failures.txt
+awk '$1=="[WARN]"' kube-bench.txt | tee warnings.txt
 cat > finding-register.md <<'EOF'
 | Check | Component | Evidence | Decision | Owner |
 | --- | --- | --- | --- | --- |
@@ -580,7 +585,7 @@ EOF
 Накресліть крок конвеєра, що повторно запускає kube-bench після збірки чи оновлення кластера, зберігає сирий вивід та провалюється лише на несхвалених обов'язкових провалах. Використовуйте попередній приклад GitHub Actions або адаптуйте його до вашої CI-системи.
 
 ```bash
-awk '/\\[FAIL\\]/ { print }' kube-bench.txt > current-failures.txt
+awk '$1=="[FAIL]"' kube-bench.txt > current-failures.txt
 comm -23 <(sort current-failures.txt) <(sort approved-exceptions.txt 2>/dev/null) > new-failures.txt
 test ! -s new-failures.txt
 ```
