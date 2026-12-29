@@ -480,10 +480,12 @@ Treat tasks 1, 2, and 3 as Pass 1 work because they are narrow object edits with
 # START YOUR TIMER NOW!
 
 # Task 1 (2 min): Create NetworkPolicy
+NS_UID=""
 if kubectl create namespace secure; then
-NS_UID=$(kubectl get ns secure -o jsonpath='{.metadata.uid}')
+  NS_UID=$(kubectl get ns secure -o jsonpath='{.metadata.uid}')
+fi
 
-cat <<EOF | kubectl apply -f -
+[ -n "$NS_UID" ] && cat <<EOF | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -499,7 +501,7 @@ EOF
 kubectl get networkpolicy -n secure
 
 # Task 2 (2 min): Fix security context
-cat <<EOF | kubectl apply -f -
+[ -n "$NS_UID" ] && cat <<EOF | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -520,9 +522,9 @@ kubectl get pod insecure-pod -n secure -o jsonpath='{.spec.containers[0].securit
 echo ""
 
 # Task 3 (3 min): RBAC
-kubectl create serviceaccount app-sa -n secure
+[ -n "$NS_UID" ] && kubectl create serviceaccount app-sa -n secure
 
-cat <<EOF | kubectl apply -f -
+[ -n "$NS_UID" ] && cat <<EOF | kubectl apply -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -556,7 +558,7 @@ kubectl auth can-i list pods -n secure --as=system:serviceaccount:secure:app-sa
 trivy image --severity CRITICAL nginx:1.20 2>/dev/null || echo "Trivy not installed - would scan for CVEs"
 
 # Task 5 (4 min): AppArmor (Kubernetes 1.35+ GA field)
-cat <<EOF | kubectl apply -f -
+[ -n "$NS_UID" ] && cat <<EOF | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -588,8 +590,8 @@ echo "=== Task Summary ==="
 kubectl get networkpolicy,pods,role,rolebinding,sa -n secure
 
 # Cleanup
-[ -n "$NS_UID" ] && [ "$(kubectl get ns secure -o jsonpath='{.metadata.uid}')" = "$NS_UID" ] && kubectl delete namespace secure
-fi
+[ -n "${NS_UID:-}" ] && [ "$(kubectl get ns secure -o jsonpath='{.metadata.uid}' 2>/dev/null)" = "$NS_UID" ] && \
+  kubectl delete namespace secure
 ```
 
 <details><summary>How to interpret your result</summary>

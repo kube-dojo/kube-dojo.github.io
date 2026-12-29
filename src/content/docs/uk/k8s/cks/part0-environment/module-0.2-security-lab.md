@@ -349,6 +349,9 @@ if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/m
 
   # View results
   kubectl logs job/kube-bench
+
+  # Clean up the job this block created
+  kubectl delete job kube-bench
 fi
 
 # For detailed output on a kubeadm control-plane node (Linux amd64 shell — not a macOS laptop)

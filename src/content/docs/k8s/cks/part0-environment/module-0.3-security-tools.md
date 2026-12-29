@@ -392,6 +392,7 @@ kube-bench answers a different question from Trivy and Falco: does the cluster c
 if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml; then
   kubectl wait --for=condition=complete job/kube-bench --timeout=120s
   kubectl logs job/kube-bench
+  kubectl delete job kube-bench
 fi
 
 # Run specific checks
