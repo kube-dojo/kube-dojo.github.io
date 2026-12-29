@@ -275,6 +275,8 @@ Third-party CRDs often carry more than OpenAPI types. You do not need to write t
 | Printer columns, categories, short names | `additionalPrinterColumns`, `names.categories`, `names.shortNames` | Stable in `apiextensions.k8s.io/v1` |
 | `kubectl get crd` columns | NAME, SCOPE, VERSIONS, CREATED AT; GROUP, KIND, SHORTNAMES and ESTABLISHED with `-o wide` | Since 1.37 <!-- exam-version-literal: historical 1.37 --> |
 
+**Kubernetes 1.38 upgrade** — Remove `CRDValidationRatcheting` and `CustomResourceFieldSelectors` from `--feature-gates` before upgrading. [Both gates are gone](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L1244). Validation ratcheting still applies, and you can still filter custom resources by fields listed in `selectableFields`. <!-- exam-version-literal: example 1.38 -->
+
 ## Working With Custom Resources
 
 CRDs are discovered and operated through ordinary Kubernetes commands. That is one of their best design qualities: once the API server knows the new resource, users do not need a special client just to list, describe, patch, delete, or explain it. The same mental model you use for Deployments applies, with one added step: identify the API group, exact resource name, scope, and schema before assuming what a command should show.

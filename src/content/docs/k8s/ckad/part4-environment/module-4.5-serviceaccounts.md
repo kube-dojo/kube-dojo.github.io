@@ -332,6 +332,8 @@ Using `kubectl create token` as a replacement for old persistent token Secrets i
 | No `SECRETS` column in `kubectl get serviceaccount`, no `Tokens:` line in `describe` | Since 1.35 <!-- exam-version-literal: historical 1.35 --> | none |
 | Tokens bound to admission webhook configurations | Alpha since 1.37, off by default <!-- exam-version-literal: historical 1.37 --> | `APIServerWebhookAuthenticationToken` |
 
+**Kubernetes 1.38 upgrade** — Remove `ServiceAccountTokenPodNodeInfo` from `--feature-gates` before upgrading. [The gate is gone](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L1409). A token bound to a scheduled Pod still includes the node name and, when available, the node UID. <!-- exam-version-literal: example 1.38 -->
+
 Which approach would you choose here and why: a batch Job needs to list ConfigMaps in its own namespace for two minutes at startup, while a web frontend in the same namespace never calls the API? A strong answer creates a custom ServiceAccount for the Job, binds only the required read permission, and disables token automounting for the frontend. Sharing `default` between them solves the YAML quickly and creates a broader identity than either workload needs.
 
 Token lifetime does not replace RBAC. A short-lived token with broad permissions can still cause damage during its valid window, and a narrowly scoped token with an unnecessary audience can still be accepted by more systems than intended. Treat lifetime, audience, object binding, automount settings, and RBAC as independent layers. Each layer should answer one question: how long is this credential valid, who should accept it, what object owns it, where is it mounted, and what can it do?
