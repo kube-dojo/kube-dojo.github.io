@@ -205,7 +205,7 @@ def counts(rows: list[dict]) -> str:
 
 
 def output(root: Path, *command: str) -> bytes:
-    return subprocess.run(command, cwd=root, capture_output=True, check=True).stdout
+    return subprocess.run(command, cwd=root, capture_output=True, check=True, timeout=60).stdout
 
 
 def lab_run(root: Path, rows: dict[str, dict], number: str, ask=output) -> list[str]:
@@ -301,5 +301,5 @@ def main(args: list[str]) -> str:
 if __name__ == "__main__":
     try:
         print(main(sys.argv[1:]))
-    except ValueError as error:
+    except (ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"refused: {error}")
