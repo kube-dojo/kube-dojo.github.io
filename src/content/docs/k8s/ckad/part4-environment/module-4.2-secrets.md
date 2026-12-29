@@ -368,7 +368,7 @@ kubectl get secret db-secret -o jsonpath='{.data.password}' | base64 -d
 echo
 
 # Count the bytes instead of printing them (a trailing newline adds one)
-kubectl get secret db-secret -o jsonpath='{.data.password}' | base64 -d | wc -c
+kubectl get secret db-secret -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'
 ```
 
 The first debugging fork is whether the Pod failed before the container started or the application failed after it started. Missing Secret names, missing keys, and invalid image pull Secrets show up in the container's waiting state and in Pod events before the workload begins running. Wrong decoded values usually let the container start, then show up as application authentication errors, crash loops, or readiness failures.
@@ -702,7 +702,7 @@ Use the same mapping when you explain a fix to somebody else. A clear answer nam
 <details>
 <summary>A developer creates a Secret with <code>echo 'dbpass123' | base64</code> and puts the result under <code>data.password</code>. The application starts, but database authentication fails every time. What should you check and why?</summary>
 
-Check whether the encoded value includes a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes a different password than the developer intended. Decode the specific key and count its bytes (`kubectl get secret ... -o jsonpath='{.data.password}' | base64 -d | wc -c` prints 10 instead of 9), then recreate the Secret with `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`. This is an application authentication failure, not a missing Secret failure, because the container can start and receive a value.
+Check whether the encoded value includes a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes a different password than the developer intended. Decode the specific key and count its bytes (`kubectl get secret ... -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'` prints 10 instead of 9), then recreate the Secret with `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`. This is an application authentication failure, not a missing Secret failure, because the container can start and receive a value.
 
 </details>
 
@@ -858,10 +858,12 @@ seclab_files="${SECLAB_DIR:?run the Setup block first}/files" &&
   seclab create secret generic newline-demo \
     --from-file=with-newline="$seclab_files/with-newline" \
     --from-file=exact="$seclab_files/exact" &&
-  enc_exact=$(seclab get secret newline-demo -o jsonpath='{.data.exact}') &&
-  enc_newline=$(seclab get secret newline-demo -o jsonpath='{.data.with-newline}') &&
-  printf 'exact: %s bytes, encoded %s\n' "$(printf '%s' "$enc_exact" | base64 -d | wc -c | tr -d ' ')" "$enc_exact" &&
-  printf 'with-newline: %s bytes, encoded %s\n' "$(printf '%s' "$enc_newline" | base64 -d | wc -c | tr -d ' ')" "$enc_newline"
+  enc_exact=$(seclab get secret newline-demo -o jsonpath='{.data.exact}') && [[ -n $enc_exact ]] &&
+  enc_newline=$(seclab get secret newline-demo -o jsonpath='{.data.with-newline}') && [[ -n $enc_newline ]] &&
+  n_exact=$(set -o pipefail; printf '%s' "$enc_exact" | base64 -d | wc -c | tr -d ' ') &&
+  printf 'exact: %s bytes, encoded %s\n' "$n_exact" "$enc_exact" &&
+  n_newline=$(set -o pipefail; printf '%s' "$enc_newline" | base64 -d | wc -c | tr -d ' ') &&
+  printf 'with-newline: %s bytes, encoded %s\n' "$n_newline" "$enc_newline"
 ```
 
 Expected results: `secret/newline-demo created`, then `exact: 8 bytes, encoded bGFiLXBhc3M=` and `with-newline: 9 bytes, encoded bGFiLXBhc3MK`. The extra byte is the newline, and the different final characters of the encoded strings are the only visible trace of it. Running the block a second time stops at the `create` step with an `AlreadyExists` error, because the Secret is already there.

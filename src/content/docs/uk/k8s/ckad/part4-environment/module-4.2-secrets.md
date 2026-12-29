@@ -376,7 +376,7 @@ kubectl get secret db-secret -o jsonpath='{.data.password}' | base64 -d
 echo
 
 # Count the bytes instead of printing them (a trailing newline adds one)
-kubectl get secret db-secret -o jsonpath='{.data.password}' | base64 -d | wc -c
+kubectl get secret db-secret -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'
 ```
 
 Перше розгалуження в діагностиці — чи зазнав Под збою до запуску контейнера, чи застосунок відмовив уже після запуску. Відсутні імена Secrets, відсутні ключі та некоректні image pull Secrets проявляються у стані очікування контейнера й подіях Пода ще до старту робочого навантаження. Неправильні декодовані значення зазвичай дають контейнеру запуститися, а потім виявляються як помилки автентифікації застосунку, цикли аварійних перезапусків або провали перевірок готовності.
@@ -710,7 +710,7 @@ flowchart TD
 <details>
 <summary>Розробник створює Secret за допомогою <code>echo 'dbpass123' | base64</code> і кладе результат у <code>data.password</code>. Застосунок запускається, але автентифікація в базі даних щоразу завершується збоєм. Що слід перевірити й чому?</summary>
 
-Перевірте, чи не містить закодоване значення кінцевого символу нового рядка. Звичайний `echo` додає `\n`, тому Kubernetes декодує інший пароль, ніж задумав розробник. Декодуйте конкретний ключ і порахуйте його байти (`kubectl get secret ... -o jsonpath='{.data.password}' | base64 -d | wc -c` виведе 10 замість 9), а потім перестворіть Secret через `printf '%s'`, `echo -n`, `stringData` або `kubectl create secret generic --from-literal`. Це збій автентифікації застосунку, а не відсутнього Secret, адже контейнер запускається й отримує значення.
+Перевірте, чи не містить закодоване значення кінцевого символу нового рядка. Звичайний `echo` додає `\n`, тому Kubernetes декодує інший пароль, ніж задумав розробник. Декодуйте конкретний ключ і порахуйте його байти (`kubectl get secret ... -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'` виведе 10 замість 9), а потім перестворіть Secret через `printf '%s'`, `echo -n`, `stringData` або `kubectl create secret generic --from-literal`. Це збій автентифікації застосунку, а не відсутнього Secret, адже контейнер запускається й отримує значення.
 
 </details>
 
@@ -850,10 +850,12 @@ seclab_files="${SECLAB_DIR:?run the Setup block first}/files" &&
   seclab create secret generic newline-demo \
     --from-file=with-newline="$seclab_files/with-newline" \
     --from-file=exact="$seclab_files/exact" &&
-  enc_exact=$(seclab get secret newline-demo -o jsonpath='{.data.exact}') &&
-  enc_newline=$(seclab get secret newline-demo -o jsonpath='{.data.with-newline}') &&
-  printf 'exact: %s bytes, encoded %s\n' "$(printf '%s' "$enc_exact" | base64 -d | wc -c | tr -d ' ')" "$enc_exact" &&
-  printf 'with-newline: %s bytes, encoded %s\n' "$(printf '%s' "$enc_newline" | base64 -d | wc -c | tr -d ' ')" "$enc_newline"
+  enc_exact=$(seclab get secret newline-demo -o jsonpath='{.data.exact}') && [[ -n $enc_exact ]] &&
+  enc_newline=$(seclab get secret newline-demo -o jsonpath='{.data.with-newline}') && [[ -n $enc_newline ]] &&
+  n_exact=$(set -o pipefail; printf '%s' "$enc_exact" | base64 -d | wc -c | tr -d ' ') &&
+  printf 'exact: %s bytes, encoded %s\n' "$n_exact" "$enc_exact" &&
+  n_newline=$(set -o pipefail; printf '%s' "$enc_newline" | base64 -d | wc -c | tr -d ' ') &&
+  printf 'with-newline: %s bytes, encoded %s\n' "$n_newline" "$enc_newline"
 ```
 
 Очікувані результати: `secret/newline-demo created`, далі `exact: 8 bytes, encoded bGFiLXBhc3M=` і `with-newline: 9 bytes, encoded bGFiLXBhc3MK`. Зайвий байт — це символ нового рядка, і відмінні кінцеві символи закодованих рядків є єдиним помітним слідом цього. Повторний запуск блока зупиняється на кроці `create` з помилкою `AlreadyExists`, бо Secret уже існує.

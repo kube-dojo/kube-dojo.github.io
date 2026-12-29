@@ -644,10 +644,8 @@ kubectl expose pod database --port=80 -n netpol-demo
 ```bash
 wait_for_service_endpoint() {
   service="$1"
-  kubectl wait --for=condition=Ready pod -l "tier=$service" -n netpol-demo --timeout=60s
-  until kubectl get endpoints "$service" -n netpol-demo -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null | grep -q .; do
-    sleep 2
-  done
+  kubectl wait --for=condition=Ready pod -l "tier=$service" -n netpol-demo --timeout=60s &&
+    kubectl wait -n netpol-demo "endpoints/$service" --for=jsonpath='{.subsets[*].addresses[*].ip}' --timeout=60s
 }
 
 expect_success() {
@@ -663,13 +661,12 @@ expect_success() {
   return 1
 }
 
-for service in frontend backend database; do
-  wait_for_service_endpoint "$service"
-done
-
-expect_success frontend backend:80
-expect_success backend database:80
-expect_success database frontend:80
+wait_for_service_endpoint frontend &&
+  wait_for_service_endpoint backend &&
+  wait_for_service_endpoint database &&
+  expect_success frontend backend:80 &&
+  expect_success backend database:80 &&
+  expect_success database frontend:80
 # All should succeed
 ```
 
@@ -701,30 +698,31 @@ EOF
 # Now test - all should fail (if CNI supports NetworkPolicies)
 wait_for_service_endpoint() {
   service="$1"
-  kubectl wait --for=condition=Ready pod -l "tier=$service" -n netpol-demo --timeout=60s
-  until kubectl get endpoints "$service" -n netpol-demo -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null | grep -q .; do
-    sleep 2
-  done
+  kubectl wait --for=condition=Ready pod -l "tier=$service" -n netpol-demo --timeout=60s &&
+    kubectl wait -n netpol-demo "endpoints/$service" --for=jsonpath='{.subsets[*].addresses[*].ip}' --timeout=60s
 }
 
 expect_blocked() {
   pod="$1"
   target="$2"
   for attempt in 1 2 3 4 5; do
-    if kubectl exec -n netpol-demo "$pod" -- wget -qO- --timeout=5 "$target"; then
+    if msg=$(kubectl exec -n netpol-demo "$pod" -- wget -T 5 -O /dev/null "$target" 2>&1); then
       echo "attempt $attempt: still reachable; waiting for policy propagation"
       sleep 2
-    else
-      echo "blocked as expected"
+    elif [[ $msg == *'wget: download timed out'* ]]; then
+      echo 'timeout observed'
       return 0
+    else
+      printf '%s\n' "$msg" >&2
+      return 2
     fi
   done
   echo "ERROR: $pod still reached $target after policy propagation window" >&2
   return 1
 }
 
-wait_for_service_endpoint backend
-expect_blocked frontend backend:80
+wait_for_service_endpoint backend &&
+  expect_blocked frontend backend:80
 # Should timeout
 ```
 
@@ -765,10 +763,8 @@ EOF
 # Test
 wait_for_service_endpoint() {
   service="$1"
-  kubectl wait --for=condition=Ready pod -l "tier=$service" -n netpol-demo --timeout=60s
-  until kubectl get endpoints "$service" -n netpol-demo -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null | grep -q .; do
-    sleep 2
-  done
+  kubectl wait --for=condition=Ready pod -l "tier=$service" -n netpol-demo --timeout=60s &&
+    kubectl wait -n netpol-demo "endpoints/$service" --for=jsonpath='{.subsets[*].addresses[*].ip}' --timeout=60s
 }
 
 expect_success() {
@@ -788,24 +784,25 @@ expect_blocked() {
   pod="$1"
   target="$2"
   for attempt in 1 2 3 4 5; do
-    if kubectl exec -n netpol-demo "$pod" -- wget -qO- --timeout=5 "$target"; then
+    if msg=$(kubectl exec -n netpol-demo "$pod" -- wget -T 5 -O /dev/null "$target" 2>&1); then
       echo "attempt $attempt: still reachable; waiting for policy propagation"
       sleep 2
-    else
-      echo "blocked as expected"
+    elif [[ $msg == *'wget: download timed out'* ]]; then
+      echo 'timeout observed'
       return 0
+    else
+      printf '%s\n' "$msg" >&2
+      return 2
     fi
   done
   echo "ERROR: $pod still reached $target after policy propagation window" >&2
   return 1
 }
 
-wait_for_service_endpoint backend
-expect_success frontend backend:80
-# Should succeed
-
-expect_blocked database backend:80
-# Should fail
+wait_for_service_endpoint backend &&
+  expect_success frontend backend:80 &&
+  expect_blocked database backend:80
+# frontend -> backend succeeds; database -> backend times out
 ```
 
 <details>
