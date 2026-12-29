@@ -1,9 +1,9 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md",
-  "page_sha256": "fa8d6fbaba37524fd5dbf929176710849ce2614c6a18ae3aa1db324a9e5d5eda",
+  "page_sha256": "481246dbfbbb15730548f5152ffe920462752bd49ee0bb1ba0222f873f10a2b6",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1800,
+  "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
@@ -45,98 +45,8 @@
     },
     {
       "n": 3,
-      "heading": "Step 1: Deploy Blue (Current)",
-      "line": 796,
-      "lang": "bash",
-      "sha256": "6ba3a1992e6af6ad97795f2f298aafc72dcd2c39dad46afb988b5628a2de19f3",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 4,
-      "heading": "Step 2: Create Service (Points to Blue)",
-      "line": 824,
-      "lang": "bash",
-      "sha256": "181eb0a3a9ef453ad4cac81779c20e2ea1e80b93bfdb35f9e8803723c58cede2",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 5,
-      "heading": "Step 3: Deploy Green (New Version)",
-      "line": 843,
-      "lang": "bash",
-      "sha256": "a4cdd5f456709a86c058b12f496c27851efe2869060277d10c499f229853d00d",
-      "statements": 6,
-      "run": "required"
-    },
-    {
-      "n": 6,
-      "heading": "Step 4: Switch Traffic",
-      "line": 864,
-      "lang": "bash",
-      "sha256": "4162627cdf7328a906d86c3baa0cf7bb89ed582e0ea3696d25b26c12e21af997",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 7,
-      "heading": "Step 5: Go Back, Then Finish",
-      "line": 878,
-      "lang": "bash",
-      "sha256": "26e52d5288513868011603a6346fb238ff359787f9276e440df6d5283c5dce8d",
-      "statements": 8,
-      "run": "required"
-    },
-    {
-      "n": 8,
-      "heading": "Stable Deployment (Nine Replicas)",
-      "line": 906,
-      "lang": "bash",
-      "sha256": "3d6bc3331637520fef26c6a210d4e643dc8d9826a99a9a6edb73d8b3270ec83d",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 9,
-      "heading": "Canary Deployment (One Replica)",
-      "line": 934,
-      "lang": "bash",
-      "sha256": "7628609dd08f434f46c4b5a8ef9c5ffe0137c9e41328dcfbc4e68ff62a884d16",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 10,
-      "heading": "Service (Routes to Both)",
-      "line": 944,
-      "lang": "bash",
-      "sha256": "47b397435e5d87e242198ab4a42a70073214077f70e69a1207f84b53118d4471",
-      "statements": 3,
-      "run": "required"
-    },
-    {
-      "n": 11,
-      "heading": "Abort, Then Promote",
-      "line": 970,
-      "lang": "bash",
-      "sha256": "a1e84b57c58cde60e9a3b381ef7dba74d869294cb45fbb39bdff62a48e30f363",
-      "statements": 2,
-      "run": "required"
-    },
-    {
-      "n": 12,
-      "heading": "Abort, Then Promote",
-      "line": 977,
-      "lang": "bash",
-      "sha256": "fbe37213da9e3b16ad1a210a4a30376297dc0f573d3ced59c09f46f77f7039b7",
-      "statements": 16,
-      "run": "required"
-    },
-    {
-      "n": 13,
       "heading": "Task 1: Rolling Update with Conservative Parameters",
-      "line": 1012,
+      "line": 789,
       "lang": "bash",
       "sha256": "ad46e82972888d0301858c9e6f00761a9f68590a3cdc7bdc0648fa854859dde0",
       "statements": 7,
@@ -151,9 +61,9 @@
       ]
     },
     {
-      "n": 14,
+      "n": 4,
       "heading": "Task 1: Rolling Update with Conservative Parameters",
-      "line": 1052,
+      "line": 829,
       "lang": "bash",
       "sha256": "7d3ab4dfae2982f9e7c6e1e5618cb7bdc0a22bb3ee7475448c7500d3bf12a701",
       "statements": 11,
@@ -171,9 +81,9 @@
       ]
     },
     {
-      "n": 15,
+      "n": 5,
       "heading": "Task 2: Blue/Green Deployment and Rollback",
-      "line": 1076,
+      "line": 853,
       "lang": "bash",
       "sha256": "d4f18f408b1fcb8d7b9d51257b10a7c80ac3c08f943fff32e4108c9e6699d466",
       "statements": 16,
@@ -190,9 +100,9 @@
       ]
     },
     {
-      "n": 16,
+      "n": 6,
       "heading": "Task 3: Native Canary by Replica Ratio",
-      "line": 1122,
+      "line": 899,
       "lang": "bash",
       "sha256": "f31bf7846b771ba6f4f25084e56377f500a7cdb2022cbe4425ef546fcb7cc8b1",
       "statements": 19,
@@ -207,9 +117,9 @@
       ]
     },
     {
-      "n": 17,
+      "n": 7,
       "heading": "Task 4: Recreate Strategy Drill",
-      "line": 1171,
+      "line": 948,
       "lang": "bash",
       "sha256": "8510e2534b9260ee1dfd30d77e3172ea8d7515312ce41360837512861c693f12",
       "statements": 11,
@@ -226,9 +136,9 @@
       ]
     },
     {
-      "n": 18,
+      "n": 8,
       "heading": "Task 5: Measure a Rollout With and Without a Readiness Probe",
-      "line": 1210,
+      "line": 987,
       "lang": "bash",
       "sha256": "34dfd1c720d8a426b539a7ab7c750c7cc7e046b3401bb1462baea6472bb9c098",
       "statements": 1,
@@ -238,9 +148,9 @@
       ]
     },
     {
-      "n": 19,
+      "n": 9,
       "heading": "Task 5: Measure a Rollout With and Without a Readiness Probe",
-      "line": 1244,
+      "line": 1021,
       "lang": "bash",
       "sha256": "fd70d1f67a324c7ce5f9cf745434721a8d98f08557bb9018e12367ed94726779",
       "statements": 18,
@@ -257,9 +167,9 @@
       ]
     },
     {
-      "n": 20,
+      "n": 10,
       "heading": "Task 6: Complete Deployment Strategy Scenario",
-      "line": 1278,
+      "line": 1055,
       "lang": "bash",
       "sha256": "3076f8f4adb36d9f21904e43e7fbced8e07ed0e8e9011144aee1cff46118d4c9",
       "statements": 20,
@@ -275,9 +185,9 @@
       ]
     },
     {
-      "n": 21,
+      "n": 11,
       "heading": "Cleanup",
-      "line": 1310,
+      "line": 1087,
       "lang": "bash",
       "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
       "statements": 2,
