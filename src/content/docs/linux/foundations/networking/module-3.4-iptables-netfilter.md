@@ -592,7 +592,7 @@ Not IPVS: it is deprecated since Kubernetes 1.35 and will be removed, so the mov
 
 Try one more login from your own address, and compare INPUT before and after it.
 
-- **Missing rule:** no rule matches the attempt, and the policy `DROP` grows.
+- **Missing rule:** no rule matches the attempt, and the policy `DROP` grows. If the rule for `ESTABLISHED` grows as well, that is your first session, not the attempt.
 - **Shadowed rule:** the rule for new SSH connections is there, but its counter stands still. A `DROP` above it grows instead.
 - **Neither:** if the rule for `NEW` does count, INPUT has let the login in. Look for the fault behind it, for example in the replies or in `sshd`.
 

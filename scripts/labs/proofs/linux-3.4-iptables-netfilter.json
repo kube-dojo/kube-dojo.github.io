@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.4-iptables-netfilter.md",
-  "page_sha256": "335b7346c09339ffc75ea935df4e4fdd02d098301426586272c6f33881ccbce1",
+  "page_sha256": "70382d7b84f9899ad19d55d4ad4f9892e8c16a7ddcc8f5e860d1f8dc2da3649e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -122,7 +122,7 @@
       ],
       "verify": [
         "node iptables -S INPUT 1 | grep 'RELATED,ESTABLISHED -j ACCEPT' && fetch client http://192.0.2.1:8080/ && fetch node http://10.244.1.5:8080/",
-        "# Quiz 7: a missing rule for NEW, then a shadowed one. Port 8080 plays SSH. A connection that is already open survives the DROP.\n. /var/tmp/kd-proof/lib; node iptables -D INPUT 3; o=$(delta fetch client http://192.0.2.1:8080/); a=$?; node iptables -I INPUT 3 -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT; client bash -c 'exec 3<>/dev/tcp/192.0.2.1/8080; : > /var/tmp/kd-proof/open; timeout 10 bash -c \"until [ -e /var/tmp/kd-proof/go ]; do sleep 0.1; done\"; printf \"GET / HTTP/1.0\\r\\n\\r\\n\" >&3; timeout 3 cat <&3' > /var/tmp/kd-proof/old.txt & p=$!; timeout 10 bash -c 'until [ -e /var/tmp/kd-proof/open ]; do sleep 0.1; done'; node iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP; s=$(delta fetch client http://192.0.2.1:8080/); b=$?; touch /var/tmp/kd-proof/go; wait $p; node iptables -D INPUT 2; echo \"missing: $o\"; echo \"shadowed: $s\"; cat /var/tmp/kd-proof/old.txt; test $a$b = 2828 && has \"$o\" ':INPUT DROP' && ! grep -- '-A INPUT' <<< \"$o\" && grep -- '-A INPUT .*-j DROP' <<< \"$s\" && ! grep 'NEW -j ACCEPT' <<< \"$s\" && ! grep ':INPUT DROP' <<< \"$s\" && has \"$(cat /var/tmp/kd-proof/old.txt)\" 'hello from node'"
+        "# Quiz 7: a missing rule for NEW, then a shadowed one. Port 8080 plays SSH. A connection that is already open survives the DROP.\n. /var/tmp/kd-proof/lib; node iptables -D INPUT 3; o=$(delta fetch client http://192.0.2.1:8080/); a=$?; node iptables -I INPUT 3 -s 192.0.2.10 -p tcp --dport 8080 -m conntrack --ctstate NEW -j ACCEPT; client bash -c 'exec 3<>/dev/tcp/192.0.2.1/8080; : > /var/tmp/kd-proof/open; timeout 10 bash -c \"until [ -e /var/tmp/kd-proof/go ]; do sleep 0.1; done\"; printf \"GET / HTTP/1.0\\r\\n\\r\\n\" >&3; timeout 3 cat <&3' > /var/tmp/kd-proof/old.txt & p=$!; timeout 10 bash -c 'until [ -e /var/tmp/kd-proof/open ]; do sleep 0.1; done'; node iptables -I INPUT 2 -s 192.0.2.0/24 -p tcp -j DROP; s=$(delta fetch client http://192.0.2.1:8080/); b=$?; touch /var/tmp/kd-proof/go; wait $p; node iptables -D INPUT 2; echo \"missing: $o\"; echo \"shadowed: $s\"; cat /var/tmp/kd-proof/old.txt; test $a$b = 2828 && has \"$o\" ':INPUT DROP' && ! grep -- '-A INPUT' <<< \"$o\" | grep -v 'RELATED,ESTABLISHED' && grep -- '-A INPUT .*-j DROP' <<< \"$s\" && ! grep 'NEW -j ACCEPT' <<< \"$s\" && ! grep ':INPUT DROP' <<< \"$s\" && has \"$(cat /var/tmp/kd-proof/old.txt)\" 'hello from node'"
       ]
     },
     {
@@ -228,7 +228,7 @@
         }
       ],
       "verify": [
-        "# One request moves no rule for port 80 in INPUT, but the rule for NEW in FORWARD. Both rules for port 80 are gone again.\n! grep -- '-A INPUT\\|:INPUT' \"$__lp_out/b14s4.stdout\" && grep -- '^> .*-A FORWARD .*NEW -j ACCEPT' \"$__lp_out/b14s4.stdout\" && ! node iptables -S INPUT | grep 'dport 80 '",
+        "# One request moves no rule for port 80 in INPUT, but the rule for NEW in FORWARD. Both rules for port 80 are gone again.\n! grep -- '-A INPUT .*--dport 80\\b' \"$__lp_out/b14s4.stdout\" && grep -- '^> .*-A FORWARD .*NEW -j ACCEPT' \"$__lp_out/b14s4.stdout\" && ! node iptables -S INPUT | grep 'dport 80 '",
         "# Quiz 2: two public ports, one backend port. Only the original port tells them apart.\nnode iptables -t nat -A PREROUTING -d 192.0.2.1 -p tcp --dport 8088 -j DNAT --to-destination 10.244.1.5:8080; two() { fetch client http://192.0.2.1:8088/ >&2; x=$?; fetch client http://192.0.2.1/ >&2; echo \"$x $?\"; }; all=$(two); node iptables -I FORWARD 1 -p tcp --dport 8088 -j DROP; none=$(two); node iptables -R FORWARD 1 -p tcp --dport 8080 -j DROP; both=$(two); node iptables -R FORWARD 1 -p tcp -m conntrack --ctorigdstport 8088 -j DROP; fetch client http://192.0.2.1:8088/; x=$?; c1=$(node iptables-save -c | grep ctorigdstport); fetch client http://192.0.2.1/; y=$?; c2=$(node iptables-save -c | grep ctorigdstport); node iptables -D FORWARD 1; node iptables -t nat -D PREROUTING -d 192.0.2.1 -p tcp --dport 8088 -j DNAT --to-destination 10.244.1.5:8080; echo \"$all / $none / $both / $x $y\"; echo \"$c1\"; echo \"$c2\"; test \"$all/$none/$both/$x $y\" = '0 0/0 0/28 28/28 0' && grep -E '^\\[[1-9]' <<< \"$c1\" && test \"$c1\" = \"$c2\"",
         "# Go further: in FORWARD, the source is still the client.\nnode iptables -I FORWARD 1 -d 10.244.1.5 ! -s 192.0.2.10 -j DROP; fetch client http://192.0.2.1/; b=$?; node iptables -D FORWARD 1; test $b = 0"
       ]
@@ -406,7 +406,7 @@
         "REJECT"
       ],
       "verify": [
-        "# Quiz 5: the same node in nftables mode. A Service still works, the table is there, and no iptables backend holds KUBE-SVC.\ncluster -n kube-system get configmap kube-proxy -o yaml | sed 's/mode: iptables/mode: nftables/' | cluster apply -f - && cluster -n kube-system rollout restart daemonset/kube-proxy && cluster -n kube-system rollout status daemonset/kube-proxy --timeout=120s && sleep 5; o=$(docker exec kd-nf-control-plane sh -c 'curl -s http://localhost:10249/proxyMode; echo; nft list tables; curl -sk -m 5 https://10.96.0.1/version; iptables-legacy-save 2>/dev/null | grep KUBE-SVC; iptables-nft-save 2>/dev/null | grep KUBE-SVC'); echo \"$o\"; grep -x nftables <<< \"$o\" && grep -E '^table ip kube-proxy' <<< \"$o\" && grep gitVersion <<< \"$o\" && ! grep KUBE-SVC <<< \"$o\""
+        "# Quiz 5: the same node in nftables mode. A Service still works, the table is there, and no iptables backend holds KUBE-SVC.\ncluster -n kube-system get configmap kube-proxy -o yaml | sed 's/mode: \"\\?iptables\"\\?/mode: nftables/' | cluster apply -f - && cluster -n kube-system rollout restart daemonset/kube-proxy && cluster -n kube-system rollout status daemonset/kube-proxy --timeout=120s && timeout 60 bash -c 'until docker exec kd-nf-control-plane nft list tables | grep -q \"ip kube-proxy\"; do sleep 1; done' && sleep 3; o=$(docker exec kd-nf-control-plane sh -c 'curl -s http://localhost:10249/proxyMode; echo; nft list tables; curl -sk -m 5 https://10.96.0.1/version; iptables-legacy-save 2>/dev/null | grep KUBE-SVC; iptables-nft-save 2>/dev/null | grep KUBE-SVC'); echo \"$o\"; grep -x nftables <<< \"$o\" && grep -E '^table ip kube-proxy' <<< \"$o\" && grep gitVersion <<< \"$o\" && ! grep KUBE-SVC <<< \"$o\""
       ]
     },
     {
