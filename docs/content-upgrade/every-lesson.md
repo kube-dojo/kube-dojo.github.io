@@ -12,20 +12,20 @@ Finer wording alone does not reopen a lesson. A change to its code does: the pro
 
 ## When a chapter is finished
 
-**sources**: every statement that carries the story has a source that says exactly this; the method is [book-program.md](book-program.md). Then the same **reader** (nothing false, no place where the thread is lost), **judge**, **repaired** and **public**. The column `older_record` shows the status and claim counts of the book's own records. They were made before this rule, so they set no state.
+**sources**: every statement that carries the story has a source that says exactly this; the method is [book-program.md](book-program.md). Then a fresh **reader** found nothing false and no place where a reader loses the thread, and a **judge** from another company confirmed the findings. A chapter with a confirmed open fault is not finished: repair it and give it to a fresh reader again. The column `older_record` shows the status and claim counts of the book's own records. They were made before this rule, so they set no state.
 
 ## The way of one page
 
 | Step | Who | Proof in the list |
 | --- | --- | --- |
-| commands | Whoever writes the lab proof; the workflow "Lab proofs on kind" runs it | Number of the green run and how many of the page's blocks ran, or for `compared` the pull request with the comparison |
+| commands | Whoever writes the lab proof; the workflow "Lab proofs on kind" runs it | Number of the green run and how many of the page's blocks ran, or for `compared` the pull request with the comparison. A page of the kind `partly` needs both: `run 12345678; #123` |
 | sources (chapters) | A researcher, by the book programme | Pull request with a source for each statement |
 | reader | A fresh agent that has not worked on the page | Issue or pull request that holds the findings, with the name of the run |
 | judge | An agent of another company than the reader | The same, with the verdicts; the number of confirmed faults goes into `open_faults` |
-| repaired | An author; the review comes from another company | Merged pull request; `open_faults` is 0 |
-| public | The coordinator, after the deployment | Pull request and number of the deployment run |
+| repaired (lessons) | An author; the review comes from another company | Merged pull request; `open_faults` is 0 |
+| public (lessons) | The coordinator, after the deployment | Pull request and number of the deployment run |
 
-States: `unknown`, `partly`, `done`, `compared`, `not needed`. `partly` and `done` need a proof too. A page without a confirmed fault is `repaired: done` with the judge's proof.
+States: `unknown`, `partly`, `done`, `compared`, `not needed`. `partly` and `done` need a proof too. Only a page with `open_faults` 0 can be finished. A lesson without a confirmed fault is `repaired: done` with the judge's proof.
 
 **The reader's order must ask** for one page in one order, its text at a fixed commit with line numbers, the version, the three questions, and for each finding the line, what the learner loses, and the words of an opened source. It must ask for the last line read. **It must not ask** for style, finer wording, missing exceptions or a severity scale, nor show older findings, nor ask for repairs. "No finding" is a good answer.
 

@@ -13,6 +13,7 @@ import every_lesson as el
 
 LESSON = "k8s/cka/part1/module-1.1-a.md"
 CLOUD = "cloud/aws/module-1.1-vpc.md"
+MIXED = "k8s/cks/part1/module-1.4-metadata.md"
 CHAPTER = "ai-history/ch-01-a.md"
 
 
@@ -91,6 +92,26 @@ def test_only_commands_we_cannot_run_may_be_compared_instead(root):
         el.main(["set", LESSON, "commands", "compared", "#1"])
 
 
+def test_chapter_is_finished_after_sources_reader_and_judge_unless_a_fault_is_open(root):
+    for step in ("sources", "reader", "judge"):
+        assert row(root, CHAPTER)["finished"] == "no"
+        el.main(["set", CHAPTER, step, "done", "#1", "1"])
+    assert row(root, CHAPTER)["finished"] == "no"
+    el.main(["set", CHAPTER, "judge", "done", "#1", "0"])
+    assert row(root, CHAPTER)["finished"] == "yes"
+
+
+def test_comparison_alone_does_not_finish_a_page_that_also_has_local_commands(root):
+    write(root, MIXED, "```bash\naws sts get-caller-identity\n```\n" + "```bash\nkubectl get pods\n```\n" * 5)
+    el.main(["build"])
+    assert row(root, MIXED)["kind"] == "partly"
+    for proof in ("#1", "run 52579063484"):
+        with pytest.raises(ValueError, match="run of the other commands"):
+            el.main(["set", MIXED, "commands", "compared", proof])
+    el.main(["set", MIXED, "commands", "compared", "run 52579063484; #1"])
+    assert row(root, MIXED)["commands"] == "compared"
+
+
 def test_changed_code_makes_the_run_unknown_and_changed_words_do_not(root):
     el.main(["set", LESSON, "commands", "done", "#1"])
     write(root, LESSON, "Better words.\n```bash\nkubectl get pods\n```\n")
@@ -125,8 +146,9 @@ def test_lab_run_counts_only_for_the_text_and_proof_that_ran(root):
         return (json.dumps(run) if program == "gh" else tree).encode()
 
     rows = el.load(root)
+    rows[LESSON].update(commands="partly", commands_proof="run 11111111 (0 of 1 blocks); #7 cloud part compared")
     assert el.lab_run(root, rows, "52579063484", ask) == [LESSON]
-    assert rows[LESSON]["commands_proof"] == "run 52579063484 (1 of 1 blocks)"
+    assert rows[LESSON]["commands_proof"] == "run 52579063484 (1 of 1 blocks); #7 cloud part compared"
     run["conclusion"] = "failure"
     with pytest.raises(ValueError, match="not a green full run"):
         el.lab_run(root, rows, "52579063484", ask)

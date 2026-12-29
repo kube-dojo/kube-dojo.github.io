@@ -116,6 +116,13 @@ def older_record(root: Path, page: str, digest: str, receipts: dict) -> str:
     return "accepted, frozen" if frozen else f"review: {receipt.get('disposition')}"
 
 
+def spare(kind: str) -> set[str]:
+    """The steps that the rule does not ask of this kind of page."""
+    if kind == "chapter":
+        return {"commands", "repaired", "public"}
+    return {"commands", "sources"} if kind == "no commands" else {"sources"}
+
+
 def check(row: dict) -> None:
     """Refuse a row that claims more than it proves."""
     def refuse(why: str) -> None:
@@ -127,12 +134,13 @@ def check(row: dict) -> None:
             refuse(f"{step}: no such state: {state!r}")
         if state in {"partly", "done", "compared"} and not PROOF.search(proof):
             refuse(f"{step} is {state!r} without a pull request (#123) or run number (run 12345678)")
-        spare = (step == "commands" and row["kind"] in {"no commands", "chapter"}
-                 or step == "sources" and row["kind"] != "chapter")
-        if (state == "not needed") != spare:
+        if (state == "not needed") != (step in spare(row["kind"])):
             refuse(f"{step} cannot be {state!r} for a page of the kind {row['kind']!r}")
         if state == "compared" and (step != "commands" or row["kind"] == "can run"):
             refuse("only commands that we cannot run are compared with the documentation instead")
+        if state == "compared" and row["kind"] == "partly" and not (
+                re.search(r"#\d+", proof) and re.search(r"\brun \d{8,}", proof)):
+            refuse("compared needs the comparison (#123) and the run of the other commands (run 12345678)")
     if row["open_faults"] and not row["open_faults"].isdigit():
         refuse("open faults must be a number")
     if row["repaired"] == "done" and (row["judge"] != "done" or row["open_faults"] != "0"):
@@ -163,8 +171,8 @@ def build(root: Path, old: dict[str, dict]) -> tuple[list[dict], list[str]]:
         elif row["commands"] in {"partly", "done", "compared"} and row["code"] != code:
             notes.append(f"code changed, run it again: {page} (was {row['commands']}, {row['commands_proof']})")
             row.update(commands="unknown", commands_proof="")
-        for step, needed in (("commands", kind not in {"no commands", "chapter"}), ("sources", kind == "chapter")):
-            if not needed:
+        for step in STEPS:
+            if step in spare(kind):
                 row.update({step: "not needed", f"{step}_proof": ""})
             elif row[step] == "not needed":
                 row[step] = "unknown"
@@ -173,7 +181,7 @@ def build(root: Path, old: dict[str, dict]) -> tuple[list[dict], list[str]]:
         first = "01-" if row["open_faults"] not in {"", "0"} and kind != "chapter" else ""
         row.update(page=page, course=course(page), kind=kind, code=code, order=f"{first}{stage}-{place[stage]:03d}",
                    older_record=older_record(root, page, pages[page], receipts),
-                   finished="yes" if all(row[s] in FINISHED for s in STEPS) else "no")
+                   finished="yes" if row["open_faults"] == "0" and all(row[s] in FINISHED for s in STEPS) else "no")
         check(row)
         rows.append(row)
     notes += [f"gone: {page} ({', '.join(f'{s} {row[s]} {row[s + '_proof']}'.strip() for s in STEPS)})"
@@ -231,7 +239,9 @@ def lab_run(root: Path, rows: dict[str, dict], number: str, ask=output) -> list[
             continue
         ran = sum(block["run"] == "required" for block in proof["blocks"])
         total = sum(lang in COMMANDS for lang, _ in blocks(text.decode()))
-        row.update(commands="done" if ran >= total else "partly", commands_proof=f"run {number} ({ran} of {total} blocks)")
+        others = [part for part in row["commands_proof"].split("; ") if part and not part.startswith("run ")]
+        row.update(commands="done" if ran >= total else "partly",
+                   commands_proof="; ".join([f"run {number} ({ran} of {total} blocks)", *others]))
         entered.append(page)
     return entered
 
