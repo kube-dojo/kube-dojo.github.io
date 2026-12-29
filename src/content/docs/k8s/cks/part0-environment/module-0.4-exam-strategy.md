@@ -253,7 +253,7 @@ spec:
   podSelector: {}
   policyTypes:
   - Ingress
-
+---
 # Allow specific pod
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -480,7 +480,8 @@ Treat tasks 1, 2, and 3 as Pass 1 work because they are narrow object edits with
 # START YOUR TIMER NOW!
 
 # Task 1 (2 min): Create NetworkPolicy
-kubectl create namespace secure
+if kubectl create namespace secure; then
+NS_UID=$(kubectl get ns secure -o jsonpath='{.metadata.uid}')
 
 cat <<EOF | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
@@ -587,7 +588,8 @@ echo "=== Task Summary ==="
 kubectl get networkpolicy,pods,role,rolebinding,sa -n secure
 
 # Cleanup
-kubectl delete namespace secure
+[ -n "$NS_UID" ] && [ "$(kubectl get ns secure -o jsonpath='{.metadata.uid}')" = "$NS_UID" ] && kubectl delete namespace secure
+fi
 ```
 
 <details><summary>How to interpret your result</summary>

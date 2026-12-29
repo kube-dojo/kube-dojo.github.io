@@ -169,7 +169,7 @@ kind create cluster --name cks-lab --config kind-cks.yaml
 # Prove audit logging before installing security tools
 kubectl wait --for=condition=Ready node --all --timeout=120s
 
-kubectl apply -f - <<EOF
+if kubectl create -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -180,15 +180,16 @@ spec:
   - name: pause
     image: registry.k8s.io/pause:3.10
 EOF
+then
+  kubectl wait --for=condition=Ready pod/audit-test -n default --timeout=60s
+  sleep 2
 
-kubectl wait --for=condition=Ready pod/audit-test --timeout=60s
-sleep 2
+  # Host-mounted audit log (kind maps /var/log/kubernetes inside the node to ./audit-logs)
+  grep '"resource":"pods"' audit-logs/audit.log | tail -5
+  grep '"verb":"create"' audit-logs/audit.log | grep audit-test | tail -3
 
-# Host-mounted audit log (kind maps /var/log/kubernetes inside the node to ./audit-logs)
-grep '"resource":"pods"' audit-logs/audit.log | tail -5
-grep '"verb":"create"' audit-logs/audit.log | grep audit-test | tail -3
-
-kubectl delete pod audit-test --wait=false
+  kubectl delete pod audit-test -n default --wait=false
+fi
 ```
 
 The audit policy is intentionally small because this is a lab, not an enterprise logging architecture. It records metadata for Secrets and ConfigMaps, request bodies for Pods, suppresses noisy kube-proxy watch traffic, and drops the earliest stage to reduce duplicate records. That gives you enough signal to practice reading audit output without filling the host directory with every watch event produced by normal cluster operation.
@@ -243,7 +244,7 @@ rules:
   resources:
   - group: ""
     resources: ["pods"]
-    verbs: ["create", "delete"]
+  verbs: ["create", "delete"]
 - level: Metadata
   omitStages:
   - RequestReceived
@@ -334,13 +335,13 @@ The benchmark language matters because a failed check is not always a command to
 
 ```bash
 # Run kube-bench as a job
-kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
+if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml; then
+  # Wait for completion
+  kubectl wait --for=condition=complete job/kube-bench --timeout=120s
 
-# Wait for completion
-kubectl wait --for=condition=complete job/kube-bench --timeout=120s
-
-# View results
-kubectl logs job/kube-bench
+  # View results
+  kubectl logs job/kube-bench
+fi
 
 # For detailed output on a kubeadm control-plane node (Linux amd64 shell — not a macOS laptop)
 curl -L https://github.com/aquasecurity/kube-bench/releases/download/v0.15.5/kube-bench_0.15.5_linux_amd64.tar.gz -o kube-bench.tar.gz
@@ -372,6 +373,7 @@ EOF
 # Optional binary install — match host OS and architecture (uname -m)
 ARCH=$(uname -m)
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
+KUBESEC_URL=""
 case "${OS}-${ARCH}" in
   linux-x86_64|linux-amd64)
     KUBESEC_URL=https://github.com/controlplaneio/kubesec/releases/download/v2.14.0/kubesec_linux_amd64.tar.gz ;;
@@ -382,11 +384,13 @@ case "${OS}-${ARCH}" in
   darwin-arm64|darwin-aarch64)
     KUBESEC_URL=https://github.com/controlplaneio/kubesec/releases/download/v2.14.0/kubesec_darwin_arm64.tar.gz ;;
   *)
-    echo "No binary for ${OS}-${ARCH}; use the Docker one-liner above" >&2; exit 1 ;;
+    echo "No binary for ${OS}-${ARCH}; use the Docker one-liner above" >&2 ;;
 esac
-curl -L "$KUBESEC_URL" -o kubesec.tar.gz
-tar -xvf kubesec.tar.gz kubesec
-sudo mv kubesec /usr/local/bin/
+if [ -n "$KUBESEC_URL" ]; then
+  curl -L "$KUBESEC_URL" -o kubesec.tar.gz
+  tar -xvf kubesec.tar.gz kubesec
+  sudo mv kubesec /usr/local/bin/
+fi
 ```
 
 Static analysis is not a substitute for admission policy or runtime monitoring. It sees the document you give it, not every mutation that might occur before a pod is admitted, and not the behavior that happens after the container starts. Use kubesec to train your eyes, use admission and policy controls to block bad manifests, and use runtime tools to catch behavior that was not obvious from YAML alone.
@@ -727,7 +731,7 @@ kubectl get nodes
 
 # 2. Prove audit logging records pod events (kind: host-mounted ./audit-logs)
 kubectl wait --for=condition=Ready node --all --timeout=120s
-kubectl apply -f - <<EOF
+if kubectl create -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -738,10 +742,12 @@ spec:
   - name: pause
     image: registry.k8s.io/pause:3.10
 EOF
-kubectl wait --for=condition=Ready pod/audit-test --timeout=60s
-sleep 2
-grep '"verb":"create"' audit-logs/audit.log | grep audit-test | tail -3
-kubectl delete pod audit-test --wait=false
+then
+  kubectl wait --for=condition=Ready pod/audit-test -n default --timeout=60s
+  sleep 2
+  grep '"verb":"create"' audit-logs/audit.log | grep audit-test | tail -3
+  kubectl delete pod audit-test -n default --wait=false
+fi
 
 # 3. Install Trivy and scan an image
 trivy image nginx:latest | head -50
@@ -750,13 +756,17 @@ trivy image nginx:latest | head -50
 kubectl get pods -n falco
 
 # 5. Run kube-bench
-kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml
-kubectl wait --for=condition=complete job/kube-bench --timeout=120s
-kubectl logs job/kube-bench | head -100
+CREATED_KUBE_BENCH=0
+if kubectl create -f https://raw.githubusercontent.com/aquasecurity/kube-bench/main/job.yaml; then
+  CREATED_KUBE_BENCH=1
+  kubectl wait --for=condition=complete job/kube-bench --timeout=120s
+  kubectl logs job/kube-bench | head -100
+fi
 
-# 6. Create a test pod and scan the image (apply avoids default SA race on fresh kind 1.35)
+# 6. Create a test pod and scan the image (wait avoids default SA race on fresh kind 1.35)
 until kubectl get sa default -n default >/dev/null 2>&1; do sleep 1; done
-kubectl apply -f - <<EOF
+CREATED_TEST_POD=0
+if kubectl create -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -767,12 +777,15 @@ spec:
   - name: nginx
     image: nginx:1.25
 EOF
-kubectl wait --for=condition=Ready pod/test-pod --timeout=60s
-trivy image nginx:1.25
+then
+  CREATED_TEST_POD=1
+  kubectl wait --for=condition=Ready pod/test-pod -n default --timeout=60s
+  trivy image nginx:1.25
+fi
 
 # 7. Cleanup
-kubectl delete pod test-pod
-kubectl delete job kube-bench
+[ "$CREATED_TEST_POD" = 1 ] && kubectl delete pod test-pod -n default
+[ "$CREATED_KUBE_BENCH" = 1 ] && kubectl delete job kube-bench
 ```
 
 - [ ] **Task 1: Deploy or select the lab cluster.** Use the kind configuration when you want fast rebuilds, or use a kubeadm cluster when you want static pod and node-path realism.

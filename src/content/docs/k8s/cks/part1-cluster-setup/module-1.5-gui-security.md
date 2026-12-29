@@ -229,12 +229,14 @@ There is one more exposure detail that trips teams during reviews: DNS can outli
 The installation step is easy; the security work starts immediately after the manifests exist. The preserved command below applies the upstream dashboard manifest used by this lab. In a production review, you would pin and validate the currently approved release from upstream, review image provenance, and treat the manifest as application code. The key lesson is that installing the dashboard is not the same as authorizing it safely.
 
 ```bash
-# Official dashboard installation
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
+# Official dashboard installation (stops if the namespace already exists)
+if kubectl create namespace kubernetes-dashboard; then
+  kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
 
-# Verify deployment
-kubectl get pods -n kubernetes-dashboard
-kubectl get svc -n kubernetes-dashboard
+  # Verify deployment
+  kubectl get pods -n kubernetes-dashboard
+  kubectl get svc -n kubernetes-dashboard
+fi
 ```
 
 After installation, inspect the ServiceAccount and bindings before anyone logs in. A ServiceAccount is simply an identity for workloads. A Role or ClusterRole defines allowed verbs on resources, and a binding attaches that role to a subject. When the subject is the dashboard ServiceAccount and the role is broad, the dashboard has broad power whenever it acts as that identity. If the role includes Secrets, the UI can become a credential browser.
@@ -491,7 +493,7 @@ rules:
   verbs: ["get", "list"]
 EOF
 
-# Update binding
+# Update binding (incident response: replaces the existing kubernetes-dashboard ClusterRoleBinding)
 kubectl delete clusterrolebinding kubernetes-dashboard
 kubectl create clusterrolebinding kubernetes-dashboard \
   --clusterrole=dashboard-viewer \
@@ -701,14 +703,18 @@ In this exercise you will harden a Kubernetes Dashboard deployment using the sam
 - [ ] Evaluate whether the native Dashboard should remain installed after the lab or be replaced by client-side alternatives for routine inspection.
 
 ```text
-# Step 1: Install dashboard
+# Step 1: Create a fresh lab namespace, record its UID, then install dashboard
+NS=kubernetes-dashboard
+if kubectl create ns "$NS"; then
+NS_UID=$(kubectl get ns "$NS" -o jsonpath='{.metadata.uid}')
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
 
 # Step 2: Wait for deployment
-kubectl wait --for=condition=available deployment/kubernetes-dashboard -n kubernetes-dashboard --timeout=120s
+kubectl wait --for=condition=available deployment/kubernetes-dashboard -n "$NS" --timeout=120s
 
-# Step 3: Create restricted ServiceAccount
-cat <<EOF | kubectl apply -f -
+# Step 3: Create restricted ServiceAccount (create stops on collision)
+CREATED_READONLY=0
+if cat <<EOF | kubectl create -f -
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -737,6 +743,9 @@ subjects:
   name: dashboard-readonly
   namespace: kubernetes-dashboard
 EOF
+then
+  CREATED_READONLY=1
+fi
 
 # Step 4: Disable skip button (defense-in-depth — Dashboard v2.0.0+ disables it by default,
 # but legacy manifests may set --enable-skip-login=true explicitly)
@@ -764,11 +773,16 @@ EOF
 kubectl create token dashboard-readonly -n kubernetes-dashboard
 
 # Step 7: Access via port-forward (kubelet tunnel bypasses pod ingress NetworkPolicy)
-kubectl port-forward -n kubernetes-dashboard svc/kubernetes-dashboard 8443:443 &
+kubectl port-forward -n "$NS" svc/kubernetes-dashboard 8443:443 &
+PF_PID=$!
 echo "Access dashboard at https://localhost:8443 (paste the token from Step 6)"
 
-# Cleanup
-kubectl delete namespace kubernetes-dashboard
+# Cleanup (verify the namespace UID matches the one this exercise created)
+kill "$PF_PID" 2>/dev/null || true
+[ "$CREATED_READONLY" = 1 ] && kubectl delete clusterrolebinding/dashboard-readonly clusterrole/dashboard-readonly
+[ -n "$NS_UID" ] && [ "$(kubectl get ns "$NS" -o jsonpath='{.metadata.uid}')" = "$NS_UID" ] && \
+  kubectl delete namespace "$NS"
+fi
 ```
 
 <details>
