@@ -117,7 +117,8 @@ spec:
 The `hostPath` volume in this example is not decorative; it explains why a DaemonSet is useful for this workload. The pod needs the `/var/log` directory from the node where it is running, and each node has its own local view of that path. A Deployment could accidentally concentrate replicas on a smaller set of nodes and leave other nodes uncollected. The DaemonSet makes the local-node relationship explicit. The image tag `fluent/fluentd:v1.20.1-debian-1.3` was the current Fluentd Debian release on Docker Hub when this lesson was checked; it is a Fluentd version, not a Kubernetes version.
 
 ```bash
-kubectl apply -f fluentd-daemonset.yaml
+unset fluentd_created
+if kubectl create -f fluentd-daemonset.yaml; then fluentd_created=yes; fi
 ```
 
 ```bash
@@ -138,7 +139,7 @@ kubectl get pods -l app=fluentd -o wide
 
 ```bash
 # Delete DaemonSet
-kubectl delete ds fluentd
+if [[ ${fluentd_created:-} == yes ]]; then kubectl delete ds fluentd && unset fluentd_created; fi
 ```
 
 The `-o wide` view matters more for DaemonSets than it does for many stateless Deployments because the node column tells you whether coverage matches expectation. If the DaemonSet's DESIRED count is lower than the cluster node count, that is not automatically a bug. It means some nodes are not eligible: a `nodeSelector` or node affinity excludes them, or they carry a taint the pod does not tolerate. A good DaemonSet diagnosis reads the controller status together with node labels, taints, and pod scheduling events.
@@ -372,6 +373,13 @@ metadata:
 spec:
   serviceName: nginx       # The governing headless Service
   replicas: 3
+  podManagementPolicy: OrderedReady   # Default - sequential
+  # podManagementPolicy: Parallel     # Create and delete without waiting
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 2          # Only update pods with ordinal >= ordinals.start + 2 (start defaults to 0)
+      maxUnavailable: 1     # Default
   selector:
     matchLabels:
       app: nginx
@@ -475,15 +483,6 @@ The ordered default can also make failures look confusing. If `web-0` cannot bec
 
 ### Pod Management, Updates and Partitions
 
-```yaml
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: web
-spec:
-  podManagementPolicy: OrderedReady   # Default - sequential
-  # podManagementPolicy: Parallel     # Create and delete without waiting
-```
 
 | Policy | Behavior |
 |--------|----------|
@@ -498,18 +497,6 @@ The `partition` field lets you canary a change by updating only the highest memb
 
 **Kubernetes 1.38 difference.** In this canary, suppose `web-0` is unavailable and `maxUnavailable` is `1`. On the [1.37 exam cluster](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/statefulset/stateful_set_control.go#L828-L863), that pod uses the entire budget. In [1.38](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L324), only pods in the update range count against the budget. Here that means just `web-2`. The [controller](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/controller/statefulset/stateful_set_control.go#L879-L917) also calculates a percentage budget from `replicas - partition`. This changes the budget calculation. The readiness checks for `OrderedReady` still apply. <!-- exam-version-literal: historical 1.37 1.38 -->
 
-```yaml
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: web
-spec:
-  updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      partition: 2          # Only update pods with ordinal >= ordinals.start + 2 (start defaults to 0)
-      maxUnavailable: 1     # Default
-```
 
 Which approach would you choose here and why: a partitioned StatefulSet rollout or a separate canary Deployment? If the application member must keep a stable ordinal and its own storage, a StatefulSet partition matches the risk you are trying to control. If the workload is stateless and can receive traffic through ordinary Service load balancing, a Deployment canary may be simpler. The controller choice should follow the unit of risk: anonymous capacity for Deployments, named members for StatefulSets.
 
@@ -563,12 +550,12 @@ kubectl get pvc
 ```
 
 ```bash
-# Delete StatefulSet (PVCs remain with the default whenDeleted: Retain)
+# Only for your own web StatefulSet. Deletion removes its pods.
 kubectl delete sts web
 ```
 
 ```bash
-# Delete PVCs manually once the data is no longer needed
+# Confirm ownership first. Deleting these claims can destroy stored data.
 kubectl delete pvc data-web-0 data-web-1 data-web-2
 ```
 

@@ -399,7 +399,8 @@ Use an existing disposable local Kubernetes cluster such as kind, minikube, or a
 Deploy a multi-container pod featuring an application container and a sidecar container sharing an emptyDir volume. Configure an HTTP readiness probe on the application container:
 
 ```bash
-cat <<'EOF' > /tmp/multi-pod.yaml
+if manifest=$(mktemp); then
+cat <<'EOF' > "$manifest"
 apiVersion: v1
 kind: Pod
 metadata:
@@ -434,11 +435,13 @@ spec:
       mountPath: /data
 EOF
 
-kubectl apply -f /tmp/multi-pod.yaml
+if kubectl create -f "$manifest"; then
 kubectl wait --for=condition=Ready pod/multi-app --timeout=30s
 kubectl describe pod multi-app | grep -E '(Ready:|ContainersReady:)'
 kubectl delete pod multi-app
-rm -f /tmp/multi-pod.yaml
+fi
+rm -- "$manifest"
+fi
 ```
 
 ### Step 2: Deployment Rollout and Rollback Verification
@@ -446,7 +449,7 @@ rm -f /tmp/multi-pod.yaml
 Create a Deployment running 3 replicas, update the container image with explicit surge parameters, inspect the rollout history, and execute an immediate rollback:
 
 ```bash
-kubectl create deployment rolling-drill --image=nginx:1.30.9 --replicas=3
+if kubectl create deployment rolling-drill --image=nginx:1.30.9 --replicas=3; then
 kubectl patch deployment rolling-drill -p '{"spec":{"strategy":{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
 kubectl set image deployment/rolling-drill nginx=nginx:1.30.9-alpine
 kubectl rollout status deployment/rolling-drill
@@ -455,6 +458,7 @@ kubectl rollout undo deployment/rolling-drill
 kubectl rollout status deployment/rolling-drill
 kubectl get rs -l app=rolling-drill
 kubectl delete deployment rolling-drill
+fi
 ```
 
 ### Step 3: StatefulSet and Headless Service Resolution
@@ -462,7 +466,8 @@ kubectl delete deployment rolling-drill
 Deploy a 2-replica StatefulSet with a governing headless Service. Verify that individual ordinal pod identities receive unique, stable DNS records:
 
 ```bash
-cat <<'EOF' > /tmp/stateful-drill.yaml
+if manifest=$(mktemp); then
+cat <<'EOF' > "$manifest"
 apiVersion: v1
 kind: Service
 metadata:
@@ -497,16 +502,19 @@ spec:
         - containerPort: 80
 EOF
 
-kubectl apply -f /tmp/stateful-drill.yaml
+if kubectl create -f "$manifest"; then
 kubectl rollout status statefulset/stateful-drill
 test "$(kubectl get service stateful-svc -o jsonpath='{.spec.clusterIP}')" = None
 kubectl get pods -l app=stateful-drill -o custom-columns=NAME:.metadata.name,HOSTNAME:.spec.hostname,SUBDOMAIN:.spec.subdomain
-kubectl run dns-check --image=busybox:1.36 --restart=Never --command -- sh -c 'nslookup stateful-drill-0.stateful-svc && nslookup stateful-drill-1.stateful-svc'
+if kubectl run dns-check --image=busybox:1.36 --restart=Never --command -- sh -c 'nslookup stateful-drill-0.stateful-svc && nslookup stateful-drill-1.stateful-svc'; then
 kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/dns-check --timeout=60s
 kubectl logs dns-check
 kubectl delete pod dns-check
-kubectl delete -f /tmp/stateful-drill.yaml
-rm -f /tmp/stateful-drill.yaml
+fi
+kubectl delete -f "$manifest"
+fi
+rm -- "$manifest"
+fi
 ```
 
 ### Step 4: Batch Job Parallelism and Resource Quotas
@@ -514,7 +522,8 @@ rm -f /tmp/stateful-drill.yaml
 Create a batch Job that runs 6 tasks to completion with a concurrency parallelism of 2, configuring explicit resource requests and limits:
 
 ```bash
-cat <<'EOF' > /tmp/batch-job.yaml
+if manifest=$(mktemp); then
+cat <<'EOF' > "$manifest"
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -539,12 +548,14 @@ spec:
             memory: 64Mi
 EOF
 
-kubectl apply -f /tmp/batch-job.yaml
+if kubectl create -f "$manifest"; then
 kubectl wait --for=condition=Complete job/batch-drill --timeout=60s
 kubectl get job batch-drill
 kubectl get job batch-drill -o jsonpath='{.spec.template.spec.containers[0].resources}{"\n"}'
-kubectl delete -f /tmp/batch-job.yaml
-rm -f /tmp/batch-job.yaml
+kubectl delete -f "$manifest"
+fi
+rm -- "$manifest"
+fi
 ```
 
 ### Step 5: Node Taints, Tolerations, and ConfigMap Injection
@@ -552,12 +563,12 @@ rm -f /tmp/batch-job.yaml
 Create a ConfigMap and taint a Ready node, including a control-plane node in a single-node sandbox. Constrain two pods to that node through scheduler-evaluated node affinity: one lacks the new taint's toleration and must remain Pending, while the other tolerates it and reads the ConfigMap through `envFrom`. The control-plane tolerations handle common sandbox taints on both pods, so the maintenance taint is the difference under test:
 
 ```bash
-kubectl create configmap app-cfg --from-literal=ENVIRONMENT=staging --from-literal=LOG_LEVEL=info
+if manifest=$(mktemp); then
+if kubectl create configmap app-cfg --from-literal=ENVIRONMENT=staging --from-literal=LOG_LEVEL=info; then
 TARGET_NODE=$(kubectl get nodes --no-headers | awk '$2 == "Ready" {print $1; exit}')
-test -n "$TARGET_NODE"
-kubectl taint node "$TARGET_NODE" maintenance=true:NoSchedule --overwrite
+if [[ -n $TARGET_NODE ]] && kubectl taint node "$TARGET_NODE" maintenance=true:NoSchedule; then
 
-cat <<EOF > /tmp/taint-pod.yaml
+cat <<EOF > "$manifest"
 apiVersion: v1
 kind: Pod
 metadata:
@@ -616,7 +627,7 @@ spec:
         name: app-cfg
 EOF
 
-kubectl apply -f /tmp/taint-pod.yaml
+if kubectl create -f "$manifest"; then
 kubectl wait --for=condition=PodScheduled=False pod/untolerated-pod --timeout=30s
 test "$(kubectl get pod untolerated-pod -o jsonpath='{.status.phase}')" = Pending
 test "$(kubectl get pod untolerated-pod -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].reason}')" = Unschedulable
@@ -624,10 +635,14 @@ kubectl wait --for=condition=Ready pod/config-taint-pod --timeout=30s
 test "$(kubectl get pod config-taint-pod -o jsonpath='{.spec.nodeName}')" = "$TARGET_NODE"
 test "$(kubectl exec config-taint-pod -- printenv ENVIRONMENT)" = staging
 test "$(kubectl exec config-taint-pod -- printenv LOG_LEVEL)" = info
-kubectl delete -f /tmp/taint-pod.yaml
-kubectl taint node "$TARGET_NODE" maintenance=true:NoSchedule-
+kubectl delete -f "$manifest"
+fi
+kubectl taint node "$TARGET_NODE" maintenance:NoSchedule-
+fi
 kubectl delete configmap app-cfg
-rm -f /tmp/taint-pod.yaml
+fi
+rm -- "$manifest"
+fi
 ```
 
 **Card A: A Deployment rollout with maxUnavailable 0 never runs more Pods than the desired count.** An operations engineer configures a Deployment of 4 replicas with maxUnavailable set to 0 and maxSurge set to 2. They assume that because maxUnavailable guarantees zero missing replicas, the cluster will never execute more than 4 concurrent Pods during an image rollout. When they trigger an update, they are alarmed to discover 6 Pods running simultaneously across worker nodes and attempt to kill the extra containers manually.

@@ -580,7 +580,7 @@ spec:
 `minAvailable` and `maxUnavailable` are mutually exclusive ways to express the same protection. `minAvailable: 2` says at least two selected pods must stay available, while `maxUnavailable: 1` says at most one selected pod may be unavailable during voluntary disruption. Percentages are allowed, but for small replica counts an integer is easier to reason about during exams because rounding behavior can surprise you under pressure.
 
 ```bash
-# Drain with timeout to avoid hanging forever
+# Draining can evict other workloads and discard their emptyDir data.
 kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s
 ```
 
@@ -764,10 +764,11 @@ This exercise walks through QoS classification, preemption observation, kubelet 
 
 ```bash
 # Create a namespace for this exercise
-kubectl create namespace scheduler-lab
+unset scheduler_id high_class low_class
+if scheduler_id=$(kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
 
 # Guaranteed QoS pod
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -787,7 +788,7 @@ spec:
 EOF
 
 # Burstable QoS pod
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -807,7 +808,7 @@ spec:
 EOF
 
 # BestEffort QoS pod
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -818,6 +819,9 @@ spec:
   - name: app
     image: nginx:1.30.9
 EOF
+else
+  unset scheduler_id
+fi
 ```
 
 Verify QoS classification:
@@ -844,49 +848,55 @@ qos-guaranteed    Guaranteed   Running
 
 ```bash
 # Create PriorityClasses
-cat <<'EOF' | kubectl apply -f -
+if [[ -n ${scheduler_id:-} && -z ${high_class:-} && -z ${low_class:-} ]]; then
+if cat <<EOF | kubectl create -f -
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
-  name: high-priority
+  name: high-priority-$scheduler_id
 value: 10000
 globalDefault: false
 description: "High priority for critical workloads"
----
+EOF
+then high_class="high-priority-$scheduler_id"; fi
+if cat <<EOF | kubectl create -f -
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
-  name: low-priority
+  name: low-priority-$scheduler_id
 value: 100
 globalDefault: false
 description: "Low priority for batch workloads"
 EOF
+then low_class="low-priority-$scheduler_id"; fi
+fi
 
+if [[ -n ${high_class:-} && -n ${low_class:-} ]]; then
 # Fill the node with low-priority pods.
 # Adjust CPU requests based on your cluster's allocatable CPU.
 kubectl create deployment low-batch \
   --image=nginx:1.30.9 \
   --replicas=10 \
-  -n scheduler-lab
+  -n scheduler-lab &&
 
 # Patch to add priority and resource requests.
 kubectl patch deployment low-batch -n scheduler-lab --type=json -p='[
-  {"op": "add", "path": "/spec/template/spec/priorityClassName", "value": "low-priority"},
+  {"op": "add", "path": "/spec/template/spec/priorityClassName", "value": "'"$low_class"'"},
   {"op": "add", "path": "/spec/template/spec/containers/0/resources", "value": {"requests": {"cpu": "100m", "memory": "64Mi"}}}
-]'
+]' &&
 
 # Wait for pods to be running.
 kubectl rollout status deployment/low-batch -n scheduler-lab --timeout=60s
 
 # Now create a high-priority pod that requests significant resources.
-cat <<'EOF' | kubectl apply -f -
+cat <<EOF | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
   name: critical-service
   namespace: scheduler-lab
 spec:
-  priorityClassName: high-priority
+  priorityClassName: $high_class
   containers:
   - name: app
     image: nginx:1.30.9
@@ -904,6 +914,7 @@ kubectl get pod critical-service -n scheduler-lab
 
 # Check if any low-priority pods were preempted.
 kubectl get pods -n scheduler-lab -o wide
+fi
 ```
 </details>
 
@@ -933,6 +944,7 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 <summary>Step 4: Test a PDB-protected drain</summary>
 
 ```bash
+if [[ -n ${scheduler_id:-} ]]; then
 # Create a Deployment with multiple replicas.
 kubectl create deployment web-app \
   --image=nginx:1.30.9 \
@@ -942,7 +954,7 @@ kubectl create deployment web-app \
 kubectl rollout status deployment/web-app -n scheduler-lab --timeout=60s
 
 # Create a PDB.
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl create -f -
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -966,7 +978,7 @@ kubectl get pods -n scheduler-lab -l app=web-app -o wide
 NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
 kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --dry-run=client
 
-# Perform actual drain with a timeout.
+# This drain can evict other workloads and discard their emptyDir data. Use a disposable cluster.
 kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --timeout=120s
 
 # Observe that the PDB allows draining one pod at a time.
@@ -975,6 +987,7 @@ kubectl get pdb -n scheduler-lab
 
 # Uncordon the node when done.
 kubectl uncordon "$NODE"
+fi
 ```
 </details>
 
@@ -982,8 +995,15 @@ kubectl uncordon "$NODE"
 <summary>Cleanup</summary>
 
 ```bash
-kubectl delete namespace scheduler-lab
-kubectl delete priorityclass high-priority low-priority
+if [[ -n ${scheduler_id:-} ]]; then
+  kubectl delete namespace scheduler-lab && unset scheduler_id
+fi
+if [[ -n ${high_class:-} ]]; then
+  kubectl delete priorityclass "$high_class" && unset high_class
+fi
+if [[ -n ${low_class:-} ]]; then
+  kubectl delete priorityclass "$low_class" && unset low_class
+fi
 ```
 </details>
 

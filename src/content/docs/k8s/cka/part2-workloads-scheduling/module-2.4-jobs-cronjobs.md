@@ -205,10 +205,11 @@ The default history limits are three successful Jobs and one failed Job. Zero ke
 `suspend: true` pauses future scheduled starts and leaves existing Jobs alone. The schedule times that pass during suspension count as missed. After resuming, the controller can start the most recent eligible missed run. Inspect `.status.lastScheduleTime` and the owned Jobs to see what happened.
 
 ```bash
-kubectl create cronjob backup --image=busybox:1.38.0 --schedule="0 2 * * *" \
-  --dry-run=client -o yaml -- echo "Backup placeholder"
+if kubectl create cronjob backup --image=busybox:1.38.0 --schedule="0 2 * * *" \
+  -- echo "Backup placeholder"; then
 kubectl describe cronjob backup
 kubectl create job backup-manual --from=cronjob/backup
+fi
 ```
 
 The manual command copies the CronJob's Job template and sets a controller owner reference to that CronJob's UID. It leaves the schedule and last scheduled time unchanged. The command can create a Job even while the CronJob is suspended or `Forbid` would skip a scheduled start. Check for active work before triggering it. Deleting the CronJob can garbage-collect the manual Job as well as scheduled Jobs it owns.

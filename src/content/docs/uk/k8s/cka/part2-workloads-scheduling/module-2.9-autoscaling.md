@@ -148,20 +148,22 @@ kubectl top pods
 
 ```bash
 # Create a dummy deployment first.
-kubectl create deployment web --image=nginx --replicas=2
+unset web_hpa_mode
+if kubectl create deployment web --image=nginx --replicas=2 &&
 
 # Add resource requests so CPU utilization has a denominator.
 kubectl set resources deployment web \
   --requests=cpu=100m,memory=128Mi \
-  --limits=cpu=200m,memory=256Mi
-
-# Create HPA: scale between 2 and 10 replicas, target 80 percent CPU.
-kubectl autoscale deployment web --min=2 --max=10 --cpu-percent=80
-
+  --limits=cpu=200m,memory=256Mi; then
+web_hpa_mode=cpu  # cpu | yaml (save the manifest below as web-hpa.yaml)
+if [[ $web_hpa_mode == cpu ]]; then
+kubectl autoscale deployment web --name=web-hpa --min=2 --max=10 --cpu-percent=80
 # Verify the autoscaler object and initial status.
-kubectl get hpa
+kubectl get hpa web-hpa
+fi
+fi
 # NAME   REFERENCE        TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
-# web    Deployment/web   <unknown>/80%   2         10        2          30s
+# web-hpa Deployment/web   <unknown>/80%   2         10        2          30s
 ```
 
 Початковий `<unknown>` у цьому прикладі не обов'язково є збоєм. Одразу після створення конвеєр метрик може не мати свіжого зразка для нових Подів, а nginx може не використовувати вимірюваного CPU. Якщо значення залишається невідомим після того, як Поди готові, а metrics-server працює для інших Подів, тоді ви досліджуєте відсутні запити, помилки metrics-server, цільові посилання та події HPA.
@@ -209,9 +211,13 @@ spec:
 Моніторинг HPA — це поєднання статусу, подій і цільового робочого навантаження. `kubectl get hpa` дає компактний огляд, `kubectl describe hpa` пояснює умови та події, а `kubectl get deployment` показує, чи поширилася зміна реплік до контролера Деплойменту. Коли нова репліка перебуває в стані Pending, ви переходите до перевірок планувальника та ємності Нод, а не дивитеся лише на HPA.
 
 ```bash
+if [[ ${web_hpa_mode:-} == yaml ]]; then
+  kubectl create -f web-hpa.yaml && unset web_hpa_mode
+fi
+
 # Check HPA status.
-kubectl get hpa web
-kubectl describe hpa web
+kubectl get hpa web-hpa
+kubectl describe hpa web-hpa
 
 # Watch scaling recommendations and replica changes.
 kubectl get hpa -w
@@ -227,43 +233,44 @@ kubectl get events --field-selector reason=SuccessfulRescale
 Навантажувальний тест для HPA слід розглядати як вправу зі спостереження, а не як доказ того, що робоче масштабування вирішено. Тест нижче використовує nginx та цикл BusyBox, бо він достатньо простий для практичного кластера, але nginx може спалювати небагато CPU для крихітних відповідей. Суть у тому, щоб попрактикувати створення об'єктів, перевірку метрик, читання подій та очищення, а не створити ідеальний бенчмарк.
 
 ```bash
-# Deploy a test app with resource requests.
-# Clean up previous dummy resources.
-kubectl delete hpa web --ignore-not-found
-kubectl delete deployment web --ignore-not-found
-
-kubectl create deployment web --image=nginx --replicas=1
-kubectl set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi
+unset -f hpa_lab
+if kubectl create namespace hpa-load; then
+  hpa_lab() { kubectl -n hpa-load "$@"; }
+hpa_lab create deployment web --image=nginx --replicas=1 &&
+hpa_lab set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi &&
 
 # Expose it so the load generator can reach it.
-kubectl expose deployment web --port=80
+hpa_lab expose deployment web --port=80 &&
 
 # Verify deployment is ready.
-kubectl rollout status deployment web
+hpa_lab rollout status deployment web &&
 
 # Create HPA.
-kubectl autoscale deployment web --min=1 --max=5 --cpu-percent=50
+hpa_lab autoscale deployment web --min=1 --max=5 --cpu-percent=50 &&
 
 # Generate load.
-kubectl run load-generator --image=busybox --restart=Never -- \
+hpa_lab run load-generator --image=busybox --restart=Never -- \
   /bin/sh -c "while true; do wget -q -O- http://web; done"
+fi
 ```
 
 ```bash
 # Watch HPA respond.
 # Press Ctrl-C after observing a few scaling events
-kubectl get hpa web -w
+hpa_lab get hpa web -w
 ```
 
 ```bash
 # Stop load.
-kubectl delete pod load-generator
+hpa_lab delete pod load-generator
 ```
 
 ```bash
 # Watch HPA scale back down after stabilization.
 # Press Ctrl-C after observing a few scaling events
-kubectl get hpa web -w
+hpa_lab get hpa web -w
+
+if hpa_lab delete namespace hpa-load; then unset -f hpa_lab; fi
 ```
 
 Коли ви спостерігаєте за HPA, читайте кожен стовпець як підказку. `TARGETS` порівнює поточні та бажані значення метрики. `MINPODS` і `MAXPODS` показують дозволений діапазон. `REPLICAS` показує поточний масштаб цілі. Якщо `TARGETS` зростає, а `REPLICAS` — ні, опишіть HPA та прочитайте умови. Якщо `REPLICAS` зростає, а Поди залишаються в стані Pending, HPA виконав свою роботу, і тепер заблокований планувальник.
@@ -526,25 +533,28 @@ HPA — неправильний перший інструмент, бо він 
 
 ```bash
 # 1. Create deployment with resource requests.
-kubectl create deployment challenge-web --image=nginx --replicas=1
+unset challenge_created load_created
+if kubectl create deployment challenge-web --image=nginx --replicas=1 &&
 kubectl set resources deployment challenge-web \
-  --requests=cpu=50m,memory=64Mi --limits=cpu=100m,memory=128Mi
+  --requests=cpu=50m,memory=64Mi --limits=cpu=100m,memory=128Mi &&
 
 # 2. Expose it.
-kubectl expose deployment challenge-web --port=80
+kubectl expose deployment challenge-web --port=80 &&
 
 # Verify deployment is ready.
-kubectl rollout status deployment challenge-web
+kubectl rollout status deployment challenge-web &&
 
 # 3. Create HPA: 2 to 8 replicas, 50 percent CPU target.
-kubectl autoscale deployment challenge-web --min=2 --max=8 --cpu-percent=50
+kubectl autoscale deployment challenge-web --min=2 --max=8 --cpu-percent=50; then
+challenge_created=yes
 
 # 4. Verify HPA is working.
 kubectl get hpa challenge-web
 
 # 5. Generate load.
-kubectl run load --image=busybox --restart=Never -- \
-  /bin/sh -c "while true; do wget -q -O- http://challenge-web; done"
+if kubectl run load --image=busybox --restart=Never -- \
+  /bin/sh -c "while true; do wget -q -O- http://challenge-web; done"; then load_created=yes; fi
+fi
 ```
 
 ```bash
@@ -555,7 +565,7 @@ kubectl get hpa challenge-web -w
 
 ```bash
 # 7. Stop load.
-kubectl delete pod load
+if [[ ${load_created:-} == yes ]]; then kubectl delete pod load && unset load_created; fi
 ```
 
 ```bash
@@ -566,9 +576,12 @@ kubectl get hpa challenge-web -w
 
 ```bash
 # 8. Cleanup.
+if [[ ${challenge_created:-} == yes ]]; then
 kubectl delete deployment challenge-web
 kubectl delete svc challenge-web
 kubectl delete hpa challenge-web
+unset challenge_created
+fi
 ```
 
 <details>

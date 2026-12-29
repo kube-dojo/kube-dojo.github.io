@@ -198,6 +198,7 @@ metadata:
   name: orders-config
 data:
   LOG_LEVEL: "info"
+  routes.yaml: 'routes: []'
   application.yaml: |
     database:
       host: orders-db.default.svc.cluster.local
@@ -642,7 +643,7 @@ kubectl get events --sort-by=.lastTimestamp
 Для відсутніх об'єктів розділ `Events` зазвичай називає точне посилання, яке Kubernetes не зміг розв'язати. Для хибних ключів порівняйте специфікацію Pod'а з даними об'єкта. Для хибних шляхів до файлів виконайте `kubectl exec` у контейнер і дослідіть структуру каталогу. Мета — простежити значення від ключа об'єкта до правила впровадження й до розташування під час виконання.
 
 ```bash
-kubectl get configmap app-config -o yaml
+kubectl get configmap orders-config -o yaml
 
 kubectl get pod app-config-volume -o yaml
 
@@ -733,7 +734,7 @@ kubectl get secret db-creds -o jsonpath='{.data.password}' | base64 -d | xxd
 |---|---|---|
 | Використання `--from-file`, коли кожен рядок має стати окремою змінною середовища | Весь файл стає одним ключем, тож `envFrom` не створює очікуваних змінних | Використовуйте `--from-env-file` для файлів `KEY=value`, які мають розбитися на окремі ключі |
 | Запис відкритого тексту під `data` Secret | Поле `data` очікує значення, закодовані в base64, тож застосунок може отримати некоректні байти | Використовуйте `stringData` для написаного вручну YAML або дайте `kubectl create secret` закодувати значення |
-| Кодування Secrets простим `echo` | Кінцевий символ нового рядка стає частиною облікових даних і може зламати автентифікацію | Використовуйте `echo -n`, `printf`, `stringData` чи `kubectl create secret --from-literal` |
+| Кодування Secrets простим `echo` | Кінцевий символ нового рядка стає частиною облікових даних і може зламати автентифікацію | Використовуйте `echo -n`, `printf`, `stringData` чи `kubectl create secret generic demo --from-literal=key=value` |
 | Очікування, що env-змінні оновляться після зміни ConfigMap чи Secret | Змінні середовища копіюються в процес при старті контейнера | Перезапустіть Pod або використайте монтування тому зі стратегією перезавантаження застосунку |
 | Використання `subPath` для файлів, які мають ротуватися автоматично | Монтування `subPath` не отримують оновлень ConfigMap чи Secret | Змонтуйте повний каталог тому або перезапускайте Pod'и під час ротації |
 | Монтування ConfigMap поверх заповненого каталогу застосунку | Том приховує файли, які вже були присутні в образі за цим шляхом | Монтуйте в порожній каталог конфігурації або використовуйте `subPath`, коли прийнятна точна заміна |
@@ -823,16 +824,23 @@ Pod падає з `CreateContainerConfigError` після того, як ви д
 Створіть простір імен для лабораторії, щоб прибирання було безпечним, а посилання на об'єкти — легкими для дослідження. Перший ConfigMap використовує літерали, бо значення короткі й природно відображаються на змінні середовища. Другий ConfigMap використовує файл, бо NGINX очікує повний конфігураційний файл сервера.
 
 ```bash
-kubectl create namespace config-demo
+unset config_dir
+if config_dir=$(mktemp -d); then
+if kubectl create namespace config-demo; then
 
 kubectl create configmap app-settings -n config-demo \
   --from-literal=LOG_LEVEL=info \
   --from-literal=CACHE_TTL_SECONDS=300 \
   --from-literal=FEATURE_CHECKOUT_V2=true
+else
+  rmdir "$config_dir" && unset config_dir
+fi
+fi
 ```
 
 ```bash
-cat > /tmp/kubedojo-nginx.conf <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/nginx.conf" <<'EOF'
 server {
   listen 80;
 
@@ -849,7 +857,8 @@ server {
 EOF
 
 kubectl create configmap nginx-config -n config-demo \
-  --from-file=nginx.conf=/tmp/kubedojo-nginx.conf
+  --from-file=nginx.conf="$config_dir/nginx.conf"
+fi
 ```
 
 ### Крок 2: Створення облікових даних бази даних як Secret
@@ -857,9 +866,11 @@ kubectl create configmap nginx-config -n config-demo \
 Створіть Secret імперативно, щоб Kubernetes обробив кодування. Це найбезпечніший іспитовий шлях, коли значення містить пунктуацію. У продакшені уникайте розміщення реальних секретів безпосередньо в історії оболонки; ця лабораторія використовує одноразові значення в локальному просторі імен.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 kubectl create secret generic db-creds -n config-demo \
   --from-literal=username=orders_user \
   --from-literal=password='example-lab-password'
+fi
 ```
 
 Дослідіть форму об'єкта без зайвого виведення декодованих значень. Ви маєте побачити рядки base64 під `data`, що підтверджує формат зберігання, але не шифрування.
@@ -873,7 +884,8 @@ kubectl get secret db-creds -n config-demo -o yaml
 Застосуйте Pod, що використовує три різні патерни впровадження. `app-settings` завантажується через `envFrom` із префіксом, `nginx-config` монтується через `subPath`, щоб замінити один точний файл, а `db-creds` монтується як файли лише для читання з обмежувальними правами. Цей змішаний дизайн реалістичний, бо різні значення мають різних споживачів і ризики.
 
 ```bash
-cat > /tmp/kubedojo-webapp.yaml <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/webapp.yaml" <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -911,9 +923,10 @@ spec:
       defaultMode: 0400
 EOF
 
-kubectl apply -f /tmp/kubedojo-webapp.yaml
+kubectl create -f "$config_dir/webapp.yaml"
 
 kubectl wait --for=condition=ready pod/webapp -n config-demo --timeout=90s
+fi
 ```
 
 ### Крок 4: Перевірка представлення під час виконання
@@ -937,21 +950,25 @@ kubectl exec webapp -n config-demo -- sh -c 'curl -s localhost/health'
 Застосуйте патч до ConfigMap `app-settings`, а потім перевірте оточення запущеного процесу. Значення не зміниться всередині наявного контейнера, бо змінні середовища копіюються при старті процесу. Це не баг; це очікуваний контракт часу виконання.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 kubectl patch configmap app-settings -n config-demo \
   --type merge \
   -p '{"data":{"LOG_LEVEL":"debug"}}'
 
 kubectl exec webapp -n config-demo -- env | grep '^APP_LOG_LEVEL='
+fi
 ```
 
 Тепер перезапустіть Pod, замінивши його з того самого маніфесту. Це проста лабораторія з Pod'ом, тож `replace --force` прийнятний. У Деплойменті ви б натомість оновили шаблон Pod'а або перезапустили розгортання.
 
 ```bash
-kubectl replace --force -f /tmp/kubedojo-webapp.yaml
+if [[ -n ${config_dir:-} ]]; then
+kubectl replace --force -f "$config_dir/webapp.yaml"
 
 kubectl wait --for=condition=ready pod/webapp -n config-demo --timeout=90s
 
 kubectl exec webapp -n config-demo -- env | grep '^APP_LOG_LEVEL='
+fi
 ```
 
 ### Крок 6: Діагностика збою через відсутній ключ
@@ -959,7 +976,8 @@ kubectl exec webapp -n config-demo -- env | grep '^APP_LOG_LEVEL='
 Створіть навмисно зламаний маніфест Pod'а, що посилається на ключ, який не існує. Не витрачайте час на здогадки з пам'яті; використайте події Kubernetes, щоб визначити точний збій. Цей крок практикує швидкий шлях діагностики CKA для посилань на конфігурацію.
 
 ```bash
-cat > /tmp/kubedojo-broken.yaml <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/broken.yaml" <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -977,16 +995,18 @@ spec:
           key: DOES_NOT_EXIST
 EOF
 
-kubectl apply -f /tmp/kubedojo-broken.yaml
+kubectl create -f "$config_dir/broken.yaml"
 
 kubectl get pod broken-webapp -n config-demo
 
 kubectl describe pod broken-webapp -n config-demo
+fi
 ```
 
 Прочитайте розділ Events і визначте відсутній ключ. Потім полагодьте Pod, або змінивши ключ-посилання на наявний ключ, або додавши відсутній ключ до ConfigMap. Для цієї лабораторії додайте відсутній ключ і поспостерігайте, як Pod відновлюється.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 kubectl patch configmap app-settings -n config-demo \
   --type merge \
   -p '{"data":{"DOES_NOT_EXIST":"now-present"}}'
@@ -994,6 +1014,7 @@ kubectl patch configmap app-settings -n config-demo \
 kubectl wait --for=condition=ready pod/broken-webapp -n config-demo --timeout=90s
 
 kubectl exec broken-webapp -n config-demo -- env | grep APP_REQUIRED_SETTING
+fi
 ```
 
 ### Крок 7: Перевірка байтів Secret, коли автентифікація виглядає хибною
@@ -1001,9 +1022,10 @@ kubectl exec broken-webapp -n config-demo -- env | grep APP_REQUIRED_SETTING
 Створіть Secret із кінцевим символом нового рядка, щоб побачити, чому невидимі байти мають значення. Це контрольована вправа з налагодження; суть у тому, щоб вивчити симптом без використання реальних облікових даних. Команда навмисно використовує простий `echo`, який додає символ нового рядка.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 echo 'bad-password' | base64
 
-cat > /tmp/kubedojo-bad-secret.yaml <<'EOF'
+cat > "$config_dir/bad-secret.yaml" <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -1014,16 +1036,18 @@ data:
   password: YmFkLXBhc3N3b3JkCg==
 EOF
 
-kubectl apply -f /tmp/kubedojo-bad-secret.yaml
+kubectl create -f "$config_dir/bad-secret.yaml"
 
 kubectl get secret bad-db-creds -n config-demo \
   -o jsonpath='{.data.password}' | base64 -d | cat -e
+fi
 ```
 
 Маркер `$` у кінці показує, що декодоване значення містить символ нового рядка. Перестворіть Secret, використовуючи `stringData` або метод кодування без символу нового рядка. У реальній роботі ця невелика побайтова перевірка часто заощаджує час, коли кожен видимий символ здається правильним.
 
 ```bash
-cat > /tmp/kubedojo-good-secret.yaml <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/good-secret.yaml" <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -1034,10 +1058,11 @@ stringData:
   password: bad-password
 EOF
 
-kubectl apply -f /tmp/kubedojo-good-secret.yaml
+kubectl create -f "$config_dir/good-secret.yaml"
 
 kubectl get secret good-db-creds -n config-demo \
   -o jsonpath='{.data.password}' | base64 -d | cat -e
+fi
 ```
 
 ### Критерії успіху
@@ -1053,13 +1078,14 @@ kubectl get secret good-db-creds -n config-demo \
 ### Прибирання
 
 ```bash
-kubectl delete namespace config-demo
-
-rm -f /tmp/kubedojo-nginx.conf \
-  /tmp/kubedojo-webapp.yaml \
-  /tmp/kubedojo-broken.yaml \
-  /tmp/kubedojo-bad-secret.yaml \
-  /tmp/kubedojo-good-secret.yaml
+if [[ -n ${config_dir:-} ]]; then
+if kubectl delete namespace config-demo; then
+  for file in "$config_dir"/{nginx.conf,webapp.yaml,broken.yaml,bad-secret.yaml,good-secret.yaml}; do
+    if [[ -f $file ]]; then rm -- "$file"; fi
+  done
+  rmdir "$config_dir" && unset config_dir
+fi
+fi
 ```
 
 ## Джерела
