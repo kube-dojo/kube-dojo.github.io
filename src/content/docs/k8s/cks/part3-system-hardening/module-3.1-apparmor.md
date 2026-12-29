@@ -897,8 +897,10 @@ fi
 ```bash
 # Cleanup
 # Unload only if no other workloads use this lab profile.
-if [[ -n ${pod_uid:-} ]] && own_pod; then
-  kubectl delete pod no-network-pod && unset pod_uid
+if [[ -n ${pod_uid:-} ]] &&
+  current_uid=$(kubectl get pod no-network-pod --ignore-not-found -o jsonpath='{.metadata.uid}') &&
+  { [[ $current_uid != "$pod_uid" ]] || kubectl delete pod no-network-pod; }; then
+  unset pod_uid
 fi
 if [[ -z ${pod_uid:-} && -n ${profile_id:-} ]] && own_profile; then
   if [[ ${profile_loaded:-} == yes ]]; then

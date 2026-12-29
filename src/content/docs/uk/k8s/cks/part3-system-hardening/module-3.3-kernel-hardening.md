@@ -848,7 +848,9 @@ echo "  findmnt -no OPTIONS /proc           # Check host hidepid options on the 
 # Cleanup
 echo ""
 echo "=== Cleanup ==="
-if kernel_owns_namespace && kubectl delete namespace kernel-test; then
+if [[ -n ${kernel_uid:-} ]] &&
+  current_uid=$(kubectl get namespace kernel-test --ignore-not-found -o jsonpath='{.metadata.uid}') &&
+  { [[ $current_uid != "$kernel_uid" ]] || kubectl delete namespace kernel-test; }; then
   unset kernel_uid
 
   echo ""
