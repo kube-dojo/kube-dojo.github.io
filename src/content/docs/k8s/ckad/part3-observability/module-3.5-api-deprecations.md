@@ -508,8 +508,8 @@ Imperative generation is a useful CKAD tactic because it asks `kubectl` to creat
 
 ```bash
 kubectl create deploy audit-app --image=nginx --dry-run=client -o yaml > deployment.yaml
-kubectl create job audit-job --image=busybox -- echo done --dry-run=client -o yaml > job.yaml
-kubectl create cronjob audit-cron --image=busybox --schedule="0 * * * *" -- echo check --dry-run=client -o yaml > cronjob.yaml
+kubectl create job audit-job --image=busybox --dry-run=client -o yaml -- echo done > job.yaml
+kubectl create cronjob audit-cron --image=busybox --schedule="0 * * * *" --dry-run=client -o yaml -- echo check > cronjob.yaml
 ```
 
 Verify each generated manifest with `grep apiVersion *.yaml`, then run server-side dry run for any file you plan to apply. The comparison between generated YAML and repaired legacy YAML is useful: generated files start from current APIs, while repaired files teach you how old shapes migrate.
@@ -543,10 +543,10 @@ Drill 3 practices generation and verification together. You are using client-sid
 kubectl create deploy drill3-deploy --image=nginx --dry-run=client -o yaml | grep apiVersion
 
 # Job
-kubectl create job drill3-job --image=busybox -- echo done --dry-run=client -o yaml | grep apiVersion
+kubectl create job drill3-job --image=busybox --dry-run=client -o yaml -- echo done | grep apiVersion
 
 # CronJob
-kubectl create cronjob drill3-cron --image=busybox --schedule="* * * * *" -- echo hi --dry-run=client -o yaml | grep apiVersion
+kubectl create cronjob drill3-cron --image=busybox --schedule="* * * * *" --dry-run=client -o yaml -- echo hi | grep apiVersion
 ```
 
 Drill 4 connects kinds to groups. The important learning point is that Services are core `v1`, while Deployments, Ingresses, and NetworkPolicies live in named groups. If you can say the group before reading it, you are less likely to paste a stale `apiVersion` during an exam.
