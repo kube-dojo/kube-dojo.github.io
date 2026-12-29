@@ -329,8 +329,6 @@ trivy_image_scan:
   image:
     name: docker.io/aquasec/trivy:0.70.0
     entrypoint: [""]
-  services:
-    - docker:27-dind
   variables:
     TRIVY_CACHE_DIR: "$CI_PROJECT_DIR/.trivy-cache"
   cache:
@@ -338,10 +336,9 @@ trivy_image_scan:
     paths:
       - .trivy-cache/
   script:
-    - docker load -i image.tar
     - trivy image --download-db-only
-    - trivy image --format json --output "trivy-${CI_COMMIT_SHA}.json" "$IMAGE_REF"
-    - trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL "$IMAGE_REF"
+    - trivy image --format json --output "trivy-${CI_COMMIT_SHA}.json" --input image.tar
+    - trivy image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL --input image.tar
   artifacts:
     when: always
     expire_in: 30 days

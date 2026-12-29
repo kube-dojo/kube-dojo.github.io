@@ -293,9 +293,12 @@ Remediation starts after you have enough evidence to explain the compromise path
 
 Remediation also needs a verification signal. Watch the rollout, check the new image digest, confirm the service account authority, and keep the isolation policy until the replacement behavior is proven. Then remove temporary incident labels and policies deliberately, not as forgotten debris. A final record should connect finding to fix: suspicious process came from writable upload path, fix removes write path; API abuse used broad service account, fix narrows binding; exfiltration used unrestricted egress, fix adds default deny and explicit allows. ([NIST SP 800-61 Revision 2](https://csrc.nist.gov/pubs/sp/800/61/r2/final), [RBAC Authorization](https://v1-35.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/), [Network Policies](https://v1-35.docs.kubernetes.io/docs/concepts/services-networking/network-policies/), [kubectl get](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/))
 
+The block below captures final evidence and deletes the target Pod (`$POD` in `$NS`) to trigger replacement; run it only after confirming the target.
+
 ```bash
 kubectl get pod "$POD" -n "$NS" -o yaml > evidence-final-pod.yaml
 kubectl logs "$POD" -n "$NS" --all-containers --since=2h > evidence-final-logs.txt
+# Deletes the confirmed target Pod $POD in $NS after capturing final manifest and logs
 kubectl delete pod "$POD" -n "$NS"
 kubectl rollout status deployment/web -n "$NS" --timeout=120s
 kubectl get pods -n "$NS" -l app=web -o wide
@@ -382,17 +385,16 @@ Start with evidence that disappears fastest: preserve the Falco alert, capture P
 Use this disposable lab sequence to practice the containment half of the workflow. It creates a Pod with a writable file in `/tmp`, captures Kubernetes evidence, labels the single Pod for isolation, applies deny-all ingress and egress, and then removes the lab objects after you have inspected them. The lab is intentionally small so you can focus on sequence rather than tooling variety. Before you apply the policy, note what evidence exists at the Kubernetes layer. After you enter the debug container, note what evidence exists only in the live process or namespace view. After cleanup, ask which facts would still be available if you had skipped the capture steps. That self-check is the point of the exercise.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: cks-63-lab
----
+LAB_NS=cks-63-lab
+if [[ -z ${LAB_NS_UID:-} && -z ${LAB_DIR:-} ]] &&
+  LAB_NS_UID=$(kubectl create namespace "$LAB_NS" -o jsonpath='{.metadata.uid}') &&
+  [[ -n $LAB_NS_UID ]] &&
+  LAB_DIR=$(mktemp -d); then
+  cat <<'EOF' | kubectl apply -n "$LAB_NS" -f - &&
 apiVersion: v1
 kind: Pod
 metadata:
   name: suspicious-app
-  namespace: cks-63-lab
   labels:
     app: suspicious
 spec:
@@ -406,18 +408,15 @@ spec:
           echo 'suspicious data' > /tmp/exfil.txt
           while true; do sleep 10; done
 EOF
-
-kubectl wait pod/suspicious-app -n cks-63-lab --for=condition=Ready --timeout=90s
-kubectl get pod suspicious-app -n cks-63-lab -o yaml > lab-pod-before.yaml
-kubectl logs suspicious-app -n cks-63-lab > lab-pod-logs.txt
-kubectl label pod suspicious-app -n cks-63-lab incident=cks-63 --overwrite
-
-cat <<'EOF' | kubectl apply -f -
+  kubectl wait pod/suspicious-app -n "$LAB_NS" --for=condition=Ready --timeout=90s &&
+  kubectl get pod suspicious-app -n "$LAB_NS" -o yaml > "$LAB_DIR/lab-pod-before.yaml" &&
+  kubectl logs suspicious-app -n "$LAB_NS" > "$LAB_DIR/lab-pod-logs.txt" &&
+  kubectl label pod suspicious-app -n "$LAB_NS" incident=cks-63 --overwrite &&
+  cat <<'EOF' | kubectl apply -n "$LAB_NS" -f - &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: isolate-suspicious-app
-  namespace: cks-63-lab
 spec:
   podSelector:
     matchLabels:
@@ -428,12 +427,12 @@ spec:
   ingress: []
   egress: []
 EOF
-
-kubectl debug -n cks-63-lab -it pod/suspicious-app \
-  --image=nicolaka/netshoot:latest \
-  --target=app \
-  --container=investigator \
-  -- /bin/bash
+  kubectl debug -n "$LAB_NS" -it pod/suspicious-app \
+    --image=nicolaka/netshoot:latest \
+    --target=app \
+    --container=investigator \
+    -- /bin/bash
+fi
 ```
 
 > **CNI enforcement caveat:** NetworkPolicy is only enforced by a policy-capable CNI such as Calico or Cilium. On a default `kind`/`kindnet` cluster the `isolate-suspicious-app` policy is accepted but silently NOT enforced, so egress still flows — confirm the object exists with `kubectl get netpol -n cks-63-lab`, and use a Calico-enabled cluster to observe real egress blocking during isolation.
@@ -452,8 +451,12 @@ find /proc/1/root/tmp -maxdepth 1 -type f -ls 2>/dev/null
 After practice, clean up only after you have confirmed which evidence files you captured and which questions they answer. The cleanup step should feel different from the containment step. Containment keeps the suspect object available while reducing harm. Cleanup removes the lab objects because the exercise is complete. In production, that same difference matters. You should know whether a command is preserving, isolating, collecting, or destroying evidence before you run it. If you cannot name that category, pause and choose a less destructive observation command first. That habit is what turns a fast response into a repeatable incident workflow.
 
 ```bash
-kubectl delete namespace cks-63-lab
-rm -f lab-pod-before.yaml lab-pod-logs.txt
+if [[ -n ${LAB_NS_UID:-} && "$(kubectl get namespace "${LAB_NS:-cks-63-lab}" -o jsonpath='{.metadata.uid}' 2>/dev/null)" == "$LAB_NS_UID" ]]; then
+  kubectl delete namespace "${LAB_NS:-cks-63-lab}" && unset LAB_NS_UID
+fi
+if [[ -n ${LAB_DIR:-} && -d $LAB_DIR ]]; then
+  rm -f -- "$LAB_DIR/lab-pod-before.yaml" "$LAB_DIR/lab-pod-logs.txt" && rmdir -- "$LAB_DIR" && unset LAB_DIR
+fi
 ```
 
 ## Next Module
