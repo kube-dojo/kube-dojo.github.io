@@ -1,0 +1,134 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
+  "page_sha256": "984fcf3b34ddb0e25e6a2c2225bcc1ca2811ac5c832221489bb1cfea6ec8fb63",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 863,
+      "lang": "bash",
+      "sha256": "2a7818b7a91340c922023deef9556bd2649f1b6552b417c0a5d937200b4954ff",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ -f $KUBECONFIG && -n $vol_node ]]",
+        "! start_volumes && [[ $(docker inspect --format \"{{.Id}}\" \"$vol_cluster-control-plane\") == \"$vol_node\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Step 1: Prepare the namespace, inputs, and claim",
+      "line": 904,
+      "lang": "bash",
+      "sha256": "a0a324c0c00c2c3a582a3703cb7e30aae644b8730e454a5737b6501863fef390",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "namespace/volumes-lab created",
+        "configmap/report-config created",
+        "secret/report-token created",
+        "persistentvolumeclaim/report-audit-pvc created",
+        "binding=WaitForFirstConsumer",
+        "phase=Pending"
+      ],
+      "preconditions": [
+        "absent=$(kubectl get ns volumes-lab --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Step 2: Deploy the four-source Pod and inspect mounts",
+      "line": 931,
+      "lang": "bash",
+      "sha256": "fffacc037361c7ab99b49c47b20185026849aa2ad9e0ec6f2248272d5e6eb333",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "pod/report-stack created",
+        "pod/report-stack condition met",
+        "phase=Bound",
+        "readyToStart=True",
+        "..data/token",
+        "-r--r-----",
+        "<h1>KubeDojo Volume Lab</h1>",
+        "<p>Mode: training</p>",
+        "<p>Refresh: 60s</p>",
+        "<p>Token length: 13</p>",
+        "pod-uid=",
+        "web has no config or secret mounts"
+      ],
+      "verify": [
+        "! kubectl logs report-stack -c write-report | grep -Fq 'lab-token-123'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Step 3: Test persistence across Pod replacement",
+      "line": 999,
+      "lang": "bash",
+      "sha256": "2d400d059be6db8b633edbcfb86677aa5a395ee9461f391b98fc653db68dadf6",
+      "statements": 13,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 12,
+          "output": [
+            "FAIL: audit sentinel missing on report-stack-ephemeral"
+          ]
+        }
+      ],
+      "expect_output": [
+        "replacement pod has new UID",
+        "PASS: scratch cleared and audit sentinel survived on report-stack",
+        "pod \"report-stack-ephemeral\" deleted"
+      ],
+      "verify": [
+        "runs=$(kubectl exec report-stack -c web -- cat /audit/runs.log) && grep -Fxq \"pod-uid=$uid1\" <<<\"$runs\" && grep -Fxq \"pod-uid=$uid2\" <<<\"$runs\"",
+        "absent=$(kubectl get pod report-stack-ephemeral --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Step 4: Investigate a missing ConfigMap reference",
+      "line": 1033,
+      "lang": "bash",
+      "sha256": "3231145092a160879c5ead615b1877f960e9a861b404914892f8dc7720e94c89",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "FailedMount:",
+        "report-config-missing",
+        "phase=Pending",
+        "initWaiting=ContainerCreating",
+        "appWaiting=PodInitializing",
+        "pod/report-stack condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod report-stack -o jsonpath='{.status.phase}') == Running ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Cleanup",
+      "line": 1063,
+      "lang": "bash",
+      "sha256": "b7a5814076b6177e8883b50727d64a56ce456c7bc8ecda5be260470989021f83",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Cleaned up vol-",
+        "Nothing left to clean up."
+      ],
+      "verify": [
+        "[[ ! -v KUBECONFIG && ! -v vol_dir && ! -v vol_node ]]",
+        "names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq \"$lab_name\" <<<\"$names\" && [[ ! -e $lab_path ]]"
+      ]
+    }
+  ]
+}
