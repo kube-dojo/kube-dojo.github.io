@@ -816,7 +816,7 @@ kubectl delete pod sidecar-pod
 
 ### Drill 3: Shared Volume (Target: 4 minutes)
 
-Build `shared-vol` with a writer that appends timestamps every five seconds and a reader that tails the same file. Check the first two distinct timestamps against the file. The second proves the reader saw a later append. If they differ, inspect both mounts.
+Build `shared-vol` with a writer that appends timestamps every five seconds and a reader that tails the same file. Check the first two distinct timestamps against the file. The second shows that a later append is visible through the shared volume. If they differ, inspect both mounts.
 
 <details>
 <summary>Solution</summary>

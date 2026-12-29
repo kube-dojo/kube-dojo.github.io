@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md",
-  "page_sha256": "4c962a68da1d80a4dfa551f44f6c0710093e9a00176a582fe8fc86a01dbca27a",
+  "page_sha256": "54b3cc00d93321ecf5f1cea494aea337edae8e6036737e121f6ed83e22f5d9c5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
