@@ -271,7 +271,7 @@ rules:
   # This Role contains no rule for Secrets
 ```
 
-Multiple rules let you express different permission levels for different API groups without creating a separate Role for every resource. Notice that `pods`, `services`, and `configmaps` use the empty core API group, while `deployments` and `replicasets` use `apps`. This Role grants no Secrets access. A separate binding can still grant it because RBAC rules are additive.
+Multiple rules let you express different permission levels for different API groups without creating a separate Role for every resource. Notice that `pods`, `services`, and `configmaps` use the empty core API group, while `deployments` and `replicasets` use `apps`. This Role grants no direct API access to Secrets, though another binding could grant it. Developers can still read namespace Secrets indirectly by creating Pods or Deployments that mount them.
 
 The `resourceNames` field can restrict a rule to specific existing object names, such as permitting updates only to a ConfigMap called `frontend-config`. You cannot restrict top-level `create` or `deletecollection` requests by resource name. For top-level `create`, the authorizer might not know the new object's name when it evaluates the request.
 
@@ -682,7 +682,7 @@ kubectl describe role <role-name> -n <namespace>
 kubectl describe clusterrole <clusterrole-name>
 ```
 
-When you keep RBAC manifests in version control, `kubectl auth reconcile -f <file>` applies them in the way RBAC objects need: it creates missing Roles, ClusterRoles, and bindings, adds missing rules and subjects, and only removes extra rules or subjects when you pass `--remove-extra-permissions` or `--remove-extra-subjects`. It also deletes and recreates a binding whose `roleRef` changed, because a plain `kubectl apply` cannot update the immutable field on an existing binding.
+`kubectl auth reconcile -f <file>` creates missing Roles, ClusterRoles, and bindings and adds missing rules and subjects. It preserves extra permissions unless you pass `--remove-extra-permissions`. With an unchanged `roleRef`, it preserves extra subjects unless you pass `--remove-extra-subjects`. If `roleRef` changes, `kubectl` deletes and recreates the binding with only the subjects in the manifest. Anyone omitted loses that binding's grant even without `--remove-extra-subjects`.
 
 Hypothetical scenario: a CI/CD pipeline cannot deploy to `production`, and `kubectl auth can-i create deployments.apps -n production --as=system:serviceaccount:cicd:pipeline` returns `no`. The likely search path is subject namespace, RoleBinding namespace, Role API group, and deployment resource spelling. If the RoleBinding lives in `production` but the subject accidentally says `namespace: production`, the binding points at `system:serviceaccount:production:pipeline`, not the real pipeline identity in `cicd`.
 
@@ -833,7 +833,7 @@ When the request involves `pods/exec`, `pods/attach`, `pods/portforward`, `pods/
 
 When an existing built-in role looks close, inspect it before binding it. The `view` role avoids Secrets, `edit` can read Secrets and run pods as any ServiceAccount in the namespace, and `admin` is broader still inside a namespace because it can also manage Roles and RoleBindings there. The correct decision is based on the caller's operational task, not on the friendly name of the built-in role.
 
-When someone must delegate access, decide whether they need the permissions themselves or only the right to hand them out. If they only delegate, grant `create` on `rolebindings` plus `bind` on the specific roles (for example `resourceNames: ["view", "edit"]` on `clusterroles`), rather than the roles' own permissions.
+Treat `create` on `rolebindings` plus `bind` on a role as permission to grant that role to yourself. `resourceNames` limits which roles the caller can bind, but the caller chooses the subjects. If delegation must exclude the caller, enforce subject restrictions separately with an admission policy.
 
 ## Did You Know?
 
@@ -853,7 +853,7 @@ When someone must delegate access, decide whether they need the permissions them
 | Using Role for cluster resources | Namespaced Roles cannot authorize requests for Nodes, PersistentVolumes, or non-resource URLs | Use a ClusterRole for cluster-scoped resources and bind it with the narrowest suitable binding |
 | Empty apiGroup not quoted | The rule omits the empty string that names the core API group | Use `apiGroups: [""]` with explicit quotes for core resources |
 | Missing `create` verb on exec/attach subresources | The API server checks `create` on `pods/exec`, `pods/attach`, and `pods/portforward` for both SPDY and WebSocket requests while the default-on gate is enabled | Grant `get` and `create` on those subresources when interactive access is intended |
-| Trying to change a binding's `roleRef` | `roleRef` is immutable, so the update is rejected | Delete and recreate the binding, or use `kubectl auth reconcile`, which does that for you |
+| Trying to change a binding's `roleRef` | `roleRef` is immutable, so the update is rejected | Review the full subject list before recreating the binding, manually or with `kubectl auth reconcile`. Only the listed subjects receive the new grant |
 | Overly broad `cluster-admin` | The built-in role grants wider permissions than the workload requires | Replace it with a custom ClusterRole, then test expected allows and denies |
 | Using `AlwaysAllow,RBAC` | The flag mentions RBAC, but the earlier authorizer approves everything first | Remove `AlwaysAllow` from production authorization chains and verify the active API server configuration |
 
@@ -862,9 +862,9 @@ When someone must delegate access, decide whether they need the permissions them
 <details>
 <summary>1. Your company has five development teams, each with its own namespace. All teams need read/write Deployments, Services, and ConfigMaps, but no Secrets. What is the most maintainable RBAC design?</summary>
 
-**Lesson advice.** Create one reusable ClusterRole with the shared permissions. In each namespace, bind it to the relevant team group with a RoleBinding. Check the binding kind and namespace during review. Use separate Roles if each team needs to update its rules independently.
+**Lesson advice.** Create one reusable ClusterRole with the shared permissions and no Secret rules. In each namespace, bind it to the relevant team group with a RoleBinding. Check the binding kind and namespace during review. Use separate Roles if each team needs to update its rules independently.
 
-A binding's `roleRef` identifies the ClusterRole while the binding itself determines the scope. A ClusterRoleBinding would grant the permissions across all namespaces, and the built-in `edit` role includes Secrets.
+A binding's `roleRef` identifies the ClusterRole while the binding itself determines the scope. A ClusterRoleBinding would grant the permissions across all namespaces, and the built-in `edit` role includes Secrets. RBAC alone cannot meet the no-Secrets requirement. Deployment writers can change Pod templates to mount Secrets or use a more privileged ServiceAccount. Enforce admission policies that restrict those choices or isolate sensitive workloads and Secrets in a separate namespace.
 
 </details>
 
@@ -907,7 +907,7 @@ The API server now checks `create` on the streaming subresources `pods/exec`, `p
 
 Kubernetes checks whether the caller already holds the permissions in the referenced role at the scope of the binding, or whether the caller has the special `bind` verb for that role. Permission to create the `rolebindings` resource alone is not enough to bind a more powerful role, and the error says the user `is attempting to grant RBAC permissions not currently held`. This prevents a user from escalating by binding themselves to `admin` or `cluster-admin`.
 
-**Lesson advice.** Grant `bind` with `resourceNames` for the roles that user is allowed to delegate.
+**Lesson advice.** Limit `bind` to specific roles with `resourceNames`. A user who can create RoleBindings can bind those roles to themselves unless a separate policy restricts subjects.
 
 </details>
 
@@ -1097,7 +1097,7 @@ rbaclab auth can-i --list --namespace dev-team --as=system:serviceaccount:dev-te
 <details>
 <summary>Compare the namespace and identity checks</summary>
 
-Expected results: three `PASS yes` lines and four `PASS no` lines. Secrets were never granted, the Role applies only in `dev-team`, nodes are cluster-scoped, and `--as=dev-sa` impersonates an ordinary user called `dev-sa`, which the binding does not name. The `--list` table shows the Role's rules for `configmaps`, `pods`, `services`, and `deployments.apps`, plus rows every authenticated identity gets from the built-in discovery and self-review roles, such as `selfsubjectreviews.authentication.k8s.io` with `[create]` and non-resource URLs such as `/api` with `[get]`. The first check allows a short window for the developer binding to reach the authorizer caches.
+Expected results: three `PASS yes` lines and four `PASS no` lines. The `no` for `get secrets` covers only a direct API request. `dev-sa` can still create workloads that mount Secrets in `dev-team`. The Role applies only in `dev-team`, nodes are cluster-scoped, and `--as=dev-sa` impersonates an ordinary user called `dev-sa`, which the binding does not name. The `--list` table shows the Role's rules for `configmaps`, `pods`, `services`, and `deployments.apps`, plus rows every authenticated identity gets from the built-in discovery and self-review roles, such as `selfsubjectreviews.authentication.k8s.io` with `[create]` and non-resource URLs such as `/api` with `[get]`. The first check allows a short window for the developer binding to reach the authorizer caches.
 
 </details>
 
@@ -1335,7 +1335,7 @@ rbaclab_expect no get secrets --namespace esc-lab --as=alice
 <details>
 <summary>Check the named bind grant</summary>
 
-Expected results: `clusterrole.rbac.authorization.k8s.io/bind-edit created` and the RoleBinding are created; the `bind` check passes as `yes`, with a warning that `clusterroles` is not namespace scoped (the binding's namespace is still what the guard checks); alice's second attempt prints `rolebinding.rbac.authorization.k8s.io/deployer-edit created`. The ServiceAccount now has `edit` in `esc-lab`, while alice still cannot read Secrets herself: `bind` let her delegate the role without holding it. The first check after each new binding allows a short window for the change to apply.
+Expected results: `clusterrole.rbac.authorization.k8s.io/bind-edit created` and the RoleBinding are created; the `bind` check passes as `yes`, with a warning that `clusterroles` is not namespace scoped (the binding's namespace is still what the guard checks); alice's second attempt prints `rolebinding.rbac.authorization.k8s.io/deployer-edit created`. The ServiceAccount now has `edit` in `esc-lab`. Alice's `get secrets` check still returns `no` because she named only `deployer` in that binding. She could also bind `edit` to herself in `esc-lab`. The first check after each new binding allows a short window for the change to apply.
 
 </details>
 
