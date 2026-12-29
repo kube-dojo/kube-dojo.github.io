@@ -578,10 +578,10 @@ done
 Correlating Events and logs is where many investigations become decisive. If an Event says a liveness probe failed at a particular time, logs around that timestamp can show whether the application was still booting, waiting on a database, rejecting traffic, or deadlocked. If an Event says a container was killed, previous logs can show what happened before termination, while metrics can show whether memory pressure made the kill predictable.
 
 ```bash
-# Get event time
-kubectl get events --field-selector involvedObject.name=my-pod
+# Get event timestamps (RFC3339: series.lastObservedTime, lastTimestamp, or eventTime)
+kubectl get events --field-selector involvedObject.name=my-pod -o yaml
 
-# Note the timestamp, then check logs around that time
+# Copy an RFC3339 timestamp from those fields, then check logs from that time
 kubectl logs my-pod --since-time="2024-01-15T10:30:00Z"
 
 # Or use relative time

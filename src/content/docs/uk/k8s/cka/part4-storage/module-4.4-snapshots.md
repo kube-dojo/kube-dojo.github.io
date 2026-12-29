@@ -656,8 +656,9 @@ kubectl get volumesnapshotclass
 # Create namespace
 kubectl create ns snapshot-lab
 
-# Get default StorageClass
-DEFAULT_SC=$(kubectl get sc | awk '/\(default\)/ {print $1}')
+# Get default StorageClass and its CSI driver
+DEFAULT_SC=$(set -o pipefail; kubectl get sc | awk '/\(default\)/ {print $1}') && test -n "$DEFAULT_SC" || exit 1
+CSI_DRIVER=$(kubectl get sc "${DEFAULT_SC:?}" -o jsonpath='{.provisioner}')
 
 # Create a PVC
 cat <<EOF | kubectl apply -f -
@@ -672,7 +673,7 @@ spec:
   resources:
     requests:
       storage: 1Gi
-  storageClassName: ${DEFAULT_SC}
+  storageClassName: ${DEFAULT_SC:?}
 EOF
 
 # Create pod to write data
@@ -713,17 +714,19 @@ kubectl exec -n snapshot-lab data-writer -- cat /data/important.txt
 Створюйте цей клас, лише якщо ваш кластер ще не надає відповідного типового класу. Назва драйвера походить від провіжнера StorageClass, тож клас знімка відповідає сховищу, яке створило вихідний PVC. Якщо ваш постачальник сховища документує іншу назву драйвера знімків чи потрібні параметри, використайте значення, підтримуване постачальником, замість сліпого копіювання цього лабораторного класу.
 
 ```bash
-# Get the CSI driver of the default StorageClass
-CSI_DRIVER=$(kubectl get sc ${DEFAULT_SC} -o jsonpath='{.provisioner}')
-
-cat <<EOF | kubectl apply -f -
+# Create csi-snapclass only if it does not already exist; record ownership for Task 4 and Cleanup
+CREATED_SNAPCLASS=0
+if cat <<EOF | kubectl create -f -
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
   name: csi-snapclass
-driver: ${CSI_DRIVER}
+driver: ${CSI_DRIVER:?}
 deletionPolicy: Delete
 EOF
+then
+  CREATED_SNAPCLASS=1
+fi
 ```
 
 <details>
@@ -738,17 +741,21 @@ EOF
 Створіть знімок, поки файл існує у вихідному PVC, а потім дочекайтеся `readyToUse`. Команда очікування важлива, тому що створений об'єкт — це не те саме, що придатна точка відновлення. Якщо очікування завершується за тайм-аутом, опишіть знімок і перевірте логи контролера перед переходом до пошкодження й відновлення.
 
 ```bash
-cat <<EOF | kubectl apply -f -
+{
+  cat <<'EOF'
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshot
 metadata:
   name: source-snapshot
   namespace: snapshot-lab
 spec:
-  volumeSnapshotClassName: csi-snapclass
+EOF
+  if [ "${CREATED_SNAPCLASS:-0}" = "1" ]; then printf '  volumeSnapshotClassName: csi-snapclass\n'; fi
+  cat <<'EOF'
   source:
     persistentVolumeClaimName: source-data
 EOF
+} | kubectl apply -f -
 
 # Wait for snapshot to be ready
 kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/source-snapshot -n snapshot-lab --timeout=120s
@@ -799,7 +806,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: ${DEFAULT_SC}
+  storageClassName: ${DEFAULT_SC:?}
   resources:
     requests:
       storage: 1Gi
@@ -858,7 +865,7 @@ kubectl logs -n snapshot-lab data-reader
 
 ```bash
 kubectl delete ns snapshot-lab
-kubectl delete volumesnapshotclass csi-snapclass
+if [ "${CREATED_SNAPCLASS:-0}" = "1" ]; then kubectl delete volumesnapshotclass csi-snapclass; fi
 ```
 
 ### Тренувальні вправи
@@ -877,7 +884,7 @@ apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
   name: practice-snapclass
-driver: ${CSI_DRIVER} # Use driver found in lab
+driver: ${CSI_DRIVER:?} # Use driver found in lab
 deletionPolicy: Delete
 EOF
 ```

@@ -767,7 +767,7 @@ ip -d link show | grep -E "mtu|vxlan|geneve|ipip|tunl|flannel|cilium"
 
 | Точка рішення | Свідчення, яке веде далі | Найімовірніший наступний інструмент | Чого ще не робити |
 |---|---|---|---|
-| Пошук DNS не вдається | Клієнт не може отримати очікуваний ClusterIP | `kubectl exec -- nslookup`, журнали CoreDNS, перевірка політик DNS | Не розглядайте журнали застосунку як основний доказ шляху |
+| Пошук DNS не вдається | Клієнт не може отримати очікуваний ClusterIP | `kubectl exec client -- nslookup kubernetes.default`, журнали CoreDNS, перевірка політик DNS | Не розглядайте журнали застосунку як основний доказ шляху |
 | EndpointSlices порожні | Сервіс не має готових бекенд-адрес | `kubectl describe svc`, `kubectl get pods --show-labels`, події готовності | Не діагностуйте правила вузла для Сервісу без ендпоінтів |
 | Прямий доступ до ендпоінта не вдається | Шлях мережі Подів або політика відмовляють без трансляції Сервісу | Перевірка NetworkPolicy, стану CNI, маршрутів і MTU, захоплення пакетів | Не припускайте поломку kube-proxy |
 | Прямий доступ працює, але Сервіс падає | Досяжність Пода на нижчому рівні підтверджено, під підозрою трансляція віртуальної IP-адреси | Перевірка портів Сервісу, режиму kube-proxy, правил nftables або iptables, conntrack | Не змінюйте MTU у CNI, доки не підтвердите міжвузлову залежність від розміру |
@@ -1026,9 +1026,17 @@ else
 fi
 if tracelab_nat=$(docker exec "${TRACELAB_NODE:?run the Setup block first}" iptables-save -t nat); then
   grep -F 'trace-lab/trace-svc' <<<"$tracelab_nat"
-  echo "DNAT targets: $(grep -F 'trace-lab/trace-svc' <<<"$tracelab_nat" | grep -o -- '--to-destination [0-9.:]*' | cut -d' ' -f2 | sort | tr '\n' ' ')"
-  echo "EndpointSlice: $(tracelab get endpointslice -l kubernetes.io/service-name=trace-svc \
-    -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{":80\n"}{end}' | sort | tr '\n' ' ')"
+  if tracelab_dnat=$(set -o pipefail; grep -F 'trace-lab/trace-svc' <<<"$tracelab_nat" | grep -o -- '--to-destination [0-9.:]*' | cut -d' ' -f2 | sort | tr '\n' ' '); then
+    echo "DNAT targets: $tracelab_dnat"
+  else
+    echo 'FAIL: could not extract DNAT targets from the NAT table' >&2
+  fi
+  if tracelab_eps=$(set -o pipefail; tracelab get endpointslice -l kubernetes.io/service-name=trace-svc \
+    -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{":80\n"}{end}' | sort | tr '\n' ' '); then
+    echo "EndpointSlice: $tracelab_eps"
+  else
+    echo 'FAIL: could not read the EndpointSlice for trace-svc' >&2
+  fi
 else
   echo 'FAIL: could not read the NAT table in the node container' >&2
 fi

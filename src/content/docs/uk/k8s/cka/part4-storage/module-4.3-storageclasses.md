@@ -344,8 +344,7 @@ Node: us-east-1a          Node: us-east-1b
 Ще одну деталь замовчування варто запам'ятати для іспиту. `reclaimPolicy` зі StorageClass копіюється на динамічно створені PV у момент створення. Зміна чи перестворення StorageClass пізніше не переписує наявні PV. Якщо виробничий клас випадково використав `Delete`, виправлення класу захищає лише майбутні томи; наявні PV потребують прямого огляду і, за потреби, прямого патча політики повторного використання PV.
 
 ```bash
-kubectl get persistentvolumeclaim my-claim -o jsonpath='{.spec.volumeName}'
-kubectl patch persistentvolume pv-001 -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+pv=$(kubectl get pvc my-claim -o jsonpath='{.spec.volumeName}') && test -n "$pv" && kubectl patch pv "$pv" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
 ```
 
 ---
@@ -879,8 +878,8 @@ PVC має бути у стані `Bound`, PV має називати StorageCla
 # Make our StorageClass the default
 kubectl patch storageclass fast -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "true"}}}'
 
-# Create PVC without storageClassName
-cat <<EOF | kubectl apply -f -
+# Create PVC without storageClassName; inspect and delete only if created here
+if cat <<EOF | kubectl create -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -893,10 +892,12 @@ spec:
       storage: 500Mi
   # No storageClassName - uses default
 EOF
-
-# Check it uses the default class
-kubectl get persistentvolumeclaim default-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
-# Should show: fast
+then
+  # Check it uses the default class
+  kubectl get persistentvolumeclaim default-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
+  # Should show: fast
+  kubectl delete persistentvolumeclaim default-pvc
+fi
 ```
 
 <details>
@@ -922,7 +923,7 @@ PVC має показати `fast` як свій клас сховища піс�
 
 ```bash
 kubectl delete pod dynamic-pod
-kubectl delete persistentvolumeclaim dynamic-pvc default-pvc
+kubectl delete persistentvolumeclaim dynamic-pvc
 kubectl delete storageclass fast
 ```
 

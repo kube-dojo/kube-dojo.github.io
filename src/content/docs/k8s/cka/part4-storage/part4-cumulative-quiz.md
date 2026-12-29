@@ -262,7 +262,7 @@ kubectl get secret app-secret -n prod -o yaml
 If the event mentions a multi-attach error, identify whether the volume is attached to a different node through an old pod. This is common with `ReadWriteOnce` volumes after a node problem, a stuck terminating pod, or an aggressive rollout strategy. The repair is not to change the access mode on the claim. The repair is to stop the competing attachment path or wait for the storage driver to detach cleanly. The event means another attachment still exists, commonly from a pod stuck terminating on the previous node. Rewriting the access mode leaves that attachment in place and may ask for a mode the disk cannot provide. List the consumers, inspect VolumeAttachment when you need the node binding, and let the driver detach before you expect the replacement pod to mount.
 
 ```bash
-kubectl get pod -A -o wide | grep api-data
+kubectl describe pvc api-data -n prod   # inspect Used By
 kubectl get volumeattachment
 ```
 
