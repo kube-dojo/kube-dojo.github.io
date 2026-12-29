@@ -116,7 +116,7 @@ When a node is not ready or unreachable, Kubernetes does not simply flip a statu
 
 That delay is a feature, not negligence. Distributed systems experience transient packet loss, routing convergence, maintenance windows, cloud host pauses, and overloaded API paths. If Kubernetes immediately rescheduled every workload after a brief node heartbeat interruption, it would amplify noise into churn. The default behavior gives the node a chance to recover, then moves work only after the failure appears sustained enough to justify disruption.
 
-Since Kubernetes v1.29, taint-based eviction has been handled by its own `taint-eviction-controller` in kube-controller-manager, separate from the node lifecycle controller that applies the taints; an operator can disable it with `--controllers=-taint-eviction-controller`. <!-- exam-version-literal: historical 1.29 --> For day-to-day troubleshooting, you do not usually tune this controller during an incident. You identify whether the observed pod delay is expected toleration behavior, a PodDisruptionBudget constraint on a drain, a zone-wide eviction throttle, or a sign that a controller is not running.
+Since Kubernetes v1.29, taint-based eviction has been handled by its own `taint-eviction-controller` in kube-controller-manager, separate from the node lifecycle controller that applies the taints. To disable it, add `-taint-eviction-controller` to the existing `--controllers` list, replacing a positive `taint-eviction-controller` entry if present. Keep the other entries, including `*` for the default controllers. With kubeadm's default list, use `--controllers=*,bootstrapsigner,tokencleaner,-taint-eviction-controller`. <!-- exam-version-literal: historical 1.29 --> For day-to-day troubleshooting, you do not usually tune this controller during an incident. You identify whether the observed pod delay is expected toleration behavior, a PodDisruptionBudget constraint on a drain, a zone-wide eviction throttle, or a sign that a controller is not running.
 
 The eviction system also has throttles to avoid overwhelming the rest of the cluster during broad failures. kube-controller-manager taints nodes for eviction at `--node-eviction-rate` (0.1 nodes per second by default) while a zone is healthy. A zone counts as unhealthy when at least `--unhealthy-zone-threshold` (0.55) of its nodes, and at least three, are not ready. Then the rate drops to `--secondary-node-eviction-rate` (0.01), or to zero in a zone of `--large-cluster-size-threshold` (50) nodes or fewer. These defaults exist because mass node failure is different from single-node failure. If a whole zone goes dark, evicting everything at full speed can stampede the surviving nodes, trigger image pulls, overload storage, and turn recovery into a second outage.
 
@@ -779,6 +779,19 @@ lab() {
 lab_node() {
   docker exec "${LAB_WORKER:?run the Setup block first}" "$@"
 }
+lab_wait_for_taint() {
+  local taints deadline=$((SECONDS + 30))
+  while (( SECONDS < deadline )); do
+    if taints=$(lab get node "$LAB_WORKER" --request-timeout=2s -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}') &&
+      grep -Fxq -- "$1:NoExecute" <<<"$taints"; then
+      printf '%s\n' "$taints"
+      return
+    fi
+    sleep 1
+  done
+  printf 'Timed out waiting for %s:NoExecute on %s.\n' "$1" "$LAB_WORKER" >&2
+  return 1
+}
 lab_must_fail() {  # usage: lab_must_fail '<text the error must contain>' <command...>
   local out
   if out=$("${@:2}" 2>&1); then
@@ -852,13 +865,15 @@ lab_node systemctl stop kubelet; date -u +%H:%M:%S
 lab wait --for=condition=Ready=Unknown node/"$LAB_WORKER" --timeout=180s; date -u +%H:%M:%S
 lab get nodes
 lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
-lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}'
 lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
 lab_must_fail '10250' lab logs deployment/web
 lab_must_fail inactive lab_node systemctl is-active kubelet
 lab_node journalctl -u kubelet --no-pager -n 5
 lab_node crictl ps --label io.kubernetes.pod.namespace=default
+lab_wait_for_taint node.kubernetes.io/unreachable
 ```
+
+The final check waits for the `NoExecute` taint because it can arrive after the `Ready` condition changes. If it times out, it reports the missing taint and returns a non-zero status.
 
 Expected results: `lab wait` returns about 40 to 60 seconds after the stop (the 50-second grace period counted from the last Lease renewal). `lab get nodes` shows the worker as `NotReady`, not `Unknown`. `Ready`, `MemoryPressure`, `DiskPressure`, and `PIDPressure` are now `Unknown` with reason `NodeStatusUnknown`; the node controller leaves `NetworkUnavailable`, if present, alone. The taints are `node.kubernetes.io/unreachable:NoSchedule` and `node.kubernetes.io/unreachable:NoExecute`. The `web` pods now report `Ready` condition `False`, because the node controller marked them not ready (the `READY` column still counts the last kubelet-reported container readiness). `lab logs` fails with an error from the server that names the worker's address and port 10250, because the API server fetches logs from the kubelet. Inside the node, `systemctl is-active` prints `inactive`, the journal ends with systemd stopping the kubelet, and `crictl ps` still lists two `Running` busybox containers: the runtime never stopped. The failing `lab logs` and the `inactive` check each run through `lab_must_fail`, which passes only when the command fails and its output contains the text the task names (`10250` for the log fetch, `inactive` for systemd), and which keeps that command inside an `if`, so the expected failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the kubelet still answered, or the command failed for another reason, so stop and explain it.
 
@@ -887,9 +902,9 @@ lab_node systemctl stop containerd
 lab_must_fail '/run/containerd/containerd.sock' lab_node crictl info
 lab wait --for=condition=Ready=False node/"$LAB_WORKER" --timeout=180s
 lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status}{" "}{.reason}{": "}{.message}{"\n"}{end}'
-lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}'
 lab_node systemctl is-active kubelet
 lab_node journalctl -u kubelet --no-pager --since "3 min ago" | grep -m 3 'sanity check failed'
+lab_wait_for_taint node.kubernetes.io/not-ready
 ```
 
 Expected results: `crictl info` runs through `lab_must_fail` and fails with a connection error for `/run/containerd/containerd.sock` and a non-zero exit status; an `UNEXPECTED:` line means containerd still answered, or the command failed without naming that socket. Within about a minute the `Ready` condition becomes `False` (not `Unknown`, because the kubelet is still posting status) with reason `KubeletNotReady` and a message that includes `container runtime is down`. The taints are `node.kubernetes.io/not-ready:NoSchedule` and `node.kubernetes.io/not-ready:NoExecute`. `systemctl is-active kubelet` prints `active`, and the kubelet journal shows `Container runtime sanity check failed` lines that name the containerd socket.
@@ -1053,10 +1068,11 @@ lab_cleanup() {
   rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml" && if ! extra=$(find "$LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
   unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID LAB_WORKER lab_minor
-  unset -f lab lab_node lab_must_fail
+  unset -f lab lab_node lab_wait_for_taint lab_must_fail
 }
 if ! lab_cleanup; then
   echo "lab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
 fi
 ```
 
