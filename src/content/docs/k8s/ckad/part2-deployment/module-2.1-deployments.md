@@ -155,7 +155,7 @@ kubectl scale deployment web-app --replicas=0
 kubectl scale deployment web-app api-server --replicas=3
 ```
 
-An autoscaler can change your manual count. A [HorizontalPodAutoscaler](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation) with a positive minimum stops scaling if you set the target to zero. To reactivate it, raise the target count or change the minimum. Check which controller writes the field before assuming your change will persist.
+An autoscaler can change your manual count. A [HorizontalPodAutoscaler](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation) with a positive minimum stops scaling if you set the target to zero. To reactivate it, scale the target to at least one replica. Check which controller writes the field before assuming your change will persist.
 
 ```bash
 kubectl get pods -l app=web-app
