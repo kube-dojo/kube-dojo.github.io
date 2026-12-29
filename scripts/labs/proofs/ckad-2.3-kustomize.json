@@ -1,0 +1,263 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.3-kustomize.md",
+  "page_sha256": "b08bc83f550f302597775819638af2c1b73d572ffa554ae925204c922b2bfcd4",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 740,
+      "lang": "bash",
+      "sha256": "35d1797875bca42bca3e38a1f590ba6bafe806c0abf77ff35ddd48ef2a6bc38c",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Kustomize Version: v5.8.1",
+        "Server Version: v1.37.0",
+        "namespace/kustomize-lab created"
+      ],
+      "verify": [
+        "[[ -f $KUBECONFIG && -n $kz_node && -d $kz_dir ]]",
+        "! start_kustomize && [[ $(docker inspect --format '{{.Id}}' \"$kz_cluster-control-plane\") == \"$kz_node\" ]]",
+        "[[ $(kubectl config view --minify --output 'jsonpath={..namespace}') == kustomize-lab ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Part 1: Create the Base",
+      "line": 781,
+      "lang": "bash",
+      "sha256": "98fc7ddb7ba4525820b61d55e881aec09e3c989a4647046c5da0af04d5e31ef1",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "kind: Service",
+        "kind: Deployment",
+        "name: web-app",
+        "name: app-config",
+        "image: nginx:1.25"
+      ],
+      "verify": [
+        "out=$(kubectl kustomize \"$kz_dir/demo/base/\") && [[ $out == *'name: app-config'* && $out != *'namespace:'* ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Part 2: Create the Dev Overlay",
+      "line": 826,
+      "lang": "bash",
+      "sha256": "ea8d1203d60e432f1a3cd6a6677a1fb16c6697974e567e963bf695e4bc07d137",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "kind: ConfigMap",
+        "name: dev-app-config-",
+        "namespace: development",
+        "name: dev-web-app",
+        "image: nginx:1.27-alpine",
+        "ENV: development"
+      ],
+      "verify": [
+        "cm=$(kubectl kustomize \"$kz_dir/demo/overlays/dev/\" | awk '/^kind: ConfigMap/{f=1} f && /^  name: /{print $2; exit}') && [[ $cm =~ ^dev-app-config-[2456789bcdfghkmt]{10}$ && $(kubectl kustomize \"$kz_dir/demo/overlays/dev/\" | grep -Fc \"name: $cm\") -ge 2 ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Part 3: Create the Prod Overlay",
+      "line": 854,
+      "lang": "bash",
+      "sha256": "23798f640c08617c949bebc928a32c9ac2704516a367028e2a90b3518e66269a",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "kind: ConfigMap",
+        "name: prod-app-config-",
+        "namespace: production",
+        "name: prod-web-app",
+        "replicas: 3",
+        "image: nginx:1.27",
+        "ENV: production"
+      ],
+      "verify": [
+        "out=$(kubectl kustomize \"$kz_dir/demo/overlays/prod/\") && [[ $out == *'name: prod-web-app'* && $out == *'replicas: 3'* && $out == *'namespace: production'* && $out == *'image: nginx:1.27'* ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Part 4: Apply Dev, Verify ConfigMap Consumption, and Trigger a Hash Rollout",
+      "line": 888,
+      "lang": "bash",
+      "sha256": "650ca72363581100728daa0a18bc201f3eadbd2863b70a6f37d7a9260622c2e8",
+      "statements": 21,
+      "run": "required",
+      "preconditions": [
+        "absent=$(kubectl get ns development --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "namespace/development created",
+        "deployment.apps/dev-web-app successfully rolled out",
+        "cm_before=dev-app-config-",
+        "development",
+        "true",
+        "cm_after=dev-app-config-",
+        "hash changed: dev-app-config-",
+        "false",
+        "namespace \"development\" deleted"
+      ],
+      "verify": [
+        "[[ $cm_before =~ ^dev-app-config-[2456789bcdfghkmt]{10}$ && $cm_after =~ ^dev-app-config-[2456789bcdfghkmt]{10}$ && $cm_before != \"$cm_after\" ]]",
+        "absent=$(kubectl get ns development --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Drill 1: Basic Kustomization (Target: 3 minutes)",
+      "line": 927,
+      "lang": "bash",
+      "sha256": "c13c65fc23f64d756c59156da93716c8524fec9eed891f838e5c826946e52160",
+      "statements": 11,
+      "run": "required",
+      "preconditions": [
+        "absent=$(kubectl get ns drill1-lab --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "namespace/drill1-lab created",
+        "deployment.apps/nginx successfully rolled out",
+        "environment: test",
+        "deployment.apps/nginx",
+        "namespace \"drill1-lab\" deleted"
+      ],
+      "verify": [
+        "absent=$(kubectl get ns drill1-lab --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Drill 2: Image Override (Target: 2 minutes)",
+      "line": 970,
+      "lang": "bash",
+      "sha256": "6c6ee3021f5760fe7b909b47b9e15dd37aaa99e42fab65bbd59f33d999302cf4",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "image: nginx:1.22"
+      ],
+      "verify": [
+        "out=$(kubectl kustomize \"$kz_dir/drill2\") && [[ $out == *'image: nginx:1.22'* && $out != *'nginx:1.19'* ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Drill 3: ConfigMap Generator (Target: 3 minutes)",
+      "line": 1001,
+      "lang": "bash",
+      "sha256": "c880ca6e489aad6a1552f8cb0e354409446071be3722a3216942fea90dd13093",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "kind: ConfigMap",
+        "name: app-config-",
+        "DATABASE_URL: postgres://localhost",
+        "LOG_LEVEL: debug"
+      ],
+      "verify": [
+        "cm=$(kubectl kustomize \"$kz_dir/drill3\" | awk '/^kind: ConfigMap/{f=1} f && /^  name: /{print $2; exit}') && [[ $cm =~ ^app-config-[2456789bcdfghkmt]{10}$ && $(kubectl kustomize \"$kz_dir/drill3\" | grep -Fc \"name: $cm\") -ge 2 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Drill 4: Patches (Target: 4 minutes)",
+      "line": 1037,
+      "lang": "bash",
+      "sha256": "5a3d8ec78ca43b0ea2346d68658454823c4c1356364ec759df80cd248cd53b85",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "replicas: 3",
+        "memory: 128Mi",
+        "cpu: 100m"
+      ],
+      "verify": [
+        "out=$(kubectl kustomize \"$kz_dir/drill4\") && [[ $out == *'replicas: 3'* && $out == *'memory: 128Mi'* && $out == *'cpu: 100m'* ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Drill 5: Name Prefix and Namespace (Target: 2 minutes)",
+      "line": 1080,
+      "lang": "bash",
+      "sha256": "c8fbc22d2528bfe0e04f26320966a42d8498d07b9e839d9b2e0ee9b1285648b5",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "name: staging-app",
+        "namespace: staging",
+        "env: staging"
+      ],
+      "verify": [
+        "out=$(kubectl kustomize \"$kz_dir/drill5\") && [[ $out == *'name: staging-app'* && $out == *'namespace: staging'* && $(grep -Fc 'env: staging' <<<\"$out\") -ge 3 ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Drill 6: Complete Overlay Scenario (Target: 6 minutes)",
+      "line": 1116,
+      "lang": "bash",
+      "sha256": "38be975190910506af28294b1b24a7dc1f68f4bf553859c40f090dc8bb5ba366",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "=== DEV ===",
+        "name: dev-api",
+        "namespace: dev",
+        "image: my-api:dev-latest",
+        "=== PROD ===",
+        "name: prod-api",
+        "namespace: prod",
+        "image: my-api:v1.0.0",
+        "replicas: 3"
+      ],
+      "verify": [
+        "dev=$(kubectl kustomize \"$kz_dir/drill6/overlays/dev/\") && prod=$(kubectl kustomize \"$kz_dir/drill6/overlays/prod/\") && [[ $dev == *'name: dev-api'* && $dev == *'replicas: 1'* && $prod == *'name: prod-api'* && $prod == *'replicas: 3'* ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Drill 7: Multiple Secret Generators vs Duplicate Keys (Target: 2 minutes)",
+      "line": 1171,
+      "lang": "bash",
+      "sha256": "0ceab42e44f5924d358e60d5d8a3267eeec93ed65f67b9146ff08ca44bf302c2",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "name: db-credentials-",
+        "name: tls-certs-",
+        "type: kubernetes.io/tls",
+        "single-list-secrets=2",
+        "duplicate-key-secrets=1"
+      ],
+      "verify": [
+        "dup=$(kubectl kustomize \"$kz_dir/drill7-dup\") && [[ $dup == *'name: tls-certs-'* && $dup != *'db-credentials'* ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Cleanup",
+      "line": 1206,
+      "lang": "bash",
+      "sha256": "e056f6487ceaec5b15976b50c4cffd37a42a796f5f5bbb29947fc47659d6194b",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Cleaned up kz-",
+        "Nothing left to clean up."
+      ],
+      "verify": [
+        "[[ ! -v KUBECONFIG && ! -v kz_dir && ! -v kz_node && ! -v kz_cluster && ! -v kz_daemon ]]",
+        "names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq \"$lab_name\" <<<\"$names\" && [[ ! -e $lab_path ]]"
+      ]
+    }
+  ]
+}
