@@ -118,8 +118,8 @@ spec:
 │                                                             │
 │  kubectl commands now work:                                │
 │  $ kubectl get databases                                   │
-│  $ kubectl describe database my-db                         │
-│  $ kubectl delete database my-db                           │
+│  $ kubectl describe database my-database                   │
+│  $ kubectl delete database my-database                     │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```

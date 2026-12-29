@@ -462,7 +462,7 @@ CKAD preparation works best when you treat commands as part of a feedback loop. 
 
 | Pattern | When to Use It | Why It Works |
 |---------|----------------|--------------|
-| Generate first, then edit | The resource has a common starter shape but needs custom fields | `kubectl --dry-run=client -o yaml` prevents blank-page YAML mistakes while leaving room for probes, env, volumes, and security fields. |
+| Generate first, then edit | The resource has a common starter shape but needs custom fields | `kubectl run web --image=nginx --dry-run=client -o yaml` prevents blank-page YAML mistakes while leaving room for probes, env, volumes, and security fields. |
 | Verify the traffic path | A Service, Ingress, NetworkPolicy, or readiness probe is involved | Checking labels, selectors, endpoints, and readiness status finds the real break instead of assuming the newest object is wrong. |
 | Practice by scenario | You are deciding among Pod, Deployment, Job, CronJob, init, sidecar, and Service | Scenario framing trains the same resource-selection skill the exam uses, while object-only notes encourage recall without judgment. |
 
