@@ -186,6 +186,48 @@
       }
     },
     {
+      "path": "k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md",
+      "page_digest": "sha256:91b0dbf1570d910cf6fdad573a9f2f28318642112ac84e077b289a7a438ec736",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5059#issuecomment-8169818405",
+        "Whole page 34/40 at 767ae3d0daa7752082d9ff7e6760e7184471ad42"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/767ae3d0daa7752082d9ff7e6760e7184471ad42/src/content/docs/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52417213554/job/162143775671",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52417213481/artifacts/18101911763 (ckad-1.3-multi-container-pods/index.json, 9 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52429349425",
+        "https://kube-dojo.github.io/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/ HTTP 200 at 2026-12-29T02:22:34Z, revised text present. HTML sha256:2329685d2b26d398fc6f6a7634262327946817758293e2ed2a0aee84f72fca95",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8169978975 (opened at 390 and 1440 pixels)"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "k8s/ckad/part1-design-build/module-1.4-volumes.md",
+      "page_digest": "sha256:984fcf3b34ddb0e25e6a2c2225bcc1ca2811ac5c832221489bb1cfea6ec8fb63",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5062#issuecomment-8171071851",
+        "Whole page 34/40 at 6a628504018cc8b03d398438807eccfa4f7d9743"
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/6a628504018cc8b03d398438807eccfa4f7d9743/src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52424508137/job/162168539759",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52424508090/artifacts/18103169267 (ckad-1.4-volumes/index.json, 6 required blocks passed)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52429349425",
+        "https://kube-dojo.github.io/k8s/ckad/part1-design-build/module-1.4-volumes/ HTTP 200 at 2026-12-29T02:22:35Z, revised text present. HTML sha256:0a4c4d0d50ebcd307f2d9e8302d26835cd1b14b19e474fa460644cbad236551e",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8171194373 (opened at 390 and 1440 pixels)"
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "unknown",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      }
+    },
+    {
       "path": "k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
       "page_digest": "sha256:ec078af9555040db1c3f081ff966483cc50b9902c1ab2e3545786c7c303d678c",
       "disposition": "retain",
