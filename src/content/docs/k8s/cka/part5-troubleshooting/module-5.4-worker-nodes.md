@@ -433,8 +433,7 @@ Treat emergency relief and permanent prevention as separate work items. Killing 
 # Check current PID limit
 cat /proc/sys/kernel/pid_max
 
-# Increase limit temporarily (lost at reboot)
-echo 65536 | sudo tee /proc/sys/kernel/pid_max
+# A fixed value such as 65536 could lower the current limit. Leave it unchanged.
 
 # Find processes by count per user
 ps aux | awk '{print $1}' | sort | uniq -c | sort -rn | head

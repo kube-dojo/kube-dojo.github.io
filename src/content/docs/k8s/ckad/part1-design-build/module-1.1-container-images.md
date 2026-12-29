@@ -272,7 +272,7 @@ USER appuser
 COPY --chown=appuser:appuser . /app
 ```
 
-Kubernetes `securityContext` turns image intent into cluster policy at the Pod or container level. `runAsNonRoot: true` causes startup to fail if the image or override would run as root, while `runAsUser` supplies a numeric UID. Numeric users are easier for runtimes to enforce than names, because the image filesystem may or may not contain user database files.
+On Linux, `runAsNonRoot: true` rejects UID 0. Without `runAsUser`, the kubelet also rejects an image that reports only a username such as `USER appuser`, even if `/etc/passwd` lists that user. It cannot verify a nonzero UID, so the container stays in `CreateContainerConfigError`. Use a numeric nonzero `USER` in the Dockerfile or set `runAsUser` to the account's UID in the Pod or container `securityContext` (here, assume `appuser` has UID 1000).
 
 ```yaml
 spec:
@@ -340,7 +340,7 @@ Pattern five is to align Dockerfile process defaults with Kubernetes overrides. 
 
 The matching anti-pattern is using `command` in every Pod spec out of habit. Overriding `command` replaces the image entrypoint and can bypass setup logic that the image author expected to run. Before changing `command`, inspect the Dockerfile or image metadata and decide whether you really mean to replace the executable.
 
-Pattern six is to fail closed on runtime permissions. Build the image for a non-root user, set `runAsNonRoot`, and mount writable paths explicitly when the root filesystem is read-only. This gives the application a clear contract and turns accidental writes or root assumptions into early deployment failures instead of quiet production drift.
+Pattern six is to fail closed on runtime permissions. Specify a nonzero numeric UID with `USER` or `runAsUser`, set `runAsNonRoot: true`, and mount writable paths explicitly when the root filesystem is read-only. This gives the application a clear contract and turns accidental writes or root assumptions into early deployment failures instead of quiet production drift.
 
 The matching anti-pattern is relying on a vulnerability scanner alone. Scanning is useful evidence, but it does not make a mutable tag reproducible, does not stop a root process, and does not prove that a signature belongs to the digest you deployed. Combine scanning with pinning, signing, admission checks, and Pod security settings.
 
@@ -381,7 +381,7 @@ When you are unsure, choose the option that leaves a future investigator with fe
 | Choosing `Never` to avoid slow pulls | Cache misses are mistaken for unnecessary network use | Use `IfNotPresent` for stable tags and pre-pull only in controlled environments |
 | Overriding `command` when only arguments should change | Kubernetes names differ from Dockerfile names | Remember `command` maps to `ENTRYPOINT` and `args` maps to `CMD` |
 | Copying the whole source tree before dependency installation | A simple Dockerfile is written before cache behavior is considered | Copy dependency manifests first, install dependencies, then copy application code |
-| Running as root by default | Base images often start with UID zero unless changed | Set a non-root user in the image and enforce `runAsNonRoot` in the Pod spec |
+| Running as root by default | Base images often start with UID zero unless changed | Pair `runAsNonRoot: true` with a nonzero numeric `USER` or `runAsUser` |
 | Treating scan results as the whole supply-chain story | Vulnerability reports do not prove identity, provenance, or immutability | Combine scans with digest pinning, signatures, SBOMs, and admission policy |
 
 ## Quiz

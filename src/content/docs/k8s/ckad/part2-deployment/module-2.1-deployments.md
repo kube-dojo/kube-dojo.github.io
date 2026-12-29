@@ -676,7 +676,7 @@ cleanup_lab() {
     names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq "$cluster" <<<"$names" || { echo "Cannot confirm deletion. Retry cleanup." >&2; return 1; }
   fi
   local file
-  for file in config config.lock cache budget; do
+  for file in config config.lock cache; do
     [[ ! -e $dep_dir/$file ]] || rm -r -- "$dep_dir/$file" || { echo "Cannot remove lab file $file." >&2; return 1; }
   done
   rmdir -- "$dep_dir" || { echo "Check for other files, move them out and retry." >&2; return 1; }
@@ -918,7 +918,7 @@ EOF
 ready drill4
 lab set image deployment/drill4 nginx=nginx:1.31.11-alpine
 lab wait deployment/drill4 --for=jsonpath='{.status.updatedReplicas}'=1 --timeout=60s
-lab get rs -l app=drill4 -o custom-columns=SET:.metadata.name,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas | tee "$dep_dir/budget"
+lab get rs -l app=drill4 -o custom-columns=SET:.metadata.name,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas
 lab get deployment drill4
 ready drill4
 lab get deployment drill4
