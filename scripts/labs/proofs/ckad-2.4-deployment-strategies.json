@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md",
-  "page_sha256": "481246dbfbbb15730548f5152ffe920462752bd49ee0bb1ba0222f873f10a2b6",
+  "page_sha256": "e7bacfa0dc5ee0bb6c8f78de8ffe8187a17dc18aaef9831e0acb0bef00a2b8eb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

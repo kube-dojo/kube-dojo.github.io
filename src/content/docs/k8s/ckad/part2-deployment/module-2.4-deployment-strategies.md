@@ -1039,7 +1039,7 @@ kubectl exec client -- grep -i probe /tmp/results
 kubectl delete svc/drill5 deploy/drill5
 ```
 
-In every one of our repeated runs on kind, most requests failed without the probe (81 to 90 of about 120), and none of about 325 failed with it. Your counts will differ; the gap should not. Without a probe, a started container counts as ready, so the controller replaces all old Pods within seconds and reports success while nothing listens. `maxUnavailable: 0` cannot help, because it counts availability, not answers.
+In each of our seven runs on kind, 81 to 90 requests failed without the probe, and none of more than 300 failed with it. Your counts will differ; the gap should not. Without a probe, a started container counts as ready, so the controller replaces all old Pods within seconds and reports success while nothing listens. `maxUnavailable: 0` cannot help, because it counts availability, not answers.
 
 This proves that the probe kept new connections away from Pods that did not listen yet. It does not prove zero downtime: long requests, lost nodes, and an application that passes its probe but fails real requests were not tested. In three more runs with the probe but without the `preStop` pause, two to five requests failed.
 </details>
