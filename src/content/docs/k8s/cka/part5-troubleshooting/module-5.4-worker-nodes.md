@@ -549,7 +549,7 @@ kubectl cordon <node-name>
 kubectl uncordon <node-name>
 ```
 
-Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and node-local volume data, and save any custom static pod manifests. Add `--delete-emptydir-data` to the drain only after confirming those `emptyDir` contents can be discarded. DaemonSet pods and the mirror pods for static pods remain bound during drain, and evicted pods can stay bound while `Terminating`.
+Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and node-local volume data. Add `--delete-emptydir-data` to the drain only after confirming those `emptyDir` contents can be discarded. DaemonSet pods and the mirror pods for static pods remain bound during drain, and evicted pods can stay bound while `Terminating`.
 
 1. **Control plane — drain the worker.** Substitute its actual name for `worker-1` and keep using this control-plane shell for the later steps. Save the original node details so you can restore your own labels and taints.
 
@@ -569,7 +569,7 @@ Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and nod
    sudo kubeadm token create --print-join-command
    ```
 
-3. **Worker — reset the node.** Confirm the prompt on the worker. Reset stops the kubelet, unmounts its mounts, and removes Kubernetes-managed containers. Resolve any cleanup errors and confirm the kubelet and old workload containers are stopped before proceeding.
+3. **Worker — reset the node.** Before running reset, copy any custom static pod manifests from `/etc/kubernetes/manifests` to a safe location outside `/etc/kubernetes` for step 5. If the worker joined with a custom `--cri-socket`, pass the same flag and value to reset. Confirm the prompt on the worker. Reset stops the kubelet, unmounts its mounts, and removes Kubernetes-managed containers. Resolve any cleanup errors and confirm the kubelet and old workload containers are stopped before proceeding.
 
    ```bash
    sudo kubeadm reset
@@ -578,8 +578,19 @@ Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and nod
 4. **Control plane — delete the old Node object.** This clears the old cordon and removes any lingering `Ready` status that would make kubeadm reject a same-name join. Wait for pods bound to the old node to disappear before reusing its name, so Pod garbage collection can see that the node is gone. If the wait times out, check which pods are still bound and resolve their deletion before joining.
 
    ```bash
-   kubectl delete node "$NODE"
-   kubectl wait --for=delete pods -A --field-selector "spec.nodeName=$NODE" --timeout=120s
+   (
+     kubectl delete node "$NODE" || exit $?
+     SECONDS=0
+     while true; do
+       pods=$(kubectl get pods -A --field-selector "spec.nodeName=$NODE" --request-timeout=5s -o 'jsonpath={range .items[*]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}') || exit $?
+       [[ -z "$pods" ]] && exit 0
+       if (( SECONDS >= 120 )); then
+         printf 'Timed out waiting for pods bound to %s:\n%s\n' "$NODE" "$pods" >&2
+         exit 1
+       fi
+       sleep 2
+     done
+   )
    ```
 
 5. **Worker — rejoin the cluster.** Run the saved command as `sudo kubeadm join ...`, keeping the endpoint, token, and CA hash from step 2. If this worker originally joined with a custom `--node-name` or `--cri-socket`, use the same value again. Restore any custom static pod manifests you saved.
@@ -596,13 +607,13 @@ Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and nod
 
 To decommission a reachable worker, use the same drain and verification steps above, then reset the worker before deleting its node object. If the host is already gone and a drain is impossible, review the impact on workloads and storage before deleting the node object. Stateful workloads and local persistent volumes may need operator action before their replacements can start safely.
 
-After recovery, validate more than `Ready=True`. Check that expected labels, taints, runtime versions, CNI files, kubelet configuration, and node allocatable resources match the rest of the pool. Confirm DaemonSets have returned, storage plugins are healthy, and a small test pod can schedule and reach cluster DNS. Many node repairs fail at this last step because the machine rejoins but lacks a label or daemon required by production workloads.
-
 ```bash
-# Delete node from cluster
+# Delete the node after drain and reset
 kubectl delete node <node-name>
 kubectl get nodes  # Verify node is removed
 ```
+
+After recovery, validate more than `Ready=True`. Check that expected labels, taints, runtime versions, CNI files, kubelet configuration, and node allocatable resources match the rest of the pool. Confirm DaemonSets have returned, storage plugins are healthy, and a small test pod can schedule and reach cluster DNS. Many node repairs fail at this last step because the machine rejoins but lacks a label or daemon required by production workloads.
 
 ## Patterns & Anti-Patterns
 
