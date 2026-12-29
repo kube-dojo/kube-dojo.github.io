@@ -1,0 +1,189 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/trial-cka29.md",
+  "page_sha256": "f721837239a1eb41b466361fe0219978fe6801560bbcf8096d50472d7a25d89f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Trial Setup",
+      "line": 8,
+      "lang": "bash",
+      "sha256": "d3834fbbd984f57e1a6c94751c4f721fe1fa0c2746ed5b266c9b6bb1ef357cc1",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Lesson Block 1 (page line 136: Part 3: Creating an HPA Safely / )",
+      "line": 115,
+      "lang": "bash",
+      "sha256": "3c20062fa69a2e54acc471c18c77eea5ebdd2b8b9899dbc7f663351e71ae053b",
+      "statements": 7,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Trial Recovery Check after Block 1 (metrics-server readiness)",
+      "line": 172,
+      "lang": "bash",
+      "sha256": "04e1b90b53f1876928c0b6c106b6d639182d9b52cdffd712293b229fa164dc5f",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Lesson Block 2 (page line 160: Part 3: Creating an HPA Safely / )",
+      "line": 191,
+      "lang": "bash",
+      "sha256": "5b5e0d593cd3841b5e8282c65e2a5bd04e336a905daf9b979735fce957fbe595",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Lesson Block 3 (page line 222: Part 3: Creating an HPA Safely / )",
+      "line": 231,
+      "lang": "bash",
+      "sha256": "7597cc4beaab26b89e38d921b5779411f20f1999467c85fd10e14dcf1f715ffe",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Lesson Block 4 (page line 240: Part 4: Load Testing and Interpreting the Result / )",
+      "line": 266,
+      "lang": "bash",
+      "sha256": "3e27590c1d27878a090ca1a7283c538cdb2770547f2aed11aaf69741474133f8",
+      "statements": 8,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Lesson Block 5 (page line 263: Part 4: Load Testing and Interpreting the Result / )",
+      "line": 331,
+      "lang": "bash",
+      "sha256": "17af34ea957f9b6d5b1965038dbd4ebc207d9ea9d7f3ee8414bae2c1c3b6f366",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Trial Diagnostic Snapshot after Block 5",
+      "line": 345,
+      "lang": "bash",
+      "sha256": "d398844c5f92c22d6e47db91d5c599eb4f6cefccf2f183ef10172f9761c464dc",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Lesson Block 6 (page line 269: Part 4: Load Testing and Interpreting the Result / )",
+      "line": 358,
+      "lang": "bash",
+      "sha256": "3d0efb84676c5b074d648e6a04e9875fbe08ae885345cdc6e0c6a3ce07ae4dcb",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Lesson Block 7 (page line 274: Part 4: Load Testing and Interpreting the Result / )",
+      "line": 370,
+      "lang": "bash",
+      "sha256": "5c3f508ce80603a45b5931b1ce1df2beff24fb53086e69130e13a9e5da80c052",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Trial Diagnostic Snapshot after Block 7",
+      "line": 384,
+      "lang": "bash",
+      "sha256": "7030f4a976280c56458e2e7b36cd3f18e27eed38d80b88168b490428ab87e672",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Lesson Block 8 (page line 538: Hands-On Exercise / Tasks)",
+      "line": 397,
+      "lang": "bash",
+      "sha256": "98691a6fa458d2f0832c05dd5393022b7d2ef55381b399e66a29bae6f39702c0",
+      "statements": 7,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Lesson Block 9 (page line 561: Hands-On Exercise / Tasks)",
+      "line": 457,
+      "lang": "bash",
+      "sha256": "a03b562951b318868ee673755515deaeba64368697dcf139c8bb6f0f91d1dcc4",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Trial Diagnostic Snapshot after Block 9",
+      "line": 471,
+      "lang": "bash",
+      "sha256": "9a214db8edc72762834248b2665ec8d8c08ed225ed4d02b24a12f92226530bf6",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Lesson Block 10 (page line 567: Hands-On Exercise / Tasks)",
+      "line": 484,
+      "lang": "bash",
+      "sha256": "21084b07dad3b743fbbab2a6d10c0e0b8bbc658baaf030138927a8b4d8ebb58b",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 16,
+      "heading": "Lesson Block 11 (page line 572: Hands-On Exercise / Tasks)",
+      "line": 496,
+      "lang": "bash",
+      "sha256": "49b34c392b19204b64a4e57ac63a18cb94806707f491d78bf629f6b8e6939816",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 17,
+      "heading": "Trial Diagnostic Snapshot after Block 11",
+      "line": 510,
+      "lang": "bash",
+      "sha256": "37b1a4197bd9657c80489c32e061b034790231553b8851a603bd472c908afaa5",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 18,
+      "heading": "Lesson Block 12 (page line 578: Hands-On Exercise / Tasks)",
+      "line": 523,
+      "lang": "bash",
+      "sha256": "7296bf8a835e42bb3fe0db245815c5ee71f51275fc78c9e26182c45883d5f7de",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "Trial AC-03 Broken-Object Probes for cka29",
+      "line": 547,
+      "lang": "bash",
+      "sha256": "483c3d1107fd5c7d5e62a64bce2c82691b7c85e4b2427d0bbf00d553f03261c2",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 20,
+      "heading": "Trial AC-04 Audit and Teardown",
+      "line": 588,
+      "lang": "bash",
+      "sha256": "8963db4e89687ed9f2960c5189e237e025ad791632885786ecc14e16014bdedc",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}

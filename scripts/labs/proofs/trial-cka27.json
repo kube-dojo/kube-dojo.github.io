@@ -1,0 +1,306 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/trial-cka27.md",
+  "page_sha256": "848660d2cbfa7b23b238e0efa130492c6a6f0ff32fc366175af3dd25aab766cc",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Trial Setup",
+      "line": 8,
+      "lang": "bash",
+      "sha256": "e74bfebcbd4fec4e23432924cc5d189c423344feeaa39e8c3827a4d1a22a28cc",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Lesson Block 1 (page line 85: Core Content / 2. Creating ConfigMaps From Literals, Files, Directories, And Env Files)",
+      "line": 115,
+      "lang": "bash",
+      "sha256": "d449b7eacfbf4ea52afb64a37e8ac4ff05b18fc8868e460c1d3da16a01f5db19",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Lesson Block 2 (page line 94: Core Content / 2. Creating ConfigMaps From Literals, Files, Directories, And Env Files)",
+      "line": 129,
+      "lang": "bash",
+      "sha256": "f35b89e4133d43c05a5eb7314aaef7c2ec891e4f138f1701a0c9672c1ee9858b",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Lesson Block 3 (page line 111: Core Content / 2. Creating ConfigMaps From Literals, Files, Directories, And Env Files)",
+      "line": 140,
+      "lang": "bash",
+      "sha256": "ffcf68edc10b902239050c9aa9aa9932e26465c78f064ea916b9118fc93670ed",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Lesson Block 4 (page line 135: Core Content / 2. Creating ConfigMaps From Literals, Files, Directories, And Env Files)",
+      "line": 162,
+      "lang": "bash",
+      "sha256": "037de55b106a293de7ab03ff7c4e8d206ca3c222296a66d4a749efedd841909b",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Lesson Block 5 (page line 142: Core Content / 2. Creating ConfigMaps From Literals, Files, Directories, And Env Files)",
+      "line": 174,
+      "lang": "bash",
+      "sha256": "5be02cfd3cb3016aa71b3ec2c4ff7ca95a243872d3e99d6bd4879bb9f21b386f",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Lesson Block 6 (page line 173: Core Content / 2. Creating ConfigMaps From Literals, Files, Directories, And Env Files)",
+      "line": 196,
+      "lang": "bash",
+      "sha256": "91d91df15ef9753c7fc370266125f5e6ac47b44ce8a22a96f3eb6ab5a2a9a85c",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Lesson Block 7 (page line 384: Core Content / 4. Creating And Using Secrets Without Confusing Encoding With Security)",
+      "line": 237,
+      "lang": "bash",
+      "sha256": "b69ce676a94d9262fb70bcf8e08a76a97a9437935ba6c4d0362c346dae6a329f",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Lesson Block 8 (page line 392: Core Content / 4. Creating And Using Secrets Without Confusing Encoding With Security)",
+      "line": 250,
+      "lang": "bash",
+      "sha256": "60be76dc459ee8827e19f569393d55679a4d5cd4a5844c8918a3c00a4b899fc7",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Lesson Block 9 (page line 411: Core Content / 4. Creating And Using Secrets Without Confusing Encoding With Security)",
+      "line": 261,
+      "lang": "bash",
+      "sha256": "edc26d889983f0ac56133815b512cac0f04c5f506f06e97aef34dce853f62213",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Lesson Block 10 (page line 493: Core Content / 4. Creating And Using Secrets Without Confusing Encoding With Security)",
+      "line": 272,
+      "lang": "bash",
+      "sha256": "3c432fcb15d7582b514c9302efc305d2b0c415f240dc73cf191b464ebbb75ebb",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Lesson Block 11 (page line 532: Core Content / 5. Update, Immutability, Projection, And Troubleshooting)",
+      "line": 285,
+      "lang": "bash",
+      "sha256": "d2f8bbaf73d03e2570e19507f3c3411469e90a402f2da6f25a9dc5ad151f29b7",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Lesson Block 12 (page line 634: Core Content / 5. Update, Immutability, Projection, And Troubleshooting)",
+      "line": 298,
+      "lang": "bash",
+      "sha256": "a0aa7fcd38d8e64b4443dec059105e31d9cada1ea62bd9cc80ce14fac5217bd0",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Trial State Prep before Block 13 (apply printed YAML from lines 194 and 268)",
+      "line": 323,
+      "lang": "bash",
+      "sha256": "ed23fc9c6ce3d09c6288beadea18d7ef9a5ec746305f97ecce92f350f78d3802",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Lesson Block 13 (page line 644: Core Content / 5. Update, Immutability, Projection, And Troubleshooting)",
+      "line": 366,
+      "lang": "bash",
+      "sha256": "b3b0f2be2805bd9cdf31a1d4cf68b0d651d439e1c87b7cc8cd49e0154732bc15",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 16,
+      "heading": "Trial Probe after Block 13 (check printed YAML line 300 app-config-items)",
+      "line": 398,
+      "lang": "bash",
+      "sha256": "9008a47b918aed4730acac3ea734dbf98f28f402981d5fa22eb1d81d56da472f",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 17,
+      "heading": "Lesson Block 14 (page line 656: Core Content / 5. Update, Immutability, Projection, And Troubleshooting)",
+      "line": 433,
+      "lang": "bash",
+      "sha256": "164b8b3dd90ea88c4293a23f3649629e01f9ca76ee1ab0fa12dd7d9d35c26d3c",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 18,
+      "heading": "Lesson Block 15 (page line 834: Hands-On Exercise / Step 1: Prepare The Namespace And Non-Sensitive Settings)",
+      "line": 451,
+      "lang": "bash",
+      "sha256": "9edea62619ae104498eaa25a8d29fe319982e572f5c9d9f3be1107450c180253",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "Lesson Block 16 (page line 843: Hands-On Exercise / Step 1: Prepare The Namespace And Non-Sensitive Settings)",
+      "line": 472,
+      "lang": "bash",
+      "sha256": "7a66b180c542ab17cd8955bec41c24e772050b1ad54d1ab5be2e3e99c9213f5a",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 20,
+      "heading": "Lesson Block 17 (page line 868: Hands-On Exercise / Step 2: Create Database Credentials As A Secret)",
+      "line": 505,
+      "lang": "bash",
+      "sha256": "fc7da48fc07e6ca2203dcae3dc1e17f672c4eb4d7486a851dd32c3d0297e9163",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 21,
+      "heading": "Lesson Block 18 (page line 876: Hands-On Exercise / Step 2: Create Database Credentials As A Secret)",
+      "line": 518,
+      "lang": "bash",
+      "sha256": "953f068f7817e4e146401cb76d380390d8df836d8a9504d4c2dde18a17aacaf0",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 22,
+      "heading": "Lesson Block 19 (page line 884: Hands-On Exercise / Step 3: Deploy The Pod With Env Vars And Mounted Files)",
+      "line": 529,
+      "lang": "bash",
+      "sha256": "57b77f99aa302d500ffbbccd61ea16b9943c0f9bcbf8303184bc6586235bd368",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 23,
+      "heading": "Lesson Block 20 (page line 932: Hands-On Exercise / Step 4: Verify The Runtime View)",
+      "line": 590,
+      "lang": "bash",
+      "sha256": "e4ccbbf5f7336171606d77b452631523ac3cdf1f557f4767d8b15ad6258524d5",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 24,
+      "heading": "Lesson Block 21 (page line 948: Hands-On Exercise / Step 5: Update A ConfigMap And Observe Stale Values)",
+      "line": 622,
+      "lang": "bash",
+      "sha256": "26d14f9266f14f87b0f9a8df9075cb9beafcc6545a525191fcd8e67d7c04cb46",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 25,
+      "heading": "Lesson Block 22 (page line 958: Hands-On Exercise / Step 5: Update A ConfigMap And Observe Stale Values)",
+      "line": 642,
+      "lang": "bash",
+      "sha256": "01b907e91a7dd315f145e641247df8d3be69a9fc96c96533faf464c4f3c8bad3",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 26,
+      "heading": "Lesson Block 23 (page line 970: Hands-On Exercise / Step 6: Diagnose A Missing Key Failure)",
+      "line": 667,
+      "lang": "bash",
+      "sha256": "877c1b66055786c803b56a1641e7b35186fc013cfe34352437aa87fcc9adff7a",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 27,
+      "heading": "Trial Probe after Block 23 (check broken-webapp after 8s delay)",
+      "line": 715,
+      "lang": "bash",
+      "sha256": "72ec71915e5426fa92c17684b063c41056e489ef22f7c7405075b61a9e9f0d59",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 28,
+      "heading": "Lesson Block 24 (page line 998: Hands-On Exercise / Step 6: Diagnose A Missing Key Failure)",
+      "line": 727,
+      "lang": "bash",
+      "sha256": "5c53b6211376fa646933043651f455ae50c449a950be056dbbf3d8eb0e7b410b",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 29,
+      "heading": "Lesson Block 25 (page line 1012: Hands-On Exercise / Step 7: Validate Secret Bytes When Authentication Looks Wrong)",
+      "line": 754,
+      "lang": "bash",
+      "sha256": "7dff0218d376fe176a8768ad2ef9b11a31155ba703fe1e7cc8e386f99a2f8c5b",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 30,
+      "heading": "Lesson Block 26 (page line 1034: Hands-On Exercise / Step 7: Validate Secret Bytes When Authentication Looks Wrong)",
+      "line": 796,
+      "lang": "bash",
+      "sha256": "4816bcd9a3a681813164a98186ef328550e0f9cefd7bb0d6f993545a007b69d6",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 31,
+      "heading": "Trial AC-03 Broken-Object Probes for cka27",
+      "line": 831,
+      "lang": "bash",
+      "sha256": "fa0b222c60a35835b643af2a8a1cf4e157503d862f8162cc63a4f75ea78fcfcf",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 32,
+      "heading": "Lesson Block 27 (page line 1100: Hands-On Exercise / Cleanup)",
+      "line": 875,
+      "lang": "bash",
+      "sha256": "bd562b3c5b1831423bc8c88824520dd8ec5b247606f6ffebc8732cfb71704a4f",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 33,
+      "heading": "Trial AC-04 Audit and Teardown",
+      "line": 897,
+      "lang": "bash",
+      "sha256": "57a862d4d4c580fdbdd9ad916680d713f5fc74192eb14c27748cf34ef4ccb1dd",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}

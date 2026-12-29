@@ -1,0 +1,324 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "scripts/labs/fixtures/trial-cka31.md",
+  "page_sha256": "76e3abd75fa07822af87e5cbae8e49fc593a552960e648908e0237062751ed5e",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1500,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Trial Setup (Pre-Exercise Cluster and AC-04 Somebody-Else Objects)",
+      "line": 8,
+      "lang": "bash",
+      "sha256": "31907ab4486c9201c999ba2d423c88df3d4acf0fbf09fb313725557edf3651dc",
+      "statements": 11,
+      "run": "required"
+    },
+    {
+      "n": 2,
+      "heading": "Lesson Block 1 (page line 435: Choosing the Right Service Type / Where ClusterIPs and Node Ports Come From)",
+      "line": 115,
+      "lang": "bash",
+      "sha256": "ea189b9602b25d474bc3736b154f8fbc88b157c76c1b61f47e83aa205a243262",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Lesson Block 2 (page line 454: Creating Services and Mapping Ports / )",
+      "line": 138,
+      "lang": "bash",
+      "sha256": "b236d1dae7342bc94faa7af814a4b011575dec627ce44fa06fdd4d4ac4066aae",
+      "statements": 7,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Lesson Block 3 (page line 477: Creating Services and Mapping Ports / )",
+      "line": 200,
+      "lang": "bash",
+      "sha256": "dcda7775572529780fe17100338092f477eb61939b66b26b8d3bf84327a60538",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Trial State Prep before Block 6 (apply printed YAML from line 497 web-service)",
+      "line": 235,
+      "lang": "bash",
+      "sha256": "84d8e2b08c89938c05f301d2d7954c3978fe1f85df349777b9d43e0302c9f921",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 6,
+      "heading": "Lesson Block 6 (page line 610: EndpointSlices, Traffic Policy, and kube-proxy Behavior / )",
+      "line": 265,
+      "lang": "bash",
+      "sha256": "382a996bb509951dda0585ecd906cfa3ade0ee3b79b883fcaf639afe4e077a99",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 7,
+      "heading": "Lesson Block 7 (page line 625: EndpointSlices, Traffic Policy, and kube-proxy Behavior / )",
+      "line": 307,
+      "lang": "bash",
+      "sha256": "14f54996b8b753b11b7b7c8b010428eaf193a74062d628f16d4151c24536950b",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 8,
+      "heading": "Lesson Block 8 (page line 635: EndpointSlices, Traffic Policy, and kube-proxy Behavior / )",
+      "line": 329,
+      "lang": "bash",
+      "sha256": "64026d5fb73d43124cc9b44bb42261ac0fb44dc1db5927cedb6901b8c6f973f2",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 9,
+      "heading": "Lesson Block 9 (page line 790: EndpointSlices, Traffic Policy, and kube-proxy Behavior / )",
+      "line": 346,
+      "lang": "bash",
+      "sha256": "244ea7e705cadaf8d063ba87f43790a141ad7e5a5b3cbcb318e7f08517be19d5",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 10,
+      "heading": "Lesson Block 10 (page line 813: EndpointSlices, Traffic Policy, and kube-proxy Behavior / )",
+      "line": 397,
+      "lang": "bash",
+      "sha256": "454edd13f853c3ca4ae968246a81c67b72e062f815dd825b5f9b34539130cb4f",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 11,
+      "heading": "Trial Probe after Block 10 (actual iptables comment format on K8s 1.37 kind node)",
+      "line": 409,
+      "lang": "bash",
+      "sha256": "54b57c77ff48bf237d459ef84514f59df1905610de2000d74beb4d39848f17e2",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 12,
+      "heading": "Lesson Block 11 (page line 846: Worked Example: Trace a Service Failure End to End / )",
+      "line": 421,
+      "lang": "bash",
+      "sha256": "274d5d3886f480c9ba9a1e6dfb941885d8f58c8aedec6b6d03ea5ada48cd05fc",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 13,
+      "heading": "Lesson Block 12 (page line 852: Worked Example: Trace a Service Failure End to End / )",
+      "line": 432,
+      "lang": "bash",
+      "sha256": "89bfe0693d9c6eb6e24182b0da3b4bca6217a9f6a625662463a7f4ffcfa98e69",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 14,
+      "heading": "Lesson Block 13 (page line 860: Worked Example: Trace a Service Failure End to End / )",
+      "line": 455,
+      "lang": "bash",
+      "sha256": "1c828ba858fb81149d6c127c37d2ba1a4399591cfa14fece58ab1d69b84cb3da",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 15,
+      "heading": "Lesson Block 14 (page line 867: Worked Example: Trace a Service Failure End to End / )",
+      "line": 472,
+      "lang": "bash",
+      "sha256": "580c95f360b87377e9001aacbf3b52f2434e97f078583ef861528a87b82c462d",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 16,
+      "heading": "Lesson Block 15 (page line 874: Worked Example: Trace a Service Failure End to End / )",
+      "line": 486,
+      "lang": "bash",
+      "sha256": "e2da01014718d2b8dd9f944ff1fb45c7414935126a4866e0abded8b29c2cbfdb",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 17,
+      "heading": "Lesson Block 16 (page line 882: Worked Example: Trace a Service Failure End to End / )",
+      "line": 506,
+      "lang": "bash",
+      "sha256": "0a5cc54a6564557b0b46129512c05af98f98b0b8abbdd85e4c240f34831541f9",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 18,
+      "heading": "Lesson Block 18 (page line 897: Worked Example: Trace a Service Failure End to End / )",
+      "line": 522,
+      "lang": "bash",
+      "sha256": "656f7b00165cebc082b479bd8ae867271879f9ccb66f9816f064b0aed378874e",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 19,
+      "heading": "Lesson Block 19 (page line 1079: Hands-On Exercise / Setup)",
+      "line": 539,
+      "lang": "bash",
+      "sha256": "f1bdd28aa0b91f70bafbea906b918abe04a5dda4f403b3dda2c681848aab9732",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 20,
+      "heading": "Trial AC-04 Seed inside SVCX_CLUSTER (right after Setup)",
+      "line": 631,
+      "lang": "bash",
+      "sha256": "0302b58f2ebfaeb48080265fc28092be2a3bffff868120e56856823a295802a4",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 21,
+      "heading": "Lesson Block 20 (page line 1152: Hands-On Exercise / Task 1: Workload, Clients, and a ClusterIP With a Named targetPort)",
+      "line": 646,
+      "lang": "bash",
+      "sha256": "a1317b4ef8e58f6d8a59b5c2a4c15a80be76ee52c6e7ed2874ba4449c1da8fa7",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 22,
+      "heading": "Lesson Block 21 (page line 1214: Hands-On Exercise / Task 1: Workload, Clients, and a ClusterIP With a Named targetPort)",
+      "line": 726,
+      "lang": "bash",
+      "sha256": "242502e0065d9f530fc905ef619fcb86dc25a3f8aece476749335856e64154ef",
+      "statements": 8,
+      "run": "required"
+    },
+    {
+      "n": 23,
+      "heading": "Lesson Block 22 (page line 1256: Hands-On Exercise / Task 2: Break a Selector With kubectl create service, Then Repair It)",
+      "line": 791,
+      "lang": "bash",
+      "sha256": "94da264e0ba975eaa464f6c498b99bcb73a07d33014fe9fc2b0767c8361a2d32",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 24,
+      "heading": "Lesson Block 23 (page line 1268: Hands-On Exercise / Task 2: Break a Selector With kubectl create service, Then Repair It)",
+      "line": 826,
+      "lang": "bash",
+      "sha256": "1268dfc475bac198a80928dbfbfc62cc66f8bd012802df695849f79704502fb3",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 25,
+      "heading": "Lesson Block 24 (page line 1287: Hands-On Exercise / Task 3: NodePort, Automatic and Fixed)",
+      "line": 849,
+      "lang": "bash",
+      "sha256": "755b19cf7d9a2b93e9b5a6b0101ff89f236b4b4f680ea08333f063d1211ba78f",
+      "statements": 10,
+      "run": "required"
+    },
+    {
+      "n": 26,
+      "heading": "Lesson Block 25 (page line 1313: Hands-On Exercise / Task 4: Headless Service and DNS)",
+      "line": 914,
+      "lang": "bash",
+      "sha256": "7cbf7afd65a5295209b1bd4f06b71d21b7732d6df129be6f55b043ff9d789402",
+      "statements": 6,
+      "run": "required"
+    },
+    {
+      "n": 27,
+      "heading": "Lesson Block 26 (page line 1335: Hands-On Exercise / Task 5: ExternalName as a DNS Alias)",
+      "line": 955,
+      "lang": "bash",
+      "sha256": "9d54832c7af5213c0b3686b4f95f34237503b93115545836d299633fa4851dec",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 28,
+      "heading": "Lesson Block 27 (page line 1356: Hands-On Exercise / Task 6: internalTrafficPolicy Local, Then Restore It)",
+      "line": 990,
+      "lang": "bash",
+      "sha256": "728cd9c7e279d8a8f7391e2583c1d485a0c0103de210ce76a2e7c67c6866aca5",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 29,
+      "heading": "Lesson Block 28 (page line 1367: Hands-On Exercise / Task 6: internalTrafficPolicy Local, Then Restore It)",
+      "line": 1019,
+      "lang": "bash",
+      "sha256": "c265a7946bdd819c78235d3c2b47b6eaa7a3b839242812fbcbb00678337d85f4",
+      "statements": 3,
+      "run": "required"
+    },
+    {
+      "n": 30,
+      "heading": "Lesson Block 29 (page line 1384: Hands-On Exercise / Task 7: A LoadBalancer Without a Load-Balancer Controller)",
+      "line": 1042,
+      "lang": "bash",
+      "sha256": "64cb108e309bb6d0157d3d42c154dfe30a58bb02241f378b8a30f291dbd53eef",
+      "statements": 5,
+      "run": "required"
+    },
+    {
+      "n": 31,
+      "heading": "Lesson Block 31 (page line 1416: Hands-On Exercise / Task 8: Challenge \u2014 Scale, Count, and Switch Type)",
+      "line": 1081,
+      "lang": "bash",
+      "sha256": "c832a699e4b72eca8b430ef9de9647dce6d86d2a6babfc0c45d78bd89e0917ea",
+      "statements": 9,
+      "run": "required"
+    },
+    {
+      "n": 32,
+      "heading": "Trial AC-03 Probes and AC-04 Audit inside SVCX_CLUSTER (before Cleanup)",
+      "line": 1140,
+      "lang": "bash",
+      "sha256": "0594307b9191a8a7c44479cce5f1426b423cb7cbee8baaa3aff631418894d95e",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 33,
+      "heading": "Lesson Block 32 (page line 1480: Hands-On Exercise / Cleanup)",
+      "line": 1173,
+      "lang": "bash",
+      "sha256": "d90a9051820c61531b1ee5b62f7daeb292c6f306fc6642a5486bee9f36f74fc2",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 34,
+      "heading": "Trial AC-03 Probe after Cleanup (if ! svcx_cleanup exits 0 on failure)",
+      "line": 1220,
+      "lang": "bash",
+      "sha256": "f0a235197165795f258eb078eac4ed92f7b674f4af540ebed417a2ebdfa84764",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 35,
+      "heading": "Trial AC-04 Audit (Pre-Exercise Cluster) and Teardown",
+      "line": 1234,
+      "lang": "bash",
+      "sha256": "483b48a40cdb6965c077d44bc6a4fbc6a3d8e01ebb17d476dda4709618967cb3",
+      "statements": 1,
+      "run": "required"
+    }
+  ]
+}
