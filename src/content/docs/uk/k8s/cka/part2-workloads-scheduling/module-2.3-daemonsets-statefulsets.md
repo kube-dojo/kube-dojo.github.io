@@ -123,7 +123,8 @@ spec:
 Том `hostPath` у цьому прикладі не є декоративним; він пояснює, чому DaemonSet корисний для цього навантаження. Pod'у потрібен каталог `/var/log` з ноди, на якій він працює, і кожна нода має власне локальне уявлення про цей шлях. Деплоймент міг би випадково зосередити репліки на меншому наборі нод і залишити інші ноди без збору логів. DaemonSet робить зв'язок із локальною нодою явним.
 
 ```bash
-kubectl apply -f fluentd-daemonset.yaml
+unset fluentd_created
+if kubectl create -f fluentd-daemonset.yaml; then fluentd_created=yes; fi
 ```
 
 Зупиніться й передбачте: у вас є кластер із п'яти нод, і ви створюєте цей DaemonSet. Потім до кластера приєднується шоста нода з мітками й тейнтами, сумісними з шаблоном Pod'а. Перш ніж читати далі, вирішіть, скільки Pod'ів fluentd має існувати і чи знадобиться вам редагувати поле реплік. Тепер порівняйте це з Деплойментом, налаштованим на п'ять реплік, і запитайте, що станеться, коли приєднається шоста нода.
@@ -146,7 +147,7 @@ kubectl get pods -l app=fluentd -o wide
 
 ```bash
 # Delete DaemonSet
-kubectl delete ds fluentd
+if [[ ${fluentd_created:-} == yes ]]; then kubectl delete ds fluentd && unset fluentd_created; fi
 ```
 
 Подання `-o wide` має більше значення для DaemonSets, ніж для багатьох Деплойментів без стану, бо стовпець ноди підказує, чи покриття відповідає очікуванню. Якщо DaemonSet повідомляє, що бажаних Pod'ів менше, ніж кількість нод у кластері, це не автоматично є помилкою. Це може означати, що селектори виключили деякі ноди, тейнти відштовхнули Pod або в кластері є непланувані ноди. Добра діагностика DaemonSet читає статус контролера разом із мітками нод, тейнтами та подіями планування Pod'ів.
@@ -339,6 +340,12 @@ metadata:
 spec:
   serviceName: nginx       # Must reference the headless service
   replicas: 3
+  podManagementPolicy: OrderedReady   # Default - sequential
+  # podManagementPolicy: Parallel     # All at once (like Deployment)
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 2          # Only update pods >= 2
   selector:
     matchLabels:
       app: nginx
@@ -431,15 +438,6 @@ flowchart LR
 
 Упорядкований режим за замовчуванням також може зробити збої заплутаними. Якщо `web-0` не може стати Ready, `web-1` та `web-2` можуть так і не з'явитися під час початкового створення. Це не тому, що планувальник забув про них; це тому, що контролер дотримується `OrderedReady`. У реальному інциденті це корисна інформація. Ви спершу перевіряєте найраніший відсутній чи неготовий порядковий номер, бо пізніші порядкові номери можуть просто чекати на нього, а не зазнавати невдачі незалежно.
 
-```yaml
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: web
-spec:
-  podManagementPolicy: OrderedReady   # Default - sequential
-  # podManagementPolicy: Parallel     # All at once (like Deployment)
-```
 
 | Політика | Поведінка |
 |--------|----------|
@@ -450,17 +448,6 @@ spec:
 
 Покрокові оновлення StatefulSet відбуваються в контрольованому порядковому порядку. Поле `partition` дає змогу зробити канаркове (canary) оновлення зміни, оновлюючи лише ті Pod'и, чий порядковий номер більший або дорівнює partition. З трьома репліками та `partition: 2` новий шаблон отримує лише `web-2`. Це нативний спосіб протестувати новий образ чи конфігурацію на одному учаснику, зберігаючи решту набору на старій версії.
 
-```yaml
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: web
-spec:
-  updateStrategy:
-    type: RollingUpdate
-    rollingUpdate:
-      partition: 2          # Only update pods >= 2
-```
 
 Який підхід ви б обрали тут і чому: розгортання StatefulSet із partition чи окремий канарковий Деплоймент? Якщо учасник застосунку мусить зберігати стабільний порядковий номер та власне сховище, partition StatefulSet відповідає ризику, який ви намагаєтеся контролювати. Якщо навантаження без стану й може отримувати трафік через звичайне балансування Сервісу, канарковий Деплоймент може бути простішим. Вибір контролера має слідувати за одиницею ризику: анонімна ємність для Деплойментів, іменовані учасники для StatefulSets.
 
@@ -491,12 +478,12 @@ kubectl get pvc
 ```
 
 ```bash
-# Delete StatefulSet (PVCs remain!)
+# Ownership check: web and its pods
 kubectl delete sts web
 ```
 
 ```bash
-# Delete PVCs manually
+# Ownership check: PVCs and stored data at risk
 kubectl delete pvc data-web-0 data-web-1 data-web-2
 ```
 
@@ -740,7 +727,8 @@ flowchart TD
 Створіть невеликий DaemonSet, чий Pod виводить своє ім'я хоста. Образ та команда навмисно прості, тож фокусом є поведінка контролера, а не застосунок. Після застосування маніфесту порівняйте бажану, поточну та готову кількість DaemonSet із кількістю планованих нод. Потім подивіться на розміщення Pod'ів на нодах за допомогою `-o wide`.
 
 ```bash
-cat > node-monitor-ds.yaml << 'EOF'
+if monitor_file=$(mktemp); then
+cat > "$monitor_file" << 'EOF'
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -764,7 +752,8 @@ spec:
             cpu: 50m
 EOF
 
-kubectl apply -f node-monitor-ds.yaml
+if ! monitor=$(kubectl create -f "$monitor_file" -o name); then unset monitor; fi
+fi
 ```
 
 ```bash
@@ -778,8 +767,8 @@ kubectl logs -l app=node-monitor --all-containers
 ```
 
 ```bash
-kubectl delete ds node-monitor
-rm node-monitor-ds.yaml
+if [[ -n ${monitor:-} ]]; then kubectl delete "$monitor" && unset monitor; fi
+if [[ -n ${monitor_file:-} ]]; then rm -- "$monitor_file" && unset monitor_file; fi
 ```
 
 <details>
@@ -794,7 +783,9 @@ DaemonSet має створити один Pod на кожній придатн�
 Тепер створіть headless-сервіс та StatefulSet. Селектор Сервісу та мітки StatefulSet мусять збігатися, а `serviceName` StatefulSet мусить посилатися на Сервіс. Поспостерігайте, як Pod'и з'являються в порядковому порядку, потім зробіть запит DNS-імен, специфічних для Pod'а, із тимчасового Pod'а BusyBox. Це доводить, що Kubernetes підтримує ідентичність, а не лише кількість реплік.
 
 ```bash
-cat > statefulset-demo.yaml << 'EOF'
+unset web_set
+if web_set_file=$(mktemp); then
+cat > "$web_set_file" << 'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -828,7 +819,8 @@ spec:
         - containerPort: 80
 EOF
 
-kubectl apply -f statefulset-demo.yaml
+if kubectl create -f "$web_set_file"; then web_set=yes; fi
+fi
 ```
 
 ```bash
@@ -854,8 +846,10 @@ kubectl get pods -l app=nginx -w
 ```
 
 ```bash
-kubectl delete -f statefulset-demo.yaml
-rm statefulset-demo.yaml
+if [[ ${web_set:-} == yes ]] && kubectl delete -f "$web_set_file"; then
+  unset web_set
+  rm -- "$web_set_file" && unset web_set_file
+fi
 ```
 
 <details>
@@ -871,7 +865,7 @@ StatefulSet має створювати Pod'и в порядковому пор�
 
 ```bash
 # Drill 1: DaemonSet creation
-cat << 'EOF' | kubectl apply -f -
+if ! collector=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -890,22 +884,25 @@ spec:
         image: busybox
         command: ["sleep", "infinity"]
 EOF
+); then unset collector; fi
 ```
 
 ```bash
 kubectl get ds log-collector
 kubectl get pods -l app=log-collector -o wide
-kubectl delete ds log-collector
+if [[ -n ${collector:-} ]]; then kubectl delete "$collector" && unset collector; fi
 ```
 
 ```bash
 # Drill 2: DaemonSet with nodeSelector
 NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-kubectl label node $NODE disk=ssd
+unset labeled_node
+if old_disk=$(kubectl get node "$NODE" -o jsonpath='{.metadata.labels.disk}') &&
+   [[ -z $old_disk ]] && kubectl label node "$NODE" disk=ssd; then labeled_node=$NODE; fi
 ```
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+if ! ssd_ds=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -926,17 +923,18 @@ spec:
         image: busybox
         command: ["sleep", "infinity"]
 EOF
+); then unset ssd_ds; fi
 ```
 
 ```bash
 kubectl get pods -l app=ssd-only -o wide
-kubectl delete ds ssd-only
-kubectl label node $NODE disk-
+if [[ -n ${ssd_ds:-} ]]; then kubectl delete "$ssd_ds" && unset ssd_ds; fi
+if [[ -n ${labeled_node:-} ]]; then kubectl label node "$labeled_node" disk- && unset labeled_node; fi
 ```
 
 ```bash
 # Drill 3: StatefulSet basic
-cat << 'EOF' | kubectl apply -f -
+if ! db_set=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: v1
 kind: Service
 metadata:
@@ -968,6 +966,7 @@ spec:
         image: busybox
         command: ["sleep", "infinity"]
 EOF
+); then unset db_set; fi
 ```
 
 ```bash
@@ -975,13 +974,12 @@ kubectl get pods -l app=db -w &
 sleep 30
 kill %1
 kubectl get pods -l app=db
-kubectl delete sts db
-kubectl delete svc db
+if [[ -n ${db_set:-} ]]; then kubectl delete $db_set && unset db_set; fi
 ```
 
 ```bash
 # Drill 4: StatefulSet DNS test
-cat << 'EOF' | kubectl apply -f -
+if ! dns_set=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: v1
 kind: Service
 metadata:
@@ -1012,6 +1010,7 @@ spec:
       - name: nginx
         image: nginx
 EOF
+); then unset dns_set; fi
 ```
 
 ```bash
@@ -1019,13 +1018,12 @@ kubectl rollout status sts/web --timeout=60s
 kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup nginx
 kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
 kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
-kubectl delete sts web
-kubectl delete svc nginx
+if [[ -n ${dns_set:-} ]]; then kubectl delete $dns_set && unset dns_set; fi
 ```
 
 ```bash
 # Drill 5: StatefulSet scaling order
-cat << 'EOF' | kubectl apply -f -
+if ! order_set=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: v1
 kind: Service
 metadata:
@@ -1056,6 +1054,7 @@ spec:
       - name: nginx
         image: nginx
 EOF
+); then unset order_set; fi
 ```
 
 ```bash
@@ -1067,18 +1066,18 @@ kubectl scale sts order --replicas=1
 kubectl get pods -l app=order-test -w &
 sleep 30
 kill %1
-kubectl delete sts order
-kubectl delete svc order-test
+if [[ -n ${order_set:-} ]]; then kubectl delete $order_set && unset order_set; fi
 ```
 
 ```bash
 # Drill 6: Troubleshooting a DaemonSet missing a tainted node
 NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-kubectl taint node $NODE special=true:NoSchedule
+unset special_node
+if kubectl taint node "$NODE" special=true:NoSchedule; then special_node=$NODE; fi
 ```
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+if ! untolerated=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -1097,19 +1096,20 @@ spec:
         image: busybox
         command: ["sleep", "infinity"]
 EOF
+); then unset untolerated; fi
 ```
 
 ```bash
 kubectl get pods -l app=no-toleration -o wide
 kubectl get ds no-toleration
-kubectl delete ds no-toleration
+if [[ -n ${untolerated:-} ]]; then kubectl delete "$untolerated" && unset untolerated; fi
 ```
 
 <details>
 <summary>Розв'язання для вправи з тейнтом</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+if ! tolerated=$(cat << 'EOF' | kubectl create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -1133,12 +1133,15 @@ spec:
         image: busybox
         command: ["sleep", "infinity"]
 EOF
+); then unset tolerated; fi
 ```
 
 ```bash
 kubectl get pods -l app=with-toleration -o wide
-kubectl delete ds with-toleration
-kubectl taint node $NODE special-
+if [[ -n ${tolerated:-} ]]; then kubectl delete "$tolerated" && unset tolerated; fi
+if [[ -n ${special_node:-} ]]; then
+  kubectl taint node "$special_node" special:NoSchedule- && unset special_node
+fi
 ```
 
 </details>

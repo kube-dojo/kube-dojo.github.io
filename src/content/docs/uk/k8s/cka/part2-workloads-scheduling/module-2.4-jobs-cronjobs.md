@@ -207,10 +207,11 @@ spec:
 Значення `suspend: true` призупиняє майбутні заплановані запуски й не зачіпає наявні об'єкти Job. Моменти розкладу, які минають під час призупинення, зараховуються як пропущені. Після відновлення контролер може запустити найсвіжіший придатний пропущений запуск. Перевірте `.status.lastScheduleTime` і підпорядковані об'єкти Job, щоб побачити, що сталося.
 
 ```bash
-kubectl create cronjob backup --image=busybox:1.38.0 --schedule="0 2 * * *" \
-  --dry-run=client -o yaml -- echo "Backup placeholder"
+if kubectl create cronjob backup --image=busybox:1.38.0 --schedule="0 2 * * *" \
+  -- echo "Backup placeholder"; then
 kubectl describe cronjob backup
 kubectl create job backup-manual --from=cronjob/backup
+fi
 ```
 
 Під час ручного запуску клієнт kubectl копіює шаблон Job з об'єкта CronJob і встановлює посилання на контролер-власник із UID цього CronJob. Розклад і час останнього запуску за розкладом при цьому не змінюються. Так можна створити Job, навіть коли CronJob призупинено або політика `Forbid` пропустила б запланований запуск. Перевірте наявність активної роботи перед ручним запуском. Видалення об'єкта CronJob може призвести до автоматичного видалення (збирання сміття) як ручного Job, так і запланованих об'єктів Job, якими він володіє.

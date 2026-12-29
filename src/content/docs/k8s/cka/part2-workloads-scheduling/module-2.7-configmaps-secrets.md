@@ -197,6 +197,7 @@ metadata:
   name: orders-config
 data:
   LOG_LEVEL: "info"
+  routes.yaml: 'routes: []'
   application.yaml: |
     database:
       host: orders-db.default.svc.cluster.local
@@ -641,7 +642,7 @@ kubectl get events --sort-by=.lastTimestamp
 For missing objects, the `Events` section usually names the exact reference Kubernetes could not resolve. For wrong keys, compare the Pod spec against the object data. For wrong file paths, `kubectl exec` into the container and inspect the directory structure. The goal is to trace the value from object key to injection rule to runtime location.
 
 ```bash
-kubectl get configmap app-config -o yaml
+kubectl get configmap orders-config -o yaml
 
 kubectl get pod app-config-volume -o yaml
 
@@ -741,7 +742,7 @@ Before you choose an approach, also decide how you will prove it worked. For env
 |---|---|---|
 | Using `--from-file` when each line should become a separate environment variable | The whole file becomes one key, so `envFrom` does not create the expected variables | Use `--from-env-file` for `KEY=value` files that should split into separate keys |
 | Writing plain text under Secret `data` | The `data` field expects base64-encoded values, so the application may receive invalid bytes | Use `stringData` for hand-written YAML or let `kubectl create secret` encode values |
-| Encoding Secrets with plain `echo` | The trailing newline becomes part of the credential and can break authentication | Use `echo -n`, `printf`, `stringData`, or `kubectl create secret --from-literal` |
+| Encoding Secrets with plain `echo` | The trailing newline becomes part of the credential and can break authentication | Use `echo -n`, `printf`, `stringData`, or `kubectl create secret generic demo --from-literal=key=value` |
 | Expecting env vars to update after a ConfigMap or Secret changes | Environment variables are copied into the process at container start | Restart the Pod or use a volume mount with an application reload strategy |
 | Using `subPath` for files that must rotate automatically | `subPath` mounts do not receive ConfigMap or Secret updates | Mount the full volume directory or restart Pods during rotation |
 | Mounting a ConfigMap over a populated application directory | The volume hides files that were already present in the image at that path | Mount into an empty config directory or use `subPath` when exact replacement is acceptable |
@@ -831,16 +832,23 @@ You are the platform engineer on call for a small web application. The applicati
 Create a namespace for the lab so cleanup is safe and the object references are easy to inspect. The first ConfigMap uses literals because the values are short and map naturally to environment variables. The second ConfigMap uses a file because NGINX expects a complete server configuration file.
 
 ```bash
-kubectl create namespace config-demo
+unset config_dir
+if config_dir=$(mktemp -d); then
+if kubectl create namespace config-demo; then
 
 kubectl create configmap app-settings -n config-demo \
   --from-literal=LOG_LEVEL=info \
   --from-literal=CACHE_TTL_SECONDS=300 \
   --from-literal=FEATURE_CHECKOUT_V2=true
+else
+  rmdir "$config_dir" && unset config_dir
+fi
+fi
 ```
 
 ```bash
-cat > /tmp/kubedojo-nginx.conf <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/nginx.conf" <<'EOF'
 server {
   listen 80;
 
@@ -857,7 +865,8 @@ server {
 EOF
 
 kubectl create configmap nginx-config -n config-demo \
-  --from-file=nginx.conf=/tmp/kubedojo-nginx.conf
+  --from-file=nginx.conf="$config_dir/nginx.conf"
+fi
 ```
 
 ### Step 2: Create Database Credentials As A Secret
@@ -865,9 +874,11 @@ kubectl create configmap nginx-config -n config-demo \
 Create the Secret imperatively so Kubernetes handles encoding. This is the safest exam path when the value contains punctuation. In production, avoid placing real secrets directly in shell history; this lab uses throwaway values in a local namespace.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 kubectl create secret generic db-creds -n config-demo \
   --from-literal=username=orders_user \
   --from-literal=password='example-lab-password'
+fi
 ```
 
 Inspect the object shape without printing decoded values unnecessarily. You should see base64 strings under `data`, which confirms storage format but not encryption.
@@ -881,7 +892,8 @@ kubectl get secret db-creds -n config-demo -o yaml
 Apply a Pod that uses three different injection patterns. `app-settings` is loaded through `envFrom` with a prefix, `nginx-config` is mounted through `subPath` to replace one exact file, and `db-creds` is mounted as read-only files with restrictive permissions. This mixed design is realistic because different values have different consumers and risks.
 
 ```bash
-cat > /tmp/kubedojo-webapp.yaml <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/webapp.yaml" <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -919,9 +931,10 @@ spec:
       defaultMode: 0400
 EOF
 
-kubectl apply -f /tmp/kubedojo-webapp.yaml
+kubectl create -f "$config_dir/webapp.yaml"
 
 kubectl wait --for=condition=ready pod/webapp -n config-demo --timeout=90s
+fi
 ```
 
 ### Step 4: Verify The Runtime View
@@ -945,21 +958,25 @@ The environment output should include `APP_LOG_LEVEL=info`, `APP_CACHE_TTL_SECON
 Patch the `app-settings` ConfigMap and then check the running process environment. The value will not change inside the existing container because environment variables are copied at process start. This is not a bug; it is the expected runtime contract.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 kubectl patch configmap app-settings -n config-demo \
   --type merge \
   -p '{"data":{"LOG_LEVEL":"debug"}}'
 
 kubectl exec webapp -n config-demo -- env | grep '^APP_LOG_LEVEL='
+fi
 ```
 
 Now restart the Pod by replacing it from the same manifest. This is a simple Pod lab, so `replace --force` is acceptable. In a Deployment, you would update the Pod template or restart the rollout instead.
 
 ```bash
-kubectl replace --force -f /tmp/kubedojo-webapp.yaml
+if [[ -n ${config_dir:-} ]]; then
+kubectl replace --force -f "$config_dir/webapp.yaml"
 
 kubectl wait --for=condition=ready pod/webapp -n config-demo --timeout=90s
 
 kubectl exec webapp -n config-demo -- env | grep '^APP_LOG_LEVEL='
+fi
 ```
 
 ### Step 6: Diagnose A Missing Key Failure
@@ -967,7 +984,8 @@ kubectl exec webapp -n config-demo -- env | grep '^APP_LOG_LEVEL='
 Create a deliberately broken Pod manifest that references a key that does not exist. Do not spend time guessing from memory; use the Kubernetes events to identify the exact failure. This step practices a fast CKA troubleshooting path for configuration references.
 
 ```bash
-cat > /tmp/kubedojo-broken.yaml <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/broken.yaml" <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -985,16 +1003,18 @@ spec:
           key: DOES_NOT_EXIST
 EOF
 
-kubectl apply -f /tmp/kubedojo-broken.yaml
+kubectl create -f "$config_dir/broken.yaml"
 
 kubectl get pod broken-webapp -n config-demo
 
 kubectl describe pod broken-webapp -n config-demo
+fi
 ```
 
 Read the Events section and identify the missing key. Then repair the Pod by either changing the referenced key to an existing key or adding the missing key to the ConfigMap. For this lab, add the missing key and watch the Pod recover.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 kubectl patch configmap app-settings -n config-demo \
   --type merge \
   -p '{"data":{"DOES_NOT_EXIST":"now-present"}}'
@@ -1002,6 +1022,7 @@ kubectl patch configmap app-settings -n config-demo \
 kubectl wait --for=condition=ready pod/broken-webapp -n config-demo --timeout=90s
 
 kubectl exec broken-webapp -n config-demo -- env | grep APP_REQUIRED_SETTING
+fi
 ```
 
 ### Step 7: Validate Secret Bytes When Authentication Looks Wrong
@@ -1009,9 +1030,10 @@ kubectl exec broken-webapp -n config-demo -- env | grep APP_REQUIRED_SETTING
 Create a Secret with a trailing newline to see why invisible bytes matter. This is a controlled debugging exercise; the point is to learn the symptom without using real credentials. The command intentionally uses plain `echo`, which includes a newline.
 
 ```bash
+if [[ -n ${config_dir:-} ]]; then
 echo 'bad-password' | base64
 
-cat > /tmp/kubedojo-bad-secret.yaml <<'EOF'
+cat > "$config_dir/bad-secret.yaml" <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -1022,16 +1044,18 @@ data:
   password: YmFkLXBhc3N3b3JkCg==
 EOF
 
-kubectl apply -f /tmp/kubedojo-bad-secret.yaml
+kubectl create -f "$config_dir/bad-secret.yaml"
 
 kubectl get secret bad-db-creds -n config-demo \
   -o jsonpath='{.data.password}' | base64 -d | cat -e
+fi
 ```
 
 The `$` marker at the end shows that the decoded value includes a newline. Recreate the Secret using `stringData` or a no-newline encoding method. In real work, this small byte-level check often saves time when every visible character seems correct.
 
 ```bash
-cat > /tmp/kubedojo-good-secret.yaml <<'EOF'
+if [[ -n ${config_dir:-} ]]; then
+cat > "$config_dir/good-secret.yaml" <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -1042,10 +1066,11 @@ stringData:
   password: bad-password
 EOF
 
-kubectl apply -f /tmp/kubedojo-good-secret.yaml
+kubectl create -f "$config_dir/good-secret.yaml"
 
 kubectl get secret good-db-creds -n config-demo \
   -o jsonpath='{.data.password}' | base64 -d | cat -e
+fi
 ```
 
 **Card A: Patching a ConfigMap used through `envFrom` rewrites the environment of Pods that are already running.** An operator modifies a ConfigMap key and expects existing containers to see the updated environment variables immediately without a restart.
@@ -1097,13 +1122,14 @@ Failure layer: process environment immutability versus filesystem projection and
 ### Cleanup
 
 ```bash
-kubectl delete namespace config-demo
-
-rm -f /tmp/kubedojo-nginx.conf \
-  /tmp/kubedojo-webapp.yaml \
-  /tmp/kubedojo-broken.yaml \
-  /tmp/kubedojo-bad-secret.yaml \
-  /tmp/kubedojo-good-secret.yaml
+if [[ -n ${config_dir:-} ]]; then
+if kubectl delete namespace config-demo; then
+  for file in "$config_dir"/{nginx.conf,webapp.yaml,broken.yaml,bad-secret.yaml,good-secret.yaml}; do
+    if [[ -f $file ]]; then rm -- "$file"; fi
+  done
+  rmdir "$config_dir" && unset config_dir
+fi
+fi
 ```
 
 ## Sources
