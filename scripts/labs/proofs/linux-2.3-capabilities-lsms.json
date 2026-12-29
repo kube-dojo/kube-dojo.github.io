@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.3-capabilities-lsms.md",
-  "page_sha256": "491b771c4e299e4c17d9b0141d3676f3d7f5bbccd1e141b9498c9f17c0e716b8",
+  "page_sha256": "2f43596e588e9db102d768d59a06db6283717fda60f535f6b0fb57d60822ecb5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -297,7 +297,7 @@
       "statements": 1,
       "run": "required",
       "verify": [
-        "fail=0; for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); st=$(cat \"$b/state\"); uid=$(awk '/^Uid/ { print $3 }' \"/proc/$pid/status\"); caps=$(caps_of \"$pid\" | paste -sd,); aa=$(sudo cat \"/proc/$pid/attr/current\"); sc=$(grep -P '^Seccomp:\\t' \"/proc/$pid/status\"); echo \"$b: pid=$pid state=$st uid=$uid caps=[$caps] aa=[$aa] $sc\"; [ \"$st\" = healthy ] && [ \"$uid\" = \"$(id -u)\" ] && [ \"$caps\" = cap_net_bind_service ] && [ \"$aa\" = \"$ID-$b (enforce)\" ] && printf '%s\\n' \"$sc\" | grep -Pq '^Seccomp:\\t2$' || { fail=1; sudo journalctl -k -g \"apparmor=\\\"DENIED\\\".*$ID-$b\" -n 3 --no-pager -q || true; cat \"$b.profile\"; sudo cat \"/run/systemd/system/$ID-$b.service\"; }; done; [ \"$fail\" -eq 0 ]"
+        "fail=0; for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); st=$(cat \"$b/state\"); uid=$(awk '/^Uid/ { print $3 }' \"/proc/$pid/status\"); caps=$(caps_of \"$pid\" | paste -sd,); aa=$(sudo cat \"/proc/$pid/attr/current\"); sc=$(grep -P '^Seccomp:\\t' \"/proc/$pid/status\"); echo \"$b: pid=$pid state=$st uid=$uid caps=[$caps] aa=[$aa] $sc\"; [ \"$st\" = healthy ] && [ \"$uid\" = \"$(id -u)\" ] && [ \"$caps\" = cap_net_bind_service ] && case \"$aa\" in \"$ID-$b (enforce)\"|\"$ID-$b//&unconfined (enforce)\") true ;; *) false ;; esac && printf '%s\\n' \"$sc\" | grep -Pq '^Seccomp:\\t2$' || { fail=1; sudo journalctl -k -g \"apparmor=\\\"DENIED\\\".*$ID-$b\" -n 3 --no-pager -q || true; cat \"$b.profile\"; sudo cat \"/run/systemd/system/$ID-$b.service\"; }; done; [ \"$fail\" -eq 0 ]"
       ]
     },
     {
@@ -315,7 +315,7 @@
         "d: healthy"
       ],
       "verify": [
-        "for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); [ \"$(cat $b/state)\" = healthy ] || exit 1; [ \"$(awk '/^Uid/ { print $3 }' /proc/$pid/status)\" = \"$(id -u)\" ] || exit 1; [ \"$(caps_of $pid)\" = cap_net_bind_service ] || exit 1; [ \"$(sudo cat /proc/$pid/attr/current)\" = \"$ID-$b (enforce)\" ] || exit 1; grep -P \"^Seccomp:\\t2$\" /proc/$pid/status || exit 1; done",
+        "for b in a b c d; do pid=$(systemctl show -P MainPID \"$ID-$b\"); [ \"$(cat $b/state)\" = healthy ] || exit 1; [ \"$(awk '/^Uid/ { print $3 }' /proc/$pid/status)\" = \"$(id -u)\" ] || exit 1; [ \"$(caps_of $pid)\" = cap_net_bind_service ] || exit 1; aa=$(sudo cat /proc/$pid/attr/current); case \"$aa\" in \"$ID-$b (enforce)\"|\"$ID-$b//&unconfined (enforce)\") ;; *) exit 1 ;; esac; grep -P \"^Seccomp:\\t2$\" /proc/$pid/status || exit 1; done",
         "w=$(mktemp -d); gone=$(mktemp -d /var/tmp/cap-lab.XXXXXX); rmdir \"$gone\"; o=\"$__lp_out/fresh\"\nfor n in $(seq 2 21); do for s in 1 2 3 4 5 6 7 8; do f=\"$__lp_out/b${n}s$s.sh\"; [ ! -e \"$f\" ] || { cat \"$f\"; echo; }; done; done > \"$o.in\"; echo \"echo end-of-blocks\" >> \"$o.in\"\nsnap() { ls -A \"$w\"; sudo ls -A /; ls -d /var/tmp/cap-lab.*; ls /run/systemd/system; systemctl list-units --all --plain --no-legend --type=service | grep -E \"^ *-|cap-lab\"; sudo sort /sys/kernel/security/apparmor/profiles; systemctl show -P MainPID \"$ID-a\" \"$ID-b\" \"$ID-c\" \"$ID-d\"; find \"$LAB\" \\( -name spool -o -name \"state*\" \\) -prune -o -name journal -printf \"%p %u %m\\n\" -o -type f -printf \"%p %u %m %s %T@\\n\" -o -printf \"%p %u %m\\n\" | sort; }\nsnap > \"$o.before\"\nfor c in \"$w||\" \"$LAB||\" \"$w|$gone|${gone##*/}\" \"$LAB|$gone|${gone##*/}\" \"$w|$LAB|\"; do IFS=\"|\" read -r d l i <<< \"$c\"\nenv -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null ${l:+LAB=\"$l\"} ${i:+ID=\"$i\"} bash -c \"cd '$d' && exec bash --noprofile --norc -i\" < \"$o.in\" > \"$o.log\" 2>&1\nr=$(grep -cE \"(set LAB and ID first|cd: $gone: No such file or directory)$\" \"$o.log\"); echo \"start in $d, LAB=$l ID=$i: $r refusals\"; snap > \"$o.after\"\ndiff \"$o.before\" \"$o.after\" && [ \"$r\" -eq 10 ] && grep -q end-of-blocks \"$o.log\" || exit 1; done"
       ]
     },

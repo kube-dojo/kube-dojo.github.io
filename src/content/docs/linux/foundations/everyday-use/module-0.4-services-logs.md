@@ -823,7 +823,7 @@ Run a one-time check as root that asks whether `dojo-web.service` is active. Run
 <summary>Solution for Task 5</summary>
 
 ```bash
-probe_time=$(date '+%Y-%m-%d %H:%M:%S.%6N')
+probe_time=$(date '+%Y-%m-%d %H:%M:%S.%N' | cut -c1-26)
 sudo systemd-run --unit=service-log-probe --wait --collect \
   /usr/bin/bash -c 'echo probe-start; systemctl is-active dojo-web.service && echo probe-ok'
 
@@ -834,7 +834,7 @@ sudo journalctl --no-pager -u service-log-probe.service --since "$probe_time"
 sudo journalctl --no-pager -o cat _SYSTEMD_UNIT=service-log-probe.service --since "$probe_time"
 ```
 
-The last command prints `probe-start`, `active` and `probe-ok`. If the web service were down, `probe-ok` would be missing and `systemd-run` would return the exit status of `is-active`. The journal shows only records it captured and still retains. Several runs can share a unit name, so keep `--since "$probe_time"` to avoid mistaking an earlier success for this run’s result. Compare the probe’s own lines with the manager’s messages in the first query.
+The last command prints `probe-start`, `active` and `probe-ok`. If the web service were down, `probe-ok` would be missing and `systemd-run` would return the exit status of `is-active`. The journal shows only records it captured and still retains. Several runs can share a unit name, so keep `--since "$probe_time"` to avoid mistaking an earlier success for this run’s result. Using `%N | cut -c1-26` instead of `%6N` avoids an Ubuntu 26.04 `uutils` `date` 0.10 bug that drops leading zeros in `%6N` during the first 100 ms of a second and shifts `probe_time` into the future. Compare the probe’s own lines with the manager’s messages in the first query.
 </details>
 
 ### Task 6: Will the Evidence Survive a Reboot?

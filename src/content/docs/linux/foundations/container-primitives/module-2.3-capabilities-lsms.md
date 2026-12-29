@@ -1151,7 +1151,7 @@ for b in a b c d; do
 done
 ```
 
-Each line must show `healthy`, your own UID, `cap_net_bind_service` as the only capability, `(enforce)`, and `Seccomp: 2`. If a service is healthy but one of the others is missing, you repaired it by switching a layer off. If one is still `unhealthy`, attach `strace` again: the next failed call may be another one.
+Each line must show `healthy`, your own UID, `cap_net_bind_service` as the only capability, `(enforce)`, and `Seccomp: 2`. On Ubuntu 26.04, `/proc/<pid>/attr/current` shows a stacked label such as `cap-lab.XXXXXX-a//&unconfined (enforce)` rather than `cap-lab.XXXXXX-a (enforce)`; AppArmor still enforces the named profile alongside the `unconfined` stack. If a service is healthy but one of the others is missing, you repaired it by switching a layer off. If one is still `unhealthy`, attach `strace` again: the next failed call may be another one.
 
 ### Task 7: Three Requests for More Privilege
 
