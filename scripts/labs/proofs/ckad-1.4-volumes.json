@@ -105,7 +105,7 @@
         "FailedMount:",
         "report-config-missing",
         "phase=Pending",
-        "initWaiting=ContainerCreating",
+        "initWaiting=PodInitializing",
         "appWaiting=PodInitializing",
         "pod/report-stack condition met"
       ],
