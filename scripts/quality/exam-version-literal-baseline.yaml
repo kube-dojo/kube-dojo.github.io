@@ -147,16 +147,6 @@ files:
     - {literal: "1.43.0", context: "Docker Buildx 0.33.0, Buildah 1.43.0, Podman 5.8.2, and Cosign 3.0", kind: claim}
     - {literal: "1.35", context: "configured for a Kubernetes 1.35+ cluster or compatible local", kind: claim}
 
-  "src/content/docs/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md":
-    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
-    - {literal: "v1.35", context: "native sidecar containers in v1.35 through init containers with", kind: claim}
-    - {literal: "v1.35", context: "obes, use a native sidecar in v1.35: an init container with . It", kind: claim}
-    - {literal: "v1.35", context: "network client. In Kubernetes v1.35, ephemeral containers remain", kind: claim}
-    - {literal: "v1.33", context: "d stable status in Kubernetes v1.33 on April 23, 2025. In Kuberne", kind: historical}
-    - {literal: "v1.35", context: "April 23, 2025. In Kubernetes v1.35, native sidecars are expresse", kind: claim}
-    - {literal: "v1.25", context: "s became stable in Kubernetes v1.25. They are designed for debugg", kind: historical}
-    - {literal: "v1.35", context: "g is required, use Kubernetes v1.35 sidecar semantics rather than", kind: claim}
-    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
 
   "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md":
     - {literal: "v1.35", context: "olumes in runnable Kubernetes v1.35+ manifests.", kind: claim}
