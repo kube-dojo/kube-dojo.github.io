@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "9ee49c9db88051ce75d51d0096921421b94eb099c326d2c34b111542bc335b85",
+  "page_sha256": "f53b3bfecb6ecd665dc9402be1c45801761026a38f4c80d7daca2bbfdcee00d8",
   "section": "## Hands-On Practice",
   "timeout_seconds": 420,
   "blocks": [
@@ -197,7 +197,7 @@
       "heading": "Task 5: Leave an Audit Trail with a Transient Unit",
       "line": 826,
       "lang": "bash",
-      "sha256": "56308c7cef398178242f5b7e7b2f2381c26060c8e06a39a944f73fb40fab0506",
+      "sha256": "911e8ed397c6128e6d7e56b040eed34fb759f2193e7a5a235b12d120458fa9e3",
       "statements": 4,
       "run": "required",
       "verify": [

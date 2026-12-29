@@ -431,7 +431,7 @@ grep TRACE "$LAB/trace.txt"
  TRACE: 2 deebe2c2 filter:INPUT:rule:0x6:DROP  -4 -t filter -A INPUT -s 192.0.2.0/24 -p tcp -j DROP
 ```
 
-Read it from top to bottom: the packet passed `raw` and `mangle`, came to INPUT, and the last line names the rule that ended its journey. The rule for port 22 does not appear, because it did not match. `deebe2c2` identifies the packet, and `0x6` is an internal number, not the position in the chain. If the client tries a second time, the lines repeat.
+Read it from top to bottom: the packet passed `raw` and `mangle`, came to INPUT, and the last line names the rule that ended its journey. The rule for port 22 does not appear, because it did not match. `deebe2c2` identifies the packet, and `0x6` is an internal number, not the position in the chain. If the client tries a second time, the lines repeat. On Ubuntu 26.04 (`iptables` 1.8.11), `xtables-monitor` prints `iptables` where Ubuntu 24.04 prints `-4`.
 </details>
 
 Remove the trace rule, and then the rules in INPUT. At this point of the lesson, the chain holds nothing else:
