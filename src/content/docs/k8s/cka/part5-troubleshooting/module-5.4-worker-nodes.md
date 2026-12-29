@@ -378,7 +378,7 @@ evictionHard:
 
 The lab cluster in this module shows the trap in practice. kind configures its nodes with `evictionHard` set to `0%` for `nodefs.available`, `nodefs.inodesFree`, and `imagefs.available`, because a kind node's disk is really the host's disk and kind does not want the kubelet reclaiming it. Because only three signals are listed and `mergeDefaultEvictionSettings` stays `false`, the default `memory.available<100Mi` and `imagefs.inodesFree<5%` thresholds do not apply either. That is a sensible choice for a laptop and a dangerous one to copy into production.
 
-When a threshold is crossed, the kubelet sets the matching node condition, and the control plane adds the matching `NoSchedule` taint, so the scheduler stops assigning new pods that do not tolerate it, as described under node status above. The kubelet first tries to reclaim node-level resources; for disk pressure it garbage-collects dead pods and containers and deletes unused images. If that is not enough, it evicts pods. It ranks them first by whether their usage exceeds their requests, then by Priority, then by how far usage exceeds requests. The kubelet does not use QoS class to rank pods, but QoS predicts the outcome for memory: a `BestEffort` pod has no requests, so any usage exceeds them and it is usually evicted first, while `Guaranteed` pods and `Burstable` pods using less than their requests go last. For inode and PID pressure there are no requests, so Priority decides. This is why resource requests are not just scheduling hints; they become evidence during node survival decisions.
+When a threshold is crossed, the kubelet sets the matching node condition, and the control plane adds the matching `NoSchedule` taint, so the scheduler stops assigning new pods that do not tolerate it, as described under node status above. The kubelet first tries to reclaim node-level resources. For disk pressure it garbage-collects dead pods and containers and deletes unused images. If that is not enough, it evicts pods. For memory and disk space, it ranks pods exceeding their request for the pressured resource (memory or ephemeral storage) first, then lower Pod Priority first, then larger usage minus request first. For inode and PID pressure, the documented rule is lower Priority first because neither resource has pod requests. The implementation also compares reported usage and handles missing stats.
 
 **Pause and predict:** if a pod using an `emptyDir` volume is evicted because the node is under memory or disk pressure, what happens to data stored in that volume?
 
@@ -392,7 +392,7 @@ When planning recovery, identify which state is durable, which controller recrea
 
 Memory pressure troubleshooting starts by proving whether the pressure is container-driven, host-driven, or an accounting problem. Compare per-pod usage (`kubectl top pods`, which needs metrics-server) with OS-level process lists, then inspect the workload that changed recently. If a single pod is consuming far beyond its request, eviction or deletion may be a containment step. If the pressure is caused by host daemons, logging agents, kernel memory, or a DaemonSet, rescheduling the application pods will not fix the node pool because the culprit follows every node. Two recent kubelet changes help here. Since Kubernetes 1.36 the kubelet exposes Linux Pressure Stall Information (PSI) metrics for the node and each pod, which show contention before a threshold is hit. In Kubernetes 1.37 the kubelet subtracts hugepage-reserved memory from `memory.available` on nodes with hugepages (the `HugepageAwareEviction` feature gate, beta and on by default), so such nodes reach `MemoryPressure` earlier and more accurately than before. <!-- exam-version-literal: historical 1.36 1.37 -->
 
-QoS class is the bridge between manifest design and node behavior. `Guaranteed` pods have equal memory and CPU requests and limits for every container, so they represent a stronger scheduling promise. `Burstable` pods have at least some request, but they may be using more than requested when pressure arrives. `BestEffort` pods have no requests or limits, so they are the easiest for the kubelet to sacrifice. This does not make `BestEffort` wrong for every workload, but it makes it a poor choice for anything you expect to survive node stress.
+A pod is `Guaranteed` when positive CPU and memory requests each equal their limits (at the pod level if set, otherwise in every container), `BestEffort` when it has no CPU or memory requests or limits, and `Burstable` otherwise. QoS class can help you estimate memory eviction risk. Any memory use places a `BestEffort` pod above its zero request, alongside any `Burstable` pod that exceeds its memory request. Within that group, a lower-priority `Burstable` pod ranks ahead of a higher-priority `BestEffort` pod for eviction.
 
 ```bash
 # Find memory-hungry processes
@@ -407,7 +407,7 @@ kubectl top pods -A --sort-by=memory
 # 3. Add more memory to node
 ```
 
-Disk pressure often requires faster action because a full root filesystem can break logs, image pulls, container creation, kubelet state writes, and even interactive repair commands. Start with filesystem utilization, then identify whether image storage, container writable layers, journald, application logs, or unrelated host files are responsible. Avoid deleting directories blindly under `/var/lib/containerd`; use runtime-aware cleanup first when possible, and preserve evidence when the root cause is unclear.
+Disk pressure often requires faster action because a full root filesystem can break logs, image pulls, container creation, kubelet state writes, and even interactive repair commands. Start with filesystem utilization, then identify whether image storage, container writable layers, journald, application logs, or unrelated host files are responsible. Check whether kubelet garbage collection is working, and preserve evidence when the root cause is unclear.
 
 Disk diagnosis should include both bytes and inodes. A filesystem can have free gigabytes but no available inodes, which means new small files still fail. Container image layers, unpacked files, log fragments, and application scratch data all contribute differently depending on the node image and runtime configuration. The kubelet distinguishes up to three filesystems: `nodefs` (the kubelet's root and pod volumes and logs), `imagefs` (the runtime's images), and an optional `containerfs` for container writable layers when the runtime splits it from `imagefs` (the `KubeletSeparateDiskGC` feature, beta and on by default since Kubernetes v1.31). Pressure on one of them triggers different reclaim behavior than pressure on another, and `containerfs` thresholds follow `nodefs` or `imagefs` automatically rather than being set by hand. Read the node's actual runtime layout before assuming every disk warning points to the same directory. <!-- exam-version-literal: historical 1.31 -->
 
@@ -415,19 +415,16 @@ Disk diagnosis should include both bytes and inodes. A filesystem can have free 
 # Find large files on the root filesystem only
 sudo find / -xdev -type f -size +100M -exec ls -lh {} \;
 
-# Clean up unused container images
-sudo crictl rmi --prune
-
 # Clean up old logs
 sudo journalctl --vacuum-time=3d
 
-# Clean up exited containers
-sudo crictl ps -a -q --state exited | xargs -r sudo crictl rm
+# List stopped containers for inspection only. The kubelet removes them.
+sudo crictl ps -a --state exited
 ```
 
 PID pressure is less visible than memory or disk pressure, but it can be just as severe. Linux needs a free process ID to start a shell, run a probe, fork a helper, or create a new application process. A fork-heavy bug can make a node look haunted because even simple commands fail intermittently. Check the actual `pid_max`, count processes, and identify the user or container family generating most of them before raising limits. Raising the limit buys time; it does not correct runaway process creation.
 
-Treat emergency relief and permanent prevention as separate work items. Killing a runaway process, deleting a low-priority pod, pruning images, or raising a temporary PID limit may restore enough room for the node to respond. The permanent fix may be a workload limit, a log rotation policy, a DaemonSet rollback, a larger node shape, or fewer pods per node. If you stop at relief, the same pressure condition will return when the workload pattern repeats.
+Treat emergency relief and permanent prevention as separate work items. Killing a runaway process, deleting a low-priority pod, freeing space from old system logs, or raising a temporary PID limit may restore enough room for the node to respond. Leave image and container cleanup to the kubelet because external tools can delete containers it still needs, including the last stopped container and its logs after a restart. The permanent fix may be a workload limit, a log rotation policy, a DaemonSet rollback, a larger node shape, or fewer pods per node. If you stop at relief, the same pressure condition will return when the workload pattern repeats.
 
 ```bash
 # Check current PID limit
@@ -527,7 +524,7 @@ flowchart TD
 
 Graceful node shutdown lets the kubelet notice that the operating system is shutting down and terminate pods in an orderly way. On Linux it is controlled by the `GracefulNodeShutdown` feature gate, beta and enabled by default since Kubernetes v1.21, and it relies on systemd inhibitor locks; on Windows the `WindowsGracefulNodeShutdown` gate is beta and enabled by default since v1.34. Enabled is not the same as active. Both `shutdownGracePeriod` and `shutdownGracePeriodCriticalPods` default to zero, which leaves the feature doing nothing, so read the actual kubelet configuration before assuming a reboot is graceful. When it is configured, the kubelet sets the node's `Ready` condition to `False` with reason `KubeletNotReady` and the message "node is shutting down", rejects new pods, and terminates regular pods before critical ones within those periods; the evicted pods show the message "Pod was terminated in response to imminent node shutdown." <!-- exam-version-literal: historical 1.21 1.34 -->
 
-Non-graceful shutdown is a different story. If a VM disappears, or the shutdown is not seen by the kubelet's shutdown manager, the kubelet has no chance to update pod status or detach volumes. StatefulSet pods then stay `Terminating` on the dead node, so their replacements, which need the same names, cannot start, and their volumes stay attached. The documented recovery, stable since Kubernetes 1.28, is the `node.kubernetes.io/out-of-service` taint with a `NoExecute` or `NoSchedule` effect: pods without a matching toleration are force-deleted and their volumes detached immediately. Add it only after you have confirmed the node is shut down or powered off, not in the middle of a restart, and remove it yourself once the pods have moved and the node has recovered. Record why the normal graceful path was unavailable. <!-- exam-version-literal: historical 1.28 -->
+Non-graceful shutdown is a different story. If a VM disappears, or the shutdown is not seen by the kubelet's shutdown manager, StatefulSet pods can get stuck `Terminating`, blocking replacements with the same names and leaving volumes attached. The `node.kubernetes.io/out-of-service` recovery taint has been stable since Kubernetes 1.28. `NoSchedule` blocks new scheduling for pods without a matching toleration. `NoExecute` also makes the taint-eviction controller start deleting running pods that lack a matching toleration. With either effect, the Pod garbage collector force-deletes pods already terminating on a node that is not Ready, and their volumes can be detached. Add the taint only after confirming the node is powered off and will stay off during recovery. Remove it once the pods have moved and the node has recovered. Record why the normal graceful path was unavailable. <!-- exam-version-literal: historical 1.28 -->
 
 ```bash
 # Only after confirming the node is powered off, not restarting:
@@ -552,33 +549,59 @@ kubectl cordon <node-name>
 kubectl uncordon <node-name>
 ```
 
-If a node's Kubernetes state is corrupted beyond quick repair, rejoining may be faster and safer than hand-editing every damaged file. This is common after bad kubelet bootstrapping or broken local configuration. Treat `kubeadm reset` as destructive for the node's Kubernetes membership, not for the entire cluster. Generate a fresh join command from the control plane, reset the worker, rejoin, then verify node readiness, labels, taints, and workload placement.
+Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and node-local volume data, and save any custom static pod manifests. Add `--delete-emptydir-data` to the drain only after confirming those `emptyDir` contents can be discarded. DaemonSet pods and the mirror pods for static pods remain bound during drain, and evicted pods can stay bound while `Terminating`.
 
-```bash
-# On the worker node
-sudo kubeadm reset -f
+1. **Control plane — drain the worker.** Substitute its actual name for `worker-1` and keep using this control-plane shell for the later steps. Save the original node details so you can restore your own labels and taints.
 
-# On control plane - generate new join token
-kubeadm token create --print-join-command
+   ```bash
+   NODE=worker-1
+   kubectl get node "$NODE" -o yaml > "${NODE}-before-reset.yaml"
+   kubectl drain "$NODE" --ignore-daemonsets --timeout=120s
+   kubectl get pods -A --field-selector "spec.nodeName=$NODE"
+   kubectl get pods -A -o wide
+   ```
 
-# On worker - rejoin
-sudo kubeadm join <api-server>:6443 --token <token> --discovery-token-ca-cert-hash <hash>
-```
+   Before continuing, confirm that needed local data is saved and replacement pods are healthy on other nodes. If the drain times out because the kubelet is stopped and evicted pods are still `Terminating`, continue after the same checks for workloads that can move now. Pods that need the old pod removed first, such as StatefulSet pods with the same name, can be replaced only after the old Node is deleted and Pod garbage collection removes the old pods. Resolve other drain failures, such as evictions blocked by a PodDisruptionBudget, before proceeding.
 
-If the hardware or VM will never return, remove the node object so the cluster stops carrying stale state. Drain first when possible, because deletion alone does not magically move running containers from a dead machine; it only removes the API object. If the node is already gone and a drain is impossible, document the storage and application consequences before deleting it. Stateful workloads and local persistent volumes require extra care because the cluster may not be able to safely detach or replace data without operator action.
+2. **Control plane — print and save the join command.** Keep the printed command for step 5.
+
+   ```bash
+   sudo kubeadm token create --print-join-command
+   ```
+
+3. **Worker — reset the node.** Confirm the prompt on the worker. Reset stops the kubelet, unmounts its mounts, and removes Kubernetes-managed containers. Resolve any cleanup errors and confirm the kubelet and old workload containers are stopped before proceeding.
+
+   ```bash
+   sudo kubeadm reset
+   ```
+
+4. **Control plane — delete the old Node object.** This clears the old cordon and removes any lingering `Ready` status that would make kubeadm reject a same-name join. Wait for pods bound to the old node to disappear before reusing its name, so Pod garbage collection can see that the node is gone. If the wait times out, check which pods are still bound and resolve their deletion before joining.
+
+   ```bash
+   kubectl delete node "$NODE"
+   kubectl wait --for=delete pods -A --field-selector "spec.nodeName=$NODE" --timeout=120s
+   ```
+
+5. **Worker — rejoin the cluster.** Run the saved command as `sudo kubeadm join ...`, keeping the endpoint, token, and CA hash from step 2. If this worker originally joined with a custom `--node-name` or `--cri-socket`, use the same value again. Restore any custom static pod manifests you saved.
+
+6. **Control plane — verify readiness and restore scheduling metadata.** The worker should show `Ready` without `SchedulingDisabled`.
+
+   ```bash
+   kubectl wait --for=create "node/$NODE" --timeout=120s
+   kubectl wait --for=condition=Ready "node/$NODE" --timeout=120s
+   kubectl get nodes
+   ```
+
+   Use the saved node details to restore your own labels with `kubectl label node "$NODE" key=value` and your own taints with `kubectl taint node "$NODE" key=value:Effect`, substituting your original values. Check that replacement pods, including any that waited for the old Node to be deleted, are healthy.
+
+To decommission a reachable worker, use the same drain and verification steps above, then reset the worker before deleting its node object. If the host is already gone and a drain is impossible, review the impact on workloads and storage before deleting the node object. Stateful workloads and local persistent volumes may need operator action before their replacements can start safely.
 
 After recovery, validate more than `Ready=True`. Check that expected labels, taints, runtime versions, CNI files, kubelet configuration, and node allocatable resources match the rest of the pool. Confirm DaemonSets have returned, storage plugins are healthy, and a small test pod can schedule and reach cluster DNS. Many node repairs fail at this last step because the machine rejoins but lacks a label or daemon required by production workloads.
 
 ```bash
-# Drain first
-kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
-
 # Delete node from cluster
 kubectl delete node <node-name>
 kubectl get nodes  # Verify node is removed
-
-# On the node itself, if it still exists
-sudo kubeadm reset -f
 ```
 
 ## Patterns & Anti-Patterns
@@ -592,7 +615,7 @@ Worker node repair works best when the team has repeatable habits rather than he
 | Effective config over files | A threshold, endpoint or shutdown setting does not behave as expected | `configz` shows what the running kubelet merged from its files and flags | Compare `configz` across nodes in a pool to find drift. |
 | Cordon before uncertain repair | You need time to inspect a node without receiving new pods | It reduces new workload placement while preserving existing evidence | Pair with alerts for long-cordoned nodes so maintenance state does not linger. |
 | Drain before planned maintenance | You need to reboot, patch, reset, or remove a node | It uses Kubernetes eviction logic rather than killing workloads blindly | Check PodDisruptionBudgets and cluster spare capacity before draining many nodes. |
-| Runtime-aware cleanup | Disk pressure is tied to images, stopped containers, or logs | `crictl` and journald cleanup avoid random deletion under runtime directories | Use image garbage collection settings and log rotation to prevent repeated pressure. |
+| Runtime-aware cleanup | Disk pressure is tied to images, stopped containers, or logs | The kubelet handles images and containers, and journald manages its own logs | Use image garbage collection settings and log rotation to prevent repeated pressure. |
 
 The anti-patterns are tempting because they feel fast. Restarting every service may temporarily hide a symptom. Deleting a node object may make a red status disappear. Raising PID or disk thresholds may delay an alert. Those actions are not inherently forbidden, but they become dangerous when they happen before classification, containment, and evidence collection.
 
@@ -605,7 +628,7 @@ Patterns also need boundaries. A drain is excellent for planned maintenance, but
 | Treating `cordon` as workload evacuation | Existing pods keep running and maintenance remains blocked | Use `drain` when the goal is to clear workloads from the node. |
 | Deleting a `NotReady` node immediately | You remove API state without understanding storage, workload, or recovery impact | Drain when possible, investigate reachability, then delete only when replacement is intended. |
 | Overriding one `evictionHard` signal | Every unlisted default threshold is set to zero | List all signals or set `mergeDefaultEvictionSettings: true`, then check `configz`. |
-| Cleaning runtime storage with `rm -rf` | You can corrupt runtime state or remove evidence needed for root cause | Prefer `crictl rmi --prune`, journald vacuuming, and targeted log cleanup. |
+| Cleaning runtime storage with `rm -rf` | You can corrupt runtime state or remove evidence needed for root cause | Let the kubelet reclaim unused images and containers, and manage system logs with journald. |
 | Assuming all pod movement respects PodDisruptionBudgets | Node-pressure evictions are local emergency actions and do not respect them | Distinguish node-pressure eviction from `kubectl drain` and controller replacement. |
 
 ## Decision Framework
@@ -637,8 +660,8 @@ flowchart TD
 | `Ready=Unknown` and SSH fails | Check infrastructure console or VM health | Network path to API server and node power state | Restarting workloads from the API without knowing where they run. |
 | `Ready=Unknown` but SSH works | Check whether kubelet is running, then API reachability from the node | kubelet journal, certificates, firewall, routes | Assuming the host is down because the API says `Unknown`. |
 | `Ready=False` | Read the condition message, then inspect the named dependency | Container runtime, CNI, shutdown state | Restarting kubelet when the message names the runtime. |
-| `MemoryPressure=True` | Identify top memory users and workload QoS | Requests, limits, DaemonSets, host daemons | Increasing eviction thresholds during active pressure. |
-| `DiskPressure=True` | Check filesystem, inodes, image storage, logs | Runtime cleanup, log rotation, container writable layers | Random deletion under `/var/lib/containerd`. |
+| `MemoryPressure=True` | Compare top memory users with their requests | Pod Priority, usage minus request, DaemonSets, host daemons | Increasing eviction thresholds during active pressure. |
+| `DiskPressure=True` | Check filesystem, inodes, image storage, logs | Kubelet garbage collection, log rotation, container writable layers | Random deletion under `/var/lib/containerd`. |
 | Planned reboot | Cordon, drain, reboot, validate, uncordon | PodDisruptionBudgets, DaemonSet behavior, shutdown grace settings | Using cordon alone and assuming pods moved. |
 | Irrecoverable host | Drain if possible, delete node, replace capacity | Stateful storage, out-of-service taint, local volume impact | Leaving stale nodes indefinitely. |
 
@@ -664,7 +687,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 | Deleting a node before drain | Removing the API object feels like cleanup, but it does not safely evict reachable workloads. | Use `kubectl drain` when the node can participate, then delete only when replacement is intended. |
 | Forgetting DaemonSet pods during drain | DaemonSet pods are managed differently and are not evicted like ordinary replicated pods. | Use `--ignore-daemonsets` and verify that node-level agents tolerate the maintenance workflow. |
 | Blaming kubelet for runtime failures | Kubelet logs report CRI errors, so the dependency failure looks like a kubelet failure. | Check `systemctl status containerd`, the CRI socket, and `sudo crictl info` before restarting kubelet repeatedly. |
-| Ignoring disk and inode usage | Memory alerts are obvious, while full filesystems and inodes surface as unrelated image or log failures. | Run `df -h`, `df -i`, image cleanup, and journald vacuuming as part of node pressure diagnosis. |
+| Ignoring disk and inode usage | Memory alerts are obvious, while full filesystems and inodes surface as unrelated image or log failures. | Run `df -h` and `df -i`, check kubelet garbage collection, and vacuum old journald logs if they are the source of pressure. |
 | Restarting without `daemon-reload` | Edited systemd units and drop-ins are not loaded automatically, so the old kubelet flags remain active. | Run `sudo systemctl daemon-reload` before restarting kubelet after changing unit files or drop-ins. |
 | Skipping CNI and route checks | A node that answers SSH can still fail pod networking or API reachability. | Compare routes, firewall rules, DNS, CNI pods, MTU, and API server connectivity against a healthy node. |
 
@@ -729,7 +752,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 <summary>Question 6: A node has <code>DiskPressure=True</code>, image pulls are failing, and <code>/var/log</code> is very large. Which remediation is safest as an initial step?</summary>
 
 1. Remove random directories under `/var/lib/containerd` with `rm -rf`.
-2. Vacuum old journald logs, prune unused images with `crictl`, and verify free space and inodes.
+2. Vacuum old journald logs, let the kubelet reclaim unused images, and verify free space and inodes.
 3. Raise every eviction threshold so Kubernetes stops complaining.
 4. Delete the node object before checking the filesystem.
 
@@ -1099,7 +1122,7 @@ False. The volume belongs to the original pod on its original host, and eviction
 <details>
 <summary>Reveal</summary>
 
-False. Having no requests means any memory use exceeds them, so BestEffort pods rank first for node-pressure eviction, ordered by Priority and how much they use.
+False. The kubelet does not rank by QoS class. For memory pressure, pods above their memory requests rank first, with lower Priority first and larger usage minus request breaking ties. Any memory use puts a `BestEffort` pod in the above-request group, where it is ranked alongside other pods in that group.
 </details>
 
 ### Card D: Kubernetes evicts pods on the first missed heartbeat so that node blips stay short.
