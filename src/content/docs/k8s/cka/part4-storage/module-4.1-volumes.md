@@ -701,6 +701,7 @@ spec:
     - sh
     - -c
     - |
+      trap 'exit 0' TERM
       i=0
       while true; do
         echo "\$(date): Log entry \$i" >> /logs/app.log

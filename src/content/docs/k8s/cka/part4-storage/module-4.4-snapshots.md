@@ -666,8 +666,9 @@ Create a namespace, a PVC, and a pod that writes a file. The file gives you a si
 # Create namespace
 kubectl create ns snapshot-lab
 
-# Get default StorageClass
-DEFAULT_SC=$(kubectl get sc | awk '/\(default\)/ {print $1}')
+# Get default StorageClass and its CSI driver
+DEFAULT_SC=$(set -o pipefail; kubectl get sc | awk '/\(default\)/ {print $1}') && test -n "$DEFAULT_SC" || exit 1
+CSI_DRIVER=$(kubectl get sc "${DEFAULT_SC:?}" -o jsonpath='{.provisioner}')
 
 # Create a PVC
 cat <<EOF | kubectl apply -f -
@@ -682,7 +683,7 @@ spec:
   resources:
     requests:
       storage: 1Gi
-  storageClassName: ${DEFAULT_SC}
+  storageClassName: ${DEFAULT_SC:?}
 EOF
 
 # Create pod to write data
@@ -723,17 +724,19 @@ The final command should print a line beginning with `Important data created at`
 Create this class only if your cluster does not already provide an appropriate default class. The driver name comes from the StorageClass provisioner so the snapshot class matches the storage that created the source PVC. If your storage vendor documents a different snapshot driver name or required parameters, use the vendor-supported value instead of blindly copying this lab class.
 
 ```bash
-# Get the CSI driver of the default StorageClass
-CSI_DRIVER=$(kubectl get sc ${DEFAULT_SC} -o jsonpath='{.provisioner}')
-
-cat <<EOF | kubectl apply -f -
+# Create csi-snapclass only if it does not already exist; record ownership for Task 4 and Cleanup
+CREATED_SNAPCLASS=0
+if cat <<EOF | kubectl create -f -
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
   name: csi-snapclass
-driver: ${CSI_DRIVER}
+driver: ${CSI_DRIVER:?}
 deletionPolicy: Delete
 EOF
+then
+  CREATED_SNAPCLASS=1
+fi
 ```
 
 <details>
@@ -748,17 +751,21 @@ Run `kubectl get volumesnapshotclass csi-snapclass -o yaml` and confirm the `dri
 Create the snapshot while the file exists in the source PVC, then wait for `readyToUse`. The wait command is important because a created object is not the same as a usable recovery point. If the wait times out, describe the snapshot and check the controller logs before moving to corruption and restore.
 
 ```bash
-cat <<EOF | kubectl apply -f -
+{
+  cat <<'EOF'
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshot
 metadata:
   name: source-snapshot
   namespace: snapshot-lab
 spec:
-  volumeSnapshotClassName: csi-snapclass
+EOF
+  if [ "${CREATED_SNAPCLASS:-0}" = "1" ]; then printf '  volumeSnapshotClassName: csi-snapclass\n'; fi
+  cat <<'EOF'
   source:
     persistentVolumeClaimName: source-data
 EOF
+} | kubectl apply -f -
 
 # Wait for snapshot to be ready
 kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/source-snapshot -n snapshot-lab --timeout=120s
@@ -809,7 +816,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: ${DEFAULT_SC}
+  storageClassName: ${DEFAULT_SC:?}
   resources:
     requests:
       storage: 1Gi
@@ -904,7 +911,7 @@ The reader pod should print the original `Important data created at` line, not `
 
 ```bash
 kubectl delete ns snapshot-lab
-kubectl delete volumesnapshotclass csi-snapclass
+if [ "${CREATED_SNAPCLASS:-0}" = "1" ]; then kubectl delete volumesnapshotclass csi-snapclass; fi
 ```
 
 ### Practice Drills
@@ -923,7 +930,7 @@ apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
   name: practice-snapclass
-driver: ${CSI_DRIVER} # Use driver found in lab
+driver: ${CSI_DRIVER:?} # Use driver found in lab
 deletionPolicy: Delete
 EOF
 ```

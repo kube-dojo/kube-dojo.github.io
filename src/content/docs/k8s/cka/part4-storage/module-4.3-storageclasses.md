@@ -358,8 +358,7 @@ Compare the predicted claim and pod states with the events you would inspect, an
 One more defaulting detail is worth memorizing for the exam. The `reclaimPolicy` on a StorageClass is copied to dynamically created PVs at creation time. Changing or recreating the StorageClass later does not rewrite existing PVs. If a production class accidentally used `Delete`, fixing the class only protects future volumes; existing PVs need direct review and, if appropriate, a direct PV reclaim-policy patch.
 
 ```bash
-kubectl get persistentvolumeclaim my-claim -o jsonpath='{.spec.volumeName}'
-kubectl patch persistentvolume pv-001 -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+pv=$(kubectl get pvc my-claim -o jsonpath='{.spec.volumeName}') && test -n "$pv" && kubectl patch pv "$pv" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
 ```
 
 ---
@@ -893,8 +892,8 @@ This step is optional because changing defaults affects other PVCs in the cluste
 # Make our StorageClass the default
 kubectl patch storageclass fast -p '{"metadata": {"annotations": {"storageclass.kubernetes.io/is-default-class": "true"}}}'
 
-# Create PVC without storageClassName
-cat <<EOF | kubectl apply -f -
+# Create PVC without storageClassName; inspect and delete only if created here
+if cat <<EOF | kubectl create -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -907,10 +906,12 @@ spec:
       storage: 500Mi
   # No storageClassName - uses default
 EOF
-
-# Check it uses the default class
-kubectl get persistentvolumeclaim default-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
-# Should show: fast
+then
+  # Check it uses the default class
+  kubectl get persistentvolumeclaim default-pvc -o jsonpath='{.spec.storageClassName}{"\n"}'
+  # Should show: fast
+  kubectl delete persistentvolumeclaim default-pvc
+fi
 ```
 
 <details>
@@ -972,7 +973,7 @@ Cleanup should remove the pod before the PVC so the volume is not mounted while 
 
 ```bash
 kubectl delete pod dynamic-pod
-kubectl delete persistentvolumeclaim dynamic-pvc default-pvc
+kubectl delete persistentvolumeclaim dynamic-pvc
 kubectl delete storageclass fast
 ```
 

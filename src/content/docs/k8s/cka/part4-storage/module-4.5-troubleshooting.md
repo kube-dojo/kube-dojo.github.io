@@ -281,12 +281,11 @@ pv-1   100Gi      RWO            Retain           Available
 ```
 
 ```bash
-kubectl get pvc
+kubectl get pvc my-pvc -o jsonpath='{.spec.accessModes[*]}{"\n"}'
 ```
 
 ```text
-NAME     STATUS    ACCESS MODES   STORAGECLASS
-my-pvc   Pending   RWX            manual
+ReadWriteMany
 ```
 
 The fix is to correct the architecture, not just the YAML. If the workload needs a single-writer disk, change the PVC to `ReadWriteOnce` and run the workload accordingly. If multiple nodes truly need shared writes, choose a backend that supports `ReadWriteMany`, such as a properly configured network filesystem or a cloud file service, and accept the different performance and consistency characteristics.
@@ -511,7 +510,7 @@ kubectl describe pvc my-pvc | grep -A8 Conditions
 Cleaning data is also a valid fix when the data is disposable, but treat `rm -rf` as an application decision rather than a generic storage cure. Temporary files, caches, and build artifacts can often be removed safely; database files, queue segments, and user uploads cannot. In a real runbook, the cleanup command should name the directory and retention rule precisely.
 
 ```bash
-kubectl exec my-pod -- rm -rf /data/tmp/*
+kubectl exec my-pod -- sh -c 'rm -rf /data/tmp/*'
 ```
 
 Provisioning capacity failures appear before the volume is created. The event may say `insufficient capacity`, or the CSI logs may carry a provider-specific message about quota, topology, volume type, or backend availability. In namespaces with ResourceQuota, the Kubernetes API may reject or delay requests even when the storage backend has space.
@@ -812,7 +811,7 @@ First confirm the old node and old pod state with `kubectl get pod -o wide`, `ku
 <details>
 <summary>Question 4: A new image runs as UID 1000, the PVC mounts successfully, but the application logs say it cannot write <code>/data/app.log</code>. What is the root cause and Kubernetes-native fix?</summary>
 
-The likely root cause is filesystem ownership created by the old root-running container or by a restore process with different numeric ownership. The PVC and mount are healthy, so pod events may not show a storage failure. Add a pod security context with `fsGroup: 1000` and a container security context such as `runAsUser: 1000` and `runAsNonRoot: true`, then verify with `kubectl exec -- id` and `ls -ld /data`. Running the app as root would make the symptom disappear but would weaken the security model.
+The likely root cause is filesystem ownership created by the old root-running container or by a restore process with different numeric ownership. The PVC and mount are healthy, so pod events may not show a storage failure. Add a pod security context with `fsGroup: 1000` and a container security context such as `runAsUser: 1000` and `runAsNonRoot: true`, then verify with `kubectl exec my-pod -- id` and `ls -ld /data`. Running the app as root would make the symptom disappear but would weaken the security model.
 
 </details>
 

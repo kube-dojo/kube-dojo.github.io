@@ -854,14 +854,14 @@ lab wait --for=condition=Ready=Unknown node/"$LAB_WORKER" --timeout=180s; date -
 lab get nodes
 lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
 lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}'
-lab get pods -l app=web -o wide
+lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
 lab_must_fail '10250' lab logs deployment/web
 lab_must_fail inactive lab_node systemctl is-active kubelet
 lab_node journalctl -u kubelet --no-pager -n 5
 lab_node crictl ps --label io.kubernetes.pod.namespace=default
 ```
 
-Expected results: `lab wait` returns about 40 to 60 seconds after the stop (the 50-second grace period counted from the last Lease renewal). `lab get nodes` shows the worker as `NotReady`, not `Unknown`. `Ready`, `MemoryPressure`, `DiskPressure`, and `PIDPressure` are now `Unknown` with reason `NodeStatusUnknown`; the node controller leaves `NetworkUnavailable`, if present, alone. The taints are `node.kubernetes.io/unreachable:NoSchedule` and `node.kubernetes.io/unreachable:NoExecute`. The `web` pods are still listed on the worker with STATUS `Running` but READY `0/1`, because the node controller marked them not ready. `lab logs` fails with an error from the server that names the worker's address and port 10250, because the API server fetches logs from the kubelet. Inside the node, `systemctl is-active` prints `inactive`, the journal ends with systemd stopping the kubelet, and `crictl ps` still lists two `Running` busybox containers: the runtime never stopped. The failing `lab logs` and the `inactive` check each run through `lab_must_fail`, which passes only when the command fails and its output contains the text the task names (`10250` for the log fetch, `inactive` for systemd), and which keeps that command inside an `if`, so the expected failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the kubelet still answered, or the command failed for another reason, so stop and explain it.
+Expected results: `lab wait` returns about 40 to 60 seconds after the stop (the 50-second grace period counted from the last Lease renewal). `lab get nodes` shows the worker as `NotReady`, not `Unknown`. `Ready`, `MemoryPressure`, `DiskPressure`, and `PIDPressure` are now `Unknown` with reason `NodeStatusUnknown`; the node controller leaves `NetworkUnavailable`, if present, alone. The taints are `node.kubernetes.io/unreachable:NoSchedule` and `node.kubernetes.io/unreachable:NoExecute`. The `web` pods now report `Ready` condition `False`, because the node controller marked them not ready (the `READY` column still counts the last kubelet-reported container readiness). `lab logs` fails with an error from the server that names the worker's address and port 10250, because the API server fetches logs from the kubelet. Inside the node, `systemctl is-active` prints `inactive`, the journal ends with systemd stopping the kubelet, and `crictl ps` still lists two `Running` busybox containers: the runtime never stopped. The failing `lab logs` and the `inactive` check each run through `lab_must_fail`, which passes only when the command fails and its output contains the text the task names (`10250` for the log fetch, `inactive` for systemd), and which keeps that command inside an `if`, so the expected failure is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the kubelet still answered, or the command failed for another reason, so stop and explain it.
 
 Now restore the kubelet and confirm recovery:
 
@@ -869,13 +869,13 @@ Now restore the kubelet and confirm recovery:
 lab_node systemctl start kubelet
 lab wait --for=condition=Ready node/"$LAB_WORKER" --timeout=180s
 lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}{"\n"}'
-lab get pods -l app=web -o wide
+lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
 ```
 
-Expected results: the worker returns to `Ready=True` within a minute. The taint line is empty again; if it still shows the `node.kubernetes.io/unreachable` taints, wait a few seconds and repeat that command, because the node controller removes them on its next pass. The same two `web` pods (same names, no restarts) are `1/1` ready again.
+Expected results: the worker returns to `Ready=True` within a minute. The taint line is empty again; if it still shows the `node.kubernetes.io/unreachable` taints, wait a few seconds and repeat that command, because the node controller removes them on its next pass. The same two `web` pods (same names) report `Ready` condition `True` again.
 
 - [ ] Recorded how long the node took to become `Unknown`, and that `kubectl get nodes` showed `NotReady`.
-- [ ] Captured the `node.kubernetes.io/unreachable` taints and the `0/1` pods.
+- [ ] Captured the `node.kubernetes.io/unreachable` taints and the `web` pods reporting `Ready` condition `False`.
 - [ ] Showed with `crictl` that the containers kept running while the kubelet was down.
 - [ ] Confirmed `Ready=True`, no taints, and the original pods after the restart.
 

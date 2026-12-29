@@ -663,7 +663,7 @@ Gateway API debugging is a dependency walk, not a random sequence of `describe` 
 ```mermaid
 flowchart TD
     Start["Gateway API Issue?"]
-    C0["kubectl api-resources (CRDs, release, channel)"]
+    C0["kubectl get crd gateways.gateway.networking.k8s.io -o yaml (annotations: bundle-version, channel)"]
     C1["kubectl get gatewayclass (ACCEPTED True?)"]
     C2["kubectl get gateway (PROGRAMMED True? ADDRESS set?)"]
     C3["Not Programmed? -> read reason (AddressNotAssigned, NoResources)"]

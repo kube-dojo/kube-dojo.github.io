@@ -503,10 +503,10 @@ done
 Співвіднесення подій та журналів — це місце, де багато розслідувань стають вирішальними. Якщо подія каже, що проба liveness провалилася в певний час, журнали навколо цієї мітки часу можуть показати, чи застосунок усе ще завантажувався, чекав на базу даних, відхиляв трафік чи був у взаємному блокуванні. Якщо подія каже, що контейнер було вбито, попередні журнали можуть показати, що сталося до завершення, тоді як метрики можуть показати, чи зробив тиск пам'яті це вбивство передбачуваним.
 
 ```bash
-# Get event time
-kubectl get events --field-selector involvedObject.name=my-pod
+# Get event timestamps (RFC3339: series.lastObservedTime, lastTimestamp, or eventTime)
+kubectl get events --field-selector involvedObject.name=my-pod -o yaml
 
-# Note the timestamp, then check logs around that time
+# Copy an RFC3339 timestamp from those fields, then check logs from that time
 kubectl logs my-pod --since-time="2024-01-15T10:30:00Z"
 
 # Or use relative time
