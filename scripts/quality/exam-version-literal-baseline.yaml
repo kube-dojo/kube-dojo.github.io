@@ -137,10 +137,7 @@ files:
     - {literal: "1.37", context: "KAD curriculum for Kubernetes 1.37", kind: claim}
 
   "src/content/docs/k8s/ckad/part1-design-build/module-1.1-container-images.md":
-    - {literal: "1.35", context: "esign reproducible Kubernetes 1.35+ image references using expli", kind: example}
-    - {literal: "1.35", context: "and predict how a Kubernetes 1.35+ node will behave.", kind: claim}
     - {literal: "1.43.0", context: "Docker Buildx 0.33.0, Buildah 1.43.0, Podman 5.8.2, and Cosign 3.0", kind: claim}
-    - {literal: "1.35", context: "configured for a Kubernetes 1.35+ cluster or compatible local", kind: claim}
 
   "src/content/docs/k8s/ckad/part1-design-build/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "ve beside the app. Kubernetes 1.35 also supports a native sideca", kind: claim}
