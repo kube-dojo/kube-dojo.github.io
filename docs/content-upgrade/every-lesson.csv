@@ -1,0 +1,938 @@
+order,page,course,kind,finished,commands,commands_proof,sources,sources_proof,reader,reader_proof,judge,judge_proof,repaired,repaired_proof,public,public_proof,open_faults,older_record,code
+01-02-021,k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md,k8s/cka,can run,no,unknown,,not needed,,done,#4964 (kd-sw-cka27-g kd-sw-cka27-s),done,#4964 (kd-sx-cka27-g3 kd-sx-cka27-r kd-sx-cka27-s kd-sx-p1a-g),partly,#5086,partly,"#4964 (the repaired lines, 2026-12-29)",26,,f548ac7d1742
+01-02-023,k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md,k8s/cka,can run,no,done,run 52579063484 (9 of 9 blocks),not needed,,done,#4964 (kd-sw-cka29-g kd-sw-cka29-s),done,#4964 (kd-sx-cka29-g3 kd-sx-cka29-r kd-sx-cka29-s kd-sx-p1a-g),partly,#5082 #5086 #5089,partly,"#4964 (the repaired lines, 2026-12-29)",26,,5a1d3fdcfe97
+01-02-025,k8s/cka/part3-services-networking/module-3.1-services.md,k8s/cka,can run,no,unknown,,not needed,,done,#4964 (kd-sw-cka31-g kd-sw-cka31-s),partly,#4964 (kd-sx-cka31-g3 kd-sx-cka31-s kd-sx-p1b-g; 13 remarks not judged),unknown,,unknown,,30,,0b4959a67bde
+01-02-036,k8s/cka/part4-storage/module-4.3-storageclasses.md,k8s/cka,can run,no,unknown,,not needed,,done,#4964 (kd-sw-cka43-g kd-sw-cka43-s),done,#4964 (kd-sx-cka43-g3 kd-sx-cka43-r kd-sx-cka43-s kd-sx-p1c-g turn-kd-lead9),partly,#5072 #5084 #5087,partly,"#4964 (the repaired lines, 2026-12-29)",32,,727ba2a9fa18
+01-02-044,k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md,k8s/cka,can run,no,unknown,,not needed,,done,#4964 (kd-sw-cka54-g kd-sw-cka54-s),done,#4964 (kd-sx-cka54-g3 kd-sx-cka54-r kd-sx-cka54-s kd-sx-p1b-g kd-sx-p1e9-g),partly,#5084 #5088 #5093 #5094,partly,"#4964 (the repaired lines, 2026-12-29)",27,,cfbd3f1047ef
+01-03-007,k8s/ckad/part1-design-build/module-1.4-volumes.md,k8s/ckad,can run,no,partly,run 52579063484 (6 of 20 blocks),not needed,,done,#4964 (kd-sw-ckad14-g2 kd-sw-ckad14-s),done,#4964 (kd-sx-ckad14-g3 kd-sx-ckad14-s kd-sx-p1h9-g),partly,#5092,partly,"#4964 (the repaired lines, 2026-12-29)",20,review of an older text,33bb6d924882
+01-03-009,k8s/ckad/part2-deployment/module-2.1-deployments.md,k8s/ckad,can run,no,partly,run 52579063484 (14 of 27 blocks),not needed,,done,#4964 (kd-sw-ckad21-g3 kd-sw-ckad21-s2),done,#4964 (kd-sx-ckad21-g3 kd-sx-ckad21-s kd-sx-p1h9-g),partly,#5084 #5092,partly,"#4964 (the repaired lines, 2026-12-29)",10,,97b934bf7b02
+02-001,k8s/cka/part0-environment/module-0.1-cluster-setup.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,de6b64a652b4
+02-002,k8s/cka/part0-environment/module-0.2-shell-mastery.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ab70fd7b332e
+02-003,k8s/cka/part0-environment/module-0.3-vim-yaml.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,711aa76665e2
+02-004,k8s/cka/part0-environment/module-0.4-k8s-docs.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,77f4da6957c9
+02-005,k8s/cka/part0-environment/module-0.5-exam-strategy.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ed503711d4a1
+02-006,k8s/cka/part0-environment/part0-cumulative-quiz.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,80548afc6de1
+02-007,k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md,k8s/cka,can run,no,partly,run 52579063484 (12 of 32 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,ad7ab719e57c
+02-008,k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md,k8s/cka,can run,no,partly,run 52579063484 (10 of 23 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,34cf698d82f2
+02-009,k8s/cka/part1-cluster-architecture/module-1.3-helm.md,k8s/cka,can run,no,partly,run 52579063484 (12 of 33 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,dbe8990b55f2
+02-010,k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md,k8s/cka,can run,no,partly,run 52579063484 (21 of 41 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,bf9b9aea8081
+02-011,k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md,k8s/cka,can run,no,partly,run 52579063484 (18 of 34 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,2ed267c51d67
+02-012,k8s/cka/part1-cluster-architecture/module-1.6-rbac.md,k8s/cka,can run,no,partly,run 52579063484 (17 of 39 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,d0bb91624478
+02-013,k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md,k8s/cka,can run,no,partly,run 52579063484 (22 of 53 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,17b0c886ef1a
+02-014,k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1de12cb739e9
+02-015,k8s/cka/part2-workloads-scheduling/module-2.1-pods.md,k8s/cka,can run,no,partly,run 52579063484 (11 of 21 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",417d0ff32520
+02-016,k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md,k8s/cka,can run,no,partly,run 52579063484 (25 of 39 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",23800eafd53a
+02-017,k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0f361694258d
+02-018,k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1b169401fa2d
+02-019,k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b05cf5b7961c
+02-020,k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",6ae107862035
+02-022,k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6782679e2838
+02-024,k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,952dfdf0a583
+02-026,k8s/cka/part3-services-networking/module-3.2-endpoints.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e47c490e9b16
+02-027,k8s/cka/part3-services-networking/module-3.3-dns.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4d79f20de9d6
+02-028,k8s/cka/part3-services-networking/module-3.4-ingress.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6166f2b372b4
+02-029,k8s/cka/part3-services-networking/module-3.5-gateway-api.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,540dec7724b1
+02-030,k8s/cka/part3-services-networking/module-3.6-network-policies.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9a05dfca44cc
+02-031,k8s/cka/part3-services-networking/module-3.7-cni.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a4c9e6eb4f61
+02-032,k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a6fe93a56916
+02-033,k8s/cka/part3-services-networking/part3-cumulative-quiz.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,901d53d05373
+02-034,k8s/cka/part4-storage/module-4.1-volumes.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b2f598ca1705
+02-035,k8s/cka/part4-storage/module-4.2-pv-pvc.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ffe09a558636
+02-037,k8s/cka/part4-storage/module-4.4-snapshots.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4887a8f449df
+02-038,k8s/cka/part4-storage/module-4.5-troubleshooting.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7048741e08fa
+02-039,k8s/cka/part4-storage/part4-cumulative-quiz.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,493d268f3b88
+02-040,k8s/cka/part5-troubleshooting/cumulative-quiz.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,14892592ed4c
+02-041,k8s/cka/part5-troubleshooting/module-5.1-methodology.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,766444dec307
+02-042,k8s/cka/part5-troubleshooting/module-5.2-application-failures.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,89fa34d1073b
+02-043,k8s/cka/part5-troubleshooting/module-5.3-control-plane.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ec516827585c
+02-045,k8s/cka/part5-troubleshooting/module-5.5-networking.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5e07b90a5f6c
+02-046,k8s/cka/part5-troubleshooting/module-5.6-services.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4d7ccdf7d0f5
+02-047,k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md,k8s/cka,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c6a9c78a9d72
+03-001,k8s/ckad/part0-environment/module-0.1-ckad-overview.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d14f2f05e435
+03-002,k8s/ckad/part0-environment/module-0.2-developer-workflow.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,08c9ba851b66
+03-003,k8s/ckad/part0-environment/part0-cumulative-quiz.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1c9e8358f1fb
+03-004,k8s/ckad/part1-design-build/module-1.1-container-images.md,k8s/ckad,can run,yes,done,run 52579063484 (10 of 10 blocks),not needed,,done,#4964 (kd-sw-ckad11-g kd-sw-ckad11-s),done,#4964 (kd-sx-ckad11-g2 kd-sx-ckad11-s kd-sx-p1f9-g),done,#5098,done,"#5098, deployment run 52578131175",0,review of an older text,ce9ec17bcf8d
+03-005,k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md,k8s/ckad,can run,no,partly,run 52579063484 (13 of 23 blocks),not needed,,done,#4964 (kd-sw-ckad12-g kd-sw-ckad12-s),done,#4964 (kd-sx-ckad12-g kd-sx-ckad12-s),done,#5083,done,"#5083, deployment run 52501965605",0,review of an older text,c67b2cb702df
+03-006,k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md,k8s/ckad,can run,no,partly,run 52579063484 (9 of 14 blocks),not needed,,done,#4964 (kd-sw-ckad13-g kd-sw-ckad13-s),done,#4964 (kd-sx-ckad13-g2 kd-sx-ckad13-s kd-sx-p1f9-g),done,#5099,done,"#5099, deployment run 52579063550",0,review of an older text,05df60cd9efe
+03-008,k8s/ckad/part1-design-build/part1-cumulative-quiz.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8b8b89afc12d
+03-010,k8s/ckad/part2-deployment/module-2.2-helm.md,k8s/ckad,can run,no,partly,run 52579063484 (12 of 25 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,5c6b72e0c559
+03-011,k8s/ckad/part2-deployment/module-2.3-kustomize.md,k8s/ckad,can run,no,partly,run 52579063484 (13 of 16 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,1b70ba4d5629
+03-012,k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md,k8s/ckad,can run,no,partly,run 52579063484 (11 of 22 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,9c1c8816eed9
+03-013,k8s/ckad/part2-deployment/module-2.5-workload-resources.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,27d9cb959a49
+03-014,k8s/ckad/part2-deployment/part2-cumulative-quiz.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3bdd4ab7b4b3
+03-015,k8s/ckad/part3-observability/module-3.1-probes.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c9ef5a2ee511
+03-016,k8s/ckad/part3-observability/module-3.2-logging.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2baf8308e9ca
+03-017,k8s/ckad/part3-observability/module-3.3-debugging.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a902dcc10f8e
+03-018,k8s/ckad/part3-observability/module-3.4-monitoring.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3d2b836fe7d1
+03-019,k8s/ckad/part3-observability/module-3.5-api-deprecations.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,792267b8151a
+03-020,k8s/ckad/part3-observability/part3-cumulative-quiz.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a82956b9cb23
+03-021,k8s/ckad/part4-environment/module-4.1-configmaps.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,70eec8147e5c
+03-022,k8s/ckad/part4-environment/module-4.2-secrets.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,341771509df4
+03-023,k8s/ckad/part4-environment/module-4.3-resources.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1d528eb2d6a7
+03-024,k8s/ckad/part4-environment/module-4.4-securitycontext.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ac31b819f298
+03-025,k8s/ckad/part4-environment/module-4.5-serviceaccounts.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,37dc52b4fe8f
+03-026,k8s/ckad/part4-environment/module-4.6-crds.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,84ba76198b9d
+03-027,k8s/ckad/part4-environment/module-4.7-auth-and-admission.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c47217360d4a
+03-028,k8s/ckad/part4-environment/part4-cumulative-quiz.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e2403e43421f
+03-029,k8s/ckad/part5-networking/module-5.1-services.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d12ceb379eca
+03-030,k8s/ckad/part5-networking/module-5.2-ingress.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0991e4bfda68
+03-031,k8s/ckad/part5-networking/module-5.3-networkpolicies.md,k8s/ckad,can run,no,partly,run 52579063484 (11 of 12 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,202704c7ef23
+03-032,k8s/ckad/part5-networking/part5-cumulative-quiz.md,k8s/ckad,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,aea305fa41b8
+04-001,prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md,prerequisites,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",50de88561f6a
+04-002,prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md,prerequisites,can run,no,partly,run 52579063484 (3 of 20 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",6ebb35936482
+04-003,prerequisites/zero-to-terminal/module-0.3-first-commands.md,prerequisites,can run,no,partly,run 52579063484 (19 of 54 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",3959d6f588c2
+04-004,prerequisites/zero-to-terminal/module-0.4-files-and-directories.md,prerequisites,can run,no,done,run 52579063484 (11 of 11 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",c3b84b68b6c4
+04-005,prerequisites/zero-to-terminal/module-0.5-editing-files.md,prerequisites,can run,no,partly,run 52579063484 (16 of 28 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",49fcd00b2553
+04-006,prerequisites/zero-to-terminal/module-0.6-git-basics.md,prerequisites,can run,no,partly,run 52579063484 (20 of 41 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",8660638397df
+04-007,prerequisites/zero-to-terminal/module-0.7-what-is-networking.md,prerequisites,can run,no,partly,run 52579063484 (10 of 13 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",fa60395b0c12
+04-008,prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md,prerequisites,can run,no,partly,run 52579063484 (4 of 13 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",419f62353caa
+04-009,prerequisites/zero-to-terminal/module-0.9-software-and-packages.md,prerequisites,can run,no,partly,run 52579063484 (11 of 45 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",f02e0ca62f66
+04-010,prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md,prerequisites,can run,no,partly,run 52579063484 (3 of 4 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",2f601768d489
+04-011,prerequisites/zero-to-terminal/module-0.11-your-first-server.md,prerequisites,can run,no,partly,run 52579063484 (9 of 15 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",bacb3321e396
+05-001,prerequisites/cloud-native-101/module-1.1-what-are-containers.md,prerequisites,can run,no,done,run 52579063484 (9 of 9 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",61f00e582513
+05-002,prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md,prerequisites,can run,no,done,run 52579063484 (13 of 13 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",39592333147d
+05-003,prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md,prerequisites,can run,no,done,run 52579063484 (8 of 8 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",7eb248ca2083
+05-004,prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md,prerequisites,can run,no,done,run 52579063484 (1 of 1 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",74891dd70848
+05-005,prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md,prerequisites,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",
+06-001,prerequisites/kubernetes-basics/module-1.1-first-cluster.md,prerequisites,can run,no,done,run 52579063484 (8 of 8 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",91b8c43fa5ce
+06-002,prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md,prerequisites,can run,no,done,run 52579063484 (10 of 10 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",d547edba9149
+06-003,prerequisites/kubernetes-basics/module-1.3-pods.md,prerequisites,can run,no,done,run 52579063484 (8 of 8 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",578dd250d65c
+06-004,prerequisites/kubernetes-basics/module-1.4-deployments.md,prerequisites,can run,no,done,run 52579063484 (7 of 7 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",6406b371037c
+06-005,prerequisites/kubernetes-basics/module-1.5-services.md,prerequisites,can run,no,done,run 52579063484 (8 of 8 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",c174f58377b2
+06-006,prerequisites/kubernetes-basics/module-1.6-configmaps-secrets.md,prerequisites,can run,no,done,run 52579063484 (9 of 9 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",9128d40afb0d
+06-007,prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md,prerequisites,can run,no,partly,run 52579063484 (11 of 14 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",1a5893a1774a
+06-008,prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md,prerequisites,can run,no,done,run 52579063484 (8 of 8 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",7472ac48c74d
+07-001,prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md,prerequisites,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",
+07-002,prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md,prerequisites,can run,no,done,run 52579063484 (9 of 9 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",886fc0fd92af
+07-003,prerequisites/philosophy-design/module-1.3-what-we-dont-cover.md,prerequisites,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",
+07-004,prerequisites/philosophy-design/module-1.4-dead-ends.md,prerequisites,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",
+08-001,prerequisites/git-deep-dive/module-1-git-internals.md,prerequisites,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",6281263c2fe6
+08-002,prerequisites/git-deep-dive/module-2-advanced-merging.md,prerequisites,can run,no,partly,run 52579063484 (15 of 19 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",8b2f9e40209d
+08-003,prerequisites/git-deep-dive/module-3-interactive-rebasing.md,prerequisites,can run,no,done,run 52579063484 (10 of 10 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",7fa55758b0ff
+08-004,prerequisites/git-deep-dive/module-4-undo-recovery.md,prerequisites,can run,no,partly,run 52579063484 (10 of 18 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",a695d0655bac
+08-005,prerequisites/git-deep-dive/module-5-worktrees-stashing.md,prerequisites,can run,no,done,run 52579063484 (12 of 12 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",9c305e3483db
+08-006,prerequisites/git-deep-dive/module-6-troubleshooting.md,prerequisites,can run,no,partly,run 52579063484 (7 of 8 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",e9ef17d42762
+08-007,prerequisites/git-deep-dive/module-7-remotes-prs.md,prerequisites,can run,no,partly,run 52579063484 (10 of 18 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",ceb0d74c58d5
+08-008,prerequisites/git-deep-dive/module-8-scale.md,prerequisites,can run,no,partly,run 52579063484 (10 of 19 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",c7056ba08c13
+08-009,prerequisites/git-deep-dive/module-9-hooks-rerere.md,prerequisites,can run,no,done,run 52579063484 (9 of 9 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",302eced9040b
+08-010,prerequisites/git-deep-dive/module-10-gitops-bridge.md,prerequisites,can run,no,partly,run 52579063484 (7 of 10 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",a41b3eedb686
+09-001,prerequisites/modern-devops/module-1.1-infrastructure-as-code.md,prerequisites,can run,no,done,run 52579063484 (5 of 5 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",876d11344406
+09-002,prerequisites/modern-devops/module-1.2-gitops.md,prerequisites,can run,no,done,run 52579063484 (6 of 6 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",eae881e5e936
+09-003,prerequisites/modern-devops/module-1.3-cicd-pipelines.md,prerequisites,can run,no,done,run 52579063484 (6 of 6 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,333b9e27059f
+09-004,prerequisites/modern-devops/module-1.4-observability.md,prerequisites,can run,no,done,run 52579063484 (5 of 5 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",2f338bfd4156
+09-005,prerequisites/modern-devops/module-1.5-platform-engineering.md,prerequisites,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",
+09-006,prerequisites/modern-devops/module-1.6-devsecops.md,prerequisites,can run,no,done,run 52579063484 (6 of 6 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",e351f0d06852
+10-001,linux/foundations/container-primitives/module-2.1-namespaces.md,linux,can run,no,partly,run 52579063484 (23 of 41 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review: retain,6ee4c3132749
+10-002,linux/foundations/container-primitives/module-2.2-cgroups.md,linux,can run,no,partly,run 52579063484 (26 of 42 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review: retain,492ebb64a14d
+10-003,linux/foundations/container-primitives/module-2.3-capabilities-lsms.md,linux,can run,no,partly,run 52579063484 (23 of 37 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review of an older text,82d975492aaa
+10-004,linux/foundations/container-primitives/module-2.4-union-filesystems.md,linux,can run,no,partly,run 52579063484 (21 of 32 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review: retain,d1659859912a
+10-005,linux/foundations/everyday-use/module-0.1-cli-power-user.md,linux,can run,no,partly,run 52579063484 (16 of 51 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,0ddb4d24a25c
+10-006,linux/foundations/everyday-use/module-0.2-environment-permissions.md,linux,can run,no,partly,run 52579063484 (20 of 45 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,2d7fd6c0d23a
+10-007,linux/foundations/everyday-use/module-0.3-processes-resources.md,linux,can run,no,partly,run 52579063484 (14 of 40 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,9d8ddac214ef
+10-008,linux/foundations/everyday-use/module-0.4-services-logs.md,linux,can run,no,partly,run 52579063484 (13 of 27 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,e0e1ad22fae2
+10-009,linux/foundations/everyday-use/module-0.5-networking-tools.md,linux,can run,no,partly,run 52579063484 (24 of 36 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,634fb69b6a4e
+10-010,linux/foundations/networking/module-3.1-tcp-ip-essentials.md,linux,can run,no,partly,run 52579063484 (21 of 41 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review: retain,81878684e705
+10-011,linux/foundations/networking/module-3.2-dns-linux.md,linux,can run,no,partly,run 52579063484 (26 of 33 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review: retain,55a40b0032e3
+10-012,linux/foundations/networking/module-3.3-network-namespaces.md,linux,can run,no,partly,run 52579063484 (13 of 26 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,review of an older text,80431d5f43b8
+10-013,linux/foundations/networking/module-3.4-iptables-netfilter.md,linux,can run,no,partly,run 52579063484 (26 of 34 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,c717f91ef97f
+10-014,linux/foundations/system-essentials/module-1.1-kernel-architecture.md,linux,can run,no,partly,run 52579063484 (21 of 35 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,8bca50813d3f
+10-015,linux/foundations/system-essentials/module-1.2-processes-systemd.md,linux,can run,no,partly,run 52579063484 (22 of 45 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,6359ca1de668
+10-016,linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md,linux,can run,no,partly,run 52579063484 (17 of 31 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,2bf68e379cb0
+10-017,linux/foundations/system-essentials/module-1.4-users-permissions.md,linux,can run,no,partly,run 52579063484 (28 of 37 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,e3188ec4407c
+11-001,linux/security/hardening/module-4.1-kernel-hardening.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d42352425169
+11-002,linux/security/hardening/module-4.2-apparmor.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,294df00de237
+11-003,linux/security/hardening/module-4.3-selinux.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3908429137b5
+11-004,linux/security/hardening/module-4.4-seccomp.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2350000dacb4
+12-001,linux/operations/module-8.1-storage-management.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0637d8582cc6
+12-002,linux/operations/module-8.2-network-administration.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,34a180dd7529
+12-003,linux/operations/module-8.3-package-user-management.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,27dd2d0251d6
+12-004,linux/operations/module-8.4-scheduling-backups.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a8582b65dc34
+12-005,linux/operations/performance/module-5.1-use-method.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,aae40ffa5a49
+12-006,linux/operations/performance/module-5.2-cpu-scheduling.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c87328a6c9ab
+12-007,linux/operations/performance/module-5.3-memory-management.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b48d113b7923
+12-008,linux/operations/performance/module-5.4-io-performance.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,389651b43a49
+12-009,linux/operations/shell-scripting/module-7.1-bash-fundamentals.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a039e4526eb3
+12-010,linux/operations/shell-scripting/module-7.2-text-processing.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7ce4e489fc23
+12-011,linux/operations/shell-scripting/module-7.3-practical-scripts.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ccc7ee181b4e
+12-012,linux/operations/shell-scripting/module-7.4-devops-automation.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9b8b4b6e7991
+12-013,linux/operations/troubleshooting/module-6.1-systematic-troubleshooting.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,68d41351df03
+12-014,linux/operations/troubleshooting/module-6.2-log-analysis.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fa739f862175
+12-015,linux/operations/troubleshooting/module-6.3-process-debugging.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ea41a0292e57
+12-016,linux/operations/troubleshooting/module-6.4-network-debugging.md,linux,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f7bb3c36085c
+13-001,k8s/cks/part0-environment/module-0.1-cks-overview.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4dd00c6d7cb7
+13-002,k8s/cks/part0-environment/module-0.2-security-lab.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0bafb67ec904
+13-003,k8s/cks/part0-environment/module-0.3-security-tools.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a001740f77fc
+13-004,k8s/cks/part0-environment/module-0.4-exam-strategy.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,41de56ba62f4
+13-005,k8s/cks/part1-cluster-setup/module-1.1-network-policies.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e6b7c87d95aa
+13-006,k8s/cks/part1-cluster-setup/module-1.2-cis-benchmarks.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6fdd5d5b2ce0
+13-007,k8s/cks/part1-cluster-setup/module-1.3-ingress-security.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,45236e505fd4
+13-008,k8s/cks/part1-cluster-setup/module-1.4-node-metadata.md,k8s/cks,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,28233511293d
+13-009,k8s/cks/part1-cluster-setup/module-1.5-gui-security.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fa14d07e5c49
+13-010,k8s/cks/part2-cluster-hardening/module-2.1-rbac-deep-dive.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4e4f42345aa0
+13-011,k8s/cks/part2-cluster-hardening/module-2.2-serviceaccount-security.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b518e0da6d3d
+13-012,k8s/cks/part2-cluster-hardening/module-2.3-api-server-security.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c3d6bd97d76d
+13-013,k8s/cks/part2-cluster-hardening/module-2.4-kubernetes-upgrades.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0ce17461df07
+13-014,k8s/cks/part2-cluster-hardening/module-2.5-restricting-api-access.md,k8s/cks,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a1382e04cd4f
+13-015,k8s/cks/part3-system-hardening/module-3.1-apparmor.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1668a1b9deb2
+13-016,k8s/cks/part3-system-hardening/module-3.2-seccomp.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bb7b6b750486
+13-017,k8s/cks/part3-system-hardening/module-3.3-kernel-hardening.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9fcd0102e40f
+13-018,k8s/cks/part3-system-hardening/module-3.4-network-security.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d5dbf0c6b44e
+13-019,k8s/cks/part4-microservice-vulnerabilities/module-4.1-security-contexts.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f2fa9903ea20
+13-020,k8s/cks/part4-microservice-vulnerabilities/module-4.2-pod-security-admission.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7850ea7d97c0
+13-021,k8s/cks/part4-microservice-vulnerabilities/module-4.3-secrets-management.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5ebf5b823656
+13-022,k8s/cks/part4-microservice-vulnerabilities/module-4.4-runtime-sandboxing.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4903a70420d8
+13-023,k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,82a86056c31e
+13-024,k8s/cks/part5-supply-chain-security/module-5.1-image-security.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,db20a6b64e91
+13-025,k8s/cks/part5-supply-chain-security/module-5.2-image-scanning.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,131a5b063774
+13-026,k8s/cks/part5-supply-chain-security/module-5.3-static-analysis.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,58b8406b8a39
+13-027,k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2438809ea0c1
+13-028,k8s/cks/part6-runtime-security/module-6.1-audit-logging.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7879cbd42600
+13-029,k8s/cks/part6-runtime-security/module-6.2-falco.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d548595bc596
+13-030,k8s/cks/part6-runtime-security/module-6.3-container-investigation.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,02afdb6d6910
+13-031,k8s/cks/part6-runtime-security/module-6.4-immutable-infrastructure.md,k8s/cks,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8974461f8428
+14-001,k8s/kcna/part0-introduction/module-0.1-kcna-overview.md,k8s/kcna,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+14-002,k8s/kcna/part0-introduction/module-0.2-study-strategy.md,k8s/kcna,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+14-003,k8s/kcna/part1-kubernetes-fundamentals/module-1.1-what-is-kubernetes.md,k8s/kcna,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+14-004,k8s/kcna/part1-kubernetes-fundamentals/module-1.2-container-fundamentals.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,dcb6ca670144
+14-005,k8s/kcna/part1-kubernetes-fundamentals/module-1.3-control-plane.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6df9d4011083
+14-006,k8s/kcna/part1-kubernetes-fundamentals/module-1.4-node-components.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2bfbd7adc2e6
+14-007,k8s/kcna/part1-kubernetes-fundamentals/module-1.5-pods.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ab8e351043b5
+14-008,k8s/kcna/part1-kubernetes-fundamentals/module-1.6-workload-resources.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,823b91a409af
+14-009,k8s/kcna/part1-kubernetes-fundamentals/module-1.7-services.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5b9ed30ba861
+14-010,k8s/kcna/part1-kubernetes-fundamentals/module-1.8-namespaces-labels.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,25253c0b7e86
+14-011,k8s/kcna/part1-kubernetes-fundamentals/module-1.9-debugging-basics.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f2bf6bf70009
+14-012,k8s/kcna/part2-container-orchestration/module-2.1-scheduling.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,23b25b79a122
+14-013,k8s/kcna/part2-container-orchestration/module-2.2-scaling.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,100698425bdf
+14-014,k8s/kcna/part2-container-orchestration/module-2.3-storage.md,k8s/kcna,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+14-015,k8s/kcna/part2-container-orchestration/module-2.4-configuration.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a746fa6431ca
+14-016,k8s/kcna/part3-cloud-native-architecture/module-3.1-cloud-native-principles.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,473871d47899
+14-017,k8s/kcna/part3-cloud-native-architecture/module-3.2-cncf-ecosystem.md,k8s/kcna,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+14-018,k8s/kcna/part3-cloud-native-architecture/module-3.3-patterns.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,73b362713dc2
+14-019,k8s/kcna/part3-cloud-native-architecture/module-3.4-observability-fundamentals.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5074450baa77
+14-020,k8s/kcna/part3-cloud-native-architecture/module-3.5-observability-tools.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,20dbb3eed7c9
+14-021,k8s/kcna/part3-cloud-native-architecture/module-3.6-security-basics.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,05d9f956db7e
+14-022,k8s/kcna/part3-cloud-native-architecture/module-3.7-community-collaboration.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6bba899ae40b
+14-023,k8s/kcna/part3-cloud-native-architecture/module-3.8-ai-ml-cloud-native.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e2a930a3a690
+14-024,k8s/kcna/part3-cloud-native-architecture/module-3.9-webassembly.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,59f40a3f0751
+14-025,k8s/kcna/part3-cloud-native-architecture/module-3.10-green-computing.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,adae20827b1e
+14-026,k8s/kcna/part4-application-delivery/module-4.1-ci-cd.md,k8s/kcna,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+14-027,k8s/kcna/part4-application-delivery/module-4.2-application-packaging.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bb6664b85732
+14-028,k8s/kcna/part4-application-delivery/module-4.3-release-strategies.md,k8s/kcna,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bc878e6d2f72
+15-001,k8s/kcsa/part0-introduction/module-0.1-kcsa-overview.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ad11a766034a
+15-002,k8s/kcsa/part0-introduction/module-0.2-security-mindset.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-003,k8s/kcsa/part1-cloud-native-security/module-1.1-four-cs.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8994cd9d3b12
+15-004,k8s/kcsa/part1-cloud-native-security/module-1.2-cloud-provider-security.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,20bc22226e36
+15-005,k8s/kcsa/part1-cloud-native-security/module-1.3-security-principles.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3c93866783f8
+15-006,k8s/kcsa/part2-cluster-component-security/module-2.1-control-plane-security.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3c4237200f67
+15-007,k8s/kcsa/part2-cluster-component-security/module-2.2-node-security.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,102d3875cdf9
+15-008,k8s/kcsa/part2-cluster-component-security/module-2.3-network-security.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5996f448d256
+15-009,k8s/kcsa/part2-cluster-component-security/module-2.4-pki-certificates.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a009f3de0f72
+15-010,k8s/kcsa/part3-security-fundamentals/module-3.1-pod-security.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1b4719c70820
+15-011,k8s/kcsa/part3-security-fundamentals/module-3.2-rbac.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-012,k8s/kcsa/part3-security-fundamentals/module-3.3-secrets.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-013,k8s/kcsa/part3-security-fundamentals/module-3.4-serviceaccounts.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1e44f5d801c0
+15-014,k8s/kcsa/part3-security-fundamentals/module-3.5-network-policies.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-015,k8s/kcsa/part4-threat-model/module-4.1-attack-surfaces.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6074650dd51b
+15-016,k8s/kcsa/part4-threat-model/module-4.2-vulnerabilities.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-017,k8s/kcsa/part4-threat-model/module-4.3-container-escape.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-018,k8s/kcsa/part4-threat-model/module-4.4-supply-chain.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,dcd068219366
+15-019,k8s/kcsa/part4-threat-model/module-4.5-threat-modeling-supply-chain-theory.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ee54b46e0129
+15-020,k8s/kcsa/part5-platform-security/module-5.1-image-security.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,94ba08bc8acf
+15-021,k8s/kcsa/part5-platform-security/module-5.2-observability.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-022,k8s/kcsa/part5-platform-security/module-5.3-runtime-security.md,k8s/kcsa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+15-023,k8s/kcsa/part5-platform-security/module-5.4-security-tooling.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b27e3afe8369
+15-024,k8s/kcsa/part6-compliance/module-6.1-compliance-frameworks.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b034299a045d
+15-025,k8s/kcsa/part6-compliance/module-6.2-cis-benchmarks.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,458d0baba159
+15-026,k8s/kcsa/part6-compliance/module-6.3-security-assessments.md,k8s/kcsa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,31e5ac3163dc
+16-001,k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md,k8s/ckne,can run,no,partly,run 52579063484 (14 of 16 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",da5a0e0aeb4b
+16-002,k8s/ckne/part1-core-service-operations/module-1.1-cni-ipam-multus-and-packet-triage.md,k8s/ckne,can run,no,partly,run 52579063484 (16 of 20 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,31f7c983cdf0
+16-003,k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md,k8s/ckne,can run,no,partly,run 52579063484 (38 of 41 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,"accepted, frozen",497c091b4e66
+16-004,k8s/ckne/part2-advanced-traffic/module-2.1-optimizing-llm-traffic.md,k8s/ckne,can run,no,partly,run 52579063484 (25 of 26 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,3a323db26a62
+16-005,k8s/ckne/part2-advanced-traffic/module-2.2-external-routing-and-egress-gateways.md,k8s/ckne,can run,no,partly,run 52579063484 (23 of 24 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,39872bb125c2
+16-006,k8s/ckne/part2-advanced-traffic/module-2.3-cross-cluster-discovery-and-load-balancing.md,k8s/ckne,can run,no,partly,run 52579063484 (20 of 23 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,78a5e1676355
+16-007,k8s/ckne/part3-security-observability-mock/module-3.1-gateway-tls-encryption-and-pod-authn-authz.md,k8s/ckne,can run,no,partly,run 52579063484 (27 of 29 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,c46939a8ab49
+16-008,k8s/ckne/part3-security-observability-mock/module-3.2-network-metrics-tracing-and-traffic-auditing.md,k8s/ckne,can run,no,partly,run 52579063484 (39 of 40 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,10d7215a61ce
+16-009,k8s/ckne/part3-security-observability-mock/module-3.3-full-mock-exam.md,k8s/ckne,can run,no,done,run 52579063484 (25 of 25 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,ed1b029f6ec6
+17-001,k8s/lfcs/module-1.1-exam-strategy-and-workflow.md,k8s/lfcs,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a8b573e5e460
+17-002,k8s/lfcs/module-1.2-essential-commands-practice.md,k8s/lfcs,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4cfd057d22f8
+17-003,k8s/lfcs/module-1.3-running-systems-and-networking-practice.md,k8s/lfcs,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1756dc531d23
+17-004,k8s/lfcs/module-1.4-storage-services-and-users-practice.md,k8s/lfcs,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,46179474905d
+17-005,k8s/lfcs/module-1.5-full-mock-exam.md,k8s/lfcs,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,61ce8201713c
+18-001,k8s/bridges/cluster-admin-to-platform-engineer.md,k8s/bridges,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a830607c8162
+18-002,k8s/bridges/onprem-readiness.md,k8s/bridges,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-003,k8s/capa/module-1.1-advanced-argo-workflows.md,k8s/capa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,aeddd3dc7925
+18-004,k8s/capa/module-1.2-argo-events.md,k8s/capa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7aef93d60a1d
+18-005,k8s/cba/module-1.1-backstage-dev-workflow.md,k8s/cba,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5e937e97527d
+18-006,k8s/cba/module-1.2-backstage-plugin-development.md,k8s/cba,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,40d4d25c5d56
+18-007,k8s/cba/module-1.3-backstage-catalog-infrastructure.md,k8s/cba,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,dd452434ceee
+18-008,k8s/cca/module-1.1-advanced-cilium.md,k8s/cca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1af76e0ad305
+18-009,k8s/cgoa/module-1.1-exam-strategy-and-blueprint-review.md,k8s/cgoa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c2841c5e2d0c
+18-010,k8s/cgoa/module-1.2-gitops-principles-review.md,k8s/cgoa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e64820dc4dcb
+18-011,k8s/cgoa/module-1.3-patterns-and-tooling-review.md,k8s/cgoa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a62860ac7f31
+18-012,k8s/cgoa/module-1.4-practice-questions-set-1.md,k8s/cgoa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,383842c3e6ef
+18-013,k8s/cgoa/module-1.5-practice-questions-set-2.md,k8s/cgoa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,125bbedd7c89
+18-014,k8s/cnpa/module-1.1-exam-strategy-and-blueprint-review.md,k8s/cnpa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-015,k8s/cnpa/module-1.2-core-platform-fundamentals-review.md,k8s/cnpa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,914f7d122dc7
+18-016,k8s/cnpa/module-1.3-delivery-apis-and-observability-review.md,k8s/cnpa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-017,k8s/cnpa/module-1.4-practice-questions-set-1.md,k8s/cnpa,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7174bbbcb130
+18-018,k8s/cnpa/module-1.5-practice-questions-set-2.md,k8s/cnpa,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-019,k8s/cnpe/module-1.1-exam-strategy-and-environment.md,k8s/cnpe,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,deaf1479f5d0
+18-020,k8s/cnpe/module-1.2-gitops-and-delivery-lab.md,k8s/cnpe,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,edc611b9e38f
+18-021,k8s/cnpe/module-1.3-platform-apis-and-self-service-lab.md,k8s/cnpe,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,37685031e06b
+18-022,k8s/cnpe/module-1.4-observability-security-and-operations-lab.md,k8s/cnpe,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,85592967fb02
+18-023,k8s/cnpe/module-1.5-full-mock-exam.md,k8s/cnpe,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1377fcce38ab
+18-024,k8s/extending/module-1.1-api-deep-dive.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0ae89751c777
+18-025,k8s/extending/module-1.2-crds-advanced.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9a54f735a7fe
+18-026,k8s/extending/module-1.3-controllers-client-go.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ef578ab80c2f
+18-027,k8s/extending/module-1.4-kubebuilder.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e04ba4cd8971
+18-028,k8s/extending/module-1.5-advanced-operators.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,182b98b27c7c
+18-029,k8s/extending/module-1.6-admission-webhooks.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a0c23b809147
+18-030,k8s/extending/module-1.7-scheduler-plugins.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,29fea4c98d8b
+18-031,k8s/extending/module-1.8-api-aggregation.md,k8s/extending,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e5d77b03a755
+18-032,k8s/finops/module-1.1-finops-fundamentals.md,k8s/finops,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7e88aabe015e
+18-033,k8s/finops/module-1.2-finops-practice.md,k8s/finops,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,343fedfa64da
+18-034,k8s/ica/module-1.1-istio-installation-architecture.md,k8s/ica,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5835943757e1
+18-035,k8s/ica/module-1.2-istio-traffic-management.md,k8s/ica,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3a4147b33be7
+18-036,k8s/ica/module-1.3-istio-security-troubleshooting.md,k8s/ica,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,592041783417
+18-037,k8s/ica/module-1.4-istio-observability.md,k8s/ica,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5635b42ac9be
+18-038,k8s/kca/module-1.1-advanced-kyverno-policies.md,k8s/kca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,09044feb09f1
+18-039,k8s/kca/module-1.2-kyverno-operations-cli.md,k8s/kca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7ce3549c0a0e
+18-040,k8s/otca/module-1.1-otel-sdk-deep-dive.md,k8s/otca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,06d35485881c
+18-041,k8s/otca/module-1.2-otel-collector-advanced.md,k8s/otca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a734a08aacb2
+18-042,k8s/pca/module-1.1-promql-deep-dive.md,k8s/pca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5c847f0dddbc
+18-043,k8s/pca/module-1.2-instrumentation-alerting.md,k8s/pca,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4cb6fc5dba81
+18-044,k8s/releases/exam-version-policy.md,k8s/releases,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-045,k8s/releases/practice-kind-matrix.md,k8s/releases,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,78f94bab0697
+18-046,k8s/releases/v1.35.md,k8s/releases,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-047,k8s/releases/v1.36.md,k8s/releases,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-048,k8s/releases/v1.37.md,k8s/releases,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+18-049,k8s/releases/v1.38.md,k8s/releases,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+19-001,cloud/advanced-operations/module-8.1-multi-account.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1239674db1f0
+19-002,cloud/advanced-operations/module-8.2-transit-hubs.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,11ceee3c87b2
+19-003,cloud/advanced-operations/module-8.3-cross-cluster-networking.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b34774c6271b
+19-004,cloud/advanced-operations/module-8.4-enterprise-identity.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3bc7b6c0855f
+19-005,cloud/advanced-operations/module-8.5-disaster-recovery.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,23427b7f2acc
+19-006,cloud/advanced-operations/module-8.6-active-active.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,dbb57d760ece
+19-007,cloud/advanced-operations/module-8.7-stateful-migration.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,93c5e7054ca3
+19-008,cloud/advanced-operations/module-8.8-cloud-cost.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7d732f98f429
+19-009,cloud/advanced-operations/module-8.9-observability-scale.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,11e989782f54
+19-010,cloud/advanced-operations/module-8.10-iac-scale.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7ab4426ef38d
+19-011,cloud/aks-deep-dive/module-7.1-aks-architecture.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b008bd81bf7f
+19-012,cloud/aks-deep-dive/module-7.2-aks-networking.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8d5546d488a6
+19-013,cloud/aks-deep-dive/module-7.3-aks-identity.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1e2559e17343
+19-014,cloud/aks-deep-dive/module-7.4-aks-production.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a31246412c51
+19-015,cloud/aks-deep-dive/module-7.5-aks-fleet-manager.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,244d38163bad
+19-016,cloud/architecture-patterns/module-4.1-managed-vs-selfmanaged.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,75f2db279d74
+19-017,cloud/architecture-patterns/module-4.2-multi-cluster.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,71ae33439eec
+19-018,cloud/architecture-patterns/module-4.3-cloud-iam.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0569c0203568
+19-019,cloud/architecture-patterns/module-4.4-vpc-topologies.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,94a5cc0f24e0
+19-020,cloud/aws-essentials/module-1.1-iam.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3f7a042e1eaa
+19-021,cloud/aws-essentials/module-1.2-vpc.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3d9d8f59bdf9
+19-022,cloud/aws-essentials/module-1.3-ec2.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,992e45b45133
+19-023,cloud/aws-essentials/module-1.4-s3.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,487eca7c4329
+19-024,cloud/aws-essentials/module-1.5-route53.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,baeaff71b002
+19-025,cloud/aws-essentials/module-1.6-ecr.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6d129abf6940
+19-026,cloud/aws-essentials/module-1.7-ecs-fargate.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,264f0fe17d2e
+19-027,cloud/aws-essentials/module-1.8-lambda.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1d1864a823de
+19-028,cloud/aws-essentials/module-1.9-secrets.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e0435dc651a4
+19-029,cloud/aws-essentials/module-1.10-cloudwatch.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,64b0d42924d6
+19-030,cloud/aws-essentials/module-1.11-cicd.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a1b3f54d87aa
+19-031,cloud/aws-essentials/module-1.12-cloudformation.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,201bb3fdabd9
+19-032,cloud/aws-essentials/module-1.13-data-ingestion.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3ba9755a1d50
+19-033,cloud/azure-essentials/module-3.1-entra-id.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e50cb8823380
+19-034,cloud/azure-essentials/module-3.2-vnet.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bd3c802194bf
+19-035,cloud/azure-essentials/module-3.3-vms.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bb1368e9af98
+19-036,cloud/azure-essentials/module-3.4-blob.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ce756c71da07
+19-037,cloud/azure-essentials/module-3.5-dns.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e8ace81721e6
+19-038,cloud/azure-essentials/module-3.6-acr.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,504f06cb0af3
+19-039,cloud/azure-essentials/module-3.7-aci-aca.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bc0c1211ce49
+19-040,cloud/azure-essentials/module-3.8-functions.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b3ac9f8bd280
+19-041,cloud/azure-essentials/module-3.9-key-vault.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,76e054e057e4
+19-042,cloud/azure-essentials/module-3.10-monitor.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,861abc8e8e6e
+19-043,cloud/azure-essentials/module-3.11-cicd.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e3ab45ed943c
+19-044,cloud/azure-essentials/module-3.12-bicep.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8276ad62f625
+19-045,cloud/azure-essentials/module-3.13-application-gateway.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b8cda2c563d3
+19-046,cloud/azure-essentials/module-3.14-app-service.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,373981a78a98
+19-047,cloud/azure-essentials/module-3.15-event-hub-event-grid.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,03ffc9c1d495
+19-048,cloud/azure-essentials/module-3.16-azure-sql.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,49d3938db224
+19-049,cloud/azure-essentials/module-3.17-backup-site-recovery.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1fe97b648cd0
+19-050,cloud/eks-deep-dive/module-5.1-eks-architecture.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7d31b2c3a2a5
+19-051,cloud/eks-deep-dive/module-5.2-eks-networking.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3630738172a2
+19-052,cloud/eks-deep-dive/module-5.3-eks-identity.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fea578760571
+19-053,cloud/eks-deep-dive/module-5.4-eks-storage.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a86dd8895039
+19-054,cloud/eks-deep-dive/module-5.5-eks-production.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fd80c25a9712
+19-055,cloud/enterprise-hybrid/module-10.1-landing-zones.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,36fc50161a1e
+19-056,cloud/enterprise-hybrid/module-10.2-governance.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e037ce58de4f
+19-057,cloud/enterprise-hybrid/module-10.3-compliance.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4a32c575fe41
+19-058,cloud/enterprise-hybrid/module-10.4-hybrid.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,84cc44432823
+19-059,cloud/enterprise-hybrid/module-10.5-fleet-management.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f7889e6d2433
+19-060,cloud/enterprise-hybrid/module-10.6-cluster-api.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,80fd5574faa9
+19-061,cloud/enterprise-hybrid/module-10.7-multi-cloud-mesh.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cb25685f2328
+19-062,cloud/enterprise-hybrid/module-10.8-enterprise-gitops.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,35b909306229
+19-063,cloud/enterprise-hybrid/module-10.9-zero-trust.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,73456382fffe
+19-064,cloud/enterprise-hybrid/module-10.10-enterprise-finops.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fd5f76d9d1ae
+19-065,cloud/enterprise-hybrid/module-10.11-cloud-custodian.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ca84cbbe412f
+19-066,cloud/gcp-essentials/module-2.1-iam.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bf05e6712c34
+19-067,cloud/gcp-essentials/module-2.2-vpc.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,31adb04a19a1
+19-068,cloud/gcp-essentials/module-2.3-compute.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,62b319fa8ce9
+19-069,cloud/gcp-essentials/module-2.4-gcs.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9ffaa091f700
+19-070,cloud/gcp-essentials/module-2.5-dns.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c8138091d7eb
+19-071,cloud/gcp-essentials/module-2.6-artifact-registry.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7701b765427c
+19-072,cloud/gcp-essentials/module-2.7-cloud-run.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4c1f3bfeb31d
+19-073,cloud/gcp-essentials/module-2.8-cloud-functions.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d239d7469a67
+19-074,cloud/gcp-essentials/module-2.9-secret-manager.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,96b9a41e73ee
+19-075,cloud/gcp-essentials/module-2.10-operations.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,45b54e837698
+19-076,cloud/gcp-essentials/module-2.11-cloud-build.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,121b18375996
+19-077,cloud/gcp-essentials/module-2.12-patterns.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d063427df35d
+19-078,cloud/gke-deep-dive/module-6.1-gke-architecture.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,61a338a9c37c
+19-079,cloud/gke-deep-dive/module-6.2-gke-networking.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6fc03ac1bd00
+19-080,cloud/gke-deep-dive/module-6.3-gke-identity.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ca48ad67c58f
+19-081,cloud/gke-deep-dive/module-6.4-gke-storage.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3f463995e58d
+19-082,cloud/gke-deep-dive/module-6.5-gke-fleet.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1c897fd7fc1c
+19-083,cloud/hyperscaler-rosetta-stone.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4e91a2f08480
+19-084,cloud/managed-services/module-9.1-databases.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,141520ec65ad
+19-085,cloud/managed-services/module-9.2-message-brokers.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3fee54171ef2
+19-086,cloud/managed-services/module-9.3-serverless.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1247c9deaa6d
+19-087,cloud/managed-services/module-9.4-object-storage.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8e800521b29e
+19-088,cloud/managed-services/module-9.5-caching.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,12079a21abfb
+19-089,cloud/managed-services/module-9.6-search.md,cloud,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fa692e7c718e
+19-090,cloud/managed-services/module-9.7-streaming.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0f7ca82aa80e
+19-091,cloud/managed-services/module-9.8-secrets-deep.md,cloud,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0271223d3897
+19-092,cloud/managed-services/module-9.9-api-gateways.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f37ffc065b69
+19-093,cloud/managed-services/module-9.10-analytics.md,cloud,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9df398ed447a
+20-001,platform/foundations/advanced-networking/module-1.1-dns-at-scale.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0569b6d135d8
+20-002,platform/foundations/advanced-networking/module-1.2-cdn-edge.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,73c652f62742
+20-003,platform/foundations/advanced-networking/module-1.3-waf-ddos.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,30bb811e918e
+20-004,platform/foundations/advanced-networking/module-1.4-bgp-routing.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,596af67999a0
+20-005,platform/foundations/advanced-networking/module-1.5-load-balancing.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,100c8ccb5708
+20-006,platform/foundations/advanced-networking/module-1.6-zero-trust.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a4e9dcd7b2e2
+20-007,platform/foundations/advanced-networking/module-1.7-ipv6-fundamentals.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,244da11dcc41
+20-008,platform/foundations/advanced-networking/module-1.8-dual-stack-k8s.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cf607d788641
+20-009,platform/foundations/advanced-networking/module-1.9-ipv6-only-k8s.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c247ea733f0a
+20-010,platform/foundations/distributed-systems/module-5.1-what-makes-systems-distributed.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d56e7525a4c5
+20-011,platform/foundations/distributed-systems/module-5.2-consensus-and-coordination.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,984cff06305c
+20-012,platform/foundations/distributed-systems/module-5.3-eventual-consistency.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8a1ecf3da367
+20-013,platform/foundations/distributed-systems/module-5.4-partial-failure-and-timeouts.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,977fb958d97d
+20-014,platform/foundations/distributed-systems/module-5.5-clock-skew-and-ordering.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,954b412ff4f0
+20-015,platform/foundations/ebpf/module-1.1-ebpf-fundamentals.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,db2b29df7cae
+20-016,platform/foundations/ebpf/module-1.2-ebpf-security-networking-deepdive.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,93ea11e1c9cc
+20-017,platform/foundations/engineering-leadership/module-1.1-incident-command.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-018,platform/foundations/engineering-leadership/module-1.2-postmortems.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-019,platform/foundations/engineering-leadership/module-1.3-oncall.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1fede7d823ee
+20-020,platform/foundations/engineering-leadership/module-1.4-adrs.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5c74a7f9655e
+20-021,platform/foundations/engineering-leadership/module-1.5-stakeholders.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-022,platform/foundations/engineering-leadership/module-1.6-mentorship.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d0b3a0a21390
+20-023,platform/foundations/observability-theory/module-3.1-what-is-observability.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-024,platform/foundations/observability-theory/module-3.2-the-three-pillars.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b5b7d3a67819
+20-025,platform/foundations/observability-theory/module-3.3-instrumentation-principles.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4e7faa51fe37
+20-026,platform/foundations/observability-theory/module-3.4-from-data-to-insight.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-027,platform/foundations/reliability-engineering/module-2.1-what-is-reliability.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-028,platform/foundations/reliability-engineering/module-2.2-failure-modes-and-effects.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-029,platform/foundations/reliability-engineering/module-2.3-redundancy-and-fault-tolerance.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bb1a9ac27ea8
+20-030,platform/foundations/reliability-engineering/module-2.4-measuring-and-improving-reliability.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-031,platform/foundations/reliability-engineering/module-2.5-slos-slis-error-budgets.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-032,platform/foundations/security-principles/module-4.1-security-mindset.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-033,platform/foundations/security-principles/module-4.2-defense-in-depth.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+20-034,platform/foundations/security-principles/module-4.3-identity-and-access.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,af30e3e4703f
+20-035,platform/foundations/security-principles/module-4.4-secure-by-default.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,403388c4f1f1
+20-036,platform/foundations/systems-thinking/module-1.1-what-is-systems-thinking.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,365eff39df45
+20-037,platform/foundations/systems-thinking/module-1.2-feedback-loops.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ceb693e2ff43
+20-038,platform/foundations/systems-thinking/module-1.3-mental-models-for-operations.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f1927f755d65
+20-039,platform/foundations/systems-thinking/module-1.4-complexity-and-emergent-behavior.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f5baa54bf549
+21-001,platform/disciplines/business-value/finops/module-1.1-finops-fundamentals.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,148899300031
+21-002,platform/disciplines/business-value/finops/module-1.2-k8s-cost-allocation.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,24525a771f9b
+21-003,platform/disciplines/business-value/finops/module-1.3-rightsizing.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,926b1d46b2ae
+21-004,platform/disciplines/business-value/finops/module-1.4-compute-optimization.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0229efedf59e
+21-005,platform/disciplines/business-value/finops/module-1.5-storage-network-costs.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e36fc1f5e98c
+21-006,platform/disciplines/business-value/finops/module-1.6-finops-culture.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cff1a4a062d6
+21-007,platform/disciplines/core-platform/leadership/module-1.1-platform-team-building.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-008,platform/disciplines/core-platform/leadership/module-1.2-developer-experience.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-009,platform/disciplines/core-platform/leadership/module-1.3-platform-as-product.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-010,platform/disciplines/core-platform/leadership/module-1.4-adoption-migration.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-011,platform/disciplines/core-platform/leadership/module-1.5-scaling-platform-org.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-012,platform/disciplines/core-platform/platform-engineering/module-2.1-what-is-platform-engineering.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,31af4357e184
+21-013,platform/disciplines/core-platform/platform-engineering/module-2.2-developer-experience.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-014,platform/disciplines/core-platform/platform-engineering/module-2.3-internal-developer-platforms.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,735e742e7408
+21-015,platform/disciplines/core-platform/platform-engineering/module-2.4-golden-paths.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,eca54cf8f50b
+21-016,platform/disciplines/core-platform/platform-engineering/module-2.5-self-service-infrastructure.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,df219867b163
+21-017,platform/disciplines/core-platform/platform-engineering/module-2.6-platform-maturity.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-018,platform/disciplines/core-platform/sre/module-1.1-what-is-sre.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-019,platform/disciplines/core-platform/sre/module-1.2-slos.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,57d12191f113
+21-020,platform/disciplines/core-platform/sre/module-1.3-error-budgets.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-021,platform/disciplines/core-platform/sre/module-1.4-toil-automation.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-022,platform/disciplines/core-platform/sre/module-1.5-incident-management.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5ee6b2b837af
+21-023,platform/disciplines/core-platform/sre/module-1.6-postmortems.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-024,platform/disciplines/core-platform/sre/module-1.7-capacity-planning.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4d24282b6044
+21-025,platform/disciplines/data-ai/ai-infrastructure/module-1.1-gpu-provisioning.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e80fe81890ed
+21-026,platform/disciplines/data-ai/ai-infrastructure/module-1.2-gpu-scheduling.md,platform,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,46cd6cc56f0c
+21-027,platform/disciplines/data-ai/ai-infrastructure/module-1.3-distributed-training.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f09fe2f03d93
+21-028,platform/disciplines/data-ai/ai-infrastructure/module-1.4-ai-storage.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e457f73a0c9b
+21-029,platform/disciplines/data-ai/ai-infrastructure/module-1.5-llm-serving.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,68c3eabb5daa
+21-030,platform/disciplines/data-ai/ai-infrastructure/module-1.6-ai-cost.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a1027c0eab24
+21-031,platform/disciplines/data-ai/aiops/module-6.1-aiops-foundations.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1f49f8cc56f3
+21-032,platform/disciplines/data-ai/aiops/module-6.2-anomaly-detection.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a197752fad78
+21-033,platform/disciplines/data-ai/aiops/module-6.3-event-correlation.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b76d06528f4d
+21-034,platform/disciplines/data-ai/aiops/module-6.4-root-cause-analysis.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d17a140dc464
+21-035,platform/disciplines/data-ai/aiops/module-6.5-predictive-operations.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,045274c7542e
+21-036,platform/disciplines/data-ai/aiops/module-6.6-auto-remediation.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9266c9a4e801
+21-037,platform/disciplines/data-ai/data-engineering/module-1.1-stateful-workloads.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6e3187c3e79b
+21-038,platform/disciplines/data-ai/data-engineering/module-1.2-kafka.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,075541df997e
+21-039,platform/disciplines/data-ai/data-engineering/module-1.3-flink.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5d367841a643
+21-040,platform/disciplines/data-ai/data-engineering/module-1.4-spark.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,500a35922444
+21-041,platform/disciplines/data-ai/data-engineering/module-1.5-airflow.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7bf1d445af87
+21-042,platform/disciplines/data-ai/data-engineering/module-1.6-lakehouse.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0cd8d30e4d1c
+21-043,platform/disciplines/data-ai/data-engineering/module-1.7-event-streaming-fundamentals.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-044,platform/disciplines/data-ai/data-engineering/module-1.8-cloudevents-event-driven-arch.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,059db2a5560a
+21-045,platform/disciplines/data-ai/data-engineering/module-1.9-nats-jetstream.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6e99798afc37
+21-046,platform/disciplines/data-ai/mlops/module-5.1-mlops-fundamentals.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,091c7d493ff9
+21-047,platform/disciplines/data-ai/mlops/module-5.2-feature-stores.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8ad5b0e47d83
+21-048,platform/disciplines/data-ai/mlops/module-5.3-model-training.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9b9b9e563ae7
+21-049,platform/disciplines/data-ai/mlops/module-5.4-model-serving.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,531f316ad8fe
+21-050,platform/disciplines/data-ai/mlops/module-5.5-model-monitoring.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,87ebf3da0a56
+21-051,platform/disciplines/data-ai/mlops/module-5.6-ml-pipelines.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b61793db9714
+21-052,platform/disciplines/data-ai/mlops/module-5.7-dvc-data-versioning.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b1db41cc0432
+21-053,platform/disciplines/data-ai/mlops/module-5.8-great-expectations-data-quality.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,34555699e6f7
+21-054,platform/disciplines/data-ai/mlops/module-5.9-ml-repository-hygiene.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,80b108638be6
+21-055,platform/disciplines/data-ai/mlops/module-5.10-model-serving-traffic-patterns.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,03a77d280ad9
+21-056,platform/disciplines/data-ai/mlops/module-5.11-drift-triggered-retraining.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b451dc7c8cfd
+21-057,platform/disciplines/data-ai/mlops/module-5.12-cml-for-ml-ci.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6b9c23d059b5
+21-058,platform/disciplines/delivery-automation/gitops/module-3.1-what-is-gitops.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f3bc56aa060f
+21-059,platform/disciplines/delivery-automation/gitops/module-3.2-repository-strategies.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-060,platform/disciplines/delivery-automation/gitops/module-3.3-environment-promotion.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-061,platform/disciplines/delivery-automation/gitops/module-3.4-drift-detection.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d48f5fb6c724
+21-062,platform/disciplines/delivery-automation/gitops/module-3.5-secrets.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5364f3eb7fe8
+21-063,platform/disciplines/delivery-automation/gitops/module-3.6-multi-cluster.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,61af34655f07
+21-064,platform/disciplines/delivery-automation/iac/module-6.1-iac-fundamentals.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5abf2d51399e
+21-065,platform/disciplines/delivery-automation/iac/module-6.2-iac-testing.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6c48fb5e4f10
+21-066,platform/disciplines/delivery-automation/iac/module-6.3-iac-security.md,platform,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cca4694f74c1
+21-067,platform/disciplines/delivery-automation/iac/module-6.4-iac-at-scale.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7e48a02f0c46
+21-068,platform/disciplines/delivery-automation/iac/module-6.5-drift-remediation.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d0f783d1d725
+21-069,platform/disciplines/delivery-automation/iac/module-6.6-iac-cost-management.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f793ec54c057
+21-070,platform/disciplines/delivery-automation/release-engineering/module-1.1-release-strategies.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,744ffff92405
+21-071,platform/disciplines/delivery-automation/release-engineering/module-1.2-argo-rollouts.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3a5d295a72ee
+21-072,platform/disciplines/delivery-automation/release-engineering/module-1.3-feature-flags.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,791e4f2652cd
+21-073,platform/disciplines/delivery-automation/release-engineering/module-1.4-global-releases.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4e8b7e55351b
+21-074,platform/disciplines/delivery-automation/release-engineering/module-1.5-release-metrics.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5dac9b77fc99
+21-075,platform/disciplines/reliability-security/chaos-engineering/module-1.1-chaos-principles.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-076,platform/disciplines/reliability-security/chaos-engineering/module-1.2-chaos-mesh.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7909ea159f77
+21-077,platform/disciplines/reliability-security/chaos-engineering/module-1.3-network-fault-injection.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4b5b61adf317
+21-078,platform/disciplines/reliability-security/chaos-engineering/module-1.4-stateful-chaos.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9253e601b427
+21-079,platform/disciplines/reliability-security/chaos-engineering/module-1.5-automating-chaos.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9bf2d50978e6
+21-080,platform/disciplines/reliability-security/devsecops/module-4.1-devsecops-fundamentals.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,06e75c646cb0
+21-081,platform/disciplines/reliability-security/devsecops/module-4.2-shift-left-security.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c6f89a644c38
+21-082,platform/disciplines/reliability-security/devsecops/module-4.3-security-cicd.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5aaf4acf25a7
+21-083,platform/disciplines/reliability-security/devsecops/module-4.4-supply-chain-security.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,be86965b5b83
+21-084,platform/disciplines/reliability-security/devsecops/module-4.5-runtime-security.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6f01ab6fa5e5
+21-085,platform/disciplines/reliability-security/devsecops/module-4.6-security-culture.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2345a8c7e61e
+21-086,platform/disciplines/reliability-security/devsecops/module-4.7-ai-agent-security.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+21-087,platform/disciplines/reliability-security/devsecops/supply-chain-defense-guide.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7627aebaaa5d
+21-088,platform/disciplines/reliability-security/networking/module-1.1-cni-architecture.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e1c1266bb12c
+21-089,platform/disciplines/reliability-security/networking/module-1.2-network-policy-design.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b935489eba80
+21-090,platform/disciplines/reliability-security/networking/module-1.3-service-mesh-strategy.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8bdc59c0d0f5
+21-091,platform/disciplines/reliability-security/networking/module-1.4-ingress-gateway.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cd7ed9dd5a17
+21-092,platform/disciplines/reliability-security/networking/module-1.5-multi-cluster-networking.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2d18f62e23cd
+22-001,platform/toolkits/cicd-delivery/ci-cd-pipelines/module-3.1-dagger.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b10eca912f12
+22-002,platform/toolkits/cicd-delivery/ci-cd-pipelines/module-3.2-tekton.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2ecb9cb27d76
+22-003,platform/toolkits/cicd-delivery/ci-cd-pipelines/module-3.3-argo-workflows.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,509a4dce9a10
+22-004,platform/toolkits/cicd-delivery/container-registries/module-13.1-harbor.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,395e88c1fc3c
+22-005,platform/toolkits/cicd-delivery/container-registries/module-13.2-zot.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,683349b89e71
+22-006,platform/toolkits/cicd-delivery/container-registries/module-13.3-dragonfly.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,13d3fc126709
+22-007,platform/toolkits/cicd-delivery/gitops-deployments/module-2.1-argocd.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,79ecb742418f
+22-008,platform/toolkits/cicd-delivery/gitops-deployments/module-2.2-argo-rollouts.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1cdfba3fec0f
+22-009,platform/toolkits/cicd-delivery/gitops-deployments/module-2.3-flux.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c77a03a71d26
+22-010,platform/toolkits/cicd-delivery/gitops-deployments/module-2.4-helm-kustomize.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c1d9f704206a
+22-011,platform/toolkits/cicd-delivery/gitops-deployments/module-2.5-dapr-buildpacks.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a58e8b506211
+22-012,platform/toolkits/cicd-delivery/source-control/module-11.1-gitlab.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,38ae006efb2e
+22-013,platform/toolkits/cicd-delivery/source-control/module-11.2-gitea-forgejo.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e406944ae352
+22-014,platform/toolkits/cicd-delivery/source-control/module-11.3-github-advanced.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,89e658fbd52d
+22-015,platform/toolkits/data-ai-platforms/cloud-native-databases/module-15.1-cockroachdb.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bbf3abee515e
+22-016,platform/toolkits/data-ai-platforms/cloud-native-databases/module-15.2-cloudnativepg.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,51c2cd9092fa
+22-017,platform/toolkits/data-ai-platforms/cloud-native-databases/module-15.3-serverless-databases.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cdca8413209f
+22-018,platform/toolkits/data-ai-platforms/cloud-native-databases/module-15.4-vitess.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e02564562ea5
+22-019,platform/toolkits/data-ai-platforms/cloud-native-databases/module-15.5-etcd-operator.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cdaf56358373
+22-020,platform/toolkits/data-ai-platforms/ml-platforms/module-9.1-kubeflow.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,63b28a2f8ada
+22-021,platform/toolkits/data-ai-platforms/ml-platforms/module-9.2-mlflow.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e399a2b928d6
+22-022,platform/toolkits/data-ai-platforms/ml-platforms/module-9.3-feature-stores.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,703161b65aad
+22-023,platform/toolkits/data-ai-platforms/ml-platforms/module-9.4-vllm.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9a8e64851692
+22-024,platform/toolkits/data-ai-platforms/ml-platforms/module-9.5-ray-serve.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b2027b7b6388
+22-025,platform/toolkits/data-ai-platforms/ml-platforms/module-9.6-langchain-llamaindex.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d14240fba8c5
+22-026,platform/toolkits/data-ai-platforms/ml-platforms/module-9.7-gpu-scheduling.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,32ccc9a6b5de
+22-027,platform/toolkits/data-ai-platforms/ml-platforms/module-9.8-kserve.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b991e6a782b7
+22-028,platform/toolkits/data-ai-platforms/ml-platforms/module-9.9-seldon-core.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fd5d7a650412
+22-029,platform/toolkits/data-ai-platforms/ml-platforms/module-9.10-bentoml.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7752d13c4551
+22-030,platform/toolkits/data-ai-platforms/ml-platforms/module-9.11-bare-metal-mlops.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1c1c77e074f1
+22-031,platform/toolkits/developer-experience/devex-tools/module-8.1-k9s-cli.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f2b2248cdd4c
+22-032,platform/toolkits/developer-experience/devex-tools/module-8.2-telepresence-tilt.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,311afbc00121
+22-033,platform/toolkits/developer-experience/devex-tools/module-8.3-local-kubernetes.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c7b38506974c
+22-034,platform/toolkits/developer-experience/devex-tools/module-8.4-devpod.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,eaa74d33be0e
+22-035,platform/toolkits/developer-experience/devex-tools/module-8.5-gitpod-codespaces.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,75a0310b87b0
+22-036,platform/toolkits/developer-experience/scaling-reliability/module-6.1-karpenter.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c1a301ca81b0
+22-037,platform/toolkits/developer-experience/scaling-reliability/module-6.2-keda.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e7163c92f7cc
+22-038,platform/toolkits/developer-experience/scaling-reliability/module-6.3-velero.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ddb09cee79dd
+22-039,platform/toolkits/developer-experience/scaling-reliability/module-6.4-finops-opencost.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e1c79b8e927e
+22-040,platform/toolkits/developer-experience/scaling-reliability/module-6.5-chaos-engineering.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b40445d25c8b
+22-041,platform/toolkits/developer-experience/scaling-reliability/module-6.6-knative.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,db715b0b4d53
+22-042,platform/toolkits/infrastructure-networking/iac-tools/module-7.1-terraform.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8eb5a7f4409f
+22-043,platform/toolkits/infrastructure-networking/iac-tools/module-7.2-opentofu.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ae77d5e43298
+22-044,platform/toolkits/infrastructure-networking/iac-tools/module-7.3-pulumi.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6b2a01e60194
+22-045,platform/toolkits/infrastructure-networking/iac-tools/module-7.4-ansible.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c12532e6f996
+22-046,platform/toolkits/infrastructure-networking/iac-tools/module-7.5-cloudformation.md,platform,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bd9c2ffd0d90
+22-047,platform/toolkits/infrastructure-networking/iac-tools/module-7.6-bicep.md,platform,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3e8518a9ebab
+22-048,platform/toolkits/infrastructure-networking/iac-tools/module-7.7-winglang.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b18f54fe8ad2
+22-049,platform/toolkits/infrastructure-networking/iac-tools/module-7.8-sst.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ea2bc035e298
+22-050,platform/toolkits/infrastructure-networking/iac-tools/module-7.9-system-initiative.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e1085c5be533
+22-051,platform/toolkits/infrastructure-networking/iac-tools/module-7.10-nitric.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,06c6af19aa52
+22-052,platform/toolkits/infrastructure-networking/iac-tools/module-7.11-hcp-terraform-workflows.md,platform,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1458b16fecbd
+22-053,platform/toolkits/infrastructure-networking/iac-tools/module-7.12-ansible-operator-sdk.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,57b33d0fbe81
+22-054,platform/toolkits/infrastructure-networking/iac-tools/module-7.13-advanced-watches-yaml.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,319585747ec8
+22-055,platform/toolkits/infrastructure-networking/iac-tools/module-7.14-awx-tower-eda.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c39373263e1b
+22-056,platform/toolkits/infrastructure-networking/iac-tools/module-7.15-helm-ansible-go-operator-decision.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,171a1aa9f9f8
+22-057,platform/toolkits/infrastructure-networking/iac-tools/module-7.16-production-ansible-operator-patterns.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f101a9c4a553
+22-058,platform/toolkits/infrastructure-networking/iac-tools/module-7.17-testing-ansible-operators.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c75a2014b044
+22-059,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.1-k3s.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,99718aeab8e0
+22-060,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.2-k0s.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,adc3cc46d888
+22-061,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.3-microk8s.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f0f07ace560e
+22-062,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.4-talos.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f256ab8c27bd
+22-063,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.5-openshift.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6cf23fa37355
+22-064,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.6-managed-kubernetes.md,platform,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,820d58e7890c
+22-065,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.7-rke2.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,143d39306383
+22-066,platform/toolkits/infrastructure-networking/k8s-distributions/module-14.8-edge-distros-landscape.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,dec292cc1eb4
+22-067,platform/toolkits/infrastructure-networking/networking/module-5.1-cilium.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,457774fd7dbc
+22-068,platform/toolkits/infrastructure-networking/networking/module-5.2-service-mesh.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,31f896ed6592
+22-069,platform/toolkits/infrastructure-networking/networking/module-5.3-dns-deep-dive.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3e4dc91ae228
+22-070,platform/toolkits/infrastructure-networking/networking/module-5.4-metallb.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,db865d504cbf
+22-071,platform/toolkits/infrastructure-networking/networking/module-5.5-flannel.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,587678e02731
+22-072,platform/toolkits/infrastructure-networking/networking/module-5.6-calico.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d5b1f2a53dad
+22-073,platform/toolkits/infrastructure-networking/networking/module-5.7-kube-router.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7e87d4f67de1
+22-074,platform/toolkits/infrastructure-networking/networking/module-5.8-multus.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,12eef87532f3
+22-075,platform/toolkits/infrastructure-networking/platforms/module-3.4-kubebuilder.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5f77cf3afb0c
+22-076,platform/toolkits/infrastructure-networking/platforms/module-3.5-cluster-api.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c36ac2a20a55
+22-077,platform/toolkits/infrastructure-networking/platforms/module-3.6-vcluster.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,db2a6aaeb5eb
+22-078,platform/toolkits/infrastructure-networking/platforms/module-7.1-backstage.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9e93680673c5
+22-079,platform/toolkits/infrastructure-networking/platforms/module-7.2-crossplane.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ba5ed64179ee
+22-080,platform/toolkits/infrastructure-networking/platforms/module-7.3-cert-manager.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3f8085f42d65
+22-081,platform/toolkits/infrastructure-networking/storage/module-16.1-rook-ceph.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,48adbe8d8abe
+22-082,platform/toolkits/infrastructure-networking/storage/module-16.2-minio.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4cbefe93f46f
+22-083,platform/toolkits/infrastructure-networking/storage/module-16.3-longhorn.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d5bb692b67dd
+22-084,platform/toolkits/observability-intelligence/aiops-tools/module-10.1-anomaly-detection-tools.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6e567d3be644
+22-085,platform/toolkits/observability-intelligence/aiops-tools/module-10.2-event-correlation-platforms.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d7638407bc5d
+22-086,platform/toolkits/observability-intelligence/aiops-tools/module-10.3-observability-ai-features.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ff3c3608c004
+22-087,platform/toolkits/observability-intelligence/aiops-tools/module-10.4-building-custom-aiops.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0ef9aef800ad
+22-088,platform/toolkits/observability-intelligence/observability/module-1.1-prometheus.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c78c5cfe8d9d
+22-089,platform/toolkits/observability-intelligence/observability/module-1.2-opentelemetry.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,02e11dcb18a7
+22-090,platform/toolkits/observability-intelligence/observability/module-1.3-grafana.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4b6ecff4d057
+22-091,platform/toolkits/observability-intelligence/observability/module-1.4-loki.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,94dadd5ae698
+22-092,platform/toolkits/observability-intelligence/observability/module-1.5-tracing.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,65304ded91e3
+22-093,platform/toolkits/observability-intelligence/observability/module-1.6-pixie.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a3e954a65f92
+22-094,platform/toolkits/observability-intelligence/observability/module-1.7-hubble.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bb3f9065e584
+22-095,platform/toolkits/observability-intelligence/observability/module-1.8-coroot.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0010b60009d7
+22-096,platform/toolkits/observability-intelligence/observability/module-1.9-continuous-profiling.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,54afce2f301a
+22-097,platform/toolkits/observability-intelligence/observability/module-1.10-slo-tooling.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1aa8ca8a0be7
+22-098,platform/toolkits/observability-intelligence/observability/module-1.11-ebpf-tracing-tools.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,09c068e03ab2
+22-099,platform/toolkits/observability-intelligence/observability/module-1.12-otel-collector-production.md,platform,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+22-100,platform/toolkits/security-quality/code-quality/module-12.1-sonarqube.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e1d43d27f0cf
+22-101,platform/toolkits/security-quality/code-quality/module-12.2-semgrep.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8aff337a8eaa
+22-102,platform/toolkits/security-quality/code-quality/module-12.3-codeql.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,94c567098a3a
+22-103,platform/toolkits/security-quality/code-quality/module-12.4-snyk.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,902e5f017d16
+22-104,platform/toolkits/security-quality/code-quality/module-12.5-trivy.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c800a287a6b1
+22-105,platform/toolkits/security-quality/security-tools/module-4.1-vault-eso.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0063ffde5511
+22-106,platform/toolkits/security-quality/security-tools/module-4.2-opa-gatekeeper.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6515e58e9f3b
+22-107,platform/toolkits/security-quality/security-tools/module-4.3-falco.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ccd92c5c0b1f
+22-108,platform/toolkits/security-quality/security-tools/module-4.4-supply-chain.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e94bcb059435
+22-109,platform/toolkits/security-quality/security-tools/module-4.5-tetragon.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bdfcda4fdbfd
+22-110,platform/toolkits/security-quality/security-tools/module-4.6-kubearmor.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c366544fb0ac
+22-111,platform/toolkits/security-quality/security-tools/module-4.7-kyverno.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d7d419217a9b
+22-112,platform/toolkits/security-quality/security-tools/module-4.8-spiffe-spire.md,platform,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,77eb9fed75ce
+23-001,on-premises/ai-ml-infrastructure/module-9.1-gpu-nodes-accelerated.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c750fb7c0973
+23-002,on-premises/ai-ml-infrastructure/module-9.2-private-ai-training.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9183b137600f
+23-003,on-premises/ai-ml-infrastructure/module-9.3-private-llm-serving.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,949c79f0665e
+23-004,on-premises/ai-ml-infrastructure/module-9.4-private-mlops-platform.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fe2b7f2014a6
+23-005,on-premises/ai-ml-infrastructure/module-9.5-private-aiops.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,00701009596d
+23-006,on-premises/ai-ml-infrastructure/module-9.6-high-performance-storage-ai.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9241e111507b
+23-007,on-premises/multi-cluster/module-5.1-private-cloud.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,665d3e866076
+23-008,on-premises/multi-cluster/module-5.2-multi-cluster-control-planes.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,536db2fbdaf2
+23-009,on-premises/multi-cluster/module-5.3-cluster-api-bare-metal.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7add9388ad17
+23-010,on-premises/multi-cluster/module-5.4-fleet-management.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,810447151799
+23-011,on-premises/multi-cluster/module-5.5-active-active-multi-site.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,997ad1cb9493
+23-012,on-premises/multi-cluster/module-5.6-gardener.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3892e81083ce
+23-013,on-premises/multi-cluster/module-5.7-multi-cluster-on-prem.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fc6d75761284
+23-014,on-premises/multi-cluster/module-5.8-openstack-on-kubernetes.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,24e5aa4510bd
+23-015,on-premises/multi-cluster/module-5.9-vmware-tanzu.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7c1dada864db
+23-016,on-premises/multi-cluster/module-5.10-edge-fleet-patterns.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5329cb3b8811
+23-017,on-premises/multi-cluster/module-5.11-disconnected-airgapped-k8s-ops.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5ae4e70ff8f9
+23-018,on-premises/networking/module-3.1-datacenter-networking.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c6458ba9b9a1
+23-019,on-premises/networking/module-3.2-bgp-routing.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7aa2b738c691
+23-020,on-premises/networking/module-3.3-load-balancing.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7118f20b02e7
+23-021,on-premises/networking/module-3.4-dns-certs.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4dea32033218
+23-022,on-premises/networking/module-3.5-cross-cluster-networking.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,edda36b6bd80
+23-023,on-premises/networking/module-3.6-service-mesh-bare-metal.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0bd3bd7c786d
+23-024,on-premises/operations/module-7.1-upgrades.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a573e20b16b5
+23-025,on-premises/operations/module-7.2-hardware-lifecycle.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8564d6afaafd
+23-026,on-premises/operations/module-7.3-node-remediation.md,on-premises,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,32cbcc00e8e7
+23-027,on-premises/operations/module-7.4-observability.md,on-premises,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+23-028,on-premises/operations/module-7.5-capacity-expansion.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b80dbd098473
+23-029,on-premises/operations/module-7.6-self-hosted-cicd.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8aa528400617
+23-030,on-premises/operations/module-7.7-self-hosted-registry.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f1709ec0ac7e
+23-031,on-premises/operations/module-7.8-observability-at-scale.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,83840b92aef6
+23-032,on-premises/operations/module-7.9-serverless-bare-metal.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,47e00bff4a07
+23-033,on-premises/planning/module-1.1-case-for-on-prem.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,80ace538b977
+23-034,on-premises/planning/module-1.2-server-sizing.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4403c0eb25a0
+23-035,on-premises/planning/module-1.3-cluster-topology.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,640dca59e787
+23-036,on-premises/planning/module-1.4-tco-budget.md,on-premises,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+23-037,on-premises/planning/module-1.5-onprem-finops-chargeback.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f0e5cf93b04c
+23-038,on-premises/provisioning/module-2.1-datacenter-fundamentals.md,on-premises,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a47c9a2f4e72
+23-039,on-premises/provisioning/module-2.2-pxe-provisioning.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d7ed37a6ae97
+23-040,on-premises/provisioning/module-2.3-immutable-os.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c39517f508d9
+23-041,on-premises/provisioning/module-2.4-declarative-bare-metal.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9b6e28d13507
+23-042,on-premises/resilience/module-8.1-multi-site-dr.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,087113365571
+23-043,on-premises/resilience/module-8.2-hybrid-connectivity.md,on-premises,can run,no,partly,run 52579063484 (6 of 9 blocks),not needed,,unknown,,unknown,,unknown,,unknown,,,,26cfb695a0d5
+23-044,on-premises/resilience/module-8.3-cloud-repatriation.md,on-premises,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ce8772b246c2
+23-045,on-premises/security/module-6.1-air-gapped.md,on-premises,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9c0fd93221f6
+23-046,on-premises/security/module-6.2-hardware-security.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,035340bbf537
+23-047,on-premises/security/module-6.3-enterprise-identity.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8af1e1841690
+23-048,on-premises/security/module-6.4-compliance.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,da471d4b88f3
+23-049,on-premises/security/module-6.5-workload-identity-spiffe.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f5abf81b5ce6
+23-050,on-premises/security/module-6.6-secrets-management-vault.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,db141e5f9fb6
+23-051,on-premises/security/module-6.7-policy-as-code.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,47892d0a88f3
+23-052,on-premises/security/module-6.8-zero-trust-architecture.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,10106547f1ba
+23-053,on-premises/storage/module-4.1-storage-architecture.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b24a68eb4b45
+23-054,on-premises/storage/module-4.2-ceph-rook.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2e5f6221f440
+23-055,on-premises/storage/module-4.3-local-storage.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,53bd37b330ca
+23-056,on-premises/storage/module-4.4-object-storage-bare-metal.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f6158fa8217b
+23-057,on-premises/storage/module-4.5-database-operators.md,on-premises,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4edf5a82bd20
+24-001,ai/ai-building/module-1.1-from-chat-to-ai-systems.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-002,ai/ai-building/module-1.2-models-apis-context-structured-output.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,191db22b7296
+24-003,ai/ai-building/module-1.3-tools-retrieval-and-boundaries.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-004,ai/ai-building/module-1.4-evaluation-iteration-and-shipping-v1.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7a1027cf7e58
+24-005,ai/ai-engineering-foundations/module-1.1-prompt-fundamentals.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-006,ai/ai-engineering-foundations/module-1.2-reasoning-and-logic-prompts.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9279ba4e192c
+24-007,ai/ai-engineering-foundations/module-1.3-prompt-safety-and-evaluation.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-008,ai/ai-engineering-foundations/module-1.4-prompt-libraries-and-contracts.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4e1aff0882e0
+24-009,ai/ai-engineering-foundations/module-2.1-context-fundamentals.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6492914e5170
+24-010,ai/ai-engineering-foundations/module-2.2-repository-engineering-for-agents.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,670a20c785cf
+24-011,ai/ai-engineering-foundations/module-2.3-retrieval-tools-and-memory-boundaries.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,92b883ba64c2
+24-012,ai/ai-engineering-foundations/module-2.4-dynamic-context-orchestration.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,99a57a54f4a1
+24-013,ai/ai-engineering-foundations/module-3.1-harness-fundamentals-layers-and-system-of-record.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,492cc540da82
+24-014,ai/ai-engineering-foundations/module-3.2-guardrails-gates-and-agent-legible-apps.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6458b7f67219
+24-015,ai/ai-engineering-foundations/module-3.3-operating-the-harness.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fa6d2a7ff153
+24-016,ai/ai-engineering-foundations/module-4.1-symphony-work-orchestration-as-applied-harness.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,01fead4768b3
+24-017,ai/ai-for-kubernetes-platform-work/module-1.1-ai-for-yaml-manifests-config-review.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d71865b831d7
+24-018,ai/ai-for-kubernetes-platform-work/module-1.2-ai-for-kubernetes-troubleshooting-and-triage.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2abe53684dbb
+24-019,ai/ai-for-kubernetes-platform-work/module-1.3-ai-for-platform-and-sre-workflows.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e783d7ff447e
+24-020,ai/ai-for-kubernetes-platform-work/module-1.4-trust-boundaries-for-infrastructure-ai-use.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2b85207b583c
+24-021,ai/ai-native-work/module-1.1-practical-ai-tool-use.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,15805cb9fd8f
+24-022,ai/ai-native-work/module-1.2-ai-agents-and-assistants.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e7f4377692d5
+24-023,ai/ai-native-work/module-1.3-designing-ai-workflows.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,caa8152ddc72
+24-024,ai/ai-native-work/module-1.4-human-in-the-loop-habits.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,821d0aca39c8
+24-025,ai/foundations/module-1.1-what-is-ai.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-026,ai/foundations/module-1.2-what-are-llms.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f9866945d2f7
+24-027,ai/foundations/module-1.3-prompting-basics.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-028,ai/foundations/module-1.4-how-to-verify-ai-output.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,13ee40fdffc0
+24-029,ai/foundations/module-1.5-privacy-safety-and-trust.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,67457b3a0f3f
+24-030,ai/foundations/module-1.6-using-ai-for-learning-writing-research-and-coding.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,91b3f951e765
+24-031,ai/open-models-local-inference/module-1.1-open-models-and-model-hubs.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-032,ai/open-models-local-inference/module-1.2-hugging-face-for-learners.md,ai,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+24-033,ai/open-models-local-inference/module-1.3-quantization-and-model-formats.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,02c7209fce04
+24-034,ai/open-models-local-inference/module-1.4-mlx-on-apple-silicon.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,421e4aede56f
+24-035,ai/open-models-local-inference/module-1.5-running-open-models-on-linux-boxes.md,ai,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0ce9edb7b640
+24-036,ai/open-models-local-inference/module-1.6-choosing-between-ollama-mlx-transformers-vllm.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,956f587f2f1b
+24-037,ai/open-models-local-inference/module-1.7-gemma-4-and-the-open-model-landscape.md,ai,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fc5db586d860
+25-001,ai-ml-engineering/advanced-genai/module-1.1-fine-tuning-llms.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c45914c8a8a3
+25-002,ai-ml-engineering/advanced-genai/module-1.2-lora-parameter-efficient-fine-tuning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bf293a9f7211
+25-003,ai-ml-engineering/advanced-genai/module-1.3-diffusion-models.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cd9b151b76c0
+25-004,ai-ml-engineering/advanced-genai/module-1.4-rlhf-alignment.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d1d0644087ff
+25-005,ai-ml-engineering/advanced-genai/module-1.5-advanced-generation-techniques.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,195adde00736
+25-006,ai-ml-engineering/advanced-genai/module-1.6-llm-evaluation.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d946f4412da7
+25-007,ai-ml-engineering/advanced-genai/module-1.7-ai-red-teaming.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e953565e1456
+25-008,ai-ml-engineering/advanced-genai/module-1.8-ai-safety-alignment.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3bf01de5fd56
+25-009,ai-ml-engineering/advanced-genai/module-1.9-modern-peft-dora-pissa.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3475c31c9895
+25-010,ai-ml-engineering/advanced-genai/module-1.10-single-gpu-local-fine-tuning.md,ai-ml-engineering,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,33b349e3c447
+25-011,ai-ml-engineering/advanced-genai/module-1.11-multi-gpu-home-lab-fine-tuning.md,ai-ml-engineering,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cc344704a097
+25-012,ai-ml-engineering/advanced-genai/module-1.12-reasoning-models-and-grpo.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,afbf498140d2
+25-013,ai-ml-engineering/ai-infrastructure/module-1.1-cloud-ai-services.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,6528bf71a8fe
+25-014,ai-ml-engineering/ai-infrastructure/module-1.2-aiops.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,408f188ee239
+25-015,ai-ml-engineering/ai-infrastructure/module-1.3-vllm-sglang-inference.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,107044d23587
+25-016,ai-ml-engineering/ai-infrastructure/module-1.4-local-inference-stack-for-learners.md,ai-ml-engineering,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8ef841a9debd
+25-017,ai-ml-engineering/ai-infrastructure/module-1.5-home-ai-operations-cost-model.md,ai-ml-engineering,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,453343666b6f
+25-018,ai-ml-engineering/ai-infrastructure/module-1.6-memory-bandwidth-math.md,ai-ml-engineering,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+25-019,ai-ml-engineering/ai-infrastructure/module-1.7-production-inference-engines.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,dcdcf5385fac
+25-020,ai-ml-engineering/ai-infrastructure/module-1.8-inference-benchmarking.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,333dde121dae
+25-021,ai-ml-engineering/ai-native-development/module-1.1-ai-coding-tools-landscape.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a2790e7c27d4
+25-022,ai-ml-engineering/ai-native-development/module-1.2-local-models-for-ai-coding.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,45b0ddfafced
+25-023,ai-ml-engineering/ai-native-development/module-1.3-claude-code-cli-deep-dive.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f927624b0b4e
+25-024,ai-ml-engineering/ai-native-development/module-1.4-agent-first-ides.md,ai-ml-engineering,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+25-025,ai-ml-engineering/ai-native-development/module-1.5-cli-ai-coding-agents.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,84723091dfb8
+25-026,ai-ml-engineering/ai-native-development/module-1.7-ai-powered-code-generation.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ba918741e3f3
+25-027,ai-ml-engineering/ai-native-development/module-1.8-ai-assisted-debugging-optimization.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4703f968d8f1
+25-028,ai-ml-engineering/ai-native-development/module-1.9-building-with-ai-coding-assistants.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cfa3860195e6
+25-029,ai-ml-engineering/ai-native-development/module-1.10-anthropic-agent-sdk-and-runtime-patterns.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d9e6607f9e9b
+25-030,ai-ml-engineering/bridges/ai-builder-to-platform-engineer.md,ai-ml-engineering,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+25-031,ai-ml-engineering/bridges/home-lab-to-private-ai-infra.md,ai-ml-engineering,no commands,no,not needed,,not needed,,unknown,,unknown,,unknown,,unknown,,,,
+25-032,ai-ml-engineering/deep-learning/module-1.1-numpy-pandas-data-tooling.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8ff72009b8cb
+25-033,ai-ml-engineering/deep-learning/module-1.1.1-nn-math-warmup.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,28f52cec8c0a
+25-034,ai-ml-engineering/deep-learning/module-1.1.2-neuron-from-scratch.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e6c6b4d4ca79
+25-035,ai-ml-engineering/deep-learning/module-1.1.3-forward-propagation-mlp.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,58de24315181
+25-036,ai-ml-engineering/deep-learning/module-1.1.4-activation-functions.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,866ad8778d31
+25-037,ai-ml-engineering/deep-learning/module-1.1.5-loss-functions-output-heads.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,be44a5c8bc77
+25-038,ai-ml-engineering/deep-learning/module-1.1.6-backprop-by-hand-dense-nets.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,385692b2e3dc
+25-039,ai-ml-engineering/deep-learning/module-1.1.7-tiny-numpy-nn-lab.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,28775dacb97d
+25-040,ai-ml-engineering/deep-learning/module-1.1.8-computational-graphs-scalar-autograd.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8ba964a3e0cc
+25-041,ai-ml-engineering/deep-learning/module-1.2-pytorch-fundamentals.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2d3395ffc28d
+25-042,ai-ml-engineering/deep-learning/module-1.3-training-neural-networks.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,52702d4867eb
+25-043,ai-ml-engineering/deep-learning/module-1.3.1-initialization-signal-propagation.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2580544e7d5a
+25-044,ai-ml-engineering/deep-learning/module-1.3.2-optimizers-lr-dynamics.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,94263aabbc8f
+25-045,ai-ml-engineering/deep-learning/module-1.3.3-regularization-generalization.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cd463c18dbb8
+25-046,ai-ml-engineering/deep-learning/module-1.3.4-normalization-layers.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,27766dec164f
+25-047,ai-ml-engineering/deep-learning/module-1.3.5-training-diagnostics-playbook.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0d811b5b1edc
+25-048,ai-ml-engineering/deep-learning/module-1.3.6-numerical-stability-precision.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9c2d568a73a0
+25-049,ai-ml-engineering/deep-learning/module-1.4.1-embeddings-representation-learning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,81a852233c94
+25-050,ai-ml-engineering/deep-learning/module-1.4.2-residual-deep-architectures.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bba1ab5edbac
+25-051,ai-ml-engineering/deep-learning/module-1.4.3-attention-from-scratch.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,eb0ada425f12
+25-052,ai-ml-engineering/deep-learning/module-1.4.4-transformer-block-from-scratch.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,068472e478d6
+25-053,ai-ml-engineering/deep-learning/module-1.5-cnns-computer-vision.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,081fa2b1cbba
+25-054,ai-ml-engineering/deep-learning/module-1.6-rnns-sequence-models.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,decc84ce8af1
+25-055,ai-ml-engineering/deep-learning/module-1.7-capstone-train-a-real-net.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2e39ac5743ee
+25-056,ai-ml-engineering/deep-learning/module-1.8-self-supervised-learning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8ddd371dccac
+25-057,ai-ml-engineering/deep-learning/module-1.9-graph-neural-networks.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,07a7084ce9aa
+25-058,ai-ml-engineering/deep-learning/module-1.10-modern-transformers-rope-and-attention.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c657552d6a4f
+25-059,ai-ml-engineering/frameworks-agents/module-1.1-langchain-fundamentals.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e5f315a2a2c4
+25-060,ai-ml-engineering/frameworks-agents/module-1.2-langchain-advanced.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bbd0144d1d20
+25-061,ai-ml-engineering/frameworks-agents/module-1.3-langgraph-for-agents.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8ef143e8d9dd
+25-062,ai-ml-engineering/frameworks-agents/module-1.4-llamaindex.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,588dec9f4e54
+25-063,ai-ml-engineering/frameworks-agents/module-1.5-building-ai-agents.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,615a37db273e
+25-064,ai-ml-engineering/frameworks-agents/module-1.6-agent-memory-planning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d50aabe60dd8
+25-065,ai-ml-engineering/frameworks-agents/module-1.7-multi-agent-systems.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,42c1a456f21a
+25-066,ai-ml-engineering/frameworks-agents/module-1.8-model-context-protocol.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,454c16b4dbbe
+25-067,ai-ml-engineering/frameworks-agents/module-1.9-computer-use-agents.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bf2fd018f551
+25-068,ai-ml-engineering/frameworks-agents/module-1.10-next-gen-agentic-frameworks.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8e762eb7f8f0
+25-069,ai-ml-engineering/generative-ai/module-1.1-introduction-to-large-language-models.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,134ed85a2770
+25-070,ai-ml-engineering/generative-ai/module-1.2-tokenization-text-processing.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cc5a9b2df7bb
+25-071,ai-ml-engineering/generative-ai/module-1.3-text-generation-sampling-strategies.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7690637c55ee
+25-072,ai-ml-engineering/generative-ai/module-1.4-embeddings-semantic-search.md,ai-ml-engineering,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,86ed9c0848ad
+25-073,ai-ml-engineering/generative-ai/module-1.5-vector-space-visualization.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,7482ae3ecd7b
+25-074,ai-ml-engineering/generative-ai/module-1.6-reasoning-models.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,62df2581c3e0
+25-075,ai-ml-engineering/history/module-1.1-history-of-ai-machine-learning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8cb140f365c9
+25-076,ai-ml-engineering/machine-learning/module-1.1-scikit-learn-api-and-pipelines.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,8bca1f31d7d4
+25-077,ai-ml-engineering/machine-learning/module-1.2-linear-and-logistic-regression-with-regularization.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,283019188014
+25-078,ai-ml-engineering/machine-learning/module-1.3-model-evaluation-validation-leakage-and-calibration.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5b54d35fc390
+25-079,ai-ml-engineering/machine-learning/module-1.4-feature-engineering-and-preprocessing.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,93925b6383ce
+25-080,ai-ml-engineering/machine-learning/module-1.5-decision-trees-and-random-forests.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5659a9b42397
+25-081,ai-ml-engineering/machine-learning/module-1.6-xgboost-gradient-boosting.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e8d7f8b3add1
+25-082,ai-ml-engineering/machine-learning/module-1.7-naive-bayes-knn-and-svms.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b5c1af43159e
+25-083,ai-ml-engineering/machine-learning/module-1.8-unsupervised-learning-clustering.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,3ce210f85223
+25-084,ai-ml-engineering/machine-learning/module-1.9-anomaly-detection-and-novelty-detection.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,e6489ab7455a
+25-085,ai-ml-engineering/machine-learning/module-1.10-dimensionality-reduction.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,58985355e3d5
+25-086,ai-ml-engineering/machine-learning/module-1.11-hyperparameter-optimization.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4cfdf190ef2b
+25-087,ai-ml-engineering/machine-learning/module-1.12-time-series-forecasting.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,774df4e02ca3
+25-088,ai-ml-engineering/machine-learning/module-2.1-class-imbalance-and-cost-sensitive-learning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f9ded9725e6f
+25-089,ai-ml-engineering/machine-learning/module-2.2-interpretability-and-failure-slicing.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,fef07a97e350
+25-090,ai-ml-engineering/machine-learning/module-2.3-probabilistic-and-bayesian-ml-with-pymc.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2913d3f0721f
+25-091,ai-ml-engineering/machine-learning/module-2.4-recommender-systems.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d4d5261b82e2
+25-092,ai-ml-engineering/machine-learning/module-2.5-conformal-prediction-and-uncertainty-quantification.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,45ea42948733
+25-093,ai-ml-engineering/machine-learning/module-2.6-fairness-and-bias-auditing.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,73b0b722bc3d
+25-094,ai-ml-engineering/machine-learning/module-2.7-causal-inference-for-ml-practitioners.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ac93edb7fae8
+25-095,ai-ml-engineering/mlops/module-1.1-ml-devops-foundations.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,efda0ce64689
+25-096,ai-ml-engineering/mlops/module-1.2-docker-for-ml.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,9fbfdeefb3b5
+25-097,ai-ml-engineering/mlops/module-1.3-cicd-for-ml.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,5a9f88239c89
+25-098,ai-ml-engineering/mlops/module-1.4-kubernetes-for-ml.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,075fcec88cbb
+25-099,ai-ml-engineering/mlops/module-1.5-advanced-kubernetes.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4c5a8ca13b9d
+25-100,ai-ml-engineering/mlops/module-1.6-experiment-tracking.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,bb3b80cec65f
+25-101,ai-ml-engineering/mlops/module-1.7-data-pipelines.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2934e10a3951
+25-102,ai-ml-engineering/mlops/module-1.8-ml-pipelines.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a8cb91ce3b0b
+25-103,ai-ml-engineering/mlops/module-1.9-model-serving.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4bb853d7e7c3
+25-104,ai-ml-engineering/mlops/module-1.10-ml-monitoring.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,986950d60240
+25-105,ai-ml-engineering/mlops/module-1.11-notebooks-to-production-for-ml-llms.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,53f824f7da3b
+25-106,ai-ml-engineering/mlops/module-1.12-small-team-private-ai-platform.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0cdabe2e57cf
+25-107,ai-ml-engineering/multimodal-ai/module-1.1-voice-audio-ai.md,ai-ml-engineering,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,06b5be04dbf4
+25-108,ai-ml-engineering/multimodal-ai/module-1.2-vision-ai.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,97712e8edf22
+25-109,ai-ml-engineering/multimodal-ai/module-1.3-video-ai.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,be54d986fe72
+25-110,ai-ml-engineering/multimodal-ai/module-1.4-multimodal-first-design.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d6bc660b7c46
+25-111,ai-ml-engineering/prerequisites/module-1.1-prerequisites-environment-setup.md,ai-ml-engineering,partly,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,c0cdb3e572fe
+25-112,ai-ml-engineering/prerequisites/module-1.2-home-ai-workstation-fundamentals.md,ai-ml-engineering,cannot run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,0478fec8920c
+25-113,ai-ml-engineering/prerequisites/module-1.3-reproducible-python-cuda-rocm-environments.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,414a1df5ed99
+25-114,ai-ml-engineering/prerequisites/module-1.4-notebooks-scripts-project-layouts.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d77a350345e4
+25-115,ai-ml-engineering/reinforcement-learning/module-1.1-rl-practitioner-foundations.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,d5a663ea4ff1
+25-116,ai-ml-engineering/reinforcement-learning/module-2.1-offline-rl-and-imitation-learning.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,4545a767979e
+25-117,ai-ml-engineering/synthesis-apps/module-3.1-llm-native-stack-k8s.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,b3fa8fec3add
+25-118,ai-ml-engineering/synthesis-apps/module-3.2-orchestration-layer.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a4adc892f8f1
+25-119,ai-ml-engineering/synthesis-apps/module-3.3-llm-evals-in-ci.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ba6b0f0950d9
+25-120,ai-ml-engineering/synthesis-apps/module-3.4-agent-observability-otel.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a173d1a12fde
+25-121,ai-ml-engineering/vector-rag/module-1.1-vector-databases-deep-dive.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,1de878be3f86
+25-122,ai-ml-engineering/vector-rag/module-1.2-building-rag-systems.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,a43c12c11810
+25-123,ai-ml-engineering/vector-rag/module-1.3-advanced-rag-patterns.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,ca765dcd21d3
+25-124,ai-ml-engineering/vector-rag/module-1.4-rag-evaluation-optimization.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,f6314aeb8e69
+25-125,ai-ml-engineering/vector-rag/module-1.5-long-context-prompt-caching.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,2c9b23201ee4
+25-126,ai-ml-engineering/vector-rag/module-1.6-home-scale-rag-systems.md,ai-ml-engineering,can run,no,unknown,,not needed,,unknown,,unknown,,unknown,,unknown,,,,cbbbb55513f2
+book-001,ai-history/ch-01-the-laws-of-thought.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 27 green, 3 yellow, 2 red",
+book-002,ai-history/ch-02-the-universal-machine.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 17 green, 13 yellow, 0 red",
+book-003,ai-history/ch-03-the-physical-bridge.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 26 green, 3 yellow, 0 red",
+book-004,ai-history/ch-04-the-statistical-roots.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 20 green, 4 yellow, 0 red",
+book-005,ai-history/ch-05-the-neural-abstraction.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 12 green, 7 yellow, 0 red",
+book-006,ai-history/ch-06-the-cybernetics-movement.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 28 green, 7 yellow, 0 red",
+book-007,ai-history/ch-07-the-analog-bottleneck.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 17 green, 5 yellow, 4 red",
+book-008,ai-history/ch-08-the-stored-program.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 17 green, 7 yellow, 0 red",
+book-009,ai-history/ch-09-the-memory-miracle.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 13 green, 11 yellow, 1 red",
+book-010,ai-history/ch-10-the-imitation-game.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_review; claims: not counted; accepted, frozen",
+book-011,ai-history/ch-11-the-summer-ai-named-itself.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 13 green, 12 yellow, 1 red",
+book-012,ai-history/ch-12-logic-theorist-gps.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 14 green, 4 yellow, 4 red",
+book-013,ai-history/ch-13-the-list-processor.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 15 green, 6 yellow, 7 red",
+book-014,ai-history/ch-14-the-perceptron.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 26 green, 20 yellow, 10 red",
+book-015,ai-history/ch-15-the-gradient-descent-concept.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 24 green, 5 yellow, 1 red",
+book-016,ai-history/ch-16-the-cold-war-blank-check.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 27 green, 7 yellow, 2 red",
+book-017,ai-history/ch-17-the-perceptron-s-fall.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-018,ai-history/ch-18-the-lighthill-devastation.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-019,ai-history/ch-19-rules-experts-and-the-knowledge-bottleneck.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-020,ai-history/ch-20-project-mac.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-021,ai-history/ch-21-the-rule-based-fortune.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-022,ai-history/ch-22-the-lisp-machine-bubble.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-023,ai-history/ch-23-the-japanese-threat.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-024,ai-history/ch-24-the-math-that-waited-for-the-machine.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-025,ai-history/ch-25-the-universal-approximation-theorem-1989.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-026,ai-history/ch-26-bayesian-networks.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-027,ai-history/ch-27-the-convolutional-breakthrough.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-028,ai-history/ch-28-the-second-ai-winter.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-029,ai-history/ch-29-support-vector-machines.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,no book record,
+book-030,ai-history/ch-30-the-statistical-underground.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-031,ai-history/ch-31-reinforcement-learning-roots.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,book: accepted; claims: not counted,
+book-032,ai-history/ch-32-the-darpa-sur-program.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 17 green, 1 yellow, 0 red",
+book-033,ai-history/ch-33-deep-blue.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 26 green, 1 yellow, 0 red",
+book-034,ai-history/ch-34-the-accidental-corpus.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 16 green, 1 yellow, 0 red",
+book-035,ai-history/ch-35-indexing-the-mind.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 26 green, 7 yellow, 0 red",
+book-036,ai-history/ch-36-the-multicore-wall.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 17 green, 6 yellow, 3 red",
+book-037,ai-history/ch-37-distributing-the-compute.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: prose_ready; claims: 19 green, 3 yellow, 3 red",
+book-038,ai-history/ch-38-the-human-api.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 29 green, 6 yellow, 3 red",
+book-039,ai-history/ch-39-the-vision-wall.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 29 green, 6 yellow, 3 red",
+book-040,ai-history/ch-40-data-becomes-infrastructure.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 23 green, 7 yellow, 5 red",
+book-041,ai-history/ch-41-the-graphics-hack.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 20 green, 3 yellow, 3 red",
+book-042,ai-history/ch-42-cuda.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 20 green, 6 yellow, 3 red",
+book-043,ai-history/ch-43-the-imagenet-smash.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 24 green, 7 yellow, 5 red",
+book-044,ai-history/ch-44-the-latent-space.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 28 green, 4 yellow, 3 red",
+book-045,ai-history/ch-45-generative-adversarial-networks.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 25 green, 5 yellow, 3 red",
+book-046,ai-history/ch-46-the-recurrent-bottleneck.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 20 green, 4 yellow, 3 red",
+book-047,ai-history/ch-47-the-depths-of-vision.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 26 green, 3 yellow, 3 red",
+book-048,ai-history/ch-48-alphago.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 28 green, 5 yellow, 3 red",
+book-049,ai-history/ch-49-the-custom-silicon.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: capacity_plan_anchored; claims: 30 green, 5 yellow, 2 red",
+book-050,ai-history/ch-50-attention-is-all-you-need.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 15 green, 4 yellow, 0 red",
+book-051,ai-history/ch-51-the-open-source-distribution-layer.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 8 green, 4 yellow, 0 red",
+book-052,ai-history/ch-52-bidirectional-context.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 13 green, 3 yellow, 0 red",
+book-053,ai-history/ch-53-the-dawn-of-few-shot-learning.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 17 green, 3 yellow, 0 red",
+book-054,ai-history/ch-54-the-hub-of-weights.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 6 green, 5 yellow, 0 red",
+book-055,ai-history/ch-55-the-scaling-laws.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 8 green, 2 yellow, 0 red",
+book-056,ai-history/ch-56-the-megacluster.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 9 green, 2 yellow, 0 red",
+book-057,ai-history/ch-57-the-alignment-problem.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 15 green, 1 yellow, 0 red",
+book-058,ai-history/ch-58-the-math-of-noise.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 16 green, 3 yellow, 0 red",
+book-059,ai-history/ch-59-the-product-shock.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 14 green, 4 yellow, 0 red",
+book-060,ai-history/ch-60-the-agent-turn.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 21 green, 3 yellow, 0 red",
+book-061,ai-history/ch-61-the-physics-of-scale.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 17 green, 1 yellow, 0 red",
+book-062,ai-history/ch-62-multimodal-convergence.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 17 green, 3 yellow, 0 red",
+book-063,ai-history/ch-63-inference-economics.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 20 green, 1 yellow, 0 red",
+book-064,ai-history/ch-64-the-edge-compute-bottleneck.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 17 green, 2 yellow, 0 red",
+book-065,ai-history/ch-65-the-open-weights-rebellion.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 12 green, 6 yellow, 0 red",
+book-066,ai-history/ch-66-benchmark-wars.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 16 green, 3 yellow, 0 red",
+book-067,ai-history/ch-67-the-monopoly.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 10 green, 7 yellow, 0 red",
+book-068,ai-history/ch-68-data-labor-and-the-copyright-reckoning.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 9 green, 11 yellow, 0 red",
+book-069,ai-history/ch-69-the-data-exhaustion-limit.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 20 green, 1 yellow, 0 red",
+book-070,ai-history/ch-70-the-energy-grid-collision.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 12 green, 4 yellow, 0 red",
+book-071,ai-history/ch-71-the-chip-war.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 10 green, 4 yellow, 0 red",
+book-072,ai-history/ch-72-the-infinite-datacenter.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: accepted; claims: 6 green, 14 yellow, 0 red",
+book-073,ai-history/ch-73-the-algorithmic-response.md,ai-history,chapter,no,not needed,,unknown,,unknown,,unknown,,unknown,,unknown,,,"book: researching; claims: 0 green, 8 yellow, 2 red",
