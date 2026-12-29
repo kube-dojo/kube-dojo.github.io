@@ -1,37 +1,40 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md",
-  "page_sha256": "91b0dbf1570d910cf6fdad573a9f2f28318642112ac84e077b289a7a438ec736",
+  "page_sha256": "54b3cc00d93321ecf5f1cea494aea337edae8e6036737e121f6ed83e22f5d9c5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 596,
+      "line": 601,
       "lang": "bash",
-      "sha256": "885d78832adbf718268a672ddc932ac5136e4913139162c0feaaf24ad7ede42d",
-      "statements": 3,
+      "sha256": "fcbf6ac37f29456098f06f6aaafbace5ecd4a43789b462f3b5be148b04ee1171",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "Server Version: v1.37.0"
       ],
       "verify": [
-        "[[ -f $KUBECONFIG && -n $pods_node ]]",
+        "[[ -f $KUBECONFIG && -n $pods_node && $(kubectl config current-context) == \"kind-$pods_cluster\" ]]",
         "! start_pods && [[ $(docker inspect --format \"{{.Id}}\" \"$pods_cluster-control-plane\") == \"$pods_node\" ]]"
       ]
     },
     {
       "n": 2,
       "heading": "File handoff",
-      "line": 646,
+      "line": 670,
       "lang": "bash",
-      "sha256": "db57b5b70ae224d3bf3fbda4b6aabca9eca01f6bf0380707d55f76bc6b372376",
+      "sha256": "2cc5d8c52500182c34fa42c4f7abe835c17e85664a2f5ed38f08b10adc3baea6",
       "statements": 17,
       "run": "required",
       "expect_output": [
         "pod/full-pattern created",
         "pod/full-pattern condition met",
+        "Defaulted container \"nginx\" out of: nginx, monitor, config-init (init)",
+        "nginx version: nginx/",
+        "/ 80",
         "2/2",
         "Running",
         "Configuration written",
@@ -40,8 +43,6 @@
         "pod \"full-pattern\" deleted"
       ],
       "verify": [
-        "[[ $log_target == *'Defaulted container \"nginx\" out of: nginx, monitor, config-init (init)'* ]]",
-        "[[ $exec_target == *'Defaulted container \"nginx\" out of: nginx, monitor, config-init (init)'* && $exec_target == *\"nginx version:\"* ]]",
         "[[ $(grep -Fxc \"Welcome to CKAD!\" <<<\"$monitor_log\") -ge 2 ]]",
         "[[ $probe_log == \"Welcome to CKAD!\" && $http_body == \"$probe_log\" && $nginx_body == \"$probe_log\" ]]"
       ]
@@ -49,9 +50,9 @@
     {
       "n": 3,
       "heading": "Drill 1: Basic Init Container (Target: 3 minutes)",
-      "line": 725,
+      "line": 750,
       "lang": "bash",
-      "sha256": "f7b6111d5ffdc89a876e6359dd2965ffec5350d29d422f41b177a7f6d8f88ead",
+      "sha256": "0b34933d49a18dbf0ce5f9ae6a3ceb79f92522e6dc56644441a47d6cf480f312",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -64,9 +65,9 @@
     {
       "n": 4,
       "heading": "Drill 2: Basic Sidecar (Target: 3 minutes)",
-      "line": 763,
+      "line": 788,
       "lang": "bash",
-      "sha256": "6638eb513d6b1afc191adc75d2acb7ed213be6a0c74a6c4c8c5070b9ed636c19",
+      "sha256": "3d2485ddcfea4fc33db7dbeaac65acd334d4954e82ce8eea6d1fc9c3d023a9b6",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -82,10 +83,10 @@
     {
       "n": 5,
       "heading": "Drill 3: Shared Volume (Target: 4 minutes)",
-      "line": 800,
+      "line": 825,
       "lang": "bash",
-      "sha256": "bb8399ac641dea3e3c53316753b394fb0c20681b74a4eb7837f1dd838af95fb5",
-      "statements": 6,
+      "sha256": "4e4830fda565a07b927d1118552c728927d83d03f187cc97d393c5af424c75fb",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "pod/shared-vol created",
@@ -93,15 +94,15 @@
         "pod \"shared-vol\" deleted"
       ],
       "verify": [
-        "[[ -n $first_stamp ]] && grep -Fxq \"$first_stamp\" <<<\"$reader_log\""
+        "[[ $reader_stamps == \"$writer_stamps\" && $reader_stamps == *$'\\n'* && ${reader_stamps%%$'\\n'*} != \"${reader_stamps#*$'\\n'}\" ]]"
       ]
     },
     {
       "n": 6,
       "heading": "Drill 4: Init Waiting for Service (Target: 5 minutes)",
-      "line": 844,
+      "line": 872,
       "lang": "bash",
-      "sha256": "70088547f21353ecf7c68fb95b851193a8bd136894a226f7fbff9dfe793466ad",
+      "sha256": "cfce436a9cb67558c84a45d544b105d7194471a520d8a6dfe79844ad49ba410b",
       "statements": 13,
       "run": "required",
       "preconditions": [
@@ -129,14 +130,15 @@
     {
       "n": 7,
       "heading": "Drill 5: Ambassador Pattern (Target: 5 minutes)",
-      "line": 889,
+      "line": 917,
       "lang": "bash",
-      "sha256": "33b34f030ece7d8c030d7206710143ed0ddcaccd5b8f46e43203bf114d974256",
-      "statements": 4,
+      "sha256": "fc55b4804304b567f9959b5220a029cdf2a4ea8700f3ba94bee66030030200c7",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "pod/ambassador-pod created",
         "pod/ambassador-pod condition met",
+        "wget -qO- http://127.0.0.1:80/",
         "Welcome to nginx!",
         "pod \"ambassador-pod\" deleted"
       ]
@@ -144,14 +146,15 @@
     {
       "n": 8,
       "heading": "Drill 6: Complete Multi-Container Challenge (Target: 8 minutes)",
-      "line": 927,
+      "line": 956,
       "lang": "bash",
-      "sha256": "6d9bf3c8f8cd28770f17d7283d1c599dd7056b5ee3f5be9dcf23c540feb4bb70",
+      "sha256": "cba2c721d2ab4a25e1e3cbe92959339bba89994f7440d0ecb31da1c110912327",
       "statements": 9,
       "run": "required",
       "expect_output": [
         "pod/app-complete created",
         "pod/app-complete condition met",
+        "/config.txt 80",
         "2/2",
         "Running",
         "Configuration written",
@@ -166,7 +169,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 973,
+      "line": 1003,
       "lang": "bash",
       "sha256": "a2aad753e3bc15bd81707d79a9edae627e5ba1e11d719a91a418282a6c206332",
       "statements": 3,
@@ -177,7 +180,7 @@
       ],
       "verify": [
         "[[ ! -v KUBECONFIG && ! -v pods_dir && ! -v pods_node ]]",
-        "names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq \"$lab_name\" <<<\"$names\" && [[ ! -e $lab_path ]]"
+        "names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $'\\n'$names$'\\n' != *$'\\n'\"$lab_name\"$'\\n'* && ! -e $lab_path ]]"
       ]
     }
   ]

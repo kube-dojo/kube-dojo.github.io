@@ -110,10 +110,12 @@ Failure behavior is strict by design. If a regular init container exits non-zero
 
 > **DNS check**: A plain `grep -q 'Address:'` can match the DNS server's address. In the IPv4 kind lab, look for the answer's `Name:` line and compare the returned address with the Service's ClusterIP. DNS resolution alone says nothing about backend readiness.
 
-**Pattern only.** In a disposable cluster, create the Service in the Pod's namespace. Save the manifest as `init-demo.yaml` and apply it with `kubectl apply -f init-demo.yaml`. The example assumes the default `cluster.local` domain and a mounted service account token.
+**Pattern only.** To try the examples before the exercise, run its Setup first. Use only that shell and its private directory. Finish with Cleanup, then start fresh for the drills. Use `create` so a name collision stops you.
+
+Create the Service in the Pod's namespace. Save the manifest as `$pods_dir/init-demo.yaml` and run `kubectl --kubeconfig "${pods_dir:?Run Setup first}/config" create -f "$pods_dir/init-demo.yaml"`. The example assumes the default `cluster.local` domain and a mounted service account token.
 
 ```bash
-kubectl create svc clusterip myservice --tcp=80:80
+kubectl --kubeconfig "${pods_dir:?Run Setup first}/config" create svc clusterip myservice --tcp=80:80
 ```
 
 ```yaml
@@ -151,7 +153,7 @@ Regular init containers also have different API rules from app containers. They 
 |----------|----------|
 | Run order | Sequential (init1, then init2, then main) |
 | Failure | The kubelet retries the failed init container. With effective policy `Never`, the Pod fails. |
-| Restart policy | Always rerun from first init on pod restart |
+| Restart policy | An app restart alone does not rerun init. If the Pod sandbox is recreated, init runs again. |
 | Resources | Can have different resource limits than app containers |
 | Probes | No probes on *regular* init containers (native sidecars with `restartPolicy: Always` support probes) |
 
@@ -191,7 +193,7 @@ Historically, many Kubernetes sidecars were simply additional entries under `spe
 
 The distinction matters because a sidecar is not just "a second container." Without a `startupProbe`, the kubelet can advance as soon as the native sidecar process runs. Use a `startupProbe` when the next container must wait for the helper to work. If the helper only tails a file and can tolerate ordinary app-container lifecycle behavior, the classic pattern is often enough for a CKAD exercise. In both cases, the helper must run a foreground process. A command that exits immediately turns a sidecar into a restart problem.
 
-**Pattern only.** Save as `sidecar-demo.yaml`, apply it and wait for Ready before sending a request.
+**Pattern only.** Save as `$pods_dir/sidecar-demo.yaml`, run `kubectl --kubeconfig "${pods_dir:?Run Setup first}/config" create -f "$pods_dir/sidecar-demo.yaml"` and wait with `kubectl wait --for=condition=Ready pod/sidecar-demo --timeout=180s`.
 ```yaml
 apiVersion: v1
 kind: Pod
@@ -201,6 +203,7 @@ spec:
   containers:
   - name: main
     image: nginx
+    readinessProbe: {httpGet: {path: /, port: 80}}
     volumeMounts:
     - name: logs
       mountPath: /var/log/nginx
@@ -217,7 +220,7 @@ spec:
 
 This classic sidecar example uses a shared `emptyDir` volume as the contract between nginx and the log shipper. Nginx writes access logs under `/var/log/nginx`, and the busybox helper tails the same path. The main image does not need a log forwarding binary, credentials, or a second process supervisor. The sidecar owns the log stream, and the application owns serving HTTP content.
 
-`tail -F access.log` stays silent until nginx writes a line. Generate traffic from the BusyBox helper with `kubectl exec sidecar-demo -c log-shipper -- wget -qO- http://127.0.0.1/` and inspect `kubectl logs sidecar-demo -c log-shipper`.
+The HTTP probe checks that nginx serves the page. Generate traffic with `kubectl exec sidecar-demo -c log-shipper -- wget -qO- http://127.0.0.1/`. The request can finish before `tail -F` prints the line. Run `kubectl logs -f sidecar-demo -c log-shipper` and press Ctrl+C after you see the request from `127.0.0.1`.
 
 **Pattern only.** Compare this native sidecar with the previous manifest. Which field changes the startup order?
 
@@ -269,7 +272,7 @@ Use a shared volume for the log file and localhost for the request. The reader c
 </details>
 
 **Patterns only.** The following fragments illustrate Pod fields and communication paths.
-Containers in the same Pod share the same network namespace, including the same Pod IP address and the same localhost interface. If one container listens on port `8080`, another container in the same Pod can reach it through `localhost:8080`, assuming the port is not already occupied by another container. This is useful for proxying, metrics endpoints, local API calls, and other request-response flows where a network protocol is already the natural interface.
+Containers in the same Pod share the same network namespace, including the same Pod IP address and the same localhost interface. Use `localhost:8080` if the server listens on loopback or a wildcard address covering loopback. A listener bound only to the Pod IP needs that IP. This is useful for proxying, metrics endpoints, local API calls, and other request-response flows where a network protocol is already the natural interface.
 
 Shared volumes solve a different problem. They provide a filesystem handoff between containers, which works well for generated configuration, static assets, logs, cache files, and other data that does not require an immediate network response. A volume also lets containers mount the same storage at different paths, so the producer can write to a convenient location while the consumer reads from the path its image expects. That flexibility is one reason `emptyDir` is so common in CKAD multi-container tasks.
 
@@ -284,11 +287,11 @@ volumes:
 The `emptyDir` volume is created when the Pod is assigned to a node and exists as long as that Pod instance exists on the node. It is a clean fit for data that can be recreated, such as generated HTML, copied assets, or a log stream. It is not a replacement for durable storage. If the Pod is deleted and recreated, the new Pod receives a new empty directory.
 
 ```yaml
-# Main container exposes :8080
+# Main container listens on 127.0.0.1:8080
 # Sidecar can access localhost:8080
 ```
 
-Localhost communication has a different failure mode from file sharing. If the target process is not listening yet, the client receives connection errors. If two containers try to bind the same port, one of them fails. This is why an ambassador proxy and the main app need an explicit port plan. The containers share the network namespace, so port conflicts are real even though the containers have separate filesystems.
+Localhost communication has a different failure mode from file sharing. If the target process is not listening yet, the client receives connection errors. Two listeners on the same address, protocol and port normally conflict. TCP and UDP can share a port number. This is why an ambassador proxy and the main app need an explicit port plan. The containers share the network namespace, so port conflicts are real even though the containers have separate filesystems.
 
 ```yaml
 spec:
@@ -358,20 +361,20 @@ A Pod with multiple containers still has the standard Pod phases: `Pending`, `Ru
 
 The Pod sets the default restart policy (`Always`, `OnFailure` or `Never`). In Kubernetes {{exam-version ckad}}, app containers and regular init containers can override it individually with `restartPolicy` and `restartPolicyRules` (beta, enabled by default). A container can restart inside the same Pod. A native sidecar always uses `Always`.
 
-For each resource, compare the largest startup request with the steady-state total. For each init entry, add its request to those of native sidecars listed before it. Compare the highest such sum with the sum for all apps and native sidecars. Add Pod overhead to the larger value. For example, a 100m sidecar before a 200m init and a 50m app reserves 300m CPU without overhead, even after startup.
+For each resource, use the Pod-level request in `spec.resources.requests` if set. Otherwise, for each init entry, add its request to those of native sidecars listed before it. Compare the highest such sum with the sum for all apps and native sidecars and take the larger value. Add Pod overhead last. With no Pod-level CPU request or overhead, a 100m native sidecar before a 200m init and a 50m app reserves 300m CPU even after startup.
 
 `kubectl run --overrides` can supply a multi-container spec, but YAML is easier to edit. During the CKAD exam, the fast path is usually generate, edit, apply, and verify. Generate a starter Pod manifest with `--dry-run=client -o yaml`, edit the containers and volumes, then apply the file. This gives you valid scaffolding while leaving room to add the extra containers that imperative `kubectl run` does not express well.
 
-**Pattern only.** Generate a starter in an empty directory. Build `multi` with nginx, a BusyBox helper and an init step. Try first, then compare.
+**Pattern only.** Generate a starter in the private lab directory. Build `multi` with nginx, a BusyBox helper and an init step. Try first, then compare.
 
 ```bash
-kubectl run multi --image=nginx --dry-run=client -o yaml > multi.yaml
+(set -C; kubectl run multi --image=nginx --dry-run=client -o yaml > "${pods_dir:?Run Setup first}/multi.yaml")
 ```
 
 <details>
 <summary>Compare the two versions</summary>
 
-Replace the generated spec with one of these alternatives before running `kubectl apply -f multi.yaml`. Adding containers to an existing Pod requires replacement.
+Replace the generated manifest with one of these alternatives before running `kubectl --kubeconfig "${pods_dir:?Run Setup first}/config" create -f "$pods_dir/multi.yaml"`. Adding containers to an existing Pod requires replacement.
 
 ```yaml
 apiVersion: v1
@@ -415,16 +418,16 @@ Read by field. The kubelet processes `initContainers` in list order before start
 
 ## Debugging Multi-Container Pods
 
-For a multi-container Pod, `kubectl logs` and `kubectl exec` without `-c` use a valid `kubectl.kubernetes.io/default-container` annotation if set. Otherwise they select the first entry in `spec.containers` and print `Defaulted container … out of: …` on stderr. Name the container to avoid reading the wrong evidence.
+For a multi-container Pod, `kubectl logs` and `kubectl exec` without `-c` use a valid `kubectl.kubernetes.io/default-container` annotation if set. With no name set, both select the first entry in `spec.containers` and print `Defaulted container … out of: …` on stderr. If the name is missing from the Pod, `logs` warns and falls back to the first app container, while `exec` fails. Name the container to avoid reading the wrong evidence.
 
-**Pattern only.** These commands assume `multi` is running. After a container restart, `kubectl logs multi -c sidecar --previous` reads the previous instance's logs if available.
+**Pattern only.** Wait for `multi` with `kubectl wait --for=condition=Ready pod/multi --timeout=180s`. After a container restart, `kubectl logs multi -c sidecar --previous` reads the previous instance's logs if available. For an interactive shell, use `kubectl exec -it multi -c sidecar -- sh` and press Ctrl+D to leave it.
 
 ```bash
 # Logs from specific container
 kubectl logs multi -c sidecar
 
 # Exec into specific container
-kubectl exec -it multi -c sidecar -- sh
+kubectl exec multi -c sidecar -- sh -c 'echo "$HOSTNAME"'
 
 # Describe shows all containers
 kubectl describe pod multi
@@ -524,7 +527,7 @@ For CKAD purposes, keep one practical sequence in mind. Generate a starter manif
 | Init container with `sleep` | A long-running helper is accidentally placed in the blocking init lifecycle | Ensure init commands exit zero, and move continuous work to a sidecar |
 | No shared volume | The producer writes a file into its own filesystem, while the consumer reads a different filesystem | Add an `emptyDir` volume and mount it into both containers at the required paths |
 | Sidecar exits immediately | The helper command performs one action and exits instead of running a foreground service | Run a real foreground helper process, or use a deliberate long-running command only for exam scaffolding |
-| Wrong port in localhost | Containers share one network namespace, so port assumptions and conflicts are easy to miss | Verify the listening port and have the caller use `localhost:port` consistently |
+| Wrong port in localhost | Containers share one network namespace, so port assumptions and conflicts are easy to miss | Check the listening address, protocol and port before using `localhost:port` |
 | Modifying an ephemeral container | Ephemeral containers feel like normal spec entries, but the API treats them as append-only debug entries | Add a new ephemeral container with a new name if the first debug attempt was wrong |
 | Missing `shareProcessNamespace` | A debug or helper container expects to see another container's process IDs by default | Set `shareProcessNamespace: true` only when cross-container process visibility is required |
 | Using livenessProbe on a regular init container | Probe fields are copied from app containers into a lifecycle that only needs an exit status | Remove app-style probes from regular init containers and make the command return the correct status |
@@ -590,7 +593,9 @@ On a fresh Kubernetes {{exam-version ckad}} cluster, build a Pod that prepares a
 
 ### Setup
 
-Use a dedicated shell with `KUBECONFIG` unset. Setup uses the pinned kind image and a private kubeconfig. A repeat start refuses to replace an active lab.
+Use a dedicated shell with `KUBECONFIG` unset. Setup uses the pinned kind image and a private kubeconfig. A repeat start refuses to replace an active lab. Keep only lab files in `$pods_dir` and leave the context unchanged.
+
+Ready alone can precede the first log line. The `wait_logs` helper checks snapshots for a pattern and a minimum count. It prints the matching snapshot or reports a timeout.
 
 ```bash
 start_pods() {
@@ -600,7 +605,8 @@ start_pods() {
     { echo "Cannot identify Docker. Check the daemon." >&2; return 1; }
   pods_dir=$(mktemp -d /tmp/ckad-pods.XXXXXXXX) ||
     { echo "Cannot create a private directory in /tmp." >&2; unset pods_dir; return 1; }
-  pods_cluster=pods-$(basename "$pods_dir" | tr '[:upper:].' '[:lower:]-')
+  local suffix=${pods_dir: -8}
+  pods_cluster=pods-ckad-pods-${suffix,,}
   unset pods_node
   export KUBECONFIG="$pods_dir/config" KIND_EXPERIMENTAL_PROVIDER=docker
   kind create cluster --name "$pods_cluster" --kubeconfig "$KUBECONFIG" --wait 180s \
@@ -612,23 +618,41 @@ start_pods() {
 }
 cleanup_pods() {
   [[ -v pods_dir ]] || { echo "Nothing left to clean up."; return 0; }
+  local suffix=${pods_dir: -8}
   [[ $pods_dir =~ ^/tmp/ckad-pods\.[[:alnum:]]{8}$ && $KUBECONFIG == "$pods_dir/config" &&
-     $pods_cluster == "pods-$(basename "$pods_dir" | tr '[:upper:].' '[:lower:]-')" ]] ||
+     $KIND_EXPERIMENTAL_PROVIDER == docker && $pods_cluster == "pods-ckad-pods-${suffix,,}" ]] ||
     { echo "Lab paths or name changed. Nothing removed." >&2; return 1; }
-  if [[ -z $pods_daemon || $(docker info --format '{{.ID}}') != "$pods_daemon" ]]; then
+  local daemon names node
+  if ! daemon=$(docker info --format '{{.ID}}') || [[ -z $pods_daemon || $daemon != "$pods_daemon" ]]; then
     echo "Cannot confirm the original Docker daemon. Reconnect and retry." >&2; return 1
   fi
-  local names
   names=$(kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
-  if grep -Fxq "$pods_cluster" <<<"$names"; then
-    [[ -n ${pods_node:-} && $(docker inspect --format '{{.Id}}' "$pods_cluster-control-plane") == "$pods_node" ]] ||
+  if grep -Fx "$pods_cluster" <<<"$names" >/dev/null; then
+    node=$(docker inspect --format '{{.Id}}' "$pods_cluster-control-plane") &&
+      [[ -n ${pods_node:-} && $node == "$pods_node" ]] ||
       { echo "No matching node ID. Nothing removed. Follow recovery below." >&2; return 1; }
     kind delete cluster --name "$pods_cluster" --kubeconfig "$KUBECONFIG" ||
       { echo "Cluster deletion failed. Retry cleanup." >&2; return 1; }
+  else
+    [[ $? == 1 ]] || { echo "Cannot check cluster name. Nothing removed. Retry cleanup." >&2; return 1; }
   fi
   rm -r -- "$pods_dir" || { echo "Cannot remove the lab directory. Check permissions." >&2; return 1; }
   echo "Cleaned up $pods_cluster"
   unset pods_dir pods_cluster pods_node pods_daemon KUBECONFIG KIND_EXPERIMENTAL_PROVIDER
+}
+wait_logs() {
+  local deadline=$((SECONDS + 60)) log count
+  while (( SECONDS < deadline )); do
+    log=$(kubectl logs "$1" -c "$2" --request-timeout=10s) || return 1
+    count=$(grep -c "$3" <<<"$log") || [[ $? == 1 ]] || return 1
+    if (( count >= $4 )); then
+      printf '%s\n' "$log"
+      return 0
+    fi
+    sleep 1 || return 1
+  done
+  echo "Timed out waiting for $4 matches in $1/$2. Check its logs." >&2
+  return 1
 }
 start_pods
 ```
@@ -659,6 +683,7 @@ spec:
   containers:
   - name: nginx
     image: nginx
+    readinessProbe: {httpGet: {path: /, port: 80}}
     volumeMounts:
     - name: html
       mountPath: /usr/share/nginx/html
@@ -675,14 +700,15 @@ spec:
     emptyDir: {}
 EOF
 
-# Apply
-kubectl apply -f "$pods_dir/full-pattern.yaml"
+# Create
+kubectl create -f "$pods_dir/full-pattern.yaml"
 kubectl wait --for=condition=Ready pod/full-pattern --timeout=180s
-log_target=$(kubectl logs full-pattern 2>&1) && echo "$log_target"
-exec_target=$(kubectl exec full-pattern -- nginx -v 2>&1) && echo "$exec_target"
+kubectl logs full-pattern
+kubectl exec full-pattern -- sh -c 'nginx -v'
 
 # View current state
 kubectl get pod full-pattern
+kubectl get pod full-pattern -o jsonpath='{.spec.containers[0].readinessProbe.httpGet.path}{" "}{.spec.containers[0].readinessProbe.httpGet.port}{"\n"}'
 kubectl logs full-pattern -c config-init
 kubectl get pod full-pattern -o jsonpath='{.status.initContainerStatuses[0].state.terminated.reason}{" "}{.status.initContainerStatuses[0].state.terminated.exitCode}{"\n"}'
 
@@ -690,10 +716,9 @@ kubectl get pod full-pattern -o jsonpath='{.status.initContainerStatuses[0].stat
 kubectl exec full-pattern -c monitor -- cat /data/index.html
 http_body=$(kubectl exec full-pattern -c monitor -- wget -qO- http://127.0.0.1/) && echo "$http_body"
 nginx_body=$(kubectl exec full-pattern -c nginx -- curl -fsS http://127.0.0.1/) && echo "$nginx_body"
-sleep 12
 
 # Check monitor logs
-monitor_log=$(kubectl logs full-pattern -c monitor) && echo "$monitor_log"
+monitor_log=$(wait_logs full-pattern monitor '^Welcome to CKAD!$' 2) && echo "$monitor_log"
 kubectl debug full-pattern --image=busybox:1.36 -c probe --attach=false -- wget -qO- http://127.0.0.1/
 kubectl wait --for=jsonpath='{.status.ephemeralContainerStatuses[0].state.terminated.exitCode}'=0 pod/full-pattern --timeout=90s
 probe_log=$(kubectl logs full-pattern -c probe) && echo "$probe_log"
@@ -704,7 +729,7 @@ kubectl delete pod full-pattern
 
 </details>
 
-The debug command adds a temporary container. Its log should show `Welcome to CKAD!` over localhost. Adding it requires permission on `pods/ephemeralcontainers` separately from editing Pods.
+Both default selections should name nginx. The readiness check should print `/ 80`. The debug command adds a temporary container. Its log should show `Welcome to CKAD!` over localhost. Adding it requires permission on `pods/ephemeralcontainers` separately from editing Pods.
 
 Success criteria should be evidence-based rather than hope-based. A Pod phase alone is not enough, because the learning target is the relationship between containers. Use the checklist below as the minimum evidence set, then repeat the drills until the commands feel automatic.
 
@@ -722,7 +747,7 @@ Build `init-pod` with a BusyBox init step that pauses three seconds and prints a
 <summary>Solution</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -760,7 +785,7 @@ Build `sidecar-pod` with nginx and a BusyBox helper that prints a heartbeat ever
 <summary>Solution</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -781,7 +806,7 @@ kubectl wait --for=condition=Ready pod/sidecar-pod --timeout=60s
 kubectl get pod sidecar-pod -o jsonpath='{range .status.containerStatuses[*]}{.name}={.ready}{"\n"}{end}'
 
 # Check sidecar logs
-kubectl logs sidecar-pod -c sidecar
+wait_logs sidecar-pod sidecar '^Sidecar running$' 1
 
 # Cleanup
 kubectl delete pod sidecar-pod
@@ -791,13 +816,13 @@ kubectl delete pod sidecar-pod
 
 ### Drill 3: Shared Volume (Target: 4 minutes)
 
-Build `shared-vol` with a writer that appends timestamps every five seconds and a reader that tails the same file. Check the reader's logs against the file. If they differ, inspect both mounts.
+Build `shared-vol` with a writer that appends timestamps every five seconds and a reader that tails the same file. Check the first two distinct timestamps against the file. The second shows that a later append is visible through the shared volume. If they differ, inspect both mounts.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -812,7 +837,7 @@ spec:
       mountPath: /shared
   - name: reader
     image: busybox
-    command: ["sh", "-c", "until test -s /shared/log.txt; do sleep 1; done; exec tail -F /shared/log.txt"]
+    command: ["sh", "-c", "until test -s /shared/log.txt; do sleep 1; done; exec tail -n +1 -F /shared/log.txt"]
     volumeMounts:
     - name: shared
       mountPath: /shared
@@ -823,9 +848,12 @@ EOF
 
 # Wait for pod to be ready
 kubectl wait --for=condition=Ready pod/shared-vol --timeout=60s
-sleep 7
-reader_log=$(kubectl logs shared-vol -c reader) && echo "$reader_log"
-first_stamp=$(kubectl exec shared-vol -c writer -- head -n 1 /shared/log.txt) && echo "$first_stamp"
+reader_log=$(wait_logs shared-vol reader . 2) && echo "$reader_log"
+reader_stamps=$(head -n 2 <<<"$reader_log")
+writer_stamps=$(kubectl exec shared-vol -c writer -- head -n 2 /shared/log.txt) && echo "$writer_stamps"
+[[ $reader_stamps == "$writer_stamps" && $reader_stamps == *$'\n'* &&
+   ${reader_stamps%%$'\n'*} != "${reader_stamps#*$'\n'}" ]] ||
+  { echo "Expected two distinct matching timestamps." >&2; false; }
 
 # Cleanup
 kubectl delete pod shared-vol
@@ -841,7 +869,7 @@ Build `wait-pod` so nginx waits for the DNS record of `wait-svc`. Start without 
 <summary>Solution</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -880,13 +908,13 @@ The first lookup should report a missing name. The second matches the DNS server
 
 ### Drill 5: Ambassador Pattern (Target: 5 minutes)
 
-Build `ambassador-pod` so the main container calls a local nginx listener every ten seconds. Account for a slow image pull. This stand-in serves a page locally. A real ambassador would forward requests to an external dependency.
+Build `ambassador-pod` so the main container calls a local nginx listener every ten seconds. Account for a slow image pull. This stand-in serves a page locally. A real ambassador would forward requests to an external dependency. The readiness probe repeats the request so later failures can make the Pod unready.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -895,10 +923,10 @@ spec:
   containers:
   - name: main
     image: busybox
-    command: ["sh", "-c", "until wget -qO- http://127.0.0.1:80/; do sleep 1; done; touch /tmp/served; while sleep 10; do wget -qO- http://127.0.0.1:80/; done"]
+    command: ["sh", "-c", "until wget -qO- http://127.0.0.1:80/; do sleep 1; done; while sleep 10; do wget -qO- http://127.0.0.1:80/; done"]
     readinessProbe:
       exec:
-        command: ["test", "-f", "/tmp/served"]
+        command: ["wget", "-qO-", "http://127.0.0.1:80/"]
       periodSeconds: 1
   - name: proxy
     image: nginx
@@ -908,7 +936,8 @@ EOF
 
 # Wait for pod to be ready
 kubectl wait --for=condition=Ready pod/ambassador-pod --timeout=60s
-kubectl logs ambassador-pod -c main
+kubectl get pod ambassador-pod -o jsonpath='{.spec.containers[0].readinessProbe.exec.command[*]}{"\n"}'
+wait_logs ambassador-pod main 'Welcome to nginx!' 1
 
 # Cleanup
 kubectl delete pod ambassador-pod
@@ -940,6 +969,7 @@ spec:
   containers:
   - name: nginx
     image: nginx
+    readinessProbe: {httpGet: {path: /config.txt, port: 80}}
     volumeMounts:
     - name: data
       mountPath: /usr/share/nginx/html
@@ -953,13 +983,13 @@ spec:
   - name: data
     emptyDir: {}
 EOF
-kubectl apply -f "$pods_dir/app-complete.yaml"
+kubectl create -f "$pods_dir/app-complete.yaml"
 kubectl wait --for=condition=Ready pod/app-complete --timeout=60s
 kubectl get pod app-complete
+kubectl get pod app-complete -o jsonpath='{.spec.containers[0].readinessProbe.httpGet.path}{" "}{.spec.containers[0].readinessProbe.httpGet.port}{"\n"}'
 kubectl logs app-complete -c init
 config_body=$(kubectl exec app-complete -c monitor -- wget -qO- http://127.0.0.1/config.txt) && echo "$config_body"
-sleep 6
-config_log=$(kubectl logs app-complete -c monitor) && echo "$config_log"
+config_log=$(wait_logs app-complete monitor '^Config loaded$' 2) && echo "$config_log"
 kubectl delete pod app-complete
 ```
 
@@ -1002,6 +1032,9 @@ The resolver address identifies the server that answered the query. Look for the
 - [kubectl wait](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/)
 - [Pod API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/)
 - [Effective Pod requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/resource-management/effective-pod-requests-limits/)
+- [Pod-level requests](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification)
+- [Readiness probes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/#readiness-probe)
+- [nginx listen addresses](https://nginx.org/en/docs/http/ngx_http_core_module.html#listen)
 - [DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 - [Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
 - [Share a process namespace](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/)
