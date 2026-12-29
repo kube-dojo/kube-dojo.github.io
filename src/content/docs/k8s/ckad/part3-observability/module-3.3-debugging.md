@@ -348,8 +348,8 @@ kubectl debug POD -it --image=busybox --target=app
 # Then: ps aux
 
 # Copy-based alternative (--share-processes requires --copy-to)
-kubectl debug POD --copy-to=debug-copy --share-processes --set-image='*=busybox' -- sleep 3600
-# Then: kubectl exec debug-copy -- ps aux
+kubectl debug POD --copy-to=debug-copy --share-processes --image=busybox --container=debug -- sleep 3600
+# Then: kubectl exec debug-copy -c debug -- ps
 ```
 
 The `--target` flag attaches the debug container to an existing container and shares that target's process namespace, which is why `ps aux` can see application processes. The `--share-processes` flag applies only with `--copy-to`; it is a no-op on a plain `--target` debug attach. Ephemeral debug containers are powerful precisely because they reduce pressure to mutate the broken workload. Instead of adding tools to the production image, you temporarily place tools beside it. Instead of restarting a pod that is still serving partial traffic, you inspect from the same network context. That separation matters in exams and in real clusters because observation should not create more drift than the original failure.
@@ -815,7 +815,7 @@ kubectl patch svc drill5-svc -p '{"spec":{"selector":{"app":"myapp"}}}'
 kubectl get endpoints drill5-svc
 
 # Cleanup
-kubectl delete pod drill5 svc drill5-svc
+kubectl delete pod/drill5 svc/drill5-svc
 ```
 
 ### Drill 6: Complete Debug Scenario (Target: 5 minutes)
@@ -877,7 +877,7 @@ kubectl rollout status deploy drill6
 kubectl get endpoints drill6-svc
 
 # Cleanup
-kubectl delete deploy drill6 svc drill6-svc
+kubectl delete deploy/drill6 svc/drill6-svc
 ```
 
 <details>

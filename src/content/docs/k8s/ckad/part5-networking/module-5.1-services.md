@@ -626,7 +626,7 @@ kubectl create deployment drill1 --image=nginx
 kubectl expose deployment drill1 --port=80
 kubectl get svc drill1
 kubectl get ep drill1
-kubectl delete deploy drill1 svc drill1
+kubectl delete deploy/drill1 svc/drill1
 ```
 
 ### Drill 2: Create NodePort Service (Target: 2 minutes)
@@ -639,7 +639,7 @@ kubectl expose deployment drill2 --type=NodePort --port=80 --target-port=80
 kubectl get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}'
 echo
 
-kubectl delete deploy drill2 svc drill2
+kubectl delete deploy/drill2 svc/drill2
 ```
 
 ### Drill 3: Test DNS Resolution (Target: 2 minutes)
@@ -651,7 +651,7 @@ kubectl expose deployment drill3 --port=80
 # Test DNS
 kubectl run dns-test --image=busybox --rm -i --restart=Never -- nslookup drill3
 
-kubectl delete deploy drill3 svc drill3
+kubectl delete deploy/drill3 svc/drill3
 ```
 
 ### Drill 4: Service with Named Port (Target: 2 minutes)
@@ -695,7 +695,7 @@ EOF
 # Endpoints list both ports; nginx listens on 80 only — port 9090 appears before traffic succeeds
 kubectl get svc drill4
 kubectl get ep drill4
-kubectl delete deploy drill4 svc drill4
+kubectl delete deploy/drill4 svc/drill4
 ```
 
 ### Drill 5: Debug Service Connectivity (Target: 3 minutes)
@@ -724,7 +724,7 @@ kubectl describe svc drill5 | grep Selector  # Check service selector
 kubectl patch svc drill5 -p '{"spec":{"selector":{"app":"drill5"}}}'
 kubectl get ep drill5                        # Should now have endpoints
 
-kubectl delete deploy drill5 svc drill5
+kubectl delete deploy/drill5 svc/drill5
 ```
 
 ### Drill 6: Cross-Namespace Service Access (Target: 3 minutes)
