@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
-  "page_sha256": "050740832c09d6c98acf1469155241ee5b0f04ea7d88fcefd647e0c667f55ee8",
+  "page_sha256": "08a636196fb45dcdcc645fb790cdc30f266f898b644cf49243cb3d61e32ef3db",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -260,7 +260,7 @@
       "heading": "Drill 6: Complete Deployment Scenario (Target: 6 minutes)",
       "line": 967,
       "lang": "bash",
-      "sha256": "32cec1e6bf2d15abd70f595be41f29763c57448f49e7b5a1183146672a1906c6",
+      "sha256": "2249a29409f538ac9f678f9339faff8ad238f94a06d3745f368632203f90ec75",
       "statements": 23,
       "run": "required",
       "expect_output": [

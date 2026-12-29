@@ -981,7 +981,7 @@ fi
 lab get deployment production -o jsonpath='{range .status.conditions[*]}{.type}{" "}{.status}{" "}{.reason}{"\n"}{end}'
 lab get rs -l app=production
 lab get pods -l app=production
-lab describe pods -l app=production
+lab describe pods -l app=production --show-events=true
 lab rollout history deployment/production
 lab rollout undo deployment/production
 ready production
@@ -994,7 +994,7 @@ lab delete service production
 lab delete deployment production --cascade=foreground
 ```
 
-Look for `Progressing False ProgressDeadlineExceeded` and failed pull events. A client timeout alone would only tell you the wait ended. Confirm that the original image and three Ready replicas return. Check for the nginx welcome message through the Service both times.
+Look for `Progressing False ProgressDeadlineExceeded` and failed pull events. Use `--show-events=true` because `describe` hides events by default when the selector matches multiple Pods. A client timeout alone would only tell you the wait ended. Confirm that the original image and three Ready replicas return. Check for the nginx welcome message through the Service both times.
 </details>
 
 ### Cleanup
