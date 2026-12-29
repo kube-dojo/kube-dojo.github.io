@@ -1,0 +1,191 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
+  "page_sha256": "30f76fe1e1dd6cdad2ef8a2697d5c763750b90cd3ab3845cf20b20a08e04941a",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Your practice place",
+      "line": 400,
+      "lang": "bash",
+      "sha256": "0be62e9d0c91e7b506428a78561ba6f26abe5ba3655dd556a8a5b801b66fefbb",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${hpa_dir:-} ]]"
+      ],
+      "expect_output": [
+        "Practice place ready:",
+        "CPU(cores)"
+      ],
+      "verify": [
+        "[[ -d $hpa_dir && -f $KUBECONFIG && $KUBECONFIG == \"$hpa_dir/config\" && $KUBECACHEDIR == \"$hpa_dir/cache\" ]]",
+        "[[ $(kubectl config current-context) == \"kind-$hpa_name\" ]]",
+        "kubectl version | grep -Fx \"Server Version: v1.37.0\"",
+        "kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '\"usage\"'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Your practice place",
+      "line": 430,
+      "lang": "bash",
+      "sha256": "a5a48e01fe6536936349a2454bc11e3e632ecfbb5d92d51a924218d5f2165e07",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "CPU(cores)"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Create and inspect an HPA",
+      "line": 438,
+      "lang": "bash",
+      "sha256": "10051cc0cb3f095d1131a913ff1604b3103851826b6056dd1afe9ee0c3b183f4",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "Deployment/web",
+        "cpu:",
+        "web-"
+      ],
+      "verify": [
+        "[[ $(kubectl get hpa web -o jsonpath='{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == 2/10/80 ]]",
+        "[[ $(kubectl get hpa web -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}') =~ ^[0-9]+$ ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Create and inspect an HPA",
+      "line": 450,
+      "lang": "bash",
+      "sha256": "6488ba4cd7d7cad999f28af2f717b189dbb0680ad0b9fccfe62ae974bc79251e",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "FailedGetPodsMetric",
+        "packets-per-second"
+      ],
+      "verify": [
+        "[[ $(kubectl get hpa -o name) == horizontalpodautoscaler.autoscaling/web-hpa ]]",
+        "[[ $(kubectl get hpa web-hpa -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}/{.status.currentMetrics[1].resource.current.averageUtilization}') =~ ^[0-9]+/[0-9]+$ ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Test web under load",
+      "line": 495,
+      "lang": "bash",
+      "sha256": "e076815d75f719a5c3a31743a84438ba9bf8bd99e5bb05144482e287f3ec94b7",
+      "statements": 8,
+      "run": "required",
+      "verify": [
+        "[[ $(kubectl get hpa -o name) == horizontalpodautoscaler.autoscaling/web ]]",
+        "[[ $(kubectl get pod load-generator -o jsonpath='{.status.phase}') == Running ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Test web under load",
+      "line": 509,
+      "lang": "bash",
+      "sha256": "eea551b71ef4b6921dcab7bddbf2e505da155a763d66492e8d7d793e7f3a3006",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "cpu:",
+            "sending signal TERM"
+          ]
+        },
+        {
+          "statement": 4,
+          "output": [
+            "cpu:",
+            "sending signal TERM"
+          ]
+        }
+      ],
+      "verify": [
+        "pods=$(kubectl get pod load-generator --ignore-not-found -o name) && [[ -z $pods ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Challenge: Auto-Scale a Web Application",
+      "line": 530,
+      "lang": "bash",
+      "sha256": "f3533b9e23814be3ea8f0fc32ae3844fbae5db067d3192d22c22b82f78187cf0",
+      "statements": 11,
+      "run": "required",
+      "preconditions": [
+        "[[ $(kubectl get pods,services,deployments,hpa -l app=challenge-web -o name) == \"\" ]]"
+      ],
+      "expect_output": [
+        "Welcome to nginx!",
+        "Deployment/challenge-web",
+        "cpu:",
+        "challenge-web-"
+      ],
+      "verify": [
+        "[[ $(kubectl get hpa challenge-web -o jsonpath='{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == 2/8/50 ]]",
+        "[[ $(kubectl get hpa challenge-web -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}') =~ ^[0-9]+$ ]]",
+        "[[ $(kubectl get deployment challenge-web -o jsonpath='{.status.readyReplicas}') == 2 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Challenge: Auto-Scale a Web Application",
+      "line": 546,
+      "lang": "bash",
+      "sha256": "ddf259b54fd21b6fd22db10f0ec798c7668bfb470a6cf2ae633a346bf3c2ff1c",
+      "statements": 7,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "cpu:",
+            "sending signal TERM"
+          ]
+        },
+        {
+          "statement": 7,
+          "output": [
+            "cpu:",
+            "sending signal TERM"
+          ]
+        }
+      ],
+      "expect_output": [
+        "Welcome to nginx!",
+        "ScalingActive"
+      ],
+      "verify": [
+        "pods=$(kubectl get pod load --ignore-not-found -o name) && [[ -z $pods ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Cleanup",
+      "line": 611,
+      "lang": "bash",
+      "sha256": "156405c31198281ac4cdd3326867412b98524cfa2f074d899e903096b4bf776c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Practice place removed",
+        "Already clean"
+      ],
+      "verify": [
+        "[[ -z ${hpa_dir:-} && ! -e ${KUBECONFIG%/*} ]]",
+        "clusters=$(kind get clusters) && ! grep -Fxq \"$hpa_name\" <<< \"$clusters\""
+      ]
+    }
+  ]
+}

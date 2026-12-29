@@ -39,7 +39,7 @@ Autoscaling is Kubernetes' answer to that mismatch between static configuration 
 
 The CKA exam expects you to create and troubleshoot HorizontalPodAutoscalers quickly, but the operational skill goes deeper than remembering `kubectl autoscale`. You need to know why an HPA reports `<unknown>`, why missing CPU requests break utilization math, why scale-down often waits even after load stops, and why adding pods may not help a workload that is constrained by memory, a single-writer database, or an exhausted node group. This module teaches the control loops as engineering tools, not magic switches.
 
-The thermostat analogy still helps, provided you do not stretch it too far. A thermostat reads the current temperature, compares it with a target, and turns heating or cooling on within practical limits. HPA reads a workload metric, compares it with a target, and changes replica count within `minReplicas` and `maxReplicas`, but it also has to account for missing data, not-yet-ready pods, stabilization windows, and the scheduler's ability to place new replicas.
+The thermostat analogy still helps, provided you do not stretch it too far. A thermostat reads the current temperature, compares it with a target, and turns heating or cooling on within practical limits. HPA reads a workload metric, compares it with a target, and changes replica count within `minReplicas` and `maxReplicas`, but it also has to account for missing data, not-yet-ready pods, stabilization windows. The scheduler can still leave every new Pod Pending.
 
 You will build a small web Deployment, attach an HPA, generate load, watch the autoscaler react, and then use the same reasoning to compare HPA with Vertical Pod Autoscaler and node autoscaling. The goal is not to memorize every controller flag. The goal is to look at a scaling symptom, identify which control loop owns that layer, and make the smallest safe change that improves capacity without creating oscillation.
 
@@ -76,7 +76,7 @@ Think of these loops as operating on nested boxes. HPA adjusts how many boxes of
 
 The CKA usually focuses on HPA because it is part of day-to-day workload administration and has direct `kubectl` support. That exam focus should not tempt you to use HPA for every capacity issue. If the Service can't route traffic evenly, if the application stores local state, or if the bottleneck is a single upstream dependency, adding replicas may only spread the symptom around while increasing cost.
 
-Before you configure autoscaling, write down the saturation signal you actually trust. CPU utilization is common because it is built into the resource metrics pipeline, but it is not always the earliest or most accurate demand signal. Request rate, queue depth, outstanding work items, or packets per second can be better for some systems, but those custom metrics require an adapter that exposes the Kubernetes custom metrics or external metrics API.
+Before you configure autoscaling, write down the saturation signal you actually trust. CPU utilization is common because a resource metrics provider can report it, but it is not always the earliest or most accurate demand signal. Request rate, queue depth, outstanding work items, or packets per second can be better for some systems, but those custom metrics require an adapter that exposes the Kubernetes custom metrics or external metrics API.
 
 **Pause and predict:** if an API is slow because every request waits on a saturated database connection pool, what do you expect an HPA based only on CPU to do? Formulate your operational prediction before opening the explanation.
 
@@ -93,9 +93,9 @@ Write down which saturation signals reflect genuine user latency before you insp
 
 HPA is a controller loop. At a regular sync interval, commonly described as every fifteen seconds by default for the controller manager flag, it reads the target workload, fetches metrics, calculates the desired replica count, applies policy and stabilization rules, and writes the new scale value if a change is needed. That loop is simple in outline, but each step has failure modes that show up directly in `kubectl get hpa` and `kubectl describe hpa`.
 
-For CPU utilization targets, the crucial denominator is the pod's CPU request. Kubernetes can only say that a pod is at fifty percent CPU utilization if it knows the requested CPU amount. A pod using `100m` CPU against a `200m` request is at fifty percent utilization, while the same pod using `100m` against a `50m` request is at two hundred percent utilization. Missing requests make that percentage impossible to calculate.
+For CPU utilization targets, the crucial denominator is the pod's CPU request. Kubernetes can only say that a pod is at fifty percent CPU utilization if it knows the requested CPU amount. A pod using `100m` CPU against a `200m` request is at fifty percent utilization, while the same pod using `100m` against a `50m` request is at two hundred percent utilization. Without a request, that percentage is undefined.
 
-This is why HPA belongs next to resource management in the CKA sequence. A Deployment without resource requests may still run, and the scheduler can still place it using best-effort rules, but a CPU-based HPA can't make a reliable utilization decision. The autoscaler is not measuring "busy" in a human sense. It is comparing observed usage against declared intent, so your requests become part of the scaling contract.
+This is why HPA belongs next to resource management in the CKA sequence. A Deployment without resource requests may still run, and the scheduler can still place it using best-effort rules, but a CPU utilization target needs a request. The autoscaler is not measuring "busy" in a human sense. It is comparing observed usage against declared intent, so your requests become part of the scaling contract.
 
 The core formula is `desiredReplicas = ceil(currentReplicas * currentMetricValue / desiredMetricValue)`. If three pods are averaging ninety percent CPU and the target is fifty percent, the raw desired count is `ceil(3 * 90 / 50)`, which becomes six. The controller then clamps that value between `minReplicas` and `maxReplicas`, applies scaling behavior rules, and avoids tiny changes within its tolerance window.
 
@@ -130,161 +130,31 @@ Review how the control loop handles transient metric dips before you configure m
 
 The fastest exam path is imperative: create a Deployment, set resource requests, and run `kubectl autoscale`. The safest production path is usually declarative: write the HPA object, review it, apply it, and keep the configuration in version control. Both paths create the same kind of Kubernetes object, so you should be comfortable reading the YAML even if you create it with a command under exam pressure.
 
-Start by checking the metrics pipeline. CPU and memory HPA targets depend on the resource metrics API, usually provided by metrics-server. If `kubectl top nodes` fails with a metrics API error, an HPA may exist but can't report current utilization. On a shared cluster, ask the administrator to check metrics-server and kubelet certificates. Keep TLS verification enabled.
-
-```bash
-# Check whether the resource metrics API is available.
-kubectl top nodes
-```
-
-```bash
-# Only for an existing metrics-server deployment in kube-system after a rollout.
-kubectl rollout status deployment metrics-server -n kube-system
-sleep 15
-
-# Verify that resource metrics are now available.
-kubectl top nodes
-kubectl top pods
-```
-
-Notice the order in that block. You verify the metrics path before blaming the HPA, because the HPA is downstream of metrics-server for resource metrics. You also wait briefly after rollout because the API may be ready before useful samples appear. When learners skip that delay, they often see `<unknown>` and assume the autoscaler is broken when it simply has not received usable metrics yet.
+Start with the [practice cluster](#your-practice-place). A successful `kubectl top nodes` confirms node samples. On Kubernetes {{exam-version cka}}, `top` can use `metrics.k8s.io/v1` while the HPA still reads `v1beta1`. Check the API version and the target Pods' samples before blaming the HPA. On a shared cluster, ask the administrator to check the provider and kubelet certificates.
 
 Next create a small workload and give it resource requests. The requests are not only scheduling hints; they are part of the utilization calculation. A low CPU request makes a small amount of CPU look like high utilization, while an inflated request can hide real demand. This is why HPA tuning and resource request tuning should be reviewed together rather than owned by completely separate people.
 
-```bash
-# Create a dummy deployment first.
-unset web_hpa_mode
-if kubectl create deployment web --image=nginx --replicas=2 &&
-
-# Add resource requests so CPU utilization has a denominator.
-kubectl set resources deployment web \
-  --requests=cpu=100m,memory=128Mi \
-  --limits=cpu=200m,memory=256Mi; then
-web_hpa_mode=cpu  # cpu | yaml (save the manifest below as web-hpa.yaml)
-if [[ $web_hpa_mode == cpu ]]; then
-kubectl autoscale deployment web --name=web-hpa --min=2 --max=10 --cpu-percent=80
-# Verify the autoscaler object and initial status.
-kubectl get hpa web-hpa
-fi
-fi
-# NAME   REFERENCE        TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
-# web-hpa Deployment/web   <unknown>/80%   2         10        2          30s
-```
-
-The initial `<unknown>` in that example is not necessarily a failure. Immediately after creation, the metrics pipeline may not have a fresh sample for the new pods, and nginx may not be using measurable CPU. If the value remains unknown after the pods are ready and metrics-server works for other pods, then you investigate missing requests, metrics-server errors, target references, and HPA events.
+A new HPA may show `cpu: <unknown>/80%` while it waits for a usable sample. Idle nginx can report `0%`. If the value stays unknown, check requests, Pod readiness, the target reference and HPA events.
 
 Declarative HPA manifests are worth practicing because they expose features that the simple `kubectl autoscale` command can't express. The `autoscaling/v2` API supports multiple metrics, including CPU, memory, pod metrics, object metrics, and external metrics. When multiple metrics are configured, HPA calculates a desired replica count for each metric and chooses the highest recommendation, which protects capacity when one signal sees demand before another.
 
-```yaml
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: web-hpa
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: web
-  minReplicas: 2
-  maxReplicas: 10
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 80
-  - type: Resource
-    resource:
-      name: memory
-      target:
-        type: Utilization
-        averageUtilization: 85
-  - type: Pods
-    pods:
-      metric:
-        name: packets-per-second
-      target:
-        type: AverageValue
-        averageValue: 1k
-```
-
-That manifest preserves an important production idea: CPU and memory are resource metrics, while `packets-per-second` is a pod metric that requires a custom metrics adapter. If the adapter is absent, the HPA may work for CPU but report errors for the custom metric. In a real rollout, you would verify the custom metrics API before attaching business-critical scaling to it.
-
-Before running this, what output do you expect from `kubectl describe hpa web-hpa` if CPU metrics are available but `packets-per-second` is not? Expect the HPA object to exist, the CPU metric to show a current value when samples are available, and the Events or Conditions area to mention failures retrieving the custom metric. The highest recommendation rule only helps when the metrics can actually be read.
+In the [worked example](#create-and-inspect-an-hpa), CPU and memory are resource metrics. The `packets-per-second` Pod metric needs a custom adapter. Without it, a valid CPU recommendation can still scale up. If both resource metrics recommend fewer replicas, the missing metric blocks scale-down. Check the custom metrics API before relying on it in production.
 
 Monitoring HPA is a combination of status, events, and the target workload. `kubectl get hpa` gives the compact view, `kubectl describe hpa` explains conditions and events, and `kubectl get deployment` shows whether the replica change propagated to the Deployment controller. When a new replica is pending, you then move to scheduler and node-capacity checks rather than staring only at the HPA.
-
-```bash
-if [[ ${web_hpa_mode:-} == yaml ]]; then
-  kubectl create -f web-hpa.yaml && unset web_hpa_mode
-fi
-
-# Check HPA status.
-kubectl get hpa web-hpa
-kubectl describe hpa web-hpa
-
-# Watch scaling recommendations and replica changes.
-kubectl get hpa -w
-
-# Check events for scaling decisions.
-kubectl get events --field-selector reason=SuccessfulRescale
-```
 
 The CKA exam often rewards a disciplined troubleshooting sequence. First confirm the autoscaler exists and points to the intended Deployment. Then confirm metrics are available with `kubectl top`. Then check resource requests on the pod template. Then inspect HPA conditions and events. Finally, if HPA recommends more replicas but pods stay Pending, inspect the scheduler events and node capacity because you have moved from workload autoscaling to cluster capacity.
 
 ## Part 4: Load Testing and Interpreting the Result
 
-A load test for HPA should be treated as an observation exercise, not as proof that production scaling is solved. The test below uses nginx and a BusyBox loop because it is simple enough for a practice cluster, but nginx may not burn much CPU for tiny responses. The point is to practice object creation, metrics inspection, event reading, and cleanup, not to produce a perfect benchmark.
+Try the [load test](#test-web-under-load) with nginx and a BusyBox loop. Predict what happens if each response costs too little CPU to reach the target.
 
-```bash
-unset -f hpa_lab
-if kubectl create namespace hpa-load; then
-  hpa_lab() { kubectl -n hpa-load "$@"; }
-hpa_lab create deployment web --image=nginx --replicas=1 &&
-hpa_lab set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi &&
-
-# Expose it so the load generator can reach it.
-hpa_lab expose deployment web --port=80 &&
-
-# Verify deployment is ready.
-hpa_lab rollout status deployment web &&
-
-# Create HPA.
-hpa_lab autoscale deployment web --min=1 --max=5 --cpu-percent=50 &&
-
-# Generate load.
-hpa_lab run load-generator --image=busybox --restart=Never -- \
-  /bin/sh -c "while true; do wget -q -O- http://web; done"
-fi
-```
-
-```bash
-# Watch HPA respond.
-# Press Ctrl-C after observing a few scaling events
-hpa_lab get hpa web -w
-```
-
-```bash
-# Stop load.
-hpa_lab delete pod load-generator
-```
-
-```bash
-# Watch HPA scale back down after stabilization.
-# Press Ctrl-C after observing a few scaling events
-hpa_lab get hpa web -w
-
-if hpa_lab delete namespace hpa-load; then unset -f hpa_lab; fi
-```
-
-When you watch the HPA, read each column as a clue. `TARGETS` compares current and desired metric values. `MINPODS` and `MAXPODS` show the allowed range. `REPLICAS` shows the current scale of the target. If `TARGETS` rises but `REPLICAS` does not, describe the HPA and read conditions. If `REPLICAS` rises but pods remain Pending, the HPA has done its job and the scheduler is now blocked.
+`TARGETS` compares current and desired values. `MINPODS` and `MAXPODS` show the limits. `REPLICAS` shows `status.currentReplicas`, the target's desired count read before the controller writes a new one. It can lag a rescale. Compare it with the Deployment's Ready count.
 
 The success of this test depends on more than the autoscaler object. The Deployment must be ready, the Service name must resolve from the load generator pod, metrics-server must scrape kubelets successfully, and the pod template must contain CPU requests. A failure in any one of those pieces can look like "HPA did not work" unless you trace the full path from load generation to metrics to replica update.
 
-There is also a timing lesson in scale-down. Learners often stop load and expect the replica count to fall immediately. In Kubernetes, that would be dangerous because short dips are common, and a scale-down can remove warm capacity that will be needed again seconds later. The stabilization window is there to keep the system from turning every small metric wobble into pod churn.
+The controller keeps the highest recent recommendation in its rolling scale-down window. Traffic can continue while utilization falls. If the count never rose above the minimum, there is nothing to scale down.
 
-Exercise scenario: suppose your watch shows `web   120%/50%   1   5   5`, and users are still complaining about timeouts. The HPA has already reached `maxReplicas`, so raising CPU target is the wrong immediate response because that would make scaling less aggressive. You would check node capacity, upstream bottlenecks, application logs, and whether `maxReplicas` was set too low for the event.
+Exercise scenario: suppose your watch shows `web   Deployment/web   cpu: 120%/50%   1   5   5   4m`, and users still report timeouts. Raising the CPU target would make scaling less aggressive. Check node capacity, upstream bottlenecks, application logs and whether the maximum was too low for the event.
 
 Another common interpretation error is assuming that more replicas always mean lower latency. If your pods spend most of their time waiting on a shared database, more pods may increase connection pressure and worsen the incident. If your pods are CPU-bound and stateless, more replicas may help quickly. Autoscaling is powerful only when the scaling unit matches the bottleneck.
 
@@ -296,7 +166,7 @@ VPA is especially useful when the workload can't be scaled horizontally in a mea
 
 The safe way to introduce VPA is to start with recommendations. In recommendation-only mode, VPA tells you target, lower bound, and upper bound values without changing running pods. That mode is valuable because it separates learning from action. You can compare recommendations with current requests, understand peak windows, and decide whether automatic updates would be disruptive.
 
-Kubernetes 1.35 matters here because in-place pod resize is part of the current resource-management story. VPA can use update modes that attempt to resize resources without always forcing a pod restart when the platform and workload support it, falling back to recreation when needed. You still need to treat automatic resizing carefully because not every application responds well to changed CPU or memory limits at runtime.
+Kubernetes {{exam-version cka}} supports in-place Pod resize. VPA can use update modes that attempt to resize resources without always forcing a pod restart when the platform and workload support it, falling back to recreation when needed. You still need to treat automatic resizing carefully because not every application responds well to changed CPU or memory limits at runtime.
 
 ```yaml
 apiVersion: autoscaling.k8s.io/v1
@@ -342,13 +212,13 @@ Which approach would you choose here and why: a single-replica Redis cache that 
 
 Autoscaling failures are usually chain failures, so debugging works best when you follow the chain. Start at the HPA object, then the metrics API, then the target workload's pod template, then the controller events, then the scheduler. Jumping straight to controller flags is rarely necessary for CKA tasks and often wastes time when the issue is a missing CPU request or an absent metrics-server installation.
 
-The first symptom is often `TARGETS: <unknown>/80%`. That does not mean the HPA object is invalid. It means the controller can't currently compute the metric value for the target. The cause may be missing metrics-server, metrics-server unable to scrape kubelets, missing pod resource requests, pods not ready long enough to be considered, or a custom metrics adapter that does not expose the named metric.
+The first symptom is often `TARGETS: cpu: <unknown>/80%`. That does not mean the HPA object is invalid. It means the controller can't currently compute the metric value for the target. The cause may be a missing resource metrics provider, a failed kubelet scrape, missing pod resource requests, pods not ready long enough to be considered, or a custom metrics adapter that does not expose the named metric.
 
-The second symptom is HPA recommending more replicas but the Deployment not becoming healthy. In that case, check whether the Deployment's desired replica count changed. If it did, HPA completed its part. Pending pods, image pull failures, quota limits, PodDisruptionBudgets, affinity rules, or node capacity issues are separate problems that happen after HPA writes the scale value.
+If the HPA recommends more replicas, check the Deployment's desired count. If it changed, inspect Pending Pods for image pulls, affinity or node capacity. If no Pod appeared, check ReplicaSet events for `FailedCreate`. Quota can reject creation before a Pod exists. A PodDisruptionBudget limits voluntary evictions and leaves new Pod creation alone.
 
 The third symptom is oscillation. If replicas swing up and down during ordinary traffic, examine whether the metric is noisy, the target is too low, scale-down stabilization is too short, startup readiness is misleading, or HPA and VPA are both touching CPU. You may need to smooth the metric at the monitoring layer, use a custom metric closer to actual work, or adjust `behavior` so the controller changes capacity more gradually.
 
-The fourth symptom is cost surprise. If an HPA scales to its maximum and stays there, the autoscaler is doing exactly what its inputs tell it to do. The fix may be a better target, a higher resource request, application optimization, or upstream rate limiting. Treat autoscaling as one control surface among several, not as a substitute for capacity planning.
+At `maxReplicas`, check current metrics and events before assuming sustained demand. A missing metric can block a decrease, and `FailedRescale` can leave the old count in place. If demand is real, compare the target, requests, application bottlenecks and upstream rate limits.
 
 When describing an HPA, look at Conditions before Events. Conditions summarize whether the HPA can scale, whether it can read metrics, and whether scaling is limited by configuration. Events then give the time-ordered story of rescale operations or metric retrieval failures. Together, they tell you whether to repair metrics, adjust bounds, or debug the workload itself.
 
@@ -362,7 +232,7 @@ Good autoscaling patterns make the control loop boring. They use metrics that re
 
 | Pattern | When to Use | Why It Works | Scaling Considerations |
 |---------|-------------|--------------|------------------------|
-| CPU HPA with explicit requests | Stateless services where CPU tracks demand | The resource metrics pipeline is built in and utilization has a clear denominator | Review requests regularly because changing requests changes utilization math. |
+| CPU HPA with explicit requests | Stateless services where CPU tracks demand | A resource metrics provider supplies usage and requests supply the denominator | Review requests regularly because changing requests changes utilization math. |
 | Custom-metric HPA | Queues, gateways, packet processors, or APIs where CPU lags demand | The metric represents work waiting or arriving, so scaling can happen before CPU saturates | Requires a reliable adapter and metric naming discipline. |
 | Recommendation-first VPA | Unknown resource needs or workloads sensitive to restarts | Operators can compare recommendations with current requests before automation changes pods | Collect data across peak and quiet periods before trusting automatic updates. |
 | Pre-scale for known events | Predictable promotions, launches, migrations, or batch windows | Raising `minReplicas` before demand avoids reactive lag and cold-start pain | Restore normal minimums after the event and document the reason for the temporary change. |
@@ -371,7 +241,7 @@ The strongest pattern is to document what each autoscaler is allowed to optimize
 
 | Anti-Pattern | Why It Fails | Better Alternative |
 |--------------|--------------|--------------------|
-| HPA without CPU requests | Utilization can't be calculated because the denominator is missing | Set realistic `resources.requests.cpu` on every container selected by the HPA. |
+| CPU utilization without a request | The percentage has no denominator | Set a Pod CPU request or requests on each container. A CPU `AverageValue` target uses absolute usage. |
 | HPA and VPA both controlling CPU | VPA changes the request denominator while HPA reacts to utilization | Use HPA on custom workload metrics and VPA for CPU or memory recommendations. |
 | Tiny `maxReplicas` for critical services | HPA reaches the ceiling during real demand and can't add capacity | Size max values from load tests and node autoscaling limits. |
 | Very low CPU target | The workload scales aggressively and may waste capacity or flap | Start with a moderate target and tune from observed latency and utilization. |
@@ -451,7 +321,7 @@ During an exam, you will not write a full production rollout plan, but the same 
 
 During production work, that causal path becomes a change-management habit. You start with a small safe range, observe the controller, and widen the range only after the evidence supports it. You also record why the target metric was chosen, because the person on call next month needs to know whether CPU was a proxy for work or the real limiting resource.
 
-There is one more practical review that catches many weak autoscaling designs: compare the autoscaler range with the Service's real dependency budget. If eight replicas each open ten database connections, then a maximum of eight means up to eighty connections before you count migrations, admin jobs, or other services. A replica maximum that looks harmless in Kubernetes can be too aggressive for the systems behind the workload.
+Budget for rollouts as well as steady traffic. At eight desired replicas and ten connections per Pod, steady demand can reach eighty connections. The default 25% surge permits ten Pods and a hundred connections during an update. Terminating Pods, migrations and other clients can add more.
 
 Also compare the HPA target with the application's readiness behavior. If a pod becomes Ready before it has loaded configuration, warmed caches, or established upstream connections, the Service may send traffic to a pod that is technically ready but not useful yet. That creates noisy metrics and can make scale-up look less effective. Readiness probes, startup probes, and autoscaling settings should tell the same story about when a pod is actually able to serve.
 
@@ -460,16 +330,16 @@ Finally, review cleanup and ownership as part of the design. An HPA left behind 
 ## Did You Know?
 
 - HPA's default controller sync period is commonly documented as 15 seconds, controlled by the controller manager's `--horizontal-pod-autoscaler-sync-period` flag.
-- CPU utilization for HPA is measured against container CPU requests, so changing a request can change the utilization percentage even if real CPU usage stays the same.
+- On Kubernetes {{exam-version cka}}, a Pod-wide `Resource` metric uses the Pod-level request when set, otherwise it sums container requests. `ContainerResource` uses the named container's request.
 - The `autoscaling/v2` API can evaluate multiple metrics for one HPA and uses the largest desired replica recommendation when metrics are available.
-- Kubernetes 1.35 includes stable in-place Pod resize support, which changes how resource resizing can be handled by tools such as VPA.
+- Kubernetes {{exam-version cka}} includes stable in-place Pod resize support, which changes how resource resizing can be handled by tools such as VPA.
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| No metrics-server | The HPA object exists, but the resource metrics API can't provide CPU or memory samples. | Ask the cluster administrator to enable resource metrics, then confirm `kubectl top nodes` and `kubectl top pods` return data. |
-| No resource requests on pods | CPU utilization needs a request value as the denominator, so HPA can't calculate a percentage. | Set realistic CPU requests on the Deployment pod template before using CPU utilization targets. |
+| Missing resource Metrics API | The HPA cannot read CPU or memory samples | Check the API provider, then run `kubectl top nodes` and `kubectl top pods -l app=web` in the practice cluster. |
+| No CPU requests for a utilization target | CPU utilization needs a request value as the denominator, so HPA can't calculate a percentage. | Set realistic CPU requests on the Deployment pod template before using CPU utilization targets. |
 | Min and max replicas are the same | The HPA is valid, but the allowed range leaves no room for scaling decisions. | Set a minimum for baseline availability and a tested maximum for peak capacity. |
 | CPU target is unrealistically low | The controller interprets ordinary traffic as overload and may scale too aggressively. | Start with a moderate target, then tune from latency, saturation, and cost data. |
 | HPA and VPA both act on CPU | VPA changes CPU requests while HPA uses those requests in utilization math. | Use VPA for recommendations or use HPA on custom workload metrics instead of CPU. |
@@ -479,9 +349,9 @@ Finally, review cleanup and ownership as part of the design. An HPA left behind 
 ## Quiz
 
 <details>
-<summary>Question 1: Your HPA shows <code>TARGETS: &lt;unknown&gt;/80%</code> for a Deployment that is under load. What sequence do you follow before changing the target percentage?</summary>
+<summary>Question 1: Your HPA shows <code>TARGETS: cpu: &lt;unknown&gt;/80%</code> for a Deployment that is under load. What sequence do you follow before changing the target percentage?</summary>
 
-First verify the resource metrics pipeline with `kubectl top nodes` and `kubectl top pods`, because an unavailable metrics API is the most common reason for unknown targets. Then inspect the Deployment pod template for CPU requests, because CPU utilization can't be computed without requests. Next describe the HPA to read conditions and events, which may identify missing metrics, target reference problems, or pods not ready long enough to count. Changing the target percentage does not fix missing data; it only changes the desired threshold after the controller can read metrics.
+First verify the resource metrics pipeline with `kubectl top nodes` and `kubectl top pods -l app=web` for the target Pods. Then inspect the Deployment pod template for CPU requests, because CPU utilization can't be computed without requests. Next describe the HPA to read conditions and events, which may identify missing metrics, target reference problems, or pods not ready long enough to count. Changing the target percentage does not fix missing data; it only changes the desired threshold after the controller can read metrics.
 </details>
 
 <details>
@@ -511,7 +381,7 @@ The instability happens because VPA changes CPU requests, and HPA uses CPU reque
 <details>
 <summary>Question 6: Your load test shows no scale-up, but <code>kubectl top pods</code> works and the HPA target is visible. The nginx pods use very little CPU while the BusyBox loop is running. What does this tell you?</summary>
 
-It tells you that the test may not be generating the metric pressure you expected. A simple nginx response can be too cheap to push CPU above the configured target, especially with a low request count or fast local networking. You can still use the test to practice HPA inspection, but you should not conclude that HPA is broken solely because replicas did not increase. For a stronger test, use an application endpoint that burns CPU or scale on a metric closer to the work you care about.
+It tells you that the test may not be generating the metric pressure you expected. A simple nginx response can be too cheap to push CPU above the configured target, especially with a high CPU request or fast local networking. You can still use the test to practice HPA inspection, but you should not conclude that HPA is broken solely because replicas did not increase. For a stronger test, use an application endpoint that burns CPU or scale on a metric closer to the work you care about.
 </details>
 
 <details>
@@ -522,77 +392,171 @@ A custom metric such as queue depth or messages per worker is the better signal 
 
 ## Hands-On Exercise
 
-**Challenge: Auto-Scale a Web Application**
+### Your practice place
+
+Use a fresh Bash shell with Docker, kind v0.33.0, kubectl {{exam-version cka}} and GNU `timeout` for the whole exercise. The private kubeconfig and cache point plain `kubectl` at a new cluster. Metrics Server needs cluster-wide access, and `--kubelet-insecure-tls` skips kubelet certificate verification only for this practice cluster. Continue only after the ready line confirms node samples.
+
+```bash
+if [[ -n ${hpa_dir:-} ]]; then
+  echo "Practice place already exists: $hpa_dir"
+elif ! hpa_dir=$(mktemp -d /tmp/cka29-XXXXXXXX); then false
+else
+  export KUBECONFIG=$hpa_dir/config KUBECACHEDIR=$hpa_dir/cache KIND_EXPERIMENTAL_PROVIDER=docker
+  hpa_name=${hpa_dir##*/}; hpa_name=${hpa_name,,}
+  if ! hpa_daemon=$(docker info --format '{{.ID}}') || [[ -z $hpa_daemon ]] || ! clusters=$(kind get clusters) || grep -Fxq "$hpa_name" <<< "$clusters"; then
+    echo "Docker unavailable or cluster name taken" >&2
+    rm -r -- "$hpa_dir" && unset hpa_dir
+    false
+  elif kind create cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    [[ $(kubectl config current-context) == "kind-$hpa_name" ]] &&
+    kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.8.1/components.yaml &&
+    kubectl patch deployment metrics-server -n kube-system --type=json -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' &&
+    kubectl rollout status deployment/metrics-server -n kube-system --timeout=120s &&
+    timeout 120s bash -c 'until kubectl top nodes; do sleep 2; done'; then
+    echo "Practice place ready: $hpa_name in $hpa_dir"
+  else
+    echo "Cluster or node metrics failed" >&2
+    if [[ $(docker info --format '{{.ID}}') != "$hpa_daemon" ]]; then echo "Restore the original Docker daemon for cleanup" >&2
+    else kind delete cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" && rm -r -- "$hpa_dir" && unset hpa_dir
+    fi
+    false
+  fi
+fi
+```
+
+**Is my practice place active?** Before resuming a drill, check for the matching context or return to setup.
+
+```bash
+[[ -n ${hpa_dir:-} && $KUBECONFIG == "$hpa_dir/config" && $(kubectl config current-context) == "kind-$hpa_name" ]] && kubectl top nodes
+```
+
+### Create and inspect an HPA
+
+Create the CPU target from Part 3. Wait for a usable metric, then compare the HPA percentage with the selected Pods' usage and requests.
+
+```bash
+kubectl create deployment web --image=nginx:alpine --replicas=2
+kubectl set resources deployment web --requests=cpu=100m,memory=128Mi --limits=cpu=200m,memory=256Mi
+kubectl rollout status deployment/web --timeout=120s
+kubectl autoscale deployment web --min=2 --max=10 --cpu=80%
+kubectl wait --for=condition=ScalingActive hpa/web --timeout=120s
+kubectl get hpa web
+kubectl top pods -l app=web
+```
+
+Predict what `kubectl describe hpa web-hpa` will show without a custom adapter. Delete the CPU-only HPA before creating the manifest so only one HPA controls the selector.
+
+```bash
+kubectl delete hpa web
+kubectl create -f - <<'YAML'
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 80
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 85
+  - type: Pods
+    pods:
+      metric:
+        name: packets-per-second
+      target:
+        type: AverageValue
+        averageValue: 1k
+YAML
+kubectl wait --for='jsonpath={.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}' hpa/web-hpa --timeout=120s
+kubectl describe hpa web-hpa
+```
+
+Look for current CPU and memory values and a `FailedGetPodsMetric` warning. The compact table can hide the third metric.
+
+### Test web under load
+
+Replace the multi-metric HPA with the Part 4 test. Start at one replica with a 50% target.
+
+```bash
+kubectl delete hpa web-hpa
+kubectl scale deployment web --replicas=1
+kubectl expose deployment web --port=80
+kubectl rollout status deployment/web --timeout=120s
+kubectl autoscale deployment web --min=1 --max=5 --cpu=50%
+kubectl wait --for=condition=ScalingActive hpa/web --timeout=120s
+kubectl run load-generator --image=busybox:1.36.1 --restart=Never --command -- \
+  sh -c 'while wget -qO /dev/null http://web; do :; done'
+kubectl wait --for=condition=Ready pod/load-generator --timeout=120s
+```
+
+Each watch ends after 45 seconds. Expect a timeout message even if the HPA never changes. Compare the rows with events for this HPA's UID.
+
+```bash
+timeout --verbose 45s kubectl get hpa web -w
+kubectl get events --field-selector "involvedObject.uid=$(kubectl get hpa web -o jsonpath='{.metadata.uid}'),reason=SuccessfulRescale"
+kubectl delete pod load-generator
+timeout --verbose 45s kubectl get hpa web -w
+```
+
+### Challenge: Auto-Scale a Web Application
 
 In this exercise you will create a Deployment, attach an HPA, generate load, and verify the autoscaling path from metrics to replica changes. Work slowly enough to observe each stage. The point is not merely to make the replica number change, but to prove that you can explain why it changed or why it did not change in your cluster.
 
-### Tasks
+#### Tasks
 
-- [ ] Create a namespace or use a clean practice namespace so the autoscaling objects are easy to inspect.
-- [ ] Deploy `challenge-web` with CPU and memory requests before creating the HPA.
-- [ ] Design a cautious autoscaling rollout with observable success criteria and safe minimums before changing production defaults.
-- [ ] Expose the Deployment and verify that a temporary pod can reach the Service name.
-- [ ] Create an HPA with a minimum of two replicas, a maximum of eight replicas, and a CPU target of fifty percent.
-- [ ] Generate load, watch HPA status, and capture at least one condition or event that explains the autoscaler's decision.
-- [ ] Stop the load, observe the scale-down delay, and clean up every object you created.
+- [ ] Design a cautious autoscaling rollout. Predict when to add capacity, choose a success measure and plan a rollback.
+- [ ] Deploy `challenge-web` with CPU and memory requests and test Service DNS and HTTP.
+- [ ] Set a minimum of two, a maximum of eight and a CPU target of fifty percent.
+- [ ] Compare the baseline with sustained load. Record a condition or event and the corresponding CPU reading.
+- [ ] Stop load and explain any delay before cleanup.
+
+Start at two replicas so the first change cannot be a correction to the minimum. Check for the nginx welcome page before creating the HPA.
 
 ```bash
-# 1. Create deployment with resource requests.
-unset challenge_created load_created
-if kubectl create deployment challenge-web --image=nginx --replicas=1 &&
-kubectl set resources deployment challenge-web \
-  --requests=cpu=50m,memory=64Mi --limits=cpu=100m,memory=128Mi &&
-
-# 2. Expose it.
-kubectl expose deployment challenge-web --port=80 &&
-
-# Verify deployment is ready.
-kubectl rollout status deployment challenge-web &&
-
-# 3. Create HPA: 2 to 8 replicas, 50 percent CPU target.
-kubectl autoscale deployment challenge-web --min=2 --max=8 --cpu-percent=50; then
-challenge_created=yes
-
-# 4. Verify HPA is working.
+kubectl create deployment challenge-web --image=nginx:alpine --replicas=2
+kubectl set resources deployment challenge-web --requests=cpu=50m,memory=64Mi --limits=cpu=100m,memory=128Mi
+kubectl expose deployment challenge-web --port=80
+kubectl rollout status deployment/challenge-web --timeout=120s
+kubectl run probe --image=busybox:1.36.1 --restart=Never --command -- wget -qO- http://challenge-web
+kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/probe --timeout=120s
+kubectl logs probe
+kubectl autoscale deployment challenge-web --min=2 --max=8 --cpu=50%
+kubectl wait --for=condition=ScalingActive hpa/challenge-web --timeout=120s
 kubectl get hpa challenge-web
-
-# 5. Generate load.
-if kubectl run load --image=busybox --restart=Never -- \
-  /bin/sh -c "while true; do wget -q -O- http://challenge-web; done"; then load_created=yes; fi
-fi
+kubectl top pods -l app=challenge-web
 ```
 
-```bash
-# 6. Watch scaling happen.
-# Press Ctrl-C after observing a few scaling events
-kubectl get hpa challenge-web -w
-```
+Generate load and verify that the generator can still reach nginx. Compare the watch with your baseline.
 
 ```bash
-# 7. Stop load.
-if [[ ${load_created:-} == yes ]]; then kubectl delete pod load && unset load_created; fi
-```
-
-```bash
-# Watch scale-down after stabilization.
-# Press Ctrl-C after observing a few scaling events
-kubectl get hpa challenge-web -w
-```
-
-```bash
-# 8. Cleanup.
-if [[ ${challenge_created:-} == yes ]]; then
-kubectl delete deployment challenge-web
-kubectl delete svc challenge-web
-kubectl delete hpa challenge-web
-unset challenge_created
-fi
+kubectl run load --image=busybox:1.36.1 --restart=Never --command -- \
+  sh -c 'while wget -qO /dev/null http://challenge-web; do :; done'
+kubectl wait --for=condition=Ready pod/load --timeout=120s
+kubectl exec load -- wget -qO- http://challenge-web
+timeout --verbose 45s kubectl get hpa challenge-web -w
+kubectl describe hpa challenge-web
+kubectl delete pod load
+timeout --verbose 45s kubectl get hpa challenge-web -w
 ```
 
 <details>
 <summary>Solution guidance</summary>
 
-If `kubectl get hpa challenge-web` reports `<unknown>`, confirm metrics-server first with `kubectl top pods`, then confirm that `challenge-web` pods have CPU requests. If metrics are visible but replicas do not increase, the load may not be CPU-heavy enough for nginx in your cluster, so focus on describing the HPA and interpreting the conditions. If replicas increase but new pods stay Pending, describe those pods and look for scheduling, quota, or node-capacity messages. Cleanup matters because leftover HPAs can keep changing Deployments during later exercises.
+For `cpu: <unknown>/50%`, check the target Pods' samples, requests and HPA conditions. If the generator reaches nginx and CPU stays below target, `ValidMetricFound` can accompany an unchanged count. If the desired count rises but Pods stay Pending, inspect scheduling events. If no Pod appears, inspect the ReplicaSet for quota errors.
 </details>
 
 **Card A: A CPU-only HPA scales out when the database pool is saturated and CPU stays low.** An operator expects replicas to multiply when backend connection queues fill up, even though thread contention keeps processor utilization well below the target threshold.
@@ -609,7 +573,7 @@ Failure layer: metric selection and saturation domain mismatch. A CPU-only HPA d
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: autoscaler control loop timing and scale-up constraints. A traffic-spike delay is not a stabilization window. On Kubernetes 1.35 there is no default scale-up stabilization window (it defaults to 0 seconds). The default scale-down stabilization window is 300 seconds to prevent flapping after traffic subsides. During a traffic spike, the raw formula is instead delayed by controller sync intervals (default 15 seconds), metrics lag from metrics-server, the 10 percent metric tolerance band, min and max replica bounds, and configured scale-up behavior policies. Next action: inspect `kubectl describe hpa` to evaluate controller sync timestamps, current metric scrape values, and scale-up velocity rate limits rather than expecting an instantaneous scale-up reaction.
+On Kubernetes {{exam-version cka}}, scale-up stabilization defaults to zero. Controller syncs (every 15 seconds by default), sample lag, the default 10% tolerance, bounds and rate policies can still delay a change. Read current and target values, conditions and event ages in `kubectl describe hpa`. The default policies apply even when no behavior section appears. Event ages cannot tell you when the controller synced or the metric was sampled.
 
 </details>
 
@@ -618,7 +582,7 @@ Failure layer: autoscaler control loop timing and scale-up constraints. A traffi
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: declarative floor constraints in autoscaling contracts. Next action: check the `minReplicas` field in the HPA specification; the controller clamps desired replicas to this lower bound regardless of how low utilization drops.
+For an active HPA, `minReplicas: 2` prevents CPU-driven scale-down to zero. If an operator manually sets the Deployment to zero, look for `ScalingActive=False` with reason `ScalingDisabled`. Set the target above zero to reactivate scaling.
 
 </details>
 
@@ -627,31 +591,59 @@ Failure layer: declarative floor constraints in autoscaling contracts. Next acti
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: scale-down stabilization and flapping prevention timers. Next action: inspect `kubectl describe hpa` events and wait for the stabilization window to elapse before assuming the controller failed to scale down.
+Check the HPA's events and recent readings. The default 300-second window keeps the highest recent recommendation. A low reading can reduce replicas immediately if no higher recommendation remains. A later high reading can extend the delay.
 
 </details>
 
 **Success Criteria:**
 
-- [ ] HPA created with correct min, max, and target settings.
-- [ ] HPA target values become readable instead of staying permanently unknown.
-- [ ] Replicas scale up during sustained load or you can explain from conditions why they did not.
-- [ ] Replicas scale down only after load stops and stabilization allows it.
-- [ ] Cleanup removes the Deployment, Service, HPA, and load generator pod.
+- [ ] `kubectl get hpa challenge-web` shows bounds 2 and 8 and a numeric CPU value against 50%.
+- [ ] The HTTP probe and generator reach nginx. Compare CPU and replicas during load with your two-replica baseline.
+- [ ] Explain any change using a condition or event. If replicas stay at two, check CPU, requests and HTTP before diagnosing a fault.
+- [ ] Explain whether recent recommendations permit a decrease, even while traffic continues.
+- [ ] Both cleanup passes succeed.
+
+### Cleanup
+
+Run both passes in the original shell. The second confirms the first removed the cluster and folder.
+
+```bash
+for pass in 1 2; do
+  if [[ -z ${hpa_dir:-} ]]; then
+    echo "Already clean"
+  elif [[ $hpa_dir != /tmp/cka29-???????? || $KUBECONFIG != "$hpa_dir/config" ||
+          ${hpa_dir,,} != "/tmp/$hpa_name" || -z $hpa_daemon ||
+          $(docker info --format '{{.ID}}') != "$hpa_daemon" ]]; then
+    echo "Check the original shell and Docker daemon" >&2
+    false
+  elif kind delete cluster --name "$hpa_name" --kubeconfig "$KUBECONFIG" &&
+    rm -r -- "$hpa_dir"; then
+    unset hpa_dir
+    echo "Practice place removed"
+  else
+    echo "Cleanup failed" >&2
+    false
+  fi
+done
+```
 
 ## Sources
 
 - [Certified Kubernetes Administrator (CKA)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/)
-- [Horizontal Pod Autoscaling](https://v1-35.docs.kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+- [Horizontal Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 - [Vertical Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/)
-- [Resize CPU and Memory Resources assigned to Containers](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)
-- [Kubernetes Metrics Server](https://github.com/kubernetes-sigs/metrics-server)
-- [Tools for Monitoring Resources](https://v1-35.docs.kubernetes.io/docs/tasks/debug-application-cluster/resource-usage-monitoring/)
+- [In-place Pod resize](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)
+- [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) and [kubelet certificate requirements](https://github.com/kubernetes-sigs/metrics-server/blob/v0.8.1/README.md)
+- [kind v0.33.0 node image](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
+- [Resource metrics pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/)
 - [Prometheus Adapter for Kubernetes Metrics APIs](https://github.com/kubernetes-sigs/prometheus-adapter)
-- [Resource Management for Pods and Containers](https://v1-35.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
-- [Node Autoscaling](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
-- [HorizontalPodAutoscaler API reference](https://v1-35.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/horizontal-pod-autoscaler-v2/)
-- [kubectl autoscale reference](https://v1-35.docs.kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#autoscale/)
+- [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+- [Node Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
+- [HorizontalPodAutoscaler API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/)
+- [kubectl autoscale reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/)
+- [HPA controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go) and [replica calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go) for metric failures, request selection and stabilization.
+- [HPA resource client](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go), [kubectl top](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_node.go) and [table printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go) for API versions and status columns.
+- [Deployment rollouts](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Pod disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/) and [resource quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/)
 
 ## Next Module
 

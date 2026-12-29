@@ -69,11 +69,6 @@ files:
     - {literal: "1.35", context: "Kubernetes 1.35 keeps the same core mental mo", kind: claim}
     - {literal: "1.35", context: "eason from current Kubernetes 1.35 behavior and treat older rele", kind: claim}
 
-  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 matters here because in-place", kind: claim}
-    - {literal: "1.35", context: "Kubernetes 1.35 includes stable in-place Pod", kind: claim}
-    - {literal: "1.35", context: "ization window. On Kubernetes 1.35 there is no default scale-up", kind: claim}
-
   "src/content/docs/k8s/cka/part2-workloads-scheduling/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
