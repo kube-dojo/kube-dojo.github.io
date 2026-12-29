@@ -350,8 +350,8 @@ kubectl debug POD -it --image=busybox --target=app
 # Then: ps aux
 
 # Copy-based alternative (--share-processes requires --copy-to)
-kubectl debug POD --copy-to=debug-copy --share-processes --set-image='*=busybox' -- sleep 3600
-# Then: kubectl exec debug-copy -- ps aux
+kubectl debug POD --copy-to=debug-copy --share-processes --image=busybox --container=debug -- sleep 3600
+# Then: kubectl exec debug-copy -c debug -- ps
 ```
 
 Прапорець `--target` приєднує контейнер налагодження до наявного контейнера й розділяє простір імен процесів цієї цілі, тому `ps aux` може бачити процеси застосунку. Прапорець `--share-processes` застосовується лише з `--copy-to`; на звичайному приєднанні налагодження через `--target` він не має ефекту. Ефемерні контейнери налагодження потужні саме тому, що зменшують тиск мутувати зламане робоче навантаження. Замість додавання інструментів до продакшен-образу ви тимчасово розміщуєте інструменти поруч із ним. Замість перезапуску Под'а, який досі обслуговує частковий трафік, ви оглядаєте його з того самого мережевого контексту. Це розділення має значення на екзаменах і в реальних кластерах, бо спостереження не має створювати більше дрейфу, ніж сам початковий збій.
@@ -817,7 +817,7 @@ kubectl patch svc drill5-svc -p '{"spec":{"selector":{"app":"myapp"}}}'
 kubectl get endpoints drill5-svc
 
 # Cleanup
-kubectl delete pod drill5 svc drill5-svc
+kubectl delete pod/drill5 svc/drill5-svc
 ```
 
 ### Вправа 6: Повний сценарій налагодження (Ціль: 5 хвилин)
@@ -879,7 +879,7 @@ kubectl rollout status deploy drill6
 kubectl get endpoints drill6-svc
 
 # Cleanup
-kubectl delete deploy drill6 svc drill6-svc
+kubectl delete deploy/drill6 svc/drill6-svc
 ```
 
 <details>

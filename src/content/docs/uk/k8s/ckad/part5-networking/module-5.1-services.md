@@ -633,7 +633,7 @@ kubectl create deployment drill1 --image=nginx
 kubectl expose deployment drill1 --port=80
 kubectl get svc drill1
 kubectl get ep drill1
-kubectl delete deploy drill1 svc drill1
+kubectl delete deploy/drill1 svc/drill1
 ```
 
 ### Вправа 2: Створення Сервісу NodePort (Ціль: 2 хвилини)
@@ -646,7 +646,7 @@ kubectl expose deployment drill2 --type=NodePort --port=80 --target-port=80
 kubectl get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}'
 echo
 
-kubectl delete deploy drill2 svc drill2
+kubectl delete deploy/drill2 svc/drill2
 ```
 
 ### Вправа 3: Тестування розв'язання DNS (Ціль: 2 хвилини)
@@ -658,7 +658,7 @@ kubectl expose deployment drill3 --port=80
 # Test DNS
 kubectl run dns-test --image=busybox --rm -i --restart=Never -- nslookup drill3
 
-kubectl delete deploy drill3 svc drill3
+kubectl delete deploy/drill3 svc/drill3
 ```
 
 ### Вправа 4: Сервіс з іменованим портом (Ціль: 2 хвилини)
@@ -702,7 +702,7 @@ EOF
 # Endpoints list both ports; nginx listens on 80 only — port 9090 appears before traffic succeeds
 kubectl get svc drill4
 kubectl get ep drill4
-kubectl delete deploy drill4 svc drill4
+kubectl delete deploy/drill4 svc/drill4
 ```
 
 ### Вправа 5: Діагностика зв'язності Сервісу (Ціль: 3 хвилини)
@@ -731,7 +731,7 @@ kubectl describe svc drill5 | grep Selector  # Check service selector
 kubectl patch svc drill5 -p '{"spec":{"selector":{"app":"drill5"}}}'
 kubectl get ep drill5                        # Should now have endpoints
 
-kubectl delete deploy drill5 svc drill5
+kubectl delete deploy/drill5 svc/drill5
 ```
 
 ### Вправа 6: Міжпросторовий доступ до Сервісу (Ціль: 3 хвилини)
