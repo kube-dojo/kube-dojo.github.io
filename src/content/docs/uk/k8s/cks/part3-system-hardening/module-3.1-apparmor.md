@@ -137,13 +137,13 @@ sudo aa-status
 # 10 processes have profiles defined.
 
 # List loaded profiles
-sudo aa-status --profiles
+sudo aa-status --show=profiles
 
 # containerd / CRI nodes: confirm profiles are visible to the kernel
 # (no docker CLI required)
-sudo grep -E '^profile ' /sys/kernel/security/apparmor/profiles | head
+sudo head /sys/kernel/security/apparmor/profiles
 # Or list profile names from aa-status
-sudo aa-status --profiles
+sudo aa-status --show=profiles
 ```
 
 Типовий профіль середовища виконання контейнерів — це базовий рівень, а не політика робочого навантаження. Docker історично називав свій типовий профіль `docker-default`, а інсталяції containerd часто надають типовий профіль середовища виконання через Kubernetes як `RuntimeDefault`. Ці профілі зазвичай блокують небезпечні операції, такі як монтування файлових систем, запис у чутливі шляхи `/proc` та використання сирих мережевих можливостей, водночас дозволяючи достатньо дій, щоб звичайні контейнери запускалися.
@@ -248,7 +248,7 @@ profile my-container-profile flags=(attach_disconnected,mediate_deleted) {
 
 ```bash
 # Create profile on each node
-sudo tee /etc/apparmor.d/k8s-deny-write << 'EOF'
+sudo bash -C -c 'cat > /etc/apparmor.d/k8s-deny-write' <<'EOF'
 #include <tunables/global>
 
 profile k8s-deny-write flags=(attach_disconnected,mediate_deleted) {
@@ -271,13 +271,13 @@ EOF
 
 ```bash
 # Parse and load the profile
-sudo apparmor_parser -r /etc/apparmor.d/k8s-deny-write
+sudo apparmor_parser -a /etc/apparmor.d/k8s-deny-write
 
 # Verify it's loaded
 sudo aa-status | grep k8s-deny-write
 
-# To remove a profile
-sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-write
+# Only unload this lab's profile after checking that no other workload uses it.
+# sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-write
 ```
 
 Перш ніж це запустити, якого виводу ви очікуєте від `sudo aa-status | grep k8s-deny-write` після успішного завантаження, і що б ви перевірили, якби він нічого не вивів? Корисний поділ для налагодження — це синтаксис проти реєстрації. Синтаксична помилка має з'явитися, коли виконується `apparmor_parser`, тоді як відсутній профіль після чистого запуску парсера зазвичай вказує на неправильну ноду, неправильний шлях до файлу або на те, що AppArmor не увімкнено на цьому хості.
@@ -803,7 +803,7 @@ cat /sys/module/apparmor/parameters/enabled
 # Should output: Y
 
 # Step 2: Create the profile
-sudo tee /etc/apparmor.d/k8s-deny-network << 'EOF'
+if sudo bash -C -c 'cat > /etc/apparmor.d/k8s-deny-network' <<'EOF'
 #include <tunables/global>
 
 profile k8s-deny-network flags=(attach_disconnected,mediate_deleted) {
@@ -818,13 +818,14 @@ profile k8s-deny-network flags=(attach_disconnected,mediate_deleted) {
 EOF
 
 # Step 3: Load the profile
-sudo apparmor_parser -r /etc/apparmor.d/k8s-deny-network
+then
+if sudo apparmor_parser -a /etc/apparmor.d/k8s-deny-network; then
 
 # Step 4: Verify it's loaded
 sudo aa-status | grep k8s-deny-network
 
 # Step 5: Create pod with the profile using Kubernetes 1.35+ appArmorProfile
-cat <<EOF | kubectl apply -f -
+if kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -840,6 +841,7 @@ spec:
         localhostProfile: k8s-deny-network
 EOF
 
+then
 # Step 6: Wait for pod
 kubectl wait --for=condition=Ready pod/no-network-pod --timeout=60s
 
@@ -856,8 +858,12 @@ kubectl run network-allowed --image=curlimages/curl --rm -i --restart=Never -- \
 # Should succeed (200)
 
 # Cleanup
-kubectl delete pod no-network-pod --grace-period=0
+kubectl delete pod no-network-pod
+fi
+# Unload only if no other workloads use this lab profile.
 sudo apparmor_parser -R /etc/apparmor.d/k8s-deny-network
+fi
+fi
 ```
 
 <details>

@@ -460,7 +460,8 @@ Network sysctls harden lower-level behavior that can otherwise help an attacker 
 Sysctl values have scope, which is easy to miss. Some settings apply to `all`, some establish the default for future interfaces, and some are interface-specific after an interface exists. On a Kubernetes node with bridges, overlay interfaces, virtual Ethernet pairs, and primary NICs, changing only one scope can leave another path with the old behavior. A careful review checks both `all` and `default`, then investigates interface-specific values when the distribution or CNI creates additional interfaces.
 
 ```bash
-# /etc/sysctl.d/99-network-security.conf
+sudo test ! -e /etc/sysctl.d/99-network-security.conf &&
+sudo tee /etc/sysctl.d/99-network-security.conf <<'EOF' &&
 
 # Disable ICMP redirects (prevent MITM)
 net.ipv4.conf.all.accept_redirects = 0
@@ -483,7 +484,7 @@ net.ipv4.icmp_echo_ignore_broadcasts = 1
 
 # Ignore bogus ICMP errors
 net.ipv4.icmp_ignore_bogus_error_responses = 1
-
+EOF
 # Apply
 sudo sysctl -p /etc/sysctl.d/99-network-security.conf
 ```
@@ -551,12 +552,12 @@ The rule pair demonstrates a useful pattern: insert the allowed control-plane `/
 ```bash
 # etcd should only accept connections from API server
 # On etcd node:
-sudo iptables -A INPUT -p tcp --dport 2379 -s <api-server-ip> -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 2379 -s "$api_server_ip" -j ACCEPT &&
 sudo iptables -A INPUT -p tcp --dport 2379 -j DROP
 
 # For etcd peer traffic (multi-node etcd)
-sudo iptables -A INPUT -p tcp --dport 2380 -s <etcd-node-1-ip> -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 2380 -s <etcd-node-2-ip> -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 2380 -s "$etcd_node_1_ip" -j ACCEPT &&
+sudo iptables -A INPUT -p tcp --dport 2380 -s "$etcd_node_2_ip" -j ACCEPT &&
 sudo iptables -A INPUT -p tcp --dport 2380 -j DROP
 ```
 

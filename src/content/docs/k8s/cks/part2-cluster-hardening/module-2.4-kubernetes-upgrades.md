@@ -170,7 +170,7 @@ kubectl get pods -n kube-system -l component=kube-apiserver -o jsonpath='{range 
 # https://github.com/kubernetes/kubernetes/tree/master/CHANGELOG
 
 # 3a. Workload state for a before/after comparison (not a disaster-recovery backup)
-kubectl get all -A -o yaml > cluster-backup.yaml
+backup=$(mktemp) && kubectl get all -A -o yaml > "$backup" && echo "$backup"
 
 # 4. Check deprecated APIs in use. Each kube-apiserver process keeps its own
 #    gauge, and kubectl reaches one instance, so in HA read every instance.
@@ -180,7 +180,7 @@ kubectl get --raw /metrics | grep '^apiserver_requested_deprecated_apis{'
 # Callers: audit events for those requests carry "k8s.io/deprecated":"true"
 # (needs audit logging; read the log path from --audit-log-path).
 # Optional manifest spot-check for critical workloads:
-kubectl get pod -n <namespace> <name> -o yaml | grep apiVersion
+kubectl get pod -n "$namespace" "$name" -o yaml | grep apiVersion
 
 # 5. Scan for features that the upgrade path disables, prohibits or deprecates
 #    (see the upgrade-notes snapshot later in this module)
@@ -882,7 +882,7 @@ EOF
        BENCH_POD=$(kubectl get pods -n "$BENCH_NS" -l batch.kubernetes.io/job-name=kube-bench \
          --field-selector=status.phase=Succeeded -o jsonpath='{.items[0].metadata.name}') &&
        BENCH_NODE=$(kubectl get pod -n "$BENCH_NS" "$BENCH_POD" -o jsonpath='{.spec.nodeName}') &&
-       kubectl logs -n "$BENCH_NS" "$BENCH_POD" > "kube-bench-$BENCH_NODE-$BENCH_NS.json"; then
+       (set -C; kubectl logs -n "$BENCH_NS" "$BENCH_POD" > "kube-bench-$BENCH_NODE-$BENCH_NS.json"); then
       echo "kube-bench report from Pod $BENCH_POD on node $BENCH_NODE: kube-bench-$BENCH_NODE-$BENCH_NS.json"
       # The detected version, the benchmark and the targets (node_type) it ran
       grep -oE '"(detected_version|version|node_type)":"[^"]*"' "kube-bench-$BENCH_NODE-$BENCH_NS.json" | sort | uniq -c

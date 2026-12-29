@@ -107,8 +107,8 @@ The first audit pass is intentionally boring: count installed packages, identify
 dpkg -l | wc -l  # Debian/Ubuntu
 rpm -qa | wc -l  # RHEL/CentOS
 
-# Remove unnecessary packages
-sudo apt remove -y --purge $(dpkg -l | grep -E 'games|office' | awk '{print $2}')
+dpkg-query -W -f='${binary:Package}\n' | grep -E 'games|office'
+# sudo apt remove --purge libreoffice-writer  # Only with owner approval, after reviewing dependencies
 
 # Kubernetes nodes should have minimal software:
 # - Container runtime (containerd, CRI-O)
@@ -182,8 +182,7 @@ grep -v '/nologin\|/false' /etc/passwd
 # Lock unnecessary accounts
 sudo usermod -L olduser
 
-# Remove user
-sudo userdel -r unnecessaryuser
+# sudo userdel -r unnecessaryuser  # Removes an existing account, home and mail. Confirm ownership first.
 ```
 
 Before running removal commands in a real environment, ask what workflow would break if the node could no longer accept an interactive login. The answer should point to deliberate replacements: `kubectl debug` for workload troubleshooting, serial console or cloud session manager for break-glass access, node image pipelines for permanent changes, and centralized logs for evidence. If no one can answer, the team is relying on informal access rather than hardened operations.
@@ -682,7 +681,7 @@ Check `net.ipv4.ip_forward`, `net.bridge.bridge-nf-call-iptables`, and the CNI d
 # how kernel hardening concepts translate to container security.
 
 # Step 1: Create namespace for testing
-kubectl create namespace kernel-test
+if kernel_uid=$(kubectl create namespace kernel-test -o jsonpath='{.metadata.uid}'); then
 
 # Step 2: Deploy pod WITHOUT security hardening (insecure baseline)
 cat <<EOF | kubectl apply -f -
@@ -787,7 +786,9 @@ echo "  findmnt -no OPTIONS /proc           # Check host hidepid options on the 
 # Cleanup
 echo ""
 echo "=== Cleanup ==="
-kubectl delete namespace kernel-test
+if [ -n "$kernel_uid" ] && [ "$kernel_uid" = "$(kubectl get namespace kernel-test -o jsonpath='{.metadata.uid}')" ]; then
+  kubectl delete namespace kernel-test
+fi
 
 echo ""
 echo "=== Exercise Complete ==="
@@ -798,6 +799,7 @@ echo "3. ✓ Dropping capabilities limits syscalls"
 echo "4. ✓ allowPrivilegeEscalation=false maps to NoNewPrivs"
 echo "5. ✓ seccompProfile applies syscall filtering"
 echo "6. ✓ default Pod PID namespaces are not the same as host hidepid"
+fi
 ```
 
 ### Success Criteria

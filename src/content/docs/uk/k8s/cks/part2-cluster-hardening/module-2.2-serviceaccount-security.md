@@ -572,8 +572,11 @@ kubectl apply -f reports-serviceaccounts.yaml
 kubectl apply -f reports-rbac.yaml
 kubectl apply -f reports-deployments.yaml
 
-kubectl -n reports delete rolebinding default-read-too-much --ignore-not-found
-kubectl -n reports delete role reports-read-too-much --ignore-not-found
+# Removes existing grants. Set remove_reports_grants=yes only for this lab's RoleBinding and Role.
+if [ "${remove_reports_grants:-}" = yes ]; then
+  kubectl -n reports delete rolebinding default-read-too-much --ignore-not-found &&
+  kubectl -n reports delete role reports-read-too-much --ignore-not-found
+fi
 ```
 
 Перевірте фінальний стан із трьох сторін. UI не повинен монтувати токен. Спостерігач повинен мати змогу переглядати список ConfigMap'ів. Спостерігач не повинен мати змоги переглядати список Secret'ів, а сервісний акаунт default більше не повинен бути корисним для початкового широкого читання. Ці перевірки відповідають моделі загроз, а не просто підтверджують, що YAML застосувався успішно.
@@ -802,7 +805,7 @@ kubectl -n reports get pod -l app=reports-ui -o yaml
 
 ## Перевірка для учня
 
-> Pod із `serviceAccountName: reports-broker-client` та `kubectl create token reports-broker-client` обидва вимагають, щоб об'єкт сервісного акаунта спершу існував у просторі імен `reports` — створіть чи застосуйте сервісний акаунт перед Pod'ом чи командою токена, інакше допуск зазнає невдачі з `serviceaccount ... not found`.
+> Pod із `serviceAccountName: reports-broker-client` та `kubectl create token reports-broker-client -n reports` обидва вимагають, щоб об'єкт сервісного акаунта спершу існував у просторі імен `reports` — створіть чи застосуйте сервісний акаунт перед Pod'ом чи командою токена, інакше допуск зазнає невдачі з `serviceaccount ... not found`.
 
 Перш ніж продовжити, поясніть, чому діагностика 403 за допомогою `kubectl auth can-i` є неправильним першим кроком, коли застосунок повідомляє 401 Unauthorized від проєктованого токена з аудиторією `reports-broker`. Ґрунтовна відповідь називає межу автентифікації, констатує, що невідповідність аудиторії зазнає невдачі ще до RBAC, і описує, що б ви перевіряли на шляху до змонтованого токена замість редагування RoleBinding'ів.
 
