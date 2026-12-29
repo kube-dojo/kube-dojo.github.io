@@ -160,7 +160,7 @@ If you use Z shell, the setup is different but the goal is the same: make `k get
 
 ```bash
 source <(kubectl completion zsh)
-compdef __start_kubectl k
+compdef _kubectl k
 ```
 
 A senior workflow keeps aliases small enough to verify. After configuring them, test the commands against harmless resources. If an alias expands unexpectedly, fix it before you rely on it. The exam is not the place to discover that your local shell alias used a flag unsupported by the cluster's installed client.
@@ -199,7 +199,7 @@ k expose pod web --port=80 -n dev
 The fastest namespace check is not the prettiest command; it is the one you will actually run. `k config view --minify` shows the current context and namespace. If no namespace appears, commands default to `default`. That absence is meaningful, so do not read it as "unknown." It means Kubernetes will use the `default` namespace unless you pass `-n`.
 
 ```bash
-k config view --minify | grep namespace || true
+k config view --minify -o jsonpath='{.contexts[0].context.namespace}{"\n"}'
 ```
 
 A better exam habit is to set or pass the namespace once connected to the designated task host, then verify the created object with the same namespace. This creates a closed loop: the command that creates the object and the command that proves it exists both point to the same place. If they disagree, you catch the issue immediately.
@@ -224,7 +224,7 @@ k config view --minify | grep namespace
 The fastest reveal is usually `k get svc -A | grep <service-name>` because it shows where the object actually landed. The repair depends on the resource. For exam tasks, the cleanest path is usually to recreate the object in the correct namespace, verify it there, and delete only the misplaced object if you are sure it is yours.
 
 ```bash
-k get svc -A | grep api || true
+k get svc -A --field-selector metadata.name=api
 k get svc api -n payments -o yaml > api-svc.yaml
 ```
 
@@ -246,7 +246,7 @@ The dry-run pattern is the center of CKAD developer workflow. It gives you valid
 k run nginx --image=nginx --dry-run=client -o yaml > pod.yaml
 k create deploy web --image=nginx --replicas=3 --dry-run=client -o yaml > deploy.yaml
 k create job backup --image=busybox --dry-run=client -o yaml -- echo done > job.yaml
-k expose deploy web --port=80 --dry-run=client -o yaml > svc.yaml
+k expose -f deploy.yaml --port=80 --dry-run=client -o yaml > svc.yaml
 ```
 
 When using the `kdr` shortcut, remember that redirection happens in your shell. The file is written by the shell, not by Kubernetes. If the command before `>` is wrong, you may still create an empty or partial file depending on the failure. Always inspect generated YAML before applying it when you have edited or redirected anything important.
@@ -813,7 +813,7 @@ If an environment variable is missing, verify the source object and the Pod spec
 ```bash
 k get cm app-config -o yaml
 k get deploy api -o yaml
-k exec deploy/api -- printenv | grep MODE || true
+k exec deploy/api -- printenv MODE
 ```
 
 If a mounted file is missing, check both sides of the mount. The Pod spec must define a volume, the container must mount that volume, and the source ConfigMap or Secret must contain the expected key. A mistake at any layer produces a different symptom, so inspect each layer deliberately.
@@ -880,7 +880,7 @@ The debugging principle is consistent: locate the layer that owns the behavior, 
    <details>
    <summary>Answer</summary>
 
-   Check namespace placement first because DNS names are namespace-scoped by default. Run `k get deploy,svc,pod -n shop` to confirm the objects exist where the prompt expects them, then run the temporary test Pod in the same namespace with `k run test --image=busybox --rm -it --restart=Never -n shop -- nslookup checkout`. If the Service is missing from `shop`, search across namespaces with `k get svc -A | grep checkout || true`, recreate it in `shop`, and delete only the misplaced object if you are sure it came from your mistake. This tests the module outcome of evaluating namespace correctness before deeper debugging.
+   Check namespace placement first because DNS names are namespace-scoped by default. Run `k get deploy,svc,pod -n shop` to confirm the objects exist where the prompt expects them, then run the temporary test Pod in the same namespace with `k run test --image=busybox --rm -it --restart=Never -n shop -- nslookup checkout`. If the Service is missing from `shop`, search across namespaces with `k get svc -A --field-selector metadata.name=checkout`, recreate it in `shop`, and delete only the misplaced object if you are sure it came from your mistake. This tests the module outcome of evaluating namespace correctness before deeper debugging.
 
    </details>
 
