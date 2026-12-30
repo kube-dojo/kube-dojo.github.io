@@ -6,6 +6,10 @@ on:
       - main
     paths:
       - 'src/content/docs/uk/**/*.md'
+      - '.github/workflows/uk-quality-checks.yml'
+      - 'scripts/quality/check_uk_changed.py'
+      - 'scripts/checks/ukrainian.py'
+      - 'scripts/checks/uk_calque_v2.py'
 
 permissions:
   contents: read
@@ -14,6 +18,7 @@ jobs:
   uk-russicism-check:
     name: Ukrainian Russicism check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -28,50 +33,10 @@ jobs:
         with:
           python-version-file: .python-version
 
-      - name: Compute changed Ukrainian files (drop metadata-only)
+      - name: Check changed Ukrainian lines
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-
-          mapfile -t CHANGED_FILES < <(git diff --name-only "origin/${BASE_REF}"...HEAD -- 'src/content/docs/uk/**/*.md')
-
-          if [ ${#CHANGED_FILES[@]} -eq 0 ]; then
-            echo "No changed Ukrainian docs files detected."
-            : > "$RUNNER_TEMP/uk_content_files.txt"
-            exit 0
-          fi
-
-          echo "Changed Ukrainian files: ${#CHANGED_FILES[@]}"
-          # Drop files whose diff only touches frontmatter metadata (e.g. the
-          # en_commit provenance backfill, #2237). The gates full-scan every file
-          # they receive, so re-scanning a metadata-only touch would surface a
-          # translation's PRE-EXISTING russicisms/structural issues that the PR
-          # never introduced. Both downstream gates read the filtered list.
-          python3 scripts/quality/filter_content_changed.py \
-            --base-ref "origin/${BASE_REF}" "${CHANGED_FILES[@]}" \
-            > "$RUNNER_TEMP/uk_content_files.txt"
-
-          CONTENT_COUNT=$(grep -c . "$RUNNER_TEMP/uk_content_files.txt" || true)
-          echo "Content-changed after metadata filter: ${CONTENT_COUNT}"
-          sed 's/^/- /' "$RUNNER_TEMP/uk_content_files.txt"
-
-      - name: Run Ukrainian Russicism gate
-        run: |
-          set -euo pipefail
-          mapfile -t CONTENT_FILES < "$RUNNER_TEMP/uk_content_files.txt"
-          if [ ${#CONTENT_FILES[@]} -eq 0 ]; then
-            echo "No content-changed Ukrainian files; skipping russicism gate."
-            exit 0
-          fi
-          python3 scripts/quality/check_uk_changed.py "${CONTENT_FILES[@]}"
-
-      - name: Run calque detector (v2 — structural FAIL, calque advisory)
-        run: |
-          set -euo pipefail
-          mapfile -t CONTENT_FILES < "$RUNNER_TEMP/uk_content_files.txt"
-          if [ ${#CONTENT_FILES[@]} -eq 0 ]; then
-            echo "No content-changed UK files; skipping calque detector."
-            exit 0
-          fi
-          python3 scripts/checks/uk_calque_v2.py "${CONTENT_FILES[@]}"
+          "$pythonLocation/bin/python" -m venv --without-pip .venv
+          .venv/bin/python scripts/quality/check_uk_changed.py --base-ref "$BASE_SHA"

@@ -74,8 +74,13 @@ def process_file(path: Path) -> list[str]:
     except Exception:
         return []
 
-    lines = content.splitlines(keepends=False)
-    findings: list[str] = []
+    return [f"{path}:{lines[-1]}: [{kind}] {snippet}"
+            for lines, kind, snippet in scan_lines(content.splitlines())]
+
+
+def scan_lines(lines: list[str]) -> list[tuple[tuple[int, ...], str, str]]:
+    """Return the contributing line numbers, class/severity and snippet."""
+    findings: list[tuple[tuple[int, ...], str, str]] = []
 
     # Calque patterns only in prose (skip fenced code blocks; strip inline code per line)
     in_fence = False
@@ -101,30 +106,30 @@ def process_file(path: Path) -> list[str]:
             snip = match.group(0)
             if _is_false_positive(snip) or _is_false_positive(prose_line):
                 continue
-            findings.append(f"{path}:{i}: [PARTICIPLE/WARN] {snip}")
+            findings.append(((i,), "PARTICIPLE/WARN", snip))
 
         # 2. Знаходиться family
         for match in ZNAKHODYTSYA_PATTERN.finditer(prose_line):
             snip = match.group(0)
             if _is_false_positive(snip) or _is_false_positive(prose_line):
                 continue
-            findings.append(f"{path}:{i}: [ZNAKHODYTSYA/WARN] {snip}")
+            findings.append(((i,), "ZNAKHODYTSYA/WARN", snip))
 
         # 3. "the following" calque (plural + enumeration noun within ~30 chars)
         for match in THE_FOLLOWING_PATTERN.finditer(prose_line):
             snip = match.group(0)
             if _is_false_positive(snip) or _is_false_positive(prose_line):
                 continue
-            findings.append(f"{path}:{i}: [THE_FOLLOWING/WARN] {snip}")
+            findings.append(((i,), "THE_FOLLOWING/WARN", snip))
 
     # 4a. Duplicate consecutive ## headings (structural FAIL) — always scan
-    prev_h = None
+    prev_h, prev_line = None, 0
     for i, line in enumerate(lines, 1):
         stripped = line.strip()
         if stripped.startswith("## "):
             if prev_h == stripped:
-                findings.append(f"{path}:{i}: [DUPLICATE_HEADING/FAIL] {stripped}")
-            prev_h = stripped
+                findings.append(((prev_line, i), "DUPLICATE_HEADING/FAIL", stripped))
+            prev_h, prev_line = stripped, i
 
     # 4b. Mojibake (non-Cyrillic-non-Latin run embedded in Cyrillic word) — anywhere
     for i, line in enumerate(lines, 1):
@@ -132,7 +137,7 @@ def process_file(path: Path) -> list[str]:
             snip = match.group(0)
             if _is_false_positive(snip) or _is_false_positive(line):
                 continue
-            findings.append(f"{path}:{i}: [MOJIBAKE/FAIL] {snip}")
+            findings.append(((i,), "MOJIBAKE/FAIL", snip))
 
     return findings
 

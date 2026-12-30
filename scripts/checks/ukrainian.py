@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 from .structural import CheckResult
@@ -101,8 +102,10 @@ def check_russian_characters(content: str) -> list[CheckResult]:
     return results
 
 
-def check_russicisms(content: str) -> list[CheckResult]:
-    """Scan for known Russicisms using word-boundary matching."""
+def check_russicisms(
+    content: str, *, on_match: Callable[[range, str], None] | None = None,
+) -> list[CheckResult]:
+    """Scan for known Russicisms and optionally report each match's line range."""
     results = []
     content_lower = content.lower()
 
@@ -124,18 +127,19 @@ def check_russicisms(content: str) -> list[CheckResult]:
         # Word boundary: not adjacent to Ukrainian letters or apostrophes, so
         # apostrophe-joined morphemes are treated as a single token.
         pattern = rf"(?<![{_WORD_CHAR}]){re.escape(russian.lower())}(?![{_WORD_CHAR}])"
-        matches = re.findall(pattern, content_lower)
+        matches = list(re.finditer(pattern, content_lower))
         if matches:
-            # Subtract false positives from context-aware patterns
             fp_pattern = FALSE_POSITIVE_PATTERNS.get(russian)
-            if fp_pattern:
-                false_positives = len(fp_pattern.findall(content_lower))
-                real_count = len(matches) - false_positives
-                if real_count <= 0:
-                    continue
+            exempt_ends = {match.end() for match in fp_pattern.finditer(content_lower)} if fp_pattern else set()
+            if on_match is not None:
+                for match in matches:
+                    if match.end() not in exempt_ends:
+                        start = content_lower.count("\n", 0, match.start()) + 1
+                        end = content_lower.count("\n", 0, match.end()) + 1
+                        on_match(range(start, end + 1), f"Possible Russicism: '{russian}' — use: {fix}")
+            real_count = len(matches) - len(exempt_ends)
+            if real_count > 0:
                 found.append((russian, fix, real_count))
-            else:
-                found.append((russian, fix, len(matches)))
 
     if found:
         for russian, fix, count in found:
