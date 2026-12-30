@@ -312,6 +312,20 @@ def test_rename_with_reordered_lines_checks_moved_fault(tmp_path, uk_git_repo) -
     assert "Possible Russicism" in result.stdout
 
 
+def test_rename_into_ukrainian_scope_checks_new_page(tmp_path, uk_git_repo) -> None:
+    git, page = uk_git_repo
+    source = page.parent.parent / "outside-uk.md"
+    source.write_text("вообще\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    git("mv", str(source), str(page))
+    git("commit", "-qm", "move into Ukrainian docs")
+
+    result = _check_diff(tmp_path)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "Possible Russicism" in result.stdout
+
+
 @pytest.mark.parametrize(
     ("base", "reason"),
     [("unavailable-base", "unavailable-base"), ("", "requires a Git revision")],

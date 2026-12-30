@@ -24,6 +24,7 @@ calque = importlib.import_module("checks.uk_calque_v2")
 
 RUSSIAN_ONLY_CHARS_RE = re.compile(r"[ыёъэ]", re.IGNORECASE)
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.MULTILINE)
+UK_DOCS_PREFIX = "src/content/docs/uk/"
 
 
 def _check_file_for_russian_chars(path: Path) -> list[str]:
@@ -57,9 +58,9 @@ def _changed_pages(base_ref: str) -> Iterator[tuple[str, set[int] | None]]:
         old_path = path = next(entries)
         if status.startswith("R"):
             path = next(entries)
-        if not (path.startswith("src/content/docs/uk/") and path.endswith(".md")):
+        if not (path.startswith(UK_DOCS_PREFIX) and path.endswith(".md")):
             continue
-        if status in {"A", "T"}:
+        if status in {"A", "T"} or not (old_path.startswith(UK_DOCS_PREFIX) and old_path.endswith(".md")):
             yield path, None  # The entire new file is in scope.
             continue
         paths = {f":(literal){old_path}", f":(literal){path}"}
