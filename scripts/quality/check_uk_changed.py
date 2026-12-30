@@ -57,15 +57,19 @@ def _changed_pages(base_ref: str) -> Iterator[tuple[str, set[int] | None]]:
         old_path = path = next(entries)
         if status.startswith("R"):
             path = next(entries)
-        if status == "R100" or not (path.startswith("src/content/docs/uk/") and path.endswith(".md")):
+        if not (path.startswith("src/content/docs/uk/") and path.endswith(".md")):
             continue
         if status in {"A", "T"}:
             yield path, None  # The entire new file is in scope.
             continue
         paths = {f":(literal){old_path}", f":(literal){path}"}
         patch = _git(*diff, "--text", "--no-textconv", "-U0", "--inter-hunk-context=0", "--", *sorted(paths))
+        hunks = HUNK.findall(patch)
+        # Git can report 100% similarity for reordered lines. Check the hunks.
+        if status.startswith("R") and not hunks:
+            continue
         changed: set[int] = set()
-        for start, count in HUNK.findall(patch):
+        for start, count in hunks:
             changed.update(range(int(start), int(start) + int(count or "1")))
         yield path, changed
 
@@ -96,6 +100,8 @@ def main() -> int:
     parser.add_argument("paths", nargs="*", help="Ukrainian markdown files to check")
     args = parser.parse_args()
     if args.base_ref is not None:
+        if not args.base_ref:
+            parser.error("--base-ref requires a Git revision")
         if args.paths:
             parser.error("--base-ref and explicit paths are mutually exclusive")
         try:

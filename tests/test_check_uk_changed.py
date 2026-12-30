@@ -295,11 +295,33 @@ def test_rename_checks_edits_only(tmp_path, uk_git_repo, edit) -> None:
         assert "Possible Russicism" not in result.stdout
 
 
-def test_missing_base_fails_with_git_reason(tmp_path, uk_git_repo) -> None:
+def test_rename_with_reordered_lines_checks_moved_fault(tmp_path, uk_git_repo) -> None:
+    git, page = uk_git_repo
+    lines = "перший\nдругий\nтретій\nчетвертий\nп’ятий\nшостий\n"
+    page.write_text("вообще\n" + lines, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    destination = page.with_name("reordered.md")
+    git("mv", str(page), str(destination))
+    destination.write_text(lines + "вообще\n", encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "rename and reorder")
+
+    result = _check_diff(tmp_path)
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "Possible Russicism" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("base", "reason"),
+    [("unavailable-base", "unavailable-base"), ("", "requires a Git revision")],
+    ids=["missing-ref", "empty-ref"],
+)
+def test_missing_base_fails_with_reason(tmp_path, uk_git_repo, base, reason) -> None:
     git, _ = uk_git_repo
     git("commit", "-qm", "candidate", "--allow-empty")
 
-    result = _check_diff(tmp_path, "unavailable-base")
+    result = _check_diff(tmp_path, base)
     assert result.returncode != 0
-    assert "unavailable-base" in result.stderr
+    assert reason in result.stderr
     assert "unrecognized arguments" not in result.stderr
