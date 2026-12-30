@@ -29,6 +29,7 @@ def _run(paths: list[Path]) -> subprocess.CompletedProcess[str]:
         text=True,
         capture_output=True,
         check=False,
+        timeout=30,
     )
 
 
@@ -215,7 +216,7 @@ def test_samyj_fp_guard_does_not_over_subtract(tmp_path: Path) -> None:
 @pytest.fixture
 def uk_git_repo(tmp_path: Path):
     def git(*args: str) -> None:
-        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, timeout=30)
 
     git("init", "-q")
     git("config", "user.name", "Quality fixture")
@@ -228,7 +229,7 @@ def uk_git_repo(tmp_path: Path):
 def _check_diff(repo: Path, base: str = "HEAD^") -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), "--base-ref", base],
-        cwd=repo, capture_output=True, text=True, check=False,
+        cwd=repo, capture_output=True, text=True, check=False, timeout=30,
     )
 
 

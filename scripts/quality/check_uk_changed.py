@@ -46,7 +46,8 @@ def _check_file_for_russicisms(path: Path) -> list[str]:
 
 
 def _git(*args: str) -> str:
-    return subprocess.run(["git", *args], capture_output=True, check=True).stdout.decode("utf-8")
+    result = subprocess.run(["git", *args], capture_output=True, check=True, timeout=60)
+    return result.stdout.decode("utf-8")
 
 
 def _changed_pages(base_ref: str) -> Iterator[tuple[str, set[int] | None]]:
@@ -106,7 +107,7 @@ def main() -> int:
             reason = exc.stderr.decode(errors="replace").strip()
             print(f"Cannot read Ukrainian diff against {args.base_ref}: {reason}", file=sys.stderr)
             return 1
-        except (OSError, UnicodeError) as exc:
+        except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
             print(f"Cannot read Ukrainian diff against {args.base_ref}: {exc}", file=sys.stderr)
             return 1
     if not args.paths:
