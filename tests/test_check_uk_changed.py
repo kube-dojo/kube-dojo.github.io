@@ -5,22 +5,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "quality" / "check_uk_changed.py"
-
-
-def _venv_python() -> Path:
-    candidates = [REPO_ROOT / ".venv" / "bin" / "python"]
-    if REPO_ROOT.parent.name == ".worktrees":
-        candidates.append(REPO_ROOT.parent.parent / ".venv" / "bin" / "python")
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate
-    return candidates[0]
-
-
-PYTHON = _venv_python()
 
 
 def _load_check_uk_changed():
@@ -37,7 +25,7 @@ check_uk_changed = _load_check_uk_changed()
 
 def _run(paths: list[Path]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [str(PYTHON), str(SCRIPT)] + [str(path) for path in paths],
+        [sys.executable, str(SCRIPT)] + [str(path) for path in paths],
         text=True,
         capture_output=True,
         check=False,
@@ -222,3 +210,95 @@ def test_samyj_fp_guard_does_not_over_subtract(tmp_path: Path) -> None:
     result = _run([path])
     assert result.returncode == 1, result.stdout
     assert "самий" in result.stdout
+
+
+@pytest.fixture
+def uk_git_repo(tmp_path: Path):
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("config", "user.name", "Quality fixture")
+    git("config", "user.email", "quality@example.invalid")
+    directory = tmp_path / "src/content/docs/uk"
+    directory.mkdir(parents=True)
+    return git, directory / "lesson.md"
+
+
+def _check_diff(repo: Path, base: str = "HEAD^") -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "--base-ref", base],
+        cwd=repo, capture_output=True, text=True, check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "finding", "status"),
+    [
+        ("вообще ы\nа漢б\nЗаголовок\n", "вообще ы\nа漢б\nНовий заголовок\n",
+         "MOJIBAKE", 0),
+        ("Заголовок\n", "Заголовок\nвообще\n", "Possible Russicism", 1),
+        ("Заголовок\n", "Заголовок\nа漢б\n", "MOJIBAKE", 1),
+        ("вообще тут\n", "вообще там\n", "Possible Russicism", 1),
+        ("ы тут\n", "ы там\n", "forbidden Russian-only character", 1),
+        (None, "вообще\n", "Possible Russicism", 1),
+        ("## Інше\n\n## Повтор\n", "## Повтор\n\n## Повтор\n", "DUPLICATE_HEADING", 1),
+        ("Цей\nсамий приклад.\nСтаре.\n", "Цей\nсамий приклад.\nНове.\n", "", 0),
+    ],
+    ids=["old-findings-listed", "new-russicism", "new-structural-fault", "old-fault-edited",
+         "russian-character-edited", "new-file", "first-heading-edited", "wrapped-allowance"],
+)
+def test_changed_line_verdicts(tmp_path, uk_git_repo, before, after, finding, status) -> None:
+    git, page = uk_git_repo
+    if before is not None:
+        page.write_text(before, encoding="utf-8")
+        git("add", ".")
+    git("commit", "-qm", "base", "--allow-empty")
+    page.write_text(after, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "candidate")
+
+    result = _check_diff(tmp_path)
+    assert result.returncode == status, result.stdout + result.stderr
+    if finding:
+        assert finding in result.stdout
+    else:
+        assert "Possible Russicism" not in result.stdout
+    if status == 0 and finding:
+        assert all(
+            any("INFO" in line and marker in line for line in result.stdout.splitlines())
+            for marker in ("Possible Russicism", "forbidden Russian-only character", "MOJIBAKE")
+        )
+
+
+@pytest.mark.parametrize("edit", [False, True], ids=["unchanged", "with-edits"])
+def test_rename_checks_edits_only(tmp_path, uk_git_repo, edit) -> None:
+    git, page = uk_git_repo
+    text = "вообще\n" + "Цей рядок залишається в перекладі.\n" * 10
+    page.write_text(text, encoding="utf-8")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    destination = page.with_name("перейменована сторінка.md")
+    git("mv", str(page), str(destination))
+    if edit:
+        destination.write_text(text + "а漢б\n", encoding="utf-8")
+        git("add", ".")
+    git("commit", "-qm", "rename")
+
+    result = _check_diff(tmp_path)
+    assert result.returncode == int(edit), result.stdout + result.stderr
+    if edit:
+        assert "MOJIBAKE" in result.stdout
+        assert any("INFO" in line and "вообще" in line for line in result.stdout.splitlines())
+    else:
+        assert "Possible Russicism" not in result.stdout
+
+
+def test_missing_base_fails_with_git_reason(tmp_path, uk_git_repo) -> None:
+    git, _ = uk_git_repo
+    git("commit", "-qm", "candidate", "--allow-empty")
+
+    result = _check_diff(tmp_path, "unavailable-base")
+    assert result.returncode != 0
+    assert "unavailable-base" in result.stderr
+    assert "unrecognized arguments" not in result.stderr

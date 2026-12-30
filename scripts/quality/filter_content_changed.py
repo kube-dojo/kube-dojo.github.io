@@ -4,11 +4,8 @@ touches real *content* — dropping metadata-only changes (e.g. a provenance
 `en_commit:` frontmatter line) so the CI russicism / calque gates do not
 re-scan an untouched translation and surface its PRE-EXISTING findings.
 
-The UK quality gates (`check_uk_changed.py`, `uk_calque_v2.py`) each scan the
-WHOLE file they are handed, not just the changed lines. A pure-metadata touch
-(the `en_commit` provenance backfill, #2237) therefore triggers a full re-scan
-that fails on russicisms/structural issues the touch did not introduce. This
-filter runs ONCE in the workflow and feeds the reduced list to both gates.
+This standalone filter is useful before a whole-file scan of explicit paths.
+The Ukrainian CI gate now uses `check_uk_changed.py --base-ref` directly.
 
 "Metadata-only" is defined conservatively: a file is metadata-only iff EVERY
 line its diff adds/modifies on the new side is (a) within the YAML frontmatter
@@ -18,7 +15,7 @@ file back to a full scan, so the gate's intent is preserved. Only fully-ASCII
 metadata additions (a git SHA, `sidebar.order`, an ASCII slug) are skipped.
 
 Usage:
-    python3 scripts/quality/filter_content_changed.py --base-ref origin/main \
+    .venv/bin/python scripts/quality/filter_content_changed.py --base-ref origin/main \
         <file1.md> <file2.md> ...
 
 Prints the content-changed subset (one path per line) to stdout. With no
