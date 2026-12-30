@@ -45,7 +45,7 @@
     "http-cache-semantics": "^4.3.0",
     "katex": "$katex",
     "picomatch": "$picomatch",
-    "ws": "^8.23.1",
+    "ws": "^8.23.2",
     "minimatch": "^11.0.31",
     "parse5": "^8.1.1"
   },
