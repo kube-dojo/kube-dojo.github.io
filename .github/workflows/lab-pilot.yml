@@ -79,6 +79,7 @@ jobs:
       proofs: ${{ steps.select.outputs.proofs }}
       shards: ${{ steps.select.outputs.shards }}
       pilot: ${{ steps.select.outputs.pilot }}
+      trial: ${{ steps.select.outputs.trial }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -96,7 +97,18 @@ jobs:
         id: select
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+          TRIAL: ${{ github.head_ref == 'codex/kd-l24-74-hosted' && github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [[ $TRIAL == true ]]; then
+            {
+              echo 'trial=8da4be0fbc79bbf4e1923836f9a509797e8a92d8'
+              echo 'proofs=["scripts/labs/fixtures/positive.json","scripts/labs/proofs/linux-7.4-devops-automation.json"]'
+              echo 'shards=[1]'
+              echo 'pilot=false'
+            } >> "$GITHUB_OUTPUT"
+          else
+            python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+          fi
 
   lab:
     needs: select
@@ -106,7 +118,7 @@ jobs:
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
     name: Lab proofs on kind (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
-    runs-on: &lab-runner ${{ inputs.runner == 'ubuntu-26.04' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    runs-on: &lab-runner ${{ (needs.select.outputs.trial || inputs.runner == 'ubuntu-26.04') && 'ubuntu-26.04' || 'ubuntu-24.04' }}
     permissions:
       actions: read
       contents: read
@@ -143,7 +155,7 @@ jobs:
         with:
           # The Actions run and job API identify the PR head. Test that exact
           # checkout so a receipt can bind it without a synthetic merge ref.
-          ref: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ needs.select.outputs.trial || github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           # The lab scripts, the pages they bind to and the version pins; the
           # rest of the repository is most of the checkout time.
@@ -152,6 +164,33 @@ jobs:
             scripts/labs
             src/content/docs
             docs/pins
+
+      - name: Fetch only the trial proof from the PR
+        if: needs.select.outputs.trial
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: trial
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/labs/proofs/linux-7.4-devops-automation.json
+
+      - name: Bind the trial to the draft and an isolated kubeconfig
+        if: needs.select.outputs.trial
+        env:
+          DRAFT: ${{ needs.select.outputs.trial }}
+          TRIAL_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DRAFT"
+          test "$(git -C trial rev-parse HEAD)" = "$TRIAL_HEAD"
+          echo "Draft $DRAFT, trial $TRIAL_HEAD"
+          proof=scripts/labs/proofs/linux-7.4-devops-automation.json
+          test ! -e "$proof"
+          cp "trial/$proof" "$proof"
+          sha256sum "$proof"
+          echo "KUBECONFIG=$RUNNER_TEMP/kd74.config" >> "$GITHUB_ENV"
 
       - name: Set up Python
         # The project's interpreter (.python-version), as in python-tests.yml,
@@ -172,7 +211,7 @@ jobs:
             xargs -0 -n 1 -P 4 python3 -I scripts/labs/lab_proof.py check
 
       - name: Remove htop and tree before the lab proofs
-        if: env.PROOFS != 'linux' || env.CONTROL != 'none'
+        if: ${{ !needs.select.outputs.trial && (env.PROOFS != 'linux' || env.CONTROL != 'none') }}
         # The hosted image ships htop and tree. The ZTT 0.9 proof installs both
         # from an absent state; no other proof or the CKA 5.1 pilot runs either.
         run: |
@@ -220,7 +259,7 @@ jobs:
 
       - name: Identify the hosted proof job
         id: proof-context
-        if: env.CONTROL == 'none' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: ${{ !needs.select.outputs.trial && env.CONTROL == 'none' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -314,6 +353,20 @@ jobs:
             fi
           done
           exit "$rc"
+
+      - name: Remove the disposable cluster and learner files
+        if: always() && needs.select.outputs.trial && steps.proofs.outcome != 'skipped'
+        run: |
+          set -euo pipefail
+          test -f "$RUNNER_TEMP/kd74-owned" || exit 0
+          kind delete cluster --name kd74
+          remaining=$(docker ps -aq --filter label=io.x-k8s.kind.cluster=kd74)
+          test -z "$remaining"
+          for file in "$KUBECONFIG" "$KUBECONFIG.denied" /tmp/{cluster-health,deploy-helper,log-search,resource-analyzer}.sh; do
+            if [[ -f $file ]]; then rm -- "$file"; fi
+            test ! -e "$file"
+          done
+          echo 'Cleanup verified: no kd74 nodes, kubeconfigs or learner scripts'
 
       - name: Seal the lab observation manifest
         id: manifest
