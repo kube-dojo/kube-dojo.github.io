@@ -77,7 +77,7 @@ export const counterparts = {
   },
   'src/design-preview/custom.css': {
     live: 'src/css/custom.css',
-    sha256: 'd96491cce84d772d6b434419ac765ada1fc3bbd0c70ea755f33994f52a68e1dc',
+    sha256: '3a069ea415f623edd61087265667691f2b57ca1fa5a29460f8c74d6b3267438d',
   },
 };
 
