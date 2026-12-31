@@ -1,0 +1,14 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/module-8.1-storage-management.md",
+  "page_sha256": "90595abc1fa896cffe53297b0703ce884c1d44366f195539ca53d03f535f31be",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {"n":1,"heading":"Setup: Using Loopback Devices as Practice Disks","line":987,"lang":"bash","sha256":"c47502eb1b104c23704614e0009aa5aa8bee82cc38ee7fcce3c497d34c61e01c","statements":5,"run":"required","preconditions":["test -f /run/kd81-guest && test ! -e /tmp/disk1.img && test ! -e /tmp/disk2.img && ! grep -q /mnt/exercise /etc/fstab"]},
+    {"n":2,"heading":"Task 1: Create an LVM stack","line":1013,"lang":"bash","sha256":"045e254ea12012ab9c80b0dd5d71a9ba99608d1f7959757bec3fe7b150eef24c","statements":6,"run":"required","verify":["findmnt --mountpoint /mnt/exercise -t ext4 && df -h /mnt/exercise"]},
+    {"n":3,"heading":"Task 2: Write data and extend","line":1035,"lang":"bash","sha256":"639d1e30b7349c2d78cca042fcadb5b0fb599ed146414ec0a1acdbaa75f7d9b5","statements":6,"run":"required","verify":["test \"$(stat -c %s /mnt/exercise/testfile)\" = 52428800 && test \"$(df --output=size -k /mnt/exercise | tail -1)\" -gt 81920"]},
+    {"n":4,"heading":"Task 3: Add persistent fstab entry","line":1055,"lang":"bash","sha256":"8e4f863afb1a617c62adbda0fe703c15cc5801d6a441ae02a78dc26fbf2e9f62","statements":1,"run":"required","verify":["test -n \"$uuid\" && test \"$(grep -c /mnt/exercise /etc/fstab)\" = 1 && grep -Fx \"UUID=$uuid  /mnt/exercise  ext4  defaults,nofail  0  2\" /etc/fstab","findmnt /mnt/exercise && test \"$(findmnt -no UUID --mountpoint /mnt/exercise)\" = \"$(sudo blkid -s UUID -o value /dev/vg_practice/lv_exercise)\" && md5sum /mnt/exercise/testfile"]},
+    {"n":5,"heading":"Cleanup","line":1127,"lang":"bash","sha256":"e908fc6920395ab64994f4de95ca43cf491b83c7aaf2c244d18248628c7e81d1","run":"skip","reason":"The guest runs lines 1127–1134 after the retry check so the fixture can observe the remount before teardown."}
+  ]
+}
