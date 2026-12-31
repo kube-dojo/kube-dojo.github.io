@@ -437,10 +437,10 @@ kubectl get configmap coredns -n kube-system -o yaml > "$saved"
 test -s "$saved" && kubectl edit configmap coredns -n kube-system
 ```
 
-Each run saves a new file, so a second edit does not overwrite the first copy. To go back, name the copy made before the wrong edit; `$saved` is only the newest one. `sed` removes the old `resourceVersion`, because the API server refuses a replace that carries an outdated one.
+Each run saves a new file, so a second edit does not overwrite the first copy. To go back, run the next block in the same directory: it puts back the copy named in `$saved`, prints `configmap/coredns replaced`, and sends nothing when that file is missing or empty. In a new terminal, or when `$saved` was made after the wrong edit, first go to the directory with the copies, list them with `ls -l coredns-before-*.yaml`, and set `saved=` to the last one that is not empty and was made before the wrong edit; the name holds the date and time. `sed` removes the old `resourceVersion`, because the API server refuses a replace that carries an outdated one.
 
 ```bash
-sed '/^  resourceVersion:/d' coredns-before-20261231-093000.yaml | kubectl replace -f -
+test -s "$saved" && sed '/^  resourceVersion:/d' "$saved" | kubectl replace -f -
 ```
 
 Do not use CoreDNS customizations to hide poor Service naming. If a team keeps confusing `db` in multiple namespaces, adding a global DNS alias may make the next outage harder to diagnose because the name no longer reflects ownership or namespace. Prefer explicit application configuration, stable naming conventions, and namespace-qualified Service references before you reach for cluster-wide DNS rewrites.

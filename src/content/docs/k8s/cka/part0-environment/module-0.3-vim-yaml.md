@@ -244,10 +244,10 @@ Distinguishing visual editor presentation from raw byte serialization prevents c
 
 ### 2.1 Verify the Configuration Instead of Trusting It
 
-A senior workflow verifies assumptions. After writing `.vimrc`, open a scratch YAML file, press Tab at the start of a line, save, and inspect the file with tools that expose hidden characters. This short check proves that your editor is writing spaces, not just displaying something that looks like spaces. Work through Parts 2 to 6 in a new directory, away from your own files.
+A senior workflow verifies assumptions. After writing `.vimrc`, open a scratch YAML file, press Tab at the start of a line, save, and inspect the file with tools that expose hidden characters. This short check proves that your editor is writing spaces, not just displaying something that looks like spaces. Work through Parts 2 to 6 in a new directory, away from your own files. Go on only when that directory was made: if `mktemp` or `cd` reports an error, stop, because the later blocks write and delete files in the current directory.
 
 ```bash
-cd "$(mktemp -d)"
+practice_dir=$(mktemp -d) && cd "$practice_dir" && {
 cat << 'EOF' > vimrc-check.yaml
 apiVersion: v1
 kind: Pod
@@ -262,6 +262,7 @@ EOF
 vim vimrc-check.yaml
 cat -A vimrc-check.yaml
 rm -f vimrc-check.yaml
+}
 ```
 
 In `cat -A` output, literal tab characters usually appear as `^I`. If you see `^I` inside indentation, replace the tabs or fix your editor settings before doing serious YAML work. If you see `$` at line endings, that is normal; `cat -A` uses it to show where each line ends.
@@ -904,10 +905,10 @@ Success criteria for this step:
 
 ### Step 2: Create a valid baseline manifest
 
-Create a simple Pod manifest in a new directory, then validate it before editing so you have a known-good starting point. When a baseline validates first, the next failure belongs to your edit rather than to a typo in the initial file.
+Create a simple Pod manifest in a new directory, then validate it before editing so you have a known-good starting point. When a baseline validates first, the next failure belongs to your edit rather than to a typo in the initial file. Go on to Steps 3 to 7 only when the new directory was made: if `mktemp` or `cd` reports an error, stop.
 
 ```bash
-cd "$(mktemp -d)"
+practice_dir=$(mktemp -d) && cd "$practice_dir" && {
 cat << 'EOF' > exercise-pod.yaml
 apiVersion: v1
 kind: Pod
@@ -920,6 +921,7 @@ spec:
 EOF
 
 kubectl apply -f exercise-pod.yaml --dry-run=client
+}
 ```
 
 Success criteria for this step:
@@ -1079,9 +1081,10 @@ Success criteria for this step measure intent preservation as much as syntax. A 
 
 ### Step 7: Clean up practice files
 
-Remove the files created by the exercise so future drills start from fresh manifests instead of accidentally reusing edited state. Cleanup is also a useful exam habit when scratch files have similar names.
+Remove the files created by the exercise so future drills start from fresh manifests instead of accidentally reusing edited state. Cleanup is also a useful exam habit when scratch files have similar names. The block goes back to the directory from Step 2 and deletes nothing when this terminal has no such directory.
 
 ```bash
+cd "${practice_dir:?no practice directory}" &&
 rm -f exercise-pod.yaml broken-exercise.yaml replace-exercise.yaml
 ```
 
@@ -1101,14 +1104,15 @@ Success criteria for this step:
 
 ### Drill 1: Two-Minute Pod Edit
 
-Generate a Pod skeleton in a new directory, add labels, and validate it as a short timed drill. Stay there for the other drills. If a check fails, the file remains: repair it and run the last lines again. The aim is to make the generate-edit-check loop feel automatic while still preserving the discipline of checking label indentation before you trust the file.
+Generate a Pod skeleton in a new directory, add labels, and validate it as a short timed drill. Stay there for the other drills. Go on to them only when the new directory was made: if `mktemp` or `cd` reports an error, stop. If a check fails, the file remains: repair it and run the last lines again. The aim is to make the generate-edit-check loop feel automatic while still preserving the discipline of checking label indentation before you trust the file.
 
 ```bash
-cd "$(mktemp -d)"
+practice_dir=$(mktemp -d) && cd "$practice_dir" && {
 kubectl run drill-web --image=nginx:1.25 --dry-run=client -o yaml > drill-web.yaml
 vim drill-web.yaml
 kubectl apply -f drill-web.yaml --dry-run=client &&
 rm -f drill-web.yaml
+}
 ```
 
 Your target edit is to add `app: drill-web` and `tier: frontend` under `metadata.labels`. The learning goal is not raw speed at first. The learning goal is to avoid putting labels at the wrong indentation level or confusing top-level object labels with Pod template labels in later Deployment work.

@@ -150,7 +150,7 @@ Install krew following the [quickstart guide](https://krew.sigs.k8s.io/docs/user
 
 ```bash
 (
-  set -x; cd "$(mktemp -d)" &&
+  set -x; practice_dir=$(mktemp -d) && cd "$practice_dir" &&
   OS="$(uname | tr '[:upper:]' '[:lower:]')" &&
   ARCH="$(uname -m | sed -e 's/x86_64/amd64/' -e 's/\(arm\)\(64\)\?.*/\1\2/' -e 's/aarch64$/arm64/')" &&
   KREW="krew-${OS}_${ARCH}" &&
