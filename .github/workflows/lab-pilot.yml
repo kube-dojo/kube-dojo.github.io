@@ -139,7 +139,7 @@ jobs:
           }
           group nft_demo
           echo 'deb [trusted=yes] file:/mnt/packages ./' > offline.list
-          apt=(apt-get -o Dir::Etc::sourcelist=/opt/replay/offline.list -o Dir::Etc::sourceparts=- -o APT::Sandbox::User=root)
+          apt=(apt-get -o Dir::Etc::sourcelist=/opt/replay/offline.list -o Dir::Etc::sourceparts=- -o Acquire::Languages=none -o APT::Sandbox::User=root)
           "${apt[@]}" update
           "${apt[@]}" install -y --no-install-recommends network-manager firewalld iputils-ping > install.log || { tail -40 install.log; exit 1; }
           umount /mnt
@@ -147,7 +147,11 @@ jobs:
           sudo --version | head -1
           systemctl stop firewalld
           bond() {
-            printf '[main]\nno-auto-default=*\n[device-lab]\nmatch-device=interface-name:eth1;interface-name:eth2;interface-name:bond0\nmanaged=1\n' >/etc/NetworkManager/conf.d/99-lab.conf
+            install -m 600 /dev/null /etc/netplan/99-trial.yaml
+            printf 'network:\n  version: 2\n  renderer: NetworkManager\n' >/etc/netplan/99-trial.yaml
+            netplan generate
+            printf '[main]\nno-auto-default=*\n[keyfile]\nunmanaged-devices=\n[device-lab]\nmatch-device=interface-name:eth1;interface-name:eth2;interface-name:bond0\nmanaged=1\n' >/etc/NetworkManager/conf.d/99-lab.conf
+            NetworkManager --print-config | grep -E 'plugins=|unmanaged-devices=|managed=|match-device='
             ip netns add peer
             ip -n peer link add br0 type bridge
             ip -n peer addr add 192.168.1.1/24 dev br0
@@ -156,11 +160,13 @@ jobs:
               ip link add eth$i type veth peer name p$i netns peer
               ip -n peer link set p$i master br0
               ip -n peer link set p$i up
-              ip link set eth$i up
             done
+            udevadm settle
             systemctl restart NetworkManager
             nmcli device set eth1 managed yes
             nmcli device set eth2 managed yes
+            nmcli -f GENERAL.STATE,GENERAL.REASON device show eth1
+            timeout 10 bash -c 'until [[ $(nmcli -t -f DEVICE,STATE device status | grep -Ec "^eth[12]:disconnected$") = 2 ]]; do sleep 0.2; done' || nmcli device status
             nmcli device status
             touch /run/kd82-guest
             .venv/bin/python -I scripts/labs/lab_proof.py run "$proof" /opt/observation
@@ -182,6 +188,9 @@ jobs:
             if nmcli connection show "$name" >/dev/null 2>&1; then nmcli connection delete "$name"; fi
           done
           systemctl stop NetworkManager
+          rm -- /etc/netplan/99-trial.yaml /etc/NetworkManager/conf.d/99-lab.conf
+          netplan generate
+          for link in eth1 eth2; do if ip link show "$link" >/dev/null 2>&1; then ip link del "$link"; fi; done
           if ip netns list | grep -q '^peer'; then ip netns del peer; fi
           if ip link show bond0 >/dev/null 2>&1; then ip link del bond0; fi
           ip -br link
@@ -292,10 +301,14 @@ jobs:
           fw --get-active-zones
           fw --get-policies
           sysctl -w net.ipv4.ip_forward="$forward"
+          ip link del eth0
+          ip link del eth1
           ip netns del inside
           ip netns del outside
           ip netns list
           ip -br link
+          test "$(ls /sys/class/net)" = lo
+          test -z "$(ip netns list)"
           echo "Groups failed: $failures"
           exit "$failures"
           GUEST
@@ -317,9 +330,12 @@ jobs:
           set -o pipefail
           timeout 400 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
             -smbios type=1,product=KD82 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
-            -serial file:console -serial stdio | tee transcript
-          grep -q '^FINISHED rc=0' transcript
+            -serial file:console -serial stdio </dev/null | tee transcript
           VM
+          for step in nft_demo bond subnet limit socket nat; do
+            grep -q "^GROUP $step rc=0" transcript || { echo "::error::$step did not pass"; exit 1; }
+          done
+          grep -q '^FINISHED rc=0' transcript
 
   select:
     name: Select the lab proofs
