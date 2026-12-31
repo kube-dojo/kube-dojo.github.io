@@ -29,7 +29,7 @@ lab:
 - **Differentiate** kube-proxy responsibilities from CNI responsibilities, then use that boundary to choose the correct diagnostic command instead of debugging the wrong layer.
 - **Debug** cross-node and Service connectivity failures by comparing DNS results, EndpointSlices, the kube-proxy rules for the mode the node runs (iptables, nftables, or the deprecated IPVS), routes, tunnel interfaces, and packet captures.
 - **Evaluate** overlay and native routing designs by explaining how encapsulation, MTU, routing complexity, source NAT, and policy enforcement change the data path.
-- **Apply** a repeatable troubleshooting mental model to a concrete production-style failure before solving a similar packet-tracing challenge in the hands-on exercise.
+- **Apply** the troubleshooting sequence to a failed Service request, using DNS, ClusterIP and direct endpoint tests to choose what to inspect next.
 
 ---
 
@@ -183,7 +183,7 @@ With `externalTrafficPolicy: Cluster`, the default, Kubernetes can send the requ
 
 With `externalTrafficPolicy: Local`, Kubernetes [preserves the original client IP by only sending traffic to endpoints on the node that received the packet](https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy). A node with no node-local endpoint for that Service drops the traffic rather than forwarding it elsewhere. For a LoadBalancer Service, kube-proxy also serves a health check on the Service's `healthCheckNodePort` that answers successfully only on nodes with a local endpoint, so a load balancer that uses it stops sending traffic to empty nodes.
 
-`internalTrafficPolicy` applies the same idea to traffic from pods inside the cluster to the ClusterIP. Its default, `Cluster`, uses every endpoint; `Local` uses only endpoints on the client's own node, and a client on a node without one has its traffic dropped. When a policy leaves kube-proxy with no ready endpoint to choose, it falls back to endpoints that are still serving but terminating (all of them for `Cluster`, the node-local ones for `Local`), so a rolling update does not drop traffic while old pods finish their work. `spec.trafficDistribution` is a softer preference: `PreferSameZone` and `PreferSameNode` have been GA since 1.35, the older `PreferClose` is deprecated in favour of `PreferSameZone`, and a `Local` traffic policy takes precedence over it. <!-- exam-version-literal: historical 1.35 -->
+`internalTrafficPolicy` applies to requests from Pods to the ClusterIP. The default, `Cluster`, considers endpoints across the cluster. `Local` restricts the choice to the client's node. In either scope, kube-proxy can fall back to serving, terminating endpoints when no ready endpoints remain. With `Local` and no usable local endpoint, the request fails even if remote Pods are healthy. `spec.trafficDistribution` expresses a softer preference. `PreferSameZone` and `PreferSameNode` have been GA since 1.35, the older `PreferClose` is deprecated in favour of `PreferSameZone`, and a `Local` traffic policy takes precedence. <!-- exam-version-literal: historical 1.35 -->
 
 | NodePort choice | What the backend sees | Operational trade-off | When it is usually chosen |
 |---|---|---|---|
@@ -274,9 +274,9 @@ A good diagnostic question is not "is networking broken?" but "which promise is 
 | Symptom observed from a client pod | Direct next test | Layer most implicated if the test fails | Why that layer becomes suspicious |
 |---|---|---|---|
 | Service name does not resolve | `kubectl exec client -- nslookup service` | DNS or CoreDNS reachability | The client cannot even obtain the virtual Service IP |
-| Service name resolves but curl to Service fails | `kubectl get endpointslice -l kubernetes.io/service-name=service` | Service selection or kube-proxy | DNS succeeded, so the failure moved past name resolution |
-| ClusterIP fails but endpoint pod IP works | Check the node's kube-proxy rules for the configured mode | kube-proxy or Service state | Pod routing works while virtual IP translation does not |
-| Endpoint pod IP fails across nodes | `kubectl exec client -- curl http://pod-ip` | CNI, policy, route, MTU, or node firewall | The Service abstraction is no longer involved |
+| Service name resolves but the request fails | Test the numeric ClusterIP and Service port from the same client | Service or backend path | This probe bypasses the lookup |
+| ClusterIP fails but one endpoint works | Compare all eligible addresses and ports in the EndpointSlice YAML | Other backends, traffic policy or Service translation | One success proves only that path |
+| Endpoint fails across nodes | Test its IP and EndpointSlice port from both nodes | Listener, CNI, policy, route, MTU or firewall | Direct calls bypass Service translation |
 | Same-node pod IP works but cross-node fails | Compare node placement and routes | CNI tunnel, BGP, firewall, or MTU | Local veth delivery works while inter-node delivery fails |
 | DNS works but external names are slow | Inspect `/etc/resolv.conf` and query timing | resolver search behavior or CoreDNS upstreams | The network may work while name expansion causes latency |
 
@@ -290,35 +290,42 @@ A direct pod-IP test is the cleanest way to ask whether the pod network itself w
 # Get backend pod IPs and node placement so you know whether the test crosses nodes.
 kubectl get pods -o wide
 
-# Test direct pod-to-pod connectivity from a client pod.
-kubectl exec <client-pod> -- wget -qO- --timeout=5 http://<backend-pod-ip>:<port>
+# Use the endpoint's own port for direct HTTP.
+kubectl exec <client-pod> -- wget -O- --timeout=5 http://<backend-pod-ip>:<endpoint-port>
 
-# Compare the direct test with the Service test.
-kubectl exec <client-pod> -- wget -qO- --timeout=5 http://<service-name>:<port>
+# Use the Service port and bypass DNS for the comparison.
+kubectl exec <client-pod> -- wget -O- --timeout=5 http://<cluster-ip>:<service-port>
 ```
 
 You should also check whether NetworkPolicy is intentionally changing the answer. [A policy-capable CNI may drop the direct pod-IP test because policy denies the flow](https://kubernetes.io/docs/concepts/services-networking/network-policies/), not because routing is broken. The symptom still lives in the CNI and policy layer, but the fix is different from changing tunnels or node routes.
 
 ### 2.2 Service Traffic Is the kube-proxy Promise
 
-A Service object is only useful if it selects ready endpoints and every node has the rules needed to translate the Service virtual IP. Empty endpoints mean kube-proxy has nothing valid to route to, even when the Service object exists. Stale or missing node rules mean the Service may have endpoints in the API, while individual nodes cannot translate traffic correctly.
+For a Service with a virtual IP, first establish which destinations kube-proxy can use for the requested port. Then check whether the client's node has programmed them. A headless Service (`clusterIP: None`) has no virtual IP to test.
 
 Read [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) first: they are what kube-proxy and cluster DNS read, and each endpoint carries `ready`, `serving` and `terminating` conditions. The legacy Endpoints view still answers, after a deprecation warning, but it hides terminating state and is not what the data path uses.
 
 ```bash
-# Check whether the Service has a ClusterIP and which selector it uses.
-kubectl get svc <service-name> -o wide
-kubectl describe svc <service-name>
+# In the Service namespace, read the selector, ports and traffic policy.
+kubectl get svc <service-name> -o yaml
 
-# The endpoint source of truth: every slice the Service owns, with conditions.
-kubectl get endpointslice -l kubernetes.io/service-name=<service-name>
-kubectl describe endpointslice -l kubernetes.io/service-name=<service-name>
+# Read every linked slice, including its ports and each address's conditions.
+kubectl get endpointslice -l kubernetes.io/service-name=<service-name> -o yaml
 
 # The deprecated v1 Endpoints view: still served, prints a warning first.
 kubectl get endpoints <service-name>
 ```
 
-If the EndpointSlices hold no ready endpoints, stay at the Kubernetes API level before inspecting node rules. Confirm the Service selector matches pod labels, the pods are in the same namespace as the Service, and the pods are Ready. [A pod can be Running and still not be a ready endpoint because its readiness probe fails](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions), which is one of the most common Service troubleshooting traps.
+The default EndpointSlice table lists addresses and can abbreviate the list. It omits conditions. If the expected addresses are missing, check who supplies them.
+
+- **With a selector**, compare `spec.selector` with Pod labels in the Service namespace. Check the selected Pods' Ready conditions and whether any named `targetPort` resolves on each Pod.
+- **Without a selector**, Kubernetes does not automatically create those slices. Check the operator or controller that maintains them, their namespace, the `kubernetes.io/service-name` label, addresses and ports. The backend may be outside the cluster.
+
+Match the Service port by name and protocol to `ports[]` in each slice. Its numeric `port` applies to the addresses in that slice. A named `targetPort` can resolve to different numbers on different Pods, so keep each address paired with its own slice's port.
+
+Now read `endpoints[].conditions`. For Pod endpoints the Kubernetes controller sets `serving` from Pod readiness and `terminating` when deletion starts. Normally `ready` means serving and not terminating. With `spec.publishNotReadyAddresses: true` the controller sets `ready: true` even for unready Pods. Check `serving`, Pod status and the listener before concluding that the application works.
+
+kube-proxy prefers ready endpoints. If none are ready in the applicable set (cluster-wide for `Cluster`, on this node for `Local`), it can still use endpoints with **both** `serving: true` and `terminating: true`. For omitted conditions kube-proxy treats `ready` and `serving` as true and `terminating` as false. Only after checking all matching slices and that fallback can you conclude there is no eligible destination.
 
 If endpoints are correct, move to node-level Service translation. On a kind cluster, each node is a container, so you can read its rules with `docker exec` after you look up this cluster's node names; on a real node, you need node shell access with privileges appropriate to the cluster. The command changes with kube-proxy mode, but the question stays the same: did this node receive and program Service state? kube-proxy writes the `<namespace>/<service>` name into its rule comments (iptables) and chain names (nftables), so search for that rather than for the bare Service name.
 
@@ -440,7 +447,7 @@ kubectl exec <client-pod> -- nslookup <service-name>.<namespace>.svc.cluster.loc
 
 # Check the DNS Service, its endpoints, and the CoreDNS pods if resolution itself fails.
 kubectl get svc -n kube-system kube-dns
-kubectl get endpointslice -n kube-system -l kubernetes.io/service-name=kube-dns
+kubectl get endpointslice -n kube-system -l kubernetes.io/service-name=kube-dns -o yaml
 kubectl get pods -n kube-system -l k8s-app=kube-dns -o wide
 kubectl logs -n kube-system -l k8s-app=kube-dns --tail=60
 ```
@@ -499,7 +506,7 @@ kubectl get networkpolicy -A
 
 # Test DNS and direct connectivity separately.
 kubectl exec <client-pod> -- nslookup kubernetes.default
-kubectl exec <client-pod> -- wget -qO- --timeout=5 http://<backend-pod-ip>:<port>
+kubectl exec <client-pod> -- wget -O- --timeout=5 http://<backend-pod-ip>:<endpoint-port>
 ```
 
 ---
@@ -524,42 +531,43 @@ A useful troubleshooting model must reduce guessing, not add ceremony. The model
 |      v       v                                                             |
 |  Check CoreDNS, resolver,        +-------------------------------------+   |
 |  DNS policy, and kube-dns        | Layer 2: Service selection          |   |
-|  Service translation             | Does the Service have ready endpoints? |
+|  Service translation             | Eligible endpoints for this port?   |   |
 |                                  | EndpointSlices                      |   |
 |                                  +-----------+-------------------------+   |
 |                                      no      | yes                         |
 |                                      v       v                             |
-|                         Check selector,     +--------------------------+   |
-|                         namespace, labels,  | Layer 3: Endpoint reach  |   |
-|                         readiness probes    | Can client reach pod IP? |   |
+|                         Check selector or   +--------------------------+   |
+|                         slice producer,     | Layer 3: Endpoint reach  |   |
+|                         ports, conditions   | Can client reach each IP?|   |
 |                                             | curl endpoint IP and port|   |
 |                                             +-----------+--------------+   |
 |                                                 no      | yes              |
 |                                                 v       v                  |
-|                                      CNI, policy,       Service translation,|
-|                                      route, MTU,        app listener, or    |
-|                                      node firewall      conntrack branch    |
+|                                      Listener, policy,   If VIP fails,     |
+|                                      CNI, route, MTU,    check translation,|
+|                                      node firewall       policy, conntrack |
 +----------------------------------------------------------------------------+
 ```
 
-The model begins with DNS because applications usually use names, and a failed name lookup prevents the rest of the connection from starting. The next branch checks whether the Service has valid ready endpoints, because an empty endpoint set is not a packet-forwarding mystery. Only after those tests pass should you invest time in iptables, nftables, eBPF tooling, conntrack, route tables, MTU, or packet captures.
+Even when the lookup fails, you can get the ClusterIP from the API and test it separately. If the numeric request works, investigate the resolver and DNS path. If it also fails, check endpoint eligibility as in Part 2.2 before inspecting node state.
 
 This approach also protects you from exam-time command thrashing. On the CKA, you rarely have unlimited time to inspect every layer. A short sequence of discriminating tests is better than a long list of commands, because each result tells you what to do next and what to ignore.
 
 ### 4.1 The Minimum Useful Command Sequence
 
-The minimum sequence gathers one fact per layer. You can run it from a debug pod or from an existing client pod, depending on what the scenario allows. The key is to record each answer before moving deeper, because skipped observations are how teams end up debugging CoreDNS for a Service selector problem.
+Run `kubectl` from your shell with the client's namespace selected. Substitute the Service namespace where shown. Use the same client Pod throughout, with `nslookup` and `wget` installed. The last three commands run on its node.
 
 ```bash
 # Layer 1: Does the client resolve the intended Service name?
 kubectl exec <client-pod> -- nslookup <service-name>.<namespace>.svc.cluster.local
 
-# Layer 2: Does the Service point to ready endpoints?
-kubectl get svc <service-name> -n <namespace> -o wide
-kubectl get endpointslice -n <namespace> -l kubernetes.io/service-name=<service-name>
+# Layer 2: Compare the answer with spec.clusterIP and test the Service port.
+kubectl get svc <service-name> -n <namespace> -o yaml
+kubectl exec <client-pod> -- wget -O- --timeout=5 http://<cluster-ip>:<service-port>
+kubectl get endpointslice -n <namespace> -l kubernetes.io/service-name=<service-name> -o yaml
 
-# Layer 3: Can the client reach a selected endpoint by pod IP?
-kubectl exec <client-pod> -- wget -qO- --timeout=5 http://<endpoint-pod-ip>:<port>
+# Layer 3: Repeat for each eligible address and its matching slice port.
+kubectl exec <client-pod> -- wget -O- --timeout=5 http://<endpoint-ip>:<endpoint-port>
 
 # Node state: only after the layer tests justify it, in the tool for the node's proxy mode.
 iptables-save -t nat | grep -F '<namespace>/<service-name>'   # iptables mode
@@ -567,29 +575,30 @@ nft list table ip kube-proxy | grep -F '<namespace>/<service-name>'   # nftables
 conntrack -L -p tcp -d <service-cluster-ip>
 ```
 
-If the direct endpoint test succeeds but the ClusterIP test fails, the evidence points toward Service translation or connection state. If the direct endpoint test fails and the endpoint pod is on another node, inspect CNI health, policy, routes, tunnels, and node firewalls. If the direct endpoint test fails on the same node, policy or the application listener becomes more likely than an inter-node tunnel issue.
+These HTTP examples assume IPv4 and a server that accepts either Host header. If all eligible endpoints work but the numeric Service request fails, check traffic policy, translation and connection state. For a failed direct test, check the listener and NetworkPolicy first. If only remote endpoints fail, compare CNI health, routes, tunnels and node firewalls.
 
 ### 4.2 Worked Example: Checkout Cannot Reach Inventory
 
 A worked example makes the mental model concrete before you solve a similar problem yourself. Hypothetical scenario: a production namespace called `shop` has a `checkout` client and an `inventory` backend. Developers report that `checkout` times out when calling `http://inventory:8080`, but only after a rollout that changed readiness probes and added a NetworkPolicy.
 
-The wrong approach is to start by changing the CNI or restarting CoreDNS. The disciplined approach is to follow the path. First, test DNS from the client. If DNS returns the Service IP, name resolution is not the current blocker. If DNS fails, stop and inspect CoreDNS, resolver configuration, and DNS egress policy before touching endpoints.
+Use the same `checkout` Pod for every request. In this example it has `nslookup` and `curl`, and the HTTP server accepts requests by IP.
 
 ```bash
 # Step 1: Test name resolution from the failing client context.
-kubectl exec -n shop deploy/checkout -- nslookup inventory.shop.svc.cluster.local
+kubectl exec -n shop checkout -- nslookup inventory
+kubectl get svc -n shop inventory -o yaml
 ```
 
-Assume the lookup returns `10.96.88.20`. That means the client can resolve the Service name, and CoreDNS plus the DNS Service path worked for this query. The next question is whether the Service has ready endpoints. A Service with no endpoints will accept a name lookup but has no backend destination for kube-proxy to choose.
+Suppose the answer matches `spec.clusterIP`, `10.96.88.20`. The Service exposes TCP port `8080` named `http`, targets the named port `web` and selects `app=inventory`. It uses the default cluster-wide internal policy and does not publish unready addresses.
 
 ```bash
-# Step 2: Inspect Service selection and ready endpoints.
-kubectl get svc -n shop inventory -o wide
-kubectl get endpointslice -n shop -l kubernetes.io/service-name=inventory
+# Step 2: Bypass DNS and inspect the destinations even if curl times out.
+kubectl exec -n shop checkout -- curl -sS -i --max-time 5 http://10.96.88.20:8080
+kubectl get endpointslice -n shop -l kubernetes.io/service-name=inventory -o yaml
 kubectl get pods -n shop -l app=inventory -o wide
 ```
 
-Assume the EndpointSlice shows no ready endpoints, while `kubectl get pods` shows two `inventory` pods in Running state with `0/1 READY`. That evidence changes the diagnosis. The failure is not a CNI tunnel, not kube-proxy, and not DNS; the Service has no ready backends because readiness is failing. You would inspect the readiness probe, pod logs, and application port rather than node packet forwarding.
+Suppose the numeric request fails and both Pods show `Running` with `0/1 READY`. Both addresses appear, but every endpoint has `ready: false`, `serving: false` and `terminating: false`. Neither qualifies for fallback. Investigate why the Pods are unready before changing node rules.
 
 ```bash
 # Step 3: Confirm why the pods are not ready endpoints.
@@ -597,11 +606,12 @@ kubectl describe pod -n shop -l app=inventory --show-events=true
 kubectl logs -n shop -l app=inventory --tail=80
 ```
 
-Now change the scenario slightly. Assume the EndpointSlice shows two ready endpoints, and one endpoint IP is `10.244.3.22`. The Service has backends, so the next test is direct endpoint reachability from the client. This removes Service translation from the test and asks whether the pod network and policy allow the flow.
+Now suppose the numeric request times out while both endpoints are ready. During the rollout, `web` resolves to `80` on one Pod and `8000` on the other. The two slices list `http/TCP` with those respective port numbers. Test both pairs.
 
 ```bash
-# Step 4: Test direct endpoint reachability.
-kubectl exec -n shop deploy/checkout -- wget -qO- --timeout=5 http://10.244.3.22:8080
+# Step 4: Bypass Service translation.
+kubectl exec -n shop checkout -- curl -sS -i --max-time 5 http://10.244.3.22:80
+kubectl exec -n shop checkout -- curl -sS -i --max-time 5 http://10.244.3.23:8000
 ```
 
 If direct pod-IP access fails, inspect NetworkPolicy before assuming routing is broken, because the rollout added policy. A default-deny ingress policy selecting `inventory` may allow traffic from an old label such as `role=frontend`, while the `checkout` pods now use `app=checkout` and no longer match the allow rule. That is a data-path failure, but the fix is policy alignment rather than CNI repair.
@@ -613,14 +623,10 @@ kubectl describe networkpolicy -n shop
 kubectl get pods -n shop --show-labels
 ```
 
-If direct pod-IP access succeeds but the Service still times out, inspect Service translation and conntrack. The endpoint can respond, so the lower pod network is capable of carrying the flow. The remaining suspects are kube-proxy rules, stale conntrack state, a mismatch between Service port and targetPort, or a local node-specific programming issue.
+If only `10.244.3.23:8000` fails, check that Pod's listener and the policy for port `8000`. A Service request can reach either backend. If both direct calls return HTTP 200 while `10.96.88.20:8080` keeps timing out, compare the node's programmed destinations with both slice entries.
 
 ```bash
-# Step 6: Compare Service port configuration with the backend container port.
-kubectl describe svc -n shop inventory
-kubectl get pods -n shop -l app=inventory -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.podIP}{"\n"}{end}'
-
-# Step 7: On the node, inspect translation and connection state when justified (iptables mode shown).
+# Step 6: Inspect translation and connection state on the client node (iptables mode).
 iptables-save -t nat | grep -F 'shop/inventory'
 conntrack -L -p tcp -d 10.96.88.20
 ```
@@ -629,7 +635,7 @@ This example demonstrates the habit you should copy in the exercise. Each comman
 
 > **What would happen if** the `inventory` Service selected the right pods, but its `targetPort` pointed to `9090` while the application listened on `8080`? Decide whether DNS, EndpointSlices, direct pod-IP access to `8080`, and Service access to `8080` would each succeed or fail.
 
-The expected pattern is subtle. DNS can succeed because the Service exists. EndpointSlices can show ready endpoints because readiness may test a different path or port. Direct pod-IP access to `8080` can succeed because the application listens there. Service access to the Service port can fail because kube-proxy DNATs to the wrong target port, which is why Service port and targetPort deserve inspection when endpoint reachability and Service reachability disagree.
+DNS can succeed and readiness can pass on a different port. A direct request to `8080` reaches the listener, but the slice advertises `9090`. Test the Pod at `9090` too. If nothing listens there, that failure explains why the Service request fails even when translation works exactly as configured.
 
 ### 4.3 Conntrack Is Hidden State, Not Magic
 
@@ -658,18 +664,21 @@ If you capture only inside the client pod, you see what the application sees bef
 
 `tcpdump` needs the `NET_RAW` capability to open its capture socket, and a minimal application image rarely ships it. On the exam or in an incident, [`kubectl debug`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) with `--profile=netadmin` adds `NET_ADMIN` and `NET_RAW` to a debug container: as an ephemeral container next to a pod (`--target`) it shares that pod's network namespace, and against `node/<node-name>` it runs in the node's host namespaces, which is where the before-and-after-DNAT view lives.
 
+For a two-port example, suppose only the `10.244.3.22:80` backend remains, on the same node as `checkout`, with no source NAT. Substitute the client node and Pod IP from `kubectl get pod -n shop checkout -o wide`. Include every possible backend port in the filter if more remain.
+
 ```bash
-# From a debug pod, generate a request with a short timeout.
-kubectl exec <client-pod> -- curl -sS --max-time 5 http://<service-name>:<port>
-
-# In the node's network namespace: a node debug pod with capture capabilities.
-kubectl debug node/<node-name> -it --profile=netadmin --image=nicolaka/netshoot:v0.17 \
-  -- tcpdump -i any -nn host <client-pod-ip> and port <port>
-
-# For DNS specifically, capture DNS packets rather than app packets.
-kubectl debug node/<node-name> -it --profile=netadmin --image=nicolaka/netshoot:v0.17 \
-  -- tcpdump -i any -nn port 53 and host <client-pod-ip>
+# Terminal 1: start on the client node (example node worker-1, client 10.244.1.5).
+kubectl debug node/worker-1 -it --profile=netadmin --image=nicolaka/netshoot:v0.17 \
+  -- tcpdump -i any -nn 'host 10.244.1.5 and tcp and (port 8080 or port 80)'
 ```
+
+Wait for `listening on`, then make a fresh request in **terminal 2**.
+
+```bash
+kubectl exec -n shop checkout -- curl -sS -i --max-time 5 http://10.96.88.20:8080
+```
+
+Look for the same client source port on SYNs to `10.96.88.20:8080` and `10.244.3.22:80`. Filtering only on `8080` hides the translated SYN. Stop with Ctrl+C. For a separate DNS test, start a new capture with `'host 10.244.1.5 and port 53'`, wait for the same signal, then repeat the `nslookup` from Step 1.
 
 A capture is strongest when paired with a prediction. Before starting tcpdump, write down what you expect to see if DNS is broken, if Service DNAT is broken, if policy drops the endpoint flow, or if the backend application is not listening. Then compare the capture to your prediction. That habit turns tcpdump from a wall of packets into evidence. `kubectl debug node/` leaves its pod behind when you exit, so delete the `node-debugger-...` pod afterwards.
 
@@ -691,7 +700,7 @@ ip -d link show | grep -E "mtu|vxlan|geneve|ipip|tunl|flannel|cilium"
 
 The second question is whether the underlay network permits the CNI traffic. Overlay modes need node-to-node traffic for the encapsulation protocol (for example UDP 8472 for VXLAN on Linux in several plugins, or IP protocol 4 for IP-in-IP), while native routing needs the network to know pod CIDR routes. Cloud security groups, node firewalls, host firewalls, and physical network ACLs can all break an otherwise correct Kubernetes configuration.
 
-The third question is whether source identity changed. NodePort and LoadBalancer traffic may be source-NATed, and NetworkPolicy matches pod labels and namespaces rather than external client identity. A backend that suddenly sees node IPs instead of client IPs may not have a routing failure at all; it may have a traffic policy or ingress design issue.
+The third question is which address the policy sees. An ingress `ipBlock` of `203.0.113.0/24` matches a client at `203.0.113.7` if the policy sees that source. If source NAT happens first and policy sees a node or load balancer address outside the CIDR, that rule no longer matches. Kubernetes leaves the order of address rewriting and policy enforcement unspecified. Check your plugin's documentation and flow logs at the enforcement point. A backend log alone cannot tell you which address the policy evaluated.
 
 | Cross-node clue | Most useful next check | Why it matters | Common repair direction |
 |---|---|---|---|
@@ -708,7 +717,7 @@ You should now have a complete enough model to troubleshoot without memorizing e
 
 ## Patterns & Anti-Patterns
 
-Good Kubernetes network troubleshooting looks disciplined because each test removes a branch from the search tree. The strongest pattern is to keep the control-plane promise separate from the data-plane evidence: DNS answers names, Services select ready endpoints, kube-proxy or an eBPF replacement translates virtual IPs, and the CNI moves pod packets. When those responsibilities stay separate in your notes, you are less likely to restart CoreDNS for a Service selector problem or change CNI settings for an empty EndpointSlice.
+Record what each test establishes. DNS gives you an address. EndpointSlices describe possible destinations. kube-proxy or its replacement programs Service translation, and the CNI provides Pod connectivity. A successful lookup and a populated slice still leave the packet path untested.
 
 The second useful pattern is to compare two paths that differ by exactly one layer. A Service call and a direct endpoint-pod call differ mainly by Service translation; a same-node direct pod call and a cross-node direct pod call differ mainly by the inter-node CNI path; a short external DNS query and the same name with a trailing dot differ by resolver search expansion. This kind of paired comparison is how experienced engineers turn a vague timeout into a specific next command.
 
@@ -742,12 +751,12 @@ Use this framework when a client pod cannot reach a backend by Service name. Rea
 |     works -> record the returned ClusterIP and continue                     |
 |                                                                            |
 |  2. Inspect Service and EndpointSlices                                      |
-|     empty -> fix selector, namespace, readiness, or target workload health  |
-|     ready -> compare Service access with direct endpoint access             |
+|     none eligible -> check selector or slice producer, ports, conditions    |
+|     eligible -> test ClusterIP:Service port and each IP:slice port          |
 |                                                                            |
-|  3. Compare Service call with endpoint pod-IP call                          |
-|     endpoint fails -> inspect NetworkPolicy, CNI, routes, MTU, node path    |
-|     endpoint works -> inspect Service port, kube-proxy or eBPF translation  |
+|  3. Compare numeric Service and endpoint requests                           |
+|     endpoint fails -> check its listener, policy, routes and node path      |
+|     only VIP fails -> inspect traffic policy and translation on client node |
 |                                                                            |
 |  4. Add node context only after the layer tests justify it                  |
 |     one node bad -> inspect that node's agent, rules, routes, conntrack     |
@@ -758,9 +767,9 @@ Use this framework when a client pod cannot reach a backend by Service name. Rea
 | Decision point | Evidence that moves you forward | Most likely next tool | What not to do yet |
 |---|---|---|---|
 | DNS resolution fails | The client cannot obtain the expected ClusterIP | `kubectl exec client -- nslookup kubernetes.default`, CoreDNS logs, DNS policy review | Do not inspect application logs as the primary path evidence |
-| EndpointSlices are empty | Service has no ready backend addresses | `kubectl describe svc`, `kubectl get pods --show-labels`, readiness events | Do not debug node rules for a Service with no endpoints |
-| Direct endpoint access fails | Pod network path or policy fails without Service translation | NetworkPolicy review, CNI status, route and MTU checks, packet capture | Do not assume kube-proxy is broken |
-| Direct endpoint works but Service fails | Lower pod reachability is proven, but virtual IP translation is suspicious | Service port review, kube-proxy mode, nftables or iptables rules, conntrack | Do not change CNI MTU before proving cross-node size symptoms |
+| No eligible endpoints | All slices checked for matching ports, conditions and locality | Service YAML, then selected Pod labels and readiness or the external slice manager | Do not infer readiness from the address table |
+| Direct endpoint access fails | Failure persists without Service translation | Check the listener, NetworkPolicy, CNI, routes and MTU | Do not assume kube-proxy is broken |
+| Every eligible endpoint works but ClusterIP fails | The numeric Service path fails independently of DNS | Service port, traffic policy, proxy rules and conntrack | Do not generalize from a single working endpoint |
 | Only larger cross-node payloads fail | Tiny probes succeed while larger flows time out | MTU comparison and controlled packet-size tests | Do not treat the application timeout as random without size evidence |
 
 ## Did You Know?
@@ -771,7 +780,7 @@ Use this framework when a client pod cannot reach a backend by Service name. Rea
 
 - **Overlay encapsulation changes the usable packet size.** IPv4 VXLAN adds 50 bytes to every packet, so a 1500-byte underlay leaves at most 1450 bytes for the pod; a path that worked with native routing can start dropping larger payloads after overlay mode is enabled if pod MTU and tunnel overhead are not planned together.
 
-- **A Running pod is not automatically a ready Service endpoint.** Services route to ready endpoints, so a readiness probe failure can leave the EndpointSlice with no ready endpoint even when every selected pod appears to be alive; only when no ready endpoint is left does kube-proxy fall back to endpoints that are still serving while they terminate.
+- **Pod readiness and published readiness can differ.** With `publishNotReadyAddresses: true`, a controller-generated endpoint can show `ready: true` while its Pod fails a readiness probe.
 
 ---
 
@@ -781,7 +790,7 @@ Use this framework when a client pod cannot reach a backend by Service name. Rea
 |---|---|---|
 | Starting with tcpdump before checking DNS and endpoints | Packet captures become noisy when the failing layer has not been narrowed | First test name resolution, Service endpoints, and direct pod-IP reachability |
 | Treating kube-proxy as the component that creates pod networking | The wrong owner gets investigated when direct pod IP traffic fails | Use direct pod-IP tests to separate CNI reachability from Service translation |
-| Assuming a Running backend pod is eligible for Service traffic | Readiness failures make a pod's endpoint not ready even while containers run | Check EndpointSlices, readiness state, and Service selectors together |
+| Assuming a Running Pod can serve requests | Its readiness probe may be failing | Compare Pod readiness, slice conditions and `publishNotReadyAddresses` |
 | Trusting the deprecated Endpoints view | Older runbooks query `kubectl get endpoints`, which hides terminating state and is not what kube-proxy reads | Read EndpointSlices with `-l kubernetes.io/service-name=<service>` |
 | Ignoring NetworkPolicy during direct pod-IP tests | A denied flow can look like a broken route or tunnel | Inspect policies selecting the client namespace and backend pods before changing CNI settings |
 | Forgetting that DNS uses the Service path | CoreDNS pods may be healthy while the kube-dns ClusterIP cannot be reached | Test CoreDNS pod health and kube-dns Service translation separately |
@@ -798,7 +807,7 @@ Use this framework when a client pod cannot reach a backend by Service name. Rea
 <details>
 <summary>Answer</summary>
 
-The strongest suspicion is the Service translation path or Service port configuration, not DNS and not basic CNI reachability. DNS resolved the name, the EndpointSlice contains ready backends, and direct pod-IP access from the client proves the pod network can reach at least one backend. Inspect the Service port and `targetPort`, the kube-proxy mode and kube-proxy health on the client node, the node's Service rules in the tool for that mode (iptables or nftables), and targeted conntrack entries for the Service ClusterIP.
+The DNS query worked, and only one backend has answered. Test the numeric ClusterIP at the Service port, then both addresses at their respective slice ports from `checkout`. One failing backend could explain intermittent errors. If both work but the ClusterIP fails, check `targetPort`, traffic policy, the client node's proxy rules and conntrack.
 
 </details>
 
@@ -811,12 +820,12 @@ The likely mechanism is an MTU mismatch caused by encapsulation overhead. Same-n
 
 </details>
 
-**3. A developer creates a Service for `reports`, and DNS returns a ClusterIP, but `kubectl get endpointslice -l kubernetes.io/service-name=reports` shows no ready endpoints. The selected pods are Running and have the expected labels. What should you evaluate before inspecting kube-proxy rules?**
+**3. DNS returns a ClusterIP for `reports`. The default EndpointSlice table lists two addresses and both selected Pods are Running. Can you tell whether kube-proxy has an eligible destination? What if neither endpoint is ready?**
 
 <details>
 <summary>Answer</summary>
 
-Evaluate readiness and namespace alignment before inspecting kube-proxy rules. A Running pod whose readiness probe fails is listed with `ready: false`, so kube-proxy does not send new connections to it, and the Service has no usable backend. Also confirm the Service and pods are in the same namespace, and compare the exact selector with `kubectl describe svc reports` and `kubectl get pods --show-labels`. kube-proxy cannot route a Service to endpoints that the Kubernetes API does not mark ready.
+No. In the Service namespace run `kubectl get endpointslice -l kubernetes.io/service-name=reports -o yaml`. Check ports and conditions across all slices. If neither endpoint is ready in the traffic policy's scope, an endpoint that is both serving and terminating can still receive traffic. Conversely, `publishNotReadyAddresses: true` can make an unready Pod appear ready in a controller-generated slice. Compare Pod status and probe events before blaming node rules.
 
 </details>
 
@@ -999,14 +1008,15 @@ Expected results: one EndpointSlice named `trace-svc-<suffix>` with `ADDRESSTYPE
 
 ### Task 3: Compare Service Access With Direct Endpoint Access
 
-This task isolates Service translation from direct pod reachability. First call the Service by name, then call the endpoint you recorded by its Pod IP. If both work, the basic path is healthy. If direct endpoint access works but Service access fails, inspect Service translation. If direct endpoint access fails, inspect policy, CNI, route, or the backend application.
+Compare three requests from the same client. This lab uses HTTP port 80 for both the Service and the endpoint, so each URL can omit the port.
 
 ```bash
 tracelab_http ok http://trace-svc
+tracelab_http ok "http://${tracelab_svc_ip:?run Task 1 first}"
 tracelab_http ok "http://${tracelab_ep_ip:?run Task 2 first}"
 ```
 
-Expected: `PASS ok: http://trace-svc` and `PASS ok: http://10.244.0.x`. Write down which layer would be most suspicious if the first failed while the second passed (Service translation: kube-proxy rules, Service port and `targetPort`, conntrack) and which if both failed (policy, CNI or the application listener).
+Expect `PASS ok: http://trace-svc`, `PASS ok: http://10.96.x.y` and `PASS ok: http://10.244.0.x`. If only the name fails, repeat Task 1. If the ClusterIP fails, also test the other address from Task 2 before blaming translation. A failed direct call warrants checking the listener, policy and Pod network.
 
 ### Task 4: Read the Node's Service Translation
 
@@ -1252,10 +1262,11 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 a
 - [Network Plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/) and [CNI Specification](https://www.cni.dev/docs/spec/) — the container runtime invoking the CNI plugin, and the plugin contract for attaching interfaces and assigning addresses.
 - [CNI bridge plugin](https://www.cni.dev/plugins/current/main/bridge/) — the `hairpinMode` option, default `false`.
 - [Using Source IP](https://kubernetes.io/docs/tutorials/services/source-ip/) — NodePort traffic source-NATed under `externalTrafficPolicy: Cluster` and the client address preserved under `Local`.
-- [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — EndpointSlices as the endpoint API kube-proxy reads, and the `ready`, `serving` and `terminating` conditions.
-- [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — Service troubleshooting order, example iptables-mode `KUBE-SERVICES`, `KUBE-SVC-*` and `KUBE-SEP-*` rules, and the kubelet `hairpin-mode` values `hairpin-veth` and `promiscuous-bridge`.
+- [EndpointSlice conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions), [Pod-to-endpoint conversion](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L36-L50) and [table formatter](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L1681-L1687) cover readiness, publication overrides and what the default table displays.
+- [Services without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors), [Service port mapping](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#defining-a-service) and [kube-proxy's slice cache](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/endpointslicecache.go#L168-L213) explain slice linkage, port matching and missing condition defaults.
+- [Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/) covers numeric Service and per-endpoint tests, example iptables-mode `KUBE-SERVICES`, `KUBE-SVC-*` and `KUBE-SEP-*` rules, and the kubelet `hairpin-mode` values `hairpin-veth` and `promiscuous-bridge`.
 - [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — Service records, the `ClusterFirst` resolver configuration with its search list and `ndots:5`, and `dnsConfig`.
-- [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — enforcement by the network plugin, ingress isolation, and the API leaving the order of Service address rewriting and policy processing undefined.
+- [Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors) covers `ipBlock`, source addresses and the unspecified order of address rewriting and policy enforcement.
 - [kubectl debug](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) — ephemeral and node debugging and the `--profile` flag. The v1.37.0 [profiles source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/profiles.go) shows `netadmin` adding `NET_ADMIN` and `NET_RAW` and, for a node, the host namespaces. <!-- exam-version-literal: example 1.37 -->
 - [kube-proxy iptables proxier, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go) — the `"<namespace>/<service> cluster IP"` and `"<namespace>/<service> -> <endpoint>"` comments, `statistic` random probabilities, the per-endpoint `-s <endpoint> ... KUBE-MARK-MASQ` rule for traffic that loops back to the originator, and `DNAT --to-destination`. [nftables proxier, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go) — the `kube-proxy` table, `service-`, `endpoint-` and `external-` chain prefixes built from `<namespace>/<service>/<protocol>/<port>`, and `numgen random`. [Endpoint selection, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go) — the fallback to serving-and-terminating endpoints when no ready ones remain, cluster-wide or node-local. <!-- exam-version-literal: example 1.37 -->
 - [kube-proxy Linux startup, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go) — `No kube-proxy mode specified: defaulting to 'iptables'` naming 1.40, the `KubeProxyDefaultMode` Node event, and the `Using iptables Proxier` log line. [Kubelet configuration defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go) — `hairpinMode` defaulting to `promiscuous-bridge`. <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.40 -->
