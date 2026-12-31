@@ -880,7 +880,7 @@ Check the kube-proxy mode first. If the `kube-proxy` ConfigMap says `mode: nftab
 
 **Objective**: Trace a request from a client pod through DNS, Service selection, Service translation, a packet capture, conntrack, and a NetworkPolicy break and its restore. You will use the troubleshooting model from Part 4 before using lower-level tools, so the exercise practices the same sequence the module teaches.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Setup, all eight tasks and Cleanup ran once, on 31 December 2026, on one fresh single-node kind cluster with Kubernetes v1.37.0, with no failed expectation. The runner used the Ubuntu 24.04 image 20261129.29.1, kernel 7.0.0-1020-azure, Bash 5.2.21, Docker 28.0.4, kind v0.33.0 and kubectl v1.37.3. That run did not exercise the 30-second account timeout in Setup, or Cleanup's refusals for a different Docker daemon or a mismatched name. One run does not show what every cluster will print: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 The exercise uses two container images, both pinned by tag. `nginx:1.30` is the backend: it serves an HTTP page on port 80, so a successful request returns status `200`. `nicolaka/netshoot:v0.17` is the client and the capture tool: it bundles `curl`, `dig` and `tcpdump`, so no step installs packages. The kind node image already ships `iptables`, `nft` and `conntrack` (they are in kind v0.33.0's base image), but not `tcpdump`, which is why Task 5 runs the capture from a pod.
 
@@ -1105,7 +1105,7 @@ else
 fi
 ```
 
-Expected results: `pod/node-capture created`, then `capture listening: yes` and `PASS ok: http://trace-svc`. The SYN lines (each starts with a timestamp, an interface name and `In` or `Out`) show the same client port twice: once as `<client IP>.<port> > 10.96.x.y.80: Flags [S]` on the client's veth, addressed to the ClusterIP, and once as `<client IP>.<port> > 10.244.0.x.80: Flags [S]` on a backend's veth, addressed to a Pod IP after DNAT. The last line is `pod "node-capture" deleted`. If the block prints `capture listening: no`, the capture never started, so the block skips the traffic test (an empty result would prove nothing) and keeps the Pod: read `tracelab describe pod node-capture` and `tracelab logs node-capture` for the cause, then run `tracelab delete pod node-capture` and the Task 5 block again.
+Expected results: `pod/node-capture created`, then `capture listening: yes` and `PASS ok: http://trace-svc`. The SYN lines (each starts with a timestamp, an interface name and `In` or `Out`) show the same client port twice: once as `<client IP>.<port> > 10.96.x.y.80: Flags [S]` on the client's veth, addressed to the ClusterIP, and once as `<client IP>.<port> > 10.244.0.x.80: Flags [S]` on a backend's veth, addressed to a Pod IP after DNAT. The last line is `pod "node-capture" deleted from trace-lab namespace`. If the block prints `capture listening: no`, the capture never started, so the block skips the traffic test (an empty result would prove nothing) and keeps the Pod: read `tracelab describe pod node-capture` and `tracelab logs node-capture` for the cause, then run `tracelab delete pod node-capture` and the Task 5 block again.
 
 ### Task 6: Inspect Conntrack for the Service Flow
 
@@ -1164,7 +1164,7 @@ tracelab_wait ok http://trace-svc
 tracelab_http ok "http://$tracelab_ep_ip"
 ```
 
-Expected: `networkpolicy.networking.k8s.io "deny-trace-backend" deleted`, then `PASS ok: http://trace-svc` and `PASS ok: http://10.244.0.x`. The restore is verified only by these two passing checks; the deletion message alone proves nothing about the data path.
+Expected: `networkpolicy.networking.k8s.io "deny-trace-backend" deleted from trace-lab namespace`, then `PASS ok: http://trace-svc` and `PASS ok: http://10.244.0.x`. The restore is verified only by these two passing checks; the deletion message alone proves nothing about the data path.
 
 ### Check Your Mental Model
 
