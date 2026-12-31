@@ -383,7 +383,7 @@ username:x:UID:GID:comment:home_directory:login_shell
 ```
 
 ```bash
-grep "deploy" /etc/passwd
+getent passwd deploy
 # deploy:x:1001:1001:Deploy User:/home/deploy:/bin/bash
 ```
 
@@ -418,21 +418,27 @@ awk -F: '$3 >= 1000 && $3 < 65534 {print $1, $3}' /etc/passwd
 `ls` shows owner names, not only raw UIDs. It reads identity metadata from `/etc/passwd`. Password hashes stay in `/etc/shadow`, which normal users cannot read.
 </details>
 
-Password hashes live in `/etc/shadow`, which is readable only by privileged users. Each line stores the username, password hash or lock marker, password aging fields, and optional account expiration. A locked account often has `!` or `*` where a usable hash would be, which prevents password login without necessarily deleting the account or changing file ownership.
+On Ubuntu, the second field of a local `/etc/shadow` record can contain a password hash. Even a locked password can retain the hash after a leading `!`. Printing the row can leave that value in terminal logs. Use this field map to understand the record without displaying one.
 
 ```text
-username:$hashed_password:last_changed:min:max:warn:inactive:expire:reserved
+username:password:last_changed:min:max:warn:inactive:expire:reserved
 ```
 
+For an existing local lab user named `deploy`, ask for password status and aging separately. Both commands take the exact login name. If the account is missing, expect an error. Skip this example or use the `testdev` account you create in Task 2.
+
 ```bash
-sudo grep "deploy" /etc/shadow
-# deploy:$6$rounds=656000$randomsalt$longHashHere...:19750:0:99999:7:::
+sudo passwd -S deploy
+sudo chage -l deploy
 ```
+
+`passwd -S` reports seven fields. Read the login name first, then the password state (`P` for usable, `L` for locked, `NP` for no password), the last change date and four intervals in days (minimum age, maximum age, warning and inactivity). For example, a line beginning with `deploy L` means the password is locked. Other authentication methods such as SSH keys may still work.
+
+`chage -l` labels the local aging settings and shows password and account expiry separately. Neither command displays the hash. Here is how the underlying fields correspond to the report.
 
 | Field | Value | Meaning |
 |-------|-------|---------|
 | `username` | deploy | Login name |
-| `password` | `$6$...` | Hashed password (`$6$` = SHA-512) |
+| `password` | withheld | Only the state appears in `passwd -S` |
 | `last_changed` | 19750 | Days since Jan 1 1970 password was last changed |
 | `min` | 0 | Minimum days between password changes |
 | `max` | 99999 | Maximum days before password must be changed |
@@ -448,7 +454,7 @@ Hash prefixes are useful during audits because they reveal whether the system is
 | `$5$` | SHA-256 | Acceptable |
 | `$6$` | SHA-512 | Current default on most distros |
 | `$y$` | yescrypt | Modern default on Debian 11+, Fedora 35+, Ubuntu 22.04+ |
-| `!` or `*` | (none) | Account is locked / no password login |
+| Leading `!` or a lone `*` | (none) | Unix password login is unavailable |
 
 Groups provide a scalable way to grant access without editing every file or sudo rule for every person. A primary group is recorded in `/etc/passwd`, while supplementary memberships live in `/etc/group`. The trap is that group membership changes often require a new login session before processes see the updated group list, so successful administration includes both changing the file and verifying the user's effective identity.
 
@@ -535,23 +541,18 @@ sudo userdel alice
 sudo userdel -r alice
 ```
 
-Password tooling controls both authentication and lifecycle pressure. `passwd` changes or locks credentials, `chage` manages aging policy, and `chpasswd` is useful in scripts when fed from a protected input source. Avoid putting real passwords in shell history, ticket comments, or command-line arguments; examples here use temporary lab values, but production automation should integrate with a secret manager or identity system.
+These are separate examples for existing lab accounts. Run the password commands before deleting `alice`. Enter a disposable password only at the prompts. For automated provisioning, feed `chpasswd` from a protected secret source so credentials stay out of shell history and command arguments.
 
 ```bash
 # Set or change a user's password (interactive)
 sudo passwd alice
-
-# Set password non-interactively (useful in scripts)
-echo "alice:NewPassword123!" | sudo chpasswd
 
 # Force password change on next login
 sudo passwd -e alice
 
 # View password aging information
 sudo chage -l alice
-# Last password change                : Mar 15, 2026
-# Password expires                    : never
-# Account expires                     : never
+# Expect a required password change. The account expiry date is unchanged.
 
 # Set password to expire every 90 days
 sudo chage -M 90 alice
@@ -808,7 +809,7 @@ Create or reuse a deployment identity, then grant only the absolute command path
 
 **Objective**: Practice the full lifecycle of package inspection, user management, sudo delegation, and home-directory defaults on a disposable Linux system.
 
-**Environment**: Any Ubuntu/Debian VM, container, or WSL instance with root access. Do not run this on a shared production host because the exercise intentionally creates users, groups, sudoers files, and package state that you will later remove.
+**Environment**: Use a fresh, disposable Ubuntu VM with sudo access and local accounts. Work alone on this VM. The exercise changes packages, accounts, sudo policy and defaults for new homes.
 
 ### Task 1: Package Management
 
@@ -854,7 +855,31 @@ Both commands should be on your `PATH` after installation. `dpkg -S` should iden
 
 ### Task 2: User and Group Management
 
-This task creates two human-style lab users and a shared group, then verifies the identity data from multiple angles. Notice that the commands do not only create accounts; they also check `/etc/passwd`, `/etc/shadow`, and `/etc/group` so you can connect command behavior to the files that define Linux identity.
+First check that the names, numeric IDs and paths for Tasks 2–4 are free. Run this block in Bash. A `getent` exit status of 2 means the requested key was absent. The path checks also catch dangling symlinks.
+
+```bash
+check_lab() {
+  local db key path
+  for db in passwd group; do
+    for key in testdev testops skeltest webteam 2000 3000; do
+      if getent "$db" "$key" >/dev/null; then
+        echo "Already in use: $db $key"
+        return 1
+      else
+        [ "$?" -eq 2 ] || return 1
+      fi
+    done
+  done
+  for path in /home/{testdev,testops,skeltest} /var/mail/{testdev,testops,skeltest} \
+              /etc/sudoers.d/webteam /etc/skel/WELCOME.txt; do
+    sudo test ! -e "$path" && sudo test ! -L "$path" || return 1
+  done
+  echo "Ready for Task 2"
+}
+check_lab
+```
+
+**Continue only if you see `Ready for Task 2`.** Run the remaining commands one at a time. If a check or setup step fails, stop and discard the VM. Running later steps or cleanup after a collision could change someone else's password or delete existing files.
 
 ```bash
 # Create a group
@@ -867,34 +892,40 @@ sudo useradd -m -s /bin/bash -c "Test Developer" -G webteam -u 2000 testdev
 id testdev
 # uid=2000(testdev) gid=2000(testdev) groups=2000(testdev),3000(webteam)
 
-grep testdev /etc/passwd
+getent passwd testdev
 # testdev:x:2000:2000:Test Developer:/home/testdev:/bin/bash
 
-# Set a password interactively (avoids putting credentials in shell history)
+# Check the initial password state. Expect the line to start with testdev L.
+sudo passwd -S testdev
+
+# Enter a new, throwaway password twice at the hidden prompts.
 sudo passwd testdev
 
-# Verify shadow entry exists
-sudo grep testdev /etc/shadow | cut -d: -f1-3
+# Expect testdev P followed by the change date and four aging intervals.
+sudo passwd -S testdev
+sudo chage -l testdev
 
 # Force password change on next login
 sudo passwd -e testdev
 
 # Verify password aging
 sudo chage -l testdev
-# Last password change: password must be changed
+# In English, look for "password must be changed" under Last password change.
 
 # Create a second user and add to the same group
 sudo useradd -m -s /bin/bash -c "Test Operator" testops
 sudo usermod -aG webteam testops
 
 # Verify group membership
-grep webteam /etc/group
+getent group webteam
 # webteam:x:3000:testdev,testops
 ```
 
 <details><summary>Solution notes for Task 2</summary>
 
-The `id` output should show `testdev` with UID `2000` and membership in `webteam`, while `/etc/passwd` should show the shell, home directory, and comment field you selected. The shadow query should reveal that a password record exists without printing the full hash, and `chage -l` should show that the user must change the password. The second user proves why `usermod -aG` matters: it appends the group rather than replacing existing memberships.
+Check for UID `2000` and membership in `webteam` (GID `3000`). The primary GID in the example can vary. The `passwd` database entry should show the comment, home and shell you chose. Check that `usermod -aG` appended `webteam` to the supplementary groups of `testops`.
+
+Compare the two aging reports. After setting the password, expect a last change date. After `passwd -e`, that field should say a change is required at next login. The account expiry stays the same. This is why the `P` status alone cannot tell you whether a password change is due.
 </details>
 
 ### Task 3: sudoers Configuration
@@ -944,9 +975,12 @@ The `WELCOME.txt` file should appear in `/home/skeltest` because `useradd -m` co
 
 ### Cleanup
 
-Cleanup is part of the exercise, not an optional courtesy. Removing the lab users, group, sudoers file, and skeleton customization proves that you can reverse your own administrative changes and leave the system in a known state.
+Run this block only after successfully completing Tasks 2–4 on the same VM. Remove the sudo rule before freeing the group name. If you skipped a task or encountered an error, discard the disposable VM instead.
 
 ```bash
+# Remove sudoers file
+sudo rm /etc/sudoers.d/webteam
+
 # Remove users
 sudo userdel -r testdev
 sudo userdel -r testops
@@ -955,16 +989,13 @@ sudo userdel -r skeltest
 # Remove group
 sudo groupdel webteam
 
-# Remove sudoers file
-sudo rm /etc/sudoers.d/webteam
-
 # Remove skel customization
 sudo rm /etc/skel/WELCOME.txt
 ```
 
 <details><summary>Cleanup verification</summary>
 
-After cleanup, `id testdev`, `id testops`, and `id skeltest` should fail because the users no longer exist. `getent group webteam` should return no group, and `ls /etc/sudoers.d/webteam` should report that the file is absent. If `groupdel webteam` fails, check whether a remaining user still has it as a primary group, then remove or modify that user before retrying.
+Run `check_lab` again in the same shell. Expect `Ready for Task 2` once the lab names, IDs, homes, mail spools and both custom files are gone. If the check fails, discard the VM without deleting any additional accounts or files.
 </details>
 
 Linux administration tools print the local view they were given. That view can be complete for the question you asked and still wrong for the question someone else asked. Name the store you queried before you treat the output as the state of the host. A second query, against a different file or a different flag, is how you separate a plausible printout from the store the next operator will trust. Write that store name in the note before you change the host.
@@ -1014,7 +1045,7 @@ Failure layer: the grant is a role, not a task. Next action: replace it with the
 - [ ] Implemented package lifecycle controls by installing, holding, unholding, removing, purging, and cleaning packages
 - [ ] Administered users with specific UID, shell, group membership, home directory, password, and password aging settings
 - [ ] Configured group-based sudo delegation through a validated `/etc/sudoers.d/webteam` drop-in
-- [ ] Evaluated account and package state through `id`, `/etc/passwd`, `/etc/shadow`, `/etc/group`, and package queries
+- [ ] Verified identity and group membership with `id` and `getent`, and checked password state and aging with `passwd -S` and `chage -l` without displaying a hash
 - [ ] Customized `/etc/skel` and verified the default file appears only for newly created users
 - [ ] Cleaned up all lab users, groups, sudoers files, package holds, and skeleton changes
 
@@ -1033,6 +1064,7 @@ Continue with [Module 8.4: Service Configuration & Scheduling](../module-8.4-sch
 - [RPM project: About](https://rpm.org/about.html)
 - [Linux man-pages: passwd file format](https://man7.org/linux/man-pages/man5/passwd.5.html)
 - [Linux man-pages: shadow file format](https://man7.org/linux/man-pages/man5/shadow.5.html)
+- Ubuntu 26.04 local manuals — `man 5 shadow` (fields), `man 1 passwd` (options `-S` and `-e`), `man 1 chage` (option `-l` and notes) and `man 1 getent` (exit status)
 - [Linux man-pages: group file format](https://man7.org/linux/man-pages/man5/group.5.html)
 - [Linux man-pages: useradd](https://man7.org/linux/man-pages/man8/useradd.8.html)
 - [Sudo manual: sudoers](https://www.sudo.ws/docs/man/sudoers.man/)
