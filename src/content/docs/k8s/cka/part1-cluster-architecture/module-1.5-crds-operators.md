@@ -322,6 +322,18 @@ The API server stores an accepted custom resource whether or not a controller is
 
 **Lesson advice.** Use that split to decide what to inspect first. When the API accepts an object but nothing follows, inspect the controller path. Check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.
 
+The next manifest does more than install. On a cluster that already runs cert-manager, `kubectl apply` [upgrades it](https://cert-manager.io/docs/installation/upgrade/) to this version at once and replaces the arguments of its Deployments, so custom settings can be lost.
+
+**Lesson advice.** Use a practice cluster. Check the context and the CRD first, and continue only if the second command returns `NotFound`. If it lists the CRD, cert-manager or its CRDs are already there: do not apply the manifest. If it returns another error, you do not know yet, so resolve that error first.
+
+```bash
+kubectl config current-context
+kubectl get crd certificates.cert-manager.io
+# Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "certificates.cert-manager.io" not found
+```
+
+Only after `NotFound`, install:
+
 ```bash
 # Install cert-manager v1.21.3: CRDs, controllers, RBAC and webhook in one manifest
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml

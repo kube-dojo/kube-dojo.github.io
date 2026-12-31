@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
-  "page_sha256": "ee55ca78503c9ca1e1be9a913d86f1c46f815e4ad91e055bfcb7c19cd7d72ab0",
+  "page_sha256": "4b56f330650c7cbfa12df4068f172b8637ff5f9573240553d34db6d4e9d38748",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 1002,
+      "line": 1022,
       "lang": "bash",
       "sha256": "9cbdd401b654ee5b78e2a1d7e3e5554e9643560b13b78dad0a63d8e4807d888f",
       "statements": 6,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1: Map What kubeadm Built",
-      "line": 1083,
+      "line": 1103,
       "lang": "bash",
       "sha256": "b6b646acd84010d195fbb046752b6c954e900e4db4ca55b46ad89fe278cb6c74",
       "statements": 6,
@@ -60,7 +60,7 @@
     {
       "n": 3,
       "heading": "Task 2: Read kubeadm's Stored Configuration and Image Versions",
-      "line": 1102,
+      "line": 1122,
       "lang": "bash",
       "sha256": "e6e08e253709969ae200e8f97dd1ebd2a3c8496ebe97d90f2503209ca85ee69e",
       "statements": 5,
@@ -91,7 +91,7 @@
     {
       "n": 4,
       "heading": "Task 3: Check Certificates and Bootstrap Tokens",
-      "line": 1120,
+      "line": 1140,
       "lang": "bash",
       "sha256": "78b3d1304fc3bad655faf9d788792061681bcd16c86913167bbaa03eae003ad1",
       "statements": 8,
@@ -116,7 +116,7 @@
     {
       "n": 5,
       "heading": "Task 4: Take and Check an etcd Snapshot",
-      "line": 1142,
+      "line": 1162,
       "lang": "bash",
       "sha256": "7d10f720c0ae54c018f81dfebc4615f63b1e528b9b6f8271ee8538bfe2adf4bb",
       "statements": 3,
@@ -135,7 +135,7 @@
     {
       "n": 6,
       "heading": "Task 4: Take and Check an etcd Snapshot",
-      "line": 1155,
+      "line": 1175,
       "lang": "bash",
       "sha256": "355526d69ef0d840c6b243dad66184223fdbc5bcc3fa4bf06757a40955d8104e",
       "statements": 1,
@@ -149,7 +149,7 @@
     {
       "n": 7,
       "heading": "Task 5: Prove Who Owns a Static Pod",
-      "line": 1168,
+      "line": 1188,
       "lang": "bash",
       "sha256": "b693e0c477c0cb6881cf2862de055734547aac58827e60472d6860eba26496a8",
       "statements": 4,
@@ -161,7 +161,7 @@
     {
       "n": 8,
       "heading": "Task 5: Prove Who Owns a Static Pod",
-      "line": 1186,
+      "line": 1206,
       "lang": "bash",
       "sha256": "e1f1c60367cd820a6385f7ab51097c905db6ceac2bec0a48bc5814b66e6126f9",
       "statements": 3,
@@ -178,7 +178,7 @@
     {
       "n": 9,
       "heading": "Task 5: Prove Who Owns a Static Pod",
-      "line": 1230,
+      "line": 1250,
       "lang": "bash",
       "sha256": "fc2e4c563eaff6a029e850ef54ce0a9c526fe4c844fc8e4e4cf94d04b822dd48",
       "statements": 5,
@@ -199,7 +199,7 @@
     {
       "n": 10,
       "heading": "Task 5: Prove Who Owns a Static Pod",
-      "line": 1266,
+      "line": 1286,
       "lang": "bash",
       "sha256": "188260555a0c880ad141535e1e202d62a73907b9d0c290c8bd4f78885e8d9e91",
       "statements": 2,
@@ -215,7 +215,7 @@
     {
       "n": 11,
       "heading": "Task 6: Cordon, Drain, and Uncordon the Worker",
-      "line": 1301,
+      "line": 1321,
       "lang": "bash",
       "sha256": "a62621b2534d263151f3e75b3ea5360fd637cf4dddbb75d17849815a1cd9fb11",
       "statements": 11,
@@ -235,7 +235,7 @@
     {
       "n": 12,
       "heading": "Task 6: Cordon, Drain, and Uncordon the Worker",
-      "line": 1319,
+      "line": 1339,
       "lang": "bash",
       "sha256": "c7fa0bd69992dc789245d37b1a175d28f4e696c3fe845dc96621bce0314e40bf",
       "run": "skip",
@@ -244,7 +244,7 @@
     {
       "n": 13,
       "heading": "Task 6: Cordon, Drain, and Uncordon the Worker",
-      "line": 1328,
+      "line": 1348,
       "lang": "bash",
       "sha256": "f4ce2070ac34f8fbdcbe3923982665bfd0092449aaa951e31c8ca62640f47bd2",
       "statements": 1,
@@ -260,7 +260,7 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1373,
+      "line": 1393,
       "lang": "bash",
       "sha256": "0e327bf18820d0a18a4bcdf7a79cda5feb34eedc2228ac132aad558c3293be08",
       "statements": 5,
@@ -273,7 +273,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1394,
+      "line": 1414,
       "lang": "bash",
       "sha256": "0500d7dc951ea34e2ea23b7ed135976bbd3fdcc30e86123b07029af35c58cc4c",
       "statements": 8,
@@ -291,7 +291,7 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1418,
+      "line": 1438,
       "lang": "bash",
       "sha256": "fbecf5eaeef7b6f68abf2b95d6ac141a36149d2c1d76076f457832bc06a4e41c",
       "statements": 8,
@@ -308,7 +308,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1444,
+      "line": 1464,
       "lang": "bash",
       "sha256": "06b6674a3818b16ba6d5ef09d3a658de0f9c93c3c1088484273781ab38d60e41",
       "statements": 6,
@@ -325,7 +325,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1464,
+      "line": 1484,
       "lang": "bash",
       "sha256": "c786beff3f53ee1f7f8db7ab1115c6f55c8a4a886ce102f8e89dcea4404c64ab",
       "statements": 10,
@@ -343,7 +343,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1494,
+      "line": 1514,
       "lang": "bash",
       "sha256": "a79d2e9bc4e1d7c933772b639ec8d76a1368c57bf2846c165a9011e8d22a1006",
       "statements": 3,
@@ -358,7 +358,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1513,
+      "line": 1533,
       "lang": "bash",
       "sha256": "90d4a6c70f445c8936349dcde7c80fed4a45fe10ab7ecdabf13703bcdd9a9e99",
       "statements": 10,
@@ -377,7 +377,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1545,
+      "line": 1565,
       "lang": "bash",
       "sha256": "a5b70c44a8d77289936775462d1cdaacb347dccadbfdfd51419661c249c23f52",
       "statements": 2,
@@ -390,7 +390,7 @@
     {
       "n": 22,
       "heading": "Practice Drills",
-      "line": 1563,
+      "line": 1583,
       "lang": "bash",
       "sha256": "c96b0b5ac62c80e86f28e2de970010972c1a2f3116892f44a2c9bb98359f009e",
       "statements": 10,
@@ -407,7 +407,7 @@
     {
       "n": 23,
       "heading": "Cleanup",
-      "line": 1655,
+      "line": 1675,
       "lang": "bash",
       "sha256": "3f1f9eabfbfe2d6dd97544b4c4b82abc8bcc47e273c6a976494ef64993f2f1cc",
       "statements": 2,
