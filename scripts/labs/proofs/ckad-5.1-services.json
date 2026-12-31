@@ -1,0 +1,58 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
+  "page_sha256": "7505893878a0fb9b50684308650a37c61f0b7d6a41c712f6faff184107cdb47e",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    { "n": 1, "heading": "Setup", "line": 517, "lang": "bash",
+      "sha256": "8500b45c7bd8a8abb35f03964bfd4e43429d69098c87ef96b9348e01d8329945", "run": "skip",
+      "reason": "Main exercise outside the Drill 6 namespace safety check." },
+    { "n": 2, "heading": "Part 1: ClusterIP Service", "line": 532, "lang": "bash",
+      "sha256": "7ce4d96bcdec88ad9b95949560e9f1d8bd243fe341ad42a4ab1d5430bbe3e5ed", "run": "skip",
+      "reason": "Main exercise outside the Drill 6 namespace safety check." },
+    { "n": 3, "heading": "Part 2: NodePort Service", "line": 555, "lang": "bash",
+      "sha256": "b3f8e847448e98332691fe0b5f628b7220d367f52639bf30c46c6b0f0c4f487e", "run": "skip",
+      "reason": "Main exercise outside the Drill 6 namespace safety check." },
+    { "n": 4, "heading": "Part 3: Debug No Endpoints", "line": 579, "lang": "bash",
+      "sha256": "38a5fbf01f2d38be142203a2bd3bdf80c119efef6078a1f18dfe4e8578f4d234", "run": "skip",
+      "reason": "Main exercise outside the Drill 6 namespace safety check." },
+    { "n": 5, "heading": "Cleanup", "line": 612, "lang": "bash",
+      "sha256": "92ee8a9ea15dde5f3f7f57636ce1cecbd014c2ba16888417fd87f46a15f02358", "run": "skip",
+      "reason": "Main exercise outside the Drill 6 namespace safety check." },
+    { "n": 6, "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)", "line": 625, "lang": "bash",
+      "sha256": "f453426e127896315f103a5f970e21a89ef810d1bd4bb290c2cc9c8b874bcffc", "run": "skip",
+      "reason": "Independent drill outside the Drill 6 namespace safety check." },
+    { "n": 7, "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)", "line": 635, "lang": "bash",
+      "sha256": "2e3a63cac610c4e635e4ce3b1a2668397f624dd302d34a54788919df02af73e0", "run": "skip",
+      "reason": "Independent drill outside the Drill 6 namespace safety check." },
+    { "n": 8, "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)", "line": 648, "lang": "bash",
+      "sha256": "e7fb9d2982ae4c7df980688a4b1f60d928216aad82cf406044c9cdfef68b6f05", "run": "skip",
+      "reason": "Independent drill outside the Drill 6 namespace safety check." },
+    { "n": 9, "heading": "Drill 4: Service with Named Port (Target: 2 minutes)", "line": 660, "lang": "bash",
+      "sha256": "68b259d45ca20ce48b2e9ca9a4b1688e55e3161f3ac6a82d34cbe7ea81456cbb", "run": "skip",
+      "reason": "Independent drill outside the Drill 6 namespace safety check." },
+    { "n": 10, "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)", "line": 704, "lang": "bash",
+      "sha256": "17b577d690820db40f74e4c980726543bc68d5c6ca34e34e812d2208bbd32f5d", "run": "skip",
+      "reason": "Independent drill outside the Drill 6 namespace safety check." },
+    { "n": 11, "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)", "line": 735, "lang": "bash",
+      "sha256": "69d346fa97be894081f9f1158bb55aeacea37111dccd73027b465f182cfa1b93", "statements": 1, "run": "required",
+      "preconditions": [
+        "[[ $GITHUB_ACTIONS == true && -n $RUNNER_TEMP && $PWD == \"$RUNNER_TEMP/proof-ckad-5.1-services/cwd\" && -z $KUBECONFIG ]]",
+        "kind create cluster --name ckad-services-proof --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s && [[ $(kubectl config current-context) == kind-ckad-services-proof ]]",
+        "kubectl version | grep -Fx 'Server Version: v1.37.0' && kubectl -n kube-system rollout status deployment/coredns --timeout=120s",
+        "kubectl create ns drill6 && kubectl -n drill6 create configmap sentinel --from-literal=value=keep && kubectl get ns -o custom-columns=NAME:.metadata.name,UID:.metadata.uid > before && kubectl -n drill6 get cm sentinel -o json > original"
+      ],
+      "expect_output": [
+        "deployment \"drill6-app\" successfully rolled out",
+        "<title>Welcome to nginx!</title>",
+        "-client\" deleted",
+        "-server\" deleted"
+      ],
+      "verify": [
+        "set -eo pipefail; kubectl get ns -o custom-columns=NAME:.metadata.name,UID:.metadata.uid | diff -u before -; kubectl -n drill6 get cm sentinel -o json | diff -u original -; echo 'Clean run preserved all previous namespace UIDs and sentinel'",
+        "set -eo pipefail\nkubectl() {\n  echo \"$*\" >> calls\n  if [[ ${3:-} == create && $4 == namespace && $5 == drill6-*-server && ! -e occupied ]]; then\n    echo \"$5\" > occupied\n    command kubectl create namespace \"$5\" || return 1\n    command kubectl -n \"$5\" create configmap sentinel --from-literal=value=keep || return 1\n    command kubectl get namespace \"$5\" -o jsonpath='{.metadata.uid}' > uid || return 1\n    command kubectl -n \"$5\" get cm sentinel -o json > sentinel || return 1\n  fi\n  command kubectl \"$@\"\n}\nexport -f kubectl\nrc=0\nbash \"$__lp_out/b11s1.sh\" > collision 2>&1 || rc=$?\nunset -f kubectl\ncat calls collision\necho \"collision exit=$rc\"\nns=$(<occupied)\n[[ $rc -ne 0 && $(wc -l < calls) == 2 && $(tail -1 calls) == \"--context kind-ckad-services-proof create namespace $ns\" ]]\ngrep -F \"(AlreadyExists): namespaces \\\"$ns\\\" already exists\" collision\nkubectl get namespace \"$ns\" -o jsonpath='{.metadata.uid}' | diff -u uid -\nkubectl -n \"$ns\" get cm sentinel -o json | diff -u sentinel -\necho \"Preserved $ns UID and sentinel, no calls after collision\"",
+        "kind delete cluster --name ckad-services-proof && clusters=$(kind get clusters) && ! grep -Fxq ckad-services-proof <<< \"$clusters\""
+      ] }
+  ]
+}
