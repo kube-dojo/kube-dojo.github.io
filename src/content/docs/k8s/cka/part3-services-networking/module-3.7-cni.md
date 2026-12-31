@@ -132,11 +132,9 @@ The namespace boundary also explains why commands must be run from the right vie
 <details>
 <summary>Reveal the prediction and first checks</summary>
 
-The pod stays in `ContainerCreating` with an empty IP column, because the sandbox never finished network attachment and no application container started. `kubectl describe pod` shows a `FailedCreatePodSandBox` warning whose message carries the plugin's error. Inspect the CNI agent pod on that node and its logs next; `kubectl logs` for the application has nothing to show yet. This sequence separates an attachment failure from a later traffic failure.
+For this new pod, expect a node name, no pod IP and often `ContainerCreating` in the STATUS column. Read the `FailedCreatePodSandBox` message in `kubectl describe pod`. If it names the failed CNI `ADD`, check the runtime and plugin logs on that node. The application has yet to start.
 
 </details>
-
-Write down your prediction before expanding the explanation, then compare the observations with the creation sequence to choose a focused first diagnostic command. Record the observed event text so each follow-up check remains grounded in evidence.
 
 ### The CNI Contract and the Runtime Handoff
 
@@ -229,7 +227,7 @@ The snapshot is the volatile skin; the axes table above it is the spine. When a 
 └────────────────────────────────────────────────────────────────┘
 ```
 
-IP allocation is the first dataplane decision that shows up in everyday operations. In a kubeadm cluster created with `--pod-network-cidr=10.244.0.0/16`, kube-controller-manager allocates each node a smaller range, `/24` by default for IPv4, and records it in `node.spec.podCIDRs`, for example `10.244.1.0/24`. A plugin that uses those ranges, such as kindnet with `host-local` IPAM, assigns pod addresses from its own node's range. Other plugins keep their own pools, so the first question is always which plugin owns allocation. The troubleshooting implication is consistent: if a node's range is absent, exhausted, or mismatched with the plugin's configuration, new pods on that node fail before application code ever starts.
+In a kubeadm cluster created with `--pod-network-cidr=10.244.0.0/16`, kube-controller-manager allocates each node a smaller range, `/24` by default for IPv4, and records it in `node.spec.podCIDRs`. In this lab, kindnet supplies the node's range to `host-local` IPAM. If the worker gets `10.244.1.0/24`, look for that subnet in its conflist and check for free addresses there.
 
 IPAM failures are often misread because the application container does not exist yet. The pod object exists, the scheduler chose a node, and the kubelet tried to prepare the sandbox, but the networking step failed before the container started. That is why `kubectl logs` has nothing useful for the workload. In this state, `kubectl describe pod` events, the plugin's agent logs, and the runtime's logs on the node are more valuable than application-level diagnostics.
 
@@ -338,7 +336,7 @@ Each routing model creates a different failure signature. Encapsulation failures
 └────────────────────────────────────────────────────────────────┘
 ```
 
-Before running this, what output do you expect from a healthy cluster when you compare pod IPs, node placement, and pod routes? A useful prediction is that each pod has a non-empty IP, pods on different nodes hold addresses from different node Pod CIDRs, and each pod has a default route through a gateway or interface the plugin installed. When the observed output violates that prediction, you can classify the problem as IPAM, local attachment, or cross-node routing instead of treating it as a generic "network is broken" case.
+Would an empty `spec.podCIDRs` explain a pod with no IP? First identify the allocator. In this kindnet lab, investigate a missing node range and compare each ordinary pod IP with its node's range. With Calico IPAM, a node can have no Kubernetes CIDR allocation and still serve pods from blocks in a Calico IP pool. Check that pool and its allocations instead.
 
 ---
 
@@ -350,8 +348,8 @@ EndpointSlice is the bridge between the API abstraction and the service dataplan
 
 | Mode | How it programs the node | Status | Node evidence |
 |------|--------------------------|--------|---------------|
-| `iptables` | iptables NAT and filter rules per Service and endpoint | Default on Linux when no mode is set | `iptables-save`, chains `KUBE-SERVICES`, `KUBE-SVC-*`, `KUBE-SEP-*` |
-| `nftables` | One nftables table named `kube-proxy` | Generally available; needs Linux kernel 5.13 or later | `nft list table ip kube-proxy` |
+| `iptables` | iptables NAT and filter rules per Service and endpoint | Default on Linux when no mode is set | IPv4 `iptables-save`, IPv6 `ip6tables-save`. Look for `KUBE-SERVICES`, `KUBE-SVC-*`, `KUBE-SEP-*` |
+| `nftables` | A `kube-proxy` table per IP family in use | Generally available, needs Linux kernel 5.13 or later | `nft list table ip kube-proxy` for IPv4, `nft list table ip6 kube-proxy` for IPv6 |
 | `ipvs` | Kernel IPVS virtual servers plus helper iptables rules | Deprecated; planned for removal | `ipvsadm -Ln` |
 | `userspace` | A proxy process in user space | Removed | none on a current cluster |
 
@@ -363,7 +361,7 @@ On Linux, `iptables` is still the default when no mode is configured. Since 1.37
 > - **`nftables` mode**: generally available since 1.33; Linux kernel 5.13 or later. <!-- exam-version-literal: historical 1.33 -->
 > - **`ipvs` mode**: deprecated since 1.35. In 1.37 it sits behind the `KubeProxyIPVS` feature gate, on by default and itself marked deprecated; the documented plan disables it by default from 1.40 and removes it in 1.43. <!-- exam-version-literal: historical 1.35 1.37 1.40 1.43 -->
 
-For the CKA, you are unlikely to redesign kube-proxy mode during the exam, but recognizing the mode helps you read the right evidence. iptables mode points to `iptables-save`, NAT chains, and rule ordering. nftables mode points to the `kube-proxy` nftables table. IPVS mode points to `ipvsadm` and virtual server tables. A cluster whose plugin replaces kube-proxy has no kube-proxy pods at all, and its Service rules live in the plugin's dataplane. The higher-level troubleshooting sequence remains the same, but the node commands change with the mode.
+Match the proxy mode and the address you actually tested. Suppose a dual-stack Service has `10.96.45.123` and `fd00:10:96::45`. Searching the `ip` table for the second address can miss a working rule. Inspect the `ip6` table for that address. In IPVS mode inspect the virtual servers with `ipvsadm`. If a plugin replaces kube-proxy, use that plugin's Service diagnostics.
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -406,10 +404,17 @@ kubectl -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf
 # A hint only: the proxier kube-proxy logged at startup
 kubectl -n kube-system logs daemonset/kube-proxy | grep -m1 'Proxier'
 
-# On a node: the rules themselves (use the one that matches the mode)
-iptables-save -t nat | grep '<namespace>/<service>'
-nft list table ip kube-proxy | grep '<ClusterIP>'
-ipvsadm -Ln -t <ClusterIP>:<port>
+# On a node, choose the mode and family of the ClusterIP under test.
+# iptables mode (example Service in the default namespace)
+iptables-save -t nat | grep -F 'default/web'
+ip6tables-save -t nat | grep -F 'default/web'
+
+# nftables mode (substitute the actual addresses)
+nft list table ip kube-proxy | grep -F '10.96.45.123'
+nft list table ip6 kube-proxy | grep -F 'fd00:10:96::45'
+
+# IPVS mode
+ipvsadm -Ln
 ```
 
 Host networking is the exception path that bypasses a major part of pod isolation. With `hostNetwork: true`, a pod uses the node's network namespace, sees the node interfaces, reports the node's IP as its own pod IP, and competes for the same listening ports as host processes and other host-networked pods on that node. This is appropriate for some node agents, CNI components, and low-level diagnostics, but it should be treated as a privileged design choice rather than a quick fix for broken pod networking.
@@ -431,7 +436,7 @@ spec:
     - containerPort: 80     # The API server defaults hostPort to 80 too
 ```
 
-The declared port matters for scheduling. For a host-networked pod, the API server sets each container port's `hostPort` to its `containerPort` when you leave it out, and the scheduler's NodePorts filter refuses a node where that host port is already taken, so a second pod declaring the same port on the same node stays `Pending` with `node(s) didn't have free ports for the requested pod ports`. A host-networked process that listens on a port it never declared gets no such protection: the scheduler places it, and the process fails at runtime when it cannot bind, which appears as a crashing container rather than a scheduling event.
+For `hostNetwork: true`, the API server defaults an omitted `hostPort` to the declared `containerPort`. The scheduler's NodePorts filter compares requested host ports with other pods' reservations on each eligible node. It checks the host IP, protocol and port. It does not inspect the node's listening sockets.
 
 `hostPort` is narrower: the pod keeps its own network namespace, and the plugin's port-mapping support (the `portMappings` capability, for example the `portmap` plugin) forwards one node port to the container. The DNS detail is easy to miss: a host-networked pod with the default `dnsPolicy: ClusterFirst` falls back to the `Default` policy and inherits the node's resolver configuration, so it can resolve public names but not cluster Service names. Set `dnsPolicy: ClusterFirstWithHostNet` when a host-networked pod needs cluster DNS.
 
@@ -450,16 +455,16 @@ spec:
       hostPort: 8080         # Node port 8080 → container port 80
 ```
 
-**Pause and predict:** a host-networked nginx pod already listens on port 80 on a node and declares `containerPort: 80`. You create a second, identical pod pinned to the same node. What happens, and where would you look for evidence? What changes if neither pod declares its port?
+**Pause and predict:** Two host-networked nginx pods declare TCP port 80 on all interfaces. One is running on the worker. How does the second pod's path change if you replace its worker-only `nodeSelector` with `spec.nodeName` set to that worker? Where would you check for a refusal?
 
 <details>
 <summary>Reveal the failure and its owner</summary>
 
-With the port declared, the second pod never reaches the node: its `hostPort` defaulted to 80, the scheduler sees the port in use, and the pod stays `Pending` with a `PodScheduled` condition whose message contains `didn't have free ports for the requested pod ports`. Read that with `kubectl describe pod`. Without declared ports, the scheduler has nothing to compare, so it places the second pod, and nginx in that pod fails to bind the address already in use; look at the container's status, restart count and logs. The owner is the pod design, not the CNI.
+With the selector, the scheduler checks the worker and finds a conflicting reservation. Look for `FailedScheduling` and `didn't have free ports for the requested pod ports` in `kubectl describe pod`. With `nodeName`, the scheduler skips the pod. The worker's kubelet still checks declared ports during admission and can reject the pod before nginx starts. Check the assigned node and pod events.
+
+If neither pod declares a port, those checks have no reservation to compare. If the second nginx tries to bind the same socket, inspect its startup logs and the node's listeners for a possible conflict.
 
 </details>
-
-Before expanding the explanation, decide whether the observed failure belongs to placement or process startup; that distinction determines which evidence you collect first.
 
 ---
 
@@ -490,11 +495,11 @@ networking:
 # The flag form of the same plan
 kubeadm init --pod-network-cidr=10.244.0.0/16 --service-cidr=10.96.0.0/12
 
-# The plugin's own configuration must use the same Pod CIDR,
-# for example the pool or network setting in its install manifest.
+# For node-based allocation, verify the plugin uses each node's assigned range.
+# For pool-based allocation, check which pools supply addresses to these pods.
 ```
 
-CIDR mismatches create failures that look unrelated until you inspect the allocation path. A cluster might initialize with `--pod-network-cidr=10.244.0.0/16` while a plugin manifest expects a different pool; pods then receive no address, receive an address that other nodes do not route, or create traffic that disappears at the node boundary. On the CKA, you are more likely to diagnose the mismatch than redesign the address plan, so learn where to read the cluster's and the plugin's views of the world.
+Check that the plugin's address space fits the cluster's Pod network and that other nodes can route to it. Equal prefixes are unnecessary. For example, Calico IPAM can use two `/17` pools inside `10.244.0.0/16`. An address outside all the expected pools warrants checking which configuration the runtime loaded.
 
 ```bash
 # The plan kubeadm recorded
@@ -512,7 +517,7 @@ kubectl get servicecidrs
 
 The Service range is also an API object now. The API server creates a cluster-scoped ServiceCIDR named `kubernetes` from its `--service-cluster-ip-range`, and the ServiceCIDR and IPAddress kinds in `networking.k8s.io/v1` have been generally available since 1.33. When a Service range runs out, you can add another ServiceCIDR object instead of rebuilding the cluster, as the Extend Service IP Ranges task describes; Module 3.1 shows the IPAddress objects that record each allocated ClusterIP. Dual-stack (IPv4 and IPv6 together), stable since 1.23, uses a comma-separated pair in each of these settings and needs a plugin that supports both families. <!-- exam-version-literal: historical 1.23 1.33 -->
 
-The plugin view does not live in the same place for every CNI. Some plugins store IP pools in custom resources, some read ConfigMaps or their own configuration files, and cloud-native plugins depend on cloud APIs. That variability is the reason the first question is "which CNI is this?" rather than "which file should I edit?" Once you identify the plugin, use its documented control surface and compare it with the node Pod CIDR evidence.
+Use the plugin's documented IPAM settings to find its address source. Check node Pod CIDRs when the allocator uses them, pool resources for pool-based IPAM, or cloud address capacity for a cloud-managed subnet.
 
 NetworkPolicy is another place where API acceptance does not guarantee dataplane enforcement. The API server stores any valid NetworkPolicy object, whether or not the installed plugin enforces policy. On a cluster running Flannel alone, the YAML can look perfect and the isolation can still be nonexistent; kind's kindnet, by contrast, enforces standard NetworkPolicy through its embedded policy controller, as Module 3.6 demonstrates. With an enforcing plugin, the outcome still depends on selectors, namespaces, default-deny posture, and whether the traffic being tested is ingress, egress, or both.
 
@@ -533,15 +538,15 @@ Pod Network Issue?
     │
     ├── kubectl get nodes; kubectl get pod -o wide (node Ready? pod phase, IP, node)
     │
-    ├── Node NotReady with NetworkReady=false, pods Pending?
-    │   └── Yes → No working network plugin on that node
-    │            Check: plugin DaemonSet, /etc/cni/net.d/, runtime and agent logs
+    ├── No node assigned (.spec.nodeName empty)?
+    │   └── Yes → Read PodScheduled and events. Check selectors, taints and capacity.
+    │            If nodes report NetworkReady=false, check the network add-on.
     │
-    ├── Pod in ContainerCreating with no IP?
-    │   ├── Yes → CNI ADD or IPAM failed (FailedCreatePodSandBox events)
-    │   │        Check: plugin agent on that node, node Pod CIDR, plugin logs
-    │   │
-    │   └── No, it has an IP → Continue
+    ├── Assigned but still no pod IP?
+    │   ├── Read kubectl describe pod. What does the event message say?
+    │   │   ├── CNI ADD or allocation error → Check plugin logs and its IPAM source
+    │   │   └── Other sandbox error → Follow the reported kubelet or runtime failure
+    │   └── Once the pod has an IP and the server is listening, test traffic.
     │
     ├── Can reach other pods on the same node?
     │   ├── No → Local attachment, routes, or NetworkPolicy
@@ -554,7 +559,7 @@ Pod Network Issue?
     │   │
     │   └── Yes → Continue
     │
-    ├── Can reach the Service ClusterIP?
+    ├── Can reach the numeric ClusterIP on the Service port?
     │   ├── No → Endpoints, kube-proxy (or its replacement), NetworkPolicy
     │   │
     │   └── Yes → Continue
@@ -562,14 +567,16 @@ Pod Network Issue?
     ├── Does the Service name resolve?
     │   ├── No → CoreDNS, resolver config, dnsPolicy, DNS egress policy
     │   │
-    │   └── Yes → Network is fine, check the application
+    │   └── Yes → Compare the answer with the Service IP and check the application
     │
     └── At any step: kubectl get networkpolicy -A
 ```
 
 Use commands that reveal state rather than commands that merely retry the failing request. `ip addr` shows whether the pod has the expected interface and address, `ip route` shows how the pod sends traffic out of its namespace, and `/etc/resolv.conf` shows whether the pod is configured to use cluster DNS. On the control plane side, CNI DaemonSet logs, kube-proxy logs, and CoreDNS logs help you decide whether a failure belongs to attachment, service routing, or name resolution.
 
-Prefer short, paired tests over broad command dumps, and read each command's exit status rather than its silence. For example, compare `kubectl exec pod1 -- wget -q -O /dev/null -T 3 http://<pod-ip>` with the same request to `http://<service>`, then explain what changed between those two paths. If only the second fails, you added DNS, service routing, backend selection, or application protocol behavior. If both fail, the problem is probably lower in the path. TCP tests are more reliable than `ping`: ICMP needs the `NET_RAW` capability that hardened pods drop, and NetworkPolicy behavior for ICMP is undefined.
+**Worked example.** Two new pods have no IP. One has no node and a `FailedScheduling` event about an unmatched selector. Check node labels before investigating attachment. The other has a node and `FailedCreatePodSandBox` with a permission error creating the pod log directory. Check directory access on that node. The kubelet creates it before asking the runtime to start the sandbox, so the CNI plugin has yet to run for that attempt.
+
+For HTTP, compare the same client and path at the backend port and the Service port. Read each exit status. A successful `ping` alone tells you nothing about a TCP listener.
 
 ```bash
 # Pod network view
@@ -577,10 +584,11 @@ kubectl exec <pod> -- ip addr
 kubectl exec <pod> -- ip route
 kubectl exec <pod> -- cat /etc/resolv.conf
 
-# Connectivity, in layers (a non-zero exit status is the failure signal)
-kubectl exec <pod> -- wget -q -O /dev/null -T 3 http://<other-pod-ip>:<port>
-kubectl exec <pod> -- nc -z -w 3 <service> <port>
-kubectl exec <pod> -- nslookup <service>.<namespace>.svc.cluster.local
+# Example from the diagram, using a server that accepts all three Host headers
+kubectl exec pod1 -- wget -O /dev/null -T 3 http://10.244.1.5:8080/
+kubectl exec pod1 -- wget -O /dev/null -T 3 http://10.96.45.123:80/
+kubectl exec pod1 -- nslookup web.default.svc.cluster.local
+kubectl exec pod1 -- wget -O /dev/null -T 3 http://web.default.svc.cluster.local:80/
 
 # Network plugin agents
 kubectl -n kube-system get daemonsets
@@ -598,8 +606,8 @@ kubectl -n kube-system logs -l k8s-app=kube-dns --tail=50
 | Symptom | Likely cause | First move |
 |---------|--------------|------------|
 | Nodes `NotReady`, pods (CoreDNS included) `Pending` after `kubeadm init` | No network plugin installed yet | Install one Pod network add-on whose configuration matches the Pod CIDR |
-| Pod stuck in `ContainerCreating`, `FailedCreatePodSandBox` events | CNI `ADD` failing on that node | Read the event message, then the plugin agent's logs on that node |
-| Pod has no IP, "no IP addresses available" style errors | Node range or pool exhausted, or IPAM state stale | Compare `node.spec.podCIDRs` and plugin pool usage; clean up only through the plugin's tooling |
+| Assigned pod stuck in `ContainerCreating`, `FailedCreatePodSandBox` events | Sandbox setup failed | Follow the message. Check the runtime and plugin logs if it names a network setup error |
+| Assigned pod has no IP and IPAM reports no addresses available | Exhausted range or stale allocations | Check the allocator's node range or pool usage and use its tooling for cleanup |
 | Same-node works, cross-node fails | Missing routes, blocked tunnel port, or MTU | Check node routes and the plugin's node-to-node protocol |
 | ClusterIP fails, pod IP works | No endpoints, kube-proxy not running, or rules not programmed | Check EndpointSlices, then kube-proxy pods and node rules |
 | Service name fails, ClusterIP works | CoreDNS, resolver config, or DNS egress blocked | Check CoreDNS pods, the pod's `resolv.conf`, and egress policies |
@@ -607,7 +615,7 @@ kubectl -n kube-system logs -l k8s-app=kube-dns --tail=50
 
 Worked example: suppose `pod1` reaches `pod2` over HTTP when both run on the same node, but the request times out after `pod2` is rescheduled to another node. That result proves IPAM and pod-local interfaces are working, and it makes a pure Service or DNS explanation unlikely because you are testing pod IPs directly. The next checks are the plugin agents on both nodes, node routes for the remote Pod CIDR, overlay interfaces such as `flannel.1` or `vxlan.calico` where the plugin uses them, and any firewall or security group rule that blocks encapsulation or BGP between nodes.
 
-Now suppose the same two pods can reach each other by IP, but `wget http://web` fails after you create a Service for the server. The investigation moves upward because pod routing has already passed. Check that the Service selector matches the pod labels, that EndpointSlices contain the backend address, and that kube-proxy is healthy on the client node. If the Service has endpoints and kube-proxy is healthy, then policy or application listener behavior becomes more plausible than CNI attachment.
+Now suppose `pod1` gets HTTP responses from both `10.244.1.5:8080` and `10.96.45.123:80`, but the lookup times out and the named request fails. Forwarding worked for that request. Inspect the client's resolver, DNS egress and CoreDNS. If the lookup returns the expected IP but only direct backend HTTP works, check the Service port mapping, eligible EndpointSlices, policy and the Service rules on the client node.
 
 Stop and think: one node reports `NotReady` and its new pods fail, while other nodes are healthy. Before changing any CNI configuration, check whether the plugin's DaemonSet pod is running on that node, whether `/etc/cni/net.d/` on that node contains a configuration file, and whether the node's condition message mentions `NetworkReady=false`. Those observations distinguish a node-specific agent failure from a cluster-wide missing install, which determines whether your next action is installation, log inspection, node repair, or capacity cleanup.
 
@@ -615,7 +623,7 @@ Stop and think: one node reports `NotReady` and its new pods fail, while other n
 
 ## Patterns & Anti-Patterns
 
-The strongest CNI operations pattern is to debug by layer and stop when the evidence changes layers. A pod without an IP is an attachment or IPAM problem. A pod with an IP that cannot reach a same-node peer is a local dataplane or policy problem. A pod that can reach peer pod IPs but not a ClusterIP is more likely to involve kube-proxy, endpoints, or service rules. This discipline keeps the investigation small enough to finish under exam pressure and safe enough for production troubleshooting.
+Record the first step where evidence diverges. An empty IP column calls for the node name and pod events. A connection failure between assigned pod IPs calls for listener, route and policy checks. A failure only at the numeric ClusterIP adds backend selection and Service forwarding to the investigation.
 
 Another useful pattern is to keep a known-good network probe available in every cluster. A small BusyBox or netshoot-style pod can provide `ip`, `nslookup`, `wget`, and `nc` without changing application images. In locked-down production environments, the probe should be controlled and audited, but the principle remains valuable: you need a neutral client whose behavior is not tangled with the application you are diagnosing.
 
@@ -655,7 +663,7 @@ Choose or debug a CNI path
     │   └── No  → A smaller plugin may be acceptable for labs or low-risk clusters
     │
     ├── Nodes NotReady or pod has no IP?
-    │   ├── Yes → Inspect the plugin install, IPAM, node CNI config, pod events
+    │   ├── Yes → Check node conditions, pod assignment and event text before choosing a component
     │   └── No  → Continue to connectivity tests
     │
     ├── Pod IP works but Service IP fails?
@@ -673,7 +681,7 @@ Choose or debug a CNI path
 | Need namespace isolation | A plugin that enforces NetworkPolicy, verified with a traffic test | A plugin that stores policies without enforcing them |
 | Underlay blocks encapsulation or the MTU is tight | A native-routing or cloud-native routing model | An overlay you cannot get through the network |
 | Need deep flow visibility | A plugin whose dataplane exposes flow and policy-decision data | Guessing from timeouts alone |
-| Pod creation fails before IP assignment | CNI install, IPAM, config files, node agent logs | kube-proxy and CoreDNS first |
+| Pod creation stalls before IP assignment | Node assignment, conditions and specific error messages | Assuming an IPAM failure from a blank IP alone |
 | ClusterIP fails while pod IP works | kube-proxy, endpoints, service selector, backend readiness | Reinstalling CNI without evidence |
 | hostNetwork pod cannot resolve services | `dnsPolicy: ClusterFirstWithHostNet` and resolver inspection | Assuming external DNS success proves cluster DNS works |
 
@@ -701,7 +709,7 @@ For migration decisions, add one more question: can you tolerate rebuilding node
 |---------|----------------|---------------|
 | Installing Kubernetes and forgetting CNI | kubeadm creates control-plane components, so the cluster looks partially alive before pod networking works | Install one Pod network add-on and confirm nodes become `Ready`, its DaemonSet pods run, and `/etc/cni/net.d/` holds its configuration |
 | Relying on NetworkPolicy with a plugin that does not enforce it | The API server accepts policy objects even when the plugin ignores them | Use a plugin that enforces policy (or add its policy controller) and prove it with a before-and-after traffic test |
-| Mixing Pod CIDRs between kubeadm and the plugin | The controller manager and the plugin allocate or route different address ranges | Align `podSubnet` (`--pod-network-cidr`), the plugin's pool, and node Pod CIDRs before creating workloads |
+| Assuming every allocator uses node Pod CIDRs | Some plugins allocate from independent pools | Identify the IPAM mode and verify its ranges against the cluster address plan |
 | Looking for CNI settings in kubelet flags | Older guides used `--network-plugin` and `--cni-bin-dir`, removed in Kubernetes 1.24 <!-- exam-version-literal: historical 1.24 --> | Read the runtime's CNI settings (containerd or CRI-O) and the files in `/etc/cni/net.d` and `/opt/cni/bin` |
 | Debugging DNS before checking pod IP connectivity | Service names fail for many reasons, including lower-layer pod networking failures | Test pod IP, then ClusterIP, then DNS, and record which boundary first fails |
 | Forgetting `ClusterFirstWithHostNet` on host-networked pods | Host-networked pods with `ClusterFirst` fall back to the node's resolver | Set `dnsPolicy: ClusterFirstWithHostNet` when host-networked pods need service discovery |
@@ -736,7 +744,7 @@ This points toward cross-node CNI routing or encapsulation rather than basic pod
 <details>
 <summary>Question 4: A pod can connect directly to a backend pod IP, but connecting to the Service ClusterIP times out. DNS resolution returns the expected ClusterIP. What should you check before changing CNI?</summary>
 
-The direct pod IP test shows that CNI pod-to-pod connectivity works for that path, and successful DNS resolution means CoreDNS returned the Service address. The remaining layer is Service routing and backend selection, so check the Service selector and `targetPort`, the EndpointSlices and their ready conditions, and kube-proxy's health and mode on the client's node. With node access, look for the Service's rules in the mode's own tool (`iptables-save`, `nft list table ip kube-proxy`, or `ipvsadm`). Reinstalling CNI would be premature because the evidence points to the virtual IP path.
+A direct connection proves that one backend path works. Check the Service selector, `port` and `targetPort`, EndpointSlice ports and readiness, and applicable policies. On the client's node, match the proxy mode and Service IP family. For IPv6 use `ip6tables-save` or `nft list table ip6 kube-proxy` in the corresponding mode. For IPv4 use `iptables-save` or `nft list table ip kube-proxy`. For IPVS inspect `ipvsadm -Ln`.
 
 </details>
 
@@ -757,7 +765,7 @@ Plan a move to `nftables` mode. IPVS mode has been deprecated since 1.35, sits b
 <details>
 <summary>Question 7: A node can no longer start new pods, but other nodes continue to run new pods successfully. The failing pods sit in <code>ContainerCreating</code> without a pod IP. What evidence separates a node-local CNI failure from a cluster-wide CIDR design problem?</summary>
 
-Compare the affected node with a healthy node instead of looking only at one failing pod. If other nodes still allocate pod IPs, the cluster Pod CIDR is not globally wrong, and the failing node may have a missing CNI configuration file, a crashed plugin agent, stale IPAM state, or an exhausted node range. Read the `FailedCreatePodSandBox` event message, check the plugin DaemonSet pod on that node and its logs, compare `/etc/cni/net.d/` with a healthy node, and compare the node's `podCIDRs` usage. A global CIDR mismatch usually affects new pods across the cluster, especially right after installation.
+Confirm placement and read the event message first. If it names a CNI error, compare the affected node's agent logs and runtime configuration with a healthy peer. For allocation failures, compare free addresses in the ranges the plugin actually uses. One exhausted worker range can explain why only that worker fails. Successful allocation elsewhere alone cannot establish that the address plan is correct.
 
 </details>
 
@@ -977,23 +985,32 @@ The same-node request crossed two veth pairs and the worker's host routes; the c
 
 ### Task 4: Prove Service and DNS Reachability
 
-Put a ClusterIP Service in front of both web pods and test it by name. `kubectl create service clusterip web` writes the selector `app=web`, which both web pods carry.
+Put a ClusterIP Service in front of both web pods. `kubectl create service clusterip web` writes the selector `app=web`, which both pods carry. Test forwarding by numeric IPv4 address first, then compare the DNS lookup and the short-name request from the same client.
 
 ```bash
 cnilab create service clusterip web --tcp=80:80
-cnilab_retry cnilab exec client -- timeout 10 wget -q -O /dev/null http://web/
 cnilab get service web
 cnilab get endpointslices -l kubernetes.io/service-name=web
+(
+  if cnilab_ip=$(cnilab get service web -o jsonpath='{.spec.clusterIP}') &&
+     [[ -n $cnilab_ip && $cnilab_ip != None ]]; then
+    cnilab_retry cnilab exec client -- timeout 10 wget -q -O /dev/null "http://$cnilab_ip/"
+  else
+    echo 'FAIL: could not read a ClusterIP for web' >&2
+    exit 1
+  fi
+)
 cnilab_ok cnilab exec client -- nslookup web.cni-lab.svc.cluster.local
+cnilab_retry cnilab exec client -- timeout 10 wget -q -O /dev/null http://web/
 cnilab exec client -- cat /etc/resolv.conf
 ```
 
-Expected results: `service/web created`, then a `PASS:` line once kube-proxy has programmed the Service. `get service` shows `web` of type `ClusterIP` with a `10.96.x.y` address and `80/TCP`; the EndpointSlice lists both web pod IPs with port `80`. The `nslookup` output names the server `10.96.0.10` and answers `web.cni-lab.svc.cluster.local` with the Service's ClusterIP, followed by a `PASS:` line. `resolv.conf` shows `nameserver 10.96.0.10`, a `search` line starting `cni-lab.svc.cluster.local svc.cluster.local cluster.local`, and `options ndots:5`.
+Expect `service/web created`, a `ClusterIP` Service with a `10.96.x.y` address and `80/TCP`, and an EndpointSlice listing both web pod IPs with port `80`. Look for three `PASS:` lines in order for numeric HTTP, the lookup and short-name HTTP. Check that the lookup returns the same ClusterIP. Expect `resolv.conf` to show `nameserver 10.96.0.10`, a `search` line starting `cni-lab.svc.cluster.local svc.cluster.local cluster.local`, and `options ndots:5`.
 
 <details>
 <summary>Solution notes for Task 4</summary>
 
-The request through `http://web/` used every layer at once: the short name expanded through the search list, CoreDNS answered with the ClusterIP, kube-proxy translated the ClusterIP to one of the two pod IPs, and kindnet carried the packet. Because Task 3 already proved both pod IP paths, a failure here would have pointed at the Service layer: the EndpointSlice, kube-proxy, or DNS. The FQDN lookup separates DNS from the rest; Module 3.3 explains the BusyBox `nslookup` search-list behaviour with short names.
+A successful numeric request shows that this client reached a backend through the Service without resolving `web`. If it fails after both Task 3 tests pass, check ports, EndpointSlice readiness, policy and the worker's proxy rules. If only the lookup and named request fail, investigate DNS. If the full name resolves correctly but the short name fails, check the search list. Module 3.3 explains BusyBox lookup behavior.
 
 </details>
 
@@ -1018,7 +1035,7 @@ Expected results: the ConfigMap lines read `apiVersion: kubeproxy.config.k8s.io/
 <details>
 <summary>Solution notes for Task 5</summary>
 
-The ConfigMap says what kube-proxy was told; the `KUBE-SERVICES` rule with the `<namespace>/<service>:<port name> cluster IP` comment is what the iptables proxier actually programmed for your Service, which is the proof. kind's kubeadm configuration sets `mode: "iptables"`, and kubeadm 1.37 would also have written it when no mode was given, so kube-proxy logs no default-mode warning here. In `nftables` mode you would look for the ClusterIP in `nft list table ip kube-proxy` instead. <!-- exam-version-literal: historical 1.37 -->
+The ConfigMap says what kube-proxy was told; the `KUBE-SERVICES` rule with the `<namespace>/<service>:<port name> cluster IP` comment is what the iptables proxier actually programmed for your Service, which is the proof. kind's kubeadm configuration sets `mode: "iptables"`, and kubeadm 1.37 would also have written it when no mode was given, so kube-proxy logs no default-mode warning here. For this IPv4 Service in `nftables` mode you would look for the ClusterIP in `nft list table ip kube-proxy` instead. <!-- exam-version-literal: historical 1.37 -->
 
 </details>
 
@@ -1027,8 +1044,9 @@ The ConfigMap says what kube-proxy was told; the `KUBE-SERVICES` rule with the `
 Run nginx with `hostNetwork: true` on the worker, try to start a second copy on the same node, and compare the DNS configuration of two host-networked BusyBox pods. Before you run it, predict the second nginx pod's phase.
 
 ```bash
+(
 for cnilab_name in host-web-1 host-web-2; do
-  cnilab apply -f - <<EOF
+  cnilab apply -f - <<EOF || exit 1
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1043,17 +1061,28 @@ spec:
     ports:
     - containerPort: 80
 EOF
+  if [[ $cnilab_name == host-web-1 ]]; then
+    cnilab wait --for=condition=Ready pod/host-web-1 --timeout=180s || exit 1
+  fi
 done
-cnilab wait --for=condition=Ready pod/host-web-1 --timeout=180s
 cnilab get pod host-web-1 -o jsonpath='{.status.podIP}{" hostPort="}{.spec.containers[0].ports[0].hostPort}{"\n"}'
 cnilab get node "${CNILAB_WORKER:?run the Setup block first}" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}{"\n"}'
 cnilab_worker_ip=$(cnilab get node "${CNILAB_WORKER:?run the Setup block first}" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}') &&
   cnilab_ok cnilab exec client -- timeout 10 wget -q -O /dev/null "http://$cnilab_worker_ip/"
-cnilab wait --for=condition=PodScheduled=False pod/host-web-2 --timeout=60s &&
+if cnilab wait --for=condition=PodScheduled=False pod/host-web-2 --timeout=60s; then
   cnilab get pod host-web-2 -o jsonpath='{.status.phase}{": "}{.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}'
+else
+  cnilab get pod host-web-2 -o wide
+  cnilab describe pod host-web-2
+fi
+)
 ```
 
-Expected results: two `created` lines, then `pod/host-web-1 condition met`. `host-web-1` reports the worker's InternalIP as its pod IP and `hostPort=80`, which the API server filled in from `containerPort`; the next line prints the same InternalIP. The request from `client` to that address on port 80 prints a `PASS:` line, because nginx now listens in the node's own network namespace. `kubectl wait` prints `pod/host-web-2 condition met` once the scheduler has set the pod's `PodScheduled` condition to `False`, and the last line reads `Pending: 0/2 nodes are available: ...` with a message that contains `node(s) didn't have free ports for the requested pod ports` for the worker, beside the reason the scheduler gives for the control-plane node. If the wait times out instead, the second pod was scheduled: run `cnilab get pods -o wide` and explain where it went before you continue.
+Expect `host-web-1` to become Ready before the loop creates `host-web-2`. If the first wait fails, stop and inspect `cnilab describe pod host-web-1` before continuing. The first pod should report the worker's InternalIP and `hostPort=80`. Compare the printed addresses and look for the HTTP `PASS:` line.
+
+For the second pod, expect `PodScheduled=False` and `Pending`. Verify that the message includes `node(s) didn't have free ports for the requested pod ports` for the worker. Other scheduling failures can also set this condition.
+
+A timeout means the wait did not observe the requested condition in time. For example, if the scheduler has yet to process the pod, the condition can be absent and `NODE` still `<none>` after 60 seconds. Check `spec.nodeName`, conditions and events in the fallback output. An empty node name means the pod is still unassigned. If a node is listed, check placement and kubelet events there. A failed API read leaves placement unknown.
 
 Now compare DNS policy for host-networked pods:
 
@@ -1087,7 +1116,7 @@ Expected results: two `created` lines and two `condition met` lines. The `Cluste
 <details>
 <summary>Solution notes for Task 6</summary>
 
-Host networking gives the pod the node's address and the node's ports. Because `host-web-1` declared port 80, its `hostPort` defaulted to 80, and the scheduler kept `host-web-2` off the worker instead of letting a second nginx fail to bind; on a pod that declared no port, the second process would have been scheduled and then crashed. The DNS comparison shows why `ClusterFirstWithHostNet` exists: without it, a host-networked pod uses the node's resolver and cannot resolve cluster Service names.
+The lab's `nodeSelector` leaves placement to the scheduler. Both nginx pods request TCP port 80 through `hostPort` defaulting. Once the first reserves it, the scheduler excludes the worker for the second. The DNS comparison shows how `ClusterFirstWithHostNet` selects cluster DNS while `ClusterFirst` on the host network inherits the node resolver.
 
 </details>
 
@@ -1162,25 +1191,29 @@ cnilab delete pod chal-server chal-client --wait=true
 
 </details>
 
-### Card A — A pod whose CNI ADD fails still shows a PodIP.
+### Practice diagnosing pod networking
+
+Practise diagnosing pod networking failures and evaluating host networking. For each case, choose the next check and explain what the evidence rules out.
+
+#### Card A — A new pod has no IP and its sandbox event reports a missing runtime handler. Would you inspect IPAM first?
 
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False. Failure layer:** CNI attachment failed before the pod received an address, so the pod stays in `ContainerCreating` with no IP. **Next action:** Read the `FailedCreatePodSandBox` event message, then the CNI agent's logs on the affected node, before testing traffic.
+**No.** Confirm the assigned node and read the complete `FailedCreatePodSandBox` message. Check the requested RuntimeClass and runtime configuration on that node. A missing runtime handler can prevent sandbox creation before network attachment.
 
 </details>
 
-### Card B — Two hostNetwork pods that both declare port 80 can run on the same node.
+#### Card B — A node process already listens on TCP port 80. No pod reserves it. Does declaring that port guarantee a host-networked nginx pod can listen there?
 
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False. Failure layer:** Both would share the node's network namespace, and the declared port becomes a `hostPort`, so the scheduler keeps the second pod `Pending` with `didn't have free ports for the requested pod ports`. **Next action:** Change placement or the listening port; without declared ports, the second process would be placed and then fail to bind, so inspect its container status and logs.
+**No.** The scheduler and kubelet compare declared pod ports. The independent listener has no pod reservation, so the pod can pass those checks and still encounter a bind conflict. Compare the node's listening addresses with nginx's configuration and read its startup logs before assigning a cause.
 
 </details>
 
-### Card C — kube-proxy assigns Pod IPs.
+#### Card C — kube-proxy assigns Pod IPs.
 
 <details>
 <summary>Reveal the failure layer and next action</summary>
@@ -1189,7 +1222,7 @@ cnilab delete pod chal-server chal-client --wait=true
 
 </details>
 
-### Card D — A NetworkPolicy is enforced even when the installed CNI does not implement it.
+#### Card D — A NetworkPolicy is enforced even when the installed CNI does not implement it.
 
 <details>
 <summary>Reveal the failure layer and next action</summary>
@@ -1202,7 +1235,7 @@ cnilab delete pod chal-server chal-client --wait=true
 - [ ] Identified the installed CNI from its DaemonSet and from the conflist the runtime loads on the node.
 - [ ] Read the Pod CIDR, Service CIDR, and node Pod CIDRs from kubeadm's configuration, the controller manager's flags, the node objects, and the ServiceCIDR object without mixing their roles.
 - [ ] Proved same-node and cross-node pod IP traffic with exit-status checks and found kindnet's route to the other node's Pod CIDR.
-- [ ] Proved Service and DNS reachability after the pod IP paths, and read the client's resolver configuration.
+- [ ] Tested numeric ClusterIP HTTP, DNS lookup and short-name HTTP separately and read the client's resolver configuration.
 - [ ] Read the kube-proxy mode from its ConfigMap and proved it from the iptables rule it programmed.
 - [ ] Explained why `hostNetwork: true` changes the pod IP, port ownership, and the DNS policy a pod needs.
 
@@ -1258,7 +1291,7 @@ Before moving on, confirm you can explain these points in your own words:
 
 > CNI provides the pod side of the network model: the container runtime, not the kubelet, reads `/etc/cni/net.d`, runs the plugins in `/opt/cni/bin`, and gives each pod sandbox its interface and IP before any container starts.
 
-> A pod with no IP is an attachment or IPAM problem; a pod with an IP that cannot reach a cross-node peer is a routing problem; a pod that reaches pod IPs but not a ClusterIP is a Service-layer problem.
+> For a pod without an IP, check node assignment and the specific event message. For a running client, compare direct backend HTTP, numeric ClusterIP HTTP and DNS lookup. Explain what each result establishes.
 
 > The API server stores NetworkPolicies whether or not the plugin enforces them, so only a before-and-after traffic test proves enforcement.
 
@@ -1268,9 +1301,18 @@ Before moving on, confirm you can explain these points in your own words:
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; kind behaviour against the kind v0.33.0 tag and release notes; plugin facts against each project's repository or documentation on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
+The original checks on 2026-12-02 covered Kubernetes 1.37, kind v0.33.0 and the plugin snapshot. The following diagnostic checks were revisited on 2026-12-31. <!-- exam-version-literal: historical 1.37 -->
 
-- [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Understand connectivity between Pods" under Services and Networking (20%) and "Understand extension interfaces (CNI, CSI, CRI, etc.)" under Cluster Architecture, Installation and Configuration (25%). <!-- exam-version-literal: example 1.37 -->
+- [Pod phases](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase), [sandbox creation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_sandbox.go#L41-L79) and [event recording](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go#L1729-L1753) explain pending pods and sandbox failures before CNI.
+- [Debug Services by IP](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-work-by-ip) separates the Service IP and port test from name lookup.
+- [Calico IPAM 3.33](https://github.com/tigera/docs/blob/326af88c428c6291a20ada2c6c59bf699a87e0c9/calico_versioned_docs/version-3.33/networking/ipam/get-started-ip-addresses.mdx#L24-L48) explains pool allocation independent of Kubernetes node ranges. Compare the [kindnet configuration template](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/cmd/kindnetd/cni.go#L45-L107).
+- [Direct node assignment](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#nodename), [kubelet admission](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/lifecycle/predicate.go#L431-L445) and [the shared check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/eventhandlers.go#L853-L889) show when [pod port reservations](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeports/node_ports.go#L174-L187) are checked.
+- [nftables family selection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/supported.go#L33-L55) and [iptables save command selection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/util/iptables/iptables.go#L355-L360) explain the IPv6 commands.
+- [kubectl wait condition matching](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/wait/condition.go#L53-L84) shows why an absent condition cannot satisfy a wait for `False`.
+
+The remaining references cover the network model, component behavior and lab versions.
+
+- [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/b3c8508b9f6cd0bcfa76c2e4b7cc9b6a2f109bec/CKA_Curriculum_v1.37.pdf) — "Understand connectivity between Pods" under Services and Networking (20%) and "Understand extension interfaces (CNI, CSI, CRI, etc.)" under Cluster Architecture, Installation and Configuration (25%). <!-- exam-version-literal: example 1.37 -->
 - [Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/) — the Kubernetes network model: a cluster-wide unique IP per pod, pod-to-pod communication without NAT, and node agents reaching the pods on their node.
 - [Cluster Networking](https://kubernetes.io/docs/concepts/cluster-administration/networking/) — non-overlapping Pod, Service and node ranges assigned by the network plugin, the kube-apiserver, and the kubelet or cloud controller manager; the network model implemented by the container runtime through CNI plugins.
 - [Network Plugins](https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/) — plugins compatible with CNI v0.4.0 or later and v1.0.0 recommended, the container runtime loading CNI plugins, the `cni-bin-dir` and `network-plugin` kubelet parameters removed in 1.24, the loopback requirement, and `hostPort` through the `portMappings` capability and the `portmap` plugin. <!-- exam-version-literal: historical 1.24 -->
