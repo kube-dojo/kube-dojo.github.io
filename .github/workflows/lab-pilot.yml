@@ -182,8 +182,7 @@ jobs:
           cmp rule /etc/sudoers.d/webteam
           stat -c '%u %a' /etc/sudoers.d/webteam | grep -E '^0 [0-7]+0$'
           run 916 | tee grants
-          grep -F '/usr/bin/systemctl restart nginx' grants
-          grep -F '/usr/bin/systemctl status nginx' grants
+          test "$(tail -n +2 grants | xargs)" = '(root) /usr/bin/systemctl restart nginx, /usr/bin/systemctl status nginx'
 
           run 351
           mkdir -p /etc/apt/keyrings
@@ -196,13 +195,25 @@ jobs:
           mv /etc/apt/sources.list.d /etc/apt/upstream
           mkdir /etc/apt/sources.list.d
           cp /mnt/offline.list /etc/apt/sources.list
-          printf '%s\n' 'Acquire::Languages "none";' 'APT::Install-Recommends "false";' 'APT::Update::Error-Mode "any";' > /etc/apt/apt.conf.d/99replay
+          printf '%s\n' 'Acquire::Languages "none";' 'APT::Install-Recommends "false";' 'APT::Update::Error-Mode "any";' 'APT::Color "false";' 'Dpkg::Use-Pty "false";' > /etc/apt/apt.conf.d/99replay
           run 353
           if command -v nginx || command -v tree; then exit 1; fi
           sed -n '111,112p' "$page" > guarded
           cat >> guarded <<'SHOW'
           printf "candidate=<%s>\n" "$version"
           SHOW
+          mkdir -p empty/lists/partial empty/sources
+          touch empty/sources.list
+          cat > empty.conf <<'EMPTY'
+          Dir::Etc::sourcelist "/opt/replay/empty/sources.list";
+          Dir::Etc::sourceparts "/opt/replay/empty/sources";
+          Dir::State::lists "/opt/replay/empty/lists";
+          Dir::Cache::pkgcache "";
+          Dir::Cache::srcpkgcache "";
+          EMPTY
+          APT_CONFIG="$PWD/empty.conf" bash -ex guarded | tee empty-output
+          grep -Fx 'candidate=<>' empty-output
+          if command -v nginx; then exit 1; fi
           printf 'Package: nginx\nPin: version *\nPin-Priority: -1\n' > /etc/apt/preferences.d/no-nginx
           apt-cache policy nginx
           bash -ex -o pipefail guarded | tee missing
@@ -258,6 +269,15 @@ jobs:
           # Keep the original signed Release files and indexes. Stage only the
           # public Ubuntu package payloads needed by this offline guest.
           mkdir -p packages/partial
+          # Include the command-not-found indexes the server image requests.
+          cat >/etc/apt/apt.conf.d/99cnf <<'CNF'
+          Acquire::IndexTargets::deb::CNF {
+            MetaKey "$(COMPONENT)/cnf/Commands-$(NATIVE_ARCHITECTURE)";
+            ShortDescription "Commands-$(NATIVE_ARCHITECTURE)";
+            Description "$(RELEASE)/$(COMPONENT) $(NATIVE_ARCHITECTURE) c-n-f Metadata";
+          };
+          CNF
+          apt-get -qq update
           touch empty-status
           apt-get -y --download-only --no-install-recommends -o Dir::State::status=/trial/empty-status \
             -o Dir::Cache::archives=/trial/packages install nginx tree jq >/dev/null
@@ -270,7 +290,14 @@ jobs:
               idx="$dest/$component/binary-amd64"
               mkdir -p "$idx"
               /usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/*_dists_"$suite"_"$component"_binary-amd64_Packages* > "$idx/Packages"
+              for commands in /var/lib/apt/lists/*_dists_"$suite"_"$component"_cnf_Commands-amd64*; do
+                if test -f "$commands"; then
+                  mkdir -p "$dest/$component/cnf"
+                  /usr/lib/apt/apt-helper cat-file "$commands" > "$dest/$component/cnf/Commands-amd64"
+                fi
+              done
             done
+            test -s "$dest/main/cnf/Commands-amd64"
           done
           sha256sum packages/*.deb > hashes
           awk 'NR==FNR {deb[$1]=$2; next} /^Filename: / {path=$2} /^SHA256: / && $2 in deb {print deb[$2],path}' hashes archive/dists/*/*/binary-amd64/Packages > paths
