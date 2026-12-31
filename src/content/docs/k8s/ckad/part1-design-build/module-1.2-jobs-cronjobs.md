@@ -316,9 +316,9 @@ spec:
   startingDeadlineSeconds: 100  # Must start within 100s of schedule
 ```
 
-Suspension is a quieter but important operational control. Setting `spec.suspend: true` stops future schedules without deleting the CronJob, which is useful during incident response, maintenance windows, or risky releases. It does not normally delete already-created Jobs, so you still inspect and clean active Jobs separately. That separation is helpful because stopping future work should not erase the evidence from the current failed run.
+Setting `spec.suspend: true` pauses new scheduled Jobs. Existing Jobs keep running, so check them before testing the template manually. Schedules that pass during suspension count as missed. On resume, the controller can start the most recent eligible missed run immediately if the concurrency policy permits. With no `startingDeadlineSeconds`, that run has no age limit.
 
-Suspending a CronJob leaves existing Jobs running. Check them before testing the template manually. Schedules that pass during suspension count as missed. On resume, the controller can start the most recent eligible missed run immediately, even without a deadline, unless the concurrency policy blocks it. If catch-up would be harmful, set a short `startingDeadlineSeconds` before resuming.
+**If catch-up would be harmful, keep the CronJob suspended until the latest missed start is outside the deadline.** Set `startingDeadlineSeconds` while suspended and check the schedule and time zone against cluster time. Even a 30-second deadline allows a missed 12:00 run to start at 12:00:10. For an every-minute schedule with that deadline, resume after 12:00:30 and before 12:01 only if the 12:01 run is safe. Each new missed minute opens another window. If you cannot verify a safe gap, leave the CronJob suspended until the workload can safely handle a late start.
 
 ## Retry, Cleanup, and Debugging Behavior
 
@@ -512,7 +512,7 @@ For production speed, make the template readable enough that the next engineer c
 | Leaving `backoffLimit` implicit for risky commands | The default feels harmless during creation but can hide repeated application failures | Set an explicit retry limit that matches the cost and safety of the operation |
 | Using the wrong cron field for business time | Cron expressions are compact, and UTC or time zone assumptions are easy to miss | Validate the expression, set `spec.timeZone` when needed, and verify `status.lastScheduleTime` after the first scheduled run (a manual Job only tests the template) |
 | Leaving standalone Jobs without TTL or raising CronJob history limits too high | Standalone Jobs have no automatic cleanup, and high CronJob limits accumulate finished objects | Set `ttlSecondsAfterFinished` on standalone Jobs and keep `successfulJobsHistoryLimit` (default 3) and `failedJobsHistoryLimit` (default 1) bounded |
-| Allowing overlap for shared-state tasks | `Allow` is the default, and short test runs do not reveal month-end runtime | Use `Forbid` and a lock if overlap is unsafe. Add `startingDeadlineSeconds` to drop late runs |
+| Allowing overlap for shared-state tasks | `Allow` is the default, and short test runs do not reveal month-end runtime | Use `Forbid` and a lock if overlap is unsafe. Set `startingDeadlineSeconds` to limit how late a run can start |
 | Debugging only the newest Pod log | Retries create several Pods or restarts, and the newest attempt may not show the first error | Inspect Job status, events, all Pods with the `batch.kubernetes.io/job-name` label, and previous logs before `OnFailure` terminates the Pod |
 | Treating `startingDeadlineSeconds` as a runtime limit | The field name sounds like a general timeout, but it controls missed starts | Use `activeDeadlineSeconds` for runtime limits and `startingDeadlineSeconds` for late schedules |
 
@@ -526,7 +526,7 @@ The API server rejects the Job because the Pod template for a Job must use `Neve
 
 <details><summary>Your operations team needs a log cleanup script to run at 4:30 AM on weekdays only, and the cleanup sometimes takes more than a day. What schedule and concurrency policy would you choose?</summary>
 
-The schedule is `30 4 * * 1-5`, which means minute 30, hour 4, any day of month, any month, Monday through Friday. For the concurrency policy, choose `Forbid` and lock the target if concurrent cleanup would be unsafe. `Allow` could stack multiple cleanups against the same filesystem or database, and `Replace` could terminate a cleanup halfway through. Pair `Forbid` with `startingDeadlineSeconds` if you want the missed run skipped rather than started immediately after the long cleanup finishes.
+The schedule is `30 4 * * 1-5`, which means minute 30, hour 4, any day of month, any month, Monday through Friday. For the concurrency policy, choose `Forbid` and lock the target if concurrent cleanup would be unsafe. `Allow` could stack multiple cleanups against the same filesystem or database, and `Replace` could terminate a cleanup halfway through. When the long cleanup finishes, the most recent missed run can still start if it falls inside the `startingDeadlineSeconds` window or no deadline is set.
 
 </details>
 
@@ -894,6 +894,8 @@ check_catch_up() {
   echo "$1 scheduled=$scheduled boundary=$2 created=$created"
   [[ -n $scheduled && -n $2 && -n $created && $scheduled < $2 && ! $created < $2 ]] ||
     { echo "Expected a missed start followed by creation at or after the boundary." >&2; return 1; }
+  [[ -z ${3:-} || $scheduled == "$3" ]] ||
+    { echo "Expected the missed minute $3, got $scheduled." >&2; return 1; }
   echo "catch_up=$1"
 }
 FIRST_JOB=$(wait_for_job no-overlap) &&
@@ -929,25 +931,35 @@ spec:
 EOF
 
 wait_past_minute() {
-  local minute now
-  minute=$(date -u +%Y%m%d%H%M) || return 1
+  local now
+  [[ $1 == ????-??-??T??:??:??Z ]] || return 1
   for _ in {1..45}; do
-    now=$(date -u +%Y%m%d%H%M%S) || return 1
-    if [[ ${now:0:12} > $minute && ${now:12} > 04 ]]; then return 0; fi
+    # The API server supplies the timestamp without storing a ConfigMap.
+    now=$(k create configmap clock-probe --dry-run=server -o jsonpath='{.metadata.creationTimestamp}') || return 1
+    [[ $now == ????-??-??T??:??:??Z ]] || return 1
+    # Leave time to check for Jobs and resume before the following minute.
+    if [[ ${now:0:16} > ${1:0:16} && ${now:17:2} > 04 && ${now:17:2} < 25 ]]; then
+      echo "$now"
+      return 0
+    fi
     sleep 2
   done
-  echo "Timed out waiting for the next minute." >&2
+  echo "Timed out waiting for the next cluster minute." >&2
   return 1
 }
-wait_past_minute &&
+SUSPENDED_AT=$(k get cronjob suspend-demo -o jsonpath='{.metadata.creationTimestamp}') &&
+  RESUME=$(wait_past_minute "$SUSPENDED_AT") &&
+  MISSED=${RESUME:0:16}:00Z &&
+  echo "suspended_at=$SUSPENDED_AT missed=$MISSED" &&
   SUSPENDED_JOBS=$(jobs_for suspend-demo) &&
   { [[ -z $SUSPENDED_JOBS ]] || { echo "Unexpected Jobs while suspended: $SUSPENDED_JOBS" >&2; false; }; } &&
   echo "jobs_while_suspended=0" &&
-  RESUME=$(date -u +%FT%TZ) &&
   k patch cronjob suspend-demo -p '{"spec":{"suspend":false}}' &&
   RESUMED_JOB=$(wait_for_job suspend-demo) &&
-  check_catch_up "$RESUMED_JOB" "$RESUME" &&
-  k delete cronjob suspend-demo
+  check_catch_up "$RESUMED_JOB" "$RESUME" "$MISSED" &&
+  k wait --for=condition=complete "job/$RESUMED_JOB" --timeout=60s &&
+  k logs "job/$RESUMED_JOB" &&
+  k delete cronjob suspend-demo --cascade=foreground --timeout=90s
 ```
 
 <details><summary>Solution notes for Task 4</summary>
@@ -958,7 +970,9 @@ wait_past_minute &&
 - **Drill 4 (`restartPolicy: Always` vs `bad-image-job`)**: The API server rejects `restartPolicy: Always` at creation (`valid values: "OnFailure", "Never"`). By contrast, `bad-image-job` stays `Pending` with pull errors and `ImagePullBackOff` between retries. Expect empty `status.failed` and `active=1`—image pull failures do **not** consume `backoffLimit`.
 - **Drill 5 (`parallel`)**: Targets up to two active Pods at a time until 5 completions succeed.
 - **Drill 6 (`no-overlap`)**: Expect `max_sampled_active=1`. Five-second samples of `status.active` miss brief overlap and exclude terminating Pods. Compare the second Job’s scheduled time with the first Job’s completion and the second Job’s creation. With no deadline, the missed minute can run after completion.
-- **Drill 7 (`suspend-demo`)**: Expect zero Jobs while suspended. With no active Job or deadline, resuming can start the missed minute. In both drills, `catch_up` requires a scheduled time before the boundary (completion or the timestamp just before the patch) and creation at or after it. The timestamps use UTC so Bash can compare them as strings.
+- **Drill 7 (`suspend-demo`)**: Expect zero Jobs while suspended. The loop uses server-side dry runs to watch the API server’s clock. If the CronJob was created at 12:00:58 UTC and the server reports 12:01:06, the missed start was 12:01:00, whatever the workstation clock says. With no active Job or deadline, resuming can start that run. The Job’s `batch.kubernetes.io/cronjob-scheduled-timestamp` annotation must match `missed` exactly. A normal 12:02 run would fail this check.
+
+Both drills compare UTC timestamps in this single-node lab. Look for `scheduled < boundary <= created`. The boundary is the first Job’s completion in Drill 6 and the server sample taken while still suspended in Drill 7. The empty Job list before the patch matters because creation timestamps alone cannot establish the order of separate API operations.
 
 </details>
 
@@ -1065,6 +1079,7 @@ When you use `JOB_COMPLETION_INDEX`, which Job spec field must be present, and w
 
 - [Kubernetes Documentation (v1.37): Jobs](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes Documentation (v1.37): CronJob](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes API source (v1.37): ObjectMeta.creationTimestamp](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go#L203-L207) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes Documentation (v1.37): TTL Mechanism for Finished Jobs](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/ttlafterfinished/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes Documentation (v1.37): Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes Documentation (v1.37): Images](https://v1-37.docs.kubernetes.io/docs/concepts/containers/images/) <!-- exam-version-literal: example 1.37 -->
