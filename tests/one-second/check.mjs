@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
@@ -88,39 +89,81 @@ test('missing shard data or inconsistent maps cannot be reported as a complete n
   assert.throws(() => combine(parts));
 });
 
-test('a partial rerun keeps successful shards and replaces only the retried part', async () => {
-  const { readParts } = await import('../../scripts/one-second/night.mjs');
-  const dir = mkdtempSync(join(tmpdir(), 'parts-'));
-  function part(attempt, i, value) {
-    const root = join(dir, 'phone-' + attempt + '-' + i);
-    mkdirSync(root);
-    writeFileSync(join(root, 'part-' + i + '.json'), JSON.stringify(value));
+test('re-running failed jobs completes the night from the shards that already succeeded', () => {
+  const repo = join(import.meta.dirname, '../..');
+  const workflow = readFileSync(join(repo, '.github/workflows/one-second.yml'), 'utf8');
+  const setting = (key, attempt, shard) => RegExp(key + ': (phone-.*)').exec(workflow)[1]
+    .replace('${{ github.run_attempt }}', attempt).replace('${{ matrix.shard }}', shard);
+  const dir = mkdtempSync(join(tmpdir(), 'night-'));
+  writeFileSync(join(dir, 'gh'), '#!/bin/sh\ncase "$1" in api) date -u +%FT%TZ;; *) echo "[]";; esac\n', { mode: 0o755 });
+  // Lay the files out as upload-artifact and download-artifact do with the
+  // names in the workflow. The report runs in attempt 10.
+  const wanted = RegExp('^' + setting('pattern', 10).replace('*', '.*') + '$');
+  function upload(attempt, shard, failures) {
+    const name = setting('name', attempt, shard);
+    if (!wanted.test(name)) return;
+    const root = join(dir, 'parts', workflow.includes('merge-multiple: true') ? '' : name);
+    mkdirSync(root, { recursive: true });
+    const rows = paths.filter((_, n) => n % SHARDS === shard).map(path => ({ path, failures }));
+    writeFileSync(join(root, 'part-' + shard + '.json'), JSON.stringify({ paths, rows }));
   }
-  for (let i = 1; i < SHARDS; i++) part(1, i, i);
-  assert.throws(() => readParts(dir));
-  part(2, 0, 0);
-  part(10, 0, 'latest');
-  assert.deepEqual(readParts(dir), ['latest', ...Array.from({ length: SHARDS - 1 }, (_, i) => i + 1)]);
+  const report = () => execFileSync(process.execPath, [join(repo, 'scripts/one-second/night.mjs')], { cwd: dir, stdio: 'pipe',
+    env: { PATH: dir + ':' + process.env.PATH, GITHUB_EVENT_NAME: 'schedule', GITHUB_REF: 'refs/heads/main', GITHUB_RUN_ID: '1' } });
+  for (let shard = 0; shard < SHARDS; shard++) if (shard !== 7) upload(1, shard, ['ready']);
+  assert.throws(report);
+  upload(2, 7, []);
+  upload(10, 7, ['ready']);
+  report();
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'night.json'))).slow.sort(), paths.toSorted());
 });
 
-test('one stalled navigation does not discard the other four cold trials', async t => {
+test('a page too slow to finish its visit is reported as slow, and one stall is only an outlier', async t => {
   let visits = 0;
   const server = createServer((req, res) => {
-    if (req.url === '/' && ++visits === 1) return; // the browser closes this connection at its deadline
+    if (req.url !== '/') return void res.writeHead(404).end();
+    const visit = ++visits;
+    if (visit === 1) return; // the browser closes this connection at its deadline
+    const busy = visit === 3 ? '<script>for (const end = performance.now() + 9000; performance.now() < end;);</script>' : '';
     res.setHeader('content-type', 'text/html');
-    res.end('<meta name="viewport" content="width=device-width"><main><h1>Notice</h1>' +
-      '<p><a href="/lesson/" data-withdrawn-lesson>Read lesson</a></p></main>');
+    setTimeout(() => res.end('<meta name="viewport" content="width=device-width">' + busy + '<main><h1>Notice</h1>' +
+      '<p><a href="/lesson/" data-withdrawn-lesson>Read lesson</a></p></main>'), visit === 2 ? 6500 : 0);
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
   const loads = await measure('http://127.0.0.1:' + server.address().port + '/');
   assert.equal(visits, 5);
-  assert.equal(loads[0].ready, Infinity);
-  assert.ok(Number.isFinite(verdict({ limit: 60000 }, loads).ready));
-  const row = verdict({ path: '/', limit: 60000 }, trials(loads[0]));
-  assert.equal(row.ready, 'unfinished');
+  assert.deepEqual(loads.map(load => load.ready > 6000), [true, true, true, false, false]);
+  const page = { path: '/', limit: 60000 };
+  assert.ok(Number.isFinite(verdict(page, [loads[0], fast, fast, loads[3], loads[4]]).ready));
+  const row = verdict(page, loads);
   assert.deepEqual(compare('2027-01-02', [row], compare('2027-01-01', [row]).state).fresh, ['/']);
 });
+
+// The issues of one repository. The real jq runs the script's own queries.
+function tracker() {
+  const issues = [], user = { login: 'github-actions[bot]' };
+  const gh = (command, action, ref, ...rest) => {
+    const body = rest.at(-1);
+    if (command === 'api') {
+      const number = /issues\/(\d+)\/comments/.exec(ref)?.[1];
+      return execFileSync('jq', ['-r', body], { encoding: 'utf8',
+        input: JSON.stringify(number ? issues[number - 1].notes : issues.toReversed()) });
+    }
+    assert.equal(command, 'issue');
+    if (action === 'comment') return void issues[ref.split('/').at(-1) - 1].notes.push({ user, body });
+    assert.equal(action, 'create');
+    issues.push({ number: issues.length + 1, state: 'open', title: rest[0], body, user, closed_at: null, notes: [] });
+    return 'https://github.com/o/r/issues/' + issues.length + '\n';
+  };
+  const night = (day, slow, previous) => {
+    const { state, fresh } = compare(day, slow.map(path => ({ path, failures: ['ready'] })), previous);
+    notify(day, fresh, 'offline', gh);
+    return state;
+  };
+  const named = path => issues.some(issue => issue.state === 'open' &&
+    [issue, ...issue.notes].some(({ body }) => body.includes('`' + path + '`')));
+  return { issues, gh, night, named };
+}
 
 test('different pages, skipped nights and reruns cannot open duplicate tickets', () => {
   const slow = path => ({ path, failures: ['ready'] });
@@ -133,43 +176,40 @@ test('different pages, skipped nights and reruns cannot open duplicate tickets',
   const second = compare('2027-01-01', [slow('/daily/'), ...rows], first.state);
   assert.deepEqual(second.fresh.sort(), ['/', '/uk/']);
   assert.deepEqual(compare('2027-01-02', rows, second.state).fresh, []);
-  const created = [];
-  let state = 'open';
-  const offline = (command, ...args) => {
-    if (command === 'api') return args[1].endsWith('/comments?per_page=100') ? '' :
-      created.map(body => JSON.stringify([1, state, body])).join('\n');
-    assert.equal(command, 'issue');
-    assert.equal(args[0], 'create');
-    created.push(args.at(-1));
-  };
-  const send = result => notify(result.state.day, result.fresh, 'offline', offline);
+  const { issues, gh } = tracker();
+  const send = result => notify(result.state.day, result.fresh, 'offline', gh);
   send(first);
-  assert.equal(created.length, 0);
+  assert.equal(issues.length, 0);
   send(second);
   send(second);
-  state = 'closed';
+  Object.assign(issues[0], { state: 'closed', closed_at: '2027-01-01T08:30:00Z' });
   send(second);
-  assert.equal(created.length, 1);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].notes.length, 0);
 });
 
-test('an open ticket cannot hide newly repeating pages or truncate the list at thirty', () => {
-  const tickets = [], comments = [];
-  const offline = (command, ...args) => {
-    if (command === 'api') return (args[1].includes('/comments') ? comments : tickets)
-      .map(row => JSON.stringify(row)).join('\n');
-    if (args[0] === 'create') tickets.push([1, 'open', args.at(-1)]);
-    else if (args[0] === 'comment') comments.push(args.at(-1));
-    else assert.fail('Unexpected write');
-  };
+test('a page that first repeats while a ticket is open is named on that ticket, once', () => {
+  const { issues, night, named } = tracker();
+  const second = night('2027-01-02', ['/a/', '/b/'], night('2027-01-01', ['/a/']));
+  assert.ok(named('/a/') && !named('/b/'));
+  assert.deepEqual(night('2027-01-03', ['/a/', '/b/'], second).alerted, ['/a/', '/b/']);
+  assert.ok(named('/b/'));
+  night('2027-01-03', ['/a/', '/b/'], second);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].notes.length, 1);
+});
+
+test('the thirty-first page is named too', () => {
+  const { night, named } = tracker();
   const pages = Array.from({ length: 31 }, (_, i) => '/page-' + i + '/');
-  notify('2027-01-02', pages, 'offline', offline);
-  assert.match(tickets[0][2], /page-30/);
-  notify('2027-01-03', ['/another/'], 'offline', offline);
-  notify('2027-01-03', ['/another/'], 'offline', offline);
-  tickets[0][1] = 'closed';
-  tickets[0][3] = '2027-01-03T08:30:00Z';
-  notify('2027-01-03', ['/another/'], 'offline', offline);
-  assert.equal(tickets.length, 1);
-  assert.equal(comments.length, 1);
-  assert.match(comments[0], /another/);
+  assert.ok(night('2027-01-02', pages, night('2027-01-01', pages)).alerted.every(named));
+});
+
+test('a rerun after the ticket was closed names a further page on an open ticket', () => {
+  const { issues, night, named } = tracker();
+  const first = night('2027-01-01', ['/a/', '/b/']);
+  night('2027-01-02', ['/a/'], first);
+  Object.assign(issues[0], { state: 'closed', closed_at: '2027-01-02T08:30:00Z' });
+  night('2027-01-02', ['/a/', '/b/'], first);
+  assert.ok(named('/b/') && !named('/a/'));
 });

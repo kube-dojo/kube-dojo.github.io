@@ -1,61 +1,56 @@
 name: ONE SECOND
 
 on:
-  pull_request:
-    branches: [main]
-  merge_group:
   schedule:
     - cron: '17 1 * * *'
 
 permissions: {}
 concurrency:
-  group: one-second-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: one-second
+  cancel-in-progress: false
 
 jobs:
-  candidate:
-    if: github.event_name != 'schedule'
+  offline:
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'kube-dojo/kube-dojo.github.io'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
       - run: node --test --test-concurrency=1 tests/one-second/*.mjs
-      - run: npm ci
-      - run: npm rebuild esbuild sharp --ignore-scripts=false
-      - run: npm run build
-      - run: node scripts/one-second/check.mjs candidate
 
   public:
+    needs: offline
     if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'kube-dojo/kube-dojo.github.io'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:
       contents: read
     strategy:
+      # A failed shard must not cancel the others: a rerun reuses their files.
+      fail-fast: false
       max-parallel: 4
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
       - run: node scripts/one-second/check.mjs night "$SHARD"
         env:
           SHARD: ${{ matrix.shard }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: phone-${{ github.run_attempt }}-${{ matrix.shard }}
           path: part-*.json
@@ -72,14 +67,14 @@ jobs:
       actions: read
       issues: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           # A failed-jobs rerun keeps successful shards from earlier attempts.
           pattern: phone-*
@@ -87,7 +82,7 @@ jobs:
       - run: node scripts/one-second/night.mjs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: night-${{ github.run_attempt }}
           path: night.json

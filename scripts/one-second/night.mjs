@@ -60,7 +60,8 @@ export function notify(day, fresh, run, gh) {
     '.[] | select(.user.login == "github-actions[bot]") | .body | @json') : [];
   const reports = [ticket?.[2], ...comments].filter(body => ticket?.[1] === 'open' || body?.includes(marker));
   const listed = new Set(reports.join('\n').split('\n'));
-  if (!reports.length) number = undefined;
+  // Nobody reads a closed ticket. Pages it does not name yet need a new one.
+  if (ticket?.[1] !== 'open') number = undefined;
   const lines = fresh.map(path => '- `' + path + '`').filter(line => !listed.has(line));
   // Keep the entire list on one ticket, including later additions. The caller
   // commits the alerted state only after all writes succeed.
