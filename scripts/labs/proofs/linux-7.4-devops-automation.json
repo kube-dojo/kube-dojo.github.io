@@ -1,0 +1,101 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/shell-scripting/module-7.4-devops-automation.md",
+  "page_sha256": "87ab74d212df367c3efb2b3f9f3052264073d9bcfb8e24a4c712d2c07e30f8a6",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Building DevOps Scripts",
+      "line": 971,
+      "lang": "bash",
+      "sha256": "0c406900d851bf106aea621244b31225e3bdb38d83f63806e0d32367d3c27888",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n[[ $GITHUB_ACTIONS == true && $GITHUB_HEAD_REF == codex/kd-l22-74-live && $KUBECONFIG == \"$RUNNER_TEMP/kd74.config\" ]]\ngrep -Fx 'PRETTY_NAME=\"Ubuntu 26.04.1 LTS\"' /etc/os-release\nuname -mrs\necho \"Bash $BASH_VERSION\"\njq --version\nshellcheck --version\nkind version\nkubectl version --client\nfor f in /tmp/{cluster-health,deploy-helper,log-search,resource-analyzer}.sh \"$KUBECONFIG\" \"$KUBECONFIG.denied\"; do [[ ! -e $f && ! -L $f ]]; done\nclusters=$(kind get clusters)\n[[ -z $clusters ]]\ntouch \"$RUNNER_TEMP/kd74-owned\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Building DevOps Scripts",
+      "line": 1031,
+      "lang": "bash",
+      "sha256": "c2197e5482f1f3e5ee649238787ab2237bef7ed760f36d54e42deaf6d845bb39",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 3,
+      "heading": "Building DevOps Scripts",
+      "line": 1103,
+      "lang": "bash",
+      "sha256": "13bd2432814bf41b8cc2af0fcf703310f8f5fbbac82051e5d83743cb0010d671",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Building DevOps Scripts",
+      "line": 1154,
+      "lang": "bash",
+      "sha256": "cddfd96336115b5c40e1af7a13f753fdedb86d077aaeb1fc414f35e3d60eb15c",
+      "statements": 2,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Host Verification",
+      "line": 1205,
+      "lang": "bash",
+      "sha256": "28ea071697c64e6f8d5abd08545ccfa1f7285723db93ff73077eb2e762b34e96",
+      "statements": 5,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "Usage: /tmp/deploy-helper.sh"
+          ]
+        }
+      ],
+      "expect_output": [
+        "All four scripts parse cleanly",
+        "usage guard exit code: 1"
+      ],
+      "verify": [
+        "[[ $(wc -l < \"$__lp_out/b5s3.stdout\") -eq 4 ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Optional Cluster Verification",
+      "line": 1223,
+      "lang": "bash",
+      "sha256": "c6833639cb731f65a294d077dd3b6bfbc2b928731803f4082457d34dc0c7ba92",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\nkind create cluster --name kd74 --kubeconfig \"$KUBECONFIG\" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --config - <<'YAML'\nkind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\nYAML\n[[ $(kubectl config current-context) == kind-kd74 ]]\nkubectl version -o json | jq -e '[.clientVersion.gitVersion,.serverVersion.gitVersion] | ., (. == [\"v1.37.3\",\"v1.37.0\"])'\nkubectl wait --for=condition=Ready nodes --all --timeout=120s\nkubectl -n kube-system rollout status deployment/coredns --timeout=120s\nkubectl -n local-path-storage rollout status deployment/local-path-provisioner --timeout=120s\nkubectl create -f - <<'YAML'\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: nginx\nspec:\n  replicas: 0\n  selector:\n    matchLabels: {app: nginx}\n  template:\n    metadata:\n      labels: {app: nginx}\n    spec:\n      containers:\n      - {name: frontend, image: 'nginx:1.27'}\n      - {name: nginx, image: 'nginx:1.26'}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: z-log\nspec:\n  containers:\n  - name: logger\n    image: busybox:1.37.0\n    command: [\"sh\", \"-c\", \"echo ERROR-kd74; exec sleep 900\"]\n    resources:\n      limits: {cpu: 100m, memory: 32Mi}\nYAML\nkubectl rollout status deployment/nginx --timeout=90s\nkubectl wait --for=condition=Ready pod --all -A --timeout=150s\nkubectl logs z-log | grep -Fx ERROR-kd74\nkubectl get --raw /apis/apps/v1/namespaces/default/deployments/nginx | jq -Se . > before.json\njq -e '.metadata | {uid,generation,resourceVersion}, (.uid != null and .generation == 1 and .resourceVersion != null and (.managedFields|length)>0)' before.json\nsha256sum before.json"
+      ],
+      "expect_output": [
+        "All nodes healthy",
+        "Health check complete",
+        "DRY RUN MODE",
+        "Container: frontend",
+        "Current image: nginx:1.27",
+        "deployment.apps/nginx image updated (dry run)",
+        "Done",
+        "=== z-log ===",
+        "ERROR-kd74",
+        "Found matches in 1 pods",
+        "All regular containers have CPU and memory limits"
+      ],
+      "verify": [
+        "set -euo pipefail\nbash -x /tmp/deploy-helper.sh nginx nginx:latest -n default --dry-run > preview 2> trace\ngrep -Fx '+ kubectl set image deployment/nginx frontend=nginx:latest -n default --dry-run=client' trace\nif grep -F 'kubectl rollout' trace; then exit 1; fi\nkubectl get --raw /apis/apps/v1/namespaces/default/deployments/nginx | jq -Se . > after.json\nsha256sum before.json after.json\ncmp before.json after.json\ncmp \"$__lp_out/b6s2.stdout\" \"$__lp_out/b6s4.stdout\"\nif grep -F 'Waiting for rollout' \"$__lp_out/b6s3.stdout\"; then exit 1; fi\necho 'Full Deployment unchanged, including managed fields'",
+        "set -euo pipefail\nreject() {\n  local required=$1 rc=0\n  shift\n  echo \"Expect exit 1 and $required from $*\"\n  \"$@\" > observed 2>&1 || rc=$?\n  cat observed\n  echo \"Actual exit $rc\"\n  [[ $rc == 1 ]]\n  grep -F -- \"$required\" observed\n  if grep -Ei 'all nodes healthy|health check complete|all .*containers have|image updated|waiting for rollout|^Done$|template already specifies' observed; then\n    echo 'False success' >&2\n    exit 1\n  fi\n}\n# The default service account has no application read permissions.\numask 077\nkubectl config view --minify --raw -o json | jq -e '.users[0].user.as = \"system:serviceaccount:default:default\"' > \"$KUBECONFIG.denied\"\n(\n  export KUBECONFIG=\"$KUBECONFIG.denied\"\n  reject Forbidden /tmp/deploy-helper.sh nginx nginx:latest -n default --dry-run\n  [[ $(grep -c Forbidden observed) == 1 ]]\n  if grep -E '^Container:|^Current image:' observed; then exit 1; fi\n  reject Forbidden bash -x /tmp/deploy-helper.sh nginx nginx:latest -n default --dry-run\n  if grep -E 'kubectl (set|rollout)' observed; then exit 1; fi\n  reject Forbidden /tmp/cluster-health.sh\n  reject Forbidden /tmp/resource-analyzer.sh default\n  reject Forbidden /tmp/log-search.sh error default 1h\n  if grep -F 'Found matches' observed; then exit 1; fi\n)\nreject NotFound /tmp/deploy-helper.sh absent nginx:latest -n default --dry-run\nkubectl get --raw /apis/apps/v1/namespaces/default/deployments/nginx | jq -Se . > after-denials.json\ncmp before.json after-denials.json\nsha256sum after-denials.json\n\n# A pod with no assigned node has no log stream. Its name sorts before z-log.\nkubectl create -f - <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: a-pending\nspec:\n  nodeSelector: {kd74: absent}\n  containers:\n  - name: frontend\n    image: busybox:1.37.0\n    resources:\n      limits: {cpu: 100m}\n  - name: backend\n    image: busybox:1.37.0\n    resources:\n      limits: {memory: 32Mi}\nYAML\nkubectl get pods --no-headers -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name' | tee list\n[[ $(awk 'NR==1 {print $2}' list) == a-pending ]]\nreject 'Could not read logs for default/a-pending' /tmp/log-search.sh error default 1h\ngrep -Fx '=== z-log ===' observed\ngrep -Fx ERROR-kd74 observed\ngrep -Fx 'Found matches in 1 pods' observed\nreject 'a-pending/frontend: missing memory limit' /tmp/resource-analyzer.sh default\ngrep -Fx 'a-pending/backend: missing cpu limit' observed\n[[ $(grep -c ': missing .* limit' observed) == 2 ]]\nkubectl delete pod a-pending --wait --timeout=60s\n\necho 'Synthetic control: API Node with injected Ready=False, no kubelet'\necho '{\"apiVersion\":\"v1\",\"kind\":\"Node\",\"metadata\":{\"name\":\"synthetic\"},\"spec\":{\"unschedulable\":true}}' | kubectl create -f -\nkubectl patch node synthetic --subresource=status --type=merge -p '{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"status\":\"False\",\"reason\":\"TrialControl\"}]}}'\nreject 'synthetic: Ready=False' /tmp/cluster-health.sh\nkubectl delete node synthetic --wait --timeout=60s\n\necho 'Live control: stop heartbeats from a real kind worker'\ndocker pause kd74-worker\ntrap 'docker unpause kd74-worker' EXIT\nkubectl wait --for='jsonpath={.status.conditions[?(@.type==\"Ready\")].status}=Unknown' node/kd74-worker --timeout=150s\nreject 'kd74-worker: Ready=Unknown' /tmp/cluster-health.sh\ndocker unpause kd74-worker\ntrap - EXIT\nkubectl wait --for=condition=Ready node/kd74-worker --timeout=120s\nkubectl delete deployment/nginx pod/z-log --wait --timeout=90s\nkubectl get deployments,pods -n default -o json | jq -e '.items == []'\necho 'Worker ready, default workloads removed, zero false success messages'"
+      ]
+    }
+  ]
+}
