@@ -871,7 +871,7 @@ The file is readable YAML, but Kubernetes schema expects `containerPort` to be a
 
 **Task**: Configure vim, repair broken Kubernetes YAML, and practice the edit-validate loop until you can make structural changes without retyping whole files.
 
-Use client-side dry-run for quick checks as you edit. In Step 5, use `--dry-run=server --validate=strict` to check the manifest against the schema without saving it. This check needs a reachable API server. Edit a small section, save, validate, read the feedback, and repeat.
+Use client-side dry-run for quick checks as you edit. In Step 5 and Drill 3, use `--dry-run=server --validate=strict` to check the manifest against the schema without saving it. All `kubectl apply` checks here, client-side ones too, need a reachable API server. Edit a small section, save, validate, read the feedback, and repeat.
 
 ### Step 1: Install the editing baseline
 
@@ -1164,7 +1164,7 @@ kubectl apply -f drill-indent.yaml --dry-run=server --validate=strict &&
 rm -f drill-indent.yaml
 ```
 
-Move `labels:` under `metadata:` and move `app: misplaced` under `labels:`. Use visual selection and `>` or `<` if that is faster than manual spaces. Validate after saving.
+Move `labels:` under `metadata:` and move `app: misplaced` under `labels:`. Use visual selection and `>` or `<` if that is faster than manual spaces. Validate after saving. Without a cluster, the check fails and the file stays. Check by eye instead: `labels:` has two spaces before it, like `name: drill-indent`, and `app: misplaced` has four.
 
 ### Drill 4: Replace One Image Safely
 
