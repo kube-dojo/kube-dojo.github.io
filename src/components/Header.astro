@@ -162,8 +162,12 @@ const nav = isUk
 <style>
   /* Exact POC v2 values */
   .kd-header-shell { position: sticky; top: 0; z-index: 100; }
+  /* Starlight's own header around the bar has a height, padding and a lower border. The bar fills it from
+     edge to edge and leaves the border to it, or it reaches over "On this page" (#5160). */
+  .kd-header-shell:not(.kd-header-standalone) { height: calc(100% + 2 * var(--sl-nav-pad-y)); margin-top: calc(-1 * var(--sl-nav-pad-y)); }
   .kd-topbar { background: white; border-bottom: 1px solid #E5E7EB; padding: 0 1.5rem; display: flex; align-items: center; gap: 1rem; height: 3.5rem; }
   :global([data-theme='dark']) .kd-topbar { background: #1F2937; border-bottom-color: #374151; }
+  .kd-header-shell:not(.kd-header-standalone) .kd-topbar { height: 100%; border-bottom: 0; }
   .kd-logo { font-weight: 800; font-size: 1.125rem; letter-spacing: -0.5px; display: flex; align-items: center; gap: 0.5rem; color: #0F172A; text-decoration: none; }
   :global([data-theme='dark']) .kd-logo { color: white; }
   .kd-logo-icon { width: 1.75rem; height: 1.75rem; background: #326CE5; border-radius: 0.4rem; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.875rem; font-weight: 900; }
