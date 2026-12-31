@@ -430,10 +430,17 @@ Exercise scenario: you need `legacy-api.internal` to resolve to `10.0.5.100` for
 
 ```bash
 # Capture the current ConfigMap before editing.
-kubectl get configmap coredns -n kube-system -o yaml > coredns-before.yaml
+saved=coredns-before-$(date +%Y%m%d-%H%M%S).yaml
+kubectl get configmap coredns -n kube-system -o yaml > "$saved"
 
-# Open the live ConfigMap in your editor.
-kubectl edit configmap coredns -n kube-system
+# Open the live ConfigMap in your editor, but only when the copy is not empty.
+test -s "$saved" && kubectl edit configmap coredns -n kube-system
+```
+
+Each run saves a new file, so a second edit does not overwrite the first copy. To go back, name the copy made before the wrong edit; `$saved` is only the newest one. `sed` removes the old `resourceVersion`, because the API server refuses a replace that carries an outdated one.
+
+```bash
+sed '/^  resourceVersion:/d' coredns-before-20261231-093000.yaml | kubectl replace -f -
 ```
 
 Do not use CoreDNS customizations to hide poor Service naming. If a team keeps confusing `db` in multiple namespaces, adding a global DNS alias may make the next outage harder to diagnose because the name no longer reflects ownership or namespace. Prefer explicit application configuration, stable naming conventions, and namespace-qualified Service references before you reach for cluster-wide DNS rewrites.
