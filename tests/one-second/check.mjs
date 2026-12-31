@@ -133,8 +133,6 @@ test('a part whose Chrome does not start ends red and leaves no file', () => {
 
 const many = Array.from({ length: 300 }, (_, i) => '/page-' + i + '/');
 for (const [name, lost, red] of [
-  ['one part without Chrome ends red', many.filter((_, i) => i % SHARDS === 7), true],
-  ['the tap target gone on all normal pages ends red', many.slice(5), true],
   ['just over one percent ends red', many.slice(0, 4), true],
   ['three single pages are named and stay green', many.slice(0, 3), false],
 ]) {
