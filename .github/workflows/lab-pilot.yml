@@ -147,6 +147,8 @@ jobs:
           set -eu
           sed -n '945s/^# Add: //p' "$PAGE" > "$1"
           echo '*/2 * * * * echo "HOME=$HOME USER=${USER-unset}" >> "$HOME/lab/environment"' >> "$1"
+          # crontab compares whole seconds. A scripted edit can finish in the same one.
+          touch -d '2 minutes ago' "$1"
           EDIT
           chmod 755 editor
           runuser -u kdclock -- env -u USER PAGE="$PWD/$page" VISUAL="$PWD/editor" EDITOR="$PWD/editor" \
@@ -264,6 +266,7 @@ jobs:
           vanish=$!
           run 674
           wait "$vanish"
+          grep -F 'code 24' "$log"
           grep -F 'warning: source files vanished from /home' "$log"
           grep -F 'Backup finished successfully' "$log"
           test -f "$stage/home/aaa"
@@ -308,10 +311,16 @@ jobs:
           wait "$clock_pid" || clock_status=$?
           cat clock.out
           if crontab -u kdclock -l; then crontab -u kdclock -r; clock_status=1; fi
-          userdel -r kdclock
-          userdel -r kdpeer
-          test ! -e /home/kdclock
-          test ! -e /home/kdpeer
+          for account in kdclock kdpeer; do
+            if loginctl show-user "$account" >/dev/null 2>&1; then loginctl terminate-user "$account"; fi
+            deadline=$((SECONDS + 30))
+            while pgrep -u "$account" >/dev/null; do
+              if (( SECONDS >= deadline )); then ps -u "$account"; exit 1; fi
+              sleep 0.2
+            done
+            userdel -r "$account"
+            test ! -e "/home/$account"
+          done
           echo "Test homes removed. Daily=$daily_status cron=$clock_status"
           test "$daily_status:$clock_status" = 0:0
           GUEST
