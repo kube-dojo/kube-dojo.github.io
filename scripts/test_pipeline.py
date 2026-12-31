@@ -4440,6 +4440,37 @@ class TestSafetyGuards(unittest.TestCase):
         self.assertTrue(result.startswith("---"), "Should start with frontmatter after stripping")
 
 
+class TestCoverageTitles(unittest.TestCase):
+    def test_week_next_and_lesson_show_title_as_text_after_one_decode(self):
+        from html.parser import HTMLParser
+
+        from local_api_monitor import render_coverage_page
+        from quality.lesson_progress import lesson_progress
+
+        example = "Module 1.3: Workload Rightsizing & Optimization"
+        plain = 'R&D < "budget" &notebook'
+        now = datetime.now(UTC)
+        path = "platform/module-1.3-rightsizing.md"
+        changes = [{"paths": [f"src/content/docs/{path}"], "date": now.isoformat()}]
+        for source, expected in (
+            ("Module 1.3: Workload Rightsizing &amp; Optimization", example),
+            (plain, plain),
+            ("&lt;b&gt;A&#38;B&lt;/b&gt; &amp;lt;i&amp;gt;", "<b>A&B</b> &lt;i&gt;"),
+        ):
+            with self.subTest(title=source):
+                page = {"path": path, "locale": "en", "type": "module", "title": source,
+                        "review_recorded": False, "acceptance_recorded": False,
+                        "layers": {"lab_execution": "unknown"}}
+                progress = lesson_progress(REPO_ROOT, {"pages": [page]}, changes, now)
+                parser = HTMLParser()
+                text = []
+                parser.handle_data = text.append
+                parser.feed(render_coverage_page("", progress))
+                parser.close()
+                self.assertEqual(sum(expected in node for node in text), 3, text)
+                self.assertEqual(page["title"], source)
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------

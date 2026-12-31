@@ -1,6 +1,8 @@
 """Read-only coverage and operations pages for the local monitor."""
 
-from html import escape
+import re
+from html import escape, unescape
+from html.entities import html5
 
 
 def _page(title: str, top_nav: str, sections: str, *, operations: bool = False) -> str:
@@ -32,6 +34,19 @@ def _metric(label: str, count: int | None) -> str:
     return f'<span class="coverage-metric"><strong>{value}</strong><span>{label}</span></span>'
 
 
+def _lesson_title(title: object) -> str:
+    """Decode complete references once, then escape the result as HTML text."""
+    def decode(match: re.Match[str]) -> str:
+        # unescape alone also consumes prefixes of plain text such as "&notebook".
+        if match[1].startswith("#"):
+            return unescape(match[0])
+        return html5.get(match[1], match[0])
+
+    # A Unicode code point needs at most seven decimal or six hex digits.
+    reference = r"&((?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6});)"
+    return escape(re.sub(reference, decode, str(title)))
+
+
 def _track(name: str, lessons: list[dict], *, practice_known: bool, records_known: bool) -> str:
     metrics = _metric('Lessons', len(lessons)) + ''.join(
         _metric(label, sum(lesson[key] is True for lesson in lessons) if known else None)
@@ -43,7 +58,7 @@ def _track(name: str, lessons: list[dict], *, practice_known: bool, records_know
     items = []
     for lesson in lessons:
         needs = ', '.join(lesson['needs']) if records_known else 'Lesson checks are unavailable'
-        items.append(f'<li><strong>{escape(str(lesson["title"]))}</strong>'
+        items.append(f'<li><strong>{_lesson_title(lesson["title"])}</strong>'
                      f'<span>{escape(needs or "No work recorded as needed")}</span></li>')
     return (f'<details class="coverage-track"><summary><span class="coverage-track-name">{escape(name)}</span>'
             f'<span class="coverage-metrics">{metrics}</span></summary>'
@@ -60,7 +75,7 @@ def render_coverage_page(top_nav: str, progress: dict) -> str:
     else:
         items = []
         for name, count, title in recent:
-            updated = f'Updated {escape(str(title))}' if title else f'Updated {count} lessons'
+            updated = f'Updated {_lesson_title(title)}' if title else f'Updated {count} lessons'
             more = count - 1
             if title and more:
                 updated += f' and {more} more'
@@ -74,7 +89,7 @@ def render_coverage_page(top_nav: str, progress: dict) -> str:
     elif upcoming:
         track, lesson = upcoming
         action = lesson['needs'][0]
-        next_html = (f'<p><strong>{escape(str(lesson["title"]))}</strong><br>'
+        next_html = (f'<p><strong>{_lesson_title(lesson["title"])}</strong><br>'
                      f'{escape(track)} · {escape(action)}.</p>')
     elif any(lesson['practice'] is False for _, lessons in tracks for lesson in lessons):
         next_html = '<p>Finish adding Daily Dojo practice where it is still missing.</p>'
