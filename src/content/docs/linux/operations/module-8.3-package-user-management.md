@@ -114,7 +114,7 @@ if [ -n "$version" ] && [ "$version" != '(none)' ]; then sudo apt install "nginx
 
 The `-y` flag is useful in automation, but it removes a moment where a human would normally notice surprise removals or unexpected repositories. In scripts, compensate by making the package list explicit, pinning versions when needed, and testing on disposable systems before touching production. A package command should be repeatable enough that the next operator can rerun it without needing to remember the conversation that created it.
 
-Searching and inspecting packages is how you convert a vague request into a controlled change. A ticket that says "install a web server" should lead you to compare available packages, inspect dependencies, and confirm the package name, not to guess. `apt show` gives the maintainer, version, dependency list, and description; `apt list --installed` tells you what is already on the host.
+For a request to install a web server, use `apt show` to check the maintainer, version, dependencies, and description. Use `apt list --installed` to see what’s already on the host. In this [Ubuntu 26.04 nginx example](https://packages.ubuntu.com/resolute/nginx) on amd64, the `=` beside `nginx-common` requires the same version as `nginx`. Your version and dependencies can vary with your release, architecture, and configured repositories.
 
 ```bash
 # Search for packages by name or description
@@ -123,8 +123,8 @@ apt search "web server"
 # Show detailed info about a package (installed or available)
 apt show nginx
 # Package: nginx
-# Version varies with your release and configured repositories.
-# Depends: libc6, libpcre2-8-0, libssl3, zlib1g
+# Version: 1.28.3-2ubuntu1.16
+# Depends: libc6 (>= 2.34), libcrypt1 (>= 1:4.1.0), libpcre2-8-0 (>= 10.22), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4), nginx-common (= 1.28.3-2ubuntu1.16)
 # Description: small, powerful, scalable web/proxy server
 
 # List installed packages
