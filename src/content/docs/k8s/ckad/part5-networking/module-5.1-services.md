@@ -729,17 +729,35 @@ kubectl delete deploy/drill5 svc/drill5
 
 ### Drill 6: Cross-Namespace Service Access (Target: 3 minutes)
 
+Check that `kubectl config current-context` points to your own disposable lab cluster. You need permission to create and delete namespaces. Run the whole block together. The client Pod needs the server namespace in the URL because a short Service name would look in the client's own namespace.
+
 ```bash
-# Create namespace and service
-kubectl create ns drill6
-kubectl create deployment drill6-app --image=nginx -n drill6
-kubectl expose deployment drill6-app --port=80 -n drill6
+bash -eu <<'DRILL'
+context=$(kubectl config current-context)
+lab() { kubectl --context "${context:?}" "$@"; }
+run="drill6-$RANDOM-$RANDOM"
+server="$run-server"
+client="$run-client"
 
-# Access from default namespace
-kubectl run test --image=busybox --rm -i --restart=Never -- wget -qO- drill6-app.drill6:80
+# Both creates must succeed before we put anything in either namespace.
+lab create namespace "$server"
+lab create namespace "$client"
+lab -n "$server" create deployment drill6-app --image=nginx:1.30
+lab -n "$server" expose deployment drill6-app --port=80
+lab -n "$server" rollout status deployment/drill6-app --timeout=90s
 
-kubectl delete ns drill6
+# Retry the HTTP request while DNS and Service routing catch up.
+lab -n "$client" run test --image=curlimages/curl:8.23.0 --restart=Never \
+  --command -- curl -fsS --retry 5 --retry-all-errors --retry-delay 1 \
+  --max-time 5 "http://drill6-app.${server}:80"
+lab -n "$client" wait --for=jsonpath='{.status.phase}'=Succeeded pod/test --timeout=90s
+lab -n "$client" logs test
+
+lab delete namespace "$client" "$server"
+DRILL
 ```
+
+Look for `Welcome to nginx!` in the response, followed by deletion of both namespaces. The inner Bash shell stops on the first failure, including `AlreadyExists`, so cleanup runs only after a successful test. If the run stops early, leave any existing namespace alone. Reset your disposable lab or rerun the whole block with fresh names. Never run the deletion line on its own.
 
 ## Learner check
 
