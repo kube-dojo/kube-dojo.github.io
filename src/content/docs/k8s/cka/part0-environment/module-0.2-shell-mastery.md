@@ -287,7 +287,7 @@ kubectl_whereami
 
 ## Imperative YAML Generation and Safe Deletion
 
-Kubernetes exams and real incident response both reward a generate-edit-validate loop. Hand-writing a full manifest from an empty file is slow and error-prone because indentation, API version, field placement, and object shape all have to be correct at the same time. Imperative `kubectl` commands can produce a valid starting object, and `--dry-run=client -o yaml` lets you capture that object without creating it. You then edit the result deliberately and validate it before applying.
+Kubernetes exams and real incident response both reward a generate-edit-validate loop. Hand-writing a full manifest from an empty file is slow and error-prone because indentation, API version, field placement, and object shape all have to be correct at the same time. Imperative `kubectl` commands can produce a valid starting object, and `--dry-run=client -o yaml` lets you capture that object without creating it. You then edit the result deliberately and validate it before applying. Work in a new, empty directory, because `>` replaces an existing file of the same name without asking.
 
 ```bash
 # Optional interactive variable for a focused shell session.
@@ -297,13 +297,14 @@ export do='--dry-run=client -o yaml'
 The variable is a convenience, not a requirement. It expands to two ordinary `kubectl` flags, so you should know the long form even if you use the short variable interactively. In shared documentation, prefer the long flags when clarity matters; in a personal timed drill, the variable is reasonable if you have practiced it and can recover when it is unset.
 
 ```bash
-# Generate a Pod manifest without creating the Pod.
+# Generate a Pod manifest in a new directory without creating the Pod.
+cd "$(mktemp -d)"
 kubectl run nginx --image=nginx --dry-run=client -o yaml > pod.yaml
 ```
 
 ```bash
 # The same idea using the optional interactive variable.
-kubectl run nginx --image=nginx $do > pod.yaml
+kubectl run nginx --image=nginx $do
 ```
 
 Deployments are a common place where generation saves time because the object has nested selectors, pod templates, and replica settings. The generated YAML is not always the final answer, but it gives you valid structure. You can add resource requests, labels, node selectors, tolerations, or probes in the right region instead of building the whole object from memory.
@@ -452,7 +453,7 @@ kubectl config use-context prod<TAB>
 
 ```bash
 # YAML generation with the explicit flags.
-kubectl run nginx --image=nginx --dry-run=client -o yaml > nginx.yaml
+kubectl run nginx --image=nginx --dry-run=client -o yaml
 ```
 
 ```mermaid
@@ -689,19 +690,20 @@ The function should print your active context and then show `namespace=kube-syst
 
 ### Task 3: Generate and validate YAML
 
-Generate a Pod, Deployment, Service, ConfigMap, and Secret using client-side dry-run output. Validate the files without creating live resources, then inspect at least one file to identify where you would add labels, resource limits, or selectors.
+Generate a Pod, Deployment, Service, ConfigMap, and Secret using client-side dry-run output. Start in another new directory, so the files you edited earlier stay as they are. Validate the files without creating live resources, then inspect at least one file to identify where you would add labels, resource limits, or selectors.
 
 ```bash
-kubectl run nginx --image=nginx $do > pod.yaml
-kubectl create deployment web --image=nginx --replicas=3 $do > deploy.yaml
-kubectl create service clusterip web --tcp=80:80 $do > svc.yaml
-kubectl create configmap app-config --from-literal=mode=practice $do > cm.yaml
-kubectl create secret generic app-secret --from-literal=password=demo-password $do > secret.yaml
-kubectl apply -f pod.yaml --dry-run=client
-kubectl apply -f deploy.yaml --dry-run=client
-kubectl apply -f svc.yaml --dry-run=client
-kubectl apply -f cm.yaml --dry-run=client
-kubectl apply -f secret.yaml --dry-run=client
+cd "$(mktemp -d)"
+kubectl run nginx --image=nginx $do > practice-pod.yaml
+kubectl create deployment web --image=nginx --replicas=3 $do > practice-deploy.yaml
+kubectl create service clusterip web --tcp=80:80 $do > practice-svc.yaml
+kubectl create configmap app-config --from-literal=mode=practice $do > practice-cm.yaml
+kubectl create secret generic app-secret --from-literal=password=demo-password $do > practice-secret.yaml
+kubectl apply -f practice-pod.yaml --dry-run=client
+kubectl apply -f practice-deploy.yaml --dry-run=client
+kubectl apply -f practice-svc.yaml --dry-run=client
+kubectl apply -f practice-cm.yaml --dry-run=client
+kubectl apply -f practice-secret.yaml --dry-run=client
 ```
 
 <details><summary>Solution</summary>
@@ -715,9 +717,9 @@ Each generation command should produce a YAML file and each validation command s
 Use a harmless Pod name from your lab or create a disposable Pod if your environment allows it. Inspect it before deletion, then delete it normally. Only practice immediate deletion on disposable resources, and write down why force deletion would or would not be acceptable in the situation.
 
 ```bash
-kubectl run delete-practice --image=nginx --restart=Never
-kubectl get po delete-practice -o wide
-kubectl describe po delete-practice
+kubectl run delete-practice --image=nginx --restart=Never &&
+kubectl get po delete-practice -o wide &&
+kubectl describe po delete-practice &&
 kubectl delete po delete-practice
 ```
 
@@ -746,11 +748,11 @@ Compare the hostname with the task instructions before querying Pods. If the hos
 
 ### Task 6: Clean up practice files
 
-Remove generated YAML files only after you have validated them and learned from their structure. Cleanup is part of shell mastery because it keeps future directory listings and accidental `kubectl apply -f .` commands from including stale practice artifacts.
+Remove the YAML files from Task 3 only after you have validated them and learned from their structure. Copy any file you want to keep to your own directory first. Cleanup is part of shell mastery because it keeps future directory listings and accidental `kubectl apply -f .` commands from including stale practice artifacts.
 
 ```bash
 ls -la *.yaml
-rm -f pod.yaml deploy.yaml svc.yaml cm.yaml secret.yaml
+rm -f practice-pod.yaml practice-deploy.yaml practice-svc.yaml practice-cm.yaml practice-secret.yaml
 ```
 
 <details><summary>Solution</summary>

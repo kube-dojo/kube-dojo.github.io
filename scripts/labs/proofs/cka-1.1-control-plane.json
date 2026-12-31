@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "c5706541417bb071790e1842a510930fd2f691c0520baed7fc285fa18718028a",
+  "page_sha256": "4c5735be6ac9887edf26bb81472d26aae262036dcdba3a8f2361408655715d70",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -277,7 +277,7 @@
       "heading": "Practice Drills",
       "line": 1374,
       "lang": "bash",
-      "sha256": "39e63fab29fd52ddf1b7a0be1e36ae87b3a9b1b966cfaa76d11dfd13f67d770c",
+      "sha256": "c8e33184483ffcbac860e615db2aa198ec8d2374d4dd53ddca0168db5430cc80",
       "run": "skip",
       "reason": "Drill 5 follows controller-manager logs with kubectl logs -f, which does not return, and it uses the default kubectl. One Bash process cannot run that watch."
     },

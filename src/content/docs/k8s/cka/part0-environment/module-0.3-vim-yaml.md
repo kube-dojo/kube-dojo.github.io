@@ -244,9 +244,10 @@ Distinguishing visual editor presentation from raw byte serialization prevents c
 
 ### 2.1 Verify the Configuration Instead of Trusting It
 
-A senior workflow verifies assumptions. After writing `.vimrc`, open a scratch YAML file, press Tab at the start of a line, save, and inspect the file with tools that expose hidden characters. This short check proves that your editor is writing spaces, not just displaying something that looks like spaces.
+A senior workflow verifies assumptions. After writing `.vimrc`, open a scratch YAML file, press Tab at the start of a line, save, and inspect the file with tools that expose hidden characters. This short check proves that your editor is writing spaces, not just displaying something that looks like spaces. Work through Parts 2 to 6 in a new directory, away from your own files.
 
 ```bash
+cd "$(mktemp -d)"
 cat << 'EOF' > vimrc-check.yaml
 apiVersion: v1
 kind: Pod
@@ -377,10 +378,10 @@ One efficient repair path is to use visual line selection so the two related lin
 5. Press `>` once to indent both selected lines by `shiftwidth`, which your `.vimrc` set to two spaces.
 6. Press `Esc`, type `:wq`, and press `Enter`.
 
-Validate the repair immediately after saving so you know whether the indentation change moved the labels under the intended parent. If validation still fails, reopen the same small area instead of scanning the whole file from the top.
+Validate the repair immediately after saving so you know whether the indentation change moved the labels under the intended parent. If validation still fails, `&&` skips the removal, so reopen the file at the same small area instead of scanning it from the top.
 
 ```bash
-kubectl apply -f broken-pod-edit.yaml --dry-run=server --validate=strict
+kubectl apply -f broken-pod-edit.yaml --dry-run=server --validate=strict &&
 rm -f pod-edit.yaml broken-pod-edit.yaml
 ```
 
@@ -477,7 +478,7 @@ spec:
 Validate and clean up only after inspecting that alignment, because a manifest can look almost correct while placing the second container under the wrong parent. The dry-run confirms the API shape, and the cleanup keeps later drills from reusing stale files.
 
 ```bash
-kubectl apply -f multi-container-edit.yaml --dry-run=client
+kubectl apply -f multi-container-edit.yaml --dry-run=client &&
 rm -f multi-container-edit.yaml
 ```
 
@@ -537,8 +538,8 @@ Press `n` to move through image lines. If the task is to change only the nginx i
 Save, validate, and clean up after checking the replacement with a normal shell command. The validation step catches YAML and schema mistakes, while the `grep` inspection catches the intent mistake of changing too much or too little.
 
 ```bash
-kubectl apply -f version-replace.yaml --dry-run=client
-grep "nginx:1.26" version-replace.yaml
+kubectl apply -f version-replace.yaml --dry-run=client &&
+grep "nginx:1.26" version-replace.yaml &&
 rm -f version-replace.yaml
 ```
 
@@ -583,7 +584,7 @@ The block to delete is exactly two lines: `- name: REMOVE_ME` and `value: tempor
 Save and validate once the two-line item is gone, then inspect the remaining `env:` list if validation reports a nearby problem. A clean delete should leave `KEEP_ME` as a complete list item and should not leave a dangling `value` field behind.
 
 ```bash
-kubectl apply -f delete-block.yaml --dry-run=client
+kubectl apply -f delete-block.yaml --dry-run=client &&
 rm -f delete-block.yaml
 ```
 
@@ -638,7 +639,7 @@ Inside vim, replace tabs with two spaces, then review the affected block before 
 Save, validate, and remove the file only after the parser and schema checks agree with the repaired structure. If validation still complains, use line numbers and `:set list` to inspect the smallest area around the reported error.
 
 ```bash
-kubectl apply -f tabs-pod.yaml --dry-run=client
+kubectl apply -f tabs-pod.yaml --dry-run=client &&
 rm -f tabs-pod.yaml
 ```
 
@@ -692,7 +693,7 @@ The corrected block should keep the `ports` list structure unchanged while chang
 Validate and clean up after the type correction so the exercise ends with a confirmed-good file rather than an assumed-good file. This habit matters during the CKA because a later task can build on a manifest you edited minutes earlier.
 
 ```bash
-kubectl apply -f schema-error.yaml --dry-run=server --validate=strict
+kubectl apply -f schema-error.yaml --dry-run=server --validate=strict &&
 rm -f schema-error.yaml
 ```
 
@@ -741,7 +742,7 @@ The most useful pattern for resource creation is generate then edit. For example
 ```bash
 kubectl run generated-web --image=nginx:1.25 --dry-run=client -o yaml > generated-web.yaml
 vim generated-web.yaml
-kubectl apply -f generated-web.yaml --dry-run=client
+kubectl apply -f generated-web.yaml --dry-run=client &&
 rm -f generated-web.yaml
 ```
 
@@ -903,9 +904,10 @@ Success criteria for this step:
 
 ### Step 2: Create a valid baseline manifest
 
-Create a simple Pod manifest from the shell, then validate it before editing so you have a known-good starting point. When a baseline validates first, the next failure belongs to your edit rather than to a typo in the initial file.
+Create a simple Pod manifest in a new directory, then validate it before editing so you have a known-good starting point. When a baseline validates first, the next failure belongs to your edit rather than to a typo in the initial file.
 
 ```bash
+cd "$(mktemp -d)"
 cat << 'EOF' > exercise-pod.yaml
 apiVersion: v1
 kind: Pod
@@ -1099,12 +1101,13 @@ Success criteria for this step:
 
 ### Drill 1: Two-Minute Pod Edit
 
-Generate a Pod skeleton, add labels, and validate it as a short timed drill. The aim is to make the generate-edit-check loop feel automatic while still preserving the discipline of checking label indentation before you trust the file.
+Generate a Pod skeleton in a new directory, add labels, and validate it as a short timed drill. Stay there for the other drills. If a check fails, the file remains: repair it and run the last lines again. The aim is to make the generate-edit-check loop feel automatic while still preserving the discipline of checking label indentation before you trust the file.
 
 ```bash
+cd "$(mktemp -d)"
 kubectl run drill-web --image=nginx:1.25 --dry-run=client -o yaml > drill-web.yaml
 vim drill-web.yaml
-kubectl apply -f drill-web.yaml --dry-run=client
+kubectl apply -f drill-web.yaml --dry-run=client &&
 rm -f drill-web.yaml
 ```
 
@@ -1132,7 +1135,7 @@ spec:
 EOF
 
 vim drill-delete.yaml
-kubectl apply -f drill-delete.yaml --dry-run=client
+kubectl apply -f drill-delete.yaml --dry-run=client &&
 rm -f drill-delete.yaml
 ```
 
@@ -1157,7 +1160,7 @@ spec:
 EOF
 
 vim drill-indent.yaml
-kubectl apply -f drill-indent.yaml --dry-run=client
+kubectl apply -f drill-indent.yaml --dry-run=server --validate=strict &&
 rm -f drill-indent.yaml
 ```
 
@@ -1183,8 +1186,8 @@ spec:
 EOF
 
 vim drill-replace.yaml
-grep "image:" drill-replace.yaml
-kubectl apply -f drill-replace.yaml --dry-run=client
+grep "image:" drill-replace.yaml &&
+kubectl apply -f drill-replace.yaml --dry-run=client &&
 rm -f drill-replace.yaml
 ```
 
@@ -1197,7 +1200,7 @@ If nano is your backup editor, repeat Drill 1 with nano and compare the result a
 ```bash
 kubectl run nano-drill --image=nginx:1.25 --dry-run=client -o yaml > nano-drill.yaml
 nano nano-drill.yaml
-kubectl apply -f nano-drill.yaml --dry-run=client
+kubectl apply -f nano-drill.yaml --dry-run=client &&
 rm -f nano-drill.yaml
 ```
 

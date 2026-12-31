@@ -1176,7 +1176,7 @@ Expected results: both waits print `condition met`, then `deployment "drill-myst
 
 ### Practice Drills
 
-These drills use direct commands for a kubeadm-style setup. Before running Drill 2, 3, or 7, define `drill_wait_static_pod` from the start of Drill 2 in your Bash session.
+These drills use direct commands for a kubeadm-style setup. Before running Drill 2, 3, or 7, define `drill_wait_static_pod` from the start of Drill 2 in your Bash session. Drills 2 and 3 end by deleting `drill-pod` and `drill-deploy`. If `kubectl get pod/drill-pod deployment/drill-deploy` finds one before you start, treat it as yours and skip that drill.
 
 **Lesson advice.** Run node commands on the control plane node itself, and run anything that breaks a component only on a disposable cluster.
 
@@ -1375,11 +1375,11 @@ kubectl logs -n kube-system -l component=kube-apiserver --tail=20 | grep -i erro
 kubectl logs -n kube-system -l component=kube-controller-manager -f | grep -i "replicaset\|deployment"
 
 # Terminal 2: Create, scale, delete deployment
-kubectl create deployment watch-me --image=nginx:1.30 --replicas=2
-kubectl rollout status deployment watch-me
+kubectl create deployment watch-me --image=nginx:1.30 --replicas=2 &&
+kubectl rollout status deployment watch-me &&
 
-kubectl scale deployment watch-me --replicas=5
-kubectl rollout status deployment watch-me
+kubectl scale deployment watch-me --replicas=5 &&
+kubectl rollout status deployment watch-me &&
 
 kubectl delete deployment watch-me
 
