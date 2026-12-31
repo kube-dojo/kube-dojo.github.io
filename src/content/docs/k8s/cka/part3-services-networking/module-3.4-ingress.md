@@ -129,7 +129,7 @@ Meanwhile, the official Kubernetes Ingress documentation states: *"The Kubernete
 
 When an organization chooses a controller today, the decision should include active maintenance status, Kubernetes version compatibility, Gateway API support, cloud integration, security policy support, observability, and how controller-specific annotations will be migrated later.
 
-This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates an `IngressClass` named `contour`. Setting `contour.ingressClass.default=false` avoids a multiple-default `IngressClass` admission conflict for classless `Ingress` objects on an existing cluster, while leaving `envoy.useHostPort` at the chart's default (`false`) avoids host-port `80`/`443` conflicts with existing workloads; enable `envoy.useHostPort` only for the local `kind` `extraPortMappings` access path shown below. Always pin a released version instead of applying manifests from a moving `main` branch. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
+This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates an `IngressClass` named `contour`. Setting `contour.ingressClass.default=false` keeps this installation from changing which class new Ingresses receive by default, while leaving `envoy.useHostPort` at the chart's default (`false`) avoids host-port `80`/`443` conflicts with existing workloads. Enable `envoy.useHostPort` only for the local `kind` `extraPortMappings` access path shown below. Always pin a released version instead of applying manifests from a moving `main` branch. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
 
 ```yaml
 # kind-config.yaml (from Project Contour's kind guide: maps host ports 80/443 to the worker node)
@@ -153,10 +153,7 @@ helm repo add contour https://projectcontour.github.io/helm-charts/
 helm repo update
 
 # Install Project Contour v1.33.8 (pinned Helm chart version 0.9.0)
-# Mark the lab IngressClass non-default (contour.ingressClass.default=false) so this install does not
-# break classless Ingress admission on a cluster that already has a default IngressClass (Kubernetes
-# rejects new classless Ingresses when more than one IngressClass is marked default).
-# Every manifest in this module sets ingressClassName: contour explicitly.
+# Keep the cluster's existing default. Explicitly select contour for lab routes.
 #
 # Existing cluster (LoadBalancer Service or kubectl port-forward — keeps envoy.useHostPort.*=false
 # so Envoy does not request node host ports 80/443 that may conflict with existing workloads):
@@ -199,11 +196,15 @@ kubectl get svc -n projectcontour
 kubectl get ingressclass
 ```
 
-Starting in Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker next to any `IngressClass` annotated with `ingressclass.kubernetes.io/is-default-class: "true"`, matching the UX of `kubectl get storageclass`. Because Kubernetes's admission controller rejects new `Ingress` objects that omit `ingressClassName` whenever more than one `IngressClass` is marked default, the install command above overrides the chart's `default: true` setting with `--set contour.ingressClass.default=false` so it will not break classless Ingress creation on an existing cluster. If you want to observe the `(default)` marker in `kubectl get ingressclass`, do so on a disposable cluster with no other default class (by omitting `--set contour.ingressClass.default=false` or setting it to `true`). `ingressClassName` is the handshake between an Ingress resource and the controller that should process it. In clusters with one default class, an omitted class may still work, but that habit becomes fragile when a platform has multiple controllers. A cluster might have one controller for public internet traffic, another for private internal traffic, and another for a cloud-native application load balancer; an unclassified Ingress can be ignored, claimed by the wrong default, or rejected by admission policy. <!-- exam-version-literal: historical 1.36 -->
+Starting in Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker beside each class annotated with `ingressclass.kubernetes.io/is-default-class: "true"`. Check those markers before installing a controller. <!-- exam-version-literal: historical 1.36 -->
+
+What if several classes are marked default? The [1.37 guide](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/#default-ingress-class) describes rejection. On the exercise's Kubernetes 1.37.0 cluster, the `DefaultIngressClass` admission plugin assigns the **most recently created** default when a new Ingress omits both `spec.ingressClassName` and the legacy `kubernetes.io/ingress.class` annotation. Equal creation timestamps favor the lexicographically first name. The time you added the annotation does not decide the winner. <!-- exam-version-literal: example 1.37 -->
+
+If the newer controller serves public traffic, an Ingress intended for a private network could get the public class. Keep at most one default, set `contour.ingressClass.default=false` when installing alongside it, and name the intended class in each route.
 
 ## Designing Path and Host Routing
 
-A simple Ingress routes one or more HTTP paths to backend Services. The backend is a Service name and Service port, not a Pod IP, because Kubernetes wants the routing rule to survive Pod replacement and scaling events. That design keeps the Ingress focused on Layer 7 decisions while Services keep doing the stable load-balancing work you learned earlier in the networking track.
+In these Contour examples, a path names a Service and its port. The Service gives the route a stable target as Pods change. The Kubernetes Ingress API also accepts a `backend.resource` reference to an object in the same namespace. Choose exactly one of `service` and `resource`. Contour `v1.33.8` requires a Service for this path, logs an error for a resource backend and skips that path. Check both the stored Ingress and the controller logs when an accepted rule fails to serve traffic.
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -571,7 +572,7 @@ Use the table below as general diagnostic heuristics and starting expectations f
 
 An empty `ADDRESS` usually means the controller did not claim or reconcile the Ingress, or that the controller's own Service has no external load-balancer address yet (common on local `kind` clusters without a `LoadBalancer` provider). Other causes include a missing controller, a wrong `ingressClassName`, a class that points to a different controller, or a controller that lacks permission to update status. A `404` usually means the controller is alive but the request did not match the host and path combination you expected. A `503` usually means the route matched but the backend Service has no usable endpoints.
 
-Default backends are useful when you want unmatched requests to land somewhere deliberate. Without a default backend, an unmatched host or path typically receives the controller's own default response. With a default backend, you can return a branded error page, a catch-all service, or a controlled response that helps operations distinguish between "the controller is working" and "the route is not configured."
+Which requests reach `defaultBackend`? Contour `v1.33.8` turns it into a hostless rule on Envoy's wildcard virtual host (`*`). Envoy `v1.38.9` selects the virtual host first and searches that host's routes. Predict what happens to `/missing` with and without the host `api.example.com`.
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -580,7 +581,7 @@ metadata:
   name: default-backend-ingress
 spec:
   ingressClassName: contour
-  defaultBackend:                    # Catch-all
+  defaultBackend:                    # For hosts without a more specific match
     service:
       name: default-service
       port:
@@ -598,6 +599,8 @@ spec:
               number: 80
 ```
 
+With `path: /` and `pathType: Prefix`, even `api.example.com/missing` reaches `api-service`. Narrow the prefix to `/api` and the same request gets Envoy's local `404`. The exact host still wins, so Envoy never retries the wildcard. Change only the host to `other.example.com` and `/missing` reaches `default-service`. To catch misses on the exact host too, add a separate `/` prefix there pointing to the fallback Service.
+
 Exercise scenario: you apply an Ingress with `ingressClassName: contour`, `kubectl get ingress` shows an address, and `/api/users` returns a frontend page. The best first check is not the controller Pod restart count; it is whether the `/api` path uses `Prefix`, whether a more specific rule exists for that hostname, and whether the request includes the host header that matches the rule you think you are testing.
 
 ### Worked Request Walkthrough
@@ -610,7 +613,7 @@ After TLS termination, the controller reads the HTTP request line and headers. T
 
 For `pathType: Prefix`, Kubernetes defines path elements rather than a naive string prefix in the common case. A route for `/api` is intended to match `/api` and `/api/users`, but you should still be precise when trailing slashes or similarly named paths appear. A route for `/api` should not be treated as a casual match for every application path that merely begins with the same letters, and controller documentation is worth reading when behavior gets subtle.
 
-Once a rule matches, the controller forwards the request toward the named Service and port. This is where many wrong mental models break down. The Ingress backend does not point to a Deployment, a ReplicaSet, or a Pod label selector; it points to a Service, and the Service then points to endpoints derived from selected Pods that are ready enough to receive traffic.
+For this Contour route, inspect the Service name and port, then check its ready endpoints. The Ingress does not select Pods by label. The Service selector determines which Pods can supply those endpoints.
 
 That separation gives you a clean troubleshooting sequence. If the Ingress rule names `api` on port `80`, start by confirming that a Service named `api` exists in the same namespace and exposes port `80`. Then confirm that the Service selector matches the intended Pods. Finally, confirm that the Pods are running and ready, because a Service without endpoints is a common cause of route-matched but backend-unavailable responses.
 
@@ -650,7 +653,7 @@ The backend Services still matter when the controller is healthy. If readiness p
 
 Path ownership should be written down for shared hostnames. If one team owns `/api` and another owns `/api/admin`, the teams need agreement about precedence, rewrites, authentication, and rollout order. Otherwise a harmless-looking route can shadow a more specific route or change the path a backend receives. Hostname-per-product boundaries are often easier to operate because ownership is visible in DNS and certificates.
 
-Default backends are useful, but they should be intentional. A default backend that returns a generic success page can hide missing route configuration by making every unmatched request look healthy. A better default response explains that no route matched, sets a clear status code, and gives operators enough information to determine whether the controller received the request. In production, observability matters more than a pretty fallback page.
+A fallback page that returns success can hide requests sent to an unknown hostname. Give that response a distinct status and log the requested host so operators can recognize this case.
 
 When comparing Ingress and Gateway API, do not frame the choice as "old versus new" only. The practical question is who owns the listener, who owns the route, how much behavior needs to be portable, and how many controller-specific features are already in use. A small existing Ingress with one host and one Service may not deserve urgent migration, while a new shared platform should strongly prefer the clearer Gateway API ownership model.
 
@@ -974,6 +977,95 @@ Expected results: `namespace/ingress-lab created`, `configmap/echo-template crea
 The single quotes around `default.conf.template` keep your local shell from expanding `${BACKEND_NAME}`; the `nginx:1.30` entrypoint renders the template inside each container from its environment variable at start-up so `api` always returns `api-backend` and `web` always returns `web-backend` on HTTP 200 for any path. Printing `.endpoints[*].conditions.ready` confirms the endpoints are ready to receive traffic (the default `get endpointslices` table hides readiness).
 
 </details>
+
+### Test competing defaults, host misses and unsupported backends
+
+Use **only this disposable cluster**. The next check temporarily marks two synthetic classes as defaults. Record their server timestamps now. You'll compare them after the routing checks, when you create a third class.
+
+```bash
+inglab_default() {
+  inglab create -f - -o jsonpath='{.metadata.name}{" "}{.metadata.creationTimestamp}{"\n"}' <<EOF
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: $1
+  annotations:
+    ingressclass.kubernetes.io/is-default-class: "true"
+spec:
+  controller: example.com/test
+EOF
+}
+inglab_default a-first
+inglab_default b-second
+```
+
+Recreate the default backend example using `api` for the exact host and `web` for the fallback. The trailing `*` in the kubectl rule sets `pathType: Prefix`. Keep the request fixed as you narrow the prefix, then change only the host. Use `/api/users` to check that the exact host still serves traffic.
+
+```bash
+inglab create ingress probe -n ingress-lab --class=contour \
+  --default-backend=web:80 --rule='api.example.com/*=api:80'
+inglab_expect_http 'api-backend [200]' api.example.com /missing
+inglab patch ingress probe -n ingress-lab --type=json -p='[
+  {"op":"replace","path":"/spec/rules/0/http/paths/0/path","value":"/api"}]'
+inglab_expect_http ' [404]' api.example.com /missing
+inglab_expect_http 'web-backend [200]' other.example.com /missing
+inglab_expect_http 'api-backend [200]' api.example.com /api/users
+```
+
+Can an accepted path disappear from the proxy? Give `/asset` a working Service first. Replace just its backend with a reference to the existing ConfigMap. Check what the API stored, what Envoy serves and what Contour logged.
+
+```bash
+inglab patch ingress probe -n ingress-lab --type=json -p='[
+  {"op":"add","path":"/spec/rules/0/http/paths/-","value":{"path":"/asset","pathType":"Exact",
+   "backend":{"service":{"name":"web","port":{"number":80}}}}}]'
+inglab_expect_http 'web-backend [200]' api.example.com /asset
+inglab patch ingress probe -n ingress-lab --type=json -p='[
+  {"op":"replace","path":"/spec/rules/0/http/paths/1/backend",
+   "value":{"resource":{"kind":"ConfigMap","name":"echo-template"}}}]'
+inglab get ingress probe -n ingress-lab -o jsonpath='{.spec.rules[0].http.paths[1].backend.resource.name}' | grep -Fx echo-template
+inglab_expect_http ' [404]' api.example.com /asset
+inglab logs -n projectcontour -l app=contour --tail=-1 | grep 'resource backends are not supported' | grep 'name=probe'
+inglab delete ingress probe -n ingress-lab
+```
+
+Now omit the class. A server dry run returns the admission decision without saving another Ingress. Compare the first two timestamps before testing the tie. For the newest test, verify that `z-newest` really is later than both older defaults.
+
+```bash
+inglab_stamp() { inglab get ingressclass "$1" -o jsonpath='{.metadata.creationTimestamp}'; }
+inglab_selection() {
+  local chosen
+  chosen=$(inglab create ingress class-test -n ingress-lab --default-backend=web:80 \
+    --dry-run=server -o jsonpath='{.spec.ingressClassName}') || return
+  echo "Expected $1, admitted $chosen"
+  [[ $chosen == "$1" ]]
+}
+inglab_first=$(inglab_stamp a-first)
+inglab_second=$(inglab_stamp b-second)
+if [[ -n $inglab_first && $inglab_first == "$inglab_second" ]]; then
+  inglab_selection a-first
+else
+  echo 'Timestamp tie NOT RUN (creation times differ)'
+fi
+inglab_default z-newest
+inglab_newest=$(inglab_stamp z-newest)
+if [[ -n $inglab_first && -n $inglab_second && $inglab_newest > $inglab_first && $inglab_newest > $inglab_second ]]; then
+  inglab_selection z-newest
+else
+  echo 'Newest test failed. Check all three creation timestamps.' >&2
+  false
+fi
+inglab delete ingressclass a-first b-second z-newest
+unset -f inglab_default inglab_stamp inglab_selection
+unset inglab_first inglab_second inglab_newest
+```
+
+| Check | Expected evidence |
+| --- | --- |
+| Original `/` prefix | `api.example.com /missing` returns `api-backend [200]` |
+| Narrowed `/api` prefix | `/missing` gives `[404]` on the exact host and `web-backend [200]` on the other host. `/api/users` still gives `api-backend [200]`. |
+| Resource backend | `echo-template` is stored. `/asset` changes from `web-backend [200]` to `[404]` and Contour logs `resource backends are not supported` for `probe`. |
+| Equal timestamps | `admitted a-first` if tied. Otherwise record `Timestamp tie NOT RUN`. |
+| Later timestamp | `admitted z-newest` even though its name sorts last. |
 
 ### Task 2: Create Path-Based Routing and Verify Longest-Path Precedence
 
@@ -1693,6 +1785,11 @@ fi
 Expected result: kind prints `Deleting cluster "cka-inglab-..."`, then the final line reads `Removed kind cluster cka-inglab-<suffix> and /tmp/cka-inglab.<suffix>.` Running the Cleanup block a second time in the same session refuses with `This session did not create a lab cluster; nothing removed.` and removes nothing. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also removes Contour, Envoy, and every object the tasks and drills created, because they exist only inside this run's cluster; the images Docker pulled for the kind node stay in your local image store, which kind does not manage. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$INGLAB_DIR/kubeconfig" "$INGLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-inglab.*` shows run directories, and each cluster name is `cka-inglab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `INGLAB_DOCKER_ID=$(<"$INGLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `INGLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
+
+- [Kubernetes default class selection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/network/defaultingressclass/admission.go#L101-L155) and [timestamp tie test](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/network/defaultingressclass/admission_test.go#L164-L171)
+- [Ingress backend types](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/networking/v1/types.go#L518-L529) and [validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/networking/validation/validation.go#L506-L518)
+- [Contour's hostless default rule](https://github.com/projectcontour/contour/blob/v1.33.8/internal/dag/ingress_processor.go#L365-L388), [wildcard host and resource handling](https://github.com/projectcontour/contour/blob/v1.33.8/internal/dag/ingress_processor.go#L171-L208)
+- [Envoy virtual host selection](https://github.com/envoyproxy/envoy/blob/v1.38.9/source/common/router/config_impl.cc#L2024-L2057) and [local 404](https://github.com/envoyproxy/envoy/blob/v1.38.9/source/common/router/router.cc#L510-L515)
 
 - [Ingress | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress/)
 - [Ingress Controllers | Kubernetes](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/)
