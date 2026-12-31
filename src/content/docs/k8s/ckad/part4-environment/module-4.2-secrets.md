@@ -65,20 +65,21 @@ kubectl create secret generic db-secret \
   --from-literal=host=db.example.com
 ```
 
-File-based creation is useful when the application already expects separate files, such as a username file and a password file. It also avoids placing the sensitive value directly in the command line, although the temporary files still need careful cleanup and should not be created in a repository directory. `--from-file` stores the file's bytes exactly, so write the files with `printf '%s'` (or `echo -n`) when the value must not end in a newline, then remove the files after the Secret exists.
+File-based creation is useful when the application already expects separate files, such as a username file and a password file. It also avoids placing the sensitive value directly in the command line, although the temporary files still need careful cleanup and should not be created in a repository directory. `--from-file` stores the file's bytes exactly, so write the files with `printf '%s'` (or `echo -n`) when the value must not end in a newline. A new directory from `mktemp -d` is readable only by you and keeps the files apart from your own files of the same names; remove that directory afterwards.
 
 ```bash
 # Create files with sensitive data, without a trailing newline
-printf '%s' 'admin' > username.txt
-printf '%s' 'example-password' > password.txt
+secret_dir=$(mktemp -d) &&
+printf '%s' 'admin' > "$secret_dir/username.txt" &&
+printf '%s' 'example-password' > "$secret_dir/password.txt"
 
 # Create Secret from files
 kubectl create secret generic db-secret \
-  --from-file=username=username.txt \
-  --from-file=password=password.txt
+  --from-file=username="$secret_dir/username.txt" \
+  --from-file=password="$secret_dir/password.txt"
 
 # Cleanup files
-rm username.txt password.txt
+rm -r "$secret_dir"
 ```
 
 When you write YAML yourself, the `data` field must contain base64-encoded values. Base64 is only a transport encoding, so the encoded strings below are not protected from anyone who can read the object. This style is useful when a task gives you encoded input or when you need a fully declarative object, but it is also where newline mistakes and copy-paste damage are easiest to introduce.

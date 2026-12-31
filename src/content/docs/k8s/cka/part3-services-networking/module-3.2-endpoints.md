@@ -537,8 +537,17 @@ endpoints:
     ready: false
 ```
 
+First check that the Service name is free in your current namespace:
+
 ```bash
-kubectl apply -f external-db.yaml
+kubectl get service external-db
+# Error from server (NotFound): services "external-db" not found
+```
+
+Go on only when the answer is `NotFound`. If a Service is listed, use another name or namespace: `kubectl create` refuses to overwrite the Service, but it still creates the slice, which adds a backend to that Service.
+
+```bash
+kubectl create -f external-db.yaml
 # service/external-db created
 # endpointslice.discovery.k8s.io/external-db-1 created
 
