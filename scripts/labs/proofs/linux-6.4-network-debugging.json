@@ -1,0 +1,49 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/troubleshooting/module-6.4-network-debugging.md",
+  "page_sha256": "858a175d1b6e3de7b20338da3d5e535362e2c38e872133670f2d9378de9ee834",
+  "section": "## Hands-On Exercise: Three Incident Classes in kind",
+  "timeout_seconds": 45,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Host Verification",
+      "line": 587,
+      "lang": "bash",
+      "sha256": "43fdef8ba2ac256a006dbf6e240753646354f763bedf13f731b1a8b21eef9c15",
+      "statements": 13,
+      "run": "required",
+      "preconditions": [
+        "test -f /run/kd64 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD64 && test \"$(ls /sys/class/net)\" = \"$(printf 'kd64\\nlo')\" && test ! -e /tmp/netdebug-host-$$"
+      ],
+      "verify": [
+        "test \"$(find \"$HOSTDIR\" -type f -size +0c | wc -l)\" = 11 && grep -E '^kd64 +[^ ]+ +192\\.0\\.2\\.10/24' \"$HOSTDIR/addr.txt\"",
+        "grep -F '8.8.8.8 dev kd64 src 192.0.2.10' \"$HOSTDIR/route.txt\"",
+        "grep -F '2 packets transmitted, 2 received, 0% packet loss' \"$HOSTDIR/ping-lo.txt\" && grep -F '1 packets transmitted, 1 received, 0% packet loss' \"$HOSTDIR/ping-df.txt\"",
+        "grep -E '^tcp +LISTEN +.*127\\.0\\.0\\.1:18080 ' \"$HOSTDIR/ss-listen.txt\" && grep -E '^udp +UNCONN +.*127\\.0\\.0\\.1:53 ' \"$HOSTDIR/ss-listen.txt\"",
+        "grep -E '^LISTEN +.*127\\.0\\.0\\.1:18080 ' \"$HOSTDIR/ss-tcp.txt\" && grep -E '^ESTAB +.*127\\.0\\.0\\.1:18080 ' \"$HOSTDIR/ss-tcp.txt\"",
+        "awk '/^net.netfilter.nf_conntrack_max = [0-9]+$/ {max=$3} /^net.netfilter.nf_conntrack_count = [0-9]+$/ {count=$3} END {exit !(count>0 && count<=max)}' \"$HOSTDIR/conntrack-sysctl.txt\"",
+        "grep -E '^cpu=[0-9]+ .*insert_failed=[0-9]+ .*drop=[0-9]+' \"$HOSTDIR/conntrack-s.txt\"",
+        "cmp /etc/resolv.conf \"$HOSTDIR/resolv.conf\" && grep -Fx 'search lab.test' \"$HOSTDIR/resolv.conf\"",
+        "grep -F 'status: NOERROR' \"$HOSTDIR/dig-fqdn.txt\" && grep -E '^example\\.com\\.[[:blank:]]+60[[:blank:]]+IN[[:blank:]]+A[[:blank:]]+192\\.0\\.2\\.21$' \"$HOSTDIR/dig-fqdn.txt\"",
+        "grep -F 'status: NOERROR' \"$HOSTDIR/dig-search.txt\" && grep -E '^example\\.lab\\.test\\.[[:blank:]]+60[[:blank:]]+IN[[:blank:]]+A[[:blank:]]+192\\.0\\.2\\.22$' \"$HOSTDIR/dig-search.txt\""
+      ]
+    },
+    {"n": 2, "heading": "Optional cluster path (kind)", "line": 618, "lang": "bash", "sha256": "f8ec9a64fc4c0b314b93ac5f9af0ffe191cd53d2a5b170d47f32c8fb172a4cd2", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 3, "heading": "Optional cluster path (kind)", "line": 628, "lang": "bash", "sha256": "bcdb811db6191a04d3b93ec43a0871f22b576ef647fc726f1b878d589712065e", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 4, "heading": "Part A: MTU mismatch evidence bundle (single-node kind)", "line": 641, "lang": "bash", "sha256": "a9c040e9b195b42ab77b32aec949fca84b0be5f1a3d213d3d801b96d144c92c3", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 5, "heading": "Part A: MTU mismatch evidence bundle (single-node kind)", "line": 650, "lang": "bash", "sha256": "f38faa96ed872a11f570d1d42182d06bf81537c0d55f17e5c88265845e26117f", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 6, "heading": "Part A: MTU mismatch evidence bundle (single-node kind)", "line": 672, "lang": "bash", "sha256": "472480777571c39aa506c5d5f9630499ecb980ec9496d50ab53ddbfc4c545093", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 7, "heading": "Part B: conntrack pressure under load (observe counters)", "line": 693, "lang": "bash", "sha256": "25f2a00e995a990fd556a117c774ada3cdb743a439d6410aba49afc652516bd7", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 8, "heading": "Part B: conntrack pressure under load (observe counters)", "line": 701, "lang": "bash", "sha256": "a0e769e4c033e8747945e966909458b300b2835348bc9983a9146ba5895e149c", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 9, "heading": "Part B: conntrack pressure under load (observe counters)", "line": 708, "lang": "bash", "sha256": "3692b0c823686de95fea972a5927f09656ab93d55dd1c1517298e58b5d23fbf2", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 10, "heading": "Part B: conntrack pressure under load (observe counters)", "line": 714, "lang": "bash", "sha256": "03e13519d078c5397fdd3b01ba301dd9ac46966d18da53080aacab4f69dc4ea1", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 11, "heading": "Part C: CoreDNS search-path amplification (`ndots:5`)", "line": 735, "lang": "bash", "sha256": "7d5ff61b9a0af60cb82564cb5808c490f1b90caaad98b5aef176612ae26d0024", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 12, "heading": "Part C: CoreDNS search-path amplification (`ndots:5`)", "line": 747, "lang": "bash", "sha256": "1ab36fb7e49d495f7121143f3da6b456826c2c7e4d9734574331af9b25d56dd4", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 13, "heading": "Part C: CoreDNS search-path amplification (`ndots:5`)", "line": 754, "lang": "bash", "sha256": "1ed6254c654629387a26513f7b96d4b46efb4ebb48280e8c88c75fdbca3479d5", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 14, "heading": "Part C: CoreDNS search-path amplification (`ndots:5`)", "line": 761, "lang": "bash", "sha256": "23a7b26b7b2c30989e0f0f401f3f95e09cf966decbbc10a5c23a2272d027cc31", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 15, "heading": "Part C: CoreDNS search-path amplification (`ndots:5`)", "line": 768, "lang": "bash", "sha256": "e9df5d3743a66f6ca679e6fa8f7692513812112f4dfe52f962c2bdf5d12ee212", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 16, "heading": "Part C: CoreDNS search-path amplification (`ndots:5`)", "line": 779, "lang": "bash", "sha256": "2e8cf9fd00a109dc4c4b47f828420d4a431d131109fbfc44d3424f62d6b2e7a6", "run": "skip", "reason": "Optional kind path outside the host replay."},
+    {"n": 17, "heading": "Cleanup", "line": 803, "lang": "bash", "sha256": "ff312a3421d2d89f5eaf1d597017a638f1efe2d88bec49e404560dde9730da93", "run": "skip", "reason": "Optional kind path outside the host replay."}
+  ]
+}

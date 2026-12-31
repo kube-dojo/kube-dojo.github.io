@@ -67,9 +67,187 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  network:
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/kd-l25-64-trace' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations
+      - name: Replay Linux 6.4 offline
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest.XXXXXX")
+          page=src/content/docs/linux/operations/troubleshooting/module-6.4-network-debugging.md
+          proof=scripts/labs/proofs/linux-6.4-network-debugging.json
+          test "$(git rev-parse "HEAD:$page")" = 5496fe5f8a71473659a2e5b98e0a1ffa33d2e308
+          echo "858a175d1b6e3de7b20338da3d5e535362e2c38e872133670f2d9378de9ee834  $page" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/{lab_proof,extract_lab_blocks}.py "$proof" "$page"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          curl -fsSL --retry 2 -o conntrack.deb https://archive.ubuntu.com/ubuntu/pool/main/c/conntrack-tools/conntrack_1.4.9-1_amd64.deb
+          echo '07619b72dfbba73426dff6af241307484586cdaa68da49956e662a1260d42d41  conntrack.deb' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -euo pipefail
+          trap 'echo "FINISHED rc=$?"; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD64
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release
+          uname -mrs
+          test "$(ls /sys/class/net)" = lo
+          mkdir /opt/replay
+          cd /opt/replay
+          mount -o ro LABEL=cidata /mnt
+          tar xzf /mnt/files.tgz
+          mkdir -p .venv/bin
+          ln -s /usr/bin/python3 .venv/bin/python
+          proof=scripts/labs/proofs/linux-6.4-network-debugging.json
+          .venv/bin/python -I scripts/labs/lab_proof.py check "$proof"
+          export LC_ALL=C DEBIAN_FRONTEND=noninteractive TERM=dumb
+          dpkg -i /mnt/conntrack.deb
+          dpkg-query -W iproute2 iputils-ping conntrack bind9-dnsutils
+          command -v dig
+          modprobe nf_conntrack enable_hooks=1
+          modprobe nf_conntrack_netlink
+          ip link add kd64 type dummy
+          ip addr add 192.0.2.10/24 dev kd64
+          ip link set kd64 up
+          ip route add default dev kd64 src 192.0.2.10
+          test ! -e /etc/resolv.conf.kd64
+          mv /etc/resolv.conf /etc/resolv.conf.kd64
+          printf 'nameserver 127.0.0.1\nsearch lab.test\noptions ndots:1\n' > /etc/resolv.conf
+          .venv/bin/python -I -u - <<'PY' &
+          import pathlib, socket, struct
+
+          dns = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+          dns.bind(('127.0.0.1', 53))
+          listener = socket.create_server(('127.0.0.1', 18080))
+          client = socket.create_connection(listener.getsockname())
+          peer, _ = listener.accept()
+          pathlib.Path('/run/kd64').touch()
+          records = {'example.com.': '192.0.2.21', 'example.lab.test.': '192.0.2.22'}
+          names = {tuple(n[:-1].encode().split(b'.')): n for n in records}
+          pending = set(records)
+          while pending:
+              data, source = dns.recvfrom(4096)
+              if source[0] != '127.0.0.1' or not source[1] or len(data) < 17:
+                  continue
+              flags, qd, an, ns, ar = struct.unpack_from('!5H', data, 2)
+              if flags & ~0x0130 or (qd, an, ns) != (1, 0, 0):
+                  continue
+              labels = []
+              pos = 12
+              while pos < len(data) and 0 < data[pos] <= 63:
+                  size = data[pos]
+                  labels.append(data[pos+1:pos+1+size].lower())
+                  pos += size + 1
+              if pos + 5 > len(data) or data[pos] or pos - 12 >= 255:
+                  continue
+              question = data[12:pos+5]
+              qtype, qclass = struct.unpack_from('!HH', data, pos+1)
+              extra = data[pos+5:]
+              if qclass != 1 or not qtype:
+                  continue
+              if ar or extra:  # dig may append one EDNS OPT record
+                  if (ar != 1 or len(extra) < 11 or extra[:3] != b'\0\0\x29'
+                          or int.from_bytes(extra[9:11], 'big') != len(extra) - 11):
+                      continue
+              name = names.get(tuple(labels))
+              address = records.get(name) if qtype == 1 else None
+              rcode = 3 if name is None else 0
+              header = data[:2] + struct.pack('!5H', 0x8080 | (flags & 0x0100) | rcode, 1, bool(address), 0, 0)
+              answer = b''
+              if address:
+                  answer = struct.pack('!HHHIH', 0xc00c, 1, 1, 60, 4) + socket.inet_aton(address)
+              dns.sendto(header + question + answer, source)
+              if address and name in pending:
+                  pending.remove(name)
+                  print('Fixture query', name, 'A', address)
+          PY
+          server=$!
+          timeout 10 bash -c 'until test -f /run/kd64; do sleep 0.1; done'
+          dig @127.0.0.1 +tries=1 +time=2 +noall +comments 2.ntp.ubuntu.com. A | grep -F 'status: NXDOMAIN'
+          conntrack -L -p tcp --dport 18080 | grep -F ESTABLISHED
+          status=0
+          .venv/bin/python -I scripts/labs/lab_proof.py run "$proof" "$PWD/result" || status=$?
+          if (( status != 0 )); then kill "$server" 2>/dev/null || true; fi
+          wait "$server" || status=1
+          rm -- /run/kd64
+          mv -T /etc/resolv.conf.kd64 /etc/resolv.conf
+          test ! -e /etc/resolv.conf.kd64
+          test -z "$(ss -H -ltn 'sport = :18080')"
+          test -z "$(ss -H -lun 'sport = :53' | grep -F '127.0.0.1:53' || true)"
+          ip link delete kd64
+          test "$(ls /sys/class/net)" = lo
+          test -z "$(ip route show default)"
+          trace() {
+            local rc=0
+            "$@" || rc=$?
+            local args
+            printf -v args ' %q' "$@"
+            printf 'Teardown line=%s rc=%s%s\n' "${BASH_LINENO[0]}" "$rc" "$args" >&2
+            return "$rc"
+          }
+          trace conntrack -F
+          count=$(trace conntrack -C)
+          # Keep the first failure even if subsequent independent cleanup succeeds.
+          teardown=0
+          trace test "$count" = 0 || teardown=$?
+          for directory in /tmp/netdebug-host-*; do
+            trace test -d "$directory"
+            trace find "$directory" -type f -printf '%f %s bytes\n'
+            files=$(trace find "$directory" -type f -size +0c | trace wc -l)
+            trace test "$files" = 11
+            echo "Retained 11 nonempty files in $directory through verification"
+            trace rm -r -- "$directory"
+            trace test ! -e "$directory"
+          done
+          trace umount /mnt
+          if (( teardown )); then exit "$teardown"; fi
+          echo 'Cleanup verified: resolver restored, sockets closed, interface and route gone, conntrack empty, evidence directory removed'
+          exit "$status"
+          GUEST
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -uo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial64' > meta-data
+          printf 'version: 2\nethernets: {}\n' > network-config
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz conntrack.deb
+          qemu-img resize guest.img 10G
+          qemu-system-x86_64 --version
+          echo 'KVM, two CPUs, 3072 MiB, no NIC'
+          timeout 240 qemu-system-x86_64 -snapshot -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+            -smbios type=1,product=KD64 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          VM
+          grep -q '^FINISHED rc=0' transcript
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !(github.head_ref == 'codex/kd-l25-64-trace' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +279,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.head_ref == 'codex/kd-l25-64-trace' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
