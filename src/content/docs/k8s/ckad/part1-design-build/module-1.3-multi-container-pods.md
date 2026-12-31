@@ -374,7 +374,7 @@ For each resource, use the Pod-level request in `spec.resources.requests` if set
 <details>
 <summary>Compare the two versions</summary>
 
-Replace the generated manifest with one of these alternatives before running `kubectl --kubeconfig "${pods_dir:?Run Setup first}/config" create -f "$pods_dir/multi.yaml"`. Adding containers to an existing Pod requires replacement.
+Keep your version. Save one of these alternatives as `$pods_dir/multi-solution.yaml`, compare with `diff -u "$pods_dir/multi.yaml" "$pods_dir/multi-solution.yaml"`, then run `kubectl --kubeconfig "${pods_dir:?Run Setup first}/config" create -f "$pods_dir/multi-solution.yaml"`. Adding containers to an existing Pod requires replacement.
 
 ```yaml
 apiVersion: v1
@@ -589,7 +589,7 @@ Ephemeral containers are appended to a running Pod through the ephemeral contain
 
 ## Hands-On Exercise
 
-On a fresh Kubernetes {{exam-version ckad}} cluster, build a Pod that prepares a file, serves it and monitors it. Use a new Bash session with Docker, kind v0.33.0, a compatible kubectl and Docker Hub access. Draft each task before opening its solution. Run the blocks in order on this cluster only. Stop on errors and use Cleanup. If a wait times out, inspect `kubectl describe pod NAME` first.
+On a fresh Kubernetes {{exam-version ckad}} cluster, build a Pod that prepares a file, serves it and monitors it. Use a new Bash session with Docker, kind v0.33.0, a compatible kubectl and Docker Hub access. Draft each task before opening its solution. The solution blocks never write to your draft files. If you run a draft, delete its Pod before pasting the solution, because both use the same name. Run the blocks in order on this cluster only. Stop on errors and use Cleanup. If a wait times out, inspect `kubectl describe pod NAME` first.
 
 ### Setup
 
@@ -667,7 +667,7 @@ Write `$pods_dir/full-pattern.yaml` for a Pod called `full-pattern`. Use a BusyB
 <summary>Solution and checks</summary>
 
 ```bash
-cat > "$pods_dir/full-pattern.yaml" <<'EOF'
+cat > "$pods_dir/full-pattern-solution.yaml" <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -701,7 +701,7 @@ spec:
 EOF
 
 # Create
-kubectl create -f "$pods_dir/full-pattern.yaml"
+kubectl create -f "$pods_dir/full-pattern-solution.yaml"
 kubectl wait --for=condition=Ready pod/full-pattern --timeout=180s
 kubectl logs full-pattern
 kubectl exec full-pattern -- sh -c 'nginx -v'
@@ -726,6 +726,8 @@ probe_log=$(kubectl logs full-pattern -c probe) && echo "$probe_log"
 # Cleanup
 kubectl delete pod full-pattern
 ```
+
+Compare your draft (`-`) with the solution (`+`): `diff -u "$pods_dir/full-pattern.yaml" "$pods_dir/full-pattern-solution.yaml"`
 
 </details>
 
@@ -953,7 +955,7 @@ Exercise scenario: create a Pod named `app-complete` with an init container that
 <summary>Solution</summary>
 
 ```bash
-cat > "$pods_dir/app-complete.yaml" <<'EOF'
+cat > "$pods_dir/app-complete-solution.yaml" <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -983,7 +985,7 @@ spec:
   - name: data
     emptyDir: {}
 EOF
-kubectl create -f "$pods_dir/app-complete.yaml"
+kubectl create -f "$pods_dir/app-complete-solution.yaml"
 kubectl wait --for=condition=Ready pod/app-complete --timeout=60s
 kubectl get pod app-complete
 kubectl get pod app-complete -o jsonpath='{.spec.containers[0].readinessProbe.httpGet.path}{" "}{.spec.containers[0].readinessProbe.httpGet.port}{"\n"}'
@@ -992,6 +994,8 @@ config_body=$(kubectl exec app-complete -c monitor -- wget -qO- http://127.0.0.1
 config_log=$(wait_logs app-complete monitor '^Config loaded$' 2) && echo "$config_log"
 kubectl delete pod app-complete
 ```
+
+Compare your draft (`-`) with the solution (`+`): `diff -u "$pods_dir/app-complete.yaml" "$pods_dir/app-complete-solution.yaml"`
 
 </details>
 
