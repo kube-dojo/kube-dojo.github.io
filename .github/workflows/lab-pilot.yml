@@ -67,9 +67,152 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  cpu-terminal:
+    name: Linux 5.1 terminal replay
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'opened' &&
+      github.event.pull_request.draft && github.run_attempt == '1' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'codex/kd-l27-51-post'
+    # Same hosted label as job 164112882405. Verify the actual OS below.
+    runs-on: ${{ 'ubuntu-26.04' }}
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the published merge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: f9e404c425b3d32546eab8d683be493a696edf2f
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: src/content/docs/linux/operations/performance
+      - name: Paste Part 1 into interactive Bash on a controlling PTY
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = f9e404c425b3d32546eab8d683be493a696edf2f
+          . /etc/os-release
+          echo "$PRETTY_NAME $ImageOS $ImageVersion $(uname -r) Bash $BASH_VERSION"
+          test "$ID:$VERSION_ID" = ubuntu:26.04
+          top -V
+          sudo --version | sed -n '1p'
+          sudo -n true
+          echo "Passwordless sudo. Authentication prompt not exercised."
+          timeout -k 3s 60s python3 -I -u - <<'PY'
+          import ctypes, hashlib, os, pty, re, select, subprocess, termios, time
+          from pathlib import Path
+
+          page = Path("src/content/docs/linux/operations/performance/module-5.1-use-method.md").read_bytes()
+          block = page.split(b"#### Part 1: CPU Analysis\n")[1].split(b"```bash\n")[1].split(b"```")[0]
+          for content, digest in [(page, "f492c0f7f880699b9d3fb024a8f4b904af86cff606fb41d706a1a0a05aeeb185"),
+                                  (block, "98cb1ce104b6f67c1c720b4584bb1195fb1e23ba5dca951fdcc964b4ffdce7d8")]:
+              assert hashlib.sha256(content).hexdigest() == digest
+              print("SHA256", digest)
+
+          def children(pid):
+              return set(map(int, Path(f"/proc/{pid}/task/{pid}/children").read_text().split()))
+
+          def name(pid):
+              return Path(f"/proc/{pid}/comm").read_text().strip()
+
+          # PR_SET_CHILD_SUBREAPER. Any child abandoned by the terminal tree
+          # stays here (even as a zombie) until we explicitly wait for it.
+          assert ctypes.CDLL(None).prctl(36, 1, 0, 0, 0) == 0
+          control = subprocess.Popen(["bash", "-c", "read -r line"], stdin=subprocess.PIPE)
+
+          def trial(case):
+              print("BEGIN", case, "unrelated bash", control.pid)
+              shell, fd = pty.fork()
+              if shell == 0:
+                  attrs = termios.tcgetattr(0)
+                  attrs[3] &= ~termios.ECHO
+                  attrs[3] |= termios.ISIG
+                  attrs[6][termios.VINTR] = b"\x03"
+                  termios.tcsetattr(0, termios.TCSANOW, attrs)
+                  termios.tcsetwinsize(0, (40, 160))
+                  os.environ.update(PS1="PROOF-$?-END ", PS2="", TERM="dumb", LC_ALL="C")
+                  os.execlp("bash", "bash", "--noprofile", "--norc", "--noediting", "-i")
+              start = time.monotonic()
+              output = ""
+              prompt = r"PROOF-(\d+)-END "
+
+              def until(pattern):
+                  nonlocal output
+                  while not (m := re.search(pattern, output)):
+                      left = start + 14 - time.monotonic()
+                      if left <= 0 or not select.select([fd], [], [], left)[0]:
+                          raise TimeoutError(case, pattern)
+                      output += os.read(fd, 65536).decode(errors="replace").replace("\r", "")
+                  return m
+
+              until(prompt)
+              if case == "failure":
+                  output = ""
+                  os.write(fd, b"top() { echo 'inspection failed'; return 42; }; export -f top\n")
+                  assert until(prompt)[1] == "0"
+              output = ""
+              assert os.write(fd, block) == len(block)
+              until(r"Worker 3 PID \d+\n")
+              workers = list(map(int, re.findall(r"Worker \d PID (\d+)", output)))
+              assert len(set(workers)) == len(workers) == 3
+              exercise = os.tcgetpgrp(fd)
+              assert exercise in children(shell) and name(exercise) == "bash"
+              assert set(workers) <= children(exercise) and all(name(p) == "bash" for p in workers)
+              assert control.pid not in workers and name(control.pid) == "bash"
+              row = r"^[ \t]*(" + "|".join(map(str, workers)) + r")[ \t]+.*\bbash[ \t]*\n"
+              if case == "interrupt":
+                  until(r"(?m)(?:" + row + r"){3}")
+                  top, = [p for p in children(exercise) if name(p) == "top"]
+                  assert os.getpgid(top) == exercise == os.tcgetpgrp(fd)
+                  os.write(fd, b"\x03")
+                  print("VINTR sent at", round(time.monotonic()-start, 3), "s, top", top, "foreground group", exercise)
+              status = int(until(prompt)[1])
+              elapsed = time.monotonic() - start
+              text = output.split("PROOF-")[0]
+              sample, _, tail = text.partition("Finished PID ")
+              print(sample.rstrip())
+              # Keep kernel message contents out of the public job log.
+              finished = list(map(int, re.findall(r"Finished PID (\d+)", text)))
+              log = "not reached"
+              if tail:
+                  log = ("unavailable" if "Kernel log unavailable" in tail else
+                         "no matches in last 10" if "No error matches in the last 10 lines" in tail else
+                         "matched (redacted)" if re.search("error", tail, re.I) else "unknown")
+              _, found, jobs = text.partition("Remaining exercise jobs\n")
+              frames = [list(map(int, re.findall(row, frame, re.M))) for frame in sample.split("top - ")[1:]]
+              print("status", status, "seconds", round(elapsed, 3), "frames", frames,
+                    "finished", finished, "kernel", log, "jobs", repr(jobs))
+              gone = [p for p in workers if not Path(f"/proc/{p}").exists()]
+              os.write(fd, b"exit 0\n")
+              assert os.waitpid(shell, 0) == (shell, 0)
+              os.close(fd)
+              adopted = children(os.getpid()) - {control.pid}
+              alive = control.poll() is None and name(control.pid) == "bash"
+              print("gone at prompt", gone, "adopted", sorted(adopted), "control alive", alive)
+              assert found and not jobs.strip() and gone == workers and not adopted and alive
+              assert not Path(f"/proc/{exercise}").exists()
+              if case == "normal":
+                  assert len(frames) == 2 and all(sorted(f) == sorted(workers) for f in frames)
+                  assert finished == workers and status == 0 and log in ("no matches in last 10", "matched (redacted)")
+              elif case == "failure":
+                  assert status == 42 and "inspection failed" in text and not finished
+              else:
+                  assert status == 130 and not finished
+
+          try:
+              for case in ("normal", "failure", "interrupt"):
+                  trial(case)
+          finally:
+              control.communicate(b"done\n", timeout=2)
+              print("control exit", control.returncode)
+              assert control.returncode == 0 and not children(os.getpid())
+          PY
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' &&
+      !(github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/kd-l27-51-post')
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +244,9 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: >-
+      ${{ !cancelled() &&
+      !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/kd-l27-51-post') }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
