@@ -394,7 +394,7 @@ A custom metric such as queue depth or messages per worker is the better signal 
 
 ### Your practice place
 
-Use Bash with Docker, kind v0.33.0, kubectl {{exam-version cka}} and GNU `timeout` in one fresh shell. The private kubeconfig and cache point plain `kubectl` at a new cluster. Metrics Server needs cluster-wide access, and `--kubelet-insecure-tls` skips kubelet certificate verification only for this practice cluster. Save the folder from the ready line before continuing.
+Use Bash 4 or later with Docker, kind v0.33.0, kubectl {{exam-version cka}} and GNU `timeout` in one fresh shell. Check the version with `echo "$BASH_VERSION"` before starting. Bash 3.2 doesn’t support the `${hpa_name,,}` syntax used in setup and cleanup. The private kubeconfig and cache point plain `kubectl` at a new cluster. Metrics Server needs cluster-wide access, and `--kubelet-insecure-tls` skips kubelet certificate verification only for this practice cluster. Save the folder from the ready line before continuing.
 
 ```bash
 if [[ -n ${hpa_dir:-} ]]; then

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "1fcb48f74ef74ea244fc60016b0ab7f22340444b64717674180f74bbc881a04f",
+  "page_sha256": "e606d931096848f62295691c4cf859f7d48aa65ba6db98b6aa84f12b82f2f1ab",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
