@@ -1,0 +1,805 @@
+{
+  "page_digest": "sha256:862b17dd72ce089e7eae360b8c001b99ecff8aeacdf32d2ac38369bd50ea06fa",
+  "decisions": [
+    {
+      "line": 2,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 3,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 4,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 5,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 6,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 7,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 8,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 9,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 10,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 11,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 12,
+      "reason": "Frontmatter field (page metadata or lab button)."
+    },
+    {
+      "line": 14,
+      "reason": "Author complexity rating of the module; a planning label, not a technical statement."
+    },
+    {
+      "line": 15,
+      "reason": "Empty blockquote spacer line."
+    },
+    {
+      "line": 17,
+      "reason": "Empty blockquote spacer line."
+    },
+    {
+      "line": 19,
+      "reason": "Empty blockquote spacer line."
+    },
+    {
+      "line": 24,
+      "reason": "Horizontal rule that closes the module header."
+    },
+    {
+      "line": 26,
+      "reason": "Section heading."
+    },
+    {
+      "line": 28,
+      "reason": "Lead-in to the learning outcomes list."
+    },
+    {
+      "line": 29,
+      "reason": "Learning outcome that states a learner goal."
+    },
+    {
+      "line": 30,
+      "reason": "Learning outcome that states a learner goal."
+    },
+    {
+      "line": 31,
+      "reason": "Learning outcome that states a learner goal."
+    },
+    {
+      "line": 32,
+      "reason": "Learning outcome that states a learner goal."
+    },
+    {
+      "line": 33,
+      "reason": "Learning outcome that states a learner goal."
+    },
+    {
+      "line": 35,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 37,
+      "reason": "Section heading."
+    },
+    {
+      "line": 39,
+      "reason": "Explicitly labelled hypothetical scenario that motivates the lesson."
+    },
+    {
+      "line": 43,
+      "reason": "Overview of what the module teaches and practises; no technical behaviour is asserted."
+    },
+    {
+      "line": 47,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 49,
+      "reason": "Section heading."
+    },
+    {
+      "line": 56,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 57,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 58,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 59,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 60,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 61,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 62,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 76,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 77,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 82,
+      "reason": "Prediction prompt; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 84,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 85,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 89,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 91,
+      "reason": "Lead-in to the container and Pod comparison table, whose rows are covered by claims."
+    },
+    {
+      "line": 93,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 111,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 113,
+      "reason": "Section heading."
+    },
+    {
+      "line": 137,
+      "reason": "Comment that names the example file."
+    },
+    {
+      "line": 221,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 223,
+      "reason": "Section heading."
+    },
+    {
+      "line": 227,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 235,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 244,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 245,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 246,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 267,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 309,
+      "reason": "Prediction prompt; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 311,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 312,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 316,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 324,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 330,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 360,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 362,
+      "reason": "Section heading."
+    },
+    {
+      "line": 364,
+      "reason": "Diagnostic method advice of the author on the order of work; the commands and symptoms that follow are covered by claims."
+    },
+    {
+      "line": 367,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 368,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 442,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 464,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 466,
+      "reason": "Section heading."
+    },
+    {
+      "line": 471,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 472,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 473,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 487,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 488,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 568,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 588,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 590,
+      "reason": "Section heading."
+    },
+    {
+      "line": 594,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 604,
+      "reason": "Lead-in to the probe field table, whose defaults are covered by claims."
+    },
+    {
+      "line": 606,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 651,
+      "reason": "Prediction prompt; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 653,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 654,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 658,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 672,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 674,
+      "reason": "Section heading."
+    },
+    {
+      "line": 679,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 680,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 681,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 700,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 701,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 736,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 738,
+      "reason": "Section heading."
+    },
+    {
+      "line": 742,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 750,
+      "reason": "Design advice that introduces the anti-pattern table, whose rows are covered by claims."
+    },
+    {
+      "line": 752,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 761,
+      "reason": "Design advice of the author on how to use the pattern tables."
+    },
+    {
+      "line": 763,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 765,
+      "reason": "Section heading."
+    },
+    {
+      "line": 767,
+      "reason": "Reading guide for the decision framework below it."
+    },
+    {
+      "line": 770,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 771,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 777,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 783,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 786,
+      "reason": "Diagram border, title or connector; the labelled facts of the diagram are covered by claims."
+    },
+    {
+      "line": 792,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 801,
+      "reason": "Working-order advice of the author for the exam and for operations."
+    },
+    {
+      "line": 803,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 805,
+      "reason": "Section heading."
+    },
+    {
+      "line": 812,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 814,
+      "reason": "Section heading."
+    },
+    {
+      "line": 816,
+      "reason": "Table column header row."
+    },
+    {
+      "line": 828,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 830,
+      "reason": "Section heading."
+    },
+    {
+      "line": 832,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 833,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 837,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 839,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 840,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 844,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 846,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 847,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 851,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 853,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 854,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 858,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 860,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 861,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 865,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 867,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 868,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 872,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 874,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 875,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 879,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 881,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 882,
+      "reason": "Quiz question; the answer below it is covered by its own claim."
+    },
+    {
+      "line": 886,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 888,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 890,
+      "reason": "Section heading."
+    },
+    {
+      "line": 892,
+      "reason": "Exercise scenario that announces the tasks; each observed result is covered at its task."
+    },
+    {
+      "line": 894,
+      "reason": "Instruction on how to use the expected results."
+    },
+    {
+      "line": 896,
+      "reason": "Study instruction for the exercise."
+    },
+    {
+      "line": 898,
+      "reason": "Section heading."
+    },
+    {
+      "line": 939,
+      "reason": "Shell control word or here-document end marker inside a covered block."
+    },
+    {
+      "line": 944,
+      "reason": "Shell control word or here-document end marker inside a covered block."
+    },
+    {
+      "line": 957,
+      "reason": "Shell control word or here-document end marker inside a covered block."
+    },
+    {
+      "line": 966,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1018,
+      "reason": "Shell control word or here-document end marker inside a covered block."
+    },
+    {
+      "line": 1045,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1046,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1048,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1069,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1070,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1072,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1090,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1091,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1093,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1115,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1116,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1118,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1131,
+      "reason": "Shell control word or here-document end marker inside a covered block."
+    },
+    {
+      "line": 1139,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1140,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1142,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1146,
+      "reason": "Drill title and prediction prompt."
+    },
+    {
+      "line": 1187,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1188,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1190,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1192,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1193,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1194,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1195,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1196,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1197,
+      "reason": "Learner self-check item of the exercise."
+    },
+    {
+      "line": 1199,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1241,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1243,
+      "reason": "Instruction for the prediction cards."
+    },
+    {
+      "line": 1245,
+      "reason": "Prediction card that states a deliberate misconception in a fictional case; the answer below is covered by its own claim."
+    },
+    {
+      "line": 1247,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1248,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 1252,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1254,
+      "reason": "Prediction card that states a deliberate misconception in a fictional case; the answer below is covered by its own claim."
+    },
+    {
+      "line": 1256,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1257,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 1261,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1263,
+      "reason": "Prediction card that states a deliberate misconception in a fictional case; the answer below is covered by its own claim."
+    },
+    {
+      "line": 1265,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1266,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 1270,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1272,
+      "reason": "Prediction card that states a deliberate misconception in a fictional case; the answer below is covered by its own claim."
+    },
+    {
+      "line": 1274,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1275,
+      "reason": "Disclosure label."
+    },
+    {
+      "line": 1279,
+      "reason": "HTML disclosure delimiter."
+    },
+    {
+      "line": 1281,
+      "reason": "Horizontal rule between sections."
+    },
+    {
+      "line": 1283,
+      "reason": "Section heading."
+    },
+    {
+      "line": 1285,
+      "reason": "Provenance note on how the lesson was checked on 2026-12-02, not Kubernetes behaviour. Unchanged from the accepted page and outside the allowed lines. Its parenthesis describes kubernetes.io as of that date; the live pages have since moved to the 1.38 documentation."
+    },
+    {
+      "line": 1313,
+      "reason": "Admonition title; the two paragraphs inside are covered by claims."
+    },
+    {
+      "line": 1317,
+      "reason": "Admonition end marker."
+    },
+    {
+      "line": 1319,
+      "reason": "Section heading."
+    }
+  ]
+}
