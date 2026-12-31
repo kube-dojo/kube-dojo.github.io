@@ -800,13 +800,15 @@ kubectl get pods --selector=app=web
 kubectl run test --rm -it --image=busybox:1.36 --restart=Never -- \
   wget -qO- http://web-service
 
-# Check DNS resolution
-kubectl run test --rm -it --image=busybox:1.36 --restart=Never -- \
-  nslookup web-service
-
 # Check the listening sockets in the Pod's network namespace; many app images
 # ship no netstat or ss, so attach a BusyBox ephemeral container instead
 kubectl debug -it <pod> --image=busybox:1.36 -- netstat -tln
+```
+
+For DNS, compare the answer for the full Service name with its ClusterIP. For example, `web-service` in `default` with the cluster domain `cluster.local` has the name `web-service.default.svc.cluster.local`. To try this on the private cluster after Task 1, use its `web` Service and client.
+
+```bash
+svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local
 ```
 
 ```bash
@@ -861,11 +863,13 @@ kubectl get endpointslices -l kubernetes.io/service-name=web-service -o wide
 kubectl describe endpointslices -l kubernetes.io/service-name=web-service
 ```
 
-The next layer is an in-cluster client test, because it removes external firewalls, cloud load balancers, and node routing from the first diagnosis. A temporary Pod gives you the same DNS search paths and cluster network context that real workloads use. If the short name fails but the fully qualified name works, the failure is probably namespace-related. If DNS resolves but HTTP fails, the investigation moves from name resolution toward endpoint delivery and application behavior.
+In `busybox:1.36`, `nslookup` can print the right address for a short name and still exit nonzero when another search suffix returns `NXDOMAIN`. Compare the answer for the full name with the Service's ClusterIP. Run HTTP separately so a lookup status cannot skip the request. If the full name works but the short name fails, check the client's namespace and DNS search list.
+
+For a repeatable check, use the client and Service from [Task 1](#task-1-workload-clients-and-a-clusterip-with-a-named-targetport) in the same Bash session. There the Service is `web` in `services-lab`. Run each line separately and inspect its result.
 
 ```bash
-kubectl run svc-debug --rm -it --image=busybox:1.36 --restart=Never -- \
-  sh -c 'nslookup web-service && wget -S -O- http://web-service'
+svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local
+svcx_wait_http client-cp http://web
 ```
 
 When an endpoint exists and DNS works, verify the Pod-side socket. A Service cannot make a container listen on a port it never opened. The cleanest check is often to inspect the Pod spec for container ports, then execute a simple socket or HTTP check inside the selected Pod if the image contains suitable tools. Container port declarations are documentation for humans and integrations, but the real application process must still bind the target port.
@@ -1063,7 +1067,7 @@ First confirm which proxy mode the cluster is using, because the evidence lives 
 
 Exercise scenario: build every Service type this module teaches against one small nginx workload, break a selector and repair it, and watch a local-only traffic policy drop traffic on one node and not the other. The goal is not just to make `kubectl` print green output, but to practice the evidence chain: Service object, selector, EndpointSlices, DNS lookup, node port, and traffic policy. Pause after each verification command and say which layer you just proved.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Each task gives the expected result for Kubernetes 1.37 and kind v0.33.0. Record what you see and investigate differences before continuing. <!-- exam-version-literal: example 1.37 -->
 
 The lab runs two images, both pinned by tag: `nginx:1.30` as the backend, because it listens on port 80 and serves a page whose `<title>Welcome to nginx!</title>` line proves which request reached it, and `busybox:1.36` as the client, because its `wget` and `nslookup` show HTTP and DNS results with no extra install. The `1.36` in `busybox:1.36` is BusyBox's own version, not a Kubernetes minor. Renewed Module 5.6 uses the same two images.
 
@@ -1073,7 +1077,9 @@ You need Docker with a running daemon (every `kind` command in this exercise sel
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a kind configuration with one control-plane node and one worker into that directory, because the traffic-policy task needs a client on a node without a backend. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then waits for both nodes to be Ready and creates the `services-lab` namespace. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines three helpers. `svcx` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `services-lab` namespace, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory. `svcx_wait_ready <service> <count>` reads the ready conditions in the Service's EndpointSlices every 2 seconds for about a minute and passes only when the `kubectl` call succeeded and the number of ready endpoints equals the count: a failing `kubectl` call never counts as zero endpoints. `svcx_must_fail` checks that a command fails and its output contains the expected text.
+The `svcx` helper always uses this run's kubeconfig, context `kind-<cluster name>`, namespace `services-lab` and private cache. `svcx_wait_ready <service> <count>` checks the Service and polls its EndpointSlices every two seconds for about a minute. Even zero requires a slice. An empty list can mean the controller has yet to create one. `svcx_must_fail` checks both failure and the expected message.
+
+A patch can update the API object while a node still uses its old forwarding rules. `svcx_wait_http` tries up to ten requests, one second apart, looking for the nginx title or, with `timeout`, a failed request reporting a download timeout. If the last attempt still disagrees, inspect the client, URL and last response it prints.
 
 ```bash
 svcx() {
@@ -1083,11 +1089,12 @@ svcx() {
 }
 svcx_wait_ready() {  # usage: svcx_wait_ready <service> <number of ready endpoints>
   local out rc=none count=none attempt
+  svcx get service "$1" -o name >/dev/null || return 1
   for attempt in {1..30}; do
     rc=0
     out=$(svcx get endpointslices -l "kubernetes.io/service-name=$1" \
-      -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}{"\n"}{end}') || rc=$?
-    if [[ $rc -eq 0 ]]; then
+      -o jsonpath='{range .items[*]}{"slice="}{.metadata.name}{"\n"}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}') || rc=$?
+    if [[ $rc -eq 0 && -n $out ]]; then
       count=$(grep -cx true <<<"$out") || true
       if [[ $count -eq $2 ]]; then
         echo "PASS: $1 has $2 ready endpoints"
@@ -1109,6 +1116,23 @@ svcx_must_fail() {  # usage: svcx_must_fail '<text the error must contain>' <com
     return 1
   fi
   printf 'Failed as expected: %s\n' "$out"
+}
+svcx_wait_http() {  # client, URL, optional "timeout"
+  local attempt out
+  for attempt in {1..10}; do
+    if out=$(svcx exec "$1" -- wget -qO- --timeout=3 "$2" 2>&1); then
+      if [[ ${3:-} != timeout && $out == *'<title>Welcome to nginx!</title>'* ]]; then
+        grep -o '<title>Welcome to nginx!</title>' <<<"$out"
+        return 0
+      fi
+    elif [[ ${3:-} == timeout && $out == *'wget: download timed out'* ]]; then
+      printf 'Failed as expected: %s\n' "$out"
+      return 0
+    fi
+    sleep 1
+  done
+  printf 'FAIL: %s from %s expected %s, last response:\n%s\n' "$2" "$1" "${3:-nginx}" "$out" >&2
+  return 1
 }
 svcx_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${SVCX_CREATED:-} || -n ${SVCX_DIR:-} ]]; then
@@ -1227,8 +1251,10 @@ EOF
 svcx get svc web
 svcx_wait_ready web 2
 svcx get endpointslices -l kubernetes.io/service-name=web
-svcx exec client-cp -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
 SVCX_WEB_IP=$(svcx get svc web -o jsonpath='{.spec.clusterIP}')
+printf 'Compare the DNS answer with %s\n' "$SVCX_WEB_IP"
+svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local
+svcx_wait_http client-cp http://web
 svcx get servicecidrs
 svcx get ipaddresses "$SVCX_WEB_IP"
 ```
@@ -1238,7 +1264,7 @@ Expected results:
 - `service/web created`; `get svc` shows `web` of type `ClusterIP` with a `10.96.x.y` address (kind's default Service range is `10.96.0.0/16`), `EXTERNAL-IP` `<none>` and `PORT(S)` `80/TCP`.
 - `PASS: web has 2 ready endpoints`.
 - One EndpointSlice named `web-<suffix>` with `ADDRESSTYPE` `IPv4`, `PORTS` `80` (the name `http` resolved to the number in each Pod) and `ENDPOINTS` listing the two `web` Pod IPs.
-- `wget` prints `<title>Welcome to nginx!</title>`.
+- The DNS answer includes `$SVCX_WEB_IP`. The independent HTTP check prints `<title>Welcome to nginx!</title>`.
 - `get servicecidrs` shows the default ServiceCIDR `kubernetes` with `CIDRS` `10.96.0.0/16`, and `get ipaddresses` shows one IPAddress named after the `web` ClusterIP with `PARENTREF` `services/services-lab/web`.
 
 <details>
@@ -1291,12 +1317,12 @@ svcx get svc web-np
 SVCX_CP_IP=$(svcx get node "$SVCX_CP" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
 SVCX_WORKER_IP=$(svcx get node "$SVCX_WORKER" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
 printf 'control-plane %s, worker %s\n' "$SVCX_CP_IP" "$SVCX_WORKER_IP"
-svcx exec client-cp -- wget -qO- --timeout=3 "http://$SVCX_CP_IP:30080" | grep -o '<title>.*</title>'
-svcx exec client-cp -- wget -qO- --timeout=3 "http://$SVCX_WORKER_IP:30080" | grep -o '<title>.*</title>'
+svcx_wait_http client-cp "http://$SVCX_CP_IP:30080"
+svcx_wait_http client-cp "http://$SVCX_WORKER_IP:30080"
 svcx get svc web-np -o jsonpath='ext={.spec.externalTrafficPolicy} int={.spec.internalTrafficPolicy}{"\n"}'
 ```
 
-Expected results: `service/web-np exposed`; the first `get svc` shows type `NodePort` and `PORT(S)` `80:<node port>/TCP` with a port in the dynamic band `30086-32767`, because automatic assignment starts there; `service/web-np patched`, and the second `get svc` shows `80:30080/TCP`; the `printf` line shows two addresses on the Docker network kind created; both `wget` lines print the nginx title, even through the control-plane node, which runs no `web` Pod; and the policy line reads `ext=Cluster int=Cluster`, the defaults. Whether `curl http://<node ip>:30080` also works from your own machine depends on whether your container runtime routes kind's network to it; a timeout there is a route outside Kubernetes, not a Service fault.
+Expected results: `service/web-np exposed`; the first `get svc` shows type `NodePort` and `PORT(S)` `80:<node port>/TCP` with a port in the dynamic band `30086-32767`, because automatic assignment starts there; `service/web-np patched`, and the second `get svc` shows `80:30080/TCP`; the `printf` line shows two addresses on the Docker network kind created; both `svcx_wait_http` calls print the nginx title, even through the control-plane node, which runs no `web` Pod; and the policy line reads `ext=Cluster int=Cluster`, the defaults. Whether `curl http://<node ip>:30080` also works from your own machine depends on whether your container runtime routes kind's network to it; a timeout there is a route outside Kubernetes, not a Service fault.
 
 <details>
 <summary>Solution notes for Task 3</summary>
@@ -1356,20 +1382,20 @@ Make the `web` Service local-only for in-cluster traffic and call it from both c
 svcx patch svc web -p '{"spec":{"internalTrafficPolicy":"Local"}}'
 svcx get svc web -o jsonpath='int={.spec.internalTrafficPolicy}{"\n"}'
 svcx exec client-worker -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
-svcx_must_fail 'wget: download timed out' svcx exec client-cp -- wget -qO- --timeout=3 http://web
+svcx_wait_http client-cp http://web timeout
 ```
 
-As in Task 2, the expected failure runs through `svcx_must_fail`. Expected results: `service/web patched`; the policy line reads `int=Local`; `client-worker`, on the node that runs both `web` Pods, prints the nginx title; and `client-cp`, on the node with no `web` Pod, prints `wget: download timed out` after about 3 seconds and `command terminated with exit code 1`, because kube-proxy drops in-cluster traffic for a `Local` Service on a node with no local `web` endpoint at all. A drop shows up as a timeout, not as the refusal you saw in Task 2. kube-proxy applies the change shortly after the patch, so if `client-cp` still gets the page and prints the `UNEXPECTED:` line, wait a few seconds and repeat it.
+Expect `service/web patched` and `int=Local`. The worker still serves the nginx page. On the control-plane node, an early request can still reach nginx while kube-proxy updates the rules. Once the policy takes effect, this node has no local backend and drops the traffic. Look for `wget: download timed out` after about three seconds on that attempt. A refusal like Task 2's would fail this check.
 
 Restore the default and verify the restore:
 
 ```bash
 svcx patch svc web -p '{"spec":{"internalTrafficPolicy":"Cluster"}}'
 svcx get svc web -o jsonpath='int={.spec.internalTrafficPolicy}{"\n"}'
-svcx exec client-cp -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
+svcx_wait_http client-cp http://web
 ```
 
-Expected: `service/web patched`, `int=Cluster`, and the nginx title from `client-cp` (repeat after a few seconds if it still times out).
+Expect `service/web patched`, `int=Cluster`, then the nginx title once forwarding resumes on the control-plane node.
 
 <details>
 <summary>Solution notes for Task 6</summary>
@@ -1504,12 +1530,12 @@ svcx_cleanup() {
     if ! extra=$(find "$SVCX_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "$SVCX_DIR" || { printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SVCX_CLUSTER and $SVCX_DIR."
   unset SVCX_CREATED SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_WEB_IP SVCX_CP_IP SVCX_WORKER_IP svcx_minor
-  unset -f svcx svcx_must_fail svcx_wait_ready
+  unset -f svcx svcx_must_fail svcx_wait_ready svcx_wait_http
 }
-if ! svcx_cleanup; then
-  echo "svcx_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
-fi
+svcx_cleanup
 ```
+
+Check the status immediately with `echo "$?"`. Success returns zero. If cleanup stops, correct the reported problem and retry in this shell. Running the block again after success returns nonzero and prints `This session did not create a lab cluster; nothing removed.` The run variables have already been cleared.
 
 Expected result: kind prints `Deleting cluster "cka-svcx-..."`, then the final line reads `Removed kind cluster cka-svcx-<suffix> and /tmp/cka-svcx.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every object the tasks created, because they exist only inside this run's cluster. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `SVCX_DIR=...`, `SVCX_CLUSTER=...` and `SVCX_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-svcx.*` shows run directories, and each cluster name is `cka-svcx-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `SVCX_DOCKER_ID=$(<"$SVCX_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `SVCX_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
@@ -1517,7 +1543,8 @@ Expected result: kind prints `Deleting cluster "cka-svcx-..."`, then the final l
 
 Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag and the 1.33 to 1.37 changelogs; kind behaviour against the kind v0.33.0 release notes and source. Shared facts agree with the renewed [Module 5.6](../../part5-troubleshooting/module-5.6-services/), [Module 5.5](../../part5-troubleshooting/module-5.5-networking/) and [Module 1.1](../../part1-cluster-architecture/module-1.1-control-plane/). <!-- exam-version-literal: historical 1.33 1.37 -->
 
-- [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Use ClusterIP, NodePort, LoadBalancer service types and endpoints" under Services and Networking (20%). <!-- exam-version-literal: example 1.37 -->
+- [BusyBox nslookup](https://github.com/mirror/busybox/blob/1_36_stable/networking/nslookup.c#L635-L646) records a failed DNS reply in the exit status. [Search suffix handling](https://github.com/mirror/busybox/blob/1_36_stable/networking/nslookup.c#L797-L819) explains why the full name avoids extra lookups.
+- [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/b3c8508b9f6cd0bcfa76c2e4b7cc9b6a2f109bec/CKA_Curriculum_v1.37.pdf) — "Use ClusterIP, NodePort, LoadBalancer service types and endpoints" under Services and Networking (20%). <!-- exam-version-literal: example 1.37 -->
 - [Service](https://kubernetes.io/docs/concepts/services-networking/service/) — Service types and defaults, `port` and `targetPort` (a number or a container port name), multi-port naming, Services without selectors and custom EndpointSlices (the `kubernetes.io/service-name` label, no loopback, link-local or ClusterIP endpoints, and no API-server proxying, so `kubectl port-forward` to a selectorless Service fails), "Endpoints (deprecated)" since v1.33 with no dual-stack, no `trafficDistribution` data and truncation above 1000 endpoints, the NodePort range and `--service-node-port-range`, the static band `30000-30085` and dynamic band `30086-32767`, LoadBalancer status, `allocateLoadBalancerNodePorts`, `loadBalancerClass` (ignored by the default implementation, immutable), `ipMode` `VIP` and `Proxy`, ExternalName with IPv4-looking names, headless Services, environment variables only for Services created before the Pod, and "External IPs" deprecated since v1.36. <!-- exam-version-literal: historical 1.33 1.36 -->
 - [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — the Linux kube-proxy modes, "In Kubernetes 1.37, this is `iptables`, but a future version of Kubernetes will change the default to `nftables`", ipvs deprecated since v1.35 and disabled by default from v1.40 and removed in v1.43 via the `KubeProxyIPVS` gate, session affinity (`None` default, `timeoutSeconds` default 10800), ServiceCIDR and IPAddress objects with the default ServiceCIDR `kubernetes`, internal and external traffic policy (`Local` drops or does not forward without node-local endpoints), the load-balancer health check, `PreferSameZone`, `PreferSameNode` with its same-zone then cluster-wide fallback, `PreferClose` deprecated, and `Local` policies taking precedence over `trafficDistribution`. <!-- exam-version-literal: historical 1.35 1.37 1.40 1.43 -->
 - [Service ClusterIP allocation](https://kubernetes.io/docs/concepts/services-networking/cluster-ip-allocation/) — the static and dynamic ClusterIP bands and the band formula `min(max(16, cidrSize / 16), 256)`.

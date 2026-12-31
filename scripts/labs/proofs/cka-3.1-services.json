@@ -1,0 +1,102 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md",
+  "page_sha256": "1d8f503b70398b69e7762bae49324b956f3906276e7eb7d0789237e8ed0b84fa",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1, "heading": "Setup",
+      "line": 1085, "lang": "bash", "sha256": "ff3a4e30a7afa625784c27a333ccee7cbf4081d15b888b8142d51933256c7b09",
+      "statements": 6, "run": "required",
+      "expect_output": ["namespace/services-lab created", "Server Version: v1.37.0"],
+      "verify": ["[[ $SVCX_CREATED == true && -f $SVCX_DIR/kubeconfig && $(<\"$SVCX_DIR/docker-id\") == \"$SVCX_DOCKER_ID\" ]]"]
+    },
+    {
+      "n": 2, "heading": "Task 1: Workload, Clients, and a ClusterIP With a Named targetPort",
+      "line": 1176, "lang": "bash", "sha256": "d7b46aed6389b3672aeddd2ac1c136cf6491d7e63ba0b166d1ecf77a49cd0369",
+      "statements": 4, "run": "required",
+      "expect_output": ["deployment.apps/web condition met", "pod/client-worker condition met", "pod/client-cp condition met"]
+    },
+    {
+      "n": 3, "heading": "Task 1: Workload, Clients, and a ClusterIP With a Named targetPort",
+      "line": 1238, "lang": "bash", "sha256": "457e8a61a098643a329726f55a90a50420f4265587503fb73c2405c0098c319a",
+      "statements": 10, "run": "required",
+      "expect_output": ["PASS: web has 2 ready endpoints", "web.services-lab.svc.cluster.local", "<title>Welcome to nginx!</title>"],
+      "verify": ["answer=$(svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local) && printf \"%s\\n\" \"$answer\" && grep -Fx \"Address: $SVCX_WEB_IP\" <<<\"$answer\""]
+    },
+    {
+      "n": 4, "heading": "Task 2: Break a Selector With kubectl create service, Then Repair It",
+      "line": 1282, "lang": "bash", "sha256": "4c7362549df7eeea20807f49b6a59cf1884b6e324edc8e1b5178235a93970ff8",
+      "statements": 5, "run": "required",
+      "preconditions": ["svcx_must_fail 'services \"no-such-service-xyz\" not found' svcx_wait_ready no-such-service-xyz 0"],
+      "expect_output": ["PASS: web-broken has 0 ready endpoints", "<unset>", "Connection refused"]
+    },
+    {
+      "n": 5, "heading": "Task 2: Break a Selector With kubectl create service, Then Repair It",
+      "line": 1294, "lang": "bash", "sha256": "06249b6059e808444547c49de5161949fea4444ac66fbaaa5210ed009edfb667",
+      "statements": 3, "run": "required",
+      "expect_output": ["PASS: web-broken has 2 ready endpoints", "<title>Welcome to nginx!</title>"]
+    },
+    {
+      "n": 6, "heading": "Task 3: NodePort, Automatic and Fixed",
+      "line": 1313, "lang": "bash", "sha256": "c079b828d1d2c562856a54a52f4474b736863fb375c3156e809d7b2703a35825",
+      "statements": 10, "run": "required",
+      "expect_output": ["80:30080/TCP", "<title>Welcome to nginx!</title>", "ext=Cluster int=Cluster"],
+      "verify": ["[[ -n $SVCX_CP_IP && -n $SVCX_WORKER_IP && $SVCX_CP_IP != \"$SVCX_WORKER_IP\" ]]"]
+    },
+    {
+      "n": 7, "heading": "Task 4: Headless Service and DNS",
+      "line": 1339, "lang": "bash", "sha256": "7e66a263410f128695a20c70600d0e3183a40c868e5e7900dbd50578031dd7a4",
+      "statements": 6, "run": "required",
+      "expect_output": ["PASS: web-headless has 2 ready endpoints", "web-headless.services-lab.svc.cluster.local"]
+    },
+    {
+      "n": 8, "heading": "Task 5: ExternalName as a DNS Alias",
+      "line": 1361, "lang": "bash", "sha256": "e847a61a7cb0e86f286bc6793cc82ddd8488aa46ce93260805b9d17f1ad283fe",
+      "statements": 5, "run": "required",
+      "expect_output": ["ExternalName", "web.services-lab.svc.cluster.local", "<title>Welcome to nginx!</title>"]
+    },
+    {
+      "n": 9, "heading": "Task 6: internalTrafficPolicy Local, Then Restore It",
+      "line": 1382, "lang": "bash", "sha256": "2ccedd77a9622f6e2558d06345c3a10bb7bc68f48f6ea1925febb3d09c2ab9a1",
+      "statements": 4, "run": "required",
+      "expect_output": ["int=Local", "<title>Welcome to nginx!</title>", "wget: download timed out"]
+    },
+    {
+      "n": 10, "heading": "Task 6: internalTrafficPolicy Local, Then Restore It",
+      "line": 1393, "lang": "bash", "sha256": "8b058729b567d537387d0da3680d3d6766f8a2ae2cbea711e3094316182a01a2",
+      "statements": 3, "run": "required",
+      "expect_output": ["int=Cluster", "<title>Welcome to nginx!</title>"]
+    },
+    {
+      "n": 11, "heading": "Task 7: A LoadBalancer Without a Load-Balancer Controller",
+      "line": 1410, "lang": "bash", "sha256": "35b834ffb9756603740b9cedb5247fb7e12e426b55cfe92189e73d8bcb4f2cb5",
+      "statements": 5, "run": "required",
+      "expect_output": ["<pending>", "services \"web-lb\" not found"]
+    },
+    {
+      "n": 12, "heading": "Task 8: Challenge — Scale, Count, and Switch Type",
+      "line": 1429, "lang": "bash", "sha256": "7f23fb6f0a4c04f596af16e92809c62a79a1c35407e275351ee3d751343f1b41",
+      "run": "skip",
+      "reason": "Instructions only. The next block runs the challenge solution."
+    },
+    {
+      "n": 13, "heading": "Task 8: Challenge — Scale, Count, and Switch Type",
+      "line": 1442, "lang": "bash", "sha256": "dc7ffcc26851d5e1e7eeb4316b53e495948d710206873d0579611c9fa67be8bb",
+      "statements": 9, "run": "required",
+      "expect_output": ["PASS: challenge-app has 3 ready endpoints", "PASS: challenge-app has 5 ready endpoints"]
+    },
+    {
+      "n": 14, "heading": "Cleanup",
+      "line": 1506, "lang": "bash", "sha256": "ffa44e15115574206e6a9eeafa70e53433f19e231cc975abb10b0041d3a8846a",
+      "statements": 2, "run": "required",
+      "expect_output": ["Removed kind cluster cka-svcx-"],
+      "verify": [
+        "[[ -z ${SVCX_CREATED+x} && -z ${SVCX_CLUSTER+x} && -z ${SVCX_DIR+x} ]] && ! declare -F svcx >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-svcx-\" <<<\"$clusters\" && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null",
+        "out=$(svcx_cleanup 2>&1); status=$?; printf \"repeat cleanup exit %s: %s\\n\" \"$status\" \"$out\"; [[ $status == 1 && $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]"
+      ]
+    }
+  ]
+}
