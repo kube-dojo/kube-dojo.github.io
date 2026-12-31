@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "2763f0e363b4e68ae6859a83cfa1eb39284b8513dd99bb461d8cc7404b0899d5",
+  "page_sha256": "9a456d7f8e1c24a5a8fb5bdeb7df78905aebb48e54e7467a867ccf1554075dba",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 863,
       "lang": "bash",
-      "sha256": "2a7818b7a91340c922023deef9556bd2649f1b6552b417c0a5d937200b4954ff",
+      "sha256": "915e7d0c3f62e17b9fff7260cf6393a8e50ab654b74d0ebd7041c1647eb93d01",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -18,13 +18,13 @@
       ],
       "verify": [
         "[[ -f $KUBECONFIG && -n $vol_node ]]",
-        "! start_volumes && [[ $(docker inspect --format \"{{.Id}}\" \"$vol_cluster-control-plane\") == \"$vol_node\" ]]"
+        "! start_volumes && node=$(docker inspect --format \"{{.Id}}\" \"$vol_cluster-control-plane\") && [[ $node == \"$vol_node\" ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Step 1: Prepare the namespace, inputs, and claim",
-      "line": 904,
+      "line": 913,
       "lang": "bash",
       "sha256": "a0a324c0c00c2c3a582a3703cb7e30aae644b8730e454a5737b6501863fef390",
       "statements": 8,
@@ -44,9 +44,9 @@
     {
       "n": 3,
       "heading": "Step 2: Deploy the four-source Pod and inspect mounts",
-      "line": 931,
+      "line": 940,
       "lang": "bash",
-      "sha256": "fffacc037361c7ab99b49c47b20185026849aa2ad9e0ec6f2248272d5e6eb333",
+      "sha256": "cbf638b8faf27cbe2a42764e720e302b0a1e4d7f8086b14834ea169b96921486",
       "statements": 9,
       "run": "required",
       "expect_output": [
@@ -64,42 +64,57 @@
         "web has no config or secret mounts"
       ],
       "verify": [
-        "! kubectl logs report-stack -c write-report | grep -Fq 'lab-token-123'"
+        "logs=$(kubectl logs report-stack -c write-report) && [[ -n $logs && $logs != *lab-token-123* ]]"
       ]
     },
     {
       "n": 4,
       "heading": "Step 3: Test persistence across Pod replacement",
-      "line": 999,
+      "line": 1008,
       "lang": "bash",
-      "sha256": "2d400d059be6db8b633edbcfb86677aa5a395ee9461f391b98fc653db68dadf6",
-      "statements": 13,
+      "sha256": "26e58a9472a4e290d53ab3ce16c6cf2e677f005a68d86b75b4aa327179d3ee0b",
+      "statements": 4,
       "run": "required",
-      "expect_failures": [
-        {
-          "statement": 12,
-          "output": [
-            "FAIL: audit sentinel missing on report-stack-ephemeral"
-          ]
-        }
-      ],
       "expect_output": [
-        "replacement pod has new UID",
-        "PASS: scratch cleared and audit sentinel survived on report-stack",
-        "pod \"report-stack-ephemeral\" deleted"
+        "report-stack replaced:",
+        "PASS: scratch cleared and audit sentinel survived on report-stack"
       ],
       "verify": [
-        "runs=$(kubectl exec report-stack -c web -- cat /audit/runs.log) && grep -Fxq \"pod-uid=$uid1\" <<<\"$runs\" && grep -Fxq \"pod-uid=$uid2\" <<<\"$runs\"",
-        "absent=$(kubectl get pod report-stack-ephemeral --ignore-not-found -o name) && [[ -z $absent ]]"
+        "[[ -n $uid1 && -n $uid2 && $uid1 != \"$uid2\" ]] && runs=$(kubectl exec report-stack -c web -- cat /audit/runs.log) && grep -Fxq \"pod-uid=$uid1\" <<<\"$runs\" && grep -Fxq \"pod-uid=$uid2\" <<<\"$runs\""
       ]
     },
     {
       "n": 5,
-      "heading": "Step 4: Investigate a missing ConfigMap reference",
-      "line": 1033,
+      "heading": "Step 3: Test persistence across Pod replacement",
+      "line": 1054,
       "lang": "bash",
-      "sha256": "3231145092a160879c5ead615b1877f960e9a861b404914892f8dc7720e94c89",
-      "statements": 8,
+      "sha256": "fed30d6e5b5cda810d690b5d7d1fc8713061c99487d9075c2bef0aad7555b33e",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "FAIL: audit sentinel missing on report-stack-ephemeral",
+            "Confirmed audit loss on report-stack-ephemeral"
+          ]
+        }
+      ],
+      "expect_output": [
+        "report-stack-ephemeral replaced:",
+        "pod \"report-stack-ephemeral\" deleted"
+      ],
+      "verify": [
+        "absent=$(kubectl get pod report-stack-ephemeral --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Step 4: Investigate a missing ConfigMap reference",
+      "line": 1079,
+      "lang": "bash",
+      "sha256": "7c12abfda1d1e7c198e3d618833c8a460660b86b1d50c137e64a28383b7fd6e7",
+      "statements": 2,
       "run": "required",
       "expect_output": [
         "FailedMount:",
@@ -110,24 +125,24 @@
         "pod/report-stack condition met"
       ],
       "verify": [
-        "[[ $(kubectl get pod report-stack -o jsonpath='{.status.phase}') == Running ]]"
+        "phase=$(kubectl get pod report-stack -o jsonpath='{.status.phase}') && [[ $phase == Running ]]"
       ]
     },
     {
-      "n": 6,
+      "n": 7,
       "heading": "Cleanup",
-      "line": 1063,
+      "line": 1121,
       "lang": "bash",
-      "sha256": "b7a5814076b6177e8883b50727d64a56ce456c7bc8ecda5be260470989021f83",
-      "statements": 3,
+      "sha256": "9717b14ebbd6a9643ca99f69cfa1a0dfb79a5ccfbf4f67f164ac0c62057f60de",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Cleaned up vol-",
-        "Nothing left to clean up."
+        "and its directory are gone."
       ],
       "verify": [
         "[[ ! -v KUBECONFIG && ! -v vol_dir && ! -v vol_node ]]",
-        "names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq \"$lab_name\" <<<\"$names\" && [[ ! -e $lab_path ]]"
+        "[[ -n $lab_name && -n $lab_path && -n $lab_daemon ]] && names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $names != *\"$lab_name\"* && ! -e $lab_path && ! -L $lab_path ]]"
       ]
     }
   ]
