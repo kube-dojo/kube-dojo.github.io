@@ -1,0 +1,161 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md",
+  "page_sha256": "b95037949c084dd527b9da7808790bd8bd1e40257d59be65cd49f22bcf73dbb1",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    { "n": 1, "heading": "Setup", "line": 796, "lang": "bash",
+      "sha256": "60dea1dc7c92a966f61130c3579aadac10f9693c1aef12a2cfe5b3e8a9ff9e76", "statements": 6, "run": "required",
+      "preconditions": [
+        "[[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_HEAD_REF == codex/kd-l25-cka37-candidate && $GITHUB_RUN_ATTEMPT == 1 ]] && version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]"
+      ],
+      "expect_output": [
+        "namespace/cni-lab created",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $CNILAB_CREATED == true && -s $CNILAB_DIR/kubeconfig && -n $CNILAB_DOCKER_ID && $(<\"$CNILAB_DIR/docker-id\") == \"$CNILAB_DOCKER_ID\" ]] && [[ $(cnilab version -o json | jq -r '.serverVersion.gitVersion') == v1.37.0 ]]"
+      ]
+    },
+    { "n": 2, "heading": "Task 1: Identify the Installed CNI From the API and the Node", "line": 868, "lang": "bash",
+      "sha256": "31b23d07afbe72aa125b44bac3db416033a1529c1365f2c40a2d858931715144", "statements": 4, "run": "required",
+      "expect_output": [
+        "kindnet",
+        "kube-proxy",
+        "10-kindnet.conflist",
+        "host-local",
+        "loopback",
+        "ptp",
+        "portmap"
+      ]
+    },
+    { "n": 3, "heading": "Task 2: Read the Pod and Service Ranges From Cluster State", "line": 888, "lang": "bash",
+      "sha256": "d6868ff174c5ec7bd62db9c78f82d8e846fcc6417e66ec42bec6e304185ca1cf", "statements": 4, "run": "required",
+      "expect_output": [
+        "podSubnet: 10.244.0.0/16",
+        "serviceSubnet: 10.96.0.0/16",
+        "--allocate-node-cidrs=true",
+        "--cluster-cidr=10.244.0.0/16",
+        "--service-cluster-ip-range=10.96.0.0/16"
+      ]
+    },
+    { "n": 4, "heading": "Task 3: Prove Pod-to-Pod Traffic on One Node and Across Nodes", "line": 911, "lang": "bash",
+      "sha256": "98d0008effe918deebe13b0a0a1c4db89567170e4084ee1a96b9c102ee86c1b4", "statements": 5, "run": "required",
+      "expect_output": [
+        "pod/web-worker condition met",
+        "pod/web-cp condition met",
+        "pod/client condition met",
+        "default via"
+      ]
+    },
+    { "n": 5, "heading": "Task 3: Prove Pod-to-Pod Traffic on One Node and Across Nodes", "line": 969, "lang": "bash",
+      "sha256": "144f4464e016adf76ab2db87796e6597de20e06a7fa2003cc7ffe7e1b71ee9f6", "statements": 4, "run": "required",
+      "expect_output": [
+        "web-worker=",
+        "web-cp=",
+        "PASS: cnilab exec client -- timeout 10 wget",
+        "dev veth"
+      ],
+      "verify": [
+        "cnilab_node worker ip -j -4 route show && cnilab_node worker ip -br link show"
+      ]
+    },
+    { "n": 6, "heading": "Task 4: Prove Service and DNS Reachability", "line": 991, "lang": "bash",
+      "sha256": "671ae259680f0205bb738d5c4ee60bf98d21fdd7345c80b5d0f811421c4709b5", "statements": 7, "run": "required",
+      "expect_output": [
+        "service/web created",
+        "PASS: cnilab exec client -- timeout 10 wget -q -O /dev/null http://10.96.",
+        "PASS: cnilab exec client -- nslookup web.cni-lab.svc.cluster.local",
+        "PASS: cnilab exec client -- timeout 10 wget -q -O /dev/null http://web/"
+      ],
+      "verify": [
+        "set -o pipefail\ncnilab get endpointslices -l kubernetes.io/service-name=web -o json | jq -c '.items[] | {ports, endpoints: [.endpoints[] | {addresses, conditions, nodeName}]}'"
+      ]
+    },
+    { "n": 7, "heading": "Task 5: Read the kube-proxy Mode From Its ConfigMap and From Node State", "line": 1022, "lang": "bash",
+      "sha256": "e902b3a52b41656e54edca75ad6edcf01933ebc2e9a689b2fe82d3618c5025d0", "statements": 3, "run": "required",
+      "expect_output": [
+        "mode: iptables",
+        "Using iptables Proxier",
+        "-A KUBE-SERVICES",
+        "cni-lab/web:80-80 cluster IP"
+      ]
+    },
+    { "n": 8, "heading": "Task 6: Host Networking, Port Ownership, and DNS Policy", "line": 1047, "lang": "bash",
+      "sha256": "a7ff7e1bc67dd9ba5f6d40c61a2240bfd4acdc18ec4b92be7eb951de55bfa7a2", "statements": 1, "run": "required",
+      "expect_output": [
+        "pod/host-web-1 condition met",
+        "hostPort=80",
+        "PASS: cnilab exec client -- timeout 10 wget",
+        "Pending:",
+        "didn't have free ports for the requested pod ports"
+      ],
+      "verify": [
+        "set -o pipefail\ncnilab get pod host-web-1 host-web-2 -o json | jq -c '.items[] | {name:.metadata.name, node:.spec.nodeName, hostNetwork:.spec.hostNetwork, ports:.spec.containers[0].ports, phase:.status.phase, scheduled:[.status.conditions[]? | select(.type==\"PodScheduled\")]}'"
+      ]
+    },
+    { "n": 9, "heading": "Task 6: Host Networking, Port Ownership, and DNS Policy", "line": 1090, "lang": "bash",
+      "sha256": "75e6370aa16bf805a6c84c1d079cabbb00fc87c3b325739bfbb83cdf3420b4f1", "statements": 6, "run": "required",
+      "expect_output": [
+        "nameserver 10.96.0.10",
+        "PASS: cnilab exec host-dns-clusterfirstwithhostnet -- nslookup kubernetes.default.svc.cluster.local",
+        "resolvConf:"
+      ],
+      "verify": [
+        "grep -Fx 'nameserver 10.96.0.10' \"$__lp_out/b9s3.stdout\" && awk '$1==\"Address:\" && $2==\"10.96.0.1\" {found=1} END {exit !found}' \"$__lp_out/b9s4.stdout\"",
+        "set -o pipefail\nresolver=$(cnilab get --raw \"/api/v1/nodes/$CNILAB_WORKER/proxy/configz\" | jq -er '.kubeletconfig.resolvConf | strings') &&\n[[ $resolver == /* ]] && grep -Fx \"resolvConf: \\\"$resolver\\\"\" \"$__lp_out/b9s6.stdout\" &&\nworker=$(cnilab_node worker grep -E '^[[:space:]]*nameserver[[:space:]]+' \"$resolver\" | awk '{print $2}') &&\nreported=$(awk '$1==\"nameserver\" {print $2}' \"$__lp_out/b9s6.stdout\") &&\npod=$(awk '$1==\"nameserver\" {print $2}' \"$__lp_out/b9s5.stdout\") &&\n[[ -n $worker && $worker == \"$reported\" && $worker == \"$pod\" ]] &&\nprintf 'PASS worker and ClusterFirst nameservers match: %s\\n' \"$worker\""
+      ]
+    },
+    { "n": 10, "heading": "Optional Timed Drills", "line": 1140, "lang": "bash",
+      "sha256": "5ed74a018bbbde9236ddfc32e55623a1ead465fdfd6bf68cdcd87637b7ec165d", "statements": 2, "run": "required",
+      "expect_output": [
+        "kindnet",
+        "10-kindnet.conflist"
+      ]
+    },
+    { "n": 11, "heading": "Optional Timed Drills", "line": 1146, "lang": "bash",
+      "sha256": "669eff4dc3dbabca9007b172566606e5f44c366be05e167ffe4962c20ecb0e59", "statements": 2, "run": "required",
+      "expect_output": [
+        "10.96.0.0/16"
+      ]
+    },
+    { "n": 12, "heading": "Optional Timed Drills", "line": 1152, "lang": "bash",
+      "sha256": "8110caf66690628e0748ef143c3d2dbab864d6a93c57ad7d6dba1a16ac8c963d", "statements": 1, "run": "required",
+      "expect_output": [
+        "mode: iptables"
+      ]
+    },
+    { "n": 13, "heading": "Optional Timed Drills", "line": 1158, "lang": "bash",
+      "sha256": "ef3ccf3f8fbf4d5adb08cd8ce770f777e4c9d3012e77fa76d20141d6f598e862", "statements": 5, "run": "required",
+      "expect_output": [
+        "default via",
+        "nameserver 10.96.0.10"
+      ]
+    },
+    { "n": 14, "heading": "Optional Timed Drills", "line": 1169, "lang": "bash",
+      "sha256": "9475c291fee81897dac67d0870923c0185457c44a8e908e7b18af80c0a767acd",
+      "run": "skip",
+      "reason": "The starter consists only of comments. The next block runs its solution."
+    },
+    { "n": 15, "heading": "Optional Timed Drills", "line": 1182, "lang": "bash",
+      "sha256": "186b99fae065b8e57dbf132d5b829812d37a722aa5e854dbcfef27ba270d2c3a", "statements": 11, "run": "required",
+      "expect_output": [
+        "pod/chal-server condition met",
+        "pod/chal-client condition met",
+        "PASS: cnilab exec chal-client -- timeout 10 wget -q -O /dev/null http://10.244.",
+        "PASS: cnilab exec chal-client -- timeout 10 wget -q -O /dev/null http://chal-svc.cni-lab.svc.cluster.local/",
+        "10-kindnet.conflist"
+      ]
+    },
+    { "n": 16, "heading": "Cleanup", "line": 1259, "lang": "bash",
+      "sha256": "3ee83545a75b8d3201dce173bcc83062c81930daab4fe1382779e703cf1e5015", "statements": 2, "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-cnilab-"
+      ],
+      "verify": [
+        "[[ ! -v CNILAB_CREATED && ! -v CNILAB_CLUSTER && ! -v CNILAB_DIR && ! -v CNILAB_DOCKER_ID && ! -v CNILAB_WORKER && ! -v CNILAB_CP ]] && ! declare -F cnilab && ! declare -F cnilab_node && ! declare -F cnilab_ok && ! declare -F cnilab_retry"
+      ]
+    }
+  ]
+}

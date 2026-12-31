@@ -96,12 +96,19 @@ jobs:
         id: select
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+          CNI_TRIAL: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/kd-l25-cka37-candidate' }}
+        run: |
+          if [[ $CNI_TRIAL == true ]]; then
+            echo 'One CKA 3.7 trial with the positive control for #4964'
+            printf '%s\n' 'proofs=["scripts/labs/fixtures/positive.json","scripts/labs/proofs/cka-3.7-cni.json"]' 'shards=[1]' 'pilot=false' >> "$GITHUB_OUTPUT"
+          else
+            python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+          fi
 
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.head_ref != 'codex/kd-l25-cka37-candidate' || github.event.pull_request.head.repo.full_name != github.repository || (github.run_attempt == 1 && needs.select.outputs.shards == '[1]' && needs.select.outputs.proofs != '' && needs.select.outputs.pilot == 'false')) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
@@ -152,6 +159,19 @@ jobs:
             scripts/labs
             src/content/docs
             docs/pins
+
+      - name: Bind the runner copy to the pinned CKA 3.7 candidate
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/kd-l25-cka37-candidate'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          page=src/content/docs/k8s/cka/part3-services-networking/module-3.7-cni.md
+          head=cc15163fedbd6253a46df025a0c8d7756840bf89
+          echo "CKA 3.7 from #5152 at $head"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$page?ref=$head" > "$RUNNER_TEMP/cni.md"
+          echo "b95037949c084dd527b9da7808790bd8bd1e40257d59be65cd49f22bcf73dbb1  $RUNNER_TEMP/cni.md" | sha256sum --strict --check
+          cp "$RUNNER_TEMP/cni.md" "$page"
 
       - name: Set up Python
         # The project's interpreter (.python-version), as in python-tests.yml,
