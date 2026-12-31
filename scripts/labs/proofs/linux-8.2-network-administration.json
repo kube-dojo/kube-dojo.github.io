@@ -1,0 +1,23 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/module-8.2-network-administration.md",
+  "page_sha256": "e9a3f8a227cd5bb4cc10ddcffb1f1f70aabd6a75979ee84f7580d11fc65f8269",
+  "section": "## Redundant and Segmented Links with Bonding, Bridges, and VLANs",
+  "timeout_seconds": 180,
+  "blocks": [
+    {"n":1,"heading":"","line":148,"lang":"mermaid","sha256":"565868015afbeddfbea436ba6afca1339cdfba6fa56b8cc565bbb9f9fc1b4470","run":"skip","reason":"Topology diagram."},
+    {
+      "n":2,"heading":"","line":167,"lang":"bash","sha256":"907db0b6acade2f9dd00557e933b0ec30b8eb1d35f7b55d5552a83da66e737d7","statements":9,"run":"required",
+      "preconditions":[
+        "test -f /run/kd82-guest && test \"$(cat /sys/class/dmi/id/product_name)\" = KD82 && ip netns exec peer ip link show br0",
+        "nmcli device status && nmcli -t -f DEVICE,STATE device status | grep -Ex 'eth1:disconnected' && nmcli -t -f DEVICE,STATE device status | grep -Ex 'eth2:disconnected'"
+      ],
+      "verify":[
+        "cat /proc/net/bonding/bond0 && grep -Fx 'Currently Active Slave: eth2' /proc/net/bonding/bond0",
+        "ping -I bond0 -c 3 -W 2 192.168.1.1"
+      ]
+    },
+    {"n":3,"heading":"","line":218,"lang":"bash","sha256":"4fc30d5aa6a2248e839e7a6fcb82f72f9865bf3246f0a7f61f6c9cbadd14a955","run":"skip","reason":"The standalone bridge exercise is outside the changed bond commands."},
+    {"n":4,"heading":"","line":246,"lang":"bash","sha256":"c066bf073a48e0b43e9486ea0935cab496e1514724073debb374cb1116b1d715","run":"skip","reason":"The standalone VLAN exercise is outside the changed bond commands."}
+  ]
+}

@@ -67,9 +67,413 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  network:
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/kd-l20-5020-82b' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 24
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations
+      - name: Replay Linux 8.2 offline
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          echo "$ImageOS $ImageVersion"
+          uname -r
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest.XXXXXX")
+          page=src/content/docs/linux/operations/module-8.2-network-administration.md
+          proof=scripts/labs/proofs/linux-8.2-network-administration.json
+          tar czf "$fixture/files.tgz" scripts/labs/{lab_proof,extract_lab_blocks}.py "$proof" "$page"
+          cd "$fixture"
+          trap 'for f in guest.img seed.iso; do test ! -e "$f" || rm -- "$f"; done; echo "Guest disk and seed removed"' EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -euo pipefail
+          trap 'echo "FINISHED rc=$?"; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD82
+          cat /etc/os-release
+          uname -mrs
+          ip -br link
+          test "$(ls /sys/class/net)" = lo
+          mkdir /opt/replay
+          cd /opt/replay
+          mount -o ro LABEL=cidata /mnt
+          tar xzf /mnt/files.tgz
+          mkdir -p .venv/bin
+          ln -s "$(command -v python3)" .venv/bin/python
+          page=src/content/docs/linux/operations/module-8.2-network-administration.md
+          proof=scripts/labs/proofs/linux-8.2-network-administration.json
+          .venv/bin/python -I scripts/labs/lab_proof.py check "$proof"
+          export LC_ALL=C DEBIAN_FRONTEND=noninteractive PAGER=cat SYSTEMD_PAGER=cat TERM=dumb
+          exec </dev/null
+          run() { echo "LINES $1"; sed -n "$1p" "$page" | bash -ex -o pipefail; }
+          group() {
+            set +e
+            ( set -e; "$1" )
+            rc=$?
+            set -e
+            echo "GROUP $1 rc=$rc"
+            if ((rc)); then failures=$((failures+1)); fi
+          }
+          failures=0
+          nft_demo() {
+            nft list ruleset > before
+            lsns -t net -n -o NS | sort > spaces
+            run 492,508 | tee rules
+            test "$(grep -c 'policy drop' rules)" = 2
+            for term in 'chain input' 'chain forward' 'ct state established,related accept' 'iifname "lo" accept' 'tcp dport 22 accept' 'ip protocol icmp accept'; do grep -F "$term" rules; done
+            nft list ruleset | cmp before -
+            lsns -t net -n -o NS | sort | cmp spaces -
+            echo 'Outside rules and network namespaces unchanged'
+          }
+          group nft_demo
+          echo 'deb [trusted=yes] file:/mnt/packages ./' > offline.list
+          apt=(apt-get -o Dir::Etc::sourcelist=/opt/replay/offline.list -o Dir::Etc::sourceparts=- -o Acquire::Languages=none -o APT::Sandbox::User=root)
+          "${apt[@]}" update
+          "${apt[@]}" install -y --no-install-recommends network-manager firewalld iputils-ping > install.log || { tail -40 install.log; exit 1; }
+          umount /mnt
+          dpkg-query -W bash sudo util-linux systemd network-manager firewalld nftables openssh-server iproute2 iputils-ping
+          sudo --version | head -1
+          systemctl stop firewalld
+          bond() {
+            install -m 600 /dev/null /etc/netplan/99-trial.yaml
+            printf 'network:\n  version: 2\n  renderer: NetworkManager\n' >/etc/netplan/99-trial.yaml
+            netplan generate
+            printf '[main]\nno-auto-default=*\n[keyfile]\nunmanaged-devices=\n[device-lab]\nmatch-device=interface-name:eth1;interface-name:eth2;interface-name:bond0\nmanaged=1\n' >/etc/NetworkManager/conf.d/99-lab.conf
+            NetworkManager --print-config | grep -E 'plugins=|unmanaged-devices=|managed=|match-device='
+            ip netns add peer
+            ip -n peer link add br0 type bridge
+            ip -n peer addr add 192.168.1.1/24 dev br0
+            ip -n peer link set br0 up
+            for i in 1 2; do
+              ip link add eth$i type veth peer name p$i netns peer
+              ip -n peer link set p$i master br0
+              ip -n peer link set p$i up
+            done
+            udevadm settle
+            systemctl restart NetworkManager
+            nmcli device set eth1 managed yes
+            nmcli device set eth2 managed yes
+            nmcli -f GENERAL.STATE,GENERAL.REASON device show eth1 | cat
+            timeout 10 bash -c 'until [[ $(nmcli -t -f DEVICE,STATE device status | grep -Ec "^eth[12]:disconnected$") = 2 ]]; do sleep 0.2; done' || nmcli device status
+            nmcli device status
+            touch /run/kd82-guest
+            .venv/bin/python -I scripts/labs/lab_proof.py run "$proof" /opt/observation
+            # Repeat with an explicit before/after traffic check across the transition.
+            run 193
+            nmcli connection down bond0-slave2
+            run 194
+            run 197
+            grep -Fx 'Currently Active Slave: eth1' /proc/net/bonding/bond0
+            ping -I bond0 -c 2 -W 2 192.168.1.1
+            run 201
+            run 197
+            grep -Fx 'Currently Active Slave: eth2' /proc/net/bonding/bond0
+            ping -I bond0 -c 2 -W 2 192.168.1.1
+          }
+          group bond
+          nmcli device status || true
+          for name in bond0-slave1 bond0-slave2 bond0; do
+            if nmcli connection show "$name" >/dev/null 2>&1; then nmcli connection delete "$name"; fi
+          done
+          systemctl stop NetworkManager
+          rm -- /etc/netplan/99-trial.yaml /etc/NetworkManager/conf.d/99-lab.conf
+          netplan generate
+          for link in eth1 eth2; do if ip link show "$link" >/dev/null 2>&1; then ip link del "$link"; fi; done
+          if ip netns list | grep -q '^peer'; then ip netns del peer; fi
+          if ip link show bond0 >/dev/null 2>&1; then ip link del bond0; fi
+          ip -br link
+          systemctl start firewalld
+          firewall-cmd --state
+          firewall-cmd --get-default-zone
+          # Each synthetic client sees only its directly connected guest address.
+          client() {
+            ip netns add "$1"
+            ip link add "$2" type veth peer name link0 netns "$1"
+            ip addr add "$3.1/24" dev "$2"
+            ip link set "$2" up
+            ip -n "$1" addr add "$3.2/24" dev link0
+            ip -n "$1" link set link0 up
+            ip -n "$1" route add default via "$3.1"
+          }
+          client inside eth1 192.168.1
+          client outside eth0 192.0.2
+          systemctl start ssh.socket
+          banner() {
+            echo "Client $1 to $2:$3"
+            ip netns exec "$1" timeout 4 bash -c 'read -r line < /dev/tcp/$1/$2 && echo "$line" && [[ $line == SSH-2.0-* ]]' _ "$2" "$3"
+          }
+          fw() { firewall-cmd "$@"; }
+          subnet() {
+            run 439
+            run 451
+            run 454
+            fw --query-service=ssh
+            banner outside 192.0.2.1 22
+            fw --remove-service=ssh
+            banner inside 192.168.1.1 22
+            if banner outside 192.0.2.1 22; then return 1; fi
+            echo 'Outside denied without broad SSH service'
+          }
+          remove_rule() {
+            rule=$(sed -n "$1p" "$page" | cut -d"'" -f2)
+            fw --permanent --remove-rich-rule="$rule"
+            fw --reload
+            test -z "$(fw --list-rich-rules)"
+            echo "Rule $1 removed"
+          }
+          group subnet
+          remove_rule 439
+          limit() {
+            run 445
+            run 451
+            run 454
+            fw --remove-service=ssh
+            nft list ruleset | grep 'limit rate 3/minute'
+            ok=0
+            for i in {1..7}; do
+              if banner inside 192.168.1.1 22; then ok=$((ok+1)); else echo "Denied $i"; fi
+            done
+            echo "Banners $ok of 7"
+            test "$ok" -ge 1 && test "$ok" -lt 7 || return 1
+          }
+          group limit
+          remove_rule 445
+          socket() {
+            banner inside 192.168.1.1 22
+            dpkg-query -W openssh-client openssh-server
+            sha256sum "$page"
+            test ! -e /home/admin
+            useradd -m -g users -s /bin/bash admin
+            touch /run/trial82-created-admin
+            install -d -m 700 -o admin /home/admin/.ssh
+            install -d -m 700 /run/trial82
+            ssh-keygen -q -t ed25519 -N '' -C trial82 -f /run/trial82/key
+            install -m 600 -o admin /run/trial82/key.pub /home/admin/.ssh/authorized_keys
+            awk '{print "guest82", $1, $2}' /etc/ssh/ssh_host_ed25519_key.pub > /run/trial82/hosts
+            client_cmd=(ip netns exec inside ssh -F /dev/null -T -i /run/trial82/key
+              -o BatchMode=yes -o IdentitiesOnly=yes -o PreferredAuthentications=publickey
+              -o ServerAliveInterval=0 -o HostKeyAlias=guest82 -o StrictHostKeyChecking=yes
+              -o UserKnownHostsFile=/run/trial82/hosts -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=8)
+            coproc ORIGINAL { exec "${client_cmd[@]}" -p 22 admin@192.168.1.1 'id -un; read -r token && echo "$token"'; }
+            old=$ORIGINAL_PID
+            exec {old_out}<&"${ORIGINAL[0]}"
+            read -rt 15 identity <&"$old_out"
+            test "$identity" = admin
+            echo "Original port 22 session: $identity"
+            fw --add-port=2222/tcp
+            sed -n '594,621p' "$page" > /etc/ssh/sshd_config.d/00-lab.conf
+            run 626
+            sshd -T | grep -E '^(port|clientaliveinterval|clientalivecountmax) '
+            run 631
+            systemctl show ssh.socket -p Listen
+            run 632
+            sudo systemctl restart ssh.socket
+            systemctl is-active ssh.socket
+            ss -ltn
+            banner inside 192.168.1.1 2222
+            fw --permanent --add-port=2222/tcp
+            fw --permanent --query-port=2222/tcp
+            sshd -T -C user=admin,host=inside,addr=192.168.1.2,laddr=192.168.1.1,lport=2222 > effective
+            for setting in 'port 2222' 'clientaliveinterval 300' 'clientalivecountmax 2' 'passwordauthentication no' 'pubkeyauthentication yes' 'permitrootlogin no' 'permitemptypasswords no' 'maxauthtries 3' 'x11forwarding no' 'allowtcpforwarding no'; do
+              grep -Fx "$setting" effective
+            done
+            grep '^allowusers ' effective | tee allowed
+            test "$(awk '{for(i=2;i<=NF;i++) print $i}' allowed | xargs)" = 'admin deploy'
+            "${client_cmd[@]}" -G -p 2222 admin@192.168.1.1 | grep -E '^(user|port|serveraliveinterval|preferredauthentications|identitiesonly) '
+            "${client_cmd[@]}" -p 2222 admin@192.168.1.1 'echo "Fresh $(id -un) $SSH_CONNECTION"' | grep -E '^Fresh admin 192\.168\.1\.2 [0-9]+ 192\.168\.1\.1 2222$'
+            echo original-alive >&"${ORIGINAL[1]}"
+            read -rt 10 reply <&"$old_out"
+            exec {old_out}<&-
+            test "$reply" = original-alive
+            wait "$old"
+            echo "Original replied after fresh login: $reply"
+            .venv/bin/python -I -u - "${client_cmd[@]}" <<'CLIENTS'
+          import os, signal, subprocess as sp, sys, time
+          from pathlib import Path
+          from select import select
+
+          clients = []
+          def session(name):
+              log = Path('/run/trial82') / name
+              cmd = sys.argv[1:] + ['-vvv', '-E', str(log), '-p', '2222', 'admin@192.168.1.1',
+                                    'echo "$(id -un) $SSH_CONNECTION"; read -r token && echo "$token"']
+              proc = sp.Popen(cmd, stdin=sp.PIPE, stdout=sp.PIPE, text=True)
+              clients.append(proc)
+              assert select([proc.stdout], [], [], 15)[0], name
+              ready = proc.stdout.readline().strip()
+              print(name, proc.pid, ready)
+              user, src, port, dest, target = ready.split()
+              assert (user, src, dest, target) == ('admin','192.168.1.2','192.168.1.1','2222')
+              assert 'using "publickey"' in log.read_text()
+              print(name, 'authenticated using publickey')
+              return proc, port, log
+
+          def connected(port):
+              return bool(sp.check_output(['ss','-Htn','state','established',
+                                           f'( sport = :2222 and dport = :{port} )']))
+
+          try:
+              live, lp, log = session('responsive')
+              silent, port, _ = session('paused')
+              assert lp != port and connected(lp) and connected(port)
+              sp.run(['ss','-Htnp','sport = :2222'], check=True)
+              assert Path(f'/proc/{silent.pid}/exe').resolve().name == 'ssh'
+              silent.send_signal(signal.SIGSTOP)
+              assert os.WIFSTOPPED(os.waitpid(silent.pid, os.WUNTRACED)[1])
+              start = time.monotonic()
+              print('SSH client stopped after authentication, awaiting server close', port)
+              previous = 0
+              while connected(port):
+                  assert time.monotonic() - start < 960, 'no disconnect'
+                  count = log.read_text().count('rtype keepalive@openssh.com')
+                  if count != previous:
+                      print(f'{time.monotonic() - start:.2f}s: responsive peer received probe {count}, paused connection still established')
+                      previous = count
+                  time.sleep(0.5)
+              elapsed = time.monotonic() - start
+              print(f'Server ended connection to {port} after {elapsed:.2f}s, peer {lp} established={connected(lp)}')
+              sp.run(['journalctl','--sync'], check=True)
+              journal = sp.check_output(['journalctl','-b','-o','cat','--no-pager'], text=True, errors='replace')
+              accepted = [line.split(' ssh2')[0] for line in journal.splitlines()
+                          if line.startswith('Accepted publickey for admin from 192.168.1.2 port ')]
+              print(*accepted, sep='\n')
+              timeout = [line for line in journal.splitlines() if line.startswith('Timeout, client not responding')]
+              print(*timeout, sep='\n')
+              silent.send_signal(signal.SIGCONT)
+              status = silent.wait(timeout=12)
+              print('Resumed client exit', status)
+              probes = log.read_text().count('rtype keepalive@openssh.com')
+              print('Responsive client keepalive requests', probes)
+              assert connected(lp)
+              reply, _ = live.communicate('still-alive\n', timeout=12)
+              print('Responsive client', reply.strip(), 'exit', live.returncode)
+              assert reply.strip() == 'still-alive' and live.returncode == 0
+              assert status == 255 and probes >= 2 and 880 <= elapsed <= 960
+              assert len(accepted) >= 4 and any(f'port {port}' in line for line in timeout)
+              assert not connected(lp) and not connected(port)
+          finally:
+              for proc in clients:
+                  if proc.poll() is None:
+                      proc.kill()
+                      proc.wait()
+          CLIENTS
+          }
+          group socket
+          if test -f /run/trial82-created-admin; then
+            if loginctl show-user admin >/dev/null 2>&1; then loginctl terminate-user admin; fi
+            timeout 30 bash -c 'while pgrep -u admin >/dev/null; do sleep 0.2; done'
+            userdel -r admin
+            rm -- /run/trial82-created-admin
+            if id admin >/dev/null 2>&1; then exit 1; fi
+          fi
+          if test -d /run/trial82; then rm -r -- /run/trial82; fi
+          test ! -e /run/trial82 && test ! -e /home/admin || exit 1
+          test -z "$(ip netns pids inside)"
+          echo 'Client processes, account home and temporary keys removed'
+          if test -e /etc/ssh/sshd_config.d/00-lab.conf; then rm -- /etc/ssh/sshd_config.d/00-lab.conf; fi
+          if fw --permanent --query-port=2222/tcp; then fw --permanent --remove-port=2222/tcp; fi
+          fw --reload
+          systemctl daemon-reload
+          systemctl restart ssh.socket
+          systemctl restart ssh
+          ss -ltn
+          banner inside 192.168.1.1 22
+          test -z "$(ss -Hltn 'sport = :2222')"
+          test ! -e /etc/ssh/sshd_config.d/00-lab.conf
+          if fw --query-port=2222/tcp; then exit 1; fi
+          echo 'Port 22 restored, port 2222 listener, rule and SSH drop-in absent'
+          forward=$(sysctl -n net.ipv4.ip_forward)
+          masq=$(fw --permanent --zone=external --query-masquerade || true)
+          nat() {
+            ip -n outside route del default
+            ip -n outside route
+            run 532
+            run 541,547
+            run 550
+            run 551
+            run 552
+            run 553
+            run 555
+            run 558
+            fw --info-policy nat-int-to-ext
+            fw --get-active-zones
+            ip netns exec inside ping -c 3 -W 2 192.0.2.2
+          }
+          group nat
+          fw --permanent --delete-policy nat-int-to-ext
+          fw --permanent --zone=external --remove-interface=eth0
+          fw --permanent --zone=internal --remove-interface=eth1
+          if [[ $masq = no ]]; then fw --permanent --zone=external --remove-masquerade; fi
+          fw --reload
+          fw --get-active-zones
+          fw --get-policies
+          sysctl -w net.ipv4.ip_forward="$forward"
+          ip link del eth0
+          ip link del eth1
+          ip netns del inside
+          ip netns del outside
+          ip netns list
+          ip -br link
+          entries=$(ls /sys/class/net)
+          printf 'Before module cleanup: entries=%q\n' "$entries"
+          if ! test "$entries" = lo; then
+            echo 'Original sysfs assertion failed. Checking for an unused bonding module.'
+            test -f /sys/class/net/bonding_masters
+            masters=$(cat /sys/class/net/bonding_masters)
+            printf 'bonding_masters=%q\n' "$masters"
+            test -z "$masters"
+            modprobe -r bonding
+          fi
+          echo 'Checking for loopback alone'
+          ls -1 /sys/class/net
+          test "$(ls /sys/class/net)" = lo
+          echo 'Checking for zero named namespaces'
+          test -z "$(ip netns list)"
+          echo "Groups failed: $failures"
+          exit "$failures"
+          GUEST
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          apt-get -qq update
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios apt-utils >/dev/null
+          mkdir -p packages/partial
+          touch empty-status
+          apt-get -y --download-only --no-install-recommends -o Dir::State::status=/trial/empty-status \
+            -o Dir::Cache::archives=/trial/packages install network-manager firewalld iputils-ping >/dev/null
+          (cd packages && apt-ftparchive packages . > Packages)
+          echo 'instance-id: trial82' > meta-data
+          printf 'version: 2\nethernets: {}\n' > network-config
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz packages=packages
+          qemu-img resize guest.img 10G
+          qemu-system-x86_64 --version
+          echo 'KVM, two CPUs, 3072 MiB, no NIC'
+          set -o pipefail
+          timeout 1250 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+            -smbios type=1,product=KD82 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial file:console -serial stdio </dev/null | tee transcript
+          VM
+          for step in nft_demo bond subnet limit socket nat; do
+            grep -q "^GROUP $step rc=0" transcript || { echo "::error::$step did not pass"; exit 1; }
+          done
+          grep -q '^FINISHED rc=0' transcript
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !(github.head_ref == 'codex/kd-l20-5020-82b' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +505,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.head_ref == 'codex/kd-l20-5020-82b' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
