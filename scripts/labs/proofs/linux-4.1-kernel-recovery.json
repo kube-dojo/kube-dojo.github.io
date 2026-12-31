@@ -1,0 +1,23 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md",
+  "page_sha256": "34cc11984ce5df05867d166d6cb042b6232e21bd6ab95e082d8fb5b122d64162",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 60,
+  "blocks": [
+    {"n": 1, "heading": "Task 1: Audit Current Settings", "line": 607, "lang": "bash", "sha256": "816efe2a2c5547d44cdfdbf74c86724c5821ae7cd94365baf41f6d74747e235a", "run": "skip", "reason": "Initial audit is separate from the recovery exercise."},
+    {"n": 2, "heading": "Task 2: Create Hardening Config", "line": 643, "lang": "bash", "sha256": "424cc7f7a7fcbc359a9b0006ed32e32e5adf60c50f381deff2f5bbfa25ab0e49", "statements": 1, "run": "required",
+     "preconditions": ["test \"$(id -u)\" = 1000 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD41 && test \"$(ls /sys/class/net)\" = lo && ! compgen -G '/etc/sysctl.d/99-kubedojo-*'"],
+     "verify": ["awk '/^[a-z]/' \"$lab/hardening.conf\" > target && test \"$(wc -l < target)\" = 17 && mapfile -t keys < <(cut -d' ' -f1 target) && sysctl \"${keys[@]}\" > start && sudo sysctl -w net.ipv4.conf.all.rp_filter=2 net.ipv4.conf.all.log_martians=0 && sysctl \"${keys[@]}\" > baseline"]},
+    {"n": 3, "heading": "Task 2: Create Hardening Config", "line": 686, "lang": "bash", "sha256": "1cff8d003cbfc9c0884540dab5d8d3969abc01082be2fe6a35ce2a24810e8ea4", "statements": 2, "run": "required",
+     "verify": ["diff -u baseline \"$lab/original.conf\" && test -f \"$stage\" && test ! -e \"$config\""]},
+    {"n": 4, "heading": "Task 2: Create Hardening Config", "line": 716, "lang": "bash", "sha256": "99d0ef8e44620e09e79383fdd8b04dc30ca8c16d882b96c27de675209c1b24bd", "statements": 1, "run": "required",
+     "expect_output": ["kernel.randomize_va_space = 2", "net.ipv4.tcp_syncookies = 1"],
+     "verify": ["test \"$stage\" -ef \"$config\" && mapfile -t keys < <(cut -d' ' -f1 target) && sysctl \"${keys[@]}\" > live && diff -u target live"]},
+    {"n": 5, "heading": "Task 3: Test Impact", "line": 735, "lang": "bash", "sha256": "332dad2325a0d96b782cb8e367576ee0be7d2432048497d8c13dfef31adefba2", "run": "skip", "reason": "Impact tests are outside the recovery replay."},
+    {"n": 6, "heading": "Task 4: Compare with CIS Benchmark", "line": 758, "lang": "bash", "sha256": "6275af314fec9f5554a3b78c3ad13a2c548bf67868f66af12bf1966cdb2d2e82", "run": "skip", "reason": "The CIS sample is independent of recovery."},
+    {"n": 7, "heading": "Cleanup and Reset", "line": 807, "lang": "bash", "sha256": "654dcfd15f9cb9827fd723f844e5355d8e3da0f1729a7fc403db5469df9378b5", "statements": 2, "run": "required",
+     "expect_output": ["Lab drop-in absent and all 17 original values restored."],
+     "verify": ["diff -u baseline \"$lab/original.conf\" && diff -u baseline \"$lab/restored.conf\" && test ! -e \"$stage\" && test ! -e \"$config\" && printf '%s\\n' \"$lab\" > retained"]}
+  ]
+}

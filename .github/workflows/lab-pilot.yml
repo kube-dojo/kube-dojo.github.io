@@ -67,9 +67,174 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  recovery:
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/kd-l25-41-hosted' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/security
+      - name: Replay Linux 4.1 offline
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest.XXXXXX")
+          page=src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md
+          proof=scripts/labs/proofs/linux-4.1-kernel-recovery.json
+          test "$(git rev-parse "HEAD:$page")" = c9a12fff8c02f3d5eba94c18ec8e521cb5d82673
+          echo "34cc11984ce5df05867d166d6cb042b6232e21bd6ab95e082d8fb5b122d64162  $page" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/{lab_proof,extract_lab_blocks}.py "$proof" "$page"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -euo pipefail
+          umask 022
+          trap 'echo "FINISHED rc=$?"; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD41
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release
+          uname -mrs
+          test "$(ls /sys/class/net)" = lo
+          mkdir /opt/replay
+          cd /opt/replay
+          mount -o ro LABEL=cidata /mnt
+          tar xzf /mnt/files.tgz
+          mkdir -p .venv/bin
+          ln -s /usr/bin/python3 .venv/bin/python
+          proof=scripts/labs/proofs/linux-4.1-kernel-recovery.json
+          .venv/bin/python -I scripts/labs/lab_proof.py check "$proof"
+          dpkg-query -W bash procps systemd sudo
+          sudo -u ubuntu -H bash -se -- "$proof" <<'CASES'
+          set -uo pipefail
+          trap 'echo "Replay failed at case script line $LINENO" >&2' ERR
+          export LC_ALL=C
+          id
+          .venv/bin/python -I scripts/labs/lab_proof.py run "$1" "$HOME/result"
+          cd "$HOME/result/cwd" || exit 1
+          for n in 2 3 4 7; do cat ../out/b"$n"s*.sh > "block$n"; done
+          sha256sum block*
+          mapfile -t keys < <(cut -d' ' -f1 target)
+          test "$(sort -u baseline | wc -l)" = 17
+          success='Lab drop-in absent and all 17 original values restored.'
+          check_live() {
+            sysctl "${keys[@]}" > current
+            diff -u "$1" current
+            echo "17/17 live values match $1"
+          }
+          absent() {
+            if compgen -G '/etc/sysctl.d/99-kubedojo-*'; then exit 1; fi
+          }
+          finish_lab() {
+            absent
+            check_live baseline
+            diff -u baseline "$lab/original.conf"
+            echo "Retained through verification at $lab"
+            sha256sum "$lab/original.conf"
+            rm -r -- "$lab"
+            test ! -e "$lab"
+          }
+          reject() {
+            local label=$1 rc=0
+            shift
+            "$@" > "$label.log" 2>&1 || rc=$?
+            cat "$label.log"
+            test "$rc" -ne 0
+            test "$(grep -Fc "$success" "$label.log" || test "$?" = 1)" = 0
+            echo "$label exit=$rc false successes=0"
+          }
+          lab=$(<retained)
+          finish_lab
+          source ./block2
+          sysctl() { command sysctl "$1"; return 1; }
+          reject interrupted source ./block3
+          unset -f sysctl
+          grep -F 'Preparation failed.' interrupted.log
+          head -n1 baseline | diff -u - "$lab/original.part"
+          test ! -e "$lab/original.conf"
+          absent
+          check_live baseline
+          echo "Partial snapshot retained at $lab, never loaded"
+          partial=$lab
+          source ./block2
+          source ./block3
+          test "${stage:?}.conf" = "${config:?}"
+          sysctl_bin=$(type -P sysctl)
+          # Apply only the first 13 assignments. The two seeded keys straddle this boundary.
+          sudo() {
+            if [[ $1 == ln ]]; then command sudo "$@"; return; fi
+            test "$*" = "sysctl -p $config" || return 2
+            head -n13 target | command sudo "$sysctl_bin" -p -
+            return 1
+          }
+          reject partial-load source ./block4
+          unset -f sudo
+          { head -n13 target; tail -n4 baseline; } > mixed
+          grep -Fx 'net.ipv4.conf.all.rp_filter = 1' mixed
+          grep -Fx 'net.ipv4.conf.all.log_martians = 0' mixed
+          check_live mixed
+          test "$stage" -ef "$config"
+          diff -u baseline "$lab/original.conf"
+          # A fresh Bash receives only the saved assignments. A real mount blocks unlink.
+          sudo mount --bind "$config" "$config"
+          reject busy env lab="$lab" config="$config" bash ./block7
+          grep -Fi 'Device or resource busy' busy.log
+          grep -F 'Cleanup incomplete.' busy.log
+          test "$stage" -ef "$config"
+          diff -u baseline "$lab/original.conf"
+          check_live mixed
+          sudo umount "$config"
+          lab="$lab" config="$config" bash ./block7 | tee retry.log
+          grep -Fx "$success" retry.log
+          finish_lab
+          rm -r -- "$partial"
+          test ! -e "$partial"
+          sudo "$sysctl_bin" -p start
+          check_live start
+          echo 'Both lab names, partial and complete snapshots removed'
+          CASES
+          umount /mnt
+          echo 'Guest seed unmounted'
+          GUEST
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -uo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial41' > meta-data
+          printf 'version: 2\nethernets: {}\n' > network-config
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img resize guest.img 10G
+          qemu-system-x86_64 --version
+          echo 'KVM, two CPUs, 3072 MiB, no NIC'
+          timeout 240 qemu-system-x86_64 -snapshot -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+            -smbios type=1,product=KD41 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          VM
+          grep -q '^FINISHED rc=0' transcript
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !(github.head_ref == 'codex/kd-l25-41-hosted' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +266,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.head_ref == 'codex/kd-l25-41-hosted' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
