@@ -867,7 +867,7 @@ You can complete every criterion in Bash on the Ubuntu lab host or a local Linux
 - [Kubernetes Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
 - [Linux kernel memory management concepts](https://docs.kernel.org/admin-guide/mm/concepts.html)
 - [proc_loadavg manual page](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html)
-- [Bash manual — special parameters, SECONDS, trap and wait](https://manpages.ubuntu.com/manpages/resolute/man1/bash.1.html)
+- [GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html) — See “Special Parameters” for `$!`, “Bash Variables” for `SECONDS`, “Bourne Shell Builtins” for `trap` and “Job Control Builtins” for `wait`.
 - [top manual page](https://man7.org/linux/man-pages/man1/top.1.html)
 - [free manual page](https://man7.org/linux/man-pages/man1/free.1.html)
 - [vmstat manual page](https://man7.org/linux/man-pages/man8/vmstat.8.html)
