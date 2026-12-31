@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
-  "page_sha256": "862b17dd72ce089e7eae360b8c001b99ecff8aeacdf32d2ac38369bd50ea06fa",
+  "page_sha256": "891fa5fe80cb177151fd7dbd9f46717d2b7642641f74c4814234b875b37caeda",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [

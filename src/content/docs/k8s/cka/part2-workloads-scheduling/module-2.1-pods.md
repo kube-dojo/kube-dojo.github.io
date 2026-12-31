@@ -1282,7 +1282,7 @@ Failure layer: treating a pod IP as a durable client address. Use the pod IP for
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source. kind behaviour was checked against the kind v0.33.0 release notes, and the nginx and busybox tags and digests against Docker Hub, on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
+Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which then served the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source. kind behaviour was checked against the kind v0.33.0 release notes, and the nginx and busybox tags and digests against Docker Hub, on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [Pods](https://kubernetes.io/docs/concepts/workloads/pods/) — pods as the smallest deployable unit, one or more containers sharing network and storage, and pods created by workload controllers.
 - [Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — the phase definitions, container states, pod conditions, restart policy and the container-level `restartPolicy` and `restartPolicyRules`, and native sidecars ignoring the pod-level policy.
