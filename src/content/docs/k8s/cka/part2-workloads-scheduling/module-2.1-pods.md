@@ -339,6 +339,12 @@ Restart behaviour is no longer only a pod-level choice. With container restart r
 | Ephemeral debug containers | `kubectl debug` | Stable; `--profile` defaults to `general` since kubectl 1.36, and `legacy` is deprecated with removal planned for 1.39 <!-- exam-version-literal: historical 1.36 1.39 --> |
 | Custom stop signal per container | `lifecycle.stopSignal` | Alpha, off by default (`ContainerStopSignals`); rely on the image's `STOPSIGNAL` |
 
+:::caution[Kubernetes 1.38 difference]
+Use the Kubernetes 1.37 table above for the CKA exam and lab. In Kubernetes 1.38, [in-place resize of Pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474) moved from beta to stable and remains [enabled by default on Linux nodes](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#stable-pod-level-resources-and-in-place-pod-level-resize). You can change CPU and memory requests and limits in `spec.resources` without recreating the Pod. <!-- exam-version-literal: historical 1.37 1.38 -->
+
+[Custom stop signals](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L471) (`ContainerStopSignals`) moved from alpha to beta and are now enabled by default. To choose the stop signal for an application container, set [`spec.containers[].lifecycle.stopSignal`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/api/core/v1/types.go#L3598-L3602). The Pod must specify a nonempty `spec.os.name`, such as `linux`.
+:::
+
 The commands below inspect container restart counts and termination states, so you can see how the kubelet records each container's exit history.
 
 ```bash
