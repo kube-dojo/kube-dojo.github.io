@@ -230,9 +230,43 @@ spec:
 
 ### etcd Restore Procedure
 
-This block is for a kubeadm cluster with **one** control plane node. With several nodes one paste does too much: use the [steps in On-Premises 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#restore-from-snapshot), where each step ends on every node before the next one begins. kOps and Rancher (RKE2, K3s) clusters are not restored this way: kOps uses [`etcd-manager-ctl restore-backup`](https://kops.sigs.k8s.io/operations/etcd_backup_restore_encryption/), RKE2 and K3s use [`--cluster-reset-restore-path`](https://docs.rke2.io/datastore/backup_restore), and on a managed cluster the provider restores etcd.
+The first block puts a snapshot back on a kubeadm cluster with **one** control plane node. The second block brings the old data back.
 
-Run the block as root, with `curl`, `crictl`, `etcdctl` and `etcdutl` on the node, the last two from the etcd version of the cluster; `etcdctl snapshot status` and `etcdctl snapshot restore` are deprecated in 3.5 and gone in 3.6. Set the name and the addresses to those in `/etc/kubernetes/manifests/etcd.yaml`. The order is that of [Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster) and the [etcd recovery guide](https://etcd.io/docs/v3.5/op-guide/recovery/): stop the API server and etcd, restore, start etcd, then the API server, then restart the other parts. The two revision options, which that guide recommends for Kubernetes, make controllers drop what they cached before the restore. Each step waits at most 3 minutes and the next one starts only when it succeeded. The block restores the file named in `BACKUP_FILE`, and changes nothing when that file is missing, empty, or damaged. The terminal that made the snapshot still has the variable. In another terminal on the same node, run `ls -lt /var/backups/etcd/snapshot-*.db` and set `BACKUP_FILE=` to the newest file that was made before the fault. On another machine, find that file with `aws s3 ls s3://company-etcd-backups/prod-cluster/ --recursive` (the CronJob above uploads to `s3://etcd-backups/prod/`), download it with `aws s3 cp`, and set `BACKUP_FILE=` to the local copy. The old data is never deleted: it stays in `/var/lib/etcd`, or in `/var/lib/etcd-restore/old` after the swap. When a step fails, use the second block to go back; without a directory `/var/lib/etcd-restore` nothing was changed and there is nothing to take back. After a good end the block renames that directory to `/var/lib/etcd-restore-<number>`: to go back later, first give it its old name again.
+#### Before you start
+
+Check that the blocks are for your cluster:
+
+- **kubeadm, one control plane node:** use the blocks below.
+- **kubeadm, several control plane nodes:** one paste does too much. Use the [steps in On-Premises 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#restore-from-snapshot), where each step ends on every node before the next one begins.
+- **kOps:** do not use the blocks. Use [`etcd-manager-ctl restore-backup`](https://kops.sigs.k8s.io/operations/etcd_backup_restore_encryption/).
+- **Rancher (RKE2, K3s):** do not use the blocks. Use [`--cluster-reset-restore-path`](https://docs.rke2.io/datastore/backup_restore).
+- **Managed cluster:** the provider restores etcd.
+
+Then prepare the node:
+
+- **User:** run the blocks as root.
+- **Tools:** the node needs `curl`, `crictl`, `etcdctl` and `etcdutl`. Take the last two from the etcd version of the cluster. `etcdctl snapshot status` and `etcdctl snapshot restore` are deprecated in 3.5 and gone in 3.6.
+- **Name and address:** the first block uses `etcd-member-1` and `10.0.1.10`. Replace them with the name and the addresses in `/etc/kubernetes/manifests/etcd.yaml`.
+
+#### Find the snapshot
+
+The first block restores the file named in `BACKUP_FILE`. It changes nothing when that file is missing, empty, or damaged.
+
+- **In the terminal that made the snapshot:** the variable is still set.
+- **In another terminal on the same node:** run `ls -lt /var/backups/etcd/snapshot-*.db`. Set `BACKUP_FILE=` to the newest file that was made before the fault.
+- **On another machine:** find that file with `aws s3 ls s3://company-etcd-backups/prod-cluster/ --recursive`. The CronJob above uploads to `s3://etcd-backups/prod/` instead. Download the file with `aws s3 cp` and set `BACKUP_FILE=` to the local copy.
+
+#### Restore the snapshot
+
+The block follows the order of [Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster) and the [etcd recovery guide](https://etcd.io/docs/v3.5/op-guide/recovery/):
+
+1. Stop the API server and etcd.
+2. Restore the snapshot. The options `--bump-revision` and `--mark-compacted` make controllers drop what they cached before the restore. The etcd guide recommends them for Kubernetes.
+3. Start etcd.
+4. Start the API server.
+5. Restart the other parts.
+
+Each step waits at most 3 minutes. The next one starts only when it succeeded. If the block prints `STOPPED`, go to [If a step fails](#if-a-step-fails).
 
 ```bash
 R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
@@ -259,6 +293,13 @@ mv $R/{kube-controller-manager,kube-scheduler}.yaml $M/ && systemctl restart kub
 # Verify the cluster is healthy
 kubectl --kubeconfig /etc/kubernetes/admin.conf get nodes && kubectl --kubeconfig /etc/kubernetes/admin.conf get pods -A && mv -T $R $R-$(date +%s) || echo "STOPPED: the step above failed, and no later step ran."
 ```
+
+#### If a step fails
+
+Use the block below to go back. The old data is never deleted: it stays in `/var/lib/etcd`, or in `/var/lib/etcd-restore/old` after the swap.
+
+- **There is no directory `/var/lib/etcd-restore`:** nothing was changed, and there is nothing to take back.
+- **You want to go back after a good end:** the first block has renamed that directory to `/var/lib/etcd-restore-<number>`. Give it its old name again, then run the block below.
 
 ```bash
 # Way back to the old data
