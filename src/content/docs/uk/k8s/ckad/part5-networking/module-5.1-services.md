@@ -736,17 +736,35 @@ kubectl delete deploy/drill5 svc/drill5
 
 ### Вправа 6: Міжпросторовий доступ до Сервісу (Ціль: 3 хвилини)
 
+Виконайте `kubectl config current-context` і переконайтеся, що вибрано ваш одноразовий навчальний кластер. Вам потрібні права на створення й видалення просторів імен. Виконайте весь блок команд за один раз. За коротким іменем клієнт шукав би Сервіс у своєму просторі імен. Тому в адресі після крапки вказано простір імен сервера.
+
 ```bash
-# Create namespace and service
-kubectl create ns drill6
-kubectl create deployment drill6-app --image=nginx -n drill6
-kubectl expose deployment drill6-app --port=80 -n drill6
+bash -eu <<'DRILL'
+context=$(kubectl config current-context)
+lab() { kubectl --context "${context:?}" "$@"; }
+run="drill6-$RANDOM-$RANDOM"
+server="$run-server"
+client="$run-client"
 
-# Access from default namespace
-kubectl run test --image=busybox --rm -i --restart=Never -- wget -qO- drill6-app.drill6:80
+# Both creates must succeed before we put anything in either namespace.
+lab create namespace "$server"
+lab create namespace "$client"
+lab -n "$server" create deployment drill6-app --image=nginx:1.30
+lab -n "$server" expose deployment drill6-app --port=80
+lab -n "$server" rollout status deployment/drill6-app --timeout=90s
 
-kubectl delete ns drill6
+# Retry the HTTP request while DNS and Service routing catch up.
+lab -n "$client" run test --image=curlimages/curl:8.23.0 --restart=Never \
+  --command -- curl -fsS --retry 5 --retry-all-errors --retry-delay 1 \
+  --max-time 5 "http://drill6-app.${server}:80"
+lab -n "$client" wait --for=jsonpath='{.status.phase}'=Succeeded pod/test --timeout=90s
+lab -n "$client" logs test
+
+lab delete namespace "$client" "$server"
+DRILL
 ```
+
+У відповіді знайдіть `Welcome to nginx!`. Лише після успішної перевірки сценарій видалить обидва простори імен. За першої ж помилки, зокрема `AlreadyExists`, Bash зупиниться. Якщо виконання перервано, не видаляйте наявних просторів імен. Запустіть увесь блок ще раз, щоб отримати нові імена. Ніколи не запускайте команду видалення окремо.
 
 ## Перевірка засвоєного
 
