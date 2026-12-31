@@ -1,0 +1,211 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md",
+  "page_sha256": "e028ae6365eb82c010ed60ea5378ba91dee68343c4dbdc55b516814969ddc180",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 896,
+      "lang": "bash",
+      "sha256": "ce6295643473e84b38ec9fc9427dba2dfa2bb48e5aedd869b4ec2ad4d16c3e69",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "[[ $GITHUB_EVENT_NAME == pull_request && $GITHUB_HEAD_REF == claude/kd-l28-cka38-replay && $GITHUB_RUN_ATTEMPT == 1 ]] && v=$(kind version) && echo \"$v\" && [[ $v == 'kind v0.33.0 '* ]] && existing=$(kind get clusters) && [[ -z $existing ]]",
+        "set -e\nn=$(mktemp -d /tmp/cka-tracelab.XXXXXXXX)\necho keep > \"$n/keep\"\nprintf '%s\\n' \"$n\" > neighbour\ndocker ps -aq --no-trunc | sort > containers.before\nfind \"$HOME/.kube\" -type f -exec sha256sum {} + 2>/dev/null | sort > kube.before\nwc -l containers.before kube.before"
+      ],
+      "expect_output": [
+        "namespace/trace-lab created",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $TRACELAB_CREATED == true && -s $TRACELAB_DIR/kubeconfig && -n $TRACELAB_DOCKER_ID && $(<\"$TRACELAB_DIR/docker-id\") == \"$TRACELAB_DOCKER_ID\" ]] && printf '%s %s\\n' \"$TRACELAB_DIR\" \"$TRACELAB_CLUSTER\" > run-identity"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 967,
+      "lang": "bash",
+      "sha256": "96007529ce1196498ad8a38721580fb93f2c905925b831e179f2f25eda480e07",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "serviceaccount/default condition met",
+        "deployment.apps/trace-backend created",
+        "service/trace-svc exposed",
+        "pod/client created",
+        "deployment.apps/trace-backend condition met",
+        "pod/client condition met",
+        "trace-svc"
+      ],
+      "verify": [
+        "mapfile -t l < \"$__lp_out/b2s1.stdout\" && [[ ${l[0]} == 'serviceaccount/default condition met' && ${l[1]} == 'deployment.apps/trace-backend created' && ${l[2]} == 'service/trace-svc exposed' && ${l[3]} == 'pod/client created' ]] && echo 'account seen before all three creates'",
+        "set -eo pipefail\nsa=$(tracelab get serviceaccount default -o jsonpath='{.metadata.creationTimestamp}')\n[[ -n $sa ]]\necho \"default account created $sa\"\ntracelab get pods -o json | jq -ce --arg sa \"$sa\" '[.items[] | {name:.metadata.name, created:.metadata.creationTimestamp, account:.spec.serviceAccountName, ready:any(.status.conditions[]; .type==\"Ready\" and .status==\"True\")}] | select(length==3 and all(.[]; .account==\"default\" and .ready and .created >= $sa))'\ntracelab get deployment trace-backend -o json | jq -ce '.status | {replicas,updatedReplicas,readyReplicas,availableReplicas} | select(all(.[]; .==2))'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Test DNS Before Transport",
+      "line": 985,
+      "lang": "bash",
+      "sha256": "0cc0294166b447520464d24823eca88c43ef3e3aacea00b2ac8a73d3c25dc797",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "trace-lab.svc.cluster.local svc.cluster.local cluster.local",
+        "ndots:5",
+        "nameserver 10.96.0.10",
+        "53/UDP",
+        "53/TCP",
+        "9153/TCP",
+        "PASS dns: trace-svc -> ",
+        "PASS dns: trace-svc.trace-lab.svc.cluster.local. -> "
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Verify Service Selection Through EndpointSlices",
+      "line": 1001,
+      "lang": "bash",
+      "sha256": "9d5520c2df3d0741166089ff659878ffca835623b40854bff0e2cd8e0c129b7e",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "ready=true trace-backend-",
+        "endpoint for direct tests: ",
+        "trace-svc"
+      ],
+      "verify": [
+        "set -eo pipefail\ntracelab get svc trace-svc -o json | jq -ce --arg ip \"$tracelab_svc_ip\" '.spec | {clusterIP,selector,ports} | select(.clusterIP==$ip and .selector.app==\"trace-backend\" and (.ports|length)==1 and .ports[0].port==80 and .ports[0].targetPort==80 and .ports[0].protocol==\"TCP\")'",
+        "set -eo pipefail\ntracelab get pods -l app=trace-backend -o json | jq -ce '[.items[] | select(any(.status.conditions[]; .type==\"Ready\" and .status==\"True\")) | [.metadata.name,.metadata.uid,.status.podIP]] | sort | select(length==2)' > pods.json\ntracelab get endpointslice -l kubernetes.io/service-name=trace-svc -o json | jq -ce '.items | select(length==1) | .[0] | {addressType,ports,endpoints:[.endpoints[] | {addresses,conditions,targetRef}]}' | tee slice.json\njq -e --arg ep \"$tracelab_ep_ip\" --slurpfile pods pods.json '.addressType==\"IPv4\" and (.ports|length)==1 and .ports[0].port==80 and .ports[0].protocol==\"TCP\" and all(.endpoints[]; .conditions.ready and .conditions.serving and .conditions.terminating==false and .targetRef.kind==\"Pod\") and ([.endpoints[] | [.targetRef.name,.targetRef.uid,.addresses[]]] | sort)==$pods[0] and any(.endpoints[]; .addresses[0]==$ep)' slice.json\njq -r '.endpoints[].addresses[]' slice.json | sort > backends"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Compare Service Access With Direct Endpoint Access",
+      "line": 1019,
+      "lang": "bash",
+      "sha256": "51577ff39facb3005c1d82d9b2eb80a4e1269a9f09593242cf2e7ea83c6628f6",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "PASS ok: http://trace-svc",
+        "PASS ok: http://10.96.",
+        "PASS ok: http://10.244."
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 4: Read the Node's Service Translation",
+      "line": 1031,
+      "lang": "bash",
+      "sha256": "3959d403e48a0329dcde50dadf69da169a4c78f8d9f9f2ad059468fdb1834412",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "mode: iptables",
+        "KUBE-SERVICES",
+        "KUBE-SVC-",
+        "KUBE-SEP-",
+        "KUBE-MARK-MASQ",
+        "--mode random",
+        "DNAT targets: ",
+        "EndpointSlice: "
+      ],
+      "verify": [
+        "expected=$(sed 's/$/:80/' backends | tr '\\n' ' ')\n[[ -n $expected && $tracelab_dnat == \"$expected\" && $tracelab_eps == \"$expected\" ]] && grep -F 'trace-lab/trace-svc cluster IP' <<<\"$tracelab_nat\" | grep -F -- \"-d $tracelab_svc_ip/32 \" | grep -F -- '--dport 80 -j KUBE-SVC-'"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 5: Observe a Packet Capture",
+      "line": 1067,
+      "lang": "bash",
+      "sha256": "89aa57afc940d31cb4424d247af2217a23d2502028bd4e2b1e3c443dc951c0c8",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "capture listening: yes",
+        "PASS ok: http://trace-svc",
+        "Flags [S]",
+        "node-capture"
+      ],
+      "verify": [
+        "[[ $tracelab_listening == yes ]] && awk -v client=\"$tracelab_client_ip.\" -v vip=\"$tracelab_svc_ip.80:\" '\nNR==FNR {ep[$1 \".80:\"]=1; next}\n/Flags \\[S\\]/ {\n  for(i=2;i<NF;i++) if($i==\">\" && index($(i-1),client)==1) {\n    if($(i+1)==vip) before[$(i-1)]=1\n    if($(i+1) in ep) after[$(i-1)]=1\n  }\n}\nEND {for(k in before) if(k in after) {print \"Matched SYN pair\", k; exit 0}; exit 1}' backends - <<<\"$tracelab_log\"",
+        "pod=$(tracelab get pod node-capture --ignore-not-found -o name) && [[ -z $pod ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 6: Inspect Conntrack for the Service Flow",
+      "line": 1115,
+      "lang": "bash",
+      "sha256": "7efcbced73ec54b318752d4edddbabc4dcea45fe24170ab7075cbd7a8ff9793d",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS ok: http://trace-svc",
+        "TIME_WAIT",
+        "[ASSURED]"
+      ],
+      "verify": [
+        "awk -v c=\"$tracelab_client_ip\" -v vip=\"$tracelab_svc_ip\" '\nNR==FNR {ep[\"src=\" $1]=1; next}\n$1==\"tcp\" && $4==\"TIME_WAIT\" && $5==\"src=\" c && $6==\"dst=\" vip && $8==\"dport=80\" && ($9 in ep) && $10==\"dst=\" c && $11==\"sport=80\" && $12==\"dport=\" substr($7,7) && $13==\"[ASSURED]\" {print; found=1}\nEND {exit !found}' backends - <<<\"$tracelab_ct\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 7: Introduce a NetworkPolicy Failure",
+      "line": 1130,
+      "lang": "bash",
+      "sha256": "7ef324d6b28afcbbd14195e61ffe3d301af2d38cd567c4ec77faf6aa6ea0209e",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "deny-trace-backend created",
+        "PASS dns: trace-svc -> ",
+        "PASS timeout: http://trace-svc",
+        "PASS timeout: http://10.244.",
+        "trace-svc-"
+      ],
+      "verify": [
+        "set -o pipefail\ntracelab get endpointslice -l kubernetes.io/service-name=trace-svc -o json | jq -e --slurpfile initial slice.json '[.items[] | {addressType,ports,endpoints:[.endpoints[] | {addresses,conditions,targetRef}]}] == $initial'"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 8: Restore Connectivity and Verify the Restore",
+      "line": 1162,
+      "lang": "bash",
+      "sha256": "391248ff3692ade077a2d851f7691b80fd7c1bcc25328dadd7e1f57afc5af153",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "deny-trace-backend",
+        "deleted",
+        "PASS ok: http://trace-svc",
+        "PASS ok: http://10.244."
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Cleanup",
+      "line": 1222,
+      "lang": "bash",
+      "sha256": "1a3d4e46f17b06594e3ca9de214b8753f254babab1e7d98576ad7ce7edf7581c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-tracelab-"
+      ],
+      "verify": [
+        "read -r dir name < run-identity && [[ -n $dir && -n $name && ! -e $dir && ! -v TRACELAB_CREATED ]] && clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Fxq -- \"$name\" <<<\"$clusters\"",
+        "set -e\nread -r n < neighbour\n[[ $(<\"$n/keep\") == keep ]]\ndocker ps -aq --no-trunc | sort | diff containers.before -\nfind \"$HOME/.kube\" -type f -exec sha256sum {} + 2>/dev/null | sort | diff kube.before -\nrm -r -- \"$n\"\necho 'neighbour directory, other containers and default kubeconfig unchanged'",
+        "[[ -z $(declare -F tracelab tracelab_http tracelab_wait tracelab_dns) ]] && ! tracelab_cleanup 2> again && grep -F 'nothing removed' again && echo \"left in shell: $(compgen -v tracelab_ | tr '\\n' ' ')\""
+      ]
+    }
+  ]
+}

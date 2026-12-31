@@ -96,12 +96,19 @@ jobs:
         id: select
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+          TRACE_TRIAL: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'claude/kd-l28-cka38-replay' }}
+        run: |
+          if [[ $TRACE_TRIAL == true ]]; then
+            echo 'One CKA 3.8 trial with the positive control for #4964'
+            printf '%s\n' 'proofs=["scripts/labs/fixtures/positive.json","scripts/labs/proofs/cka-3.8-cluster-networking-data-path.json"]' 'shards=[1]' 'pilot=false' >> "$GITHUB_OUTPUT"
+          else
+            python3 -I scripts/labs/select_proofs.py --base origin/main --head "$PR_HEAD_SHA"
+          fi
 
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.head_ref != 'claude/kd-l28-cka38-replay' || github.event.pull_request.head.repo.full_name != github.repository || (github.run_attempt == 1 && needs.select.outputs.shards == '[1]' && needs.select.outputs.proofs != '' && needs.select.outputs.pilot == 'false')) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
@@ -152,6 +159,19 @@ jobs:
             scripts/labs
             src/content/docs
             docs/pins
+
+      - name: Bind the runner copy to the pinned CKA 3.8 candidate
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'claude/kd-l28-cka38-replay'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          page=src/content/docs/k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md
+          head=2ee2a6d42706c5c374130be2d1ef2065c918bb57
+          echo "CKA 3.8 from #5157 at $head"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/$page?ref=$head" > "$RUNNER_TEMP/trace.md"
+          echo "e028ae6365eb82c010ed60ea5378ba91dee68343c4dbdc55b516814969ddc180  $RUNNER_TEMP/trace.md" | sha256sum --strict --check
+          cp "$RUNNER_TEMP/trace.md" "$page"
 
       - name: Set up Python
         # The project's interpreter (.python-version), as in python-tests.yml,
