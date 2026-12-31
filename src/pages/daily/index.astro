@@ -19,6 +19,7 @@ const pageDescription = `Practice ${DAILY_PACKS.length} lessons in 3–5 minute 
 ---
 
 <DailyDojoLayout title={pageTitle} description={pageDescription}>
+  <script is:inline>for (const end = performance.now() + 600; performance.now() < end;);</script>
   <DailyHub tracks={tracks} index={index} withdrawn={DAILY_WITHDRAWN} totalPacks={DAILY_PACKS.length} />
 
   <script>
