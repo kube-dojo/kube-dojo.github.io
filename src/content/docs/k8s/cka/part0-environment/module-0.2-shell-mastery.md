@@ -298,9 +298,11 @@ The variable is a convenience, not a requirement. It expands to two ordinary `ku
 
 ```bash
 # Generate a Pod manifest in a new directory without creating the Pod.
-cd "$(mktemp -d)"
+practice_dir=$(mktemp -d) && cd "$practice_dir" &&
 kubectl run nginx --image=nginx --dry-run=client -o yaml > pod.yaml
 ```
+
+Go on only when the new directory was made. If `mktemp` or `cd` reports an error, stop: the next blocks write files in the current directory.
 
 ```bash
 # The same idea using the optional interactive variable.
@@ -690,10 +692,10 @@ The function should print your active context and then show `namespace=kube-syst
 
 ### Task 3: Generate and validate YAML
 
-Generate a Pod, Deployment, Service, ConfigMap, and Secret using client-side dry-run output. Start in another new directory, so the files you edited earlier stay as they are. Validate the files without creating live resources, then inspect at least one file to identify where you would add labels, resource limits, or selectors.
+Generate a Pod, Deployment, Service, ConfigMap, and Secret using client-side dry-run output. Start in another new directory, so the files you edited earlier stay as they are. If `mktemp` or `cd` reports an error, the block writes nothing; solve that error first. Validate the files without creating live resources, then inspect at least one file to identify where you would add labels, resource limits, or selectors.
 
 ```bash
-cd "$(mktemp -d)"
+practice_dir=$(mktemp -d) && cd "$practice_dir" && {
 kubectl run nginx --image=nginx $do > practice-pod.yaml
 kubectl create deployment web --image=nginx --replicas=3 $do > practice-deploy.yaml
 kubectl create service clusterip web --tcp=80:80 $do > practice-svc.yaml
@@ -704,6 +706,7 @@ kubectl apply -f practice-deploy.yaml --dry-run=client
 kubectl apply -f practice-svc.yaml --dry-run=client
 kubectl apply -f practice-cm.yaml --dry-run=client
 kubectl apply -f practice-secret.yaml --dry-run=client
+}
 ```
 
 <details><summary>Solution</summary>
@@ -748,10 +751,10 @@ Compare the hostname with the task instructions before querying Pods. If the hos
 
 ### Task 6: Clean up practice files
 
-Remove the YAML files from Task 3 only after you have validated them and learned from their structure. Copy any file you want to keep to your own directory first. Cleanup is part of shell mastery because it keeps future directory listings and accidental `kubectl apply -f .` commands from including stale practice artifacts.
+Remove the YAML files from Task 3 only after you have validated them and learned from their structure. Copy any file you want to keep to your own directory first. The block goes back to the directory from Task 3 and deletes nothing when this terminal has no such directory. Cleanup is part of shell mastery because it keeps future directory listings and accidental `kubectl apply -f .` commands from including stale practice artifacts.
 
 ```bash
-ls -la *.yaml
+cd "${practice_dir:?no practice directory}" && ls -la *.yaml &&
 rm -f practice-pod.yaml practice-deploy.yaml practice-svc.yaml practice-cm.yaml practice-secret.yaml
 ```
 
