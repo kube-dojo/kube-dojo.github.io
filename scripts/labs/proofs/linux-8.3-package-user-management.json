@@ -1,0 +1,25 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/module-8.3-package-user-management.md",
+  "page_sha256": "8a83b30557033e9397cd124c261b6ce4e38024f32715afb3f98bc102a29c1d26",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 90,
+  "blocks": [
+    { "n": 1, "heading": "Task 1: Package Management", "line": 819, "lang": "bash", "sha256": "d0083366e13fe1873fefcbe60dc661e9e9fb60598fd2bca1d23fac197af4aa2f",
+      "run": "skip", "reason": "Package work falls outside the password replay." },
+    { "n": 2, "heading": "Task 2: User and Group Management", "line": 861, "lang": "bash", "sha256": "f29a145808da6af4e7d2822483216e71c404c293673100c506f201efd71d607e",
+      "run": "skip", "reason": "The guest sources check_lab before setup, under collisions and after cleanup." },
+    { "n": 3, "heading": "Task 2: User and Group Management", "line": 885, "lang": "bash", "sha256": "5e8203ea75a047e50eefeece5cc59a52480fa1a772c97d03acb337b06c8d65a3",
+      "run": "skip", "reason": "The guest runs the commands with a private terminal for passwd and validates output in memory." },
+    { "n": 4, "heading": "Task 3: sudoers Configuration", "line": 936, "lang": "bash", "sha256": "5089c2f3c546a1ee5b2aff9544677cb95d371b55e525bf0746ffc677d5c22c57",
+      "run": "skip", "reason": "The guest supplies the editor input and checks the rule and grants." },
+    { "n": 5, "heading": "Task 4: Skeleton Directory Customization", "line": 961, "lang": "bash", "sha256": "511c5229c7b05e423843c37281ecae4a83f141e0c98323f44f3cf25f38eab718",
+      "statements": 4, "run": "required",
+      "preconditions": ["test -f /run/kd83 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD83 && test \"$(ls /sys/class/net)\" = lo && test ! -e /etc/skel/WELCOME.txt && test ! -e /home/skeltest && ! getent passwd skeltest"],
+      "verify": ["test \"$(stat -c %U /home/skeltest/WELCOME.txt)\" = skeltest && cmp /etc/skel/WELCOME.txt \"$__lp_out/b5s4.stdout\" && grep -Fx 'Welcome to the team! Read /wiki for onboarding docs.' \"$__lp_out/b5s4.stdout\""] },
+    { "n": 6, "heading": "Cleanup", "line": 981, "lang": "bash", "sha256": "e6fd4c414fd67802fbfa009149ee86b4fa6514b5e8b542181547746253eb01c1",
+      "statements": 6, "run": "required",
+      "preconditions": ["test -f /run/kd83 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD83 && test \"$(ls /sys/class/net)\" = lo && test \"$(id -u testdev)\" = 2000 && test -f /etc/sudoers.d/webteam && id testops && id skeltest"],
+      "verify": ["for u in testdev testops skeltest; do if id \"$u\" || test -e \"/home/$u\"; then exit 1; fi; done; ! getent group webteam && test ! -e /etc/sudoers.d/webteam && test ! -e /etc/skel/WELCOME.txt"] }
+  ]
+}
