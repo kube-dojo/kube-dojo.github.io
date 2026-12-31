@@ -326,12 +326,21 @@ kubectl create secret docker-registry regcred \
   --docker-password=your-registry-password-here \
   --docker-email=user@example.com
 
-# Add to pod spec
-kubectl patch serviceaccount default -p '{"imagePullSecrets":[{"name":"regcred"}]}'
+# Which pull Secrets do the ServiceAccount and the Deployment's template already name?
+kubectl get serviceaccount default -o jsonpath='{.imagePullSecrets[*].name}{"\n"}'
+kubectl get deployment <name> -o jsonpath='{.spec.template.spec.imagePullSecrets[*].name}{"\n"}'
 
-# Or add to specific deployment
+# ServiceAccount already has a list: append, so its entries stay (without a list this fails and changes nothing)
+kubectl patch serviceaccount default --type=json -p '[{"op":"add","path":"/imagePullSecrets/-","value":{"name":"regcred"}}]'
+
+# ServiceAccount has no list yet: add imagePullSecrets with "- name: regcred" in the editor
+kubectl edit serviceaccount default
+
+# Or add to a specific deployment: this list merges by name, so entries in the template stay
 kubectl patch deployment <name> -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
 ```
+
+Не застосовуйте до ServiceAccount команду patch із `-p '{"imagePullSecrets":[{"name":"regcred"}]}'`, якщо він уже має список: ця форма замінює весь список, і нові Pod'и вже не отримують інших об'єктів Secret для завантаження образів. Команда для Deployment має інший ризик. Pod отримує список від ServiceAccount лише тоді, коли специфікація самого Pod'а не називає жодного Secret для завантаження образів. Тож якщо шаблон досі не називав жодного, вкажіть у ньому також кожен Secret зі списку ServiceAccount, який ще потрібен образам із цього шаблону.
 
 Обмеження частоти відрізняється від хибного посилання на образ, бо той самий образ може спрацювати для одного вузла і дати збій для іншого залежно від історії завантажень та облікових даних. Автентифікація, внутрішні реєстри, попередньо завантажені образи й альтернативні публічні реєстри — усі вони є дієвими пом'якшеннями, але правильний вибір залежить від політики кластера. В екзаменаційному середовищі найімовірніше виправлення — це виправлене посилання на образ чи наявний pull-Secret, а не перепроєктування архітектури реєстру.
 
@@ -399,12 +408,14 @@ kubectl get pod <pod> -o yaml | grep -A 10 configMapKeyRef
 Патчинг ConfigMap змінює об'єкт, але не завжди оновлює запущений застосунок негайно. Змінні середовища фіксуються при старті контейнера, тож Под потрібно перестворити, щоб побачити змінені значення. Спроєктовані томи можуть оновлюватися на вузлі, але багато застосунків читають конфігурацію лише при запуску. Хороше діагностичне виправлення включає і виправлення даних, і забезпечення того, щоб робоче навантаження спожило виправлені дані.
 
 ```bash
-# Add missing key to ConfigMap
+# Add missing key to ConfigMap (other keys stay; an existing key with this name gets the new value)
 kubectl patch configmap <name> -p '{"data":{"missing-key":"value"}}'
 
-# Or recreate
-kubectl create configmap <name> --from-literal=key1=val1 --from-literal=key2=val2 --dry-run=client -o yaml | kubectl apply -f -
+# Or edit the live object, which keeps every key you do not touch
+kubectl edit configmap <name>
 ```
+
+Не передавайте команді `kubectl apply` вивід `kubectl create configmap ... --dry-run=client -o yaml`, у якому є лише нові ключі: якщо ConfigMap створено командою `kubectl apply`, це видалить кожен раніше застосований ключ, якого ви не вказали. Застосовуйте маніфест лише тоді, коли він містить усі дані.
 
 Налагодження змінних середовища найкорисніше після того, як контейнер працює чи ненадовго запрацював. Порівняйте значення всередині середовища процесу зі значеннями, оголошеними в шаблоні Пода. Якщо Под аварійно завершується надто швидко для `exec`, скористайтеся попередніми логами та специфікацією Пода натомість. У багатоконтейнерних Подах пам'ятайте, що кожен контейнер має власне середовище та монтування.
 
@@ -511,9 +522,10 @@ kubectl rollout undo deployment/<name>
 # Option 3: Force restart (deletes and recreates pods)
 kubectl rollout restart deployment/<name>
 
-# Option 4: Scale down then up (nuclear option)
+# Option 4: Scale down then up (nuclear option: stops every Pod); note the current count first
+kubectl get deployment <name> -o jsonpath='{.spec.replicas}{"\n"}'
 kubectl scale deployment/<name> --replicas=0
-kubectl scale deployment/<name> --replicas=3
+kubectl scale deployment/<name> --replicas=<previous-count>
 ```
 
 ## Готовність, життєздатність та збої, спричинені пробами
@@ -703,6 +715,8 @@ livenessProbe:
 kubectl create ns app-debug-lab
 ```
 
+Якщо команда повідомляє, що такий простір імен уже існує, не продовжуйте: прибирання наприкінці вправи видаляє його з усім вмістом. Виконайте вправу в іншому, одноразовому кластері.
+
 ### Сценарій 1: CrashLoopBackOff
 
 Цей Под запускає контейнер BusyBox, друкує один рядок і завершується з кодом `1`. Це робить його чистим прикладом збою на рівні процесу, а не проблеми образу, планування чи тома. Ваша мета — довести код завершення, а потім замінити одноразову команду на довготривалу, щоб Под міг лишатися живим.
@@ -736,9 +750,7 @@ kubectl get pod crash-app -n app-debug-lab -o jsonpath='{.status.containerStatus
 kubectl logs crash-app -n app-debug-lab --previous
 
 # Fix: update the command to sleep instead of exit
-kubectl get pod crash-app -n app-debug-lab -o yaml > crash.yaml
-sed -i.bak 's/exit 1/sleep 3600/g' crash.yaml && rm crash.yaml.bak
-kubectl replace --force -f crash.yaml
+kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | kubectl replace --force -f -
 
 # Verify
 kubectl get pod crash-app -n app-debug-lab
@@ -864,9 +876,7 @@ kubectl get pod oom-app -n app-debug-lab -o jsonpath='{.status.containerStatuses
 
 # The container tries to use 500MB but only has 100Mi limit
 # Fix: increase memory limit by replacing the pod
-kubectl get pod oom-app -n app-debug-lab -o yaml > oom.yaml
-sed -i.bak 's/100Mi/600Mi/g' oom.yaml && rm oom.yaml.bak
-kubectl replace --force -f oom.yaml
+kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | kubectl replace --force -f -
 
 # Verify
 kubectl get pod oom-app -n app-debug-lab
@@ -972,6 +982,8 @@ kubectl get pod <pod> -o yaml | grep -A 15 readinessProbe
 - [kubernetes.io: update deployment rolling](https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/) — Завдання щодо послідовного оновлення каже, що застряглі розгортання зазвичай свідчать про те, що нові Поди не стартують, і рекомендує перевіряти умови та події Деплойменту.
 - [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — Охоплює основний робочий процес діагностики для describe, logs, events, exec та перевірки Пода.
 - [Images](https://kubernetes.io/docs/concepts/containers/images/) — Документує політику завантаження образів, контекст автентифікації приватного реєстру та поведінку ImagePullBackOff.
+- [kubernetes.io: add ImagePullSecrets to a service account](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account) та [ServiceAccount admission controller](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) — Перевірено 31 грудня 2026 року: звичайна команда patch замінює весь список, а Pod отримує список від ServiceAccount лише тоді, коли специфікація самого Pod'а не називає жодного Secret для завантаження образів. У [типах core/v1](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/types.go) для v1.37.0 список Pod'а об'єднується за полем `name`, а список ServiceAccount замінюється повністю. <!-- exam-version-literal: historical 1.37 -->
+- [kubernetes.io: how apply calculates differences](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/#how-apply-calculates-differences-and-merges-changes) — Перевірено 31 грудня 2026 року: `kubectl apply` видаляє поля, які є в `last-applied-configuration`, але яких немає в маніфесті.
 - [Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/) — Надає авторитетну семантику перезапусків, спричинених пробами, утримання трафіку через readiness та захисту запуску.
 
 ## Наступний модуль
