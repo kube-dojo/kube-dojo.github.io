@@ -185,17 +185,18 @@ Nodes are the foundation under every workload, so a health script must examine m
 set -euo pipefail
 
 check_nodes() {
-    echo "=== Node Status ==="
-    kubectl get nodes
-
-    echo ""
-    echo "=== Node Conditions ==="
-    local issues=$(kubectl get nodes -o json | jq -r '
-        .items[] |
-        select(.status.conditions[] | select(.type != "Ready" and .status == "True")) |
-        "WARNING: \(.metadata.name) has issues"
+    local nodes issues
+    nodes=$(kubectl get nodes -o json | jq -e '
+        .items | if length > 0 then . else error("No nodes returned") end
     ')
-    
+    echo "=== Node Conditions ==="
+    issues=$(jq -r '
+        .[] | .metadata.name as $node | (.status.conditions // []) |
+        (map(select(.type == "Ready"))[0].status // "missing") as $ready |
+        (select($ready != "True") | "\($node): Ready=\($ready)"),
+        (.[] | select(.type != "Ready" and .status == "True") | "\($node): \(.type)=True")
+    ' <<< "$nodes")
+
     if [[ -z "$issues" ]]; then
         echo "All nodes reporting healthy conditions"
     else
@@ -205,19 +206,13 @@ check_nodes() {
     echo "=== Resource Usage ==="
     kubectl top nodes 2>/dev/null || echo "Metrics server not available"
 
-    # Check for NotReady nodes
-    local not_ready=$(kubectl get nodes --no-headers | awk '$2 != "Ready" {print $1}')
-    if [[ -n "$not_ready" ]]; then
-        echo ""
-        echo "WARNING: NotReady nodes: $not_ready"
-        return 1
-    fi
+    [[ -z "$issues" ]]
 }
 
 check_nodes
 ```
 
-That script intentionally treats metrics as optional while treating NotReady nodes as a failure. This distinction matters because many local clusters and newly created environments do not have Metrics Server installed, so a missing `k top` result should not automatically mean the cluster is broken. In contrast, a NotReady node changes scheduling and availability expectations immediately. The script's return code should communicate the difference between missing observability and an unhealthy control surface, because CI jobs and incident wrappers will react to that return code.
+Read the conditions from one snapshot. A node must report `Ready=True`. A value of `False`, `Unknown` or a missing Ready condition leaves readiness unconfirmed. Pressure conditions work the other way around. For example, `DiskPressure=True` warrants investigation even when the node is ready. The final test returns 1 for any reported issue. Missing metrics alone leave the check successful.
 
 Workload health needs a different lens because individual pods can be replaced as part of normal controller behavior. A single completed Job pod is not a problem, and a pod that is briefly Pending during a scale-up might be expected. A pattern of CrashLoopBackOff, ImagePullBackOff, or widespread non-running pods is different because it suggests a systemic issue with configuration, registry access, scheduling capacity, or application startup. The useful script gives an aggregate summary first, then enough detail to guide the next command.
 
@@ -399,14 +394,20 @@ deploy() {
 
     echo "Deploying $image to $deployment in $namespace"
 
-    # Record current image for rollback
-    local current_image=$(kubectl get deployment "$deployment" -n "$namespace" \
-        -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "none")
-    echo "Current image: $current_image"
+    local target container current
+    target=$(kubectl get deployment "$deployment" -n "$namespace" -o json |
+        jq -r '.spec.template.spec.containers[0] | [.name, .image] | @tsv')
+    read -r container current <<< "$target"
+    if [[ -z "$container" || -z "$current" ]]; then
+        echo "Missing container name or image" >&2
+        return 1
+    fi
+    echo "Container: $container"
+    echo "Current image: $current"
 
     # Update image
     kubectl set image deployment/"$deployment" \
-        "${deployment}=${image}" \
+        "$container=$image" \
         -n "$namespace"
 
     # Wait for rollout
@@ -423,7 +424,7 @@ deploy() {
 deploy "$@"
 ```
 
-The reusable function records the current image mostly for observability, because Kubernetes Deployment history is already the rollback source. Printing the current image still helps during review because it confirms the script targeted the object you thought it targeted. It also gives the incident channel a compact record of before and after state. Idempotent deployment automation should avoid doing unnecessary work when the desired image is already running, but even this simpler version demonstrates the main structure: read, mutate, wait, recover, and report.
+The function assumes the first regular container is the one you want. Check the template order before using it. In a Deployment called `web` with containers `frontend` and `logger`, `kubectl set image` needs `frontend=new:v2` to change the first one. The assignment runs separately from `local` so strict mode sees a failed read. Rollback uses Deployment history.
 
 ```bash
 #!/bin/bash
@@ -952,7 +953,7 @@ The report should be treated as evidence of missing resource contracts, not as a
 
 ### Building DevOps Scripts
 
-The lab asks you to build four small tools that mirror the module's teaching arc: read cluster state, deploy with guardrails, gather incident evidence, and analyze resource boundaries. The linked lab is an Ubuntu host scenario without a cluster, so the exercise has two paths:
+Build four tools to check cluster state, preview a deployment, search logs and inspect resource limits. The linked Ubuntu lab provides a host without a cluster. You can complete the required checks there.
 
 - **Host-only path (required):** Write each script to `/tmp`, verify it parses with `bash -n`, lint it with `shellcheck`, and confirm it declares `set -euo pipefail`. For Script 2, also run `/tmp/deploy-helper.sh` with no arguments to prove the usage guard exits non-zero before any `kubectl` call.
 - **Optional cluster path:** If you have a disposable cluster such as kind, minikube, or an approved training environment, run each script live as written. Do not point cleanup or deployment helpers at shared production namespaces while learning.
@@ -961,7 +962,7 @@ The goal is to make each script explain what it is about to do, then prove that 
 
 #### Script 1: Cluster Health Check
 
-Your first task is to build a diagnostic tool that scans for broad cluster anomalies, checking node conditions and locating pods trapped in failure loops.
+Check each node for readiness and pressure, then list pods outside the Running and Succeeded phases. For example, expect `n1: Ready=Unknown` if node `n1` stops reporting and the control plane marks readiness unknown. The script finishes collecting diagnostics and exits 1 for node issues or listed pods.
 
 <details>
 <summary>View Implementation</summary>
@@ -975,18 +976,16 @@ echo "=== Cluster Health Check ==="
 echo "Time: $(date)"
 echo ""
 
-# Nodes
-echo "=== Nodes ==="
-kubectl get nodes -o wide
-echo ""
-
-# Check node conditions
-echo "=== Node Issues ==="
-issues=$(kubectl get nodes -o json | jq -r '
-  .items[] |
-  select(.status.conditions[] | select(.type != "Ready" and .status == "True")) |
-  "WARNING: \(.metadata.name) has issues"
+nodes=$(kubectl get nodes -o json | jq -e '
+    .items | if length > 0 then . else error("No nodes returned") end
 ')
+echo "=== Node Conditions ==="
+issues=$(jq -r '
+    .[] | .metadata.name as $node | (.status.conditions // []) |
+    (map(select(.type == "Ready"))[0].status // "missing") as $ready |
+    (select($ready != "True") | "\($node): Ready=\($ready)"),
+    (.[] | select(.type != "Ready" and .status == "True") | "\($node): \(.type)=True")
+' <<< "$nodes")
 if [[ -z "$issues" ]]; then
     echo "All nodes healthy"
 else
@@ -996,9 +995,9 @@ echo ""
 
 # Pods not running
 echo "=== Non-Running Pods ==="
-pods=$(kubectl get pods --all-namespaces --field-selector='status.phase!=Running,status.phase!=Succeeded' 2>/dev/null)
-if [[ -z "$pods" || "$pods" == *"No resources found"* ]]; then
-    echo "All pods running"
+pods=$(kubectl get pods --all-namespaces --no-headers --field-selector='status.phase!=Running,status.phase!=Succeeded')
+if [[ -z "$pods" ]]; then
+    echo "No pods outside Running or Succeeded"
 else
     echo "$pods"
 fi
@@ -1009,17 +1008,21 @@ echo "=== Resource Usage ==="
 kubectl top nodes 2>/dev/null || echo "Metrics not available"
 echo ""
 
+[[ -z "$issues" && -z "$pods" ]]
 echo "Health check complete"
 EOF
 
 chmod +x /tmp/cluster-health.sh
-/tmp/cluster-health.sh
 ```
 </details>
 
 #### Script 2: Deployment Helper
 
-Next, construct a deployment utility. This script must accept dynamic inputs, analyze the current running image to prevent redundant operations, gracefully handle dry-runs for safety, and orchestrate the rollout progression.
+Compare the requested image with the first regular container in the Deployment template. Read its name and image together so a differently named Deployment works too. A matching template lets you skip the update. Running pods may still be catching up.
+
+On the optional cluster path, use a disposable Deployment and a different image tag. With `--dry-run`, expect `DRY RUN MODE`, the selected container and its current image. The client previews the update and skips the rollout wait. Read the Deployment again and check that its UID, generation and container images are unchanged.
+
+The `dry_run` array holds either zero arguments or the single flag `--dry-run=client`. Expanding it inside double quotes preserves that choice. The namespace check rejects `-n --dry-run` so a missing namespace cannot swallow the flag.
 
 <details>
 <summary>View Implementation</summary>
@@ -1034,18 +1037,21 @@ usage() {
     exit 1
 }
 
-[[ $# -lt 2 ]] && usage
+[[ $# -ge 2 && -n "$1" && "$1" != -* && -n "$2" && "$2" != -* ]] || usage
 
 deployment=$1
 image=$2
 namespace="default"
-dry_run=""
+dry_run=()
 
 shift 2
 while [[ $# -gt 0 ]]; do
     case $1 in
-        -n) namespace=$2; shift 2 ;;
-        --dry-run) dry_run="--dry-run=client"; shift ;;
+        -n)
+            [[ -n ${2:-} && $2 != -* ]] || usage
+            namespace=$2
+            shift 2 ;;
+        --dry-run) dry_run=(--dry-run=client); shift ;;
         *) usage ;;
     esac
 done
@@ -1053,24 +1059,28 @@ done
 echo "Deployment: $deployment"
 echo "Image: $image"
 echo "Namespace: $namespace"
-[[ -n "$dry_run" ]] && echo "DRY RUN MODE"
+(( ${#dry_run[@]} )) && echo "DRY RUN MODE"
 
-# Current image
-current=$(kubectl get deployment "$deployment" -n "$namespace" \
-    -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || echo "none")
+target=$(kubectl get deployment "$deployment" -n "$namespace" -o json |
+    jq -r '.spec.template.spec.containers[0] | [.name, .image] | @tsv')
+read -r container current <<< "$target"
+if [[ -z "$container" || -z "$current" ]]; then
+    echo "Missing container name or image" >&2
+    exit 1
+fi
+echo "Container: $container"
 echo "Current image: $current"
 echo ""
 
 if [[ "$current" == "$image" ]]; then
-    echo "Already running this image"
+    echo "Template already specifies this image"
     exit 0
 fi
 
 # Update
-echo "Updating deployment..."
-kubectl set image deployment/"$deployment" "$deployment=$image" -n "$namespace" $dry_run
+kubectl set image deployment/"$deployment" "$container=$image" -n "$namespace" "${dry_run[@]}"
 
-if [[ -z "$dry_run" ]]; then
+if (( ${#dry_run[@]} == 0 )); then
     echo "Waiting for rollout..."
     kubectl rollout status deployment/"$deployment" -n "$namespace" --timeout=5m
 fi
@@ -1079,9 +1089,6 @@ echo "Done"
 EOF
 
 chmod +x /tmp/deploy-helper.sh
-
-# Test (dry run)
-/tmp/deploy-helper.sh nginx nginx:latest -n default --dry-run
 ```
 </details>
 
@@ -1133,13 +1140,12 @@ exit "$incomplete"
 EOF
 
 chmod +x /tmp/log-search.sh
-/tmp/log-search.sh "error" default "1h"
 ```
 </details>
 
 #### Script 4: Resource Analyzer
 
-Finally, develop a financial and architectural analysis tool. This script will iterate through container payloads via `jq` to identify misconfigurations, specifically workloads lacking defined CPU or memory constraints, which threaten cluster stability.
+Check CPU and memory separately for each regular container. If Pod `p1` has a `frontend` container with only a CPU limit, expect `p1/frontend: missing memory limit`. The report checks container fields even when a Pod has a shared budget. Missing limits give exit status 1 after the storage report.
 
 <details>
 <summary>View Implementation</summary>
@@ -1156,23 +1162,26 @@ echo ""
 
 # CPU and Memory requests/limits
 echo "=== Container Resources ==="
-kubectl get pods -n "$namespace" -o json | jq -r '
-  .items[] |
-  .spec.containers[] |
-  "\(.name): CPU: \(.resources.requests.cpu // "none")/\(.resources.limits.cpu // "none") MEM: \(.resources.requests.memory // "none")/\(.resources.limits.memory // "none")"
-'
+containers=$(kubectl get pods -n "$namespace" -o json | jq -ec '
+  [.items[] | .metadata.name as $pod | .spec.containers[] | {pod: $pod, name, resources}]
+')
+jq -r '
+  .[] |
+  "\(.pod)/\(.name): CPU: \(.resources.requests.cpu // "none")/\(.resources.limits.cpu // "none") MEM: \(.resources.requests.memory // "none")/\(.resources.limits.memory // "none")"
+' <<< "$containers"
 
 echo ""
-echo "=== Containers without limits ==="
-limits_missing=$(kubectl get pods -n "$namespace" -o json | jq -r '
-  .items[] |
-  .spec.containers[] |
-  select(.resources.limits == null or .resources.limits == {}) |
-  .name
-' | sort -u)
+echo "=== Missing container limits ==="
+limits_missing=$(jq -r '
+  .[] | ("cpu", "memory") as $resource |
+  select(.resources.limits[$resource] == null) |
+  "\(.pod)/\(.name): missing \($resource) limit"
+' <<< "$containers")
 
-if [[ -z "$limits_missing" ]]; then
-    echo "All containers have limits"
+if [[ "$containers" == "[]" ]]; then
+    echo "No containers to check"
+elif [[ -z "$limits_missing" ]]; then
+    echo "All regular containers have CPU and memory limits"
 else
     echo "$limits_missing"
 fi
@@ -1181,10 +1190,10 @@ echo ""
 echo "=== PVC Usage ==="
 kubectl get pvc -n "$namespace" --no-headers | \
     awk '{printf "%-30s %-10s %s\n", $1, $4, $3}'
+[[ -z "$limits_missing" ]]
 EOF
 
 chmod +x /tmp/resource-analyzer.sh
-/tmp/resource-analyzer.sh default
 ```
 </details>
 
@@ -1204,6 +1213,19 @@ shellcheck /tmp/cluster-health.sh /tmp/deploy-helper.sh /tmp/log-search.sh /tmp/
 grep -l 'set -euo pipefail' /tmp/cluster-health.sh /tmp/deploy-helper.sh /tmp/log-search.sh /tmp/resource-analyzer.sh
 
 /tmp/deploy-helper.sh; echo "usage guard exit code: $?"
+```
+
+### Optional Cluster Verification
+
+Only run these commands against a disposable cluster with a test Deployment called `nginx` in `default`. Use a tag different from its current first container image. Run each line separately and check its exit status with `echo $?` before continuing. If a read fails, stop and check your context, namespace and permissions.
+
+```bash
+/tmp/cluster-health.sh
+kubectl get deployment nginx -n default -o json | jq -e '.metadata.uid, .metadata.generation, (.spec.template.spec.containers[] | {name, image})'
+/tmp/deploy-helper.sh nginx nginx:latest -n default --dry-run
+kubectl get deployment nginx -n default -o json | jq -e '.metadata.uid, .metadata.generation, (.spec.template.spec.containers[] | {name, image})'
+/tmp/log-search.sh "error" default "1h"
+/tmp/resource-analyzer.sh default
 ```
 
 ### Success Criteria
@@ -1259,6 +1281,10 @@ Failure layer: the wait sits outside the dry-run guard. Next action: skip `rollo
 
 ## Sources
 
+- [Kubernetes 1.35 — Node conditions](https://v1-35.docs.kubernetes.io/docs/reference/node/node-status/)
+- [Kubernetes 1.35 — kubectl set image](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/)
+- [Kubernetes 1.35 — Container and Pod resources](https://v1-35.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+- [Kubernetes 1.35 — kubectl get](https://v1-35.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/)
 - [kubectl Cheat Sheet](https://kubernetes.io/docs/reference/kubectl/cheatsheet/)
 - [kubectl JSONPath Support](https://kubernetes.io/docs/reference/kubectl/jsonpath/)
 - [kubectl Quick Reference](https://kubernetes.io/docs/reference/kubectl/quick-reference/)
