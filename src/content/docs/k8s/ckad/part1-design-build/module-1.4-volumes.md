@@ -873,18 +873,27 @@ start_volumes() {
   kubectl version || { echo "Cannot reach the lab API. Run cleanup_volumes." >&2; return 1; }
 }
 cleanup_volumes() {
-  [[ -v vol_dir ]] || { echo "Nothing left to clean up."; return 0; }
+  local names daemon node
+  if [[ ! -v vol_dir ]]; then
+    daemon=$(docker info --format '{{.ID}}') || return 1
+    [[ -n ${lab_name:-} && -n ${lab_path:-} && -n $daemon && $daemon == "${lab_daemon:-}" ]] || return 1
+    names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || return 1
+    [[ $'\n'$names$'\n' != *$'\n'"$lab_name"$'\n'* && ! -e $lab_path && ! -L $lab_path ]] || return 1
+    echo "Verified $lab_name and its directory are gone."
+    return 0
+  fi
   [[ $vol_dir =~ ^/tmp/ckad-vol\.[[:alnum:]]{8}$ && $KUBECONFIG == "$vol_dir/config" && $vol_cluster == "vol-$(basename "$vol_dir" | tr '[:upper:].' '[:lower:]-')" ]] || { echo "Lab paths or name changed. Nothing removed." >&2; return 1; }
-  if [[ -z $vol_daemon || $(docker info --format '{{.ID}}') != "$vol_daemon" ]]; then
+  if ! daemon=$(docker info --format '{{.ID}}') || [[ -z $daemon || $daemon != "$vol_daemon" || ${KIND_EXPERIMENTAL_PROVIDER:-} != docker ]]; then
     echo "Cannot confirm the original Docker daemon. Reconnect and retry." >&2; return 1
   fi
-  local names
   names=$(kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
-  if grep -Fxq "$vol_cluster" <<<"$names"; then
-    [[ -n ${vol_node:-} && $(docker inspect --format '{{.Id}}' "$vol_cluster-control-plane") == "$vol_node" ]] || { echo "No matching node ID. Nothing removed. Follow recovery below." >&2; return 1; }
+  if [[ $'\n'$names$'\n' == *$'\n'"$vol_cluster"$'\n'* ]]; then
+    node=$(docker inspect --format '{{.Id}}' "$vol_cluster-control-plane") && [[ -n $node && $node == "${vol_node:-}" ]] || { echo "No matching node ID. Nothing removed. Follow recovery below." >&2; return 1; }
     kind delete cluster --name "$vol_cluster" --kubeconfig "$KUBECONFIG" || { echo "Cluster deletion failed. Retry cleanup." >&2; return 1; }
+    names=$(kind get clusters) && [[ $'\n'$names$'\n' != *$'\n'"$vol_cluster"$'\n'* ]] || return 1
   fi
   rm -r -- "$vol_dir" || { echo "Cannot remove the lab directory. Check permissions." >&2; return 1; }
+  lab_name=$vol_cluster lab_path=$vol_dir lab_daemon=$vol_daemon
   echo "Cleaned up $vol_cluster"
   unset vol_dir vol_cluster vol_node vol_daemon KUBECONFIG KIND_EXPERIMENTAL_PROVIDER
 }
@@ -979,14 +988,14 @@ kubectl wait --for=condition=Ready pod/report-stack --timeout=180s
 kubectl get pvc report-audit-pvc -o jsonpath='phase={.status.phase}{"\n"}'
 kubectl get pod report-stack -o jsonpath='readyToStart={.status.conditions[?(@.type=="PodReadyToStartContainers")].status}{"\n"}'
 kubectl logs report-stack -c write-report
-kubectl exec report-stack -c web -- cat /usr/share/nginx/html/index.html
+kubectl exec report-stack -c web -- wget -T 5 -O - http://127.0.0.1/index.html
 kubectl exec report-stack -c web -- cat /audit/runs.log
 kubectl exec report-stack -c web -- sh -c 'test ! -e /config && test ! -e /secret && echo "web has no config or secret mounts"'
 ```
 
 </details>
 
-An empty or missing file narrows the investigation; inspect mounts, init logs, source keys, permissions, and the script's exit status.
+Look for the generated report in the HTTP response. If the request fails, compare it with `kubectl exec report-stack -c web -- cat /usr/share/nginx/html/index.html`. A correct file points you toward nginx. An empty or missing file calls for checking mounts, init logs, source keys and permissions.
 
 ### Step 3: Test persistence across Pod replacement
 
@@ -997,27 +1006,64 @@ Design a persistence check that passes only when scratch data clears and durable
 
 ```bash
 check_persistence() {
-  local pod=$1
-  ! kubectl exec "$pod" -c web -- test -e /usr/share/nginx/html/sentinel.txt || { echo "FAIL: scratch sentinel survived on $pod" >&2; return 1; }
-  kubectl exec "$pod" -c web -- grep -Fxq "audit-from-pod-1" /audit/sentinel.txt 2>/dev/null || { echo "FAIL: audit sentinel missing on $pod" >&2; return 1; }
+  local pod=$1 audit
+  audit=$(kubectl exec "$pod" -c web -- sh -ec '
+    cd /usr/share/nginx/html
+    test -r index.html
+    test ! -e sentinel.txt
+    cd /audit
+    test -r runs.log
+    if test -e sentinel.txt; then
+      printf "stored="
+      cat sentinel.txt
+    else
+      echo absent
+    fi') || { echo "Cannot confirm scratch removal and read audit on $pod" >&2; return 2; }
+  [[ $audit != absent ]] || { echo "FAIL: audit sentinel missing on $pod" >&2; return 1; }
+  [[ $audit == "stored=$uid1" ]] || { echo "Unexpected audit contents on $pod" >&2; return 2; }
   echo "PASS: scratch cleared and audit sentinel survived on $pod"
+}
+pod_uid() {
+  local uid
+  uid=$(kubectl get pod "$1" -o jsonpath='{.metadata.uid}') && [[ -n $uid ]] || return 1
+  echo "$uid"
 }
 replace_and_seed() {
   local pod=$1 file=$2
-  kubectl exec "$pod" -c web -- sh -c 'echo "scratch-from-pod-1" > /usr/share/nginx/html/sentinel.txt && echo "audit-from-pod-1" > /audit/sentinel.txt'
-  kubectl delete pod "$pod" && kubectl apply -f "$file" && kubectl wait --for=condition=Ready "pod/$pod" --timeout=180s
+  uid1=$(pod_uid "$pod") || return 1
+  kubectl exec "$pod" -c web -- sh -ec '
+    echo "$1" > /usr/share/nginx/html/sentinel.txt
+    echo "$1" > /audit/sentinel.txt
+    scratch=$(cat /usr/share/nginx/html/sentinel.txt)
+    audit=$(cat /audit/sentinel.txt)
+    test "$scratch" = "$1"
+    test "$audit" = "$1"' sh "$uid1" || return 1
+  kubectl delete pod "$pod" && kubectl apply -f "$file" &&
+    kubectl wait --for=condition=Ready "pod/$pod" --timeout=180s || return 1
+  uid2=$(pod_uid "$pod") && [[ $uid1 != "$uid2" ]] || return 1
+  echo "$pod replaced: $uid1 -> $uid2"
 }
-uid1=$(kubectl get pod report-stack -o jsonpath='{.metadata.uid}')
-replace_and_seed report-stack "$vol_dir/report-stack.yaml"
-uid2=$(kubectl get pod report-stack -o jsonpath='{.metadata.uid}')
-test "$uid1" != "$uid2" && echo "replacement pod has new UID"
-kubectl exec report-stack -c web -- cat /audit/runs.log
-check_persistence report-stack
-sed -e 's/^  name: report-stack$/  name: report-stack-ephemeral/' -e 's/persistentVolumeClaim:/emptyDir: {}/' -e '/claimName: report-audit-pvc/d' "$vol_dir/report-stack.yaml" > "$vol_dir/report-stack-ephemeral.yaml"
-kubectl apply -f "$vol_dir/report-stack-ephemeral.yaml" && kubectl wait --for=condition=Ready pod/report-stack-ephemeral --timeout=180s
-replace_and_seed report-stack-ephemeral "$vol_dir/report-stack-ephemeral.yaml"
-check_persistence report-stack-ephemeral
-kubectl delete pod report-stack-ephemeral
+replace_and_seed report-stack "$vol_dir/report-stack.yaml" &&
+  kubectl exec report-stack -c web -- cat /audit/runs.log &&
+  check_persistence report-stack
+```
+
+Match both UIDs to the PVC log. The name stays the same across replacements, but each [Pod UID](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#uids) identifies one instance. Stop unless you see `PASS`. Now run the control in a subshell to keep the first pair of UIDs. Only a successful inspection that reports `absent` counts as the expected failure.
+
+```bash
+(
+  pod=report-stack-ephemeral
+  file="$vol_dir/$pod.yaml"
+  sed -e 's/^  name: report-stack$/  name: report-stack-ephemeral/' -e 's/persistentVolumeClaim:/emptyDir: {}/' -e '/claimName: report-audit-pvc/d' "$vol_dir/report-stack.yaml" > "$file" || exit 2
+  kubectl apply -f "$file" && kubectl wait --for=condition=Ready "pod/$pod" --timeout=180s || exit 2
+  replace_and_seed "$pod" "$file" || exit 2
+  check_persistence "$pod" || {
+    [[ $? == 1 ]] || exit 2
+    kubectl delete pod "$pod" || exit 2
+    echo "Confirmed audit loss on $pod"
+    exit 1
+  }
+)
 ```
 
 </details>
@@ -1030,18 +1076,30 @@ Point `report-stack`'s ConfigMap volume at `report-config-missing`, replace the 
 <summary>Solution and checks</summary>
 
 ```bash
-sed 's/^      name: report-config$/      name: report-config-missing/' "$vol_dir/report-stack.yaml" > "$vol_dir/report-stack-broken.yaml"
-kubectl delete pod report-stack && kubectl apply -f "$vol_dir/report-stack-broken.yaml"
-failed_event=""
-for _ in $(seq 1 30); do
-  failed_event=$(kubectl get events --field-selector involvedObject.name=report-stack,reason=FailedMount -o jsonpath='{.items[*].message}')
-  [[ $failed_event == *report-config-missing* ]] && break; sleep 2
-done
-[[ $failed_event == *report-config-missing* ]] || { kubectl describe pod report-stack >&2; false; }
-echo "FailedMount: $failed_event"
-kubectl get pod report-stack -o jsonpath='phase={.status.phase} initWaiting={.status.initContainerStatuses[0].state.waiting.reason} appWaiting={.status.containerStatuses[0].state.waiting.reason}{"\n"}'
-kubectl delete pod report-stack && kubectl apply -f "$vol_dir/report-stack.yaml" && kubectl wait --for=condition=Ready pod/report-stack --timeout=180s
+inspect_mount() {
+  local uid event state i
+  uid=$(pod_uid report-stack) || return 1
+  for ((i=0; i<30; i++)); do
+    event=$(kubectl get events --field-selector "involvedObject.uid=$uid,reason=FailedMount" -o jsonpath='{.items[*].message}') || return 1
+    if [[ $event == *report-config-missing* ]]; then
+      echo "FailedMount: $event"
+      state=$(kubectl get pod report-stack -o jsonpath='phase={.status.phase} initWaiting={.status.initContainerStatuses[0].state.waiting.reason} appWaiting={.status.containerStatuses[0].state.waiting.reason}') || return 1
+      echo "$state"
+      [[ $state == 'phase=Pending initWaiting=PodInitializing appWaiting=PodInitializing' ]] && return 0
+    fi
+    sleep 2
+  done
+  kubectl describe pod report-stack >&2
+  return 1
+}
+sed 's/^      name: report-config$/      name: report-config-missing/' "$vol_dir/report-stack.yaml" > "$vol_dir/report-stack-broken.yaml" &&
+  kubectl delete pod report-stack && kubectl apply -f "$vol_dir/report-stack-broken.yaml" &&
+  inspect_mount &&
+  kubectl delete pod report-stack && kubectl apply -f "$vol_dir/report-stack.yaml" &&
+  kubectl wait --for=condition=Ready pod/report-stack --timeout=180s
 ```
+
+The [event selector](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/#list-of-supported-fields) excludes events from earlier Pods with the same name. If inspection fails, keep the broken Pod, check `kubectl describe pod report-stack`, then retry from `inspect_mount &&` through the final wait.
 
 </details>
 
@@ -1057,12 +1115,10 @@ kubectl delete pod report-stack && kubectl apply -f "$vol_dir/report-stack.yaml"
 
 ### Cleanup
 
-Run this exercise only in the private kind cluster created during Setup. Remove this run's kind cluster and temp directory, then repeat cleanup to confirm nothing remains.
+Remove only this run's private cluster and directory. The second call checks the saved name against [kind's cluster list](https://kind.sigs.k8s.io/docs/user/quick-start/#interacting-with-your-cluster) on the original Docker daemon and checks the saved path. If either call fails, keep this shell, resolve the error and retry.
 
 ```bash
-lab_name=$vol_cluster lab_path=$vol_dir
-cleanup_volumes
-cleanup_volumes
+cleanup_volumes && cleanup_volumes
 ```
 
 ---
