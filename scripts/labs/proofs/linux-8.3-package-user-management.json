@@ -1,0 +1,54 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/module-8.3-package-user-management.md",
+  "page_sha256": "6f7e45d8d66c4cf8e627f8d237b75ce264bb77950a9be3e322ae775c1693866f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 120,
+  "blocks": [
+    {
+      "n": 1, "heading": "Task 1: Package Management", "line": 818, "lang": "bash",
+      "sha256": "d0083366e13fe1873fefcbe60dc661e9e9fb60598fd2bca1d23fac197af4aa2f",
+      "statements": 11, "run": "required",
+      "preconditions": [
+        "test -f /run/kd83 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD83 && test \"$(ls /sys/class/net)\" = lo",
+        "test \"$(dpkg-query -W -f='${Status}' tree)\" = 'install ok installed' && apt-mark showhold > \"$__lp_out/holds\" && ! grep -Fxq jq \"$__lp_out/holds\""
+      ],
+      "verify": [
+        "echo \"prior=$tree_status\" && test \"$tree_status\" = 'install ok installed' && dpkg-query -W tree jq && command -v tree && command -v jq",
+        "grep -Fx jq \"$__lp_out/b1s9.stdout\" && apt-mark showhold | diff \"$__lp_out/holds\" -"
+      ]
+    },
+    {
+      "n": 2, "heading": "Task 2: User and Group Management", "line": 860, "lang": "bash",
+      "sha256": "c0b0763fe504a4c4ebdd84b9898fc7a493645a945406495148eb94b19a0131ff",
+      "run": "skip", "reason": "Interactive password entry and shadow output excluded. The guest provisions only the two locked fixture users and group."
+    },
+    {
+      "n": 3, "heading": "Task 3: sudoers Configuration", "line": 905, "lang": "bash",
+      "sha256": "5089c2f3c546a1ee5b2aff9544677cb95d371b55e525bf0746ffc677d5c22c57",
+      "run": "skip", "reason": "The guest drives visudo with a scripted editor and checks lines 912 and 916 separately."
+    },
+    {
+      "n": 4, "heading": "Task 4: Skeleton Directory Customization", "line": 930, "lang": "bash",
+      "sha256": "511c5229c7b05e423843c37281ecae4a83f141e0c98323f44f3cf25f38eab718",
+      "statements": 4, "run": "required",
+      "preconditions": [
+        "test -f /run/kd83 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD83 && test ! -e /etc/skel/WELCOME.txt && test ! -e /home/skeltest && ! getent passwd skeltest"
+      ],
+      "verify": [
+        "test \"$(stat -c %U /home/skeltest/WELCOME.txt)\" = skeltest && cmp /etc/skel/WELCOME.txt \"$__lp_out/b4s4.stdout\" && grep -Fx 'Welcome to the team! Read /wiki for onboarding docs.' \"$__lp_out/b4s4.stdout\""
+      ]
+    },
+    {
+      "n": 5, "heading": "Cleanup", "line": 950, "lang": "bash",
+      "sha256": "2b34790b3e44a2a961c3aeef3336511bf52e999215428cbf10b863cce92bfc11",
+      "statements": 6, "run": "required",
+      "preconditions": [
+        "test -f /run/kd83 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD83 && test \"$(id -u testdev)\" = 2000 && test -f /etc/sudoers.d/webteam"
+      ],
+      "verify": [
+        "for u in testdev testops skeltest; do if id \"$u\" || test -e \"/home/$u\"; then exit 1; fi; done; ! getent group webteam && test ! -e /etc/sudoers.d/webteam && test ! -e /etc/skel/WELCOME.txt"
+      ]
+    }
+  ]
+}
