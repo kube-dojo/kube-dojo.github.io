@@ -72,7 +72,7 @@ jobs:
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
     permissions:
       contents: read
-    timeout-minutes: 12
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -116,7 +116,8 @@ jobs:
           page=src/content/docs/linux/operations/module-8.2-network-administration.md
           proof=scripts/labs/proofs/linux-8.2-network-administration.json
           .venv/bin/python -I scripts/labs/lab_proof.py check "$proof"
-          export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+          export LC_ALL=C DEBIAN_FRONTEND=noninteractive PAGER=cat SYSTEMD_PAGER=cat TERM=dumb
+          exec </dev/null
           run() { echo "LINES $1"; sed -n "$1p" "$page" | bash -ex -o pipefail; }
           group() {
             set +e
@@ -165,7 +166,7 @@ jobs:
             systemctl restart NetworkManager
             nmcli device set eth1 managed yes
             nmcli device set eth2 managed yes
-            nmcli -f GENERAL.STATE,GENERAL.REASON device show eth1
+            nmcli -f GENERAL.STATE,GENERAL.REASON device show eth1 | cat
             timeout 10 bash -c 'until [[ $(nmcli -t -f DEVICE,STATE device status | grep -Ec "^eth[12]:disconnected$") = 2 ]]; do sleep 0.2; done' || nmcli device status
             nmcli device status
             touch /run/kd82-guest
@@ -328,7 +329,7 @@ jobs:
           qemu-system-x86_64 --version
           echo 'KVM, two CPUs, 3072 MiB, no NIC'
           set -o pipefail
-          timeout 400 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+          timeout 160 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
             -smbios type=1,product=KD82 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
             -serial file:console -serial stdio </dev/null | tee transcript
           VM
