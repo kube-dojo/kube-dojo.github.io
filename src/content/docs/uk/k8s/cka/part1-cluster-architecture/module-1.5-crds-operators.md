@@ -274,6 +274,18 @@ kubectl -n default get crontab my-cron-job -o yaml
 
 Цей режим відмови достатньо поширений, щоб стати інстинктом. Коли API приймає об'єкт, але нічого далі не відбувається, оглядайте шлях контролера. Коли API відхиляє об'єкт, оглядайте шлях CRD та схеми. Коли дочірні об'єкти існують, але повертаються до попереднього стану після ручних правок, оглядайте, який власний ресурс володіє бажаним станом. Ці три запитання охоплюють велику частку інцидентів з операторами, не вимагаючи глибокого знання конкретного продукту.
 
+Наступний маніфест не лише встановлює cert-manager. У кластері, де cert-manager уже працює, `kubectl apply` одразу [оновлює його](https://cert-manager.io/docs/installation/upgrade/) до версії із цього маніфесту й замінює аргументи в об'єктах Deployment, які належать cert-manager, тож ви можете втратити власні налаштування.
+
+**Порада.** Працюйте в тренувальному кластері. Спершу перевірте контекст і CRD та продовжуйте, лише якщо друга команда повертає `NotFound`. Якщо вона показує CRD, то cert-manager або його CRD уже є в кластері: не застосовуйте маніфест. Якщо вона повертає іншу помилку, ви ще не знаєте, чи є там cert-manager, тож спершу усуньте причину цієї помилки.
+
+```bash
+kubectl config current-context
+kubectl get crd certificates.cert-manager.io
+# Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "certificates.cert-manager.io" not found
+```
+
+Встановлюйте лише після `NotFound`:
+
 ```bash
 # Install cert-manager (includes CRDs)
 kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml

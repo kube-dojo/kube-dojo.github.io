@@ -404,6 +404,16 @@ sudo etcdutl snapshot restore /var/backups/etcd-snapshot.db \
   --data-dir=/var/lib/etcd-from-backup
 ```
 
+`kubeadm upgrade` не бере каталог із маніфесту, який ви відредагували. Ця команда записує новий маніфест etcd за значенням `etcd.local.dataDir` в об'єкті ConfigMap `kubeadm-config`. Якщо це значення [досі вказує на старий каталог](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/), наступне оновлення знову запустить etcd на старих даних: відновлений стан і всі пізніші зміни зникнуть із кластера.
+
+**Порада.** Коли API-сервер знову відповідає, перед будь-яким оновленням задайте для `etcd.local.dataDir` відновлений каталог. ConfigMap теж зберігається в etcd, тому повторюйте це після кожного відновлення. Усі вузли площини управління мають одне спільне значення, тому кожен член вбудованого (stacked) etcd відновлюйте за тим самим шляхом. Оновлюйте кластер лише тоді, коли обидві перевірки нижче виводять відновлений каталог.
+
+```bash
+kubectl -n kube-system edit configmap kubeadm-config   # set etcd.local.dataDir: /var/lib/etcd-from-backup
+kubectl -n kube-system get configmap kubeadm-config -o jsonpath='{.data.ClusterConfiguration}' | grep dataDir
+sudo grep ' path: /var/lib/etcd' /etc/kubernetes/manifests/etcd.yaml   # on each control-plane node
+```
+
 Оновлення вписуються в ту саму модель ризику. kubeadm може спланувати й застосувати оновлення площини управління, але ви все одно осушуєте вузли, дотримуєтеся розбіжності версій, оновлюєте пакети kubelet і kubectl та перевіряєте кожен крок перед тим, як рухатися далі. Безпечний порядок — спершу площина управління, потім робочі вузли по одному, з планом відкату й резервного копіювання, що існує до того, як ви торкнетеся першого компонента. Для цілей CKA знайте форму робочого процесу й команди, якими ви перевіряєте план.
 
 ```bash
@@ -419,10 +429,18 @@ sudo kubeadm upgrade plan
 # Step 3: control-plane apply for a patch release in the same minor line
 sudo kubeadm upgrade apply v1.35.1
 
-# Step 4: upgrade kubelet and kubectl packages, then restart kubelet
+# Step 4: drain this node
+kubectl drain <this-node> --ignore-daemonsets
+```
+
+Продовжуйте, лише коли drain повідомить про успіх (`node/<this-node> drained`). Якщо команда зупиниться, на вузлі ще працюють Pod'и, а наступні команди оновлять і перезапустять kubelet, поки ці Pod'и працюють. Прочитайте помилку, усуньте її причину й виконайте drain ще раз. Це стосується кожного вузла, який ви оновлюєте: і вузла площини управління, і робочого.
+
+```bash
+# Step 5: on the drained node, upgrade kubelet and kubectl, restart kubelet, uncordon
 sudo apt-get install -y --allow-change-held-packages kubelet=1.35.1-1.1 kubectl=1.35.1-1.1
 sudo systemctl daemon-reload
 sudo systemctl restart kubelet
+kubectl uncordon <this-node>
 ```
 
 Важливий зв'язок полягає в тому, що сертифікати, знімки etcd, маніфести статичних Подів та оновлення — не окремі теми. Усі вони є операціями обслуговування навколо одного набору активів, створених kubeadm. Якщо ви можете прочитати розкладку файлів і пояснити, який локальний процес споживає кожен файл, ви можете міркувати про поведінку поновлення, відновлення, перезапуску й оновлення, не покладаючись на завчений скрипт.
@@ -478,7 +496,11 @@ kubectl get nodes
 ```bash
 # 1. Drain the node first
 kubectl drain <node-name> --ignore-daemonsets --force
+```
 
+Продовжуйте, лише коли drain повідомить про успіх. `kubeadm reset` видаляє контейнери, які ще працюють на вузлі.
+
+```bash
 # 2. Delete from cluster
 kubectl delete node <node-name>
 

@@ -231,9 +231,10 @@ EOF
 
 ### 2.1 Перевірте конфігурацію, а не довіряйте їй
 
-Робочий процес сеньйора перевіряє припущення. Після запису `.vimrc` відкрийте чорновий YAML-файл, натисніть Tab на початку рядка, збережіть і огляньте файл інструментами, які виявляють приховані символи. Ця коротка перевірка доводить, що ваш редактор записує пробіли, а не просто відображає щось, що схоже на пробіли.
+Робочий процес сеньйора перевіряє припущення. Після запису `.vimrc` відкрийте чорновий YAML-файл, натисніть Tab на початку рядка, збережіть і огляньте файл інструментами, які виявляють приховані символи. Ця коротка перевірка доводить, що ваш редактор записує пробіли, а не просто відображає щось, що схоже на пробіли. Частини 2–6 виконуйте в новому каталозі, окремо від власних файлів.
 
 ```bash
+cd "$(mktemp -d)"
 cat << 'EOF' > vimrc-check.yaml
 apiVersion: v1
 kind: Pod
@@ -364,10 +365,10 @@ vim broken-pod-edit.yaml
 5. Натисніть `>` один раз, щоб зробити відступ обох виділених рядків на `shiftwidth`, який ваш `.vimrc` встановив на два пробіли.
 6. Натисніть `Esc`, наберіть `:wq` і натисніть `Enter`.
 
-Перевірте виправлення одразу після збереження, щоб знати, чи перемістила зміна відступу мітки під задуманий батьківський елемент. Якщо перевірка все ще зазнає збою, знову відкрийте ту саму невелику ділянку, замість того щоб сканувати весь файл згори.
+Перевірте виправлення одразу після збереження, щоб знати, чи перемістила зміна відступу мітки під задуманий батьківський елемент. Якщо перевірка все ще зазнає збою, оператор `&&` пропускає видалення, тож знову відкрийте файл на тій самій невеликій ділянці, замість того щоб сканувати весь файл згори.
 
 ```bash
-kubectl apply -f broken-pod-edit.yaml --dry-run=server --validate=strict
+kubectl apply -f broken-pod-edit.yaml --dry-run=server --validate=strict &&
 rm -f pod-edit.yaml broken-pod-edit.yaml
 ```
 
@@ -464,7 +465,7 @@ spec:
 Перевіряйте й прибирайте лише після того, як переконаєтеся в цьому вирівнюванні, бо маніфест може виглядати майже правильним, розміщуючи другий контейнер під неправильним батьківським елементом. Dry-run підтверджує форму API, а прибирання не дає пізнішим вправам повторно використовувати застарілі файли.
 
 ```bash
-kubectl apply -f multi-container-edit.yaml --dry-run=client
+kubectl apply -f multi-container-edit.yaml --dry-run=client &&
 rm -f multi-container-edit.yaml
 ```
 
@@ -524,8 +525,8 @@ vim version-replace.yaml
 Збережіть, перевірте й приберіть після перевірки заміни звичайною командою оболонки. Крок перевірки перехоплює помилки YAML та схеми, тоді як перевірка через `grep` перехоплює помилку наміру — зміну забагато чи замало.
 
 ```bash
-kubectl apply -f version-replace.yaml --dry-run=client
-grep "nginx:1.26" version-replace.yaml
+kubectl apply -f version-replace.yaml --dry-run=client &&
+grep "nginx:1.26" version-replace.yaml &&
 rm -f version-replace.yaml
 ```
 
@@ -570,7 +571,7 @@ vim delete-block.yaml
 Збережіть і перевірте, щойно дворядковий елемент зник, потім огляньте решту списку `env:`, якщо перевірка повідомить про сусідню проблему. Чисте видалення має залишити `KEEP_ME` як повний елемент списку й не має залишати позаду висяче поле `value`.
 
 ```bash
-kubectl apply -f delete-block.yaml --dry-run=client
+kubectl apply -f delete-block.yaml --dry-run=client &&
 rm -f delete-block.yaml
 ```
 
@@ -625,7 +626,7 @@ vim tabs-pod.yaml
 Збережіть, перевірте й видаляйте файл лише після того, як перевірки парсера й схеми погодяться з виправленою структурою. Якщо перевірка все ще скаржиться, використовуйте номери рядків та `:set list`, щоб оглянути найменшу ділянку навколо повідомленої помилки.
 
 ```bash
-kubectl apply -f tabs-pod.yaml --dry-run=client
+kubectl apply -f tabs-pod.yaml --dry-run=client &&
 rm -f tabs-pod.yaml
 ```
 
@@ -670,7 +671,7 @@ vim schema-error.yaml
 Перевірте й приберіть після виправлення типу, щоб вправа завершилася підтверджено справним файлом, а не файлом, який припускають справним. Ця звичка важлива під час CKA, бо пізніше завдання може ґрунтуватися на маніфесті, який ви відредагували кілька хвилин тому.
 
 ```bash
-kubectl apply -f schema-error.yaml --dry-run=server --validate=strict
+kubectl apply -f schema-error.yaml --dry-run=server --validate=strict &&
 rm -f schema-error.yaml
 ```
 
@@ -719,7 +720,7 @@ Deployment міг би залишитися структурно дійсним,
 ```bash
 kubectl run generated-web --image=nginx:1.25 --dry-run=client -o yaml > generated-web.yaml
 vim generated-web.yaml
-kubectl apply -f generated-web.yaml --dry-run=client
+kubectl apply -f generated-web.yaml --dry-run=client &&
 rm -f generated-web.yaml
 ```
 
@@ -881,9 +882,10 @@ EOF
 
 ### Крок 2: створіть дійсний базовий маніфест
 
-Створіть простий маніфест Pod з оболонки, потім перевірте його перед редагуванням, щоб мати завідомо справну відправну точку. Коли базова версія проходить перевірку першою, наступний збій належить вашій правці, а не одруку в початковому файлі.
+Створіть простий маніфест Pod у новому каталозі, потім перевірте його перед редагуванням, щоб мати завідомо справну відправну точку. Коли базова версія проходить перевірку першою, наступний збій належить вашій правці, а не одруку в початковому файлі.
 
 ```bash
+cd "$(mktemp -d)"
 cat << 'EOF' > exercise-pod.yaml
 apiVersion: v1
 kind: Pod
@@ -1077,12 +1079,13 @@ rm -f exercise-pod.yaml broken-exercise.yaml replace-exercise.yaml
 
 ### Вправа 1: дворядкове редагування Pod за дві хвилини
 
-Згенеруйте каркас Pod, додайте мітки й перевірте його як коротку вправу на час. Мета — зробити цикл «генеруй–редагуй–перевіряй» автоматичним, водночас зберігаючи дисципліну перевірки відступу міток, перш ніж ви довіритеся файлу.
+Згенеруйте каркас Pod у новому каталозі, додайте мітки й перевірте його як коротку вправу на час. Решту вправ виконуйте в тому самому каталозі. Якщо перевірка завершується невдачею, файл залишається: виправте його й знову виконайте останні рядки блоку. Мета — зробити цикл «генеруй–редагуй–перевіряй» автоматичним, водночас зберігаючи дисципліну перевірки відступу міток, перш ніж ви довіритеся файлу.
 
 ```bash
+cd "$(mktemp -d)"
 kubectl run drill-web --image=nginx:1.25 --dry-run=client -o yaml > drill-web.yaml
 vim drill-web.yaml
-kubectl apply -f drill-web.yaml --dry-run=client
+kubectl apply -f drill-web.yaml --dry-run=client &&
 rm -f drill-web.yaml
 ```
 
@@ -1110,7 +1113,7 @@ spec:
 EOF
 
 vim drill-delete.yaml
-kubectl apply -f drill-delete.yaml --dry-run=client
+kubectl apply -f drill-delete.yaml --dry-run=client &&
 rm -f drill-delete.yaml
 ```
 
@@ -1135,7 +1138,7 @@ spec:
 EOF
 
 vim drill-indent.yaml
-kubectl apply -f drill-indent.yaml --dry-run=client
+kubectl apply -f drill-indent.yaml --dry-run=server --validate=strict &&
 rm -f drill-indent.yaml
 ```
 
@@ -1161,8 +1164,8 @@ spec:
 EOF
 
 vim drill-replace.yaml
-grep "image:" drill-replace.yaml
-kubectl apply -f drill-replace.yaml --dry-run=client
+grep "image:" drill-replace.yaml &&
+kubectl apply -f drill-replace.yaml --dry-run=client &&
 rm -f drill-replace.yaml
 ```
 
@@ -1175,7 +1178,7 @@ rm -f drill-replace.yaml
 ```bash
 kubectl run nano-drill --image=nginx:1.25 --dry-run=client -o yaml > nano-drill.yaml
 nano nano-drill.yaml
-kubectl apply -f nano-drill.yaml --dry-run=client
+kubectl apply -f nano-drill.yaml --dry-run=client &&
 rm -f nano-drill.yaml
 ```
 
