@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.3-networkpolicies.md",
-  "page_sha256": "49e56ca3a8fa6ba141e44993a403ae267a61d62e181c24f581366c6a2c91c35b",
+  "page_sha256": "56159054c7c7cbd34746640644afc03abb0237620a73f7ddc55f0638498eeb3e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Task 1: Environment Setup",
       "line": 607,
       "lang": "bash",
-      "sha256": "761aa287ac44318556a974786c639d6b1c28efbc5ff1a364840965a78fcb00b9",
-      "statements": 8,
+      "sha256": "c345666235cc7f38ef3034070c9100a0f70f953b2551ce55f6a823a3451e61ee",
+      "statements": 2,
       "run": "required",
       "preconditions": [
         "! kind get clusters | grep -Fxq ckad-netpol-proof && kind create cluster --name ckad-netpol-proof --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s && [[ $(kubectl config current-context) == kind-ckad-netpol-proof ]] && kubectl -n kube-system rollout status daemonset/kindnet --timeout=120s && kubectl version | grep -Fx 'Server Version: v1.37.0'"
@@ -32,7 +32,7 @@
     {
       "n": 2,
       "heading": "Task 2: Validate the Default Flat Network",
-      "line": 637,
+      "line": 641,
       "lang": "bash",
       "sha256": "71a1ffa6a7c84ba85f8d8eb33925413de7e8a677dadcd1ef43f13f077128a6ab",
       "statements": 3,
@@ -47,9 +47,9 @@
     {
       "n": 3,
       "heading": "Task 3: Implement the Zero-Trust Boundary",
-      "line": 678,
+      "line": 682,
       "lang": "bash",
-      "sha256": "05cae1f4a5cf0ebe1036938311c954d76503199ede007869aa34a3697dd8e15c",
+      "sha256": "c30d13efb9da4306f269213090277c59868b4c473e843c6969276458786d55cc",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -61,9 +61,9 @@
     {
       "n": 4,
       "heading": "Task 4: Carve the Allow Path",
-      "line": 734,
+      "line": 739,
       "lang": "bash",
-      "sha256": "820cc34bf4f0d46c12d6c58b0a1ac6b5977183c4031a9c1aaa1cc24ce7c17c79",
+      "sha256": "0f3bafe9b5f70851fd6aac218eef5e12b40c887c83db44d8992d5be1df4fdd9b",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -81,9 +81,9 @@
     {
       "n": 5,
       "heading": "Task 5: Clean Up",
-      "line": 811,
+      "line": 817,
       "lang": "bash",
-      "sha256": "1903df9d253cfb25a1f88c1829280e7d66c496ea78ab4cd10c3f488d7d69ab00",
+      "sha256": "fd0a78a960148c389c4541ec09a19dc05bfe9f9ba8298509b79da33028a09835",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -96,12 +96,16 @@
     {
       "n": 6,
       "heading": "Timed Practice Drills",
-      "line": 835,
+      "line": 847,
       "lang": "bash",
-      "sha256": "27a01521e5da059c26031dfb75a979523ed7f8b32007784877c7d1e020cdbaee",
-      "statements": 5,
+      "sha256": "c698c9dabf76f9033d80e4d63468a9e4924b3771573d3635bed87fe389cdcad9",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "namespace/drill1 created",
+        "pod/web created",
+        "networkpolicy.networking.k8s.io/deny-ingress created",
+        "POD-SELECTOR",
         "deny-ingress",
         "namespace \"drill1\" deleted"
       ]
@@ -109,12 +113,18 @@
     {
       "n": 7,
       "heading": "Timed Practice Drills",
-      "line": 857,
+      "line": 870,
       "lang": "bash",
-      "sha256": "3eb5c44601d964cd33aa15b137f07194fdf8325e28f5c0268e2298515329a73e",
-      "statements": 7,
+      "sha256": "756356f738c12e1c4029049621ede2c0163fc72e27551fa48aa905b92ba57c30",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "namespace/drill2 created",
+        "pod/server created",
+        "pod/client created",
+        "service/server exposed",
+        "networkpolicy.networking.k8s.io/allow-client created",
+        "Allowing ingress traffic:",
         "allow-client",
         "namespace \"drill2\" deleted"
       ]
@@ -122,12 +132,18 @@
     {
       "n": 8,
       "heading": "Timed Practice Drills",
-      "line": 890,
+      "line": 904,
       "lang": "bash",
-      "sha256": "194cd7af446d99a2bd72da5271fe43c8100a427857a89298cc50f58e9c993484",
-      "statements": 7,
+      "sha256": "e73c2a08014358df2801c0b85a86af26f993ee7f284dcff430c722bfaad4a731",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "namespace/drill3 created",
+        "pod/app created",
+        "pod/db created",
+        "service/db exposed",
+        "networkpolicy.networking.k8s.io/app-egress created",
+        "POD-SELECTOR",
         "app-egress",
         "namespace \"drill3\" deleted"
       ]
@@ -135,25 +151,39 @@
     {
       "n": 9,
       "heading": "Timed Practice Drills",
-      "line": 923,
+      "line": 938,
       "lang": "bash",
-      "sha256": "7d27edc65a92d5cb94d301d5927e2c2c28d8f911ed4d68d2ba78fa4b03febc04",
-      "statements": 8,
+      "sha256": "185b2c99ebb69002a6410d42f0c0ab2a1187227ef5c74d6e0525f79213bf4ecd",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "namespace/drill4-source created",
+        "namespace/drill4-target created",
+        "namespace/drill4-source labeled",
+        "pod/target created",
+        "service/target exposed",
+        "networkpolicy.networking.k8s.io/from-trusted created",
+        "Allowing ingress traffic:",
         "from-trusted",
-        "namespace \"drill4-target\" deleted"
+        "namespace \"drill4-target\" deleted",
+        "namespace \"drill4-source\" deleted"
       ]
     },
     {
       "n": 10,
       "heading": "Timed Practice Drills",
-      "line": 956,
+      "line": 974,
       "lang": "bash",
-      "sha256": "9f5fb3878c83b00ce744a51934fa8f73acdafd2d6b6e7deae57e0904fb787cc8",
-      "statements": 7,
+      "sha256": "c733fa4b656c91aa53aba3250bb1a4029d1f947788b8265afd9caff9d1b4b778",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "namespace/drill5 created",
+        "namespace/drill5 labeled",
+        "pod/backend created",
+        "pod/frontend created",
+        "networkpolicy.networking.k8s.io/combined-and created",
+        "Allowing ingress traffic:",
         "combined-and",
         "namespace \"drill5\" deleted"
       ]
@@ -161,16 +191,21 @@
     {
       "n": 11,
       "heading": "Timed Practice Drills",
-      "line": 991,
+      "line": 1010,
       "lang": "bash",
-      "sha256": "fc353697087a294bfa7c7eae2deda8531b9aabc76c4d5698aa99dadf628b19f0",
-      "statements": 5,
+      "sha256": "a4b1e8e6b2a8484ebca18c28d64c2873e61b4a01ddcb7c0c43fdec7c7a3d4632",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "namespace/drill6 created",
+        "pod/web created",
+        "networkpolicy.networking.k8s.io/ip-block created",
+        "Allowing ingress traffic:",
         "ip-block",
         "namespace \"drill6\" deleted"
       ],
       "verify": [
+        "set -e\nkept() { for ns in \"$@\"; do kubectl get configmap keep -n \"$ns\" -o name; left=$(kubectl get pods,services,networkpolicies -n \"$ns\" -o name); [[ -z $left ]] || { echo \"changed $ns: $left\"; return 1; }; done; }\nagain() { out=$(for b in \"$@\"; do for f in \"$__lp_out/b$b\"s*.sh; do source \"$f\"; done; done 2>&1) || true; printf '%s\\n' \"$out\"; [[ $out == *'already exists'* ]]; }\nold='netpol-demo drill1 drill2 drill3 drill4-target drill5 drill6'\nfor ns in $old; do kubectl create namespace \"$ns\"; kubectl create configmap keep -n \"$ns\"; done\nagain 1 3 4 5; [[ $out == *'Kept namespace netpol-demo'* ]]\nfor b in 6 7 8 9 10 11; do again \"$b\"; done\nkept $old\ngone=$(kubectl get namespace drill4-source --ignore-not-found -o name); [[ -z $gone ]]\nkubectl create namespace drill4-source; kubectl create configmap keep -n drill4-source\nagain 9\nkept $old drill4-source\necho 'all namespaces that existed before survived'",
         "kind delete cluster --name ckad-netpol-proof && ! kind get clusters | grep -Fxq ckad-netpol-proof"
       ]
     }

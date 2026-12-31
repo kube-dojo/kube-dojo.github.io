@@ -604,8 +604,9 @@ Create a clean namespace and deploy three labeled pods with Services. These comm
 The labels in this setup are intentionally simple because they become the identities used by the policies. If you change the labels, update the later policy manifests at the same time. A surprising number of policy failures are caused by a lab or deployment using labels that differ from the labels copied into the NetworkPolicy examples.
 
 ```bash
-# Create namespace
-kubectl create ns netpol-demo
+# Create namespace; nothing else runs if it already exists
+netpol_ns_created=false
+kubectl create ns netpol-demo && netpol_ns_created=true && {
 
 # Create pods
 kubectl run frontend --image=nginx:alpine -n netpol-demo -l tier=frontend
@@ -619,10 +620,13 @@ kubectl wait --for=condition=Ready pod --all -n netpol-demo --timeout=60s
 kubectl expose pod frontend --port=80 -n netpol-demo
 kubectl expose pod backend --port=80 -n netpol-demo
 kubectl expose pod database --port=80 -n netpol-demo
+}
 ```
 
 <details>
 <summary>Solution notes for Task 1</summary>
+
+If the first command reports `AlreadyExists`, stop here: that namespace was there before, and the block has changed nothing in it. Otherwise keep this terminal for Tasks 3 to 5, which change or delete `netpol-demo` only when `netpol_ns_created` is `true`.
 
 The namespace should contain three ready pods and three Services. If a pod does not become ready, inspect the pod before continuing because the later connectivity tests assume the workloads are healthy. If your cluster cannot pull the image, use another simple HTTP image that is already available in your environment.
 </details>
@@ -675,7 +679,8 @@ Apply a default-deny ingress policy to every pod in the namespace. This isolates
 If the timeout does not happen, pause instead of continuing. Check that the policy namespace is `netpol-demo`, the `podSelector` is empty as intended, and the CNI supports enforcement. Continuing to carve allow paths before the deny baseline works hides the most important failure in the lab.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+# Applies only if Task 1 created the namespace in this terminal
+[[ $netpol_ns_created == true ]] && cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -731,7 +736,8 @@ Restore only the frontend-to-backend path by selecting backend pods and allowing
 The negative test from the database pod is the security test. The positive frontend test proves you did not break the application path, while the database test proves the backend did not become broadly reachable. In real reviews, require both types of evidence whenever a policy claims to reduce access.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+# Applies only if Task 1 created the namespace in this terminal
+[[ $netpol_ns_created == true ]] && cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -808,13 +814,17 @@ The frontend request should succeed because it matches the allowed source label 
 Delete the namespace when you finish the lab. Cleanup matters because leftover policies can confuse later practice sessions, especially when namespace names are reused across multiple drills.
 
 ```bash
-kubectl delete ns netpol-demo
+if [[ $netpol_ns_created == true ]]; then
+  kubectl delete ns netpol-demo && netpol_ns_created=false
+else
+  echo "Kept namespace netpol-demo: Task 1 did not create it in this terminal."
+fi
 ```
 
 <details>
 <summary>Solution notes for Task 5</summary>
 
-The namespace deletion removes the pods, Services, and NetworkPolicies created in the exercise. If deletion hangs, inspect finalizers or wait for the cluster to finish terminating the namespace before reusing the same name.
+The block deletes `netpol-demo`, with everything in it, only if Task 1 created that namespace in this terminal; a namespace that was there before is kept. If deletion hangs, inspect finalizers or wait for the cluster to finish terminating the namespace before reusing the same name.
 </details>
 
 ### Success Criteria
@@ -829,10 +839,12 @@ The namespace deletion removes the pods, Services, and NetworkPolicies created i
 
 The CKAD exam rewards fast, accurate YAML, but speed should come after the policy shapes are clear. Run these drills after the main lab, then use `kubectl describe netpol` to confirm the rule rendered the way you intended. The target times are study prompts, not production change windows.
 
+Everything between `&& {` and `}` runs only if the namespace was created, so a drill never changes or deletes a namespace that was there before. If you type a drill line by line, leave out `&& {` and `}`, and stop when `kubectl create ns` reports `AlreadyExists`.
+
 #### Drill 1: Default Deny Ingress (Target: 2 minutes)
 
 ```bash
-kubectl create ns drill1
+kubectl create ns drill1 && {
 kubectl run web --image=nginx -n drill1
 
 cat << 'EOF' | kubectl apply -f -
@@ -849,12 +861,13 @@ EOF
 
 kubectl get netpol -n drill1
 kubectl delete ns drill1
+}
 ```
 
 #### Drill 2: Allow Specific Pod (Target: 3 minutes)
 
 ```bash
-kubectl create ns drill2
+kubectl create ns drill2 && {
 kubectl run server --image=nginx -n drill2 -l role=server
 kubectl run client --image=nginx -n drill2 -l role=client
 kubectl expose pod server --port=80 -n drill2
@@ -882,12 +895,13 @@ EOF
 
 kubectl describe netpol allow-client -n drill2
 kubectl delete ns drill2
+}
 ```
 
 #### Drill 3: Egress Policy (Target: 3 minutes)
 
 ```bash
-kubectl create ns drill3
+kubectl create ns drill3 && {
 kubectl run app --image=nginx -n drill3 -l app=web
 kubectl run db --image=nginx -n drill3 -l app=db
 kubectl expose pod db --port=80 -n drill3
@@ -915,13 +929,14 @@ EOF
 
 kubectl get netpol -n drill3
 kubectl delete ns drill3
+}
 ```
 
 #### Drill 4: Namespace Selector (Target: 3 minutes)
 
 ```bash
-kubectl create ns drill4-source
-kubectl create ns drill4-target
+kubectl create ns drill4-source && {
+kubectl create ns drill4-target && {
 kubectl label ns drill4-source env=trusted
 
 kubectl run target --image=nginx -n drill4-target -l app=target
@@ -947,13 +962,16 @@ spec:
 EOF
 
 kubectl describe netpol from-trusted -n drill4-target
-kubectl delete ns drill4-source drill4-target
+kubectl delete ns drill4-target
+}
+kubectl delete ns drill4-source
+}
 ```
 
 #### Drill 5: Combined Selectors (AND) (Target: 3 minutes)
 
 ```bash
-kubectl create ns drill5
+kubectl create ns drill5 && {
 kubectl label ns drill5 env=prod
 
 kubectl run backend --image=nginx -n drill5 -l tier=backend
@@ -983,12 +1001,13 @@ EOF
 
 kubectl describe netpol combined-and -n drill5
 kubectl delete ns drill5
+}
 ```
 
 #### Drill 6: IP Block (Target: 3 minutes)
 
 ```bash
-kubectl create ns drill6
+kubectl create ns drill6 && {
 kubectl run web --image=nginx -n drill6
 
 cat << 'EOF' | kubectl apply -f -
@@ -1011,6 +1030,7 @@ EOF
 
 kubectl describe netpol ip-block -n drill6
 kubectl delete ns drill6
+}
 ```
 
 ## Sources
