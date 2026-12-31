@@ -21,7 +21,7 @@ function sha256File(filePath: string): string {
 
 describe('Daily Dojo registry-rendered module banner (#4107)', () => {
   it('suppresses the registry banner on a registered module with a legacy inline line so exactly one banner renders (defect class: duplicate Daily Dojo banner on registered module with legacy inline line)', () => {
-    // Controlled fixture with legacy inline line
+    // Keep the fixture registered even while the live pack is withdrawn for re-acceptance.
     const tmp = mkdtempSync(join(tmpdir(), 'kd-daily-banner-legacy-'));
     try {
       const relPath = 'src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md';
@@ -47,6 +47,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
         resolveDailyBanner({
           pathname: CKA_MODULE_2_1_PACK.parentModulePath,
           entryFilePath: relPath,
+          packs: [CKA_MODULE_2_1_PACK],
           rootDir: tmp,
         }),
       ).toBeNull();
@@ -113,6 +114,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
       const banner = resolveDailyBanner({
         pathname: 'k8s/cka/part2-workloads-scheduling/module-2.1-pods',
         entryFilePath: relPath,
+        packs: [CKA_MODULE_2_1_PACK],
         rootDir: tmp,
       });
 
@@ -144,6 +146,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
         resolveDailyBanner({
           pathname: CKA_MODULE_2_1_PACK.parentModulePath,
           entryFilePath: undefined,
+          packs: [CKA_MODULE_2_1_PACK],
           rootDir: tmp,
         }),
       ).toThrow(/missing route\.entry\.filePath/);
@@ -152,6 +155,7 @@ describe('Daily Dojo registry-rendered module banner (#4107)', () => {
         resolveDailyBanner({
           pathname: CKA_MODULE_2_1_PACK.parentModulePath,
           entryFilePath: 'src/content/docs/does-not-exist.md',
+          packs: [CKA_MODULE_2_1_PACK],
           rootDir: tmp,
         }),
       ).toThrow(/failed to read source file/);
