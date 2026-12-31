@@ -15,6 +15,7 @@ export const DAILY_WITHDRAWN_PACKS: readonly DailyWithdrawnPack[] = [
   { id: 'cka-module-1.5', parentModulePath: '/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/' },
   { id: 'cka-module-1.6', parentModulePath: '/k8s/cka/part1-cluster-architecture/module-1.6-rbac/' },
   { id: 'cka-module-1.7', parentModulePath: '/k8s/cka/part1-cluster-architecture/module-1.7-kubeadm/' },
+  { id: 'cka-module-2.1', parentModulePath: '/k8s/cka/part2-workloads-scheduling/module-2.1-pods/' },
   { id: 'cka-module-2.3', parentModulePath: '/k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets/' },
   { id: 'cka-module-2.4', parentModulePath: '/k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs/' },
   { id: 'cka-module-2.5', parentModulePath: '/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management/' },
