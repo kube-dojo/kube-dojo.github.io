@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,7 +75,9 @@ describe('home header overflow (#2266)', () => {
 
 // Chrome lays out Starlight's own header with ours in it, in one frame per width.
 it('fills the bar of a lesson page exactly (defect class: a header that covers "On this page", #5160)', () => {
-  const starlight = (file: string) => readFileSync(resolve(repoRoot, 'node_modules/@astrojs/starlight/dist', file), 'utf8');
+  // Node looks in parent directories too, so a worktree without node_modules works (see astro.config.mjs).
+  const starlightDist = resolve(createRequire(import.meta.url).resolve('@astrojs/starlight/style/markdown.css'), '../..');
+  const starlight = (file: string) => readFileSync(resolve(starlightDist, file), 'utf8');
   const styles = (source: string) => source.split('<style>')[1].split('</style>')[0].replace(/:global\(((?:[^()]|\([^()]*\))*)\)/g, '$1');
   const css = starlight('style/props.css') + starlight('style/reset.css') + styles(starlight('components/PageFrame.astro')) + styles(header);
   const page = `<!doctype html><html data-theme="light" data-has-sidebar><style>${css}</style><header class="header"><div class="kd-header-shell"><div class="kd-topbar"></div></div></header>`;
@@ -88,7 +91,8 @@ it('fills the bar of a lesson page exactly (defect class: a header that covers "
   try {
     const frames = widths.map((width) => `<iframe style="border:0;width:${width}px" srcdoc="${page.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>`);
     writeFileSync(join(scratch, 'page.html'), `<!doctype html><title></title><script>${measure}</script>${frames.join('')}`);
-    const dom = execFileSync(process.env.CHROME_BIN ?? 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${scratch}/profile`, '--dump-dom', `file://${scratch}/page.html`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    // Vitest cannot interrupt a synchronous call, so Chrome has its own limit, below that of the test.
+    const dom = execFileSync(process.env.CHROME_BIN ?? 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${scratch}/profile`, '--dump-dom', `file://${scratch}/page.html`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 45_000, killSignal: 'SIGKILL' });
     expect(JSON.parse(/<title>(.*?)<\/title>/.exec(dom)![1])).toEqual(widths.map((width) => ({ width, above: 0, below: 0 })));
   } finally {
     rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
