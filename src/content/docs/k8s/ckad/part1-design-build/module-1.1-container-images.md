@@ -160,13 +160,13 @@ CMD ["python", "app.py"]
 | `CMD` | Default command to run | `CMD ["nginx", "-g", "daemon off;"]` |
 | `ENTRYPOINT` | Main executable | `ENTRYPOINT ["python"]` |
 
-The most common runtime confusion is the mapping between Docker terminology and Kubernetes terminology. Dockerfile `ENTRYPOINT` maps to Kubernetes `command`, and Dockerfile `CMD` maps to Kubernetes `args`. The names are unfortunate because `command` sounds like it should map to `CMD`, but it does not. Remember it as executable first, default arguments second.
+The most common runtime confusion is how two Dockerfile instructions combine with two Pod fields. Kubernetes `command` takes the place of `ENTRYPOINT`, and `args` takes the place of `CMD`, but the fields are not independent. Set only `args`, and the image's `ENTRYPOINT` runs with your arguments. Set only `command`, and it runs alone: the image's `ENTRYPOINT` and its `CMD` are [both ignored](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/e2e/common/node/containers.go#L69-L83). Set both, and your `command` runs with your `args`.
 
-Pause and predict: in a Kubernetes Pod spec, `command` overrides one Dockerfile instruction and `args` overrides another. If an image uses `ENTRYPOINT ["python"]` and `CMD ["app.py"]`, what field would you change to run `python test.py` without changing the executable?
+Pause and predict: an image uses `ENTRYPOINT ["python"]` and `CMD ["app.py"]`. Which field would you set to run `python test.py` without changing the executable? What starts if a Pod sets only `command: ["python"]`?
 
 With `CMD` alone, supplying new arguments can replace the whole command. With an exec-form `ENTRYPOINT`, the arguments go to that executable. An entrypoint script can also do setup work before launching the application.
 
-For the prediction above, the clean override is `args: ["test.py"]`. You keep the image's `ENTRYPOINT` as the executable and replace only the default argument. If you set `command: ["test.py"]`, the kubelet asks the runtime to execute `test.py` directly, which fails unless that file is executable and available on the process path.
+For the first prediction, set `args: ["test.py"]`. The image's `ENTRYPOINT` stays the executable and only the default argument changes. For the second, only `python` starts, without `app.py`, because setting `command` also drops the image's `CMD`. If you set only `command: ["test.py"]`, the runtime tries to execute `test.py` directly, which fails unless that file is executable and available on the process path.
 
 ```yaml
 spec:
@@ -379,7 +379,7 @@ When you are unsure, choose the option that leaves a future investigator with fe
 | Typos in image names | Registry, namespace, repository, and tag are packed into one string | Read the exact image field and compare it with registry contents |
 | Forgetting `imagePullSecrets` | A laptop registry login is mistaken for cluster node access | Add the Secret in the same namespace or attach it to the ServiceAccount |
 | Choosing `Never` to avoid slow pulls | Cache misses are mistaken for unnecessary network use | Use `IfNotPresent` for stable tags and pre-pull only in controlled environments |
-| Overriding `command` when only arguments should change | Kubernetes names differ from Dockerfile names | Remember `command` maps to `ENTRYPOINT` and `args` maps to `CMD` |
+| Overriding `command` when only arguments should change | Kubernetes names differ from Dockerfile names | Set only `args` to keep the image's `ENTRYPOINT`. Setting only `command` ignores both `ENTRYPOINT` and `CMD` |
 | Copying the whole source tree before dependency installation | A simple Dockerfile is written before cache behavior is considered | Copy dependency manifests first, install dependencies, then copy application code |
 | Running as root by default | Base images often start with UID zero unless changed | Pair `runAsNonRoot: true` with a nonzero numeric `USER` or `runAsUser` |
 | Treating scan results as the whole supply-chain story | Vulnerability reports do not prove identity, provenance, or immutability | Combine scans with digest pinning, signatures, SBOMs, and admission policy |
@@ -403,7 +403,7 @@ When you are unsure, choose the option that leaves a future investigator with fe
 <details>
   <summary>3. An image has <code>ENTRYPOINT ["python"]</code> and <code>CMD ["app.py"]</code>. In Kubernetes you need to run <code>python test.py</code> for one Pod. Which field should you override?</summary>
 
-  Override `args` with `["test.py"]` and leave `command` unset. Kubernetes `command` replaces Dockerfile `ENTRYPOINT`, while Kubernetes `args` replaces Dockerfile `CMD`. Keeping the entrypoint preserves the intended executable, and changing the arguments selects a different script. Replacing `command` with `["test.py"]` would try to execute the script directly.
+  Override `args` with `["test.py"]` and leave `command` unset. The image's `ENTRYPOINT` still supplies `python`, and your `args` replace its `CMD`. Setting only `command: ["test.py"]` would ignore both image values and try to execute the script directly. Setting only `command: ["python"]` would start Python with no script.
 
 </details>
 
@@ -434,7 +434,7 @@ When you are unsure, choose the option that leaves a future investigator with fe
 <details>
   <summary>8. A Pod pulls successfully but exits with an executable error after someone added <code>command: ["worker"]</code>. Where do you look?</summary>
 
-  Inspect the image's original `ENTRYPOINT` and `CMD`, then compare them with the Pod `command` and `args`. The new `command` replaced the image entrypoint, so it may have skipped a launcher script or tried to execute a binary that is not on the path. If only the worker mode should change, restore the entrypoint and override `args` instead. If the executable really must change, make sure it exists in the image and has the expected permissions.
+  Inspect the image's original `ENTRYPOINT` and `CMD`, then compare them with the Pod `command` and `args`. If the Pod sets only `command`, both image values are ignored and `worker` starts with no arguments. It may have skipped a launcher script, lost arguments it needs, or named a binary that is not on the path. If only the worker mode should change, remove `command` and override `args` instead. If the executable really must change, put its arguments in the Pod too, and make sure it exists in the image with the expected permissions.
 
 </details>
 
