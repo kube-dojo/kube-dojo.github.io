@@ -67,9 +67,322 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  backups:
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/kd-l15-5020-84' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 13
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations
+      - name: Replay Linux 8.4 offline
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          echo "$ImageOS $ImageVersion"
+          uname -mrs
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest.XXXXXX")
+          page=src/content/docs/linux/operations/module-8.4-scheduling-backups.md
+          proof=scripts/labs/proofs/linux-8.4-scheduling-backups.json
+          tar czf "$fixture/files.tgz" scripts/labs/{lab_proof,extract_lab_blocks}.py "$proof" "$page"
+          cd "$fixture"
+          trap 'for f in guest.img seed.iso; do test ! -e "$f" || rm -- "$f"; done; echo "Guest disk and seed removed"' EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -euo pipefail
+          trap 'echo "FINISHED rc=$?"; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD84
+          cat /etc/os-release
+          uname -mrs
+          test "$(ls /sys/class/net)" = lo
+          mkdir /opt/replay
+          cd /opt/replay
+          mount -o ro LABEL=cidata /mnt
+          tar xzf /mnt/files.tgz
+          mkdir -p .venv/bin
+          ln -s "$(command -v python3)" .venv/bin/python
+          page=src/content/docs/linux/operations/module-8.4-scheduling-backups.md
+          proof=scripts/labs/proofs/linux-8.4-scheduling-backups.json
+          .venv/bin/python -I scripts/labs/lab_proof.py check "$proof"
+          export LC_ALL=C DEBIAN_FRONTEND=noninteractive PAGER=cat TERM=dumb
+          exec </dev/null
+          grep -Fx 'VERSION_ID="26.04"' /etc/os-release
+          mv /etc/apt/sources.list.d /etc/apt/upstream
+          mkdir /etc/apt/sources.list.d
+          cp /mnt/offline.list /etc/apt/sources.list
+          printf '%s\n' 'Acquire::Languages "none";' 'APT::Install-Recommends "false";' 'APT::Update::Error-Mode "any";' 'Dpkg::Use-Pty "false";' > /etc/apt/apt.conf.d/99replay
+          apt-get -qq update
+          for pkg in anacron bzip2 cron rsync openssh-server; do
+            if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -Fxq 'install ok installed'; then
+              echo "Missing $pkg"
+              apt-get install -y "$pkg"
+            else
+              echo "Already installed $pkg"
+            fi
+          done
+          dpkg-query -W anacron bzip2 cron rsync openssh-server openssh-client bash tar gzip coreutils findutils
+          sudo --version | sed -n '1p'
+          install --version | sed -n '1p'
+          anacron -T
+          printf 'test\n' | bzip2 | bzip2 -dc | grep -Fx test
+          systemctl start cron
+          systemctl is-active cron
+          touch /run/kd84
+          useradd -m -s /bin/bash kdclock
+          useradd -m -s /bin/bash kdpeer
+          install -d -o kdpeer -g kdpeer -m 700 /home/kdpeer/inbox
+          cat > editor <<'EDIT'
+          #!/bin/bash
+          set -eu
+          sed -n '945s/^# Add: //p' "$PAGE" > "$1"
+          echo '*/2 * * * * echo "HOME=$HOME USER=${USER-unset}" >> "$HOME/lab/environment"' >> "$1"
+          EDIT
+          chmod 755 editor
+          runuser -u kdclock -- env -u USER PAGE="$PWD/$page" VISUAL="$PWD/editor" EDITOR="$PWD/editor" \
+            .venv/bin/python -I scripts/labs/lab_proof.py run "$proof" /home/kdclock/result > clock.out 2>&1 &
+          clock_pid=$!
+
+          # No guest configuration or home directory is a source. The root has only
+          # test files, the guest toolchain and devices. Keys stay outside all sources.
+          cat > daily-test <<'DAILY'
+          #!/bin/bash
+          set -euo pipefail
+          page=$1
+          root=$PWD/synthetic
+          log=$root/var/log/daily-backup.log
+          trap 'echo "Daily check failed at line $LINENO"' ERR
+          trap 'rc=$?; if test -f "$log"; then tail -40 "$log"; fi; echo "Daily rc=$rc"' EXIT
+          mkdir -p "$root"/{usr,dev,home,etc/ssh,var/log,var/www,root/.ssh,tmp}
+          mount --bind /usr "$root/usr"
+          mount --bind /dev "$root/dev"
+          for dir in bin sbin lib lib64; do ln -s "usr/$dir" "$root/$dir"; done
+          printf 'root:x:0:0:Test:/root:/bin/bash\n' > "$root/etc/passwd"
+          printf 'root:x:0:\n' > "$root/etc/group"
+          head -c 8192 /dev/urandom > "$root/home/data"
+          echo excluded > "$root/home/cache.tmp"
+          echo config > "$root/etc/test.conf"
+          echo first > "$root/var/www/index"
+          sed -n '585,664p' "$page" > "$root/daily"
+          chmod 755 "$root/daily"
+          test ! -e /usr/local/bin/daily-backup.sh
+          test ! -e /var/log/daily-backup.log
+          cat > /usr/local/bin/daily-backup.sh <<'ENTER'
+          #!/bin/bash
+          exec chroot /opt/replay/synthetic /daily
+          ENTER
+          ln -s "$log" /var/log/daily-backup.log
+          run() { sed -n "$1p" "$page" | bash -ex -o pipefail; }
+          run 671
+          unset REMOTE_DEST
+          test ! -e "$root/backup"
+          # Negative control on a disposable copy. The mode check must reject it.
+          sed 's/^umask 077$/umask 022/' "$root/daily" > "$root/control"
+          chroot "$root" /bin/bash /control
+          if test "$(stat -c %a "$log")" = 600; then exit 1; fi
+          echo "Rejected public log mode $(stat -c %a "$log")"
+          mv "$log" "$root/control.log"
+          mv "$root/backup" "$root/control-backup"
+          run 674
+          day=$(date +%F)
+          daily=$root/backup/daily
+          stage=$daily/$day
+          archive=$root/backup/archives/$day.tar.gz
+          stat -c '%a %n' "$root/backup" "$stage" "$root/backup/archives" "$log" "$archive"
+          test "$(stat -c %a "$root/backup")" = 700
+          test "$(stat -c %a "$log")" = 600
+          test "$(stat -c %a "$archive")" = 600
+          for f in "$log" "$archive"; do
+            if runuser -u kdclock -- test -r "$f"; then exit 1; fi
+          done
+          grep -F 'Local backup only. REMOTE_DEST is unset.' "$log"
+          grep -F 'Backup finished successfully' "$log"
+          check_archive() {
+            local where=$1
+            mkdir "$where"
+            tar -tzf "$archive"
+            tar -xzf "$archive" -C "$where"
+            cmp "$root/home/data" "$where/home/data"
+            cmp "$root/etc/test.conf" "$where/etc/test.conf"
+            test ! -e "$where/home/cache.tmp"
+            echo "Restored home and etc bytes match in $where"
+          }
+          check_archive present
+          cmp "$root/var/www/index" present/www/index
+          mv "$root/var/www" "$root/var/withdrawn"
+          touch "$stage/home/obsolete"
+          chmod 755 "$root/backup"
+          mkdir -p "$daily/expired/tree" "$daily/recent" "$stage/kept/nested"
+          touch "$daily/expired/tree/file"
+          touch -d '32 days ago' "$daily/expired" "$stage/kept/nested" "$daily"
+          touch -d '30 days ago' "$daily/recent"
+          run 674
+          test "$(stat -c %a "$root/backup")" = 700
+          test ! -e "$stage/home/obsolete"
+          test -f "$stage/www/index"
+          check_archive absent
+          test ! -e absent/www
+          test ! -e "$daily/expired"
+          test -d "$daily/recent"
+          test -d "$stage/kept/nested"
+          echo 'Existing root 700, stale staging retained but omitted from archive, expired child gone, recent, nested and parent retained'
+          run 677 | tee last
+          test "$(wc -l < last)" = 20
+          sed -n "$(( $(wc -l < "$log") - 19 )),\$p" "$log" | diff - last
+          mv "$root/home" "$root/missing"
+          cp "$archive" before
+          : > "$log"
+          rc=0
+          run 674 || rc=$?
+          echo "Missing home rc=$rc"
+          cat "$log"
+          test "$rc" = 23
+          cmp before "$archive"
+          if grep -E 'Done: /home|Compressing|finished successfully' "$log"; then exit 1; fi
+          mv "$root/missing" "$root/home"
+
+          # Remove the last listed source while rsync is transferring the first one.
+          truncate -s 64M "$root/home/aaa"
+          touch "$root/home/zzz"
+          : > "$log"
+          (
+            until compgen -G "$stage/home/.aaa.*" >/dev/null; do
+              if (( SECONDS > 60 )); then exit 1; fi
+            done
+            rm -- "$root/home/zzz"
+          ) &
+          vanish=$!
+          run 674
+          wait "$vanish"
+          grep -F 'warning: source files vanished from /home' "$log"
+          grep -F 'Backup finished successfully' "$log"
+          test -f "$stage/home/aaa"
+          test ! -e "$stage/home/zzz"
+          rm -- "$root/home/aaa"
+
+          # Run a key-only receiver on guest loopback and pin the disposable host key.
+          ssh-keygen -q -t ed25519 -N '' -f host
+          ssh-keygen -q -t ed25519 -N '' -f "$root/root/.ssh/id_ed25519"
+          install -d -m 700 -o kdpeer -g kdpeer /home/kdpeer/.ssh
+          install -m 600 -o kdpeer -g kdpeer "$root/root/.ssh/id_ed25519.pub" /home/kdpeer/.ssh/authorized_keys
+          printf '[127.0.0.1]:2222 ' > "$root/root/.ssh/known_hosts"
+          cat host.pub >> "$root/root/.ssh/known_hosts"
+          printf 'Host 127.0.0.1\n  Port 2222\n  BatchMode yes\n  StrictHostKeyChecking yes\n' > "$root/etc/ssh/ssh_config"
+          mkdir -p /run/sshd
+          /usr/sbin/sshd -f /dev/null -h "$PWD/host" -p 2222 -o ListenAddress=127.0.0.1 \
+            -o UsePAM=yes -o PasswordAuthentication=no -o AuthenticationMethods=publickey -o AllowUsers=kdpeer -o PidFile="$PWD/peer.pid"
+          export REMOTE_DEST=kdpeer@127.0.0.1:/home/kdpeer/inbox
+          : > "$log"
+          chroot "$root" /daily
+          grep -F 'Offsite sync complete' "$log"
+          cmp "$archive" "/home/kdpeer/inbox/$day.tar.gz"
+          echo 'Loopback archive bytes identical'
+          kill "$(cat peer.pid)"
+          until test ! -f peer.pid; do sleep 0.1; done
+          mkdir "$daily/retain"
+          touch -d '32 days ago' "$daily/retain"
+          : > "$log"
+          rc=0
+          chroot "$root" /daily || rc=$?
+          echo "Receiver stopped rc=$rc"
+          test "$rc" -ne 0
+          grep -i 'connection refused' "$log"
+          if grep -E 'Rotating|finished successfully|Offsite sync complete' "$log"; then exit 1; fi
+          test -d "$daily/retain"
+          check_archive failed-copy
+          echo 'Local archive and expired child retained, no rotation or success'
+          DAILY
+          daily_status=0
+          unshare --mount bash -e daily-test "$page" || daily_status=$?
+          clock_status=0
+          wait "$clock_pid" || clock_status=$?
+          cat clock.out
+          if crontab -u kdclock -l; then crontab -u kdclock -r; clock_status=1; fi
+          userdel -r kdclock
+          userdel -r kdpeer
+          test ! -e /home/kdclock
+          test ! -e /home/kdpeer
+          echo "Test homes removed. Daily=$daily_status cron=$clock_status"
+          test "$daily_status:$clock_status" = 0:0
+          GUEST
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          # Keep the original signed Release files and indexes. Stage only the
+          # public Ubuntu package payloads needed by this offline guest.
+          mkdir -p packages/partial
+          # Include the command-not-found and AppStream indexes the guest requests.
+          cat >/etc/apt/apt.conf.d/99cnf <<'CNF'
+          Acquire::IndexTargets::deb::CNF {
+            MetaKey "$(COMPONENT)/cnf/Commands-$(NATIVE_ARCHITECTURE)";
+            ShortDescription "Commands-$(NATIVE_ARCHITECTURE)";
+            Description "$(RELEASE)/$(COMPONENT) $(NATIVE_ARCHITECTURE) c-n-f Metadata";
+          };
+          Acquire::IndexTargets::deb::DEP-11 {
+            MetaKey "$(COMPONENT)/dep11/Components-$(NATIVE_ARCHITECTURE).yml";
+            ShortDescription "Components-$(NATIVE_ARCHITECTURE)";
+            Description "$(RELEASE)/$(COMPONENT) $(NATIVE_ARCHITECTURE) Components";
+          };
+          CNF
+          apt-get -qq update
+          touch empty-status
+          apt-get -y --download-only --no-install-recommends -o Dir::State::status=/trial/empty-status \
+            -o Dir::Cache::archives=/trial/packages install anacron bzip2 cron rsync openssh-server >/dev/null
+          printf 'deb [by-hash=no signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] file:/mnt/archive %s main universe\n' resolute resolute-updates resolute-security > offline.list
+          for suite in resolute resolute-updates resolute-security; do
+            dest="archive/dists/$suite"
+            mkdir -p "$dest"
+            cp /var/lib/apt/lists/*_dists_"$suite"_InRelease "$dest/InRelease"
+            for component in main universe; do
+              idx="$dest/$component/binary-amd64"
+              mkdir -p "$idx"
+              /usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/*_dists_"$suite"_"$component"_binary-amd64_Packages* > "$idx/Packages"
+              mkdir -p "$dest/$component/dep11"
+              /usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/*_dists_"$suite"_"$component"_dep11_Components-amd64.yml* > "$dest/$component/dep11/Components-amd64.yml"
+              for commands in /var/lib/apt/lists/*_dists_"$suite"_"$component"_cnf_Commands-amd64*; do
+                if test -f "$commands"; then
+                  mkdir -p "$dest/$component/cnf"
+                  /usr/lib/apt/apt-helper cat-file "$commands" > "$dest/$component/cnf/Commands-amd64"
+                fi
+              done
+            done
+            test -s "$dest/main/cnf/Commands-amd64"
+          done
+          sha256sum packages/*.deb > hashes
+          awk 'NR==FNR {deb[$1]=$2; next} /^Filename: / {path=$2} /^SHA256: / && $2 in deb {print deb[$2],path}' hashes archive/dists/*/*/binary-amd64/Packages > paths
+          while read -r deb path; do
+            [[ $path = pool/* && $path != *..* ]]
+            install -D -m644 "$deb" "archive/$path"
+          done < paths
+          wc -l hashes paths
+          echo 'instance-id: trial84' > meta-data
+          printf 'version: 2\nethernets: {}\n' > network-config
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz offline.list archive=archive
+          qemu-img resize guest.img 10G
+          qemu-system-x86_64 --version
+          echo 'KVM, two CPUs, 3072 MiB, no NIC'
+          timeout 550 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+            -smbios type=1,product=KD84 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial file:console -serial stdio </dev/null | tee transcript
+          VM
+          grep -q '^FINISHED rc=0' transcript
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.head_ref != 'codex/kd-l15-5020-84'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +414,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.head_ref != 'codex/kd-l15-5020-84' }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.

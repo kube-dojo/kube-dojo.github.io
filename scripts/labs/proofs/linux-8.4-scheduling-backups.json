@@ -1,0 +1,100 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/module-8.4-scheduling-backups.md",
+  "page_sha256": "922f836a832ec82e302770bb6776942a6c6b3bddeba59e87a5570486f3781434",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 335,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 865,
+      "lang": "bash",
+      "sha256": "e62a24887fb8135a9a4a3053b0171b511adbf002a927938ddeae3cd64ad19a22",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "test -f /run/kd84 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD84 && test \"$(ls /sys/class/net)\" = lo && test \"$(id -un)\" = kdclock && test \"$HOME\" = /home/kdclock && test ! -e \"$HOME/lab\"",
+        "test -z \"${USER+x}\" && test -s \"$PAGE\" && test -x /usr/sbin/cron && ! crontab -l"
+      ],
+      "verify": [
+        "sed -n '881,907p' \"$PAGE\" > \"$HOME/lab/backup.sh\" && bash -n \"$HOME/lab/backup.sh\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create a Backup Script",
+      "line": 881,
+      "lang": "bash",
+      "sha256": "cdb0fcc9b3b7d061f97d834cf489dd6d9341563e8dc8f8bb36976eeb7df30bf8",
+      "run": "skip",
+      "reason": "The setup check writes lines 881–907 as a script. The next blocks run that file manually and via cron."
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Create a Backup Script",
+      "line": 911,
+      "lang": "bash",
+      "sha256": "171d021c40b3a3ce560ad0dc358eacec2b86eb1c4b8755fdea8a6e73ac0d57aa",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Test the Script Manually",
+      "line": 923,
+      "lang": "bash",
+      "sha256": "8e2585ba25d688076bf521d86d80699d1e88c87072a30c6ee3be7393cda639ed",
+      "statements": 4,
+      "run": "required",
+      "verify": [
+        "set -eu\ncd \"$HOME/lab\"\ntest -z \"${USER+x}\"\ngrep 'Backup complete:' backups/backup.log\ngrep -Fx ./config/app.conf \"$__lp_out/b4s4.stdout\"\ngrep -Fx ./data/records.db \"$__lp_out/b4s4.stdout\"\nif grep -F app.log \"$__lp_out/b4s4.stdout\"; then exit 1; fi\nmv backups manual\nmkdir -p backups/{daily,archives}\nfor n in {1..13}; do echo \"$n\" > \"production/data/item$n\"; done"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Schedule with Cron",
+      "line": 943,
+      "lang": "bash",
+      "sha256": "57e20e55157a7cfb26c2ebd4e305980a65c38a0fbbdce9b383451817b352f6ea",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "set -eu\ncrontab -l | tee installed\nsed -n '945s/^# Add: //p' \"$PAGE\" | diff - <(head -1 installed)\ntest \"$(wc -l < installed)\" = 2"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Schedule with Cron",
+      "line": 951,
+      "lang": "bash",
+      "sha256": "81b11b4a6046cada5259b44343be09867fa098566e689e9f2c14d7970353fcd6",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -eu\ncd \"$HOME/lab\"\nuntil test -s backups/backup.log && test \"$(grep -c 'Backup complete:' backups/backup.log)\" -ge 1; do sleep 1; done\necho second > production/config/second\nuntil test \"$(grep -c 'Backup complete:' backups/backup.log)\" -ge 2 && test -s environment && test \"$(wc -l < environment)\" -ge 2; do sleep 1; done\ncrontab -r\nif crontab -l > remaining 2> removal; then exit 1; fi\ntest ! -s remaining\ngrep -i 'no crontab' removal\ncat environment"
+      ],
+      "verify": [
+        "set -euo pipefail\ncd \"$HOME/lab\"\nset -- backups/archives/backup-*.tar.gz\ntest \"$#\" = 2\ntest \"$(grep -c 'Backup complete:' backups/backup.log)\" = 2\ntest \"$(grep -c '^HOME=/home/kdclock USER=unset$' environment)\" = 2\nfor archive in \"$@\"; do\n  grep -F \"Backup complete: ${archive##*/}\" backups/backup.log\n  tar -xOzf \"$archive\" ./data/records.db | cmp - production/data/records.db\n  tar -tzf \"$archive\" > contents\n  if grep -F app.log contents; then exit 1; fi\n  sed -n '1,10p' contents >> expected\ndone\ntar -xOzf \"$2\" ./config/second | cmp - production/config/second\nbash \"$__lp_out/b4s4.sh\" | tee observed\ndiff expected observed\ntest \"$(wc -l < observed)\" = 20"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 4: Simulate Disaster and Restore",
+      "line": 967,
+      "lang": "bash",
+      "sha256": "be19093a827137285b00b75d6e3c627ef61ba0bd18adaa461af9601e37813db7",
+      "run": "skip",
+      "reason": "Disaster simulation is outside the changed lines. The preceding check compares archived bytes with the original."
+    },
+    {
+      "n": 8,
+      "heading": "Task 5: Clean Up",
+      "line": 999,
+      "lang": "bash",
+      "sha256": "e168b8d7fa91fe38e032ca0b945c6bfe45ec3fd2650b9c729e53c4534a6ae8ed",
+      "run": "skip",
+      "reason": "The preceding check removes the test crontab and verifies its absence. The guest removes the test account and its home."
+    }
+  ]
+}
