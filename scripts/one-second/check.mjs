@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { unmeasured } from './night.mjs';
 import { inventory, sample, SHARDS, SITE } from './pages.mjs';
 import { measure } from './phone.mjs';
 
@@ -88,6 +89,7 @@ if (import.meta.main) {
   else if (mode === 'night' && Number.isInteger(+arg) && +arg >= 0 && +arg < SHARDS) {
     const pages = await inventory(publicMap);
     const rows = await check(pages.filter((_, i) => i % SHARDS === +arg), SITE);
+    unmeasured(rows, 0.05); // Above 9 of a part's 192 pages, end red without a file: "Re-run failed jobs" repeats it.
     writeFileSync('part-' + arg + '.json', JSON.stringify({ paths: pages.map(p => p.path), rows }));
   } else {
     console.log('node scripts/one-second/check.mjs candidate [dist]   Check the built site, exit 1 over budget.\n' +

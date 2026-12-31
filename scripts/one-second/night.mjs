@@ -33,6 +33,13 @@ export function combine(parts) {
   return rows;
 }
 
+// Name every unmeasured page and refuse a result that lacks too many of them.
+export function unmeasured(rows, share) {
+  const lost = rows.filter(r => r.failures.includes('unverified')).map(r => r.path);
+  if (lost.length) console.log('::warning::Not measured: ' + lost.join(' '));
+  if (lost.length > rows.length * share) throw Error(lost.length + ' of ' + rows.length + ' pages not measured');
+}
+
 export function compare(day, rows, previous) {
   if (previous && previous.day !== dayBefore(day)) throw Error('Stale nightly evidence');
   // An oversized but fast page still fails the candidate gate. Only elapsed
@@ -40,7 +47,9 @@ export function compare(day, rows, previous) {
   const slow = rows.filter(r => r.failures.some(f => f === 'ready' || f === 'rest')).map(r => r.path);
   const repeat = slow.filter(path => previous?.slow.includes(path));
   const fresh = repeat.filter(path => !previous.alerted.includes(path));
-  return { state: { day, slow, alerted: repeat }, fresh };
+  // A page not measured tonight keeps its entry from last night, neither cleared nor counted as slow again.
+  const kept = (list = []) => list.filter(path => rows.some(r => r.path === path && r.failures.includes('unverified')));
+  return { state: { day, slow: [...slow, ...kept(previous?.slow)], alerted: [...repeat, ...kept(previous?.alerted)] }, fresh };
 }
 
 // Keep a single open ticket. A closed ticket still covers its original night
@@ -66,7 +75,7 @@ export function notify(day, fresh, run, gh) {
   // Keep the entire list on one ticket, including later additions. The caller
   // commits the alerted state only after all writes succeed.
   while (lines.length) {
-    let body = [marker, `Slow on ${dayBefore(day)} and ${day} UTC. Measurements in ${run}`].join('\n');
+    let body = [marker, `Slow on ${day} UTC and when last measured before that. Measurements in ${run}`].join('\n');
     if (lines[0].length > 50000) throw Error('Path exceeds issue size');
     while (lines.length && body.length + lines[0].length < 60000) body += '\n' + lines.shift();
     if (number) gh('issue', 'comment', String(number), '--body', body);
@@ -81,16 +90,15 @@ if (import.meta.main) {
   const day = gh('api', 'repos/{owner}/{repo}/actions/runs/' + GITHUB_RUN_ID, '--jq', '.created_at').slice(0, 10);
   if (day !== new Date().toISOString().slice(0, 10)) throw Error('Refusing a rerun of an older night');
   const rows = combine(readParts('parts'));
-  const missing = rows.filter(r => r.error);
-  if (missing.length === rows.length) throw Error('No verified measurements');
-  if (missing.length) console.log('::warning::Unverified pages: ' + missing.length + '. See the shard reports.');
+  // 1%, 23 of 2,300 pages: room for single pages, not for the 38 withdrawn notices with their own tap target.
+  unmeasured(rows, 0.01);
   const [prior] = JSON.parse(gh('run', 'list', '--workflow', 'one-second.yml', '--event', 'schedule',
     '--branch', 'main', '--status', 'success', '--created', dayBefore(day), '--limit', '1',
     '--json', 'databaseId,attempt'));
   if (prior) gh('run', 'download', String(prior.databaseId), '--name', 'night-' + prior.attempt, '--dir', 'prior');
+  else console.log('::warning::No result from the night before. Counting starts again.');
   const { state, fresh } = compare(day, rows, prior && read('prior/night.json'));
-  console.log({ day, pages: rows.length, unverified: missing.length,
-    slow: state.slow.length, repeated: state.alerted.length, fresh: fresh.length });
+  console.log({ day, pages: rows.length, slowWhenLastMeasured: state.slow.length, alerted: state.alerted.length, fresh: fresh.length });
   notify(day, fresh, 'https://github.com/' + GITHUB_REPOSITORY + '/actions/runs/' + GITHUB_RUN_ID, gh);
   writeFileSync('night.json', JSON.stringify(state));
 }

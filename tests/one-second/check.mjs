@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
 import { createServer } from 'node:http';
@@ -89,7 +89,7 @@ test('missing shard data or inconsistent maps cannot be reported as a complete n
   assert.throws(() => combine(parts));
 });
 
-test('re-running failed jobs completes the night from the shards that already succeeded', () => {
+function reporter() {
   const repo = join(import.meta.dirname, '../..');
   const workflow = readFileSync(join(repo, '.github/workflows/one-second.yml'), 'utf8');
   const setting = (key, attempt, shard) => RegExp(key + ': (phone-.*)').exec(workflow)[1]
@@ -98,16 +98,22 @@ test('re-running failed jobs completes the night from the shards that already su
   writeFileSync(join(dir, 'gh'), '#!/bin/sh\ncase "$1" in api) date -u +%FT%TZ;; *) echo "[]";; esac\n', { mode: 0o755 });
   // Lay the files out as upload-artifact and download-artifact do with the
   // names in the workflow. The report runs in attempt 10.
-  function upload(attempt, shard, failures) {
+  function upload(attempt, shard, failures, all = paths, lost = []) {
     const name = setting('name', attempt, shard);
     if (!matchesGlob(name, setting('pattern', 10))) return;
     const root = join(dir, 'parts', workflow.includes('merge-multiple: true') ? '' : name);
     mkdirSync(root, { recursive: true });
-    const rows = paths.filter((_, n) => n % SHARDS === shard).map(path => ({ path, failures }));
-    writeFileSync(join(root, 'part-' + shard + '.json'), JSON.stringify({ paths, rows }));
+    const rows = all.filter((_, n) => n % SHARDS === shard).map(path => lost.includes(path)
+      ? { path, error: 'No visible tap target', failures: ['unverified'] } : { path, failures });
+    writeFileSync(join(root, 'part-' + shard + '.json'), JSON.stringify({ paths: all, rows }));
   }
   const report = () => execFileSync(process.execPath, [join(repo, 'scripts/one-second/night.mjs')], { cwd: dir, stdio: 'pipe',
     env: { PATH: dir + ':' + process.env.PATH, GITHUB_EVENT_NAME: 'schedule', GITHUB_REF: 'refs/heads/main', GITHUB_RUN_ID: '1' } });
+  return { dir, upload, report };
+}
+
+test('re-running failed jobs completes the night from the shards that already succeeded', () => {
+  const { dir, upload, report } = reporter();
   for (let shard = 0; shard < SHARDS; shard++) if (shard !== 7) upload(1, shard, ['ready']);
   assert.throws(report);
   upload(2, 7, []);
@@ -115,6 +121,31 @@ test('re-running failed jobs completes the night from the shards that already su
   report();
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'night.json'))).slow.sort(), paths.toSorted());
 });
+
+test('a part whose Chrome does not start ends red and leaves no file', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'part-'));
+  const site = `globalThis.fetch = async url => new Response(url.includes('index') ? '${index}' : '${map}')`;
+  assert.throws(() => execFileSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(site),
+    join(import.meta.dirname, '../../scripts/one-second/check.mjs'), 'night', '0'],
+  { cwd, stdio: 'pipe', env: { ...process.env, CHROME_BIN: '/nonexistent' } }), /2 of 2 pages not measured/);
+  assert.ok(!existsSync(join(cwd, 'part-0.json')));
+});
+
+const many = Array.from({ length: 300 }, (_, i) => '/page-' + i + '/');
+for (const [name, lost, red] of [
+  ['one part without Chrome ends red', many.filter((_, i) => i % SHARDS === 7), true],
+  ['the tap target gone on all normal pages ends red', many.slice(5), true],
+  ['just over one percent ends red', many.slice(0, 4), true],
+  ['three single pages are named and stay green', many.slice(0, 3), false],
+]) {
+  test('a night with unmeasured pages: ' + name, () => {
+    const { dir, upload, report } = reporter();
+    for (let shard = 0; shard < SHARDS; shard++) upload(1, shard, [], many, lost);
+    if (red) assert.throws(report, /pages not measured/);
+    else assert.ok(String(report()).includes(lost.join(' ')));
+    assert.equal(existsSync(join(dir, 'night.json')), !red);
+  });
+}
 
 test('a page too slow to finish its visit is reported as slow, and one stall is only an outlier', async t => {
   let visits = 0;
@@ -196,6 +227,13 @@ test('a page that first repeats while a ticket is open is named on that ticket, 
   night('2027-01-03', ['/a/', '/b/'], second);
   assert.equal(issues.length, 1);
   assert.equal(issues[0].notes.length, 1);
+});
+
+test('a slow page that could not be measured for a night keeps its count and its alert', () => {
+  let last;
+  const fresh = ['ready', 'unverified', 'ready', 'unverified', 'ready'].map((failure, i) =>
+    (last = compare('2027-01-0' + (i + 1), [{ path: '/a/', failures: [failure] }], last?.state)).fresh);
+  assert.deepEqual(fresh, [[], [], ['/a/'], [], []]);
 });
 
 test('the thirty-first page is named too', () => {
