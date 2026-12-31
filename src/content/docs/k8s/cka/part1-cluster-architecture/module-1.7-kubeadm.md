@@ -536,6 +536,16 @@ sudo etcdutl snapshot restore /var/backups/etcd-snapshot.db \
   --data-dir=/var/lib/etcd-from-backup
 ```
 
+`kubeadm upgrade` does not read the directory from the manifest you edited. It writes a new etcd manifest from `etcd.local.dataDir` in the `kubeadm-config` ConfigMap. If that value [still names the old directory](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/), the next upgrade starts etcd on the old data again: the restored state and every change made since are gone from the cluster.
+
+**Lesson advice.** When the API server answers again, and before any upgrade, set `etcd.local.dataDir` to the restored directory. The ConfigMap is stored in etcd too, so repeat this after every restore. All control-plane nodes share this one value, so restore each stacked member to the same path. Upgrade only when both checks below print the restored directory.
+
+```bash
+kubectl -n kube-system edit configmap kubeadm-config   # set etcd.local.dataDir: /var/lib/etcd-from-backup
+kubectl -n kube-system get configmap kubeadm-config -o jsonpath='{.data.ClusterConfiguration}' | grep dataDir
+sudo grep ' path: /var/lib/etcd' /etc/kubernetes/manifests/etcd.yaml   # on each control-plane node
+```
+
 ### Upgrade one minor at a time
 
 Upgrades fit into the same risk model. kubeadm upgrades one minor version at a time: kubeadm refuses a target more than one minor above the cluster, and it refuses a target newer than its own version, so the kubeadm package moves first. Because `pkgs.k8s.io` has one repository per minor, the package repository line changes before the packages can. The commands below sketch a 1.36 to 1.37 upgrade on the first control-plane node; Module 2.4 of the CKS track walks through the whole multi-node sequence with its checks. <!-- exam-version-literal: example 1.36 1.37 -->
@@ -559,8 +569,14 @@ sudo kubeadm upgrade plan
 # (other control-plane nodes run: sudo kubeadm upgrade node)
 sudo kubeadm upgrade apply v1.37.x
 
-# Step 4: drain this node, upgrade kubelet and kubectl, restart kubelet, uncordon
+# Step 4: drain this node
 kubectl drain <this-node> --ignore-daemonsets
+```
+
+Continue only when drain reports success (`node/<this-node> drained`). If it stops, Pods are still running on the node, and the next commands would upgrade and restart the kubelet under them. Read the error, resolve it and drain again. This applies to every node you upgrade, control plane and worker.
+
+```bash
+# Step 5: on the drained node, upgrade kubelet and kubectl, restart kubelet, uncordon
 sudo apt-mark unhold kubelet kubectl && \
 sudo apt-get update && sudo apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' && \
 sudo apt-mark hold kubelet kubectl
@@ -643,7 +659,11 @@ A node that stays cordoned is unavailable for new ordinary Pods. That leaves few
 ```bash
 # 1. Drain the node first
 kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data
+```
 
+Continue only when drain reports success. `kubeadm reset` removes the containers that still run on the node.
+
+```bash
 # 2. On the node itself, reset kubeadm
 sudo kubeadm reset
 
