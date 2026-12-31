@@ -186,20 +186,21 @@ spec:
                 - -c
                 - |
                   set -e
-                  BACKUP_FILE="/backups/snapshot-$(date +%Y%m%d-%H%M%S).db"
-                  etcdctl snapshot save "$BACKUP_FILE" \
+                  etcdctl snapshot save /backups/unverified.db \
                     --endpoints=https://127.0.0.1:2379 \
                     --cacert=/etc/kubernetes/pki/etcd/ca.crt \
                     --cert=/etc/kubernetes/pki/etcd/server.crt \
                     --key=/etc/kubernetes/pki/etcd/server.key
-                  etcdctl snapshot status "$BACKUP_FILE" --write-out=json
-                  echo "Backup complete: $BACKUP_FILE"
               volumeMounts:
                 - name: etcd-certs
                   mountPath: /etc/kubernetes/pki/etcd
                   readOnly: true
                 - name: backup-dir
                   mountPath: /backups
+            - name: verify-backup  # a damaged snapshot stops the Pod here
+              image: gcr.io/etcd-development/etcd:v3.5.16  # has etcdutl; the image above does not
+              command: ["etcdutl", "snapshot", "status", "/backups/unverified.db", "--write-out=json"]
+              volumeMounts: [{name: backup-dir, mountPath: /backups}]
           containers:
             - name: upload-backup
               image: amazon/aws-cli:2.15.0
@@ -208,11 +209,12 @@ spec:
                 - -c
                 - |
                   set -e
+                  test ! -f /backups/unverified.db || mv /backups/unverified.db "/backups/snapshot-$(date +%Y%m%d-%H%M%S).db"
                   BACKUP_FILE="$(ls -t /backups/snapshot-*.db | head -1)"
                   aws s3 cp "$BACKUP_FILE" \
                     "s3://etcd-backups/prod/$(date +%Y/%m/%d)/" \
                     --sse aws:kms
-                  find /backups -name "*.db" -mtime +7 -delete
+                  find /backups -name "snapshot-*.db" -mtime +7 -delete
               volumeMounts:
                 - name: backup-dir
                   mountPath: /backups
@@ -228,31 +230,43 @@ spec:
 
 ### etcd Restore Procedure
 
-Run the block as root, with `etcdutl` from etcd 3.5 or later on the node; `etcdctl snapshot status` and `etcdctl snapshot restore` are deprecated in 3.5 and gone in 3.6. The block restores the file named in `BACKUP_FILE`, and changes nothing when that file is missing, empty, or damaged. The terminal that made the snapshot still has the variable. In another terminal on the same node, run `ls -lt /var/backups/etcd/snapshot-*.db` and set `BACKUP_FILE=` to the newest file that was made before the fault. On another machine, find that file with `aws s3 ls s3://company-etcd-backups/prod-cluster/ --recursive` (the CronJob above uploads to `s3://etcd-backups/prod/`), download it with `aws s3 cp`, and set `BACKUP_FILE=` to the local copy. When the restore itself fails, the old data directory stays in place.
+This block is for a kubeadm cluster with **one** control plane node. With several nodes one paste does too much: use the [steps in On-Premises 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#restore-from-snapshot), where each step ends on every node before the next one begins. kOps and Rancher (RKE2, K3s) clusters are not restored this way: kOps uses [`etcd-manager-ctl restore-backup`](https://kops.sigs.k8s.io/operations/etcd_backup_restore_encryption/), RKE2 and K3s use [`--cluster-reset-restore-path`](https://docs.rke2.io/datastore/backup_restore), and on a managed cluster the provider restores etcd.
+
+Run the block as root, with `curl`, `crictl`, `etcdctl` and `etcdutl` on the node, the last two from the etcd version of the cluster; `etcdctl snapshot status` and `etcdctl snapshot restore` are deprecated in 3.5 and gone in 3.6. Set the name and the addresses to those in `/etc/kubernetes/manifests/etcd.yaml`. The order is that of [Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster) and the [etcd recovery guide](https://etcd.io/docs/v3.5/op-guide/recovery/): stop the API server and etcd, restore, start etcd, then the API server, then restart the other parts. The two revision options, which that guide recommends for Kubernetes, make controllers drop what they cached before the restore. Each step waits at most 3 minutes and the next one starts only when it succeeded. The block restores the file named in `BACKUP_FILE`, and changes nothing when that file is missing, empty, or damaged. The terminal that made the snapshot still has the variable. In another terminal on the same node, run `ls -lt /var/backups/etcd/snapshot-*.db` and set `BACKUP_FILE=` to the newest file that was made before the fault. On another machine, find that file with `aws s3 ls s3://company-etcd-backups/prod-cluster/ --recursive` (the CronJob above uploads to `s3://etcd-backups/prod/`), download it with `aws s3 cp`, and set `BACKUP_FILE=` to the local copy. The old data is never deleted: it stays in `/var/lib/etcd`, or in `/var/lib/etcd-restore/old` after the swap. When a step fails, use the second block to go back; without a directory `/var/lib/etcd-restore` nothing was changed and there is nothing to take back. After a good end the block renames that directory to `/var/lib/etcd-restore-<number>`: to go back later, first give it its old name again.
 
 ```bash
-if test -s "$BACKUP_FILE" && etcdutl snapshot status "$BACKUP_FILE" --write-out=table; then
-# Stop all control plane components
-systemctl stop kubelet &&
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+test -s "$BACKUP_FILE" && etcdutl snapshot status "$BACKUP_FILE" --write-out=table && ls $M/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && mkdir $R &&
+# Stop all control plane components and wait until their Pods are gone
+mv $M/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml $R/ &&
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' &&
 
 etcdutl snapshot restore "$BACKUP_FILE" \
   --name etcd-member-1 \
-  --data-dir=/var/lib/etcd-restored \
+  --data-dir=$R/new --bump-revision 1000000000 --mark-compacted \
   --initial-cluster="etcd-member-1=https://10.0.1.10:2380" \
   --initial-cluster-token=etcd-cluster-restored \
   --initial-advertise-peer-urls=https://10.0.1.10:2380 &&
 
 # Replace the data directory
-mv /var/lib/etcd /var/lib/etcd-old &&
-mv /var/lib/etcd-restored /var/lib/etcd
+mv -T /var/lib/etcd $R/old && mv -T $R/new /var/lib/etcd &&
 
-# Restart kubelet (which starts etcd and other control plane components)
-systemctl start kubelet
+# Start etcd, then the API server, then the other components
+mv $R/etcd.yaml $M/ && timeout 180 bash -c 'until etcdctl endpoint health --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key; do sleep 2; done' &&
+mv $R/kube-apiserver.yaml $M/ && timeout 180 bash -c 'until curl -skf https://127.0.0.1:6443/readyz; do sleep 2; done' &&
+mv $R/{kube-controller-manager,kube-scheduler}.yaml $M/ && systemctl restart kubelet &&
 
 # Verify the cluster is healthy
-kubectl get nodes
-kubectl get pods -A
-else echo "No usable snapshot in BACKUP_FILE; nothing was changed."; fi
+kubectl --kubeconfig /etc/kubernetes/admin.conf get nodes && kubectl --kubeconfig /etc/kubernetes/admin.conf get pods -A && mv -T $R $R-$(date +%s) || echo "STOPPED: the step above failed, and no later step ran."
+```
+
+```bash
+# Way back to the old data
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+for F in $M/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml; do test ! -e $F || mv $F $R/; done
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' &&
+{ test ! -d $R/old || { { test ! -e /var/lib/etcd || mv -T /var/lib/etcd $R/failed; } && mv -T $R/old /var/lib/etcd; }; } &&
+mv $R/*.yaml $M/ && mv -T $R $R-$(date +%s) && echo "The old data is back." || echo "STOPPED: the step above failed."
 ```
 
 ---
