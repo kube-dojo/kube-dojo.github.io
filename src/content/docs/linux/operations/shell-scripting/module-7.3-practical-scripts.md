@@ -1122,7 +1122,7 @@ Failure layer: two command paths. Next action: send both preview and execute thr
 ## Sources
 
 - [ShellCheck](https://www.shellcheck.net/) — Lint your scripts before production use.
-- [Ubuntu 26.04 Bash manual](https://manpages.ubuntu.com/manpages/resolute/man1/bash.1.html) — See “Pipelines,” “Lists,” and the `set` builtin for pipeline status, `&&`, and `-e`.
+- [GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html) — See “Pipelines,” “Lists of Commands,” and “The Set Builtin” for pipeline status, `&&`, and `-e`.
 - [Bash Strict Mode](http://redsymbol.net/articles/unofficial-bash-strict-mode/) — Background on `set -euo pipefail` behavior and tradeoffs.
 - [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html) — Practical shell style guidance for maintainable scripts.
 - [Pure Bash Bible](https://github.com/dylanaraps/pure-bash-bible) — Reference examples for Bash-only techniques.
