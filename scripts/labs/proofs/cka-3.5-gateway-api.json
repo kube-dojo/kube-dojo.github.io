@@ -1,0 +1,99 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.5-gateway-api.md",
+  "page_sha256": "e7af9eb14992708a099bcae0b40891bd0e31a6f917e2dc57baf12bc3c7caa9ae",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    { "n": 1, "heading": "Setup", "line": 865, "lang": "bash",
+      "sha256": "354b92882fe7de22074eec855f9511325cda08db3c944febd9706336dccb282c", "statements": 8, "run": "required",
+      "preconditions": ["version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]"],
+      "expect_output": ["Server Version: v1.37.0"],
+      "verify": [
+        "[[ $GWLAB_CREATED == true && -s $GWLAB_DIR/kubeconfig && -n $GWLAB_DOCKER_ID && $(<\"$GWLAB_DIR/docker-id\") == \"$GWLAB_DOCKER_ID\" ]]",
+        "set -o pipefail\ngwlab version -o json | jq -e '{client: .clientVersion.gitVersion, server: .serverVersion.gitVersion} | ., (.server == \"v1.37.0\")'"
+      ] },
+    { "n": 2, "heading": "Task 1: Read What the Cluster Has, Then Install a Controller", "line": 977, "lang": "bash",
+      "sha256": "eee826a527832b76d898e4d421869172f9c4817b1dba5cfc51e73c2300b87b8d", "statements": 5, "run": "required",
+      "expect_output": ["gateways.gateway.networking.k8s.io\" not found","deployment.apps/envoy-gateway condition met"],
+      "verify": [
+        "set -o pipefail\ngwlab get crd gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io gatewayclasses.gateway.networking.k8s.io -o json |\n  jq -e '[.items[] | {crd: .metadata.name, version: .metadata.annotations[\"gateway.networking.k8s.io/bundle-version\"], channel: .metadata.annotations[\"gateway.networking.k8s.io/channel\"]}] | select(length == 3 and all(.version == \"v1.6.1\" and .channel == \"experimental\"))'",
+        "set -o pipefail\ngwlab get deployment/envoy-gateway --namespace envoy-gateway-system -o json |\n  jq -er '.spec.template.spec.containers[].image | select(test(\"^(docker[.]io/)?envoyproxy/gateway:v1[.]10[.]0(@sha256:[a-f0-9]{64})?$\"))'"
+      ] },
+    { "n": 3, "heading": "Task 2: Accept a GatewayClass and Program a Gateway", "line": 992, "lang": "bash",
+      "sha256": "031dbc95f22c612c199ebbb1865b68948279400ed7958f4c91bbedc09b78e9ff", "statements": 4, "run": "required",
+      "expect_output": ["gatewayclass.gateway.networking.k8s.io/eg condition met"] },
+    { "n": 4, "heading": "Task 2: Accept a GatewayClass and Program a Gateway", "line": 1015, "lang": "bash",
+      "sha256": "1842f6b3fda9d1197469ba50b59f60e2b8a04bbcbc0b46fe26ebeda3bf1fa169", "statements": 7, "run": "required",
+      "expect_output": ["namespace/infra created","gateway.gateway.networking.k8s.io \"demo-lb\" deleted"] },
+    { "n": 5, "heading": "Task 2: Accept a GatewayClass and Program a Gateway", "line": 1052, "lang": "bash",
+      "sha256": "0e5fe01c7e309c6b945035b288d2703f6d6b8ae1d1ad2d6bbe0e022501e0a70b", "statements": 4, "run": "required",
+      "expect_output": ["GWLAB_ADDR="],
+      "verify": [
+        "set -o pipefail\ngwlab get service --namespace envoy-gateway-system -l gateway.envoyproxy.io/owning-gateway-name=web-gw -o json |\n  jq -e --arg addr \"$GWLAB_ADDR\" '.items[].spec | select(.type == \"ClusterIP\" and .clusterIP == $addr) | {type,clusterIP}'",
+        "set -o pipefail\ngwlab get deployment --namespace envoy-gateway-system -l gateway.envoyproxy.io/owning-gateway-name=web-gw -o json |\n  jq -er '.items[].spec.template.spec.containers[].image | select(. == \"docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded\")'"
+      ] },
+    { "n": 6, "heading": "Task 3: Attach a Route, Then Prove Path and Header Matches", "line": 1099, "lang": "bash",
+      "sha256": "29da78b67c95f89a18f973e868763fbdcaff90a86bca58510d9b98cd75ff84ed", "statements": 8, "run": "required",
+      "expect_output": ["namespace/team-a created","pod/client condition met"] },
+    { "n": 7, "heading": "Task 3: Attach a Route, Then Prove Path and Header Matches", "line": 1113, "lang": "bash",
+      "sha256": "ee1d0c760d44ae81cdf23e1ec88d3bf6a66b41f3dbb969ea452d84e058ae9027", "statements": 5, "run": "required",
+      "expect_output": [
+        "PASS team-a/shop Accepted: False NotAllowedByListeners",
+        "PASS team-a/shop Accepted: True Accepted",
+        "PASS team-a/shop ResolvedRefs: True ResolvedRefs"
+      ] },
+    { "n": 8, "heading": "Task 3: Attach a Route, Then Prove Path and Header Matches", "line": 1155, "lang": "bash",
+      "sha256": "c745821cf047b539bdf02bedfd0a31d85a8ed3abd5297cebb46856a11cf25da0", "statements": 5, "run": "required",
+      "expect_output": ["PASS shop.example.com /: web [200]","PASS unknown.example.com / -o /dev/null:  [404]"] },
+    { "n": 9, "heading": "Task 4: Split Traffic by Weight", "line": 1169, "lang": "bash",
+      "sha256": "c7b7a19acd11c06ed60cda4e6950bf1b201bc12cf40c02a8eb40f7ea92acb0c0", "run": "skip",
+      "reason": "The weighted canary on canary.example.com is independent of shop and Drill 6." },
+    { "n": 10, "heading": "Task 5: Cross a Namespace Boundary With a ReferenceGrant", "line": 1203, "lang": "bash",
+      "sha256": "be535d346c33e7d1d84a4f32fb3162d9d7b84ed7909d84277cd3e21461ad0852", "statements": 9, "run": "required",
+      "expect_output": ["PASS team-a/catalog Accepted: True Accepted","PASS team-a/catalog ResolvedRefs: False RefNotPermitted"] },
+    { "n": 11, "heading": "Task 5: Cross a Namespace Boundary With a ReferenceGrant", "line": 1235, "lang": "bash",
+      "sha256": "f53fcec388ddba678222737a8f6e0a7dc5d32f3b7000f559187fb5ceb4cc3e30", "statements": 4, "run": "required",
+      "expect_output": ["PASS catalog.example.com /: catalog [200]"],
+      "verify": [
+        "set -eo pipefail\n# team-b has a working catalog Service but lacks the listener's namespace label.\ngwlab get namespace team-b -o json | jq -e '.metadata.labels[\"gateway-access\"] != \"true\"'\ngwlab_expect_http 'web [200]' shop.example.com /admin\ngwlab create --namespace team-b -f - <<'EOF'\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: rejected-admin\nspec:\n  parentRefs:\n  - name: web-gw\n    namespace: infra\n  hostnames:\n  - shop.example.com\n  rules:\n  - matches:\n    - path:\n        type: PathPrefix\n        value: /admin\n    backendRefs:\n    - name: catalog\n      port: 80\nEOF\ntrap 'gwlab delete httproute rejected-admin --namespace team-b --timeout=60s || exit 1' EXIT\ngwlab_expect_route team-b rejected-admin Accepted False NotAllowedByListeners\ngwlab_expect_route team-a shop Accepted True Accepted\ngwlab_expect_route team-a shop ResolvedRefs True ResolvedRefs\ngwlab get httproute --all-namespaces -o json |\n  jq -e 'def condition($type; $status; $reason):\n      any(.parents[0].conditions[]; .type == $type and .status == $status and .reason == $reason);\n    [.items[] | {route: (.metadata.namespace + \"/\" + .metadata.name), rules: .spec.rules, parents: .status.parents}\n     | select(.route == \"team-a/shop\" or .route == \"team-b/rejected-admin\")] |\n    ., (length == 2 and all((.parents | length) == 1 and\n        .parents[0].controllerName == \"gateway.envoyproxy.io/gatewayclass-controller\" and\n        .parents[0].parentRef.namespace == \"infra\" and .parents[0].parentRef.name == \"web-gw\") and\n        any(.route == \"team-a/shop\" and condition(\"Accepted\";\"True\";\"Accepted\") and condition(\"ResolvedRefs\";\"True\";\"ResolvedRefs\")) and\n        any(.route == \"team-b/rejected-admin\" and condition(\"Accepted\";\"False\";\"NotAllowedByListeners\")))'\ngwlab_expect_http 'web [200]' shop.example.com /admin"
+      ] },
+    { "n": 12, "heading": "Practice Drills", "line": 1309, "lang": "bash",
+      "sha256": "825ef8424f139cd30551a9245f7f5c6ce842b778817e5bab420d4a04a4b9070d", "statements": 5, "run": "required",
+      "expect_output": ["namespace/drills created"] },
+    { "n": 13, "heading": "Practice Drills", "line": 1321, "lang": "bash",
+      "sha256": "9d6069bc50f6fcadaf1c89bd4626e279c1411b3ee5ed0f0fd651114b2e55fb62", "statements": 3, "run": "required",
+      "expect_output": ["gateway.gateway.networking.k8s.io/drill-gateway created"] },
+    { "n": 14, "heading": "Practice Drills", "line": 1352, "lang": "bash",
+      "sha256": "818527b521abd73c97e2762e9b172337f548220465f0c1020d80aa176789f4fa", "run": "skip",
+      "reason": "Drill 3 creates path-route. Drill 6 uses only the drills namespace and drill-gateway." },
+    { "n": 15, "heading": "Practice Drills", "line": 1384, "lang": "bash",
+      "sha256": "7056bc8cf4bc4fa58d9c54b3d3219bfefc5a125c19df405c37bd7f554246b9b9", "run": "skip",
+      "reason": "Drill 4 creates split-route. Its weights are outside the admission probe." },
+    { "n": 16, "heading": "Practice Drills", "line": 1409, "lang": "bash",
+      "sha256": "cfc70a813c97ad570f4bc2613fe1351d49d0e9ec16f40f541b8a4bc82962966c", "run": "skip",
+      "reason": "Drill 5 creates header-route. Its header defaults are outside the admission probe." },
+    { "n": 17, "heading": "Practice Drills", "line": 1437, "lang": "bash",
+      "sha256": "d87865f49f8c815fb28e62912a4463eb453e10654fc9d6a5dddbfd01d53f69ac", "statements": 1, "run": "required",
+      "preconditions": ["out=$(gwlab get httproute api-route --namespace drills --ignore-not-found -o name) && [[ -z $out ]]"],
+      "expect_output": ["Failed as expected:","HTTPRoute \"api-route\" is invalid","value must be an absolute path"],
+      "verify": [
+        "set -e\ncorrected=$(cat <<'EOF'\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: api-route\nspec:\n  parentRefs:\n  - name: drill-gateway\n  hostnames:\n  - \"api.example.com\"\n  rules:\n  - matches:\n    - path:\n        type: PathPrefix\n        value: /api\n    backendRefs:\n    - name: api\n      port: 80\nEOF\n)\nrc=0\nresult=$(gwlab apply --namespace drills --dry-run=server -f - <<<\"$corrected\") || rc=$?\nprintf 'Corrected direct exit %s\\n%s\\n' \"$rc\" \"$result\"\n[[ $rc == 0 && $result == 'httproute.gateway.networking.k8s.io/api-route created (server dry run)' ]]\nrc=0\nwrapped=$(gwlab_must_fail 'value must be an absolute path' gwlab apply --namespace drills --dry-run=server -f - <<<\"$corrected\" 2>&1) || rc=$?\nprintf 'Corrected helper exit %s\\n%s\\n' \"$rc\" \"$wrapped\"\n[[ $rc == 1 && $wrapped == $'UNEXPECTED: the command succeeded:\\n'\"$result\" ]]",
+        "out=$(gwlab get httproute api-route --namespace drills --ignore-not-found -o name) && [[ -z $out ]] && echo 'No drills/api-route persisted'"
+      ] },
+    { "n": 18, "heading": "Practice Drills", "line": 1465, "lang": "bash",
+      "sha256": "83f006d6eba19fc618418de483e210a0b3be1f646579f04db1bb0a835d3d105d", "run": "skip",
+      "reason": "Drill 7 starts with a comment-only challenge prompt." },
+    { "n": 19, "heading": "Practice Drills", "line": 1472, "lang": "bash",
+      "sha256": "cefe9500ab2b831aedf0ec999b0c99a79a84bd5e3c7dbab49a71235d3da155eb", "run": "skip",
+      "reason": "Drill 7 uses challenge.example.com and labels drills for attachment. The admission probe ends before that change. Cleanup removes the cluster." },
+    { "n": 20, "heading": "Cleanup", "line": 1533, "lang": "bash",
+      "sha256": "e2b1bb4cd85783d2c4259807900745b87523e3940717fc511736c4b6e8d1df93", "statements": 2, "run": "required",
+      "preconditions": ["[[ $GWLAB_CREATED == true && -s $GWLAB_DIR/kubeconfig ]]"],
+      "expect_output": ["Removed kind cluster cka-gwlab-"],
+      "verify": [
+        "[[ ! -v GWLAB_CREATED && ! -v GWLAB_DIR && ! -v GWLAB_CLUSTER && ! -v GWLAB_DOCKER_ID && ! -v GWLAB_ADDR ]] && ! declare -F gwlab",
+        "set -eo pipefail\n# Separate Standard-only run after the lesson cluster has been removed.\nexport KIND_EXPERIMENTAL_PROVIDER=docker\nGWLAB_DOCKER_ID=$(docker info --format '{{.ID}}')\n[[ -n $GWLAB_DOCKER_ID ]]\nGWLAB_DIR=$(mktemp -d /tmp/cka-gwlab.XXXXXXXX)\nGWLAB_CLUSTER=cka-gwlab-$(printf %s \"${GWLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nprintf '%s\\n' \"$GWLAB_DOCKER_ID\" > \"$GWLAB_DIR/docker-id\"\nkind create cluster --name \"$GWLAB_CLUSTER\" --kubeconfig \"$GWLAB_DIR/kubeconfig\" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5\nGWLAB_CREATED=true\ntrap 'gwlab_cleanup || exit 1' EXIT\nstandard() {\n  command kubectl --kubeconfig \"$GWLAB_DIR/kubeconfig\" --cache-dir \"$GWLAB_DIR/cache\" --context \"kind-$GWLAB_CLUSTER\" \"$@\"\n}\nstandard version -o json | jq -e '.serverVersion.gitVersion | select(. == \"v1.37.0\")'\nstandard apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml\nstandard wait --for=condition=Established --timeout=120s crd/gatewayclasses.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io\nstandard get crd gatewayclasses.gateway.networking.k8s.io gateways.gateway.networking.k8s.io -o json |\n  jq -e '[.items[] | {crd: .metadata.name, version: .metadata.annotations[\"gateway.networking.k8s.io/bundle-version\"], channel: .metadata.annotations[\"gateway.networking.k8s.io/channel\"]}] | select(length == 2 and all(.version == \"v1.7.0\" and .channel == \"standard\"))'\nstandard get deployments --all-namespaces -o wide\nstandard get gatewayclass -o json | jq -e '.items == []'\nstandard create -f - <<'EOF'\napiVersion: gateway.networking.k8s.io/v1\nkind: GatewayClass\nmetadata:\n  name: example-gateway-class\nspec:\n  controllerName: example.io/gateway-controller\n  description: \"Example Gateway controller\"\n---\napiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: example-gateway\n  namespace: default\nspec:\n  gatewayClassName: example-gateway-class\n  listeners:\n  - name: http\n    protocol: HTTP\n    port: 80\n    allowedRoutes:\n      namespaces:\n        from: All\nEOF\nstandard get gatewayclass example-gateway-class -o json |\n  jq -e '{controller: .spec.controllerName, conditions: .status.conditions} | ., any(.conditions[]; .type == \"Accepted\" and .status == \"Unknown\" and .reason == \"Pending\")'\nstandard get gateway example-gateway --namespace default -o json |\n  jq -e '{class: .spec.gatewayClassName, conditions: .status.conditions, addresses: .status.addresses} |\n    ., (.class == \"example-gateway-class\" and (.addresses // []) == [] and\n        ([.conditions[] | select(.status == \"Unknown\" and .reason == \"Pending\") | .type] | sort) == [\"Accepted\",\"Programmed\"])'"
+      ] }
+  ]
+}
