@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md",
-  "page_sha256": "f4a5a4bf3f9990a924c5ebd3eb4919c982612ba63302883aae8355486c23f91b",
+  "page_sha256": "d09679a5e84b48b503f25e99589f4a23c0cde07af14364382512ad7bf979bf06",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -167,7 +167,7 @@
       "heading": "Task 4: Practice Focused CKAD Drills",
       "line": 847,
       "lang": "bash",
-      "sha256": "8b7e26cfe9a96f2683790fc92754ea4d1342b43b1898b516057544a723455572",
+      "sha256": "d92d8c519f04621211ebe9c8f50aaf01c1e4db8fac1c7e7d04e11ca461bf291c",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -187,12 +187,14 @@
     {
       "n": 11,
       "heading": "Task 4: Practice Focused CKAD Drills",
-      "line": 909,
+      "line": 911,
       "lang": "bash",
-      "sha256": "caf036ea1675c172ad565e03280142949387400a704c592d9aafb78473035424",
+      "sha256": "d3ddc150978f25e32b78a6e946ce093c9b45f7a7285bfea8f1a068c87b40d088",
       "statements": 3,
       "run": "required",
       "expect_output": [
+        "suspended_at=",
+        "missed=",
         "jobs_while_suspended=0",
         "cronjob.batch/suspend-demo patched",
         "suspend-demo-",
@@ -200,16 +202,22 @@
         "boundary=",
         "created=",
         "catch_up=suspend-demo-",
+        "condition met",
+        "Resumed catch-up",
         "cronjob.batch \"suspend-demo\" deleted"
       ],
       "verify": [
-        "[[ -n $RESUMED_JOB && -n $RESUME && -z $SUSPENDED_JOBS ]]"
+        "[[ -n $RESUMED_JOB && -n $RESUME && -z $SUSPENDED_JOBS ]]",
+        "[[ -n $SUSPENDED_AT && $SUSPENDED_AT < $MISSED && $MISSED < $RESUME && $MISSED == \"${RESUME:0:16}:00Z\" ]]",
+        "names=$(k get cronjob suspend-demo --ignore-not-found -o name) && [[ -z $names ]]",
+        "names=$(jobs_for suspend-demo) && [[ -z $names ]]",
+        "names=$(k get configmap clock-probe --ignore-not-found -o name) && [[ -z $names ]]"
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Build a Complete Backup CronJob",
-      "line": 972,
+      "line": 986,
       "lang": "bash",
       "sha256": "335aea9a312e002ead3e470457d5870c94d3107a83a7a4e21e1dfabb7fee82bb",
       "statements": 9,
@@ -225,7 +233,7 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 1039,
+      "line": 1053,
       "lang": "bash",
       "sha256": "58b66e0942b3dcfc12c6577d9d159ee936cf5eb37510b25d21b553a6e926f257",
       "statements": 2,
