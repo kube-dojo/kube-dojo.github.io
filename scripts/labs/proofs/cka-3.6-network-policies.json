@@ -1,0 +1,311 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.6-network-policies.md",
+  "page_sha256": "0289016223e5c5c23b238a62be08188e71bf65479467078e1138d2211d04dac6",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 874,
+      "lang": "bash",
+      "sha256": "ef2fbf575e6adf7c3a42c3553ab9d6d324ca70c6e6be286f77910626311fa0b5",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]"
+      ],
+      "expect_output": [
+        "namespace/netpol-lab created",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $NPLAB_CREATED == true && -s $NPLAB_DIR/kubeconfig && -n $NPLAB_DOCKER_ID && $(<\"$NPLAB_DIR/docker-id\") == \"$NPLAB_DOCKER_ID\" ]]",
+        "set -eo pipefail\nnplab version -o json | jq -e '{client:.clientVersion.gitVersion, server:.serverVersion.gitVersion} | ., (.server == \"v1.37.0\")'\nnplab -n kube-system rollout status daemonset/kindnet --timeout=120s\nnplab -n kube-system get pod -l app=kindnet -o json | jq -e '\n  [.items[] | {image:.spec.containers[0].image, imageID:.status.containerStatuses[0].imageID, ready:.status.containerStatuses[0].ready}]\n  | ., (length == 1 and .[0].ready and (.[0].imageID | length > 0) and .[0].image == \"docker.io/kindest/kindnetd:v20260820-69b56db7\")'\nnplab -n kube-system rollout status deployment/coredns --timeout=120s"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create the Tier Pods and Check Enforcement",
+      "line": 934,
+      "lang": "bash",
+      "sha256": "1a088a07c4020838e823f7d13add88dc034aeadcb4f334e8e34556aa5c57d4c2",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "pod/frontend created",
+        "pod/backend created",
+        "pod/database created",
+        "service/database exposed",
+        "No \"skipping network policies\" line in the kindnet log."
+      ],
+      "verify": [
+        "[[ -n $NPLAB_BACKEND_IP && -n $NPLAB_DATABASE_IP && $NPLAB_DATABASE_IP != \"$NPLAB_BACKEND_IP\" ]] && nplab get pods -L tier -o wide"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Verify Default Connectivity",
+      "line": 967,
+      "lang": "bash",
+      "sha256": "6670e1bbe2b87d8ca9f9edf61520bf9fb8f9367bc50d3a00bc852d5b7e370100",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "PASS succeeds: frontend: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: backend: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: database: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: backend: nslookup database.netpol-lab.svc.cluster.local"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 3: Apply a Namespace-Wide Deny-All Ingress Policy",
+      "line": 986,
+      "lang": "bash",
+      "sha256": "4e64431e2c22c7fca162f83bb8518f56422e44e0ad30a6abea4884316c488b97",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/deny-all-ingress created",
+        "PASS fails: frontend: wget -q -O /dev/null -T 2 http://",
+        "PASS fails: backend: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: backend: wget -q -O /dev/null -T 2 http://127.0.0.1/",
+        "PASS succeeds: database: wget -q -O /dev/null -T 2 http://127.0.0.1/",
+        "PASS succeeds: backend: nslookup database.netpol-lab.svc.cluster.local"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 4: Allow Frontend to Backend on HTTP",
+      "line": 1015,
+      "lang": "bash",
+      "sha256": "ce11f3c9046698c419849fdc43c7a73ce9210a96a885df6f279bea38a300890b",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/allow-frontend-to-backend created",
+        "PASS succeeds: frontend: wget -q -O /dev/null -T 2 http://",
+        "PASS fails: database: wget -q -O /dev/null -T 2 http://"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 5: Allow Backend to Database",
+      "line": 1051,
+      "lang": "bash",
+      "sha256": "724467af63e3ecc15c956a0611a8c2b0808257cb1ae2638ac165be49b5b1f8bb",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/allow-backend-to-database created",
+        "PASS succeeds: backend: wget -q -O /dev/null -T 2 http://",
+        "PASS fails: frontend: wget -q -O /dev/null -T 2 http://"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 6: Lock Down Backend Egress and Watch DNS Break",
+      "line": 1089,
+      "lang": "bash",
+      "sha256": "8bb8cb0cd97fce2df82bf116bcc7762b432adb677e537857a1ed0b9815836936",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/backend-deny-egress created",
+        "PASS fails: backend: nslookup database.netpol-lab.svc.cluster.local",
+        "PASS succeeds: frontend: nslookup database.netpol-lab.svc.cluster.local",
+        "PASS fails: backend: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: database: wget -q -O /dev/null -T 2 http://127.0.0.1/",
+        "PASS succeeds: frontend: wget -q -O /dev/null -T 2 http://"
+      ],
+      "verify": [
+        "set -eo pipefail\n# Synthetic HTTP control under the actual lesson policies. Recreate both Pods for each sample.\nnplab run proof-batch --image=nginx:1.30-alpine --labels=tier=batch\ntrap 'nplab delete pod proof-batch --timeout=60s || exit 1' EXIT\nnplab -n default run proof-sink --image=nginx:1.30-alpine --labels=tier=sink\ntrap 'nplab delete pod proof-batch --timeout=60s || exit 1; nplab -n default delete pod proof-sink --timeout=60s || exit 1' EXIT\nnplab wait --for=condition=Ready pod/proof-batch --timeout=90s\nnplab -n default wait --for=condition=Ready pod/proof-sink --timeout=90s\nsink=$(nplab -n default get pod proof-sink -o jsonpath='{.status.podIP}')\n[[ -n $sink ]]\nnplab_wait succeeds proof-batch wget -q -O /dev/null -T 2 \"http://$sink/\"\nnplab_expect fails backend wget -q -O /dev/null -T 2 \"http://$sink/\"\nnplab_expect succeeds proof-batch wget -q -O /dev/null -T 2 \"http://$sink/\"\nnplab_expect succeeds frontend wget -q -O /dev/null -T 2 \"http://${NPLAB_BACKEND_IP:?}/\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 7: Allow DNS Egress to CoreDNS",
+      "line": 1120,
+      "lang": "bash",
+      "sha256": "dd31e2a2b4888fa13203a085125f1b782c6b406371a88c47088469c029dcb258",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/backend-allow-dns created",
+        "PASS succeeds: backend: nslookup database.netpol-lab.svc.cluster.local",
+        "PASS fails: backend: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: database: wget -q -O /dev/null -T 2 http://127.0.0.1/"
+      ],
+      "verify": [
+        "set -eo pipefail\n# Synthetic HTTP control under the actual lesson policies. Recreate both Pods for each sample.\nnplab run proof-batch --image=nginx:1.30-alpine --labels=tier=batch\ntrap 'nplab delete pod proof-batch --timeout=60s || exit 1' EXIT\nnplab -n default run proof-sink --image=nginx:1.30-alpine --labels=tier=sink\ntrap 'nplab delete pod proof-batch --timeout=60s || exit 1; nplab -n default delete pod proof-sink --timeout=60s || exit 1' EXIT\nnplab wait --for=condition=Ready pod/proof-batch --timeout=90s\nnplab -n default wait --for=condition=Ready pod/proof-sink --timeout=90s\nsink=$(nplab -n default get pod proof-sink -o jsonpath='{.status.podIP}')\n[[ -n $sink ]]\nnplab_wait succeeds proof-batch wget -q -O /dev/null -T 2 \"http://$sink/\"\nnplab_expect fails backend wget -q -O /dev/null -T 2 \"http://$sink/\"\nnplab_expect succeeds proof-batch wget -q -O /dev/null -T 2 \"http://$sink/\"\nnplab_expect succeeds frontend wget -q -O /dev/null -T 2 \"http://${NPLAB_BACKEND_IP:?}/\"",
+        "set -o pipefail\nnplab get networkpolicy backend-allow-dns -o json | jq -e '.spec | ., (.podSelector == {\"matchLabels\":{\"tier\":\"backend\"}} and .policyTypes == [\"Egress\"])'"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 8: Allow Backend Egress to the Database",
+      "line": 1162,
+      "lang": "bash",
+      "sha256": "8af225da684b828ab353a8b857660089e2cbb952baa01ab99cfca32aaa006643",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/backend-allow-database created",
+        "PASS succeeds: backend: wget -q -O /dev/null -T 2 http://",
+        "PASS succeeds: backend: wget -q -O /dev/null -T 2 http://database.netpol-lab.svc.cluster.local/",
+        "PASS fails: frontend: wget -q -O /dev/null -T 2 http://"
+      ],
+      "verify": [
+        "set -o pipefail\nnplab get networkpolicy allow-backend-to-database backend-allow-database -o json | jq -e '\n  [.items[] | .spec] | .,\n  (length == 2 and\n   any(.podSelector.matchLabels.tier == \"database\" and .ingress[0].from[0].podSelector.matchLabels.tier == \"backend\" and .ingress[0].ports == [{\"protocol\":\"TCP\",\"port\":80}]) and\n   any(.podSelector.matchLabels.tier == \"backend\" and .egress[0].to[0].podSelector.matchLabels.tier == \"database\" and .egress[0].ports == [{\"protocol\":\"TCP\",\"port\":80}]))'"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 9: Review Active Policies",
+      "line": 1199,
+      "lang": "bash",
+      "sha256": "835e811f28ee32f2a7643cc9e59b42a8361edc79329ce02cefea1889c1e2a9d9",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deny-all-ingress",
+        "allow-frontend-to-backend",
+        "allow-backend-to-database",
+        "backend-deny-egress",
+        "backend-allow-dns",
+        "backend-allow-database",
+        "53/UDP",
+        "53/TCP",
+        "k8s-app=kube-dns"
+      ],
+      "verify": [
+        "set -eo pipefail\n# Synthetic clients and dual-listener web Pod. All objects belong to these two temporary namespaces.\nnplab create namespace proof-web\ntrap 'nplab delete namespace proof-web --timeout=120s || exit 1' EXIT\nnplab create namespace ingress-nginx\ntrap 'nplab delete namespace ingress-nginx proof-web --timeout=120s || exit 1' EXIT\nnplab -n proof-web run web --labels=tier=web --image=nginx:1.30-alpine --command -- sh -ec '\n  echo \"server { listen 80; listen 8080; location / { return 200 proof-web; } }\" > /etc/nginx/conf.d/default.conf\n  exec nginx -g \"daemon off;\"'\nnplab -n proof-web run outsider --labels=role=controller --image=nginx:1.30-alpine\nnplab -n ingress-nginx run controller --labels=role=controller --image=nginx:1.30-alpine\nnplab -n ingress-nginx run neighbor --labels=role=other --image=nginx:1.30-alpine\nnplab -n proof-web wait --for=condition=Ready pod/web pod/outsider --timeout=90s\nnplab -n ingress-nginx wait --for=condition=Ready pod/controller pod/neighbor --timeout=90s\nweb=$(nplab -n proof-web get pod web -o jsonpath='{.status.podIP}')\n[[ -n $web ]]\nprobe() {\n  local ns=$1 pod=$2 host=$3 port=$4 want=$5 actual attempt\n  for attempt in {1..8}; do\n    actual=$(nplab -n \"$ns\" exec \"$pod\" -- sh -c '\n      if body=$(wget -T 2 -O - \"$1\" 2>&1); then\n        case \"$body\" in *proof-web*) echo served;; *) echo \"$body\" >&2; exit 1;; esac\n      else\n        case \"$body\" in *\"timed out\"*) echo timeout;; *) echo \"$body\" >&2; exit 1;; esac\n      fi' probe \"http://$host:$port/\") || return 1\n    echo \"$ns/$pod -> $host:$port expected=$want actual=$actual\"\n    [[ $actual == \"$want\" ]] && return 0\n    sleep 1\n  done\n  return 1\n}\necho 'Synthetic baseline before isolation'\nprobe ingress-nginx controller \"$web\" 80 served\nprobe ingress-nginx controller \"$web\" 8080 served\nprobe ingress-nginx neighbor \"$web\" 80 served\nprobe proof-web outsider \"$web\" 80 served\necho 'Published web-policy from lines 606-620 applied to the synthetic web tier'\nnplab -n proof-web apply -f - <<'EOF'\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: web-policy\nspec:\n  podSelector:\n    matchLabels:\n      tier: web\n  ingress:\n  - from:\n    - namespaceSelector:\n        matchLabels:\n          kubernetes.io/metadata.name: ingress-nginx\n  policyTypes:\n  - Ingress\nEOF\nprobe proof-web outsider \"$web\" 80 timeout\nprobe ingress-nginx controller \"$web\" 80 served\nprobe ingress-nginx neighbor \"$web\" 80 served\nprobe ingress-nginx controller \"$web\" 8080 served\necho 'Synthetic controller-only variant replaces the broad rule on the same object'\nnplab -n proof-web patch networkpolicy web-policy --type=json -p='[\n  {\"op\":\"add\",\"path\":\"/spec/ingress/0/from/0/podSelector\",\"value\":{\"matchLabels\":{\"role\":\"controller\"}}},\n  {\"op\":\"add\",\"path\":\"/spec/ingress/0/ports\",\"value\":[{\"protocol\":\"TCP\",\"port\":80}]}\n]'\nnplab -n proof-web get networkpolicy web-policy -o yaml\nprobe ingress-nginx neighbor \"$web\" 80 timeout\nprobe proof-web outsider \"$web\" 80 timeout\nprobe ingress-nginx controller \"$web\" 8080 timeout\nprobe proof-web web 127.0.0.1 8080 served\nprobe ingress-nginx controller \"$web\" 80 served"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Practice Drills",
+      "line": 1265,
+      "lang": "bash",
+      "sha256": "4072ecf86cb10b33b5a27f9b17ed6f6652492673296fce61dd0bcbd0cecae0e3",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/deny-ingress created"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Practice Drills",
+      "line": 1293,
+      "lang": "bash",
+      "sha256": "9b50c589229cdc0a466cae441ebc86507ea751603779b78890f41d15e6ab7237",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/allow-client created"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Practice Drills",
+      "line": 1330,
+      "lang": "bash",
+      "sha256": "9e41db9d53dd6c7b27200fa1a4344eecad8404bc032001d44a0d9872311a28db",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/allow-namespace created"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Practice Drills",
+      "line": 1369,
+      "lang": "bash",
+      "sha256": "0f363c1043a5229275f4cf9f8def873ed6c446b9b9f82284a4572f449b1a5781",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/egress-dns created"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Practice Drills",
+      "line": 1415,
+      "lang": "bash",
+      "sha256": "d1e9910b4633456dbbf0ab6611990b0b8f173b1d40c718e81d37bc84988d6319",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/web-ports created"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Practice Drills",
+      "line": 1449,
+      "lang": "bash",
+      "sha256": "e6f42a1bdd2accae56172e26756daa967186f779b28f5b00ae97662af7f81308",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/ip-block created"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Practice Drills",
+      "line": 1483,
+      "lang": "bash",
+      "sha256": "037bd53effe577f0fb5b4c26fc156a979ae17eba80d702f2b8e346b4c2d31da0",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/and-policy created"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 1527,
+      "lang": "bash",
+      "sha256": "6bacb7c37d893717ca9e7abc2ebaaa18a9d59415ee92c67428e16e1ecc210f20",
+      "run": "skip",
+      "reason": "The timed challenge is a comment with no command. Block 19 runs its solution."
+    },
+    {
+      "n": 19,
+      "heading": "Practice Drills",
+      "line": 1534,
+      "lang": "bash",
+      "sha256": "1ae284acba8e150e7110122d383aa7b894b1ba3bc2b368fe4cc4407f86cdb19b",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "deny-all created",
+        "allow-app created",
+        "allow-db created",
+        "namespace \"secure\" deleted"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Cleanup",
+      "line": 1609,
+      "lang": "bash",
+      "sha256": "58eb0a849761b95639dd550ae22625af771e5957bba7e3646ce05605e37a0d18",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-nplab-"
+      ],
+      "verify": [
+        "[[ ! -v NPLAB_CREATED && ! -v NPLAB_DIR && ! -v NPLAB_CLUSTER && ! -v NPLAB_DOCKER_ID && ! -v NPLAB_BACKEND_IP && ! -v NPLAB_DATABASE_IP ]] && ! declare -F nplab && ! declare -F nplab_expect && ! declare -F nplab_wait"
+      ]
+    }
+  ]
+}
