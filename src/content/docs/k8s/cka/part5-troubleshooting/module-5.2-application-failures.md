@@ -382,12 +382,21 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create secr
   --docker-password=your-registry-password-here \
   --docker-email=user@example.com
 
-# Add to pod spec
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch serviceaccount default -p '{"imagePullSecrets":[{"name":"regcred"}]}'
+# Which pull Secrets do the ServiceAccount and the Deployment's template already name?
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get serviceaccount default -o jsonpath='{.imagePullSecrets[*].name}{"\n"}'
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get deployment <name> -o jsonpath='{.spec.template.spec.imagePullSecrets[*].name}{"\n"}'
 
-# Or add to specific deployment
+# ServiceAccount already has a list: append, so its entries stay (without a list this fails and changes nothing)
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch serviceaccount default --type=json -p '[{"op":"add","path":"/imagePullSecrets/-","value":{"name":"regcred"}}]'
+
+# ServiceAccount has no list yet: add imagePullSecrets with "- name: regcred" in the editor
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> edit serviceaccount default
+
+# Or add to a specific deployment: this list merges by name, so entries in the template stay
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch deployment <name> -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
 ```
+
+Do not patch the ServiceAccount with `-p '{"imagePullSecrets":[{"name":"regcred"}]}'` when it already has a list: that form replaces the whole list, and new Pods lose the other pull Secrets. The Deployment patch has a different trap. A Pod gets the ServiceAccount's pull Secrets only when its own spec names none, so if the template named none before, also name every ServiceAccount pull Secret its images still need.
 
 Rate limiting is different from a bad image reference because the same image may work for one node and fail for another depending on pull history and credentials. Authentication, internal registries, pre-pulled images, and alternative public registries are all valid mitigations, but the right choice depends on cluster policy. In an exam environment, the most likely fix is a corrected image reference or an existing pull secret, not a registry architecture redesign.
 
@@ -464,12 +473,14 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <po
 Patching a ConfigMap changes the object, but it does not always update a running application immediately. The kubelet resolves environment variables when it creates a container, so a running process keeps its old values, while any new container gets the new ones: a restart of a crashing container inside the same Pod, a replacement Pod, or a rollout. Files from a ConfigMap volume are updated in place eventually, except for a `subPath` mount, which never receives updates. With the kubelet's default `configMapAndSecretChangeDetectionStrategy` of `Watch`, the kubelet learns of the change through a watch and rewrites the files on a later Pod sync, so the usual delay is up to the sync period (`syncFrequency`, one minute by default) plus the watch latency. Only a kubelet set to the `Cache` strategy adds a TTL cache on top of that. Many applications still read configuration only at startup. A good troubleshooting fix includes both correcting the data and ensuring the workload consumes the corrected data: wait for the next crash-restart or the projection, reload the application, or start a rollout to refresh healthy replicas.
 
 ```bash
-# Add missing key to ConfigMap
+# Add missing key to ConfigMap (other keys stay; an existing key with this name gets the new value)
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch configmap <name> -p '{"data":{"missing-key":"value"}}'
 
-# Or recreate
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create configmap <name> --from-literal=key1=val1 --from-literal=key2=val2 --dry-run=client -o yaml | kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> apply -f -
+# Or edit the live object, which keeps every key you do not touch
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> edit configmap <name>
 ```
+
+Do not pipe `kubectl create configmap ... --dry-run=client -o yaml` into `kubectl apply` with only the new keys: if the ConfigMap was made with `kubectl apply`, that deletes every previously applied key you did not list. Apply a manifest only when it holds the complete data.
 
 Environment variable debugging is most useful after the container is running or briefly running. Compare the values inside the process environment with the values declared in the Pod template. If the Pod crashes too quickly for `exec`, use previous logs and the Pod spec instead. In multi-container Pods, remember that each container has its own environment and mounts.
 
@@ -578,9 +589,10 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout und
 # Option 3: Restart (a new rollout that replaces every Pod, same template otherwise)
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout restart deployment/<name>
 
-# Option 4: Scale down then up (nuclear option)
+# Option 4: Scale down then up (nuclear option: stops every Pod); note the current count first
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get deployment <name> -o jsonpath='{.spec.replicas}{"\n"}'
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> scale deployment/<name> --replicas=0
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> scale deployment/<name> --replicas=3
+kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> scale deployment/<name> --replicas=<previous-count>
 ```
 
 ## Readiness, Liveness, and Probe-Caused Failures
@@ -767,7 +779,7 @@ Identify the failing container first, then read its logs with `-c`. Run `kubectl
 <details>
 <summary>Question 9: Deployment <code>api</code> runs a private image with <code>imagePullSecrets: [{name: regcred}]</code>. The kubelet pulled that image for <code>api</code> with <code>regcred</code>. A new Deployment <code>worker</code> in the same namespace uses the same image with <code>imagePullPolicy: IfNotPresent</code> and no pull Secret. Its Pods land on nodes that already hold the image and have no registry credentials of their own, yet they show <code>ErrImagePull</code> and the <code>Failed</code> Event says <code>unauthorized</code>. Why does the cached image not help, and what is the fix?</summary>
 
-On a Kubernetes 1.37 cluster the kubelet's image pull credential verification (`KubeletEnsureSecretPulledImages`, beta and on by default since 1.35) checks credentials for images the kubelet pulled with credentials, even when the image is already on the node. Because `worker` offers no credentials that previously pulled the image, and the node has no registry credentials of its own, `IfNotPresent` makes the kubelet pull from the registry again, and the registry refuses the anonymous pull. With `imagePullPolicy: Never` the same Pods would fail with `ErrImageNeverPull` instead, without a registry call; an image preloaded outside the kubelet would not be checked under the default policy. Add `regcred` to the `worker` Pod template, which rolls out new Pods. If you add it to the ServiceAccount the Pods use instead, existing Pods keep their old spec, so delete the failing Pods and let their replacements pick it up. Deleting the failing Pods without either change only repeats the failure. <!-- exam-version-literal: historical 1.35 1.37 -->
+On a Kubernetes 1.37 cluster the kubelet's image pull credential verification (`KubeletEnsureSecretPulledImages`, beta and on by default since 1.35) checks credentials for images the kubelet pulled with credentials, even when the image is already on the node. Because `worker` offers no credentials that previously pulled the image, and the node has no registry credentials of its own, `IfNotPresent` makes the kubelet pull from the registry again, and the registry refuses the anonymous pull. With `imagePullPolicy: Never` the same Pods would fail with `ErrImageNeverPull` instead, without a registry call; an image preloaded outside the kubelet would not be checked under the default policy. Add `regcred` to the `worker` Pod template, which rolls out new Pods. If you append it to the pull Secret list of the ServiceAccount the Pods use instead, existing Pods keep their old spec, so delete the failing Pods and let their replacements pick it up. Deleting the failing Pods without either change only repeats the failure. <!-- exam-version-literal: historical 1.35 1.37 -->
 </details>
 
 ## Hands-On Exercise: Application Failure Scenarios
@@ -1535,6 +1547,8 @@ The kubernetes.io pages below were checked on 2026-11-29, when kubernetes.io ser
 - [kubernetes.io: update deployment rolling](https://kubernetes.io/docs/tasks/run-application/update-deployment-rolling/) — The rolling-update task says stalled rollouts usually indicate new Pods are failing to start and recommends checking Deployment conditions and events.
 - [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — Covers the core troubleshooting workflow for describe, logs, events, exec, and pod inspection.
 - [Images](https://kubernetes.io/docs/concepts/containers/images/) — Documents image pull policy, private-registry authentication context, and ImagePullBackOff behavior, including the compiled-in 300-second pull back-off limit. Its "Ensure image pull credential verification" section describes `KubeletEnsureSecretPulledImages`, the `imagePullCredentialsVerificationPolicy` values and the `NeverVerifyPreloadedImages` default.
+- [kubernetes.io: add ImagePullSecrets to a service account](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account) and [ServiceAccount admission controller](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) — Checked on 2026-12-31: the plain patch replaces the entire list, and a Pod receives the ServiceAccount's list only when its spec names no pull Secret. In the v1.37.0 [core/v1 types](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/types.go) the Pod's list merges by `name`; the ServiceAccount's is atomic. <!-- exam-version-literal: historical 1.37 -->
+- [kubernetes.io: how apply calculates differences](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/declarative-config/#how-apply-calculates-differences-and-merges-changes) — Checked on 2026-12-31: apply deletes the fields that are present in `last-applied-configuration` and missing from the manifest.
 - [Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/) — Provides the authoritative semantics behind probe-triggered restarts, readiness gating, and startup protection.
 
 ## Next Module
