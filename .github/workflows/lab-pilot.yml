@@ -324,12 +324,13 @@ jobs:
             -o Dir::Cache::archives=/trial/packages install network-manager firewalld iputils-ping >/dev/null
           (cd packages && apt-ftparchive packages . > Packages)
           echo 'instance-id: trial82' > meta-data
-          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data files.tgz packages=packages
+          printf 'version: 2\nethernets: {}\n' > network-config
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz packages=packages
           qemu-img resize guest.img 10G
           qemu-system-x86_64 --version
           echo 'KVM, two CPUs, 3072 MiB, no NIC'
           set -o pipefail
-          timeout 160 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+          timeout 210 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
             -smbios type=1,product=KD82 -drive file=guest.img,if=virtio,format=qcow2 -cdrom seed.iso \
             -serial file:console -serial stdio </dev/null | tee transcript
           VM
