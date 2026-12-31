@@ -637,10 +637,11 @@ Expected secure values include ASLR set to `2`, redirects and source routing dis
 
 ### Task 2: Create Hardening Config
 
-Use a disposable VM and keep this shell open through cleanup. Save the original value of every key in the proposed file before applying it.
+Use Bash on a disposable Ubuntu VM with sudo. Run each block separately and stop on any error. Keep the printed paths outside the session. If the connection drops, go straight to **Cleanup and Reset**. Starting over could capture the changed values as your baseline.
 
 ```bash
-lab=$(mktemp -d /var/tmp/kubedojo-sysctl.XXXXXXXX)
+lab=$(mktemp -d /var/tmp/kubedojo-sysctl.XXXXXXXX) &&
+printf 'lab=%s\n' "$lab" &&
 cat <<'EOF' > "$lab/hardening.conf"
 # Security hardening settings
 
@@ -677,22 +678,52 @@ net.ipv4.tcp_syncookies = 1
 fs.protected_hardlinks = 1
 fs.protected_symlinks = 1
 EOF
+```
 
-# 2. Record current values, then install and apply only this file.
-mapfile -t keys < <(awk '/^[a-z]/ {print $1}' "$lab/hardening.conf")
-sysctl "${keys[@]}" > "$lab/original.conf" &&
-  config=$(sudo mktemp /etc/sysctl.d/99-kubedojo-XXXXXX.conf) &&
-  sudo cp -- "$lab/hardening.conf" "$config" &&
-  sudo sysctl -p "$config"
+Save all 17 original values before creating a boot policy. The temporary file becomes `original.conf` only after every key has a numeric value in the expected order. If [Yama](https://docs.kernel.org/admin-guide/LSM/Yama.html) already has `ptrace_scope=3`, the kernel won't let you change it. Leave that VM alone.
 
-# 3. Verify
-sysctl kernel.randomize_va_space
-sysctl net.ipv4.tcp_syncookies
+```bash
+prepare_lab() {
+  local -a keys
+  mapfile -t keys < <(awk '/^[a-z]/ {print $1}' "$lab/hardening.conf")
+  [[ ${#keys[@]} == 17 && ! -e $lab/original.conf ]] || return 1
+  sysctl "${keys[@]}" > "$lab/original.part" || return 1
+  [[ $(wc -l < "$lab/original.part") == 17 ]] || return 1
+  awk '
+    NR == FNR { if (/^[a-z]/) key[++n] = $1; next }
+    NF != 3 || $1 != key[FNR] || seen[$1]++ || $2 != "=" || $3 !~ /^[0-9]+$/ { bad = 1 }
+    $1 == "kernel.yama.ptrace_scope" && $3 == 3 { bad = 1 }
+    END { exit (bad || FNR != 17) }
+  ' "$lab/hardening.conf" "$lab/original.part" || return 1
+  mv -- "$lab/original.part" "$lab/original.conf" || return 1
+
+  # Stage a root-owned file without the .conf suffix.
+  stage=$(sudo mktemp /etc/sysctl.d/99-kubedojo-XXXXXX) || return 1
+  config=$stage.conf
+  printf '%s\n' "$config" > "$lab/config" &&
+    printf 'lab=%s\nconfig=%s\n' "$lab" "$config" &&
+    sudo cp -- "$lab/hardening.conf" "$stage" &&
+    stat -c '%d:%i' "$stage" > "$lab/identity" &&
+    (cd "$lab" && sha256sum original.conf hardening.conf config identity > checksums.part &&
+      mv checksums.part checksums)
+}
+prepare_lab || { echo 'Preparation failed. Stop here and keep the lab directory.' >&2; false; }
+```
+
+**Pause and save both assignments now.** Only continue if preparation succeeded. Ubuntu reads `.conf` files in `/etc/sysctl.d/` at boot. The hard link gives the staged file its active name without replacing an existing entry. Both names should refer to the same device and inode recorded in `identity`. The checksums catch accidental changes to your recovery files. `sysctl -p` loads just the named file into the running kernel.
+
+```bash
+(cd "$lab" && sha256sum -c checksums) &&
+  [[ -n ${config:-} && $config == "$(<"$lab/config")" ]] &&
+  [[ $(stat -c '%d:%i' "${config%.conf}") == "$(<"$lab/identity")" ]] &&
+  sudo ln -T -- "${config%.conf}" "$config" &&
+  sudo sysctl -p "$config" &&
+  sysctl kernel.randomize_va_space net.ipv4.tcp_syncookies
 ```
 
 <details><summary>Solution guidance for Task 2</summary>
 
-Read-back should show ASLR at `2` and SYN cookies at `1`. If the snapshot or apply step fails, stop and inspect the error before continuing. Record both paths with `printf '%s\n' "$lab" "$config"`. If you reconnect, set those variables from your notes and rerun the `mapfile` line before cleaning up.
+Expect ASLR at `2` and SYN cookies at `1`. A failed load can still change some keys. Skip the remaining tasks and run cleanup even if the load stopped partway through.
 
 </details>
 
@@ -768,18 +799,42 @@ A good note states whether the host is a normal server or Kubernetes node, names
 
 ### Cleanup and Reset
 
-Remove the lab drop-in and restore the live values saved in Task 2. A reload alone can leave a value active after its drop-in is removed. If you also tried the AIDE walkthrough, discard the practice VM to remove its packages and database.
+Removing the file prevents a future boot from applying it. The live kernel still needs its original values. After reconnecting, paste the two saved assignments into Bash on the same VM. If you saved only `lab`, read `cat "$lab/config"` and set `config` to that exact path. Never guess a filename.
+
+If preparation stopped with only `original.part`, no policy was installed. Keep the partial file for diagnosis and never load it. If you lose the complete snapshot or cannot identify the lab files, revert the disposable VM to its pre-lab snapshot or discard it.
 
 ```bash
-if [ -n "${config:-}" ] && [ -f "$config" ]; then
-  sudo rm -- "$config"
-fi
-sudo sysctl -p "$lab/original.conf" &&
-  sysctl "${keys[@]}" > "$lab/restored.conf" &&
-  diff -u "$lab/original.conf" "$lab/restored.conf"
+restore_lab() (
+  [[ ${lab:-} =~ ^/var/tmp/kubedojo-sysctl\.[[:alnum:]]{8}$ ]] || exit 1
+  [[ ${config:-} =~ ^/etc/sysctl\.d/99-kubedojo-[[:alnum:]]{6}\.conf$ ]] || exit 1
+  cd "$lab" || exit 1
+  sha256sum -c checksums || exit 1
+  [[ $config == "$(<config)" ]] || exit 1
+  mapfile -t keys < <(awk '{print $1}' original.conf)
+  [[ ${#keys[@]} == 17 ]] || exit 1
+
+  stage=${config%.conf}
+  if [[ -e $stage || -L $stage ]]; then
+    [[ -f $stage && ! -L $stage && $(stat -c '%d:%i' "$stage") == "$(<identity)" ]] || exit 1
+  fi
+  if [[ -e $config || -L $config ]]; then
+    [[ ! -L $config && ! -L $stage && $config -ef $stage ]] || exit 1
+    sudo rm -- "$config" || exit 1
+  fi
+  sudo test ! -e "$config" && sudo test ! -L "$config" || exit 1
+  if [[ -e $stage ]]; then
+    sudo rm -- "$stage" || exit 1
+  fi
+  sudo sysctl -p "$lab/original.conf" || exit 1
+  sysctl "${keys[@]}" > restored.conf || exit 1
+  diff -u original.conf restored.conf || exit 1
+  sudo test ! -e "$config" && sudo test ! -L "$config" || exit 1
+  printf 'Lab drop-in absent and all 17 original values restored.\n'
+)
+restore_lab || { echo 'Cleanup incomplete. Keep the snapshot and check both paths.' >&2; false; }
 ```
 
-After a successful restore, `diff` prints nothing and `test ! -e "$config"` succeeds. Remove the lab files with `rm -r -- "$lab"`. Keep the snapshot if either check fails.
+Only the final `Lab drop-in absent and all 17 original values restored.` confirms success. Then you can remove the saved files with `rm -r -- "$lab"`. On any failure keep the directory, correct the error and retry `restore_lab`. An already removed drop-in is fine on retry. If the name belongs to another file, leave it alone. Do not reboot with the lab policy still installed. Discard the VM after the AIDE walkthrough to remove its packages and database.
 
 ### Diagnostic Triage Challenge (Frozen Incident Cards)
 
@@ -825,6 +880,7 @@ Failure layer: protected symlink check, not DAC on the target. Next action: conf
 - [ ] Classified each frozen sysctl-layer card before opening the reveal.
 - [ ] Created persistent hardening configuration in `/etc/sysctl.d/`.
 - [ ] Verified settings were applied with read-back commands.
+- [ ] Confirmed the lab drop-in was gone and all 17 live values matched the snapshot.
 - [ ] Explained the purpose and tradeoff of key network, memory, and filesystem parameters.
 - [ ] Ran a basic CIS-style compliance check and interpreted any failure.
 - [ ] Documented whether Kubernetes node-role exceptions are needed.
@@ -835,6 +891,8 @@ Next up: [Module 4.2: AppArmor Profiles](/linux/security/hardening/module-4.2-ap
 
 ## Sources
 
+- [Linux kernel Yama documentation](https://docs.kernel.org/admin-guide/LSM/Yama.html)
+- Ubuntu 26.04 packaged manuals, `sysctl(8)` (procps, `--load`) and `sysctl.d(5)` (systemd, configuration at boot)
 - [Linux Kernel sysctl Documentation](https://www.kernel.org/doc/Documentation/admin-guide/sysctl/)
 - CIS Benchmark for Linux
 - [NSA Linux Hardening Guide](https://media.defense.gov/2020/Aug/18/2002479461/-1/-1/0/HARDENING_YOUR_SYSTEMS.PDF)
