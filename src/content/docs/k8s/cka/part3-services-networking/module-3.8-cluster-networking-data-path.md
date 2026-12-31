@@ -959,18 +959,23 @@ Continue only when the block printed the `TRACELAB_DIR=...`, `TRACELAB_CLUSTER=.
 
 `tracelab` refuses to run when `TRACELAB_DIR` or `TRACELAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `TRACELAB_DIR: run the Setup block first` and runs nothing. A later `-n kube-system` on a `tracelab` command overrides its default namespace but never its kubeconfig or context, so those commands still read this run's cluster. Each helper prints a `PASS ...` line or a `FAIL: ...` line; any `FAIL:` means the cluster disagrees with the expected result, so stop and explain it before you continue.
 
-Now create the workload: an nginx Deployment with two replicas, a Service in front of it, and a netshoot client Pod that stays up for an hour.
+The [ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) creates the `default` account in each active namespace. A new namespace can exist before its account does. [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) checks for that account when these Pods are created and rejects them if it is missing.
+
+Run this block as a unit. It [waits for the account](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) in `trace-lab` before creating the two-replica nginx Deployment, its Service and an hour-long netshoot client Pod. Each `&&` runs the next command only if the previous one succeeded.
 
 ```bash
-tracelab create deployment trace-backend --image=nginx:1.30 --replicas=2
-tracelab expose deployment trace-backend --port=80 --name=trace-svc
-tracelab run client --image=nicolaka/netshoot:v0.17 --restart=Never -- sleep 3600
-tracelab wait --for=condition=Available deployment/trace-backend --timeout=120s
-tracelab wait --for=condition=Ready pod/client --timeout=120s
-tracelab get pods,svc -o wide
+tracelab wait --for=create serviceaccount/default --timeout=30s --request-timeout=5s &&
+  tracelab create deployment trace-backend --image=nginx:1.30 --replicas=2 &&
+  tracelab expose deployment trace-backend --port=80 --name=trace-svc &&
+  tracelab run client --image=nicolaka/netshoot:v0.17 --restart=Never -- sleep 3600 &&
+  tracelab wait --for=condition=Available deployment/trace-backend --timeout=120s &&
+  tracelab wait --for=condition=Ready pod/client --timeout=120s &&
+  tracelab get pods,svc -o wide
 ```
 
-Expected: `deployment.apps/trace-backend created`, `service/trace-svc exposed`, `pod/client created`, then `deployment.apps/trace-backend condition met` and `pod/client condition met`. The table shows two `trace-backend-...` Pods and the `client` Pod `Running` on `<cluster name>-control-plane`, each with a `10.244.0.x` Pod IP (kind's default Pod subnet is `10.244.0.0/16`), and Service `trace-svc` of type `ClusterIP` with a `10.96.x.y` address (kind's default Service subnet is `10.96.0.0/16`). `kubectl create deployment` labels the Pods `app=trace-backend`, and `kubectl expose` copies that selector into the Service. If a wait times out, run `tracelab get pods` and `tracelab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
+If the 30-second account wait times out or an API read fails during that wait, stop before Task 1. The block skips all three creates. Run `tracelab get serviceaccount default --request-timeout=5s` to check whether the account is still missing or the API reports an access or connection problem. Run [Cleanup](#cleanup) in this shell, resolve any access or connection problem, then restart Setup.
+
+Expect `serviceaccount/default condition met` first, followed by `deployment.apps/trace-backend created`, `service/trace-svc exposed`, `pod/client created`, then `deployment.apps/trace-backend condition met` and `pod/client condition met`. The table shows two `trace-backend-...` Pods and the `client` Pod `Running` on `<cluster name>-control-plane`, each with a `10.244.0.x` Pod IP (kind's default Pod subnet is `10.244.0.0/16`), and Service `trace-svc` of type `ClusterIP` with a `10.96.x.y` address (kind's default Service subnet is `10.96.0.0/16`). `kubectl create deployment` labels the Pods `app=trace-backend`, and `kubectl expose` copies that selector into the Service. If the Deployment or client readiness wait times out, run `tracelab get pods` and `tracelab describe pod <name>` before continuing; an image pull failure here is an environment problem, not part of the exercise.
 
 ### Task 1: Test DNS Before Transport
 
