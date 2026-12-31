@@ -647,6 +647,26 @@ lab() {
     --context "kind-$dep_name" -n ckad-deployments "$@"
 }
 ready() { lab rollout status "deployment/$1" --timeout=120s; }
+read_history() {
+  local rows
+  if ! rows=$(lab rollout history "deployment/$1") || ! grep -Eq '^[0-9]+[[:space:]]' <<<"$rows"; then
+    echo "Cannot verify history for $1. Stop and retry the read." >&2
+    return 1
+  fi
+  printf '%s\n' "$rows"
+}
+compare_history() {
+  if [[ -z $1 || -z $2 ]]; then
+    echo "Missing history. Comparison skipped." >&2
+    return 1
+  fi
+  printf '%s\n' "$1" "$2"
+  if [[ $1 != "$2" ]]; then
+    echo "History changed. Inspect the revisions." >&2
+    return 1
+  fi
+  echo "History unchanged."
+}
 start_lab() {
   [[ ! -v dep_dir ]] || { echo "Lab recorded in this shell. Run cleanup_lab first." >&2; return 1; }
   dep_daemon=$(docker info --format '{{.ID}}') && [[ -n $dep_daemon ]] || { echo "Cannot identify Docker daemon." >&2; return 1; }
@@ -692,6 +712,8 @@ If setup fails, run `cleanup_lab` in this shell. If no cluster remains, cleanup 
 
 Create `webapp` with two `nginx:1.30.9-alpine` replicas. Scale to five. Check readiness and compare history.
 
+`read_history` requires a successful command and at least one numbered revision. If a read fails, stop and retry it before continuing. If you already scaled without a baseline, repeat the task from a fresh setup. Two empty results tell you nothing about revisions.
+
 <details>
 <summary>Task 1 solution</summary>
 
@@ -699,15 +721,13 @@ Create `webapp` with two `nginx:1.30.9-alpine` replicas. Scale to five. Check re
 lab create deployment webapp --image=nginx:1.30.9-alpine --replicas=2
 ready webapp
 lab get deployment webapp
-before=$(lab rollout history deployment/webapp)
-printf '%s\n' "$before"
+before=$(read_history webapp)
 lab scale deployment webapp --replicas=5
 ready webapp
 lab get deployment webapp
 lab get pods -l app=webapp
-after=$(lab rollout history deployment/webapp)
-printf '%s\n' "$after"
-[[ $before == "$after" ]]
+after=$(read_history webapp)
+compare_history "$before" "$after"
 ```
 
 Expect `2/2` then `5/5`. Scaling changes `spec.replicas` and leaves revision 1 intact. Check the template label `app: webapp` if Pods are missing.
@@ -765,13 +785,12 @@ Batch an image change to `nginx:1.31.11-alpine` and a memory limit of `128Mi`. S
 <summary>Task 4 solution</summary>
 
 ```bash
-before=$(lab rollout history deployment/webapp)
+before=$(read_history webapp)
 lab rollout pause deployment/webapp
 lab set resources deployment/webapp -c nginx --limits=memory=128Mi
 lab set image deployment/webapp nginx=nginx:1.31.11-alpine
-paused=$(lab rollout history deployment/webapp)
-printf '%s\n' "$before" "$paused"
-[[ $before == "$paused" ]]
+paused=$(read_history webapp)
+compare_history "$before" "$paused"
 lab rollout resume deployment/webapp
 ready webapp
 lab rollout history deployment/webapp
@@ -885,6 +904,8 @@ Expect `nginx:1.30.9-alpine` after undo.
 
 Run four replicas of `drill4` with one surge, zero unavailable and five seconds of sustained readiness. Use the images from Drill 2. Predict the replica budget and explain why the visible Pod count can exceed it.
 
+To inspect the first surge at your own pace, give only the new Pods a [required ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#restrictions). The new container cannot start until you create it. Wait for the new Pod to exist, then read both ReplicaSets before releasing the rollout.
+
 <details>
 <summary>Drill 4 solution</summary>
 
@@ -916,16 +937,29 @@ spec:
 EOF
 
 ready drill4
-lab set image deployment/drill4 nginx=nginx:1.31.11-alpine
-lab wait deployment/drill4 --for=jsonpath='{.status.updatedReplicas}'=1 --timeout=60s
-lab get rs -l app=drill4 -o custom-columns=SET:.metadata.name,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas
+lab patch deployment drill4 -p '
+spec:
+  template:
+    metadata:
+      labels:
+        release: next
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.31.11-alpine
+        envFrom:
+        - configMapRef:
+            name: drill4'
+lab wait --for=create pod -l app=drill4,release=next --timeout=60s
+lab get rs -l app=drill4 -o 'custom-columns=SET:.metadata.name,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas,IMAGE:.spec.template.spec.containers[0].image'
 lab get deployment drill4
+lab create configmap drill4 --from-literal=RELEASE=next
 ready drill4
 lab get deployment drill4
-lab delete deployment drill4
+lab delete deployment/drill4 configmap/drill4
 ```
 
-The sets can request four old replicas and one new one. Terminating Pods can add to the visible count. Zero unavailable protects the four available replicas from premature scale-down during a healthy rollout. Check availability separately from readiness.
+Before creating the ConfigMap, look for four desired and four available on the old image, one desired and none available on the new image. The extra replica uses the surge budget. With zero unavailable, the controller keeps the four healthy old replicas until a replacement has stayed Ready for five seconds. Terminating Pods can add to the visible count. After the rollout, check for four updated and four available replicas.
 </details>
 
 ### Drill 5: Pause and Resume (Target: 3 minutes)
@@ -938,14 +972,13 @@ Create `drill5` with the initial image from Drill 2. Batch the same update with 
 ```bash
 lab create deployment drill5 --image=nginx:1.30.9-alpine
 ready drill5
-before=$(lab rollout history deployment/drill5)
+before=$(read_history drill5)
 lab rollout pause deployment/drill5
 lab set image deployment/drill5 nginx=nginx:1.31.11-alpine
 lab set resources deployment/drill5 -c nginx --requests=cpu=100m
 lab get deployment drill5 -o jsonpath='{.spec.paused}{"\n"}'
-paused=$(lab rollout history deployment/drill5)
-printf '%s\n' "$before" "$paused"
-[[ $before == "$paused" ]]
+paused=$(read_history drill5)
+compare_history "$before" "$paused"
 lab rollout resume deployment/drill5
 ready drill5
 lab rollout history deployment/drill5
