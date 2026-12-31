@@ -668,17 +668,18 @@ kubectl config set-context --current --namespace=default
 Згенеруйте Под, Деплоймент, Сервіс, ConfigMap і Secret, використовуючи вивід `dry-run` на стороні клієнта. Почніть в іншому новому каталозі, щоб файли, які ви редагували раніше, залишилися без змін. Продовжуйте лише тоді, коли каталог створено: якщо `mktemp` або `cd` повідомляє про помилку, зупиніться. Перевірте файли, не створюючи живих ресурсів, потім огляньте принаймні один файл, щоб визначити, де ви додали б мітки, обмеження ресурсів чи селектори.
 
 ```bash
-practice_dir=$(mktemp -d) && cd "$practice_dir" &&
-kubectl run nginx --image=nginx $do > practice-pod.yaml &&
-kubectl create deployment web --image=nginx --replicas=3 $do > practice-deploy.yaml &&
-kubectl create service clusterip web --tcp=80:80 $do > practice-svc.yaml &&
-kubectl create configmap app-config --from-literal=mode=practice $do > practice-cm.yaml &&
-kubectl create secret generic app-secret --from-literal=password=demo-password $do > practice-secret.yaml &&
-kubectl apply -f practice-pod.yaml --dry-run=client &&
-kubectl apply -f practice-deploy.yaml --dry-run=client &&
-kubectl apply -f practice-svc.yaml --dry-run=client &&
-kubectl apply -f practice-cm.yaml --dry-run=client &&
+practice_dir=$(mktemp -d) && cd "$practice_dir" && {
+kubectl run nginx --image=nginx $do > practice-pod.yaml
+kubectl create deployment web --image=nginx --replicas=3 $do > practice-deploy.yaml
+kubectl create service clusterip web --tcp=80:80 $do > practice-svc.yaml
+kubectl create configmap app-config --from-literal=mode=practice $do > practice-cm.yaml
+kubectl create secret generic app-secret --from-literal=password=demo-password $do > practice-secret.yaml
+kubectl apply -f practice-pod.yaml --dry-run=client
+kubectl apply -f practice-deploy.yaml --dry-run=client
+kubectl apply -f practice-svc.yaml --dry-run=client
+kubectl apply -f practice-cm.yaml --dry-run=client
 kubectl apply -f practice-secret.yaml --dry-run=client
+}
 ```
 
 <details><summary>Розв'язання</summary>
@@ -725,10 +726,10 @@ kubectl get no
 
 ### Завдання 6: Приберіть практичні файли
 
-Виконуйте цей блок лише в каталозі, створеному в Завданні 3. Видаляйте YAML-файли із Завдання 3 лише після того, як ви їх перевірили й навчилися з їхньої структури. Спершу скопіюйте до власного каталогу ті файли, які хочете зберегти. Прибирання є частиною майстерності роботи з оболонкою, бо воно не дає майбутнім переглядам каталогу та випадковим командам `kubectl apply -f .` включати застарілі практичні артефакти.
+Видаляйте YAML-файли із Завдання 3 лише після того, як ви їх перевірили й навчилися з їхньої структури. Спершу скопіюйте до власного каталогу ті файли, які хочете зберегти. Блок повертається до каталогу із Завдання 3 і нічого не видаляє, якщо в цьому терміналі такого каталогу немає. Прибирання є частиною майстерності роботи з оболонкою, бо воно не дає майбутнім переглядам каталогу та випадковим командам `kubectl apply -f .` включати застарілі практичні артефакти.
 
 ```bash
-ls -la *.yaml
+cd "${practice_dir:?no practice directory}" && ls -la *.yaml &&
 rm -f practice-pod.yaml practice-deploy.yaml practice-svc.yaml practice-cm.yaml practice-secret.yaml
 ```
 
