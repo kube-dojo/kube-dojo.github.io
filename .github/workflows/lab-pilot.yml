@@ -269,12 +269,17 @@ jobs:
           # Keep the original signed Release files and indexes. Stage only the
           # public Ubuntu package payloads needed by this offline guest.
           mkdir -p packages/partial
-          # Include the command-not-found indexes the server image requests.
+          # Include the command-not-found and AppStream indexes the guest requests.
           cat >/etc/apt/apt.conf.d/99cnf <<'CNF'
           Acquire::IndexTargets::deb::CNF {
             MetaKey "$(COMPONENT)/cnf/Commands-$(NATIVE_ARCHITECTURE)";
             ShortDescription "Commands-$(NATIVE_ARCHITECTURE)";
             Description "$(RELEASE)/$(COMPONENT) $(NATIVE_ARCHITECTURE) c-n-f Metadata";
+          };
+          Acquire::IndexTargets::deb::DEP-11 {
+            MetaKey "$(COMPONENT)/dep11/Components-$(NATIVE_ARCHITECTURE).yml";
+            ShortDescription "Components-$(NATIVE_ARCHITECTURE)";
+            Description "$(RELEASE)/$(COMPONENT) $(NATIVE_ARCHITECTURE) Components";
           };
           CNF
           apt-get -qq update
@@ -290,6 +295,8 @@ jobs:
               idx="$dest/$component/binary-amd64"
               mkdir -p "$idx"
               /usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/*_dists_"$suite"_"$component"_binary-amd64_Packages* > "$idx/Packages"
+              mkdir -p "$dest/$component/dep11"
+              /usr/lib/apt/apt-helper cat-file /var/lib/apt/lists/*_dists_"$suite"_"$component"_dep11_Components-amd64.yml* > "$dest/$component/dep11/Components-amd64.yml"
               for commands in /var/lib/apt/lists/*_dists_"$suite"_"$component"_cnf_Commands-amd64*; do
                 if test -f "$commands"; then
                   mkdir -p "$dest/$component/cnf"
