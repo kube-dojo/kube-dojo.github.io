@@ -612,8 +612,9 @@ kubectl get pods -n kube-system | grep -E 'calico|cilium|weave'
 Мітки в цьому налаштуванні навмисно прості, бо вони стають ідентичностями, які використовують політики. Якщо ви зміните мітки, оновіть пізніші маніфести політик одночасно. Дивовижна кількість збоїв політик спричинена тим, що лабораторна робота чи розгортання використовують мітки, які відрізняються від міток, скопійованих у приклади NetworkPolicy.
 
 ```bash
-# Create namespace
-kubectl create ns netpol-demo
+# Create namespace; nothing else runs if it already exists
+netpol_ns_created=false
+kubectl create ns netpol-demo && netpol_ns_created=true && {
 
 # Create pods
 kubectl run frontend --image=nginx:alpine -n netpol-demo -l tier=frontend
@@ -627,10 +628,13 @@ kubectl wait --for=condition=Ready pod --all -n netpol-demo --timeout=60s
 kubectl expose pod frontend --port=80 -n netpol-demo
 kubectl expose pod backend --port=80 -n netpol-demo
 kubectl expose pod database --port=80 -n netpol-demo
+}
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 1</summary>
+
+Якщо перша команда виводить `AlreadyExists`, зупиніться: цей простір імен існував раніше, і блок нічого в ньому не змінив. В іншому разі залиште цей термінал відкритим для Завдань 3–5: команди в них змінюють або видаляють `netpol-demo` лише тоді, коли `netpol_ns_created` має значення `true`.
 
 Простір імен має містити три готові Pod'и та три Сервіси. Якщо Pod не стає готовим, огляньте Pod перед продовженням, бо пізніші тести зв'язності припускають, що робочі навантаження справні. Якщо ваш кластер не може завантажити образ, використайте інший простий HTTP-образ, уже доступний у вашому середовищі.
 </details>
@@ -683,7 +687,8 @@ wait_for_service_endpoint frontend &&
 Якщо тайм-аут не стається, зробіть паузу замість продовження. Перевірте, що простір імен політики — `netpol-demo`, `podSelector` порожній, як задумано, та CNI підтримує забезпечення. Продовження прокладання дозволених шляхів до того, як спрацює базовий стан заборони, приховує найважливіший збій у лабораторній роботі.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+# Applies only if Task 1 created the namespace in this terminal
+[[ $netpol_ns_created == true ]] && cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -739,7 +744,8 @@ wait_for_service_endpoint backend &&
 Негативний тест із Pod'а бази даних — це тест безпеки. Позитивний тест фронтенду доводить, що ви не зламали шлях застосунку, тоді як тест бази даних доводить, що бекенд не став широко досяжним. У реальних рев'ю вимагайте обидва типи доказів щоразу, коли політика заявляє про зменшення доступу.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+# Applies only if Task 1 created the namespace in this terminal
+[[ $netpol_ns_created == true ]] && cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -816,13 +822,17 @@ wait_for_service_endpoint backend &&
 Видаліть простір імен, коли завершите лабораторну роботу. Прибирання важливе, бо залишкові політики можуть заплутати пізніші навчальні сесії, особливо коли імена просторів імен повторно використовуються в кількох вправах.
 
 ```bash
-kubectl delete ns netpol-demo
+if [[ $netpol_ns_created == true ]]; then
+  kubectl delete ns netpol-demo && netpol_ns_created=false
+else
+  echo "Kept namespace netpol-demo: Task 1 did not create it in this terminal."
+fi
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 5</summary>
 
-Видалення простору імен прибирає Pod'и, Сервіси та NetworkPolicy, створені у вправі. Якщо видалення зависає, огляньте фіналізатори (finalizers) або зачекайте, поки кластер завершить видалення простору імен, перш ніж повторно використовувати те саме ім'я.
+Блок видаляє `netpol-demo` з усім його вмістом лише тоді, коли цей простір імен створено в Завданні 1 у цьому самому терміналі; простір імен, який існував раніше, залишається. Якщо видалення зависає, огляньте фіналізатори (finalizers) або зачекайте, поки кластер завершить видалення простору імен, перш ніж повторно використовувати те саме ім'я.
 </details>
 
 ### Критерії успіху
@@ -837,10 +847,12 @@ kubectl delete ns netpol-demo
 
 Іспит CKAD винагороджує швидкий, точний YAML, але швидкість має приходити після того, як форми політик стануть чіткими. Запускайте ці вправи після основної лабораторної роботи, а потім використовуйте `kubectl describe netpol`, щоб підтвердити, що правило відрендерилося так, як ви задумали. Цільові часи — це навчальні підказки, а не вікна змін у продакшені.
 
+Усе між `&& {` та `}` виконується лише тоді, коли простір імен створено, тому вправа ніколи не змінює й не видаляє простору імен, який існував раніше. Якщо ви вводите вправу рядок за рядком, пропустіть `&& {` та `}` і зупиніться, коли `kubectl create ns` виведе `AlreadyExists`.
+
 #### Вправа 1: Default Deny для ingress (Ціль: 2 хвилини)
 
 ```bash
-kubectl create ns drill1
+kubectl create ns drill1 && {
 kubectl run web --image=nginx -n drill1
 
 cat << 'EOF' | kubectl apply -f -
@@ -857,12 +869,13 @@ EOF
 
 kubectl get netpol -n drill1
 kubectl delete ns drill1
+}
 ```
 
 #### Вправа 2: Дозвіл конкретного Pod'а (Ціль: 3 хвилини)
 
 ```bash
-kubectl create ns drill2
+kubectl create ns drill2 && {
 kubectl run server --image=nginx -n drill2 -l role=server
 kubectl run client --image=nginx -n drill2 -l role=client
 kubectl expose pod server --port=80 -n drill2
@@ -890,12 +903,13 @@ EOF
 
 kubectl describe netpol allow-client -n drill2
 kubectl delete ns drill2
+}
 ```
 
 #### Вправа 3: Політика egress (Ціль: 3 хвилини)
 
 ```bash
-kubectl create ns drill3
+kubectl create ns drill3 && {
 kubectl run app --image=nginx -n drill3 -l app=web
 kubectl run db --image=nginx -n drill3 -l app=db
 kubectl expose pod db --port=80 -n drill3
@@ -923,13 +937,14 @@ EOF
 
 kubectl get netpol -n drill3
 kubectl delete ns drill3
+}
 ```
 
 #### Вправа 4: Селектор простору імен (Ціль: 3 хвилини)
 
 ```bash
-kubectl create ns drill4-source
-kubectl create ns drill4-target
+kubectl create ns drill4-source && {
+kubectl create ns drill4-target && {
 kubectl label ns drill4-source env=trusted
 
 kubectl run target --image=nginx -n drill4-target -l app=target
@@ -955,13 +970,16 @@ spec:
 EOF
 
 kubectl describe netpol from-trusted -n drill4-target
-kubectl delete ns drill4-source drill4-target
+kubectl delete ns drill4-target
+}
+kubectl delete ns drill4-source
+}
 ```
 
 #### Вправа 5: Поєднані селектори (AND) (Ціль: 3 хвилини)
 
 ```bash
-kubectl create ns drill5
+kubectl create ns drill5 && {
 kubectl label ns drill5 env=prod
 
 kubectl run backend --image=nginx -n drill5 -l tier=backend
@@ -991,12 +1009,13 @@ EOF
 
 kubectl describe netpol combined-and -n drill5
 kubectl delete ns drill5
+}
 ```
 
 #### Вправа 6: Блок IP (Ціль: 3 хвилини)
 
 ```bash
-kubectl create ns drill6
+kubectl create ns drill6 && {
 kubectl run web --image=nginx -n drill6
 
 cat << 'EOF' | kubectl apply -f -
@@ -1019,6 +1038,7 @@ EOF
 
 kubectl describe netpol ip-block -n drill6
 kubectl delete ns drill6
+}
 ```
 
 ## Джерела
