@@ -1,0 +1,1670 @@
+{
+ "pages": [
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 6,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part0-environment/module-0.1-cluster-setup.md",
+   "read_at": "2026-12-31T07:08Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 2,
+     "P2": 5,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part0-environment/module-0.2-shell-mastery.md",
+   "read_at": "2026-12-31T07:09Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part0-environment/module-0.3-vim-yaml.md",
+   "read_at": "2026-12-31T07:09Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 2,
+     "P2": 8,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part0-environment/module-0.4-k8s-docs.md",
+   "read_at": "2026-12-31T07:02Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part0-environment/module-0.5-exam-strategy.md",
+   "read_at": "2026-12-31T07:09Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 6,
+     "P2": 21,
+     "P3": 3
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
+   "read_at": "2026-12-29T11:23Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 5,
+     "P2": 16,
+     "P3": 3
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
+   "read_at": "2026-12-29T13:06Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 2,
+     "P2": 4,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part1-cluster-architecture/module-1.4-kustomize.md",
+   "read_at": "2026-12-31T07:12Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 6,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part1-cluster-architecture/module-1.5-crds-operators.md",
+   "read_at": "2026-12-31T07:11Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 3,
+     "P2": 5,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part1-cluster-architecture/module-1.7-kubeadm.md",
+   "read_at": "2026-12-31T07:13Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 3,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.3-daemonsets-statefulsets.md",
+   "read_at": "2026-12-31T07:15Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 2,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.4-jobs-cronjobs.md",
+   "read_at": "2026-12-31T07:02Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 9,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md",
+   "read_at": "2026-12-31T07:16Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 3,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md",
+   "read_at": "2026-12-31T07:01Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 20,
+     "P3": 6
+    },
+    "refuted": {
+     "P1": 9,
+     "P2": 22,
+     "P3": 7
+    },
+    "repaired": {
+     "P1": 2,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md",
+   "read_at": "2026-12-29T06:58Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5086"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 13,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md",
+   "read_at": "2026-12-31T07:15Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 4,
+     "P3": 2
+    },
+    "open": {
+     "P1": 0,
+     "P2": 19,
+     "P3": 10
+    },
+    "refuted": {
+     "P1": 6,
+     "P2": 11,
+     "P3": 7
+    },
+    "repaired": {
+     "P1": 4,
+     "P2": 7,
+     "P3": 6
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52919892425",
+   "path": "k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
+   "read_at": "2026-12-29T14:45Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5082",
+    "#5086",
+    "#5089",
+    "#5113"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 13,
+     "P3": 13
+    },
+    "refuted": {
+     "P1": 5,
+     "P2": 14,
+     "P3": 6
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 10,
+     "P3": 0
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52938080470",
+   "path": "k8s/cka/part3-services-networking/module-3.1-services.md",
+   "read_at": "2026-12-29T07:13Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5119"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
+   "read_at": "2026-12-31T07:16Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 2,
+     "P2": 6,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part3-services-networking/module-3.3-dns.md",
+   "read_at": "2026-12-31T07:16Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 3,
+     "P3": 0
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52949683170",
+   "path": "k8s/cka/part3-services-networking/module-3.4-ingress.md",
+   "read_at": "2026-12-31T08:07Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5123"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 5,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part3-services-networking/module-3.5-gateway-api.md",
+   "read_at": "2026-12-31T08:21Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 3,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 1,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52976385240",
+   "path": "k8s/cka/part3-services-networking/module-3.6-network-policies.md",
+   "read_at": "2026-12-31T08:21Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 7,
+     "P3": 0
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53008572849",
+   "path": "k8s/cka/part3-services-networking/module-3.7-cni.md",
+   "read_at": "2026-12-31T08:26Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5141",
+    "#5152"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 1,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 6,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part3-services-networking/module-3.8-cluster-networking-data-path.md",
+   "read_at": "2026-12-31T08:24Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5142"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 10,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part4-storage/module-4.1-volumes.md",
+   "read_at": "2026-12-31T07:43Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part4-storage/module-4.2-pv-pvc.md",
+   "read_at": "2026-12-31T07:49Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 23,
+     "P3": 9
+    },
+    "refuted": {
+     "P1": 12,
+     "P2": 15,
+     "P3": 7
+    },
+    "repaired": {
+     "P1": 8,
+     "P2": 2,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part4-storage/module-4.3-storageclasses.md",
+   "read_at": "2026-12-29T07:07Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5072",
+    "#5084",
+    "#5087"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 8,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part4-storage/module-4.4-snapshots.md",
+   "read_at": "2026-12-31T07:54Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part4-storage/module-4.5-troubleshooting.md",
+   "read_at": "2026-12-31T07:52Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.1-methodology.md",
+   "read_at": "2026-12-31T07:44Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 2,
+     "P2": 7,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
+   "read_at": "2026-12-31T08:24Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 2,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.3-control-plane.md",
+   "read_at": "2026-12-31T07:43Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 14,
+     "P3": 13
+    },
+    "refuted": {
+     "P1": 6,
+     "P2": 8,
+     "P3": 10
+    },
+    "repaired": {
+     "P1": 6,
+     "P2": 4,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
+   "read_at": "2026-12-29T07:13Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5084",
+    "#5088",
+    "#5093"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.5-networking.md",
+   "read_at": "2026-12-31T07:55Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.6-services.md",
+   "read_at": "2026-12-31T07:54Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 12,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md",
+   "read_at": "2026-12-31T08:00Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 1,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 3,
+     "P3": 3
+    },
+    "repaired": {
+     "P1": 2,
+     "P2": 5,
+     "P3": 3
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52576291639",
+   "path": "k8s/ckad/part1-design-build/module-1.1-container-images.md",
+   "read_at": "2026-12-29T05:05Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5084",
+    "#5098"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 1,
+     "P3": 3
+    },
+    "refuted": {
+     "P1": 2,
+     "P2": 8,
+     "P3": 6
+    },
+    "repaired": {
+     "P1": 9,
+     "P2": 15,
+     "P3": 2
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52919274046",
+   "path": "k8s/ckad/part1-design-build/module-1.2-jobs-cronjobs.md",
+   "read_at": "2026-12-29T11:09Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5083",
+    "#5112"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 1,
+     "P2": 4,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 2,
+     "P2": 0,
+     "P3": 4
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 9,
+     "P3": 2
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52576707525",
+   "path": "k8s/ckad/part1-design-build/module-1.3-multi-container-pods.md",
+   "read_at": "2026-12-29T05:05Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5099"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 12,
+     "P3": 1
+    },
+    "refuted": {
+     "P1": 1,
+     "P2": 2,
+     "P3": 4
+    },
+    "repaired": {
+     "P1": 1,
+     "P2": 7,
+     "P3": 0
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52922476002",
+   "path": "k8s/ckad/part1-design-build/module-1.4-volumes.md",
+   "read_at": "2026-12-29T07:40Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5092",
+    "#5115"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 6,
+     "P3": 3
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 3,
+     "P3": 1
+    },
+    "repaired": {
+     "P1": 2,
+     "P2": 3,
+     "P3": 0
+    }
+   },
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/52923283693",
+   "path": "k8s/ckad/part2-deployment/module-2.1-deployments.md",
+   "read_at": "2026-12-29T06:52Z",
+   "read_by": [
+    "Google",
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5084",
+    "#5092",
+    "#5114"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 6,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part3-observability/module-3.4-monitoring.md",
+   "read_at": "2026-12-31T08:33Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 4,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part3-observability/module-3.5-api-deprecations.md",
+   "read_at": "2026-12-31T07:43Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 3,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part4-environment/module-4.1-configmaps.md",
+   "read_at": "2026-12-31T08:34Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 2,
+     "P2": 7,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part4-environment/module-4.2-secrets.md",
+   "read_at": "2026-12-31T07:41Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 6,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part4-environment/module-4.3-resources.md",
+   "read_at": "2026-12-31T07:39Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 4,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part4-environment/module-4.4-securitycontext.md",
+   "read_at": "2026-12-31T07:40Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 5,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part4-environment/module-4.5-serviceaccounts.md",
+   "read_at": "2026-12-31T07:39Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 4,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
+   "read_at": "2026-12-31T08:25Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 10,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 1,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part5-networking/module-5.1-services.md",
+   "read_at": "2026-12-31T08:28Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": [
+    "#5127"
+   ]
+  },
+  {
+   "findings": {
+    "not_judged": {
+     "P1": 1,
+     "P2": 5,
+     "P3": 0
+    },
+    "open": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "refuted": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    },
+    "repaired": {
+     "P1": 0,
+     "P2": 0,
+     "P3": 0
+    }
+   },
+   "lab_run": null,
+   "path": "k8s/ckad/part5-networking/module-5.3-networkpolicies.md",
+   "read_at": "2026-12-31T08:34Z",
+   "read_by": [
+    "OpenAI"
+   ],
+   "repairs": []
+  }
+ ],
+ "schema": "kubedojo.sweep.v1",
+ "ticket": 4964,
+ "updated_at": "2026-12-31T20:20Z"
+}
