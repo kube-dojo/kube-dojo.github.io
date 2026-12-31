@@ -1084,7 +1084,7 @@ For the second pod, expect `PodScheduled=False` and `Pending`. Verify that the m
 
 A timeout means the wait did not observe the requested condition in time. For example, if the scheduler has yet to process the pod, the condition can be absent and `NODE` still `<none>` after 60 seconds. Check `spec.nodeName`, conditions and events in the fallback output. An empty node name means the pod is still unassigned. If a node is listed, check placement and kubelet events there. A failed API read leaves placement unknown.
 
-Now compare DNS policy for host-networked pods:
+Now compare DNS policies for host-networked pods. You'll need `jq` in your Bash session for the last step. The worker's YAML can omit `resolvConf`, so query the running kubelet's [effective configuration](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/#viewing-the-kubelet-configuration) through the lab's API server.
 
 ```bash
 for cnilab_policy in ClusterFirstWithHostNet ClusterFirst; do
@@ -1108,10 +1108,22 @@ cnilab wait --for=condition=Ready pod/host-dns-clusterfirstwithhostnet pod/host-
 cnilab exec host-dns-clusterfirstwithhostnet -- grep nameserver /etc/resolv.conf
 cnilab_ok cnilab exec host-dns-clusterfirstwithhostnet -- nslookup kubernetes.default.svc.cluster.local
 cnilab exec host-dns-clusterfirst -- grep nameserver /etc/resolv.conf
-cnilab_node worker grep resolvConf /var/lib/kubelet/config.yaml
+(
+  set -o pipefail
+  resolver=$(cnilab get --raw "/api/v1/nodes/$CNILAB_WORKER/proxy/configz" |
+    jq -er '.kubeletconfig.resolvConf | strings') || exit 1
+  printf 'resolvConf: "%s"\n' "$resolver"
+  if [[ -n $resolver ]]; then
+    cnilab_node worker grep -E '^[[:space:]]*nameserver[[:space:]]+' "$resolver"
+  fi
+)
 ```
 
-Expected results: two `created` lines and two `condition met` lines. The `ClusterFirstWithHostNet` pod's resolver uses `nameserver 10.96.0.10`, and its lookup returns `10.96.0.1`, the `kubernetes` Service's ClusterIP, with a `PASS:` line. The `ClusterFirst` pod shows a different `nameserver`, copied from the resolver file the kubelet reads on the node, whose path the last command prints (`resolvConf:`); with host networking, `ClusterFirst` falls back to the node's resolver configuration.
+Expect two `created` lines and two `condition met` lines. `ClusterFirstWithHostNet` keeps cluster DNS on the host network. Look for `nameserver 10.96.0.10`, the `kubernetes` Service's ClusterIP `10.96.0.1` in the lookup result and a `PASS:` line.
+
+On the host network, `ClusterFirst` falls back to `Default`. Compare that pod's `nameserver` lines just above `resolvConf` with the worker's lines below it. They should match in this lab. If the YAML omits the setting, the kubelet [defaults to `/etc/resolv.conf`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go#L515-L520). The command reads whichever path the kubelet reports.
+
+An explicit `resolvConf: ""` [skips the file](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/network/dns/dns.go#L390-L410). In that case, expect loopback (`127.0.0.1` in this IPv4 lab) for the `ClusterFirst` pod and no worker file to compare. If the query fails or the response lacks the field, the command fails and the setting remains unknown.
 
 <details>
 <summary>Solution notes for Task 6</summary>
