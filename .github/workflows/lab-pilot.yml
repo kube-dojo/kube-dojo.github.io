@@ -131,6 +131,9 @@ jobs:
           swapoff "${dev}p1"
           losetup -d "$dev"
           rm -- swap.img
+          # Provisioning is complete. There is no NIC in the offline guest.
+          touch /etc/cloud/cloud-init.disabled
+          systemctl mask systemd-networkd-wait-online.service
           echo SWAP > phase
           cat > probe <<'PROBE'
           set -exo pipefail
@@ -192,7 +195,7 @@ jobs:
               findmnt --mountpoint /mnt/exercise -t ext4
               test "$(findmnt -no UUID --mountpoint /mnt/exercise)" = "$id"
               test "$(blkid -s UUID -o value /dev/vg_practice/lv_exercise)" = "$id"
-              test "$(findmnt -no MAJ:MIN --mountpoint /mnt/exercise)" = "$(lsblk -dnro MAJ:MIN /dev/vg_practice/lv_exercise)"
+              test "$(findmnt -nro MAJ:MIN --mountpoint /mnt/exercise)" = "$(lsblk -dnro MAJ:MIN /dev/vg_practice/lv_exercise)"
               md5sum -c before.md5
               umount /mnt/exercise
               cp original /etc/fstab
