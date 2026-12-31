@@ -287,14 +287,15 @@ Always verify snapshot integrity immediately after creation. A corrupt snapshot 
 
 ```bash
 # Take a snapshot on a control plane node
-ETCDCTL_API=3 etcdctl snapshot save /var/lib/etcd-backup/snapshot-latest.db \
+SNAPSHOT="/var/lib/etcd-backup/snapshot-$(date +%Y%m%d-%H%M%S).db"
+ETCDCTL_API=3 etcdctl snapshot save "$SNAPSHOT" \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key
 
 # Verify the snapshot integrity (offline file read — preferred over deprecated etcdctl snapshot status)
-etcdutl snapshot status /var/lib/etcd-backup/snapshot-latest.db --write-out=table
+etcdutl snapshot status "$SNAPSHOT" --write-out=table
 # +----------+----------+------------+------------+
 # |   HASH   | REVISION | TOTAL KEYS | TOTAL SIZE |
 # +----------+----------+------------+------------+
@@ -366,25 +367,29 @@ Do not let the backup schedule create its own denial of service. etcd snapshots 
 
 Restoring etcd is intentionally disruptive. You are not applying a patch to the live cluster; you are replacing the authoritative control-plane database with the contents of a snapshot. The etcd disaster recovery guide emphasizes recovering from disastrous quorum loss by restoring from a snapshot, and Kubernetes documentation links to that process for cluster restore examples. Practice this in a non-production environment until the steps are familiar, because improvising during a control-plane outage is how partial recoveries become longer outages.
 
+Run the block as root. It restores the file named in `SNAPSHOT`, and changes nothing when that file is missing, empty, or damaged. The terminal that made the snapshot still has the variable. In another terminal on the same node, run `ls -lt /var/lib/etcd-backup/snapshot-*.db`, which lists the manual and the CronJob snapshots, and set `SNAPSHOT=` to the newest file that was made before the fault. Each file exists only on the node that made it, so copy that one file to every other control plane node, or fetch it from the off-site repository, and set `SNAPSHOT=` there too. When the restore itself fails, the block stops: the manifests stay in `/root` and the old data in `/var/lib/etcd.bak`.
+
 ```bash
+if test -s "$SNAPSHOT" && etcdutl snapshot status "$SNAPSHOT" --write-out=table; then
 # CRITICAL: Stop static-pod etcd and API server on ALL control plane nodes first
-sudo mv /etc/kubernetes/manifests/etcd.yaml /root/
-sudo mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/
+sudo mv /etc/kubernetes/manifests/etcd.yaml /root/ &&
+sudo mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/ &&
 # kubelet detects the move and stops the static pods
 
 # On each control plane node (repeat with node-specific --name and --initial-advertise-peer-urls)
-sudo mv /var/lib/etcd /var/lib/etcd.bak
+sudo mv /var/lib/etcd /var/lib/etcd.bak &&
 
-etcdutl snapshot restore /var/lib/etcd-backup/snapshot-latest.db \
+etcdutl snapshot restore "$SNAPSHOT" \
   --name=cp-1 \
   --initial-cluster=cp-1=https://10.0.1.10:2380,cp-2=https://10.0.1.11:2380,cp-3=https://10.0.1.12:2380 \
   --initial-cluster-token=etcd-cluster-1 \
   --initial-advertise-peer-urls=https://10.0.1.10:2380 \
-  --data-dir=/var/lib/etcd
+  --data-dir=/var/lib/etcd &&
 
 # Move manifests back — kubelet auto-restarts etcd and API server
-sudo mv /root/etcd.yaml /etc/kubernetes/manifests/
+sudo mv /root/etcd.yaml /etc/kubernetes/manifests/ &&
 sudo mv /root/kube-apiserver.yaml /etc/kubernetes/manifests/
+else echo "No usable snapshot in SNAPSHOT; nothing was changed."; fi
 ```
 
 Every control-plane member must be restored consistently from the same snapshot lineage. Do not restore separate snapshots onto separate members and expect Raft to reconcile them safely. In a kubeadm-style cluster, you also need to account for static Pod manifests, certificate validity, member names, advertise URLs, and any load balancer or virtual IP in front of the API servers. The commands are only one part of the recovery; the surrounding inventory is what makes them safe to run.

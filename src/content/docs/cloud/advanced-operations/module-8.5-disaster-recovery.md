@@ -127,14 +127,15 @@ For self-managed Kubernetes clusters (kubeadm, kOps, Rancher), etcd is the singl
 
 ```bash
 # Take a snapshot of etcd (run on a control plane node)
-ETCDCTL_API=3 etcdctl snapshot save /var/backups/etcd/snapshot-$(date +%Y%m%d-%H%M%S).db \
+BACKUP_FILE="/var/backups/etcd/snapshot-$(date +%Y%m%d-%H%M%S).db"
+ETCDCTL_API=3 etcdctl snapshot save "$BACKUP_FILE" \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key
 
 # Verify the snapshot
-ETCDCTL_API=3 etcdctl snapshot status /var/backups/etcd/snapshot-20260324-100000.db \
+etcdutl snapshot status "$BACKUP_FILE" \
   --write-out=table
 
 # Expected output:
@@ -148,7 +149,7 @@ ETCDCTL_API=3 etcdctl snapshot status /var/backups/etcd/snapshot-20260324-100000
 # `etcdutl snapshot status`; `snapshot save` remains in `etcdctl`.
 
 # Upload to S3 for off-site storage
-aws s3 cp /var/backups/etcd/snapshot-20260324-100000.db \
+aws s3 cp "$BACKUP_FILE" \
   s3://company-etcd-backups/prod-cluster/$(date +%Y/%m/%d)/ \
   --sse aws:kms \
   --sse-kms-key-id alias/etcd-backup-key
@@ -227,20 +228,22 @@ spec:
 
 ### etcd Restore Procedure
 
-```bash
-# Stop all control plane components
-systemctl stop kubelet
+Run the block as root, with `etcdutl` from etcd 3.5 or later on the node; `etcdctl snapshot status` and `etcdctl snapshot restore` are deprecated in 3.5 and gone in 3.6. The block restores the file named in `BACKUP_FILE`, and changes nothing when that file is missing, empty, or damaged. The terminal that made the snapshot still has the variable. In another terminal on the same node, run `ls -lt /var/backups/etcd/snapshot-*.db` and set `BACKUP_FILE=` to the newest file that was made before the fault. On another machine, find that file with `aws s3 ls s3://company-etcd-backups/prod-cluster/ --recursive` (the CronJob above uploads to `s3://etcd-backups/prod/`), download it with `aws s3 cp`, and set `BACKUP_FILE=` to the local copy. When the restore itself fails, the old data directory stays in place.
 
-# Restore from snapshot (etcd 3.6+: etcdutl snapshot restore / etcdutl snapshot status)
-ETCDCTL_API=3 etcdctl snapshot restore /var/backups/etcd/snapshot-20260324-100000.db \
+```bash
+if test -s "$BACKUP_FILE" && etcdutl snapshot status "$BACKUP_FILE" --write-out=table; then
+# Stop all control plane components
+systemctl stop kubelet &&
+
+etcdutl snapshot restore "$BACKUP_FILE" \
   --name etcd-member-1 \
   --data-dir=/var/lib/etcd-restored \
   --initial-cluster="etcd-member-1=https://10.0.1.10:2380" \
   --initial-cluster-token=etcd-cluster-restored \
-  --initial-advertise-peer-urls=https://10.0.1.10:2380
+  --initial-advertise-peer-urls=https://10.0.1.10:2380 &&
 
 # Replace the data directory
-mv /var/lib/etcd /var/lib/etcd-old
+mv /var/lib/etcd /var/lib/etcd-old &&
 mv /var/lib/etcd-restored /var/lib/etcd
 
 # Restart kubelet (which starts etcd and other control plane components)
@@ -249,6 +252,7 @@ systemctl start kubelet
 # Verify the cluster is healthy
 kubectl get nodes
 kubectl get pods -A
+else echo "No usable snapshot in BACKUP_FILE; nothing was changed."; fi
 ```
 
 ---
