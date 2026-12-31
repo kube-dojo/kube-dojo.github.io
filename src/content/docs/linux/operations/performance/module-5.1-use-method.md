@@ -31,7 +31,7 @@ Optional (Kubernetes cluster path):
 
 - Basic Kubernetes familiarity (nodes, pods, `kubectl`) helps with the **Kubernetes Connection** section and one optional hands-on task. That content is gated behind an explicit fork below.
 
-A running Kubernetes cluster is **not** required for this module. The Killercoda lab `linux-5.1-use-method` is an Ubuntu host scenario with no cluster provided, and the full USE checklist — including every success criterion in the hands-on exercise — completes on any Linux host without `kubectl`.
+A running Kubernetes cluster is **not** required for this module. The Killercoda lab `linux-5.1-use-method` provides an Ubuntu host without a cluster. You can complete the full USE checklist in Bash on that host or on a local Linux system with the same tools.
 
 ## Learning Outcomes
 
@@ -608,18 +608,18 @@ The script must preserve the USE reasoning, not just collect commands. It should
 
 ## Hands-On Exercise
 
-In this exercise, you will practice a full USE pass on any Linux system. Use a disposable lab VM or local sandbox, because the CPU task intentionally creates load until you clean it up. If a command is missing, install the package that provides it or note the gap in your findings. The point is not perfect tooling; the point is a repeatable evidence trail.
+Practice a full USE pass on a disposable lab VM or an idle Linux machine you control. Part 1 can keep three logical CPUs busy for about five seconds. Avoid shared or production systems. If a command is missing, install the package that provides it or note the gap in your findings.
 
 Parts 1–5 and the checklist script need only a Linux host. One task (Kubernetes node diagnosis) additionally needs `kubectl` access to a running cluster, so pick one fork before starting it:
 
 - **Killercoda ubuntu host path:** Run everything in the linked lab `linux-5.1-use-method`, which is an Ubuntu host scenario. Complete the full USE checklist there and read the cluster task as a worked example.
-- **Local Linux host:** Any Linux VM or machine works the same way — the exercise completes fully without `kubectl`.
+- **Local Linux host:** Use Bash and the Linux tools below. You can complete the exercise without `kubectl`.
 - **Optional cluster path:** Use a local [`kind`](https://kind.sigs.k8s.io/) cluster or an existing cluster to run the cluster task live.
 - **Skip-as-read:** Skip the cluster task entirely; every success criterion below is host-only.
 
 ### Setup
 
-Open two terminals if possible. Use the first terminal to create or observe load, and the second terminal to run checks. If you are in a Kubernetes lab, run `alias k=kubectl` before any cluster commands and keep node-level Linux evidence separate from pod-level metrics.
+Use one interactive Bash terminal. Part 1 runs the load and the checks together. If you are in a Kubernetes lab, run `alias k=kubectl` before any cluster commands and keep node-level Linux evidence separate from pod-level metrics.
 
 ### Tasks
 
@@ -632,32 +632,70 @@ Open two terminals if possible. Use the first terminal to create or observe load
 
 #### Part 1: CPU Analysis
 
+Paste the **whole block**, including the final `CPU` line. It starts a fresh Bash shell so its job list belongs to this run. Each worker stops itself after about five seconds. If you press **Ctrl+C** or a check fails, the shell waits for any workers it started before returning to your prompt.
+
 ```bash
-# 1. Create CPU load
-yes > /dev/null &
-yes > /dev/null &
-yes > /dev/null &
-PID1=$!
+bash -e <<'CPU'
+cleanup() {
+    trap '' INT TERM HUP
+    wait
+    echo "Remaining exercise jobs"
+    jobs -lr
+    jobs -ls
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
 
-# 2. Check CPU utilization
-top -bn1 | head -8
+# Save each PID before the next launch changes $!
+pids=()
+for i in 1 2 3; do
+    bash -c 'while (( SECONDS < 5 )); do :; done' &
+    pids+=("$!")
+    printf 'Worker %s PID %s\n' "$i" "$!"
+done
 
-# 3. Check saturation
+# Compare the three workers in the second sample.
+top -b -n 2 -d 1 -p "${pids[0]},${pids[1]},${pids[2]}"
+mapfile -t active < <(jobs -rp)
+if (( ${#active[@]} != 3 )); then
+    echo "Incomplete CPU sample. Check the worker output and retry." >&2
+    exit 1
+fi
+
+# Compare demand with capacity and the runnable count.
 uptime
 cat /proc/loadavg
 nproc
+vmstat 1 2
 
-# 4. Check for errors
-sudo dmesg | tail -10 | grep -i error
+# Finish the load before a possible password prompt.
+for pid in "${pids[@]}"; do
+    wait "$pid"
+    printf 'Finished PID %s\n' "$pid"
+done
 
-# 5. Clean up
-killall yes
+if kernel_log=$(sudo dmesg); then
+    recent=$(tail -n 10 <<< "$kernel_log")
+    grep -i error <<< "$recent" || {
+        status=$?
+        (( status == 1 )) || exit "$status"
+        echo "No error matches in the last 10 lines"
+    }
+else
+    echo "Kernel log unavailable" >&2
+    exit 1
+fi
+CPU
 ```
+
+**Verify cleanup.** Match the three `Worker` PIDs with the three `Finished` lines on a normal run. After an interruption or failure, you may see fewer lines. In either case, expect **no rows** under `Remaining exercise jobs`. The two `jobs` checks list running and stopped jobs. The exit handler waits for all children of this Bash shell, even if a launch was interrupted before its PID was recorded. Jobs in your original terminal stay separate.
 
 <details>
 <summary>Solution guidance for Part 1</summary>
 
-Expect CPU utilization to rise while the `yes` processes run. Compare the load average with the core count and check whether the run queue suggests waiting work. The cleanup command stops all `yes` processes, so avoid running unrelated `yes` commands in the same environment. If CPU is busy but queues are short, record that as utilization without strong saturation.
+Find all three PIDs in the second `top` sample and compare their `%CPU` values with overall idle time. Compare `r` in the second `vmstat` row with `nproc`. Three busy workers may still leave CPUs idle, and the one-minute load average can lag a short burst. If CPU is busy but queues are short, record utilization without strong evidence of saturation. If the kernel log is unavailable, mark errors as unknown.
 
 </details>
 
@@ -805,9 +843,10 @@ Failure layer: the container cgroup limit, not node memory. Next action: name th
 
 ### Success Criteria
 
-All of these criteria are host-only: a learner on the Killercoda ubuntu lab or any local Linux host can complete every one without a Kubernetes cluster.
+You can complete every criterion in Bash on the Ubuntu lab host or a local Linux system with the same tools.
 
 - [ ] Checked CPU utilization, saturation, and errors
+- [ ] Matched all three worker PIDs and confirmed that no exercise jobs remained
 - [ ] Checked memory utilization and swap activity
 - [ ] Checked disk I/O utilization and queue depth
 - [ ] Checked network errors and drops
@@ -828,6 +867,7 @@ All of these criteria are host-only: a learner on the Killercoda ubuntu lab or a
 - [Kubernetes Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
 - [Linux kernel memory management concepts](https://docs.kernel.org/admin-guide/mm/concepts.html)
 - [proc_loadavg manual page](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html)
+- [Bash manual — special parameters, SECONDS, trap and wait](https://manpages.ubuntu.com/manpages/resolute/man1/bash.1.html)
 - [top manual page](https://man7.org/linux/man-pages/man1/top.1.html)
 - [free manual page](https://man7.org/linux/man-pages/man1/free.1.html)
 - [vmstat manual page](https://man7.org/linux/man-pages/man8/vmstat.8.html)
