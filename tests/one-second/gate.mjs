@@ -73,7 +73,8 @@ test('a page without a result is never slow and never passes, unless the same fa
 });
 
 test('pages after the time limit of the job are reported as not measured', async () => {
-  const [result] = await gate([{ path: '/a/' }], {}, () => false, { deadline: 0 });
+  const [result] = await gate([{ path: '/a/', limit: 9 }], {}, () => false,
+    { probe: async () => Array(5).fill({ ready: 1, rest: 0, bytes: 1 }), deadline: 0 });
   assert.equal(result.outcome, 'unmeasured');
 });
 

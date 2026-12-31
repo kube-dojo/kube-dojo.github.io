@@ -9,7 +9,8 @@ import { check, serve } from './check.mjs';
 import { inventory, sample } from './pages.mjs';
 
 const LIMIT = 1000; // ms, as in check.mjs
-export const MARGIN = 200; // ms
+// Main against main, ten runs of 37 pages on GitHub: at most 236 ms apart. A planted 600 ms block: at least 387 ms.
+export const MARGIN = 300; // ms
 // The job has 10 minutes. Stop early enough to say which pages are missing.
 const BUDGET = 7 * 60_000;
 
