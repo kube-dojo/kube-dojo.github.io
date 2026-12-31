@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, matchesGlob } from 'node:path';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { candidate, serve, verdict } from '../../scripts/one-second/check.mjs';
@@ -98,10 +98,9 @@ test('re-running failed jobs completes the night from the shards that already su
   writeFileSync(join(dir, 'gh'), '#!/bin/sh\ncase "$1" in api) date -u +%FT%TZ;; *) echo "[]";; esac\n', { mode: 0o755 });
   // Lay the files out as upload-artifact and download-artifact do with the
   // names in the workflow. The report runs in attempt 10.
-  const wanted = RegExp('^' + setting('pattern', 10).replace('*', '.*') + '$');
   function upload(attempt, shard, failures) {
     const name = setting('name', attempt, shard);
-    if (!wanted.test(name)) return;
+    if (!matchesGlob(name, setting('pattern', 10))) return;
     const root = join(dir, 'parts', workflow.includes('merge-multiple: true') ? '' : name);
     mkdirSync(root, { recursive: true });
     const rows = paths.filter((_, n) => n % SHARDS === shard).map(path => ({ path, failures }));
