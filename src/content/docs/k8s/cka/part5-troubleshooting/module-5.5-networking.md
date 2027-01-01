@@ -468,19 +468,22 @@ spec:
       port: 53
 ```
 
-A temporary policy removal can narrow a diagnosis. In production, use a copied workload or a narrow test namespace. To try the removal here, run this optional block immediately after Step 4a in the disposable cluster below. It uses only the policy that Step 4a created in this terminal. A failed backup stops the test. Even if the request fails, the block restores the policy. If restoration fails, keep the printed backup path and retry `netlab create -f "$backup"` before continuing.
+Optional test with Bash 4+ and `jq`, only after Step 4a succeeds and before 4b. Save the exact deny policy in memory, then [conditionally](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/#updates-to-existing-resources) move its selector off the server for one request. Expect the nginx page. The exit trap attempts restoration even if the request fails. A successful request must be followed by Step 4a’s expected timeout after restoration. If interrupted or the test fails, stop and use Cleanup to discard this private cluster. Never overwrite a replacement.
 
 ```bash
-[[ ${web_policy_created:-} == true ]] && backup=$(mktemp) && echo "$backup" &&
-policy=$(netlab get networkpolicy web-deny-ingress -o json) &&
-jq -e 'select(.metadata.name == "web-deny-ingress" and .spec.podSelector != null)
-  | .metadata = {name: .metadata.name, namespace: .metadata.namespace}' <<< "$policy" > "$backup" &&
-netlab create --dry-run=client -f "$backup" &&
-netlab delete networkpolicy web-deny-ingress && {
-  unset web_policy_created
-  sleep 5 && netlab exec client -- wget -qO- --timeout=2 http://web
-  netlab create -f "$backup" && sleep 5
-}
+( deny=${policy_ids[web-deny-ingress]:?}
+[[ ${policy_test:-} == "${NETLAB_DIR:?}" ]] || exit 1
+backup=$(netlab get networkpolicy web-deny-ingress -o json) &&
+test_policy=$(jq -e --arg id "$deny" 'select(.metadata.uid==$id and .metadata.namespace=="network-lab" and
+  .metadata.name=="web-deny-ingress" and .kind=="NetworkPolicy" and .apiVersion=="networking.k8s.io/v1" and
+  .spec=={podSelector:{matchLabels:{app:"web"}},policyTypes:["Ingress"]} and
+  (.metadata.resourceVersion|length>0)) | .spec.podSelector.matchLabels.app="unused"' <<< "$backup") &&
+changed=$(netlab replace -f - -o json <<< "$test_policy") || exit 1
+trap 'rc=$?; restored=$(jq -e --argjson old "$backup" "select(.metadata.uid==\$old.metadata.uid and (.metadata.resourceVersion|length>0)) | .spec=\$old.spec" <<< "$changed") &&
+  netlab replace -f - <<< "$restored" && sleep 5 || exit 1; (( rc == 0 )) || exit "$rc"
+  netlab_must_fail "download timed out" exec client -- wget -qO- --timeout=2 http://web || exit 1' EXIT
+sleep 5 && netlab exec client -- wget -qO- --timeout=2 http://web
+) || { unset policy_test; false; }
 ```
 
 ### External Access
@@ -895,6 +898,7 @@ The refused connection correlates with an empty EndpointSlice, not with a missin
 This task applies policies one direction at a time so you can see how direction changes the symptom. A NetworkPolicy object proves nothing by itself: the API server stores it whether or not the network plugin enforces it. kind's default network plugin, kindnet, has enforced NetworkPolicy since kind v0.24.0 through the kube-network-policies project, and kind v0.33.0's kindnet still does, but its policy controller fails open: if it cannot start, kindnet logs a line ending `skipping network policies` and filters nothing. So the proof of enforcement is traffic, not a log line: to the same destination and port, a connection the policies allow must succeed while a connection they deny fails. A second BusyBox Pod, `probe`, supplies the denied connection. Policies take effect asynchronously, so each block below that changes a policy waits five seconds before it tests.
 
 ```bash
+( set -eo pipefail
 # The network plugin, and no policies yet.
 netlab -n kube-system get daemonsets
 netlab get networkpolicy
@@ -906,15 +910,21 @@ netlab wait --for=condition=Ready pod/probe --timeout=120s
 # Before any policy, both clients reach the web Pods through the Service.
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 netlab exec probe -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
+)
 ```
 
 Expected: DaemonSets `kindnet` and `kube-proxy`, each with one ready Pod, and `No resources found in network-lab namespace.`; then `pod/probe created`, `pod/probe condition met`, and the nginx title twice. The probe's request is the connection the policies below will deny, and it succeeds now, before any policy exists: that is the first half of the enforcement proof.
 
-**Step 4a — isolate the server for ingress.** This policy selects the `web` Pods and lists only `Ingress`, with no ingress rules:
+**Step 4a — isolate the server for ingress.** Use Bash 4+ for the policy UID records. This policy selects the `web` Pods and lists only `Ingress`, with no ingress rules:
 
 ```bash
-unset web_policy_created
-cat <<'EOF' | netlab create -f - &&
+declare -A policy_ids
+policy_create() {
+  local uid; unset policy_test
+  [[ ${NETLAB_CREATED:-} == true ]] && uid=$(netlab create -o jsonpath='{.metadata.uid}' -f -) &&
+    [[ -n $uid ]] && policy_ids[$1]=$uid
+}
+policy_create web-deny-ingress <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -926,9 +936,9 @@ spec:
   policyTypes:
   - Ingress
 EOF
-sleep 5 && # policies apply asynchronously
+sleep 5 &&
 netlab exec client -- nslookup web.network-lab.svc.cluster.local &&
-netlab_must_fail 'download timed out' exec client -- wget -qO- --timeout=2 http://web && web_policy_created=true
+netlab_must_fail 'download timed out' exec client -- wget -qO- --timeout=2 http://web && policy_test=$NETLAB_DIR
 ```
 
 Expected: the FQDN still resolves, because the client's egress and CoreDNS are not selected; `wget` now fails with a timeout after about two seconds, so the block prints `Failed as expected:` followed by BusyBox's `wget: download timed out`. It is not connection refused, because the policy drops the packets silently. `UNEXPECTED: the command succeeded` means the policy is not enforced yet: wait a few seconds and repeat the `netlab_must_fail` line.
@@ -936,7 +946,7 @@ Expected: the FQDN still resolves, because the client's egress and CoreDNS are n
 **Step 4b — allow the client in.** Add a second ingress policy for the same Pods; policies are additive, so this one opens what the first closed, for this source and port only:
 
 ```bash
-cat <<'EOF' | netlab apply -f -
+[[ ${policy_test:-} == "${NETLAB_DIR:?}" ]] && policy_create web-allow-client <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -956,11 +966,13 @@ spec:
     - protocol: TCP
       port: 80
 EOF
+( set -eo pipefail
 sleep 5  # policies apply asynchronously
 
 # The enforcement proof: the same Service and port, one allowed source and one denied source.
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 netlab_must_fail 'download timed out' exec probe -- wget -qO- --timeout=2 http://web
+)
 ```
 
 Expected: the client's `wget` prints the nginx title again, with `web-deny-ingress` still in place, and the probe's `wget` fails with `Failed as expected:` and `wget: download timed out`. This pair proves that the plugin enforces policy. Both requests go to the same Service and port at the same moment from two BusyBox Pods on the same node that differ, as far as the policies can see, only in their `run` label, so a broken network or a stopped nginx would have failed both, and a plugin that ignores policy would have let both through; the probe's own request succeeded before any policy existed. If the probe's request succeeds instead (`UNEXPECTED: the command succeeded`), wait a few seconds and repeat that line. If it still succeeds, this cluster does not enforce NetworkPolicy, and the remaining steps show nothing until that is fixed. Only then read the plugin's logs for the reason: on kind, `netlab -n kube-system logs daemonset/kindnet | grep 'skipping network policies'` shows whether kindnet's policy controller failed to start. A log line can explain a failed traffic test, but a missing log line proves nothing.
@@ -968,7 +980,7 @@ Expected: the client's `wget` prints the nginx title again, with `web-deny-ingre
 **Step 4c — isolate the client for egress.** Now select the client for `Egress` with no egress rules:
 
 ```bash
-cat <<'EOF' | netlab apply -f -
+policy_create client-deny-egress <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -980,9 +992,11 @@ spec:
   policyTypes:
   - Egress
 EOF
+( set -eo pipefail
 sleep 5  # policies apply asynchronously
 netlab_must_fail 'no servers could be reached' exec client -- nslookup web.network-lab.svc.cluster.local
 netlab_must_fail "bad address 'web'" exec client -- wget -qO- --timeout=2 http://web
+)
 ```
 
 Expected: both fail, and the first failure is DNS; the block prints `Failed as expected:` before each error. `nslookup` waits and then reports `;; connection timed out; no servers could be reached`; `wget` cannot even resolve the name and reports `bad address 'web'` after its own resolver retries, which can take tens of seconds. The ingress side still allows the client; the client's own egress now blocks the query to CoreDNS and the connection to nginx alike. As in Step 4a, `UNEXPECTED: the command succeeded` means the policy is not enforced yet.
@@ -990,7 +1004,7 @@ Expected: both fail, and the first failure is DNS; the block prints `Failed as e
 **Step 4d — allow DNS and the web Pods.** Add an egress policy for the client with two rules: DNS to the CoreDNS Pods, and TCP 80 to the `web` Pods:
 
 ```bash
-cat <<'EOF' | netlab apply -f -
+policy_create client-allow-dns-web <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -1022,10 +1036,12 @@ spec:
     - protocol: TCP
       port: 80
 EOF
+( set -eo pipefail
 sleep 5  # policies apply asynchronously
 netlab exec client -- nslookup web.network-lab.svc.cluster.local
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 netlab get networkpolicy
+)
 ```
 
 Expected: DNS resolves and `wget` prints the nginx title, with all four policies listed. The connection to the Service works even though the rule names Pods, not the ClusterIP, because kindnet's policy engine checks packets in the node's postrouting hook, after kube-proxy has already translated the ClusterIP to a `web` Pod IP. The NetworkPolicy documentation leaves the order of such address rewriting and policy processing to each implementation, so on another plugin, test this pattern rather than assume it.
@@ -1033,13 +1049,19 @@ Expected: DNS resolves and `wget` prints the nginx title, with all four policies
 Finally, remove the four lab policies and confirm the baseline:
 
 ```bash
-netlab delete networkpolicy web-deny-ingress web-allow-client client-deny-egress client-allow-dns-web
+( set -eo pipefail
+for name in web-deny-ingress web-allow-client client-deny-egress client-allow-dns-web; do
+  uid=${policy_ids[$name]:?}
+  netlab delete --raw "/apis/networking.k8s.io/v1/namespaces/network-lab/networkpolicies/$name" -f - \
+    <<< '{"apiVersion":"v1","kind":"DeleteOptions","preconditions":{"uid":"'"$uid"'"}}' || exit 1
+done
 sleep 5  # policies apply asynchronously
 netlab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 netlab exec probe -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
+)
 ```
 
-Expected: four `deleted` lines, then the nginx title twice. The probe's request succeeds again once the policies are gone, so the policies, not the network, blocked it in Step 4b.
+Expected results include four API responses and the nginx title twice. [UID preconditions](https://github.com/kubernetes/apimachinery/blob/v0.37.0/pkg/apis/meta/v1/types.go) protect replacements. If cleanup stops partway, use the cluster Cleanup below.
 
 <details>
 <summary>Solution notes for Task 4</summary>

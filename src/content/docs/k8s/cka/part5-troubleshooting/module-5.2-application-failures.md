@@ -284,22 +284,38 @@ OOMKilled is especially easy to misread because the visible symptom may look lik
 
 The budget that ran out is not always the container's own limit. With Pod-level resources, beta and on by default since Kubernetes 1.34 (**Kubernetes 1.38 difference:** [Stable](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L476); an exam cluster on 1.37 still runs the beta), `spec.resources.limits.memory` caps all of a Pod's containers together, and a container without its own memory limit gets the Pod-level limit. Raising one container's limit then leaves the Pod-level cap unchanged. The node can also run out of memory as a whole before the kubelet can evict anything; the kernel OOM killer then picks processes by an `oom_score_adj` that follows each Pod's QoS class. So read the container's limit, the Pod-level limit and the node's memory state before you decide which budget the termination reason points to. <!-- exam-version-literal: historical 1.34 1.37 1.38 -->
 
-The CKA exam usually rewards the direct correction, but production work requires one more question: why was this limit wrong for this workload? A startup spike may call for a higher limit or smaller preload. A true leak may require rollback or code repair. A batch task placed in a request-serving Deployment may need a Job or separate worker. The Kubernetes symptom tells you the enforcement event; it does not automatically choose the long-term capacity design. Set the Bash variables `kubeconfig`, `context`, `namespace`, `pod`, `name` (the Deployment) and `container` before using this example with `jq`. Confirm the Pod has room for 512Mi. The patch checks for a 256Mi limit on that container and rolls out replacement Pods.
+The CKA exam usually rewards the direct correction, but production work requires one more question: why was this limit wrong for this workload? A startup spike may call for a higher limit or smaller preload. A true leak may require rollback or code repair. A batch task placed in a request-serving Deployment may need a Job or separate worker. The Kubernetes symptom tells you the enforcement event; it does not automatically choose the long-term capacity design.
+
+Use Bash and `jq` for a running practice Pod with metrics and an OOMKilled last termination for the chosen container. Set `kubeconfig`, `context`, `namespace`, `pod` and `container`. From your own Deployment's creation record, enter its name and UID when prompted. Confirm that the Pod budget allows 512Mi. Follow the Pod’s controlling ReplicaSet to that Deployment. The [conditional patch](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/#updates-to-existing-resources) raises only that container from 256Mi to 512Mi and stops on a stale read. Recheck the diagnosis before retrying.
 
 ```bash
+( set -o pipefail
 target=(kubectl --kubeconfig "${kubeconfig:?}" --context "${context:?}" -n "${namespace:?}")
-"${target[@]}" describe pod "${pod:?}" | grep -i oom
+# Check for OOMKilled status
+read -r -p 'Practice Deployment name and UID: ' name expected </dev/tty && [[ -n $name && -n $expected ]] &&
+"${target[@]}" describe pod "${pod:?}" | grep -i oom &&
 
 # Check memory limits: Pod-level first, then each container's own
-"${target[@]}" get pod "$pod" -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}'
+"${target[@]}" get pod "$pod" -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}' &&
 
 # Check actual memory usage (if pod is running)
-"${target[@]}" top pod "$pod"
+"${target[@]}" top pod "$pod" &&
 
 # Fix: Increase memory limit
-template=$("${target[@]}" get deployment "${name:?}" -o json) &&
-jq -e --arg c "${container:?}" 'any(.spec.template.spec.containers[]; .name == $c and .resources.limits.memory == "256Mi")' <<< "$template" &&
-"${target[@]}" patch deployment "$name" -p "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"$container\",\"resources\":{\"limits\":{\"memory\":\"512Mi\"}}}]}}}}"
+owner() { jq -er --arg kind "$1" '.metadata.ownerReferences[] | select(.controller and .kind == $kind) | [.name,.uid] | @tsv'; } &&
+p=$("${target[@]}" get pod "$pod" -o json) && ref=$(owner ReplicaSet <<< "$p") &&
+jq -e --arg c "${container:?}" 'any(.status.containerStatuses[]; .name==$c and .lastState.terminated.reason=="OOMKilled")' <<< "$p" &&
+rs=$("${target[@]}" get rs "${ref%%$'\t'*}" -o json) &&
+rs_id=$(jq -er .metadata.uid <<< "$rs") && [[ -n $rs_id && $rs_id == "${ref#*$'\t'}" ]] &&
+dep=$(owner Deployment <<< "$rs") && [[ $dep == "$name"$'\t'"$expected" ]] &&
+d=$("${target[@]}" get deployment "$name" -o json) &&
+patch=$(jq -e --arg c "${container:?}" --arg id "$expected" '
+  select(.metadata.uid==$id and (.metadata.resourceVersion|length>0)) |
+  select(any(.spec.template.spec.containers[]; .name==$c and .resources.limits.memory=="256Mi")) |
+  {metadata:{uid:$id,resourceVersion:.metadata.resourceVersion},
+   spec:{template:{spec:{containers:[{name:$c,resources:{limits:{memory:"512Mi"}}}]}}}}' <<< "$d") &&
+"${target[@]}" patch deployment "$name" --type=strategic -p "$patch"
+)
 ```
 
 For a Pod that a controller owns, the template is the durable fix: a patched Pod is replaced from the old template on its next recreation. A running Pod can also be resized in place through its `resize` subresource (`kubectl patch pod <pod> --subresource resize ...`): stable since Kubernetes 1.35 for container resources, beta and on by default since 1.36 for Pod-level resources (**Kubernetes 1.38 difference:** [Stable](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474)), and stable in 1.37 for init containers. A resize cannot change the Pod's QoS class, so a Guaranteed Pod needs its memory request and limit raised together. <!-- exam-version-literal: historical 1.35 1.36 1.37 1.38 -->
