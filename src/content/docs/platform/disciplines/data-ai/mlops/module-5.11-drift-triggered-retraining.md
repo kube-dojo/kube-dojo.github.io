@@ -741,7 +741,7 @@ spec:
             template: run-retraining
     - name: claim-window
       container:
-        image: bitnami/kubectl:1.35
+        image: alpine/k8s:1.36.8
         command:
           - /bin/sh
           - -c
@@ -1184,7 +1184,7 @@ spec:
   templates:
     - name: rollback
       container:
-        image: bitnami/kubectl:1.35
+        image: alpine/k8s:1.36.8
         command:
           - /bin/sh
           - -c
