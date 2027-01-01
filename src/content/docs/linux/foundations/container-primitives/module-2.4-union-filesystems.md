@@ -26,7 +26,9 @@ You should be able to mount and unmount a filesystem, read `ls -l` output, and s
 - [Module 1.3: Filesystem Hierarchy](/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy/), because this module stacks several directory trees into one.
 - [Module 2.1: Linux Namespaces](/linux/foundations/container-primitives/module-2.1-namespaces/), because each container sees its stack through a mount namespace of its own.
 
-Use a Linux machine that you may break and rebuild, such as a virtual machine with Ubuntu 24.04 LTS. You need `sudo`. The first worked example needs nothing else. The other examples and the exercise also need Docker Engine with the `buildx` plugin. You do not need a Kubernetes cluster.
+**Lesson advice.** Use a Linux machine that you may break and rebuild, such as a virtual machine with Ubuntu 24.04 LTS.
+
+You need `sudo`. The first worked example does not use Docker. The other examples and the exercise use Docker Engine with the `buildx` plugin. You do not need a Kubernetes cluster.
 
 ## Learning Outcomes
 
@@ -44,13 +46,13 @@ After this module, you will be able to:
 
 Both of them deleted something, and neither freed any space. They looked at the one directory tree that the container shows, and the bytes were in another one.
 
-A container runtime does not copy an image for each container. It stacks directories and shows them as one tree. That is why a hundred containers can share one image and start quickly. It is also why "delete", "change" and "rename" do something else here than on an ordinary disk. If you know the rules, you can say where every byte is, and what really removes it.
+With OverlayFS, a container runtime does not copy the image for each container. It stacks directories and shows them as one tree. So a hundred containers can share one image, and [each new container needs only a thin writable layer of its own](https://docs.docker.com/engine/storage/drivers/#copying-makes-containers-efficient). This is also why "delete", "change" and "rename" can do something else here than on an ordinary disk. This module shows you where the bytes are, and what removes them.
 
 ## One Image, Many Containers
 
-A container needs a complete directory tree: a shell, libraries, a language runtime, and the application. If each container got its own copy, a hundred containers of a 500 MB image would need 50 GB, and each start would have to wait for a copy.
+A container needs a directory tree with the files that its program uses: for example libraries, a language runtime, and the application. If each container got its own copy, a hundred containers of a 500 MB image would need 50 GB. [Creating each container would also take longer](https://docs.docker.com/engine/storage/drivers/#copying-makes-containers-efficient).
 
-A **union filesystem** avoids the copy. It shows several directories as one. The lower ones are only read, so many containers can use them at the same time. On top, each container gets one directory of its own, and all its changes go there:
+A **union filesystem** avoids the copy. It shows several directories as one. The lower ones are only read, so many containers can use them at the same time. On top, each container gets one directory of its own. What the container changes in this tree goes there:
 
 ```mermaid
 flowchart TB
@@ -70,24 +72,24 @@ flowchart TB
     U2 --> L3
 ```
 
-A layer is nothing mysterious. On the host it is a directory with files. The stack only decides which file you see when several layers have one at the same path.
+With OverlayFS, each layer is a directory with files on the host. When several layers have a file at the same path, the order of the stack decides which one you see.
 
 ## OverlayFS: Four Directories
 
-[OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) is the union filesystem in the Linux kernel, and the one that Docker and containerd normally use. One mount has four parts:
+[OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) is a union filesystem in the Linux kernel. [containerd](https://github.com/containerd/containerd/blob/main/docs/snapshotters/README.md) and [Docker](https://docs.docker.com/engine/storage/drivers/select-storage-driver/) use it by default. One mount has four parts:
 
 | Option | Role |
 |--------|------|
-| `lowerdir` | One or more directories, separated by `:`. The first one is the top. OverlayFS never writes to them. In a container these are the image layers |
-| `upperdir` | The writable directory. All changes go here. In a container this is the writable layer |
-| `workdir` | An empty directory that OverlayFS needs for its own work. It must be on the same filesystem as `upperdir` |
+| `lowerdir` | One or more directories, separated by `:`. The first one is the top. OverlayFS does not change them. In a container these are the image layers |
+| `upperdir` | The writable directory. Changes in the merged tree go here. In a container this is the writable layer |
+| `workdir` | An [empty directory](https://man7.org/linux/man-pages/man8/mount.8.html) that OverlayFS uses internally. It must be on the same filesystem as `upperdir` |
 | The mount point | The merged tree. This is what the container sees as `/` |
 
-When you open a path, OverlayFS looks from the top down and takes the first file that it finds. Directories are different: if several layers have the same directory, you see [the names from all of them together](https://docs.kernel.org/filesystems/overlayfs.html#directories).
+When you open a file, you get it from the highest layer that has it. Directories are different: if several layers have the same directory, you see [the names from all of them together](https://docs.kernel.org/filesystems/overlayfs.html#directories). An upper layer can also hide names of the layers below it. You see how in the next example.
 
 ### Worked Example: Follow Three Files
 
-You can do without a container what a runtime does for each one. This block creates the four directories, puts three files into the lower one, and mounts the stack:
+You can also make such a mount by hand, without a container. This block creates the four directories, puts three files into the lower one, and mounts the stack:
 
 ```bash
 DEMO=$(mktemp -d /var/tmp/overlay-demo.XXXXXX) && cd "$DEMO" && {
@@ -113,7 +115,7 @@ cd "${DEMO:?set DEMO to the printed directory}" && {
 }
 ```
 
-The last part of the output looks like this:
+The last part of the output looks like this. Your user name, the dates and the `total` can differ:
 
 ```text
 == merged
@@ -133,9 +135,9 @@ read.txt
 
 Go through it file by file:
 
-- `read.txt` is not in `upper`. Reading copies nothing.
-- `change.txt` is there with both lines. OverlayFS copied the whole file up and then added your line to the copy.
-- `delete.txt` is there too, but it is not an ordinary file. The `c` and the numbers `0, 0` mark a character device with the number 0/0. This is a [whiteout](https://docs.kernel.org/filesystems/overlayfs.html#whiteouts-and-opaque-directories). It says: "whatever the layers below have at this name, do not show it."
+- `read.txt` is not in `upper`. Reading it copied nothing.
+- `change.txt` is there with both lines. OverlayFS copied the whole file up, and your line was added to the copy.
+- `delete.txt` is there too, but it is not an ordinary file. The `c` marks a character device, and `0, 0` is its device number. This is a [whiteout](https://docs.kernel.org/filesystems/overlayfs.html#whiteouts-and-opaque-directories). It hides whatever the layers below have at this name.
 - `lower` still has all three files, with their old contents.
 
 Unmount and remove the example. You can repeat this block, also in a new terminal after you set `DEMO` to the printed directory:
@@ -159,28 +161,30 @@ esac
 | Create a file | Creates it there |
 | Change a file from a lower layer | Copies the file up, then changes the copy |
 | Delete a file from a lower layer | Creates a whiteout with this name |
-| Delete a file that exists only in the upper layer | Removes it. The space is free |
+| Delete a file that exists only in the upper layer | Removes it. Its space is free when no process has the file open any more |
 | Delete a directory from a lower layer and create it again | Creates an **opaque** directory. It hides everything that the lower one contains |
 | Rename a file from a lower layer | Copies it up under the new name, and leaves a whiteout at the old one |
 | Rename a directory from a lower layer | Depends on the option `redirect_dir`, see below |
 
-The last row surprises programs. By default, [`rename()` of such a directory fails](https://docs.kernel.org/filesystems/overlayfs.html#renaming-directories) with the error `EXDEV`, `Invalid cross-device link`, as if the target were on another disk. `mv` knows this error and copies the whole tree instead. A program that calls `rename()` itself and does not expect the error fails in the container, although it works on an ordinary disk.
+The last row can surprise a program. By default, [`rename()` of such a directory fails](https://docs.kernel.org/filesystems/overlayfs.html#renaming-directories) with the error `EXDEV`, `Invalid cross-device link`. This is the error for a target on another filesystem. `mv` handles this error: it copies the whole tree instead. A program that calls `rename()` itself has to handle the error too. Otherwise it cannot rename the directory in the container, although the same call works on an ordinary disk.
 
-A host can also have the option `redirect_dir` switched on. Then the rename works, and OverlayFS stores only a mark that points to the old place. `cat /sys/module/overlay/parameters/redirect_dir` prints `Y` or `N` for your machine. So the same image can work on one host and fail on the next. A program that must run everywhere has to handle the error.
+A host can also have the option `redirect_dir` switched on. Then the rename works. OverlayFS copies up the directory without its contents, and stores a mark with the path of the old place. `cat /sys/module/overlay/parameters/redirect_dir` prints `Y` or `N`, the default of your machine. So the same image can work on one host and fail on the next. Docker's documentation says that [an application has to handle the error](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#renaming-directories).
 
 > **Pause and predict:** A container deletes a 2 GB directory that came with its image. What happens to the free space on the host? Would it be different if the container had created the directory itself?
 
 <details>
 <summary>Check your prediction</summary>
 
-Nothing becomes free. The files are in an image layer, which OverlayFS never changes. The writable layer gets one whiteout, and other containers from this image still see the files. If the container had created the directory itself, the files would be in its own writable layer, and deleting them would really remove them. So before you delete something to gain space, find out which layer has it.
+Nothing becomes free. The files are in an image layer, which OverlayFS does not change. The writable layer gets one whiteout, and other containers from this image still see the files. If the container had created the directory itself, the files would be in its own writable layer, and deleting them would really remove them.
+
+**Lesson advice.** Before you delete something to gain space, find out which layer has it.
 </details>
 
 ## Copy-Up: The Price of a Small Change
 
-The copy from a lower layer to the upper one is called **copy-up**. It copies [the whole file, not only the part that changes](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#modifying-files-or-directories). For a small configuration file you never notice it. For a large file it decides everything: append one line to a 5 GB file from the image, and the writable layer grows by about 5 GB.
+The copy from a lower layer to the upper one is called **copy-up**. It copies [the whole file, not only the part that changes](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#modifying-files-or-directories). With a small configuration file this costs little. With a large file it matters: append one line to a 5 GB file from the image, and the writable layer grows by about 5 GB.
 
-What starts it is also wider than "I changed the contents":
+New contents are not the only thing that starts a copy-up:
 
 | Operation on a large file from the image | What is copied |
 |---|---|
@@ -191,18 +195,22 @@ What starts it is also wider than "I changed the contents":
 | Overwrite it from the beginning, as `>` does | No old contents, because they are thrown away anyway |
 | Change it a second time | Nothing. The copy is already there |
 
-The row with `chmod` and `chown` matters in Dockerfiles. `RUN chown -R app /app` in its own step stores every file below `/app` a second time. `COPY --chown=app . /app` sets the owner when it stores the files, and there is no second copy.
+The row with `chmod` and `chown` matters in Dockerfiles. `RUN chown -R app /app` in its own step [stores the files that it changes a second time](https://docs.docker.com/engine/storage/drivers/#copying-makes-containers-efficient). `COPY --chown=app . /app` sets the owner when it stores the files, so this second copy is not needed.
 
-One exception: if the upper and the lower layer are on the same filesystem and it can share blocks between files, as XFS and Btrfs can, OverlayFS [first asks the filesystem to share the blocks](https://github.com/torvalds/linux/blob/master/fs/overlayfs/copy_up.c) instead of copying them. The file still looks full size in the upper layer, but the disk does not lose that much space. On ext4 the copy is a real one.
+There is an exception. XFS and Btrfs can share blocks between files. If the upper and the lower layer are on the same filesystem of this kind, OverlayFS [first asks the filesystem to share the blocks](https://github.com/torvalds/linux/blob/master/fs/overlayfs/copy_up.c) instead of copying them. The new file has its full size, but at first it uses the same blocks on the disk as the old one. ext4 does not offer this, so there the copy is a real one.
 
-So there are two kinds of data that should not live in the layers at all: large files that change, and files that change all the time. For them, mount a **volume**. A volume is an ordinary directory of the host that is mounted into the tree of the container. Below its mount point there is no OverlayFS, no copy-up, and no whiteout.
+**Lesson advice.** Keep two kinds of data out of the layers: large files that change, and files that change all the time. Put them on a **volume**.
+
+A Docker volume is [a directory on the host](https://docs.docker.com/engine/storage/volumes/) that Docker mounts into the tree of the container. Volumes [bypass the storage of the layers](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#performance-best-practices). So below the mount point there is no copy-up and no whiteout.
 
 > **Pause and predict:** An image contains a database file of 3 GB. Ten containers start from it. Each one opens the file for reading and writing, and runs one query that only reads. How much disk space do the containers use on an ext4 host?
 
 <details>
 <summary>Check your prediction</summary>
 
-About 30 GB. The way the file is opened decides, not what follows. Opening for writing is enough to copy the file up, and each container has a writable layer of its own. If the program opened the file only for reading, the answer would be almost nothing. So look for a read-only mode of the application, and put data that has to change on a volume.
+About 30 GB. The way the file is opened decides, not what follows. Opening for writing is enough to copy the file up, and each container has a writable layer of its own. If the program opened the file only for reading, there would be no copies.
+
+**Lesson advice.** Look for a read-only mode of the application, and put data that has to change on a volume.
 </details>
 
 ## Image Layers: The Past Stays
@@ -243,7 +251,7 @@ docker history --format '{{.Size}} {{.CreatedBy}}' "$TAG-later"
 docker history --format '{{.Size}} {{.CreatedBy}}' "$TAG-same"
 ```
 
-In the first image, the step with `dd` keeps its 21 MB, and the step with `rm` has almost no size. The file is invisible in every container, and every machine that pulls the image still has to store it. In the second image, the file was gone when the step ended, and only the state at the end of a step is recorded.
+In the first image, the step with `dd` keeps its 21 MB, and the step with `rm` has almost no size. A container of this image does not show the file, but every machine that stores the image also stores the file. In the second image, the file was gone when the step ended, and a layer records only the state at the end of a step.
 
 Remove the two images. In a new terminal, set `TAG` to the printed value first:
 
@@ -251,22 +259,26 @@ Remove the two images. In a new terminal, set `TAG` to the printed value first:
 docker rmi "${TAG:?set TAG to the printed value}-later" "$TAG-same"
 ```
 
-`No such image` means that they are already gone. The base image and the build cache stay, because other builds may use them.
+`No such image` means that Docker has no image with this name. The base image and the build cache stay, because other builds may use them.
 
-The same rule makes a mistake with a secret permanent. A key that one step copies into the image and a later step deletes is still in the earlier layer, and whoever can pull the image can read it. Deleting it in a new layer repairs nothing. Treat the key as published: revoke it, and build the image again without it. Two habits prevent this:
+The same rule keeps a secret in an image. A key that one step copies into the image and a later step deletes is still in the earlier layer, and whoever can pull the image can read it. Deleting it in a new layer does not change the earlier one.
 
-- A [`.dockerignore`](https://docs.docker.com/build/concepts/context/#dockerignore-files) file keeps files such as `.env`, `.git` and `node_modules` out of the build, so that `COPY . .` cannot take them.
+**Lesson advice.** Treat such a key as published: revoke it, and build the image again without it.
+
+Two features of the build keep a secret out of the layers:
+
+- A [`.dockerignore`](https://docs.docker.com/build/concepts/context/#dockerignore-files) file can keep files such as `.env`, `.git` and `node_modules` out of the build, so that `COPY . .` does not take them.
 - If a step needs a secret, [`RUN --mount=type=secret`](https://docs.docker.com/build/building/secrets/) shows it to this one step and does not store it in a layer.
 
 ### The Order Decides What Is Built Again
 
-Docker keeps the result of each step and uses it again if nothing changed. [The rules](https://docs.docker.com/build/cache/invalidation/) are simple:
+Docker keeps the result of each step and uses it again if nothing changed. These are [the basic rules](https://docs.docker.com/build/cache/invalidation/):
 
-- For `COPY` and `ADD` it compares the files. Another modification time alone does not count.
-- For `RUN` it compares only the text of the command. It does not know that a package server has a newer version.
+- For `COPY` and `ADD` it checks whether the files changed. Another modification time alone does not count.
+- For a `RUN` step like the ones below it compares only the text of the command. It does not notice that a package server has a newer version.
 - After the first step that has to run again, all later steps run again too.
 
-So put what is expensive and changes rarely before what is cheap and changes often:
+Docker's documentation recommends [to order the steps from less frequently changed to more frequently changed](https://docs.docker.com/build/cache/invalidation/#general-rules). Compare these two files:
 
 ```dockerfile
 # Every change to the code repeats the installation
@@ -285,7 +297,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 ```
 
-The second rule explains why `apt-get update` should never stand alone. As a separate step it can come from the cache for months, and the installation after it works with an old package list. [Put both into one step](https://docs.docker.com/build/building/best-practices/#apt-get), and delete the list there:
+The second rule explains a problem with a separate `apt-get update`. This step can come from the cache for months, and the installation after it works with an old package list. [Put both into one step](https://docs.docker.com/build/building/best-practices/#apt-get), and delete the list there:
 
 ```dockerfile
 FROM ubuntu:24.04
@@ -298,27 +310,27 @@ When a build needs large tools that the result does not need, a [multi-stage bui
 
 ## Where Did the Space Go?
 
-"The container uses too much disk" can mean six different places. Each has its own command, and most of these commands are blind to the other places:
+"The container uses too much disk" can mean six different places. None of the commands in this table shows all of them:
 
 | Place | What puts bytes there | Where you look |
 |---|---|---|
 | Image layers | `docker pull`, `docker build` | `docker system df`, `docker history <image>` |
 | Writable layer | The application writes to a path without a volume | `docker ps -s` for the size, `docker diff <container>` for the paths |
-| Container log | The application writes to standard output | The size of the file that `docker inspect -f '{{.LogPath}}' <container>` names |
+| Container log | The application writes to standard output | The size of the file that `docker inspect -f '{{.LogPath}}' <container>` names, and of older log files next to it |
 | Volume | The application writes below a mount point | `docker system df -v` |
 | Deleted file that is still open | A process deletes a file and does not close it | The entries marked `(deleted)` in `/proc/<pid>/fd` |
 | Build cache | Every build | `docker system df` |
 
 Four details save you from a wrong conclusion:
 
-- **`docker ps -s` prints two numbers.** `40MB (virtual 48MB)` means 40 MB in the writable layer. [The virtual size adds the image](https://docs.docker.com/engine/storage/drivers/#container-size-on-disk), and all containers of this image share that part. Never add up virtual sizes.
-- **It does not count logs and volumes.** A container can show `0B` and still fill the disk. Docker's default log driver `json-file` [has no size limit](https://docs.docker.com/engine/logging/drivers/json-file/) unless you set `max-size`.
-- **A deleted file keeps its space until the last process closes it.** [Only then is it really removed](https://man7.org/linux/man-pages/man2/unlink.2.html). No path leads to it any more, so `du` and `docker ps -s` do not see it, and `df` does.
+- **`docker ps -s` prints two numbers.** `40MB (virtual 48MB)` means 40 MB in the writable layer. [The virtual size adds the image](https://docs.docker.com/engine/storage/drivers/#container-size-on-disk), and all containers of this image share that part. So the sum of the virtual sizes is too large.
+- **It does not count logs and volumes.** A container can show `0B` and still use a lot of disk space. Docker's default log driver `json-file` [has no size limit](https://docs.docker.com/engine/logging/drivers/json-file/) unless you set `max-size`. To prevent a full disk, Docker recommends [the `local` driver](https://docs.docker.com/engine/logging/configure/), which rotates its logs by default.
+- **A deleted file keeps its space until the last process closes it.** [Only then is it really removed](https://man7.org/linux/man-pages/man2/unlink.2.html). `du` and `docker ps -s` add up the files that they find in a directory tree, so they miss it. `df` reports the free space of the whole filesystem, so there the space is still missing.
 - **One image can take more space than its layers.** The newer image store of Docker [keeps the compressed download as well as the unpacked files](https://docs.docker.com/engine/storage/containerd/#disk-space-usage).
 
 ### Worked Example: From the Container to the Directory
 
-This starts a container that writes 30 MB, and asks Docker about it:
+This starts a container, writes 30 MB in it, and asks Docker about it:
 
 ```bash
 BOX=overlay-demo-$(cat /proc/sys/kernel/random/uuid)
@@ -340,7 +352,7 @@ echo "$UPPER"
 sudo ls -l "${UPPER:?the root of this container is not an OverlayFS mount}/var/cache"
 ```
 
-This is the same file, seen from the host. The path depends on the storage backend. That is why you read it from the mount and do not guess it. Look, but [never change anything there by hand](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#image-and-container-layers-on-disk): the runtime keeps its own records about these directories. Remove the container with the runtime, and the directory goes with it:
+This is the same file, seen from the host. The path depends on the storage backend, so the block reads it from the mount. Look, but [do not change anything there](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#image-and-container-layers-on-disk): Docker manages these files and directories. Remove the container with Docker, and its writable layer goes with it:
 
 ```bash
 docker rm -f "${BOX:?set BOX to the printed name}"
@@ -348,31 +360,33 @@ docker rm -f "${BOX:?set BOX to the printed name}"
 
 ### What `prune` Removes, and What It Does Not
 
-`docker system prune` [removes stopped containers, unused networks, images without a name, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). With `-a` it also removes every image that no container uses, and with `--volumes` also unused anonymous volumes. It does not touch a running container, its writable layer, or its log. So it cannot help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
+`docker system prune` [removes stopped containers, unused networks, images without a name, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). With `-a` it also removes every image that no container uses and the whole build cache, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. The writable layer and the log of a running container stay, so it does not help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
 
 ### The Same Places in Kubernetes
 
-Kubernetes changes nothing about OverlayFS. It adds rules about how long data lives and who has to leave when the disk is full:
+On a Kubernetes node, a [container runtime](https://v1-35.docs.kubernetes.io/docs/concepts/containers/) such as containerd still stacks the layers. Kubernetes adds rules about how long data lives, and about which Pod has to leave when the disk is full:
 
-- **A restarted container starts with a new writable layer.** After a crash, the kubelet [starts the container again with a clean state](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/), and what it wrote before is lost to the application. An `emptyDir` volume survives this. It is deleted together with the Pod. Data that must outlive the Pod needs a persistent volume.
-- **Logs, writable layers and `emptyDir` count together** as [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/). A Pod that uses more than its limit for `ephemeral-storage` is evicted. Without limits, one Pod can bring the node under disk pressure, and then [other Pods may be evicted as well](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/).
-- **The kubelet rotates container logs**, [by default at 10 MiB and with 5 files](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation). That covers standard output. It does not cover a log file that the application writes inside the container.
+- **A restarted container starts with a clean state.** After a crash, [the kubelet restarts the container, and the files that it wrote before are lost](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/). An `emptyDir` volume survives a crash of the container. It is deleted when the Pod is removed from the node. A persistent volume can outlive the Pod. `docker restart` is different: it starts the same container again, and its writable layer stays.
+- **Logs, writable layers and `emptyDir` count together** as [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/). An `emptyDir` in memory counts as memory instead. The kubelet marks a Pod for eviction when it uses more than its limit for `ephemeral-storage`. Without limits, one Pod can use up the disk of the node, and then [other Pods may be evicted as well](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/).
+- **The kubelet rotates container logs**, [by default at 10 MiB and with 5 files](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation). These are the logs that containers write to standard output and standard error. A log file that the application writes inside the container is not one of them.
 
 ## Which Storage Backend?
 
-OverlayFS is not the only way to share layers. This table compares how the backends of Docker and containerd do it:
+Docker and containerd can also store layers in other ways. This table compares some of their backends:
 
 | Backend | How it shares and changes | When you meet it |
 |---|---|---|
 | `overlayfs` | OverlayFS. Copies whole files up | containerd by default, and Docker with the containerd image store |
 | `overlay2` | The same kernel feature, with other directories on the host | Docker with the older image store |
 | `fuse-overlayfs` | The same idea in a user program | Docker without root on kernels before 5.11 |
-| `btrfs`, `zfs` | Snapshots of the filesystem itself. Copies only the changed blocks | Hosts that already use this filesystem |
+| `btrfs`, `zfs` | Snapshots of the filesystem itself. Copies only the changed blocks | Hosts where Docker or containerd stores its data on this filesystem |
 | `vfs` (Docker), `native` (containerd) | Shares nothing. Every layer is a full copy | Tests, and places where nothing else works |
 
-The third column decides more often than the second. OverlayFS is part of the official kernel and works on the usual filesystems, so there is nothing to set up. For XFS there is one condition: it must be [formatted with `ftype=1`](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#prerequisites). Btrfs and ZFS are better at small changes in large files. But a volume solves that problem too, and [each of them needs its own filesystem and more maintenance](https://docs.docker.com/engine/storage/drivers/select-storage-driver/).
+**Lesson advice.** Read the third column first: what does your host already have?
 
-> **Snapshot — as of 2026-12. Verify before you rely on it.** New installations of Docker Engine 29 and later use [the containerd image store](https://docs.docker.com/engine/storage/containerd/) and report `overlayfs`. An engine that was upgraded keeps `overlay2`. Instructions that mention `aufs` or `devicemapper` for Docker are old: [Docker removed them in versions 24 and 25](https://docs.docker.com/engine/deprecated/).
+OverlayFS is part of the official kernel, and `overlay2` [needs no extra configuration](https://docs.docker.com/engine/storage/drivers/select-storage-driver/). For XFS there is one condition: it must be [formatted with `ftype=1`](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/#prerequisites). Btrfs and ZFS [perform better when a container writes a lot, but not as well as a volume](https://docs.docker.com/engine/storage/drivers/select-storage-driver/#suitability-for-your-workload). They also need more setup and maintenance.
+
+> **Snapshot — as of 2027-01. Verify before you rely on it.** New installations of Docker Engine 29 and later use [the containerd image store](https://docs.docker.com/engine/storage/containerd/) and report `overlayfs`. An engine that was upgraded keeps its older storage driver, such as `overlay2`, until you switch. Instructions that mention `aufs` or `devicemapper` for Docker are old: [Docker removed them in versions 24 and 25](https://docs.docker.com/engine/deprecated/).
 
 This prints what your Docker uses:
 
@@ -384,57 +398,61 @@ docker info --format '{{.Driver}}'
 
 ### Pattern: Decide per Path
 
-Go through the paths that an application writes to, and give each one a home: writable layer, temporary volume or lasting volume. Write the list down next to the manifest. Later it answers which data a restart may delete, and what a disk limit has to cover.
+**Lesson advice.** Go through the paths that an application writes to, and give each one a home: writable layer, temporary volume or lasting volume. Write the list down next to the manifest. Later it tells you which data a restart may delete, and what a disk limit has to cover.
 
 ### Pattern: Make the Root Filesystem Read-Only
 
-With `docker run --read-only`, or `readOnlyRootFilesystem: true` in Kubernetes, a write to a path without a volume fails at once. You learn about the forgotten path in the first test and not from a full disk. The price is that you have to provide a volume for each path that the application really needs, such as `/tmp`.
+With `docker run --read-only`, or [`readOnlyRootFilesystem: true`](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/) in Kubernetes, the root filesystem of the container is read-only. A write to a path without a volume fails.
+
+**Lesson advice.** Use this in a test to find the paths that you forgot. Then provide a volume for each path that the application really needs, such as `/tmp`.
 
 ### Pattern: Clean Up in the Step That Makes the Mess
 
-Whatever a step downloads and does not leave for the application, it deletes before it ends. If that makes the step unreadable, use a multi-stage build.
+**Lesson advice.** If a step downloads something that the application does not need, delete it before the step ends. If that makes the step hard to read, use a multi-stage build.
 
 ### Anti-Pattern: A Database Without a Volume
 
-It works in every test, because nobody removes the container in a test. The first update replaces it, and the new container starts with the empty database from the image.
+This can work in every test in which nobody removes the container. But its writable layer is deleted together with it. If an update replaces the container, the new one starts with the files from the image, without the data that was added since.
 
 ### Anti-Pattern: `prune` in a Nightly Job as the Answer to a Full Disk
 
-If the growth comes from a running container, the job frees nothing. If it comes from images that you need again, the next deployment downloads them again. In both cases the cause stays, and somebody who needs a stopped container for an investigation finds nothing.
+If the growth comes from a running container, the job does not stop it. If the job removes images that you need again, the next deployment has to download them again. In both cases the cause stays. The job also removes stopped containers, even if somebody still wanted to examine one.
 
 ### Anti-Pattern: Repairing Files Below `/var/lib/docker`
 
-It looks like an ordinary directory tree. But a file in an image layer belongs to every container of this image, and the runtime does not know about your change.
+It looks like an ordinary directory tree. But a file in an image layer belongs to every container of this image. The kernel documentation also says that [changes to the layers of a mounted overlay are not allowed](https://docs.kernel.org/filesystems/overlayfs.html#changes-to-underlying-filesystems), and that the result is undefined.
 
 ## Decision Framework
 
-First ask what kind of data it is:
+**Lesson advice.** First ask what kind of data it is:
 
 | The data | Its place | Why |
 |---|---|---|
 | Changes only with a new version of the application | Image | Stored once for all containers |
-| Small, and worthless after a restart | Writable layer | Nothing to set up |
-| Large or often changed, and worthless after a restart | A temporary volume (`emptyDir` in Kubernetes), or `tmpfs` for a small amount in memory | No copy-up, and you see its size separately |
-| Must survive an update | A named or persistent volume, or a service outside | It has a life of its own, and you can back it up |
-| A secret | None of these. Mount it at run time | Layers keep it for everybody who has the image |
+| Small, and worthless when the container is replaced | Writable layer | Nothing to set up |
+| Large or often changed, and worthless when the container is replaced | A temporary volume (`emptyDir` in Kubernetes), or `tmpfs` for a small amount in memory | No copy-up, and the writable layer stays small |
+| Must survive an update | A named or persistent volume, or a service outside | It can outlive the container |
+| A secret | None of these. Mount it at run time | A layer keeps it for everybody who has the image |
 
-If a disk is full already, ask in this order:
+**Lesson advice.** If a disk is full already, ask in this order:
 
 1. **Which filesystem is full?** `df -h` for the space and `df -i` for inodes. Many small files can use up the inodes while there is still space.
-2. **Which of the six places grows?** Use the table in "Where Did the Space Go?". One command that shows `0B` proves only that this place is not the one.
+2. **Which of the six places grows?** Use the table in "Where Did the Space Go?". A command that shows `0B` rules out only the place that it measures.
 3. **Who writes there, and does it stop by itself?** Free the space, and then change the cause: a limit, a volume, or a repair in the application.
 
 ## Did You Know?
 
-- **OverlayFS came late.** It has been in the official kernel [since version 3.18](https://kernelnewbies.org/Linux_3.18) of December 2014.
+- **OverlayFS was not always there.** It has been in the Linux kernel [since version 3.18](https://man7.org/linux/man-pages/man8/mount.8.html).
 - **A layer cannot contain a file named `.wh.something`.** The prefix is reserved for whiteouts, and the [image specification](https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts) says so.
 - **The lower layer of an overlay can be an overlay itself.** The [kernel documentation](https://docs.kernel.org/filesystems/overlayfs.html#upper-and-lower) allows it.
 
 ## Common Mistakes
 
+**Lesson advice.** The last column says what this lesson recommends.
+
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Deleting files from the image in a running container to gain space | The files disappear in the container | Build a smaller image. Only deleting files that the container wrote itself frees space |
+| Deleting files from the image in a running container to gain space | The files disappear in the container | Build a smaller image. In the container, only deleting files that it wrote itself frees space |
 | `RUN rm` as a separate step at the end of the Dockerfile | The final container looks clean | Delete in the same step, or use a multi-stage build |
 | `RUN chown -R` after `COPY` | It reads like a small change of settings | `COPY --chown=...`, so that each file is stored once |
 | Adding up the virtual sizes of `docker ps -s` | The number stands next to each container | Count the image once, and add the first number of each container |
@@ -447,13 +465,15 @@ If a disk is full already, ask in this order:
 <details>
 <summary>You run 100 containers from one image of 500 MB on one host. A colleague adds up the virtual sizes in <code>docker ps -s</code> and asks for 50 GB of disk. What is the real need, and what do you have to measure before you can answer?</summary>
 
-The image layers exist once on the host. So the need is about 500 MB, or somewhat more if the image store also keeps the compressed download, plus what the containers write themselves. That second part is the open question. Measure the first number of `docker ps -s` for each container after some days of normal work, and also the logs and the volumes, which this command does not show. If every container writes a log of 1 GB, you need 100 GB, and the image is not what matters.
+The image layers exist once on the host. So the need is about 500 MB, or more if the image store also keeps the compressed download, plus what the containers write themselves. That second part is the open question. If every container writes a log of 1 GB, the logs need 100 GB, and the image is not what matters.
+
+**Lesson advice.** Measure the first number of `docker ps -s` for each container after some days of normal work. Measure also the logs and the volumes, which this command does not show.
 </details>
 
 <details>
 <summary>An application works on a developer's machine. In a container it stops at the start with <code>Invalid cross-device link</code>, when it renames its directory <code>plugins</code> to <code>plugins.old</code>. Both names are in the same directory. What happens, and what are two repairs?</summary>
 
-`plugins` came with the image, so it is in a lower layer. On this host OverlayFS does not rename such a directory, and that is the default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. The application can handle the error like `mv` does, and copy the directory and delete the old one. Or the directory above them is on a volume, where there is no overlay. Permissions are not the problem, so `chmod` or more privileges would not help.
+`plugins` came with the image, so it is in a lower layer. On this host OverlayFS does not rename such a directory, and that is the default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. The first repair is in the application: it can handle the error like `mv` does, copy the directory and delete the old one. The second repair is a volume for the directory above them, because a volume is not part of the overlay. Permissions are not the problem, so `chmod` or more privileges would not help.
 </details>
 
 <details>
@@ -465,32 +485,36 @@ The image layers exist once on the host. So the need is about 500 MB, or somewha
 <details>
 <summary>The disk of a host fills by 5 GB per day. <code>docker ps -s</code> shows less than 1 MB for every container, and <code>docker system df</code> does not grow. What do you check next, and which finding leads to which repair?</summary>
 
-These two commands do not show the container logs, nor files that were deleted and are still open. Look at the size of the file in `LogPath` of each container first, because Docker's default log driver has no limit. If one of them grows, set `max-size` and `max-file` for new containers, and ask why the application writes so much. If the logs are small, look for entries marked `(deleted)` in `/proc/<pid>/fd` of the container processes. Restarting that process frees the space, and the application needs a repair so that it closes its file. If neither explains it, the bytes may not belong to a container at all: `sudo du -xh --max-depth=2 /var` shows the large directories.
+These two commands do not show the container logs, nor files that were deleted and are still open. Docker's default log driver has no size limit. The space of a deleted file becomes free when the last process that has it open closes it or ends.
+
+**Lesson advice.** Look first at the size of the file in `LogPath` of each container. If one of them grows, set `max-size` and `max-file` for new containers, and ask why the application writes so much. If the logs are small, look for entries marked `(deleted)` in `/proc/<pid>/fd` of the container processes. Restart that process to free the space, and repair the application so that it closes its file. If neither explains it, the bytes may not belong to a container at all: `sudo du -xh --max-depth=2 /var` shows the sizes of the directories.
 </details>
 
 <details>
 <summary>A Dockerfile has <code>RUN apt-get update</code> in one step and <code>RUN apt-get install -y nginx</code> in the next. A month later somebody adds <code>curl</code> to the second step, and the build fails because a package cannot be found. Nobody touched the first step. Why does it fail?</summary>
 
-Nobody touched the first step, and that is the cause. For `RUN`, Docker compares only the text of the command. The text is the same, so the package list from last month comes out of the cache. The second step changed, runs again, and asks for package versions that the server no longer has. With both commands in one step, each change to the list of packages also fetches a new package list.
+Nobody touched the first step, and that is the cause. For `RUN`, Docker compares only the text of the command. The text is the same, so the package list from last month comes out of the cache. The second step changed and runs again. With the old list it can ask for package versions that the server no longer has. With both commands in one step, each change to the packages in this step also fetches a new package list.
 </details>
 
 <details>
 <summary>A Pod stores its session files in <code>/var/lib/app</code> and has no volume. The container crashes, and the kubelet starts it again in the same Pod. Users have to log in again. A teammate says: "The Pod was never deleted, so this cannot be the storage." Is that right? What do you propose?</summary>
 
-It is not right. The files were in the writable layer, and this belongs to the container and not to the Pod. The kubelet started a new container with a new writable layer. An `emptyDir` mounted at `/var/lib/app` belongs to the Pod and survives a crash of the container. It does not survive when the Pod is deleted, for example by an update. If the sessions must survive that too, they need a persistent volume or a store outside the Pod.
+It is not right. The files were in the writable layer, and this belongs to the container and not to the Pod. After the crash, the kubelet started the container with a clean state. An `emptyDir` mounted at `/var/lib/app` belongs to the Pod and survives a crash of the container. It does not survive when the Pod is deleted, for example by an update. If the sessions must survive that too, they need a persistent volume or a store outside the Pod.
 </details>
 
 <details>
 <summary>One of your container hosts uses ZFS. A team wants to move all the others to ZFS too, because "OverlayFS copies whole files and is therefore slow". Their application appends to large files. How do you answer?</summary>
 
-The observation is right and the conclusion is too large. OverlayFS copies a file from the image once, at the first change, and later changes go to the copy. ZFS would copy only the changed blocks. But large files that change belong on a volume, and there the storage backend takes no part. So move these files to a volume and measure again. The host that already has ZFS may use it. For the others, a new filesystem means new maintenance and new sources of errors, for a problem that one volume solves.
+The observation is right, but the conclusion goes too far. OverlayFS copies a file from the image once, at the first change, and later changes go to the copy. ZFS would copy only the changed blocks. But a volume bypasses the storage backend, so there this difference does not matter.
+
+**Lesson advice.** Move these files to a volume and measure again. The host that already has ZFS may keep it. For the others, a new filesystem means more setup and maintenance, for a problem that a volume can solve.
 </details>
 
 ## Hands-On Exercise
 
 You take over a container host that loses disk space, and an image that is too large and contains a password. In five tasks you predict what an overlay stores, measure the price of a small change, find out where four containers hide their bytes, repair the image, and decide about three requests.
 
-Try each task before you open the hint. Write your prediction down before you run a command, because you learn most from a prediction that turns out wrong.
+Try each task before you open the hint. Write your prediction down before you run a command, so that you can compare it with the result.
 
 **Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo` and with Docker Engine on the same machine. You need about 1 GB of free space. If `docker` works only with `sudo`, define the function from "What Does a Later `rm` Save?" first. Work in one Bash session.
 
@@ -566,7 +590,7 @@ cd "${LAB:?set LAB and ID first}/trace" && diff <(sort prediction) <(find upper 
 
 A line with `<` is something that you expected and that is not there. A line with `>` is something that you did not expect. Find the line of `changes.sh` that explains it.
 
-Two things are still open: what makes `logs` opaque, and what happens to a renamed directory. The first is a mark that only root may read. For the second, rename `config`, once directly and once with `mv`:
+Two things are still open: what makes `logs` opaque, and what happens to a renamed directory. The first is a mark that you need root rights to read. For the second, rename `config`, once directly and once with `mv`:
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd trace && {
@@ -614,7 +638,7 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd price
 
 You see 1, about 65, about 129, and the same number again. One byte costs 64 MiB, and so does a new mode without any new contents. Overwriting costs almost nothing, because `>` throws the old contents away before it writes, and then there is nothing to copy.
 
-If your filesystem can share blocks, `du` shows the same numbers, but `df` changes much less.
+`du` measures the files in `upper`. On a filesystem that can share blocks, the disk can lose less space than that, as the section "Copy-Up" explains.
 </details>
 
 **Check:** two steps must be expensive, and two must be free.
@@ -623,7 +647,14 @@ If your filesystem can share blocks, `du` shows the same numbers, but `df` chang
 cd "${LAB:?set LAB and ID first}/price" && awk '{ d = $1 - last; last = $1; printf "%s ", (d >= 60 ? "copy" : "free") }' sizes | grep -x 'free copy copy free ' && echo "the price is the file, not the change"
 ```
 
-If the check prints nothing, look at `sizes`. It must have exactly four lines, and the first one must be small. To repeat the task, run `sudo umount merged`, `cd ..` and `sudo rm -rf price`, and then the setup.
+If the check prints nothing, look at `sizes`. It must have exactly four lines, and the first one must be small. To repeat the task, remove its directory with this block, and then run the setup again:
+
+```bash
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  if mountpoint -q price/merged; then sudo umount price/merged; fi &&
+    sudo rm -rf --one-file-system -- price
+}
+```
 
 ### Task 3: Four Containers, 40 MB Each
 
@@ -672,7 +703,7 @@ Then free the space of all four with the smallest change that fits the place, an
 <details>
 <summary>Hint 1: how to begin</summary>
 
-Start with `docker ps -s`. It convicts one container and says nothing about the other three. Then go through the table in "Where Did the Space Go?". It has one command for each place.
+Start with `docker ps -s`. It shows a large number for one container and says nothing about the other three. Then go through the table in "Where Did the Space Go?". It has one command for each place.
 </details>
 
 <details>
@@ -697,7 +728,7 @@ for b in a b c d; do
 done
 ```
 
-Your order differs, but each container has one large number, and each in another column. Write it down, here with commands that decide it:
+Your order can differ. One container has a large number in the first list. Each of the other three has a large number in another column of the second list. Write the result down, here with commands that decide it:
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd grow && {
@@ -711,6 +742,8 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd grow 
   done | tee found
 }
 ```
+
+**Lesson advice.** This is how you free each place, and what you change afterwards:
 
 | Place | What frees the space | What keeps it from coming back |
 |---|---|---|
@@ -837,7 +870,9 @@ EOF
 
 `.dockerignore` keeps the password out of the build, so no layer can have it. The tool is deleted in the step that created it. And the installation depends only on `deps.txt`, so a change to `app.sh` does not repeat it. A multi-stage build is another good solution: the tool stays in the first stage, and the second one copies only `deps.lock`.
 
-One thing no Dockerfile can repair: the password was in an image. If that image was ever pushed, the password has to be changed.
+The new image does not change the old one, which still contains the password.
+
+**Lesson advice.** If the old image was ever pushed, change the password.
 </details>
 
 **Check:** the first block looks for leftovers in all layers. The second changes the application and looks at the cache.
@@ -892,7 +927,9 @@ For A, compare the columns `ACTIVE` and `RECLAIMABLE`. For B, ask how long the d
 <details>
 <summary>Solution</summary>
 
-**A: refuse.** The bytes are in the writable layers of running containers, 71.3 GB, and `prune` does not touch those. `RECLAIMABLE` says it too: 0.4 GB in total. In exchange, the job would delete images and stopped containers that somebody may need. First command: `docker ps -s`, and then `docker diff` for the largest container. Propose a volume for the path that grows, or a repair in the application. What would change your mind: a large number under `RECLAIMABLE`. Then a clean-up helps, but only one for the row with that number.
+**Lesson advice.** These are the decisions that this lesson recommends.
+
+**A: refuse.** The bytes are in the writable layers of running containers, 71.3 GB, and `prune` does not touch those. `RECLAIMABLE` says it too: 0.4 GB in total. In exchange, the job could delete images and, on other nights, stopped containers that somebody may need. First command: `docker ps -s`, and then `docker diff` for the largest container. Propose a volume for the path that grows, or a repair in the application. What would change your mind: a large number under `RECLAIMABLE`. Then a clean-up helps, but only one for the row with that number.
 
 **B: refuse, and propose a volume.** The index is in the writable layer, and each restart of the container begins with a new one. An `emptyDir` at `/index` survives a crash of the container, and it is one small change to the Pod. In the image, the index would be as old as the build, although new documents arrive every hour. And each container that updates it would first copy it up. First command: `kubectl describe pod`, for the reason of the crash, because that is the real defect. What would change your mind: an index that changes only with a new version of the application and is only read. Then the image is a good place, because all containers share it.
 
@@ -945,13 +982,15 @@ The image `alpine:3.24` and the build cache stay, because other work on this mac
 ## Sources
 
 - Linux kernel: [OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html), with whiteouts, opaque directories, copy-up and renaming, and [the code of the copy-up](https://github.com/torvalds/linux/blob/master/fs/overlayfs/copy_up.c)
+- [`mount(8)`](https://man7.org/linux/man-pages/man8/mount.8.html): the mount options for overlay
 - [`unlink(2)`](https://man7.org/linux/man-pages/man2/unlink.2.html): when a deleted file is really removed
 - [OCI image specification: layers and whiteouts](https://github.com/opencontainers/image-spec/blob/main/layer.md)
 - Docker storage: [storage drivers and container size](https://docs.docker.com/engine/storage/drivers/), [the OverlayFS driver](https://docs.docker.com/engine/storage/drivers/overlayfs-driver/), [selecting a driver](https://docs.docker.com/engine/storage/drivers/select-storage-driver/), [the containerd image store](https://docs.docker.com/engine/storage/containerd/), and [removed features](https://docs.docker.com/engine/deprecated/)
 - Docker build: [best practices](https://docs.docker.com/build/building/best-practices/), [cache invalidation](https://docs.docker.com/build/cache/invalidation/), [multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [the build context and `.dockerignore`](https://docs.docker.com/build/concepts/context/), and [build secrets](https://docs.docker.com/build/building/secrets/)
-- Docker commands: [`docker system prune`](https://docs.docker.com/reference/cli/docker/system/prune/), [`docker container ls`](https://docs.docker.com/reference/cli/docker/container/ls/), [`docker container diff`](https://docs.docker.com/reference/cli/docker/container/diff/), and [the `json-file` log driver](https://docs.docker.com/engine/logging/drivers/json-file/)
+- Docker commands: [`docker system prune`](https://docs.docker.com/reference/cli/docker/system/prune/), [`docker container ls`](https://docs.docker.com/reference/cli/docker/container/ls/), [`docker container diff`](https://docs.docker.com/reference/cli/docker/container/diff/), [the `json-file` log driver](https://docs.docker.com/engine/logging/drivers/json-file/), and [the log drivers and their defaults](https://docs.docker.com/engine/logging/configure/)
+- [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
 - [containerd: snapshotters](https://github.com/containerd/containerd/blob/main/docs/snapshotters/README.md)
-- Kubernetes 1.35: [volumes](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/), [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/), [node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), and [log rotation](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation)
+- Kubernetes 1.35: [containers and runtimes](https://v1-35.docs.kubernetes.io/docs/concepts/containers/), [read-only root filesystem](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/), [volumes](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/), [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/), [node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), and [log rotation](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation)
 
 ## Next Module
 
