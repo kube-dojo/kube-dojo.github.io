@@ -429,26 +429,26 @@ A symbolic link can cross those boundaries because it stores a path string, but 
 
 ```bash
 # Work in a new, empty directory
-DEMO=$(mktemp -d /tmp/link-demo.XXXXXX)
+fs13_demo=$(mktemp -d /tmp/link-demo.XXXXXX)
 
-echo "original content" > "${DEMO:?}/original.txt"
-ln "${DEMO:?}/original.txt" "${DEMO:?}/hardlink.txt"
-ln -s original.txt "${DEMO:?}/symlink.txt"
-ls -li "$DEMO"
+echo "original content" > "${fs13_demo:?}/original.txt"
+ln "${fs13_demo:?}/original.txt" "${fs13_demo:?}/hardlink.txt"
+ln -s original.txt "${fs13_demo:?}/symlink.txt"
+ls -li "$fs13_demo"
 
 # Write through one name, read through the other
-echo "modified via hardlink" >> "${DEMO:?}/hardlink.txt"
-cat "$DEMO/original.txt"
+echo "modified via hardlink" >> "${fs13_demo:?}/hardlink.txt"
+cat "$fs13_demo/original.txt"
 
 # Remove the first name
-rm "${DEMO:?}/original.txt"
-cat "$DEMO/hardlink.txt"
-cat "$DEMO/symlink.txt"
+rm "${fs13_demo:?}/original.txt"
+cat "$fs13_demo/hardlink.txt"
+cat "$fs13_demo/symlink.txt"
 
-rm -r "${DEMO:?}"
+rm "${fs13_demo:?}"/{hardlink,symlink}.txt && rmdir "${fs13_demo:?}"
 ```
 
-`ls -li` shows the same inode number and a link count of 2 for `original.txt` and `hardlink.txt`, and a different inode for the symbolic link. The first `cat` prints both lines. After `rm`, the hard link still prints both lines, while the last `cat` is meant to fail: `No such file or directory`. In a new terminal `DEMO` is empty, and the paths would begin at `/`. `${DEMO:?}` stops such a command with `parameter null or not set`; start again with the `mktemp` line then.
+`ls -li` shows the same inode number and a link count of 2 for `original.txt` and `hardlink.txt`, and a different inode for the symbolic link. The first `cat` prints both lines. After `rm`, the hard link still prints both lines, while the last `cat` is meant to fail: `No such file or directory`. In a new terminal `fs13_demo` is empty, and the paths would begin at `/`. `${fs13_demo:?}` stops such a command with `parameter null or not set`; start again with the `mktemp` line then.
 
 Some programs do not change a file in place. `sed -i` writes a temporary file and then renames it to the original name. ([GNU sed manual, `--in-place`](https://github.com/mirror/sed/blob/master/doc/sed.texi)) The name then points to a new inode, and every other hard link keeps the old content. You will see that effect in the exercise.
 
@@ -553,21 +553,21 @@ After the mount, `df -h` shows a `tmpfs` of 100M with 0 used. After the unmount,
 
 ```bash
 # Mount a tmpfs with a limit of 100 MiB on a new directory
-RAMDISK=$(mktemp -d /tmp/ram-demo.XXXXXX)
-sudo mount -t tmpfs -o size=100M tmpfs "${RAMDISK:?}"
-df -h "$RAMDISK"
-findmnt "$RAMDISK"
+fs13_ram=$(mktemp -d /tmp/ram-demo.XXXXXX)
+sudo mount -t tmpfs -o size=100M tmpfs "${fs13_ram:?}"
+df -h "$fs13_ram"
+findmnt "$fs13_ram"
 
 # Write, unmount, and look again; the last cat is meant to fail
-echo "scratch note for the lab" > "${RAMDISK:?}/test.txt"
-cat "$RAMDISK/test.txt"
-sudo umount "${RAMDISK:?}"
-cat "$RAMDISK/test.txt"
+echo "scratch note for the lab" > "${fs13_ram:?}/test.txt"
+cat "$fs13_ram/test.txt"
+[[ ${fs13_ram:?} == /tmp/ram-demo.?????? ]] && sudo umount "$fs13_ram"
+cat "$fs13_ram/test.txt"
 
-rmdir "${RAMDISK:?}"
+rmdir "${fs13_ram:?}"
 ```
 
-If you stop halfway, `sudo umount "${RAMDISK:?}"` and then `rm -r --one-file-system "${RAMDISK:?}"` in the same terminal remove what is left.
+If you stop halfway, repeat the `umount` line, and then run `rm -r --one-file-system "${fs13_ram:?}"` in the same terminal. That removes what is left.
 
 Containers add another mount concept: namespaces. A process inside a container has its own view of the mount tree, so `/var/log` inside the container is not automatically the host's `/var/log`. Kubernetes volumes, hostPath mounts, projected secrets, ConfigMaps, and runtime overlay mounts are all ways of shaping that view. When a pod cannot see a host file, or when a host path appears empty inside a container, ask which namespace you are observing and whether the mount was actually passed into that namespace.
 
@@ -747,15 +747,18 @@ Each part states a goal first. Try it before you open the hint, and write your a
 Create the directory for the lab first:
 
 ```bash
-in13() { [ -f "${LAB:-}/.kubedojo-13" ] && cd -- "$LAB" || { echo "Run Setup first." >&2; false; }; }
-in13 2> /dev/null || { LAB=$(mktemp -d /tmp/fs-lab.XXXXXX) && mkdir "$LAB/scenario" && : > "$LAB/.kubedojo-13"; } && echo "Lab directory: $LAB"
+fs13_lab=${fs13_lab%/}
+in13() { [[ ${fs13_lab:-} == /tmp/fs-lab.?????? && -f $fs13_lab/.kubedojo-13 ]] && cd -- "$fs13_lab" || { echo "Run Setup first." >&2; false; }; }
+own13() { in13 && [[ ${1:-} == "$fs13_lab"/* ]] || { echo "Not inside the lab directory: '${1:-}'" >&2; false; }; }
+in13 2> /dev/null || { fs13_lab=$(mktemp -d /tmp/fs-lab.XXXXXX) && mkdir "$fs13_lab/scenario" && : > "$fs13_lab/.kubedojo-13"; } &&
+  export fs13_lab && export -f in13 own13 && echo "Lab directory: $fs13_lab"   # export: the scripts below need them too
 ```
 
-This block is the Setup. Every run gets a new directory with a random name, and a second Setup in the same terminal keeps the directory that you have. Note the printed path. Later commands start with `in13`, which checks Setup and enters `$LAB`. If a new terminal prints `in13: command not found`, set `LAB` to the printed path and run Setup again; then repeat the current part as described above. Clean Up deletes `$LAB` with everything in it. A reboot ends the lab too, because it can empty `/tmp`: start again with Setup.
+This block is the Setup. Every run gets a new directory with a random name, and a second Setup in the same terminal keeps the directory that you have. Note the printed path. Later commands start with `in13`, which checks Setup and enters `$fs13_lab`. Before `sudo` unmounts or remounts something, `own13` also checks that the path lies in `$fs13_lab`. If a new terminal prints `in13: command not found`, set `fs13_lab` to the printed path and run Setup again; then repeat the current part as described above. Clean Up deletes `$fs13_lab` with everything in it. A reboot ends the lab too, because it can empty `/tmp`: start again with Setup.
 
-Parts 3, 6, and 7 give you a problem to diagnose. Three small scripts create the problems, and this step only writes the scripts to `$LAB/scenario`. Open the box, copy the block with the copy button, and paste it without reading it: the code contains the answers.
+Parts 3, 6, and 7 give you a problem to diagnose. Three small scripts create the problems, and this step only writes the scripts to `$fs13_lab/scenario`. Open the box, copy the block with the copy button, and paste it without reading it: the code contains the answers.
 
-You should still know what the scripts do to your machine when you run them later. They write files below `$LAB` and use `sudo` for two things: to mount small filesystems in memory, all inside `$LAB`, and to start two background processes that end after two hours. systemd runs these two under names with the random ID of this run, `fslab-ID-worker` and `fslab-ID-service`, so it always knows their PIDs, even if a script is interrupted. Clean Up reverses everything.
+You should still know what the scripts do to your machine when you run them later. They write files below `$fs13_lab` and use `sudo` for two things: to mount small filesystems in memory, all inside `$fs13_lab`, and to start two background processes that end after two hours. systemd runs these two under names with the random ID of this run, `fslab-ID-worker` and `fslab-ID-service`, so it always knows their PIDs, even if a script is interrupted. Clean Up reverses everything.
 
 <details>
 <summary>Spoiler: the scenario scripts (copy now, read after Part 7)</summary>
@@ -765,15 +768,13 @@ in13 && cat > scenario/worker.sh <<'EOF'
 #!/usr/bin/env bash
 # Part 3: a program that keeps a deleted file open
 set -euo pipefail
-cd -- "$(dirname -- "$0")/.."   # the lab directory
-[ -f .kubedojo-13 ]
-lab=$PWD unit=fslab-${PWD##*.}-worker
-mkdir -p "${lab:?}/app"
-sudo systemctl stop "${unit:?}" 2> /dev/null || true   # from an earlier run
-head -c 20M /dev/zero > "${lab:?}/app/export.tmp"
-sudo systemd-run --quiet --collect --unit="${unit:?}" -p Type=exec \
-  --uid="$(id -un)" --working-directory="${lab:?}/app" \
-  sh -c 'exec 9< export.tmp > service.log 2>&1; rm export.tmp; exec sleep 7201'
+in13   # the lab directory
+mkdir -p "${fs13_lab:?}/app"
+sudo systemctl stop "fslab-${fs13_lab##*.}-worker" 2> /dev/null || true   # from an earlier run
+head -c 20M /dev/zero > "${fs13_lab:?}/app/export.tmp"
+sudo systemd-run --quiet --collect --unit="fslab-${fs13_lab##*.}-worker" -p Type=exec \
+  --uid="$(id -un)" --working-directory="${fs13_lab:?}/app" \
+  sh -c 'exec 9< "$1/export.tmp" > "$1/service.log" 2>&1; rm "$1/export.tmp"; exec sleep 7201' sh "${fs13_lab:?}/app"
 sleep 1
 EOF
 
@@ -781,40 +782,37 @@ in13 && cat > scenario/writes.sh <<'EOF'
 #!/usr/bin/env bash
 # Part 6: three directories, three faults, in random order
 set -euo pipefail
-cd -- "$(dirname -- "$0")/.."   # the lab directory
-[ -f .kubedojo-13 ]
-mapfile -t dirs < <(shuf -e north south west)
-mkdir -p "${dirs[@]}"
-for dir in "${dirs[@]}"; do
-  while mountpoint -q "$dir"; do sudo umount "$dir"; done
+in13   # the lab directory
+mapfile -t fs13_dirs < <(shuf -e "${fs13_lab:?}"/{north,south,west})
+mkdir -p "${fs13_dirs[@]}"
+for fs13_dir in "${fs13_dirs[@]}"; do
+  while own13 "$fs13_dir" && mountpoint -q "$fs13_dir"; do sudo umount "$fs13_dir"; done
 done
-sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "${dirs[0]}"
-sudo mount -t tmpfs -o size=8M,mode=1777,nr_inodes=200 tmpfs "${dirs[1]}"
-sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "${dirs[2]}"
-head -c 8M /dev/zero > "${dirs[0]:?}/archive.bin"
-touch "${dirs[1]:?}"/session-{001..199}
-echo "region=eu" > "${dirs[2]:?}/settings.conf"
-sudo mount -o remount,ro "${dirs[2]}"
+sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "${fs13_dirs[0]:?}"
+sudo mount -t tmpfs -o size=8M,mode=1777,nr_inodes=200 tmpfs "${fs13_dirs[1]:?}"
+sudo mount -t tmpfs -o size=8M,mode=1777 tmpfs "${fs13_dirs[2]:?}"
+head -c 8M /dev/zero > "${fs13_dirs[0]:?}/archive.bin"
+touch "${fs13_dirs[1]:?}"/session-{001..199}
+echo "region=eu" > "${fs13_dirs[2]:?}/settings.conf"
+own13 "${fs13_dirs[2]}" && sudo mount -o remount,ro "${fs13_dirs[2]}"
 EOF
 
 in13 && cat > scenario/service.sh <<'EOF'
 #!/usr/bin/env bash
 # Part 7: a process with its own mount namespace
 set -euo pipefail
-cd -- "$(dirname -- "$0")/.."   # the lab directory
-[ -f .kubedojo-13 ]
-lab=$PWD unit=fslab-${PWD##*.}-service
-mkdir -p "${lab:?}/data"
-echo "order 1001" > "${lab:?}/data/orders.txt"
-sudo systemctl stop "${unit:?}" 2> /dev/null || true   # from an earlier run
-sudo systemd-run --quiet --collect --unit="${unit:?}" -p Type=exec \
-  -p TemporaryFileSystem="${lab:?}/data" sleep 7202
+in13   # the lab directory
+mkdir -p "${fs13_lab:?}/data"
+echo "order 1001" > "${fs13_lab:?}/data/orders.txt"
+sudo systemctl stop "fslab-${fs13_lab##*.}-service" 2> /dev/null || true   # from an earlier run
+sudo systemd-run --quiet --collect --unit="fslab-${fs13_lab##*.}-service" -p Type=exec \
+  -p TemporaryFileSystem="${fs13_lab:?}/data" sleep 7202
 EOF
 ```
 
 </details>
 
-**Check**: `ls "$LAB/scenario"` lists `service.sh`, `worker.sh`, and `writes.sh`.
+**Check**: `ls "$fs13_lab/scenario"` lists `service.sh`, `worker.sh`, and `writes.sh`.
 
 ### Part 1: Read the Map
 
@@ -902,7 +900,7 @@ stat -c '%F, major %t, minor %T' /dev/null
 
 ```bash
 in13 && bash scenario/worker.sh
-in13 && WORKER_PID=$(systemctl show --property=MainPID --value "fslab-${LAB##*.}-worker")
+in13 && WORKER_PID=$(systemctl show --property=MainPID --value "fslab-${fs13_lab##*.}-worker")
 ```
 
 You take over a program without documentation and know only its PID. An operator adds: "It had a temporary export file. I deleted the file, but the disk space did not come back."
@@ -1026,8 +1024,8 @@ in13 && bash scenario/writes.sh
 
 # What the application does; like many programs, it hides the real error
 try_write() {
-  in13 && for d in north south west; do
-    if { echo "probe" > "${LAB:?}/${d:?}/new.txt"; } 2>/dev/null; then echo "$d: saved"; else echo "$d: cannot save"; fi
+  in13 && for fs13_dir in "$fs13_lab"/{north,south,west}; do
+    if { echo "probe" > "${fs13_dir:?}/new.txt"; } 2>/dev/null; then echo "${fs13_dir##*/}: saved"; else echo "${fs13_dir##*/}: cannot save"; fi
   done
 }
 try_write
@@ -1056,9 +1054,9 @@ Collect the same evidence for all three directories:
 
 ```bash
 in13 && for d in north south west; do
-  df --output=target,pcent,ipcent "$LAB/$d" | tail -n 1
-  findmnt -no OPTIONS -M "$LAB/$d"
-  ls "$LAB/$d" | head -n 3
+  df --output=target,pcent,ipcent "$fs13_lab/$d" | tail -n 1
+  findmnt -no OPTIONS -M "$fs13_lab/$d"
+  ls "$fs13_lab/$d" | head -n 3
 done
 ```
 
@@ -1073,18 +1071,17 @@ The evidence decides, so your directory names will differ:
 The same decisions as commands. Each repair sits next to the evidence that calls for it, so it can only reach that directory:
 
 ```bash
-in13 && for d in north south west; do
-  dir=$LAB/$d
-  read -r space inodes < <(df --output=pcent,ipcent "$dir" | tail -n 1 | tr -d '%')
-  if [[ $(findmnt -no OPTIONS -M "$dir") == ro,* ]]; then
-    echo "$d: read-only"
-    sudo mount -o remount,rw "${dir:?}"
+in13 && for fs13_dir in "$fs13_lab"/{north,south,west}; do
+  read -r space inodes < <(df --output=pcent,ipcent "$fs13_dir" | tail -n 1 | tr -d '%')
+  if [[ $(findmnt -no OPTIONS -M "$fs13_dir") == ro,* ]]; then
+    echo "${fs13_dir##*/}: read-only"
+    own13 "$fs13_dir" && sudo mount -o remount,rw "$fs13_dir"
   elif (( inodes == 100 )); then
-    echo "$d: no free inodes"
-    rm "${dir:?}"/session-*
+    echo "${fs13_dir##*/}: no free inodes"
+    rm "${fs13_dir:?}"/session-*
   elif (( space == 100 )); then
-    echo "$d: no free blocks"
-    sudo mount -o remount,size=16M "${dir:?}"
+    echo "${fs13_dir##*/}: no free blocks"
+    own13 "$fs13_dir" && sudo mount -o remount,size=16M "$fs13_dir"
   fi
 done
 ```
@@ -1092,16 +1089,16 @@ done
 Read the first word of the options, not any `ro` in the line: a healthy ext4 mount often lists `errors=remount-ro`. The two full filesystems return the same error text, `No space left on device`, so the message alone could not have told you which resource was missing. One more trace separates them: without free blocks, an empty `new.txt` appears, because creating the file worked and writing to it did not. On a real server, find out why a mount is read-only before you change it: the kernel log shows whether a disk error caused it.
 </details>
 
-**Check**: `try_write` prints `saved` three times, and `ls -l "$LAB"/*/archive.bin` still shows 8388608 bytes.
+**Check**: `try_write` prints `saved` three times, and `ls -l "$fs13_lab"/*/archive.bin` still shows 8388608 bytes.
 
 ### Part 7: The Missing Orders
 
 ```bash
 in13 && bash scenario/service.sh
-in13 && SERVICE_PID=$(systemctl show --property=MainPID --value "fslab-${LAB##*.}-service")
+in13 && SERVICE_PID=$(systemctl show --property=MainPID --value "fslab-${fs13_lab##*.}-service")
 ```
 
-The process with this PID is an order service. Its owner reports: "My service finds no files in `$LAB/data`. Somebody deleted the orders. Restore the backup."
+The process with this PID is an order service. Its owner reports: "My service finds no files in `$fs13_lab/data`. Somebody deleted the orders. Restore the backup."
 
 **Goal**: Before anybody restores anything, find out whether data was lost. Look at the directory yourself, then look at it as the service does, without stopping the service. If the two views differ, show what causes the difference.
 
@@ -1116,16 +1113,16 @@ The process with this PID is an order service. Its owner reports: "My service fi
 
 ```bash
 # Your view, then the service's view of the same path
-ls -lA "$LAB/data"
-sudo ls -lA "/proc/$SERVICE_PID/root$LAB/data"
+ls -lA "$fs13_lab/data"
+sudo ls -lA "/proc/$SERVICE_PID/root$fs13_lab/data"
 
 # The mount namespaces: yours, then the service's
 readlink /proc/$$/ns/mnt
 sudo readlink "/proc/$SERVICE_PID/ns/mnt"
 
 # What lies on the directory inside the namespace, and what on the host
-sudo nsenter -t "$SERVICE_PID" -m findmnt "$LAB/data"
-mountpoint "$LAB/data"
+sudo nsenter -t "$SERVICE_PID" -m findmnt "$fs13_lab/data"
+mountpoint "$fs13_lab/data"
 ```
 
 You see `orders.txt`. The service's view prints only `total 0`: the read worked and found nothing. That line matters, because an error message in its place would prove nothing about the content.
@@ -1133,7 +1130,7 @@ You see `orders.txt`. The service's view prints only `total 0`: the read worked 
 The two namespace numbers differ, so the two processes can have different mounts. Inside the namespace a `tmpfs` covers the directory. On the host, `mountpoint` answers that the directory `is not a mountpoint`. The owner described the service's view correctly, but the conclusion was wrong: `orders.txt` is still on the host. A restored backup would land in the same covered directory, and the service would still not see it. In Kubernetes the same thing happens when a volume is mounted over a directory that already has content. The repair is a change to the volume definition, not a restore from backup.
 </details>
 
-**Check**: `cat "$LAB/data/orders.txt"` on the host prints `order 1001`.
+**Check**: `cat "$fs13_lab/data/orders.txt"` on the host prints `order 1001`.
 
 ### Part 8: Where Does a Container's Write Go?
 
@@ -1143,7 +1140,7 @@ An overlay mount combines a read-only lower directory (the image) with a writabl
 in13 && mkdir -p cow/{image,writable,work,container}
 in13 && echo "log_level=info" > cow/image/app.conf
 in13 && head -c 5M /dev/zero > cow/image/model.bin
-in13 && sudo mount -t overlay overlay -o "lowerdir=$LAB/cow/image,upperdir=$LAB/cow/writable,workdir=$LAB/cow/work" "$LAB/cow/container"
+in13 && sudo mount -t overlay overlay -o "lowerdir=$fs13_lab/cow/image,upperdir=$fs13_lab/cow/writable,workdir=$fs13_lab/cow/work" "$fs13_lab/cow/container"
 in13 && ls cow/container && ls -lA cow/writable
 ```
 
@@ -1180,7 +1177,7 @@ Length and disk space are two measurements. The block counts show the space: on 
 So deleting an image file in a running container frees no space in the image, and a small change to a large file copies the whole file. Data that changes belongs in a volume.
 </details>
 
-**Check**: `cat "$LAB/cow/image/app.conf"` still prints `log_level=info`.
+**Check**: `cat "$fs13_lab/cow/image/app.conf"` still prints `log_level=info`.
 
 ### Part 9: Read a Node's Evidence
 
@@ -1267,37 +1264,37 @@ Snapshot `112/fs` is the `writable` directory of Part 8, seen on a real node. Fo
 
 ### Clean Up
 
-You can run this block again at any time, also after an interrupted lab. In a new terminal, first set `LAB` to the printed path:
+You can run this block again at any time, also after an interrupted lab. In a new terminal, first set `fs13_lab` to the printed path:
 
 ```bash
 cd ~
 
 clean_up() {
-  local unit dir mounts
-  LAB=${LAB%/}
+  local fs13_unit fs13_dir fs13_mounts
+  fs13_lab=${fs13_lab%/}
   # Accept only a directory that Setup made, or one that is already gone
-  case ${LAB:-} in /tmp/fs-lab.*/*) false ;; /tmp/fs-lab.??????) [ ! -L "$LAB" ] && { [ ! -e "$LAB" ] || [ -f "$LAB/.kubedojo-13" ]; } ;; *) false ;; esac ||
-    { echo "LAB is not set to a lab directory; nothing was removed" >&2; return 1; }
+  case ${fs13_lab:-} in /tmp/fs-lab.*/*) false ;; /tmp/fs-lab.??????) [ ! -L "$fs13_lab" ] && { [ ! -e "$fs13_lab" ] || [ -f "$fs13_lab/.kubedojo-13" ]; } ;; *) false ;; esac ||
+    { echo "fs13_lab is not set to a lab directory; nothing was removed" >&2; return 1; }
   # Stop each background process by name, and go on only when it is gone
-  for unit in "fslab-${LAB##*.}-worker" "fslab-${LAB##*.}-service"; do
-    [ "$(systemctl is-active "$unit")" = inactive ] || sudo systemctl stop "$unit" || return
-    [ "$(systemctl is-active "$unit")" = inactive ] || return
+  for fs13_unit in "fslab-${fs13_lab##*.}-worker" "fslab-${fs13_lab##*.}-service"; do
+    [ "$(systemctl is-active "$fs13_unit")" = inactive ] || sudo systemctl stop "${fs13_unit:?}" || return
+    [ "$(systemctl is-active "$fs13_unit")" = inactive ] || return
   done
   # Unmount what is still mounted, however often it was mounted
-  for dir in "$LAB"/{north,south,west} "$LAB/cow/container"; do
-    while mountpoint -q "$dir"; do sudo umount "$dir" || return; done
+  for fs13_dir in "$fs13_lab"/{north,south,west} "$fs13_lab/cow/container"; do
+    while [[ $fs13_dir == /tmp/fs-lab.??????/* ]] && mountpoint -q "$fs13_dir"; do sudo umount "$fs13_dir" || break 2; done
   done
   # Delete the directory only when the mount list was read and no longer names it
-  mounts=$(findmnt -rno TARGET) || return
-  if grep -F "$LAB/" <<< "$mounts"; then return 1; fi
+  fs13_mounts=$(findmnt -rno TARGET) || return
+  if grep -F "$fs13_lab/" <<< "$fs13_mounts"; then return 1; fi
   # The marker goes last, so that an interrupted deletion can be repeated
-  [ ! -f "${LAB:-}/.kubedojo-13" ] || { sudo rm -rf --one-file-system -- "$LAB"/* && rm -rf --one-file-system -- "$LAB"; }
+  [[ ${fs13_lab:-} != /tmp/fs-lab.?????? || ! -f $fs13_lab/.kubedojo-13 ]] || { sudo rm -rf --one-file-system -- "$fs13_lab"/* && rm -rf --one-file-system -- "$fs13_lab"; }
 }
 
 if clean_up; then echo "clean"; else echo "not finished: solve the problem shown above, then run the block again"; fi
 ```
 
-The block ends with `clean` only when both processes have stopped and `$LAB` is deleted. It stops at the first step that fails, for example when `sudo` does not accept your password, and a second run skips what is already done. If `umount` reports `target is busy`, another terminal or program still uses that directory. Run `cd ~` in that terminal, then run the whole block again.
+The block ends with `clean` only when both processes have stopped and `$fs13_lab` is deleted. It stops at the first step that fails, for example when `sudo` does not accept your password, and a second run skips what is already done. If `umount` reports `target is busy`, another terminal or program still uses that directory. Run `cd ~` in that terminal, then run the whole block again.
 
 ### Success Criteria
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.3-filesystem-hierarchy.md",
-  "page_sha256": "b93bb50fbbcd99ccefb278b1e75ae211824f0089a24dfb49f31c987200532a37",
+  "page_sha256": "b4f81ed89593e508c9e1b11a92dc8b9f014e74d5fbf774a5d7981018dfeab304",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -10,33 +10,34 @@
       "heading": "Prepare the Scenarios",
       "line": 750,
       "lang": "bash",
-      "sha256": "296175d3ac0c0d42b39c1718eefe92247c71219ce62135f46670287bfec283cf",
-      "statements": 2,
+      "sha256": "2766f872ae9f829c4dd82a169e336e2109ab146a178373f3195ec9af2de93978",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "test -z \"${LAB:-}\""
+        "test -z \"${fs13_lab:-}\""
       ],
       "verify": [
-        "test -d \"$LAB/scenario\" && test -f \"$LAB/.kubedojo-13\"",
-        "case $LAB in /tmp/fs-lab.??????) ;; *) false ;; esac"
+        "test -d \"$fs13_lab/scenario\" && test -f \"$fs13_lab/.kubedojo-13\"",
+        "case $fs13_lab in /tmp/fs-lab.??????) ;; *) false ;; esac",
+        "own13 \"$fs13_lab/north\" && ! own13 /tmp && ! own13 \"\" && ! own13 \"$fs13_lab\" && ! (fs13_lab=/tmp; own13 /tmp/x)"
       ]
     },
     {
       "n": 2,
       "heading": "Prepare the Scenarios",
-      "line": 764,
+      "line": 767,
       "lang": "bash",
-      "sha256": "0c770f38e0e5606ec64d717e5002f7b51daa39df1a4e6a73ea7501f47ec0f487",
+      "sha256": "957531a313d64994df6d860c1fce1a0370acac1e355d03ba3b8e61d6fd01be0f",
       "statements": 3,
       "run": "required",
       "verify": [
-        "for s in worker writes service; do bash -n \"$LAB/scenario/$s.sh\" || exit 1; done"
+        "for s in worker writes service; do bash -n \"$fs13_lab/scenario/$s.sh\" || exit 1; done"
       ]
     },
     {
       "n": 3,
       "heading": "Part 1: Read the Map",
-      "line": 833,
+      "line": 831,
       "lang": "bash",
       "sha256": "97f0b4bb13956788e62dbcdd938838f6a073062535fee119dad58e96bc9d543f",
       "statements": 5,
@@ -55,7 +56,7 @@
     {
       "n": 4,
       "heading": "Part 2: Check Two Claims Against the Kernel",
-      "line": 877,
+      "line": 875,
       "lang": "bash",
       "sha256": "df2fd7d17c44b2c86e6cc54756ce92053eadbce9d1f22514fe50c17dbf0dbaff",
       "statements": 5,
@@ -71,20 +72,20 @@
     {
       "n": 5,
       "heading": "Part 3: Question a Running Process",
-      "line": 904,
+      "line": 902,
       "lang": "bash",
-      "sha256": "0cefeb308cdd01e450dff953f727a6eea95074b885d668ea23400757dd863144",
+      "sha256": "692845f6e6743e8b299a6f49a3403901b1de5d79c2c73a3bdbe662f5ad971e20",
       "statements": 2,
       "run": "required",
       "verify": [
         "test \"$(cat /proc/$WORKER_PID/comm)\" = sleep",
-        "test \"$(readlink /proc/$WORKER_PID/cwd)\" = \"$LAB/app\""
+        "test \"$(readlink /proc/$WORKER_PID/cwd)\" = \"$fs13_lab/app\""
       ]
     },
     {
       "n": 6,
       "heading": "Part 3: Question a Running Process",
-      "line": 922,
+      "line": 920,
       "lang": "bash",
       "sha256": "58c35f58173b5e8eeb1154f3007e7ac0e8254dc232b4894e79b675d823c93d7a",
       "statements": 6,
@@ -104,20 +105,20 @@
     {
       "n": 7,
       "heading": "Part 4: Three Names, One Configuration File",
-      "line": 941,
+      "line": 939,
       "lang": "bash",
       "sha256": "8fe5a4dc35bf61716fffa2a39178b6459783d216ade6407e20dff36e3878c8ad",
       "statements": 6,
       "run": "required",
       "verify": [
-        "test \"$(stat -c '%i %h' \"$LAB/links/app.conf\")\" = \"$(stat -c '%i %h' \"$LAB/links/hard.conf\")\"",
-        "test \"$(stat -c %h \"$LAB/links/hard.conf\")\" = 2"
+        "test \"$(stat -c '%i %h' \"$fs13_lab/links/app.conf\")\" = \"$(stat -c '%i %h' \"$fs13_lab/links/hard.conf\")\"",
+        "test \"$(stat -c %h \"$fs13_lab/links/hard.conf\")\" = 2"
       ]
     },
     {
       "n": 8,
       "heading": "Part 4: Three Names, One Configuration File",
-      "line": 967,
+      "line": 965,
       "lang": "bash",
       "sha256": "9f1beba6b60599c042516d9ed9ba541745d6b560730bc115ac33fcaeb994e90d",
       "statements": 6,
@@ -136,15 +137,15 @@
         "port=8080\ndebug=on"
       ],
       "verify": [
-        "test \"$(cat \"$LAB/links/hard.conf\")\" = $'port=80\\ndebug=on'",
-        "test \"$(stat -c '%h' \"$LAB/links/hard.conf\")\" = 1",
-        "test -L \"$LAB/links/soft.conf\""
+        "test \"$(cat \"$fs13_lab/links/hard.conf\")\" = $'port=80\\ndebug=on'",
+        "test \"$(stat -c '%h' \"$fs13_lab/links/hard.conf\")\" = 1",
+        "test -L \"$fs13_lab/links/soft.conf\""
       ]
     },
     {
       "n": 9,
       "heading": "Part 5: Place Four Files",
-      "line": 1010,
+      "line": 1008,
       "lang": "bash",
       "sha256": "a0b036fef72097c09c5cca9fa15394dc27c42964498fd53329fe29b58cc4ff6f",
       "statements": 1,
@@ -161,9 +162,9 @@
     {
       "n": 10,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1025,
+      "line": 1023,
       "lang": "bash",
-      "sha256": "7ce371536ee5cf95aeeb1e41baef660930aebe1f8218ee047309435fa9317d51",
+      "sha256": "8e545aa5f09e84f083fc3b9b398e5cd314f894c214fc822f14aa37ab9bb70403",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -172,17 +173,17 @@
         "west: cannot save"
       ],
       "verify": [
-        "test \"$(ls -d \"$LAB\"/*/archive.bin | wc -l)\" = 1",
-        "test \"$(ls -d \"$LAB\"/*/session-001 | wc -l)\" = 1",
-        "test \"$(ls -d \"$LAB\"/*/settings.conf | wc -l)\" = 1"
+        "test \"$(ls -d \"$fs13_lab\"/*/archive.bin | wc -l)\" = 1",
+        "test \"$(ls -d \"$fs13_lab\"/*/session-001 | wc -l)\" = 1",
+        "test \"$(ls -d \"$fs13_lab\"/*/settings.conf | wc -l)\" = 1"
       ]
     },
     {
       "n": 11,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1058,
+      "line": 1056,
       "lang": "bash",
-      "sha256": "895484e98402d319a3e187ed02df181a5d05475c38335ade03a77b819ee6c843",
+      "sha256": "1820c8fcb6c8f54ac7cfabb2bc076f73a4210a8b00703c17e94f38ebf1617c8f",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -195,16 +196,16 @@
     {
       "n": 12,
       "heading": "Part 6: Diagnose Three Failed Writes",
-      "line": 1076,
+      "line": 1074,
       "lang": "bash",
-      "sha256": "4ea4aaaac291eba365906c4d22af36ad4adf8a99ae9bd29284521350e635b586",
+      "sha256": "9de5188d31d3476d50f0d9cf6caed7704796b0ee0177dce7a098555137d204c2",
       "statements": 1,
       "run": "required",
       "verify": [
         "test \"$(try_write | grep -c ': saved$')\" = 3",
-        "test \"$(stat -c %s \"$LAB\"/*/archive.bin)\" = 8388608",
-        "test \"$(cat \"$LAB\"/*/settings.conf)\" = region=eu",
-        "test \"$(find \"$LAB\" -name 'session-*' | wc -l)\" = 0"
+        "test \"$(stat -c %s \"$fs13_lab\"/*/archive.bin)\" = 8388608",
+        "test \"$(cat \"$fs13_lab\"/*/settings.conf)\" = region=eu",
+        "test \"$(find \"$fs13_lab\" -name 'session-*' | wc -l)\" = 0"
       ],
       "expect_output": [
         ": read-only",
@@ -215,22 +216,22 @@
     {
       "n": 13,
       "heading": "Part 7: The Missing Orders",
-      "line": 1100,
+      "line": 1097,
       "lang": "bash",
-      "sha256": "94a79327317a48dc50696921d7f0922f37eac113d59ad319625d186c8ceb515d",
+      "sha256": "b6d91cf47df82683ed295135c7b35b04ccfd5c1152eda4877fe550400a63a0f1",
       "statements": 2,
       "run": "required",
       "verify": [
         "test \"$(cat /proc/$SERVICE_PID/comm)\" = sleep",
-        "sudo grep -q \" $LAB/data tmpfs \" \"/proc/$SERVICE_PID/mounts\""
+        "sudo grep -q \" $fs13_lab/data tmpfs \" \"/proc/$SERVICE_PID/mounts\""
       ]
     },
     {
       "n": 14,
       "heading": "Part 7: The Missing Orders",
-      "line": 1118,
+      "line": 1115,
       "lang": "bash",
-      "sha256": "e5f12b86b6057de3152a43aa1dfa1c0a4476010415514ed9c1b4d3f3f979dc25",
+      "sha256": "7191e76d5774002a46197030d3678906565cadc078ea83dab711fdd20da213a8",
       "statements": 6,
       "run": "required",
       "expect_failures": [
@@ -247,18 +248,18 @@
         "tmpfs"
       ],
       "verify": [
-        "listing=$(sudo ls -A \"/proc/$SERVICE_PID/root$LAB/data\") && test -z \"$listing\"",
+        "listing=$(sudo ls -A \"/proc/$SERVICE_PID/root$fs13_lab/data\") && test -z \"$listing\"",
         "mine=$(readlink /proc/$$/ns/mnt) && theirs=$(sudo readlink \"/proc/$SERVICE_PID/ns/mnt\") && test -n \"$mine\" && test -n \"$theirs\" && test \"$mine\" != \"$theirs\"",
-        "mounts=$(findmnt -rno TARGET) && ! grep -qxF \"$LAB/data\" <<< \"$mounts\"",
-        "test \"$(cat \"$LAB/data/orders.txt\")\" = 'order 1001'"
+        "mounts=$(findmnt -rno TARGET) && ! grep -qxF \"$fs13_lab/data\" <<< \"$mounts\"",
+        "test \"$(cat \"$fs13_lab/data/orders.txt\")\" = 'order 1001'"
       ]
     },
     {
       "n": 15,
       "heading": "Part 8: Where Does a Container's Write Go?",
-      "line": 1143,
+      "line": 1140,
       "lang": "bash",
-      "sha256": "6057bfee354ff0752abbaa36a1150fef4453a083711904f9f964b213de0c172c",
+      "sha256": "6b34a5985ba406e6eccd182e7010dca0812d22166eab398b317589ee6710be7d",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -267,13 +268,13 @@
         "total 0"
       ],
       "verify": [
-        "listing=$(ls -A \"$LAB/cow/writable\") && test -z \"$listing\""
+        "listing=$(ls -A \"$fs13_lab/cow/writable\") && test -z \"$listing\""
       ]
     },
     {
       "n": 16,
       "heading": "Part 8: Where Does a Container's Write Go?",
-      "line": 1165,
+      "line": 1162,
       "lang": "bash",
       "sha256": "9451aaf90829c0522038a41aff1c15d9c7c851fb04e03fe2003f320d7fdb56ea",
       "statements": 5,
@@ -284,16 +285,16 @@
         "0, 0"
       ],
       "verify": [
-        "test \"$(stat -c %b \"$LAB/cow/writable/model.bin\")\" -ge 10240",
-        "test -e \"$LAB/cow/container/model.bin\" && test ! -e \"$LAB/cow/container/app.conf\"",
-        "test -c \"$LAB/cow/writable/app.conf\"",
-        "test \"$(cat \"$LAB/cow/image/app.conf\")\" = log_level=info"
+        "test \"$(stat -c %b \"$fs13_lab/cow/writable/model.bin\")\" -ge 10240",
+        "test -e \"$fs13_lab/cow/container/model.bin\" && test ! -e \"$fs13_lab/cow/container/app.conf\"",
+        "test -c \"$fs13_lab/cow/writable/app.conf\"",
+        "test \"$(cat \"$fs13_lab/cow/image/app.conf\")\" = log_level=info"
       ]
     },
     {
       "n": 17,
       "heading": "Part 9: Read a Node's Evidence",
-      "line": 1192,
+      "line": 1189,
       "lang": "text",
       "sha256": "82ef690c12add12a4d91fd8aebaae23d3de962b9f2ad23278da71e38594f9d1b",
       "run": "skip",
@@ -302,24 +303,24 @@
     {
       "n": 18,
       "heading": "Clean Up",
-      "line": 1273,
+      "line": 1270,
       "lang": "bash",
-      "sha256": "260cfb2f3835b8a1c74f31df5ddbff03cf9d2f843d27abc8da1af8d812fd57aa",
+      "sha256": "5cd19029309d685e99e8f26627926db54e786c5d963e33f7ac5efe4a9bc2489f",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "clean"
       ],
       "verify": [
-        "test ! -e \"$LAB\"",
-        "mounts=$(findmnt -rno TARGET) && ! grep -F \"$LAB/\" <<< \"$mounts\"",
+        "test ! -e \"$fs13_lab\"",
+        "mounts=$(findmnt -rno TARGET) && ! grep -F \"$fs13_lab/\" <<< \"$mounts\"",
         "test ! -e /proc/$WORKER_PID && test ! -e /proc/$SERVICE_PID",
-        "for u in worker service; do test \"$(systemctl show --property=LoadState --value \"fslab-${LAB##*.}-$u\")\" = not-found || exit 1; done",
-        "mkdir /tmp/fs-lab.others && ! (LAB=/tmp/fs-lab.others; clean_up) && ! (LAB=; clean_up) && rmdir /tmp/fs-lab.others",
-        "mkdir \"$LAB\" && : > \"$LAB/.kubedojo-13\" && mkdir \"$LAB/app\" && sudo systemd-run --quiet --collect --unit=\"fslab-${LAB##*.}-worker\" sleep 60 && sudo() { test \"$1\" != systemctl && command sudo \"$@\"; } && ! clean_up && test \"$(systemctl is-active \"fslab-${LAB##*.}-worker\")\" = active && test -d \"$LAB/app\"",
-        "sudo() { test \"$1\" = systemctl || command sudo \"$@\"; }; ! clean_up && test \"$(systemctl is-active \"fslab-${LAB##*.}-worker\")\" = active && test -d \"$LAB/app\"",
-        "clean_up && test ! -e \"$LAB\" && test \"$(systemctl is-active \"fslab-${LAB##*.}-worker\")\" = inactive",
-        "mkdir \"$LAB\" && : > \"$LAB/.kubedojo-13\" && mkdir \"$LAB/north\" && sudo mount -t tmpfs tmpfs \"$LAB/north\" && (cd \"$LAB/north\" && ! clean_up) && mountpoint -q \"$LAB/north\" && clean_up && test ! -e \"$LAB\""
+        "for u in worker service; do test \"$(systemctl show --property=LoadState --value \"fslab-${fs13_lab##*.}-$u\")\" = not-found || exit 1; done",
+        "mkdir /tmp/fs-lab.others && ! (fs13_lab=/tmp/fs-lab.others; clean_up) && ! (fs13_lab=; clean_up) && rmdir /tmp/fs-lab.others",
+        "mkdir \"$fs13_lab\" && : > \"$fs13_lab/.kubedojo-13\" && mkdir \"$fs13_lab/app\" && sudo systemd-run --quiet --collect --unit=\"fslab-${fs13_lab##*.}-worker\" sleep 60 && sudo() { test \"$1\" != systemctl && command sudo \"$@\"; } && ! clean_up && test \"$(systemctl is-active \"fslab-${fs13_lab##*.}-worker\")\" = active && test -d \"$fs13_lab/app\"",
+        "sudo() { test \"$1\" = systemctl || command sudo \"$@\"; }; ! clean_up && test \"$(systemctl is-active \"fslab-${fs13_lab##*.}-worker\")\" = active && test -d \"$fs13_lab/app\"",
+        "clean_up && test ! -e \"$fs13_lab\" && test \"$(systemctl is-active \"fslab-${fs13_lab##*.}-worker\")\" = inactive",
+        "mkdir \"$fs13_lab\" && : > \"$fs13_lab/.kubedojo-13\" && mkdir \"$fs13_lab/north\" && sudo mount -t tmpfs tmpfs \"$fs13_lab/north\" && (cd \"$fs13_lab/north\" && ! clean_up) && mountpoint -q \"$fs13_lab/north\" && clean_up && test ! -e \"$fs13_lab\""
       ]
     }
   ]

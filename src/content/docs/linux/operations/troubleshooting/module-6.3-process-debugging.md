@@ -57,14 +57,14 @@ Many examples on this page write trace files, and the exercise starts two practi
 
 ```bash
 in63() { # with a PID: also check that this process runs in the practice folder
-  [ -f "${WORKDIR:-}/.kubedojo-63" ] && cd -P -- "$WORKDIR" && WORKDIR=$PWD || { echo "Run Setup first." >&2; return 1; }
-  [ $# -eq 0 ] || [ "$(readlink "/proc/$1/cwd")" = "$WORKDIR" ] || { echo "PID '$1' is not a practice process." >&2; return 1; }
+  [ -f "${pd63_dir:-}/.kubedojo-63" ] && cd -P -- "$pd63_dir" && pd63_dir=$PWD || { echo "Run Setup first." >&2; return 1; }
+  [ $# -eq 0 ] || [ "$(readlink "/proc/$1/cwd")" = "$pd63_dir" ] || { echo "PID '$1' is not a practice process." >&2; return 1; }
 }
-in63 2>/dev/null || { WORKDIR=$(mktemp -d /tmp/kd-procdebug.XXXXXX) && : > "$WORKDIR/.kubedojo-63"; } &&
-  echo "Practice folder: $WORKDIR"
+in63 2>/dev/null || { pd63_dir=$(mktemp -d /tmp/kd-procdebug.XXXXXX) && : > "$pd63_dir/.kubedojo-63"; } &&
+  echo "Practice folder: $pd63_dir"
 ```
 
-Commands that write a file start with `in63`, which checks Setup and enters the folder. If a new terminal prints `in63: command not found`, set `WORKDIR` to the printed path and run Setup again; it keeps an existing folder. The tracing examples attach to `$$`, the shell you are typing in. In an incident, put the PID that you confirmed there.
+Commands that write a file start with `in63`, which checks Setup and enters the folder. If a new terminal prints `in63: command not found`, set `pd63_dir` to the printed path and run Setup again; it keeps an existing folder. The tracing examples attach to `$$`, the shell you are typing in. In an incident, put the PID that you confirmed there.
 
 ## Core Section 1: Build a Process Debugging Mental Model
 
@@ -364,8 +364,7 @@ ps -eo pid,ppid,stat,wchan,comm,args | awk '$3 ~ /D/ {print}'
 The kernel stack can sometimes show where a process is blocked, though access may require elevated privileges and kernel configuration support. Treat the stack as a clue rather than a complete diagnosis. A wait inside filesystem or block-device functions points toward storage; a socket wait points toward networking; a futex wait points toward user-space locking.
 
 ```bash
-PID="$(pgrep -n bash)"
-sudo cat "/proc/$PID/stack" 2>/dev/null || cat "/proc/$PID/wchan" 2>/dev/null || true
+sudo cat "/proc/$$/stack" || { echo "No stack was shown. Wait channel instead:"; cat "/proc/$$/wchan"; echo; }
 ```
 
 Zombies are different from hung processes. [A zombie is already dead; it consumes a PID table entry and stores exit status until the parent collects it](https://en.wikipedia.org/wiki/Zombie_process). Killing the zombie does not help because there is no running process body left to kill. You fix the parent or restart the service tree that owns the broken parent-child relationship.
@@ -517,8 +516,8 @@ ls -l "/proc/$PID/ns"
 When entering namespaces, be explicit and minimal. Entering all namespaces is useful for reproducing a process view, but sometimes you only need the network namespace or mount namespace. Always confirm the target PID belongs to the workload you intend to inspect, especially on hosts with many containers.
 
 ```bash
-PID="$(pgrep -n bash)"
-sudo nsenter --target "$PID" --mount --uts --ipc --net --pid ps -o pid,ppid,stat,comm,args 2>/dev/null | sed -n '1,20p' || true
+# $$ is your own shell; in an incident, put the PID that you confirmed there
+sudo nsenter --target "$$" --mount --uts --ipc --net --pid ps -o pid,ppid,stat,comm,args | sed -n '1,20p'
 ```
 
 In Kubernetes environments, the practical workflow is to identify the host PID of the container process using the container runtime or node tools, then enter that process's namespaces from the node. This module stays focused on Linux primitives, but the same evidence matters in Kubernetes 1.35 and later: descriptors, limits, states, namespaces, and system calls still explain what the workload is doing.
@@ -535,9 +534,8 @@ Host-level `curl` uses the host network namespace, routing table, DNS configurat
 </details>
 
 ```bash
-PID="$(pgrep -n bash)"
-sudo nsenter --target "$PID" --net ip route 2>/dev/null || true
-sudo nsenter --target "$PID" --net getent hosts example.com 2>/dev/null || true
+sudo nsenter --target "$$" --net ip route
+sudo nsenter --target "$$" --net getent hosts example.com || echo "The lookup failed."
 ```
 
 A senior debugging plan also includes privacy and blast-radius controls. Traces can capture file paths, hostnames, tokens in arguments, environment variables, and snippets of data passed to system calls. Capture to a restricted file, keep the trace window short, and redact before sharing evidence outside the incident team.
@@ -764,7 +762,7 @@ You will debug live Linux processes using the same progression you would use dur
 Run the block under [Set Up a Practice Folder](#set-up-a-practice-folder) if this terminal has not run it yet. Then enter the folder and record the tools available on your machine. This prevents your evidence files from mixing with unrelated shell output and forces you to notice when optional tools such as `strace`, `lsof`, or `ltrace` are missing.
 
 ```bash
-in63 && echo "$WORKDIR"
+in63 && echo "$pd63_dir"
 command -v ps
 command -v strace || true
 command -v lsof || true
@@ -816,11 +814,10 @@ in63 && sed -n '1,40p' pipeline-process.trace
 
 ### Part 4: Attach Briefly to a Running Process
 
-Attach to the `sleep` process with a timeout. Ubuntu can restrict tracing a process that your tracer did not start, so use `sudo` for this lab process. `in63 "$TARGET_PID"` first checks that the process is yours; if it is not, start Part 2 again. Exit 124 means the timeout expired. If the attach is refused, read the error before interpreting the trace.
+Attach to the `sleep` process with a timeout. Ubuntu can restrict tracing a process that your tracer did not start, so use `sudo` for this lab process. Do this step right after Part 2, because the process ends after ten minutes and Linux can then give its number to another one. `sudo true` asks for your password first, so that no wait lies between the check and the trace. `in63 "$TARGET_PID"` checks that the process is yours; if it is not, start Part 2 again. The trace and its display are one command, so you never see the trace of an earlier attempt. Exit 124 means the timeout expired. If the attach is refused, read the error before interpreting the trace.
 
 ```bash
-in63 "$TARGET_PID" && sudo timeout 3s strace -tt -T -p "$TARGET_PID" 2>live-sleep.trace
-in63 && sed -n '1,30p' live-sleep.trace
+sudo true && in63 "$TARGET_PID" && { sudo timeout 3s strace -tt -T -p "$TARGET_PID" 2>live-sleep.trace; echo "exit $?"; sed -n '1,30p' live-sleep.trace; }
 ps -o pid,stat,wchan,comm,args -p "$TARGET_PID"
 ```
 
@@ -834,7 +831,7 @@ ps -o pid,stat,wchan,comm,args -p "$TARGET_PID"
 This scenario reproduces a common disk-full incident safely in your temporary directory. A process opens a file, the directory entry is removed, and the descriptor remains open until the process exits.
 
 ```bash
-in63 && printf '%s\n' \
+in63 && printf '%s\n' > hold_deleted.py \
 'import os, time' \
 'path = os.environ["HOLD_FILE"]' \
 'f = open(path, "w")' \
@@ -842,12 +839,12 @@ in63 && printf '%s\n' \
 'f.flush()' \
 'os.unlink(path)' \
 'print(os.getpid(), flush=True)' \
-'time.sleep(600)' > hold_deleted.py
-in63 && coproc HOLDER_JOB { HOLD_FILE="$WORKDIR/held.log" exec python3 hold_deleted.py; }
+'time.sleep(600)'
+in63 && coproc HOLDER_JOB { HOLD_FILE="$pd63_dir/held.log" exec python3 hold_deleted.py; }
 HOLDER_PID=$HOLDER_JOB_PID
 if read -r -t 5 ready_pid <&"${HOLDER_JOB[0]}" && [ "$ready_pid" = "$HOLDER_PID" ]; then
     echo "HOLDER_PID=$HOLDER_PID"
-    ls -l "$WORKDIR"
+    ls -l "$pd63_dir"
     ls -l "/proc/$HOLDER_PID/fd"
     if command -v lsof >/dev/null; then lsof -p "$HOLDER_PID" -P -n; fi
 else
@@ -896,12 +893,13 @@ ps -o pid,ppid,stat,wchan,comm,args -p "$TARGET_PID","$HOLDER_PID"
 
 ### Part 8: Inspect Namespace Context
 
-Use your target process to inspect namespace links. If you have permission, enter the network namespace and compare the route view. On a normal host process, this may look identical to your shell, but the command pattern is the same one used for containers.
+Use your target process to inspect namespace links. If you have permission, enter the network namespace and compare the route view. On a normal host process, this may look identical to your shell, but the command pattern is the same one used for containers. Compare the two routes only if both commands printed one. If `in63` answers that the PID is not a practice process, the target has ended: start Part 2 again.
 
 ```bash
-ls -l "/proc/$TARGET_PID/ns"
-sudo nsenter --target "$TARGET_PID" --net ip route 2>/dev/null || ip route 2>/dev/null || true
-sudo nsenter --target "$TARGET_PID" --mount pwd 2>/dev/null || true
+in63 "$TARGET_PID" && ls -l "/proc/$TARGET_PID/ns"
+echo "Route of the host:"; ip route
+sudo true && in63 "$TARGET_PID" && { echo "Route of the target:"; sudo nsenter --target "$TARGET_PID" --net ip route; }
+sudo true && in63 "$TARGET_PID" && { echo "Directory in the target's mount namespace:"; sudo nsenter --target "$TARGET_PID" --mount pwd; }
 ```
 
 - [ ] You inspected namespace identifiers for the target process.
@@ -911,21 +909,20 @@ sudo nsenter --target "$TARGET_PID" --mount pwd 2>/dev/null || true
 
 ### Cleanup/reset
 
-Reset on the same Killercoda Ubuntu session or disposable Linux host where you started the exercise. This run's leftover objects are the `sleep` and holder PIDs this session printed, plus the directory under `/tmp/kd-procdebug.*` that Setup printed. In a new terminal, set `WORKDIR` to that path and run Setup again first. Privileged `nsenter` and `lsof` steps are inspect-only and do not persist kernel objects; a leftover `strace` attach should already have ended because those commands used `timeout`. Inspect first, and do not signal or delete anything whose PID or path you did not print during this run.
+Reset on the same Killercoda Ubuntu session or disposable Linux host where you started the exercise. This run's leftover objects are the `sleep` and holder PIDs this session printed, plus the directory under `/tmp/kd-procdebug.*` that Setup printed. In a new terminal, set `pd63_dir` to that path and run Setup again first. Privileged `nsenter` and `lsof` steps are inspect-only and do not persist kernel objects; a leftover `strace` attach should already have ended because those commands used `timeout`. Inspect first, and do not signal or delete anything whose PID or path you did not print during this run.
 
 ```bash
-# Replace with the exact TARGET_PID, HOLDER_PID, and WORKDIR this run printed.
+# Compare with the TARGET_PID, HOLDER_PID, and practice folder this run printed.
 ps -o pid,ppid,stat,comm,args -p "$TARGET_PID","$HOLDER_PID" 2>/dev/null || true
 ls -d /tmp/kd-procdebug.* 2>/dev/null || true
 ```
 
-If those PIDs still match the `sleep` and holder commands this run started, stop only those PIDs. If a matching `/tmp/kd-procdebug.*` directory remains and its name equals the WORKDIR this run printed, remove only that directory. Quote the path. Do not expand the glob into unrelated `/tmp` entries. The block makes both checks for you: it stops only `sleep` and `python3` processes that run in the practice folder, and it deletes only a folder with the marker file of Setup. A second run prints `Run Setup first.`, because the folder is gone:
+If those PIDs still match the `sleep` and holder commands this run started, stop only those PIDs. If a matching `/tmp/kd-procdebug.*` directory remains and its name equals the practice folder this run printed, remove only that directory. Quote the path. Do not expand the glob into unrelated `/tmp` entries. The block makes both checks for you: it stops only the two PIDs of this run, each only while it still runs in the practice folder, and it deletes only a folder with the marker file of Setup. In a new terminal the two PIDs are not set, so the block reports that and leaves the processes alone; both end by themselves ten minutes after their start. A second run prints `Run Setup first.`, because the folder is gone:
 
 ```bash
-for p in $(pgrep -x 'sleep|python3'); do
-  in63 "$p" 2>/dev/null && kill "$p" && wait "$p" 2>/dev/null
-done
-in63 && cd ~ && rm -rf -- "$WORKDIR"/* && rm -rf -- "$WORKDIR" && echo "clean"
+in63 "$TARGET_PID" && kill "$TARGET_PID" && wait "$TARGET_PID" 2>/dev/null
+in63 "$HOLDER_PID" && kill "$HOLDER_PID" && wait "$HOLDER_PID" 2>/dev/null
+in63 && cd ~ && rm -rf -- "$pd63_dir"/* && rm -rf -- "$pd63_dir" && echo "clean"
 ```
 
 Forbidden on shared or production hosts: `killall <NAME>`, `pkill -9 <PATTERN>`, deleting `/tmp` itself, or any glob that can match processes or directories you did not create. A missing PID in `ps` does not prove the holder released the unlinked inode if another process inherited the descriptor; inspect leftover `/proc/*/fd` links only for PIDs this lab started.
