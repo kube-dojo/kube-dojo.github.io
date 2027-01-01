@@ -12,10 +12,6 @@ lab:
 en_commit: bf9159a224c23a4dd04882b23d9e86af3e985c98
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/linux/security/hardening/module-4.1-kernel-hardening/).
-:::
-
 > **Безпека Linux** | Складність: `[MEDIUM]` | Час: 25–30 хв
 
 ## Передумови
@@ -85,7 +81,7 @@ en_commit: bf9159a224c23a4dd04882b23d9e86af3e985c98
 ### ICMP Hardening
 Заборона ICMP редиректів запобігає атакам типу Man-in-the-Middle (MITM).
 
-```bash
+```ini
 # Не приймати ICMP редиректи
 net.ipv4.conf.all.accept_redirects = 0
 net.ipv4.conf.default.accept_redirects = 0
@@ -94,7 +90,7 @@ net.ipv4.conf.default.accept_redirects = 0
 ### Захист від TCP SYN Flood
 Увімкнення **SYN cookies** допомагає серверу вистояти під час атаки типу "відмова в обслуговуванні" (DoS).
 
-```bash
+```ini
 net.ipv4.tcp_syncookies = 1
 ```
 
@@ -116,12 +112,9 @@ sysctl kernel.randomize_va_space
 
 Команди `sysctl -w` діють тільки до перезавантаження. Для постійного ефекту створюйте файли в `/etc/sysctl.d/`.
 
-```bash
-# Створити файл налаштувань
-echo "net.ipv4.tcp_syncookies = 1" | sudo tee /etc/sysctl.d/99-security.conf
-
-# Застосувати всі файли негайно
-sudo sysctl --system
+```ini
+# /etc/sysctl.d/99-hardening.conf
+net.ipv4.tcp_syncookies = 1
 ```
 
 ---
@@ -160,26 +153,18 @@ sudo sysctl --system
 
 ## Практична вправа
 
-**Завдання**: Тимчасово змінити та перевірити параметр ядра.
+**Завдання** — порівняйте значення одного параметра ядра у `sysctl` та `/proc`.
 
 1. Перевірте поточний статус IP forwarding:
    ```bash
    sysctl net.ipv4.ip_forward
    ```
-2. Увімкніть його тимчасово:
-   ```bash
-   sudo sysctl -w net.ipv4.ip_forward=1
-   ```
-3. Перевірте зміну:
+2. Перевірте той самий параметр через `/proc`.
    ```bash
    cat /proc/sys/net/ipv4/ip_forward
    ```
-4. Вимкніть його назад:
-   ```bash
-   sudo sysctl -w net.ipv4.ip_forward=0
-   ```
 
-**Критерії успіху**: Ви вмієте змінювати параметри ядра через `sysctl` та перевіряти їх через `/proc`.
+**Критерій успіху** — обидві команди показують однакове значення.
 
 ---
 

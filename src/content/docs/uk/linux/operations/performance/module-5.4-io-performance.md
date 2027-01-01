@@ -12,10 +12,6 @@ lab:
 en_commit: bf9159a224c23a4dd04882b23d9e86af3e985c98
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/linux/operations/performance/module-5.4-io-performance/).
-:::
-
 > **Продуктивність Linux** | Складність: `[MEDIUM]` | Час: 25–30 хв
 
 ## Передумови
@@ -148,18 +144,16 @@ cat /sys/block/sda/queue/scheduler
    ```bash
    iostat -xz 1
    ```
-2. В іншому терміналі створіть великий файл (симуляція навантаження):
+2. В іншому терміналі створіть тимчасовий файл. Після завершення запису `trap` видалить цей файл.
    ```bash
-   dd if=/dev/zero of=/tmp/testfile bs=1M count=1024 conv=fdatasync
+   (testfile=$(mktemp /tmp/iotest.XXXXXX) && trap 'rm -- "$testfile"' EXIT && trap 'exit 1' INT TERM &&
+     findmnt -T "$testfile" -o TARGET,FSTYPE &&
+     dd if=/dev/zero of="$testfile" bs=1M count=1024 conv=fdatasync)
    ```
 3. Подивіться, як змінилися показники `%util` та `wkB/s` (швидкість запису).
 4. Перевірте, який процес робить запис:
    ```bash
    sudo iotop -o -b -n 1
-   ```
-5. Прибирання:
-   ```bash
-   rm /tmp/testfile
    ```
 
 **Критерії успіху**: Ви вмієте ідентифікувати завантаження конкретного диска та знаходити процес, що спричиняє I/O навантаження.
