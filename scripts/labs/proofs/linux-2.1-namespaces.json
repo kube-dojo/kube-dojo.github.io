@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "566ac6d0b709e4150679223f455f354728e34903883d637541ddecd483e580c5",
+  "page_sha256": "2ae0b98df4f8b5da2549d08cce955959b5171ff93b51c45192633804993ad162",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -319,7 +319,7 @@
       "heading": "Clean Up",
       "line": 1067,
       "lang": "bash",
-      "sha256": "9d3f63098fabda875bbbe61b513310da6bc78a33292f0bf9352fa726877b2cbb",
+      "sha256": "db7a4eba9aa6184015b1545b9b75c8dfd363aa4ccada2886a7b3863ce231b6d3",
       "statements": 2,
       "run": "required",
       "verify": [

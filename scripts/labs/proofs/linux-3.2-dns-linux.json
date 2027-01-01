@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "d0714143768fbdd22f74ef6a9d0e389cb1c2f17152c2775a8947ac5f4c4c136f",
+  "page_sha256": "58bc051bf654de2fa18237a02c7ad891cb37d09b9371e4505c990e2f23fc6a1a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -209,7 +209,7 @@
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
       "line": 775,
       "lang": "bash",
-      "sha256": "d8332093db26f0ac5f7e43a56cd7c260ddf529ecf5e6cca4cc93e18cb706632e",
+      "sha256": "54d08619309d6ef0846bcef6817b075956c8fe978f455ee97358e1fe168e93ed",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -225,7 +225,7 @@
     {
       "n": 16,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 787,
+      "line": 788,
       "lang": "bash",
       "sha256": "67e9de7eec3546568a0c9687423bb49f2ee0dd4aac276bd23894bf4d19123215",
       "statements": 1,
@@ -234,7 +234,7 @@
     {
       "n": 17,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 804,
+      "line": 805,
       "lang": "bash",
       "sha256": "f9c0594a2625b8f7a3647203520a33d4a0c4ae4c0bbc56c8d4ff95def24c69e0",
       "statements": 4,
@@ -258,7 +258,7 @@
     {
       "n": 18,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 815,
+      "line": 816,
       "lang": "bash",
       "sha256": "f8b4d682d7ad40c0145ba05f47bf2397f375c2a22c939d5c82678a486d7714b8",
       "statements": 1,
@@ -270,7 +270,7 @@
     {
       "n": 19,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 824,
+      "line": 825,
       "lang": "bash",
       "sha256": "0a19675873e47cc94266f05256aa5989544bbdb51f46fefbdd261ed77bd07eea",
       "statements": 1,
@@ -282,9 +282,9 @@
     {
       "n": 20,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 837,
+      "line": 838,
       "lang": "bash",
-      "sha256": "e390d3d914bab6020e8c1f54617e69a83c7c04fabd3f38ce2807f15ff0f3bf3d",
+      "sha256": "9de4fb6f97270cb41d92757c64824cf123a6e14256d9e0daa68ebc8e6d2e3e9d",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -294,7 +294,7 @@
     {
       "n": 21,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 848,
+      "line": 852,
       "lang": "bash",
       "sha256": "d3c5eb4eeb7a6a8b8af3f9aff45a34e7724132c4c0511db57f1386f0132c836e",
       "statements": 2,
@@ -307,7 +307,7 @@
     {
       "n": 22,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 882,
+      "line": 886,
       "lang": "bash",
       "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
       "statements": 1,
@@ -322,7 +322,7 @@
     {
       "n": 23,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 905,
+      "line": 909,
       "lang": "bash",
       "sha256": "ff80aa27f97f33063d98bff264f09f349f715d048a7c846cea7befb942c87d28",
       "statements": 1,
@@ -337,7 +337,7 @@
     {
       "n": 24,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 930,
+      "line": 934,
       "lang": "bash",
       "sha256": "083251c7f283a8519c7e64d6ac7f08918a952c8fa0ec88afbcb18a92ea38e7c8",
       "statements": 1,
@@ -346,7 +346,7 @@
     {
       "n": 25,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 949,
+      "line": 953,
       "lang": "bash",
       "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
       "statements": 1,
@@ -361,7 +361,7 @@
     {
       "n": 26,
       "heading": "Task 6: Three Reports",
-      "line": 959,
+      "line": 963,
       "lang": "text",
       "sha256": "f17cf867ac7b9eae7ebcdb21a148204104bd5da0959a26c128faa399b6f5383f",
       "run": "skip",
@@ -370,15 +370,15 @@
     {
       "n": 27,
       "heading": "Clean Up",
-      "line": 1006,
+      "line": 1010,
       "lang": "bash",
-      "sha256": "4ea2ab23d5f5772184dcf746d9fba882e8dde94c45c9440f2e461e33305aa307",
+      "sha256": "ac7421076de1b65f3c23d9bef4db9c60a6b5bd196c5f667d682c4b13d4f2a40c",
       "statements": 2,
       "run": "required",
       "verify": [
         "test ! -e \"$LAB\" && test ! -e \"/sys/class/net/dnslab-$ID\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$ID-*\")\"",
         "LAB=\"$LAB\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-2].sh)\"",
-        "L=$(mktemp -d /tmp/dns-lab.XXXXXX); : > \"$L/.kubedojo-lab\"; I=${L##*.}; C=\"dnslab-${I,,}\"; own() { ls -lA --time-style=full-iso ~/.kube 2>&1; }; before=$(own); sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; kind create cluster --name \"$C\" --kubeconfig \"$L/kubeconfig\" && kind get clusters | grep -x \"$C\" || exit 1; env -u KUBECONFIG -u ID LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-2].sh)\" && ! kind get clusters | grep -x \"$C\" && test -z \"$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=$C\")\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" && test \"$(own)\" = \"$before\"",
+        "L=$(mktemp -d /tmp/dns-lab.XXXXXX); : > \"$L/.kubedojo-lab\"; docker info --format '{{.ID}}' > \"$L/.daemon\"; I=${L##*.}; C=\"dnslab-${I,,}\"; own() { ls -lA --time-style=full-iso ~/.kube 2>&1; }; before=$(own); sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; kind create cluster --name \"$C\" --kubeconfig \"$L/kubeconfig\" && kind get clusters | grep -x \"$C\" || exit 1; env -u KUBECONFIG -u ID LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-2].sh)\" && ! kind get clusters | grep -x \"$C\" && test -z \"$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=$C\")\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" && test \"$(own)\" = \"$before\"",
         "! resolvectl domain | grep corp.example"
       ]
     }

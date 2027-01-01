@@ -773,6 +773,7 @@ The cluster gets a name and a configuration file of its own, so it does not touc
 
 ```bash
 [ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" && LAB=${LAB%/} && ID=${LAB##*.} &&
+DOCKER_ID=$(docker info --format '{{.ID}}') && [ -n "$DOCKER_ID" ] && printf '%s\n' "$DOCKER_ID" > "$LAB/.daemon" &&
 kind create cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" --wait 120s &&
 kubectl --kubeconfig "$LAB/kubeconfig" --context "kind-dnslab-${ID,,}" create namespace shop &&
 kubectl --kubeconfig "$LAB/kubeconfig" --context "kind-dnslab-${ID,,}" -n shop wait --for=create serviceaccount/default --timeout=60s &&
@@ -834,7 +835,10 @@ done
 If the line does not appear, look at the CoreDNS Pods with `kubectl -n kube-system get pods -l k8s-app=kube-dns`. Then remove the cluster:
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && LAB=${LAB%/} && ID=${LAB##*.} && kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig"
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && LAB=${LAB%/} && ID=${LAB##*.} &&
+{ [ -n "${DOCKER_ID:-}" ] || { [ -f "$LAB/.daemon" ] && DOCKER_ID=$(<"$LAB/.daemon"); }; } &&
+if [ "$(docker info --format '{{.ID}}')" != "$DOCKER_ID" ]; then echo "Docker daemon differs from Task 4; cluster not deleted" >&2; false
+else kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" && rm -f "$LAB/.daemon"; fi
 ```
 
 ### Task 5: Four Servers Without a Database
@@ -1006,10 +1010,11 @@ This removes the cluster of Task 4 if it still exists, stops the DNS servers of 
 cd ~
 if LAB=${LAB%/}; case $LAB in /tmp/dns-lab.*/*) false ;; /tmp/dns-lab.??????) [ ! -L "$LAB" ] && [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then
 ID=${LAB##*.}
-if command -v kind > /dev/null; then kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig"; fi
-sudo systemctl stop "dnslab-$ID-*.service"
-if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
-rm -rf --one-file-system -- "$LAB"
+if [ -f "$LAB/.daemon" ] && command -v kind > /dev/null && DOCKER_ID=$(<"$LAB/.daemon") && [ "$(docker info --format '{{.ID}}')" != "$DOCKER_ID" ]; then echo "Docker daemon differs from Task 4; nothing was removed" >&2; false
+else
+  { [ ! -f "$LAB/.daemon" ] || ! command -v kind > /dev/null || kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig"; } &&
+  { sudo systemctl stop "dnslab-$ID-*.service"; [ ! -e "/sys/class/net/dnslab-$ID" ] || sudo ip link delete "dnslab-$ID"; rm -rf --one-file-system -- "$LAB"; }
+fi
 else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 

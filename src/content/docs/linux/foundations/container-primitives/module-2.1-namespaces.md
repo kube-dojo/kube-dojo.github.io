@@ -1069,7 +1069,7 @@ if LAB=${LAB%/}; case $LAB in /tmp/ns-lab.*/*) false ;; /tmp/ns-lab.??????) [ ! 
     for pid in $(pgrep -f "^python3 ${LAB//./\\.}/"); do sudo kill -KILL "$pid"; done
     sleep 1
     if [ -e "/run/netns/${LAB##*/}" ]; then sudo ip netns delete "${LAB##*/}"; fi
-    sudo rm -rf --one-file-system -- "$LAB"
+    sudo rm -rf --one-file-system -- "$LAB" || { [ -d "$LAB" ] && : > "$LAB/.kubedojo-lab"; false; }
 else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 
