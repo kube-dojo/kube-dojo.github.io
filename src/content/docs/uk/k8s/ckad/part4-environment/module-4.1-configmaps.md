@@ -69,6 +69,7 @@ kubectl get configmap app-config-multi -o yaml
 Файли стають корисними, коли застосунок уже очікує певний формат файлу конфігурації. Java-сервіс може читати `application.properties`, nginx може читати `.conf`-файл, а невеликий скрипт може читати JSON-документ. Коли ви створюєте ConfigMap із файлу, типовим ім'ям ключа є базове ім'я файлу. Ви можете залишити це типове ім'я, перепризначити ключ на інше ім'я або додати кілька файлів, щоб ConfigMap став невеликим набором іменованих документів конфігурації.
 
 ```bash
+cm_dir=$(mktemp -d) && cd "$cm_dir" && {
 # Create config files
 echo "database.host=db.example.com
 database.port=5432
@@ -85,6 +86,7 @@ kubectl create configmap app-config-custom --from-file=config.properties=app.pro
 kubectl create configmap app-config-multifile \
   --from-file=app.properties \
   --from-file=logging.properties
+}
 ```
 
 Форму зі своїм ключем легко випустити з уваги, але це один із найчистіших способів пристосувати інфраструктуру до наявного застосунку. Якщо репозиторій зберігає файл із іменем `settings-prod.properties`, а застосунок наполягає на читанні `application.properties`, ви можете створити ключ ConfigMap з тим ім'ям, якого очікує застосунок. Це уникає перескладання образу чи додавання обгорткового скрипту, єдиним завданням якого є перейменування файлів під час старту. Це також робить очікуване ім'я файлу видимим у маніфесті Kubernetes, замість того щоб ховати його в логіці запуску контейнера.
@@ -93,7 +95,7 @@ kubectl create configmap app-config-multifile \
 
 ```bash
 # Create directory and files
-mkdir ./config-dir
+cd "${cm_dir:?}" && mkdir ./config-dir &&
 cp app.properties logging.properties ./config-dir/
 
 # All files in directory become keys
@@ -126,8 +128,7 @@ ConfigMaps прив'язані до простору імен, тож одне �
 
 ```bash
 # Create namespaces
-kubectl create ns development
-kubectl create ns production
+kubectl create ns development && kubectl create ns production && {
 
 # Development
 kubectl create configmap app-config \
@@ -140,6 +141,7 @@ kubectl create configmap app-config \
   --from-literal=APP_ENV=production \
   --from-literal=DEBUG=false \
   -n production
+}
 ```
 
 Патерн просторів імен зменшує випадкове спільне використання, але не замінює огляду. Якщо обидва простори імен використовують те саме ім'я об'єкта, ваші команди налагодження мають містити простір імен або виконуватися в контексті, який уже налаштовано правильно. Поширена екзаменаційна пастка — створити ConfigMap у типовому просторі імен (`default`), а потім створити Под десь в іншому місці. Под не зможе розв'язати посилання, навіть якщо `kubectl get configmap app-config` начебто працює з вашого поточного простору імен.
@@ -287,7 +289,7 @@ volumeMounts:
 
 ```bash
 # Restart pods to pick up env var changes
-kubectl rollout restart deployment/myapp
+kubectl rollout restart deployment/NAME
 
 # For volume-mounted configs, wait or force sync
 # Pods auto-update within the kubelet sync period
@@ -348,6 +350,7 @@ Kubernetes 1.35 досі трактує ConfigMaps як звичайні API-о�
 
 ```bash
 # nginx.conf
+lab_dir=$(mktemp -d) && cd "$lab_dir" && {
 cat << 'EOF' > nginx.conf
 server {
     listen 80;
@@ -361,7 +364,7 @@ EOF
 kubectl create configmap nginx-config --from-file=nginx.conf
 
 # Mount in pod
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -379,6 +382,7 @@ spec:
     configMap:
       name: nginx-config
 EOF
+}
 ```
 
 Після запуску цього Пода контейнер бачить файл за шляхом `/etc/nginx/conf.d/default.conf`, вміст якого походить із ключа ConfigMap `nginx.conf`. Інші файли в `/etc/nginx/conf.d` залишаються видимими, бо том не замінив увесь каталог. Ціна — це поведінка оновлення: зміна ConfigMap не оновить цей файл `subPath` у запущеному контейнері. Якщо вам потрібна нова конфігурація nginx, перезапустіть Под або розгорніть Деплоймент, щоб файл було змонтовано наново під час створення контейнера.
@@ -545,7 +549,7 @@ B правильна, бо незмінні ConfigMaps з версією в на
 
 ## Практична вправа
 
-Сценарій вправи: створіть невеликий набір конфігурації, спожийте його як змінні середовища, спожийте інший ConfigMap як файли, а потім відпрацюйте кілька швидкісних дриллів CKAD. Команди припускають, що ви працюєте в одноразовому просторі імен чи локальному навчальному кластері. Якщо ви запускаєте їх у спільному кластері, додавайте `-n YOUR_NAMESPACE` послідовно й приберіть об'єкти наприкінці.
+Сценарій вправи: створіть невеликий набір конфігурації, спожийте його як змінні середовища, спожийте інший ConfigMap як файли, а потім відпрацюйте кілька швидкісних дриллів CKAD. Команди припускають, що ви працюєте в одноразовому просторі імен чи локальному навчальному кластері. Якщо ви запускаєте їх у спільному кластері, додавайте `-n YOUR_NAMESPACE` послідовно й приберіть об'єкти наприкінці. Якщо об'єкт із таким іменем уже існує, команди його не змінюють і не видаляють. Виконуйте всі блоки вправи в одному терміналі: прибирання видаляє лише те, що створено в ньому.
 
 ### Критерії успіху
 
@@ -559,9 +563,10 @@ B правильна, бо незмінні ConfigMaps з версією в на
 
 ```bash
 # Create ConfigMap from literals
+web_made=false
 kubectl create configmap web-config \
   --from-literal=APP_COLOR=blue \
-  --from-literal=APP_MODE=production
+  --from-literal=APP_MODE=production && web_made=true
 
 # Verify
 kubectl get configmap web-config -o yaml
@@ -574,15 +579,18 @@ kubectl get configmap web-config -o yaml
 Кожен звичайний файл у каталозі стає одним ключем ConfigMap. Це відповідає робочому процесу з каталогами, показаному раніше в теоретичній частині, і корисне, коли у вас уже є невелика тека файлів конфігурації на диску.
 
 ```bash
+lab_dir=$(mktemp -d) && cd "$lab_dir" && {
 mkdir -p ./config-dir
 echo "database.host=db.example.com" > ./config-dir/app.properties
 echo "log.level=debug" > ./config-dir/logging.properties
 
-kubectl create configmap web-config-dir --from-file=./config-dir/
+kubectl create configmap web-config-dir --from-file=./config-dir/ && {
 kubectl get configmap web-config-dir -o yaml
 
 kubectl delete cm web-config-dir
+}
 rm -rf ./config-dir
+}
 ```
 
 <details>
@@ -597,7 +605,7 @@ rm -rf ./config-dir
 Декларативний YAML — це форма, якій варто надавати перевагу для змін, придатних для огляду, та доставки на основі Git. Застосуйте маніфест нижче, дослідіть ключі під `data`, а потім видаліть об'єкт.
 
 ```bash
-cat << 'EOF' > /tmp/app-config.yaml
+cat << 'EOF' | kubectl create -f - && {
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -610,10 +618,9 @@ data:
     database.port=5432
     database.name=myapp
 EOF
-
-kubectl apply -f /tmp/app-config.yaml
 kubectl get configmap app-config-yaml -o yaml
 kubectl delete cm app-config-yaml
+}
 ```
 
 <details>
@@ -626,7 +633,8 @@ kubectl delete cm app-config-yaml
 ### Частина 1: змінні середовища
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+env_pod_made=false
+cat << 'EOF' | kubectl create -f - && env_pod_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -657,9 +665,10 @@ kubectl logs env-pod
 
 ```bash
 # Create config file
-kubectl create configmap nginx-index --from-literal=index.html='<h1>Hello from ConfigMap</h1>'
+index_made=false; vol_pod_made=false
+kubectl create configmap nginx-index --from-literal=index.html='<h1>Hello from ConfigMap</h1>' && index_made=true
 
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && vol_pod_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -692,16 +701,19 @@ kubectl exec vol-pod -- cat /usr/share/nginx/html/index.html
 ### Прибирання
 
 ```bash
-kubectl delete pod env-pod vol-pod
-kubectl delete configmap web-config nginx-index
+if [[ ${env_pod_made:-} == true ]]; then kubectl delete pod env-pod && env_pod_made=false; fi
+if [[ ${vol_pod_made:-} == true ]]; then kubectl delete pod vol-pod && vol_pod_made=false; fi
+if [[ ${web_made:-} == true ]]; then kubectl delete configmap web-config && web_made=false; fi
+if [[ ${index_made:-} == true ]]; then kubectl delete configmap nginx-index && index_made=false; fi
 ```
 
 ### Практичний дрилл 1: створення з літералів
 
 ```bash
-kubectl create configmap drill1 --from-literal=KEY1=value1 --from-literal=KEY2=value2
+kubectl create configmap drill1 --from-literal=KEY1=value1 --from-literal=KEY2=value2 && {
 kubectl get cm drill1 -o yaml
 kubectl delete cm drill1
+}
 ```
 
 <details>
@@ -714,24 +726,27 @@ kubectl delete cm drill1
 ### Практичний дрилл 2: створення з файлу
 
 ```bash
+lab_dir=$(mktemp -d) && cd "$lab_dir" &&
 echo "setting1=on
-setting2=off" > /tmp/settings.conf
+setting2=off" > settings.conf &&
 
-kubectl create configmap drill2 --from-file=/tmp/settings.conf
+kubectl create configmap drill2 --from-file=settings.conf && {
 kubectl get cm drill2 -o yaml
 kubectl delete cm drill2
+}
 ```
 
 <details>
 <summary>Нотатки до розв'язання</summary>
 
-Ключем має бути `settings.conf`, бо Kubernetes використовує базове ім'я файлу, коли не надано власного імені ключа. Якщо вам потрібен інший ключ, ви б використали `--from-file=desired-name=/tmp/settings.conf`. Цей дрилл готує вас до монтувань томів, де ключ стає ім'ям файлу.
+Ключем має бути `settings.conf`, бо Kubernetes використовує базове ім'я файлу, коли не надано власного імені ключа. Якщо вам потрібен інший ключ, ви б використали `--from-file=desired-name=settings.conf`. Цей дрилл готує вас до монтувань томів, де ключ стає ім'ям файлу.
 
 </details>
 
 ### Практичний дрилл 3: змінні середовища
 
 ```bash
+found=$(kubectl get cm/drill3 pod/drill3 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create configmap drill3 --from-literal=DB_HOST=localhost --from-literal=DB_PORT=5432
 
 cat << 'EOF' | kubectl apply -f -
@@ -752,6 +767,7 @@ EOF
 kubectl wait --for=condition=Ready pod/drill3 --timeout=30s
 kubectl logs drill3
 kubectl delete pod/drill3 cm/drill3
+}
 ```
 
 <details>
@@ -764,6 +780,7 @@ kubectl delete pod/drill3 cm/drill3
 ### Практичний дрилл 4: монтування тому
 
 ```bash
+found=$(kubectl get cm/drill4 pod/drill4 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create configmap drill4 --from-literal=config.json='{"debug": true}'
 
 cat << 'EOF' | kubectl apply -f -
@@ -788,6 +805,7 @@ EOF
 kubectl wait --for=condition=Ready pod/drill4 --timeout=30s
 kubectl logs drill4
 kubectl delete pod/drill4 cm/drill4
+}
 ```
 
 <details>
@@ -800,6 +818,7 @@ kubectl delete pod/drill4 cm/drill4
 ### Практичний дрилл 5: монтування конкретного ключа
 
 ```bash
+found=$(kubectl get cm/drill5 pod/drill5 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create configmap drill5 \
   --from-literal=app.conf='main config' \
   --from-literal=log.conf='log config'
@@ -829,6 +848,7 @@ EOF
 kubectl wait --for=condition=Ready pod/drill5 --timeout=30s
 kubectl logs drill5
 kubectl delete pod/drill5 cm/drill5
+}
 ```
 
 <details>
@@ -841,8 +861,9 @@ kubectl delete pod/drill5 cm/drill5
 ### Практичний дрилл 6: повний сценарій
 
 ```bash
+found=$(kubectl get cm/drill6-nginx pod/drill6 --ignore-not-found -o name) && [[ -z $found ]] && lab_dir=$(mktemp -d) && cd "$lab_dir" && {
 # Create nginx config
-cat << 'NGINX' > /tmp/nginx.conf
+cat << 'NGINX' > nginx.conf
 server {
     listen 8080;
     location / {
@@ -852,7 +873,7 @@ server {
 }
 NGINX
 
-kubectl create configmap drill6-nginx --from-file=/tmp/nginx.conf
+kubectl create configmap drill6-nginx --from-file=nginx.conf
 
 cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
@@ -880,12 +901,13 @@ kubectl wait --for=condition=Ready pod/drill6 --timeout=30s
 kubectl exec drill6 -- nginx -T 2>&1 | grep -F "Custom Config Works!"
 
 kubectl delete pod/drill6 cm/drill6-nginx
+}
 ```
 
 <details>
 <summary>Нотатки до розв'язання</summary>
 
-Команда `nginx -T` виводить ефективну конфігурацію nginx, а збіг `grep` має надрукувати правило відповіді `Custom Config Works!` зі змонтованого файлу. Монтування `subPath` розміщує один ключ ConfigMap за шляхом файлу, якого очікує nginx, зберігаючи решту каталогу. Якщо ви зміните `/tmp/nginx.conf` і перестворите ConfigMap, замініть також Под, бо файл `subPath` не оновлюється наживо.
+Команда `nginx -T` виводить ефективну конфігурацію nginx, а збіг `grep` має надрукувати правило відповіді `Custom Config Works!` зі змонтованого файлу. Монтування `subPath` розміщує один ключ ConfigMap за шляхом файлу, якого очікує nginx, зберігаючи решту каталогу. Якщо ви зміните `nginx.conf` і перестворите ConfigMap, замініть також Под, бо файл `subPath` не оновлюється наживо.
 
 </details>
 
