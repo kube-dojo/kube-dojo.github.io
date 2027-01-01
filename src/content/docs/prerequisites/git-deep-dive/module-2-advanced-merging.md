@@ -283,9 +283,9 @@ secretGenerator:
 Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
 
 ```bash
-rendered=$(mktemp) && kubectl kustomize . > "$rendered" &&
-  kubeconform -strict -kubernetes-version 1.37.0 -summary - < "$rendered" &&
-  git add deployment.yaml kustomization.yaml && git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret reference"
+(set -o pipefail; kubectl kustomize . | kubeconform -strict -kubernetes-version 1.37.0 -summary -) &&
+  git add deployment.yaml kustomization.yaml &&
+  git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret reference"
 ```
 
 Hypothetical scenario: a platform engineer resolves the Deployment by hand, then runs `git checkout --ours kustomization.yaml`, stages that file and commits the merge. The Deployment now references a Secret that the chosen Kustomization no longer generates. Rendering exposes the missing relationship; a schema check does not, because it validates each object's shape, not references between objects. Neither proves that a referenced Secret exists in the target namespace. **Lesson advice.** Answer those questions in the intended cluster with authorized access, for example by listing the Secret in the target namespace and running a server-side dry run of the rendered objects.

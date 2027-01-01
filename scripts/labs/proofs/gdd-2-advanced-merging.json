@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "7a6c76a5bb985903426de6759a2cebf720394cfd9861fb83abb4dab039a91bbf",
+  "page_sha256": "a6c90506f3e9b850ab3c8e2663390413c6a9027b520cf596f0b68128c5f23608",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
