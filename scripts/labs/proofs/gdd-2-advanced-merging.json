@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "0966e9139bf805c644048388c05095afe8588637841c7ca2ae900592f5aa6883",
+  "page_sha256": "844fd0b11f0857d5fa06a034af7c18aae12e0bf6ed7cb187b3a53d75df9dc7d9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Setup",
       "line": 524,
       "lang": "bash",
-      "sha256": "9a21674526e3aca5997a413719964b1995cae53bdcc240340ea8d49f4d7b1de8",
-      "statements": 8,
+      "sha256": "2da5dc50e480f6d4e4f526abd8b8bdd8c3e5786b762e115333fe4387569422a6",
+      "statements": 3,
       "run": "required",
       "verify": [
         "test \"$(pwd -P)\" = \"$(cd \"$practice_root/repo\" && pwd -P)\"",
@@ -26,10 +26,10 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 537,
+      "line": 554,
       "lang": "bash",
-      "sha256": "5a8d63a540acaacda71b141af1e668f5480fb305839e9b78688aad8280b62a35",
-      "statements": 5,
+      "sha256": "af7f2d9e02ebbe3874d2812e496ce9e28301e862f74c1ac9c6ba3e898d1d9713",
+      "statements": 1,
       "run": "required",
       "verify": [
         "test -n \"$kc_expected\"",
@@ -43,10 +43,10 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 561,
+      "line": 580,
       "lang": "bash",
-      "sha256": "6a6649ab497dd98ef4bf85344f47412d0fd508aa9dc2ee394c7b5a161cdc0c4c",
-      "statements": 4,
+      "sha256": "8e7536d79108486262e06a0a4f32a2c4b1e684f123cea2a4f0061d9b60b80864",
+      "statements": 1,
       "run": "required",
       "verify": [
         "test \"$(git rev-list --count HEAD)\" = 1",
@@ -57,10 +57,10 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 632,
+      "line": 653,
       "lang": "bash",
-      "sha256": "ee59b87678e934568f7beb45e0c71d7498aaed29c1b73132157ee55c09aba93d",
-      "statements": 7,
+      "sha256": "590cc04046265b5ba528621222f20de6353e5f9092b74430ed0c0c283f0a13b5",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Fast-forward"
@@ -75,10 +75,10 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 651,
+      "line": 674,
       "lang": "bash",
-      "sha256": "a846ed2c7e604d666f74f37894a18cb95a9450ad5cd6641ad9b39ab0d3bcbfef",
-      "statements": 8,
+      "sha256": "aa05d80196cded743ebaa15c2f12fbee360263dd8d698f6f34da9b6288531cdd",
+      "statements": 1,
       "run": "required",
       "verify": [
         "git show feature/harden-api:deployment.yaml | grep -Fx \"  replicas: 3\"",
@@ -94,22 +94,15 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 734,
+      "line": 759,
       "lang": "bash",
-      "sha256": "a9406503e2108fe5282d3267e240106251a391527c83f583a601dd48d1cb4aee",
-      "statements": 6,
+      "sha256": "e040e5788119238ea00572189da68fa3d27fa97ad0c7006c71c0387342fd1998",
+      "statements": 1,
       "run": "required",
-      "expect_failures": [
-        {
-          "statement": 4,
-          "output": [
-            "CONFLICT (content): Merge conflict in configmap.yaml",
-            "CONFLICT (content): Merge conflict in deployment.yaml",
-            "Automatic merge failed; fix conflicts and then commit the result."
-          ]
-        }
-      ],
       "expect_output": [
+        "CONFLICT (content): Merge conflict in configmap.yaml",
+        "CONFLICT (content): Merge conflict in deployment.yaml",
+        "Automatic merge failed; fix conflicts and then commit the result.",
         "UU configmap.yaml",
         "UU deployment.yaml"
       ],
@@ -124,10 +117,10 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 745,
+      "line": 772,
       "lang": "bash",
-      "sha256": "0f2230551a829a492fba250da77cb9ed1ecd445e0f69c2136d0223635c449fea",
-      "statements": 4,
+      "sha256": "dc99b53b6cf3397becc9309b3cecba9d54e9b230f1ee5a273f6b715a8e2cb448",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "replicas: 2",
@@ -149,10 +142,10 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 763,
+      "line": 792,
       "lang": "bash",
-      "sha256": "d9b0c3668cffa886bad505332b5bc410ec6e6f9f77757649cdea0fffe0e148db",
-      "statements": 3,
+      "sha256": "002735ad3a40ec78841edbbd330a1a5ed71762ffe5068590a20b6f05c7d77629",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "-<<<<<<< ",
@@ -164,10 +157,10 @@
     {
       "n": 9,
       "heading": "Tasks",
-      "line": 805,
+      "line": 836,
       "lang": "bash",
-      "sha256": "dc60e0b661a60f1060729836899516f1aecd4b8d96a035cde6badfb57e3c1642",
-      "statements": 7,
+      "sha256": "75214c035c95d22b2f2590fd110bcb2e687d54b6ea6be1cc1236a470d2d73229",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Valid: 2, Invalid: 0, Errors: 0, Skipped: 0",
@@ -175,6 +168,7 @@
         "deployment.yaml:25:            name: api-settings"
       ],
       "verify": [
+        "git diff --check HEAD^1 HEAD && git diff --check HEAD^2 HEAD",
         "test \"$(git rev-list --parents -n 1 HEAD | wc -w)\" -eq 3",
         "test -z \"$(git ls-files -u)\"",
         "! git rev-parse -q --verify MERGE_HEAD",
@@ -188,10 +182,10 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 824,
+      "line": 857,
       "lang": "bash",
-      "sha256": "245c42df51f3a08dbabff2377f6cc4f967d274c4700210d35cd92c432ea4e74e",
-      "statements": 3,
+      "sha256": "816525814f70a33465607dd87df4a14100ac10ecbb260e58bfc3b58b1b9406b2",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "remerge CONFLICT (content): Merge conflict in configmap.yaml",
@@ -208,10 +202,10 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 834,
+      "line": 869,
       "lang": "bash",
-      "sha256": "6a8b65e561071c356f13f565d7bfaf2e5cc0c7cbf4a2126e6dd79fe8a88f1c6d",
-      "statements": 3,
+      "sha256": "13d6c89360e12d959b58b970577e6116d81f62ba4433928bcf521b3cf4962949",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Valid: 1, Invalid: 0, Errors: 0, Skipped: 0",
@@ -225,12 +219,13 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 851,
+      "line": 888,
       "lang": "bash",
-      "sha256": "41b3fa5187d07d4ca4934b0e6b3b6859b33029250113dad4f141ba07c17206a1",
-      "statements": 17,
+      "sha256": "117d7f1b8b6285f7376dfa871d80d50a3112820c5eb344662989038db5efcee7",
+      "statements": 1,
       "run": "required",
       "verify": [
+        "git show feature/ingress:ingress-notes.txt feature/autoscaling:autoscaling-notes.txt",
         "git show release:configmap.yaml | grep -Fx '  LOG_LEVEL: \"warn\"'",
         "git show feature/log-level:configmap.yaml | grep -Fx '  LOG_LEVEL: \"debug\"'",
         "test \"$(git symbolic-ref --short HEAD)\" = release",
@@ -240,25 +235,19 @@
     {
       "n": 13,
       "heading": "Tasks",
-      "line": 873,
+      "line": 912,
       "lang": "bash",
-      "sha256": "73212ea0d137dae0a25e9630f43b12ea660e3efaeac3bf5567102146fa0e776b",
-      "statements": 6,
+      "sha256": "629585e4b2055c3c6682307f6628f1c05ffbbfe2f17aae74bedf9861f9ea9bef",
+      "statements": 1,
       "run": "required",
-      "expect_failures": [
-        {
-          "statement": 2,
-          "output": [
-            "Automatic merge failed; fix conflicts and then commit the result."
-          ]
-        }
-      ],
       "expect_output": [
+        "Automatic merge failed; fix conflicts and then commit the result.",
         "UU configmap.yaml",
         "A  ingress-notes.txt",
         "A  autoscaling-notes.txt"
       ],
       "verify": [
+        "! git merge feature/ingress feature/autoscaling feature/log-level && test \"$(git ls-files -u | wc -l)\" -eq 3 && git merge --abort",
         "test \"$(git rev-parse release)\" = \"$release_before\"",
         "! git rev-parse -q --verify MERGE_HEAD",
         "test -z \"$(git status --porcelain --untracked-files=all)\""
@@ -267,39 +256,36 @@
     {
       "n": 14,
       "heading": "Tasks",
-      "line": 884,
+      "line": 925,
       "lang": "bash",
-      "sha256": "b94ecbeb891237317a4b74d18b7a8a6f6c542316a76e40e0f14e125576e8addd",
-      "statements": 3,
+      "sha256": "f73a9b075d81706c9b26c92954ac4b39930eb6edbd8eff3602df40f86cdb59b1",
+      "statements": 1,
       "run": "required",
-      "expect_failures": [
-        {
-          "statement": 1,
-          "output": [
-            "Should not be doing an octopus.",
-            "Merge with strategy octopus failed."
-          ]
-        }
-      ],
       "verify": [
+        "! git merge feature/log-level feature/ingress feature/autoscaling && ! git rev-parse -q --verify MERGE_HEAD && test -z \"$(git status --porcelain)\"",
         "test \"$(git rev-parse release)\" = \"$release_before\"",
         "! git rev-parse -q --verify MERGE_HEAD",
         "test -z \"$(git status --porcelain --untracked-files=all)\"",
         "test -z \"$(git ls-files -u)\""
+      ],
+      "expect_output": [
+        "Should not be doing an octopus.",
+        "Merge with strategy octopus failed."
       ]
     },
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 908,
+      "line": 951,
       "lang": "bash",
-      "sha256": "765c44afe6bb692b8cc58d28b4103fab49f0ed9d4c2cf9a765221554a728a2de",
-      "statements": 3,
+      "sha256": "124ab6408c6e02225c5e3c11efafa01c803fb0cc82943c7a2018a307c01e2851",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Practice workspace removed."
       ],
       "verify": [
+        "# Replay the lesson blocks in fresh interactive shells that start in a decoy learner repository.\nset -eo pipefail; ! declare -F practice_ready\nw=$(mktemp -d) && mkdir \"$w/tmp\" \"$w/home\" && git init -q -b main \"$w/own\" && cd \"$w/own\"\nprintf 'learner file\\n' | tee README.md configmap.yaml deployment.yaml ingress-notes.txt > /dev/null\nprintf '[user]\\n\\tname = Learner\\n\\temail = learner@example.invalid\\n' > \"$w/home/.gitconfig\"\ngit -c user.name=L -c user.email=l@example.invalid commit -q --allow-empty -m own && git add README.md\nblock() { local s; for s in \"$__lp_out/b$1\"s[1-9].sh; do cat \"$s\"; echo; done; }\nblocks() { local n; for n in \"$@\"; do block \"$n\"; done; }\nsnap() { tar --sort=name --mtime=@0 -C \"$w\" -cf - own home | sha256sum; find \"$w/tmp\" -mindepth 1 -maxdepth 1 | wc -l; }\n# case NAME LEFTOVER-WORKSPACES REFUSALS TMPDIR [NAME=VALUE]: runs $w/in, then compares the learner's files.\ncase_() {\n  local before after refused\n  before=$(snap)\n  env -i PATH=\"$PATH\" HOME=\"$w/home\" HISTFILE=/dev/null TMPDIR=\"$4\" ${5:+\"$5\"} bash --noprofile --norc -i < \"$w/in\" > \"$w/log\" 2>&1 || true\n  after=$(snap)\n  refused=$(grep -cE '^bash: practice_ready: command not found|^The practice repository is not ready' \"$w/log\" || true)\n  echo \"$1: refusals=$refused, practice directories left=${after##*$'\\n'}, learner files $([[ ${before%$'\\n'*} == \"${after%$'\\n'*}\" ]] && echo unchanged || echo CHANGED)\"\n  [[ ${before%$'\\n'*} == \"${after%$'\\n'*}\" && ${after##*$'\\n'} == \"$2\" && $refused == \"$3\" ]] && grep -q end-of-blocks \"$w/log\" || { tail -n 40 \"$w/log\"; exit 1; }\n}\nlater=(2 3 4 5 6 7 8 9 10 11 12 13 14)\nend='echo end-of-blocks'\n{ blocks \"${later[@]}\" 15; echo \"$end\"; } > \"$w/in\"; case_ 'setup never run' 0 13 \"$w/tmp\"\n{ blocks 1 \"${later[@]}\" 15; echo \"$end\"; } > \"$w/in\"; case_ 'practice directory not created' 0 13 \"$w/missing\"\nfor step in init user.name merge.conflictStyle; do\n  { echo \"git() { [[ \\\" \\$* \\\" != *' $step '* ]] || return 1; command git \\\"\\$@\\\"; }\"; blocks 1 \"${later[@]}\" 15; echo \"$end\"; } > \"$w/in\"\n  case_ \"setup fails at $step\" 0 13 \"$w/tmp\"\ndone\n{ echo \"git() { [[ \\\" \\$* \\\" != *' commit.gpgsign '* ]] || kill -INT \\$\\$; command git \\\"\\$@\\\"; }\"; blocks 1 \"${later[@]}\" 15; echo \"$end\"; } > \"$w/in\"; case_ 'setup interrupted' 0 13 \"$w/tmp\"\n{ echo \"git() { [[ \\\" \\$* \\\" != *' commit '* ]] || kill -INT \\$\\$; command git \\\"\\$@\\\"; }\"; blocks 1 3 4 5 6 7 8 9 10 12 13 14 15; echo \"$end\"; } > \"$w/in\"; case_ 'later blocks interrupted' 0 0 \"$w/tmp\"\n{ block 1; block 3; echo 'rm() { unset -f rm; kill -INT $$; }'; block 15; block 4; block 15; block 4; echo \"$end\"; } > \"$w/in\"; case_ 'cleanup interrupted, then repeated' 0 1 \"$w/tmp\"\n{ block 1; echo 'command rm -rf -- \"$practice_root/repo/.git\"'; blocks \"${later[@]}\" 15; echo \"$end\"; } > \"$w/in\"; case_ 'practice repository lost' 0 13 \"$w/own\"\n{ block 1; blocks 3 4 5 6 7 8 9 10 12 13 14 15; echo \"$end\"; } > \"$w/in\"; case_ 'inherited GIT_DIR' 0 0 \"$w/tmp\" \"GIT_DIR=$w/own/.git\"\ngrep -q 'Should not be doing an octopus' \"$w/log\"\nrm -rf -- \"$w\"",
         "test ! -e \"$practice_root\""
       ]
     }
