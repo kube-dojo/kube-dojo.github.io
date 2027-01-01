@@ -140,7 +140,7 @@ TEMP_FILE=$(mktemp /tmp/myapp.XXXXXX)
    <details>
    <summary>Відповідь</summary>
 
-   Перевірити кількість аргументів через зміну `$#`: `if [ $# -eq 0 ]; then usage; fi`.
+   Перевірити кількість аргументів через змінну `$#`: `if [ $# -eq 0 ]; then usage; fi`.
 
    </details>
 
