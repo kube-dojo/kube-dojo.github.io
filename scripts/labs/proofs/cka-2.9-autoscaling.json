@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "e606d931096848f62295691c4cf859f7d48aa65ba6db98b6aa84f12b82f2f1ab",
+  "page_sha256": "fef6170dd1174526ba38abb74a8da874b71c43a114be472fe6dde13e911e3c39",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -79,7 +79,7 @@
       "heading": "Test web under load",
       "line": 495,
       "lang": "bash",
-      "sha256": "7d2849edec465e59968a0f6cdab093603a68647fe5f3973e1851871e84d466cb",
+      "sha256": "15072ad94e0df5d1ee4b425f0e19c80bf5c9d28f6b2b9285545895192d2cbdce",
       "statements": 8,
       "run": "required",
       "verify": [
@@ -123,7 +123,7 @@
       "heading": "Challenge: Auto-Scale a Web Application",
       "line": 530,
       "lang": "bash",
-      "sha256": "f3533b9e23814be3ea8f0fc32ae3844fbae5db067d3192d22c22b82f78187cf0",
+      "sha256": "076236b6db5558a31e13c3dcbf56d669d4a77834ad6bd255ff2f30d0ca2ff127",
       "statements": 11,
       "run": "required",
       "preconditions": [
@@ -136,6 +136,7 @@
         "challenge-web-"
       ],
       "verify": [
+        "[[ $(kubectl get pod probe -o jsonpath='{.status.phase}') == Succeeded ]]",
         "[[ $(kubectl get hpa challenge-web -o jsonpath='{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == 2/8/50 ]]",
         "[[ $(kubectl get hpa challenge-web -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}') =~ ^[0-9]+$ ]]",
         "[[ $(kubectl get deployment challenge-web -o jsonpath='{.status.readyReplicas}') == 2 ]]"
@@ -144,9 +145,9 @@
     {
       "n": 8,
       "heading": "Challenge: Auto-Scale a Web Application",
-      "line": 546,
+      "line": 547,
       "lang": "bash",
-      "sha256": "ddf259b54fd21b6fd22db10f0ec798c7668bfb470a6cf2ae633a346bf3c2ff1c",
+      "sha256": "a2b8ed0f2dda1e211993361bab350f2406fe3e3ced71695de0fd48e8b66d31ff",
       "statements": 7,
       "run": "required",
       "expect_failures": [
@@ -176,7 +177,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 611,
+      "line": 612,
       "lang": "bash",
       "sha256": "207293463569040eea1164b005078c07a46908f010abbf61fe9f3feee7979676",
       "statements": 1,
