@@ -12,10 +12,6 @@ lab:
 en_commit: 107527e3a699d752e71f3eaaa6b9ff3efb3d9f87
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/linux/operations/shell-scripting/module-7.3-practical-scripts/).
-:::
-
 > **Shell Scripting** | Складність: `[MEDIUM]` | Час: 30–35 хв
 
 ## Передумови
@@ -54,29 +50,32 @@ en_commit: 107527e3a699d752e71f3eaaa6b9ff3efb3d9f87
 
 ## Золотий шаблон скрипта
 
-Використовуйте цей скелет для кожного нового скрипта:
+Відкрийте новий термінал для вправи. Після вправи закрийте його. Виконайте весь блок у Bash. Якщо бачите `command not found`, перевірте, чи ви виконали блок із визначенням функції.
+
+Функція `dojo_file` показує шлях у терміналі через `>&2` і повертає його через стандартний вивід. Якщо `mktemp` не створить файл, Bash не зможе відкрити його для запису й не запустить команду.
 
 ```bash
-#!/bin/bash
+dojo_file() {
+    local file
+    file=$(mktemp "/tmp/dojo_$(date +%Y%m%d)_XXXXXX.$1") || return 1
+    echo "$file" >&2
+    echo "$file"
+}
 
+(
 # Надійний старт
 set -euo pipefail
 
 # === Налаштування ===
-readonly SCRIPT_NAME=$(basename "$0")
-readonly LOG_FILE="/tmp/${SCRIPT_NAME}.log"
+readonly SCRIPT_NAME="myapp"
 
 # === Логування ===
 log() {
-    echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG_FILE"
+    echo "[$(date +'%Y-%m-%d %H:%M:%S')] $SCRIPT_NAME: $*"
 }
 
-# === Очищення при виході ===
-cleanup() {
-    log "Очищення тимчасових файлів..."
-    rm -f "/tmp/temp_data_*"
-}
-trap cleanup EXIT
+# === Код завершення ===
+trap 'log "Код завершення: $?"' EXIT
 
 # === Головна логіка ===
 main() {
@@ -85,7 +84,8 @@ main() {
     log "Завершено успішно"
 }
 
-main "$@"
+main "$@" > "$(dojo_file log)"
+)
 ```
 
 ---
@@ -96,10 +96,12 @@ main "$@"
 Ніколи не припускайте, що `kubectl` або `jq` встановлені.
 
 ```bash
+(
 if ! command -v kubectl &> /dev/null; then
     echo "Помилка: kubectl не знайдено." >&2
     exit 1
 fi
+)
 ```
 
 ### Безпечні змінні
@@ -154,27 +156,29 @@ TEMP_FILE=$(mktemp /tmp/myapp.XXXXXX)
 
 **Завдання**: Написати надійний скрипт для бекапу папки.
 
-1. Створіть файл `backup.sh`:
+1. Визначте функцію в тому самому терміналі. Для кожного архіву `dojo_file` створює новий файл. Параметр `-f -` спрямовує архів у стандартний вивід.
 ```bash
-#!/bin/bash
+dojo_backup() (
 set -euo pipefail
 
 SOURCE=${1:-""}
-DEST="/tmp/backups"
-
-if [[ -z "$SOURCE" ]]; then
-    echo "Використання: $0 <папка_для_бекапу>"
+if [[ -z "$SOURCE" || ! -d "$SOURCE" ]]; then
+    echo "Використання: dojo_backup КАТАЛОГ" >&2
     exit 1
 fi
 
-mkdir -p "$DEST"
-ARCHIVE_NAME="backup_$(date +%Y%m%d_%H%M%S).tar.gz"
-
 echo "Починаємо бекап $SOURCE..."
-tar -czf "$DEST/$ARCHIVE_NAME" "$SOURCE"
-echo "Бекап збережено: $DEST/$ARCHIVE_NAME"
+tar -czvf - -C "$SOURCE" . > "$(dojo_file tar.gz)"
+echo "Архів створено."
+)
 ```
-2. Протестуйте його на будь-якій папці.
+2. Викличте функцію без аргументів, а тоді двічі вкажіть той самий каталог. Порівняйте назви архівів і списки файлів.
+
+```bash
+dojo_backup
+dojo_backup /etc/skel
+dojo_backup /etc/skel
+```
 
 **Критерії успіху**: Скрипт створює архів, назва якого містить дату, і коректно реагує на відсутність аргументів.
 
