@@ -537,13 +537,14 @@ unset practice_repo &&
 
 Setup first clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository. Each `&&` runs the next command only if the one before it succeeded.
 
-Each later block starts with a `cd "${variable:?message}" && {` line. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. To start over, run cleanup, then setup.
+Each later block starts with a `cd "${variable:?message}" && {` line. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. Before you run setup again, run cleanup in this terminal to remove the previous practice directory.
 
 | If you see | What to do |
 | --- | --- |
-| No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Then start over. |
+| No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run cleanup, then setup. |
 | `Run the setup block first` | Setup has not finished in this terminal. Run it, then every block after it in order. |
-| `No practice directory to remove` | This terminal has no saved practice directory. If you ran setup in another terminal, run cleanup there. |
+| `No practice directory to remove` | This terminal has no saved practice directory, so you can run setup. If you ran setup in another terminal, run cleanup there. |
+| `No such file or directory` from `cd` | The practice directory is gone. Run setup, then every block after it in order. |
 
 Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if the archive's SHA-256 matches the digest the release page lists for it.
 
@@ -858,7 +859,7 @@ git show --remerge-diff HEAD
 }
 ```
 
-`git show HEAD` prints the commit header with no diff: each resolved hunk matches one of the parents, so the dense combined view omits it. The separate view compares the merge with each parent, and `--stat` shows only the changed files and their line counts. The remerge diff compares Git's re-created merge, conflict markers included, with the recorded result, so it shows the marker lines being replaced by the resolution.
+`git show HEAD` prints the commit header with no diff: each resolved hunk matches one of the parents, so the dense combined view omits it. The separate view compares the merge with each parent, and `--stat` lists the changed files with their line counts. The remerge diff compares Git's re-created merge, conflict markers included, with the recorded result, so it shows the marker lines being replaced by the resolution.
 
 Now create, outside the repository, a copy of the Deployment that names a ConfigMap this lab does not define:
 
@@ -907,7 +908,7 @@ Merge with the conflicting branch last, inspect the state, then abort:
 
 ```bash
 cd "${practice_repo:?Run the setup block first}" && {
-release_before=$(git rev-parse release)
+release_before=$(git rev-parse release) && echo "Before: $release_before"
 git merge feature/ingress feature/autoscaling feature/log-level
 git rev-parse release
 git status --short

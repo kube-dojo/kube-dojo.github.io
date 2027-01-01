@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "286b4e5487200a59a6404cf10d043e6b04a6e5e99bd127c866e828e1b16c2efc",
+  "page_sha256": "b79d4a07e8169f292e353cf676f345816d243ced17853688d21db8409a2ad4c1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -27,7 +27,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 551,
+      "line": 552,
       "lang": "bash",
       "sha256": "46951e36c6ef4c51d1adea6c1e76d757c9270f9e0fd57c630ee9fb3e1f839b99",
       "statements": 1,
@@ -44,7 +44,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 577,
+      "line": 578,
       "lang": "bash",
       "sha256": "4b8bfa8150ff7880a3de6064acbe9e6a8fb4cded845833526d9aa22efeb9beda",
       "statements": 1,
@@ -58,7 +58,7 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 650,
+      "line": 651,
       "lang": "bash",
       "sha256": "50abfa54b2ff9002e429121b71edb823ffefa6507afd44c8b458b51ea27ca076",
       "statements": 1,
@@ -76,7 +76,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 671,
+      "line": 672,
       "lang": "bash",
       "sha256": "23814baf7c81a08a6f32179d628c20d6baf1a2f066763821ed1a26af4b14f059",
       "statements": 1,
@@ -95,7 +95,7 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 756,
+      "line": 757,
       "lang": "bash",
       "sha256": "00b7eea77ec2b711864893a203a82f5b1d40427e649fc430279d14dff26f5b91",
       "statements": 1,
@@ -118,7 +118,7 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 769,
+      "line": 770,
       "lang": "bash",
       "sha256": "070e1534f33813b4f742fff60d3f98e1b698002cb59e5798d91f79bd9dbbe0e3",
       "statements": 1,
@@ -143,7 +143,7 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 789,
+      "line": 790,
       "lang": "bash",
       "sha256": "639a8ab8989f49f78b115e105a7f3024267c3131ca428d4b22ac4fbbf3c88c9f",
       "statements": 1,
@@ -158,7 +158,7 @@
     {
       "n": 9,
       "heading": "Tasks",
-      "line": 833,
+      "line": 834,
       "lang": "bash",
       "sha256": "a17046155ebf05781458d2474d8c1661d7f65611a629683400e54c0241fc291d",
       "statements": 1,
@@ -183,7 +183,7 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 854,
+      "line": 855,
       "lang": "bash",
       "sha256": "51849a6db5f01d4dcbe2e9d33e77e9afbedc8aca91e92b1d0d31b91b3e687f68",
       "statements": 1,
@@ -203,7 +203,7 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 866,
+      "line": 867,
       "lang": "bash",
       "sha256": "d45498e584d067410aca99fe2f1628991729dd7ef8f21f1dde5c98ab0b4b1270",
       "statements": 1,
@@ -220,7 +220,7 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 885,
+      "line": 886,
       "lang": "bash",
       "sha256": "f0f8a4ef140243a3524b8a44b25a31fabf910f86956da85cfc6b221f11f63f86",
       "statements": 1,
@@ -236,12 +236,13 @@
     {
       "n": 13,
       "heading": "Tasks",
-      "line": 909,
+      "line": 910,
       "lang": "bash",
-      "sha256": "a69392967de4a61448b59bd6fcb5b11c7b0cf35112ad871641299cce3db2a95f",
+      "sha256": "71f80d9bd2b4304bfd7ef2bc64dad41b8c07299c3a3b0f7c8314ba8244c2a721",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "Before: ",
         "Automatic merge failed; fix conflicts and then commit the result.",
         "UU configmap.yaml",
         "A  ingress-notes.txt",
@@ -257,7 +258,7 @@
     {
       "n": 14,
       "heading": "Tasks",
-      "line": 922,
+      "line": 923,
       "lang": "bash",
       "sha256": "95b8c424df864a8e9d9d87cb6b20b5a2b219a4d6390d5cb2379c99229a0c059c",
       "statements": 1,
@@ -278,7 +279,7 @@
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 948,
+      "line": 949,
       "lang": "bash",
       "sha256": "4d4c80034e6cd28b42c61e5b85cf0d9ff8ae9bc36abbea6a0f2ce51074b8fe0e",
       "statements": 1,
