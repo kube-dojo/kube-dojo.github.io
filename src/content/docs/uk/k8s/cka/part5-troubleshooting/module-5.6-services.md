@@ -131,13 +131,17 @@ ClusterIP — це фундамент для більшості налагодж
 
 Порожній список endpoint'ів — це не якийсь загадковий мережевий збій. Зазвичай це означає одне з трьох: селектор Сервісу не збігається з мітками Под'а, відповідні Под'и не перебувають у стані Ready, або ці Под'и завершуються й уже вилучені з обслуговувального набору. У Kubernetes 1.35 EndpointSlices є масштабованим API, що стоїть за відстеженням endpoint'ів Сервісу, тоді як старіший об'єкт Endpoints у багатьох кластерах ще може придатися для швидкого огляду. Якщо ж Сервіс не має жодних endpoint'ів, не марнуйте поки що часу на огляд правил iptables; спершу доведіть, чому саме в Kubernetes немає бекенд-призначень для цього Сервісу.
 
+У прикладах замініть `SELECTOR`, `CLIENT_POD`, `POD_IP` та інші позначення великими літерами на власні значення. Наприклад, замість `SELECTOR` можна вказати `app=web`.
+
 ```bash
 # 1. Check service exists
 kubectl get svc my-service
 kubectl describe svc my-service
 
+# 2. Check EndpointSlices and readiness
 kubectl get endpointslices -l kubernetes.io/service-name=my-service
 kubectl get endpointslices -l kubernetes.io/service-name=my-service -o yaml
+# Legacy Endpoints view (deprecated)
 kubectl get endpoints my-service
 # No endpoints = problem with selector or pod readiness
 
@@ -150,17 +154,24 @@ kubectl get pods --show-labels
 kubectl get pods -l SELECTOR
 # All should show Ready (e.g., 1/1)
 
+# 5. Verify pod is listening on port
+# Many minimal images (including nginx:1.25) lack netstat and ss — prefer a client-side probe:
+kubectl exec CLIENT_POD -- wget -qO- --timeout=2 http://POD_IP:CONTAINER_PORT
+# On fuller images only: kubectl exec POD -- netstat -tlnp  or  ss -tlnp
+
+# 6. Test directly to pod IP (same client probe — works on any image)
+kubectl exec CLIENT_POD -- wget -qO- --timeout=2 http://POD_IP:CONTAINER_PORT
 ```
 
 Перевірка селектора заслуговує значно більшої уваги, ніж їй зазвичай приділяє багато учнів. Селектор Сервісу — це мапа точних пар «ключ-значення» міток, а не якийсь нечіткий пошук за частковим збігом. Наприклад, `app: backend` не збігається ні з `app.kubernetes.io/name: backend`, ні з `app: backend-api`, ні з `tier: backend`. Коли ви порівнюєте селектори з мітками Под'ів, порівнюйте і фактичні ключі, і самі значення, бо сучасні маніфести часто використовують рекомендовані мітки `app.kubernetes.io/*`, тоді як старіші приклади вживають короткі мітки на кшталт простого `app`.
 
 | Проблема | Симптом | Перевірка | Виправлення |
 |-------|---------|-------|-----|
-| Немає адрес | Connection refused | `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE` | Перевірити селектор і мітки Pod |
+| Немає адрес | Connection refused | `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE` | Виправити селектор або мітки Pod |
 | Неправильний targetPort | Timeout/refused | Порівняти порт із контейнером | Виправити targetPort |
 | Под не Ready | Бракує endpoint'ів | `kubectl get pods` | Виправити readiness-пробу |
 | Застосунок не слухає | Прямий доступ до Под'а не вдається | Клієнтська проба до podIP:port | Виправити застосунок |
-| kube-proxy лежить | Усі сервіси відмовляють | Под'и kube-proxy | Перезапустити kube-proxy |
+| kube-proxy не працює на вузлі | На цьому вузлі недоступні сервіси | Перевірити Pod kube-proxy | Усунути причину й замінити Pod на цьому вузлі |
 
 Відображення портів — наступний поширений збій, бо порти Сервісу використовують два різні поняття. `port` — це те, що використовують клієнти, коли звертаються до Сервісу. `targetPort` — це те, куди kube-proxy надсилає з'єднання на дібраному Под'і. Іменований цільовий порт додає ще один крок пошуку: Kubernetes розв'язує ім'я проти портів контейнера на кожному бекенд-Под'і, що може стати в пригоді під час міграцій, але збиває з пантелику, коли ім'я написане з помилкою.
 
@@ -185,13 +196,14 @@ kubectl get svc my-service -o yaml | grep -A 5 ports:
 
 # Check container is listening on targetPort (client probe — works when netstat/ss are absent)
 kubectl exec CLIENT_POD -- wget -qO- --timeout=2 http://POD_IP:TARGET_PORT
+# Fuller images only: kubectl exec POD -- sh -c 'netstat -tlnp 2>/dev/null || ss -tlnp'
 ```
 
 Перш ніж запускати прямий тест Под'а, який вивід ви очікуєте, якщо селектор Сервісу правильний, але `targetPort` указує на закритий порт? Список endpoint'ів не повинен бути порожнім, бо публікація endpoint'ів залежить від добору й готовності Под'а, а не від того, чи слухає ваш застосунок на обраному цільовому порту. Прямий тест до podIP і цільового порту має провалитися, тоді як прямий тест до фактичного слухального порту має спрацювати — це і є докази, потрібні вам, перш ніж змінювати відображення портів Сервісу.
 
 Готовність — найтонша частина всього цього ланцюжка. Под цілком може бути в стані Running, але при цьому не Ready, і Сервіс не повинен спрямовувати звичайний трафік до такого неготового Под'а. З іншого боку, Под може бути Ready просто тому, що його readiness-проба надто слабка, навіть якщо процес застосунку насправді не слухає на цільовому порту Сервісу. Саме тому надійний шлях — це спочатку список endpoint'ів, потім стан готовності, а вже третім — пряма перевірка порту Под'а; кожен наступний крок звужує збій замість того, щоб припускати, що одне-єдине зелене поле статусу доводить справність усього шляху.
 
-Навіть коли обидва Pod мають стан `Ready`, команда `kubectl exec client -- wget -qO- http://service-name` може завершитися через перевищення часу очікування. Порівняйте `targetPort` з портом, на якому сервер приймає запити.
+Наприклад, EndpointSlice містить дві адреси, обидва Pod мають стан `Ready`, але команда `kubectl exec client -- wget -qO- http://service-name` завершується через перевищення часу очікування. Отже, селектор знайшов обидва Pod і вони пройшли перевірку готовності. З того самого клієнта зверніться безпосередньо до адреси Pod спочатку на порт `targetPort`, а потім на порт з опису контейнера. Якщо відповідає лише другий порт, перевірте, на якому порту застосунок приймає запити, і виправте значення `targetPort`.
 
 Зворотний приклад так само важливий, бо він запобігає хибній упевненості. Якщо список endpoint'ів порожній, успішний прямий тест podIP не доводить, що Сервіс справний. Він доводить лише, що принаймні один Под може обслуговувати трафік, коли до нього звертаються напряму. У Сервісу все одно немає бекенд-адрес, з яких можна вибирати, а отже звичайні клієнти, що використовують ім'я Сервісу, зазнаватимуть невдачі, доки не буде полагоджено ланцюжок селектора й готовності. Інакше кажучи, прямий доступ до Под'а — це цільовий діагностичний інструмент, а не заміна публікації endpoint'ів.
 
@@ -236,6 +248,10 @@ curl http://NODE_IP:NODEPORT
 # Test from inside cluster (should also work)
 kubectl exec POD -- wget -qO- http://NODE_IP:NODEPORT
 
+# Test all nodes (compare with externalTrafficPolicy and local endpoints)
+for node_ip in $(kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address}'); do
+  curl -s --connect-timeout 2 http://${node_ip}:NODEPORT && echo "Успіх для $node_ip" || echo "Помилка для $node_ip"
+done
 ```
 
 Слова «зовні» недостатньо для точності під час налагодження NodePort. Клієнт в іншому Под'і, клієнт на робочій ноді, клієнт у тій самій приватній підмережі та клієнт на ноутбуку розробника проходять через різні фаєрволи й маршрути. Якщо Под може дістатися до NodePort, а ноутбук завершується таймаутом, маршрутизація Kubernetes може бути справною, тоді як хмарна група безпеки, мережевий ACL, VPN-маршрут або хостовий фаєрвол відкидає пакет, перш ніж його побачить kube-proxy.
@@ -394,9 +410,11 @@ kubectl describe ingress my-ingress | grep -A 10 Events
 # 5. Check Ingress Controller logs
 kubectl -n ingress-nginx logs -l app.kubernetes.io/name=ingress-nginx
 
+# 6. Test with correct Host header
+curl -H "Host: myapp.example.com" http://INGRESS_IP
 ```
 
-Без потрібного значення `Host` запит `curl http://INGRESS_IP` може не відповідати жодному правилу. Перевірте маршрут із заголовком `-H "Host: myapp.example.com"` ще до зміни DNS.
+Без потрібного значення `Host` запит `curl http://INGRESS_IP` може не відповідати жодному правилу. Перевірте маршрут із заголовком `-H "Host: myapp.example.com"` ще до зміни DNS. Так ви відокремите помилки маршрутизації від проблем із DNS. Якщо запит із потрібним заголовком успішний, а сторінка в браузері не відкривається, перевірте, яку адресу повертає DNS і чи довіряє браузер сертифікату TLS.
 
 | Проблема | Симптом | Перевірка | Виправлення |
 |-------|---------|-------|-----|
@@ -431,8 +449,10 @@ kubectl get ingress my-ingress
 curl -v -H "Host: myapp.example.com" http://INGRESS_IP/path
 
 # Test TLS
-curl -v -H "Host: myapp.example.com" https://INGRESS_IP/path -k
+curl -v --resolve myapp.example.com:443:INGRESS_IP https://myapp.example.com/path
 
+# Check Ingress Controller configuration (nginx)
+kubectl -n ingress-nginx exec CONTROLLER_POD -- cat /etc/nginx/nginx.conf | grep -A 20 "server_name myapp"
 ```
 
 Зупиніться й подумайте: чим Ingress-контролер, що маршрутизує HTTP-трафік на Рівні 7, відрізняється від Сервісу `type: LoadBalancer`, що маршрутизує транспортний трафік на Рівні 4, коли щось ламається? З Ingress запит може дістатися до контролера й усе одно провалитися, бо правило хоста, шляху, TLS чи бекенду не збігається. Зі звичайним LoadBalancer-Сервісом слухач провайдера зазвичай переадресовує порт на шлях Сервісу, тож збої частіше стосуються виділення адреси, досяжності фаєрвола, перевірок справності, endpoint'ів чи цільових портів.
@@ -489,12 +509,12 @@ sudo ipvsadm -Ln
 
 | Проблема | Симптом | Перевірка | Виправлення |
 |-------|---------|-------|-----|
-| Не запущений | Усі сервіси відмовляють | Перевірити Под'и | Перезапустити DaemonSet |
+| Не працює на вузлі | Запити з вузла не проходять | Перевірити Pod і події DaemonSet | Усунути причину збою на цьому вузлі |
 | Неправильний режим | Несподівана поведінка | ConfigMap | Переналаштувати режим |
-| Застарілі правила | Зміни Сервісу не відображаються | iptables на ноді | Перезапустити kube-proxy |
+| Застарілі правила | Зміни сервісу не діють на вузлі | Перевірити правила на вузлі | Замінити Pod kube-proxy на цьому вузлі |
 | conntrack заповнений | Випадкові розриви з'єднань | dmesg на предмет conntrack | Збільшити ліміт conntrack |
 
-Перезапуск kube-proxy — легітимний крок відновлення лише після того, як ви маєте достатньо доказів, що правила ноди застаріли або демон відмовляє. У багатьох кластерах це DaemonSet, тож видалення Под'ів чи перекочування DaemonSet змушує Kubernetes перестворити агентів на кожній ноді. Це може ненадовго вплинути на маршрутизацію Сервісів на цих нодах, тож робіть це обдумано й після перезапуску переконайтеся, що очікувані правила чи записи IPVS існують.
+Перш ніж замінювати Pod, переконайтеся, що правила на вузлі застаріли або що kube-proxy не працює. Якщо ним керує DaemonSet, після видалення одного Pod контролер створить новий на тому самому вузлі. Команда `rollout restart` для DaemonSet запускає оновлення на всіх його вузлах. Під час заміни можливі короткі перебої з маршрутизацією. Після неї перевірте правила або записи IPVS на відповідному вузлі.
 
 Тиск conntrack може спричинити інший клас симптому Сервісу: з'єднання відмовляють переривчасто, навіть якщо endpoint'и, порти та правила kube-proxy виглядають правильними. Відстеження з'єднань Linux зберігає стан для потоків, що проходять через NAT, і коли таблиця вичерпана, нові з'єднання можуть бути відкинуті чи поводитися непередбачувано. Виправлення — не редагувати Сервіс; воно полягає в огляді логів ноди та лічильників ядра, а потім тюнінгу місткості ноди чи зменшенні плинності. Для усунення несправностей рівня CKA важливе вміння — розпізнати, що випадкові розриви на багатьох Сервісах на одній ноді не те саме, що помилка в селекторі.
 
@@ -506,17 +526,27 @@ kube-proxy також залежить від вчасного спостере�
 
 ```bash
 (
+  [[ ${SVCLAB_CREATED:-} == true && -n ${SVCLAB_NODE:-} ]] && declare -F svclab >/dev/null || exit 1
+
+  # Find the kube-proxy Pod on the diagnosed node, and only that one
   proxy=$(svclab -n kube-system get pods -l k8s-app=kube-proxy \
     --field-selector "spec.nodeName=$SVCLAB_NODE" -o name) || exit 1
   [[ $proxy == pod/kube-proxy-?* && $proxy != *$'\n'* ]] || exit 1
+
+  # Read its errors before you replace it
   svclab -n kube-system logs "$proxy" --since=5m | grep -i error
-  svclab -n kube-system delete "${proxy:?find the kube-proxy Pod first}" &&
+
+  # Replace that Pod and wait for the new one
+  svclab -n kube-system delete "${proxy:?спершу знайдіть Pod kube-proxy}" || exit 1
   svclab -n kube-system wait pod -l k8s-app=kube-proxy --for=create --for=condition=Ready --timeout=90s || exit 1
   svclab -n kube-system get pods -l k8s-app=kube-proxy -o wide
+
+  # Verify iptables rules exist for a Service every cluster has
   docker exec "$SVCLAB_NODE" iptables-save | grep 'default/kubernetes:https'
-) || { echo 'The repair stopped. If no error is shown above, run Setup in this shell first.' >&2; false; }
+) || { echo 'Заміну зупинено. Якщо повідомлень про помилки немає, спершу виконайте блок налаштування в цьому терміналі.' >&2; false; }
 ```
 
+Перевірте, чи на тому самому вузлі з'явився Pod з новою назвою, а серед правил є `default/kubernetes:https`. Якщо пошук у журналі нічого не повернув, за останні п'ять хвилин у ньому не знайдено слова `error`.
 ## Патерни та антипатерни
 
 Найкращий патерн усунення несправностей Сервісу — послідовно йти шляхом пакета, постійно перевіряючи, чи досі ваші поточні докази підтримують той рівень, який ви наразі досліджуєте. Сервіс — це ланцюжок, а не один-єдиний перемикач. Якщо ви перевіряєте endpoint'и, пряму досяжність Под'а, DNS Сервісу, ClusterIP, NodePort і зовнішнє відкриття саме в такому порядку, то кожен окремий результат підказує вам, куди йти далі. Якщо ж ви стрибаєте відразу до хмарної консолі чи перезапускаєте деплойменти без цієї послідовності, то ви фактично міняєте докази на просту діяльність.
@@ -558,7 +588,7 @@ flowchart TD
 | Початковий симптом | Перша перевірка | Якщо проходить | Якщо відмовляє |
 |------------------|-------------|--------------|-------------|
 | DNS-ім'я Сервісу відмовляє всередині кластера | Розв'язати ім'я й оглянути Сервіс | Тестувати ClusterIP та endpoint'и | Перевірити CoreDNS, простір імен та існування Сервісу |
-| ClusterIP повертає помилку або не відповідає | `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE` | Перевірити `targetPort` | Перевірити селектор, мітки та готовність Pod |
+| ClusterIP повертає помилку або не відповідає | `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE` (старий варіант `kubectl get endpoints`) | Перевірити `targetPort` безпосередньо | Виправити селектор, мітки, перевірку готовності чи публікацію адрес |
 | NodePort працює з Под'а, але не з ноутбука | Зовнішній маршрут і шлях фаєрвола | Перевірити джерельний IP та деталі політики | Відкрити правильну групу безпеки, ACL, маршрут чи хостовий фаєрвол |
 | LoadBalancer у стані pending | Події Сервісу та контролер | Перевірити призначену адресу й слухача | Виправити контролер, облікові дані, квоту, анотацію чи пул адрес |
 | Ingress повертає `404` | Хост, шлях та клас | Оглянути бекенд-Сервіс і логи контролера | Виправити правило хоста/шляху чи `ingressClassName` |
@@ -589,7 +619,7 @@ flowchart TD
 
 | Помилка | Чому вона стається | Як її виправити |
 |---------|----------------|---------------|
-| Пропустити перевірку адрес | Service може існувати без готових Pod | Виконайте `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE`, потім перевірте мітки та готовність Pod |
+| Пропустити перевірку адрес | Service може існувати без готових Pod | Виконайте `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE` (старий варіант `kubectl get endpoints`), потім порівняйте селектор, мітки та готовність Pod |
 | Плутати `port` і `targetPort` | У маніфесті два поля портів зі схожими іменами, і обидва можуть містити правдоподібні числа | Вважайте `port` оберненим до клієнта портом Сервісу, а `targetPort` — оберненим до контейнера призначенням |
 | Тестувати NodePort з неправильного IP | Об'єкти Node можуть показувати внутрішні, зовнішні та специфічні для провайдера адреси | Використайте `kubectl get nodes -o wide`, оберіть адресу, досяжну з вашої джерельної мережі, та перевірте правила фаєрвола |
 | Пропустити Ingress-контролер | Ресурс Ingress створено, але жоден контролер за ним не стежить | Підтвердьте Под'и контролера та `IngressClass`, перш ніж налагоджувати правила хоста й шляху |
@@ -617,7 +647,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=backend-api
 <details>
 <summary>Питання 2: NodePort лише для внутрішнього доступу</summary>
 
-З кластера адреса `http://NODE_IP:30080` доступна, а з ноутбука запит завершується через перевищення часу очікування. Перевірте доступ до цієї адреси з мережі ноутбука, маршрут і правила мережевого екрана. Перезапуск Pod не допоможе, якщо мережа блокує запит до вузла.
+Тимчасова панель доступна через NodePort `30080`. З Pod адреса `http://NODE_IP:30080` доступна, а з ноутбука розробника запит завершується через перевищення часу очікування. Шлях усередині кластера, ймовірно, працює. Повторіть запит з мережі ноутбука. Перевірте доступність адреси вузла, маршрут, мережевий екран вузла, групу безпеки в хмарі, мережевий список контролю доступу (ACL) і шлях через VPN. Відкрийте цей порт лише для потрібних мереж. Перезапуск Pod не допоможе, якщо мережа блокує запит до вузла.
 
 </details>
 
@@ -637,7 +667,7 @@ kubectl -n metallb-system get pods
 <details>
 <summary>Питання 4: Заплутаний Ingress 404</summary>
 
-Запит `curl http://INGRESS_IP` повертає `404`, хоча Service має готові Pod. Якщо правило вимагає імені `myapp.example.com`, повторіть запит із заголовком `Host` за допомогою `curl -H "Host: myapp.example.com" http://INGRESS_IP`. Перевірте також `ingressClassName` і журнал контролера.
+Запит `curl http://INGRESS_IP` повертає `404`, хоча для сервісу є адреси готових Pod. Запит міг дійти до контролера, але не збігтися з правилом для заголовка `Host` і шляху. Повторіть його з потрібним заголовком за допомогою `curl -H "Host: myapp.example.com" http://INGRESS_IP`. Перевірте `ingressClassName`, доступні об'єкти `IngressClass` і журнал контролера. Якщо правило збіглося, але сервіс відсутній або недоступний, контролер може повернути `503`. За відсутності контролера час очікування може сплинути або ви отримаєте стандартну відповідь іншого компонента.
 
 ```bash
 kubectl get pods -A | grep -i ingress
@@ -671,7 +701,7 @@ sudo ipvsadm -Ln
 <details>
 <summary>Питання 7: Несподіванка політики Local</summary>
 
-За політики `externalTrafficPolicy: Local` вузол без локальних адрес для пересилання запитів не передає зовнішній трафік на інші вузли. Виконайте `kubectl get pods -l SELECTOR -o wide` і порівняйте розміщення готових Pod зі списком вузлів, які відповідають на запити.
+Політика `externalTrafficPolicy: Local` дає змогу зберегти початкову адресу клієнта. Після оновлення застосунку запити до одних вузлів через NodePort успішні, а до інших залишаються без відповіді, хоча сервіс має готові Pod. За політики `Local` вузол не передає зовнішній трафік на інші вузли. Якщо на ньому немає готових Pod цього сервісу, запит ще може прийняти локальний Pod, який завершує роботу, але досі обслуговує трафік. Виконайте `kubectl get pods -l SELECTOR -o wide` і порівняйте розміщення Pod зі списком вузлів, які відповідають. Спрямовуйте запити лише до вузлів з локальними Pod, які обслуговують запити або перейдіть на `Cluster`, якщо доступність через усі вузли важливіша за збереження адреси клієнта.
 
 </details>
 
@@ -681,37 +711,120 @@ sudo ipvsadm -Ln
 
 ### Налаштування
 
-Відкрийте для вправи новий термінал Bash і закрийте його після прибирання. Потрібні Docker, kind і kubectl. Для підготовки до іспиту з Kubernetes {{exam-version cka}} цей блок створює окремий навчальний кластер. Повідомлення `svclab: command not found` означає, що в цьому терміналі треба виконати блок налаштування. Після зміни селектора зачекайте кілька секунд і повторіть перевірку, якщо адреси ще не оновилися. Якщо kind повідомляє про помилку, зупиніться. Не видаляйте кластер, якщо його назву вже зайнято.
+Відкрийте окремий термінал Bash і виконуйте всі блоки в тому самому сеансі. Потрібні доступ до інтернету, запущений Docker, kind v0.33.0 і клієнт `kubectl` версії від 1.36 до 1.38 для Kubernetes {{exam-version cka}}. <!-- exam-version-literal: example 1.36 1.38 -->
+
+Блок перевіряє інструменти до створення каталогу. Вставляйте кожен блок повністю. Збережіть три рядки з `SVCLAB_DIR`, `SVCLAB_CLUSTER` та `SVCLAB_DOCKER_ID`. Назва кластера походить від випадкової частини назви каталогу. Функція `svclab` використовує окремий файл `kubeconfig`, контекст і кеш у межах цієї вправи. Якщо Bash повідомляє `svclab: command not found`, перевірте, чи ви в тому самому терміналі. Не підставляйте `kubectl` замість `svclab`.
 
 ```bash
-svclab() { command kubectl --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "$SVCLAB_DIR/cache" \
-    --context "kind-${SVCLAB_CLUSTER:?run Setup first}" --namespace service-lab "$@"; }
-if [[ -n ${SVCLAB_DIR:-} || -n ${SVCLAB_CLUSTER:-} ]]; then echo "Run Cleanup first" >&2; false; else
+svclab() {
+  command kubectl --kubeconfig "${SVCLAB_DIR:?спершу виконайте блок налаштування}/kubeconfig" \
+    --cache-dir "$SVCLAB_DIR/cache" \
+    --context "kind-${SVCLAB_CLUSTER:?спершу виконайте блок налаштування}" --namespace service-lab "$@"
+}
+svclab_must_fail() {  # виклик: svclab_must_fail 'ТЕКСТ' КОМАНДА...
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'Команда несподівано завершилася успішно.\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* || ( $1 == no && $out == *[[:space:]]* ) || ( $1 == no && $out != *no ) ]]; then
+    printf 'У повідомленні про помилку немає тексту "%s".\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Очікувана помилка. %s\n' "$out"
+}
+svclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+if [[ -n ${SVCLAB_CREATED:-} || -n ${SVCLAB_DIR:-} ]]; then
+  echo "У цьому сеансі вже є запис про кластер '${SVCLAB_CLUSTER:-невідомо}'. Спершу виконайте svclab_cleanup." >&2; false
+elif [[ -z $svclab_minor || $svclab_minor -lt 36 || $svclab_minor -gt 38 ]]; then
+  echo "Версія клієнта kubectl '${svclab_minor:-невідомо}' поза межами діапазону 1.36–1.38. Встановіть сумісну версію." >&2; false
+elif ! SVCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SVCLAB_DOCKER_ID ]]; then
+  echo 'Docker не повернув ідентифікатора сервера. Без нього не можна перевірити сервер перед прибиранням.' >&2
+  unset SVCLAB_DOCKER_ID; false
+else
   SVCLAB_DIR=$(mktemp -d /tmp/cka-svclab.XXXXXXXX) &&
-  SVCLAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $SVCLAB_DOCKER_ID ]] &&
-  svclab_name=cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr "[:upper:]" "[:lower:]") &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$svclab_name" --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" \
-    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-  SVCLAB_CLUSTER=$svclab_name && svclab version
-fi &&
-SVCLAB_NODE="${SVCLAB_CLUSTER:?run Setup first}-control-plane" &&
-svclab create namespace service-lab &&
-svclab wait --for=create serviceaccount/default --timeout=30s --request-timeout=5s &&
-svclab create deployment web --image=nginx:1.30 --replicas=2 &&
-svclab run client --image=busybox:1.36 --restart=Never -- sleep 3600 &&
-svclab wait --for=condition=Available deployment/web --timeout=120s &&
+    SVCLAB_CLUSTER=cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    printf '%s\n' "$SVCLAB_DOCKER_ID" > "${SVCLAB_DIR:?спершу виконайте блок налаштування}/docker-id" &&
+    printf 'SVCLAB_DIR=%s\nSVCLAB_CLUSTER=%s\nSVCLAB_DOCKER_ID=%s\n' "$SVCLAB_DIR" "$SVCLAB_CLUSTER" "$SVCLAB_DOCKER_ID" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SVCLAB_CLUSTER:?спершу виконайте блок налаштування}" --kubeconfig "${SVCLAB_DIR:?спершу виконайте блок налаштування}/kubeconfig" \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    SVCLAB_CREATED=true &&
+    SVCLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "$SVCLAB_CLUSTER") &&
+    [[ $SVCLAB_NODE == "$SVCLAB_CLUSTER-control-plane" ]] &&
+    kubectl --kubeconfig "${SVCLAB_DIR:?спершу виконайте блок налаштування}/kubeconfig" --cache-dir "$SVCLAB_DIR/cache" \
+      --context "kind-${SVCLAB_CLUSTER:?спершу виконайте блок налаштування}" create namespace service-lab &&
+    svclab wait --for=create serviceaccount/default --timeout=30s --request-timeout=5s &&
+    svclab version
+fi
+```
+
+Дочекайтеся повідомлення kind про готовність кластера, а потім повідомлень `namespace/service-lab created` і `serviceaccount/default condition met`. Переконайтеся, що `svclab version` показує версію сервера `v1.37.0`. Якщо блок завершився з помилкою, зупиніться. Якщо після створення кластера виникла помилка й `SVCLAB_CREATED=true`, виконайте [прибирання](#прибирання) перед новою спробою.
+
+У кластері має бути лише один вузол з назвою `${SVCLAB_CLUSTER}-control-plane`. Контролер створює обліковий запис `default` після створення простору імен. Без цього запису API відхилить запит на створення Pod. Якщо за 30 секунд запису ще немає, перевірте доступ командою `svclab get serviceaccount default --request-timeout=5s`, виконайте прибирання, усуньте причину й повторіть налаштування.
+
+<details>
+<summary>Як відновити роботу після помилки під час налаштування</summary>
+
+Якщо ви випадково повторили налаштування, не перезаписуйте змінні. Завершіть попередню вправу й виконайте прибирання. Якщо каталог ще не створено, усуньте причину й повторіть налаштування. Якщо запис `docker-id` не вдалося створити й команда `kind create cluster` ще не починала роботу, перевірте вміст каталогу. Для порожнього каталогу виконайте `rmdir -- "${SVCLAB_DIR:?спершу виконайте блок налаштування}" && unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID`. Якщо залишився лише неповний `docker-id`, скористайтеся блоком нижче.
+
+Якщо kind повідомив, що вузли з такою назвою вже існують, **не використовуйте й не видаляйте цей кластер**. Видаліть лише запис і порожній каталог цієї спроби, потім повторіть налаштування для нової назви.
+
+```bash
+: "${SVCLAB_DIR:?спершу виконайте блок налаштування}"
+kept_id=$(<"${SVCLAB_DIR:?перевірте каталог вправи}/docker-id")
+rm -f "${SVCLAB_DIR:?перевірте каталог вправи}/docker-id" &&
+  rmdir "${SVCLAB_DIR:?перевірте каталог вправи}" &&
+  unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID || {
+    printf '%s\n' "$kept_id" > "${SVCLAB_DIR:?перевірте каталог вправи}/docker-id"
+    false
+  }
+```
+
+За іншої помилки `kind create cluster` або після переривання зупиніться. Під час збою kind може залишити вузли, зокрема коли не вдалося записати `kubeconfig`. Переконайтеся, що `docker info --format '{{.ID}}'` повертає саме `$SVCLAB_DOCKER_ID`. Перевірте список командою `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`.
+
+- Якщо команда завершилася з помилкою, збережіть каталог і змінні. Відновіть доступ до Docker і повторіть перевірку. Порожній вивід за такої помилки нічого не доводить.
+- Якщо назва є у списку й ви впевнені, що кластер створено під час цієї спроби, виконайте `SVCLAB_CREATED=true`, а потім блок [прибирання](#прибирання).
+- Якщо команда успішна й назви немає, приберіть файли цієї спроби командою нижче. Якщо в каталозі є інші файли, перенесіть їх і повторіть команду.
+
+```bash
+: "${SVCLAB_DIR:?спершу виконайте блок налаштування}"
+rm -f "${SVCLAB_DIR:?перевірте каталог вправи}/kubeconfig"
+kept_id=$(<"${SVCLAB_DIR:?перевірте каталог вправи}/docker-id")
+rm -f "${SVCLAB_DIR:?перевірте каталог вправи}/docker-id" &&
+  rmdir "${SVCLAB_DIR:?перевірте каталог вправи}" &&
+  unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID || {
+    printf '%s\n' "$kept_id" > "${SVCLAB_DIR:?перевірте каталог вправи}/docker-id"
+    false
+  }
+```
+
+Після невдалої спроби та прибирання повторіть налаштування. Якщо ви перервали команду й не знаєте, кому належить кластер, залиште його до з'ясування.
+
+</details>
+
+Тепер створіть Deployment з двома копіями nginx та Pod клієнта BusyBox у просторі імен `service-lab`. Переконайтеся, що правила NetworkPolicy дозволяють клієнту звертатися до nginx.
+
+```bash
+svclab create deployment web --image=nginx:1.30 --replicas=2
+svclab run client --image=busybox:1.36 --restart=Never -- sleep 3600
+svclab wait --for=condition=Available deployment/web --timeout=120s
 svclab wait --for=condition=Ready pod/client --timeout=120s
 ```
 
-### Завдання 1: Створіть і протестуйте ClusterIP-Сервіс
+Дочекайтеся готовності обох ресурсів. Якщо час очікування сплив, виконайте `svclab get pods` та `svclab describe pod NAME`. Усуньте проблему із завантаженням образу або доступом до мережі перед наступним завданням. Якщо створення ресурсів або перевірка готовності завершилися з помилкою, виконайте прибирання й повторіть налаштування.
 
-Створіть базовий Сервіс і клієнтський Под, потім протестуйте за іменем Сервісу та endpoint'ами. Перш ніж запускати команду endpoint'ів, передбачте, скільки бекенд-адрес ви очікуєте й чому. Якщо деплоймент має дві готові репліки, ви зазвичай маєте побачити дві endpoint-адреси для порту Сервісу, що доводить, що шлях селектора й готовності працює, перш ніж ви тестуєте складніші типи відкриття.
+### Завдання 1: Створіть і протестуйте сервіс типу ClusterIP
+
+Створіть Service і перевірте доступ за його іменем з Pod клієнта. Перед перевіркою EndpointSlice передбачте кількість адрес. Дві готові копії nginx мають дати дві адреси для порту сервісу. Так ви перевірите селектор і готовність до наступних випробувань.
 
 ```bash
 # Create service
 svclab expose deployment web --port=80
 svclab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
 svclab get endpointslices -l kubernetes.io/service-name=web
+svclab describe endpointslices -l kubernetes.io/service-name=web | grep -E 'Addresses|Ready'
+
+# The deprecated v1 Endpoints view, for comparison.
+svclab get endpoints web
 ```
 
 <details>
@@ -729,9 +842,16 @@ svclab get endpointslices -l kubernetes.io/service-name=web
 # Break the service
 svclab patch svc web -p '{"spec":{"selector":{"app":"broken"}}}'
 svclab get endpointslices -l kubernetes.io/service-name=web
-svclab exec client -- wget -qO- --timeout=2 http://web
+svclab_must_fail 'Connection refused' svclab exec client -- wget -qO- --timeout=2 http://web
 svclab get svc web -o jsonpath='{.spec.selector}{"\n"}'
 svclab get pods --show-labels
+```
+
+Контролер EndpointSlice та kube-proxy оновлюють дані із затримкою. Якщо `wget` ще показує сторінку nginx, за кілька секунд повторіть перевірку адрес і запит через `svclab_must_fail`. Очікуйте `<unset>` у стовпці `ENDPOINTS` і повідомлення `Connection refused`. Функція перевіряє і код завершення, і текст помилки. Порівняйте селектор `app=broken` з міткою `app=web`.
+
+Тепер відновіть селектор і перевірте, чи повернулися обидві адреси та заголовок сторінки nginx. Якщо потрібно, повторіть дві останні команди після оновлення правил.
+
+```bash
 svclab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
 svclab get endpointslices -l kubernetes.io/service-name=web
 svclab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</title>'
@@ -751,6 +871,8 @@ svclab exec client -- wget -qO- --timeout=2 http://web | grep -o '<title>.*</tit
 ```bash
 # Create NodePort service
 svclab expose deployment web --type=NodePort --name=web-nodeport --port=80
+svclab get svc web-nodeport
+svclab get nodes -o wide
 SVCLAB_NODEPORT=$(svclab get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}')
 SVCLAB_NODE_IP=$(svclab get node "$SVCLAB_NODE" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
 printf 'node %s, node port %s\n' "$SVCLAB_NODE_IP" "$SVCLAB_NODEPORT"
@@ -785,11 +907,20 @@ spec:
 EOF
 
 # Test (should fail)
-svclab exec client -- wget -qO- --timeout=2 http://wrong-port
+svclab_must_fail 'Connection refused' svclab exec client -- wget -qO- --timeout=2 http://wrong-port
+
+# Diagnose: endpoints exist, on port 8080.
 svclab get endpointslices -l kubernetes.io/service-name=wrong-port
+
+# Test one backend Pod directly on both ports.
 SVCLAB_POD_IP=$(svclab get pods -l app=web -o jsonpath='{.items[0].status.podIP}')
 svclab exec client -- wget -qO- --timeout=2 "http://$SVCLAB_POD_IP:80" | grep -o '<title>.*</title>'
-svclab exec client -- wget -qO- --timeout=2 "http://$SVCLAB_POD_IP:8080"  # Fails
+svclab_must_fail 'Connection refused' svclab exec client -- wget -qO- --timeout=2 "http://$SVCLAB_POD_IP:8080"
+```
+
+Якщо обидва запити через сервіс і безпосередньо на порт `8080` завершилися відмовою, а порт `80` відповідає, виправте `targetPort`. Після оновлення правил повторіть запит до сервісу.
+
+```bash
 svclab patch svc wrong-port -p '{"spec":{"ports":[{"port":80,"targetPort":80}]}}'
 svclab exec client -- wget -qO- --timeout=2 http://wrong-port | grep -o '<title>.*</title>'
 ```
@@ -811,7 +942,10 @@ kubectl get svc SERVICE -o yaml
 ```
 
 ```bash
+# Task: List EndpointSlices and inspect readiness
 kubectl get endpointslices -l kubernetes.io/service-name=SERVICE
+kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE
+# Legacy shorthand: kubectl get endpoints SERVICE
 ```
 
 ```bash
@@ -824,6 +958,8 @@ kubectl get svc SERVICE -o jsonpath='{.spec.ports[0].nodePort}'
 kubectl exec POD -- wget -qO- --timeout=2 http://SERVICE
 ```
 
+Виконайте наступну вправу в навчальному кластері після налаштування, поки працюють обидві копії nginx. Новий сервіс шукає Pod з міткою `app=drill-selector`. Замініть її в селекторі на `app=web`.
+
 ```bash
 # Task: Update service selector
 svclab create service clusterip drill-selector --tcp=80:80
@@ -831,7 +967,11 @@ svclab patch svc drill-selector -p '{"spec":{"selector":{"app":"web"}}}'
 svclab get endpointslices -l kubernetes.io/service-name=drill-selector
 ```
 
-Очікуйте ті самі дві адреси, що й для `web`. Якщо адрес ще немає, за кілька секунд повторіть останню команду. Під час повторного запуску `create` повідомить, що такий Service уже є.
+Очікуйте дві адреси Pod з міткою `app=web`. Якщо адрес ще немає, за кілька секунд повторіть останню команду. Потім видаліть лише створений для вправи сервіс. Тепер вправу можна повторити.
+
+```bash
+svclab delete service drill-selector
+```
 
 ```bash
 # Task: Verify Ingress Controller is running
@@ -860,11 +1000,62 @@ curl -H "Host: HOSTNAME" http://INGRESS_IP
 
 ### Прибирання
 
+Виконайте весь блок. Він перевіряє назву кластера, шлях до каталогу, запис `docker-id` та ідентифікатор поточного сервера Docker. Після видалення кластера функція перевіряє, чи зникла назва зі списку kind. Лише тоді вона видаляє кеш і файли вправи, а потім порожній каталог. Не зберігайте власних файлів у кеші. Закриття термінала саме по собі нічого не видаляє.
+
 ```bash
-[[ $(docker info --format '{{.ID}}') == "${SVCLAB_DOCKER_ID:?run Setup first}" ]] &&
-KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SVCLAB_CLUSTER:?run Setup first}" --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" &&
-rm -r -- "${SVCLAB_DIR:?run Setup first}" && unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID || { echo "Cleanup stopped. Check Setup and Docker." >&2; false; }
+svclab_cleanup() {
+  local clusters daemon recorded extra svclab_run_dir
+  [[ ${SVCLAB_CREATED:-} == true && -n ${SVCLAB_CLUSTER:-} && -d ${SVCLAB_DIR:-} && -n ${SVCLAB_DOCKER_ID:-} ]] || {
+    echo 'Немає даних про створення кластера в цьому сеансі. Нічого не видалено.' >&2; return 1;
+  }
+  if [[ ! $SVCLAB_DIR =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ ||
+    $SVCLAB_CLUSTER != "cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$SVCLAB_DIR та $SVCLAB_CLUSTER належать до різних запусків або містять помилку. Нічого не видалено." >&2; return 1
+  fi
+  if ! recorded=$(<"$SVCLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$SVCLAB_DOCKER_ID" ]]; then
+    echo "Запис $SVCLAB_DIR/docker-id відсутній або відрізняється від SVCLAB_DOCKER_ID. Нічого не видалено." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Відновіть доступ до сервера Docker ($recorded) і знову виконайте svclab_cleanup." >&2; return 1
+  fi
+  [[ -n $recorded && $daemon == "$recorded" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SVCLAB_CLUSTER:?виконайте весь блок прибирання}" --kubeconfig "$SVCLAB_DIR/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Не вдалося отримати список кластерів kind. Збережено $SVCLAB_DIR до підтвердження видалення $SVCLAB_CLUSTER." >&2; return 1
+  fi
+  if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
+    echo "У списку kind досі є $SVCLAB_CLUSTER. Повторіть svclab_cleanup." >&2; return 1
+  fi
+  svclab_run_dir="$SVCLAB_DIR"
+  rm -rf -- "${svclab_run_dir:?виконайте весь блок прибирання}/cache" && rm -f -- "${svclab_run_dir:?виконайте весь блок прибирання}/kubeconfig" || return
+  if ! extra=$(find "$SVCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Кластер видалено, але в $SVCLAB_DIR залишилися інші файли (${extra:-немає доступу}). Перемістіть їх і повторіть прибирання." >&2; return 1
+  fi
+  rm -f -- "${svclab_run_dir:?виконайте весь блок прибирання}/docker-id" && rmdir -- "${svclab_run_dir:?виконайте весь блок прибирання}" || { printf '%s\n' "$recorded" > "${svclab_run_dir:?виконайте весь блок прибирання}/docker-id"; false; } || return
+  echo "Видалено кластер kind $SVCLAB_CLUSTER та $SVCLAB_DIR."
+  unset SVCLAB_CREATED SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_DOCKER_ID SVCLAB_NODE SVCLAB_NODE_IP SVCLAB_NODEPORT \
+    SVCLAB_LB_NODEPORT SVCLAB_POD_IP svclab_minor
+  unset -f svclab svclab_must_fail
+}
+if ! svclab_cleanup; then
+  echo "svclab_cleanup не завершено. Змінні збережено. Усуньте причину й повторіть прибирання." >&2
+  false
+fi
 ```
+
+Після повідомлення `Deleting cluster` має з'явитися рядок `Видалено кластер kind`. Разом із кластером зникають усі об'єкти вправи. Завантажені образи залишаються в Docker.
+
+- Якщо в каталозі є інші файли, перенесіть їх, залиште `docker-id` на місці й повторіть блок. Якщо не вдалося отримати список кластерів, повторіть блок після відновлення доступу.
+- Якщо змінився сервер Docker, відновіть попередній контекст або значення `DOCKER_HOST`. Перевірте ідентифікатор командою `docker info --format '{{.ID}}'` і повторіть блок.
+- Якщо kind повідомляє `failed to update kubeconfig`, він не зміг прочитати або заблокувати файл вправи. Видаліть лише цей файл і файл блокування командою нижче, потім повторіть прибирання. Відсутній файл kind вважає порожнім.
+
+```bash
+: "${SVCLAB_DIR:?спершу виконайте блок налаштування}"
+rm -f "${SVCLAB_DIR:?перевірте каталог вправи}/kubeconfig" "${SVCLAB_DIR:?перевірте каталог вправи}/kubeconfig.lock"
+```
+
+**Якщо ви втратили сеанс Bash**, відновіть у новому терміналі три рядки `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...` і `SVCLAB_DOCKER_ID=...` з початку вправи. Якщо їх немає, перегляньте каталоги командою `ls -d /tmp/cka-svclab.*`. Назва кластера складається з `cka-svclab-` і частини назви каталогу після крапки малими літерами. Для свого каталогу задайте `SVCLAB_DIR` і `SVCLAB_CLUSTER`, а ідентифікатор прочитайте з файлу командою `SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`. Без цього запису залиште каталог у спокої.
+
+Звірте ідентифікатор із результатом `docker info --format '{{.ID}}'`. Переконайтеся, що `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` показує саме ваш кластер. Лише якщо ви впевнені, що створили його під час цієї вправи, виконайте `SVCLAB_CREATED=true` і повторіть увесь блок прибирання.
 
 ## Перевірка для учня
 
