@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
-  "page_sha256": "c428b3ce0b5476041c0d152c2b88c6765c5b7b7f1573f617c2ed0a45b031d50b",
+  "page_sha256": "cb5182431dd3ae386ff0c4c218796c732623e3d6a6eb69c0a22a85ce3fce60bd",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
