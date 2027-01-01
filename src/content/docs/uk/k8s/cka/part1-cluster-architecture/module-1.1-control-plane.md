@@ -1178,7 +1178,7 @@ cplab_node ls -A /etc/kubernetes/cplab-backup/
 
 ### Тренувальні вправи
 
-Ці вправи використовують прямі команди для кластера у стилі kubeadm. Перш ніж виконувати Вправу 2, 3 або 7, визначте у своїй сесії Bash функцію `drill_wait_static_pod` із початку Вправи 2.
+Ці вправи використовують прямі команди для кластера у стилі kubeadm. Перш ніж виконувати Вправу 2, 3 або 7, визначте у своїй сесії Bash функцію `drill_wait_static_pod` із початку Вправи 2. Наприкінці Вправ 2 і 3 ви видаляєте `drill-pod` і `drill-deploy`. Якщо перед початком команда `kubectl get pod/drill-pod deployment/drill-deploy` знаходить один із них, вважайте його своїм і пропустіть ту вправу.
 
 **Порада.** Виконуйте команди вузла безпосередньо на вузлі площини управління, а все, що виводить компонент із ладу, запускайте лише в одноразовому кластері.
 
@@ -1377,11 +1377,11 @@ kubectl logs -n kube-system -l component=kube-apiserver --tail=20 | grep -i erro
 kubectl logs -n kube-system -l component=kube-controller-manager -f | grep -i "replicaset\|deployment"
 
 # Terminal 2: Create, scale, delete deployment
-kubectl create deployment watch-me --image=nginx:1.30 --replicas=2
-kubectl rollout status deployment watch-me
+kubectl create deployment watch-me --image=nginx:1.30 --replicas=2 &&
+kubectl rollout status deployment watch-me &&
 
-kubectl scale deployment watch-me --replicas=5
-kubectl rollout status deployment watch-me
+kubectl scale deployment watch-me --replicas=5 &&
+kubectl rollout status deployment watch-me &&
 
 kubectl delete deployment watch-me
 

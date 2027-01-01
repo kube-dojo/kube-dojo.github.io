@@ -11,6 +11,11 @@ lab:
   environment: ubuntu
 en_commit: 107527e3a699d752e71f3eaaa6b9ff3efb3d9f87
 ---
+
+:::caution[Обережно з командами]
+Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/linux/operations/shell-scripting/module-7.3-practical-scripts/).
+:::
+
 > **Shell Scripting** | Складність: `[MEDIUM]` | Час: 30–35 хв
 
 ## Передумови

@@ -19,6 +19,9 @@ calque_review:
   flags_resolved: 6
   content_sha: "df224030b92d328fbb97895f93bd7c7f7a956df91a6d37c0379b15a005d77753"
 ---
+
+Виконуйте вправи в одному терміналі Bash у власному навчальному кластері. Не змінюйте контекст і простір імен. Якщо ім'я вже зайняте, зупиніться.
+
 > **Складність**: `[СЕРЕДНЯ]` — необхідна екзаменаційна навичка для Kubernetes 1.35+
 >
 > **Час на проходження**: 40-50 хвилин
@@ -88,20 +91,15 @@ Helm — це клієнтський бінарний файл, тож вста�
 Наведені нижче команди встановлення зберігають поширені опції, які ви побачите в середовищах macOS та Linux. Для виробничих робочих станцій надавайте перевагу офіційному посібнику зі встановлення або затвердженому у вашій організації джерелу пакетів, бо деталі репозиторію пакетів можуть з часом змінюватися. Для практики перед екзаменом ключове простіше: перевірте `helm version`, а потім одразу перевірте `kubectl config current-context`, щоб знати, проти якого кластера працюватиме Helm.
 
 ```bash
-# macOS
-brew install helm
-
-# Linux (script, currently aligned with Helm docs)
-curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4
-chmod 700 get_helm.sh
-./get_helm.sh
-
-# Linux (package manager) - Debian/Ubuntu, current Helm apt repo (Buildkite-hosted)
-sudo apt-get install curl gpg apt-transport-https --yes
-curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
-echo "deb [signed-by=/usr/share/keyrings/helm.gpg] https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
-sudo apt-get update
-sudo apt-get install helm
+# macOS (Homebrew)
+# brew install helm
+# Linux (including Debian and Ubuntu), for this terminal only
+if ! command -v helm >/dev/null; then
+  helm_dir=$(mktemp -d) && cd "$helm_dir" &&
+  curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/v4.3.2/scripts/get-helm-4 &&
+  HELM_INSTALL_DIR="$PWD" USE_SUDO=false PATH="$PWD:$PATH" bash get_helm.sh &&
+  export PATH="$PWD:$PATH"
+fi
 
 # Verify installation
 helm version
@@ -173,7 +171,7 @@ helm install my-nginx bitnami/nginx --version 15.0.0
 helm install my-nginx bitnami/nginx --dry-run=client
 
 # Generate manifests only (don't install)
-helm template my-nginx bitnami/nginx > manifests.yaml
+helm template my-nginx bitnami/nginx
 ```
 
 Найбезпечніший робочий процес — перевіряти перед встановленням і генерувати, перш ніж довіряти. Пробний запуск (dry run) просить Helm обробити чарт і показати запланований результат, тоді як `helm template` видає маніфести, не створюючи ресурсів кластера. Ці результати — не марна робота; вони розкривають імена, мітки, простори імен, запити на ресурси, типи Service та Secret'и ще до того, як API-сервер щось прийме.
@@ -281,6 +279,7 @@ helm install my-nginx bitnami/nginx -f myvalues.yaml
 helm show values bitnami/nginx
 
 # Save to file for reference
+defaults_dir=$(mktemp -d) && cd "$defaults_dir" &&
 helm show values bitnami/nginx > nginx-defaults.yaml
 ```
 
@@ -294,19 +293,19 @@ helm show values bitnami/nginx > nginx-defaults.yaml
 
 ```bash
 # Upgrade with new values
-helm upgrade my-nginx bitnami/nginx --set replicaCount=5
+# helm upgrade my-nginx bitnami/nginx --set replicaCount=5
 
 # Upgrade with values file
-helm upgrade my-nginx bitnami/nginx -f newvalues.yaml
+# helm upgrade my-nginx bitnami/nginx -f newvalues.yaml
 
 # Upgrade to new chart version
-helm upgrade my-nginx bitnami/nginx --version 16.0.0
+# helm upgrade my-nginx bitnami/nginx --version 16.0.0
 
 # Upgrade or install if not exists
-helm upgrade --install my-nginx bitnami/nginx
+# helm upgrade --install my-nginx bitnami/nginx
 
 # Reuse values from previous release + new values
-helm upgrade my-nginx bitnami/nginx --reuse-values --set replicaCount=5
+# helm upgrade my-nginx bitnami/nginx --reuse-values --set replicaCount=5
 ```
 
 Патерн `helm upgrade --install` цінний у CI/CD, бо він робить команду ідемпотентною для цільового імені релізу. Якщо реліз не існує, Helm встановлює його; якщо існує — Helm оновлює його. Така конструкція зменшує логіку розгалуження в завданнях розгортання, але вона не усуває потреби щоразу передавати правильний простір імен, версію чарту та значення.
@@ -326,10 +325,10 @@ helm history my-nginx
 
 ```bash
 # Rollback to previous revision
-helm rollback my-nginx
+# helm rollback my-nginx
 
 # Rollback to specific revision
-helm rollback my-nginx 1
+# helm rollback my-nginx 1
 
 # Dry-run rollback
 helm rollback my-nginx 1 --dry-run=client
@@ -343,13 +342,13 @@ helm rollback my-nginx 1 --dry-run=client
 
 ```bash
 # Uninstall a release
-helm uninstall my-nginx
+# helm uninstall my-nginx
 
 # Uninstall but keep history (allows rollback)
-helm uninstall my-nginx --keep-history
+# helm uninstall my-nginx --keep-history
 
 # Uninstall in specific namespace
-helm uninstall my-nginx -n web
+# helm uninstall my-nginx -n web
 ```
 
 Осиротілі ресурси з'являються, коли об'єкти Kubernetes залишаються, але Helm більше не має придатних метаданих релізу для них, або коли ресурси були створені поза релізом і випадково мають схожі імена. Саме тому ручне видалення Secret'ів `sh.helm.release` небезпечне: ви видаляєте пам'ять Helm, а не обов'язково живий застосунок. Якщо Deployment усе ще існує, але `helm status` не може знайти реліз, порівняйте простори імен, перевірте `kubectl get secrets -l owner=helm -A` і вирішіть, чи прийняти, відтворити чи видалити осиротілі об'єкти.
@@ -407,13 +406,13 @@ helm install my-nginx bitnami/nginx --debug --dry-run=client
 # Task: Install nginx with 3 replicas exposed on NodePort 30080
 
 # Solution:
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-
+cka_web_made=false
+helm repo add bitnami https://charts.bitnami.com/bitnami &&
+helm repo update &&
 helm install web bitnami/nginx \
   --set replicaCount=3 \
   --set service.type=NodePort \
-  --set service.nodePorts.http=30080
+  --set service.nodePorts.http=30080 && cka_web_made=true
 ```
 
 Після встановлення уникайте пастки сприймати успішну команду Helm як доказ того, що застосунок готовий. Виконайте `helm status web`, потім перевірте Deployment, Pod'и та Service, які було створено. Завдання CKA може зарахувати бали за встановлений об'єкт, але виробничий runbook завжди має містити перевірки готовності, бо Helm може створити ресурси, яким усе ще потрібен час або потужності, щоб стати здоровими.
@@ -422,7 +421,8 @@ helm install web bitnami/nginx \
 # Task: Upgrade the existing nginx release to use 5 replicas
 
 # Solution:
-helm upgrade web bitnami/nginx --reuse-values --set replicaCount=5
+[[ ${cka_web_made:-} == true ]] &&
+helm upgrade web bitnami/nginx --reuse-values --set replicaCount=5 &&
 
 # Verify:
 kubectl get deployment
@@ -434,8 +434,9 @@ kubectl get deployment
 # Task: Rollback to the previous working version
 
 # Solution:
-helm history web
-helm rollback web
+[[ ${cka_web_made:-} == true ]] &&
+helm history web &&
+helm rollback web &&
 
 # Verify:
 helm status web
@@ -499,7 +500,7 @@ Secret'и та чутливі значення потребують особли
 
 Невдачі витягування образів — ще одне місце, де зустрічаються обов'язки Helm і Kubernetes. Helm може правильно розгорнути маніфест із тегом образу, який ви надали, тоді як Pod'и зазнають невдачі, бо облікові дані реєстру, імена образів чи доступ до мережі неправильні. У такому разі `helm history` пояснює, коли тег змінився, а `kubectl describe pod` пояснює, чому kubelet не може його витягнути. Повна відповідь використовує обидва інструменти.
 
-Нарешті, зробіть прибирання явним у практичних лабораторіях. Чисте `helm uninstall web -n helm-lab` демонструє керування життєвим циклом і запобігає тому, щоб пізніші вправи зіткнулися із залишковими ресурсами. Якщо ви зберігаєте історію, знайте, чому ви її зберегли; якщо ви видаляєте історію, знайте, що відкат більше недоступний. Хороше прибирання не відокремлене від володіння Helm, бо ті самі метадані релізу, що допомагають відкату, також визначають, що може видалити uninstall.
+Нарешті, зробіть прибирання явним у практичних лабораторіях. Чисте `helm uninstall <release> -n <namespace>` демонструє керування життєвим циклом і запобігає тому, щоб пізніші вправи зіткнулися із залишковими ресурсами. Якщо ви зберігаєте історію, знайте, чому ви її зберегли; якщо ви видаляєте історію, знайте, що відкат більше недоступний. Хороше прибирання не відокремлене від володіння Helm, бо ті самі метадані релізу, що допомагають відкату, також визначають, що може видалити uninstall.
 
 Практичний стандарт простий: ніколи не залишайте дію Helm, не знаючи, які докази переконали б іншого оператора. Ім'я релізу, простір імен, версія чарту, джерело значень, згенерований маніфест і статус робочого навантаження утворюють повну історію. Коли ця історія повна, оновлення та відкати стають контрольованими операціями, а не здогадками.
 
@@ -665,10 +666,12 @@ Secret'и та чутливі значення потребують особли
 helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo update
 helm search repo bitnami/nginx
-helm show values bitnami/nginx > nginx-defaults.yaml
+helm show values bitnami/nginx
 ```
 
-```yaml
+```bash
+helm_lab_dir=$(mktemp -d) && cd "$helm_lab_dir" &&
+cat > helm-lab-values.yaml <<'EOF' &&
 # helm-lab-values.yaml
 replicaCount: 3
 
@@ -676,15 +679,13 @@ service:
   type: NodePort
   nodePorts:
     http: 30080
-```
+EOF
+helm template web bitnami/nginx -n helm-lab -f helm-lab-values.yaml > rendered-web.yaml &&
 
-```bash
-helm template web bitnami/nginx -n helm-lab -f helm-lab-values.yaml > rendered-web.yaml
-
+kubectl create namespace helm-lab &&
 helm install web bitnami/nginx \
   -n helm-lab \
-  --create-namespace \
-  -f helm-lab-values.yaml
+  -f helm-lab-values.yaml && {
 
 helm status web -n helm-lab
 kubectl get deployment,svc,pods -n helm-lab
@@ -702,6 +703,7 @@ kubectl get secrets -n helm-lab -l owner=helm
 helm rollback web -n helm-lab
 helm status web -n helm-lab
 kubectl get deployment,svc,pods -n helm-lab
+}
 ```
 </details>
 

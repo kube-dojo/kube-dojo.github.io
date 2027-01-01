@@ -440,10 +440,18 @@ kubectl logs -n kube-system -l k8s-app=kube-dns --tail=20
 
 ```bash
 # Capture the current ConfigMap before editing.
-kubectl get configmap coredns -n kube-system -o yaml > coredns-before.yaml
+saved=coredns-before-$(date +%Y%m%d-%H%M%S).yaml
+kubectl get configmap coredns -n kube-system -o yaml > "$saved"
 
-# Open the live ConfigMap in your editor.
-kubectl edit configmap coredns -n kube-system
+# Open the live ConfigMap in your editor, but only when the copy is not empty.
+test -s "$saved" && kubectl edit configmap coredns -n kube-system
+```
+
+Під час кожного запуску створюється новий файл, тому друге редагування не перезаписує першої копії. Блок нижче відновлює ConfigMap із файлу `$saved`, тобто з найновішої копії, зробленої в цьому терміналі, і нічого не надсилає до кластера, якщо файлу немає або він порожній. У новому терміналі або за кількох копій виконайте в каталозі з копіями `ls coredns-before-*.yaml`: у назві є дата й час. Виберіть копію, зроблену перед хибним редагуванням, і задайте її: `saved=coredns-before-ДАТА-ЧАС.yaml`. Команда `sed` вилучає старий `resourceVersion`, бо API-сервер відхиляє заміну із застарілим значенням цього поля.
+
+```bash
+# Put the copy back, but only when the file is not empty.
+test -s "$saved" && sed '/^  resourceVersion:/d' "$saved" | kubectl replace -f -
 ```
 
 Не використовуйте налаштування CoreDNS, щоб приховати погане іменування Сервісів. Якщо команда раз за разом плутає `db` у кількох просторах імен, додавання глобального DNS-аліаса може зробити наступний збій складнішим для діагностики, бо ім'я більше не відображає власності чи простору імен. Надавайте перевагу явній конфігурації застосунку, стабільним правилам іменування та посиланням на Сервіси з кваліфікацією простору імен, перш ніж тягтися до загальнокластерних перезаписів DNS.

@@ -547,8 +547,17 @@ endpoints:
     ready: false
 ```
 
+Спершу перевірте, чи вільне ім'я Service у вашому поточному просторі імен:
+
 ```bash
-kubectl apply -f external-db.yaml
+kubectl get service external-db
+# Error from server (NotFound): services "external-db" not found
+```
+
+Продовжуйте лише тоді, коли відповідь — `NotFound`. Якщо команда показала наявний Service, виберіть інше ім'я або інший простір імен: `kubectl create` відмовиться перезаписати цей Service, але зріз усе одно створить, і до цього Service додасться бекенд.
+
+```bash
+kubectl create -f external-db.yaml
 # service/external-db created
 # endpointslice.discovery.k8s.io/external-db-1 created
 

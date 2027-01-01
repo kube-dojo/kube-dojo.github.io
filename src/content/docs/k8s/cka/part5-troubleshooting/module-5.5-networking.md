@@ -11,6 +11,10 @@ lab:
   difficulty: advanced
   environment: kubernetes
 ---
+:::caution[Use caution with commands]
+Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
+:::
+
 > **Complexity**: `[COMPLEX]` - Multiple layers to debug
 >
 > **Time to Complete**: 50-60 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.
