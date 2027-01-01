@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
-  "page_sha256": "3db9f8688c1c1e5c0f0629806bf2d106bff0815acc9793f4ac6bcc04307aebf4",
+  "page_sha256": "be1b5b8fd79c542b0639630465b8e3cd20c6bac26507b8f52f5fde0f825b56af",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "",
       "line": 705,
       "lang": "bash",
-      "sha256": "802714e71d69ceab29a15fc707f2a82f0827aa3855fae641c50e1a084c9a594e",
+      "sha256": "08b90b488a8e951ffb49458d89adc94c5938c17420620da2095810e6322f6486",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -25,9 +25,9 @@
     {
       "n": 2,
       "heading": "Task 1: How Much May This Service Use?",
-      "line": 723,
+      "line": 726,
       "lang": "bash",
-      "sha256": "26d462c225c984e7481bfc1d3268545a2c1e1a26dc156fbd1a88e01b611a1b5a",
+      "sha256": "98e44f58396cfd2640aec333801c7d5b41eb444fcb1d3b5b7de68bf3c9a73eb9",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -38,9 +38,9 @@
     {
       "n": 3,
       "heading": "Task 1: How Much May This Service Use?",
-      "line": 752,
+      "line": 755,
       "lang": "bash",
-      "sha256": "fec342585d9a1d9dec0e16c09bb663ccb0de49d0ff1ff0dd9d78281f3da8051a",
+      "sha256": "96004ba87bce53e99ce3836572b3a1d9eb0eff09e081bd8cedd392b58e901de3",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -58,7 +58,7 @@
     {
       "n": 4,
       "heading": "Task 1: How Much May This Service Use?",
-      "line": 771,
+      "line": 774,
       "lang": "text",
       "sha256": "6a1eb0ddf68d74fa2d7c4aaa60880e2da6bef314d4922bc66d81ec54818320fa",
       "run": "skip",
@@ -67,9 +67,9 @@
     {
       "n": 5,
       "heading": "Task 1: How Much May This Service Use?",
-      "line": 789,
+      "line": 792,
       "lang": "bash",
-      "sha256": "565fc39ad078e5d486842a036b0fd0c03376813fcbc11577ab8e231ee12c8314",
+      "sha256": "11a725c6f1672b1687dbe8c54d3af24c2d0ae3a1bb21ea1b5df0789ef5b3808a",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -84,7 +84,7 @@
     {
       "n": 6,
       "heading": "Task 1: How Much May This Service Use?",
-      "line": 800,
+      "line": 802,
       "lang": "bash",
       "sha256": "fabb8452bbaaac4ae6e6f687e81e3881f2a8706267be7e239b57306608012547",
       "statements": 1,
@@ -96,9 +96,9 @@
     {
       "n": 7,
       "heading": "Task 2: Three Programs, One Limit",
-      "line": 817,
+      "line": 819,
       "lang": "bash",
-      "sha256": "1a67f532bc403f7c0377546b98977331baf63113333a34235e4a294c17b44dd9",
+      "sha256": "1238907925497a86ed6604e3f5b266a469f2dc50a3cf702b37da218755b98f06",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -111,18 +111,21 @@
       "heading": "Task 2: Three Programs, One Limit",
       "line": 826,
       "lang": "bash",
-      "sha256": "e5b09010135b4c135467bdbfd92ec39de6bed90fe695663193e7f8734d592127",
+      "sha256": "4d0bd8fe46459283da6e212ad3d1d875b60249be39cd2def2b5fd007b732699a",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 9,
       "heading": "Task 2: Three Programs, One Limit",
-      "line": 859,
+      "line": 858,
       "lang": "bash",
       "sha256": "07c5aa9b28abfb194127303d1fa3cd62122e4f1c41760eb7a287d56ee5916e52",
       "statements": 3,
       "run": "required",
+      "expect_output": [
+        "Finished with result: success"
+      ],
       "expect_failures": [
         {
           "statement": 2,
@@ -137,9 +140,6 @@
           ]
         }
       ],
-      "expect_output": [
-        "Finished with result: success"
-      ],
       "verify": [
         "test \"$(stat -c %s \"$CGLAB/big.bin\")\" = 209715200",
         "test \"$(findmnt -no FSTYPE /dev/shm)\" = tmpfs",
@@ -149,25 +149,25 @@
     {
       "n": 10,
       "heading": "Task 2: Three Programs, One Limit",
-      "line": 874,
+      "line": 873,
       "lang": "bash",
-      "sha256": "b14503afd60a4095109f760250ba0d1e29d238259503874653ae738e953d41a4",
-      "statements": 3,
+      "sha256": "b68924e0d008f5b44354cc85e0883483f1e33b782bc1228d07c65d0ee1c89d68",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "oom_kill 0"
       ],
       "verify": [
-        "grep -E '^max [1-9]' \"$__lp_out/b10s2.stdout\"",
+        "grep -E '^max [1-9]' \"$__lp_out/b10s1.stdout\"",
         "test ! -e \"/dev/shm/$CG.bin\""
       ]
     },
     {
       "n": 11,
       "heading": "Task 3: The Same 25 Percent, Twice",
-      "line": 896,
+      "line": 897,
       "lang": "bash",
-      "sha256": "75875d09aa34f326329a06648941e765381ea799128b3857633c0c8018819560",
+      "sha256": "6313cd0dd7b59490ff7de3596f7d182916a45b15239d7702968aab55c8f5c6ff",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -177,9 +177,9 @@
     {
       "n": 12,
       "heading": "Task 3: The Same 25 Percent, Twice",
-      "line": 942,
+      "line": 941,
       "lang": "bash",
-      "sha256": "5d2dfc4c02c448299a9f4a095cbd24ed2f986a95f0b0c6a2a0e752b84a14eaab",
+      "sha256": "b511d4119caa4360be9aef367c8f7a094ea32b12849fd52d9a43a757e600237f",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -193,7 +193,7 @@
     {
       "n": 13,
       "heading": "Task 3: The Same 25 Percent, Twice",
-      "line": 955,
+      "line": 954,
       "lang": "text",
       "sha256": "d8e4d8c3f84abe754e57056a11fd79a9c5e7136516658b7ad9759d6ef547e47a",
       "run": "skip",
@@ -202,10 +202,10 @@
     {
       "n": 14,
       "heading": "Task 3: The Same 25 Percent, Twice",
-      "line": 969,
+      "line": 968,
       "lang": "bash",
-      "sha256": "8b16ba4ab0f7eb045232a52983bc90ac7c07d77d95620f85854fc897a2406e14",
-      "statements": 2,
+      "sha256": "fefd45bfb98f1fe1af39a43ddc16b7b9e7367ce2eebc4ceb90542a62818a9c28",
+      "statements": 1,
       "run": "required",
       "verify": [
         "! systemctl is-active \"$CG-low.service\" \"$CG-high.service\"",
@@ -215,9 +215,9 @@
     {
       "n": 15,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 983,
+      "line": 982,
       "lang": "bash",
-      "sha256": "660916b708e26a362a68e24ac53465fe4d58f97a48e0fcf8d6107d90c2cc3760",
+      "sha256": "4571b09fa084a83b03f4b9e076603aa9f40abb63863978ba21654a4487a3b16a",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -227,7 +227,7 @@
     {
       "n": 16,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 1049,
+      "line": 1048,
       "lang": "bash",
       "sha256": "5dcf6772803b321a198f5abfedc2bccedb83b3cf463eaa1d2ac3ecfcb635b8a7",
       "statements": 2,
@@ -239,9 +239,9 @@
     {
       "n": 17,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 1087,
+      "line": 1086,
       "lang": "bash",
-      "sha256": "e1e51bdb0b69a38d1df3389a72b257221a6c50f6db1695812a0f1fb3406fbd91",
+      "sha256": "3356fd0a778acee940737a1955708f4f4e381359d75ddff5d9b4467887246401",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -256,7 +256,7 @@
     {
       "n": 18,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 1101,
+      "line": 1099,
       "lang": "text",
       "sha256": "6a9f40b28a7ad9d0c2e40caa93c74e5156da8dc399dc2518a3b85d516547fbdb",
       "run": "skip",
@@ -265,9 +265,9 @@
     {
       "n": 19,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 1117,
+      "line": 1115,
       "lang": "bash",
-      "sha256": "c4ea8e67fad1ebfce0a84ec8f22b46df136ab91b9f87fdb8a7396010beb5789f",
+      "sha256": "8de36475abad43cb6b67474e6311c9255849359ad38a8ca7bc78119004ab7826",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -279,7 +279,7 @@
     {
       "n": 20,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 1140,
+      "line": 1136,
       "lang": "bash",
       "sha256": "5dcf6772803b321a198f5abfedc2bccedb83b3cf463eaa1d2ac3ecfcb635b8a7",
       "statements": 2,
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 4: Three Services That Never Become Ready",
-      "line": 1149,
+      "line": 1145,
       "lang": "bash",
       "sha256": "076f5594ab370af295207c25faaa068ef535bfbae53f29d68c558271d44af260",
       "statements": 1,
@@ -303,9 +303,9 @@
     {
       "n": 22,
       "heading": "Task 5: Build a Group by Hand",
-      "line": 1159,
+      "line": 1155,
       "lang": "bash",
-      "sha256": "2cfd8fd10a64db4414fe1fad38ed52c3c1376010a70329594bbcabde1ccf49ca",
+      "sha256": "c57846f61db05bd0a6458beb5ee9ca217bb9cc2bc7f8cb415dbea666969c4154",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -318,9 +318,9 @@
     {
       "n": 23,
       "heading": "Task 5: Build a Group by Hand",
-      "line": 1186,
+      "line": 1181,
       "lang": "bash",
-      "sha256": "2ea4e50e244d04ff5688cfd8492a57da4c11593f36574735d0cefae9b8720813",
+      "sha256": "b03084618ee4d4cc5c39a59a13f9548a1ea5a6fd77e5c92feebc112003e6f5da",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -335,9 +335,9 @@
     {
       "n": 24,
       "heading": "Task 5: Build a Group by Hand",
-      "line": 1193,
+      "line": 1187,
       "lang": "bash",
-      "sha256": "53df2b9264e51e2234e9d7d1994d22987997e2e93a60da8405d9da87340f2422",
+      "sha256": "c04617bb75fe66d24dafa199f416675c3e1f46f67fccc5535165d81ccac20e0d",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -351,9 +351,9 @@
     {
       "n": 25,
       "heading": "Task 5: Build a Group by Hand",
-      "line": 1207,
+      "line": 1201,
       "lang": "bash",
-      "sha256": "c0988e873cf617f1ac8993d61ef9ea593a10e0212898cb267fa07d78e810edd9",
+      "sha256": "3ad40a9a6b4e379e696808726287bcb1e10092de8839667136ea580ac0e86b49",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -366,9 +366,9 @@
     {
       "n": 26,
       "heading": "Task 5: Build a Group by Hand",
-      "line": 1217,
+      "line": 1210,
       "lang": "bash",
-      "sha256": "a0617bc1083ad28eeb8dd3ab44023f713b2db2f90fecd49213664d206411bff4",
+      "sha256": "8914049cbcb3022591727ca2cbf0e5094e23ab3c8d25732f62b4a11e9999d39d",
       "statements": 2,
       "run": "required",
       "expect_failures": [
@@ -387,7 +387,7 @@
     {
       "n": 27,
       "heading": "Task 6: Decide for Three Containers",
-      "line": 1231,
+      "line": 1223,
       "lang": "text",
       "sha256": "a408899bbc3a6de49b4d72cbc576d5e3b8b289beb76e339c3d359228ad2e1686",
       "run": "skip",
@@ -396,9 +396,9 @@
     {
       "n": 28,
       "heading": "Task 6: Decide for Three Containers",
-      "line": 1282,
+      "line": 1274,
       "lang": "bash",
-      "sha256": "79d8ef555063279afd05a20ab75b224a00de445ad0c3a9d74b46540bc1bfb6f7",
+      "sha256": "9fbfa43ab4c5b3a76270d4db558cb2a3ceb292a7b04c3d5afc30d7d75e97754a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -409,9 +409,9 @@
     {
       "n": 29,
       "heading": "Clean Up",
-      "line": 1294,
+      "line": 1285,
       "lang": "bash",
-      "sha256": "24cfe8f96496c221dd68e75cf08602a1b7550db8d23f9305cef5a52f88e91d58",
+      "sha256": "b66859028d1a88dcddde18f0bf3f77ad993c534c3cf3baf500b62b98359d0def",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -422,9 +422,9 @@
     {
       "n": 30,
       "heading": "Clean Up",
-      "line": 1310,
+      "line": 1298,
       "lang": "bash",
-      "sha256": "533031affb82ad63eff3c731e0e216eae0f23c484e269bd0b85a50882146ff8d",
+      "sha256": "7a6ac62515a9e756ad8d24d5c89a69e3b8f3bfd69db1e5a864d9857a6696979d",
       "statements": 2,
       "run": "required",
       "expect_output": [

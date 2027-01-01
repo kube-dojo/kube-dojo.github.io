@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "2ae0b98df4f8b5da2549d08cce955959b5171ff93b51c45192633804993ad162",
+  "page_sha256": "6d07b1ce4a7b3ed35d565f6bb4b12de8f68636c11c4f404e699923a3d1a7f406",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "",
       "line": 634,
       "lang": "bash",
-      "sha256": "14bc93b590aa795283907debaccec1f513d65db4892514d4a3db6fb7fc362d0e",
+      "sha256": "bc0682135a65853dc395012149a582ee0f15e757f0293be9bc97129b5d1d210a",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -24,9 +24,9 @@
     {
       "n": 2,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 666,
+      "line": 667,
       "lang": "bash",
-      "sha256": "832d249ab9b9cd287c4dd5522aba302f133017656d64f6174833d54c434915f6",
+      "sha256": "442b4dc0b96d3a07f37c6ff4a8543cc194dfe5d1137f865b36699349a9697e73",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -64,7 +64,7 @@
       "heading": "Task 2: A Program That Will Not Stop",
       "line": 720,
       "lang": "bash",
-      "sha256": "6c10a0e8295874b41eb07f15a52ae04460c0caad1044411bcacd65e2fe23c041",
+      "sha256": "93ca0c6564ab13fe378bc5e755413d10fa5ce7cefc0286af1bf268981cf80461",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -80,7 +80,7 @@
       "heading": "Task 2: A Program That Will Not Stop",
       "line": 734,
       "lang": "bash",
-      "sha256": "741b1cce2a46c59e9cfa730bd3bbecbfe21c86871480031fd81ac006a653648d",
+      "sha256": "529f57b844b7c3102730dff7cd88e018080e836a330098f839f18cd65e0e5f04",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -92,7 +92,7 @@
       "heading": "Task 2: A Program That Will Not Stop",
       "line": 746,
       "lang": "bash",
-      "sha256": "f26882cf4294979c1085338c60dfc7e14dadd99ffcae7599b075f89cf7aa8472",
+      "sha256": "994c77060fabdd3537cae243e333ca8b5b41dbbf0cc762cf89dd915ad936a3ec",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -104,7 +104,7 @@
       "heading": "Task 2: A Program That Will Not Stop",
       "line": 754,
       "lang": "bash",
-      "sha256": "c3c9f7c61937ef56007d7491555de33ff971be6256d075c32e578d65ec491d5d",
+      "sha256": "94a9bd332af6f73edbe6a835076e3703ffc38b09d219b6073fa1d255b9f2e68a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -119,7 +119,7 @@
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
       "line": 773,
       "lang": "bash",
-      "sha256": "f6087b6aeff6d358d215a4c709dc1a916ac6da05d75238ad959f11eecb8c6fed",
+      "sha256": "ffbb2ec3d0f4b20ff7af8b2e05f894500502acd7b444fefb3804b3ff7060b423",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -136,7 +136,7 @@
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
       "line": 786,
       "lang": "bash",
-      "sha256": "28214048090c69855e506af394878224643b06abf755158943d90537e2eb1e32",
+      "sha256": "a2eabbb69f6a086daf5c4b6d57e2d0e7f4f8196d15455f5e8468c9acafb4387b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -151,9 +151,9 @@
     {
       "n": 11,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 800,
+      "line": 798,
       "lang": "bash",
-      "sha256": "978f5b795af66ada7fc8fa96e937f3edaa6e43be095b0996f536bbd0718f263e",
+      "sha256": "a92e2b8cf953da9622cd3835d9dfce8418e7929a2295d5421dff076d291f2609",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -163,9 +163,9 @@
     {
       "n": 12,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 808,
+      "line": 806,
       "lang": "bash",
-      "sha256": "9f6fb80ab73609312057c58964b473d1a4992989e47a9052df7af49cf1589e36",
+      "sha256": "901bed484dfb3c411e43297cc2f7e38d422bef344f893a2dfad50214578dd35a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -175,9 +175,9 @@
     {
       "n": 13,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 827,
+      "line": 826,
       "lang": "bash",
-      "sha256": "52654c1c909b7ddb8a380dee4dcf0982a603f47f29d0e8409f2b6eee373e1d84",
+      "sha256": "6f54ff11675d8a8b44eeb6cf498fdb850a3b63d29e61c85db6d88dc24d6e8d5e",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -193,9 +193,9 @@
     {
       "n": 14,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 847,
+      "line": 846,
       "lang": "bash",
-      "sha256": "b9c40c88dd47a12d4eca2f9533536e16b70defdedae67f65199ca9ad242a34e3",
+      "sha256": "4469284e81a91c97ba10025e9399ee520021a75e5e2d152e0d81b36f1a86f0bf",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -207,7 +207,7 @@
       "heading": "Task 5: Root Without Power",
       "line": 866,
       "lang": "bash",
-      "sha256": "db73f82a768a27e56a32c8d1055f41113ad6d14c400fca0f9c430a4ed922a1c3",
+      "sha256": "2c89936898ac729761ce34ec765b49b1d9c6ac8c32f9f9f8c9633aeb623bc679",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -238,7 +238,7 @@
       "heading": "Task 6: Three Unhealthy Services",
       "line": 903,
       "lang": "bash",
-      "sha256": "5da7aee76977175e9e64cc1e259c9d2068a8991e204b21d137f6b41dbe952b7a",
+      "sha256": "8a29caf27bfc1b47f4645ad5ceefe1ca6f9ac0093d51ad87ecd84ecfb2839984",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -264,7 +264,7 @@
       "heading": "Task 6: Three Unhealthy Services",
       "line": 980,
       "lang": "bash",
-      "sha256": "3599a9204e260620c9e2ad63f25245b2c367262ac6151c059d1a137b9a1be966",
+      "sha256": "967261f49a86154e3ee006d9806d7c680c2d90bcb232d899771313e7c7ca651d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -281,7 +281,7 @@
       "heading": "Task 6: Three Unhealthy Services",
       "line": 1000,
       "lang": "bash",
-      "sha256": "0240d92ceb3d120277ad31bc169bb960a9eb8829021b0c3fceb6e48d3099810f",
+      "sha256": "2ed79ba11983ceb44eb0cc8617ae5d51ac6b9a70428eadd018ec0dc464f6751e",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -319,7 +319,7 @@
       "heading": "Clean Up",
       "line": 1067,
       "lang": "bash",
-      "sha256": "db7a4eba9aa6184015b1545b9b75c8dfd363aa4ccada2886a7b3863ce231b6d3",
+      "sha256": "a5a238a0eabc76d577ed751a7fba8c87d956f8a5d99fda8b55c6ba17f736f6fc",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -332,9 +332,9 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1079,
+      "line": 1080,
       "lang": "bash",
-      "sha256": "609ee8db2106fdd8cd82fb045d66b90f817beb79be77da40c298e5826e4d5911",
+      "sha256": "7c1cfa0618e4e7b9fe23380c2c123352a102b6e1a0e31ea8d72dd47e9f5320b5",
       "statements": 1,
       "run": "required",
       "expect_output": [

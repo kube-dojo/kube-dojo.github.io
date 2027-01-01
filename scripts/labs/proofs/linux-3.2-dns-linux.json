@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "58bc051bf654de2fa18237a02c7ad891cb37d09b9371e4505c990e2f23fc6a1a",
+  "page_sha256": "d10c67507f8f261daa5750bbeee23f1ddc5ba9376b0806ee321f785426a883aa",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 509,
       "lang": "bash",
-      "sha256": "5c4f451f568e610f8c6b88c90011d424bcaff3a3b3f1dff5cd9f64d3c09098ce",
+      "sha256": "4592e4570affed8fe61239233c6d699d6f0d8552c47857da2dba307443d1649b",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -24,9 +24,9 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 518,
+      "line": 520,
       "lang": "bash",
-      "sha256": "15e29aaee2ed43616bf0ad2ba5e595145fff40eeac77c862a2bb294e9e61ec2e",
+      "sha256": "11a0ecaf303e2412f709ba0727cba58b8de93d2df8089cd4c2d1a7fbdc376d43",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -36,9 +36,9 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 586,
+      "line": 588,
       "lang": "bash",
-      "sha256": "7e9362d934d3bb64978a6ac006b42988b136325012963980c76c741c31926878",
+      "sha256": "d921c528dd526f2324486076cb4e9545c801e95673833b3b29f2f62306a2e5e3",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -48,7 +48,7 @@
     {
       "n": 4,
       "heading": "Task 1: The Stations of Your Own Machine",
-      "line": 617,
+      "line": 620,
       "lang": "bash",
       "sha256": "ab52b4df32c48a59aec44ef6a13f8919bf4abe800d4c27b0cd06688044630b2c",
       "statements": 6,
@@ -65,7 +65,7 @@
     {
       "n": 5,
       "heading": "Task 1: The Stations of Your Own Machine",
-      "line": 631,
+      "line": 634,
       "lang": "bash",
       "sha256": "36aff0901f96f83a0a620bb0d07929126783624ad48807a0f930e785429d7f29",
       "statements": 2,
@@ -80,9 +80,9 @@
     {
       "n": 6,
       "heading": "Task 2: Count the Questions",
-      "line": 642,
+      "line": 645,
       "lang": "bash",
-      "sha256": "586ace0ab186c06436e75883f124065b63d78d06480f93dd3cda977f16d984c0",
+      "sha256": "32737bdb1ca98ba67eeb683c16ecabcf1f525fa8d9ae509fc318fb9524372860",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -93,7 +93,7 @@
     {
       "n": 7,
       "heading": "Task 2: Count the Questions",
-      "line": 679,
+      "line": 682,
       "lang": "bash",
       "sha256": "bdda8f886903a150dde45a081db6c529f0908cf108cb2dde453aff1a38028a3e",
       "statements": 4,
@@ -108,9 +108,9 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 688,
+      "line": 691,
       "lang": "bash",
-      "sha256": "e53bd47ebcb025d75f164a9a9fd8e422ad091b43951275009cd7ba1969245eb0",
+      "sha256": "1335b6cf06d5154c8d58a146223b80885402b7cd9c178f4390e6f1632d08962e",
       "statements": 5,
       "run": "required",
       "verify": [
@@ -123,7 +123,7 @@
     {
       "n": 9,
       "heading": "Task 2: Count the Questions",
-      "line": 701,
+      "line": 704,
       "lang": "bash",
       "sha256": "a699ae4d96bd218964ca53298fb781c4fdc953832f3dab91e19d4017964fe4e2",
       "statements": 2,
@@ -140,9 +140,9 @@
     {
       "n": 10,
       "heading": "Task 3: The Database Moves",
-      "line": 714,
+      "line": 717,
       "lang": "bash",
-      "sha256": "b5556578d88905d54fea6d7573a3c61481b4fe84b64a67ec4c81817245713e54",
+      "sha256": "e1e9fa96b09fe1cbae25fabc5f5c4d1dc434f8808a3a8ab7d18c4086b5486c4f",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -152,7 +152,7 @@
     {
       "n": 11,
       "heading": "Task 3: The Database Moves",
-      "line": 726,
+      "line": 729,
       "lang": "bash",
       "sha256": "4266e352e1a8a5f759a47cecbd3fd8db9e32103aa8bbd661251b3de0a57aac95",
       "statements": 2,
@@ -165,7 +165,7 @@
     {
       "n": 12,
       "heading": "Task 3: The Database Moves",
-      "line": 744,
+      "line": 747,
       "lang": "bash",
       "sha256": "12ee561c0b2785768eee11eae9edfdad925be3bc4b92a5e508171f45c9011d37",
       "statements": 3,
@@ -183,16 +183,16 @@
     {
       "n": 13,
       "heading": "Task 3: The Database Moves",
-      "line": 754,
+      "line": 757,
       "lang": "bash",
-      "sha256": "fd95d511888231f26aab226ad57763b2bbe51692d8211f3d277cd43c7c17cb66",
+      "sha256": "6ce1270aeeb26107d93e73ae7e586da689ed2f37923532a0fc454b974b9660f4",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 14,
       "heading": "Task 3: The Database Moves",
-      "line": 763,
+      "line": 766,
       "lang": "bash",
       "sha256": "bac092104b64d048feea5dccb57b34605aa8849ec08a4f843143a44782ea8b11",
       "statements": 1,
@@ -207,9 +207,9 @@
     {
       "n": 15,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 775,
+      "line": 778,
       "lang": "bash",
-      "sha256": "54d08619309d6ef0846bcef6817b075956c8fe978f455ee97358e1fe168e93ed",
+      "sha256": "ff7bed40f33a1c769449cfa585d3d1b471556d14944345badcbada8ea34a06d1",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -225,20 +225,23 @@
     {
       "n": 16,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 788,
+      "line": 790,
       "lang": "bash",
-      "sha256": "67e9de7eec3546568a0c9687423bb49f2ee0dd4aac276bd23894bf4d19123215",
+      "sha256": "d024e21d6cbfb311d5eb6f851a977e719ad4e5c9ce70d0a09e7eda6e57c2c1fe",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 17,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 805,
+      "line": 806,
       "lang": "bash",
-      "sha256": "f9c0594a2625b8f7a3647203520a33d4a0c4ae4c0bbc56c8d4ff95def24c69e0",
+      "sha256": "c2bb1e58f079a22cc4c6ee9f29fbf64e8abae943ec25b2a1f18abb8b8c046bf7",
       "statements": 4,
       "run": "required",
+      "expect_output": [
+        "ndots:5"
+      ],
       "expect_failures": [
         {
           "statement": 4,
@@ -246,9 +249,6 @@
             "command terminated with exit code 9"
           ]
         }
-      ],
-      "expect_output": [
-        "ndots:5"
       ],
       "verify": [
         "test -z \"$(kubectl --kubeconfig \"$LAB/kubeconfig\" -n kube-system get endpointslice -l kubernetes.io/service-name=kube-dns -o jsonpath='{.items[*].endpoints[*].addresses[*]}')\"",
@@ -258,9 +258,9 @@
     {
       "n": 18,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 816,
+      "line": 817,
       "lang": "bash",
-      "sha256": "f8b4d682d7ad40c0145ba05f47bf2397f375c2a22c939d5c82678a486d7714b8",
+      "sha256": "c66a56ea4d8f9768b1459693abce20e941e682ba2704f9841943a9105b7def5b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -272,7 +272,7 @@
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
       "line": 825,
       "lang": "bash",
-      "sha256": "0a19675873e47cc94266f05256aa5989544bbdb51f46fefbdd261ed77bd07eea",
+      "sha256": "a7b68dd33cafb413d9d4bf379b1dd11bd326fe595e5e25978a33cb2ff8fc9799",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -282,9 +282,9 @@
     {
       "n": 20,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 838,
+      "line": 836,
       "lang": "bash",
-      "sha256": "9de4fb6f97270cb41d92757c64824cf123a6e14256d9e0daa68ebc8e6d2e3e9d",
+      "sha256": "45654589dce99b157fb27eb98e11ca41b5f3790d4f18d0df43936cded07dc801",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -294,9 +294,9 @@
     {
       "n": 21,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 852,
+      "line": 849,
       "lang": "bash",
-      "sha256": "d3c5eb4eeb7a6a8b8af3f9aff45a34e7724132c4c0511db57f1386f0132c836e",
+      "sha256": "7034072859daf842957c3f554f31984d71d9798488d693d24025f4da68c97691",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -307,7 +307,7 @@
     {
       "n": 22,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 886,
+      "line": 883,
       "lang": "bash",
       "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
       "statements": 1,
@@ -322,9 +322,9 @@
     {
       "n": 23,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 909,
+      "line": 906,
       "lang": "bash",
-      "sha256": "ff80aa27f97f33063d98bff264f09f349f715d048a7c846cea7befb942c87d28",
+      "sha256": "5a53bdfce2b80a6fc462efc6062252d13c716c6d5635dba3b7069bc9af5b9b82",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -337,16 +337,16 @@
     {
       "n": 24,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 934,
+      "line": 930,
       "lang": "bash",
-      "sha256": "083251c7f283a8519c7e64d6ac7f08918a952c8fa0ec88afbcb18a92ea38e7c8",
+      "sha256": "3193435ab38b85cc1c499d8a0cd5b830e3f174c7ce9247f3624411b5a1a76ab3",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 25,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 953,
+      "line": 948,
       "lang": "bash",
       "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
       "statements": 1,
@@ -361,7 +361,7 @@
     {
       "n": 26,
       "heading": "Task 6: Three Reports",
-      "line": 963,
+      "line": 958,
       "lang": "text",
       "sha256": "f17cf867ac7b9eae7ebcdb21a148204104bd5da0959a26c128faa399b6f5383f",
       "run": "skip",
@@ -370,9 +370,9 @@
     {
       "n": 27,
       "heading": "Clean Up",
-      "line": 1010,
+      "line": 1005,
       "lang": "bash",
-      "sha256": "ac7421076de1b65f3c23d9bef4db9c60a6b5bd196c5f667d682c4b13d4f2a40c",
+      "sha256": "a93e35a5a5bd87fa588fb6ec56d572b21b5e48fa2ffb48adb2c4d660d3756dd1",
       "statements": 2,
       "run": "required",
       "verify": [

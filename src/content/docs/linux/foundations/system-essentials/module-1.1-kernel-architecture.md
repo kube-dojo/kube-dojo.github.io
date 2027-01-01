@@ -640,11 +640,13 @@ Try each task before you open the hint. Keep notes: for every statement about th
 ```bash
 sudo apt-get update && sudo apt-get install -y strace python3
 if [ -f "${LAB:-}/.kubedojo-lab" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
-elif tmp=$(mktemp -d /tmp/kernel-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-lab; then LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
+elif tmp=$(mktemp -d /tmp/kernel-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-lab; then
+  LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
+  inlab() { [ -f "${LAB:-}/.kubedojo-lab" ] && cd -- "$LAB" || { echo "Run Setup first." >&2; false; }; }
 else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB; false; fi
 ```
 
-Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it. A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, reboot or go back to your snapshot first; otherwise you would record the changed state as the original one.
+Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. Later blocks start with `inlab`, which checks Setup and enters `$LAB`; if a new terminal prints `inlab: command not found`, set `LAB` to the printed path and define `inlab` from Setup again (or re-run Setup if the folder is gone). A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, reboot or go back to your snapshot first; otherwise you would record the changed state as the original one.
 
 The lab directory is then gone as well: the snapshot is older than the directory, and a reboot can empty `/tmp`. After either one, run the setup above again from its first line, and then start with Task 2. If `cd "$LAB"` ever fails, do the same, so that no file of the lab ends up somewhere else.
 
@@ -662,7 +664,7 @@ The kernel log of the current boot has all of this: `sudo journalctl -k -b`. The
 <summary>Solution</summary>
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
+( set -eo pipefail; inlab
 sudo journalctl -k -b -o short-monotonic --no-pager > boot.log
 grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
@@ -735,7 +737,7 @@ for m in ext4 overlay br_netfilter ip_vs kubedojo_fs; do module_state "$m"; done
 Now change the kernel and look at the evidence. The last command removes the module only if you loaded it. `rmmod` leaves the modules that `ip_vs` depends on in place, and a reboot removes them:
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && before=$(module_state ip_vs) && ( set -eo pipefail
+inlab && before=$(module_state ip_vs) && ( set -eo pipefail
 sudo modprobe ip_vs
 module_state ip_vs
 sudo dmesg | grep 'IPVS' | tail -n 4
@@ -771,7 +773,7 @@ Two programs read the same file. Users say that one of them wastes a lot of CPU 
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
+( set -eo pipefail; inlab
 head -c 32768 /dev/zero > data.bin
 set -- $(shuf -e 1 4096)
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$1" > reader-a
@@ -803,8 +805,7 @@ done
 One program needs more than 32768 `read` calls: one for every byte, plus a few to start. The other needs only a few. Both deliver the same data. The fix is a larger buffer, not a faster CPU:
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
-printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed &&
+inlab && printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed &&
 chmod 755 reader-fixed
 ```
 
@@ -829,7 +830,7 @@ Check `sysctl net.ipv4.ip_unprivileged_port_start` before starting. The port che
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
+( set -eo pipefail; inlab
 cat > service.py <<'EOF'
 #!/usr/bin/env python3
 import os
@@ -877,7 +878,7 @@ chmod 600 data.db
 See the symptom. All three must fail before you start:
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s || true; done
+inlab && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s || true; done
 ```
 
 If one of them already prints `started`, your machine has another rule than a standard Ubuntu, for example a lower limit for privileged ports. Work on the other two.
@@ -887,7 +888,7 @@ If one of them already prints `started`, your machine has another rule than a st
 <details>
 <summary>Hint 1: how to get evidence</summary>
 
-Run the service from `$LAB` under `strace` as the same user: `[ -f "${LAB:?}/.kubedojo-lab" ] && cd -- "$LAB" && sudo -u nobody strace "$LAB/service.py" svc-a 2> svc-a.trace`. If you traced it as root, the kernel would allow what it refuses to `nobody`, and the fault would disappear.
+Run the service from `$LAB` under `strace` as the same user: `inlab && sudo -u nobody strace "$LAB/service.py" svc-a 2> svc-a.trace`. If you traced it as root, the kernel would allow what it refuses to `nobody`, and the fault would disappear.
 </details>
 
 <details>
@@ -902,8 +903,7 @@ Failed calls contain ` = -1 E`. A Python program makes many harmless failed call
 Collect the last failure of each service:
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
-for s in svc-a svc-b svc-c; do
+inlab && for s in svc-a svc-b svc-c; do
   sudo -u nobody strace "$LAB/service.py" $s 2> $s.trace
   echo "$s: $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1)"
 done
@@ -922,8 +922,7 @@ Your order differs, but you find these three:
 These commands apply each repair to the service whose trace asks for it:
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
-for s in svc-a svc-b svc-c; do
+inlab && for s in svc-a svc-b svc-c; do
   case $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1) in
     bind*)   sed -i 's/^port=.*/port=18080/' $s.conf ;;
     openat*) chmod o+r data.db ;;
@@ -936,7 +935,7 @@ done
 **Check:** you must see `started` three times.
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s; done
+inlab && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s; done
 ```
 
 If a service still fails, trace it again. The same refused call means that your change did not reach it: check the name of the file and its spelling. A different refused call is a new fault, for example `EADDRINUSE` if your new port is taken.
@@ -1000,8 +999,7 @@ Sections 5 and 6 name the three requirements: a minimum kernel version, the cgro
 <summary>Solution</summary>
 
 ```bash
-[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
-cat > node-check.sh <<'EOF' &&
+inlab && cat > node-check.sh <<'EOF' &&
 #!/usr/bin/env bash
 fail=0
 check() {
@@ -1046,7 +1044,8 @@ This removes the directory of this run and nothing else:
 
 ```bash
 cd ~
-if LAB=${LAB%/}; case $LAB in /tmp/kernel-lab.*/*) false ;; /tmp/kernel-lab.??????) [ ! -L "$LAB" ] && [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then rm -rf --one-file-system -- "$LAB"
+if LAB=${LAB%/}; case $LAB in /tmp/kernel-lab.*/*) false ;; /tmp/kernel-lab.??????) [ ! -L "$LAB" ] &&
+  [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then rm -rf --one-file-system -- "$LAB"
 else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 
