@@ -506,36 +506,34 @@ Try each task before you open the hint. Write down your prediction first when a 
 Install the tools and create a directory for this run:
 
 ```bash
-sudo apt-get update && sudo apt-get install -y dnsmasq-base bind9-dnsutils
-if [ -f "${LAB:-}/.kubedojo-lab" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
-elif tmp=$(mktemp -d /tmp/dns-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-lab; then
-LAB=$tmp ID=${tmp##*.}; unset tmp; echo "Lab directory: $LAB"
-inlab() { [ -f "${LAB:-}/.kubedojo-lab" ] && cd -- "$LAB" && ID=${PWD##*.} || { echo "Run Setup first." >&2; false; }; }
-else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB ID; false; fi
+unset -f in32 && if [ -f "${LAB:-}/.kubedojo-32" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+else sudo apt-get update && sudo apt-get install -y dnsmasq-base bind9-dnsutils && tmp=$(mktemp -d /tmp/dns-lab.XXXXXX) &&
+  { chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-32 || { cd ~; rm -rf --one-file-system -- "$tmp"; unset tmp; false; }; } &&
+  LAB=$tmp ID=${tmp##*.} && unset tmp && echo "Lab directory: $LAB" &&
+  in32() { [ -f "${LAB:-}/.kubedojo-32" ] && cd -- "$LAB" && ID=${PWD##*.} || { echo "Run Setup first." >&2; false; }; }; fi
 ```
 
 Now create the helpers. You do not have to understand every line, but read the comments:
 
 ```bash
-inlab && cat > lab.sh <<'EOF' &&
+in32 && cat > lab.sh <<'EOF' &&
 # Helpers of the DNS lab. In a new terminal, load this file again.
-[ -f "${LAB:-}/.kubedojo-lab" ] || return 1; LAB=${LAB%/}; ID=${LAB##*.}
-inlab() { [ -f "${LAB:-}/.kubedojo-lab" ] && cd -- "$LAB" && ID=${PWD##*.} || { echo "Run Setup first." >&2; false; }; }
-dnsctl() { inlab && [ -f "$LAB/kubeconfig" ] &&
+[ -f "${LAB:-}/.kubedojo-32" ] || return 1; LAB=${LAB%/}; ID=${LAB##*.}
+in32() { [ -f "${LAB:-}/.kubedojo-32" ] && cd -- "$LAB" && ID=${PWD##*.} || { echo "Run Setup first." >&2; false; }; }
+dnsctl() { in32 && [ -f "$LAB/kubeconfig" ] &&
   kubectl --kubeconfig "$LAB/kubeconfig" --context "kind-dnslab-${ID,,}" "$@"; }
 
 # dns_server NAME ADDRESS DB: run a DNS server as a systemd unit.
 # It knows three names and answers "does not exist" for all others.
 dns_server() {
-  inlab || return 1
-  sudo systemctl stop "dnslab-$ID-$1*.service"
+  in32 || return 1; sudo systemctl stop "dnslab-$ID-$1*.service" || return 1
   sudo systemd-run --quiet --collect --unit="dnslab-$ID-$1" \
     dnsmasq --keep-in-foreground --conf-file=/dev/null --no-resolv --no-hosts \
     --bind-interfaces --listen-address="$2" --log-queries --log-facility=- \
     --local=/#/ \
     --host-record=db.corp.example,"$3",3600 \
     --host-record=api.partner.example,198.51.100.7,3600 \
-    --host-record=payments.shop.svc.cluster.local,10.96.0.20,3600
+    --host-record=payments.shop.svc.cluster.local,10.96.0.20,3600 || return 1
   for _ in 1 2 3 4 5 6 7 8 9 10; do
     if [ "$(dig @"$2" +short +time=1 +tries=1 db.corp.example)" = "$3" ]; then
       echo "DNS server $2: db.corp.example is $3"
@@ -550,7 +548,7 @@ dns_server() {
 # as_host NAME COMMAND...: run a command that sees the files hosts,
 # nsswitch.conf and resolv.conf of the directory NAME instead of your own.
 as_host() {
-  inlab || return 1
+  in32 || return 1
   local files="$LAB/$1"
   shift
   sudo unshare --mount sh -c '
@@ -562,7 +560,7 @@ as_host() {
 
 # new_queries: the questions that reached the main server since the last call
 new_queries() {
-  inlab || return 1
+  in32 || return 1
   sudo journalctl --sync
   sudo journalctl --quiet --output=cat --unit="dnslab-$ID-main" \
     --cursor-file="$LAB/.cursor" |
@@ -571,7 +569,7 @@ new_queries() {
 
 # asked COMMAND...: run a command, then show what the main server was asked
 asked() {
-  new_queries > /dev/null
+  new_queries > /dev/null || return 1
   "$@"
   echo "questions to the DNS server:"
   new_queries
@@ -585,7 +583,7 @@ EOF
 Start the DNS server on an address of its own:
 
 ```bash
-( set -e; inlab
+( set -e; in32
 if ip -oneline address | grep -q ' 192\.0\.2\.53/'; then
   echo "192.0.2.53 is in use, probably by an earlier run. Clean that run up first."
   false
@@ -601,7 +599,7 @@ fi
 
 You must see `DNS server 192.0.2.53: db.corp.example is 203.0.113.10`.
 
-Every name of this run contains its random ID, so the clean-up cannot hit anything else. Later blocks start with `inlab` (or `dnsctl` in Task 4); if a new terminal prints `inlab: command not found` or `dnsctl: command not found`, set `LAB` to the printed path and run `cd -- "$LAB" && . ./lab.sh` (or re-run Setup if the folder is gone). After a reboot the server and its address are gone. Then start again with the setup. A new terminal also forgets the functions and variables of a task, so begin that task again.
+Every name of this run contains its random ID, so the clean-up cannot hit anything else. Later blocks start with `in32` (or `dnsctl` in Task 4); if a new terminal prints `in32: command not found` or `dnsctl: command not found`, set `LAB` to the printed path and run `cd -- "$LAB" && . ./lab.sh` (or re-run Setup if the folder is gone). After a reboot the server and its address are gone. Then start again with the setup. A new terminal also forgets the functions and variables of a task, so begin that task again.
 
 ### Task 1: The Stations of Your Own Machine
 
@@ -642,7 +640,7 @@ If it does not appear, look at the `SERVER` line of `dig ip6-allnodes`. If that 
 Create two machines. `vm` is a server of the company. `pod` has the resolver file of a Pod in the namespace `shop`:
 
 ```bash
-( set -e; inlab
+( set -e; in32
 mkdir -p vm pod
 for h in vm pod; do
   echo '127.0.0.1 localhost' > $h/hosts
@@ -688,7 +686,7 @@ asked as_host pod getent ahosts payments
 The numbers are 1, 4, 1 and 1. On `pod`, the external name has two dots, which is fewer than five. So three names with the search domains fail before the right one. `payments` is cheap, because the first search domain already fits. You see most names twice: `A` asks for IPv4 and `AAAA` for IPv6. A machine without any IPv6 address asks only for `A`.
 
 ```bash
-inlab && mkdir -p tuned && cp pod/* tuned/ && sed -i 's/ndots:5/ndots:2/' tuned/resolv.conf
+in32 && mkdir -p tuned && cp pod/* tuned/ && sed -i 's/ndots:5/ndots:2/' tuned/resolv.conf
 asked as_host tuned getent ahosts api.partner.example
 asked as_host tuned getent ahosts payments.shop
 asked as_host pod getent ahosts payments.shop.svc
@@ -701,20 +699,18 @@ asked as_host tuned getent ahosts payments.shop.svc
 **Check:** all three names must give an address on `tuned`, and the last command must print 1.
 
 ```bash
-for n in api.partner.example payments payments.shop; do
-  echo "$n: $(as_host tuned getent ahostsv4 $n | awk 'NR == 1 { print $1 }')"
-done
-asked as_host tuned getent ahosts api.partner.example | awk '/^  A/ { print $2 }' | sort -u | wc -l
+( set -eo pipefail; in32; for n in api.partner.example payments payments.shop; do ip=$(as_host tuned getent ahostsv4 "$n" | awk 'NR == 1 { print $1 }') && [ -n "$ip" ]; echo "$n: $ip"; done )
+( set -eo pipefail; asked as_host tuned getent ahosts api.partner.example | awk '/^  A/ { print $2 }' | sort -u | wc -l )
 ```
 
-If a line has no address, look at `cat tuned/resolv.conf`. A missing `search` line breaks both `payments` names. If the last number is 4, the external name still has fewer dots than your `ndots`.
+If a line has no address, look at `in32 && cat "$LAB/tuned/resolv.conf"`. A missing `search` line breaks both `payments` names. If the last number is 4, the external name still has fewer dots than your `ndots`.
 
 ### Task 3: The Database Moves
 
 Your own machine must reach the company's names. Tell `systemd-resolved` that questions for `corp.example`, and only those, go to the lab server:
 
 ```bash
-( set -e; inlab
+( set -e; in32
 dns_server main 192.0.2.53 203.0.113.10
 sudo resolvectl revert "dnslab-$ID"
 sudo resolvectl dns "dnslab-$ID" 192.0.2.53
@@ -727,7 +723,7 @@ The first two lines matter only when you repeat the task: they put it back to it
 
 ```bash
 dns_server main 192.0.2.53 203.0.113.11
-getent ahostsv4 db.corp.example
+in32 && getent ahostsv4 db.corp.example
 ```
 
 The server has the new address, and your machine still uses the old one. The TTL of the record is one hour, so you have enough time to look around.
@@ -754,7 +750,7 @@ Plain `dig` shows the old address, because it asks the local service. The lab se
 This removes it:
 
 ```bash
-inlab && sudo resolvectl flush-caches
+in32 && sudo resolvectl flush-caches
 ```
 
 That empties the whole DNS cache of the machine. Nothing is lost: the service asks again when it needs a name. In a real move you cannot flush the caches of all clients. You would have lowered the TTL at least one hour before the move.
@@ -775,13 +771,14 @@ This task needs [Docker](https://docs.docker.com/engine/install/ubuntu/), [`kind
 The cluster gets a name and a configuration file of its own, so it does not touch another cluster of yours:
 
 ```bash
-inlab && DOCKER_ID=$(docker info --format '{{.ID}}') && [ -n "$DOCKER_ID" ] && echo "$DOCKER_ID" > "$LAB/.daemon" &&
-kind create cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" --wait 120s &&
-dnsctl create namespace shop &&
-dnsctl -n shop wait --for=create serviceaccount/default --timeout=60s &&
-dnsctl -n shop create service clusterip payments --tcp=80:80 &&
-dnsctl -n shop run probe --image=registry.k8s.io/e2e-test-images/agnhost:2.39 &&
-dnsctl -n shop wait --for=condition=Ready pod/probe --timeout=120s
+in32 && if [ -f "$LAB/.daemon" ]; then echo "Cluster record exists; run Task 4 removal or Clean Up first." >&2; false
+else DOCKER_ID=$(docker info --format '{{.ID}}') && [ -n "$DOCKER_ID" ] && clusters=$(kind get clusters) && ! grep -qx "dnslab-${ID,,}" <<< "$clusters" &&
+  echo "$DOCKER_ID" > "$LAB/.daemon" && kind create cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" --wait 120s &&
+  dnsctl create namespace shop &&
+  dnsctl -n shop wait --for=create serviceaccount/default --timeout=60s &&
+  dnsctl -n shop create service clusterip payments --tcp=80:80 &&
+  dnsctl -n shop run probe --image=registry.k8s.io/e2e-test-images/agnhost:2.39 &&
+  dnsctl -n shop wait --for=condition=Ready pod/probe --timeout=120s; fi
 ```
 
 **Goal:** First show the healthy path: the resolver file of the Pod, the Service behind its `nameserver`, the Pods behind that Service, and a lookup of `payments`. Then switch CoreDNS off with the command below, and predict before you look: which of these four still look healthy?
@@ -822,20 +819,19 @@ dnsctl -n kube-system rollout status deployment coredns --timeout=120s
 **Check:** the short name must give the address of the Service again. The loop allows the cluster a few seconds:
 
 ```bash
-want=$(dnsctl -n shop get service payments -o jsonpath='{.spec.clusterIP}') &&
+( set -e; want=$(dnsctl -n shop get service payments -o jsonpath='{.spec.clusterIP}'); [ -n "$want" ]
 for _ in $(seq 1 20); do
-  got=$(dnsctl -n shop exec probe -- dig +search +short +time=1 +tries=1 payments) || true
-  [ -n "$want" ] && [ "$got" = "$want" ] && echo "cluster DNS works: payments is $got" && break
+  if got=$(dnsctl -n shop exec probe -- dig +search +short +time=1 +tries=1 payments) && [ "$got" = "$want" ]; then echo "cluster DNS works: payments is $got"; exit 0; fi
   sleep 1
-done
+done; echo "payments did not resolve to $want" >&2; exit 1 )
 ```
 
 If the line does not appear, look at the CoreDNS Pods with `dnsctl -n kube-system get pods -l k8s-app=kube-dns`. Then remove the cluster:
 
 ```bash
-inlab && [ -f "$LAB/.daemon" ] && DOCKER_ID=$(<"$LAB/.daemon") &&
-if [ "$(docker info --format '{{.ID}}')" != "$DOCKER_ID" ]; then echo "Wrong Docker daemon; not deleted" >&2; false
-else kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" && rm -f "$LAB/.daemon"; fi
+in32 && if [ ! -f "$LAB/.daemon" ]; then echo "No cluster record; nothing to delete"
+elif DOCKER_ID=$(<"$LAB/.daemon"); [ "$(docker info --format '{{.ID}}')" != "$DOCKER_ID" ]; then echo "Wrong Docker daemon; not deleted" >&2; false
+else kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" && rm -f "$LAB/.daemon" "$LAB/kubeconfig"; fi
 ```
 
 ### Task 5: Four Servers Without a Database
@@ -846,7 +842,8 @@ Four application servers use the short name `db`. Each one gives up after two se
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-( set -e; inlab
+{ unset -f app
+( set -e; in32
 dns_server main 192.0.2.53 203.0.113.11
 dns_server second 192.0.2.54 203.0.113.11
 sudo systemctl kill --signal=STOP "dnslab-$ID-second.service"
@@ -865,7 +862,8 @@ for h in app-a app-b app-c app-d; do
   shift
 done
 )
-app() {
+[ $? -eq 0 ] && app() {
+  in32 || return 1
   local got
   got=$(as_host "$1" timeout 2 getent ahostsv4 db | awk 'NR == 1 { print $1 }')
   if [ "$got" = "203.0.113.11" ]; then
@@ -873,14 +871,14 @@ app() {
   else
     echo "$1: no connection to the database"
   fi
-}
+}; }
 ```
 </details>
 
 See the symptom. All four must fail:
 
 ```bash
-for h in app-a app-b app-c app-d; do app $h; done
+( set -e; for h in app-a app-b app-c app-d; do app "$h"; done )
 ```
 
 **Goal:** For each server, name the station that fails and the evidence for it. Then repair each server with a change of one line in one of its three files. Collect the evidence with lookups first, and open a file only when the evidence points to it. On a real server, you would not know that only three files are involved.
@@ -903,21 +901,23 @@ Compare the two addresses. Both right, but slow: look at the servers in the orde
 Collect the three facts for every server:
 
 ```bash
-inlab && for h in app-a app-b app-c app-d; do
+( set -e; in32
+for h in app-a app-b app-c app-d; do
   start=$SECONDS
-  lib=$(as_host $h getent ahostsv4 db | awk 'NR == 1 { print $1 }')
+  lib=$(as_host $h getent ahostsv4 db | awk 'NR == 1 { print $1 }' || true)
   took=$((SECONDS - start))
-  dns=$(as_host $h dig +search +short +time=1 +tries=1 db | tail -n 1)
+  dns=$(as_host $h dig +search +short +time=1 +tries=1 db | tail -n 1 || true)
   echo "${lib:-nothing} ${dns:-nothing} $took" > $h/evidence
   echo "$h: library ${lib:-nothing} after $took s, DNS ${dns:-nothing}"
 done
+)
 ```
 
 Your order differs, but you find these four:
 
 | Library | DNS | Time | Station | Confirm it with | Repair |
 |---|---|---|---|---|---|
-| `203.0.113.10` | `203.0.113.11` | short | `/etc/hosts` holds the old address | `grep db app-X/hosts` | Delete the line |
+| `203.0.113.10` | `203.0.113.11` | short | `/etc/hosts` holds the old address | `in32 && grep db "$LAB/app-X/hosts"` | Delete the line |
 | nothing | `203.0.113.11` | short | `/etc/nsswitch.conf`: the library never asks DNS | `asked` shows no question for `getent` | Add `dns` to the `hosts` line |
 | `203.0.113.11` | `203.0.113.11` | 5 s | The first server is silent, the second one answers | `dig @192.0.2.54 db.corp.example` times out | Remove the silent server, or repair it |
 | nothing | nothing | short | The search list: the wrong full name is asked | `asked` shows `db.old.example` | Correct the `search` line |
@@ -927,7 +927,8 @@ The third server shows why "does it resolve?" is a weak test. The name resolves,
 These commands apply each repair to the server whose evidence asks for it:
 
 ```bash
-inlab && for h in app-a app-b app-c app-d; do
+( set -e; in32
+for h in app-a app-b app-c app-d; do
   read -r lib dns took < $h/evidence
   if [ "$lib" = "203.0.113.10" ]; then
     sed -i '/^203\.0\.113\.10 /d' $h/hosts
@@ -939,13 +940,14 @@ inlab && for h in app-a app-b app-c app-d; do
     sed -i 's/^search.*/search corp.example/' $h/resolv.conf
   fi
 done
+)
 ```
 </details>
 
 **Check:** you must see `connected to the database` four times.
 
 ```bash
-for h in app-a app-b app-c app-d; do app $h; done
+( set -e; for h in app-a app-b app-c app-d; do app "$h"; done )
 ```
 
 If a server still fails, collect its three facts again. The same facts as before mean that your change did not reach the right file. New facts mean that the first repair uncovered or caused another fault.
@@ -1003,13 +1005,16 @@ This removes the cluster of Task 4 if it still exists, stops the DNS servers of 
 
 ```bash
 cd ~
-if LAB=${LAB%/}; case $LAB in /tmp/dns-lab.*/*) false ;; /tmp/dns-lab.??????) [ ! -L "$LAB" ] &&
-  [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then ID=${LAB##*.}
-  if [ -f "$LAB/.daemon" ] && command -v kind > /dev/null; then DOCKER_ID=$(<"$LAB/.daemon")
-    if [ "$(docker info --format '{{.ID}}')" != "$DOCKER_ID" ]; then echo "Wrong Docker daemon; not removed" >&2; false
-    else kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig"; fi
-  fi && { sudo systemctl stop "dnslab-$ID-*.service"; [ ! -e "/sys/class/net/dnslab-$ID" ] ||
-    sudo ip link delete "dnslab-$ID"; rm -rf --one-file-system -- "$LAB"; }
+if LAB=${LAB%/}; case $LAB in /tmp/dns-lab.*/*) false ;; /tmp/dns-lab.??????) [ ! -L "$LAB" ] && { [ ! -e "$LAB" ] || [ -f "$LAB/.kubedojo-32" ]; } ;; *) false ;; esac; then
+  [ ! -e "$LAB" ] || ( ID=${LAB##*.} left=
+    if [ -f "$LAB/.daemon" ]; then DOCKER_ID=$(<"$LAB/.daemon")
+      if ! command -v kind >/dev/null; then left+=" kind-missing"
+      elif [ "$(docker info --format '{{.ID}}')" != "$DOCKER_ID" ]; then left+=" wrong-docker-daemon"
+      else kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig" && rm -f "$LAB/.daemon" || left+=" cluster"; fi
+    fi
+    sudo systemctl stop "dnslab-$ID-*.service" || left+=" services"; [ ! -e "/sys/class/net/dnslab-$ID" ] || sudo ip link delete "dnslab-$ID" || left+=" link"
+    [ -z "$left" ] || { echo "Still left:$left (folder kept)" >&2; exit 1; }
+    rm -rf --one-file-system -- "$LAB" || { [ -d "$LAB" ] && : > "$LAB/.kubedojo-32"; echo "Still left: $LAB" >&2; exit 1; } )
 else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 

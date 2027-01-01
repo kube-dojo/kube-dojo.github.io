@@ -638,15 +638,14 @@ Try each task before you open the hint. Keep notes: for every statement about th
 **Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo`. If your virtualization offers snapshots, take one now: going back to it is the complete reset. A container or WSL is not enough, because the exercise reads the boot log and loads a kernel module. Do not use a shared or production machine. Work in one terminal session, because later tasks reuse files and functions.
 
 ```bash
-sudo apt-get update && sudo apt-get install -y strace python3
-if [ -f "${LAB:-}/.kubedojo-lab" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
-elif tmp=$(mktemp -d /tmp/kernel-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-lab; then
-  LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
-  inlab() { [ -f "${LAB:-}/.kubedojo-lab" ] && cd -- "$LAB" || { echo "Run Setup first." >&2; false; }; }
-else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB; false; fi
+unset -f in11 && if [ -f "${LAB:-}/.kubedojo-11" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+else sudo apt-get update && sudo apt-get install -y strace python3 && tmp=$(mktemp -d /tmp/kernel-lab.XXXXXX) &&
+  { chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-11 || { cd ~; rm -rf --one-file-system -- "$tmp"; unset tmp; false; }; } &&
+  LAB=$tmp && unset tmp && echo "Lab directory: $LAB" &&
+  in11() { [ -f "${LAB:-}/.kubedojo-11" ] && cd -- "$LAB" || { echo "Run Setup first." >&2; false; }; }; fi
 ```
 
-Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. Later blocks start with `inlab`, which checks Setup and enters `$LAB`; if a new terminal prints `inlab: command not found`, set `LAB` to the printed path and define `inlab` from Setup again (or re-run Setup if the folder is gone). A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, reboot or go back to your snapshot first; otherwise you would record the changed state as the original one.
+Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. Later blocks start with `in11`, which checks Setup and enters `$LAB`; if a new terminal prints `in11: command not found`, set `LAB` to the printed path and define `in11` from Setup again (or re-run Setup if the folder is gone). A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, reboot or go back to your snapshot first; otherwise you would record the changed state as the original one.
 
 The lab directory is then gone as well: the snapshot is older than the directory, and a reboot can empty `/tmp`. After either one, run the setup above again from its first line, and then start with Task 2. If `cd "$LAB"` ever fails, do the same, so that no file of the lab ends up somewhere else.
 
@@ -664,7 +663,7 @@ The kernel log of the current boot has all of this: `sudo journalctl -k -b`. The
 <summary>Solution</summary>
 
 ```bash
-( set -eo pipefail; inlab
+( set -eo pipefail; in11
 sudo journalctl -k -b -o short-monotonic --no-pager > boot.log
 grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
@@ -698,11 +697,11 @@ The `if` waits until the boot has finished, because `systemd-analyze` has no res
 **Check:** both lines must appear. They prove that your log belongs to the running system.
 
 ```bash
-grep -qF "Linux version $(uname -r) " boot.log && echo "kernel release matches"
-grep -qF -- "$(cat /proc/cmdline)" boot.log && echo "boot parameters match"
+in11 && grep -qF "Linux version $(uname -r) " "$LAB/boot.log" && echo "kernel release matches"
+in11 && grep -qF -- "$(cat /proc/cmdline)" "$LAB/boot.log" && echo "boot parameters match"
 ```
 
-If a line is missing, look at the size of the file with `wc -l boot.log`. An empty or very short file usually means that `sudo` was missing, or that you left out `-b` or `-k`. If only the first lines of the boot are missing, the journal has already removed them; `sudo dmesg` may still have them, and a reboot brings them back.
+If a line is missing, look at the size of the file with `in11 && wc -l "$LAB/boot.log"`. An empty or very short file usually means that `sudo` was missing, or that you left out `-b` or `-k`. If only the first lines of the boot are missing, the journal has already removed them; `sudo dmesg` may still have them, and a reboot brings them back.
 
 ### Task 2: What Can This Kernel Provide?
 
@@ -737,11 +736,11 @@ for m in ext4 overlay br_netfilter ip_vs kubedojo_fs; do module_state "$m"; done
 Now change the kernel and look at the evidence. The last command removes the module only if you loaded it. `rmmod` leaves the modules that `ip_vs` depends on in place, and a reboot removes them:
 
 ```bash
-inlab && before=$(module_state ip_vs) && ( set -eo pipefail
+in11 && before=$(module_state ip_vs) && ( set -eo pipefail
 sudo modprobe ip_vs
+[ "$before" = "ip_vs: loaded" ] || trap 'rc=$?; sudo rmmod ip_vs || rc=$?; exit "$rc"' EXIT
 module_state ip_vs
 sudo dmesg | grep 'IPVS' | tail -n 4
-[ "$before" = "ip_vs: loaded" ] || sudo rmmod ip_vs
 )
 ```
 
@@ -773,7 +772,7 @@ Two programs read the same file. Users say that one of them wastes a lot of CPU 
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-( set -eo pipefail; inlab
+( set -eo pipefail; in11
 head -c 32768 /dev/zero > data.bin
 set -- $(shuf -e 1 4096)
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$1" > reader-a
@@ -796,16 +795,18 @@ You are looking for the number of boundary crossings, not for one special call. 
 <summary>Solution</summary>
 
 ```bash
+( set -e; in11
 for r in reader-a reader-b; do
   echo "== $r"
-  strace -c -e trace=read,write ./$r
+  strace -c -e trace=read,write "$LAB/$r"
 done
+)
 ```
 
 One program needs more than 32768 `read` calls: one for every byte, plus a few to start. The other needs only a few. Both deliver the same data. The fix is a larger buffer, not a faster CPU:
 
 ```bash
-inlab && printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed &&
+in11 && printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed &&
 chmod 755 reader-fixed
 ```
 
@@ -815,10 +816,10 @@ The same pattern hides in real programs that read or write without buffering, or
 **Check:** the number must be below 100.
 
 ```bash
-strace -c -e trace=read ./reader-fixed 2>&1 | awk '$NF == "read" { print $4 }'
+( set -eo pipefail; in11 && strace -c -e trace=read "$LAB/reader-fixed" 2>&1 | awk '$NF == "read" { print $4 }' )
 ```
 
-A number above 32768 means that your version still reads single bytes. If nothing is printed, the program did not start: run `./reader-fixed` alone and read its error.
+A number above 32768 means that your version still reads single bytes. If nothing is printed, the program did not start: run `in11 && "$LAB/reader-fixed"` alone and read its error.
 
 ### Task 4: Three Services That Do Not Start
 
@@ -830,7 +831,7 @@ Check `sysctl net.ipv4.ip_unprivileged_port_start` before starting. The port che
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-( set -eo pipefail; inlab
+( set -eo pipefail; in11
 cat > service.py <<'EOF'
 #!/usr/bin/env python3
 import os
@@ -878,7 +879,7 @@ chmod 600 data.db
 See the symptom. All three must fail before you start:
 
 ```bash
-inlab && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s || true; done
+in11 && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" "$s" || true; done
 ```
 
 If one of them already prints `started`, your machine has another rule than a standard Ubuntu, for example a lower limit for privileged ports. Work on the other two.
@@ -888,7 +889,7 @@ If one of them already prints `started`, your machine has another rule than a st
 <details>
 <summary>Hint 1: how to get evidence</summary>
 
-Run the service from `$LAB` under `strace` as the same user: `inlab && sudo -u nobody strace "$LAB/service.py" svc-a 2> svc-a.trace`. If you traced it as root, the kernel would allow what it refuses to `nobody`, and the fault would disappear.
+Run the service from `$LAB` under `strace` as the same user: `in11 && sudo -u nobody strace "$LAB/service.py" svc-a 2> "$LAB/svc-a.trace"`. If you traced it as root, the kernel would allow what it refuses to `nobody`, and the fault would disappear.
 </details>
 
 <details>
@@ -903,7 +904,7 @@ Failed calls contain ` = -1 E`. A Python program makes many harmless failed call
 Collect the last failure of each service:
 
 ```bash
-inlab && for s in svc-a svc-b svc-c; do
+in11 && for s in svc-a svc-b svc-c; do
   sudo -u nobody strace "$LAB/service.py" $s 2> $s.trace
   echo "$s: $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1)"
 done
@@ -914,7 +915,7 @@ Your order differs, but you find these three:
 | Refused call | Rule in the kernel | Confirm it with | Repair |
 |---|---|---|---|
 | `bind(... htons(80) ...)` = `EACCES` | Ports below the limit need `CAP_NET_BIND_SERVICE` | `sysctl net.ipv4.ip_unprivileged_port_start` | Use a higher port |
-| `openat(... data.db ...)` = `EACCES` | File permissions: `nobody` may not read the file | `ls -l data.db` | Let the service read this one file |
+| `openat(... data.db ...)` = `EACCES` | File permissions: `nobody` may not read the file | `in11 && ls -l "$LAB/data.db"` | Let the service read this one file |
 | `socket(AF_X25 ...)` = `EAFNOSUPPORT` | This protocol family is not available to the process: no module for it is loaded, and none was loaded on demand | `modinfo -F filename x25` and `modprobe --showconfig \| grep net.pf.9` | Use a transport that is available |
 
 `EACCES` appears twice, with two different causes. The error alone is not a diagnosis; you need the call as well. The third case needs one more question, because `EAFNOSUPPORT` does not say why the family is missing. On Ubuntu, `modinfo` can find an `x25` module on the disk, and the second command prints `alias net_pf_9 off`. So the module may exist, and a rule stops its automatic loading. The rule stands in `/etc/modprobe.d/blacklist-rare-network.conf`, and its first lines give the reason: security flaws in rarely used protocols. The [`alias`](https://man7.org/linux/man-pages/man5/modprobe.d.5.html) maps protocol family 9 to `off`, a module that does not exist. If `modinfo` found no file, the module would not be installed at all. In both cases, the right repair for this service is another transport, and not a module that the distribution blocked on purpose.
@@ -922,20 +923,23 @@ Your order differs, but you find these three:
 These commands apply each repair to the service whose trace asks for it:
 
 ```bash
-inlab && for s in svc-a svc-b svc-c; do
+( set -e; in11
+for s in svc-a svc-b svc-c; do
   case $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1) in
     bind*)   sed -i 's/^port=.*/port=18080/' $s.conf ;;
     openat*) chmod o+r data.db ;;
     socket*) sed -i 's/^transport=.*/transport=inet/' $s.conf ;;
+    *)       false ;;
   esac
 done
+)
 ```
 </details>
 
 **Check:** you must see `started` three times.
 
 ```bash
-inlab && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s; done
+( set -e; in11; for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" "$s"; done )
 ```
 
 If a service still fails, trace it again. The same refused call means that your change did not reach it: check the name of the file and its spelling. A different refused call is a new fault, for example `EADDRINUSE` if your new port is taken.
@@ -999,7 +1003,7 @@ Sections 5 and 6 name the three requirements: a minimum kernel version, the cgro
 <summary>Solution</summary>
 
 ```bash
-inlab && cat > node-check.sh <<'EOF' &&
+in11 && cat > node-check.sh <<'EOF' &&
 #!/usr/bin/env bash
 fail=0
 check() {
@@ -1031,7 +1035,7 @@ The urgency of the team does not matter for compatibility. Free disk space matte
 **Check:** on a current Ubuntu machine the script prints `pass` three times and exits with status 0.
 
 ```bash
-./node-check.sh && echo "this host passes the first screen"
+in11 && "$LAB/node-check.sh" && echo "this host passes the first screen"
 ```
 
 If a line says `FAIL`, run the command of that test by hand and read its output: `uname -r`, `stat -fc %T /sys/fs/cgroup`, or `modinfo -F filename overlay`. An error in the script itself looks different: Bash names the line.
@@ -1044,8 +1048,9 @@ This removes the directory of this run and nothing else:
 
 ```bash
 cd ~
-if LAB=${LAB%/}; case $LAB in /tmp/kernel-lab.*/*) false ;; /tmp/kernel-lab.??????) [ ! -L "$LAB" ] &&
-  [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then rm -rf --one-file-system -- "$LAB"
+if LAB=${LAB%/}; case $LAB in /tmp/kernel-lab.*/*) false ;; /tmp/kernel-lab.??????)
+  [ ! -L "$LAB" ] && { [ ! -e "$LAB" ] || [ -f "$LAB/.kubedojo-11" ]; } ;; *) false ;; esac; then
+  [ ! -e "$LAB" ] || rm -rf --one-file-system -- "$LAB" || { [ -d "$LAB" ] && : > "$LAB/.kubedojo-11"; echo "Still left: $LAB" >&2; false; }
 else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 

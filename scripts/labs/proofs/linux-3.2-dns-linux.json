@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "d10c67507f8f261daa5750bbeee23f1ddc5ba9376b0806ee321f785426a883aa",
+  "page_sha256": "3d613f53ed09aae8b3181ca194c35c6901f63762a01233f685da6e27f7e8c8cf",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,23 +10,23 @@
       "heading": "Setup",
       "line": 509,
       "lang": "bash",
-      "sha256": "4592e4570affed8fe61239233c6d699d6f0d8552c47857da2dba307443d1649b",
-      "statements": 2,
+      "sha256": "4422dcace31cb1eeddff7c3d6316de8ad89329effc3879d78bdaef4e849fe6a6",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Lab directory: /tmp/dns-lab."
       ],
       "verify": [
         "command -v dnsmasq && command -v dig",
-        "test \"$PWD\" = \"$LAB\" && test \"$(ls -A \"$LAB\")\" = .kubedojo-lab"
+        "test \"$PWD\" = \"$LAB\" && test \"$(ls -A \"$LAB\")\" = .kubedojo-32"
       ]
     },
     {
       "n": 2,
       "heading": "Setup",
-      "line": 520,
+      "line": 519,
       "lang": "bash",
-      "sha256": "11a0ecaf303e2412f709ba0727cba58b8de93d2df8089cd4c2d1a7fbdc376d43",
+      "sha256": "5a2ff02fb156d0877aa44736a70f9ef576218e3bd19a6703457832dacc2870e7",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -36,9 +36,9 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 588,
+      "line": 586,
       "lang": "bash",
-      "sha256": "d921c528dd526f2324486076cb4e9545c801e95673833b3b29f2f62306a2e5e3",
+      "sha256": "0701e7736d04ddfea20ed4033b86f30a663bd5cb6edcdf749940ff6bdb69e76c",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -48,7 +48,7 @@
     {
       "n": 4,
       "heading": "Task 1: The Stations of Your Own Machine",
-      "line": 620,
+      "line": 618,
       "lang": "bash",
       "sha256": "ab52b4df32c48a59aec44ef6a13f8919bf4abe800d4c27b0cd06688044630b2c",
       "statements": 6,
@@ -65,7 +65,7 @@
     {
       "n": 5,
       "heading": "Task 1: The Stations of Your Own Machine",
-      "line": 634,
+      "line": 632,
       "lang": "bash",
       "sha256": "36aff0901f96f83a0a620bb0d07929126783624ad48807a0f930e785429d7f29",
       "statements": 2,
@@ -80,9 +80,9 @@
     {
       "n": 6,
       "heading": "Task 2: Count the Questions",
-      "line": 645,
+      "line": 643,
       "lang": "bash",
-      "sha256": "32737bdb1ca98ba67eeb683c16ecabcf1f525fa8d9ae509fc318fb9524372860",
+      "sha256": "7d91046c3f3300112ea9d9923ef8d3593c5bdb4d6755b3a77fb4a76f4df225b6",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -93,7 +93,7 @@
     {
       "n": 7,
       "heading": "Task 2: Count the Questions",
-      "line": 682,
+      "line": 680,
       "lang": "bash",
       "sha256": "bdda8f886903a150dde45a081db6c529f0908cf108cb2dde453aff1a38028a3e",
       "statements": 4,
@@ -108,13 +108,13 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 691,
+      "line": 689,
       "lang": "bash",
-      "sha256": "1335b6cf06d5154c8d58a146223b80885402b7cd9c178f4390e6f1632d08962e",
+      "sha256": "133de324a6487c34e3ec4a425bb2707761636ea3c745fa8e195d677d885a4aee",
       "statements": 5,
       "run": "required",
       "verify": [
-        "( LAB=$(mktemp -d); : > \"$LAB/.kubedojo-lab\"; cp -r pod \"$LAB/pod\"; cp -r pod \"$LAB/tuned\"; cd \"$LAB\"; echo wrong > tuned/resolv.conf; . \"$__lp_out/b8s1.sh\"; grep -x \"options ndots:2\" tuned/resolv.conf && test ! -e tuned/pod; rc=$?; rm -r \"$LAB\"; exit $rc )",
+        "( LAB=$(mktemp -d); : > \"$LAB/.kubedojo-32\"; cp -r pod \"$LAB/pod\"; cp -r pod \"$LAB/tuned\"; cd \"$LAB\"; echo wrong > tuned/resolv.conf; . \"$__lp_out/b8s1.sh\"; grep -x \"options ndots:2\" tuned/resolv.conf && test ! -e tuned/pod; rc=$?; rm -r \"$LAB\"; exit $rc )",
         "test \"$(asked as_host pod getent ahosts payments.shop.svc | awk '/^  A/ && !seen[$2]++ { print $2 }' | tr '\\n' ' ' | wc -w)\" = 3",
         "test \"$(asked as_host tuned getent ahosts payments.shop.svc | awk '/^  A/ && !seen[$2]++ { print $2 }' | tr '\\n' ' ')\" = \"payments.shop.svc payments.shop.svc.shop.svc.cluster.local payments.shop.svc.svc.cluster.local payments.shop.svc.cluster.local \"",
         "test \"$(asked as_host pod getent ahosts payments.shop.svc.cluster.local | awk '/^  A/ && !seen[$2]++ { print $2 }' | wc -l)\" = 4 && test \"$(asked as_host tuned getent ahosts payments.shop.svc.cluster.local | awk '/^  A/ && !seen[$2]++ { print $2 }' | wc -l)\" = 1"
@@ -123,9 +123,9 @@
     {
       "n": 9,
       "heading": "Task 2: Count the Questions",
-      "line": 704,
+      "line": 702,
       "lang": "bash",
-      "sha256": "a699ae4d96bd218964ca53298fb781c4fdc953832f3dab91e19d4017964fe4e2",
+      "sha256": "ece9a5bae2580be63023445e535dc689ce2779cf0d3a591751695c4d95eeb7ed",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -140,9 +140,9 @@
     {
       "n": 10,
       "heading": "Task 3: The Database Moves",
-      "line": 717,
+      "line": 713,
       "lang": "bash",
-      "sha256": "e1e9fa96b09fe1cbae25fabc5f5c4d1dc434f8808a3a8ab7d18c4086b5486c4f",
+      "sha256": "2620aeb583597a4784006f17b6f59fea6f1d00487cf64c771ec1f8bad52d909c",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -152,9 +152,9 @@
     {
       "n": 11,
       "heading": "Task 3: The Database Moves",
-      "line": 729,
+      "line": 725,
       "lang": "bash",
-      "sha256": "4266e352e1a8a5f759a47cecbd3fd8db9e32103aa8bbd661251b3de0a57aac95",
+      "sha256": "2e435bc4c6d7552e5e196226e82bcf27878e3f80d48e6b3b1ecb12cee3118045",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -165,7 +165,7 @@
     {
       "n": 12,
       "heading": "Task 3: The Database Moves",
-      "line": 747,
+      "line": 743,
       "lang": "bash",
       "sha256": "12ee561c0b2785768eee11eae9edfdad925be3bc4b92a5e508171f45c9011d37",
       "statements": 3,
@@ -183,16 +183,16 @@
     {
       "n": 13,
       "heading": "Task 3: The Database Moves",
-      "line": 757,
+      "line": 753,
       "lang": "bash",
-      "sha256": "6ce1270aeeb26107d93e73ae7e586da689ed2f37923532a0fc454b974b9660f4",
+      "sha256": "725a5fab8009c828146e5b7a76f6beb417538b023912615586bc990478b4e400",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 14,
       "heading": "Task 3: The Database Moves",
-      "line": 766,
+      "line": 762,
       "lang": "bash",
       "sha256": "bac092104b64d048feea5dccb57b34605aa8849ec08a4f843143a44782ea8b11",
       "statements": 1,
@@ -207,9 +207,9 @@
     {
       "n": 15,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 778,
+      "line": 774,
       "lang": "bash",
-      "sha256": "ff7bed40f33a1c769449cfa585d3d1b471556d14944345badcbada8ea34a06d1",
+      "sha256": "3204cbf5fd4fc65af9f936e40f220ee36e8ca1c30a64bc120e124b128a1230c5",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -225,7 +225,7 @@
     {
       "n": 16,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 790,
+      "line": 787,
       "lang": "bash",
       "sha256": "d024e21d6cbfb311d5eb6f851a977e719ad4e5c9ce70d0a09e7eda6e57c2c1fe",
       "statements": 1,
@@ -234,7 +234,7 @@
     {
       "n": 17,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 806,
+      "line": 803,
       "lang": "bash",
       "sha256": "c2bb1e58f079a22cc4c6ee9f29fbf64e8abae943ec25b2a1f18abb8b8c046bf7",
       "statements": 4,
@@ -258,7 +258,7 @@
     {
       "n": 18,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 817,
+      "line": 814,
       "lang": "bash",
       "sha256": "c66a56ea4d8f9768b1459693abce20e941e682ba2704f9841943a9105b7def5b",
       "statements": 1,
@@ -270,9 +270,9 @@
     {
       "n": 19,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 825,
+      "line": 822,
       "lang": "bash",
-      "sha256": "a7b68dd33cafb413d9d4bf379b1dd11bd326fe595e5e25978a33cb2ff8fc9799",
+      "sha256": "bd4197af7f5c36a4e4de8f95e013fbb010edc702360a3a94d01cc1cddfea7316",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -282,9 +282,9 @@
     {
       "n": 20,
       "heading": "Task 4 (Optional): DNS from Inside a Pod",
-      "line": 836,
+      "line": 832,
       "lang": "bash",
-      "sha256": "45654589dce99b157fb27eb98e11ca41b5f3790d4f18d0df43936cded07dc801",
+      "sha256": "0ea3135989c0a738b55f6f88912399da0fca82c4ca536ddf1a72741831a74756",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -294,10 +294,10 @@
     {
       "n": 21,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 849,
+      "line": 845,
       "lang": "bash",
-      "sha256": "7034072859daf842957c3f554f31984d71d9798488d693d24025f4da68c97691",
-      "statements": 2,
+      "sha256": "97dc2c88168b2267057b19b0a2a7b113991a17258c33205e31573481daa4cd02",
+      "statements": 1,
       "run": "required",
       "verify": [
         "! dig @192.0.2.54 +time=1 +tries=1 db.corp.example",
@@ -307,9 +307,9 @@
     {
       "n": 22,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 883,
+      "line": 881,
       "lang": "bash",
-      "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
+      "sha256": "8d3481883a1271bf17ba1162f40e9b17ba4b45146451bcb367921ea217617bf8",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -322,9 +322,9 @@
     {
       "n": 23,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 906,
+      "line": 904,
       "lang": "bash",
-      "sha256": "5a53bdfce2b80a6fc462efc6062252d13c716c6d5635dba3b7069bc9af5b9b82",
+      "sha256": "83ec78cbadb9922e20859224775d31e9cf51c1e5f7acb832cad1d7aa08f881b1",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -339,16 +339,16 @@
       "heading": "Task 5: Four Servers Without a Database",
       "line": 930,
       "lang": "bash",
-      "sha256": "3193435ab38b85cc1c499d8a0cd5b830e3f174c7ce9247f3624411b5a1a76ab3",
+      "sha256": "7a901f5a4795083da71c6ea291f95e4413b9c202bd47959ad68ec6868817be45",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 25,
       "heading": "Task 5: Four Servers Without a Database",
-      "line": 948,
+      "line": 950,
       "lang": "bash",
-      "sha256": "393fb5837d7491da46b54446fb6a1ea18c4b3d6b11fd8baf7bef813bcfe20f6b",
+      "sha256": "8d3481883a1271bf17ba1162f40e9b17ba4b45146451bcb367921ea217617bf8",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -361,7 +361,7 @@
     {
       "n": 26,
       "heading": "Task 6: Three Reports",
-      "line": 958,
+      "line": 960,
       "lang": "text",
       "sha256": "f17cf867ac7b9eae7ebcdb21a148204104bd5da0959a26c128faa399b6f5383f",
       "run": "skip",
@@ -370,15 +370,15 @@
     {
       "n": 27,
       "heading": "Clean Up",
-      "line": 1005,
+      "line": 1007,
       "lang": "bash",
-      "sha256": "a93e35a5a5bd87fa588fb6ec56d572b21b5e48fa2ffb48adb2c4d660d3756dd1",
+      "sha256": "d777410428234141f7d0aca192f3f5db177050485faae6fe29ac99869127c16a",
       "statements": 2,
       "run": "required",
       "verify": [
         "test ! -e \"$LAB\" && test ! -e \"/sys/class/net/dnslab-$ID\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$ID-*\")\"",
         "LAB=\"$LAB\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-2].sh)\"",
-        "L=$(mktemp -d /tmp/dns-lab.XXXXXX); : > \"$L/.kubedojo-lab\"; docker info --format '{{.ID}}' > \"$L/.daemon\"; I=${L##*.}; C=\"dnslab-${I,,}\"; own() { ls -lA --time-style=full-iso ~/.kube 2>&1; }; before=$(own); sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; kind create cluster --name \"$C\" --kubeconfig \"$L/kubeconfig\" && kind get clusters | grep -x \"$C\" || exit 1; env -u KUBECONFIG -u ID LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-2].sh)\" && ! kind get clusters | grep -x \"$C\" && test -z \"$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=$C\")\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" && test \"$(own)\" = \"$before\"",
+        "L=$(mktemp -d /tmp/dns-lab.XXXXXX); : > \"$L/.kubedojo-32\"; docker info --format '{{.ID}}' > \"$L/.daemon\"; I=${L##*.}; C=\"dnslab-${I,,}\"; own() { ls -lA --time-style=full-iso ~/.kube 2>&1; }; before=$(own); sudo ip link add \"dnslab-$I\" type dummy; sudo systemd-run --quiet --collect --unit=\"dnslab-$I-main\" sleep 600; kind create cluster --name \"$C\" --kubeconfig \"$L/kubeconfig\" && kind get clusters | grep -x \"$C\" || exit 1; env -u KUBECONFIG -u ID LAB=\"$L/\" bash -ec \"$(cat \"$__lp_out\"/b27s[1-2].sh)\" && ! kind get clusters | grep -x \"$C\" && test -z \"$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=$C\")\" && test ! -e \"$L\" && test ! -e \"/sys/class/net/dnslab-$I\" && test -z \"$(systemctl list-units --all --plain --no-legend \"dnslab-$I-*\")\" && test \"$(own)\" = \"$before\"",
         "! resolvectl domain | grep corp.example"
       ]
     }
