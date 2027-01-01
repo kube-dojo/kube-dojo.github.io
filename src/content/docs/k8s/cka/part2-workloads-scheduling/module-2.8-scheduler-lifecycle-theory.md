@@ -1091,11 +1091,13 @@ For each statement, commit to true or false before opening its explanation. Then
 
 Timed practice is useful because scheduler lifecycle questions often look long but collapse quickly once you identify the responsible component. Repeat these drills until you can state whether the scheduler, kubelet, PDB controller, or workload controller is making the decision. The goal is not to memorize every command; it is to build a fast diagnostic loop from symptom to component to controlling field.
 
+Run these drills only in a disposable practice cluster, never your own: repeat Step 1 of the exercise to create one, target it with `--kubeconfig "$SCHED_DIR/config"` (or inside a `( scheduler_target || exit 1; ... )` subshell, because Step 1 does not change your shell's `KUBECONFIG`), and run Cleanup afterwards.
+
 | # | Drill | Target Time |
 |---|---|---|
 | 1 | Create three pods (Guaranteed, Burstable, BestEffort) and verify their QoS class using jsonpath | 3 min |
 | 2 | Create two PriorityClasses (high=10000, low=100) and a pod using each. Verify with `kubectl get pod -o yaml \| grep priority` | 2 min |
-| 3 | Create a 3-replica Deployment with a PDB (`maxUnavailable: 1`). Drain a node and verify only one pod is evicted at a time | 5 min |
+| 3 | In the practice cluster, create a 3-replica Deployment with a PDB (`maxUnavailable: 1`). Drain one of its workers with `--pod-selector` as in Step 4, verify only one pod is evicted at a time, and uncordon the worker | 5 min |
 | 4 | A pod is Pending. Use `kubectl describe pod` and `kubectl describe node` to identify whether the issue is insufficient resources, taints, or affinity | 3 min |
 | 5 | Create a pod with a PreStop hook that writes to a log file, delete it with `--grace-period=60`, and verify the hook ran by checking the log | 4 min |
 | 6 | Given a cluster with resource fragmentation, explain why a pod requesting 2 CPU is Pending and propose two fixes | 2 min |
