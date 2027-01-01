@@ -534,7 +534,11 @@ Git поєднує текст, `kubectl kustomize` формує ресурси, 
 unset merge_repo merge_root &&
   git_names=$(git rev-parse --local-env-vars) && unset $git_names &&
   merge_root=$(mktemp -d /tmp/gdd-merge.XXXXXX) &&
-  gdd2() ( cd "${merge_root:?Run the setup block first}" && "$@" ) &&
+  gdd2() (
+    [[ ${merge_root:?Run the setup block first} =~ ^/tmp/gdd-merge\.[[:alnum:]]{6}$ &&
+       ! -L $merge_root && ( -z ${merge_repo-} || $merge_repo == "$merge_root/repo" ) ]] &&
+      cd "$merge_root" && "$@"
+  ) &&
   git --version &&
   gdd2 git init --initial-branch=main repo &&
   cd "${merge_root:?Run the setup block first}/repo" &&
@@ -965,10 +969,9 @@ git rev-parse release
 
 ```bash
 cd "${merge_root:?No practice directory to remove}/.." && {
-unset merge_repo
-gdd2 true && rm -rf -- "${merge_root:?No practice directory to remove}" &&
-test ! -e "$merge_root" && unset merge_root && unset -f gdd2 && echo "Practice workspace removed."
-}
+  [[ ${merge_root:?No practice directory to remove} =~ ^/tmp/gdd-merge\.[[:alnum:]]{6}$ && ! -L $merge_root ]] && gdd2 true && rm -rf -- "$merge_root"
+} &&
+test ! -e "$merge_root" && unset merge_repo merge_root && unset -f gdd2 && echo "Practice workspace removed."
 ```
 
 **Перевірка на новому прикладі:** дві гілки змінюють `spec.selector.matchLabels` об'єкта Deployment і мітки його шаблону Pod'а в різних фрагментах, і злиття завершується без конфлікту. Як перевірити результат і яке питання все одно потребує цільового кластера?
