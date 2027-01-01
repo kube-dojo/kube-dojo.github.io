@@ -367,7 +367,7 @@ The second line shows ten days more, although nothing was rebooted. `uptime -p` 
 
 A container named `<CONTAINER_NAME>` has a network problem. Its image contains one program and nothing else: no shell, no `ip`, no `ss`. A new image would take time and would replace the process that you want to observe. Instead, you use the tools of the host inside the namespaces of the container.
 
-Read this sequence as an example for a minimal container such as `registry.k8s.io/pause:3.10`. Its program only waits for signals. If you try it on a disposable VM with Docker, replace `<CONTAINER_NAME>` with a fresh name that does not exist yet. If Docker reports `permission denied`, write `sudo docker` instead of `docker`:
+Read this sequence as an example for a minimal container such as `registry.k8s.io/pause:3.10`. Its program only waits for signals. If you try it on a disposable VM with Docker, replace `<CONTAINER_NAME>` with a fresh name that does not exist yet. If [your user may not control the Docker daemon](https://docs.docker.com/engine/install/linux-postinstall/), write `sudo docker` instead of `docker`:
 
 ```bash
 docker run -d --name <CONTAINER_NAME> registry.k8s.io/pause:3.10
@@ -688,7 +688,7 @@ EOF
   lab_gone() { local rc=0; in21 || return 2; pgrep -f "^python3 ${LAB//./\\.}/$1" >/dev/null || rc=$?; [ "$rc" -eq 1 ]; }; fi
 ```
 
-If the block prints `missing:` and the name of a program, install its Ubuntu package and run the block again. The packages are `util-linux` for `unshare`, `nsenter`, and `lsns`, `iproute2` for `ip`, `procps` for `pgrep`, and `python3`.
+If the block prints `missing:` and the name of a program, install the package that contains it, and run the block again. The packages are `util-linux` for `unshare`, `nsenter`, and `lsns`, `iproute2` for `ip`, `procps` for `pgrep`, and `python3`.
 
 `idle.py` is a program that does nothing until it gets a signal. The command lines of all long-running programs of this exercise begin with `python3 $LAB/`. So `lab_pid` can print the PID of one program, `lab_gone` can check that a program has ended, and the clean-up can find the programs of this run.
 
