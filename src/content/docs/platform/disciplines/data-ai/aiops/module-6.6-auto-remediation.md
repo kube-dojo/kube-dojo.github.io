@@ -343,7 +343,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: remediator
-              image: bitnami/kubectl:1.35
+              image: alpine/k8s:1.36.8
               env:
                 - name: TARGET_NAMESPACE
                   value: aiops-remediation-lab
@@ -613,7 +613,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: remediator
-          image: bitnami/kubectl:1.35
+          image: alpine/k8s:1.36.8
           env:
             - name: TARGET_NAMESPACE
               value: aiops-remediation-lab
@@ -705,7 +705,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: remediator
-          image: bitnami/kubectl:1.35
+          image: alpine/k8s:1.36.8
           env:
             - name: TARGET_NAMESPACE
               value: aiops-remediation-lab

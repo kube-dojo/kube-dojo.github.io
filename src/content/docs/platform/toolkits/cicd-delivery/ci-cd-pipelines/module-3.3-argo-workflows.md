@@ -323,7 +323,7 @@ spec:
 
     - name: kubectl-apply
       container:
-        image: bitnami/kubectl:1.35
+        image: alpine/k8s:1.36.8
         command: [sh, -c]
         args: ["kubectl version --client=true"]
 ```
