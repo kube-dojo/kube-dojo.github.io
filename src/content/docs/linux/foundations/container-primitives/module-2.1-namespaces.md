@@ -913,7 +913,7 @@ ls -ln drop
 )
 ```
 
-Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belongs to 100000. The file has one owner, and each side translates it. `/etc/shadow` belongs to host root, which has no number inside. The mapped root may not read it, although it has every capability inside its own user namespace: those count only for resources that belong to that namespace.
+Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belongs to 100000. The file has one owner, and each side translates it. [Ordinary users may not read `/etc/shadow`](https://man7.org/linux/man-pages/man5/shadow.5.html), and on the host the mapped root is the ordinary user 100000. It may not read the file, although it has every capability inside its own user namespace: those count only for resources that belong to that namespace.
 </details>
 
 **Check:** the kernel must report the mapped owner on the host side.
