@@ -114,16 +114,19 @@ NodePort і LoadBalancer досі корисні, але вони розв'яз�
 
 Для підготовки до іспиту та локальних лабораторних робіт ви все ще бачитимете приклади у стилі NGINX, бо вони роблять зв'язок між ресурсом, класом, контролером і бекендом легким для спостереження. Сприймайте ці приклади як навчальну ціль, а не як загальну рекомендацію для промислового застосування. Коли реальна організація обирає контролер для Kubernetes 1.35+, у рішенні слід враховувати статус підтримки, підтримку Gateway API, інтеграцію з хмарою, підтримку політик безпеки, спостережуваність і те, як пізніше переноситимуться анотації, специфічні для контролера.
 
-Запускайте цей блок лише в навчальному кластері kind або minikube, який ви створили самі. Якщо простір імен `ingress-nginx` уже існує, команда для kind нічого не змінює.
+Запускайте цей блок лише в навчальному кластері kind або minikube, який ви створили самі. Якщо в кластері вже є об'єкти цього контролера, блок нічого не встановлює. Якщо встановлення перервалося, видаліть навчальний кластер і створіть новий.
 
 ```bash
-# For kind
+# Goes on only if none of the controller's objects exists; the new namespace then stops a second installer
+ingress_free() { found=$("$@" get ns/ingress-nginx ingressclass/nginx clusterrole/ingress-nginx{,-admission} clusterrolebinding/ingress-nginx{,-admission} validatingwebhookconfiguration/ingress-nginx-admission --ignore-not-found -o name) && [[ -z $found ]] && "$@" create ns ingress-nginx; }
+ctx=$(kubectl config current-context)
+
+# For kind ("AlreadyExists" for the namespace is expected)
 # retired controller — lab/learning use only; see Sources for maintained alternatives
-[[ $(kubectl config current-context) == kind-* ]] && found=$(kubectl get ns/ingress-nginx --ignore-not-found -o name) && [[ -z $found ]] &&
-kubectl create -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
+[[ $ctx == kind-* ]] && ingress_free kubectl --context "$ctx" && kubectl --context "$ctx" create -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.15.1/deploy/static/provider/kind/deploy.yaml
 
 # For minikube
-[[ $(kubectl config current-context) == minikube ]] && minikube addons enable ingress
+[[ $ctx == minikube ]] && ingress_free minikube -p minikube kubectl -- && minikube -p minikube addons enable ingress
 
 # Verify installation
 kubectl get pods -n ingress-nginx
@@ -323,18 +326,16 @@ spec:
 Термінація TLS — це точка, де зашифрований HTTPS-трафік стає розшифрованим HTTP-трафіком. За типового налаштування Інгресу клієнт спілкується з контролером через HTTPS, контролер пред'являє сертифікат із Secret'а типу TLS у Kubernetes, а контролер перенаправляє звичайний HTTP до бекенд-Сервісу всередині кластера. Деякі середовища також шифрують стрибок до бекенду, але це не частина базового контракту Інгресу й залежить від можливостей контролера чи політики сервісної сітки.
 
 ```bash
+( tls_tmp=$(mktemp -d) && cd "$tls_tmp" || exit
 # Generate self-signed certificate (for testing)
 # self-signed, no SAN — modern curl needs --insecure (lab/testing only)
-tls_demo_dir=$(mktemp -d) && cd "$tls_demo_dir" &&
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com" &&
+  -subj "/CN=example.com"
 
-# Create secret
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key &&
-
-# Remove it again, so that the exercise below can create it
-kubectl delete secret example-tls
+# Create secret (dry run: the exercise below creates it)
+kubectl create secret tls example-tls --cert=tls.crt --key=tls.key --dry-run=client
+rm -r "$tls_tmp" )
 ```
 
 Цей Secret має перебувати в тому самому просторі імен, що й Інгрес. Це правило простору імен — не примха контролера; це частина того, як API Інгресу посилається на Secret'и. Якщо ви створите `example-tls` у `default`, а Інгрес у `production`, контролер не зможе використати цей Secret через посилання в Інгресі, і ви можете побачити стандартний сертифікат або помилку TLS — залежно від контролера.
@@ -741,11 +742,35 @@ Gateway API покращує кілька сфер, які Інгрес розт
 
 Створіть два простих Деплойменти й відкрийте їх як Сервіси ClusterIP. Образи навмисно банальні, бо мета — поведінка маршрутизації, а не логіка застосунку. Після створення перевірте обидва Деплойменти й Сервіси, перш ніж писати будь-яке правило Інгресу, бо правильний маршрут не врятує відсутній бекенд.
 
-Якщо хоча б один об'єкт із таким іменем уже існує, команди вправи нічого не створюють, не змінюють і не видаляють. Виконуйте всі завдання в одному терміналі: прибирання видаляє лише те, що створено в ньому.
+Спершу виконайте цей блок у кожному новому терміналі: без нього команди вправи й дрилів нічого не створюють і не видаляють. Усередині `( cka34 … )` команда `kubectl` записує UID кожного створеного об'єкта й видаляє лише записані об'єкти. Якщо ім'я вже зайняте або об'єкт не вдалося створити, вона більше нічого не створює й не змінює. Якщо прибирання не вдалося, повторіть той самий блок.
 
 ```bash
-ingress_lab_made=false
-found=$(kubectl get deploy/api deploy/web svc/api svc/web ingress/multi-path-ingress ingress/host-ingress ingress/tls-ingress secret/example-tls --ignore-not-found -o name) && [[ -z $found ]] && ingress_lab_made=true && {
+: "${cka34_dir:=$(mktemp -d)}"; echo "cka34_dir=$cka34_dir" # to clean up from a new terminal, run this assignment there first
+cka34() { # cka34 LOG [N]: only inside ( ... ), stops if LOG holds fewer than N records
+  log=${cka34_dir:?}/$1; mkdir -p "$log" && cd "$cka34_dir" && ctx=$(command kubectl config current-context) || return 1
+  (( $(command ls "$log" | command grep -c -- -) >= ${2:-0} )) || { echo "Stopped: first create the objects of the first step." >&2; return 1; }
+  kubectl() {
+    local verb=$1 made f api kind ns name uid at now; shift
+    case $verb in
+      get | describe | wait) command kubectl --context "$ctx" "$verb" "$@"; return ;;
+      delete) # the API server refuses if the UID differs; a record goes only after a lookup no longer shows its UID
+        for f in "$log"/*-*; do
+          [[ -e $f ]] && read -r api kind ns name uid at < "$f" && [[ " ${*##*/} " == *" $name "* ]] || continue
+          kind=$(tr A-Z a-z <<< "$kind")s; kind=${kind/sss/sses}; [[ $api == */* ]] && api=apis/$api || api=api/$api
+          command kubectl --context "$at" delete --raw "/$api/namespaces/$ns/$kind/$name" -f - > /dev/null <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}'
+          now=$(command kubectl --context "$at" get "$kind/$name" -n "$ns" --ignore-not-found -o 'jsonpath={.metadata.uid}') && [[ $now != "$uid" ]] && command rm -f "$f" || echo "Not deleted yet, repeat the cleanup: $kind/$name" >&2
+        done
+        [[ $(command ls "$log") != stop ]] || command rm -f "$log/stop"; return ;;
+      create | apply | expose) # apply becomes create, so a taken name is an error
+        [[ $verb == expose ]] || verb=create; [[ ! -e $log/stop ]] && echo "$verb $*" > "$log/stop" && made=$(command kubectl --context "$ctx" "$verb" "$@" -o 'jsonpath={.apiVersion} {.kind} {.metadata.namespace} {.metadata.name} {.metadata.uid}') && echo "$made $ctx" > "$log/${made##* }" && command rm -f "$log/stop" && echo "Created: $made" ;;
+      *) [[ ! -e $log/stop ]] && command kubectl --context "$ctx" "$verb" "$@" ;;
+    esac || { [[ ! -e $log/stop ]] || echo "Stopped: kubectl $verb. ${made:+Not recorded, delete by hand: $made. }Run the cleanup before you start again." >&2; return 1; }
+  }
+}
+```
+
+```bash
+( cka34 task || exit
 # API service
 kubectl create deployment api --image=nginx
 kubectl expose deployment api --port=80
@@ -753,7 +778,7 @@ kubectl expose deployment api --port=80
 # Web service
 kubectl create deployment web --image=nginx
 kubectl expose deployment web --port=80
-}
+)
 ```
 
 ```bash
@@ -773,7 +798,8 @@ kubectl get svc api web
 Створіть один Інгрес, який спрямовує `/api` до API-Сервісу, а `/` — до вебсервісу. Це найменша корисна форма маршрутизації для іспиту, бо вона змушує вас пов'язати пріоритетність шляхів, імена Сервісів, порти Сервісів та обраний IngressClass в одному маніфесті.
 
 ```bash
-[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
+( cka34 task 4 || exit
+cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -798,6 +824,7 @@ spec:
             port:
               number: 80
 EOF
+)
 ```
 
 ```bash
@@ -827,7 +854,8 @@ curl -s http://$INGRESS_IP/
 Створіть Інгрес, що маршрутизує два різних імені хостів до двох Сервісів. Маршрутизація за хостом — найчистіший спосіб розділити володіння між застосунками, бо кожна команда може міркувати про власне DNS-ім'я, не ділячись префіксами шляхів під одним публічним сайтом.
 
 ```bash
-[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
+( cka34 task 4 || exit
+cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -856,6 +884,7 @@ spec:
             port:
               number: 80
 EOF
+)
 ```
 
 ```bash
@@ -874,13 +903,14 @@ kubectl describe ingress host-ingress
 Створіть самопідписаний сертифікат для практики й збережіть його як Secret типу TLS у Kubernetes. Самопідписані сертифікати — не промисловий матеріал, але вони хороші для навчання, бо дозволяють відпрацювати форму об'єкта, не покладаючись на зовнішнього емітента сертифікатів.
 
 ```bash
+( cka34 task 4 || exit
 # self-signed, no SAN — modern curl needs --insecure (lab/testing only)
-[[ ${ingress_lab_made:-} == true ]] && ingress_tls_dir=$(mktemp -d) && cd "$ingress_tls_dir" &&
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com" &&
+  -subj "/CN=example.com"
 
 kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
+)
 ```
 
 ```bash
@@ -888,7 +918,8 @@ kubectl get secret example-tls
 ```
 
 ```bash
-[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
+( cka34 task 4 || exit
+cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -911,6 +942,7 @@ spec:
             port:
               number: 80
 EOF
+)
 ```
 
 ```bash
@@ -929,13 +961,13 @@ kubectl describe ingress tls-ingress
 Приберіть ресурси лабораторної роботи після того, як ви їх дослідили. Видалення ресурсів Інгресу першими прибирає зовнішні маршрути перед видаленням бекендів, а це той самий безпечний порядок, який ви зазвичай використовуєте під час контрольованого згортання.
 
 ```bash
-if [[ ${ingress_lab_made:-} == true ]]; then
-kubectl delete ingress multi-path-ingress host-ingress tls-ingress --ignore-not-found &&
-kubectl delete deployment api web --ignore-not-found &&
-kubectl delete svc api web --ignore-not-found &&
-kubectl delete secret example-tls --ignore-not-found && ingress_lab_made=false
-[[ -z ${ingress_tls_dir:-} ]] || rm -f "$ingress_tls_dir/tls.key" "$ingress_tls_dir/tls.crt"
-else echo "Nothing deleted: Task 1 did not create these objects in this terminal."; fi
+( cka34 task || exit
+kubectl delete ingress multi-path-ingress host-ingress tls-ingress
+kubectl delete deployment api web
+kubectl delete svc api web
+kubectl delete secret example-tls
+rm tls.key tls.crt
+)
 ```
 
 Критерії успіху:
@@ -948,12 +980,12 @@ else echo "Nothing deleted: Task 1 did not create these objects in this terminal
 
 ### Хронометровані практичні дрилі
 
-Ці дрилі зберігають екзаменаційно-швидку практику з оригінального модуля. Запускайте їх лише в одноразовому просторі імен або лабораторному кластері. Вони навмисно повторюють невеликі форми маршрутизації, щоб ви могли швидко писати правильні маніфести, водночас пояснюючи, чому маршрут має працювати. Якщо хоча б один об'єкт із таким іменем уже існує, блок нічого не створює, не змінює й не видаляє.
+Ці дрилі зберігають екзаменаційно-швидку практику з оригінального модуля. Запускайте їх лише в одноразовому просторі імен або лабораторному кластері. Вони навмисно повторюють невеликі форми маршрутизації, щоб ви могли швидко писати правильні маніфести, водночас пояснюючи, чому маршрут має працювати.
 
 #### Дриль 1: Базовий Інгрес
 
 ```bash
-found=$(kubectl get deploy/drill-app svc/drill-app ingress/drill-ingress --ignore-not-found -o name) && [[ -z $found ]] && {
+( cka34 drill || exit
 # Create service
 kubectl create deployment drill-app --image=nginx
 kubectl expose deployment drill-app --port=80
@@ -986,13 +1018,13 @@ kubectl describe ingress drill-ingress
 kubectl delete ingress drill-ingress
 kubectl delete deployment drill-app
 kubectl delete svc drill-app
-}
+)
 ```
 
 #### Дриль 2: Інгрес з кількома шляхами
 
 ```bash
-found=$(kubectl get deploy/api deploy/web svc/api svc/web ingress/multi-path --ignore-not-found -o name) && [[ -z $found ]] && {
+( cka34 drill || exit
 # Create services
 kubectl create deployment api --image=nginx
 kubectl create deployment web --image=nginx
@@ -1033,13 +1065,13 @@ kubectl describe ingress multi-path
 kubectl delete ingress multi-path
 kubectl delete deployment api web
 kubectl delete svc api web
-}
+)
 ```
 
 #### Дриль 3: Інгрес за хостом
 
 ```bash
-found=$(kubectl get deploy/app1 deploy/app2 svc/app1 svc/app2 ingress/host-based --ignore-not-found -o name) && [[ -z $found ]] && {
+( cka34 drill || exit
 # Create services
 kubectl create deployment app1 --image=nginx
 kubectl create deployment app2 --image=nginx
@@ -1085,13 +1117,13 @@ kubectl describe ingress host-based
 kubectl delete ingress host-based
 kubectl delete deployment app1 app2
 kubectl delete svc app1 app2
-}
+)
 ```
 
 #### Дриль 4: TLS-Інгрес
 
 ```bash
-found=$(kubectl get deploy/secure-app svc/secure-app secret/tls-secret ingress/tls-ingress --ignore-not-found -o name) && [[ -z $found ]] && drill_tls_dir=$(mktemp -d) && cd "$drill_tls_dir" && {
+( cka34 drill || exit
 # Create service
 kubectl create deployment secure-app --image=nginx
 kubectl expose deployment secure-app --port=80
@@ -1138,7 +1170,7 @@ kubectl delete deployment secure-app
 kubectl delete svc secure-app
 kubectl delete secret tls-secret
 rm tls.key tls.crt
-}
+)
 ```
 
 #### Дриль 5: Перевірка IngressClass
@@ -1157,7 +1189,7 @@ kubectl get ingressclass -o jsonpath="{range .items[*]}{.metadata.name}{\"\\t\"}
 #### Дриль 6: Інгрес з анотаціями
 
 ```bash
-found=$(kubectl get deploy/annotated-app svc/annotated-app ingress/annotated-ingress --ignore-not-found -o name) && [[ -z $found ]] && {
+( cka34 drill || exit
 # Create service
 kubectl create deployment annotated-app --image=nginx
 kubectl expose deployment annotated-app --port=80
@@ -1192,13 +1224,13 @@ kubectl get ingress annotated-ingress -o yaml | grep -A5 annotations
 kubectl delete ingress annotated-ingress
 kubectl delete deployment annotated-app
 kubectl delete svc annotated-app
-}
+)
 ```
 
 #### Дриль 7: Налагодження Інгресу
 
 ```bash
-found=$(kubectl get deploy/fix-app svc/nonexistent-service ingress/broken-ingress --ignore-not-found -o name) && [[ -z $found ]] && {
+( cka34 drill || exit
 # Create Ingress with wrong service name (intentionally broken)
 cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
@@ -1237,7 +1269,7 @@ kubectl describe ingress broken-ingress
 kubectl delete ingress broken-ingress
 kubectl delete deployment fix-app
 kubectl delete svc nonexistent-service
-}
+)
 ```
 
 #### Дриль 8: Виклик — повне налаштування Інгресу
@@ -1252,7 +1284,7 @@ kubectl delete svc nonexistent-service
 <summary>Розв'язання</summary>
 
 ```bash
-found=$(kubectl get deploy/api deploy/frontend svc/api svc/frontend secret/myapp-tls ingress/challenge-ingress --ignore-not-found -o name) && [[ -z $found ]] && drill_tls_dir=$(mktemp -d) && cd "$drill_tls_dir" && {
+( cka34 drill || exit
 # 1. Create deployments
 kubectl create deployment api --image=nginx
 kubectl create deployment frontend --image=nginx
@@ -1296,7 +1328,7 @@ openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
 kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key
 
 # Update Ingress with TLS
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl replace -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1336,7 +1368,7 @@ kubectl delete deployment api frontend
 kubectl delete svc api frontend
 kubectl delete secret myapp-tls
 rm tls.key tls.crt
-}
+)
 ```
 
 </details>

@@ -573,11 +573,35 @@ kubectl get ingressclass nginx
 
 Продовжуйте лише тоді, коли Поди контролера запущені, а IngressClass `nginx` існує. Якщо будь-яка команда збоїть, спершу встановіть чи увімкніть ingress-nginx через ваше лабораторне середовище.
 
-Якщо хоча б один об'єкт із таким іменем уже існує, команди вправи нічого не створюють, не змінюють і не видаляють. Виконуйте всі частини в одному терміналі: очищення видаляє лише те, що створено в ньому.
+Спершу виконайте цей блок у кожному новому терміналі: без нього команди вправи й тренувальних завдань нічого не створюють і не видаляють. Усередині `( ckad52 … )` команда `kubectl` записує UID кожного створеного об'єкта й видаляє лише записані об'єкти. Якщо ім'я вже зайняте або об'єкт не вдалося створити, вона більше нічого не створює й не змінює. Якщо прибирання не вдалося, повторіть той самий блок.
 
 ```bash
-ingress_lab_made=false
-found=$(kubectl get deploy/web deploy/api svc/web svc/api ingress/simple-ingress ingress/path-ingress ingress/host-ingress --ignore-not-found -o name) && [[ -z $found ]] && ingress_lab_made=true && {
+: "${ckad52_dir:=$(mktemp -d)}"; echo "ckad52_dir=$ckad52_dir" # to clean up from a new terminal, run this assignment there first
+ckad52() { # ckad52 LOG [N]: only inside ( ... ), stops if LOG holds fewer than N records
+  log=${ckad52_dir:?}/$1; mkdir -p "$log" && cd "$ckad52_dir" && ctx=$(command kubectl config current-context) || return 1
+  (( $(command ls "$log" | command grep -c -- -) >= ${2:-0} )) || { echo "Stopped: first create the objects of the first step." >&2; return 1; }
+  kubectl() {
+    local verb=$1 made f api kind ns name uid at now; shift
+    case $verb in
+      get | describe | wait) command kubectl --context "$ctx" "$verb" "$@"; return ;;
+      delete) # the API server refuses if the UID differs; a record goes only after a lookup no longer shows its UID
+        for f in "$log"/*-*; do
+          [[ -e $f ]] && read -r api kind ns name uid at < "$f" && [[ " ${*##*/} " == *" $name "* ]] || continue
+          kind=$(tr A-Z a-z <<< "$kind")s; kind=${kind/sss/sses}; [[ $api == */* ]] && api=apis/$api || api=api/$api
+          command kubectl --context "$at" delete --raw "/$api/namespaces/$ns/$kind/$name" -f - > /dev/null <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}'
+          now=$(command kubectl --context "$at" get "$kind/$name" -n "$ns" --ignore-not-found -o 'jsonpath={.metadata.uid}') && [[ $now != "$uid" ]] && command rm -f "$f" || echo "Not deleted yet, repeat the cleanup: $kind/$name" >&2
+        done
+        [[ $(command ls "$log") != stop ]] || command rm -f "$log/stop"; return ;;
+      create | apply | expose) # apply becomes create, so a taken name is an error
+        [[ $verb == expose ]] || verb=create; [[ ! -e $log/stop ]] && echo "$verb $*" > "$log/stop" && made=$(command kubectl --context "$ctx" "$verb" "$@" -o 'jsonpath={.apiVersion} {.kind} {.metadata.namespace} {.metadata.name} {.metadata.uid}') && echo "$made $ctx" > "$log/${made##* }" && command rm -f "$log/stop" && echo "Created: $made" ;;
+      *) [[ ! -e $log/stop ]] && command kubectl --context "$ctx" "$verb" "$@" ;;
+    esac || { [[ ! -e $log/stop ]] || echo "Stopped: kubectl $verb. ${made:+Not recorded, delete by hand: $made. }Run the cleanup before you start again." >&2; return 1; }
+  }
+}
+```
+
+```bash
+( ckad52 task || exit
 # Create two deployments
 kubectl create deployment web --image=nginx
 kubectl create deployment api --image=nginx
@@ -588,7 +612,7 @@ kubectl expose deployment api --port=80
 
 # Wait for Deployments (avoids racing pod scheduling)
 kubectl wait --for=condition=Available deployment/web deployment/api --timeout=60s
-}
+)
 ```
 
 ### Частина 1: Простий Ingress
@@ -596,7 +620,8 @@ kubectl wait --for=condition=Available deployment/web deployment/api --timeout=6
 Цей перший Ingress надсилає весь HTTP-трафік, що досягає контролера для цього простору імен і набору правил, до Сервісу `web`. Він навмисно мінімальний, тож корисний для доведення, що контролер може заявити права на Ingress і що бекенд-Сервіс здоровий, перед додаванням складності хоста чи шляху.
 
 ```bash
-[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
+( ckad52 task 4 || exit
+cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -617,6 +642,7 @@ EOF
 
 kubectl get ingress simple-ingress
 kubectl describe ingress simple-ingress
+)
 ```
 
 <details>
@@ -631,7 +657,8 @@ kubectl describe ingress simple-ingress
 Другий Ingress розділяє одну точку входу за URL-префіксом. Запити під `/web` мають обирати Сервіс `web`, тоді як запити під `/api` мають обирати Сервіс `api`. Це лабораторна версія дизайну зі спільним іменем хоста, і саме тут поведінка префіксів стає видимою.
 
 ```bash
-[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
+( ckad52 task 4 || exit
+cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -658,6 +685,7 @@ spec:
 EOF
 
 kubectl describe ingress path-ingress
+)
 ```
 
 <details>
@@ -672,7 +700,8 @@ kubectl describe ingress path-ingress
 Третій Ingress використовує імена хостів замість префіксів шляхів. У реальному кластері ви вказали б DNS чи локальні записи хостів на адресу контролера перед тестуванням. У лабораторії важливий крок огляду — підтвердити, що `web.local` та `api.local` з'являються як окремі правила хоста з окремими бекенд-Сервісами.
 
 ```bash
-[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
+( ckad52 task 4 || exit
+cat << 'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -703,6 +732,7 @@ spec:
 EOF
 
 kubectl describe ingress host-ingress
+)
 ```
 
 <details>
@@ -713,21 +743,21 @@ kubectl describe ingress host-ingress
 ### Очищення
 
 ```bash
-if [[ ${ingress_lab_made:-} == true ]]; then
-kubectl delete ingress simple-ingress path-ingress host-ingress --ignore-not-found &&
-kubectl delete deployment web api --ignore-not-found &&
-kubectl delete svc web api --ignore-not-found && ingress_lab_made=false
-else echo "Nothing deleted: the setup did not create these objects in this terminal."; fi
+( ckad52 task || exit
+kubectl delete ingress simple-ingress path-ingress host-ingress
+kubectl delete deployment web api
+kubectl delete svc web api
+)
 ```
 
 ### Тренувальні завдання
 
-Наведені нижче тренувальні завдання зберігають оригінальні асети з таймером для практики з виправленими придатними до виконання командами. Розглядайте цільові часи як вправу під тиском після того, як зрозумієте модель маршрутизації, а не як перший прохід через матеріал. Якщо завдання збоїть, запишіть, який рівень збоїв, перш ніж пробувати знову: володіння контролером, зіставлення маршруту, порт Сервісу, ендпоінти чи TLS-матеріал. Якщо хоча б один об'єкт із таким іменем уже існує, завдання нічого не створює, не змінює й не видаляє.
+Наведені нижче тренувальні завдання зберігають оригінальні асети з таймером для практики з виправленими придатними до виконання командами. Розглядайте цільові часи як вправу під тиском після того, як зрозумієте модель маршрутизації, а не як перший прохід через матеріал. Якщо завдання збоїть, запишіть, який рівень збоїв, перш ніж пробувати знову: володіння контролером, зіставлення маршруту, порт Сервісу, ендпоінти чи TLS-матеріал.
 
 #### Завдання 1: Простий Ingress (Ціль: 2 хвилини)
 
 ```bash
-found=$(kubectl get deploy/drill1 svc/drill1 ingress/drill1 --ignore-not-found -o name) && [[ -z $found ]] && {
+( ckad52 drill || exit
 kubectl create deployment drill1 --image=nginx
 kubectl expose deployment drill1 --port=80
 
@@ -754,13 +784,13 @@ kubectl get ingress drill1
 kubectl delete ingress drill1
 kubectl delete deployment drill1
 kubectl delete svc drill1
-}
+)
 ```
 
 #### Завдання 2: Маршрутизація на основі хоста (Ціль: 3 хвилини)
 
 ```bash
-found=$(kubectl get deploy/app1 deploy/app2 svc/app1 svc/app2 ingress/drill2 --ignore-not-found -o name) && [[ -z $found ]] && {
+( ckad52 drill || exit
 kubectl create deployment app1 --image=nginx
 kubectl create deployment app2 --image=nginx
 kubectl expose deployment app1 --port=80
@@ -800,13 +830,13 @@ kubectl describe ingress drill2
 kubectl delete ingress drill2
 kubectl delete deployment app1 app2
 kubectl delete svc app1 app2
-}
+)
 ```
 
 #### Завдання 3: Маршрутизація на основі шляху (Ціль: 3 хвилини)
 
 ```bash
-found=$(kubectl get deploy/frontend deploy/backend svc/frontend svc/backend ingress/drill3 --ignore-not-found -o name) && [[ -z $found ]] && {
+( ckad52 drill || exit
 kubectl create deployment frontend --image=nginx
 kubectl create deployment backend --image=nginx
 kubectl expose deployment frontend --port=80
@@ -843,13 +873,13 @@ kubectl get ingress drill3
 kubectl delete ingress drill3
 kubectl delete deployment frontend backend
 kubectl delete svc frontend backend
-}
+)
 ```
 
 #### Завдання 4: Ingress із типовим бекендом (Ціль: 3 хвилини)
 
 ```bash
-found=$(kubectl get deploy/default-app deploy/api-app svc/default-app svc/api-app ingress/drill4 --ignore-not-found -o name) && [[ -z $found ]] && {
+( ckad52 drill || exit
 kubectl create deployment default-app --image=nginx
 kubectl create deployment api-app --image=nginx
 kubectl expose deployment default-app --port=80
@@ -883,13 +913,13 @@ kubectl describe ingress drill4
 kubectl delete ingress drill4
 kubectl delete deployment default-app api-app
 kubectl delete svc default-app api-app
-}
+)
 ```
 
 #### Завдання 5: Створення Ingress імперативно (Ціль: 2 хвилини)
 
 ```bash
-found=$(kubectl get deploy/drill5 svc/drill5 ingress/drill5 --ignore-not-found -o name) && [[ -z $found ]] && {
+( ckad52 drill || exit
 kubectl create deployment drill5 --image=nginx
 kubectl expose deployment drill5 --port=80
 
@@ -902,13 +932,13 @@ kubectl describe ingress drill5
 kubectl delete ingress drill5
 kubectl delete deployment drill5
 kubectl delete svc drill5
-}
+)
 ```
 
 #### Завдання 6: Ingress із TLS (Ціль: 4 хвилини)
 
 ```bash
-found=$(kubectl get deploy/drill6 svc/drill6 secret/drill6-tls ingress/drill6 --ignore-not-found -o name) && [[ -z $found ]] && drill_tls_dir=$(mktemp -d) && cd "$drill_tls_dir" && {
+( ckad52 drill || exit
 # Create self-signed cert (for demo)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout tls.key -out tls.crt \
@@ -951,7 +981,7 @@ kubectl delete secret drill6-tls
 kubectl delete deployment drill6
 kubectl delete svc drill6
 rm tls.key tls.crt
-}
+)
 ```
 
 ### Критерії успіху
