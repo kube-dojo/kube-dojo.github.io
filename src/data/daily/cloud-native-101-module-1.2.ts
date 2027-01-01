@@ -119,7 +119,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-dependency-step-first-q1',
         prompt:
-          'Your Dockerfile copies the dependency file and installs from it before it copies the app. A teammate adds a dependency to that file and leaves the app alone. What happens on the next build?',
+          'You already built an image from a Dockerfile that has earlier steps before it copies the dependency file, installs from it, and copies the app. A teammate adds a dependency to that file and leaves the earlier steps, the Dockerfile, and the app alone. What happens on the next build using the build cache?',
         options: [
           {
             id: 'a',
@@ -158,7 +158,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The Dockerfile `USER` instruction sets the default user when the container runs. When you run an app as an assigned non-root user, Linux checks permissions for that process’s user and group. Creating a new file requires write access to its parent directory, so an app that reads its code without trouble can still fail when it saves a report. Switching the app to root would get past the check, because a privileged process can bypass ordinary access checks, instead of keeping the app under its assigned user. Check the directory’s ownership and permissions, and give the app’s user access to the directory it needs.',
+      'The Dockerfile `USER` instruction sets the default user when the container runs. When you run an app as an assigned non-root user, Linux checks permissions for that process’s user and group. Creating a new file requires both search permission along the path and write access to its parent directory, so an app that reads its code without trouble can still fail when it saves a report. A privileged process might bypass ordinary access checks, so switching the app to root might get past the error, but the container would stop running the app under its assigned user. Checking ownership and permissions and adjusting access on the directory leaves the `USER` setting unchanged, so the app keeps running under its assigned user.',
     workedExample: {
       title: 'Reading works, saving fails',
       language: 'text',
@@ -166,36 +166,36 @@ const units: readonly DailyUnit[] = [
         'Dockerfile           USER 10001:10001\n' +
         'Read /app/app.py     works\n' +
         'Save /reports/a.txt  fails\n' +
-        'Check                can user 10001 write to /reports?',
+        'Check                user 10001 can traverse the path to /reports/a.txt, but may not write in /reports',
       takeaway:
-        'Reading code and creating a new file are separate permission checks, so the fix belongs on the report directory, not on the user the app runs as.',
+        'User 10001 can traverse the path to /reports/a.txt and only lacks write access in /reports, so adjusting write access on /reports fixes the save while leaving USER 10001:10001 unchanged.',
     },
     checks: [
       {
         id: 'cn101-1-2-r1-non-root-cannot-save-q1',
         prompt:
-          'An app now runs as a non-root user. It reads its code fine but fails when it saves a new report. What do you change?',
+          'An app now runs as an assigned non-root user. It reads its code fine, but fails when saving a new report: that user can traverse the path to the new report, yet may not write in the report directory. What do you change?',
         options: [
           {
             id: 'a',
             label: 'Run the app as root again so the save succeeds.',
             correct: false,
             explanation:
-              'A privileged process can bypass ordinary access checks, so the save might work, but the app would stop running under its assigned user. Adjust access to the directory instead.',
+              'A privileged process might bypass ordinary access checks, so switching to root might let the save work, but the container would stop running the app under its assigned user. Adjusting access on the report directory leaves the `USER` setting unchanged.',
           },
           {
             id: 'b',
             label: 'Make the app’s code files writable by its user.',
             correct: false,
             explanation:
-              'Reading the code already works. Creating a new file checks write access to the directory the file goes into, so the code files are not where the save fails.',
+              'Reading the code already works. Creating a new file checks write access to the parent directory the file goes into, so the code files are not where the save fails.',
           },
           {
             id: 'c',
             label: 'Give its user write access to the target directory.',
             correct: true,
             explanation:
-              'When a process creates a file, Linux checks its write access to the parent directory. Giving the app’s user that access lets it save while it keeps running as that user.',
+              'Creating a new file checks write access to its parent directory. Since the user can already traverse the path and lacks only write access in the report directory, granting it lets the app save while keeping its assigned user.',
           },
         ],
       },
@@ -229,7 +229,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-follow-the-port-q1',
         prompt:
-          'Your notes say to request `127.0.0.1:18082`, but this time you start the container with `-p 127.0.0.1:18085:8000`. The app inside listens on port 8000. Which address do you request from your machine?',
+          'Your notes say to request `127.0.0.1:18082`, but this time you start the container on your machine with `-p 127.0.0.1:18085:8000`. The app inside listens on port 8000. Which address do you request from your machine to reach this container?',
         options: [
           {
             id: 'a',
@@ -268,7 +268,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'Your app container exited a second after it started, and you want to know why. An exited container is not gone: `docker ps -a` still lists it and shows that it exited. You can read its logs and inspect it, but `docker exec` needs a running container, because it runs a new command inside one. So start with the evidence that survives the exit. `docker logs` shows what the process wrote to standard output or standard error, such as its last message. `docker inspect` shows the state and configuration Docker recorded, such as the settings the container got at startup. Once a replacement is running, `docker top` lists its processes, and `docker exec` can check that it reads the expected file.',
+      'Your app container exited a second after it started, and you want to know why. Until it is removed, an exited container is not gone: `docker ps -a` still lists it and shows that it exited. You can read its logs and inspect it, but `docker exec` needs a running container, because it runs a new command inside one. So start with the evidence that survives the exit. `docker logs` shows what the process wrote to standard output or standard error, such as its last message. `docker inspect` shows the state and configuration Docker recorded, such as the settings the container got at startup. Once a replacement is running, `docker top` lists its processes, and `docker exec` can check that it reads the expected file.',
     workedExample: {
       title: 'Three commands that work after the exit',
       language: 'text',
@@ -284,7 +284,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-exited-container-evidence-q1',
         prompt:
-          'The app container has exited. A teammate wants to find out why it stopped. Which command do you run first?',
+          'The app container has exited and has not been removed. A teammate wants to find out why it stopped. Which command do you run first?',
         options: [
           {
             id: 'a',
@@ -337,7 +337,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-volume-outlives-container-q1',
         prompt:
-          'An app saves a report inside its container, with no volume mounted. You remove that container and start a replacement from the same image. Where is the report?',
+          'An app writes a report into the container’s writable layer. You remove that container and start a replacement from the same image. Where is the report?',
         options: [
           {
             id: 'a',
@@ -390,7 +390,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-compose-or-kubernetes-q1',
         prompt:
-          'In a Compose project, the web service listens on port 8000 and is published to the host at `127.0.0.1:18082`. A client service needs to reach it. Which address does the client use?',
+          'In a Compose project on the default Compose network, the `web` service runs in its own container, listens on port 8000, and is published to the host at `127.0.0.1:18082`. A client service in its own container in the same project needs to reach it. Which address does the client use?',
         options: [
           {
             id: 'a',
@@ -418,7 +418,7 @@ const units: readonly DailyUnit[] = [
       {
         id: 'cn101-1-2-r1-compose-or-kubernetes-q2',
         prompt:
-          'Your team wants three copies of the app spread over several machines, replaced when a machine goes offline. Which tool fits?',
+          'Your team wants three copies of the app running on a pool of machines, with lost copies automatically replaced on available machines when a machine goes offline. Which tool fits?',
         options: [
           {
             id: 'a',
