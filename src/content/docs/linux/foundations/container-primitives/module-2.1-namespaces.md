@@ -926,7 +926,7 @@ while True:
         state = "healthy"
     except (OSError, RuntimeError):
         state = "unhealthy"
-    (box / "state").write_text(state + "\n")
+    (box / ".state").write_text(state + "\n"); (box / ".state").replace(box / "state")
     time.sleep(0.5)
 EOF
 cat > start-box.sh <<'EOF'

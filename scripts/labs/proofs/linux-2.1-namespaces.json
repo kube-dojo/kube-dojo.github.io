@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "6d07b1ce4a7b3ed35d565f6bb4b12de8f68636c11c4f404e699923a3d1a7f406",
+  "page_sha256": "a61283f68adbe0d37df410adfba8bb7a435819b1c6974fd30bf0aa440adb28a7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -238,7 +238,7 @@
       "heading": "Task 6: Three Unhealthy Services",
       "line": 903,
       "lang": "bash",
-      "sha256": "8a29caf27bfc1b47f4645ad5ceefe1ca6f9ac0093d51ad87ecd84ecfb2839984",
+      "sha256": "fba286102cfe7773bb3bc848329e99c19add2b7af81b430daba130d457ab8228",
       "statements": 1,
       "run": "required",
       "verify": [
