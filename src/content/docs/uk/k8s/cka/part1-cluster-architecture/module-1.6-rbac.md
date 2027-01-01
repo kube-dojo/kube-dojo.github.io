@@ -142,8 +142,13 @@ rules:
 ```
 
 ```bash
-# Apply the Role
-kubectl create -f role-pod-reader.yaml && pod_reader_made=true
+# Record only the Role used by the bindings below
+if [[ ${pod_reader_made:-} != true ]] &&
+   pod_reader_id=$(kubectl create -f role-pod-reader.yaml \
+     -o jsonpath='{.apiVersion}/{.kind}/{.metadata.namespace}/{.metadata.name}') &&
+   [[ $pod_reader_id == rbac.authorization.k8s.io/v1/Role/default/pod-reader ]]; then
+  pod_reader_made=true
+fi
 
 # Or create imperatively
 [[ ${pod_reader_made:-} == true ]] || kubectl create role pod-reader \
