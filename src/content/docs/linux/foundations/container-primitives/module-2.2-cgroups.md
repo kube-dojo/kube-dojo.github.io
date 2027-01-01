@@ -198,7 +198,7 @@ So ask systemd. Its [resource properties](https://man7.org/linux/man-pages/man5/
 | `CPUWeight=300` | `cpu.weight` | `300` |
 | `TasksMax=100` | `pids.max` | `100` |
 
-For a permanent service, put them into its unit. `sudo systemctl edit myapp.service` opens an editor for a small additional file. After you save it, restart the service:
+For a permanent service, put them into its unit. As a preview, `sudo systemctl edit <UNIT_NAME>.service` opens an editor for a small additional file. After you save it, restart the service:
 
 ```ini
 [Service]
@@ -228,7 +228,7 @@ The process was not restarted, and the kernel already uses the new value. This s
 sudo systemctl stop <UNIT_NAME>.service
 ```
 
-For a permanent service, `set-property` is useful in an incident, and it has a trap. **Without `--runtime`, it also [stores the change on disk](https://man7.org/linux/man-pages/man1/systemctl.1.html), and the change survives a reboot.** The unit file still shows the old number. `systemctl cat myapp.service` prints the unit together with all such additions, and `sudo systemctl revert myapp.service` removes them.
+For a permanent service, `set-property` is useful in an incident, and it has a trap. **Without `--runtime`, it also [stores the change on disk](https://man7.org/linux/man-pages/man1/systemctl.1.html), and the change survives a reboot.** The unit file still shows the old number. `systemctl cat <UNIT_NAME>.service` prints the unit together with all such additions, and `sudo systemctl revert <UNIT_NAME>.service` removes all drop-ins and local overrides for that unit; to undo a single property, inspect the drop-in files with `systemctl cat <UNIT_NAME>.service` and remove only the intended change.
 
 Container runtimes need groups of their own below a service. For this case systemd can hand over a part of the tree. The property is called `Delegate=yes`, and you use it in Task 5.
 
@@ -1083,10 +1083,10 @@ Collect the three counters for each service:
 count() { awk -v key="$2" '$1 == key { print $2 }' "$1"; }
 
 ( set -e; in22; for s in svc-a svc-b svc-c; do
-  cg=$(systemctl show -p ControlGroup --value "$CG-$s.service") && [[ $cg == "/$CG.slice/$CG-$s.service" ]] && d=/sys/fs/cgroup$cg
-  echo "$s: killed=$(count "$d/memory.events" oom_kill)" \
-    "throttled=$(count "$d/cpu.stat" nr_throttled)" \
-    "refused=$(count "$d/pids.events" max)"
+  cg=$(systemctl show -p ControlGroup --value "$CG-$s.service"); [[ $cg == "/$CG.slice/$CG-$s.service" ]]; d=/sys/fs/cgroup$cg
+  k=$(count "$d/memory.events" oom_kill); t=$(count "$d/cpu.stat" nr_throttled); r=$(count "$d/pids.events" max)
+  [ -n "$k" ]; [ -n "$t" ]; [ -n "$r" ]
+  echo "$s: killed=$k throttled=$t refused=$r"
 done )
 ```
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.2-cgroups.md",
-  "page_sha256": "ffecd75200c94971daf22aad91fc11985aa0e7612b734b5e9d8e579789508d11",
+  "page_sha256": "51bd0b36695f41647f4b3581976a3b310f519696e7f8bd23a08678433bc13361",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -241,7 +241,7 @@
       "heading": "Task 4: Three Services That Never Become Ready",
       "line": 1083,
       "lang": "bash",
-      "sha256": "7dbfcee91bae4f005eb0ca65a5dbee9ef175baff392c55db4eeacd0628ca8c11",
+      "sha256": "f6df0929cc1b7cf2a0e444fcf072e55894553a2e109465c803961098383db932",
       "statements": 2,
       "run": "required",
       "expect_output": [

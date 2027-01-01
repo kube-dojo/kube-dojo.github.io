@@ -349,7 +349,7 @@ The stations give you a short list of questions. Always ask from a Pod, because 
 |---|---|---|
 | `payments.shop.svc.cluster.local.` works, `payments` does not | Search list or namespace | The Pod's `/etc/resolv.conf`, its namespace, `dnsPolicy` and `dnsConfig` |
 | All cluster names get `NXDOMAIN`, external names work | The Pod asks a server that does not know the cluster | The `nameserver` line, `dnsPolicy` |
-| One Service gets `NXDOMAIN`, others work | The Service does not exist under this name | `kubectl get service -A` |
+| One Service gets `NXDOMAIN`, others work | The Service does not exist under this name | `kubectl --context <CONTEXT> get service -A` (in Task 4, `dnsctl get service -A`) |
 | Every lookup times out or is refused | The path to CoreDNS, or CoreDNS itself | Service `kube-dns`, its EndpointSlices, the CoreDNS Pods |
 | Cluster names work, external names fail | The upstream server | The CoreDNS logs, and the server to which CoreDNS forwards |
 | External names work, but slowly | Search list, or a silent server | Count the names; measure whether the delay is about five seconds |
@@ -990,7 +990,7 @@ For A, ask when a program looks up a name, and when it does not. For B, find out
 
 **Report A: open connections, not DNS.** The deciding line is the age of the connections: they are older than the move, and an open connection needs no lookup. Next action: make the program reconnect, for example by a restart during a quiet minute, or close the connections on the old database. Not proved: that the program will use the new address then. It may also keep the address in a cache of its own.
 
-**Report B: the routing of names in `systemd-resolved`.** The deciding lines are `~corp.internal` and the two `DefaultRoute` marks. Only this domain goes to the VPN's server. `git.corp.example` matches no domain, so it goes to the link with `+DefaultRoute`, to the home router, which does not know it. Next action: test it at runtime with `sudo resolvectl domain tun0 '~corp.internal' '~corp.example'`, and then have the domain added to the VPN configuration, because the test is gone after a reconnect. Not proved: that this is the only missing domain. Note also that the internal name was sent to a foreign server.
+**Report B: the routing of names in `systemd-resolved`.** The deciding lines are `~corp.internal` and the two `DefaultRoute` marks. Only this domain goes to the VPN's server. `git.corp.example` matches no domain, so it goes to the link with `+DefaultRoute`, to the home router, which does not know it. Next action: add the missing route-only domain while keeping the VPN's existing domains—for example, preview with `sudo resolvectl domain <VPN_LINK> <EXISTING_DOMAINS> '~corp.example'` (passing the link's complete domain list so existing domains are not replaced)—and then have the domain added to the VPN configuration, because the runtime test is gone after a reconnect. Not proved: that this is the only missing domain. Note also that the internal name was sent to a foreign server.
 
 **Report C: DNS over TCP.** The deciding line is `retrying in TCP mode`: the UDP answer arrived and was cut off, and the second question over TCP got no answer. Next action: check whether TCP port 53 is open between the two machines. `dig +tcp @10.0.0.2` with a small record is a quick test. Not proved: who drops the packets. It can be a firewall on the way, or a server that does not listen on TCP.
 </details>

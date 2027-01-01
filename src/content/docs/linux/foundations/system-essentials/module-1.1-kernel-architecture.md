@@ -506,7 +506,7 @@ Compatibility is the other consequence. An image may contain a program that expe
 
 A version number is a good first filter, but it is not final proof. [Distributions such as RHEL, Ubuntu, and SUSE backport features](https://kubernetes.io/docs/reference/node/kernel-version-requirements/) to older kernels without changing the version. When a feature decides something important, test the feature on that kernel or read the vendor's statement for it.
 
-In a cluster, `kubectl get nodes -o wide` shows the kernel version of every node. The distribution name in the same output is not enough: two nodes with the same name can run different kernels.
+In a cluster, `kubectl --context <CONTEXT> get nodes -o wide` shows the kernel version of every node. The distribution name in the same output is not enough: two nodes with the same name can run different kernels.
 
 > **Pause and predict:** You want to switch kube-proxy to `nftables` mode, which needs kernel 5.13 or later. The cluster has two node pools, one with kernel 4.18 and one with 6.8. What do you check, and how do you roll out?
 

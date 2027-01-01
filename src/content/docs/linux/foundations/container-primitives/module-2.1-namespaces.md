@@ -374,7 +374,7 @@ PID=$(docker inspect --format '{{.State.Pid}}' <CONTAINER_NAME>)
 echo "host PID: $PID"
 ```
 
-On a Kubernetes node, `sudo crictl ps` prints the container ID, and `sudo crictl inspect --output go-template --template '{{.info.pid}}' <container-id>` prints the PID.
+On a Kubernetes node, `sudo crictl ps` prints the container ID, and `sudo crictl inspect --output go-template --template '{{.info.pid}}' <CONTAINER_ID>` prints the PID.
 
 **Step 2: compare.** Does the container have a network namespace of its own?
 
@@ -408,7 +408,7 @@ Remove the container when you are done:
 docker rm -f <CONTAINER_NAME>
 ```
 
-In a cluster where you have no access to the node, [`kubectl debug -it <pod> --image=busybox --target=<container>`](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) does something similar: it adds a temporary container with tools to the Pod. It shares the network of the Pod, and with `--target` also the process namespace of that container if the runtime supports it.
+In a cluster where you have no access to the node, [`kubectl --context <CONTEXT> -n <NAMESPACE> debug -it <POD_NAME> --image=busybox --target=<CONTAINER_NAME>`](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) does something similar: it adds a temporary container with tools to the Pod. It shares the network of the Pod, and with `--target` also the process namespace of that container if the runtime supports it.
 
 | Symptom | First boundary | Command on the host | What it can show |
 |---------|----------------|---------------------|------------------|
@@ -751,7 +751,7 @@ in21 && pid=$(lab_pid "idle.py stubborn") && sudo kill -KILL "$pid" && sleep 1
 lab_gone "idle.py (stubborn|polite)" && echo "both programs are gone"
 ```
 
-If a number appears, that program still runs. Compare its command line with the solution: `ps -o args= -p <number>`. If nothing appears, `LAB` is empty: see the note about a new terminal.
+If `both programs are gone` does not appear, check that `LAB` is set (see the note about a new terminal) and list any remaining process from this lab with `in21 && pgrep -af "^python3 ${LAB//./\\.}/idle.py (stubborn|polite)"`. Compare any listed command line with the solution and stop the leftover process.
 
 ### Task 3: The Name Is Gone. Is the Namespace?
 
