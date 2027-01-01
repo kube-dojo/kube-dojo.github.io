@@ -287,14 +287,15 @@ Always verify snapshot integrity immediately after creation. A corrupt snapshot 
 
 ```bash
 # Take a snapshot on a control plane node
-ETCDCTL_API=3 etcdctl snapshot save /var/lib/etcd-backup/snapshot-latest.db \
+SNAPSHOT="/var/lib/etcd-backup/snapshot-$(date +%Y%m%d-%H%M%S).db"
+ETCDCTL_API=3 etcdctl snapshot save "$SNAPSHOT" \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key
 
 # Verify the snapshot integrity (offline file read — preferred over deprecated etcdctl snapshot status)
-etcdutl snapshot status /var/lib/etcd-backup/snapshot-latest.db --write-out=table
+etcdutl snapshot status "$SNAPSHOT" --write-out=table
 # +----------+----------+------------+------------+
 # |   HASH   | REVISION | TOTAL KEYS | TOTAL SIZE |
 # +----------+----------+------------+------------+
@@ -329,25 +330,36 @@ spec:
           - key: node-role.kubernetes.io/control-plane
             effect: NoSchedule
           hostNetwork: true
-          containers:
+          initContainers:
           - name: etcd-backup
             image: registry.k8s.io/etcd:3.5.21-0  # match your cluster: kubeadm config images list
             command: ["/bin/sh", "-c"]
             args:
             - |
-              SNAPSHOT="/backups/snapshot-$(date +%Y%m%d-%H%M%S).db"
-              etcdctl snapshot save "$SNAPSHOT" \
+              etcdctl snapshot save /backups/unverified.db \
                 --endpoints=https://127.0.0.1:2379 \
                 --cacert=/etc/kubernetes/pki/etcd/ca.crt \
                 --cert=/etc/kubernetes/pki/etcd/server.crt \
                 --key=/etc/kubernetes/pki/etcd/server.key
-              ls -t /backups/snapshot-*.db | tail -n +21 | xargs rm -f
             volumeMounts:
             - name: etcd-certs
               mountPath: /etc/kubernetes/pki/etcd
               readOnly: true
             - name: backup-dir
               mountPath: /backups
+          - name: verify  # a damaged snapshot stops the Pod here
+            image: gcr.io/etcd-development/etcd:v3.5.21  # same version; has etcdutl, the image above does not
+            command: ["etcdutl", "snapshot", "status", "/backups/unverified.db"]
+            volumeMounts: [{name: backup-dir, mountPath: /backups}]
+          containers:
+          - name: keep-newest-20  # runs only after a verified snapshot
+            image: busybox:1.36
+            command: ["/bin/sh", "-ec"]
+            args:
+            - |
+              mv /backups/unverified.db "/backups/snapshot-$(date +%Y%m%d-%H%M%S).db"
+              ls -t /backups/snapshot-*.db | tail -n +21 | xargs rm -f
+            volumeMounts: [{name: backup-dir, mountPath: /backups}]
           restartPolicy: OnFailure
           volumes:
           - name: etcd-certs
@@ -364,32 +376,130 @@ Do not let the backup schedule create its own denial of service. etcd snapshots 
 
 ### Restore from Snapshot
 
-Restoring etcd is intentionally disruptive. You are not applying a patch to the live cluster; you are replacing the authoritative control-plane database with the contents of a snapshot. The etcd disaster recovery guide emphasizes recovering from disastrous quorum loss by restoring from a snapshot, and Kubernetes documentation links to that process for cluster restore examples. Practice this in a non-production environment until the steps are familiar, because improvising during a control-plane outage is how partial recoveries become longer outages.
+These five steps replace the control-plane database of a kubeadm cluster with the contents of a snapshot. That is disruptive on purpose: it is not a patch to the live cluster. Two more blocks bring the old data back.
+
+#### Before you start
+
+Check that the steps are for your cluster:
+
+- **kubeadm:** use the steps below.
+- **kOps:** do not use these steps. Use [`etcd-manager-ctl restore-backup`](https://kops.sigs.k8s.io/operations/etcd_backup_restore_encryption/).
+- **Rancher (RKE2, K3s):** do not use these steps. Use [`--cluster-reset-restore-path`](https://docs.rke2.io/datastore/backup_restore).
+- **Managed cluster:** the provider restores etcd.
+
+Then prepare **every** control plane node:
+
+- **User:** run every step as root.
+- **Tools:** each node needs `curl`, `crictl`, `etcdctl` and `etcdutl`. Take the last two from the etcd version of the cluster.
+- **Names and addresses:** steps 2 and 4 use the examples `cp-1` to `cp-3` and `10.0.1.10` to `10.0.1.12`. Replace them with yours, also in the short form `10.0.1.{10,11,12}`. In step 2, `--name` and `--initial-advertise-peer-urls` are different on each node.
+- **Also check:** static Pod manifests, certificate validity, and any load balancer or virtual IP in front of the API servers. The commands are only one part of the recovery. This inventory is what makes them safe to run.
+
+#### Find the snapshot
+
+Step 1 checks the file named in `SNAPSHOT`. It changes nothing when that file is missing, empty, or damaged.
+
+- **In the terminal that made the snapshot:** the variable is still set.
+- **In another terminal on the same node:** run `ls -lt /var/lib/etcd-backup/snapshot-*.db`, which lists the manual and the CronJob snapshots. Set `SNAPSHOT=` to the newest file that was made before the fault.
+- **On every other control plane node:** each file exists only on the node that made it. Copy that one file to the other nodes, or fetch it from the off-site repository. Set `SNAPSHOT=` there too.
+
+Restore every member from the same snapshot. Do not restore separate snapshots onto separate members and expect Raft to reconcile them safely.
+
+#### Restore on every node
+
+The steps follow the order of [Kubernetes](https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#restoring-an-etcd-cluster) and the [etcd recovery guide](https://etcd.io/docs/v3.5/op-guide/recovery/):
+
+1. Stop all API servers.
+2. Restore every etcd member. The options `--bump-revision` and `--mark-compacted` make controllers drop what they cached before the restore. The etcd guide recommends them for Kubernetes.
+3. Start etcd.
+4. Start the API servers.
+5. Restart the other parts.
+
+Keep to these rules:
+
+- **Every step, every node:** begin the next step only when **all** nodes printed `DONE`.
+- **Step 1:** it must print the same `HASH` on all nodes.
+- **A node prints `FAILED`:** stop there on all nodes and go to [If a step fails](#if-a-step-fails).
 
 ```bash
-# CRITICAL: Stop static-pod etcd and API server on ALL control plane nodes first
-sudo mv /etc/kubernetes/manifests/etcd.yaml /root/
-sudo mv /etc/kubernetes/manifests/kube-apiserver.yaml /root/
-# kubelet detects the move and stops the static pods
+# Step 1: stop the control plane and wait until its Pods are gone
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+test -s "$SNAPSHOT" && etcdutl snapshot status "$SNAPSHOT" --write-out=table && ls $M/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml &&
+mkdir $R && mv $M/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml $R/ &&
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' && echo "Step 1 DONE" || echo "Step 1 FAILED"
+```
 
-# On each control plane node (repeat with node-specific --name and --initial-advertise-peer-urls)
-sudo mv /var/lib/etcd /var/lib/etcd.bak
-
-etcdutl snapshot restore /var/lib/etcd-backup/snapshot-latest.db \
+```bash
+# Step 2: restore beside the old data, then swap (use node-specific --name and --initial-advertise-peer-urls)
+R=/var/lib/etcd-restore
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' &&
+command -v curl && test -z "$(for H in 10.0.1.{10,11,12}; do curl -skm 5 https://$H:6443/livez; done)" && # no API server answers on any node
+etcdutl snapshot restore "$SNAPSHOT" \
   --name=cp-1 \
   --initial-cluster=cp-1=https://10.0.1.10:2380,cp-2=https://10.0.1.11:2380,cp-3=https://10.0.1.12:2380 \
   --initial-cluster-token=etcd-cluster-1 \
   --initial-advertise-peer-urls=https://10.0.1.10:2380 \
-  --data-dir=/var/lib/etcd
-
-# Move manifests back — kubelet auto-restarts etcd and API server
-sudo mv /root/etcd.yaml /etc/kubernetes/manifests/
-sudo mv /root/kube-apiserver.yaml /etc/kubernetes/manifests/
+  --data-dir=$R/new --bump-revision 1000000000 --mark-compacted &&
+mv -T /var/lib/etcd $R/old && mv -T $R/new /var/lib/etcd && echo "Step 2 DONE" || echo "Step 2 FAILED"
 ```
 
-Every control-plane member must be restored consistently from the same snapshot lineage. Do not restore separate snapshots onto separate members and expect Raft to reconcile them safely. In a kubeadm-style cluster, you also need to account for static Pod manifests, certificate validity, member names, advertise URLs, and any load balancer or virtual IP in front of the API servers. The commands are only one part of the recovery; the surrounding inventory is what makes them safe to run.
+```bash
+# Step 3: start etcd, only where step 2 swapped the data
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+test -d $R/old && test -d /var/lib/etcd/member && mv $R/etcd.yaml $M/ && echo "Step 3 DONE" || echo "Step 3 FAILED"
+```
 
-After the control plane returns, validation must be broader than `kubectl get nodes`. Check API-server health, controller-manager and scheduler leadership, CoreDNS, admission webhooks, CRDs, CNI components, storage provisioners, and application readiness. A restored etcd can bring back objects that refer to infrastructure that no longer exists, such as old node names, old storage backends, or old load balancer addresses. The runbook should list those mismatches and the exact commands used to resolve them.
+```bash
+# Step 4: wait until all etcd members are healthy, then start the API server
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+timeout 180 bash -c 'until etcdctl endpoint health --endpoints=https://10.0.1.10:2379,https://10.0.1.11:2379,https://10.0.1.12:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key; do sleep 2; done' &&
+mv $R/kube-apiserver.yaml $M/ && timeout 180 bash -c 'until curl -skf https://127.0.0.1:6443/readyz; do sleep 2; done' && echo "Step 4 DONE" || echo "Step 4 FAILED"
+```
+
+```bash
+# Step 5: restart the other control plane parts
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+curl -skf https://127.0.0.1:6443/readyz && mv $R/{kube-controller-manager,kube-scheduler}.yaml $M/ && systemctl restart kubelet && mv -T $R $R-$(date +%s) && echo "Step 5 DONE" || echo "Step 5 FAILED"
+```
+
+#### If a step fails
+
+Stop on all nodes and use the way back. The old data is never deleted: it stays in `/var/lib/etcd`, or in `/var/lib/etcd-restore/old` after step 2.
+
+- **A node has no directory `/var/lib/etcd-restore`, and step 5 did not run there:** the node was not changed and needs no way back.
+- **You want to go back after step 5:** step 5 has renamed that directory to `/var/lib/etcd-restore-<number>`. First give it its old name again on every node.
+
+The way back has two steps. Again, run each one on every node before the next one:
+
+```bash
+# Way back 1: stop the control plane again
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+for F in $M/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml; do test ! -e $F || mv $F $R/; done
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' && echo "Way back 1 DONE" || echo "Way back 1 FAILED"
+```
+
+```bash
+# Way back 2: put the old data back and start everything
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' &&
+{ test ! -d $R/old || { { test ! -e /var/lib/etcd || mv -T /var/lib/etcd $R/failed; } && mv -T $R/old /var/lib/etcd; }; } &&
+mv $R/*.yaml $M/ && mv -T $R $R-$(date +%s) && echo "Way back 2 DONE" || echo "Way back 2 FAILED"
+```
+
+#### After the restore
+
+Check more than `kubectl get nodes`:
+
+- API-server health
+- controller-manager and scheduler leadership
+- CoreDNS, admission webhooks and CRDs
+- CNI components and storage provisioners
+- application readiness
+
+A restored etcd can bring back objects that refer to infrastructure that no longer exists. Examples are old node names, old storage backends, and old load balancer addresses. List those mismatches in the runbook, with the exact commands that resolved them.
+
+#### Practice before an outage
+
+Practice this in a non-production environment until the steps are familiar. Improvising during a control-plane outage is how partial recoveries become longer outages. The etcd recovery guide restores from a snapshot after a disastrous loss of quorum, and the Kubernetes documentation links to that process.
 
 ---
 

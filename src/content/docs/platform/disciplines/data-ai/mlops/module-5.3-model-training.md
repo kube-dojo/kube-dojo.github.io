@@ -459,12 +459,11 @@ In this exercise, you will build a small, copy-runnable training workload that r
 
 ### Step 1: Create a local training script
 
-Run the following commands from the repository root. The script trains a tiny logistic model on synthetic data, writes parameters and metrics, checkpoints every few epochs, and resumes from the latest checkpoint when requested.
+Run the following commands from the repository root. The script trains a tiny logistic model on synthetic data, writes parameters and metrics, checkpoints every few epochs, and resumes from the latest checkpoint when requested. If `mktemp` or `cd` reports an error, the block writes nothing; solve that error before Step 2.
 
 ```bash
 export REPO_ROOT="$(pwd)"
-export DEMO_DIR="$(mktemp -d)"
-cd "$DEMO_DIR"
+DEMO_DIR="$(mktemp -d)" && export DEMO_DIR && cd "$DEMO_DIR" && {
 cat > train.py <<'PY'
 import argparse
 import json
@@ -575,6 +574,7 @@ def parse_args():
 if __name__ == "__main__":
     train(parse_args())
 PY
+}
 ```
 
 ### Step 2: Run, interrupt, and resume the training record
@@ -631,7 +631,7 @@ PY
 The manifest below is a portable sketch of the same training contract. In a real cluster, replace the inline script with your training image, mount or fetch the dataset, write checkpoints to durable object storage, and apply the manifest only after reviewing the namespace, queue, and storage policy.
 
 ```bash
-cat > "$DEMO_DIR/training-job.yaml" <<'YAML'
+cat > "${DEMO_DIR:?run Step 1 first}/training-job.yaml" <<'YAML'
 apiVersion: batch/v1
 kind: Job
 metadata:

@@ -62,11 +62,10 @@ At this level, reliability is not measured by raw command count but by the predi
 
 The most common decision is literal versus regex matching. `grep` without extra flags behaves as basic regular expressions for many patterns, `-E` enables extended syntax with clearer token grouping, and `-F` is strict literal matching for operationally stable strings like host names, image tags, and fixed error tokens.
 
-For the worked examples with relative filenames, start in a scratch directory with these sample inputs. Examples that name host logs or cluster manifests need files from that environment.
+For the worked examples with relative filenames, start in a scratch directory with these sample inputs. Examples that name host logs or cluster manifests need files from that environment. If `mktemp` or `cd` reports an error, the block writes nothing; solve that error first, and stay in this terminal for the later examples.
 
 ```bash
-text_lab=$(mktemp -d)
-cd "$text_lab"
+text_lab=$(mktemp -d) && cd "$text_lab" && {
 printf 'Error opening socket\nwarning request timed out\n' > system.log
 printf '2026-05-10 retry count=3\n2026-05-10 health ok\n' > events.log
 printf '#retry: 5\ntimeout=30\n' > settings.conf
@@ -97,6 +96,7 @@ printf 'api prod ready 0 0 0 0 1200\n' > stats.log
 printf 'spec:\n  template:\n    spec:\n      containers:\n        - name: api\n          image: nginx:alpine\n' > deployment.yaml
 printf 'metadata:\n  labels:\n    app.kubernetes.io/name: api\n' > kustomization.yaml
 printf 'items:\n  - name: api\n  - name: worker\n' > values.yaml
+}
 ```
 
 ```bash
@@ -212,6 +212,7 @@ In-place behavior is the major portability and safety boundary for `sed`. GNU an
 </details>
 
 ```bash
+cd "${text_lab:?no scratch directory}" &&
 sed -i.bak 's/timeout=30/timeout=60/' settings.conf
 # BSD example only: sed -i '' 's/timeout=30/timeout=60/' settings.conf
 ```
@@ -219,9 +220,11 @@ sed -i.bak 's/timeout=30/timeout=60/' settings.conf
 When in-place is mandatory, use a controlled staging method and verify the diff before moving into place, especially for files consumed by daemons.
 
 ```bash
+cd "${text_lab:?no scratch directory}" && {
 cp settings.conf settings.conf.orig
 sed 's/retry:\s*5/retry: 2/' settings.conf > /tmp/settings.conf
 cmp -s settings.conf /tmp/settings.conf && echo unchanged || mv /tmp/settings.conf settings.conf
+}
 ```
 
 ```mermaid
@@ -313,7 +316,7 @@ cut -d' ' -f1 events.log | sort | uniq -c | sort -nr
 
 ```bash
 tr '[:upper:]' '[:lower:]' < /var/log/app.log | tr -s '[:space:]' ' '
-tr -d '\r' < windows.txt > unix.txt
+cd "${text_lab:?no scratch directory}" && tr -d '\r' < windows.txt > unix.txt
 ```
 
 `head`, `tail`, and `wc` are lightweight validators. Use them to set expectations before and after transformation, not only at the end of command chains.
