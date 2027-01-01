@@ -123,10 +123,10 @@ resources:
 kubectl kustomize ./my-app/
 
 # Apply the kustomization
-kubectl apply -k ./my-app/
+# kubectl apply -k ./my-app/
 
 # Delete resources
-kubectl delete -k ./my-app/
+# kubectl delete -k ./my-app/
 ```
 
 Попередній перегляд і застосування — це різні звички. `kubectl kustomize ./my-app/` друкує відрендерений YAML і завершується, не змінюючи кластер. `kubectl apply -k ./my-app/` рендерить ту саму композицію й надсилає її API-серверу. `kubectl delete -k ./my-app/` рендерить той самий набір об'єктів і видаляє ці об'єкти за ідентичністю. Якщо шлях до каталогу неправильний, файл ресурсу відсутній або патч не збігається, попередній перегляд виявить це, перш ніж API-сервер щось побачить.
@@ -448,10 +448,10 @@ configMapGenerator:
 
 ```bash
 # Apply dev
-kubectl apply -k overlays/dev/
+# kubectl apply -k overlays/dev/
 
 # Apply prod
-kubectl apply -k overlays/prod/
+# kubectl apply -k overlays/prod/
 
 # Preview
 kubectl kustomize overlays/prod/
@@ -472,10 +472,10 @@ kubectl kustomize overlays/prod/
 kubectl kustomize ./
 
 # Apply kustomization
-kubectl apply -k ./
+# kubectl apply -k ./
 
 # Delete kustomization
-kubectl delete -k ./
+# kubectl delete -k ./
 
 # View specific overlay
 kubectl kustomize overlays/prod/
@@ -698,8 +698,7 @@ Kustomize є кращим вибором, коли у команди вже є �
 ### Частина 1: Створення бази
 
 ```bash
-mkdir -p /tmp/kustomize-demo/base
-cd /tmp/kustomize-demo
+kz_dir=$(mktemp -d) && cd "$kz_dir" && mkdir base && {
 
 # Create deployment
 cat << 'EOF' > base/deployment.yaml
@@ -745,6 +744,7 @@ resources:
 - deployment.yaml
 - service.yaml
 EOF
+}
 ```
 
 База навмисно невелика. Вона містить один Deployment, один Service і перелік ресурсів, що включає обидва файли. Перш ніж додавати накладки, відрендеріть базу за допомогою `kubectl kustomize base/` і перевірте, що селектор Deployment збігається з мітками шаблону Pod'а, і що селектор Service усе ще використовує `app: web`. Якщо база неправильна, кожна накладка, яка її імпортує, успадкує помилку.
@@ -752,7 +752,7 @@ EOF
 ### Частина 2: Створення накладки Dev
 
 ```bash
-mkdir -p overlays/dev
+cd "${kz_dir:?}" && mkdir -p overlays/dev &&
 
 cat << 'EOF' > overlays/dev/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -781,7 +781,7 @@ EOF
 ### Частина 3: Створення накладки Prod
 
 ```bash
-mkdir -p overlays/prod
+cd "${kz_dir:?}" && mkdir -p overlays/prod &&
 
 cat << 'EOF' > overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -826,7 +826,7 @@ kubectl kustomize overlays/dev/
 kubectl kustomize overlays/prod/
 
 # Apply dev (create namespace first)
-kubectl create ns development
+cd "${kz_dir:?}" && kubectl create ns development && {
 kubectl apply -k overlays/dev/
 
 # Verify
@@ -835,9 +835,10 @@ kubectl get all -n development
 # Cleanup
 kubectl delete -k overlays/dev/
 kubectl delete ns development
+}
 ```
 
-Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення використовує ту саму накладку, що має значення, тому що видалення потребує відрендерити ті самі ідентичності об'єктів. Якщо ви зміните накладку після застосування й перед видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
+Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Якщо простір імен `development` уже існує, команди нічого в ньому не змінюють і не видаляють його. Виконуйте всі частини вправи в одному терміналі. Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення використовує ту саму накладку, що має значення, тому що видалення потребує відрендерити ті самі ідентичності об'єктів. Якщо ви зміните накладку після застосування й перед видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
 
 ### Критерії успіху
 
@@ -862,7 +863,7 @@ kubectl delete ns development
 ### Вправа 1: Базова Kustomization (Ціль: 3 хвилини)
 
 ```bash
-mkdir -p /tmp/drill1 && cd /tmp/drill1
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 
 # Create deployment
 cat << 'EOF' > deployment.yaml
@@ -903,19 +904,21 @@ EOF
 kubectl kustomize ./
 
 # Apply
-kubectl apply -k ./
+kubectl create -k ./ && {
 
 # Verify
 kubectl get deployments,pods -l environment=test
 
 # Cleanup
 kubectl delete -k ./
+}
+}
 ```
 
 ### Вправа 2: Перевизначення образу (Ціль: 2 хвилини)
 
 ```bash
-mkdir -p /tmp/drill2 && cd /tmp/drill2
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -950,13 +953,13 @@ EOF
 kubectl kustomize ./ | grep image
 
 # Cleanup
-cd /tmp && rm -rf drill2
+cd /tmp && rm -rf "$drill_dir"; }
 ```
 
 ### Вправа 3: Генератор ConfigMap (Ціль: 3 хвилини)
 
 ```bash
-mkdir -p /tmp/drill3 && cd /tmp/drill3
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -996,13 +999,13 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-cd /tmp && rm -rf drill3
+cd /tmp && rm -rf "$drill_dir"; }
 ```
 
 ### Вправа 4: Патчі (Ціль: 4 хвилини)
 
 ```bash
-mkdir -p /tmp/drill4 && cd /tmp/drill4
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1051,13 +1054,13 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-cd /tmp && rm -rf drill4
+cd /tmp && rm -rf "$drill_dir"; }
 ```
 
 ### Вправа 5: Префікс імені та простір імен (Ціль: 2 хвилини)
 
 ```bash
-mkdir -p /tmp/drill5 && cd /tmp/drill5
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1096,14 +1099,13 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-cd /tmp && rm -rf drill5
+cd /tmp && rm -rf "$drill_dir"; }
 ```
 
 ### Вправа 6: Повний сценарій накладки (Ціль: 6 хвилин)
 
 ```bash
-mkdir -p /tmp/drill6/{base,overlays/dev,overlays/prod}
-cd /tmp/drill6
+drill_dir=$(mktemp -d) && cd "$drill_dir" && mkdir -p base overlays/dev overlays/prod && {
 
 # Base
 cat << 'EOF' > base/deployment.yaml
@@ -1174,7 +1176,7 @@ echo "=== DEV ===" && kubectl kustomize overlays/dev/
 echo "=== PROD ===" && kubectl kustomize overlays/prod/
 
 # Cleanup
-cd /tmp && rm -rf drill6
+cd /tmp && rm -rf "$drill_dir"; }
 ```
 
 ## Перевірка для того, хто навчається
