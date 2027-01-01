@@ -14,10 +14,6 @@ calque_review:
   content_sha: "e316cfbaa4924f3a69e87681cf44258a73655c83b5314190dd91b9f9693c58c8"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 > **Складність**: `[СЕРЕДНЯ]` — базова навичка CKA для Kubernetes 1.35+
 >
 > **Час на проходження**: 40-55 хвилин
@@ -120,6 +116,7 @@ kubectl version --client
 Наведена нижче база визначає невеликий вебзастосунок. Вона навмисно тримає простір імен поза базою, бо простори імен зазвичай відрізняються залежно від середовища. Вона також використовує стабільні мітки для селекторів і зіставлення подів. Пізніші розділи пояснять, чому необережна зміна міток селектора — один із найлегших способів зламати інакше валідний оверлей.
 
 ```bash
+kz_dir=$(mktemp -d) && cd "$kz_dir" &&
 mkdir -p webapp/base
 ```
 
@@ -189,10 +186,65 @@ resources:
 kubectl kustomize webapp/base/
 ```
 
-Ви маєте побачити Deployment і Service. До кластера ще нічого не застосовано. Команда безпечна, бо вона лише друкує YAML. Якщо ви хочете клієнтську валідацію Kubernetes без зміни кластера, передайте відрендерений вивід у застосування в режимі dry-run.
+Ви маєте побачити Deployment і Service. До кластера ще нічого не застосовано. Команда безпечна, бо вона лише друкує YAML.
+
+Вивід Kustomize можна також передати на клієнтську перевірку в режимі dry-run. Від цієї команди починаються звернення до кластера.
+
+:::caution[Лише одноразовий кластер, яким користуєтеся тільки ви]
+Виконуйте команди для кластера лише в навчальному кластері, який вам не шкода втратити й у якому більше ніхто не працює. Видалення простору імен видаляє все, що в ньому є, зокрема об'єкти, які створив там хтось інший. Перевірка UID не дає видалити інший простір імен із такою самою назвою, але вмісту вашого простору імен не захищає.
+:::
+
+Працюйте в Bash, в одному терміналі. Вкажіть контекст цього кластера (перелік показує `kubectl config get-contexts`), а потім виконайте блок підготовки.
 
 ```bash
-kubectl kustomize webapp/base/ | kubectl apply --dry-run=client -f -
+# Replace the value with the context of your disposable lab cluster
+lab_context='YOUR-LAB-CONTEXT'
+```
+
+```bash
+# Preparation: run in every new terminal and again after each successful clean_own
+own='jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}'
+kzlab() { command kubectl --kubeconfig "${lab_config:?run the preparation block first}" "$@"; }
+delete_own() { # the API server refuses the delete if the UID differs from the recorded one
+  local api kind name uid ns uri now sent=false
+  read -r api kind name uid ns <<< "$1"
+  [[ -n $uid ]] || return 1
+  case $api in */*) uri=/apis/$api ;; *) uri=/api/$api ;; esac
+  uri=$uri${ns:+/namespaces/$ns}/$(tr A-Z a-z <<< "$kind")s/$name
+  kzlab delete --raw "$uri" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}' > /dev/null && sent=true
+  # Done only when a successful lookup no longer shows this UID
+  while now=$(kzlab get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1; [[ $now == "$uid" ]]; do
+    [[ $sent == true ]] || return 1
+    sleep 1
+  done
+}
+create_own() { # records an object only if this call created it
+  local id
+  id=$(kzlab create "$@" -o "$own") && owned+=("$id")
+}
+nothing_owned() { # records from an earlier run stop every new apply
+  [[ ${#owned[@]} == 0 ]] || { echo 'An earlier run left records: run clean_own first' >&2; return 1; }
+}
+clean_own() { # safe to repeat: deletes recorded objects and never applies anything
+  local id left=()
+  for id in "${owned[@]}"; do delete_own "$id" || left+=("$id"); done
+  owned=("${left[@]}")
+  nothing_owned && { rm -f "${lab_config:-}"; unset lab_config; }
+}
+if nothing_owned; then
+  rm -f "${lab_config:-}"; unset lab_config
+  new_config=$(mktemp) &&
+  kubectl config view --raw --minify --flatten --context "${lab_context:?set lab_context first}" > "$new_config" &&
+  lab_config=$new_config && kzlab get namespaces
+fi
+```
+
+У порожньому кластері видно лише `default`, простори імен `kube-*` та службові простори імен самого інструмента, наприклад `local-path-storage` у kind. Якщо є щось інше, зупиніться й виберіть інший кластер.
+
+`kzlab` — це `kubectl` із копією налаштувань саме цього кластера, тож пізніша зміна контексту не спрямує команди в інший кластер. На іспиті ви вводите звичайний `kubectl`. `create_own` записує щойно створений об'єкт, `nothing_owned` зупиняє нове застосування, доки є старі записи, а `clean_own` видаляє записані об'єкти. Її можна повторювати. Після успішного прибирання вона видаляє й копію налаштувань, тому перед наступними командами для кластера знову виконайте блок підготовки.
+
+```bash
+kubectl kustomize webapp/base/ | kzlab apply --dry-run=client -f -
 ```
 
 База навмисно мінімальна, але вона не є заготовкою. Вона містить ресурси API, які визначають форму робочого навантаження. Оверлей вирішить середовище, версію образу, кількість реплік та операційну політику. Саме це розділення запобігає тому, щоб дрейф середовищ став звичкою в обслуговуванні.
@@ -500,6 +552,7 @@ mkdir -p webapp/overlays/prod/config
 ```
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/config/app.properties << 'EOF'
 LOG_LEVEL=info
 FEATURE_FLAGS=checkout-v2
@@ -596,25 +649,25 @@ kubectl kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|image:|repli
 Валідація в режимі dry-run ловить помилки рівня API без створення ресурсів. Це не повний серверний тест допуску, коли використовується клієнтський dry-run, але він ловить багато структурних помилок. Серверний dry-run може бути сильнішим, коли API-сервер досяжний і підтримує задіяні типи ресурсів.
 
 ```bash
-kubectl kustomize webapp/overlays/prod/ | kubectl apply --dry-run=client -f -
+kubectl kustomize webapp/overlays/prod/ | kzlab apply --dry-run=client -f -
 ```
 
-```bash
-kubectl apply --dry-run=server -k webapp/overlays/prod/
-```
+Серверний dry-run (`kubectl apply --dry-run=server -k`) потребує, щоб простір імен уже існував: інакше API-сервер відхиляє об'єкти. Те саме стосується `kubectl diff -k` для нових об'єктів. Тому обидві команди стоять у блоці нижче після створення простору імен.
 
 [Diff показує, що змінилося б порівняно з поточним кластером.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) Це корисно, коли відрендерений оверлей валідний, але може оновити наявні об'єкти несподіваним чином. У робочому процесі GitOps застосування може виконувати контролер, але людина все одно отримує користь від локального рендерингу й порівняння під час рев'ю.
 
-```bash
-kubectl diff -k webapp/overlays/prod/
-```
-
 Застосовуйте лише після того, як рендеринг відповідає завданню. На CKA спершу створюйте простори імен, якщо оверлей їх очікує, а завдання їх не надає. Встановлення Kustomize `namespace: production` не створює автоматично об'єкт Namespace, якщо ви не включите ресурс Namespace.
 
+Блок створює простір імен, перевіряє оверлей на сервері, порівнює, застосовує й прибирає за собою. Код виходу 1 у `kubectl diff` означає, що є відмінності, а більший — помилку. `-n` не дає застосувати об'єкти в іншому просторі імен. Якщо прибирання не вдалося, повторіть лише `clean_own`.
+
 ```bash
-kubectl create namespace production
-kubectl apply -k webapp/overlays/prod/
-kubectl get deploy,svc -n production
+cd "${kz_dir:?}" && kubectl kustomize webapp/overlays/prod/ > /dev/null && nothing_owned && create_own namespace production && {
+kzlab apply --dry-run=server -n production -k webapp/overlays/prod/ &&
+{ kzlab diff -n production -k webapp/overlays/prod/ || [[ $? == 1 ]]; } &&
+kzlab apply -n production -k webapp/overlays/prod/ &&
+kzlab get deploy,svc -n production
+clean_own
+}
 ```
 
 Хороша послідовність усунення несправностей навмисно повторювана. По-перше, доведіть, що шлях існує. По-друге, доведіть, що база рендериться. По-третє, доведіть, що оверлей рендериться. По-четверте, доведіть, що відрендерений вивід містить задуману зміну. По-п'яте, застосуйте чи порівняйте. Ця послідовність не дає вам налагоджувати кластер, коли проблема насправді у відносному шляху в локальному каталозі.
@@ -853,22 +906,25 @@ kubectl kustomize webapp/overlays/prod/ | grep -A 8 "kind: Deployment"
 
 **Завдання**: побудувати, оглянути, застосувати й усунути несправності структури Kustomize для вебзастосунку з оверлеями розробки та продакшену.
 
-Ця вправа слідує тій самій послідовності, яку ви маєте використовувати на іспиті: створіть базу, додайте простий оверлей, додайте продакшен-оверлей, відрендеріть перед застосуванням, валідуйте за допомогою dry-run, застосовуйте лише після того, як вивід правильний, а потім приберіть. Команди написані для запуску в оболонці з доступним `kubectl` і робочим кластером Kubernetes.
+Ця вправа слідує тій самій послідовності, яку ви маєте використовувати на іспиті: створіть базу, додайте простий оверлей, додайте продакшен-оверлей, відрендеріть перед застосуванням, валідуйте за допомогою dry-run, застосовуйте лише після того, як вивід правильний, а потім приберіть. Потрібні Bash, `kubectl` і одноразовий кластер Kubernetes, яким користуєтеся тільки ви. Перед кроком 1 виконайте блок підготовки з частини 2 і далі працюйте в тому самому терміналі.
 
 Вправа навмисно повторює команди рендерингу частіше, ніж міг би квапливий оператор. Це повторення є суттю. Ви тренуєте себе сприймати відрендерений YAML як контракт між репозиторієм і кластером, а не як необов'язковий діагностичний артефакт. Коли вивід виглядає неправильно, зупиніться в репозиторії й виправте вхідні дані Kustomize. Коли вивід виглядає правильно, але API-сервер його відхиляє, переключіть увагу на обмеження кластера, такі як простори імен, незмінні поля, політика допуску та дозволи.
 
 ### Крок 1: створіть структуру каталогів
 
 ```bash
+kz_dir=$(mktemp -d) && cd "$kz_dir" && {
 mkdir -p webapp/base
 mkdir -p webapp/overlays/dev
 mkdir -p webapp/overlays/prod
 mkdir -p webapp/overlays/prod/config
+}
 ```
 
 ### Крок 2: створіть базовий Deployment
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/base/deployment.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -907,6 +963,7 @@ EOF
 ### Крок 3: створіть базовий Service
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/base/service.yaml << 'EOF'
 apiVersion: v1
 kind: Service
@@ -928,6 +985,7 @@ EOF
 ### Крок 4: створіть базовий kustomization
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/base/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -955,6 +1013,7 @@ kubectl kustomize webapp/base/
 ### Крок 6: створіть оверлей розробки
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/dev/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -988,6 +1047,7 @@ kubectl kustomize webapp/overlays/dev/
 ### Крок 8: створіть вхідні дані продакшен-конфігурації
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/config/app.properties << 'EOF'
 LOG_LEVEL=info
 FEATURE_FLAGS=checkout-v2
@@ -998,6 +1058,7 @@ EOF
 ### Крок 9: створіть продакшен-патчі
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/patch-replicas.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -1009,6 +1070,7 @@ EOF
 ```
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/patch-resources.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -1032,6 +1094,7 @@ EOF
 ### Крок 10: створіть продакшен-оверлей
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -1079,36 +1142,34 @@ kubectl kustomize webapp/overlays/prod/ | grep -E "name:|namespace:|replicas:|im
 ### Крок 12: валідуйте без зміни кластера
 
 ```bash
-kubectl apply --dry-run=client -k webapp/overlays/prod/
+kzlab apply --dry-run=client -k webapp/overlays/prod/
 ```
 
-Якщо ваш кластер підтримує відповідну серверну валідацію, також запустіть:
-
-```bash
-kubectl apply --dry-run=server -k webapp/overlays/prod/
-```
+Серверна перевірка потребує наявних просторів імен, тому вона виконується в кроці 13 перед застосуванням.
 
 ### Крок 13: застосуйте розробку й продакшен
 
 ```bash
-kubectl create namespace development
-kubectl create namespace production
-kubectl apply -k webapp/overlays/dev/
-kubectl apply -k webapp/overlays/prod/
+cd "${kz_dir:?}" && nothing_owned &&
+create_own namespace development && create_own namespace production &&
+kzlab apply --dry-run=server -n development -k webapp/overlays/dev/ &&
+kzlab apply --dry-run=server -n production -k webapp/overlays/prod/ &&
+kzlab apply -n development -k webapp/overlays/dev/ &&
+kzlab apply -n production -k webapp/overlays/prod/
 ```
 
-Якщо будь-який простір імен уже існує, команда створення може повідомити, що він уже існує. У середовищі для практики ви можете продовжити, якщо простір імен наявний і у вас є дозвіл його використовувати.
+Якщо простір імен уже існує або серверна перевірка повідомила про помилку, блок зупиняється й нічого не застосовує. Щоб повторити крок після збою чи переривання, спершу виконайте `clean_own` і блок підготовки. Якщо й тоді простір імен уже існує, створіть одноразовий кластер заново.
 
 ### Крок 14: перевірте стан кластера
 
 ```bash
-kubectl get deploy,svc,configmap -n development
-kubectl get deploy,svc,configmap -n production
+kzlab get deploy,svc,configmap -n development
+kzlab get deploy,svc,configmap -n production
 ```
 
 ```bash
-kubectl get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{"\n"}'
-kubectl get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{"\n"}'
+kzlab get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
 ```
 
 ### Крок 15: навмисно зламайте й виправте один оверлей
@@ -1135,11 +1196,10 @@ kubectl kustomize webapp/overlays/prod/
 ### Прибирання
 
 ```bash
-kubectl delete -k webapp/overlays/dev/
-kubectl delete -k webapp/overlays/prod/
-kubectl delete namespace development production
-rm -rf webapp/
+clean_own && rm -rf "${kz_dir:?}/webapp"
 ```
+
+Якщо блок повідомив про помилку, повторіть лише його: він видаляє записане й нічого не застосовує.
 
 ---
 
@@ -1147,9 +1207,10 @@ rm -rf webapp/
 
 ### Вправа 1: попередній перегляд перед застосуванням
 
-Створіть крихітну базу Kustomize й доведіть собі, що попередній перегляд не змінює кластер. Ця вправа тренує найбезпечніший перший хід для будь-якого іспитового завдання, що передбачає `-k`.
+Створіть крихітну базу Kustomize й доведіть собі, що попередній перегляд не змінює кластер. Ця вправа тренує найбезпечніший перший хід для будь-якого іспитового завдання, що передбачає `-k`. Спершу знову виконайте блок підготовки з частини 2.
 
 ```bash
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 mkdir -p drill-preview
 cat > drill-preview/deployment.yaml << 'EOF'
 apiVersion: apps/v1
@@ -1180,11 +1241,13 @@ resources:
 EOF
 
 kubectl kustomize drill-preview/
-kubectl get deploy preview-demo
-kubectl apply -k drill-preview/
-kubectl get deploy preview-demo
-kubectl delete -k drill-preview/
+kzlab get deploy preview-demo
+nothing_owned && create_own -k drill-preview/ && {
+kzlab get deploy preview-demo
+clean_own
+}
 rm -rf drill-preview
+}
 ```
 
 ### Вправа 2: виправлення назви патча
@@ -1192,6 +1255,7 @@ rm -rf drill-preview
 Ця вправа створює патч, який цілить у неправильну назву. Ваше завдання — відрендерити, помітити, що зміни бракує, виправити ціль патча й відрендерити знову.
 
 ```bash
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 mkdir -p drill-patch/base drill-patch/overlay
 cat > drill-patch/base/deployment.yaml << 'EOF'
 apiVersion: apps/v1
@@ -1244,12 +1308,13 @@ patches:
 EOF
 
 kubectl kustomize drill-patch/overlay/
+}
 ```
 
 Виправте `patch-replicas.yaml` так, щоб назва цілі була `api`, потім відрендеріть знову й підтвердіть, що фінальний Deployment `prod-api` має три репліки.
 
 ```bash
-rm -rf drill-patch
+rm -rf "${drill_dir:?}/drill-patch"
 ```
 
 ### Вправа 3: спостереження за хешем генератора
@@ -1257,6 +1322,7 @@ rm -rf drill-patch
 Ця вправа показує, чому назви згенерованих ConfigMap змінюються, коли змінюється вміст. Відрендеріть один раз, змініть літерал і відрендеріть знову.
 
 ```bash
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 mkdir -p drill-generator
 cat > drill-generator/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -1282,6 +1348,7 @@ EOF
 
 kubectl kustomize drill-generator/
 rm -rf drill-generator
+}
 ```
 
 ### Вправа 4: оберіть правильний інструмент
@@ -1322,6 +1389,8 @@ rm -rf drill-generator
 - [kubernetes.io: kubectl kustomize](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/) — Довідник kubectl kustomize явно каже, що аргумент каталогу має містити `kustomization.yaml`.
 - [kubernetes.io: deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) — Документація Deployment прямо стверджує і вимогу зіставлення міток селектора й шаблона, і незмінність селектора.
 - [kubernetes.io: namespaces](https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/) — Документація просторів імен явно розрізняє об'єкти з простором імен і об'єкти з областю всього кластера.
+- [kubernetes.io: deleting a namespace](https://kubernetes.io/docs/tasks/administer-cluster/namespaces/#deleting-a-namespace) — Документація попереджає, що видалення простору імен видаляє все, що в ньому є.
+- [kubernetes.io: DeleteOptions](https://kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/) — Довідник описує `preconditions`: якщо умову не виконано, видалення не відбувається, а сервер повертає 409 Conflict.
 - [kubernetes.io: update api object kubectl patch](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) — Завдання kubectl patch показує, що списки контейнерів використовують стратегічне злиття з `name` як ключем злиття, і демонструє поведінку злиття списків.
 - [rfc-editor.org: rfc6902](https://www.rfc-editor.org/rfc/rfc6902) — RFC 6902 є основним стандартом, що визначає документи JSON Patch як упорядковані послідовності операцій над JSON-локаціями.
 - [kubernetes.io: kubectl diff](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) — Довідник kubectl diff визначає diff саме в цих термінах і документує `-k/--kustomize`.
