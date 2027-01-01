@@ -144,11 +144,20 @@ cat /sys/block/sda/queue/scheduler
    ```bash
    iostat -xz 1
    ```
-2. В іншому терміналі створіть тимчасовий файл. Після завершення запису `trap` видалить цей файл.
+2. В іншому терміналі створіть тимчасовий файл на диску. В Ubuntu 26.04 каталог `/tmp` може бути на `tmpfs`, тому запис у нього не покаже швидкості диска. Виконайте весь блок у Bash. Він перевірить, чи розміщено файл на блоковому пристрої. Після завершення запису `trap` видалить файл.
    ```bash
-   (testfile=$(mktemp /tmp/iotest.XXXXXX) && trap 'rm -- "$testfile"' EXIT && trap 'exit 1' INT TERM &&
-     findmnt -T "$testfile" -o TARGET,FSTYPE &&
-     dd if=/dev/zero of="$testfile" bs=1M count=1024 conv=fdatasync)
+   (
+     io_file=$(mktemp /var/tmp/iotest.XXXXXX) || exit 1
+     trap 'rm -- "${io_file:?Виконайте весь блок у Bash.}"' EXIT
+     trap 'exit 1' INT TERM
+     findmnt -T "$io_file" -o TARGET,SOURCE,FSTYPE || exit 1
+     device=$(findmnt -nro SOURCE -T "$io_file") || exit 1
+     [[ -b $device && $device != /dev/zram* ]] || {
+       echo 'Зупиніться. Виберіть каталог на диску.' >&2
+       exit 1
+     }
+     dd if=/dev/zero of="${io_file:?Виконайте весь блок у Bash.}" bs=1M count=1024 conv=fdatasync
+   )
    ```
 3. Подивіться, як змінилися показники `%util` та `wkB/s` (швидкість запису).
 4. Перевірте, який процес робить запис:

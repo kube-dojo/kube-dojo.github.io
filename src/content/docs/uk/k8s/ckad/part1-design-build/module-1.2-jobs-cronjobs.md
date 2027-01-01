@@ -669,7 +669,7 @@ Job націлений на шість успішних завершень, до
 
 Ці тренування навмисно короткі, але не ставтеся до них лише як до запам'ятовування. Після кожної команди назвіть поведінку контролера, яку ви очікуєте, перш ніж перевіряти вивід. Ця звичка робить екзаменаційну діагностику швидшою, бо ви помічаєте, коли об'єкт поводиться інакше, ніж життєвий цикл, який ви мали на думці.
 
-Тренування з повторними спробами особливо корисне, бо створює контрольований збій. Збійний Job тут не випадковість; це лабораторний інструмент. Поспостерігайте, як збійні Pod'и накопичуються з `restartPolicy: Never`, як `backoffLimit` обмежує кількість спроб і як `joblab describe job retry-job` підсумовує стан. Коли ви побачили навмисний збій, випадковий збій стає набагато менш загадковим.
+Тренування з повторними спробами особливо корисне, бо створює контрольований збій. Збійний Job тут не випадковість; це лабораторний інструмент. Поспостерігайте, як за умови `restartPolicy: Never` накопичуються об'єкти `Pod` у стані `Failed`, як `backoffLimit` обмежує кількість спроб і як у полі `.status.conditions` з'являється умова `Failed` зі значенням `True` та причиною `BackoffLimitExceeded`. Коли ви побачили навмисний збій, випадковий збій стає набагато менш загадковим.
 
 ```bash
 # Create a job that:
@@ -713,7 +713,7 @@ joblab delete cronjob every-minute
 
 ```bash
 # Create a job that fails and retries
-joblab create -f - <<'EOF'
+joblab create -f - <<'EOF' &&
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -730,10 +730,11 @@ spec:
 EOF
 
 # Wait for the retry policy to finish
-joblab wait --for=condition=failed job/retry-job --timeout=120s && joblab get pods -l job-name=retry-job
+joblab wait --for=condition=failed job/retry-job --timeout=180s &&
+joblab get pods -l batch.kubernetes.io/job-name=retry-job &&
 
 # Check job status
-joblab describe job retry-job | grep -A5 Conditions
+joblab get job retry-job -o jsonpath='failed={.status.failed}{"\n"}{range .status.conditions[*]}{.type}={.status} {.reason}{"\n"}{end}' &&
 
 # Cleanup
 joblab delete job retry-job
