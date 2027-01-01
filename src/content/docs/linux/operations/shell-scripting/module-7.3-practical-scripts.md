@@ -167,7 +167,7 @@ A cron job does not inherit the interactive shell you used while writing the scr
 
 ## Error Handling Patterns
 
-Error handling in shell is less about catching exceptions and more about refusing to continue after a broken assumption. Bash will happily keep running after many failed commands unless you tell it otherwise. Pipelines add another trap: by default, the pipeline status often reflects the last command, not the command that corrupted the input. A practical script needs strict defaults, narrow exceptions, and exit codes that callers can trust.
+Error handling in shell is less about catching exceptions and more about refusing to continue after a broken assumption. Bash will happily keep running after many failed commands unless you tell it otherwise. By default, Bash uses the last command's exit status for a pipeline, so a successful final command can hide an earlier failure. A practical script needs strict defaults, narrow exceptions, and exit codes that callers can trust.
 
 Strict mode is the usual starting point, but it is not a magic shield. `set -e` has edge cases around conditionals, subshells, and commands whose non-zero status is expected. That means you should combine strict mode with explicit checks around operations where failure is part of the control flow. The pattern is not "never allow a command to fail"; the pattern is "never let an unexpected failure look like success."
 
@@ -175,9 +175,9 @@ Strict mode is the usual starting point, but it is not a magic shield. `set -e` 
 #!/bin/bash
 set -euo pipefail
 
-# -e: Exit on any error
+# -e: Exit on a failed standalone command or pipeline, with exceptions such as if tests
 # -u: Exit on undefined variable
-# -o pipefail: Exit on pipe failure
+# -o pipefail: Use the rightmost nonzero status in a pipeline, or zero if all succeed
 
 # Sometimes you want to handle errors yourself
 set +e  # Temporarily disable
@@ -196,18 +196,23 @@ The temporary `set +e` block is useful when a command communicates information t
 
 ### Knowledge Check
 
-You are writing a deployment script that pipes a configuration file through `sed` and then applies it with `kubectl`. During a test run, the `sed` command fails due to a syntax error, but the script continues and applies an empty configuration, bringing down the application. Which bash setting would have prevented this, and how does it work?
+Your deployment script pipes the output of `sed` into `kubectl apply`. Try this harmless stand-in, where `false` represents a failed render and `printf` marks the start of the deployment step.
+
+```bash
+false | printf 'DOWNSTREAM RAN\n'
+```
+
+Does the message print? What status does the pipeline return by default and with `set -o pipefail`? How would you keep the deployment from starting if the render fails?
 
 <details>
 <summary>Show Answer</summary>
 
-Three separate options are typically combined as `set -euo pipefail` to prevent these exact scenarios.
+**The message prints in both cases.** Bash starts both commands and waits for them to finish before reporting the pipeline status.
 
-- **`-e`** (errexit): Causes the script to exit immediately if any command returns a non-zero status.
-- **`-u`** (nounset): Causes the script to exit if an undefined variable is referenced.
-- **`-o pipefail`**: Ensures that a pipeline returns the exit code of the rightmost command that failed, rather than the last command in the chain.
+- **Default Bash** returns `0` because `printf` succeeds.
+- **With `pipefail`** the pipeline returns `1` from `false`, the rightmost command that failed. Adding `set -e` makes the script exit after this standalone pipeline, when `printf` has already run.
 
-**Why this matters**: By default, bash pipelines only evaluate the exit code of the final command in the chain. If `sed` fails but `kubectl` succeeds in applying the resulting empty input, the pipeline succeeds and the script continues. This seemingly small configuration detail is the difference between a safely aborted deployment and a catastrophic production outage. Using `set -o pipefail` ensures the script halts and reports the pipeline failure immediately, preventing destructive downstream actions from occurring.
+Compare that with `false && printf 'DOWNSTREAM RAN\n'`. The message never prints because `&&` runs the next command only on success. Render to a temporary file first, then validate the result. Start `kubectl apply` only if both steps succeed.
 
 </details>
 
@@ -803,9 +808,9 @@ Here is the practical flow. First, decide whether the script changes anything ou
 ## Quiz
 
 <details>
-<summary>Your team owns a deployment script that renders YAML with <code>sed</code>, pipes it into <code>k apply</code>, and sometimes reports success even when the rendered file is empty. What should you inspect first, and why?</summary>
+<summary>Your team owns a deployment script that renders YAML with <code>sed</code>, pipes it into <code>k apply</code>, and sometimes reports success even when the render fails. What should you inspect first, and why?</summary>
 
-Inspect whether the script uses `set -euo pipefail` and whether the render step is checked before `k apply` runs. Without `pipefail`, the pipeline can appear successful if the final command returns zero even though an earlier command failed. You should also add validation that the rendered YAML is non-empty and structurally plausible before applying it. The fix protects the deployment path by refusing to convert a rendering failure into a cluster change.
+Check whether `pipefail` is enabled. Otherwise a successful `k apply` masks the failed render. Even with `pipefail`, both commands start. Split the steps so the script checks that `sed` succeeded and the YAML is non-empty and valid before calling `k apply`.
 </details>
 
 <details>
@@ -1083,12 +1088,12 @@ Failure layer: host environment, not the logging function. Next action: print `P
 
 </details>
 
-**Card B: Empty apply, exit zero.** A deploy script runs `sed` on a manifest and pipes the result to `k apply`. `sed` exits non-zero. The script still reports success and the live object is empty.
+**Card B: Failed render, exit zero.** A deploy script pipes the output of `sed` into `k apply`. The render fails after producing partial output, but `k apply` exits zero and the pipeline reports success.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: the pipeline status ignored the earlier command. Next action: enable `pipefail`, then refuse to apply until the rendered manifest is non-empty.
+The last command masked the render failure. Enable `pipefail` to expose it. To keep partial output out of the cluster, run `k apply` separately, only after rendering and validation succeed.
 
 </details>
 
@@ -1117,6 +1122,7 @@ Failure layer: two command paths. Next action: send both preview and execute thr
 ## Sources
 
 - [ShellCheck](https://www.shellcheck.net/) — Lint your scripts before production use.
+- [GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html) — See “Pipelines,” “Lists of Commands,” and “The Set Builtin” for pipeline status, `&&`, and `-e`.
 - [Bash Strict Mode](http://redsymbol.net/articles/unofficial-bash-strict-mode/) — Background on `set -euo pipefail` behavior and tradeoffs.
 - [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html) — Practical shell style guidance for maintainable scripts.
 - [Pure Bash Bible](https://github.com/dylanaraps/pure-bash-bible) — Reference examples for Bash-only techniques.
