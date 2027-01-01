@@ -41,10 +41,7 @@ const dailyBanner = resolveDailyBanner({
   entryFilePath,
   isUk,
 });
-const pageNotice = resolvePageNotice({
-  pathname: Astro.url.pathname,
-  entryFilePath,
-});
+const pageNotice = resolvePageNotice(Astro.url.pathname);
 // Strip 'uk/' prefix from parts so breadcrumbs work the same way
 const rawParts = route.id.split('/').filter(Boolean);
 const parts = (rawParts[0] === 'uk') ? rawParts.slice(1) : rawParts;

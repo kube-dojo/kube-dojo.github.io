@@ -1,191 +1,290 @@
 // @vitest-environment node
-import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { transform } from '@astrojs/compiler-rs';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { Window } from 'happy-dom';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createServer, type ViteDevServer } from 'vite';
 import { normalizeNoticePathname, resolvePageNotice } from '../src/components/page-notice';
-import { PAGE_NOTICES, type PageNotice } from '../src/data/page-notices';
+import type { PageNotice } from '../src/data/page-notices';
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const REPO_ROOT = resolve(import.meta.dirname, '..');
+const PAGE_NOTICES_FILE = resolve(REPO_ROOT, 'src/data/page-notices.ts');
+
 const ADVANCED_MERGING_ROUTE = '/prerequisites/git-deep-dive/module-2-advanced-merging/';
-const ADVANCED_MERGING_FILE =
-  'src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md';
+const UK_ADVANCED_MERGING_ROUTE = `/uk${ADVANCED_MERGING_ROUTE}`;
+const OTHER_LESSON_ROUTE = '/prerequisites/git-deep-dive/module-1-git-internals/';
 
-function sha256Bytes(bytes: Uint8Array): string {
-  return createHash('sha256').update(bytes).digest('hex');
+const EXPECTED_HEADING = 'Be careful with the hands-on exercise';
+const EXPECTED_PARAGRAPHS = [
+  'If its setup fails, or if you continue in a new terminal, later steps run in whatever folder you are in. They can overwrite files there, such as README.md or configmap.yaml, and change the settings and commits of your own Git repository. We are repairing the exercise.',
+  'Until the repair is online, run it only in a new virtual machine or container that you can throw away and that has no access to files or repositories you need. Folders of your computer that are mounted into it count too. Everyone else: read the exercise, but run none of its commands from Setup to Cleanup.',
+];
+
+const TITLE_COMPONENTS = [
+  ['live PageTitle', 'src/components/PageTitle.astro'],
+  ['design-preview PageTitle', 'src/design-preview/PageTitle.astro'],
+] as const;
+
+type AstroComponent = Parameters<AstroContainer['renderToString']>[0];
+
+interface RenderPageTitleOptions {
+  pathname: string;
+  filePath: string;
+  title: string;
+  revisionPending?: boolean;
 }
 
-describe('digest-pinned page notices (#4964)', () => {
-  it('returns the notice when the page file matches the pinned digest and clears it for any other digest (defect class: missing exercise warning on affected digest or stale warning surviving repair)', () => {
-    const tmp = mkdtempSync(join(tmpdir(), 'kd-page-notice-fixture-'));
-    try {
-      const fullPath = join(tmp, ADVANCED_MERGING_FILE);
-      mkdirSync(dirname(fullPath), { recursive: true });
-      const affectedBytes = Buffer.from('# Advanced Merging\nunsafe exercise fixture\n', 'utf8');
-      const affectedDigest = sha256Bytes(affectedBytes);
-      writeFileSync(fullPath, affectedBytes);
+function createTitleRenderServer(options: { emptyNotices?: boolean } = {}): Promise<ViteDevServer> {
+  const { emptyNotices = false } = options;
+  return createServer({
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [
+      {
+        name: 'page-title-render-harness',
+        enforce: 'pre',
+        resolveId(id) {
+          if (id === 'astro:content') return '\0virtual:astro-content';
+          if (id === '#kubedojo-progress-routes') return '\0virtual:progress-routes';
+          if (id === '#kubedojo-progress-navigation') return '\0virtual:progress-navigation';
+          if (id === 'virtual:starlight/user-config') return '\0virtual:starlight-config';
+          if (/[?&]astro&type=(style|script)/.test(id)) return '\0virtual:empty';
+          return null;
+        },
+        load(id) {
+          if (id === '\0virtual:empty') return '';
+          if (id === '\0virtual:astro-content') {
+            return 'export async function getCollection() { return []; }';
+          }
+          if (id === '\0virtual:progress-routes') {
+            return 'export const routes = [];';
+          }
+          if (id === '\0virtual:progress-navigation') {
+            return 'export const getSidebarFromConfig = () => []; export const flattenSidebar = () => [];';
+          }
+          if (id === '\0virtual:starlight-config') {
+            return 'export default { sidebar: [] };';
+          }
+          if (emptyNotices && id === PAGE_NOTICES_FILE) {
+            return 'export const PAGE_NOTICES = [];';
+          }
+          if (id.endsWith('.astro')) {
+            return transform(readFileSync(id, 'utf8'), {
+              filename: id,
+              internalURL: '@astrojs/runtime/compiler-runtime',
+              resultScopedSlot: true,
+              resolvePath: (specifier: string) => specifier,
+            }).code;
+          }
+          return null;
+        },
+      },
+    ],
+  });
+}
 
-      const fixtureNotices: readonly PageNotice[] = [
+async function renderPageTitle(
+  container: AstroContainer,
+  component: AstroComponent,
+  { pathname, filePath, title, revisionPending = false }: RenderPageTitleOptions,
+): Promise<string> {
+  return container.renderToString(component, {
+    request: new Request(`https://kube-dojo.github.io${pathname}`),
+    locals: {
+      starlightRoute: {
+        id: pathname.replace(/^\/|\/$/g, ''),
+        entry: {
+          filePath,
+          data: {
+            title,
+            ...(revisionPending ? { revision_pending: true } : {}),
+          },
+        },
+      },
+    },
+  });
+}
+
+function withParsedHtml<T>(html: string, fn: (doc: Document) => T): T {
+  const win = new Window({
+    settings: {
+      disableJavaScriptEvaluation: true,
+      disableCSSFileLoading: true,
+      disableJavaScriptFileLoading: true,
+      disableIframePageLoading: true,
+    },
+  });
+  try {
+    const doc = new win.DOMParser().parseFromString(html, 'text/html') as unknown as Document;
+    return fn(doc);
+  } finally {
+    win.close();
+  }
+}
+
+function accessibleLabelText(el: Element): string {
+  const clone = el.cloneNode(true) as Element;
+  for (const hidden of clone.querySelectorAll('[aria-hidden="true"]')) {
+    hidden.remove();
+  }
+  return (clone.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function findLabelledWarnings(doc: Document): Element[] {
+  return [...doc.querySelectorAll('aside')].filter((aside) => {
+    const labelledBy = aside.getAttribute('aria-labelledby');
+    if (!labelledBy) return false;
+    const ids = labelledBy.trim().split(/\s+/).filter(Boolean);
+    if (ids.length === 0) return false;
+    return ids.every((id) => {
+      const labelEl = doc.getElementById(id);
+      return labelEl !== null && aside.contains(labelEl);
+    });
+  });
+}
+
+function nonDailyAsides(doc: Document): Element[] {
+  return [...doc.querySelectorAll('aside')].filter((aside) => !aside.hasAttribute('data-daily-banner'));
+}
+
+describe('route-based page notice lookup (#4964)', () => {
+  it('normalizes slashes while keeping /uk/ distinct and returns null for an empty list (defect class: route mismatch or notice leaking across locales)', () => {
+    const fixture: readonly PageNotice[] = [
+      {
+        pathname: ADVANCED_MERGING_ROUTE,
+        heading: 'Fixture heading',
+        paragraphs: ['Fixture paragraph.'],
+      },
+    ];
+
+    expect(normalizeNoticePathname('prerequisites/git-deep-dive/module-2-advanced-merging')).toBe(
+      ADVANCED_MERGING_ROUTE,
+    );
+    expect(normalizeNoticePathname(UK_ADVANCED_MERGING_ROUTE)).toBe(UK_ADVANCED_MERGING_ROUTE);
+    expect(
+      resolvePageNotice('prerequisites/git-deep-dive/module-2-advanced-merging', fixture),
+    ).toEqual(fixture[0]);
+    expect(resolvePageNotice(UK_ADVANCED_MERGING_ROUTE, fixture)).toBeNull();
+    expect(resolvePageNotice(OTHER_LESSON_ROUTE, fixture)).toBeNull();
+    expect(resolvePageNotice(ADVANCED_MERGING_ROUTE, [])).toBeNull();
+  });
+});
+
+describe('rendered page notices in PageTitle templates (#4964)', () => {
+  let liveServer: ViteDevServer;
+  let emptyServer: ViteDevServer;
+  let container: AstroContainer;
+  const liveComponents = new Map<string, AstroComponent>();
+  const emptyComponents = new Map<string, AstroComponent>();
+
+  beforeAll(async () => {
+    liveServer = await createTitleRenderServer();
+    emptyServer = await createTitleRenderServer({ emptyNotices: true });
+    container = await AstroContainer.create();
+    for (const [, componentPath] of TITLE_COMPONENTS) {
+      const absPath = resolve(REPO_ROOT, componentPath);
+      liveComponents.set(componentPath, (await liveServer.ssrLoadModule(absPath)).default);
+      emptyComponents.set(componentPath, (await emptyServer.ssrLoadModule(absPath)).default);
+    }
+  }, 60_000);
+
+  afterAll(async () => {
+    await Promise.all([liveServer?.close(), emptyServer?.close()]);
+  });
+
+  describe.each(TITLE_COMPONENTS)('%s', (_label, componentPath) => {
+    it('renders exactly one labelled warning directly after the title on the English Advanced Merging route (defect class: missing, unlabelled, or misplaced exercise warning in rendered HTML)', async () => {
+      const component = liveComponents.get(componentPath)!;
+      const html = await renderPageTitle(container, component, {
+        pathname: ADVANCED_MERGING_ROUTE,
+        filePath: 'src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md',
+        title: 'Module 2: Advanced Merging',
+      });
+
+      withParsedHtml(html, (doc) => {
+        const h1 = doc.querySelector('h1');
+        expect(h1?.textContent?.trim()).toBe('Module 2: Advanced Merging');
+
+        const warnings = findLabelledWarnings(doc);
+        expect(warnings).toHaveLength(1);
+        expect(nonDailyAsides(doc)).toHaveLength(1);
+
+        const warning = warnings[0]!;
+        expect(h1?.nextElementSibling).toBe(warning);
+
+        const labelIds = warning.getAttribute('aria-labelledby')!.trim().split(/\s+/);
+        const labelText = labelIds
+          .map((id) => accessibleLabelText(doc.getElementById(id)!))
+          .join(' ');
+        expect(labelText).toBe(EXPECTED_HEADING);
+
+        const paragraphs = [...warning.querySelectorAll('p')].map((p) =>
+          (p.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        );
+        expect(paragraphs).toEqual(EXPECTED_PARAGRAPHS);
+        expect(warning.querySelectorAll('script')).toHaveLength(0);
+      });
+
+      // Even when another banner (such as RevisionBanner) is rendered, the warning stays directly after the title.
+      const withRevisionHtml = await renderPageTitle(container, component, {
+        pathname: ADVANCED_MERGING_ROUTE,
+        filePath: 'src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md',
+        title: 'Module 2: Advanced Merging',
+        revisionPending: true,
+      });
+
+      withParsedHtml(withRevisionHtml, (doc) => {
+        const h1 = doc.querySelector('h1');
+        const warnings = findLabelledWarnings(doc);
+        expect(warnings).toHaveLength(1);
+        expect(h1?.nextElementSibling).toBe(warnings[0]);
+      });
+    });
+
+    it('renders no warning on the Ukrainian route or another lesson (defect class: warning leaks onto repaired Ukrainian page or unrelated lessons)', async () => {
+      const component = liveComponents.get(componentPath)!;
+      const cases: RenderPageTitleOptions[] = [
         {
-          pathname: ADVANCED_MERGING_ROUTE,
-          sha256: affectedDigest,
-          heading: 'Be careful with the hands-on exercise',
-          paragraphs: [
-            'First safety warning paragraph.',
-            'Second safety guidance paragraph.',
-          ],
+          pathname: UK_ADVANCED_MERGING_ROUTE,
+          filePath: 'src/content/docs/uk/prerequisites/git-deep-dive/module-2-advanced-merging.md',
+          title: 'Модуль 2: Розширене злиття',
+        },
+        {
+          pathname: OTHER_LESSON_ROUTE,
+          filePath: 'src/content/docs/prerequisites/git-deep-dive/module-1-git-internals.md',
+          title: 'Module 1: Git Internals',
         },
       ];
 
-      // Matching digest -> notice is active.
-      const active = resolvePageNotice({
-        pathname: ADVANCED_MERGING_ROUTE,
-        entryFilePath: ADVANCED_MERGING_FILE,
-        notices: fixtureNotices,
-        rootDir: tmp,
-      });
-      expect(active).toEqual(fixtureNotices[0]);
-
-      // Path normalization tolerates missing leading/trailing slashes.
-      expect(
-        resolvePageNotice({
-          pathname: 'prerequisites/git-deep-dive/module-2-advanced-merging',
-          entryFilePath: ADVANCED_MERGING_FILE,
-          notices: fixtureNotices,
-          rootDir: tmp,
-        }),
-      ).toEqual(fixtureNotices[0]);
-
-      // Any single-byte change (simulating #5207 landing) clears the notice automatically.
-      writeFileSync(fullPath, Buffer.concat([affectedBytes, Buffer.from('\n')]));
-      expect(
-        resolvePageNotice({
-          pathname: ADVANCED_MERGING_ROUTE,
-          entryFilePath: ADVANCED_MERGING_FILE,
-          notices: fixtureNotices,
-          rootDir: tmp,
-        }),
-      ).toBeNull();
-    } finally {
-      rmSync(tmp, { recursive: true, force: true });
-    }
-  });
-
-  it('resolves the live English Advanced Merging notice strictly by the live file digest so #5207 clears it without touching this test (defect class: live notice out of sync with live lesson bytes)', () => {
-    const configured = PAGE_NOTICES.find(
-      (entry) => normalizeNoticePathname(entry.pathname) === ADVANCED_MERGING_ROUTE,
-    );
-    expect(configured).toBeDefined();
-
-    const liveBytes = readFileSync(resolve(repoRoot, ADVANCED_MERGING_FILE));
-    const liveDigest = sha256Bytes(liveBytes);
-    const resolved = resolvePageNotice({
-      pathname: ADVANCED_MERGING_ROUTE,
-      entryFilePath: ADVANCED_MERGING_FILE,
-      rootDir: repoRoot,
+      for (const routeCase of cases) {
+        const html = await renderPageTitle(container, component, routeCase);
+        withParsedHtml(html, (doc) => {
+          expect(doc.querySelector('h1')?.textContent?.trim()).toBe(routeCase.title);
+          expect(findLabelledWarnings(doc)).toHaveLength(0);
+          expect(nonDailyAsides(doc)).toHaveLength(0);
+          expect(doc.body.textContent ?? '').not.toContain(EXPECTED_HEADING);
+          expect(doc.body.textContent ?? '').not.toContain('overwrite files');
+        });
+      }
     });
 
-    if (liveDigest === configured!.sha256.trim().toLowerCase()) {
-      expect(resolved).toEqual(configured);
-      expect(resolved?.heading.trim().length).toBeGreaterThan(0);
-      expect(resolved?.paragraphs.length).toBeGreaterThanOrEqual(2);
-    } else {
-      expect(resolved).toBeNull();
-    }
-
-    // Even while the live file matches, a modified copy with one changed byte clears the live notice.
-    const tmp = mkdtempSync(join(tmpdir(), 'kd-page-notice-live-changed-'));
-    try {
-      const fullPath = join(tmp, ADVANCED_MERGING_FILE);
-      mkdirSync(dirname(fullPath), { recursive: true });
-      writeFileSync(fullPath, Buffer.concat([liveBytes, Buffer.from('\n')]));
-      expect(
-        resolvePageNotice({
-          pathname: ADVANCED_MERGING_ROUTE,
-          entryFilePath: ADVANCED_MERGING_FILE,
-          rootDir: tmp,
-        }),
-      ).toBeNull();
-    } finally {
-      rmSync(tmp, { recursive: true, force: true });
-    }
-  });
-
-  it('returns null without reading disk on the Ukrainian mirror and all other routes (defect class: exercise warning leaks onto repaired Ukrainian page or unrelated lessons)', () => {
-    let reads = 0;
-    const failOnRead = () => {
-      reads += 1;
-      throw new Error('unexpected disk read for route with no configured notice');
-    };
-
-    const unaffectedRoutes = [
-      `/uk${ADVANCED_MERGING_ROUTE}`,
-      '/prerequisites/git-deep-dive/module-1-git-internals/',
-      '/prerequisites/git-deep-dive/',
-      '/k8s/cka/part2-workloads-scheduling/module-2.1-pods/',
-      '/',
-    ];
-
-    for (const pathname of unaffectedRoutes) {
-      expect(
-        resolvePageNotice({
-          pathname,
-          entryFilePath: ADVANCED_MERGING_FILE,
-          readBytes: failOnRead,
-        }),
-      ).toBeNull();
-    }
-    expect(reads).toBe(0);
-    expect(normalizeNoticePathname(`/uk${ADVANCED_MERGING_ROUTE}`)).toBe(
-      `/uk${ADVANCED_MERGING_ROUTE}`,
-    );
-  });
-
-  it('fails closed when a matched route has a missing or unreadable source file (defect class: build loader change silently drops a safety notice)', () => {
-    expect(() =>
-      resolvePageNotice({
+    it('renders no warning on the English route when the notice list is empty (defect class: warning remains rendered after #5207 removes its entry)', async () => {
+      const component = emptyComponents.get(componentPath)!;
+      const html = await renderPageTitle(container, component, {
         pathname: ADVANCED_MERGING_ROUTE,
-        entryFilePath: undefined,
-      }),
-    ).toThrow(/missing route\.entry\.filePath/);
+        filePath: 'src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md',
+        title: 'Module 2: Advanced Merging',
+      });
 
-    expect(() =>
-      resolvePageNotice({
-        pathname: ADVANCED_MERGING_ROUTE,
-        entryFilePath: '   ',
-      }),
-    ).toThrow(/missing route\.entry\.filePath/);
-
-    expect(() =>
-      resolvePageNotice({
-        pathname: ADVANCED_MERGING_ROUTE,
-        entryFilePath: 'src/content/docs/does-not-exist.md',
-        rootDir: repoRoot,
-      }),
-    ).toThrow(/failed to read source file/);
-  });
-
-  it('wires PageNoticeBanner directly under the title using the raw pathname and ships accessible, script-free markup (defect class: notice placed below other banners, strips /uk/, or lacks screen-reader label)', () => {
-    const pageTitleSrc = readFileSync(resolve(repoRoot, 'src/components/PageTitle.astro'), 'utf8');
-    expect(pageTitleSrc).toMatch(/resolvePageNotice\(\s*\{[\s\S]*pathname:\s*Astro\.url\.pathname/);
-    const titlePos = pageTitleSrc.indexOf('<h1 id={PAGE_TITLE_ID}');
-    const noticePos = pageTitleSrc.indexOf('<PageNoticeBanner');
-    const revisionPos = pageTitleSrc.indexOf('<RevisionBanner');
-    const dailyPos = pageTitleSrc.indexOf('<DailyBanner');
-    expect(titlePos).toBeGreaterThan(-1);
-    expect(noticePos).toBeGreaterThan(titlePos);
-    expect(noticePos).toBeLessThan(revisionPos);
-    expect(noticePos).toBeLessThan(dailyPos);
-
-    const bannerSrc = readFileSync(
-      resolve(repoRoot, 'src/components/PageNoticeBanner.astro'),
-      'utf8',
-    );
-    expect(bannerSrc).toMatch(/<aside\b[^>]*aria-labelledby="kd-page-notice-heading"/);
-    expect(bannerSrc).toMatch(/<h2\b[^>]*id="kd-page-notice-heading"/);
-    expect(bannerSrc).not.toMatch(/<script\b/i);
-    expect(bannerSrc).not.toMatch(/count\.js|goatcounter/i);
+      withParsedHtml(html, (doc) => {
+        expect(doc.querySelector('h1')?.textContent?.trim()).toBe('Module 2: Advanced Merging');
+        expect(findLabelledWarnings(doc)).toHaveLength(0);
+        expect(nonDailyAsides(doc)).toHaveLength(0);
+        expect(doc.body.textContent ?? '').not.toContain(EXPECTED_HEADING);
+        expect(doc.body.textContent ?? '').not.toContain('overwrite files');
+      });
+    });
   });
 });
