@@ -1,0 +1,102 @@
+name: ONE SECOND gate
+
+# Stops a pull request that makes a page slower for a reader on a phone. It measures the merge
+# commit and its first parent, the main it merges into, so only this pull request can differ.
+# A page that was slow before is a note. Not a required check: the paths filter would block
+# every other pull request.
+on:
+  pull_request:
+    branches:
+      - main
+    # What the build reads for the pages. The two status pages also read records under docs/;
+    # a change of records alone does not start this.
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'vendor/**'
+      - 'docs/pins/**'
+      - 'astro.config.mjs'
+      - 'scripts/progress-integration.mjs'
+      - 'scripts/quality/exam-version-marker.mjs'
+      - 'scripts/quality/route-manifest-*'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.npmrc'
+      - '.node-version'
+      - 'tsconfig.json'
+
+permissions: {}
+
+concurrency:
+  group: one-second-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.site }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [main, pr]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the status pages read the history
+      - if: matrix.site == 'main'
+        run: git checkout --detach HEAD^1
+      # As in build-check.yml, with the rendered lessons that the last deploy stored.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        id: node
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm rebuild esbuild sharp --ignore-scripts=false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: node_modules/.astro/data-store
+          key: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-${{ github.sha }}
+          restore-keys: content-store-node${{ steps.node.outputs.node-version }}-${{ hashFiles('astro.config.mjs', 'package.json', 'package-lock.json', '.npmrc', 'tsconfig.json', 'vendor/**', 'docs/pins/**', 'scripts/**/*.mjs', 'scripts/**/*.ts', 'src/**', '!src/content/docs/**', '!src/data/daily/**') }}-
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: site-${{ matrix.site }}
+          path: dist
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  measure:
+    name: Compare part ${{ matrix.part }}
+    needs: build
+    # Also after a failed build or download, to say that nothing was measured.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: site-*
+          path: sites
+      - run: node scripts/one-second/gate.mjs sites/site-main sites/site-pr "$PART/4"
+        env:
+          PART: ${{ matrix.part }}
