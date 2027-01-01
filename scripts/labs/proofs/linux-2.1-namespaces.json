@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "c4751bd72a7037ed1f2987c0c274e79f5bd7abb41ad86d7d63c3c39b6508bee6",
+  "page_sha256": "47542d220bbdfb9bfb7978593b323d8c2e0f01aa02922b995fdb3e66d76ed4cd",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 634,
+      "line": 669,
       "lang": "bash",
       "sha256": "6e2f87746a3578e029f862d4ccc3e5c7d90e395f9f0f100148f86a7cdeea9216",
       "statements": 1,
@@ -24,7 +24,7 @@
     {
       "n": 2,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 666,
+      "line": 701,
       "lang": "bash",
       "sha256": "16ca1cf5a1796ffbb6088d1c337baae0aa338f7ff443b128bd588c673ba8d818",
       "statements": 1,
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 684,
+      "line": 719,
       "lang": "bash",
       "sha256": "7f291bcc3cbbf134c1cc5a5cd202cae8d90a4b963bc1b2b8bb4142716bcdff79",
       "statements": 2,
@@ -50,7 +50,7 @@
     {
       "n": 4,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 700,
+      "line": 735,
       "lang": "bash",
       "sha256": "bc5cd18f088417044d34dc5040ecb06bbb714725fc578cbed75aa87f271d1ace",
       "statements": 1,
@@ -62,7 +62,7 @@
     {
       "n": 5,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 719,
+      "line": 754,
       "lang": "bash",
       "sha256": "6e1e5699d34c33eb50faad698a3978a05ff3fe32a8018aa3e19093aa8ef79ae1",
       "statements": 1,
@@ -78,7 +78,7 @@
     {
       "n": 6,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 733,
+      "line": 768,
       "lang": "bash",
       "sha256": "5dc158faad4bb6358c36e0a326d500ff0849645248d63165a7da900add0e4035",
       "statements": 1,
@@ -90,7 +90,7 @@
     {
       "n": 7,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 744,
+      "line": 779,
       "lang": "bash",
       "sha256": "c1c520cd73ec093bcf70b0f2e498fbafea035c2fe79ddce9aff11f58ec0a8bf2",
       "statements": 1,
@@ -102,7 +102,7 @@
     {
       "n": 8,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 751,
+      "line": 786,
       "lang": "bash",
       "sha256": "820d7af98c4ac1da9591c809470ca66027f111cada3f7d16ec92349a6eab9ed3",
       "statements": 1,
@@ -117,7 +117,7 @@
     {
       "n": 9,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 770,
+      "line": 805,
       "lang": "bash",
       "sha256": "5a2831ecadfac75eb9f4d7673d727c09cc92e51d667ad19b620fbeb139558645",
       "statements": 1,
@@ -134,7 +134,7 @@
     {
       "n": 10,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 783,
+      "line": 818,
       "lang": "bash",
       "sha256": "ae4a69d44bcb409b96751ec04503d1302fa1878a1086e79c97b739d861c9ff4a",
       "statements": 1,
@@ -151,7 +151,7 @@
     {
       "n": 11,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 795,
+      "line": 830,
       "lang": "bash",
       "sha256": "d319a35b5fdcbea42838aaa79d51290798a8bd1a9b4c2a09af03830405ced27a",
       "statements": 1,
@@ -163,7 +163,7 @@
     {
       "n": 12,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 802,
+      "line": 837,
       "lang": "bash",
       "sha256": "e76ce7f1e2d524e974deb4244d5388f4cfb3c27a70b7429f7e4d53597ebc7b1a",
       "statements": 1,
@@ -175,7 +175,7 @@
     {
       "n": 13,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 822,
+      "line": 857,
       "lang": "bash",
       "sha256": "f7c30bfed7d1af42316ce743f6bef69b82fd019271d5d6cacd0a576dfa5124aa",
       "statements": 1,
@@ -193,7 +193,7 @@
     {
       "n": 14,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 842,
+      "line": 877,
       "lang": "bash",
       "sha256": "7752c29b0d7e24a1011ff68f6ea4bd5b2e6352199707c8d190b86a805c10cdea",
       "statements": 1,
@@ -205,7 +205,7 @@
     {
       "n": 15,
       "heading": "Task 5: Root Without Power",
-      "line": 862,
+      "line": 897,
       "lang": "bash",
       "sha256": "9c8a6775f9530c6011f9aad859e2f407f88a98a93905e14c8ed72e0533f58595",
       "statements": 1,
@@ -221,7 +221,7 @@
     {
       "n": 16,
       "heading": "Task 5: Root Without Power",
-      "line": 880,
+      "line": 915,
       "lang": "bash",
       "sha256": "5ac8499eb1042c2d4d7cf4259f2ff615ff288e69ee539e116e284ad49729c1c0",
       "statements": 1,
@@ -236,7 +236,7 @@
     {
       "n": 17,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 899,
+      "line": 934,
       "lang": "bash",
       "sha256": "6fd6ff0809cf0843fab91554965917c258f6f75d80a583008a7c8ba38daaf416",
       "statements": 1,
@@ -248,7 +248,7 @@
     {
       "n": 18,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 953,
+      "line": 988,
       "lang": "bash",
       "sha256": "292024539d8045ea14ec79203368236cb18932d3f2c2670f18ac60ce689d6f99",
       "statements": 1,
@@ -262,7 +262,7 @@
     {
       "n": 19,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 976,
+      "line": 1011,
       "lang": "bash",
       "sha256": "8e3ed2c1818905fe4431f6de22ada56220e2d40dba8128eadbf2aaf4c6fe9d05",
       "statements": 1,
@@ -279,7 +279,7 @@
     {
       "n": 20,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 998,
+      "line": 1033,
       "lang": "bash",
       "sha256": "d55d8b6a0328b64b3e11e57bd48a129749aa12450a35b4335b4cdcc03ae01fe1",
       "statements": 1,
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 1016,
+      "line": 1051,
       "lang": "bash",
       "sha256": "bec58e9982bc1dd06e62483bea3dd409a184080e6a8794fed55f58c5d37250f3",
       "statements": 1,
@@ -308,7 +308,7 @@
     {
       "n": 22,
       "heading": "Task 7: How Much May These Pods Share?",
-      "line": 1026,
+      "line": 1061,
       "lang": "text",
       "sha256": "adb8d6622ceaace52660e44cd08af2cdf7aa1debd0a7c7ba23a132e0825f54a0",
       "run": "skip",
@@ -317,7 +317,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1063,
+      "line": 1100,
       "lang": "bash",
       "sha256": "2ddf7e03e0f7ff9b28553dd53411422aed3befcdda39c0b267a2a6b1fc7c9b58",
       "statements": 2,
@@ -332,7 +332,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1078,
+      "line": 1115,
       "lang": "bash",
       "sha256": "bd3e8b23c83aab8802d4d14cd9ec41ca08da0ec56b224373e705c72f4f8e2d6b",
       "statements": 1,
@@ -342,7 +342,8 @@
       ],
       "verify": [
         "out=$( LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\"",
-        "out=$( LAB=$(mktemp -d /tmp/ns-lab.XXXXXX); . \"$__lp_out/b24s1.sh\"; rc=$?; rmdir \"$LAB\"; exit $rc ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\""
+        "out=$( LAB=$(mktemp -d /tmp/ns-lab.XXXXXX); . \"$__lp_out/b24s1.sh\"; rc=$?; rmdir \"$LAB\"; exit $rc ); rc=$?; echo \"exit $rc: $out\"; [ $rc -ne 0 ] && ! grep -qx clean <<< \"$out\"",
+        "set -eo pipefail\npage=$GITHUB_WORKSPACE/src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md; o=\"$__lp_out/examples\"; box=ns-example-${RANDOM}${RANDOM}; before=$(hostname)\nawk '/^## Hands-On/{exit} /^```bash/{p=1;print \"echo \\\"#### \" ++n \"\\\"\";next} /^```/{p=0} p' \"$page\" | sed \"s/<CONTAINER_NAME>/$box/g\" > \"$o.sh\"\ntest \"$(grep -c '^echo \"####' \"$o.sh\")\" = 18\nenv -u LAB -u NS bash --noprofile --norc \"$o.sh\" > \"$o.log\" 2>&1 || { cat \"$o.log\"; docker rm -f \"$box\"; exit 1; }\ncat \"$o.log\"\npart() { awk -v n=\"#### $1\" '/^####/{p=($0==n);next} p' \"$o.log\"; }\ntest \"$(part 2 | grep -c ' shared ')\" = 8\npart 3 | grep -Eq 'NS +TYPE +NPROCS +PID'\ntest \"$(part 4 | wc -l)\" = 5\npart 4 | tail -n 1 | grep -Eq '^root +1 +0 .* ps -ef$'\npart 5 | grep -Eq '^lo +DOWN *$'\npart 5 | grep -Eq '^lo +UNKNOWN +127[.]0[.]0[.]1/8'\nif part 5 | grep -Eq '^(default|[0-9])'; then exit 1; fi\ntest \"$(part 6 | grep -Ec '^/mnt +tmpfs +tmpfs')\" = 1\npart 7 | grep -Eqx '/ +shared'\npart 8 | grep -qx 'inside:  box-1'\npart 8 | grep -qx \"outside: $before\"\ntest \"$(hostname)\" = \"$before\"\npart 9 | sed -n '/^inside/,/^outside/p' | grep -Eq ' 4096 '\nif part 9 | sed -n '/^outside/,$p' | grep -Eq ' 4096 '; then exit 1; fi\npart 10 | grep -Eqx ' *0 +0 +4294967295'\ntest \"$(part 11 | tail -n 1)\" = '0::/'\ntest \"$(part 11 | head -n 1)\" != '0::/'\npart 12 | tail -n 1 | grep -Eq '^up 1 week, 3 days'\npart 13 | grep -qx 'no shell in this image'\npart 14 | grep -Eqx 'host PID: [1-9][0-9]*'\ntest \"$(part 15 | grep -Ec '^net:')\" = 2 && test \"$(part 15 | sort -u | wc -l)\" = 2\npart 16 | grep -Eq '^eth0@'\npart 16 | grep -q '^default via '\npart 17 | grep -Eq '^/ +overlay'\npart 17 | grep '^NSpid' | awk '{ exit !(NF == 3 && $3 == 1) }'\npart 18 | grep -qx \"$box\"\ntest -z \"$(docker ps -aq --filter \"name=$box\")\""
       ]
     }
   ]
