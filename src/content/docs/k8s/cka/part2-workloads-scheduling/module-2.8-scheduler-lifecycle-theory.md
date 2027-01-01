@@ -12,10 +12,6 @@ lab:
   environment: kubernetes
 ---
 
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[COMPLEX]` - Advanced scheduling internals, high exam yield
 >
 > **Time to Complete**: 35-45 minutes
@@ -584,8 +580,9 @@ spec:
 `minAvailable` and `maxUnavailable` are mutually exclusive ways to express the same protection. `minAvailable: 2` says at least two selected pods must stay available, while `maxUnavailable: 1` says at most one selected pod may be unavailable during voluntary disruption. Percentages are allowed, but for small replica counts an integer is easier to reason about during exams because rounding behavior can surprise you under pressure.
 
 ```bash
-# Draining can evict other workloads and discard their emptyDir data.
-kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s
+# Preview which pods a drain would evict without cordoning node-2 or discarding emptyDir data.
+# Drop --dry-run=client only on a node you intend to drain.
+kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s --dry-run=client
 ```
 
 **Pause and predict:** A three-replica Deployment has a PDB with `minAvailable: 3`, and one replica runs on a node scheduled for maintenance. What happens during a planned eviction, and what changes if the node fails unexpectedly?
@@ -1094,11 +1091,13 @@ For each statement, commit to true or false before opening its explanation. Then
 
 Timed practice is useful because scheduler lifecycle questions often look long but collapse quickly once you identify the responsible component. Repeat these drills until you can state whether the scheduler, kubelet, PDB controller, or workload controller is making the decision. The goal is not to memorize every command; it is to build a fast diagnostic loop from symptom to component to controlling field.
 
+Run these drills in a practice cluster created with Step 1, never your own, and run Cleanup afterwards. Pass `--kubeconfig "$SCHED_DIR/config"` to each `kubectl` command so it targets that cluster instead of your default one.
+
 | # | Drill | Target Time |
 |---|---|---|
 | 1 | Create three pods (Guaranteed, Burstable, BestEffort) and verify their QoS class using jsonpath | 3 min |
 | 2 | Create two PriorityClasses (high=10000, low=100) and a pod using each. Verify with `kubectl get pod -o yaml \| grep priority` | 2 min |
-| 3 | Create a 3-replica Deployment with a PDB (`maxUnavailable: 1`). Drain a node and verify only one pod is evicted at a time | 5 min |
+| 3 | In the practice cluster, create a 3-replica Deployment with a PDB (`maxUnavailable: 1`). Drain one of its workers with `--pod-selector` as in Step 4, verify only one pod is evicted at a time, and uncordon the worker | 5 min |
 | 4 | A pod is Pending. Use `kubectl describe pod` and `kubectl describe node` to identify whether the issue is insufficient resources, taints, or affinity | 3 min |
 | 5 | Create a pod with a PreStop hook that writes to a log file, delete it with `--grace-period=60`, and verify the hook ran by checking the log | 4 min |
 | 6 | Given a cluster with resource fragmentation, explain why a pod requesting 2 CPU is Pending and propose two fixes | 2 min |
@@ -1117,6 +1116,7 @@ Timed practice is useful because scheduler lifecycle questions often look long b
 - [Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
 - [Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
 - [API Reference: PriorityClass](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/priority-class-v1/)
+- [kubectl drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/)
 
 ## Next Module
 

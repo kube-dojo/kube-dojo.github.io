@@ -11,9 +11,6 @@ lab:
   difficulty: advanced
   environment: kubernetes
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
 
 > **Complexity**: `[COMPLEX]` - Multiple layers to debug
 >
@@ -124,13 +121,10 @@ kubectl exec <source-pod> -- ping -c 3 <target-pod-ip>
 kubectl exec <source-pod> -- wget -qO- --timeout=2 http://<target-pod-ip>:<port>
 kubectl exec <source-pod> -- nc -zv -w 2 <target-pod-ip> <port>
 
-# Capture packets from inside the target pod with an ephemeral debug container.
-# Every container in a Pod shares the Pod's network namespace, so the debug
-# container sees the same eth0. --target also shares that container's process
-# namespace; --profile=netadmin adds the NET_ADMIN and NET_RAW capabilities
-# that packet capture relies on.
-kubectl debug <target-pod> -n <ns> -it --image=nicolaka/netshoot:v0.17 --target=<container> \
-  --profile=netadmin -- tcpdump -nni eth0 -c 10 port <port>
+# Capture port 80 packets on the practice cluster's client pod (run Setup in the exercise below first).
+# The debug container shares the pod's eth0, sends a few curl requests to web for tcpdump to see, and stops when tcpdump exits.
+netlab debug client -it --image=nicolaka/netshoot:v0.17 --target=client --profile=netadmin -- \
+  sh -c '(for i in 1 2 3 4 5; do sleep 1; curl -s -m 2 -o /dev/null http://web; done) & tcpdump -nni eth0 -c 10 port 80'
 ```
 
 Two `kubectl debug` details matter here. The `--share-processes` flag only applies together with `--copy-to`, when kubectl makes a copy of the Pod; an ephemeral container never needs it to see the network. And the default profile, `general`, adds neither `NET_ADMIN` nor `NET_RAW`; whether capture then works depends on the container runtime's default capabilities, so ask for `netadmin` explicitly when you capture packets. Ephemeral containers stay in the Pod until the Pod is deleted, so use them on Pods you are allowed to modify.
@@ -249,8 +243,8 @@ Use fixes that match the evidence. Scaling CoreDNS helps only when there are too
 # Check the CoreDNS deployment.
 kubectl -n kube-system get deployment coredns
 
-# Scale up if replicas were accidentally reduced.
-kubectl -n kube-system scale deployment coredns --replicas=2
+# Preview scaling up if replicas were accidentally reduced (drop --dry-run=server to apply).
+kubectl -n kube-system scale deployment coredns --replicas=2 --dry-run=server
 
 # Check for pod issues.
 kubectl -n kube-system describe pod -l k8s-app=kube-dns --show-events=true
@@ -370,8 +364,8 @@ kubectl get svc my-service -o jsonpath='{.spec.selector}'
 # Get pod labels.
 kubectl get pods --show-labels
 
-# If they do not match, fix the Service selector.
-kubectl patch svc my-service -p '{"spec":{"selector":{"app":"correct-label"}}}'
+# If they do not match, preview the Service selector fix (drop --dry-run=server -o yaml to apply).
+kubectl patch svc my-service --dry-run=server -o yaml -p '{"spec":{"selector":{"app":"correct-label"}}}'
 # Or fix pod labels when the Service selector is the intended contract.
 ```
 
@@ -384,8 +378,8 @@ kubectl exec <pod> -- netstat -tlnp
 # Or use ss when netstat is unavailable.
 kubectl exec <pod> -- ss -tlnp
 
-# Fix the service mapping.
-kubectl patch svc my-service -p '{"spec":{"ports":[{"port":80,"targetPort":8080}]}}'
+# Preview the service port mapping fix (drop --dry-run=server -o yaml to apply).
+kubectl patch svc my-service --dry-run=server -o yaml -p '{"spec":{"ports":[{"port":80,"targetPort":8080}]}}'
 ```
 
 ### kube-proxy Modes and Their State
@@ -1273,6 +1267,7 @@ Kubernetes behaviour was checked on 2026-11-29 against the current kubernetes.io
 - [BusyBox `nslookup` source, 1.36.1](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — `add_query_with_search` appends search domains only when the name contains no dot, adding one query per search domain; any error answer prints `server can't find` and sets the exit status to failure; no `ndots` handling; the `NXDOMAIN` and `connection timed out; no servers could be reached` messages. The [`wget` source](https://github.com/mirror/busybox/blob/1_36_1/networking/wget.c) arms its `--timeout` alarm around the connect and dies with `download timed out`, and [`libbb/xconnect.c`](https://github.com/mirror/busybox/blob/1_36_1/libbb/xconnect.c) reports a failed name lookup as `bad address '<host>'`. <!-- exam-version-literal: example 1.36 -->
 - [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — the Service debugging flow with `kubectl get endpointslices -l kubernetes.io/service-name=...` and the kube-proxy checks.
 - [kubectl debug reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) and [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — ephemeral containers, `--target`, `--share-processes` only with `--copy-to`, and the `general` default and `netadmin` profiles. The v1.37.0 [profiles source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/profiles.go) grants `NET_ADMIN` and `NET_RAW` for `netadmin`. <!-- exam-version-literal: example 1.37 -->
+- [kubectl scale reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/) and [kubectl patch reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/) — `--dry-run=server` validates scaling and patching against the API server without persisting changes.
 - [Managing Service Accounts](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/) — the ServiceAccount controller "ensures a ServiceAccount named "default" exists in every active namespace", and the ServiceAccount admission controller rejects a Pod whose ServiceAccount does not exist, "even for the `default` ServiceAccount". The [kubectl wait reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) documents `--for=create`.
 - [Service Internal Traffic Policy](https://kubernetes.io/docs/concepts/services-networking/service-traffic-policy/) — `internalTrafficPolicy: Local` routes only to node-local endpoints.
 - [Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) — host rules and the default backend.
