@@ -986,7 +986,13 @@ kz_clean_own && cd /tmp && kz_remove
 ### Вправа 2: Перевизначення образу (Ціль: 2 хвилини)
 
 ```bash
-rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
+ckad23_clean() {
+  [[ -n ${ckad23_drill:-} ]] || return 0
+  # Only a drill directory from this Bash session
+  [[ $ckad23_drill =~ ^"/tmp/ckad23.$$."[[:alnum:]]{10}$ ]] || return 1
+  rm -rf -- "$ckad23_drill" && unset ckad23_drill
+}
+ckad23_clean && ckad23_drill=$(mktemp -d "/tmp/ckad23.$$.XXXXXXXXXX") && cd "$ckad23_drill" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1021,13 +1027,19 @@ EOF
 kubectl kustomize ./ | grep image
 
 # Cleanup
-drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
+drill_code=$?; cd /tmp && ckad23_clean && (exit "$drill_code"); }
 ```
 
 ### Вправа 3: Генератор ConfigMap (Ціль: 3 хвилини)
 
 ```bash
-rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
+ckad23_clean() {
+  [[ -n ${ckad23_drill:-} ]] || return 0
+  # Only a drill directory from this Bash session
+  [[ $ckad23_drill =~ ^"/tmp/ckad23.$$."[[:alnum:]]{10}$ ]] || return 1
+  rm -rf -- "$ckad23_drill" && unset ckad23_drill
+}
+ckad23_clean && ckad23_drill=$(mktemp -d "/tmp/ckad23.$$.XXXXXXXXXX") && cd "$ckad23_drill" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1067,13 +1079,19 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
+drill_code=$?; cd /tmp && ckad23_clean && (exit "$drill_code"); }
 ```
 
 ### Вправа 4: Патчі (Ціль: 4 хвилини)
 
 ```bash
-rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
+ckad23_clean() {
+  [[ -n ${ckad23_drill:-} ]] || return 0
+  # Only a drill directory from this Bash session
+  [[ $ckad23_drill =~ ^"/tmp/ckad23.$$."[[:alnum:]]{10}$ ]] || return 1
+  rm -rf -- "$ckad23_drill" && unset ckad23_drill
+}
+ckad23_clean && ckad23_drill=$(mktemp -d "/tmp/ckad23.$$.XXXXXXXXXX") && cd "$ckad23_drill" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1122,13 +1140,19 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
+drill_code=$?; cd /tmp && ckad23_clean && (exit "$drill_code"); }
 ```
 
 ### Вправа 5: Префікс імені та простір імен (Ціль: 2 хвилини)
 
 ```bash
-rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
+ckad23_clean() {
+  [[ -n ${ckad23_drill:-} ]] || return 0
+  # Only a drill directory from this Bash session
+  [[ $ckad23_drill =~ ^"/tmp/ckad23.$$."[[:alnum:]]{10}$ ]] || return 1
+  rm -rf -- "$ckad23_drill" && unset ckad23_drill
+}
+ckad23_clean && ckad23_drill=$(mktemp -d "/tmp/ckad23.$$.XXXXXXXXXX") && cd "$ckad23_drill" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1167,13 +1191,19 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
+drill_code=$?; cd /tmp && ckad23_clean && (exit "$drill_code"); }
 ```
 
 ### Вправа 6: Повний сценарій накладки (Ціль: 6 хвилин)
 
 ```bash
-rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && mkdir -p base overlays/dev overlays/prod && {
+ckad23_clean() {
+  [[ -n ${ckad23_drill:-} ]] || return 0
+  # Only a drill directory from this Bash session
+  [[ $ckad23_drill =~ ^"/tmp/ckad23.$$."[[:alnum:]]{10}$ ]] || return 1
+  rm -rf -- "$ckad23_drill" && unset ckad23_drill
+}
+ckad23_clean && ckad23_drill=$(mktemp -d "/tmp/ckad23.$$.XXXXXXXXXX") && cd "$ckad23_drill" && mkdir -p base overlays/dev overlays/prod && {
 
 # Base
 cat << 'EOF' > base/deployment.yaml
@@ -1244,7 +1274,7 @@ echo "=== DEV ===" && kubectl kustomize overlays/dev/ &&
 echo "=== PROD ===" && kubectl kustomize overlays/prod/
 
 # Cleanup
-drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
+drill_code=$?; cd /tmp && ckad23_clean && (exit "$drill_code"); }
 ```
 
 ## Перевірка для того, хто навчається
