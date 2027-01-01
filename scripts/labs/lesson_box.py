@@ -1,134 +1,128 @@
 #!/usr/bin/env python3
 """Run a lesson command inside an unprivileged bubblewrap sandbox.
 
-Usage: scripts/labs/lesson_box.py FOLDER -- COMMAND [ARG...]
-Binds only FOLDER (caller-owned mode-0700 dir under /tmp or /var/tmp, free of
-sockets, FIFOs, devices, hard links and nested mounts) as /work via its open fd.
+Usage: scripts/labs/lesson_box.py [--from FOLDER] -- COMMAND [ARG...]
+Makes a fresh mode-0700 folder under /tmp, optionally copies plain files and
+dirs from FOLDER into it, and binds only that fresh folder as /work.
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
+import shutil
 import stat
 import sys
+import tempfile
 from pathlib import Path
 
-USAGE = "scripts/labs/lesson_box.py FOLDER -- COMMAND [ARG...]"
-BWRAP_PATH = "/usr/bin/bwrap"
+USAGE = "scripts/labs/lesson_box.py [--from FOLDER] -- COMMAND [ARG...]"
+BWRAP_PATH, WORK_PARENT = "/usr/bin/bwrap", "/tmp"
 BWRAP_ENV = {"PATH": "/usr/sbin:/usr/bin", "LANG": "C.UTF-8", "TERM": "xterm"}
-ALLOWED_ROOTS = ("/tmp", "/var/tmp")
 ETC_RO = ("/etc/alternatives", "/etc/ld.so.cache", "/etc/localtime", "/etc/nsswitch.conf", "/etc/passwd", "/etc/group")
 EMPTY_RO_DIRS = ("/home", "/root", "/run", "/mnt", "/var/lib/machinery")
 EMPTY_TMPFS_DIRS = ("/tmp", "/var/tmp", "/dev/shm")
 TMPFS_SIZE_BYTES = 256 * 1024 * 1024
-WORK_FD = 3
 
 
-def _check_folder_stat(folder: str, st: os.stat_result) -> None:
-    if not stat.S_ISDIR(st.st_mode) or st.st_nlink == 0:
-        raise ValueError(f"folder is not a live directory: {folder!r}")
-    if st.st_uid != (uid := os.getuid()):
-        raise ValueError(f"folder must belong to uid {uid} (got {st.st_uid}): {folder!r}")
-    if (mode := stat.S_IMODE(st.st_mode)) != 0o700:
-        raise ValueError(f"folder must be mode 0700 (got {mode:04o}): {folder!r}")
-
-
-def _check_entry(rel: str, st: os.stat_result, root_dev: int) -> None:
-    if st.st_dev != root_dev:
-        raise ValueError(f"work folder contains mount on another filesystem: {rel}")
-    mode = st.st_mode
-    for pred, kind in ((stat.S_ISSOCK, "socket"), (stat.S_ISFIFO, "FIFO"), (stat.S_ISBLK, "device"), (stat.S_ISCHR, "device")):
+def _check_mode(rel: str, mode: int) -> None:
+    for pred, kind in ((stat.S_ISLNK, "link"), (stat.S_ISSOCK, "socket"), (stat.S_ISFIFO, "pipe"), (stat.S_ISBLK, "device"), (stat.S_ISCHR, "device")):
         if pred(mode):
-            raise ValueError(f"work folder contains {kind}: {rel}")
-    if stat.S_ISREG(mode) and st.st_nlink > 1:
-        raise ValueError(f"work folder contains hard-linked file ({st.st_nlink} links): {rel}")
-    if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode) or stat.S_ISLNK(mode)):
-        raise ValueError(f"work folder contains unsupported entry: {rel}")
+            raise ValueError(f"--from contains {kind}: {rel}")
+    if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+        raise ValueError(f"--from contains unsupported entry: {rel}")
 
 
-def open_work_folder(folder: str) -> int:
-    """Open FOLDER once without following a final symlink and validate its contents."""
-    cleaned = folder.rstrip("/") or "/"
-    try:
-        dir_fd = os.open(cleaned, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    except OSError as exc:
-        raise ValueError(f"folder cannot be opened as a real directory: {folder!r} ({exc.strerror})") from exc
-    try:
-        st = os.fstat(dir_fd)
-        _check_folder_stat(folder, st)
-        real = Path(os.readlink(f"/proc/self/fd/{dir_fd}"))
-        roots = tuple(Path(root).resolve() for root in ALLOWED_ROOTS)
-        if not any(real != root and real.is_relative_to(root) for root in roots):
-            raise ValueError(f"folder must lie under /tmp or /var/tmp (resolved to {real})")
-
-        def _walk_err(exc: OSError) -> None:
-            raise ValueError(f"cannot inspect work folder entry: {exc}") from exc
-
-        for dirpath, dirnames, filenames, cur_fd in os.fwalk(".", topdown=True, follow_symlinks=False, onerror=_walk_err, dir_fd=dir_fd):
-            prefix = "" if dirpath == "." else f"{dirpath.removeprefix('./')}/"
-            for name in (*dirnames, *filenames):
-                rel = f"{prefix}{name}"
-                try:
-                    entry_st = os.lstat(name, dir_fd=cur_fd)
-                except OSError as exc:
-                    raise ValueError(f"cannot inspect work folder entry {rel}: {exc}") from exc
-                _check_entry(rel, entry_st, st.st_dev)
-    except Exception:
-        os.close(dir_fd)
-        raise
-    return dir_fd
-
-
-def prepare_fds(dir_fd: int) -> int:
-    """Move dir_fd to WORK_FD (inheritable) and close every other fd above 2."""
-    if dir_fd != WORK_FD:
-        os.dup2(dir_fd, WORK_FD)
-        os.close(dir_fd)
-    os.set_inheritable(WORK_FD, True)
-    try:
-        open_fds = [int(name) for name in os.listdir("/proc/self/fd")]
-    except OSError:
-        open_fds = list(range(3, min(os.sysconf("SC_OPEN_MAX"), 65536)))
-    for fd in open_fds:
-        if fd > 2 and fd != WORK_FD:
+def _copy_dir(src_fd: int, dst: Path, prefix: str = "") -> None:
+    for name in sorted(os.listdir(src_fd)):
+        rel, st = f"{prefix}{name}", os.lstat(name, dir_fd=src_fd)
+        _check_mode(rel, st.st_mode)
+        target = dst / name
+        if stat.S_ISDIR(st.st_mode):
+            child_fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=src_fd)
             try:
+                target.mkdir(mode=0o700)
+                _copy_dir(child_fd, target, f"{rel}/")
+                target.chmod(stat.S_IMODE(st.st_mode) & 0o777)
+            finally:
+                os.close(child_fd)
+            continue
+        with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=src_fd), "rb") as src_f:
+            fst = os.fstat(src_f.fileno())
+            _check_mode(rel, fst.st_mode)
+            if not stat.S_ISREG(fst.st_mode):
+                raise ValueError(f"--from entry is not a plain file: {rel}")
+            with target.open("wb") as dst_f:
+                shutil.copyfileobj(src_f, dst_f)
+                os.fchmod(dst_f.fileno(), stat.S_IMODE(fst.st_mode) & 0o777)
+
+
+def copy_seed(src: str, dst: Path) -> None:
+    """Copy plain files and directories from src into dst, refusing special entries."""
+    if not src:
+        raise ValueError("--from path must not be empty")
+    cleaned = src.rstrip("/") or "/"
+    try:
+        _check_mode(src, os.lstat(cleaned).st_mode)
+        root_fd = os.open(cleaned, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError as exc:
+        raise ValueError(f"--from cannot be opened as a directory: {src!r} ({exc.strerror})") from exc
+    try:
+        _copy_dir(root_fd, dst)
+    except OSError as exc:
+        raise ValueError(f"--from copy failed: {exc}") from exc
+    finally:
+        os.close(root_fd)
+
+
+def _rmtree_force(path: Path) -> None:
+    for root, dirs, _ in os.walk(path):
+        for name in dirs:
+            os.chmod(os.path.join(root, name), 0o700)
+    shutil.rmtree(path, ignore_errors=True)
+
+
+def close_extra_fds() -> None:
+    """Close every open file descriptor above stderr before execing bwrap."""
+    try:
+        fds = [int(name) for name in os.listdir("/proc/self/fd")]
+    except OSError:
+        fds = list(range(3, min(os.sysconf("SC_OPEN_MAX"), 65536)))
+    for fd in fds:
+        if fd > 2:
+            with contextlib.suppress(OSError):
                 os.close(fd)
-            except OSError:
-                pass
-    return WORK_FD
 
 
-def build_bwrap_cmd(work_fd: int, command: list[str], bwrap: str = BWRAP_PATH) -> list[str]:
+def build_bwrap_cmd(work: Path, command: list[str], bwrap: str = BWRAP_PATH) -> list[str]:
     """Assemble the locked-down bwrap command line."""
-    args: list[str] = [bwrap, "--ro-bind", "/usr", "/usr"]
-    for name in ("bin", "sbin", "lib", "lib64"):
-        if os.path.exists(f"/usr/{name}"):
-            args.extend(["--symlink", f"usr/{name}", f"/{name}"])
-    for path in ETC_RO:
-        args.extend(["--ro-bind-try", path, path])
-    args.extend(["--proc", "/proc", "--dev", "/dev"])
-    for path in EMPTY_RO_DIRS:
-        args.extend(["--dir", path])
-    for path in EMPTY_TMPFS_DIRS:
-        args.extend(["--size", str(TMPFS_SIZE_BYTES), "--tmpfs", path])
-    args.extend([
-        "--bind-fd", str(work_fd), "/work", "--remount-ro", "/", "--chdir", "/work",
+    return [
+        bwrap, "--ro-bind", "/usr", "/usr",
+        *(x for n in ("bin", "sbin", "lib", "lib64") if os.path.exists(f"/usr/{n}") for x in ("--symlink", f"usr/{n}", f"/{n}")),
+        *(x for p in ETC_RO for x in ("--ro-bind-try", p, p)),
+        "--proc", "/proc", "--dev", "/dev",
+        *(x for p in EMPTY_RO_DIRS for x in ("--dir", p)),
+        *(x for p in EMPTY_TMPFS_DIRS for x in ("--size", str(TMPFS_SIZE_BYTES), "--tmpfs", p)),
+        "--bind", str(work), "/work", "--remount-ro", "/dev", "--remount-ro", "/", "--chdir", "/work",
         "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv",
         "--setenv", "PATH", "/work/bin:/usr/sbin:/usr/bin", "--setenv", "HOME", "/work",
         "--setenv", "LANG", "C.UTF-8", "--setenv", "TERM", "xterm", "--", *command,
-    ])
-    return args
+    ]
 
 
-def parse_args(argv: list[str]) -> tuple[str, list[str]]:
-    if len(argv) < 2 or argv[0].startswith("-"):
+def parse_args(argv: list[str]) -> tuple[str | None, list[str]]:
+    src = argv[1] if len(argv) >= 2 and argv[0] == "--from" else None
+    rest = argv[2:] if src is not None else argv
+    if not rest or rest[0] != "--" or len(rest) < 2:
         raise ValueError(f"usage: {USAGE}")
-    folder, rest = argv[0], argv[1:]
-    if rest[0] == "--":
-        rest = rest[1:]
-    if not rest:
-        raise ValueError(f"usage: {USAGE}")
-    return folder, rest
+    return src, rest[1:]
+
+
+def _fail(msg: str, code: int, work: Path | None = None) -> int:
+    if work is not None:
+        _rmtree_force(work)
+    print(f"lesson_box: {msg}", file=sys.stderr)
+    return code
 
 
 def main(argv: list[str] | None = None, *, bwrap: str = BWRAP_PATH) -> int:
@@ -136,23 +130,24 @@ def main(argv: list[str] | None = None, *, bwrap: str = BWRAP_PATH) -> int:
     if args in (["-h"], ["--help"]):
         print(f"usage: {USAGE}")
         return 0
+    work: Path | None = None
     try:
-        folder_arg, command = parse_args(args)
-        dir_fd = open_work_folder(folder_arg)
+        seed, command = parse_args(args)
+        work = Path(tempfile.mkdtemp(prefix="lesson-box-", dir=WORK_PARENT))
+        if seed is not None:
+            copy_seed(seed, work)
     except ValueError as exc:
-        print(f"lesson_box: {exc}", file=sys.stderr)
-        return 2
+        return _fail(str(exc), 2, work)
     if not os.path.exists(bwrap):
-        os.close(dir_fd)
-        print(f"lesson_box: {bwrap} not found; refusing to run unlocked", file=sys.stderr)
-        return 127
-    work_fd = prepare_fds(dir_fd)
+        return _fail(f"{bwrap} not found; refusing to run unlocked", 127, work)
+    if not os.path.isfile(bwrap) or not os.access(bwrap, os.X_OK):
+        return _fail(f"{bwrap} is not executable; refusing to run unlocked", 126, work)
+    close_extra_fds()
+    print(f"lesson_box: work={work}", file=sys.stderr, flush=True)
     try:
-        os.execve(bwrap, build_bwrap_cmd(work_fd, command, bwrap), BWRAP_ENV)
+        os.execve(bwrap, build_bwrap_cmd(work, command, bwrap), BWRAP_ENV)
     except OSError as exc:
-        os.close(work_fd)
-        print(f"lesson_box: failed to start {bwrap}: {exc}", file=sys.stderr)
-        return 127 if isinstance(exc, FileNotFoundError) else 126
+        return _fail(f"failed to start {bwrap}: {exc}", 127 if isinstance(exc, FileNotFoundError) else 126, work)
 
 
 if __name__ == "__main__":

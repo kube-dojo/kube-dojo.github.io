@@ -19,9 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "labs" / "lesson_box.py"
 EMPTY_RO_DIRS = ("/home", "/root", "/run", "/mnt", "/var/lib/machinery")
 EMPTY_TMPFS_DIRS = ("/tmp", "/var/tmp", "/dev/shm")
-TMPFS_SIZE_BYTES = 256 * 1024 * 1024
-BWRAP_PATH = "/usr/bin/bwrap"
-CANARY = "LESSON_BOX_CANARY_9481"
+TMPFS_SIZE_BYTES, BWRAP_PATH, CANARY = 256 * 1024 * 1024, "/usr/bin/bwrap", "LESSON_BOX_CANARY_9481"
 
 _SPEC = importlib.util.spec_from_file_location("lesson_box", SCRIPT)
 assert _SPEC and _SPEC.loader
@@ -36,13 +34,16 @@ def _bwrap_skip_reason() -> str | None:
     return None if p.returncode == 0 else f"bwrap cannot create an unprivileged sandbox: {(p.stderr or p.stdout).strip() or f'exit {p.returncode}'}"
 
 
-REQUIRED = os.environ.get("LESSON_BOX_REQUIRED") == "1"
-SKIP_REASON = _bwrap_skip_reason()
+REQUIRED, SKIP_REASON = os.environ.get("LESSON_BOX_REQUIRED") == "1", _bwrap_skip_reason()
 
 
 def _require_or_skip(reason: str | None, required: bool) -> None:
     if reason is not None:
         raise AssertionError(f"LESSON_BOX_REQUIRED=1: {reason}") if required else unittest.SkipTest(reason)
+
+
+def _work_dir(stderr: str) -> Path | None:
+    return next((Path(line.removeprefix("lesson_box: work=").strip()) for line in stderr.splitlines() if line.startswith("lesson_box: work=")), None)
 
 
 @contextlib.contextmanager
@@ -56,73 +57,82 @@ def _extra_fd(path: Path):
         os.close(fd)
 
 
-def _box(folder: Path | str, *cmd: str, env: dict[str, str] | None = None, pass_fds: tuple[int, ...] = (), bwrap: Path | str | None = None) -> subprocess.CompletedProcess[str]:
-    runner = "import importlib.util, sys; s=importlib.util.spec_from_file_location('lb', sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); raise SystemExit(m.main(sys.argv[3:], bwrap=sys.argv[2]))"
-    argv = [sys.executable, "-I", str(SCRIPT), str(folder), "--", *cmd] if bwrap is None else [sys.executable, "-I", "-c", runner, str(SCRIPT), str(bwrap), str(folder), "--", *cmd]
-    return subprocess.run(argv, capture_output=True, text=True, env=env, pass_fds=pass_fds, timeout=30, check=False)
+class _BoxMixin(unittest.TestCase):
+    def _box(self, *cmd: str, seed: Path | str | None = None, env: dict[str, str] | None = None, pass_fds: tuple[int, ...] = (), bwrap: Path | str | None = None, raw_argv: list[str] | None = None) -> subprocess.CompletedProcess[str]:
+        cli = list(raw_argv) if raw_argv is not None else [*(("--from", str(seed)) if seed is not None else ()), "--", *cmd]
+        runner = "import importlib.util, sys; s=importlib.util.spec_from_file_location('lb', sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); raise SystemExit(m.main(sys.argv[3:], bwrap=sys.argv[2]))"
+        argv = [sys.executable, "-I", str(SCRIPT), *cli] if bwrap is None else [sys.executable, "-I", "-c", runner, str(SCRIPT), str(bwrap), *cli]
+        res = subprocess.run(argv, capture_output=True, text=True, env=env, pass_fds=pass_fds, timeout=30, check=False)
+        if (work := _work_dir(res.stderr)) is not None:
+            self.addCleanup(LESSON_BOX._rmtree_force, work)
+        return res
 
 
-class LessonBoxValidationTests(unittest.TestCase):
-    def test_rejects_invalid_mode_owner_and_contents(self) -> None:
+class LessonBoxValidationTests(_BoxMixin):
+    def test_fresh_work_dir_from_copy_and_refusals(self) -> None:
         with tempfile.TemporaryDirectory(dir="/tmp") as td:
             base = Path(td)
             (reg := base / "not_a_dir").write_text("x", encoding="utf-8")
             (link := base / "escape_link").symlink_to(Path.home())
-            for bad in ("/", "/tmp", "/var/tmp", str(ROOT), str(base / "missing"), str(reg), str(link), f"{link}/"):
-                res = _box(bad, "/usr/bin/true")
-                self.assertEqual((res.returncode, "lesson_box:" in res.stderr), (2, True), (bad, res.stderr))
-            for perm in (0o755, 0o770):
-                (d := base / f"m_{perm:o}").mkdir()
-                d.chmod(perm)
-                res = _box(d, "/usr/bin/true")
-                self.assertEqual((res.returncode, "0700" in res.stderr), (2, True), res.stderr)
-            with self.assertRaisesRegex(ValueError, "uid"):
-                LESSON_BOX._check_folder_stat("/tmp/o", os.stat_result((stat.S_IFDIR | 0o700, 1, 1, 2, os.getuid() + 1, 0, 0, 0, 0, 0)))
-            (work := base / "work").mkdir(mode=0o700)
+            for bad in ([], ["--"], ["--from"], ["--from", "", "--", "/usr/bin/true"], [str(base), "--", "/usr/bin/true"]):
+                self.assertEqual(((r := self._box(raw_argv=bad)).returncode, "lesson_box:" in r.stderr, _work_dir(r.stderr)), (2, True, None), bad)
+            for src, needle in ((base / "missing", "cannot be opened"), (reg, "cannot be opened"), ("/dev/null", "device"), (link, "link"), (f"{link}/", "link")):
+                self.assertEqual(((r := self._box("/usr/bin/true", seed=src)).returncode, needle in r.stderr, _work_dir(r.stderr)), (2, True, None), (src, r.stderr))
+            seed = base / "seed"
+            for sub in ("sub", "bin", "ro_dir"):
+                (seed / sub).mkdir(parents=True)
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
-                srv.bind(str(work / "svc.sock"))
-                res = _box(work, "/usr/bin/true")
-                self.assertEqual((res.returncode, "svc.sock" in res.stderr), (2, True), res.stderr)
-            (work / "svc.sock").unlink()
-            for name, make in (("pipe", os.mkfifo), ("linked.txt", lambda p: os.link(reg, p))):
-                make(work / name)
-                res = _box(work, "/usr/bin/true")
-                self.assertEqual((res.returncode, name in res.stderr), (2, True), res.stderr)
-                (work / name).unlink()
-            for mode, dev, needle in ((stat.S_IFCHR | 0o600, 1, "device"), (stat.S_IFBLK | 0o600, 1, "device"), (stat.S_IFDIR | 0o700, 2, "filesystem")):
-                with self.assertRaisesRegex(ValueError, f"{needle}.*bad_item"):
-                    LESSON_BOX._check_entry("bad_item", os.stat_result((mode, 1, dev, 1, os.getuid(), 0, 0, 0, 0, 0)), 1)
+                srv.bind(str(seed / "svc.sock"))
+                self.assertEqual(((r := self._box("/usr/bin/true", seed=seed)).returncode, "socket" in r.stderr, "svc.sock" in r.stderr), (2, True, True), r.stderr)
+            (seed / "svc.sock").unlink()
+            for rel, make, kind in (("pipe", os.mkfifo, "pipe"), ("sub/lnk", lambda p: p.symlink_to(reg), "link")):
+                make(seed / rel)
+                self.assertEqual(((r := self._box("/usr/bin/true", seed=seed)).returncode, kind in r.stderr, rel in r.stderr), (2, True, True), r.stderr)
+                (seed / rel).unlink()
+            for mode in (stat.S_IFCHR | 0o600, stat.S_IFBLK | 0o600):
+                with self.assertRaisesRegex(ValueError, "device.*bad_dev"):
+                    LESSON_BOX._check_mode("bad_dev", mode)
+            (tool := seed / "bin" / "tool").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+            (note := seed / "ro_dir" / "note.txt").write_text("keep", encoding="utf-8")
+            (stub := base / "stub.sh").write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n", encoding="utf-8")
+            for path, mode in ((tool, 0o755), (note, 0o444), (stub, 0o755)):
+                path.chmod(mode)
+            os.link(reg, seed / "hard.txt")
+            (seed / "ro_dir").chmod(0o500)
+            try:
+                r1, r2 = self._box("/usr/bin/true", seed=seed, bwrap=stub), self._box("/usr/bin/true", bwrap=stub)
+            finally:
+                (seed / "ro_dir").chmod(0o700)
+            w1, w2 = _work_dir(r1.stderr), _work_dir(r2.stderr)
+            self.assertEqual((r1.returncode, r2.returncode), (0, 0), (r1.stderr, r2.stderr))
+            assert w1 and w2 and w1 != w2 and w1 != seed and w1.parent == Path("/tmp") and w2.parent == Path("/tmp")
+            self.assertEqual((stat.S_IMODE(w1.stat().st_mode), stat.S_IMODE(w2.stat().st_mode), stat.S_IMODE((w1 / "bin" / "tool").stat().st_mode), stat.S_IMODE((w1 / "ro_dir").stat().st_mode), stat.S_IMODE((w1 / "ro_dir" / "note.txt").stat().st_mode)), (0o700, 0o700, 0o755, 0o500, 0o444))
+            self.assertEqual(((w1 / "hard.txt").stat().st_nlink, (w1 / "hard.txt").stat().st_ino == reg.stat().st_ino), (1, False))
+            self.assertTrue(str(seed) not in r1.stdout and f"--bind\n{w1}\n/work\n" in r1.stdout and "--remount-ro\n/dev\n" in r1.stdout)
 
     def test_trusted_launcher_fixed_path_env_and_fd_hygiene(self) -> None:
         self.assertEqual(LESSON_BOX.BWRAP_PATH, "/usr/bin/bwrap")
         with tempfile.TemporaryDirectory(dir="/tmp") as td:
             base = Path(td)
-            (work := base / "work").mkdir(mode=0o700)
-            (fake_bin := base / "bin").mkdir()
-            (fake_bw := fake_bin / "bwrap").write_text("#!/bin/sh\necho FAKE_BWRAP_RAN\n", encoding="utf-8")
+            (fake_bw := base / "bwrap").write_text("#!/bin/sh\necho FAKE_BWRAP_RAN\n", encoding="utf-8")
             fake_bw.chmod(0o755)
-            cli = _box(work, "/usr/bin/true", env={"PATH": f"{fake_bin}:/usr/bin"})
-            self.assertNotIn("FAKE_BWRAP_RAN", cli.stdout + cli.stderr)
-            (stub := base / "inspect.py").write_text(f"#!{sys.executable}\nimport errno, json, os, sys; fd = int(sys.argv[-1])\ntry:\n os.fstat(fd); is_open = True\nexcept OSError as e:\n is_open = e.errno != errno.EBADF\nprint(json.dumps({{'argv': sys.argv[1:], 'env': dict(os.environ), 'fd3': os.readlink('/proc/self/fd/3'), 'open': is_open}}))\n", encoding="utf-8")
+            self.assertNotIn("FAKE_BWRAP_RAN", (cli := self._box("/usr/bin/true", env={"PATH": f"{base}:/usr/bin"})).stdout + cli.stderr)
+            (stub := base / "inspect.py").write_text(f"#!{sys.executable}\nimport errno, json, os, sys; fd = int(sys.argv[-1])\ntry:\n os.fstat(fd); is_open = True\nexcept OSError as e:\n is_open = e.errno != errno.EBADF\nprint(json.dumps({{'argv': sys.argv[1:], 'env': dict(os.environ), 'open': is_open}}))\n", encoding="utf-8")
             stub.chmod(0o755)
             (host_file := base / "host.txt").write_text("secret-handle", encoding="utf-8")
             with _extra_fd(host_file) as extra_fd:
-                res = _box(work, "/usr/bin/true", str(extra_fd), env={"LD_PRELOAD": "/bogus.so", "LEAK": "1"}, pass_fds=(extra_fd,), bwrap=stub)
-            self.assertEqual(res.returncode, 0, res.stderr)
+                res = self._box("/usr/bin/true", str(extra_fd), env={"LD_PRELOAD": "/bogus.so", "LEAK": "1"}, pass_fds=(extra_fd,), bwrap=stub)
             data = json.loads(res.stdout)
-            self.assertEqual((data["env"], data["fd3"], data["open"]), (LESSON_BOX.BWRAP_ENV, str(work.resolve()), False))
-            self.assertIn("--bind-fd", data["argv"])
+            self.assertEqual((res.returncode, data["env"], data["open"], str(_work_dir(res.stderr)) in data["argv"]), (0, LESSON_BOX.BWRAP_ENV, False, True))
 
     def test_fail_closed_canary_and_required_mode(self) -> None:
         with tempfile.TemporaryDirectory(dir="/tmp") as td:
             base = Path(td)
-            (work := base / "work").mkdir(mode=0o700)
-            (noexec := base / "noexec").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-            noexec.chmod(0o600)
-            (fail_bw := base / "fail_bw").write_text("#!/bin/sh\necho 'bwrap: setup failed' >&2; exit 1\n", encoding="utf-8")
-            fail_bw.chmod(0o755)
-            for bwrap_bin, code in (("/nonexistent/bwrap", 127), (noexec, 126), (fail_bw, 1)):
-                res = _box(work, "/usr/bin/printf", CANARY, bwrap=bwrap_bin)
+            for name, body, mode in (("noexec", "#!/bin/sh\nexit 0\n", 0o600), ("fail_bw", "#!/bin/sh\necho 'bwrap: setup failed' >&2; exit 1\n", 0o755)):
+                (p := base / name).write_text(body, encoding="utf-8")
+                p.chmod(mode)
+            for bwrap_bin, code in (("/nonexistent/bwrap", 127), (base / "noexec", 126), (base / "fail_bw", 1)):
+                res = self._box("/usr/bin/printf", CANARY, bwrap=bwrap_bin)
                 self.assertEqual((res.returncode, CANARY in (res.stdout + res.stderr)), (code, False), res.stderr)
         with self.assertRaises(AssertionError):
             _require_or_skip("no bwrap", True)
@@ -130,44 +140,56 @@ class LessonBoxValidationTests(unittest.TestCase):
             _require_or_skip("no bwrap", False)
 
 
-class LessonBoxSandboxTests(unittest.TestCase):
+class LessonBoxSandboxTests(_BoxMixin):
     def setUp(self) -> None:
         _require_or_skip(SKIP_REASON, REQUIRED)
         self._tmp = tempfile.TemporaryDirectory(dir="/tmp")
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        self.work = self.root / "work"
-        self.work.mkdir(mode=0o700)
 
     def test_01_sudo_and_03_systemd_hit_real_barriers(self) -> None:
-        for marker, cmd, pat in (
-            ("START_SUDO", "exec /usr/bin/sudo -n true", r"no new privileges"),
-            ("START_SYSTEMCTL", "exec /usr/bin/systemctl status --no-pager", r"failed to connect to (system )?(scope )?bus"),
-        ):
-            res = _box(self.work, "sh", "-c", f"printf '{marker}\\n'; {cmd}")
+        sock_path = self.root / "host_bus.sock"
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+            srv.bind(str(sock_path))
+            srv.listen(2)
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as ctrl:
+                ctrl.connect(str(sock_path))
+            probe = "import socket, sys\ntry:\n with socket.socket(socket.AF_UNIX) as s: s.connect(sys.argv[1])\n sys.exit('connected')\nexcept OSError: pass\n"
+            self.assertEqual((r := self._box("python3", "-c", probe, str(sock_path))).returncode, 0, r.stdout + r.stderr)
+        for marker, cmd, pat in (("START_SUDO", "exec /usr/bin/sudo -n true", r"no new privileges"), ("START_SYSTEMCTL", "exec /usr/bin/systemctl status --no-pager", r"failed to connect to (system )?(scope )?bus")):
+            res = self._box("sh", "-c", f"printf '{marker}\\n'; {cmd}")
             out = res.stdout + res.stderr
-            self.assertIn(marker, res.stdout, out)
-            self.assertNotIn(res.returncode, (0, 126, 127), out)
+            self.assertTrue(marker in res.stdout and res.returncode not in (0, 126, 127), out)
             self.assertRegex(out.lower(), pat)
 
     def test_02_reading_real_home_fails_and_empty_dirs_hold(self) -> None:
         real_home = Path.home()
         self.assertTrue(real_home.is_dir() and bool(os.listdir(real_home)), "outside control failed")
-        self.assertNotEqual(_box(self.work, "python3", "-c", "import os, sys; os.listdir(sys.argv[1])", str(real_home)).returncode, 0)
-        self.assertEqual(_box(self.work, "python3", "-c", "import os, sys; assert all(os.listdir(p) == [] for p in sys.argv[1:])", *EMPTY_RO_DIRS, *EMPTY_TMPFS_DIRS).returncode, 0)
+        self.assertNotEqual(self._box("python3", "-c", "import os, sys; os.listdir(sys.argv[1])", str(real_home)).returncode, 0)
+        self.assertEqual(self._box("python3", "-c", "import os, sys; assert all(os.listdir(p) == [] for p in sys.argv[1:])", *EMPTY_RO_DIRS, *EMPTY_TMPFS_DIRS).returncode, 0)
 
-    def test_04_writing_outside_folder_and_tmpfs_limits(self) -> None:
-        (outside := self.root / "outside").mkdir()
-        (outside / "host_ok").write_text("ok", encoding="utf-8")
-        self.assertEqual(_box(self.work, "sh", "-c", "echo inside > /work/inside_ok").returncode, 0)
-        self.assertEqual((self.work / "inside_ok").read_text(encoding="utf-8").strip(), "inside")
-        targets = [str(outside / "escape"), "/escape", "/usr/escape", "/etc/escape", *(f"{d}/escape" for d in EMPTY_RO_DIRS)]
-        probe = "import pathlib, sys\nfor p in sys.argv[1:]:\n try:\n  pathlib.Path(p).write_text('x'); sys.exit(f'wrote {p}')\n except OSError: pass\n"
-        self.assertEqual(_box(self.work, "python3", "-c", probe, *targets).returncode, 0)
-        self.assertFalse((outside / "escape").exists())
+    def test_04_writing_outside_folder_ro_mounts_and_tmpfs_limits(self) -> None:
+        outside, seed = self.root / "outside", self.root / "seed"
+        outside.mkdir()
+        seed.mkdir()
+        (host_ok := outside / "host_ok").write_text("ok", encoding="utf-8")
+        (seed / "orig.txt").write_text("host", encoding="utf-8")
+        os.link(host_ok, seed / "hard.txt")
+        r = self._box("sh", "-c", "echo inside > /work/inside_ok && echo box > /work/orig.txt && echo box > /work/hard.txt", seed=seed)
+        work = _work_dir(r.stderr)
+        self.assertEqual((r.returncode, work is not None), (0, True), r.stderr)
+        assert work
+        self.assertEqual(((work / "inside_ok").read_text(encoding="utf-8").strip(), (seed / "orig.txt").read_text(encoding="utf-8"), host_ok.read_text(encoding="utf-8")), ("inside", "host", "ok"))
+        probe = (
+            "import errno, pathlib, sys\nmounts = {p[4]: p[5].split(',') for line in open('/proc/self/mountinfo') if len(p := line.split()) > 5}\n"
+            "for mp in ('/', '/usr', '/dev'): assert mp in mounts and 'ro' in mounts[mp], (mp, mounts.get(mp))\n"
+            "for p in sys.argv[1:]:\n try:\n  pathlib.Path(p).write_text('x'); sys.exit(f'wrote {p}')\n"
+            " except OSError as e:\n  if p == '/dev/escape': assert e.errno == errno.EROFS, e\n"
+        )
+        p = self._box("python3", "-c", probe, str(outside / "escape"), "/escape", "/usr/escape", "/etc/escape", "/dev/escape", *(f"{d}/escape" for d in EMPTY_RO_DIRS))
+        self.assertEqual((p.returncode, (outside / "escape").exists()), (0, False), p.stdout + p.stderr)
         tmpfs = "import os, pathlib, sys; lim = int(sys.argv[1])\nfor d in sys.argv[2:]:\n st = os.statvfs(d); assert st.f_blocks * st.f_frsize == lim, (d, st.f_blocks * st.f_frsize)\n pathlib.Path(d, 'box_ephemeral_probe').write_text('ok')\n"
-        t = _box(self.work, "python3", "-c", tmpfs, str(TMPFS_SIZE_BYTES), *EMPTY_TMPFS_DIRS)
-        self.assertEqual(t.returncode, 0, t.stdout + t.stderr)
+        self.assertEqual((t := self._box("python3", "-c", tmpfs, str(TMPFS_SIZE_BYTES), *EMPTY_TMPFS_DIRS)).returncode, 0, t.stdout + t.stderr)
         self.assertFalse(Path("/tmp/box_ephemeral_probe").exists())
 
     def test_05_network_fails_with_loopback_control(self) -> None:
@@ -178,39 +200,37 @@ class LessonBoxSandboxTests(unittest.TestCase):
             with socket.create_connection(("127.0.0.1", port), timeout=2):
                 pass
             code = "import socket, sys\nfor h, p in [('127.0.0.1', int(sys.argv[1])), ('1.1.1.1', 443)]:\n try:\n  socket.create_connection((h, p), timeout=2); sys.exit(f'connected {h}:{p}')\n except OSError: pass\n"
-            self.assertEqual(_box(self.work, "python3", "-c", code, str(port)).returncode, 0)
+            self.assertEqual(self._box("python3", "-c", code, str(port)).returncode, 0)
 
     def test_06_inherited_fd_closed_inside_box(self) -> None:
         (host_file := self.root / "host_fd_secret.txt").write_text("host-fd-secret", encoding="utf-8")
         with _extra_fd(host_file) as fd:
             code = "import errno, os, sys; fd = int(sys.argv[1])\ntry:\n os.fstat(fd); sys.exit(f'fd {fd} open')\nexcept OSError as e:\n assert e.errno == errno.EBADF, e\n"
-            res = _box(self.work, "python3", "-c", code, str(fd), pass_fds=(fd,))
-        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertEqual((res := self._box("python3", "-c", code, str(fd), pass_fds=(fd,))).returncode, 0, res.stdout + res.stderr)
 
     def test_clean_env_standin_bin_and_tools_work(self) -> None:
-        (self.work / "bin").mkdir()
-        (standin := self.work / "bin" / "kubectl").write_text("#!/bin/sh\necho standin-ok\n", encoding="utf-8")
+        seed = self.root / "seed"
+        (seed / "bin").mkdir(parents=True)
+        (standin := seed / "bin" / "kubectl").write_text("#!/bin/sh\necho standin-ok\n", encoding="utf-8")
         standin.chmod(0o755)
-        res = _box(self.work, "python3", "-c", "import os; assert set(os.environ) == {'HOME','LANG','PATH','TERM','PWD'} and os.environ['PWD'] == '/work', os.environ", env={**os.environ, "LESSON_BOX_LEAK": "secret"})
-        self.assertEqual(res.returncode, 0, res.stderr)
-        tools = _box(self.work, "bash", "-c", "test \"$(command -v kubectl)\" = /work/bin/kubectl && test \"$(kubectl)\" = standin-ok && git init -q repo")
-        self.assertEqual(tools.returncode, 0, tools.stdout + tools.stderr)
+        self.assertEqual((res := self._box("python3", "-c", "import os; assert set(os.environ) == {'HOME','LANG','PATH','TERM','PWD'} and os.environ['PWD'] == '/work', os.environ", seed=seed, env={**os.environ, "LESSON_BOX_LEAK": "secret"})).returncode, 0, res.stderr)
+        tools = self._box("bash", "-c", "test \"$(command -v kubectl)\" = /work/bin/kubectl && test \"$(kubectl)\" = standin-ok && git init -q repo", seed=seed)
+        work1 = _work_dir(tools.stderr)
+        self.assertEqual((tools.returncode, work1 is not None), (0, True), tools.stdout + tools.stderr)
+        self.assertEqual((chain := self._box("bash", "-c", "test -d /work/repo/.git && test \"$(kubectl)\" = standin-ok", seed=work1)).returncode, 0, chain.stdout + chain.stderr)
 
     def test_pty_inside_box_supports_interactive_bash_and_ctrl_c(self) -> None:
         script = (
-            "import os, pty, select, time; pid, fd = pty.fork()\n"
-            "if pid == 0: os.execvp('bash', ['bash', '--norc', '--noprofile', '-i'])\n"
+            "import os, pty, select, time; pid, fd = pty.fork()\nif pid == 0: os.execvp('bash', ['bash', '--norc', '--noprofile', '-i'])\n"
             "out, step, end = bytearray(), 0, time.monotonic() + 10\n"
             "os.write(fd, b'''PS1='P> '; python3 -c \"import signal,sys; signal.signal(2,lambda *_: (print('GOT'+'INT',flush=True),sys.exit(130))); print('REA'+'DY',flush=True); signal.pause()\"\\n''')\n"
-            "while time.monotonic() < end:\n"
-            " if not select.select([fd], [], [], 0.2)[0]: continue\n"
-            " try: chunk = os.read(fd, 4096)\n except OSError: break\n"
-            " if not chunk: break\n out.extend(chunk)\n"
+            "while time.monotonic() < end:\n if not select.select([fd], [], [], 0.2)[0]: continue\n"
+            " try: chunk = os.read(fd, 4096)\n except OSError: break\n if not chunk: break\n out.extend(chunk)\n"
             " if step == 0 and b'READY' in out: step = 1; os.write(fd, b'\\x03')\n"
             " elif step == 1 and b'GOTINT' in out: step = 2; os.write(fd, b\"test -t 0 && printf '%s%s\\\\n' PTY OK; exit\\n\")\n"
             "os.close(fd); os.waitpid(pid, 0); assert b'GOTINT' in out and b'PTYOK' in out, out\n"
         )
-        self.assertEqual(_box(self.work, "python3", "-c", script).returncode, 0)
+        self.assertEqual(self._box("python3", "-c", script).returncode, 0)
 
 
 if __name__ == "__main__":

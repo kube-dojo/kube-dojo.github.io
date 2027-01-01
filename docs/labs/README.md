@@ -72,17 +72,19 @@ finish before you push again.
 
 ## Try a block locally in the lesson box
 
-Run a lesson command inside `scripts/labs/lesson_box.py FOLDER -- COMMAND ...`,
-where `FOLDER` is a caller-owned `0700` directory under `/tmp` or `/var/tmp` (bound read-write as `/work` via its open descriptor, and rejected if it contains sockets, FIFOs, devices, hard-linked files or nested mounts).
-System paths stay read-only and `/home`, `/root`, `/run`, `/var/lib/machinery` and `/mnt` are empty and read-only.
-`/tmp`, `/var/tmp` and `/dev/shm` are empty, writable ephemeral `tmpfs` mounts capped at 256 MiB each and discarded on exit so tools such as `mktemp` work.
-Network, capabilities, extra file descriptors above 2 and the host environment are dropped (only `PATH`, `HOME`, `LANG`, `TERM` and `PWD=/work` remain), `/usr/bin/bwrap` runs with a fixed minimal environment, and `FOLDER/bin` comes first in `PATH` for stand-ins (`docker`, `kubectl`, etc.).
+Run a lesson block inside `python3 -I scripts/labs/lesson_box.py [--from FOLDER] -- bash -c '...'` with the whole block in single quotes, or put the block in a script file copied in via `--from FOLDER` and run `-- bash /work/script.sh`.
+A pipe (`|`), redirection (`>`), or expansion left outside the quotes is run by the outer shell, outside the box.
+Each run creates a fresh mode-`0700` directory under `/tmp` and binds only that directory as `/work`; `--from FOLDER` copies only plain files and directories with their mode bits (refusing links, sockets, pipes and devices by name) and never binds the caller's folder.
+After the run, the new `/tmp/lesson-box-...` directory stays and its path is printed on stderr so you can inspect results or pass it to the next run with `--from`; the caller removes it when done.
+`/`, `/usr`, `/dev`, and the empty `/home`, `/root`, `/run`, `/var/lib/machinery` and `/mnt` stay read-only; `/tmp`, `/var/tmp` and `/dev/shm` are empty, writable ephemeral `tmpfs` mounts capped at 256 MiB each and discarded on exit.
+Network, capabilities, extra file descriptors above 2 and the host environment are dropped (only `PATH`, `HOME`, `LANG`, `TERM` and `PWD=/work` remain), `/usr/bin/bwrap` runs with a fixed minimal environment, and `/work/bin` comes first in `PATH` for stand-ins (`docker`, `kubectl`, etc.).
 Open any needed pseudo terminal inside the box (e.g. with Python's `pty` module); if `/usr/bin/bwrap` is missing or cannot lock, the program exits with an error and runs nothing.
 On our server, verify the box with `LESSON_BOX_REQUIRED=1 python3 tests/test_lesson_box.py` so a missing or failing lock fails the run instead of skipping.
 
 ```bash
-work=$(mktemp -d /tmp/lesson-box.XXXXXX)
-python3 -I scripts/labs/lesson_box.py "$work" -- bash -c 'pwd && touch ok'
+python3 -I scripts/labs/lesson_box.py -- bash -c 'pwd && echo ok > /work/out.txt'
+python3 -I scripts/labs/lesson_box.py --from /tmp/lesson-box-PREV -- bash /work/step.sh
+rm -rf /tmp/lesson-box-PREV /tmp/lesson-box-NEXT
 LESSON_BOX_REQUIRED=1 python3 tests/test_lesson_box.py
 ```
 
