@@ -596,9 +596,9 @@ API-based webhooks and policies are not invoked on the admission configuration k
 
 ## Hands-On Exercise
 
-Complete this lab in a disposable cluster where you can create namespaces and admission policies and, for task 9, edit the API server's static Pod manifest. A kind cluster built from the Kubernetes 1.37 node image works; the optional block below creates one for this run only. The goal is to observe built-in admission behavior, create native CEL validation and mutation rules, practice wiring `ImagePolicyWebhook` as one way to enforce permitted registries, and practice the debugging path from denial message to policy source. Use restricted-compliant Pod manifests in every VAP test so Pod Security Admission does not deny the workload before the VAP binding is evaluated. <!-- exam-version-literal: example 1.37 -->
+Run this lab only in the dedicated Kubernetes 1.37 kind cluster that Setup creates for this run (do not run it against a shared or supplied cluster). Open a new terminal for this exercise and close it after Cleanup. The goal is to observe built-in admission behavior, create native CEL validation and mutation rules, practice wiring `ImagePolicyWebhook` as one way to enforce permitted registries, and practice the debugging path from denial message to policy source. Use restricted-compliant Pod manifests in every VAP test so Pod Security Admission does not deny the workload before the VAP binding is evaluated. <!-- exam-version-literal: example 1.37 -->
 
-The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`). kind writes the cluster's kubeconfig into that directory, so your usual kubeconfig is not changed. Only after creation succeeds does the block export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so every `kubectl` command below reaches this cluster and keeps its discovery and HTTP caches out of `~/.kube/cache`. It prints the node container and context that the tasks use: every `kubectl` command below passes `--context "${ADMLAB_CONTEXT:?}"`, so in a terminal without that variable Bash refuses to run it, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist; no command can fall back to your default cluster. Run the whole lab in this terminal. If you use another disposable cluster, skip the block and set `ADMLAB_NODE` and `ADMLAB_CONTEXT` to its control plane node and context for task 9.
+The block refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`). kind writes the cluster's kubeconfig into that directory, so your usual kubeconfig is not changed. Only after creation succeeds does the block export `KUBECONFIG` for the run's kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so every `kubectl` command below reaches this cluster and keeps its discovery and HTTP caches out of `~/.kube/cache`. It prints the node container and context that the tasks use: every `kubectl` command below passes `--context "${ADMLAB_CONTEXT:?}"`, so in a terminal without that variable Bash refuses to run it, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist; no command can fall back to your default cluster. Run the whole lab in this terminal.
 
 ```bash
 [[ -z ${ADMLAB_CREATED:-} && -z ${ADMLAB_DIR:-} ]] ||
@@ -956,7 +956,7 @@ The Pod should be admitted with no `team` label. Then inspect the generated poli
 
 ### Task 9: Practice task: wire ImagePolicyWebhook and fail closed
 
-This task changes the API server for the whole cluster, so do it last. It is a practice exercise for the permitted-registries competency, not a copy of an exam task: the CKS curriculum names the competency, not a plugin or a task format, so on any real task use the mechanism the prompt names. Work from a root shell on the control plane node, opened in a second terminal: in kind, `docker exec -it <node> bash` with the `ADMLAB_NODE` value the Setup block printed; on another cluster, SSH to the control plane node and become root. Keep that node shell open for the whole task, and run the workstation commands in the terminal where you ran Setup. kind names a cluster's node container `<cluster>-control-plane` and its kubeconfig context `kind-<cluster>`, which the Setup block recorded as `ADMLAB_NODE` and `ADMLAB_CONTEXT`, so every workstation command below names `$ADMLAB_NODE` or passes `--context "${ADMLAB_CONTEXT:?}"` to reach the cluster whose node you edit.
+This task changes the API server for the whole cluster, so do it last. It is a practice exercise for the permitted-registries competency, not a copy of an exam task: the CKS curriculum names the competency, not a plugin or a task format, so on any real task use the mechanism the prompt names. Work from a root shell on the control plane node, opened in a second terminal with `docker exec -it <node> bash` using the `ADMLAB_NODE` value Setup printed. Keep that node shell open for the whole task, and run the workstation commands in the Setup terminal. kind names a cluster's node container `<cluster>-control-plane` and its kubeconfig context `kind-<cluster>`, which the Setup block recorded as `ADMLAB_NODE` and `ADMLAB_CONTEXT`, so every workstation command below names `$ADMLAB_NODE` or passes `--context "${ADMLAB_CONTEXT:?}"` to reach the cluster whose node you edit.
 
 **Task.** Configure the `ImagePolicyWebhook` admission plugin on the control plane so that:
 
@@ -1018,24 +1018,31 @@ EOF
 3. Back up the API server manifest outside the static Pod directory, and record the ID of the API server container that is running now:
 
 ```bash
-if cp /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.orig &&
-   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
-   [ -n "$OLD_ID" ]; then
+if [ -e /root/kube-apiserver.yaml.orig ]; then
+  echo "STOP: /root/kube-apiserver.yaml.orig already exists; keeping the original backup" >&2
+  OLD_ID=
+elif cp -p /etc/kubernetes/manifests/kube-apiserver.yaml /root/.kube-apiserver.yaml.tmp &&
+   ln /root/.kube-apiserver.yaml.tmp /root/kube-apiserver.yaml.orig &&
+   rm -f /root/.kube-apiserver.yaml.tmp &&
+   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) && [ -n "$OLD_ID" ]; then
   echo "backup saved; kube-apiserver container before the edit: $OLD_ID"
 else
+  rm -f /root/.kube-apiserver.yaml.tmp
   echo "STOP: the backup failed or no running kube-apiserver container was found" >&2
   OLD_ID=
 fi
 ```
 
-Edit the manifest only after this prints a container ID. On `STOP`, fix the cause first: an empty ID would let any later container pass the replacement check in step 4.
+Edit the manifest only after this prints a container ID. On `STOP`, fix the cause first: an empty ID would let any later container pass step 4, and an existing `/root/kube-apiserver.yaml.orig` is kept so a repeat run cannot overwrite the original backup.
 
-Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml` with an editor on the node. The kind node image installs no text editor, so in kind keep the node shell open and, from the workstation terminal, copy the file out, edit it, and copy it back:
+Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml`. The kind node image has no text editor, so from the Setup terminal copy the file into `$ADMLAB_DIR`, edit it, and copy it back only if download and edit succeed. Leaving `vi` with `:q!` exits `0` and still copies the file back; use `:cq` to quit non-zero without copying it back:
 
 ```bash
-docker cp "${ADMLAB_NODE:?set by the Setup block}":/etc/kubernetes/manifests/kube-apiserver.yaml ./kube-apiserver.yaml
-"${EDITOR:-vi}" ./kube-apiserver.yaml
-docker cp ./kube-apiserver.yaml "$ADMLAB_NODE":/etc/kubernetes/manifests/kube-apiserver.yaml
+rm -f "${ADMLAB_DIR:?set by the Setup block}/kube-apiserver.yaml" &&
+  docker cp "${ADMLAB_NODE:?set by the Setup block}:/etc/kubernetes/manifests/kube-apiserver.yaml" "$ADMLAB_DIR/kube-apiserver.yaml" &&
+  [ -s "$ADMLAB_DIR/kube-apiserver.yaml" ] &&
+  "${EDITOR:-vi}" "$ADMLAB_DIR/kube-apiserver.yaml" &&
+  docker cp "$ADMLAB_DIR/kube-apiserver.yaml" "$ADMLAB_NODE:/etc/kubernetes/manifests/kube-apiserver.yaml"
 ```
 
 Make three changes and keep every existing flag, mount, and volume:
@@ -1117,7 +1124,8 @@ This kind cluster has one control plane node, and you confirmed that its old API
 
 ```bash
 NEW_ID=
-if OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
+if [ -s /root/kube-apiserver.yaml.orig ] &&
+   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
    cp /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml; then
   for i in $(seq 1 90); do
     IDS=$(crictl ps --name '^kube-apiserver$' --state running -q) || IDS=
@@ -1171,7 +1179,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" delete namespace admission-lab
 
 Delete optional Gatekeeper or Kyverno resources and the `policy-audit-lab` namespace if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in the node shell; it should print nothing. Then leave the node shell with `exit`.
 
-If the Setup block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider. It refuses to run unless this session created the cluster and `ADMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `ADMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`. If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. If you lose the Bash session, recover in a new one: `ls -d /tmp/cks-admlab.*` shows run directories, and each cluster name is `cks-admlab-` plus its directory's suffix in lower case. Set `ADMLAB_DIR` and `ADMLAB_CLUSTER` to those values and `ADMLAB_DOCKER_ID` to the `ADMLAB_DOCKER_ID=...` value Setup printed (if you no longer have that line, take the daemon ID from the run's own record with `ADMLAB_DOCKER_ID=$(<"$ADMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `ADMLAB_CREATED=true` and the block: it refuses a directory and a name that Setup did not make together. Do this only for a run directory and cluster you know this exercise created.
+If the Setup block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider. It refuses to run unless this session created the cluster and `ADMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `ADMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. Close this terminal after Cleanup. If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. If you lose the Bash session, recover in a new one: `ls -d /tmp/cks-admlab.*` shows run directories, and each cluster name is `cks-admlab-` plus its directory's suffix in lower case. Set `ADMLAB_DIR` and `ADMLAB_CLUSTER` to those values and `ADMLAB_DOCKER_ID` to the `ADMLAB_DOCKER_ID=...` value Setup printed (if you no longer have that line, take the daemon ID from the run's own record with `ADMLAB_DOCKER_ID=$(<"$ADMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `ADMLAB_CREATED=true` and the block: it refuses a directory and a name that Setup did not make together. Do this only for a run directory and cluster you know this exercise created.
 
 ```bash
 if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-} && -n ${ADMLAB_DOCKER_ID:-} ]]; then
@@ -1185,8 +1193,8 @@ if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-
   elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$ADMLAB_CLUSTER" --kubeconfig "$ADMLAB_DIR/kubeconfig" &&
     admlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$ADMLAB_CLUSTER" <<<"$admlab_clusters"; then
-    rm -rf -- "$ADMLAB_DIR/cache" && rm -f -- "$ADMLAB_DIR/kubeconfig" && if ! extra=$(find "$ADMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $ADMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$ADMLAB_DIR/docker-id" && rmdir -- "$ADMLAB_DIR"; then true; else printf '%s\n' "$recorded" > "$ADMLAB_DIR/docker-id"; false; fi &&
-      unset KUBECONFIG KUBECACHEDIR ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_CREATED ADMLAB_CONTEXT ADMLAB_NODE ADMLAB_DOCKER_ID admlab_clusters admlab_daemon
+    rm -rf -- "$ADMLAB_DIR/cache" && rm -f -- "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kube-apiserver.yaml" && if ! extra=$(find "$ADMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $ADMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$ADMLAB_DIR/docker-id" && rmdir -- "$ADMLAB_DIR"; then true; else printf '%s\n' "$recorded" > "$ADMLAB_DIR/docker-id"; false; fi &&
+      unset ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_CREATED ADMLAB_CONTEXT ADMLAB_NODE ADMLAB_DOCKER_ID admlab_clusters admlab_daemon recorded extra
   else
     echo "Could not confirm that kind deleted $ADMLAB_CLUSTER; kept $ADMLAB_DIR. Fix the error and run this block again." >&2
   fi

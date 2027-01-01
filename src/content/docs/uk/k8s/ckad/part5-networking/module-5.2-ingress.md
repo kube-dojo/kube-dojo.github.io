@@ -14,10 +14,6 @@ calque_review:
   content_sha: "f3b7283179cd4929dd35fd7e4946a26c8ae004f532332d49e8305a7d4d18456a"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/ckad/part5-networking/module-5.2-ingress/).
-:::
-
 > **Складність**: `[MEDIUM]` — важливо для зовнішнього доступу, кілька концепцій
 >
 > **Час на виконання**: 45-55 хвилин
@@ -266,7 +262,7 @@ TLS у стандартному Ingress зазвичай означає терм
 
 ```bash
 # Create TLS secret from cert and key
-kubectl create secret tls my-tls-secret \
+kubectl create secret tls my-tls-secret --dry-run=client \
   --cert=path/to/tls.crt \
   --key=path/to/tls.key
 ```
@@ -373,7 +369,7 @@ spec:
 
 ```bash
 # Create Ingress imperatively (limited)
-kubectl create ingress my-ingress --class=nginx \
+kubectl create ingress my-ingress --class=nginx --dry-run=client -o yaml \
   --rule="host.example.com/path=service:port"
 
 # View Ingress
@@ -563,32 +559,63 @@ DNS перебуває поза об'єктом Ingress, але всередин
 
 ## Практична вправа
 
-Ця вправа зберігає практичний робочий процес оригінального модуля, роблячи намір чіткішим. Ви створите два прості Деплойменти, надасте їм доступ через Сервіси, створите три варіанти Ingress, а потім приберете за собою. Якщо ваш лабораторний кластер не містить контролера Ingress, об'єкти все одно можна створити та описати, але живе HTTP-тестування залежатиме від налаштування контролера в середовищі.
+Ви створите два об’єкти `Deployment`, відкриєте доступ до них через сервіси й порівняєте три варіанти Ingress. Правила можна переглянути й без контролера, але для маршрутизації запитів HTTP потрібен контролер. У цій вправі ви встановите Traefik.
 
 Перша мета — не запам'ятати YAML. Мета — побачити, як малі зміни в полях хоста, шляху, типового бекенду, класу й TLS змінюють контракт маршрутизації контролера. Прочитайте кожен маніфест перед його застосуванням, передбачте, який Сервіс має отримати трафік, потім використайте `kubectl describe ingress`, щоб порівняти своє передбачення з відрендереним переліком правил.
 
 ### Налаштування
 
-Ця лабораторна робота припускає, що лабораторна платформа вже має контролер ingress-nginx та встановлений IngressClass `nginx`. Перевірте обидва перед створенням ресурсів застосунку, бо наведені нижче маніфести Ingress прив'язуються явно до `spec.ingressClassName: nginx`.
+Відкрийте для вправи новий термінал Bash і закрийте його після прибирання. Вам знадобляться Docker, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/) і `kubectl`. Також підготуйте Helm і OpenSSL. Цей блок створює окремий кластер Kubernetes {{exam-version ckad}} і зберігає його налаштування в новому каталозі.
+
+Функція `ckad52` викликає `kubectl` із файлом конфігурації та контекстом цього кластера. Повідомлення `ckad52: command not found` означає, що в цьому терміналі налаштування не завершено.
 
 ```bash
-kubectl get pods -n ingress-nginx
-kubectl get ingressclass nginx
+[[ -z ${INGRESS_LAB_DIR:-} && -z ${INGRESS_LAB_CLUSTER:-} ]] ||
+  { echo "Clean up the previous run first." >&2; false; } &&
+  { INGRESS_LAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $INGRESS_LAB_DOCKER_ID ]] ||
+    { echo "Cannot identify the Docker daemon." >&2; false; }; } &&
+  INGRESS_LAB_DIR=$(mktemp -d /tmp/ckad-ingress.XXXXXXXX) &&
+  ckad52_name=ckad-ingress-$(printf %s "${INGRESS_LAB_DIR##*.}" | LC_ALL=C tr A-Z a-z) &&
+  printf "%s %s %s\n" "$INGRESS_LAB_DIR" "$ckad52_name" "$INGRESS_LAB_DOCKER_ID" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${ckad52_name:?}" \
+    --kubeconfig "${INGRESS_LAB_DIR:?}/kubeconfig" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+  INGRESS_LAB_CLUSTER=$ckad52_name &&
+  ckad52() {
+    kubectl --kubeconfig "${INGRESS_LAB_DIR:?}/kubeconfig" --cache-dir "$INGRESS_LAB_DIR/cache" \
+      --context "kind-${INGRESS_LAB_CLUSTER:?}" "$@"
+  } && ckad52 config current-context
 ```
 
-Продовжуйте лише тоді, коли Поди контролера запущені, а IngressClass `nginx` існує. Якщо будь-яка команда збоїть, спершу встановіть чи увімкніть ingress-nginx через ваше лабораторне середовище.
+Продовжуйте лише тоді, коли бачите назву контексту `kind-ckad-ingress-…`. Якщо ім’я вже зайняте, залиште наявний кластер без змін і почніть у новому терміналі. Якщо створення перервано, звірте шлях, назву кластера й ідентифікатор сервера Docker з даними на екрані. Вручну видаляйте лише те, що створили під час цієї спроби.
+
+Встановіть [Traefik](https://github.com/traefik/traefik-helm-chart/releases/tag/v43.0.0) лише в цьому кластері. [Helm](https://helm.sh/docs/helm/helm_install/) зберігатиме кеш у каталозі вправи. Параметр `strictPrefixMatching=true` дає змогу розрізняти шляхи `/api` та `/apix`.
+
+```bash
+HELM_CACHE_HOME="${INGRESS_LAB_DIR:?Run Setup first}/helm" \
+HELM_CONTENT_CACHE="$INGRESS_LAB_DIR/helm/content" KUBECACHEDIR="$INGRESS_LAB_DIR/cache" \
+HELM_DRIVER=secret HELM_KUBEAPISERVER= helm install traefik traefik \
+  --repo https://traefik.github.io/charts --version 43.0.0 \
+  --repository-config "$INGRESS_LAB_DIR/helm/repositories.yaml" \
+  --repository-cache "$INGRESS_LAB_DIR/helm/repository" \
+  --kubeconfig "${INGRESS_LAB_DIR:?}/kubeconfig" --kube-context "kind-${INGRESS_LAB_CLUSTER:?}" \
+  --namespace traefik --create-namespace \
+  --set providers.kubernetesIngress.strictPrefixMatching=true &&
+  ckad52 -n traefik rollout status deployment/traefik --timeout=120s &&
+  ckad52 get ingressclass traefik
+```
+
+Дочекайтеся готовності контролера, а потім створіть два сервіси.
 
 ```bash
 # Create two deployments
-kubectl create deployment web --image=nginx
-kubectl create deployment api --image=nginx
-
+ckad52 create deployment web --image=nginx &&
+ckad52 create deployment api --image=nginx &&
 # Create services
-kubectl expose deployment web --port=80
-kubectl expose deployment api --port=80
-
+ckad52 expose deployment web --port=80 &&
+ckad52 expose deployment api --port=80 &&
 # Wait for Deployments (avoids racing pod scheduling)
-kubectl wait --for=condition=Available deployment/web deployment/api --timeout=60s
+ckad52 wait --for=condition=Available deployment/web deployment/api --timeout=60s
 ```
 
 ### Частина 1: Простий Ingress
@@ -596,13 +623,13 @@ kubectl wait --for=condition=Available deployment/web deployment/api --timeout=6
 Цей перший Ingress надсилає весь HTTP-трафік, що досягає контролера для цього простору імен і набору правил, до Сервісу `web`. Він навмисно мінімальний, тож корисний для доведення, що контролер може заявити права на Ingress і що бекенд-Сервіс здоровий, перед додаванням складності хоста чи шляху.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: simple-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
   - http:
       paths:
@@ -614,9 +641,8 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl get ingress simple-ingress
-kubectl describe ingress simple-ingress
+ckad52 get ingress simple-ingress &&
+ckad52 describe ingress simple-ingress
 ```
 
 <details>
@@ -631,13 +657,13 @@ kubectl describe ingress simple-ingress
 Другий Ingress розділяє одну точку входу за URL-префіксом. Запити під `/web` мають обирати Сервіс `web`, тоді як запити під `/api` мають обирати Сервіс `api`. Це лабораторна версія дизайну зі спільним іменем хоста, і саме тут поведінка префіксів стає видимою.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: path-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
   - http:
       paths:
@@ -656,8 +682,7 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl describe ingress path-ingress
+ckad52 describe ingress path-ingress
 ```
 
 <details>
@@ -672,13 +697,13 @@ kubectl describe ingress path-ingress
 Третій Ingress використовує імена хостів замість префіксів шляхів. У реальному кластері ви вказали б DNS чи локальні записи хостів на адресу контролера перед тестуванням. У лабораторії важливий крок огляду — підтвердити, що `web.local` та `api.local` з'являються як окремі правила хоста з окремими бекенд-Сервісами.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: host-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
   - host: web.local
     http:
@@ -701,8 +726,7 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl describe ingress host-ingress
+ckad52 describe ingress host-ingress
 ```
 
 <details>
@@ -712,10 +736,11 @@ kubectl describe ingress host-ingress
 
 ### Очищення
 
+Залиште кластер для тренувальних завдань.
+
 ```bash
-kubectl delete ingress simple-ingress path-ingress host-ingress
-kubectl delete deployment web api
-kubectl delete svc web api
+ckad52 delete ingress simple-ingress path-ingress host-ingress &&
+ckad52 delete deployment/web svc/web deployment/api svc/api
 ```
 
 ### Тренувальні завдання
@@ -725,16 +750,15 @@ kubectl delete svc web api
 #### Завдання 1: Простий Ingress (Ціль: 2 хвилини)
 
 ```bash
-kubectl create deployment drill1 --image=nginx
-kubectl expose deployment drill1 --port=80
-
-cat << 'EOF' | kubectl apply -f -
+ckad52 create deployment drill1 --image=nginx &&
+ckad52 expose deployment drill1 --port=80 &&
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: drill1
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
   - http:
       paths:
@@ -746,28 +770,24 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl get ingress drill1
-kubectl delete ingress drill1
-kubectl delete deployment drill1
-kubectl delete svc drill1
+ckad52 get ingress drill1 &&
+ckad52 delete ingress/drill1 deployment/drill1 svc/drill1
 ```
 
 #### Завдання 2: Маршрутизація на основі хоста (Ціль: 3 хвилини)
 
 ```bash
-kubectl create deployment app1 --image=nginx
-kubectl create deployment app2 --image=nginx
-kubectl expose deployment app1 --port=80
-kubectl expose deployment app2 --port=80
-
-cat << 'EOF' | kubectl apply -f -
+ckad52 create deployment app1 --image=nginx &&
+ckad52 create deployment app2 --image=nginx &&
+ckad52 expose deployment app1 --port=80 &&
+ckad52 expose deployment app2 --port=80 &&
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: drill2
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
   - host: app1.local
     http:
@@ -790,28 +810,24 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl describe ingress drill2
-kubectl delete ingress drill2
-kubectl delete deployment app1 app2
-kubectl delete svc app1 app2
+ckad52 describe ingress drill2 &&
+ckad52 delete ingress/drill2 deployment/app1 svc/app1 deployment/app2 svc/app2
 ```
 
 #### Завдання 3: Маршрутизація на основі шляху (Ціль: 3 хвилини)
 
 ```bash
-kubectl create deployment frontend --image=nginx
-kubectl create deployment backend --image=nginx
-kubectl expose deployment frontend --port=80
-kubectl expose deployment backend --port=80
-
-cat << 'EOF' | kubectl apply -f -
+ckad52 create deployment frontend --image=nginx &&
+ckad52 create deployment backend --image=nginx &&
+ckad52 expose deployment frontend --port=80 &&
+ckad52 expose deployment backend --port=80 &&
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: drill3
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   rules:
   - host: myapp.local
     http:
@@ -831,28 +847,24 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl get ingress drill3
-kubectl delete ingress drill3
-kubectl delete deployment frontend backend
-kubectl delete svc frontend backend
+ckad52 get ingress drill3 &&
+ckad52 delete ingress/drill3 deployment/frontend svc/frontend deployment/backend svc/backend
 ```
 
 #### Завдання 4: Ingress із типовим бекендом (Ціль: 3 хвилини)
 
 ```bash
-kubectl create deployment default-app --image=nginx
-kubectl create deployment api-app --image=nginx
-kubectl expose deployment default-app --port=80
-kubectl expose deployment api-app --port=80
-
-cat << 'EOF' | kubectl apply -f -
+ckad52 create deployment default-app --image=nginx &&
+ckad52 create deployment api-app --image=nginx &&
+ckad52 expose deployment default-app --port=80 &&
+ckad52 expose deployment api-app --port=80 &&
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: drill4
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   defaultBackend:
     service:
       name: default-app
@@ -869,28 +881,22 @@ spec:
             port:
               number: 80
 EOF
-
-kubectl describe ingress drill4
-kubectl delete ingress drill4
-kubectl delete deployment default-app api-app
-kubectl delete svc default-app api-app
+ckad52 describe ingress drill4 &&
+ckad52 delete ingress/drill4 deployment/default-app svc/default-app deployment/api-app svc/api-app
 ```
 
 #### Завдання 5: Створення Ingress імперативно (Ціль: 2 хвилини)
 
 ```bash
-kubectl create deployment drill5 --image=nginx
-kubectl expose deployment drill5 --port=80
-
+ckad52 create deployment drill5 --image=nginx &&
+ckad52 expose deployment drill5 --port=80 &&
 # Create ingress imperatively
-kubectl create ingress drill5 --class=nginx --rule="drill5.local/=drill5:80"
+ckad52 create ingress drill5 --class=traefik --rule="drill5.local/=drill5:80" &&
 
-kubectl get ingress drill5
-kubectl describe ingress drill5
+ckad52 get ingress drill5 &&
+ckad52 describe ingress drill5 &&
 
-kubectl delete ingress drill5
-kubectl delete deployment drill5
-kubectl delete svc drill5
+ckad52 delete ingress/drill5 deployment/drill5 svc/drill5
 ```
 
 #### Завдання 6: Ingress із TLS (Ціль: 4 хвилини)
@@ -898,22 +904,18 @@ kubectl delete svc drill5
 ```bash
 # Create self-signed cert (for demo)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout /tmp/tls.key -out /tmp/tls.crt \
-  -subj "/CN=secure.local" 2>/dev/null
-
-# Create TLS secret
-kubectl create secret tls drill6-tls --cert=/tmp/tls.crt --key=/tmp/tls.key
-
-kubectl create deployment drill6 --image=nginx
-kubectl expose deployment drill6 --port=80
-
-cat << 'EOF' | kubectl apply -f -
+  -keyout "${INGRESS_LAB_DIR:?Run Setup first}/tls.key" -out "$INGRESS_LAB_DIR/tls.crt" \
+  -subj "/CN=secure.local" &&
+ckad52 create secret tls drill6-tls --cert="${INGRESS_LAB_DIR:?}/tls.crt" --key="$INGRESS_LAB_DIR/tls.key" &&
+ckad52 create deployment drill6 --image=nginx &&
+ckad52 expose deployment drill6 --port=80 &&
+ckad52 apply -f - <<'EOF' &&
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: drill6
 spec:
-  ingressClassName: nginx
+  ingressClassName: traefik
   tls:
   - hosts:
     - secure.local
@@ -930,14 +932,32 @@ spec:
             port:
               number: 80
 EOF
+ckad52 describe ingress drill6 &&
 
-kubectl describe ingress drill6
+ckad52 delete ingress/drill6 secret/drill6-tls deployment/drill6 svc/drill6 &&
+rm -- "${INGRESS_LAB_DIR:?Run Setup first}/tls.key" "$INGRESS_LAB_DIR/tls.crt"
+```
 
-kubectl delete ingress drill6
-kubectl delete secret drill6-tls
-kubectl delete deployment drill6
-kubectl delete svc drill6
-rm /tmp/tls.key /tmp/tls.crt
+#### Видалення кластера
+
+Видаліть кластер і каталог цієї вправи в тому самому терміналі. Якщо змінився сервер Docker, поверніться до попереднього сервера й повторіть цей блок.
+
+```bash
+(
+  ckad52_dir=${INGRESS_LAB_DIR:?Run Setup first} &&
+  daemon=$(docker info --format '{{.ID}}') &&
+  test -d "$ckad52_dir" && [[ $ckad52_dir =~ ^/tmp/ckad-ingress\.[[:alnum:]]{8}$ &&
+     ${INGRESS_LAB_CLUSTER:?Run Setup first} == "ckad-ingress-$(printf %s "${ckad52_dir##*.}" | LC_ALL=C tr A-Z a-z)" &&
+     $daemon == "${INGRESS_LAB_DOCKER_ID:?}" ]] ||
+    { echo "Check the lab directory, cluster and Docker daemon." >&2; exit 1; }
+  ckad52_target=$INGRESS_LAB_CLUSTER &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${ckad52_target:?}" --kubeconfig "${ckad52_dir:?}/kubeconfig" &&
+    ckad52_remaining=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
+    { ! grep -Fxq -- "$ckad52_target" <<<"$ckad52_remaining" || { echo "Cluster still listed." >&2; false; }; } &&
+    for ckad52_file in kubeconfig cache helm tls.key tls.crt; do
+      test ! -e "$ckad52_dir/$ckad52_file" || rm -r -- "${ckad52_dir:?}/${ckad52_file:?}" || exit 1
+    done && rmdir -- "${ckad52_dir:?}"
+) && unset INGRESS_LAB_DIR INGRESS_LAB_CLUSTER INGRESS_LAB_DOCKER_ID ckad52_name
 ```
 
 ### Критерії успіху

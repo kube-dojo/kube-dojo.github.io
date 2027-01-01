@@ -11,9 +11,6 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
 
 > **Complexity**: `[MEDIUM]` - The CKA curriculum asks you to use Helm to install cluster components.
 >
@@ -68,7 +65,7 @@ The diagram traces a normal install from chart and values through rendering to t
 
 ```mermaid
 flowchart TD
-    User["You<br>helm install web podinfo/podinfo -f values.yaml"] --> HelmCLI["Helm CLI<br>(renders templates on your machine)"]
+    User["You<br>Install release web<br>podinfo/podinfo with values.yaml"] --> HelmCLI["Helm CLI<br>(renders templates on your machine)"]
     Chart["Chart<br>(templates + default values)"] --> HelmCLI
     Values["Your values<br>-f files, --set flags"] --> HelmCLI
     HelmCLI -- "rendered manifests" --> API["Kubernetes API server<br>(creates resources with your credentials)"]
@@ -81,9 +78,11 @@ Helm 3 removed Tiller, the in-cluster server component used by Helm 2. That arch
 
 Helm 4, released in November 2025, keeps that client-only model. A new Helm 4 release uses Kubernetes server-side apply, so the API server merges the fields and records Helm as their field manager, while upgrades and rollbacks keep the method the release already used. A few flags were also renamed. The snapshot in Part 2 lists the differences you are likely to meet.
 
+Install examples use `--dry-run=client` to render a chart without creating a release. Upgrade, rollback and uninstall previews can require existing release history. Capitalized names such as `RELEASE` and `CHART` stand for inputs you select. The hands-on exercise creates a private cluster for the live steps.
+
 ```bash
 # Helm 3 and Helm 4: a client binary, no in-cluster component
-helm install web podinfo/podinfo
+helm install --dry-run=client web podinfo/podinfo
 
 # There is no in-cluster (Tiller) component
 ```
@@ -110,24 +109,9 @@ The Helm project publishes two installation paths: binary releases for each plat
 **Lesson advice.** Start by checking the Helm client version, API connectivity, and the kubeconfig's cluster and namespace.
 Prefer the official release artifacts or your organization's approved package source for workstations. For exam practice, check `helm version`, then immediately verify `kubectl config current-context` so you know which cluster Helm will operate against.
 
+For a checksum-verified binary install, follow Setup in the hands-on exercise. It downloads the official archive and unpacks Helm in a fresh directory. If you already have Helm, check your client and context here.
+
 ```bash
-# Official binary release with its published checksum (Linux amd64 shown;
-# other platforms are listed on https://github.com/helm/helm/releases)
-curl -fsSLO https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz
-curl -fsSLO https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum
-sha256sum -c helm-v4.3.2-linux-amd64.tar.gz.sha256sum   # prints: helm-v4.3.2-linux-amd64.tar.gz: OK
-tar -xzf helm-v4.3.2-linux-amd64.tar.gz
-./linux-amd64/helm version
-
-# Installer script for the latest Helm 4 release
-curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4
-chmod 700 get_helm.sh
-./get_helm.sh
-
-# macOS (community Homebrew formula)
-brew install helm
-
-# Verify the client and the cluster it will talk to
 helm version
 kubectl config current-context
 ```
@@ -147,7 +131,7 @@ kubectl config current-context
 | Wait for resources to become ready | `--wait` is on or off | `--wait` alone means the `watcher` strategy; omitting it means `hookOnly`; `--wait=legacy` keeps the Helm 3 checks |
 | Simulate without changing the cluster | `--dry-run` and `--dry-run=client` use client mode. Install and upgrade also accept `--dry-run=server`. `helm rollback --dry-run` is a plain on/off flag | Write `--dry-run=client` or `--dry-run=server`; a bare `--dry-run` still means client but prints a deprecation warning |
 | Post-process rendered manifests | `--post-renderer` takes a path to an executable | `--post-renderer` takes the name of a post-renderer plugin |
-| Log in to an OCI registry | `helm registry login <host>` | `helm registry login <host>` with a host name and optional port only; no scheme, no path |
+| Log in to an OCI registry | Use the `registry login` subcommand with the registry host | Pass only the host name and optional port to `registry login`, without a scheme or path |
 
 Most Helm 3 CLI workflows carry over to Helm 4.
 
@@ -155,25 +139,22 @@ Most Helm 3 CLI workflows carry over to Helm 4.
 
 A Helm repository is an HTTP location that exposes an `index.yaml` file pointing to packaged chart archives. You can find community charts on Artifact Hub or run your own chart repository. ChartMuseum is one open-source option for hosting a private Helm repository, and a registry with OCI support can also store charts.
 
+The [`repo add` subcommand](https://helm.sh/docs/helm/helm_repo_add/) takes an alias and a URL, such as `podinfo` and `https://stefanprodan.github.io/podinfo`. Project Contour uses `https://projectcontour.github.io/helm-charts/`. Use [`repo update`](https://helm.sh/docs/helm/helm_repo_update/) with an alias to refresh one index. Without an alias it refreshes all of them. Task 1 practices both operations in an isolated configuration.
+
 ```bash
-# Add the podinfo demo chart repository (this lesson's running example)
-helm repo add podinfo https://stefanprodan.github.io/podinfo
-
-# Add another repository: Project Contour, the Ingress controller Module 3.4 installs
-helm repo add contour https://projectcontour.github.io/helm-charts/
-
-# Refresh the local copy of every repository index
-helm repo update
+# Inspect the syntax without changing local repositories
+helm repo add --help
+helm repo update --help
 
 # List configured repositories
 helm repo list
 ```
 
-Charts published to an OCI registry need no `helm repo add`: you name them with an `oci://` reference, and a digest pins the exact artifact. `helm install web oci://ghcr.io/stefanprodan/charts/podinfo --version 6.17.0` installs by tag, while `oci://ghcr.io/stefanprodan/charts/podinfo@sha256:<digest>` installs only the artifact with that digest; a digest that does not match is refused. For a private registry, log in first with `helm registry login <host>`. The `pull`, `show`, `template`, `install`, and `upgrade` commands all accept `oci://` references.
+Charts published to an OCI registry need no `helm repo add`: you name them with an `oci://` reference, and a digest pins the exact artifact. `helm install --dry-run=client web oci://ghcr.io/stefanprodan/charts/podinfo --version 6.17.0` previews an install by tag, while `oci://ghcr.io/stefanprodan/charts/podinfo@sha256:DIGEST` installs only the artifact with that digest; a digest that does not match is refused. For a private registry, use the registry login procedure in the [Helm OCI guide](https://helm.sh/docs/topics/registries/). The `pull`, `show`, `template`, `install`, and `upgrade` commands all accept `oci://` references.
 
 Repository configuration is local to your machine.
 
-**Lesson advice.** If one terminal can search `podinfo/podinfo` and another cannot, compare their repository configuration with `helm repo list`. Refresh the index with `helm repo update` and confirm the repository prefix in the chart name.
+**Lesson advice.** If one terminal can search `podinfo/podinfo` and another cannot, compare their repository configuration with `helm repo list`. Refresh the index with the `repo update` subcommand and confirm the repository prefix in the chart name.
 
 Helm keeps that configuration, its cache, and its plugins under three directories you can move with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME`; `helm env` prints where they are, and the hands-on exercise uses them to keep its repositories out of yours.
 
@@ -205,32 +186,29 @@ At its simplest, `helm install` takes a release name and a chart reference. To l
 With default naming values, the podinfo chart names the Deployment and Service for the `web` release `web-podinfo`. The release name also appears in `helm list`, history, and release Secret names.
 
 **Lesson advice.** When web access is limited in practice, inspect the chart's values to find nested fields such as the Service type or Ingress hostname.
-Choose a release name that identifies the workload during recovery, for example `web` in `helm rollback web`. Render the chart before installing so you can inspect what Helm plans to submit.
+Choose a release name that identifies the workload during recovery, for example `web` for a web application. Render the chart before installing so you can inspect what Helm plans to submit.
 
 ```bash
-# Basic install
-helm install web podinfo/podinfo
+# Basic install preview
+helm install web podinfo/podinfo --dry-run=client
 #            ^^^ ^^^^^^^^^^^^^^^
 #            |   chart reference (repository/chart)
 #            release name
 
 # Install in a specific namespace, creating it if needed
-helm install web podinfo/podinfo -n web --create-namespace
+helm install --dry-run=client web podinfo/podinfo -n web --create-namespace
 
 # Install with custom values
-helm install web podinfo/podinfo --set replicaCount=3
+helm install --dry-run=client web podinfo/podinfo --set replicaCount=3
 
 # Install with a values file
-helm install web podinfo/podinfo -f myvalues.yaml
+helm install --dry-run=client web podinfo/podinfo -f myvalues.yaml
 
 # Install a specific chart version
-helm install web podinfo/podinfo --version 6.17.0
-
-# Simulate the install on your machine (see what would be created)
-helm install web podinfo/podinfo --dry-run=client
+helm install --dry-run=client web podinfo/podinfo --version 6.17.0
 
 # Generate manifests only (don't install); --skip-tests drops the chart's test Pods
-helm template web podinfo/podinfo --skip-tests > manifests.yaml
+helm template web podinfo/podinfo --skip-tests
 ```
 
 A dry run asks Helm to process the chart and show the planned result, while `helm template` emits manifests without creating cluster resources. Both outputs show names, labels, namespaces, resource requests, Service types, and Secrets before Helm creates cluster resources. `--dry-run=server` checks existing resource conflicts, then returns before creating the rendered resources.
@@ -282,7 +260,7 @@ helm get manifest web
 
 Values customize a chart's rendered manifests. A chart author defines default values, the operator supplies one or more values files, and the command line can supply final overrides with `--set`.
 
-**Pause and predict:** You run `helm install my-app podinfo/podinfo --set replicaCount=3 -f values.yaml` where `values.yaml` contains `replicaCount: 5`. How many replicas will you get?
+**Pause and predict:** You run `helm install --dry-run=client my-app podinfo/podinfo --set replicaCount=3 -f values.yaml` where `values.yaml` contains `replicaCount: 5`. How many replicas will Helm render?
 
 <details>
 <summary>Check your prediction</summary>
@@ -298,7 +276,7 @@ Put recurring overrides in a tracked values file so you can reuse and review the
 
 ```bash
 # Example: Multiple ways to set replicas
-helm install web podinfo/podinfo \
+helm install --dry-run=client web podinfo/podinfo \
   -f base-values.yaml \
   -f production-values.yaml \
   --set replicaCount=5  # This wins; between the two files, production-values.yaml wins
@@ -311,22 +289,22 @@ When a value affects production behavior, prefer a file because it can be review
 
 ```bash
 # Simple value
-helm install web podinfo/podinfo --set replicaCount=3
+helm install --dry-run=client web podinfo/podinfo --set replicaCount=3
 
 # Nested value
-helm install web podinfo/podinfo --set service.type=NodePort
+helm install --dry-run=client web podinfo/podinfo --set service.type=NodePort
 
 # Multiple values
-helm install web podinfo/podinfo \
+helm install --dry-run=client web podinfo/podinfo \
   --set replicaCount=3 \
   --set service.type=NodePort \
   --set service.nodePort=30080
 
 # Array values (the first host in a list of hosts)
-helm install web podinfo/podinfo --set 'ingress.hosts[0].host=web.example.com'
+helm install --dry-run=client web podinfo/podinfo --set 'ingress.hosts[0].host=web.example.com'
 
 # A value that looks like a number but must stay a string
-helm install my-app ./mychart --set-string buildNumber=1234
+helm install --dry-run=client my-app ./mychart --set-string buildNumber=1234
 ```
 
 **Lesson advice.** Values files are the better default for repeatable infrastructure because they keep the release configuration close to the team's review process. A file also makes it easier to compare environments: base values can describe shared policy, while staging and production files can override only the differences. When you diagnose a production release, ask whether the current release was built from a file you can still find or from command-line overrides that only exist in shell history.
@@ -358,7 +336,7 @@ ingress:
 
 ```bash
 # Use the values file
-helm install web podinfo/podinfo --version 6.17.0 -f myvalues.yaml
+helm install --dry-run=client web podinfo/podinfo --version 6.17.0 -f myvalues.yaml
 ```
 
 **Lesson advice.** When you inherit a chart, start with the default values file instead of guessing parameter names. Saving the default values locally gives you a searchable reference and a safe place to copy the subset you intend to override. Do not commit the entire default file as your environment configuration unless your team deliberately wants that maintenance burden, because a huge copied file can hide the few settings that actually matter.
@@ -366,9 +344,6 @@ helm install web podinfo/podinfo --version 6.17.0 -f myvalues.yaml
 ```bash
 # See all configurable options
 helm show values podinfo/podinfo --version 6.17.0
-
-# Save to file for reference
-helm show values podinfo/podinfo --version 6.17.0 > podinfo-defaults.yaml
 ```
 
 Which approach would you choose here and why: one long `helm upgrade` command with ten `--set` flags, or a reviewed `production-values.yaml` file plus one temporary `--set image.tag=...` override during a rollback rehearsal?
@@ -394,19 +369,19 @@ Which values an upgrade uses depends on the flags you pass.
 
 ```bash
 # Upgrade with new values (drops custom values you do not repeat)
-helm upgrade web podinfo/podinfo --version 6.17.0 --set replicaCount=5
+helm upgrade --dry-run=client web podinfo/podinfo --version 6.17.0 --set replicaCount=5
 
 # Upgrade with a complete values file
-helm upgrade web podinfo/podinfo --version 6.17.0 -f newvalues.yaml
+helm upgrade --dry-run=client web podinfo/podinfo --version 6.17.0 -f newvalues.yaml
 
 # Upgrade to a new chart version, keeping your values and the new chart's defaults
-helm upgrade web podinfo/podinfo --version <new-version> --reset-then-reuse-values
+helm upgrade --dry-run=client web podinfo/podinfo --version 6.17.0 --reset-then-reuse-values
 
 # Upgrade or install if the release does not exist
-helm upgrade --install web podinfo/podinfo --version 6.17.0 -n web --create-namespace -f values.yaml
+helm upgrade --dry-run=client --install web podinfo/podinfo --version 6.17.0 -n web --create-namespace -f values.yaml
 
 # Reuse values from the previous release + new values
-helm upgrade web podinfo/podinfo --version 6.17.0 --reuse-values --set replicaCount=5
+helm upgrade --dry-run=client web podinfo/podinfo --version 6.17.0 --reuse-values --set replicaCount=5
 ```
 
 In CI/CD, `helm upgrade --install` uses one command for installs and upgrades of the same named release. Helm v4.3.2 takes the install path when it finds no release history in the target namespace. With retained history, Helm checks the last revision returned by the history lookup and takes the install path if that revision is `uninstalled`. In both cases the default table output prints `Release "web" does not exist. Installing it now.` before Helm attempts the install. For a normally deployed release, Helm takes the upgrade path and reports any upgrade error.
@@ -428,7 +403,7 @@ helm history web
 
 Helm can roll back to the previous revision by default, or to a specific revision if you name one.
 
-`helm get values <release> --revision <n>` and `helm get manifest <release> --revision <n>` show a named release's values and manifest at that revision.
+`helm get values RELEASE --revision REVISION` and `helm get manifest RELEASE --revision REVISION` show a named release's values and manifest at that revision.
 
 **Lesson advice.** Read the history before rolling back, especially in a namespace with multiple recent changes.
 Read status and history, inspect your target revision, roll back, then read status again and check the Pods, Services, and events.
@@ -438,11 +413,11 @@ Read status and history, inspect your target revision, roll back, then read stat
 helm get values web --revision 1
 helm get manifest web --revision 1
 
-# Rollback to the previous revision
-helm rollback web
+# Helm 4 rollback previews (use plain --dry-run for Helm 3)
+helm rollback web --dry-run=client
 
 # Rollback to a specific revision
-helm rollback web 1
+helm rollback web 1 --dry-run=client
 ```
 
 A rollback creates another revision rather than erasing history. Helm records that you performed a rollback action, with the description `Rollback to <n>`, and which revision became active afterward. If Helm still retains both revisions, `helm history` lists the failed upgrade and the rollback. `helm upgrade` and `helm rollback` keep at most 10 revisions per release by default and delete the oldest beyond that; `--history-max` (or `HELM_MAX_HISTORY`) changes the limit, and `0` means no limit.
@@ -456,14 +431,14 @@ Uninstalling a Helm release asks Helm to delete the resources it manages for tha
 **Lesson advice.** Decide whether you want the application gone completely, removed with history retained, or left running while you only inspect and clean up a failed release state.
 
 ```bash
-# Uninstall a release (resources and history)
-helm uninstall web
+# Both Helm versions use a plain --dry-run for uninstall previews
+helm uninstall web --dry-run
 
 # Uninstall but keep history (history stays readable; a kept revision can be rolled back to)
-helm uninstall web --keep-history
+helm uninstall web --keep-history --dry-run
 
 # Uninstall in a specific namespace
-helm uninstall web -n web
+helm uninstall web -n web --dry-run
 ```
 
 Helm uses the release manifest to find resources to remove. Kubernetes can also delete dependent objects through cascading deletion. The namespace that `--create-namespace` made is not part of the release, so it stays. CRDs that a chart ships in its `crds/` directory are installed before the templates on first install, are never upgraded by Helm, and are never deleted by Helm, so removing a CRD (and with it every custom resource of that type) is a deliberate manual step. A resource annotated `helm.sh/resource-policy: keep` also survives uninstall, upgrade, and rollback, and from then on Helm no longer manages it.
@@ -478,7 +453,7 @@ An install refuses to take over an existing object whose metadata does not match
 
 **Lesson advice.** Learn the chart layout below to debug installs, even if you never author a chart.
 
-A chart directory has metadata, defaults, optional dependencies, and templates that produce the Kubernetes manifests. Bad values can produce malformed YAML or fields that the Kubernetes API rejects. An install can also fail if your Kubernetes identity lacks permission to create a rendered resource. `helm create <name>` scaffolds the core layout, including `Chart.yaml`, `values.yaml`, `charts/`, and `templates/`.
+A chart directory has metadata, defaults, optional dependencies, and templates that produce the Kubernetes manifests. Bad values can produce malformed YAML or fields that the Kubernetes API rejects. An install can also fail if your Kubernetes identity lacks permission to create a rendered resource. Helm's `create` subcommand scaffolds the core layout, including `Chart.yaml`, `values.yaml`, `charts/`, and `templates/`.
 
 ```text
 mychart/
@@ -546,16 +521,16 @@ Helm tells you about the release; Kubernetes tells you whether the resulting obj
 **Lesson advice.** The exam scenarios below are intentionally compact, but they represent the full rhythm you should practice: add a repository, update the index, inspect values if needed, install with explicit configuration, verify with Helm, and verify with Kubernetes.
 You need both views because a release can exist while Pods are still Pending or CrashLooping.
 
+Treat these as separate scenarios. Assume the podinfo repository is configured, and for each release check assume a live `web` release in `apps`. The previews leave the live state unchanged, so the verification commands show the current state.
+
 ```bash
 # Task: Install podinfo chart version 6.17.0 as release "web" in namespace "apps",
 # with 3 replicas exposed on NodePort 30080
 
-# Solution:
-helm repo add podinfo https://stefanprodan.github.io/podinfo
-helm repo update
+# Preview the install using the repository from Part 2
 helm show values podinfo/podinfo --version 6.17.0 --jsonpath '{.service}{"\n"}'   # find the keys
 
-helm install web podinfo/podinfo --version 6.17.0 \
+helm install --dry-run=client web podinfo/podinfo --version 6.17.0 \
   -n apps --create-namespace \
   --set replicaCount=3 \
   --set service.type=NodePort \
@@ -573,7 +548,7 @@ Run `helm status web -n apps`, then inspect the Deployment, Pods, and Service th
 # Task: Upgrade the existing release to use 5 replicas, keeping its other settings
 
 # Solution:
-helm upgrade web podinfo/podinfo --version 6.17.0 -n apps --reuse-values --set replicaCount=5
+helm upgrade --dry-run=client web podinfo/podinfo --version 6.17.0 -n apps --reuse-values --set replicaCount=5
 
 # Verify:
 kubectl get deployment -n apps
@@ -591,26 +566,26 @@ On a chart version change, `--reset-then-reuse-values` reapplies the previous us
 
 # Solution:
 helm history web -n apps
-helm rollback web -n apps
+helm rollback web -n apps --dry-run=client  # Helm 4; use plain --dry-run on Helm 3
 
 # Verify:
 helm status web -n apps
 kubectl rollout status deployment/web-podinfo -n apps
 ```
 
-Helm status tells you the release revision and notes, while `kubectl rollout status deployment/<name>` and `kubectl get events` can reveal whether Pods are actually progressing.
+Helm status tells you the release revision and notes, while `kubectl rollout status deployment/NAME` and `kubectl get events` can reveal whether Pods are actually progressing.
 
 A successful rollback command can leave a workload that cannot schedule, pull images, or pass readiness probes. The verification follows the rollback checks in Part 5.
 
 ```bash
-# Task: Save the manifests the chart would create to /tmp/web.yaml, without installing
+# Task: Print the manifests without installing. Task 3 saves them in the private directory.
 
 # Solution:
-helm template web podinfo/podinfo --version 6.17.0 -n apps --skip-tests > /tmp/web.yaml
+helm template web podinfo/podinfo --version 6.17.0 -n apps --skip-tests
 
-# Task: Find every release in the cluster and remove the one named "web" in namespace "apps"
+# Task: List releases and preview removal of "web" in "apps"
 helm list -A
-helm uninstall web -n apps
+helm uninstall web -n apps --dry-run
 ```
 
 ## Part 8: Troubleshooting Helm as a Layered System
@@ -629,7 +604,7 @@ Start every investigation by writing down four facts: release name, namespace, c
 
 Exercise scenario: a release install was interrupted after some resources were created, and a later `helm install` reports that a resource already exists.
 
-**Lesson advice.** If `helm status web -n helm-lab` fails but `kubectl get deployment -n helm-lab` succeeds, check whether the release record is present before changing objects. Use `helm list -n <namespace>` (add `--all` on Helm 3) and look for release Secrets. Read the live resource's `app.kubernetes.io/managed-by: Helm` label and its `meta.helm.sh/release-name` and `meta.helm.sh/release-namespace` annotations. Use that evidence to decide whether to uninstall, upgrade, adopt with `--take-ownership`, or remove an orphan.
+**Lesson advice.** If `helm status web -n helm-lab` fails but `kubectl get deployment -n helm-lab` succeeds, check whether the release record is present before changing objects. Use `helm list -n NAMESPACE` (add `--all` on Helm 3) and look for release Secrets. Read the live resource's `app.kubernetes.io/managed-by: Helm` label and its `meta.helm.sh/release-name` and `meta.helm.sh/release-namespace` annotations. Use that evidence to decide whether to uninstall, upgrade, adopt with `--take-ownership`, or remove an orphan.
 
 When a template output contains a wrong image tag, wrong namespace, or wrong Service type, repeating `helm install` cannot fix the underlying values.
 
@@ -647,7 +622,7 @@ The namespace flag affects where release metadata is stored and where namespaced
 
 **Lesson advice.** Include `-n` in status, history, upgrade, rollback, and uninstall commands. If a release seems missing, confirm the namespace and check the release name you selected in Part 3.
 
-Repository diagnosis is different from release diagnosis. `helm repo update` refreshes local knowledge about available chart versions, but it does not modify any cluster resources. `helm search repo` can prove that your local index knows a chart, but it does not prove that an installed release uses that chart version. For an existing release, use `helm history` and `helm list` to see the chart version that was deployed, and `helm status` for the release state.
+Repository diagnosis is different from release diagnosis. The `repo update` subcommand refreshes local knowledge about available chart versions, but it does not modify any cluster resources. `helm search repo` can prove that your local index knows a chart, but it does not prove that an installed release uses that chart version. For an existing release, use `helm history` and `helm list` to see the chart version that was deployed, and `helm status` for the release state.
 
 A chart version may update templates, default values, resource names, container images, or hooks.
 
@@ -695,7 +670,7 @@ Image pull failures are another place where Helm and Kubernetes responsibilities
 
 `kubectl describe pod` shows Pod events, including image-pull failures when the kubelet reports them.
 
-**Lesson advice.** To investigate an image pull error after an upgrade, choose two revisions from `helm history`. Use `helm get values --revision <n>` or `helm get manifest --revision <n>` to compare their image settings, then compare the chosen image with the Pod events. In your runbook, name each command and the observation it should produce. After rolling back to revision 2, for example, check for a deployed release, Ready Pods, and Service endpoints. After `helm uninstall web -n helm-lab` in a practice lab, verify cleanup before starting another exercise.
+**Lesson advice.** To investigate an image pull error after an upgrade, choose two revisions from `helm history`. Use `helm get values --revision REVISION` or `helm get manifest --revision REVISION` to compare their image settings, then compare the chosen image with the Pod events. In your runbook, name each command and the observation it should produce. After rolling back to revision 2, for example, check for a deployed release, Ready Pods, and Service endpoints. After uninstalling `web` in the practice lab, verify cleanup before starting another exercise.
 
 Removing release history also removes the rollback targets. The same release metadata that helps rollback determines what uninstall can remove.
 
@@ -731,11 +706,11 @@ An upgrade that supplies new values without `--reuse-values` can drop earlier `-
 |-----------|----------------|-----------------------|--------------|
 | New application install | Do I know the chart, version, namespace, and required values? | `helm install` with explicit release name, `--version`, and values | `helm status`, then Kubernetes resource checks |
 | Repeatable pipeline deploy | Should this create or update the same release? | `helm upgrade --install` with pinned chart version and values file | Release history plus rollout status |
-| Small temporary override | Is the override easy to explain and safe to type? | `helm upgrade --version <current> --reuse-values --set key=value` | `helm get values` and rendered manifest review |
-| New chart version | Do I want the new chart's defaults with my values? | `helm upgrade --version <new> --reset-then-reuse-values`, or a complete values file | Render old and new output, then release history and workload health |
-| Production configuration change | Does the change need review and auditability? | `helm upgrade --version <current> -f production-values.yaml` | Git diff, `helm template`, release history, workload health |
-| Suspected bad upgrade | Which revision was last known good? | `helm history`, `helm get values --revision`, then `helm rollback <release> <revision>` | Helm status, Pods, events, and application checks |
-| Release stuck in `pending-*` | Which revision was last `deployed`? | `helm rollback <release> <revision>` | Look for a new `deployed` revision in `helm history` |
+| Small temporary override | Is the override easy to explain and safe to type? | `helm upgrade RELEASE CHART --version CURRENT_VERSION --reuse-values --set key=value` | `helm get values` and rendered manifest review |
+| New chart version | Do I want the new chart's defaults with my values? | `helm upgrade RELEASE CHART --version NEW_VERSION --reset-then-reuse-values`, or a complete values file | Render old and new output, then release history and workload health |
+| Production configuration change | Does the change need review and auditability? | `helm upgrade RELEASE CHART --version CURRENT_VERSION -f production-values.yaml` | Git diff, `helm template`, release history, workload health |
+| Suspected bad upgrade | Which revision was last known good? | `helm history`, `helm get values --revision`, then `helm rollback RELEASE REVISION` | Helm status, Pods, events, and application checks |
+| Release stuck in `pending-*` | Which revision was last `deployed`? | `helm rollback RELEASE REVISION` | Look for a new `deployed` revision in `helm history` |
 | Release not found | Am I in the right namespace, and does release metadata exist? | `helm list -A`, then inspect Helm-owned Secrets | Confirm whether resources are managed, orphaned, or absent |
 | Application should be removed | Should history remain available? | `helm uninstall` or `helm uninstall --keep-history` | Helm list, Kubernetes resources, and remaining Secrets |
 
@@ -791,7 +766,7 @@ If Helm cannot find the release
 |---------|----------------|---------------|
 | Forgetting `-n namespace` | Helm releases are namespace-scoped, so the default namespace may not contain the release you want | Use `helm list -A` to find the release, then repeat status, upgrade, rollback, or uninstall with the explicit namespace |
 | Upgrading with one `--set` and expecting the other custom values to stay | In the default values mode, supplying at least one override key makes Helm drop the previous user-supplied values you do not repeat | Use `--reuse-values` (or `--reset-then-reuse-values` with a new chart version) for additive changes, or provide a complete values file |
-| Using the wrong repository URL or stale index | Local repo configuration is separate from the cluster and may differ between terminals | Check `helm repo list`, run `helm repo update`, and use the repository-qualified chart name |
+| Using the wrong repository URL or stale index | Local repo configuration is separate from the cluster and may differ between terminals | Check `helm repo list`, refresh the index with `repo update`, and use the repository-qualified chart name |
 | Skipping the Part 3 render check | The chart renders resources you did not expect, such as a different Service type or resource name | Compare the rendered Service type and names with the intended values before a risky change |
 | Treating Helm success as workload readiness | Helm can create Kubernetes objects before Pods are scheduled, ready, or serving traffic | Follow `helm status` with `kubectl get pods`, rollout status, events, and Service checks, or install with `--wait` |
 | Manually deleting Helm release Secrets | It appears to clean up metadata, but it removes Helm's ability to manage history and rollback | Use `helm uninstall` for removal and inspect `owner=helm` Secrets only for diagnosis |
@@ -805,7 +780,7 @@ If Helm cannot find the release
 <details>
 <summary>1. During a CKA practice task, you need to expose a chart through NodePort, but you do not know the exact values key for the Service type. The repository is already configured, and external web search is unavailable. What do you inspect before installing, and why?</summary>
 
-With the repository already configured, `helm show values <repo>/<chart> --version <version>` displays the pinned chart's values without a web search. If you have the chart package locally, the same command accepts its path. Podinfo uses `service.type` and `service.nodePort`, but values keys such as the node port are chart-specific. The values for the chart you will install tell you which keys to override. For a chart with a `service` branch, `--jsonpath '{.service}'` limits the output to that branch.
+With the repository already configured, `helm show values REPO/CHART --version VERSION` displays the pinned chart's values without a web search. If you have the chart package locally, the same command accepts its path. Podinfo uses `service.type` and `service.nodePort`, but values keys such as the node port are chart-specific. The values for the chart you will install tell you which keys to override. For a chart with a `service` branch, `--jsonpath '{.service}'` limits the output to that branch.
 
 </details>
 
@@ -821,25 +796,25 @@ Helm releases are namespace-scoped and the current namespace may simply be wrong
 <details>
 <summary>3. You upgraded a release and the application starts returning server errors. The release has several revisions in history, and you need the quickest safe recovery path. Which Helm commands do you run, and what do you verify afterward?</summary>
 
-Part 5's recovery sequence starts with `helm history <release> -n <namespace>`. The history shows the candidate revisions. `helm get values <release> -n <namespace> --revision <revision>` shows the overrides for a candidate. Once you know the last working revision, `helm rollback <release> <revision> -n <namespace>` restores it. Specifying the revision matters because Helm defaults to the previous one, which can differ from the last known good revision.
+Part 5's recovery sequence starts with `helm history RELEASE -n NAMESPACE`. The history shows the candidate revisions. `helm get values RELEASE -n NAMESPACE --revision REVISION` shows the overrides for a candidate. Once you know the last working revision, `helm rollback RELEASE REVISION -n NAMESPACE` restores it. Specifying the revision matters because Helm defaults to the previous one, which can differ from the last known good revision.
 
 Helm records a new revision with the description `Rollback to <revision>`. After rollback, `helm status` checks the active release state, while `kubectl get pods` or rollout status checks the workload that is running.
 
 </details>
 
 <details>
-<summary>4. A pipeline uses <code>helm upgrade --install web podinfo/podinfo</code> without a namespace, chart version, or values file. It works on one runner and deploys the wrong configuration on another. How would you redesign the deployment command?</summary>
+<summary>4. A pipeline uses <code>helm upgrade --install RELEASE podinfo/podinfo</code> without a namespace, chart version, or values file. It works on one runner and deploys the wrong configuration on another. How would you redesign the deployment command?</summary>
 
 Runners can have different active Kubernetes contexts or default namespaces, repository indexes, Helm versions, and working directories. An implicit command can therefore select a different cluster, namespace, or chart version. A relative values-file path also depends on the working directory. `upgrade --install` handles both first install and later upgrades.
 
-**Lesson advice.** Set the same context, repository, Helm version, and working directory on every runner. Pass the namespace, chart version, and reviewed values file explicitly, for example `helm upgrade --install web podinfo/podinfo -n web --create-namespace --version 6.17.0 -f production-values.yaml`. Use `--create-namespace` when the job should create that namespace if it is absent.
+**Lesson advice.** Set the same context, repository, Helm version, and working directory on every runner. Pass the namespace, chart version, and reviewed values file explicitly, for example `helm upgrade --install RELEASE podinfo/podinfo -n web --create-namespace --version 6.17.0 -f production-values.yaml`. Use `--create-namespace` when the job should create that namespace if it is absent.
 
 </details>
 
 <details>
 <summary>5. A chart install reports invalid YAML near a templated field and stops before submitting the rendered objects. What is your first debugging move, and what are you trying to separate?</summary>
 
-The first check is the local render from Part 3, using `helm template <release> <chart> -f <values-file>` with the same inputs. `helm install --debug --dry-run=client` can show the rendered output in the install's debug context.
+The first check is the local render from Part 3, using `helm template RELEASE CHART -f VALUES_FILE` with the same inputs. `helm install --debug --dry-run=client` can show the rendered output in the install's debug context.
 
 This separates template or values problems from Kubernetes API rejections. Malformed YAML points back to the templates and values. If the local YAML is valid and reflects your intent, but the live API rejects the install, its error can point to validation, admission, quota, or RBAC.
 
@@ -848,7 +823,7 @@ This separates template or values problems from Kubernetes API rejections. Malfo
 <details>
 <summary>6. You need to increase replicas from three to five without losing the custom Service and Ingress settings from the previous release. Which upgrade style is safest, and what would be unsafe?</summary>
 
-`helm upgrade <release> <chart> --version <same-version> --reuse-values --set replicaCount=5` merges the new replica count over the previous release values at the same chart version. An unsafe approach would be running `helm upgrade <release> <chart> --set replicaCount=5` while assuming Helm reuses the old custom values: because a new value is supplied, Helm starts from the chart's defaults plus `replicaCount=5`, and the Service and Ingress settings fall back to the chart defaults. A complete values file is also safe if it declares every intended setting. The reasoning depends on values precedence and how Helm builds the configuration for each upgrade.
+`helm upgrade RELEASE CHART --version SAME_VERSION --reuse-values --set replicaCount=5` merges the new replica count over the previous release values at the same chart version. An unsafe approach would be running `helm upgrade RELEASE CHART --set replicaCount=5` while assuming Helm reuses the old custom values: because a new value is supplied, Helm starts from the chart's defaults plus `replicaCount=5`, and the Service and Ingress settings fall back to the chart defaults. A complete values file is also safe if it declares every intended setting. The reasoning depends on values precedence and how Helm builds the configuration for each upgrade.
 
 </details>
 
@@ -878,7 +853,7 @@ Tasks 4 to 9 run on the kind cluster the Setup block creates, with Helm v4.3.2 a
 
 ### Setup
 
-This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The block installs Helm v4.3.2 from `get.helm.sh` into the run directory after the published checksum matches, and `lh` uses that binary, so a Helm already on `PATH` is neither required nor changed. The archive is a Helm v4.3.2 file for `linux-amd64`, `linux-arm64`, `darwin-amd64`, or `darwin-arm64`. The install script stops with `No prebuilt binary for` an unsupported pair, and this block refuses any other reported operating system or processor by name before a directory is created. You also need network access to `get.helm.sh` for the Helm archive, `stefanprodan.github.io` for the chart repository, and `ghcr.io` for the chart and its image. If the kind node image is absent from the local Docker cache, Docker also needs to pull it from Docker Hub or the configured mirror. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. The block installs Helm v4.3.2 from `get.helm.sh` into the run directory after the published checksum matches, and `lh` uses that binary, so a Helm already on `PATH` is neither required nor changed. The archive is a Helm v4.3.2 file for `linux-amd64`, `linux-arm64`, `darwin-amd64`, or `darwin-arm64`. The install script stops with `No prebuilt binary for` an unsupported pair, and this block refuses any other reported operating system or processor by name before a directory is created. You also need network access to `get.helm.sh` for the Helm archive, `stefanprodan.github.io` for the chart repository, and `ghcr.io` for the chart and its image. If the kind node image is absent from the local Docker cache, Docker also needs to pull it from Docker Hub or the configured mirror. Open a new Bash terminal for this exercise and close it after Cleanup. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 The block refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside that range. It also stops if the shell exports any `HELM_` variable, because variables such as `HELM_DRIVER`, `HELM_KUBETOKEN`, or `HELM_REPOSITORY_CONFIG` would change where Helm stores releases, which identity it uses, or which repositories it reads. It checks that Docker answers and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so the next command in an `&&` chain does not run. It reads the operating system name with the `-s` option of `uname`, and the hardware type with `uname -m`. The install script's supported list includes `darwin-amd64`, `darwin-arm64`, `linux-amd64`, and `linux-arm64`. The Setup block maps `x86_64` to `amd64` and both `aarch64` and `arm64` to `arm64`, matching the platform suffixes of the published archives. It downloads one of `helm-v4.3.2-linux-amd64.tar.gz`, `helm-v4.3.2-linux-arm64.tar.gz`, `helm-v4.3.2-darwin-amd64.tar.gz`, or `helm-v4.3.2-darwin-arm64.tar.gz`. Those four names are files on the Helm v4.3.2 release. Any other reported operating system or processor is refused before `mktemp`, and the message prints both reported values. It prints the archive name it selected, makes a private directory with `mktemp -d`, and downloads that archive and its `.sha256sum` file from `get.helm.sh`. It checks that file with `sha256sum -c`. When `sha256sum` is not installed, it checks with `shasum -a 256` and `-c`. It stops if the download fails, neither checksum command is available, the checksum does not match, the archive cannot be unpacked, or the unpacked binary does not report `v4.3.2`. On each of those stops it removes the files this attempt created and then the run directory, and unsets the run directory, cluster, chart, operating-system, processor, and archive names, so the same shell can run Setup again. If that directory cannot be removed, the daemon id is written back and those names stay set. When the checks pass, it removes the archive and leaves the binary at `bin/helm` inside the run directory. It derives a per-run cluster name from that directory's random suffix, and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It defines two helpers. `lk` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `helm-lab` namespace, and a `kubectl` cache directory inside the run directory on every call. `lh` runs the run directory's `bin/helm` with the same kubeconfig, `--kube-context`, and `--namespace helm-lab`, with `HELM_CONFIG_HOME`, `HELM_CACHE_HOME`, and `HELM_DATA_HOME` pointing inside the run's directory, and sets `KUBECACHEDIR` to the same run-local cache directory. Those Helm home variables isolate the lab's Helm repository, cache, and registry configuration paths. The Kubernetes client uses `KUBECACHEDIR` for its discovery and HTTP caches, with `~/.kube/cache` as the default. The `lk` helper instead sets that path through kubectl's `--cache-dir` flag.
 
@@ -889,6 +864,7 @@ lk() {
     --context "kind-${HELMLAB_CLUSTER:?run the Setup block first}" --namespace helm-lab "$@"
 }
 lh() {
+  [[ ${HELMLAB_CREATED:-} == true ]] || { echo 'Complete Setup first.' >&2; return 1; }
   HELM_CONFIG_HOME="${HELMLAB_DIR:?run the Setup block first}/helm/config" \
     HELM_CACHE_HOME="$HELMLAB_DIR/helm/cache" HELM_DATA_HOME="$HELMLAB_DIR/helm/data" \
     KUBECACHEDIR="$HELMLAB_DIR/cache" \
@@ -896,21 +872,22 @@ lh() {
     --kube-context "kind-${HELMLAB_CLUSTER:?run the Setup block first}" --namespace helm-lab "$@"
 }
 helmlab_drop_incomplete() {
+  [[ -z ${HELMLAB_CREATED:-} ]] || { echo 'Use Cleanup for a created cluster.' >&2; return 1; }
   case ${HELMLAB_DIR:-} in
     /tmp/cka-helm.????????) ;;
     *)
       echo 'Refusing to remove a run directory whose name does not match this lab.' >&2
       return 1 ;;
   esac
-  kept_id=$(<"$HELMLAB_DIR/docker-id")
-  rm -rf -- "$HELMLAB_DIR/bin"
+  kept_id=$(<"$HELMLAB_DIR/docker-id") && [[ -n $kept_id ]] || { echo 'Missing Docker daemon record. Keep the directory.' >&2; return 1; }
+  rm -rf -- "${HELMLAB_DIR:?run Setup first}/bin"
   if [[ -n ${HELMLAB_OS:-} && -n ${HELMLAB_ARCH:-} ]]; then
-    rm -rf -- "$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}"
+    rm -rf -- "${HELMLAB_DIR:?run Setup first}/${HELMLAB_OS}-${HELMLAB_ARCH}"
   fi
   if [[ -n ${HELMLAB_HELM_ARCHIVE:-} ]]; then
-    rm -f -- "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum"
+    rm -f -- "${HELMLAB_DIR:?run Setup first}/$HELMLAB_HELM_ARCHIVE" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum"
   fi
-  rm -f -- "$HELMLAB_DIR/kubeconfig" "$HELMLAB_DIR/docker-id" && rmdir -- "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_OS HELMLAB_ARCH HELMLAB_HELM_ARCHIVE && echo 'This run directory was removed, so you can run Setup again.' >&2 || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; return 1; }
+  rm -f -- "${HELMLAB_DIR:?run Setup first}/kubeconfig" "$HELMLAB_DIR/docker-id" && rmdir -- "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_OS HELMLAB_ARCH HELMLAB_HELM_ARCHIVE && echo 'This run directory was removed, so you can run Setup again.' >&2 || { printf '%s\n' "$kept_id" > "${HELMLAB_DIR:?run Setup first}/docker-id"; return 1; }
 }
 helmlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${HELMLAB_CREATED:-} || -n ${HELMLAB_DIR:-} ]]; then
@@ -944,10 +921,10 @@ else
   HELMLAB_DIR=$(mktemp -d /tmp/cka-helm.XXXXXXXX) &&
     HELMLAB_CLUSTER=cka-helm-$(printf %s "${HELMLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     HELMLAB_CHART=oci://ghcr.io/stefanprodan/charts/podinfo@sha256:258d0da545724b4eea8de5d5e724cd9a75aab3de79a87ba8d82ec402745cea58 &&
-    printf '%s\n' "$HELMLAB_DOCKER_ID" > "$HELMLAB_DIR/docker-id" &&
+    : "${HELMLAB_DIR:?run Setup first}" && printf '%s\n' "$HELMLAB_DOCKER_ID" > "$HELMLAB_DIR/docker-id" &&
     printf 'HELMLAB_DIR=%s\nHELMLAB_CLUSTER=%s\n%s\n' "$HELMLAB_DIR" "$HELMLAB_CLUSTER" 'HELMLAB_DOCKER_ID=$(<"$HELMLAB_DIR/docker-id")' &&
-    { curl -fsSL -o "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE" &&
-      curl -fsSL -o "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
+    { curl -fsSL -o "${HELMLAB_DIR:?run Setup first}/$HELMLAB_HELM_ARCHIVE" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE" &&
+      curl -fsSL -o "${HELMLAB_DIR:?run Setup first}/$HELMLAB_HELM_ARCHIVE.sha256sum" "https://get.helm.sh/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
         echo 'Could not download the Helm v4.3.2 archive from get.helm.sh; nothing installed.' >&2
         helmlab_drop_incomplete || true
         false; }; } &&
@@ -970,10 +947,10 @@ else
         helmlab_drop_incomplete || true
         false
       fi; } &&
-    { tar -xzf "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" -C "$HELMLAB_DIR" "${HELMLAB_OS}-${HELMLAB_ARCH}/helm" &&
-      mkdir -p "$HELMLAB_DIR/bin" &&
-      mv "$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}/helm" "$HELMLAB_DIR/bin/helm" &&
-      rm -rf -- "$HELMLAB_DIR/${HELMLAB_OS}-${HELMLAB_ARCH}" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
+    { tar -xzf "${HELMLAB_DIR:?run Setup first}/$HELMLAB_HELM_ARCHIVE" -C "$HELMLAB_DIR" "${HELMLAB_OS}-${HELMLAB_ARCH}/helm" &&
+      mkdir -p "${HELMLAB_DIR:?run Setup first}/bin" &&
+      mv "${HELMLAB_DIR:?run Setup first}/${HELMLAB_OS}-${HELMLAB_ARCH}/helm" "$HELMLAB_DIR/bin/helm" &&
+      rm -rf -- "${HELMLAB_DIR:?run Setup first}/${HELMLAB_OS}-${HELMLAB_ARCH}" "$HELMLAB_DIR/${HELMLAB_HELM_ARCHIVE:?run Setup first}" "$HELMLAB_DIR/$HELMLAB_HELM_ARCHIVE.sha256sum" || {
         echo 'Could not unpack the Helm v4.3.2 archive; nothing installed.' >&2
         helmlab_drop_incomplete || true
         false; }; } &&
@@ -981,8 +958,8 @@ else
         echo "Unpacked Helm did not report v4.3.2 for ${HELMLAB_OS}-${HELMLAB_ARCH}; refusing it." >&2
         helmlab_drop_incomplete || true
         false; }; } &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$HELMLAB_CLUSTER" \
-      --kubeconfig "$HELMLAB_DIR/kubeconfig" \
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${HELMLAB_CLUSTER:?run Setup first}" \
+      --kubeconfig "${HELMLAB_DIR:?run Setup first}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     HELMLAB_CREATED=true &&
     lk version &&
@@ -996,20 +973,20 @@ fi
 **Name collision recovery.** If kind reports that nodes already exist for a cluster with this name, leave those nodes alone. Remove this run's directory with the following command and run Setup again for a new name.
 
 ```bash
-: "${HELMLAB_DIR:?run the Setup block first}"; kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -rf -- "$HELMLAB_DIR/bin"; rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
+helmlab_drop_incomplete
 ```
 
 When a creation step fails, kind tries to delete the nodes unless `--retain` was set and ignores errors from that cleanup. A failure at the final kubeconfig export can leave the cluster running.
 
 Setup names the cluster `cka-helm-` plus this run's `mktemp` directory suffix in lower case.
 
-**Lesson advice.** If you need to recover the run variables in a new Bash session, paste the three assignment lines Setup printed in order. For creation failures other than the name collision above, check that `docker info --format '{{.ID}}'` still prints `$HELMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If it lists this run's exact name, set `HELMLAB_CREATED=true` and run Cleanup. If it succeeds and the name is absent, remove the run's files with the following command. If the listing fails, keep the directory and variables and try again once Docker answers.
+**Lesson advice.** For other failures or an interruption, confirm that `docker info --format '{{.ID}}'` still prints `$HELMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If you can confirm this run created the listed cluster, follow the recovery instructions in Cleanup. A matching name alone cannot establish ownership. If either check fails or ownership is uncertain, keep the files and investigate. If the listing succeeds and the name is absent, use this command in the original terminal.
 
 ```bash
-: "${HELMLAB_DIR:?run the Setup block first}"; rm -f "$HELMLAB_DIR/kubeconfig"; kept_id=$(<"$HELMLAB_DIR/docker-id"); rm -rf -- "$HELMLAB_DIR/bin"; rm -f "$HELMLAB_DIR/docker-id" && rmdir "$HELMLAB_DIR" && unset HELMLAB_DIR HELMLAB_CLUSTER HELMLAB_CHART HELMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$HELMLAB_DIR/docker-id"; false; }
+helmlab_drop_incomplete
 ```
 
-`lk` and `lh` refuse to run when `HELMLAB_DIR` or `HELMLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster or to your own Helm settings. Bash reports the missing variable and `run the Setup block first` before invoking either CLI. Setup writes this cluster's context to a fresh kubeconfig in the run directory.
+If Bash reports `command not found` for `lh`, `lk` or `helmlab_drop_incomplete`, return to the terminal where Setup succeeded. File redirections check `HELMLAB_DIR` first because Bash opens output files before it runs a command.
 
 ### Task 1: Find the Chart in a Repository
 
@@ -1036,7 +1013,7 @@ The rest of the exercise installs from the chart's OCI artifact pinned by digest
 printf 'HELMLAB_CHART=%s\n' "${HELMLAB_CHART:?run the Setup block first}"
 lh show chart "$HELMLAB_CHART"
 lh show values "$HELMLAB_CHART" --jsonpath '{.replicaCount} {.service.type} {.ui.color} [{.ui.message}]{"\n"}'
-lh show values "$HELMLAB_CHART" >"$HELMLAB_DIR/podinfo-defaults.yaml"
+lh show values "$HELMLAB_CHART" >"${HELMLAB_DIR:?run Setup first}/podinfo-defaults.yaml"
 grep -nE '^replicaCount:|^ui:|^  color:|^  message:|^service:|^  type:' "$HELMLAB_DIR/podinfo-defaults.yaml"
 ```
 
@@ -1057,18 +1034,18 @@ The keys you need for this exercise are `replicaCount`, `ui.color`, and `ui.mess
 ### Task 3: Write a Values File and Render Before Installing
 
 ```bash
-cat >"$HELMLAB_DIR/web-values.yaml" <<'EOF'
+cat >"${HELMLAB_DIR:?run Setup first}/web-values.yaml" <<'EOF'
 replicaCount: 2
 ui:
   color: "#2e7d32"
   message: "release one"
 EOF
-lh template web "$HELMLAB_CHART" -f "$HELMLAB_DIR/web-values.yaml" --skip-tests >"$HELMLAB_DIR/rendered-web.yaml"
+lh template web "$HELMLAB_CHART" -f "$HELMLAB_DIR/web-values.yaml" --skip-tests >"${HELMLAB_DIR:?run Setup first}/rendered-web.yaml"
 grep -nE '^kind:|^  name:|^  namespace:|^  replicas:|^  type:' "$HELMLAB_DIR/rendered-web.yaml"
 grep -A1 -E 'PODINFO_UI_(COLOR|MESSAGE)' "$HELMLAB_DIR/rendered-web.yaml"
 
 # Predict first: the same render with only --set replicaCount=3 and no values file
-lh template web "$HELMLAB_CHART" --set replicaCount=3 --skip-tests >"$HELMLAB_DIR/rendered-set-only.yaml"
+lh template web "$HELMLAB_CHART" --set replicaCount=3 --skip-tests >"${HELMLAB_DIR:?run Setup first}/rendered-set-only.yaml"
 grep -nE '^  replicas:' "$HELMLAB_DIR/rendered-set-only.yaml"
 grep -A1 -E 'PODINFO_UI_(COLOR|MESSAGE)' "$HELMLAB_DIR/rendered-set-only.yaml"
 ```
@@ -1210,7 +1187,7 @@ Expected results:
 
 These cards practice the Implement, Evaluate and Diagnose outcomes: name the release Helm will change, the value the chart will receive, which upgrade flag keeps or drops configuration, and what a release Secret controls, before you run the command.
 
-**Card A.** Release `web` exists in both `default` and `helm-lab`. The current namespace is `default`. Someone runs `helm rollback web` with no `-n`. What does `helm history web -n helm-lab` show afterward?
+**Card A.** Release `web` exists in both `default` and `helm-lab`. The current namespace is `default`. Someone rolls back `web` without specifying `-n`. What does `helm history web -n helm-lab` show afterward?
 
 <details>
 <summary>Check which release a bare rollback changes</summary>
@@ -1239,11 +1216,11 @@ Failure layer: expecting shell quotes to set the value's type. In `--set 'tag="1
 
 Failure layer: treating Helm release metadata as the live workload lifecycle controller. Deleting the Secret removes Helm's record of that revision. The Deployment, Service, and Pods are separate Kubernetes objects and remain after this deletion.
 
-**Next action.** Use `helm uninstall <release> -n <namespace>` for removal, and if metadata is already missing, inspect the remaining Kubernetes objects and their `meta.helm.sh/release-name` annotations before choosing adoption or manual cleanup.
+**Next action.** Use `helm uninstall RELEASE -n NAMESPACE` for removal, and if metadata is already missing, inspect the remaining Kubernetes objects and their `meta.helm.sh/release-name` annotations before choosing adoption or manual cleanup.
 
 </details>
 
-**Card D.** A release was installed from chart `6.16.0` with custom `ui` values. The next command is `helm upgrade web podinfo/podinfo --version 6.17.0 --reuse-values`. The new chart adds a default the old chart did not have. Does the release pick up that new default?
+**Card D.** A release was installed from chart `6.16.0` with custom `ui` values. The next command is `helm upgrade RELEASE podinfo/podinfo --version 6.17.0 --reuse-values`. The new chart adds a default the old chart did not have. Does the release pick up that new default?
 
 <details>
 <summary>Check whether --reuse-values takes a new chart default</summary>
@@ -1286,7 +1263,8 @@ helmlab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run helmlab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$HELMLAB_CLUSTER" --kubeconfig "$HELMLAB_DIR/kubeconfig" || {
+  local helmlab_target=$HELMLAB_CLUSTER
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${helmlab_target:?run the whole Cleanup block}" --kubeconfig "${HELMLAB_DIR:?run Setup first}/kubeconfig" || {
     if [[ -e "$HELMLAB_DIR/kubeconfig.lock" ]]; then
       echo "Check $HELMLAB_DIR/kubeconfig.lock before retrying Cleanup. See Lesson advice below." >&2
     fi
@@ -1298,10 +1276,10 @@ helmlab_cleanup() {
   if grep -qx -- "$HELMLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $HELMLAB_CLUSTER; run helmlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$HELMLAB_DIR/helm" "$HELMLAB_DIR/cache" "$HELMLAB_DIR/bin" &&
-    rm -f -- "$HELMLAB_DIR/kubeconfig" "$HELMLAB_DIR/podinfo-defaults.yaml" "$HELMLAB_DIR/web-values.yaml" \
+  rm -rf -- "${HELMLAB_DIR:?run Setup first}/helm" "$HELMLAB_DIR/cache" "$HELMLAB_DIR/bin" &&
+    rm -f -- "${HELMLAB_DIR:?run Setup first}/kubeconfig" "$HELMLAB_DIR/podinfo-defaults.yaml" "$HELMLAB_DIR/web-values.yaml" \
       "$HELMLAB_DIR/rendered-web.yaml" "$HELMLAB_DIR/rendered-set-only.yaml" &&
-    if ! extra=$(find "$HELMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $HELMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$HELMLAB_DIR/docker-id" && rmdir -- "$HELMLAB_DIR" || { printf '%s\n' "$recorded" > "$HELMLAB_DIR/docker-id"; false; } || return
+    if ! extra=$(find "${HELMLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $HELMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${HELMLAB_DIR:?run Setup first}/docker-id" && rmdir -- "$HELMLAB_DIR" || { printf '%s\n' "$recorded" > "${HELMLAB_DIR:?run Setup first}/docker-id"; false; } || return
   echo "Removed kind cluster $HELMLAB_CLUSTER and $HELMLAB_DIR."
   unset HELMLAB_CREATED HELMLAB_CLUSTER HELMLAB_DIR HELMLAB_DOCKER_ID HELMLAB_CHART helmlab_minor
   unset -f lk lh web_check
@@ -1321,7 +1299,7 @@ kind reads a missing kubeconfig as empty, and the block still confirms that kind
 
 **Lesson advice.** If you stopped after Task 5 and are finished with this run, use Cleanup. To retry in the original Bash session, keep the exact run variables already set there. If Cleanup reports that the run directory holds files it did not create, move those files out, leave the `docker-id` file in place, and run the Cleanup block again even if the cluster is already gone.
 If kind reports `failed to update kubeconfig`, stop any other process that might write this run's kubeconfig before retrying. If kind also reports `failed to lock config file` and the lock remains after those processes have stopped, remove only this run's stale lock with `rm -- "${HELMLAB_DIR:?set the run directory first}/kubeconfig.lock"`, then run Cleanup again. If kind instead reports `failed to read kubeconfig to remove KIND entry` followed by a YAML parse error, move that run-local file aside while those processes are stopped, then run Cleanup again.
-If Cleanup reports a different Docker daemon, switch your Docker context or `DOCKER_HOST` back to the daemon Setup used before retrying. Before retrying Cleanup in either Bash session, run `docker info --format '{{.ID}}'` and verify that it succeeds and prints the ID Setup recorded. If you lose the Bash session, recover the original `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` assignments from Setup in a new session. If you lost them, `ls -d /tmp/cka-helm.*` can help locate the directory, but proceed only if you can independently identify it as your Setup run. Its cluster name is `cka-helm-` plus the directory suffix in lower case. Read the daemon ID from that run's trusted record with `HELMLAB_DOCKER_ID=$(<"$HELMLAB_DIR/docker-id")`. Leave the files alone if you cannot confirm the run's origin, the directory and name do not match, or the record is missing, empty, or differs from any original ID you saved. After recovering the Setup values, perform the Docker daemon check above before checking that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` succeeds. Leave the files alone if either check fails. If the listing includes your exact cluster name, run `HELMLAB_CREATED=true` and the Cleanup block. Do the same if the listing succeeds without that name because an earlier Cleanup already removed the cluster and the known run's private files remain. kind accepts a delete retry for an absent cluster, and Cleanup still uses the run's explicit kubeconfig and checks the listing before removing run files.
+If Cleanup reports a different Docker daemon, switch your Docker context or `DOCKER_HOST` back to the daemon Setup used before retrying. Before retrying Cleanup in either Bash session, run `docker info --format '{{.ID}}'` and verify that it succeeds and prints the ID Setup recorded. If you lose the Bash session, recover the original `HELMLAB_DIR=...`, `HELMLAB_CLUSTER=...` and `HELMLAB_DOCKER_ID=...` assignments from Setup in a new session. If you lost them, `ls -d /tmp/cka-helm.*` can help locate the directory, but proceed only if you can independently identify it as your Setup run. Its cluster name is `cka-helm-` plus the directory suffix in lower case. Read the daemon ID from that run's trusted record with `HELMLAB_DOCKER_ID=$(<"$HELMLAB_DIR/docker-id")`. Leave the files alone if you cannot confirm the run's origin, the directory and name do not match, or the record is missing, empty, or differs from any original ID you saved. After recovering the Setup values, perform the Docker daemon check above before checking that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` succeeds. Leave the files alone if either check fails. If you know this run created the listed cluster, run `HELMLAB_CREATED=true` and the Cleanup block. Do the same if the listing succeeds without that name because an earlier Cleanup already removed the cluster and the known run's private files remain. kind accepts a delete retry for an absent cluster, and Cleanup still uses the run's explicit kubeconfig and checks the listing before removing run files.
 
 ## Sources
 

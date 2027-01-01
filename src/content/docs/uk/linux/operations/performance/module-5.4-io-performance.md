@@ -12,10 +12,6 @@ lab:
 en_commit: bf9159a224c23a4dd04882b23d9e86af3e985c98
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/linux/operations/performance/module-5.4-io-performance/).
-:::
-
 > **Продуктивність Linux** | Складність: `[MEDIUM]` | Час: 25–30 хв
 
 ## Передумови
@@ -148,18 +144,25 @@ cat /sys/block/sda/queue/scheduler
    ```bash
    iostat -xz 1
    ```
-2. В іншому терміналі створіть великий файл (симуляція навантаження):
+2. В іншому терміналі створіть тимчасовий файл на диску. В Ubuntu 26.04 каталог `/tmp` може бути на `tmpfs`, тому запис у нього не покаже швидкості диска. Виконайте весь блок у Bash. Він перевірить, чи розміщено файл на блоковому пристрої. Після завершення запису `trap` видалить файл.
    ```bash
-   dd if=/dev/zero of=/tmp/testfile bs=1M count=1024 conv=fdatasync
+   (
+     io_file=$(mktemp /var/tmp/iotest.XXXXXX) || exit 1
+     trap 'rm -- "${io_file:?Виконайте весь блок у Bash.}"' EXIT
+     trap 'exit 1' INT TERM
+     findmnt -T "$io_file" -o TARGET,SOURCE,FSTYPE || exit 1
+     device=$(findmnt -nro SOURCE -T "$io_file") || exit 1
+     [[ -b $device && $device != /dev/zram* ]] || {
+       echo 'Зупиніться. Виберіть каталог на диску.' >&2
+       exit 1
+     }
+     dd if=/dev/zero of="${io_file:?Виконайте весь блок у Bash.}" bs=1M count=1024 conv=fdatasync
+   )
    ```
 3. Подивіться, як змінилися показники `%util` та `wkB/s` (швидкість запису).
 4. Перевірте, який процес робить запис:
    ```bash
    sudo iotop -o -b -n 1
-   ```
-5. Прибирання:
-   ```bash
-   rm /tmp/testfile
    ```
 
 **Критерії успіху**: Ви вмієте ідентифікувати завантаження конкретного диска та знаходити процес, що спричиняє I/O навантаження.

@@ -20,10 +20,6 @@ calque_review:
   content_sha: "de23712e735af70da7ebdd09b16c63c63e67ef676b7c89d45cc651538fb4cff0"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 > **Складність**: `[СЕРЕДНЯ]` — найпоширеніші сценарії діагностики.
 >
 > **Час на проходження**: 45-55 хвилин.
@@ -239,7 +235,9 @@ kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState.termi
 
 OOMKilled особливо легко неправильно прочитати, бо видимий симптом може виглядати як звичайний збій застосунку, тоді як насправді процес примусово завершило ядро. Kubernetes застосовує обмеження пам'яті контейнера через середовище виконання контейнерів вузла та механізми керування пам'яттю ядра; коли процес перевищує це обмеження, його може бути вбито, навіть якщо на вузлі загалом ще лишається вільна пам'ять, бо ліміт діє на рівні окремого контейнера, а не всього вузла. Виправленням може бути збільшення обмеження, зниження базового споживання застосунку, зміна поведінки під час запуску або відокремлення важкого робочого навантаження від контейнера, що обслуговує запити.
 
-Іспит CKA зазвичай винагороджує пряме виправлення, але виробнича робота вимагає ще одного питання: чому це обмеження було хибним для цього робочого навантаження? Сплеск під час запуску може потребувати вищого обмеження або меншого попереднього завантаження. Справжній витік може вимагати відкату чи виправлення коду. Пакетне завдання, поміщене в Деплоймент, що обслуговує запити, може потребувати Job або окремого воркера. Симптом Kubernetes каже вам про подію примусового виконання; він не обирає автоматично довгострокову модель ємності.
+Іспит CKA зазвичай винагороджує пряме виправлення, але виробнича робота вимагає ще одного питання: чому це обмеження було хибним для цього робочого навантаження? Сплеск під час запуску може потребувати вищого обмеження або меншого попереднього завантаження. Справжній витік може вимагати відкату чи виправлення коду. Пакетне завдання, поміщене в Деплоймент, що обслуговує запити, може потребувати Job або окремого воркера. Симптом Kubernetes каже вам про подію примусового виконання; він не обирає автоматично довгострокову модель ємності. Команди на цій сторінці, які щось змінюють, працюють лише в навчальному кластері. Спершу створіть його блоком із розділу [Налаштування](#налаштування) і залишайтеся в тому самому терміналі. Підготовка створює в ньому Deployment `web` із контейнером `nginx`: підставляйте ці назви замість `<name>` і `<container>`.
+
+За замовчуванням команди читання звертаються до кластера, який визначає поточний контекст `kubectl`. Щоб отримати дані з навчального кластера, додайте перед `kubectl` префікс `KUBECONFIG="${cka52_config:?run Setup first}"`. У блоках із `export KUBECONFIG` цей вибір уже діє для всіх команд у дужках.
 
 ```bash
 # Check for OOMKilled status
@@ -252,6 +250,7 @@ kubectl get pod <pod> -o jsonpath='{.spec.containers[0].resources.limits.memory}
 kubectl top pod <pod>
 
 # Fix: Increase memory limit
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl patch deployment <name> -p '{"spec":{"template":{"spec":{"containers":[{"name":"<container>","resources":{"limits":{"memory":"512Mi"}}}]}}}}'
 ```
 
@@ -315,9 +314,11 @@ kubectl describe pod <pod> | grep -A 5 "Failed to pull"
 kubectl get pod <pod> -o jsonpath='{.spec.containers[0].image}'
 
 # Fix with set image
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl set image deployment/<name> <container>=<correct-image>
 
 # Or edit directly
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl edit deployment <name>
 ```
 
@@ -325,6 +326,7 @@ kubectl edit deployment <name>
 
 ```bash
 # Create registry secret
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret docker-registry regcred \
   --docker-server=registry.example.com \
   --docker-username=user \
@@ -336,12 +338,15 @@ kubectl get serviceaccount default -o jsonpath='{.imagePullSecrets[*].name}{"\n"
 kubectl get deployment <name> -o jsonpath='{.spec.template.spec.imagePullSecrets[*].name}{"\n"}'
 
 # ServiceAccount already has a list: append, so its entries stay (without a list this fails and changes nothing)
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl patch serviceaccount default --type=json -p '[{"op":"add","path":"/imagePullSecrets/-","value":{"name":"regcred"}}]'
 
 # ServiceAccount has no list yet: add imagePullSecrets with "- name: regcred" in the editor
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl edit serviceaccount default
 
 # Or add to a specific deployment: this list merges by name, so entries in the template stay
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl patch deployment <name> -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
 ```
 
@@ -351,6 +356,7 @@ kubectl patch deployment <name> -p '{"spec":{"template":{"spec":{"imagePullSecre
 
 ```bash
 # Option 1: Use authenticated pulls
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret docker-registry dockerhub \
   --docker-server=https://index.docker.io/v1/ \
   --docker-username=<username> \
@@ -388,13 +394,17 @@ Secret заслуговують особливої обережності, бо 
 
 ```bash
 # Create missing ConfigMap
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap <name> --from-literal=key=value
 
 # Create missing Secret
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret generic <name> --from-literal=password=your-password-here
 
 # If you have the data file
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap <name> --from-file=config.yaml
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret generic <name> --from-file=credentials.json
 ```
 
@@ -414,9 +424,11 @@ kubectl get pod <pod> -o yaml | grep -A 10 configMapKeyRef
 
 ```bash
 # Add missing key to ConfigMap (other keys stay; an existing key with this name gets the new value)
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl patch configmap <name> -p '{"data":{"missing-key":"value"}}'
 
 # Or edit the live object, which keeps every key you do not touch
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl edit configmap <name>
 ```
 
@@ -506,9 +518,11 @@ kubectl describe pod <failing-pod>
 kubectl rollout history deployment/<name>
 
 # Rollback to previous version
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl rollout undo deployment/<name>
 
 # Rollback to specific revision
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl rollout undo deployment/<name> --to-revision=2
 
 # Verify rollback
@@ -519,17 +533,22 @@ kubectl rollout status deployment/<name>
 
 ```bash
 # Option 1: Fix the issue and let rollout continue
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl set image deployment/<name> <container>=<fixed-image>
 
 # Option 2: Rollback
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl rollout undo deployment/<name>
 
 # Option 3: Force restart (deletes and recreates pods)
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl rollout restart deployment/<name>
 
 # Option 4: Scale down then up (nuclear option: stops every Pod); note the current count first
 kubectl get deployment <name> -o jsonpath='{.spec.replicas}{"\n"}'
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl scale deployment/<name> --replicas=0
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl scale deployment/<name> --replicas=<previous-count>
 ```
 
@@ -694,7 +713,7 @@ livenessProbe:
 <details>
 <summary>Питання 6: Розгортання застрягло посередині, старі Поди все ще обслуговують трафік, а найновіший ReplicaSet має один Под у CrashLoopBackOff. Яке найшвидше безпечне відновлення ємності?</summary>
 
-Якщо сервіс під ризиком, а стара ревізія є відомо справною, `kubectl rollout undo deployment/<name>` — це найшвидший безпечний шлях відновлення. Він повертає шаблон Деплойменту до попередньої ревізії й дає контролеру Деплойменту нормально масштабувати здорові Поди. Після стабілізації ємності перевірте докази збійного нового ReplicaSet і Пода, щоб вирішити, чи має наступне виправлення стосуватися образу, конфігурації, ресурсів чи проби. Виправлення вперед розумне лише тоді, коли причина очевидна, а решта ємності прийнятна.
+Якщо сервіс під ризиком, а стара ревізія є відомо справною, `kubectl rollout undo` — це найшвидший безпечний шлях відновлення. Він повертає шаблон Деплойменту до попередньої ревізії й дає контролеру Деплойменту нормально масштабувати здорові Поди. Після стабілізації ємності перевірте докази збійного нового ReplicaSet і Пода, щоб вирішити, чи має наступне виправлення стосуватися образу, конфігурації, ресурсів чи проби. Виправлення вперед розумне лише тоді, коли причина очевидна, а решта ємності прийнятна.
 </details>
 
 <details>
@@ -715,11 +734,19 @@ livenessProbe:
 
 ### Налаштування
 
-Якщо команда нижче повідомить, що простір імен `app-debug-lab` уже існує, не продовжуйте: прибирання наприкінці вправи видаляє його з усім вмістом. Виконайте вправу в іншому, одноразовому кластері.
+Потрібні Bash, Docker, `kubectl` і [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Підготовка створює окремий кластер лише для цієї вправи, тому інші ваші кластери не змінюються. Виконуйте всі блоки в одному терміналі. Якщо підготовка зупинилася або ви її перервали, виконайте прибирання й почніть спочатку. Якщо термінал закрився, виконайте в новому рядок `cka52=…`, який вивела підготовка, а потім прибирання. Тренування 4, 5 і 7 теж потребують цього кластера: виконайте їх до прибирання або повторіть підготовку.
 
 ```bash
+cka52_setup() {
+  local name=cka52-$(date +%s)-$RANDOM id nodes; [[ -z ${cka52:-} ]] && mkdir -m 700 "/tmp/$name" && cka52=$name && echo "cka52=$name" &&
+  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${name:?run Setup first}" --kubeconfig "/tmp/$name/config" && cka52_config=/tmp/$name/config; }
+cka52_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 # Create namespace
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create ns app-debug-lab
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl create deployment web --image=nginx:1.25
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl -n app-debug-lab wait --for=create serviceaccount/default --timeout=60s
 ```
 
 ### Сценарій 1: CrashLoopBackOff
@@ -727,7 +754,7 @@ kubectl create ns app-debug-lab
 Цей Под запускає контейнер BusyBox, друкує один рядок і завершується з кодом `1`. Це робить його чистим прикладом збою на рівні процесу, а не проблеми образу, планування чи тома. Ваша мета — довести код завершення, а потім замінити одноразову команду на довготривалу, щоб Под міг лишатися живим.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | (export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl apply -f -)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -747,6 +774,7 @@ EOF
 <summary>Розв'язання</summary>
 
 ```bash
+( export KUBECONFIG="${cka52_config:?run Setup first}"
 kubectl describe pod crash-app -n app-debug-lab | grep -A5 "Last State"
 kubectl get pod crash-app -n app-debug-lab -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
 # Exit code 1 - the command explicitly exits with error
@@ -755,10 +783,11 @@ kubectl get pod crash-app -n app-debug-lab -o jsonpath='{.status.containerStatus
 kubectl logs crash-app -n app-debug-lab --previous
 
 # Fix: update the command to sleep instead of exit
-kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | kubectl replace --force -f -
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | KUBECONFIG="${cka52_config:?run Setup first}" kubectl replace --force -f -
 
 # Verify
 kubectl get pod crash-app -n app-debug-lab
+)
 ```
 
 </details>
@@ -768,7 +797,7 @@ kubectl get pod crash-app -n app-debug-lab
 Цей Под посилається на том ConfigMap на ім'я `app-settings`, але ConfigMap ще не існує. Образ контейнера дійсний, тож завантаження образу — навряд чи причина. Докази мають з'явитися в подіях як проблема налаштування тома чи відсутнього ConfigMap, а виправлення — створити названий об'єкт у тому самому просторі імен.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | (export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl apply -f -)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -794,15 +823,18 @@ EOF
 <summary>Розв'язання</summary>
 
 ```bash
+( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Diagnose
 kubectl describe pod config-app -n app-debug-lab | grep -A 5 Events
 # "configmap "app-settings" not found"
 
 # Fix
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap app-settings -n app-debug-lab --from-literal=key=value
 
 # Verify
 kubectl get pod config-app -n app-debug-lab
+)
 ```
 
 </details>
@@ -812,7 +844,7 @@ kubectl get pod config-app -n app-debug-lab
 Цей Под використовує тег nginx, якого не існує, тож kubelet не може створити контейнер. Корисних логів застосунку бути не повинно, бо процес ніколи не стартує. Правильний доказ — це збійна подія завантаження, а найшвидше лабораторне виправлення — перестворити окремий Под із дійсним тегом образу.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | (export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl apply -f -)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -831,16 +863,20 @@ EOF
 <summary>Розв'язання</summary>
 
 ```bash
+( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Diagnose
 kubectl describe pod image-app -n app-debug-lab | grep -A 5 "Failed\|Error"
 # "manifest for nginx:v99.99.99 not found"
 
 # Fix - delete and recreate with correct image
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl delete pod image-app -n app-debug-lab --force
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl run image-app -n app-debug-lab --image=nginx:1.25
 
 # Verify
 kubectl get pod image-app -n app-debug-lab
+)
 ```
 
 </details>
@@ -850,7 +886,7 @@ kubectl get pod image-app -n app-debug-lab
 Цей Под навмисно просить stress-процес виділити більше пам'яті, ніж дозволяє обмеження контейнера. Результатом має бути завершення OOMKilled, що відрізняється від загального завершення застосунку. Ваша мета — довести причину завершення, а потім збільшити обмеження достатньо, щоб це синтетичне навантаження запрацювало.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cat <<'EOF' | (export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl apply -f -)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -874,6 +910,7 @@ EOF
 <summary>Розв'язання</summary>
 
 ```bash
+( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Diagnose
 kubectl describe pod oom-app -n app-debug-lab | grep -i oom
 kubectl get pod oom-app -n app-debug-lab -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'
@@ -881,10 +918,11 @@ kubectl get pod oom-app -n app-debug-lab -o jsonpath='{.status.containerStatuses
 
 # The container tries to use 500MB but only has 100Mi limit
 # Fix: increase memory limit by replacing the pod
-kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | kubectl replace --force -f -
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | KUBECONFIG="${cka52_config:?run Setup first}" kubectl replace --force -f -
 
 # Verify
 kubectl get pod oom-app -n app-debug-lab
+)
 ```
 
 </details>
@@ -899,7 +937,12 @@ kubectl get pod oom-app -n app-debug-lab
 ### Прибирання
 
 ```bash
-kubectl delete ns app-debug-lab
+unset cka52_config; ( [[ ${cka52:-} == cka52-* ]] && {
+  [[ ! -s /tmp/$cka52/docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<"/tmp/$cka52/docker-id")" ]] &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cka52:?run Setup first}" --kubeconfig "/tmp/$cka52/config" &&
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka52") && [[ -z $nodes ]]; }; } &&
+  rm -f "/tmp/${cka52:?run Setup first}"/{config,docker-id} && rmdir "/tmp/$cka52"
+) && unset cka52 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
 
 ### Практичні тренування
@@ -933,6 +976,7 @@ kubectl describe pod <pod> | grep "Exit Code"
 
 ```bash
 # Task: Update image in deployment
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl set image deployment/<name> <container>=<new-image>
 ```
 
@@ -940,8 +984,10 @@ kubectl set image deployment/<name> <container>=<new-image>
 
 ```bash
 # Task: Create ConfigMap from literal
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap <name> --from-literal=key=value
 # From file
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap <name> --from-file=<filename>
 ```
 
@@ -956,6 +1002,7 @@ kubectl exec <pod> -- env | sort
 
 ```bash
 # Task: Rollback to previous version
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl rollout undo deployment/<name>
 kubectl rollout status deployment/<name>
 ```

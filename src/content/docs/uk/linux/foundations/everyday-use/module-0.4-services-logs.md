@@ -12,10 +12,6 @@ lab:
 en_commit: 107527e3a699d752e71f3eaaa6b9ff3efb3d9f87
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/linux/foundations/everyday-use/module-0.4-services-logs/).
-:::
-
 > **Щоденне використання** | Складність: `[QUICK]` | Час: 40 хв
 
 ## Передумови
@@ -96,7 +92,7 @@ en_commit: 107527e3a699d752e71f3eaaa6b9ff3efb3d9f87
 3. **Збір логів** з усіх сервісів в одне місце (journald).
 4. **Керування залежностями** — гарантування, що база даних запуститься раніше за додаток, який її потребує.
 
-Think of systemd as the **shift manager** at a restaurant. It does not cook or serve food, but it makes sure the cooks and servers show up on time, in the right order, and gets replacements if someone calls in sick.
+Уявіть, що systemd — це **менеджер зміни** в ресторані. Він сам не готує страв і не обслуговує гостей, але стежить, щоб кухарі й офіціанти виходили на роботу вчасно й у потрібній послідовності. Якщо хтось захворіє, менеджер знайде заміну.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -151,41 +147,41 @@ systemctl status nginx
 
 ```bash
 # Запустити зупинений сервіс
-sudo systemctl start nginx
+sudo systemctl start UNIT_NAME
 
 # Зупинити сервіс
-sudo systemctl stop nginx
+sudo systemctl stop UNIT_NAME
 
 # Перезапустити (stop + start)
-sudo systemctl restart nginx
+sudo systemctl restart UNIT_NAME
 
 # Перезавантажити конфіг (reload) — без обриву з'єднань
 # Не всі сервіси це підтримують
-sudo systemctl reload nginx
+sudo systemctl reload UNIT_NAME
 ```
 
 **Коли робити restart, а коли reload?**
 - **Restart** повністю вбиває процес і запускає новий. З'єднання з сервером обриваються. Використовуйте, якщо змінили щось суттєве.
 - **Reload** каже процесу перечитати свої налаштування «на льоту». З'єднання залишаються живими. Використовуйте при зміні конфіг-файлів.
 
-> **Порада**: Не впевнені, чи підтримує сервіс reload? Використовуйте `systemctl reload-or-restart nginx`.
+> **Порада**: Не впевнені, чи підтримує сервіс reload? Використовуйте `systemctl reload-or-restart UNIT_NAME`.
 
 ### Автовключення при старті (Enable/Disable)
 
 Запуск сервісу (`start`) робить його робочим *зараз*. Включення (`enable`) робить так, щоб він запускався *автоматично при старті комп'ютера*:
 
 ```bash
-# Ввімкнути автозапуск nginx
-sudo systemctl enable nginx
+# Ввімкнути автозапуск
+sudo systemctl enable UNIT_NAME
 
 # Вимкнути автозапуск
-sudo systemctl disable nginx
+sudo systemctl disable UNIT_NAME
 
 # Ввімкнути І запустити одночасно
-sudo systemctl enable --now nginx
+sudo systemctl enable --now UNIT_NAME
 
 # Перевірити, чи ввімкнено автозапуск
-systemctl is-enabled nginx
+systemctl is-enabled UNIT_NAME
 ```
 
 ---
@@ -239,14 +235,14 @@ journalctl -u nginx -p err
 
 ```bash
 # Шлях nohup — крихкий
-nohup python /opt/app.py > /var/log/app.log 2>&1 &
+# nohup python APP_PATH > LOG_PATH 2>&1 &
 # Що, як він впаде о 3-й ночі? 
 # Нічого. Він залишиться мертвим. Ви плачете.
 ```
 
 ```bash
 # Шлях systemd — надійний
-sudo systemctl start myapp
+sudo systemctl start UNIT_NAME
 # Що, як він впаде о 3-й ночі?
 # systemd миттєво його перезапустить.
 # Ви спокійно спите.
@@ -260,9 +256,9 @@ sudo systemctl start myapp
 
 1. **Перевірте статус**: `systemctl status назва` (Чи він взагалі живий?).
 2. **Подивіться логи**: `journalctl -u назва -n 50 --no-pager` (Що він "сказав" перед смертю?).
-3. **Спробуйте запустити**: `sudo systemctl start назва`.
+3. **Спробуйте запустити**: `sudo systemctl start UNIT_NAME`.
 4. **Якщо впав відразу** — знову в логи, там буде причина (немає доступу до файлу, зайнятий порт тощо).
-5. **Виправте конфіг** і зробіть `sudo systemctl restart назва`.
+5. **Виправте конфіг** і зробіть `sudo systemctl restart UNIT_NAME`.
 
 ---
 
@@ -315,33 +311,100 @@ sudo systemctl start myapp
 
 ## Практична вправа
 
-**Завдання**: Встановити вебсервер nginx, покерувати його життям та дослідити логи.
+### Підготовка
 
-1. Встановіть nginx:
-   ```bash
-   sudo apt update && sudo apt install -y nginx
-   ```
-2. Перевірте, чи він працює:
-   ```bash
-   systemctl status nginx
-   ```
-3. Зупиніть його і переконайтеся, що він "dead":
-   ```bash
-   sudo systemctl stop nginx
-   systemctl status nginx
-   ```
-4. Знову запустіть:
-   ```bash
-   sudo systemctl start nginx
-   ```
-5. Подивіться на записи про запуск у журналі:
-   ```bash
-   journalctl -u nginx -n 20
-   ```
-6. Перевірте, чи ввімкнено автозапуск при старті системи:
-   ```bash
-   systemctl is-enabled nginx
-   ```
+Виконайте вправу на окремій віртуальній машині. Відкрийте новий термінал Bash і закрийте його після прибирання. Якщо назва або порт зайняті, зупиніться. Повідомлення `mine: command not found` означає, що в цьому терміналі немає функції перевірки й команда після `&&` не виконається.
+
+```bash
+mine() {
+  [ ! -L /srv/dojo-web ] && [ -f /srv/dojo-web/.kubedojo-0.4 ] &&
+  [ -f /etc/systemd/system/dojo-web.service ] &&
+  [ ! -L /etc/systemd/system/dojo-web.service ] &&
+  sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null ||
+    { echo 'Зупиніться! Перевірте файл сервісу.' >&2; return 1; }
+}
+
+taken=$(find /srv/dojo-web /etc/systemd/system/dojo-web.service{,.d} -maxdepth 0 2>/dev/null
+  state=$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)
+  [ "$state" = 'not-found inactive' ] || echo "dojo-web.service: $state"
+  ss -Hltn 'sport = :8088' || echo 'Помилка ss')
+if [ -n "$taken" ]; then
+  printf 'Зупиніться! Уже зайнято\n%s\n' "$taken"
+elif sudo mkdir /srv/dojo-web && sudo touch /srv/dojo-web/.kubedojo-0.4 &&
+  echo 'hello from dojo-web' | sudo tee /srv/dojo-web/index.html; then
+  if [ -e /etc/systemd/system/dojo-web.service ] || [ -L /etc/systemd/system/dojo-web.service ] || [ -e /etc/systemd/system/dojo-web.service.d ] || [ "$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)" != 'not-found inactive' ]; then
+    echo 'Зупиніться! dojo-web.service уже існує.'
+  elif sudo tee /etc/systemd/system/dojo-web.service >/dev/null <<'EOF'
+[Unit]
+Description=KubeDojo practice web service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+[Service]
+Type=exec
+DynamicUser=yes
+Environment=PYTHONUNBUFFERED=1
+ExecStartPre=/usr/bin/test -r /srv/dojo-web/index.html
+ExecStart=/usr/bin/python3 -m http.server 8088 --bind 127.0.0.1 --directory /srv/dojo-web
+Restart=on-failure
+RestartSec=1s
+[Install]
+WantedBy=multi-user.target
+EOF
+  then sha256sum /etc/systemd/system/dojo-web.service | sudo tee /srv/dojo-web/.kubedojo-0.4-unit >/dev/null
+  fi
+fi
+```
+
+Функція `mine` перевіряє контрольну суму файлу сервісу. Запустіть сервіс і перевірте, чи бачите `active`, `enabled` та `hello from dojo-web`.
+
+```bash
+systemd-analyze verify /etc/systemd/system/dojo-web.service
+mine && sudo systemctl daemon-reload && sudo systemctl enable --now dojo-web.service
+sleep 1
+systemctl is-active dojo-web.service
+systemctl is-enabled dojo-web.service
+curl -sS http://127.0.0.1:8088/
+```
+
+Зупиніть сервіс, перевірте стан `inactive`, знову запустіть сервіс і перегляньте журнал.
+
+```bash
+mine && sudo systemctl stop dojo-web.service
+sleep 3
+systemctl is-active dojo-web.service
+mine && sudo systemctl start dojo-web.service
+journalctl -u dojo-web.service -n 20
+```
+
+### Прибирання
+
+```bash
+mine() {
+  [ ! -L /srv/dojo-web ] && [ -f /srv/dojo-web/.kubedojo-0.4 ] &&
+  [ -f /etc/systemd/system/dojo-web.service ] &&
+  [ ! -L /etc/systemd/system/dojo-web.service ] &&
+  sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null ||
+    { echo 'Зупиніться! Перевірте файл сервісу.' >&2; return 1; }
+}
+cleanup_dojo() {
+  local unit=/etc/systemd/system/dojo-web.service web=/srv/dojo-web extra
+  [ ! -L "$web" ] && [ -f "$web/.kubedojo-0.4" ] || { echo 'Немає позначки вправи. Нічого не видалено.'; return 0; }
+  if [ -e /srv/dojo-web/.kubedojo-0.4-unit ]; then
+    if [ -e "$unit" ] || [ -L "$unit" ]; then
+      mine && sudo systemctl disable --now dojo-web.service && sudo rm -- /etc/systemd/system/dojo-web.service || return 1
+    fi
+    sudo systemctl daemon-reload || return 1
+    sudo systemctl reset-failed dojo-web.service 2>/dev/null || true
+  fi
+  sudo rm -f -- "${web:?}"/index.html || return 1
+  extra=$(sudo find /srv/dojo-web -mindepth 1 -maxdepth 1 ! -name '.kubedojo-0.4' ! -name '.kubedojo-0.4-unit' -printf x -quit) || return 1
+  [ -z "$extra" ] || { echo 'У /srv/dojo-web залишилися інші файли.' >&2; return 1; }
+  sudo rm -f -- "${web:?}"/.kubedojo-0.4-unit "${web:?}"/.kubedojo-0.4 && sudo rmdir "$web"
+}
+cleanup_dojo || { echo 'Прибирання не завершено. Перевірте файли й повторіть спробу.' >&2; false; }
+```
+
+Якщо ви змінили файл навчального сервісу, спочатку зупиніть цей сервіс і вимкніть його автоматичний запуск, а потім видаліть його файл. Повторіть прибирання.
 
 **Критерії успіху**: Ви вмієте перевіряти стан сервісу, керувати його роботою та читати його логи.
 

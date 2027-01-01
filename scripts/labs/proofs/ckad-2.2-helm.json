@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.2-helm.md",
-  "page_sha256": "a2bc4b596ddea1ae24e063efe0be6f44830dda7f51b29ec9a1253ffa0701fa32",
+  "page_sha256": "5680c0c47a40061436b312675b074840694ccc2644862744432ef321b3af1c4d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 575,
+      "line": 565,
       "lang": "bash",
       "sha256": "c864c4300d9478675b3d065e25eb137b17e34eca5c40bc9b3d28988b8886ac4d",
       "statements": 6,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1: Inspect and Install",
-      "line": 658,
+      "line": 648,
       "lang": "bash",
       "sha256": "1a537dab5f2bcf5d2d9388e76514cbdf76d99b47d405fb1cae2aa3276313266a",
       "statements": 7,
@@ -56,7 +56,7 @@
     {
       "n": 3,
       "heading": "Task 2: Upgrade",
-      "line": 677,
+      "line": 667,
       "lang": "bash",
       "sha256": "93820124e4f9f3a1447d55a5e0877c3f5d8989b6666b750a237651f4da99f3da",
       "statements": 6,
@@ -78,7 +78,7 @@
     {
       "n": 4,
       "heading": "Task 3: Rollback",
-      "line": 695,
+      "line": 685,
       "lang": "bash",
       "sha256": "1cc4f1ced8a4b837d9ae6ddc28f2851f90132988af3aa4fb6e9184423ee5b0f8",
       "statements": 7,
@@ -99,7 +99,7 @@
     {
       "n": 5,
       "heading": "Task 4: Cleanup",
-      "line": 714,
+      "line": 704,
       "lang": "bash",
       "sha256": "76973bbbeb439fc44b9c366327b593f8eaeec0aedc2af99ae22de7c1c202e969",
       "statements": 3,
@@ -116,7 +116,7 @@
     {
       "n": 6,
       "heading": "Drill 1: Repository Management (Target: 2 minutes)",
-      "line": 731,
+      "line": 721,
       "lang": "bash",
       "sha256": "3f4263c350e3cfd549d6db0bac86751a8b9de84ab28c4de840b93d5a08828a3a",
       "statements": 4,
@@ -134,7 +134,7 @@
     {
       "n": 7,
       "heading": "Drill 2: Basic Install (Target: 2 minutes)",
-      "line": 747,
+      "line": 737,
       "lang": "bash",
       "sha256": "8112afd166e20cf423d204832df1822ca0ba9eed535d9613f22fd7071d40c6d1",
       "statements": 6,
@@ -154,9 +154,9 @@
     {
       "n": 8,
       "heading": "Drill 3: Install with Values (Target: 3 minutes)",
-      "line": 763,
+      "line": 753,
       "lang": "bash",
-      "sha256": "17dd937fa23c1be98b66a432fde0672a19bea31e3a5aa170ed8444a5ea34f116",
+      "sha256": "4d5f471816ece56343823cad4b78113ebc3d2c755bb078ac25216d12f91fe111",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -178,7 +178,7 @@
     {
       "n": 9,
       "heading": "Drill 4: Install-or-Upgrade and Rollback (Target: 4 minutes)",
-      "line": 785,
+      "line": 775,
       "lang": "bash",
       "sha256": "2874e853f93805ad3ce2b13ed52300346e6deb2681de02412d1d1c2f6bc8da7a",
       "statements": 13,
@@ -201,7 +201,7 @@
     {
       "n": 10,
       "heading": "Drill 5: Namespace Operations (Target: 3 minutes)",
-      "line": 810,
+      "line": 800,
       "lang": "bash",
       "sha256": "3a1743fd6fe0bc52134c2f444e9bab69417300fd3ec9f24988d2111db42aded0",
       "statements": 7,
@@ -224,9 +224,9 @@
     {
       "n": 11,
       "heading": "Drill 6: Multi-Replica Values-File Scenario (Target: 6 minutes)",
-      "line": 829,
+      "line": 819,
       "lang": "bash",
-      "sha256": "3fff70b83378d1d2fca18d131cac0c08c907d4eaa08285d99c330b954521324c",
+      "sha256": "0258f5de79d04dab30cd0504e39ab53d3e79c784a9453b169b9769d80a2830d4",
       "statements": 18,
       "run": "required",
       "expect_output": [
@@ -251,7 +251,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 870,
+      "line": 860,
       "lang": "bash",
       "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
       "statements": 2,

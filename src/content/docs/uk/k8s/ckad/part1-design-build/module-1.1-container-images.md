@@ -20,10 +20,6 @@ calque_review:
   content_sha: "25085e546e435f1bc7d1e2445e339c0f5c1c6693a67a5be0422ba00010602e39"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/ckad/part1-design-build/module-1.1-container-images/).
-:::
-
 > **Складність**: `[СЕРЕДНЯ]` — потребує розуміння поведінки Dockerfile, посилань на образи, доступу до реєстру та діагностики запуску Pod'ів у Kubernetes.
 >
 > **Час на проходження**: 75 хвилин.
@@ -128,7 +124,7 @@ image: nginx:1.21.0-alpine
 
 Це має значення, бо Kubernetes планує Pod'и до того, як відбувається стягування образу. Планувальник може розмістити Pod на вузлі, що задовольняє обмеження Pod'а, а потім kubelet просить середовище виконання отримати образ для цього вузла. Якщо реєстр має лише маніфест AMD64, а Pod потрапляє на ARM64, збій з'являється під час розв'язання образу, навіть якщо YAML виглядав синтаксично коректним.
 
-OCI Distribution Specification керує API реєстру, що використовується для переміщення цих артефактів. Версія 1.1 додала форму Referrers API за адресою `GET /v2/<name>/referrers/<digest>`, яка дає змогу реєстрам виявляти артефакти, що посилаються на дайджест цільового образу. Це важливо для метаданих ланцюга постачання, бо підписи, SBOM-и та атестації можуть вказувати на образ, не змінюючи сам маніфест образу.
+OCI Distribution Specification керує API реєстру, що використовується для переміщення цих артефактів. Версія 1.1 додала форму Referrers API за адресою `GET /v2/NAME/referrers/DIGEST`, яка дає змогу реєстрам виявляти артефакти, що посилаються на дайджест цільового образу. Це важливо для метаданих ланцюга постачання, бо підписи, SBOM-и та атестації можуть вказувати на образ, не змінюючи сам маніфест образу.
 
 Під час виконання OCI Runtime Specification описує, як розпакований пакунок запускається з просторами імен, cgroups, монтуваннями, налаштуваннями процесу та платформозалежною конфігурацією. Користувачі Kubernetes зазвичай не пишуть пакунки середовища виконання вручну, але концепція корисна: стягування образу та виконання контейнера — це окремі фази. Pod може дати збій, бо образ не вдалося отримати, або образ може успішно стягнутися, а потім дати збій, бо налаштований процес не може запуститися.
 
@@ -182,14 +178,14 @@ CMD ["python", "app.py"]
 # CMD: легко перевизначити
 FROM nginx
 CMD ["nginx", "-g", "daemon off;"]
-# Можна запустити: docker run myimage sleep 10 (замінює CMD)
+# Можна запустити: docker run IMAGE_NAME sleep 10 (замінює CMD)
 
 # ENTRYPOINT: важко перевизначити
 FROM python
 ENTRYPOINT ["python"]
 CMD ["app.py"]
 # Запускає: python app.py
-# Можна запустити: docker run myimage script.py (замінює лише CMD)
+# Можна запустити: docker run IMAGE_NAME script.py (замінює лише CMD)
 ```
 
 Щодо першого запитання: задайте `args: ["test.py"]`. `ENTRYPOINT` образу лишається виконуваним файлом, змінюється тільки аргумент за замовчуванням. Щодо другого: запуститься лише `python`, без `app.py`, бо задане поле `command` відкидає також `CMD` образу. Якщо задати лише `command: ["test.py"]`, середовище виконання спробує запустити `test.py` напряму, і це вдасться лише тоді, коли цей файл виконуваний і доступний у шляху процесу.
@@ -207,28 +203,30 @@ spec:
 
 Збирання та надсилання образів не є центральними завданнями іспиту CKAD, але цикл збирання пояснює, чому стан реєстру та стан Pod'а іноді не збігаються. Розробник може зібрати `myapp:v1.0.0` локально й забути надіслати його або надіслати за іншим шляхом реєстру, ніж посилається Деплоймент. Kubernetes ніколи не бачить локальне збирання, доки середовище виконання на вузлі не зможе стягнути те саме посилання.
 
+У прикладах Docker `IMAGE_NAME` позначає назву образу. Для публікації використовуйте лише власний реєстр і вільні теги.
+
 ```bash
 # Зібрати в поточному каталозі
-docker build -t myapp:v1.0.0 .
+docker build -t IMAGE_NAME:v1.0.0 .
 
 # Зібрати з конкретним Dockerfile
-docker build -t myapp:v1.0.0 -f Dockerfile.prod .
+docker build -t IMAGE_NAME:v1.0.0 -f Dockerfile.prod .
 
 # Зібрати з аргументами збирання
-docker build --build-arg VERSION=1.0.0 -t myapp:v1.0.0 .
+docker build --build-arg VERSION=1.0.0 -t IMAGE_NAME:v1.0.0 .
 ```
 
 Тегування та надсилання — це окремі операції, і ця окремість створює корисну діагностичну звичку. Якщо Pod посилається на `myregistry.com/team/myapp:v1.0.0`, підтвердьте, що саме цей тег існує саме за цим шляхом репозиторію. Успішний локальний вивід `docker images` не доводить, що вузол кластера може автентифікуватися в реєстрі або отримати цей репозиторій.
 
 ```bash
 # Перепризначити тег наявному образу
-docker tag myapp:v1.0.0 myregistry.com/team/myapp:v1.0.0
+docker tag IMAGE_NAME:v1.0.0 REGISTRY/TEAM/IMAGE_NAME:v1.0.0
 
 # Надіслати до реєстру
-docker push myregistry.com/team/myapp:v1.0.0
+docker push REGISTRY/TEAM/IMAGE_NAME:v1.0.0
 
 # Надіслати всі теги
-docker push --all-tags myregistry.com/team/myapp
+docker push --all-tags REGISTRY/TEAM/IMAGE_NAME
 ```
 
 Багатоетапні збирання (multi-stage builds), запроваджені в Docker Engine 17.05, — це звичний спосіб відокремити інструменти етапу збирання від вмісту під час виконання. Компілюйте на одному етапі, копіюйте кінцевий артефакт у менший образ і залишайте компілятори, кеші пакунків та тестові фікстури позаду. Навіть якщо ви не пишете повний Dockerfile під час практики CKAD, розпізнавання цього патерну допомагає оцінити розмір образу та поверхню атаки.
@@ -275,8 +273,8 @@ Kubernetes вибирає значення за замовчуванням, що
 Приватні реєстри додають межу автентифікації. Ваш ноутбук може бути авторизований у реєстрі через Docker, Podman або хмарний CLI, але робочі вузли Kubernetes не успадковують цей вхід. Pod'у потрібні облікові дані реєстру через `imagePullSecrets` або потрібен ServiceAccount, що посилається на ці облікові дані, щоб Pod'и, які використовують цей акаунт, могли стягувати приватні образи.
 
 ```bash
-# Створити docker-registry secret
-kubectl create secret docker-registry regcred \
+# Переглянути YAML для Secret
+kubectl create secret docker-registry regcred --dry-run=client -o yaml \
   --docker-server=myregistry.com \
   --docker-username=user \
   --docker-password=your-password-here \
@@ -407,7 +405,7 @@ spec:
 | `InvalidImageName` | Некоректне посилання на образ | Виправте формат імені образу |
 | `ImageInspectError` | Інспекція образу не вдалася | Перевірте маніфест образу |
 
-Найшвидша команда — зазвичай `kubectl describe pod`, бо події містять повідомлення від kubelet і середовища виконання. Потім перевірте рядок образу саме так, як його бачить Kubernetes, перевірте, чи Secret для стягування існує в просторі імен, і відтворюйте стягування з належно автентифікованого середовища лише після прочитання помилки на боці кластера. Стягування з ноутбука мало що доводить, якщо кластер використовує інші облікові дані.
+У прикладах перед вправою налаштовано `kubectl` для кластера Kubernetes 1.35+ чи сумісного локального середовища. Найшвидша команда — зазвичай `kubectl describe pod`, бо події містять повідомлення від kubelet і середовища виконання. Потім перевірте рядок образу саме так, як його бачить Kubernetes, перевірте, чи Secret для стягування існує в просторі імен, і відтворюйте стягування з належно автентифікованого середовища лише після прочитання помилки на боці кластера. Стягування з ноутбука мало що доводить, якщо кластер використовує інші облікові дані.
 
 ```bash
 # Перевірити події Pod'а
@@ -417,10 +415,10 @@ kubectl describe pod myapp | grep -A10 Events
 kubectl get pod myapp -o jsonpath='{.spec.containers[0].image}'
 
 # Переконатися, що Secret існує
-kubectl get secret regcred
+kubectl get secret SECRET_NAME
 
 # Протестувати стягування вручну (якщо доступний docker)
-docker pull myregistry.com/team/myapp:v1.0.0
+docker pull REGISTRY/TEAM/IMAGE_NAME:v1.0.0
 ```
 
 Наведений нижче приклад дотримується точного шляху діагностики. Pod дає збій не тому, що NGINX не може запуститися; він дає збій, бо середовище виконання не може знайти вказаний тег. Щойно посилання на образ виправлено, Kubernetes може створити новий Pod, який стягує дійсний образ і переходить до запуску контейнера.
@@ -438,9 +436,9 @@ kubectl describe pod myapp
 
 # Знайшли: описка в тегу (latst замість latest)
 
-# Виправлення: відредагувати pod або видалити й створити заново
-kubectl delete pod myapp
-kubectl run myapp --image=nginx:latest
+# Переглянути команди видалення й повторного створення Pod
+kubectl delete pod myapp --dry-run=client
+kubectl run myapp --image=nginx:latest --dry-run=client -o yaml
 ```
 
 ## Патерни та антипатерни
@@ -567,13 +565,47 @@ kubectl run myapp --image=nginx:latest
 
 Сценарій вправи: вас попросили дослідити зламане розгортання на staging-середовищі, а потім посилити налаштування, пов'язані з образами. Виконуйте завдання по порядку, бо кожне з них ізолює іншу частину життєвого циклу образу: розбір посилання, діагностику збою стягування, налаштування приватного реєстру, перевизначення команд, перевірку політики стягування та оптимізацію Dockerfile.
 
-Використовуйте одноразовий простір імен, якщо політика вашого кластера цього вимагає, і прибирайте кожен об'єкт після завершення. Команди припускають, що у вас налаштовано `kubectl` для кластера Kubernetes 1.35+ чи сумісного локального середовища. Якщо ваше середовище блокує публічні стягування, читайте команди й очікувані події як діагностичну вправу, а не змушуйте до винятку в політиці.
+### Підготовка
+
+Відкрийте новий термінал для вправи й закрийте його після очищення. Версія Kubernetes для іспиту CKAD та вправи — {{exam-version ckad}}. Для вправи потрібні Bash 4.2+, Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) і `kubectl`. Функція `imglab` працює з окремим кластером. Повідомлення `imglab: command not found` означає, що в цьому терміналі ви ще не виконали підготовку.
+
+```bash
+imglab() {
+  local images_dir images_name node; local -x KIND_EXPERIMENTAL_PROVIDER=docker
+  if [[ $1 == setup ]]; then
+    [[ ! -v CKIMG_DIR && ! -v CKIMG_NODE ]] || { echo "Відкрийте новий термінал." >&2; return 1; }
+    images_dir=$(mktemp -d /tmp/ckad-images-XXXXXXXX) || return 1
+    images_name=${images_dir##*/}; images_name=${images_name,,}
+    echo "$images_name  $images_dir"
+    kind create cluster --name "${images_name:?}" --kubeconfig "${images_dir:?}/config" --wait 180s \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+    node=$(docker inspect --type container --format '{{.Id}}' "$images_name-control-plane") && [[ -n $node ]] ||
+      { echo "Перевірте вузол кластера." >&2; return 1; }
+    declare -gr CKIMG_DIR="$images_dir" CKIMG_NODE="$node" || return 1
+    imglab version && imglab wait --for=create serviceaccount/default --timeout=90s; return
+  fi
+  [[ -n ${CKIMG_NODE:-} && -s ${CKIMG_DIR:-}/config ]] || { echo "Спершу виконайте підготовку." >&2; return 1; }
+  images_dir=$CKIMG_DIR; images_name=${images_dir##*/}; images_name=${images_name,,}
+  if [[ $1 == cleanup ]]; then
+    node=$(docker ps -a --no-trunc --filter "label=io.x-k8s.kind.cluster=$images_name" --format '{{.ID}}') &&
+      [[ $node == "$CKIMG_NODE" ]] || { echo "Інший вузол. Зупинка." >&2; return 1; }
+    kind delete cluster --name "${images_name:?}" --kubeconfig "${images_dir:?}/config" || return 1
+    if [[ -e ${images_dir:?}/config ]]; then rm -- "${images_dir:?}/config" || return 1; fi
+    rmdir -- "${images_dir:?}"
+    return
+  fi
+  command kubectl --kubeconfig="${images_dir:?}/config" --context="kind-${images_name:?}" "$@"
+}
+imglab setup
+```
+
+Продовжуйте лише після успішної підготовки. У разі помилки зупиніться. Якщо ім’я вже зайняте, не видаляйте наявний кластер. Якщо ви перервали вправу після підготовки, виконайте `imglab cleanup` у тому самому терміналі.
 
 **Завдання 1: Налаштувати зламане середовище**
 
 ```bash
 # Створити деплоймент із навмисними проблемами образу
-kubectl create deploy broken-app --image=nginx:nonexistent
+imglab create deploy broken-app --image=nginx:nonexistent
 ```
 
 **Завдання 2: Діагностувати збій**
@@ -582,22 +614,24 @@ kubectl create deploy broken-app --image=nginx:nonexistent
 
 ```bash
 # Перевірити статус Pod'ів
-kubectl get pods
+imglab wait --for=create pod -l app=broken-app --timeout=90s
+imglab wait pod -l app=broken-app --for=jsonpath='{.status.containerStatuses[*].state.waiting.reason}'=ImagePullBackOff --timeout=180s
+imglab get pods
 # Показує ImagePullBackOff
 
 # Отримати деталі
-kubectl describe pod -l app=broken-app | grep -A5 Events
+imglab describe pod -l app=broken-app
 # Показує: nginx:nonexistent not found
 
 # Виправити, пропатчивши деплоймент
-kubectl set image deploy/broken-app nginx=nginx:1.21.0
+imglab set image deploy/broken-app nginx=nginx:1.21.0
 
 # Перевірити
-kubectl get pods
+imglab rollout status deploy/broken-app --timeout=180s && imglab get pods
 # Має показати Running
 
 # Прибрати
-kubectl delete deploy broken-app
+imglab delete deploy broken-app
 ```
 
 **Завдання 3: Розібрати імена образів**
@@ -630,35 +664,35 @@ kubectl delete deploy broken-app
 
 ```bash
 # Створити зламаний pod
-kubectl run broken --image=nginx:1.999.0
+imglab run broken --image=nginx:1.999.0
 
 # Діагностувати
-kubectl describe pod broken | grep -A5 Events
+imglab wait pod/broken --for=jsonpath='{.status.containerStatuses[*].state.waiting.reason}'=ImagePullBackOff --timeout=180s
+imglab describe pod broken
 
 # Виправити
-kubectl delete pod broken
-kubectl run broken --image=nginx:1.21.0
+imglab delete pod broken && imglab run broken --image=nginx:1.21.0
 
 # Перевірити
-kubectl get pod broken
+imglab wait pod/broken --for=condition=Ready --timeout=180s && imglab get pod broken
 
 # Прибрати
-kubectl delete pod broken
+imglab delete pod broken
 ```
 
 **Завдання 5: Налаштувати Secret приватного реєстру**
 
-Це завдання зосереджується на формі об'єкта, а не на реальному приватному реєстрі. У реальному середовищі замініть приклад сервера й облікові дані схваленими значеннями зі свого процесу керування секретами та пам'ятайте, що Secret має бути в тому самому просторі імен, що й Pod, який на нього посилається.
+Використовуйте вигадані дані. Сервер перевірить запит без створення Pod, а `kubectl` покаже назву Secret із поля `imagePullSecrets`. Очікуйте `myregistry`.
 
 ```bash
 # Створити registry secret
-kubectl create secret docker-registry myregistry \
-  --docker-server=private.registry.io \
+imglab create secret docker-registry myregistry \
+  --docker-server=registry.example.invalid \
   --docker-username=testuser \
   --docker-password=your-password-here
 
-# Створити pod із посиланням на secret
-cat << EOF | kubectl apply -f -
+# Перевірити посилання на Secret
+imglab create --dry-run=server -o jsonpath='{.spec.imagePullSecrets[0].name}{"\n"}' -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -666,17 +700,13 @@ metadata:
 spec:
   containers:
   - name: app
-    image: private.registry.io/app:latest
+    image: registry.example.invalid/app:latest
   imagePullSecrets:
   - name: myregistry
 EOF
 
-# Перевірити, чи secret посилається
-kubectl get pod private-pod -o jsonpath='{.spec.imagePullSecrets}'
-
 # Прибрати
-kubectl delete pod private-pod
-kubectl delete secret myregistry
+imglab delete secret myregistry
 ```
 
 **Завдання 6: Перевизначити command і args**
@@ -686,29 +716,30 @@ kubectl delete secret myregistry
 ```bash
 # Частина A: перевизначення лише args — `args` у Kubernetes зіставляється з `CMD` у Dockerfile
 # Залиште `command` невстановленим, щоб entrypoint образу (якщо є) залишився на місці.
-cat << EOF | kubectl apply -f -
+imglab create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: args-only-cmd
 spec:
+  restartPolicy: Never
   containers:
   - name: busybox
     image: busybox
     args: ["echo", "Args-only override replaces image CMD"]
 EOF
 
-kubectl logs args-only-cmd
-kubectl get pod args-only-cmd -o jsonpath='{.spec.containers[0].command}{"\n"}'
-kubectl get pod args-only-cmd -o jsonpath='{.spec.containers[0].args}{"\n"}'
+imglab wait pod/args-only-cmd --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s && imglab logs args-only-cmd
+imglab get pod args-only-cmd -o jsonpath='{.spec.containers[0].command}{"\n"}{.spec.containers[0].args}{"\n"}'
 
 # Частина B: command+args — замінює ENTRYPOINT і CMD у Dockerfile
-cat << EOF | kubectl apply -f -
+imglab create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: command-and-args
 spec:
+  restartPolicy: Never
   containers:
   - name: busybox
     image: busybox
@@ -716,12 +747,11 @@ spec:
     args: ["echo 'command replaces ENTRYPOINT; args replace CMD' && sleep 5"]
 EOF
 
-kubectl logs command-and-args
-kubectl get pod command-and-args -o jsonpath='{.spec.containers[0].command}{"\n"}'
-kubectl get pod command-and-args -o jsonpath='{.spec.containers[0].args}{"\n"}'
+imglab wait pod/command-and-args --for=jsonpath='{.status.phase}'=Succeeded --timeout=180s && imglab logs command-and-args
+imglab get pod command-and-args -o jsonpath='{.spec.containers[0].command}{"\n"}{.spec.containers[0].args}{"\n"}'
 
 # Прибрати
-kubectl delete pod args-only-cmd command-and-args
+imglab delete pod args-only-cmd command-and-args
 ```
 
 **Завдання 7: Порівняти політики стягування**
@@ -730,7 +760,7 @@ kubectl delete pod args-only-cmd command-and-args
 
 ```bash
 # Створити pod'и з різними політиками
-cat << EOF | kubectl apply -f -
+imglab create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -753,11 +783,10 @@ spec:
 EOF
 
 # Перевірити політики
-kubectl get pod pull-always -o jsonpath='{.spec.containers[0].imagePullPolicy}'
-kubectl get pod pull-ifnotpresent -o jsonpath='{.spec.containers[0].imagePullPolicy}'
+imglab get pod pull-always pull-ifnotpresent -o 'custom-columns=NAME:.metadata.name,POLICY:.spec.containers[0].imagePullPolicy'
 
 # Прибрати
-kubectl delete pod pull-always pull-ifnotpresent
+imglab delete pod pull-always pull-ifnotpresent
 ```
 
 **Завдання 8: Повне усунення проблем з образом**
@@ -766,30 +795,30 @@ kubectl delete pod pull-always pull-ifnotpresent
 
 ```bash
 # Налаштування (симуляція проблеми)
-kubectl create deploy webapp --image=nginx:alpine-wrong-tag
+imglab create deploy webapp --image=nginx:alpine-wrong-tag
 
 # ВАШЕ ЗАВДАННЯ: Знайти та виправити проблему
 
 # Крок 1: Перевірити статус деплойменту
-kubectl get deploy webapp
-kubectl get pods -l app=webapp
+imglab get deploy webapp && imglab get pods -l app=webapp
 
 # Крок 2: Дослідити помилку
-kubectl describe pods -l app=webapp | grep -A10 Events
+imglab wait --for=create pod -l app=webapp --timeout=90s
+imglab wait pod -l app=webapp --for=jsonpath='{.status.containerStatuses[*].state.waiting.reason}'=ImagePullBackOff --timeout=180s
+imglab describe pods -l app=webapp
 
 # Крок 3: Знайти правильний тег образу
 # (У реальному сценарії перевірте реєстр чи документацію)
 # Правильний тег — nginx:alpine
 
 # Крок 4: Виправити
-kubectl set image deploy/webapp nginx=nginx:alpine
+imglab set image deploy/webapp nginx=nginx:alpine
 
 # Крок 5: Перевірити
-kubectl rollout status deploy/webapp
-kubectl get pods -l app=webapp
+imglab rollout status deploy/webapp && imglab get pods -l app=webapp
 
 # Прибрати
-kubectl delete deploy webapp
+imglab delete deploy webapp
 ```
 
 **Завдання 9: Оптимізувати Dockerfile**
@@ -820,6 +849,12 @@ COPY . .
 CMD ["node", "index.js"]
 ```
 
+### Очищення
+
+```bash
+imglab cleanup
+```
+
 **Критерії успіху:**
 
 - [ ] Діагностовано `ImagePullBackOff` шляхом читання подій Pod'а та визначення збійного посилання на образ.
@@ -832,7 +867,7 @@ CMD ["node", "index.js"]
 <details>
   <summary>Нотатки до розв'язання</summary>
 
-  Успішний запуск показує зламаний Деплоймент або Pod, що входить у `ImagePullBackOff`, події, які пояснюють, що запитаного тегу не існує, і виправлене робоче навантаження, що досягає `Running` після зміни образу. Завдання з приватним реєстром може все одно не стягнутися, бо реєстр ілюстративний, але специфікація Pod'а має показати посилання на Secret. Завдання лише з args має вивести `Args-only override replaces image CMD` із порожнім полем `command` у виводі JSONPath, тоді як завдання з command і args має вивести повідомлення оболонки й показати обидва масиви заповненими.
+  Успішний запуск показує зламаний Деплоймент або Pod, що входить у `ImagePullBackOff`, події, які пояснюють, що запитаного тегу не існує, і виправлене робоче навантаження, що досягає `Running` після зміни образу. Під час перевірки `imagePullSecrets` ви побачите `myregistry`. Завдання лише з args має вивести `Args-only override replaces image CMD` із порожнім полем `command` у виводі JSONPath, тоді як завдання з command і args має вивести повідомлення оболонки й показати обидва масиви заповненими.
 
 </details>
 
