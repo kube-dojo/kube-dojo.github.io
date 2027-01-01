@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "d123bed989cf5d9db0e299192a7e7ab5a04ec0b1b106c9904148c884c0a3d78d",
+  "page_sha256": "8140f65f22b487649d8aae9e85ffd9b3d7896541a39a73bd18e00c988223ad3b",
   "section": "## Hands-On Practice",
   "timeout_seconds": 420,
   "blocks": [

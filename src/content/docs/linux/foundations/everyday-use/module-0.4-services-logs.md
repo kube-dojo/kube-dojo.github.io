@@ -918,7 +918,7 @@ cleanup_dojo() {
 cleanup_dojo || { echo 'Cleanup incomplete; markers kept for retry' >&2; false; }
 ```
 
-If Clean Up stays incomplete, compare `/etc/systemd/system/dojo-web.service` with the solution and remove any changed unit or extra files in `/srv/dojo-web` by hand, or discard the machine.
+If Clean Up stays incomplete, compare `/etc/systemd/system/dojo-web.service` with the solution; if it is a changed unit from this exercise, stop and disable the service before removing its unit file and reloading systemd, remove any extra files in `/srv/dojo-web` by hand, or discard the machine.
 
 ### Success Criteria
 

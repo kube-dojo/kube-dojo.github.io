@@ -1035,7 +1035,7 @@ fi
 
 Edit the manifest only after this prints a container ID. On `STOP`, fix the cause first: an empty ID would let any later container pass step 4, and an existing `/root/kube-apiserver.yaml.orig` is kept so a repeat run cannot overwrite the original backup.
 
-Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml`. The kind node image has no text editor, so from the Setup terminal copy the file into `$ADMLAB_DIR`, edit it, and copy it back only if download and edit succeed:
+Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml`. The kind node image has no text editor, so from the Setup terminal copy the file into `$ADMLAB_DIR`, edit it, and copy it back only if download and edit succeed. Leaving `vi` with `:q!` exits `0` and still copies the file back; use `:cq` to quit non-zero without copying it back:
 
 ```bash
 rm -f "${ADMLAB_DIR:?set by the Setup block}/kube-apiserver.yaml" &&

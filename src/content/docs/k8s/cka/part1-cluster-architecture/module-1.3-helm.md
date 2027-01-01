@@ -566,7 +566,7 @@ On a chart version change, `--reset-then-reuse-values` reapplies the previous us
 
 # Solution:
 helm history web -n apps
-helm rollback web -n apps --dry-run=client
+helm rollback web -n apps --dry-run=client  # Helm 4; use plain --dry-run on Helm 3
 
 # Verify:
 helm status web -n apps

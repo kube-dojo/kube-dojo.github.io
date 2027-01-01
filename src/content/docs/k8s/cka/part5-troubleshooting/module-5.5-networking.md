@@ -629,7 +629,7 @@ flowchart TD
 
 | Symptom | First Command | Likely Branch | Do Not Do Yet |
 |---------|---------------|---------------|---------------|
-| DNS name times out | `kubectl exec <pod> -- nslookup <service>.<namespace>.svc.cluster.local` | DNS or DNS egress | Do not patch Service ports |
+| DNS name times out | `kubectl exec POD -- nslookup SERVICE.NAMESPACE.svc.cluster.local` | DNS or DNS egress | Do not patch Service ports |
 | DNS resolves but connection is refused | `kubectl get endpointslice -l kubernetes.io/service-name=<service>` | Selector, labels, readiness, `targetPort` | Do not restart CoreDNS |
 | Pod IP works but Service fails | `kubectl describe svc <service>` | Service ports, endpoints, traffic policy, kube-proxy | Do not rebuild the application image |
 | Same namespace works, other namespace fails | `kubectl get networkpolicy -A` | NetworkPolicy selectors | Do not delete policies cluster-wide |
@@ -676,7 +676,7 @@ The policy isolated egress for those pods and forgot DNS, so DNS packets to Core
 <details>
 <summary>Question 3: After a Deployment rollout, clients of a Service get connection refused. The new pods are Running. What evidence explains the failure?</summary>
 
-Running pods are not enough. First compare `kubectl get svc <name> -o jsonpath='{.spec.selector}'` with `kubectl get pods --show-labels`: if the rollout changed the labels, the EndpointSlice is empty (`<unset>`) and kube-proxy rejects connections. If the labels match, read `kubectl describe endpointslice -l kubernetes.io/service-name=<name>`: the new pods are listed, but with `Ready: false` while their readiness probes fail, so no endpoint is ready. Fix the selector or labels according to the workload contract, or fix the readiness failure.
+Running pods are not enough. First compare `kubectl get svc NAME -o jsonpath='{.spec.selector}'` with `kubectl get pods --show-labels`: if the rollout changed the labels, the EndpointSlice is empty (`<unset>`) and kube-proxy rejects connections. If the labels match, read `kubectl describe endpointslice -l kubernetes.io/service-name=NAME`: the new pods are listed, but with `Ready: false` while their readiness probes fail, so no endpoint is ready. Fix the selector or labels according to the workload contract, or fix the readiness failure.
 
 </details>
 
