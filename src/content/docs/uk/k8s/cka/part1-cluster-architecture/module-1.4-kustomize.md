@@ -120,6 +120,7 @@ kubectl version --client
 Наведена нижче база визначає невеликий вебзастосунок. Вона навмисно тримає простір імен поза базою, бо простори імен зазвичай відрізняються залежно від середовища. Вона також використовує стабільні мітки для селекторів і зіставлення подів. Пізніші розділи пояснять, чому необережна зміна міток селектора — один із найлегших способів зламати інакше валідний оверлей.
 
 ```bash
+kz_dir=$(mktemp -d) && cd "$kz_dir" &&
 mkdir -p webapp/base
 ```
 
@@ -500,6 +501,7 @@ mkdir -p webapp/overlays/prod/config
 ```
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/config/app.properties << 'EOF'
 LOG_LEVEL=info
 FEATURE_FLAGS=checkout-v2
@@ -612,9 +614,11 @@ kubectl diff -k webapp/overlays/prod/
 Застосовуйте лише після того, як рендеринг відповідає завданню. На CKA спершу створюйте простори імен, якщо оверлей їх очікує, а завдання їх не надає. Встановлення Kustomize `namespace: production` не створює автоматично об'єкт Namespace, якщо ви не включите ресурс Namespace.
 
 ```bash
-kubectl create namespace production
+cd "${kz_dir:?}" && kubectl create namespace production && {
 kubectl apply -k webapp/overlays/prod/
 kubectl get deploy,svc -n production
+kubectl delete namespace production
+}
 ```
 
 Хороша послідовність усунення несправностей навмисно повторювана. По-перше, доведіть, що шлях існує. По-друге, доведіть, що база рендериться. По-третє, доведіть, що оверлей рендериться. По-четверте, доведіть, що відрендерений вивід містить задуману зміну. По-п'яте, застосуйте чи порівняйте. Ця послідовність не дає вам налагоджувати кластер, коли проблема насправді у відносному шляху в локальному каталозі.
@@ -860,15 +864,18 @@ kubectl kustomize webapp/overlays/prod/ | grep -A 8 "kind: Deployment"
 ### Крок 1: створіть структуру каталогів
 
 ```bash
+kz_dir=$(mktemp -d) && cd "$kz_dir" && {
 mkdir -p webapp/base
 mkdir -p webapp/overlays/dev
 mkdir -p webapp/overlays/prod
 mkdir -p webapp/overlays/prod/config
+}
 ```
 
 ### Крок 2: створіть базовий Deployment
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/base/deployment.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -907,6 +914,7 @@ EOF
 ### Крок 3: створіть базовий Service
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/base/service.yaml << 'EOF'
 apiVersion: v1
 kind: Service
@@ -928,6 +936,7 @@ EOF
 ### Крок 4: створіть базовий kustomization
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/base/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -955,6 +964,7 @@ kubectl kustomize webapp/base/
 ### Крок 6: створіть оверлей розробки
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/dev/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -988,6 +998,7 @@ kubectl kustomize webapp/overlays/dev/
 ### Крок 8: створіть вхідні дані продакшен-конфігурації
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/config/app.properties << 'EOF'
 LOG_LEVEL=info
 FEATURE_FLAGS=checkout-v2
@@ -998,6 +1009,7 @@ EOF
 ### Крок 9: створіть продакшен-патчі
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/patch-replicas.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -1009,6 +1021,7 @@ EOF
 ```
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/patch-resources.yaml << 'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -1032,6 +1045,7 @@ EOF
 ### Крок 10: створіть продакшен-оверлей
 
 ```bash
+cd "${kz_dir:?}" &&
 cat > webapp/overlays/prod/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -1091,13 +1105,13 @@ kubectl apply --dry-run=server -k webapp/overlays/prod/
 ### Крок 13: застосуйте розробку й продакшен
 
 ```bash
-kubectl create namespace development
-kubectl create namespace production
-kubectl apply -k webapp/overlays/dev/
-kubectl apply -k webapp/overlays/prod/
+cd "${kz_dir:?}" && dev_made=false && prod_made=false && {
+kubectl create namespace development && dev_made=true && kubectl apply -k webapp/overlays/dev/
+kubectl create namespace production && prod_made=true && kubectl apply -k webapp/overlays/prod/
+}
 ```
 
-Якщо будь-який простір імен уже існує, команда створення може повідомити, що він уже існує. У середовищі для практики ви можете продовжити, якщо простір імен наявний і у вас є дозвіл його використовувати.
+Якщо простір імен уже існує, команди нічого в ньому не змінюють, а прибирання його не видаляє. Виконуйте всі кроки вправи в одному терміналі.
 
 ### Крок 14: перевірте стан кластера
 
@@ -1135,10 +1149,9 @@ kubectl kustomize webapp/overlays/prod/
 ### Прибирання
 
 ```bash
-kubectl delete -k webapp/overlays/dev/
-kubectl delete -k webapp/overlays/prod/
-kubectl delete namespace development production
-rm -rf webapp/
+if [[ ${dev_made:-} == true ]]; then kubectl delete namespace development && dev_made=false; fi
+if [[ ${prod_made:-} == true ]]; then kubectl delete namespace production && prod_made=false; fi
+rm -rf "${kz_dir:?}/webapp"
 ```
 
 ---
@@ -1150,6 +1163,7 @@ rm -rf webapp/
 Створіть крихітну базу Kustomize й доведіть собі, що попередній перегляд не змінює кластер. Ця вправа тренує найбезпечніший перший хід для будь-якого іспитового завдання, що передбачає `-k`.
 
 ```bash
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 mkdir -p drill-preview
 cat > drill-preview/deployment.yaml << 'EOF'
 apiVersion: apps/v1
@@ -1181,10 +1195,12 @@ EOF
 
 kubectl kustomize drill-preview/
 kubectl get deploy preview-demo
-kubectl apply -k drill-preview/
+kubectl create -k drill-preview/ && {
 kubectl get deploy preview-demo
 kubectl delete -k drill-preview/
+}
 rm -rf drill-preview
+}
 ```
 
 ### Вправа 2: виправлення назви патча
@@ -1192,6 +1208,7 @@ rm -rf drill-preview
 Ця вправа створює патч, який цілить у неправильну назву. Ваше завдання — відрендерити, помітити, що зміни бракує, виправити ціль патча й відрендерити знову.
 
 ```bash
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 mkdir -p drill-patch/base drill-patch/overlay
 cat > drill-patch/base/deployment.yaml << 'EOF'
 apiVersion: apps/v1
@@ -1244,12 +1261,13 @@ patches:
 EOF
 
 kubectl kustomize drill-patch/overlay/
+}
 ```
 
 Виправте `patch-replicas.yaml` так, щоб назва цілі була `api`, потім відрендеріть знову й підтвердіть, що фінальний Deployment `prod-api` має три репліки.
 
 ```bash
-rm -rf drill-patch
+rm -rf "${drill_dir:?}/drill-patch"
 ```
 
 ### Вправа 3: спостереження за хешем генератора
@@ -1257,6 +1275,7 @@ rm -rf drill-patch
 Ця вправа показує, чому назви згенерованих ConfigMap змінюються, коли змінюється вміст. Відрендеріть один раз, змініть літерал і відрендеріть знову.
 
 ```bash
+drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 mkdir -p drill-generator
 cat > drill-generator/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -1282,6 +1301,7 @@ EOF
 
 kubectl kustomize drill-generator/
 rm -rf drill-generator
+}
 ```
 
 ### Вправа 4: оберіть правильний інструмент
