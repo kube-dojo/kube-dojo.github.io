@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "e606d931096848f62295691c4cf859f7d48aa65ba6db98b6aa84f12b82f2f1ab",
+  "page_sha256": "be7aeb3ce06c1cfceda21ce663bd9ec6f67d289dad480085176166fc1a201d22",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -79,7 +79,7 @@
       "heading": "Test web under load",
       "line": 495,
       "lang": "bash",
-      "sha256": "7d2849edec465e59968a0f6cdab093603a68647fe5f3973e1851871e84d466cb",
+      "sha256": "7eb0de514d58bc79c2aae6ca6277e3cda2aaa8da9d1843342b81c30a81133147",
       "statements": 8,
       "run": "required",
       "verify": [
@@ -123,7 +123,7 @@
       "heading": "Challenge: Auto-Scale a Web Application",
       "line": 530,
       "lang": "bash",
-      "sha256": "f3533b9e23814be3ea8f0fc32ae3844fbae5db067d3192d22c22b82f78187cf0",
+      "sha256": "f14bb76cfcf3d7f52b02ecc7c00fa48aeab051f6f73600bb27e627ece48c8f04",
       "statements": 11,
       "run": "required",
       "preconditions": [
@@ -144,9 +144,9 @@
     {
       "n": 8,
       "heading": "Challenge: Auto-Scale a Web Application",
-      "line": 546,
+      "line": 551,
       "lang": "bash",
-      "sha256": "ddf259b54fd21b6fd22db10f0ec798c7668bfb470a6cf2ae633a346bf3c2ff1c",
+      "sha256": "fb190ae6e091f6202d952d766903f51a90ef578fd696a0ef964cd0267cb74930",
       "statements": 7,
       "run": "required",
       "expect_failures": [
@@ -176,7 +176,7 @@
     {
       "n": 9,
       "heading": "Cleanup",
-      "line": 611,
+      "line": 619,
       "lang": "bash",
       "sha256": "207293463569040eea1164b005078c07a46908f010abbf61fe9f3feee7979676",
       "statements": 1,
