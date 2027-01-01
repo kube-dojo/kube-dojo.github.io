@@ -943,18 +943,16 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 <details>
 <summary>Step 4: Test a PDB-protected drain</summary>
 
-```bash
-if [[ -n ${scheduler_id:-} ]]; then
-# Create a Deployment with multiple replicas.
-kubectl create deployment web-app \
-  --image=nginx:1.30.9 \
-  --replicas=3 \
-  -n scheduler-lab
+Use a disposable cluster with spare capacity and `jq`. A namespace flag cannot limit a drain. Check all namespaces on the selected node and stop if it is already cordoned or carries anything beyond this run's Pods, system DaemonSets and mirror Pods. Keep other workloads off the cluster throughout the test.
 
-kubectl rollout status deployment/web-app -n scheduler-lab --timeout=60s
+```bash
+if [[ -n ${scheduler_id:-} ]] && uid=$(kubectl get ns scheduler-lab -o jsonpath='{.metadata.uid}') && [[ $uid == "$scheduler_id" ]]; then
+# Create a Deployment with multiple replicas.
+kubectl create deployment web-app --image=nginx:1.30.9 --replicas=3 -n scheduler-lab &&
+kubectl rollout status deployment/web-app -n scheduler-lab --timeout=60s &&
 
 # Create a PDB.
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | kubectl create -f - &&
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -968,25 +966,22 @@ spec:
 EOF
 
 # Verify PDB status.
-kubectl get pdb -n scheduler-lab
+kubectl get pdb -n scheduler-lab &&
 # ALLOWED DISRUPTIONS should be 1 (3 replicas - 2 minAvailable)
 
 # Find which node has web-app pods.
-kubectl get pods -n scheduler-lab -l app=web-app -o wide
-
-# Try draining a node that has a web-app pod with a client-side dry run first.
-NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
-kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --dry-run=client
-
-# This drain can evict other workloads and discard their emptyDir data. Use a disposable cluster.
-kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --timeout=120s
-
-# Observe that the PDB allows draining one pod at a time.
-kubectl get pods -n scheduler-lab -l app=web-app -o wide
-kubectl get pdb -n scheduler-lab
-
-# Uncordon the node when done.
-kubectl uncordon "$NODE"
+NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}') &&
+[[ -n $NODE ]] && node=$(kubectl get node "$NODE" -o jsonpath='{.spec.unschedulable}') && [[ -z $node || $node == false ]] &&
+pods=$(kubectl get pods -A --field-selector "spec.nodeName=$NODE" -o json) &&
+jq -e '(.items | length > 0) and all(.items[].metadata;
+  .namespace == "scheduler-lab" or (.namespace == "kube-system" and
+  (.annotations["kubernetes.io/config.mirror"] or any(.ownerReferences[]?; .kind == "DaemonSet"))))' <<< "$pods" &&
+kubectl drain "$NODE" --ignore-daemonsets --dry-run=client && kubectl cordon "$NODE" && {
+  kubectl drain "$NODE" --ignore-daemonsets --timeout=120s &&
+  kubectl get pods -n scheduler-lab -l app=web-app -o wide &&
+  kubectl get pdb -n scheduler-lab
+  result=$?; kubectl uncordon "$NODE" && [[ $result == 0 ]]
+}
 fi
 ```
 </details>

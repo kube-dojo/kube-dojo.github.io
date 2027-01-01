@@ -284,20 +284,22 @@ OOMKilled is especially easy to misread because the visible symptom may look lik
 
 The budget that ran out is not always the container's own limit. With Pod-level resources, beta and on by default since Kubernetes 1.34 (**Kubernetes 1.38 difference:** [Stable](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L476); an exam cluster on 1.37 still runs the beta), `spec.resources.limits.memory` caps all of a Pod's containers together, and a container without its own memory limit gets the Pod-level limit. Raising one container's limit then leaves the Pod-level cap unchanged. The node can also run out of memory as a whole before the kubelet can evict anything; the kernel OOM killer then picks processes by an `oom_score_adj` that follows each Pod's QoS class. So read the container's limit, the Pod-level limit and the node's memory state before you decide which budget the termination reason points to. <!-- exam-version-literal: historical 1.34 1.37 1.38 -->
 
-The CKA exam usually rewards the direct correction, but production work requires one more question: why was this limit wrong for this workload? A startup spike may call for a higher limit or smaller preload. A true leak may require rollback or code repair. A batch task placed in a request-serving Deployment may need a Job or separate worker. The Kubernetes symptom tells you the enforcement event; it does not automatically choose the long-term capacity design.
+The CKA exam usually rewards the direct correction, but production work requires one more question: why was this limit wrong for this workload? A startup spike may call for a higher limit or smaller preload. A true leak may require rollback or code repair. A batch task placed in a request-serving Deployment may need a Job or separate worker. The Kubernetes symptom tells you the enforcement event; it does not automatically choose the long-term capacity design. Set the Bash variables `kubeconfig`, `context`, `namespace`, `pod`, `name` (the Deployment) and `container` before using this example with `jq`. Confirm the Pod has room for 512Mi. The patch checks for a 256Mi limit on that container and rolls out replacement Pods.
 
 ```bash
-# Check for OOMKilled status
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep -i oom
+target=(kubectl --kubeconfig "${kubeconfig:?}" --context "${context:?}" -n "${namespace:?}")
+"${target[@]}" describe pod "${pod:?}" | grep -i oom
 
 # Check memory limits: Pod-level first, then each container's own
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}'
+"${target[@]}" get pod "$pod" -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}'
 
 # Check actual memory usage (if pod is running)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> top pod <pod>
+"${target[@]}" top pod "$pod"
 
 # Fix: Increase memory limit
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch deployment <name> -p '{"spec":{"template":{"spec":{"containers":[{"name":"<container>","resources":{"limits":{"memory":"512Mi"}}}]}}}}'
+template=$("${target[@]}" get deployment "${name:?}" -o json) &&
+jq -e --arg c "${container:?}" 'any(.spec.template.spec.containers[]; .name == $c and .resources.limits.memory == "256Mi")' <<< "$template" &&
+"${target[@]}" patch deployment "$name" -p "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"$container\",\"resources\":{\"limits\":{\"memory\":\"512Mi\"}}}]}}}}"
 ```
 
 For a Pod that a controller owns, the template is the durable fix: a patched Pod is replaced from the old template on its next recreation. A running Pod can also be resized in place through its `resize` subresource (`kubectl patch pod <pod> --subresource resize ...`): stable since Kubernetes 1.35 for container resources, beta and on by default since 1.36 for Pod-level resources (**Kubernetes 1.38 difference:** [Stable](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474)), and stable in 1.37 for init containers. A resize cannot change the Pod's QoS class, so a Guaranteed Pod needs its memory request and limit raised together. <!-- exam-version-literal: historical 1.35 1.36 1.37 1.38 -->

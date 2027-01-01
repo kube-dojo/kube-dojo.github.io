@@ -468,20 +468,19 @@ spec:
       port: 53
 ```
 
-In a lab, temporarily removing a policy can be a fast way to prove that policy is the blocker. In production, that maneuver can widen access more than intended, so prefer a narrow test namespace, a copied workload, or a temporary allow rule that is easy to review and remove. If you do delete a policy during an exam or isolated exercise, save it first and restore it immediately after the observation. The goal is evidence, not a permanent security bypass.
+A temporary policy removal can narrow a diagnosis. In production, use a copied workload or a narrow test namespace. To try the removal here, run this optional block immediately after Step 4a in the disposable cluster below. It uses only the policy that Step 4a created in this terminal. A failed backup stops the test. Even if the request fails, the block restores the policy. If restoration fails, keep the printed backup path and retry `netlab create -f "$backup"` before continuing.
 
 ```bash
-# Save the policy.
-kubectl get networkpolicy <name> -n <namespace> -o yaml > policy-backup.yaml
-
-# Delete to test in an isolated lab.
-kubectl delete networkpolicy <name> -n <namespace>
-
-# Test connectivity.
-kubectl exec <pod> -n <namespace> -- wget -qO- --timeout=2 http://<service>
-
-# Restore.
-kubectl apply -f policy-backup.yaml
+[[ ${web_policy_created:-} == true ]] && backup=$(mktemp) && echo "$backup" &&
+policy=$(netlab get networkpolicy web-deny-ingress -o json) &&
+jq -e 'select(.metadata.name == "web-deny-ingress" and .spec.podSelector != null)
+  | .metadata = {name: .metadata.name, namespace: .metadata.namespace}' <<< "$policy" > "$backup" &&
+netlab create --dry-run=client -f "$backup" &&
+netlab delete networkpolicy web-deny-ingress && {
+  unset web_policy_created
+  sleep 5 && netlab exec client -- wget -qO- --timeout=2 http://web
+  netlab create -f "$backup" && sleep 5
+}
 ```
 
 ### External Access
@@ -914,7 +913,8 @@ Expected: DaemonSets `kindnet` and `kube-proxy`, each with one ready Pod, and `N
 **Step 4a — isolate the server for ingress.** This policy selects the `web` Pods and lists only `Ingress`, with no ingress rules:
 
 ```bash
-cat <<'EOF' | netlab apply -f -
+unset web_policy_created
+cat <<'EOF' | netlab create -f - &&
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -926,9 +926,9 @@ spec:
   policyTypes:
   - Ingress
 EOF
-sleep 5  # policies apply asynchronously
-netlab exec client -- nslookup web.network-lab.svc.cluster.local
-netlab_must_fail 'download timed out' exec client -- wget -qO- --timeout=2 http://web
+sleep 5 && # policies apply asynchronously
+netlab exec client -- nslookup web.network-lab.svc.cluster.local &&
+netlab_must_fail 'download timed out' exec client -- wget -qO- --timeout=2 http://web && web_policy_created=true
 ```
 
 Expected: the FQDN still resolves, because the client's egress and CoreDNS are not selected; `wget` now fails with a timeout after about two seconds, so the block prints `Failed as expected:` followed by BusyBox's `wget: download timed out`. It is not connection refused, because the policy drops the packets silently. `UNEXPECTED: the command succeeded` means the policy is not enforced yet: wait a few seconds and repeat the `netlab_must_fail` line.
