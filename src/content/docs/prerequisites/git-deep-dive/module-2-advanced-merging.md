@@ -283,9 +283,11 @@ secretGenerator:
 Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
 
 ```bash
-kubectl kustomize . | kubeconform -strict -kubernetes-version 1.37.0 -summary -
-git add deployment.yaml kustomization.yaml
-git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret reference"
+rendered=$(mktemp) &&
+  kubectl kustomize . > "$rendered" &&
+  kubeconform -strict -kubernetes-version 1.37.0 -summary - < "$rendered" &&
+  git add deployment.yaml kustomization.yaml &&
+  git commit -m "Merge cache-auth, keeping replicas, hardened image and Secret reference"
 ```
 
 Hypothetical scenario: a platform engineer resolves the Deployment by hand, then runs `git checkout --ours kustomization.yaml`, stages that file and commits the merge. The Deployment now references a Secret that the chosen Kustomization no longer generates. Rendering exposes the missing relationship; a schema check does not, because it validates each object's shape, not references between objects. Neither proves that a referenced Secret exists in the target namespace. **Lesson advice.** Answer those questions in the intended cluster with authorized access, for example by listing the Secret in the target namespace and running a server-side dry run of the rendered objects.
@@ -442,7 +444,7 @@ A merge commit records its parents, so the history shows where lines of work wer
 | Current branch is behind and has no unique commits | `git merge --ff-only incoming` | The branch pointer moves without creating a merge commit. | Run the relevant tests or render manifests if the incoming branch was not already validated. |
 | Two branches advanced from the same base and changed different files | Normal three-way merge with `ort` | When the changes combine cleanly, Git records both parents. | Review the merge commit and run targeted CI for changed areas. |
 | Two branches touched the same Kubernetes manifest | Resolve intent, then validate in layers | Text adjacency cannot establish resource relationships. | Render, validate against the chosen schema version, inspect references, and run server-side checks where you have access. |
-| Several independent branches need one release branch | Consider octopus when the changes combine automatically | Octopus refuses merges that need manual resolution of a complex conflict. | Run `git status` after a failure and abort if a merge is still in progress. Then integrate the conflicting branch separately. |
+| Several independent branches need one release branch | Consider octopus when the changes combine automatically | Octopus refuses merges that need manual resolution of a complex conflict. A conflict at the last head can leave a merge in progress. | Run `git status` after a failure and abort if a merge is still in progress. Then integrate the conflicting branch separately. |
 | Old branch has a stale merge base | Inspect intent, then compare merge and selective cherry-pick | Old assumptions may need adaptation; age alone does not predict conflicts. | Review dependencies and test selected changes after replay. |
 | Pull request contains noisy local commits | Clean up before review (Module 3) | Reviewers see a coherent story instead of temporary savepoints. | Re-run tests after rewriting, and coordinate with collaborators before force-pushing a branch they share. |
 
@@ -546,7 +548,7 @@ Each later block starts with a `cd` line that contains `${variable:?message}` an
 | No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run cleanup, then setup. |
 | `Run the setup block first` | Setup has not finished in this terminal, or cleanup has started. Run cleanup, then setup and every block after it in order. |
 | `No practice directory to remove` | This terminal has no saved practice directory, so you can run setup. If you ran setup in another terminal, run cleanup there. |
-| `No such file or directory` from `cd` | The directory this block needs is gone. Run setup, then every block after it in order. |
+| `No such file or directory` from `cd` | The directory this block needs is gone. Run cleanup once; it may show the same message. Then run setup and every block after it in order. |
 
 Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if the archive's SHA-256 matches the digest the release page lists for it.
 
