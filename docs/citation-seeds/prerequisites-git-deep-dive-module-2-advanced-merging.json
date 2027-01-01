@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
   "page_sha256": "f05af9fe14fcb8a35cfadb2a555c208af93ecefcc16d792f464c42991639bb9e",
-  "page_commit": "4070e7cb3967ee0f768ca90e356c7e65659fd7e9",
+  "page_commit": "07db73f42ab04cd52873703ae3dc1866d7cb987f",
   "page_blob": "7038202c95f9f9410f86e0bcb62bc4b33a84e1e8",
   "author": {
     "identity": "claude-opus-5-6",
@@ -3077,6 +3077,29 @@
       ]
     },
     {
+      "claim_id": "GDD2-262",
+      "claim_text": "Before running the merge, predict which files conflict and which change Git can combine on its own.",
+      "line_start": 754,
+      "line_end": 754,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7038202c95f9f9410f86e0bcb62bc4b33a84e1e8",
+        "https://git-scm.com/docs/git-merge/2.54.0"
+      ]
+    },
+    {
+      "claim_id": "GDD2-263",
+      "claim_text": "**Transfer challenge:** Two branches change a Deployment's `spec.selector.matchLabels` and its Pod template labels in different hunks, and the merge completes without a conflict. How do you check the result, and which question still needs a target cluster?",
+      "line_start": 960,
+      "line_end": 960,
+      "kind": "mixed",
+      "candidate_source_refs": [
+        "git-object://7038202c95f9f9410f86e0bcb62bc4b33a84e1e8",
+        "https://git-scm.com/docs/git-merge/2.54.0",
+        "https://raw.githubusercontent.com/kubernetes/website/fdd1a7bfe94277be5613126833008682672c89a0/content/en/docs/concepts/workloads/controllers/deployment.md"
+      ]
+    },
+    {
       "claim_id": "GDD2-261",
       "claim_text": "In the commands below, `pipefail` makes a failed rendering stop the chain before `git add`.",
       "line_start": 283,
@@ -4524,7 +4547,7 @@
   },
   "line_dispositions": {
     "file": "2027-01-01-git-deep-dive-module-2-correction-line-dispositions.json",
-    "digest": "sha256:81d6fb9d97bd497d64a9b3a6f7ed6bbd05947e34a123a4a1cb5e7deb4430796e"
+    "digest": "sha256:154386d914ea27b034030801742d377d8fc2cc5d4aaad71b09d5660deb6048c6"
   },
   "notes": "Author proposals only; no source verdicts. Verifier must inspect the entire page for omitted material claims.",
   "guidance_policy": "author-guidance-v1",
