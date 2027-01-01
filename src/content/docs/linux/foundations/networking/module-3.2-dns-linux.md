@@ -276,7 +276,7 @@ The questions about the name itself go straight to the servers of each zone and 
 Go through the stations. Each step has a question, and the answer decides the next step.
 
 1. **What does the program get?** `getent ahosts reports.corp.example` prints `10.0.0.150`. The system lookup is wrong, so the fault is not inside the program.
-2. **What does the published record say?** `dig @10.0.0.2 reports.corp.example`, sent to the DNS server of the network, prints `10.0.0.151`. The DNS team is right.
+2. **What does the published record say?** `dig @SERVER NAME`, where the report supplies both values (here the DNS server of the network, `10.0.0.2`, and `reports.corp.example`), prints `10.0.0.151`. The DNS team is right.
 3. **What did the first `dig` ask?** Its last lines say `SERVER: 127.0.0.53`. It asked the local service. So the old address sits on this machine: in the cache or in `/etc/hosts`.
 4. **Which of the two?** The TTL is 60 seconds and hours have passed, so a cache is unlikely. `resolvectl query reports.corp.example` ends with a line `Data from:`. For the cache it says `cache`. Here it says `synthetic`, which means that the service made the answer itself. Plain `dig` has a second clue: for such an answer it shows a TTL of 0. `grep reports /etc/hosts` shows the line that somebody added for a test.
 
@@ -992,7 +992,7 @@ For A, ask when a program looks up a name, and when it does not. For B, find out
 
 **Report B: the routing of names in `systemd-resolved`.** The deciding lines are `~corp.internal` and the two `DefaultRoute` marks. Only this domain goes to the VPN's server. `git.corp.example` matches no domain, so it goes to the link with `+DefaultRoute`, to the home router, which does not know it. Next action: add the missing route-only domain while keeping the VPN's existing domains—for example, preview with `sudo resolvectl domain <VPN_LINK> <EXISTING_DOMAINS> '~corp.example'` (passing the link's complete domain list so existing domains are not replaced)—and then have the domain added to the VPN configuration, because the runtime test is gone after a reconnect. Not proved: that this is the only missing domain. Note also that the internal name was sent to a foreign server.
 
-**Report C: DNS over TCP.** The deciding line is `retrying in TCP mode`: the UDP answer arrived and was cut off, and the second question over TCP got no answer. Next action: check whether TCP port 53 is open between the two machines. `dig +tcp @10.0.0.2` with a small record is a quick test. Not proved: who drops the packets. It can be a firewall on the way, or a server that does not listen on TCP.
+**Report C: DNS over TCP.** The deciding line is `retrying in TCP mode`: the UDP answer arrived and was cut off, and the second question over TCP got no answer. Next action: check whether TCP port 53 is open between the two machines. `dig +tcp @SERVER NAME A` is a quick test. Take SERVER from the report, take a NAME with a small record, and run it on the affected network: your own network can have another server at the same address. Not proved: who drops the packets. It can be a firewall on the way, or a server that does not listen on TCP.
 </details>
 
 **Check:** compare your notes with these questions. Does each deciding line come from the report and not from your experience? Would your next action also show you that you are wrong? If not, choose a smaller one.

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
-  "page_sha256": "e7b0dbc53d083dd7cd97750d40f9d0b18b25251b3e08fb1b7ec106c67b8ca63c",
+  "page_sha256": "38263661763cbf8d3195517e89391614febda75960e4d99b5bc6e600669defe8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [

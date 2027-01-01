@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.2-dns-linux.md",
-  "page_sha256": "8d4b9c81a0f6bd0147a9478ef95938a049434dba46200a616578e88ce1ea590d",
+  "page_sha256": "7e582933eae966cf931ee5f6f51444d7776883e8159bcb5cfd6ad0dc640dbec6",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [

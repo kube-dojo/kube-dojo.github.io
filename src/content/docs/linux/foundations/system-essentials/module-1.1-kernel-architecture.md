@@ -272,7 +272,7 @@ Firmware, bootloader, and kernel work, and `systemd` is running, because emergen
 | System drops to `grub>` prompt | Bootloader | GRUB config, kernel image path, boot partition | Can the bootloader find its configuration and kernel image? |
 | Kernel panic before mounting root | Kernel or `initramfs` | Console output, `initramfs` contents, driver support | Can the kernel access the storage path for the root filesystem? |
 | Emergency mode after root mount | Early user space | `journalctl -xb`, mount units, `/etc/fstab` | Did user space fail to mount or start a required dependency? |
-| Login works but kubelet does not | Normal service startup | `systemctl status kubelet`, logs, runtime status | Did the OS boot, while the Kubernetes service path failed later? |
+| Login works but kubelet does not | Normal service startup | `systemctl status <UNIT_NAME>`, logs, runtime status | Did the OS boot, while the Kubernetes service path failed later? |
 | Boot is slow but succeeds | Timing across stages | `systemd-analyze`, `dmesg` timestamps | Is the delay in the kernel, the `initramfs`, or service startup? |
 
 ## 4. Architecture Choices: Monolithic, Modular, and Microkernel Designs

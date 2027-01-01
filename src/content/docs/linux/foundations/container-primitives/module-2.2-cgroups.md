@@ -228,7 +228,7 @@ The process was not restarted, and the kernel already uses the new value. This s
 sudo systemctl stop <UNIT_NAME>.service
 ```
 
-For a permanent service, `set-property` is useful in an incident, and it has a trap. **Without `--runtime`, it also [stores the change on disk](https://man7.org/linux/man-pages/man1/systemctl.1.html), and the change survives a reboot.** The unit file still shows the old number. `systemctl cat <UNIT_NAME>.service` prints the unit together with all such additions, and `sudo systemctl revert <UNIT_NAME>.service` removes all drop-ins and local overrides for that unit; to undo a single property, inspect the drop-in files with `systemctl cat <UNIT_NAME>.service` and remove only the intended change.
+For a permanent service, `set-property` is useful in an incident, and it has a trap. **Without `--runtime`, it also [stores the change on disk](https://man7.org/linux/man-pages/man1/systemctl.1.html), and the change survives a reboot.** The unit file still shows the old number. `systemctl cat <UNIT_NAME>.service` prints the unit together with all such additions, and `sudo systemctl revert <UNIT_NAME>.service` [removes the local drop-ins of that unit](https://man7.org/linux/man-pages/man1/systemctl.1.html), those below `/etc/systemd` and `/run/systemd`, and brings back the vendor's unit file if a local file replaced it. Drop-ins that a package installed below `/usr/lib/systemd/system` stay. To undo a single property, inspect the drop-in files with `systemctl cat <UNIT_NAME>.service` and remove only the intended change.
 
 Container runtimes need groups of their own below a service. For this case systemd can hand over a part of the tree. The property is called `Delegate=yes`, and you use it in Task 5.
 
