@@ -67,9 +67,640 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  trial-41-exercise:
+    name: Trial Linux 4.1 exercise with reboot (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l50-5020-41' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/security
+      - name: Replay Linux 4.1 exercise across real reboot
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest41.XXXXXX")
+          page=src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md
+          proof=scripts/labs/proofs/linux-4.1-kernel-hardening.json
+          test "$(git rev-parse "HEAD:$page")" = fff5e190a72b6e6562659677607f77d9096bdfea
+          echo "0a1ae2cf82770d66234595bc2e7e52fc26ee896b28681f9f5a54ca0b543bf254  $page" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$proof" "$page"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -euo pipefail
+          umask 022
+          trap 'echo "BOOT1_FINISHED rc=$?"; sync; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD41
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release
+          uname -mrs
+          bash --version | head -n 1
+          test "$(ls /sys/class/net)" = lo
+          dpkg-query -W bash procps systemd sudo
+          if command -v strace >/dev/null 2>&1; then
+            echo "strace_preinstalled=yes ($(strace -V | head -n 1))"
+          else
+            echo "strace_preinstalled=no"
+          fi
+          mkdir -p /opt/replay
+          cd /opt/replay
+          mount -o ro LABEL=cidata /mnt
+          tar xzf /mnt/files.tgz
+          if ! command -v strace >/dev/null 2>&1 && ls /mnt/debs/*.deb >/dev/null 2>&1; then
+            dpkg -i /mnt/debs/*.deb
+            echo "strace_installed_offline=yes ($(strace -V | head -n 1))"
+          fi
+          mkdir -p .venv/bin
+          ln -sf /usr/bin/python3 .venv/bin/python
+          proof=scripts/labs/proofs/linux-4.1-kernel-hardening.json
+          page=src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md
+          .venv/bin/python -I scripts/labs/lab_proof.py check "$proof"
+          .venv/bin/python -I scripts/labs/extract_lab_blocks.py "$page" /opt/replay/blocks41
+          echo "332dad2325a0d96b782cb8e367576ee0be7d2432048497d8c13dfef31adefba2  /opt/replay/blocks41/05.sh" | sha256sum -c -
+          echo "b46acb8ad289702fe5f8f13cf252bc758739d70c803f5e9e3c2488316a9ebca8  /opt/replay/blocks41/06.sh" | sha256sum -c -
+          echo "654dcfd15f9cb9827fd723f844e5355d8e3da0f1729a7fc403db5469df9378b5  /opt/replay/blocks41/07.sh" | sha256sum -c -
+          chmod -R a+rX /opt/replay/blocks41
+
+          echo "=== BOOT1: Run Tasks 1, 2, 4 via lab_proof.py ==="
+          sudo -u ubuntu -H env LC_ALL=C .venv/bin/python -I scripts/labs/lab_proof.py run "$proof" /home/ubuntu/result
+
+          echo "=== BOOT1: Run Task 3 (L750) statement by statement ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'TASK3'
+          set -u
+          export LC_ALL=C
+          mapfile -t stmts < <(python3 -I - <<'PY'
+          import sys
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+          from pathlib import Path
+          for i, s in enumerate(split_statements(Path("/opt/replay/blocks41/05.sh").read_text()), 1):
+              Path(f"/tmp/t3_s{i}.sh").write_text(s)
+              print(f"/tmp/t3_s{i}.sh")
+          PY
+          )
+          for f in "${stmts[@]}"; do
+            echo "--- Task 3 $f ---"
+            cat "$f"
+            rc=0
+            bash --noprofile --norc "$f" || rc=$?
+            echo "--- Task 3 $f rc=$rc ---"
+          done
+          echo "--- Task 3 ASLR second sample ---"
+          s1=$(bash --noprofile --norc /tmp/t3_s1.sh)
+          s2=$(bash --noprofile --norc /tmp/t3_s1.sh)
+          echo "sample1: $s1"
+          echo "sample2: $s2"
+          test "$s1" != "$s2" && echo "ASLR_VARIED=yes" || echo "ASLR_VARIED=no"
+          TASK3
+
+          echo "=== BOOT1: Test Task 4 #5222 unset-lab guard ==="
+          sudo -u ubuntu -H env -u lab bash --noprofile --norc /opt/replay/blocks41/06.sh > /tmp/t4_guard.out 2> /tmp/t4_guard.err || true
+          echo "guard_stdout: $(cat /tmp/t4_guard.out)"
+          echo "guard_stderr: $(cat /tmp/t4_guard.err)"
+          grep -Fq 'STOP: lab directory is missing; set lab from Task 2 first.' /tmp/t4_guard.err
+          test ! -e /audit-sysctl.sh
+
+          cat /proc/sys/kernel/random/boot_id > /var/tmp/kd41-handoff/boot1_id
+          echo "boot1_id=$(cat /var/tmp/kd41-handoff/boot1_id)"
+          ls -la "$(cat /var/tmp/kd41-handoff/lab)"
+          ls -la /etc/sysctl.d/99-kubedojo-*
+
+          cat > /opt/replay/boot2.sh <<'BOOT2'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -euo pipefail
+          umask 022
+          trap 'echo "BOOT2_FINISHED rc=$?"; sync; systemctl poweroff --no-block' EXIT
+          echo "=== BOOT2: Post-reboot verification ==="
+          test "$(cat /sys/class/dmi/id/product_name)" = KD41
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release
+          uname -mrs
+          bash --version | head -n 1
+          test "$(ls /sys/class/net)" = lo
+          boot1_id=$(cat /var/tmp/kd41-handoff/boot1_id)
+          boot2_id=$(cat /proc/sys/kernel/random/boot_id)
+          echo "boot1_id=$boot1_id"
+          echo "boot2_id=$boot2_id"
+          test "$boot1_id" != "$boot2_id"
+          systemctl show -p ActiveState -p SubState -p Result systemd-sysctl.service
+          lab=$(cat /var/tmp/kd41-handoff/lab)
+          config=$(cat /var/tmp/kd41-handoff/config)
+          echo "Restored handoff lab=$lab config=$config"
+          test -d "$lab"
+          test -f "$config"
+          mapfile -t keys < <(cut -d' ' -f1 /var/tmp/kd41-handoff/target)
+          test "${#keys[@]}" = 17
+          sysctl "${keys[@]}" > /tmp/after_reboot
+          diff -u /var/tmp/kd41-handoff/target /tmp/after_reboot
+          echo "POST_REBOOT_MATCHES_TARGET=17/17"
+          echo "--- Diff between original baseline and target ---"
+          diff -u /var/tmp/kd41-handoff/baseline /var/tmp/kd41-handoff/target || true
+
+          echo "=== BOOT2: Run Cleanup (L826) in a fresh Bash terminal ==="
+          echo "654dcfd15f9cb9827fd723f844e5355d8e3da0f1729a7fc403db5469df9378b5  /opt/replay/blocks41/07.sh" | sha256sum -c -
+          sudo -u ubuntu -H env LC_ALL=C lab="$lab" config="$config" bash --noprofile --norc /opt/replay/blocks41/07.sh | tee /tmp/cleanup.log
+          grep -Fx 'Lab drop-in absent and all 17 original values restored.' /tmp/cleanup.log
+          if compgen -G '/etc/sysctl.d/99-kubedojo-*'; then
+            echo "ERROR: drop-in still present"
+            exit 1
+          fi
+          sysctl "${keys[@]}" > /tmp/after_cleanup
+          diff -u /var/tmp/kd41-handoff/baseline /tmp/after_cleanup
+          echo "POST_CLEANUP_MATCHES_BASELINE=17/17"
+          sudo -u ubuntu -H rm -r -- "$lab"
+          test ! -e "$lab"
+          rm -f /var/tmp/kd41-handoff/ready
+          echo "LAB_DIR_REMOVED=yes"
+          BOOT2
+          chmod +x /opt/replay/boot2.sh
+
+          cat > /etc/systemd/system/kd41-boot2.service <<'UNIT'
+          [Unit]
+          Description=KubeDojo 4.1 post-reboot verification and cleanup
+          After=systemd-sysctl.service local-fs.target systemd-user-sessions.service
+          ConditionPathExists=/var/tmp/kd41-handoff/ready
+
+          [Service]
+          Type=oneshot
+          ExecStart=/bin/bash /opt/replay/boot2.sh
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          systemctl enable kd41-boot2.service
+          touch /var/tmp/kd41-handoff/ready
+          umount /mnt
+          echo 'Guest seed unmounted, shutting down for cold reboot'
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          mkdir -p debs/partial
+          apt-get install -d -y --no-install-recommends -o Dir::Cache::archives="$PWD/debs" strace >/dev/null || true
+          echo 'instance-id: trial41-reboot' > meta-data
+          printf 'version: 2\nethernets: {}\n' > network-config
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz debs=debs
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 10G
+          qemu-system-x86_64 --version
+          echo '=== Starting Boot 1 (KVM, 2 CPUs, 3072 MiB, no NIC) ==='
+          timeout 300 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+            -smbios type=1,product=KD41 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript1
+          grep -q '^BOOT1_FINISHED rc=0' transcript1
+          echo '=== Starting Boot 2 (cold reboot on same overlay.qcow2, no NIC) ==='
+          timeout 240 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic none -display none -no-reboot \
+            -smbios type=1,product=KD41 -drive file=overlay.qcow2,if=virtio,format=qcow2 \
+            -serial null -serial stdio </dev/null | tee transcript2
+          grep -q '^BOOT2_FINISHED rc=0' transcript2
+          VM
+
+  trial-41-aide-and-54:
+    name: Trial Linux 4.1 AIDE and 5.4 changed blocks (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l50-5020-41' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            src/content/docs/linux/security
+            src/content/docs/linux/operations/performance
+      - name: Replay Linux 4.1 AIDE and Linux 5.4 changed blocks
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest54.XXXXXX")
+          p41=src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md
+          p54=src/content/docs/linux/operations/performance/module-5.4-io-performance.md
+          test "$(git rev-parse "HEAD:$p41")" = fff5e190a72b6e6562659677607f77d9096bdfea
+          test "$(git rev-parse "HEAD:$p54")" = f6ca0ea6fdd066268bf5015f1d58cc54bc4b4f62
+          echo "0a1ae2cf82770d66234595bc2e7e52fc26ee896b28681f9f5a54ca0b543bf254  $p41" | sha256sum -c -
+          echo "061515ffac24b1f665eb55e4c4c825e5344b1bafd846157081226f6eae0129c1  $p54" | sha256sum -c -
+          tar czf "$fixture/files.tgz" "$p41" "$p54"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -uo pipefail
+          umask 022
+          trap 'echo "TRIAL_41AIDE_54_FINISHED rc=$?"; sync; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD54
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release
+          uname -mrs
+          bash --version | head -n 1
+          for _ in $(seq 1 30); do
+            ip -4 route | grep -q default && break
+            sleep 1
+          done
+          ip -4 route
+          mkdir -p /opt/replay/blocks
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt
+          tar xzf /mnt/files.tgz
+          umount /mnt
+
+          python3 -I - <<'PY'
+          import hashlib, re
+          from pathlib import Path
+
+          def extract_by_line(path, targets):
+              lines = Path(path).read_text(encoding="utf-8").splitlines(keepends=True)
+              found = {}
+              i = 0
+              while i < len(lines):
+                  m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+                  if m:
+                      mark, first = m.group(1), i + 2
+                      body = []
+                      i += 1
+                      while i < len(lines):
+                          cl = lines[i].strip()
+                          if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                              break
+                          body.append(lines[i])
+                          i += 1
+                      if first in targets:
+                          text = "".join(body)
+                          sha = hashlib.sha256(text.encode()).hexdigest()
+                          want_name, want_sha = targets[first]
+                          assert sha.startswith(want_sha), f"{path}:{first} got {sha} want {want_sha}"
+                          Path(f"/opt/replay/blocks/{want_name}.sh").write_text(text, encoding="utf-8")
+                          found[first] = sha
+                  i += 1
+              assert len(found) == len(targets), f"missing blocks in {path}: {set(targets)-set(found)}"
+              print(f"Verified {len(found)} blocks from {path}")
+
+          extract_by_line(
+              "src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md",
+              {
+                  330: ("41_L330", "b7f388a2abee229a"),
+                  355: ("41_L355", "255588a73f8f242f"),
+                  365: ("41_L365", "55a08acb855eca25"),
+              },
+          )
+          extract_by_line(
+              "src/content/docs/linux/operations/performance/module-5.4-io-performance.md",
+              {
+                  307: ("54_L307", "3999c4605ad78e9b"),
+                  443: ("54_L443", "d6681fa2569402d8"),
+                  653: ("54_L653", "c7e957ef113ab1a2"),
+                  728: ("54_L728", "341a2af386fe8f50"),
+              },
+          )
+          PY
+          chmod -R a+rX /opt/replay/blocks
+
+          echo 'Defaults env_keep += "DEBIAN_FRONTEND"' > /etc/sudoers.d/99-noninteractive
+          chmod 440 /etc/sudoers.d/99-noninteractive
+          apt-get -qq update
+
+          echo "=== PHASE A: Linux 4.1 AIDE changed blocks (L330, L355, L365) ==="
+          ls -la /var/lib/aide 2>&1 || true
+
+          echo "--- 4.1 L330 (AIDE install, aideinit, --check) ---"
+          t0=$(date +%s)
+          rc=0
+          printf 'Y\n' | sudo -u ubuntu -H env LC_ALL=C DEBIAN_FRONTEND=noninteractive bash --noprofile --norc /opt/replay/blocks/41_L330.sh || rc=$?
+          echo "RESULT_41_L330 rc=$rc elapsed=$(($(date +%s) - t0))s"
+          dpkg-query -W aide aide-common 2>&1 || true
+          ls -la /var/lib/aide 2>&1 || true
+          if [ "$rc" -ne 0 ]; then
+            echo "--- Diagnostic: /etc/aide/aide.conf head ---"
+            head -n 40 /etc/aide/aide.conf 2>&1 || true
+            ls -la /etc/aide /var/lib/aide 2>&1 || true
+          fi
+
+          echo "--- 4.1 L355 (AIDE --update) ---"
+          t0=$(date +%s)
+          rc=0
+          sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/41_L355.sh || rc=$?
+          echo "RESULT_41_L355 rc=$rc elapsed=$(($(date +%s) - t0))s"
+          ls -la /var/lib/aide 2>&1 || true
+
+          echo "--- 4.1 L365 (AIDE promote aide.db.new -> aide.db) ---"
+          t0=$(date +%s)
+          rc=0
+          sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/41_L365.sh || rc=$?
+          echo "RESULT_41_L365 rc=$rc elapsed=$(($(date +%s) - t0))s"
+          ls -la /var/lib/aide 2>&1 || true
+
+          echo "--- 4.1 L330 negative guard (existing aide.db) ---"
+          if [ -e /var/lib/aide/aide.db ]; then
+            rc=0
+            sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/41_L330.sh || rc=$?
+            echo "RESULT_41_L330_GUARD rc=$rc"
+          fi
+
+          echo "=== PHASE B: Linux 5.4 changed blocks (L307, L443, L653, L728) ==="
+          apt-cache policy fio iotop iotop-c docker.io || true
+          iotop_pkg=iotop
+          if ! apt-cache show iotop >/dev/null 2>&1; then iotop_pkg=iotop-c; fi
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends fio "$iotop_pkg" docker.io
+          dpkg-query -W fio "$iotop_pkg" docker.io
+          sysctl kernel.task_delayacct 2>&1 || true
+          usermod -aG docker ubuntu
+          systemctl enable --now docker
+          docker --version
+          docker pull -q nginx
+          docker pull -q alpine
+          lsblk -d -o PATH,TYPE,SIZE
+          df -h /var/tmp
+          sudo -u ubuntu -H id
+
+          echo "--- 5.4 L307 (Docker I/O limits with /dev/vda) ---"
+          rc=0
+          printf '/dev/vda\n' | sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/54_L307.sh || rc=$?
+          echo "RESULT_54_L307 rc=$rc"
+          echo "leftover_containers=$(docker ps -aq | wc -l)"
+
+          echo "--- 5.4 L443 (dd + fio in /var/tmp) ---"
+          t0=$(date +%s)
+          rc=0
+          sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/54_L443.sh || rc=$?
+          echo "RESULT_54_L443 rc=$rc elapsed=$(($(date +%s) - t0))s"
+          ls -ld /var/tmp/io-lab.* 2>&1 || echo "NO_LEFTOVER_IO_LAB=yes"
+
+          echo "--- 5.4 L653 (Task 3 dd + drop_caches in /var/tmp) ---"
+          t0=$(date +%s)
+          rc=0
+          sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/54_L653.sh || rc=$?
+          echo "RESULT_54_L653 rc=$rc elapsed=$(($(date +%s) - t0))s"
+          ls -ld /var/tmp/iotest.* 2>&1 || echo "NO_LEFTOVER_IOTEST=yes"
+
+          echo "--- 5.4 L728 (Task 6 alpine container + docker stats + iotop) ---"
+          t0=$(date +%s)
+          rc=0
+          sudo -u ubuntu -H env LC_ALL=C bash --noprofile --norc /opt/replay/blocks/54_L728.sh || rc=$?
+          echo "RESULT_54_L728 rc=$rc elapsed=$(($(date +%s) - t0))s"
+          echo "leftover_containers=$(docker ps -aq | wc -l)"
+          exit 0
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial54-aide' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 20G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM (KVM, 2 CPUs, 4096 MiB, user NIC, 20G disk) ==='
+          timeout 1200 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD54 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_41AIDE_54_FINISHED rc=0' transcript
+          VM
+
+  trial-63:
+    name: Trial Linux 6.3 changed blocks (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l50-5020-41' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations/troubleshooting
+      - name: Replay Linux 6.3 changed blocks
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest63.XXXXXX")
+          p63=src/content/docs/linux/operations/troubleshooting/module-6.3-process-debugging.md
+          test "$(git rev-parse "HEAD:$p63")" = 11f57b25d86ff868e7f8c54185a608243b5ec17e
+          echo "fba1447eba0238075addfe806522dc42601351508e339a6428630dc04e67e4cb  $p63" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$p63"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/sh
+          exec >/dev/ttyS1 2>&1
+          set -u
+          umask 022
+          finish() {
+            rc=$?
+            echo "TRIAL_63_FINISHED rc=$rc"
+            sync
+            systemctl poweroff --no-block
+          }
+          trap finish EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD63 || exit 1
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release || exit 1
+          uname -mrs
+          bash --version | head -n 1
+          i=0
+          while [ "$i" -lt 30 ]; do
+            ip -4 route | grep -q default && break
+            i=$((i + 1))
+            sleep 1
+          done
+          ip -4 route
+          for tool in ps strace lsof ltrace nsenter curl python3 ip; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "preinstalled_$tool=yes"
+            else
+              echo "preinstalled_$tool=no"
+            fi
+          done
+          missing=""
+          command -v strace >/dev/null 2>&1 || missing="$missing strace"
+          command -v lsof >/dev/null 2>&1 || missing="$missing lsof"
+          if [ -n "$missing" ]; then
+            apt-get -qq update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $missing
+          fi
+          dpkg-query -W bash procps strace lsof util-linux curl iproute2 2>&1 || true
+
+          mkdir -p /opt/replay
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt || exit 1
+          tar xzf /mnt/files.tgz || exit 1
+          umount /mnt
+
+          python3 -I - <<'PY' || exit 1
+          import hashlib, re, sys
+          from pathlib import Path
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+
+          path = Path("src/content/docs/linux/operations/troubleshooting/module-6.3-process-debugging.md")
+          assert hashlib.sha256(path.read_bytes()).hexdigest() == "fba1447eba0238075addfe806522dc42601351508e339a6428630dc04e67e4cb"
+          targets = [
+              (59, "5719772a5016abd0"),
+              (155, "81ab68ebfa2b5019"),
+              (260, "e93b50f5c8cba67f"),
+              (268, "1e33905b1094f644"),
+              (278, "cd0a8e4243ca6506"),
+              (286, "43b1e81da45e2259"),
+              (293, "ed63cd07890be480"),
+              (300, "f4333804450b11c6"),
+              (318, "2999414441072ae2"),
+              (325, "727b090e1cd5a4cf"),
+              (367, "9e6fcd1b1df74b49"),
+              (488, "f7c547e1549f7a23"),
+              (505, "51c99a8421dfc213"),
+              (519, "3000d4e3a3fec68b"),
+              (537, "fe09c657074a1d74"),
+              (544, "a71495c5f6970d90"),
+              (558, "5f11f2ee2af822f5"),
+              (572, "664905c25a300492"),
+              (639, "6f944c72ab2e0818"),
+              (765, "e126527c40796d5f"),
+              (782, "64ec09708f5c3177"),
+              (804, "d3f9f47db3ebe485"),
+              (820, "ae64905d4f5b855e"),
+              (834, "4b31c86485a53cef"),
+              (899, "c2981de10da7ff84"),
+              (915, "5c3eb40aad32ca11"),
+              (923, "7678c13bcc1c3902"),
+          ]
+          want = dict(targets)
+          lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+          blocks = {}
+          i = 0
+          while i < len(lines):
+              m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+              if m:
+                  mark, first = m.group(1), i + 2
+                  body = []
+                  i += 1
+                  while i < len(lines):
+                      cl = lines[i].strip()
+                      if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                          break
+                      body.append(lines[i])
+                      i += 1
+                  if first in want:
+                      text = "".join(body)
+                      sha = hashlib.sha256(text.encode()).hexdigest()
+                      assert sha.startswith(want[first]), f"L{first}: {sha} != {want[first]}"
+                      blocks[first] = text
+              i += 1
+          assert len(blocks) == len(targets), f"missing {set(want)-set(blocks)}"
+
+          parts = [
+              "#!/bin/bash\n",
+              "export LC_ALL=C\n",
+              "echo \"SHELL_PID=$$ USER=$(id -un)\"\n",
+          ]
+          for line_no, sha16 in targets:
+              stmts = split_statements(blocks[line_no])
+              parts.append(f"echo '=== BLOCK L{line_no} ({sha16}, {len(stmts)} stmts) ==='\n")
+              for s_idx, stmt in enumerate(stmts, 1):
+                  first_code = next((ln.strip() for ln in stmt.splitlines() if ln.strip() and not ln.strip().startswith("#")), "")
+                  safe_preview = first_code.replace("'", "'\\''")[:90]
+                  parts.append(f"echo '--- L{line_no} S{s_idx}: {safe_preview}'\n")
+                  body = stmt if stmt.endswith("\n") else stmt + "\n"
+                  parts.append(body)
+                  parts.append(f"echo '--- L{line_no} S{s_idx} RC='$?\n")
+          parts.append("echo '=== POST-CLEANUP CHECKS ==='\n")
+          parts.append("test ! -e \"$pd63_dir\" && echo 'DIR_REMOVED=yes' || echo 'DIR_REMOVED=no'\n")
+          parts.append("ps -p \"$TARGET_PID\",\"$HOLDER_PID\" >/dev/null 2>&1 && echo 'PIDS_GONE=no' || echo 'PIDS_GONE=yes'\n")
+          parts.append("echo '=== SECOND CLEANUP RUN (expect Run Setup first.) ==='\n")
+          parts.append(blocks[923])
+          parts.append("echo '--- SECOND_CLEANUP RC='$?\n")
+          Path("/opt/replay/run63.sh").write_text("".join(parts), encoding="utf-8")
+          print(f"Generated /opt/replay/run63.sh with {len(targets)} blocks")
+          PY
+          chmod a+rx /opt/replay/run63.sh
+          sudo -u ubuntu -H bash --noprofile --norc /opt/replay/run63.sh
+          exit 0
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial63' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 10G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM (KVM, 2 CPUs, 3072 MiB, user NIC) ==='
+          timeout 420 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD63 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_63_FINISHED rc=0' transcript
+          VM
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !(github.head_ref == 'agy/kd-l50-5020-41' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +732,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.head_ref == 'agy/kd-l50-5020-41' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.

@@ -1,0 +1,113 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/security/hardening/module-4.1-kernel-hardening.md",
+  "page_sha256": "0a1ae2cf82770d66234595bc2e7e52fc26ee896b28681f9f5a54ca0b543bf254",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 120,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Task 1: Audit Current Settings",
+      "line": 622,
+      "lang": "bash",
+      "sha256": "816efe2a2c5547d44cdfdbf74c86724c5821ae7cd94365baf41f6d74747e235a",
+      "statements": 10,
+      "run": "required",
+      "preconditions": [
+        "test \"$(id -u)\" = 1000 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD41 && test \"$(ls /sys/class/net)\" = lo && ! compgen -G '/etc/sysctl.d/99-kubedojo-*'"
+      ],
+      "expect_output": [
+        "kernel.randomize_va_space =",
+        "net.ipv4.ip_forward =",
+        "net.ipv6.conf.all.forwarding =",
+        "net.ipv4.conf.all.accept_redirects =",
+        "net.ipv4.conf.all.send_redirects =",
+        "net.ipv4.conf.all.accept_source_route =",
+        "net.ipv4.tcp_syncookies =",
+        "kernel.yama.ptrace_scope =",
+        "fs.protected_hardlinks =",
+        "fs.protected_symlinks ="
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 2: Create Hardening Config",
+      "line": 658,
+      "lang": "bash",
+      "sha256": "424cc7f7a7fcbc359a9b0006ed32e32e5adf60c50f381deff2f5bbfa25ab0e49",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "awk '/^[a-z]/' \"$lab/hardening.conf\" > target && test \"$(wc -l < target)\" = 17 && mapfile -t keys < <(cut -d' ' -f1 target) && sysctl \"${keys[@]}\" > baseline && test \"$(wc -l < baseline)\" = 17 && ! diff -q baseline target >/dev/null && (diff -u baseline target || true)"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 2: Create Hardening Config",
+      "line": 701,
+      "lang": "bash",
+      "sha256": "1cff8d003cbfc9c0884540dab5d8d3969abc01082be2fe6a35ce2a24810e8ea4",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "diff -u baseline \"$lab/original.conf\" && test -f \"$stage\" && test ! -e \"$config\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Create Hardening Config",
+      "line": 731,
+      "lang": "bash",
+      "sha256": "99d0ef8e44620e09e79383fdd8b04dc30ca8c16d882b96c27de675209c1b24bd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kernel.randomize_va_space = 2",
+        "net.ipv4.tcp_syncookies = 1"
+      ],
+      "verify": [
+        "test \"$stage\" -ef \"$config\" && mapfile -t keys < <(cut -d' ' -f1 target) && sysctl \"${keys[@]}\" > live && diff -u target live"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 3: Test Impact",
+      "line": 750,
+      "lang": "bash",
+      "sha256": "332dad2325a0d96b782cb8e367576ee0be7d2432048497d8c13dfef31adefba2",
+      "run": "skip",
+      "reason": "Runs statement-by-statement in Boot 1 so quiet-host grep martian exit 1 is observed without blocking Task 4."
+    },
+    {
+      "n": 6,
+      "heading": "Task 4: Compare with CIS Benchmark",
+      "line": 773,
+      "lang": "bash",
+      "sha256": "b46acb8ad289702fe5f8f13cf252bc758739d70c803f5e9e3c2488316a9ebca8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "=== CIS Benchmark Sysctl Audit ===",
+        "[PASS] kernel.randomize_va_space = 2",
+        "[PASS] net.ipv4.conf.all.accept_redirects = 0",
+        "[PASS] net.ipv4.conf.all.send_redirects = 0",
+        "[PASS] net.ipv4.conf.all.accept_source_route = 0",
+        "[PASS] net.ipv4.tcp_syncookies = 1",
+        "[PASS] fs.protected_hardlinks = 1",
+        "[PASS] fs.protected_symlinks = 1"
+      ],
+      "verify": [
+        "mkdir -p /var/tmp/kd41-handoff && printf '%s\\n' \"$lab\" > /var/tmp/kd41-handoff/lab && printf '%s\\n' \"$config\" > /var/tmp/kd41-handoff/config && cp baseline target /var/tmp/kd41-handoff/"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Cleanup and Reset",
+      "line": 826,
+      "lang": "bash",
+      "sha256": "654dcfd15f9cb9827fd723f844e5355d8e3da0f1729a7fc403db5469df9378b5",
+      "run": "skip",
+      "reason": "Runs in Boot 2 after a real cold reboot in a fresh Bash terminal."
+    }
+  ]
+}
