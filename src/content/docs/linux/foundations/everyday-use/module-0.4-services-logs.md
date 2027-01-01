@@ -268,6 +268,8 @@ Then remove it again:
 dropin=/etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf
 if [ -f "$dropin" ] && [ ! -L "$dropin" ] && grep -qxF '# KubeDojo 0.4 practice' "$dropin"; then
   sudo rm -- "$dropin" && sudo rmdir --ignore-fail-on-non-empty "${dropin%/*}" && sudo systemctl daemon-reload
+else
+  echo "Nothing removed: '# KubeDojo 0.4 practice' missing in $dropin"
 fi
 ```
 
@@ -465,6 +467,7 @@ Current state and boot policy are separate decisions. `systemctl start` and `sys
 ```bash
 systemctl is-active nginx.service
 systemctl is-enabled nginx.service
+# Stops nginx for a moment; use only on the disposable machine
 sudo systemctl disable --now nginx.service
 sudo systemctl enable --now nginx.service
 ```
@@ -890,26 +893,32 @@ mine() {
   sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null
 }
 cleanup_dojo() {
-  local unit=/etc/systemd/system/dojo-web.service ov=/etc/systemd/system/dojo-web.service.d/override.conf
+  local unit=/etc/systemd/system/dojo-web.service ov=/etc/systemd/system/dojo-web.service.d/override.conf extra
   [ -e /srv/dojo-web/.kubedojo-0.4 ] || { echo 'Nothing removed: /srv/dojo-web is not from this exercise'; return 0; }
   [ "$(systemctl show -p Description --value dojo-other.service)" != 'KubeDojo second web server' ] ||
     sudo systemctl stop dojo-other.service || return 1
   if [ -e /srv/dojo-web/.kubedojo-0.4-unit ] || [ -L /srv/dojo-web/.kubedojo-0.4-unit ]; then
     if [ -e "$unit" ] || [ -L "$unit" ]; then
-      mine && sudo systemctl disable --now dojo-web.service && sudo rm -- "$unit" || return 1
+      mine || { echo "Stopped: $unit does not match Task 2" >&2; return 1; }
+      sudo systemctl disable --now dojo-web.service && sudo rm -- "$unit" || return 1
     fi
     if [ -e "$ov" ] || [ -L "$ov" ]; then
-      [ -f "$ov" ] && [ ! -L "$ov" ] && grep -qxF '# KubeDojo 0.4 fault' "$ov" && sudo rm -- "$ov" || return 1
+      [ -f "$ov" ] && [ ! -L "$ov" ] && grep -qxF '# KubeDojo 0.4 fault' "$ov" || { echo "Stopped: $ov is not the Task 4 fault" >&2; return 1; }
+      sudo rm -- "$ov" || return 1
     fi
     [ ! -d "${ov%/*}" ] || sudo rmdir --ignore-fail-on-non-empty "${ov%/*}" || return 1
     sudo systemctl daemon-reload || return 1
     sudo systemctl reset-failed dojo-web.service 2>/dev/null || true
   fi
   sudo rm -f -- /srv/dojo-web/index.html /srv/dojo-web/index.html.old || return 1
+  extra=$(sudo find /srv/dojo-web -mindepth 1 -maxdepth 1 ! -name '.kubedojo-0.4' ! -name '.kubedojo-0.4-unit' -printf x -quit) || return 1
+  [ -z "$extra" ] || { echo 'Stopped: extra files remain in /srv/dojo-web' >&2; return 1; }
   sudo rm -f -- /srv/dojo-web/.kubedojo-0.4-unit /srv/dojo-web/.kubedojo-0.4 && sudo rmdir /srv/dojo-web
 }
 cleanup_dojo || { echo 'Cleanup incomplete; markers kept for retry' >&2; false; }
 ```
+
+If Clean Up stays incomplete, compare `/etc/systemd/system/dojo-web.service` with the solution and remove any changed unit or extra files in `/srv/dojo-web` by hand, or discard the machine.
 
 ### Success Criteria
 

@@ -339,9 +339,8 @@ sudo apt install --no-install-recommends aide aide-common
 # Initialize the database. A full scan can take several minutes.
 sudo aideinit
 
-# Move /var/lib/aide/aide.db.new into place as the reference baseline
-sudo test -s /var/lib/aide/aide.db.new
-sudo ln -T -- /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+# aideinit has already put /var/lib/aide/aide.db in place as the baseline
+sudo test -s /var/lib/aide/aide.db
 sudo rm -- /var/lib/aide/aide.db.new
 sudo touch /var/lib/aide/.kubedojo-4.1-baseline
 
