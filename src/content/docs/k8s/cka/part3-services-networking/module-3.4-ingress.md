@@ -129,7 +129,7 @@ Meanwhile, the official Kubernetes Ingress documentation states: *"The Kubernete
 
 When an organization chooses a controller today, the decision should include active maintenance status, Kubernetes version compatibility, Gateway API support, cloud integration, security policy support, observability, and how controller-specific annotations will be migrated later.
 
-This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates an `IngressClass` named `contour`. Setting `contour.ingressClass.default=false` keeps this installation from changing which class new Ingresses receive by default, while leaving `envoy.useHostPort` at the chart's default (`false`) avoids host-port `80`/`443` conflicts with existing workloads. Enable `envoy.useHostPort` only for the local `kind` `extraPortMappings` access path shown below. Always pin a released version instead of applying manifests from a moving `main` branch. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
+This module uses **Project Contour `v1.33.8`** (Helm chart `0.9.0`, Envoy `v1.38.9`), which is explicitly CI-tested against Kubernetes 1.35, 1.36, and 1.37 in the Project Contour compatibility matrix and creates an `IngressClass` named `contour`. Setting `contour.ingressClass.default=false` keeps this installation from changing which class new Ingresses receive by default, while leaving `envoy.useHostPort` at the chart's default (`false`) avoids host-port `80`/`443` conflicts with existing workloads. The file below belongs to a host-port variant for `kind`. Read it, but do not create a cluster from it here. Always pin a released version instead of applying manifests from a moving `main` branch. <!-- exam-version-literal: example 1.35 1.36 1.37 -->
 
 ```yaml
 # kind-config.yaml (from Project Contour's kind guide: maps host ports 80/443 to the worker node)
@@ -147,53 +147,45 @@ nodes:
     listenAddress: "0.0.0.0"
 ```
 
+That variant needs the file above plus `--set envoy.useHostPort.http=true --set envoy.useHostPort.https=true` at install. The exercise sends its requests from a Pod, so it needs neither. A plain `kind create cluster` also [writes to your usual kubeconfig](https://kind.sigs.k8s.io/docs/user/quick-start/#interacting-with-your-cluster).
+
+**Practise the Helm install in the disposable lab cluster only.** You need [`helm`](https://helm.sh/docs/intro/install/) for this block. Run the exercise's [Setup](#setup) once, then paste the whole block in the same Bash session. [`--repo`](https://helm.sh/docs/helm/helm_install/) names the chart repository directly, so your saved repositories stay as they are. The [`HELM_*` settings](https://helm.sh/docs/helm/helm/) keep Helm's own files in the run's private directory.
+
 ```bash
-# Add the official Project Contour Helm repository
-helm repo add contour https://projectcontour.github.io/helm-charts/
-helm repo update
-
-# Install Project Contour v1.33.8 (pinned Helm chart version 0.9.0)
-# Keep the cluster's existing default. Explicitly select contour for lab routes.
-#
-# Existing cluster (LoadBalancer Service or kubectl port-forward — keeps envoy.useHostPort.*=false
-# so Envoy does not request node host ports 80/443 that may conflict with existing workloads):
-helm install contour contour/contour \
-  --version 0.9.0 \
-  --namespace projectcontour \
-  --create-namespace \
-  --set contour.ingressClass.default=false
-
-# Optional: map host ports 80/443 to the kind worker for direct access from your host.
-# Task 2 sends requests from a Pod to Envoy's ClusterIP and needs no port mappings.
-# Run this INSTEAD of the install above after creating the kind cluster with kind-config.yaml:
-#   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --config kind-config.yaml \
-#     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-#   helm install contour contour/contour \
-#     --version 0.9.0 \
-#     --namespace projectcontour \
-#     --create-namespace \
-#     --set contour.ingressClass.default=false \
-#     --set envoy.useHostPort.http=true \
-#     --set envoy.useHostPort.https=true
-
-# Verify installation
-kubectl get pods -n projectcontour
-kubectl get svc -n projectcontour
+# Install Project Contour v1.33.8 (pinned Helm chart version 0.9.0).
+# The class is not the default, so lab routes must select contour explicitly.
+(
+  [[ ${INGLAB_CREATED:-} == true ]] && declare -F inglab >/dev/null || exit 1
+  unset "${!HELM_@}"
+  export HELM_CACHE_HOME="${INGLAB_DIR:?run the Setup block first}/cache/helm"
+  export HELM_CONFIG_HOME="$HELM_CACHE_HOME/config" HELM_DATA_HOME="$HELM_CACHE_HOME/data"
+  helm install contour contour \
+    --repo https://projectcontour.github.io/helm-charts/ \
+    --version 0.9.0 \
+    --kubeconfig "$INGLAB_DIR/kubeconfig" \
+    --kube-context "kind-${INGLAB_CLUSTER:?run the Setup block first}" \
+    --namespace projectcontour \
+    --create-namespace \
+    --set contour.ingressClass.default=false || exit 1
+  inglab get pods,svc -n projectcontour
+) || { echo 'Contour install stopped. If no error is shown above, run Setup in this shell first.' >&2; false; }
 ```
+
+If the install fails or you interrupt it, run [Cleanup](#cleanup) and start again with a fresh Setup. Otherwise keep this cluster for the `inglab` checks and the TLS example below. Before Task 1, run Cleanup and Setup again, because Task 1 installs Contour from a static manifest.
 
 (If you prefer static YAML without Helm, Project Contour publishes a pinned release manifest at `https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml`, which configures Envoy `hostPort` 80/443 directly—use it only where node ports 80/443 are free, such as a disposable `kind` cluster—names the workloads Deployment `contour`, DaemonSet `envoy`, and Service `envoy`, and reconciles `ingressClassName: contour`, though it does not create a cluster `IngressClass` object automatically like the Helm chart does.)
 
 That installation block gives you a maintained controller to inspect. The important operational detail is not the tool choice itself; it is the fact that with the `contour` Helm release, the control-plane Deployment (`contour-contour`, label `app.kubernetes.io/component=contour`) watches Kubernetes API objects, programs the Envoy data-plane DaemonSet (`contour-envoy`, label `app.kubernetes.io/component=envoy`), exposes a Service (`contour-envoy`), and registers an `IngressClass` (`contour`). If you can find those objects, you can reason about whether the cluster has the control loop and data plane required for an Ingress to work.
 
 ```bash
-# Check controller and data-plane pods
-kubectl get pods -n projectcontour
+# Check controller and data-plane pods in the lab cluster
+inglab get pods -n projectcontour
 
 # Check services
-kubectl get svc -n projectcontour
+inglab get svc -n projectcontour
 
 # Check IngressClass (Kubernetes 1.36+ shows a (default) marker next to any default class)
-kubectl get ingressclass
+inglab get ingressclass
 ```
 
 Starting in Kubernetes 1.36, `kubectl get ingressclass` displays a `(default)` marker beside each class annotated with `ingressclass.kubernetes.io/is-default-class: "true"`. Check those markers before installing a controller. <!-- exam-version-literal: historical 1.36 -->
@@ -388,16 +380,17 @@ Before running this in a lab, what output do you expect from `kubectl describe i
 
 TLS termination is the point where encrypted HTTPS traffic becomes decrypted HTTP traffic. With a typical Ingress setup, the client speaks HTTPS to the controller, the controller presents a certificate from a Kubernetes TLS Secret, and the controller forwards plain HTTP to the backend Service inside the cluster. Some environments also encrypt the backend hop, but that is not part of the basic Ingress contract and depends on controller features or service mesh policy.
 
+Run this in the same lab session. The key and certificate go into the run's private directory, which Cleanup removes.
+
 ```bash
 # Generate self-signed certificate with a DNS SAN for hostname verification
-# (lab/testing only; pass --cacert tls.crt to curl to supply trust for this self-signed certificate)
+# (lab/testing only; pass --cacert "$INGLAB_DIR/tls.crt" to curl to supply trust for this self-signed certificate)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt \
+  -keyout "${INGLAB_DIR:?run the Setup block first}/tls.key" -out "$INGLAB_DIR/tls.crt" \
   -subj "/CN=example.com" \
-  -addext "subjectAltName=DNS:example.com"
-
-# Create secret
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
+  -addext "subjectAltName=DNS:example.com" &&
+  inglab create secret tls example-tls --namespace default \
+    --cert="$INGLAB_DIR/tls.crt" --key="$INGLAB_DIR/tls.key"
 ```
 
 That Secret must live in the same namespace as the Ingress. This namespace rule is not a controller quirk; it is part of how the Ingress API references Secrets. If you create `example-tls` in `default` and the Ingress in `production`, the controller cannot use that Secret through the Ingress reference, and you may see a default certificate or a TLS error depending on the controller.
@@ -553,11 +546,11 @@ inglab logs -n projectcontour -l app=contour
 inglab logs -n projectcontour -l app=envoy -c envoy
 ```
 
-**Helm chart.** Use the same kubectl context you used for the Helm installation.
+**Helm chart.** Use `inglab` in the lab session where you installed the chart.
 
 ```bash
-kubectl logs -n projectcontour -l app.kubernetes.io/component=contour
-kubectl logs -n projectcontour -l app.kubernetes.io/component=envoy -c envoy
+inglab logs -n projectcontour -l app.kubernetes.io/component=contour
+inglab logs -n projectcontour -l app.kubernetes.io/component=envoy -c envoy
 ```
 
 Use the table below as general diagnostic heuristics and starting expectations for this module's Contour lab fixtures; always confirm the actual failure layer with `kubectl describe`, `EndpointSlice` checks, and controller logs.
@@ -923,7 +916,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `inglab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$INGLAB_DIR/docker-id"); rm -f "$INGLAB_DIR/docker-id" && rmdir "$INGLAB_DIR" && unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$INGLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$INGLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `INGLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$INGLAB_DIR/kubeconfig"; kept_id=$(<"$INGLAB_DIR/docker-id"); rm -f "$INGLAB_DIR/docker-id" && rmdir "$INGLAB_DIR" && unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$INGLAB_DIR/docker-id"; false; }`.
+Continue only when the block printed the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines, kind reported the cluster ready, and `inglab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `: "${INGLAB_DIR:?run the Setup block first}"; kept_id=$(<"$INGLAB_DIR/docker-id"); rm -f "$INGLAB_DIR/docker-id" && rmdir "$INGLAB_DIR" && unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$INGLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$INGLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `INGLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `: "${INGLAB_DIR:?run the Setup block first}"; rm -f "$INGLAB_DIR/kubeconfig"; kept_id=$(<"$INGLAB_DIR/docker-id"); rm -f "$INGLAB_DIR/docker-id" && rmdir "$INGLAB_DIR" && unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$INGLAB_DIR/docker-id"; false; }`.
 
 `inglab` refuses to run when `INGLAB_DIR` or `INGLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `INGLAB_DIR: run the Setup block first` and runs nothing. Each `inglab_expect_http` and `inglab_expect_https` line prints `PASS ...` or `FAIL: ...`; any `FAIL:` line means the cluster disagrees with the expected result, so stop and explain it before you continue.
 
@@ -1539,7 +1532,7 @@ inglab delete ingress tls-ingress --namespace drills
 inglab delete deployment secure-app --namespace drills
 inglab delete svc secure-app --namespace drills
 inglab delete secret tls-secret --namespace drills
-rm -f -- "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
+rm -f -- "${INGLAB_DIR:?run the Setup block first}/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
 ```
 
 Expected results: `secure-app` Deployment and Service are created, `openssl` writes `drill-tls.key` and `drill-tls.crt` into `$INGLAB_DIR`, and `secret/tls-secret` and `ingress.networking.k8s.io/tls-ingress` are created in `drills`. `inglab describe ingress` shows `Ingress Class: contour`, `TLS: tls-secret terminates secure.local`, and host `secure.local` `/` -> `secure-app:80` (endpoints `()` until Ready, or `<pod-ip>:80` once Ready). The cleanup lines delete `tls-ingress`, the `secure-app` Deployment and Service, `tls-secret`, and the temporary key/cert files in `$INGLAB_DIR`.
@@ -1730,7 +1723,7 @@ inglab describe ingress challenge-ingress --namespace drills
 
 # 6. Cleanup drill resources
 inglab delete namespace drills
-rm -f -- "$INGLAB_DIR/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
+rm -f -- "${INGLAB_DIR:?run the Setup block first}/drill-tls.key" "$INGLAB_DIR/drill-tls.crt"
 ```
 
 Expected results: `api` and `frontend` Deployments and Services are created, and `challenge-ingress` is first `created` and then `configured` with TLS after `openssl` writes `$INGLAB_DIR/drill-tls.{key,crt}` and creates `secret/myapp-tls`. `inglab describe ingress challenge-ingress` shows `Ingress Class: contour`, `TLS: myapp-tls terminates myapp.local`, and host `myapp.local` routing `/api` -> `api:80` and `/` -> `frontend:80` (each showing `<pod-ip>:80` once Ready, or `()` before Ready). The final two commands print `namespace "drills" deleted` (removing all drill resources) and delete `drill-tls.key` and `drill-tls.crt` from `$INGLAB_DIR`.
@@ -1782,7 +1775,7 @@ if ! inglab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-inglab-..."`, then the final line reads `Removed kind cluster cka-inglab-<suffix> and /tmp/cka-inglab.<suffix>.` Running the Cleanup block a second time in the same session refuses with `This session did not create a lab cluster; nothing removed.` and removes nothing. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also removes Contour, Envoy, and every object the tasks and drills created, because they exist only inside this run's cluster; the images Docker pulled for the kind node stay in your local image store, which kind does not manage. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$INGLAB_DIR/kubeconfig" "$INGLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-inglab.*` shows run directories, and each cluster name is `cka-inglab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `INGLAB_DOCKER_ID=$(<"$INGLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `INGLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expected result: kind prints `Deleting cluster "cka-inglab-..."`, then the final line reads `Removed kind cluster cka-inglab-<suffix> and /tmp/cka-inglab.<suffix>.` Running the Cleanup block a second time in the same session refuses with `This session did not create a lab cluster; nothing removed.` and removes nothing. There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also removes Contour, Envoy, and every object the tasks and drills created, because they exist only inside this run's cluster; the images Docker pulled for the kind node stay in your local image store, which kind does not manage. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `: "${INGLAB_DIR:?run the Setup block first}"; rm -f "$INGLAB_DIR/kubeconfig" "$INGLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `INGLAB_DIR=...`, `INGLAB_CLUSTER=...` and `INGLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-inglab.*` shows run directories, and each cluster name is `cka-inglab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `INGLAB_DOCKER_ID=$(<"$INGLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `INGLAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 
