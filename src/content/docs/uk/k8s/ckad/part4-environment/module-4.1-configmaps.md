@@ -54,7 +54,7 @@ kubectl create configmap app-config-single --from-literal=APP_ENV=production
 kubectl create configmap app-config-multi \
   --from-literal=APP_ENV=production \
   --from-literal=LOG_LEVEL=info \
-  --from-literal=MAX_CONNECTIONS=100
+  --from-literal=MAX_CONNECTIONS=100 &&
 
 # View the result
 kubectl get configmap app-config-multi -o yaml
@@ -92,7 +92,7 @@ kubectl create configmap app-config-multifile \
 ```bash
 # Create directory and files
 cd "${cm_dir:?}" && mkdir ./config-dir &&
-cp app.properties logging.properties ./config-dir/
+cp app.properties logging.properties ./config-dir/ &&
 
 # All files in directory become keys
 kubectl create configmap app-config-dir --from-file=./config-dir/
@@ -357,7 +357,7 @@ server {
 }
 EOF
 
-kubectl create configmap nginx-config --from-file=nginx.conf
+kubectl create configmap nginx-config --from-file=nginx.conf &&
 
 # Mount in pod
 cat << 'EOF' | kubectl create -f -
@@ -559,13 +559,12 @@ B правильна, бо незмінні ConfigMaps з версією в на
 
 ```bash
 # Create ConfigMap from literals
-web_made=false
-kubectl create configmap web-config \
+[[ ${web_made:-} == true ]] || kubectl create configmap web-config \
   --from-literal=APP_COLOR=blue \
   --from-literal=APP_MODE=production && web_made=true
 
 # Verify
-kubectl get configmap web-config -o yaml
+[[ ${web_made:-} == true ]] && kubectl get configmap web-config -o yaml
 ```
 
 Це налаштування створює короткий ConfigMap, природно сформований як змінні середовища. Крок перевірки має значення, бо він підтверджує точні імена ключів, перш ніж Под спробує їх спожити. Якщо ви бачите `APP_COLOUR` в об'єкті, але `APP_COLOR` у Поді, Kubernetes не вгадає написання, яке ви мали на увазі.
@@ -580,10 +579,10 @@ mkdir -p ./config-dir
 echo "database.host=db.example.com" > ./config-dir/app.properties
 echo "log.level=debug" > ./config-dir/logging.properties
 
-kubectl create configmap web-config-dir --from-file=./config-dir/ && {
+[[ ${web_dir_made:-} == true ]] || kubectl create configmap web-config-dir --from-file=./config-dir/ && web_dir_made=true && {
 kubectl get configmap web-config-dir -o yaml
 
-kubectl delete cm web-config-dir
+kubectl delete cm web-config-dir --ignore-not-found && web_dir_made=false
 }
 rm -rf ./config-dir
 }
@@ -601,7 +600,7 @@ rm -rf ./config-dir
 Декларативний YAML — це форма, якій варто надавати перевагу для змін, придатних для огляду, та доставки на основі Git. Застосуйте маніфест нижче, дослідіть ключі під `data`, а потім видаліть об'єкт.
 
 ```bash
-cat << 'EOF' | kubectl create -f - && {
+[[ ${yaml_cm_made:-} == true ]] || cat << 'EOF' | kubectl create -f - && yaml_cm_made=true && {
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -615,7 +614,7 @@ data:
     database.name=myapp
 EOF
 kubectl get configmap app-config-yaml -o yaml
-kubectl delete cm app-config-yaml
+kubectl delete cm app-config-yaml --ignore-not-found && yaml_cm_made=false
 }
 ```
 
@@ -629,8 +628,7 @@ kubectl delete cm app-config-yaml
 ### Частина 1: змінні середовища
 
 ```bash
-env_pod_made=false
-cat << 'EOF' | kubectl create -f - && env_pod_made=true
+[[ ${web_made:-} == true && ${env_pod_made:-} != true ]] && cat << 'EOF' | kubectl create -f - && env_pod_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -646,8 +644,10 @@ spec:
 EOF
 
 # Verify environment
+[[ ${env_pod_made:-} == true ]] && {
 kubectl wait --for=condition=Ready pod/env-pod --timeout=30s
 kubectl logs env-pod
+}
 ```
 
 <details>
@@ -661,10 +661,9 @@ kubectl logs env-pod
 
 ```bash
 # Create config file
-index_made=false; vol_pod_made=false
-kubectl create configmap nginx-index --from-literal=index.html='<h1>Hello from ConfigMap</h1>' && index_made=true
+[[ ${index_made:-} == true ]] || kubectl create configmap nginx-index --from-literal=index.html='<h1>Hello from ConfigMap</h1>' && index_made=true
 
-cat << 'EOF' | kubectl create -f - && vol_pod_made=true
+[[ ${index_made:-} == true && ${vol_pod_made:-} != true ]] && cat << 'EOF' | kubectl create -f - && vol_pod_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -683,8 +682,10 @@ spec:
 EOF
 
 # Test
+[[ ${vol_pod_made:-} == true ]] && {
 kubectl wait --for=condition=Ready pod/vol-pod --timeout=30s
 kubectl exec vol-pod -- cat /usr/share/nginx/html/index.html
+}
 ```
 
 <details>
@@ -697,18 +698,18 @@ kubectl exec vol-pod -- cat /usr/share/nginx/html/index.html
 ### Прибирання
 
 ```bash
-if [[ ${env_pod_made:-} == true ]]; then kubectl delete pod env-pod && env_pod_made=false; fi
-if [[ ${vol_pod_made:-} == true ]]; then kubectl delete pod vol-pod && vol_pod_made=false; fi
-if [[ ${web_made:-} == true ]]; then kubectl delete configmap web-config && web_made=false; fi
-if [[ ${index_made:-} == true ]]; then kubectl delete configmap nginx-index && index_made=false; fi
+if [[ ${env_pod_made:-} == true ]]; then kubectl delete pod env-pod --ignore-not-found && env_pod_made=false; fi
+if [[ ${vol_pod_made:-} == true ]]; then kubectl delete pod vol-pod --ignore-not-found && vol_pod_made=false; fi
+if [[ ${web_made:-} == true ]]; then kubectl delete configmap web-config --ignore-not-found && web_made=false; fi
+if [[ ${index_made:-} == true ]]; then kubectl delete configmap nginx-index --ignore-not-found && index_made=false; fi
 ```
 
 ### Практичний дрилл 1: створення з літералів
 
 ```bash
-kubectl create configmap drill1 --from-literal=KEY1=value1 --from-literal=KEY2=value2 && {
+[[ ${cm1_made:-} == true ]] || kubectl create configmap drill1 --from-literal=KEY1=value1 --from-literal=KEY2=value2 && cm1_made=true && {
 kubectl get cm drill1 -o yaml
-kubectl delete cm drill1
+kubectl delete cm drill1 --ignore-not-found && cm1_made=false
 }
 ```
 
@@ -726,9 +727,9 @@ lab_dir=$(mktemp -d) && cd "$lab_dir" &&
 echo "setting1=on
 setting2=off" > settings.conf &&
 
-kubectl create configmap drill2 --from-file=settings.conf && {
+{ [[ ${cm2_made:-} == true ]] || kubectl create configmap drill2 --from-file=settings.conf; } && cm2_made=true && {
 kubectl get cm drill2 -o yaml
-kubectl delete cm drill2
+kubectl delete cm drill2 --ignore-not-found && cm2_made=false
 }
 ```
 
@@ -742,10 +743,9 @@ kubectl delete cm drill2
 ### Практичний дрилл 3: змінні середовища
 
 ```bash
-found=$(kubectl get cm/drill3 pod/drill3 --ignore-not-found -o name) && [[ -z $found ]] && {
-kubectl create configmap drill3 --from-literal=DB_HOST=localhost --from-literal=DB_PORT=5432
+[[ ${cm3_made:-} == true ]] || kubectl create configmap drill3 --from-literal=DB_HOST=localhost --from-literal=DB_PORT=5432 && cm3_made=true
 
-cat << 'EOF' | kubectl apply -f -
+[[ ${cm3_made:-} == true && ${pod3_made:-} != true ]] && cat << 'EOF' | kubectl create -f - && pod3_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -760,10 +760,12 @@ spec:
         name: drill3
 EOF
 
+[[ ${pod3_made:-} == true ]] && {
 kubectl wait --for=condition=Ready pod/drill3 --timeout=30s
 kubectl logs drill3
-kubectl delete pod/drill3 cm/drill3
+kubectl delete pod/drill3 --ignore-not-found && pod3_made=false
 }
+[[ ${cm3_made:-} == true ]] && kubectl delete cm/drill3 --ignore-not-found && cm3_made=false
 ```
 
 <details>
@@ -776,10 +778,9 @@ kubectl delete pod/drill3 cm/drill3
 ### Практичний дрилл 4: монтування тому
 
 ```bash
-found=$(kubectl get cm/drill4 pod/drill4 --ignore-not-found -o name) && [[ -z $found ]] && {
-kubectl create configmap drill4 --from-literal=config.json='{"debug": true}'
+[[ ${cm4_made:-} == true ]] || kubectl create configmap drill4 --from-literal=config.json='{"debug": true}' && cm4_made=true
 
-cat << 'EOF' | kubectl apply -f -
+[[ ${cm4_made:-} == true && ${pod4_made:-} != true ]] && cat << 'EOF' | kubectl create -f - && pod4_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -798,10 +799,12 @@ spec:
       name: drill4
 EOF
 
+[[ ${pod4_made:-} == true ]] && {
 kubectl wait --for=condition=Ready pod/drill4 --timeout=30s
 kubectl logs drill4
-kubectl delete pod/drill4 cm/drill4
+kubectl delete pod/drill4 --ignore-not-found && pod4_made=false
 }
+[[ ${cm4_made:-} == true ]] && kubectl delete cm/drill4 --ignore-not-found && cm4_made=false
 ```
 
 <details>
@@ -814,12 +817,11 @@ kubectl delete pod/drill4 cm/drill4
 ### Практичний дрилл 5: монтування конкретного ключа
 
 ```bash
-found=$(kubectl get cm/drill5 pod/drill5 --ignore-not-found -o name) && [[ -z $found ]] && {
-kubectl create configmap drill5 \
+[[ ${cm5_made:-} == true ]] || kubectl create configmap drill5 \
   --from-literal=app.conf='main config' \
-  --from-literal=log.conf='log config'
+  --from-literal=log.conf='log config' && cm5_made=true
 
-cat << 'EOF' | kubectl apply -f -
+[[ ${cm5_made:-} == true && ${pod5_made:-} != true ]] && cat << 'EOF' | kubectl create -f - && pod5_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -841,10 +843,12 @@ spec:
         path: application.conf
 EOF
 
+[[ ${pod5_made:-} == true ]] && {
 kubectl wait --for=condition=Ready pod/drill5 --timeout=30s
 kubectl logs drill5
-kubectl delete pod/drill5 cm/drill5
+kubectl delete pod/drill5 --ignore-not-found && pod5_made=false
 }
+[[ ${cm5_made:-} == true ]] && kubectl delete cm/drill5 --ignore-not-found && cm5_made=false
 ```
 
 <details>
@@ -857,9 +861,8 @@ kubectl delete pod/drill5 cm/drill5
 ### Практичний дрилл 6: повний сценарій
 
 ```bash
-found=$(kubectl get cm/drill6-nginx pod/drill6 --ignore-not-found -o name) && [[ -z $found ]] && lab_dir=$(mktemp -d) && cd "$lab_dir" && {
 # Create nginx config
-cat << 'NGINX' > nginx.conf
+lab_dir=$(mktemp -d) && cd "$lab_dir" && cat << 'NGINX' > nginx.conf &&
 server {
     listen 8080;
     location / {
@@ -869,9 +872,9 @@ server {
 }
 NGINX
 
-kubectl create configmap drill6-nginx --from-file=nginx.conf
+{ [[ ${cm6_made:-} == true ]] || kubectl create configmap drill6-nginx --from-file=nginx.conf; } && cm6_made=true
 
-cat << 'EOF' | kubectl apply -f -
+[[ ${cm6_made:-} == true && ${pod6_made:-} != true ]] && cat << 'EOF' | kubectl create -f - && pod6_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -893,23 +896,25 @@ spec:
 EOF
 
 # Verify nginx loaded the mounted ConfigMap-backed config
+[[ ${pod6_made:-} == true ]] && {
 kubectl wait --for=condition=Ready pod/drill6 --timeout=30s
 kubectl exec drill6 -- nginx -T 2>&1 | grep -F "Custom Config Works!"
 
-kubectl delete pod/drill6 cm/drill6-nginx
+kubectl delete pod/drill6 --ignore-not-found && pod6_made=false
 }
+[[ ${cm6_made:-} == true ]] && kubectl delete cm/drill6-nginx --ignore-not-found && cm6_made=false
 ```
 
 <details>
 <summary>Нотатки до розв'язання</summary>
 
-Команда `nginx -T` виводить ефективну конфігурацію nginx, а збіг `grep` має надрукувати правило відповіді `Custom Config Works!` зі змонтованого файлу. Монтування `subPath` розміщує один ключ ConfigMap за шляхом файлу, якого очікує nginx, зберігаючи решту каталогу. Якщо ви зміните `nginx.conf` і перестворите ConfigMap, замініть також Под, бо файл `subPath` не оновлюється наживо.
+Команда `nginx -T` виводить ефективну конфігурацію nginx, а збіг `grep` має надрукувати правило відповіді `Custom Config Works!` зі змонтованого файлу. Монтування `subPath` розміщує один ключ ConfigMap за шляхом файлу, якого очікує nginx, зберігаючи решту каталогу. Якщо ви зміните `nginx.conf` і перестворите ConfigMap, замініть також Pod, бо файл `subPath` не оновлюється наживо.
 
 </details>
 
 ## Перевірка засвоєного
 
-> Коли ви видаляєте змішані типи ресурсів однією командою `kubectl delete`, використовуйте слеш-нотацію на кшталт `kubectl delete pod/drill3 cm/drill3`, щоб кожен аргумент називав і тип ресурсу, і об'єкт.
+> Коли ви видаляєте змішані типи ресурсів однією командою `kubectl delete`, використовуйте слеш-нотацію на кшталт `kubectl delete pod/NAME cm/NAME`, щоб кожен аргумент називав і тип ресурсу, і об'єкт. Видаляйте так лише ті ресурси, які ви створили самі.
 
 ## Джерела
 

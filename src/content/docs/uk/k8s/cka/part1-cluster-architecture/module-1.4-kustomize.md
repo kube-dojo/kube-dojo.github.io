@@ -610,10 +610,10 @@ kubectl diff -k webapp/overlays/prod/
 Застосовуйте лише після того, як рендеринг відповідає завданню. На CKA спершу створюйте простори імен, якщо оверлей їх очікує, а завдання їх не надає. Встановлення Kustomize `namespace: production` не створює автоматично об'єкт Namespace, якщо ви не включите ресурс Namespace.
 
 ```bash
-cd "${kz_dir:?}" && kubectl create namespace production && {
+cd "${kz_dir:?}" && { [[ ${prod_made:-} == true ]] || kubectl create namespace production; } && prod_made=true && {
 kubectl apply -k webapp/overlays/prod/
 kubectl get deploy,svc -n production
-kubectl delete namespace production
+kubectl delete namespace production --ignore-not-found && prod_made=false prod_applied=false
 }
 ```
 
@@ -1101,9 +1101,9 @@ kubectl apply --dry-run=server -k webapp/overlays/prod/
 ### Крок 13: застосуйте розробку й продакшен
 
 ```bash
-cd "${kz_dir:?}" && dev_made=false && prod_made=false && {
-kubectl create namespace development && dev_made=true && kubectl apply -k webapp/overlays/dev/
-kubectl create namespace production && prod_made=true && kubectl apply -k webapp/overlays/prod/
+cd "${kz_dir:?}" && {
+[[ ${dev_made:-} == true ]] || kubectl create namespace development && dev_made=true && kubectl apply -k webapp/overlays/dev/
+[[ ${prod_made:-} == true ]] || kubectl create namespace production && prod_made=true && kubectl apply -k webapp/overlays/prod/ && prod_applied=true
 }
 ```
 
@@ -1112,13 +1112,15 @@ kubectl create namespace production && prod_made=true && kubectl apply -k webapp
 ### Крок 14: перевірте стан кластера
 
 ```bash
-kubectl get deploy,svc,configmap -n development
-kubectl get deploy,svc,configmap -n production
+[[ ${dev_made:-} == true ]] && kubectl get deploy,svc,configmap -n development
+[[ ${prod_made:-} == true ]] && kubectl get deploy,svc,configmap -n production
 ```
 
 ```bash
+[[ ${prod_applied:-} == true ]] && {
 kubectl get deploy prod-webapp -n production -o jsonpath='{.spec.replicas}{"\n"}'
 kubectl get deploy prod-webapp -n production -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+}
 ```
 
 ### Крок 15: навмисно зламайте й виправте один оверлей
@@ -1145,8 +1147,8 @@ kubectl kustomize webapp/overlays/prod/
 ### Прибирання
 
 ```bash
-if [[ ${dev_made:-} == true ]]; then kubectl delete namespace development && dev_made=false; fi
-if [[ ${prod_made:-} == true ]]; then kubectl delete namespace production && prod_made=false; fi
+if [[ ${dev_made:-} == true ]]; then kubectl delete namespace development --ignore-not-found && dev_made=false; fi
+if [[ ${prod_made:-} == true ]]; then kubectl delete namespace production --ignore-not-found && prod_made=false prod_applied=false; fi
 rm -rf "${kz_dir:?}/webapp"
 ```
 
@@ -1191,9 +1193,9 @@ EOF
 
 kubectl kustomize drill-preview/
 kubectl get deploy preview-demo
-kubectl create -k drill-preview/ && {
+[[ ${preview_made:-} == true ]] || kubectl create -k drill-preview/ && preview_made=true && {
 kubectl get deploy preview-demo
-kubectl delete -k drill-preview/
+kubectl delete -k drill-preview/ --ignore-not-found && preview_made=false
 }
 rm -rf drill-preview
 }
