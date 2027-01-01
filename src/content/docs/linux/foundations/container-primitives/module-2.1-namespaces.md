@@ -117,8 +117,8 @@ Now compare your shell with PID 1 of the machine. On Ubuntu this is `systemd`:
 target_pid=1
 
 for ns in cgroup ipc mnt net pid time user uts; do
-  mine=$(readlink "/proc/$$/ns/$ns")
-  target=$(sudo readlink "/proc/$target_pid/ns/$ns")
+  mine=$(readlink "/proc/$$/ns/$ns") || break
+  target=$(sudo readlink "/proc/$target_pid/ns/$ns") || break
   if [ "$mine" = "$target" ]; then
     printf '%-7s shared     %s\n' "$ns" "$mine"
   else
@@ -179,7 +179,7 @@ sudo unshare --pid --fork ps -ef | tail -n 3
 sudo unshare --pid --fork --mount-proc ps -ef
 ```
 
-The first command prints processes of the host, although `ps` runs in a new PID namespace. The second prints one process: `ps` itself, with PID 1. `ps` [reads files in `/proc`](https://man7.org/linux/man-pages/man1/ps.1.html), and a `/proc` mount shows [the PID namespace of the process that mounted it](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). `--mount-proc` mounts a fresh one. `--fork` is needed because the new namespace applies to the children of `unshare` and not to `unshare` itself.
+The first command prints processes of the host, although `ps` runs in a new PID namespace. The second prints one process: `ps` itself, with PID 1. `ps` [reads files in `/proc`](https://man7.org/linux/man-pages/man1/ps.1.html), and a `/proc` mount shows [the PID namespace of the process that mounted it](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). `--mount-proc` mounts a fresh one. It does so in a new mount namespace, so the `/proc` of the host stays as it is. `--fork` is needed because the new namespace applies to the children of `unshare` and not to `unshare` itself.
 
 **Lesson advice.** Remember this example when a tool surprises you. A tool has namespaces of its own, and the files it reads belong to a view as well. If the two do not match, the output can be correct and still mislead you.
 
@@ -191,13 +191,15 @@ PID 1 has a special role in its namespace:
 - When it ends, [the kernel kills every other process in the namespace](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html).
 - It receives only signals for which it has installed a handler. This holds for signals from its own namespace and from outside. The exceptions are `SIGKILL` and `SIGSTOP` from an ancestor namespace.
 
-The last point can cause a fault. In an ordinary process without a handler, [the default action of `SIGTERM` ends the program](https://man7.org/linux/man-pages/man7/signal.7.html). As PID 1, the same program does not receive the signal. When Kubernetes stops a Pod, the runtime [sends TERM to the main process of each container](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), or the signal that the image names with `STOPSIGNAL`. After the grace period, which is 30 seconds by default, `SIGKILL` follows. So a PID 1 without a handler runs on until then, and has no chance to clean up. There are two repairs. One is a handler in the program. The other is a small init process that forwards signals and collects zombies: [`docker run --init`](https://docs.docker.com/reference/cli/docker/container/run/#init) adds one that is based on `tini`.
+The last point can cause a fault. In an ordinary process without a handler, [the default action of `SIGTERM` ends the program](https://man7.org/linux/man-pages/man7/signal.7.html). As PID 1, the same program does not receive the signal. When Kubernetes stops a Pod, the runtime [sends TERM to the main process of each container](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), or the signal that the image names with `STOPSIGNAL`. After the grace period, which is 30 seconds by default, `SIGKILL` follows. So a PID 1 without a handler runs on until then, and has no chance to clean up. To see whether a program catches `SIGTERM`, read the line `SigCgt` in `/proc/<pid>/status`. It is [a hexadecimal mask of the caught signals](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html). The lowest bit stands for signal 1, so `SIGTERM`, signal 15, has the value `0x4000`. For a mask `0000000000000002`, `echo $((0x0000000000000002 & 0x4000))` prints `0`: this program does not catch `SIGTERM`.
+
+There are two repairs. One is a handler in the program. The other is a small init process that forwards signals and collects zombies: [`docker run --init`](https://docs.docker.com/reference/cli/docker/container/run/#init) adds one that is based on `tini`.
 
 ## Network Namespaces: Interfaces, Routes, and Port Space
 
 A [network namespace](https://man7.org/linux/man-pages/man7/network_namespaces.7.html) has its own interfaces, addresses, routing tables, firewall rules, and port numbers. Two processes can both listen on TCP port 80 if they are in different network namespaces.
 
-A new network namespace has a loopback interface that is down. It does not have the network cards of the host, and its main routing table is empty. Something has to add a connection. Kubernetes uses plugins of the Container Network Interface (CNI) for this. The [`bridge` plugin](https://www.cni.dev/plugins/current/main/bridge/), for example, uses a pair of virtual Ethernet interfaces (`veth`). One end is in the container, and the other end is connected to a bridge on the host:
+A new network namespace has a loopback interface that is down. It does not have the network cards of the host, and its main routing table is empty. Something has to add a connection. Kubernetes uses plugins of the Container Network Interface (CNI) for this. The [`bridge` plugin](https://github.com/containernetworking/cni.dev/blob/main/content/plugins/current/main/bridge.md), for example, uses a pair of virtual Ethernet interfaces (`veth`). One end is in the container, and the other end is connected to a bridge on the host:
 
 ```mermaid
 flowchart TD
@@ -260,7 +262,7 @@ flowchart LR
     end
 ```
 
-Watch a mount that exists for one process only:
+A tmpfs is a filesystem in memory. Watch one that exists for a single process only:
 
 ```bash
 sudo unshare --mount sh -c 'mount -t tmpfs tmpfs /mnt; findmnt /mnt'
@@ -337,7 +339,7 @@ By default, an ID that has no mapping appears inside as [65534](https://man7.org
 
 **Lesson advice.** If a container shows files that belong to `nobody` for no clear reason, suspect the mapping.
 
-User namespaces have a price. If the Docker daemon uses [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), the kernel checks access to a bind mount with the mapped ID. So the mapped user needs access to such a directory. User namespaces that a user creates without privileges also [give an attacker a larger attack surface](https://documentation.ubuntu.com/release-notes/24.04/). Ubuntu 24.04 therefore restricts them with AppArmor. There, `unshare --user --map-root-user` without `sudo` can fail with `Operation not permitted`. That is a policy, not a broken kernel.
+User namespaces have a price. If the Docker daemon uses [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), the kernel checks access to a bind mount with the mapped ID. So the mapped user needs access to such a directory. Ubuntu 24.04 [restricts user namespaces that are created without privileges](https://docs.docker.com/engine/security/rootless/troubleshoot/). There, `unshare --user --map-root-user` without `sudo` can fail with `Operation not permitted`. That is a policy, not a broken kernel.
 
 > **Snapshot — as of 2027-01. Verify before you rely on it.** In Kubernetes, a Pod asks for a user namespace with `hostUsers: false`. The feature is [on by default since 1.33](https://kubernetes.io/blog/2025/04/25/userns-enabled-by-default/) and [stable since 1.36](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/). It needs a runtime that supports it, such as containerd 2.0, and in practice Linux 6.3 or later. It cannot be combined with `hostNetwork`, `hostPID`, or `hostIPC`. Kubernetes mounts volumes with an ID mapping, so files in a volume keep the owners that the container sees, and the ownership problem of `userns-remap` does not arise there. The filesystem of every volume must support such a mapping. [NFS does not](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#filesystem-support), and a Pod with an NFS volume does not start with `hostUsers: false`.
 
@@ -419,7 +421,7 @@ In a cluster where you have no access to the node, [`kubectl --context <CONTEXT>
 
 | Symptom | First boundary | Command on the host | What it can show |
 |---------|----------------|---------------------|------------------|
-| Container cannot reach a dependency | Network | `sudo nsenter -t "$PID" -n ip route` | A missing route, address, or interface |
+| Container cannot reach a dependency | Network | `sudo nsenter -t "$PID" -n ip route` | A missing route |
 | Sidecar does not find a file | Mount | `sudo findmnt --task "$PID"` | A missing volume or another mount path |
 | Application ignores termination | PID | `sudo grep -E 'NSpid\|SigCgt' "/proc/$PID/status"` | The process is PID 1; the mask of caught signals |
 | Unexpected hostname in logs | UTS | `sudo nsenter -t "$PID" -u hostname` | The name that the process sees |
@@ -435,15 +437,15 @@ A Pod is a group of one or more containers. They share some namespaces and keep 
 ```mermaid
 flowchart TD
     subgraph Pod["One Kubernetes pod"]
-        NetNs["Shared network namespace\none pod IP, one loopback, one port space"]
-        PodHostname["Same configured pod hostname\nUTS implementation not assumed"]
-        IpcNs["Shared pod IPC namespace\nordinary Linux pod"]
+        NetNs["Shared network namespace<br/>one pod IP, one loopback, one port space"]
+        PodHostname["Same configured pod hostname"]
+        IpcNs["Shared pod IPC namespace<br/>ordinary Linux pod"]
         subgraph AppContainer["app container"]
-            AppMnt["app mount namespace\napp image filesystem"]
+            AppMnt["app mount namespace<br/>app image filesystem"]
             AppPid["app PID namespace by default"]
         end
         subgraph SidecarContainer["sidecar container"]
-            SideMnt["sidecar mount namespace\nsidecar image filesystem"]
+            SideMnt["sidecar mount namespace<br/>sidecar image filesystem"]
             SidePid["sidecar PID namespace by default"]
         end
         NetNs --> AppContainer
@@ -501,7 +503,7 @@ spec:
     command: ["sh", "-c", "sleep 5; ps -ef; sleep 3600"]
 ```
 
-The log of `inspector` then lists the process of `app` as well, if `app` has started by then. The price is less isolation inside the Pod. Containers can read each other's files through `/proc/<pid>/root` and each other's environment variables as far as file permissions allow. The application is also no longer PID 1, which some programs require. Seeing a process is not yet the right to signal it: for that, [the sender needs the same UID or the capability `CAP_KILL`](https://man7.org/linux/man-pages/man2/kill.2.html).
+The log of `inspector` then lists the process of `app` as well, if `app` has started by then. The price is less isolation inside the Pod. Containers can read each other's files through `/proc/<pid>/root` and each other's environment variables, as far as the access checks of the kernel allow. The application is also no longer PID 1, which some programs require. Seeing a process is not yet the right to signal it: for that, [the sender needs the same UID or the capability `CAP_KILL`](https://man7.org/linux/man-pages/man2/kill.2.html).
 
 If you applied the two examples in a test cluster, remove them with `kubectl --context <CONTEXT> -n <NAMESPACE> delete pod <POD_NAME>`.
 
@@ -618,7 +620,9 @@ The suggestion can work, but it shares more than the task needs. The containers 
 <details>
 <summary>A service in a minimal image cannot reach an upstream address. On the node, <code>curl</code> to the same address works. You have <code>sudo</code> on the node and may not restart the container. Which commands do you run, in which order, and why not <code>nsenter --all</code>?</summary>
 
-Find the host PID through the runtime, and compare `/proc/$PID/ns/net` with your own link. If they differ, the test on the node says nothing about the container. Then run `sudo nsenter -t "$PID" -n ip -brief address`, the same with `ip route`, and with `curl` to the address. Now address, route, and connection come from the view that has the fault, while the programs come from the node. `--all` would also switch to the mount namespace of the container, where none of these programs exist.
+**Lesson advice.** Find the host PID through the runtime, and compare `/proc/$PID/ns/net` with your own link. Then run `sudo nsenter -t "$PID" -n ip -brief address`, the same with `ip route`, and with `curl` to the IP address.
+
+If the links differ, the test on the node does not show what the container can reach. With `-n`, the address, the route, and the connection come from the view that has the fault, while the programs come from the node. The file `/etc/resolv.conf` also comes from the node, so this `curl` does not test the name resolution of the container. `--all` would also switch to the mount namespace of the container, where none of these programs exist.
 </details>
 
 <details>
@@ -666,8 +670,8 @@ You take over a machine on which somebody has built containers by hand. In seven
 **Lesson advice.** Use a disposable Ubuntu 24.04 virtual machine with `sudo`, not a shared or production machine. An ordinary container is not enough, because creating these namespaces needs [the capability `CAP_SYS_ADMIN`](https://man7.org/linux/man-pages/man7/namespaces.7.html). Work in one Bash session, because later tasks reuse files and functions.
 
 ```bash
-unset -f in21 lab_pid lab_gone && if [ -f "${LAB:-}/.kubedojo-21" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
-else sudo true && ( m=0; for c in unshare nsenter lsns ip pgrep python3; do command -v "$c" >/dev/null || { echo "missing: $c" >&2; m=1; }; done; exit $m ) &&
+if [ -f "${LAB:-}/.kubedojo-21" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+else unset -f in21 lab_pid lab_gone; sudo true && ( m=0; for c in unshare nsenter lsns ip pgrep python3; do command -v "$c" >/dev/null || { echo "missing: $c" >&2; m=1; }; done; exit $m ) &&
   tmp=$(mktemp -d /tmp/ns-lab.XXXXXX) && { chmod 755 "$tmp" && cd -- "$tmp" && cat > idle.py <<'EOF' &&
 import signal
 import sys
@@ -687,6 +691,8 @@ EOF
 If the block prints `missing:` and the name of a program, install its Ubuntu package and run the block again. The packages are `util-linux` for `unshare`, `nsenter`, and `lsns`, `iproute2` for `ip`, `procps` for `pgrep`, and `python3`.
 
 `idle.py` is a program that does nothing until it gets a signal. The command lines of all long-running programs of this exercise begin with `python3 $LAB/`. So `lab_pid` can print the PID of one program, `lab_gone` can check that a program has ended, and the clean-up can find the programs of this run.
+
+To repeat a task, first end the program of the last try. For `idle.py mapped` in Task 5, this command does it: `in21 && sudo pkill -KILL -f "^python3 ${LAB//./\\.}/idle.py mapped"`. In another task, write the name from that task. In Task 6, write `service.py`.
 
 Later blocks start with `in21`, which checks Setup and enters `$LAB`; if a new terminal prints `in21: command not found`, set `LAB` to the printed path and define `in21`, `lab_pid`, and `lab_gone` from Setup again (or re-run Setup if the folder is gone).
 
@@ -717,9 +723,10 @@ The loop in "Inspecting Namespace Membership" compares two processes. You only n
 
 ```bash
 ns_diff() {
-  local ns; [ -n "$1" ] || return 1
+  local ns mine target; [ -n "$1" ] || return 1
   for ns in cgroup ipc mnt net pid time user uts; do
-    [ "$(readlink "/proc/$$/ns/$ns")" = "$(sudo readlink "/proc/$1/ns/$ns")" ] || echo "$ns"
+    mine=$(readlink "/proc/$$/ns/$ns") && target=$(sudo readlink "/proc/$1/ns/$ns") || return 1
+    [ "$mine" = "$target" ] || echo "$ns"
   done
 }
 
@@ -735,11 +742,11 @@ You see three types. The process still shares the other five with you, and among
 ( set -eo pipefail; in21; p=$(lab_pid "idle.py mystery"); ns_diff "$p" | diff - "$LAB/.mystery" && echo "all boundaries found" )
 ```
 
-If `diff` prints five lines with `<`, your function listed all eight types. This happens when it reads the links of the other process without `sudo`. If the check prints nothing, run `lab_pid "idle.py mystery"` alone: it must print one number.
+If `diff` prints five lines with `<`, your function listed all eight types. This can happen when it reads the links of the other process without `sudo` and compares your links with empty text. If the check prints nothing, run `lab_pid "idle.py mystery"` alone: it must print one number.
 
 ### Task 2: A Program That Will Not Stop
 
-**Goal:** Start `idle.py` as PID 1 of a new PID namespace. Prove with one line from the host that it has two process IDs. Predict what `SIGTERM` does to it, and test it. Then start it so that `SIGTERM` works. The program already has an option for that.
+**Goal:** Start `idle.py` with the name `stubborn` as PID 1 of a new PID namespace: `python3 "$LAB/idle.py" stubborn`. Prove with one line from the host that it has two process IDs. Predict what `SIGTERM` does to it, and test it. Then start it with the name `polite` and so that `SIGTERM` works. The program already has an option for that. The check finds your programs by these names.
 
 <details>
 <summary>Hint</summary>
@@ -790,7 +797,7 @@ If `both programs are gone` does not appear, check that `LAB` is set (see the no
 
 ### Task 3: The Name Is Gone. Is the Namespace?
 
-**Goal:** Create a named network namespace. Show its loopback interface before and after you switch it on, and show that it has no route in the `main` table. Start `idle.py` in it, and then delete the name. Predict first: does the namespace still exist? Prove your answer, and then make the namespace really disappear.
+**Goal:** Create a named network namespace. Show its loopback interface before and after you switch it on, and show that it has no route in the `main` table. Start `idle.py holder` in it, and store the number of its network namespace in the variable `net_id`. Then delete the name. Predict first: does the namespace still exist? Prove your answer, and then make the namespace really disappear.
 
 <details>
 <summary>Hint</summary>
@@ -838,11 +845,11 @@ in21 && [ -n "${net_id:-}" ] && list=$(sudo lsns -n -t net -o NS) && ! grep -w "
 echo "the namespace is gone"
 ```
 
-If a number appears, `sudo lsns -t net` shows which process still holds it. If nothing appears, `net_id` can be empty. The check needs this number, and the block reads it while `idle.py holder` still runs. To repeat the task, first end this process, and delete the name if it is still there.
+If a number appears, `sudo lsns -t net` shows which process still holds it. If nothing appears, `net_id` can be empty. The check needs this number, and the block reads it while `idle.py holder` still runs. To repeat the task, first end this program as described after Setup, and delete the name if it is still there.
 
 ### Task 4: One Path, Two Contents
 
-**Goal:** Create a directory `inbox` with a file `host.txt`. Start `idle.py` in a new mount namespace in which a tmpfs covers `inbox` and contains `box.txt`. Show both contents from the host, without `nsenter`. Predict first: what does `ls inbox` print in your shell, and what happened to `host.txt`?
+**Goal:** Create a directory `inbox` with a file `host.txt`. Start `idle.py tenant` in a new mount namespace in which a tmpfs covers `inbox` and contains `box.txt`. Show both contents from the host, without `nsenter`. Predict first: what does `ls inbox` print in your shell, and what happened to `host.txt`?
 
 <details>
 <summary>Hint</summary>
@@ -855,7 +862,7 @@ One command line can mount, write the file, and then become the program: `sh -c 
 
 ```bash
 ( set -e; in21
-mkdir inbox
+mkdir -p inbox
 echo "written on the host" > inbox/host.txt
 sudo -b unshare --mount sh -c "mount -t tmpfs tmpfs '$LAB/inbox' && echo 'written in the box' > '$LAB/inbox/box.txt' && exec python3 '$LAB/idle.py' tenant" > /dev/null 2>&1
 sleep 1
@@ -882,7 +889,7 @@ If your shell sees `box.txt`, the mount or the file was made outside the new nam
 
 ### Task 5: Root Without Power
 
-**Goal:** Start `idle.py` in a new user namespace. Map UID and GID 0 inside to 100000 outside, for 65536 IDs. Enter it as UID 0. Create a file there, and look at its owner from both sides. Then try to read `/etc/shadow` as this root. Predict both results first.
+**Goal:** Start `idle.py mapped` in a new user namespace. Map UID and GID 0 inside to 100000 outside, for 65536 IDs. Enter it as UID 0. Create the file `from-box` in a directory `drop` of your lab directory, and look at its owner from both sides. Then try to read `/etc/shadow` as this root. Predict both results first.
 
 <details>
 <summary>Hint</summary>
@@ -899,8 +906,8 @@ sudo -b unshare --user python3 "$LAB/idle.py" mapped > /dev/null 2>&1
 sleep 1
 pid=$(lab_pid "idle.py mapped")
 echo "0 100000 65536" | sudo tee "/proc/$pid/uid_map" "/proc/$pid/gid_map"
-mkdir -m 777 drop
-pid=$(lab_pid "idle.py mapped"); sudo nsenter -t "$pid" -U -S 0 -G 0 sh -c 'id -u; touch drop/from-box; ls -ln drop'
+mkdir -p -m 777 drop
+pid=$(lab_pid "idle.py mapped"); sudo nsenter -t "$pid" -U -S 0 -G 0 sh -c 'id -u && touch drop/from-box && ls -ln drop'
 ls -ln drop
 ! sudo nsenter -t "$pid" -U -S 0 -G 0 cat /etc/shadow && echo "refused"
 )
@@ -915,7 +922,7 @@ Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belo
 in21 && [ "$(stat -c %u:%g "$LAB/drop/from-box")" = "100000:100000" ] && echo "root inside, ordinary user outside"
 ```
 
-If `stat` finds no file, read what `nsenter` printed: `Invalid argument` means that the mapping was missing, so UID 0 did not exist inside and nothing ran. `tee: ... Operation not permitted` means that the mapping was already written: it can be set only once, so end the process and start again.
+If `stat` finds no file, read what `nsenter` printed: `Invalid argument` means that the mapping was missing, so UID 0 did not exist inside and nothing ran. `tee: ... Operation not permitted` means that the mapping was already written: it can be set only once, so end the process and start again, as described after Setup.
 
 ### Task 6: Three Unhealthy Services
 
@@ -1137,9 +1144,8 @@ If the word does not appear, run the clean-up again and read its messages. `rm: 
 - [`shm_overview(7)`: POSIX shared memory](https://man7.org/linux/man-pages/man7/shm_overview.7.html)
 - Processes and signals: [`clone(2)`](https://man7.org/linux/man-pages/man2/clone.2.html), [`kill(2)`](https://man7.org/linux/man-pages/man2/kill.2.html), [`wait(2)`](https://man7.org/linux/man-pages/man2/wait.2.html), [`signal(7)`](https://man7.org/linux/man-pages/man7/signal.7.html), [`ptrace(2)`](https://man7.org/linux/man-pages/man2/ptrace.2.html), and [`ps(1)`](https://man7.org/linux/man-pages/man1/ps.1.html)
 - [`unix(7)`: UNIX sockets](https://man7.org/linux/man-pages/man7/unix.7.html), [`systemd.exec(5)`](https://man7.org/linux/man-pages/man5/systemd.exec.5.html), and [the user `nobody` in systemd](https://github.com/systemd/systemd/blob/main/docs/UIDS-GIDS.md)
-- [OCI runtime configuration](https://github.com/opencontainers/runtime-spec/blob/main/config.md), [CNI `bridge` plugin](https://www.cni.dev/plugins/current/main/bridge/), and [RFC 5424: the hostname in a log message](https://www.rfc-editor.org/rfc/rfc5424.html)
-- [Ubuntu 24.04 release notes: unprivileged user namespaces](https://documentation.ubuntu.com/release-notes/24.04/)
-- Docker: [containers as processes](https://docs.docker.com/engine/containers/run/), [containers and virtual machines](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/), [volumes](https://docs.docker.com/engine/storage/volumes/), [`--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), and [the daemon socket](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
+- [OCI runtime configuration](https://github.com/opencontainers/runtime-spec/blob/main/config.md), [CNI `bridge` plugin](https://github.com/containernetworking/cni.dev/blob/main/content/plugins/current/main/bridge.md), and [RFC 5424: the hostname in a log message](https://www.rfc-editor.org/rfc/rfc5424.html)
+- Docker: [containers as processes](https://docs.docker.com/engine/containers/run/), [containers and virtual machines](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/), [volumes](https://docs.docker.com/engine/storage/volumes/), [`--init`](https://docs.docker.com/reference/cli/docker/container/run/#init), [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), [user namespaces on Ubuntu 24.04](https://docs.docker.com/engine/security/rootless/troubleshoot/), and [the daemon socket](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
 - Kubernetes 1.35: [Pod networking and IPC](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-networking), [Pod termination](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination), [shared process namespace](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/share-process-namespace/), [Pod Security Standards](https://v1-35.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline), [security features of the Linux kernel](https://v1-35.docs.kubernetes.io/docs/concepts/security/linux-kernel-security-constraints/), and [the fields of a Pod](https://v1-35.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/)
 - Kubernetes: [user namespaces](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/), [their default since 1.33](https://kubernetes.io/blog/2025/04/25/userns-enabled-by-default/), [mount propagation](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation), [shared volumes](https://kubernetes.io/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume/), and [ephemeral debug containers](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container)
 
