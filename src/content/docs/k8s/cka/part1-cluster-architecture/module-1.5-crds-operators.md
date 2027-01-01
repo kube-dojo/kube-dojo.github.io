@@ -343,10 +343,10 @@ Run [Setup](#setup) for a fresh kind cluster, then paste this whole block in the
   [[ -z $found ]] || { printf 'Already present:\n%s\n' "$found" >&2; exit 1; }
   cm_lab create -f "$manifest" || exit 1
   cm_lab get crd -o name
-)
+) || { echo 'cert-manager install stopped. If no error is shown above, run Setup in this shell first.' >&2; false; }
 ```
 
-Expect six CRDs, including `certificates.cert-manager.io` and `issuers.cert-manager.io`. [Check controller readiness](#installing-and-configuring-an-operator), then run [Cleanup](#cleanup) before starting the main exercise. If any check fails or an object already exists, stop. Creation can also fail partway through. Use Cleanup only for the cluster you just created, then start fresh. Never retry with `apply`.
+Expect six CRDs, including `certificates.cert-manager.io` and `issuers.cert-manager.io`. [Check controller readiness](#installing-and-configuring-an-operator), then run [Cleanup](#cleanup) before starting the main exercise. If any check fails or an object already exists, stop. Creation can also fail partway through. Use Cleanup only for the cluster you just created, then start fresh. Never retry with `apply`. Only `crdlab` reaches the new cluster. Plain `kubectl` still uses the cluster you had before, so read the plain `kubectl` examples on this page without running them there.
 
 The `Certificate` object below is a useful example because the custom resource is short while the actual workflow is not. A controller may need to create CertificateRequests, solve ACME challenges, update status conditions, handle retries, and write a Secret only after successful issuance.
 
