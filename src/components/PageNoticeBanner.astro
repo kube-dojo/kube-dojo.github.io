@@ -1,0 +1,84 @@
+---
+/**
+ * PageNoticeBanner — route-based page notice rendered directly under the page
+ * title by PageTitle.astro (`src/data/page-notices.ts`).
+ *
+ * Uses the amber warning palette from RevisionBanner.astro for high contrast in
+ * both light and dark themes, reflows cleanly at 390 px, and exposes an `aside`
+ * landmark labelled by its heading for screen readers. Zero JavaScript and zero
+ * analytics.
+ */
+interface Props {
+  heading: string;
+  paragraphs: readonly string[];
+}
+
+const { heading, paragraphs } = Astro.props;
+---
+
+<aside
+  class="kd-page-notice"
+  data-page-notice
+  aria-labelledby="kd-page-notice-heading"
+>
+  <h2 id="kd-page-notice-heading" class="kd-page-notice-heading">
+    <span class="kd-page-notice-icon" aria-hidden="true">&#9888;</span>
+    <span>{heading}</span>
+  </h2>
+  {paragraphs.map((paragraph) => (
+    <p class="kd-page-notice-text">{paragraph}</p>
+  ))}
+</aside>
+
+<style>
+  .kd-page-notice {
+    box-sizing: border-box;
+    max-width: 100%;
+    background: linear-gradient(135deg, #4A3300 0%, #6B4A00 100%);
+    border: 1px solid rgba(255, 179, 0, 0.35);
+    border-left: 4px solid #FFB300;
+    border-radius: 8px;
+    padding: 0.875rem 1.125rem;
+    margin: 0.75rem 0 1.25rem;
+    color: #FFF8E1;
+    overflow-wrap: break-word;
+  }
+  .kd-page-notice-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    border: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #FFE082;
+  }
+  .kd-page-notice-icon {
+    color: #FFB300;
+    font-size: 1.125rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .kd-page-notice-text {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: #FFF8E1;
+  }
+  .kd-page-notice-text + .kd-page-notice-text {
+    margin-top: 0.5rem;
+  }
+  @media (max-width: 30rem) {
+    .kd-page-notice {
+      padding: 0.75rem 0.875rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .kd-page-notice {
+      border: 2px solid CanvasText;
+      border-left-width: 4px;
+    }
+  }
+</style>
