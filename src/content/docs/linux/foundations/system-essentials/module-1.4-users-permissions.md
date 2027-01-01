@@ -158,10 +158,7 @@ Every file has three classes with the bits read (`r`), write (`w`), and execute 
 ( set -e
 PERM_DIR=$(mktemp -d /tmp/perms-demo.XXXXXXXX)
 [[ $PERM_DIR == /tmp/perms-demo.???????? && -d $PERM_DIR ]] && (( BASH_SUBSHELL )) && trap '[[ ${PERM_DIR:-} == /tmp/perms-demo.???????? && -d $PERM_DIR ]] && rm -rf -- "$PERM_DIR"' EXIT && trap 'exit 1' INT TERM
-echo hello > "${PERM_DIR:?Run the whole block}/note"
-chmod 077 "${PERM_DIR:?Run the whole block}/note"
-cat "${PERM_DIR:?Run the whole block}/note" || true
-)
+echo hello > "${PERM_DIR:?Run the whole block}/note"; chmod 077 "${PERM_DIR:?Run the whole block}/note"; cat "${PERM_DIR:?Run the whole block}/note" || true )
 ```
 
 `cat` prints `Permission denied`. The bits of the file would let everybody else read it. You are refused, because you are the owner and the owner class is empty.
@@ -205,8 +202,7 @@ PERM_DIR=$(mktemp -d /tmp/perms-umask.XXXXXXXX)
 [[ $PERM_DIR == /tmp/perms-umask.???????? && -d $PERM_DIR ]] && (( BASH_SUBSHELL )) && trap '[[ ${PERM_DIR:-} == /tmp/perms-umask.???????? && -d $PERM_DIR ]] && rm -rf -- "$PERM_DIR"' EXIT && trap 'exit 1' INT TERM
 (umask 022 && touch "${PERM_DIR:?Run the whole block}/open" && mkdir "${PERM_DIR:?Run the whole block}/open-dir")
 (umask 077 && touch "${PERM_DIR:?Run the whole block}/private" && mkdir "${PERM_DIR:?Run the whole block}/private-dir")
-ls -l "${PERM_DIR:?Run the whole block}"
-)
+ls -l "${PERM_DIR:?Run the whole block}" )
 ```
 
 With `022` you get `644` and `755`, with `077` you get `600` and `700`. The parentheses start a subshell, so your own shell keeps its `umask`. The value belongs to a process, like the groups. This is why a shared directory works for one colleague and not for another: they have different `umask` values. ([umask(2)](https://man7.org/linux/man-pages/man2/umask.2.html))
@@ -226,20 +222,14 @@ An ACL brings one new idea, the **mask**. It is the upper limit for all named us
 ```bash
 acl_setup() {
   if [[ -v ACL_DIR ]]; then echo "Run the clean-up block below first, or open a new terminal" >&2; return 1; fi
-  local dir; dir=$(mktemp -d /tmp/perms-acl.XXXXXXXX) && [[ $dir == /tmp/perms-acl.???????? && -d $dir ]] || return 1
-  ACL_DIR=$dir
+  local dir; dir=$(mktemp -d /tmp/perms-acl.XXXXXXXX) && [[ $dir == /tmp/perms-acl.???????? && -d $dir ]] || return 1; ACL_DIR=$dir
   acl_lab() { [[ ${ACL_DIR:-} == /tmp/perms-acl.???????? && -d $ACL_DIR && ! -L $ACL_DIR ]] || { echo "ACL demo directory missing; run the first block" >&2; return 1; }; if (( $# )); then "$@"; fi; }
 }
-acl_setup &&
-  acl_lab chmod 755 "$ACL_DIR" &&
-  (acl_lab && echo hello > "$ACL_DIR/report") &&
-  acl_lab chmod 640 "$ACL_DIR/report" &&
-  acl_lab setfacl -m u:nobody:rw "$ACL_DIR/report" &&
-  acl_lab ls -l "$ACL_DIR/report" &&
-  acl_lab sudo -u nobody sh -c 'echo one >> "$1/report"' _ "$ACL_DIR" && echo "write works" &&
-  acl_lab chmod 640 "$ACL_DIR/report" &&
-  acl_lab getfacl -p "$ACL_DIR/report" &&
-  acl_lab && { sudo -u nobody sh -c 'echo two >> "$1/report"' _ "$ACL_DIR" || echo "write refused"; }
+acl_setup && acl_lab chmod 755 "${ACL_DIR:?}" && (acl_lab && echo hello > "${ACL_DIR:?}/report") &&
+  acl_lab chmod 640 "${ACL_DIR:?}/report" && acl_lab setfacl -m u:nobody:rw "${ACL_DIR:?}/report" && acl_lab ls -l "${ACL_DIR:?}/report" &&
+  acl_lab sudo -u nobody sh -c 'echo one >> "$1/report"' _ "${ACL_DIR:?}" && echo "write works" &&
+  acl_lab chmod 640 "${ACL_DIR:?}/report" && acl_lab getfacl -p "${ACL_DIR:?}/report" &&
+  acl_lab && { sudo -u nobody sh -c 'echo two >> "$1/report"' _ "${ACL_DIR:?}" || echo "write refused"; }
 ```
 
 After `setfacl`, `ls -l` shows `-rw-rw----+`. The `+` says that there is an ACL, and the `rw-` in the middle is the mask. The second `chmod 640` looks like a change that changes nothing, but it sets the mask to `r--`. `getfacl` shows the result:
@@ -255,9 +245,9 @@ other::---
 The entry for `nobody` still says `rw-`. The comment `#effective` tells the truth. Repair the mask, not the entry, and remove the example:
 
 ```bash
-acl_lab setfacl -m m::rw "$ACL_DIR/report" &&
-  acl_lab sudo -u nobody sh -c 'echo two >> "$1/report"' _ "$ACL_DIR" && echo "write works again" &&
-  acl_lab rm -rf -- "$ACL_DIR" && unset ACL_DIR
+acl_lab setfacl -m m::rw "${ACL_DIR:?}/report" &&
+  acl_lab sudo -u nobody sh -c 'echo two >> "$1/report"' _ "${ACL_DIR:?}" && echo "write works again" &&
+  acl_lab rm -rf -- "${ACL_DIR:?}" && unset ACL_DIR && unset -f acl_lab
 ```
 
 **Pause and predict:** On another file, `ls -l` shows `-rw-rw-r--+`. A user who belongs only to the owning group cannot write. The colleague says: "The group has `rw-`, so it must be AppArmor." Which command do you run first, and what do you expect to see?
@@ -584,32 +574,43 @@ You look after a machine that a small team shares. Users report refusals, and a 
 
 **Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. A container is not enough, because Task 1 needs a running systemd. Do not use a machine that you need. If you can take a snapshot, take one now: going back to it is the complete reset.
 
-The setup installs three small packages and creates four accounts without a password, two groups, and the directory `/srv/kd-lab`. Two later tasks add one file each in `/etc/sudoers.d` and `/etc/pam.d`, both under a name of their own. Open a new terminal for this exercise and close it after Clean Up. If a later command prints `kd_do: command not found` or `kd_k8s: command not found`, run this setup block in the same terminal first. It stops without a change if one of the names is already in use:
+The setup installs three small packages and creates four accounts without a password, two groups, and the directory `/srv/kd-lab`. Two later tasks add one file each in `/etc/sudoers.d` and `/etc/pam.d`, both under a name of their own. Open a new terminal for this exercise and close it after Clean Up. Only a setup that succeeds defines `kd_do` for this terminal and pins it to a random run number in `/srv/kd-lab/.run`. If a later command prints `kd_do: command not found` or `kd_k8s: command not found`, start from this setup block in the same terminal. It stops without a change if any account, group, path, or `kd-report.service` unit (loaded or installed) is already in use:
 
 ```bash
+unset -f kd_do kd_k8s try unlock 2>/dev/null || true; unset KD_RUN
 kd_in_use() {
-  getent passwd kdamy kdben kdsvc kdeve
-  getent group kdteam kdreports kdamy kdben kdsvc kdeve
-  sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null
-  systemctl list-units --all --plain --no-legend kd-report.service
+  local out rc
+  out=$(getent passwd kdamy kdben kdsvc kdeve); rc=$?; [ "$rc" -eq 0 -o "$rc" -eq 2 ] || return 1; [ -n "$out" ] && printf '%s\n' "$out"
+  out=$(getent group kdteam kdreports kdamy kdben kdsvc kdeve); rc=$?; [ "$rc" -eq 0 -o "$rc" -eq 2 ] || return 1; [ -n "$out" ] && printf '%s\n' "$out"
+  out=$(sudo sh -c 'for p; do if [ -e "$p" ] || [ -L "$p" ]; then printf "%s\n" "$p"; fi; done' _ /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam) || return 1; [ -n "$out" ] && printf '%s\n' "$out"
+  out=$(systemctl list-units --all --plain --no-legend kd-report.service) || return 1; [ -n "$out" ] && printf '%s\n' "$out"
+  out=$(systemctl list-unit-files --plain --no-legend) || return 1; grep -E '^kd-report\.service[[:space:]]' <<< "$out" || true
 }
-kd_do() { [ -e /srv/kd-lab.created ] || { echo "STOP: run the setup of the exercise first." >&2; return 1; }; sudo "$@"; }
-kd_k8s() { [ -e /srv/kd-lab/cluster.created ] || { echo "STOP: this lab has no cluster of its own. Create it first." >&2; return 1; }; "$@"; }
-if [ -n "$(kd_in_use)" ]; then
-  echo "STOP: these names are already in use. If they come from this lab, run Clean Up first."
-  kd_in_use
-elif ! { sudo apt-get update && sudo apt-get install -y acl netcat-openbsd pamtester; }; then
-  echo "STOP: the packages could not be installed. No account was created."
-else
-  out=$(kd_in_use) && [ -z "$out" ] && sudo touch /srv/kd-lab.created &&
-  kd_do groupadd kdteam &&
-  kd_do groupadd kdreports &&
-  ( for u in kdamy kdben kdsvc kdeve; do kd_do useradd --no-create-home --shell /bin/bash "$u" || exit 1; done ) &&
-  kd_do usermod -aG kdteam kdamy &&
-  kd_do usermod -aG kdteam kdben &&
-  kd_do install -d -m 755 /srv/kd-lab &&
+kd_setup() {
+  local used run _kd_ok=0; unset -f kd_do kd_k8s try unlock 2>/dev/null || true; unset KD_RUN
+  sudo -v || { echo "STOP: sudo is required. Nothing was changed."; return 1; }
+  used=$(kd_in_use) || { echo "STOP: could not check existing names. Nothing was changed."; return 1; }
+  [ -z "$used" ] || { echo "STOP: these names are already in use. Restore from a snapshot or use another machine."; printf '%s\n' "$used"; return 1; }; _kd_ok=1
+  ( [[ ${_kd_ok:-} == 1 ]] && sudo apt-get update && sudo apt-get install -y acl netcat-openbsd pamtester ) || { echo "STOP: the packages could not be installed. No account was created."; return 1; }
+  used=$(kd_in_use) && [ -z "$used" ] || { echo "STOP: these names are already in use. Restore from a snapshot or use another machine."; printf '%s\n' "$used"; return 1; }
+  run=$(od -An -tx1 -N4 /dev/urandom | tr -d ' \n'); [[ $run =~ ^[0-9a-f]{8}$ ]] || { echo "STOP: could not create a run number."; return 1; }
+  ( set -e; ok=0; _kd_s() { [[ ${run:-} =~ ^[0-9a-f]{8}$ ]] || return 1; sudo "$@"; }; _kd_rec() { printf '%s\n' "$1" | _kd_s tee -a /srv/kd-lab/.owned > /dev/null; }
+    _kd_rb() { if [ "$ok" -eq 1 ]; then return 0; fi; if [ ! -f /srv/kd-lab/.owned ] || [ "$(cat /srv/kd-lab/.run 2>/dev/null)" != "$run" ]; then return 0; fi
+      while IFS=: read -r k n; do if [ "$k" = user ]; then _kd_s userdel "$n" 2>/dev/null || true; fi; done < /srv/kd-lab/.owned
+      while IFS=: read -r k n; do if [[ $k == group || $k == user ]]; then _kd_s groupdel "$n" 2>/dev/null || true; fi; done < /srv/kd-lab/.owned
+      if grep -qxF dir:/srv/kd-lab /srv/kd-lab/.owned 2>/dev/null; then _kd_s rm -rf /srv/kd-lab 2>/dev/null || true; fi; }
+    trap '_kd_rb' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+    _kd_s install -d -m 755 /srv/kd-lab; printf '%s\n' "$run" | _kd_s tee /srv/kd-lab/.run > /dev/null; _kd_rec dir:/srv/kd-lab
+    _kd_s groupadd kdteam; _kd_rec group:kdteam; _kd_s groupadd kdreports; _kd_rec group:kdreports
+    for u in kdamy kdben kdsvc kdeve; do _kd_s useradd --no-create-home --shell /bin/bash "${u:?}"; _kd_rec "user:$u"; done
+    _kd_s usermod -aG kdteam kdamy; _kd_s usermod -aG kdteam kdben; ok=1 )
+  if [ $? -ne 0 ]; then echo "STOP: setup failed and rolled back what it created."; return 1; fi
+  KD_RUN=$run
+  kd_do() { [[ ${KD_RUN:-} =~ ^[0-9a-f]{8}$ && -d /srv/kd-lab && ! -L /srv/kd-lab && -f /srv/kd-lab/.run && ! -L /srv/kd-lab/.run && $(cat /srv/kd-lab/.run 2>/dev/null) == "$KD_RUN" ]] || { echo "STOP: run the setup of the exercise first." >&2; return 1; }
+    if [[ ${1:-} == systemctl || ( ${1:-} == journalctl && $* == *kd-report* ) ]] && ! grep -qxF "service:kd-report.service" /srv/kd-lab/.owned 2>/dev/null; then echo "STOP: kd-report was not created by this run." >&2; return 1; fi; sudo "$@"; }
   echo "setup finished"
-fi
+}
+kd_setup
 ```
 
 | Account | Who it is | Groups |
@@ -618,7 +619,7 @@ fi
 | `kdsvc` | A service account | None at first |
 | `kdeve` | A user who must not see anything | None |
 
-Run a command as one of them with `sudo -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup: if `ls /srv/kd-lab.created` does not find the file, run the setup first, because the clean-up looks for this file. If you stop in the middle, lose the terminal, or want to repeat a task, run Clean Up and start again from here. A task does not write anything if this setup did not run, or if its directory exists already.
+Run a command as one of them with `kd_do -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup in the current terminal. If you lose the terminal, restore the virtual machine from your snapshot before starting over; if this terminal still has an active run, run Clean Up before starting again. A task does not write anything if this setup did not run, or if its directory exists already.
 
 ### Task 1: The Service That Still Cannot Read
 
@@ -628,10 +629,8 @@ The service `kd-report` runs as `kdsvc` and must read `/srv/kd-lab/report/plan.t
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-elif kd_do mkdir -m 755 /srv/kd-lab/report; then
-  kd_do tee /srv/kd-lab/report/run.sh > /dev/null <<'EOF'
+if kd_do mkdir -m 755 /srv/kd-lab/report; then
+  kd_do tee /srv/kd-lab/report/run.sh > /dev/null <<'EOF' &&
 #!/bin/bash
 while true; do
   if cat /srv/kd-lab/report/plan.txt > /dev/null 2>&1; then
@@ -642,12 +641,10 @@ while true; do
   sleep 1
 done
 EOF
-  kd_do chmod 755 /srv/kd-lab/report/run.sh
-  echo "the plan" | kd_do tee /srv/kd-lab/report/plan.txt > /dev/null
-  kd_do chown root:kdreports /srv/kd-lab/report/plan.txt
-  kd_do chmod 640 /srv/kd-lab/report/plan.txt
-  kd_do systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh
-  kd_do usermod -aG kdreports kdsvc
+  kd_do chmod 755 /srv/kd-lab/report/run.sh && { echo "the plan" | kd_do tee /srv/kd-lab/report/plan.txt > /dev/null; } &&
+  kd_do chown root:kdreports /srv/kd-lab/report/plan.txt && kd_do chmod 640 /srv/kd-lab/report/plan.txt &&
+  kd_do systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh &&
+  { echo "service:kd-report.service" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; } && kd_do usermod -aG kdreports kdsvc
 fi
 ```
 </details>
@@ -656,8 +653,8 @@ See the symptom. The last line of the log says `report: failed`. Note the rights
 
 ```bash
 sleep 2
-sudo journalctl -u kd-report -n 1 -o cat --no-pager
-ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
+kd_do journalctl -u kd-report -n 1 -o cat --no-pager
+kd_do ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
 ```
 
 **Goal:** Explain with two pieces of evidence that contradict each other why the service fails. Then repair it. Do not change the file, the directory, or any group.
@@ -665,25 +662,25 @@ ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
 <details>
 <summary>Hint</summary>
 
-The administrator asked the database. Which question did nobody ask? You get the PID of the service with `systemctl show -p MainPID --value kd-report`.
+The administrator asked the database. Which question did nobody ask? You get the PID of the service with `kd_do systemctl show -p MainPID --value kd-report`.
 </details>
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-id kdsvc
-pid=$(systemctl show -p MainPID --value kd-report)
-grep -E '^(Uid|Groups):' "/proc/$pid/status"
-getent group kdreports
+kd_do id kdsvc
+pid=$(kd_do systemctl show -p MainPID --value kd-report)
+kd_do grep -E '^(Uid|Groups):' "/proc/${pid:?}/status"
+kd_do getent group kdreports
 ```
 
 `id` lists `kdreports`. The process does not have the number of this group in its `Groups` line. It started before the change and keeps the list from its start. The file is correct, and so is the group. The process is out of date, so restart it. You can see the change in its new PID and its new list:
 
 ```bash
 kd_do systemctl restart kd-report
-pid=$(systemctl show -p MainPID --value kd-report)
-grep -E '^Groups:' "/proc/$pid/status"
+pid=$(kd_do systemctl show -p MainPID --value kd-report)
+kd_do grep -E '^Groups:' "/proc/${pid:?}/status"
 ```
 </details>
 
@@ -691,9 +688,9 @@ grep -E '^Groups:' "/proc/$pid/status"
 
 ```bash
 sleep 2
-sudo journalctl -u kd-report -n 1 -o cat --no-pager
-ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
-sudo -u kdeve cat /srv/kd-lab/report/plan.txt 2>/dev/null || echo "kdeve refused"
+kd_do journalctl -u kd-report -n 1 -o cat --no-pager
+kd_do ls -ld /srv/kd-lab/report /srv/kd-lab/report/plan.txt
+kd_do true && { kd_do -u kdeve cat /srv/kd-lab/report/plan.txt 2>/dev/null || echo "kdeve refused"; }
 ```
 
 If it still says `failed`, collect both pieces of evidence again. If a line from `ls` has changed, even by a `+` at its end, you changed the file and not the cause. Take that back first.
@@ -706,19 +703,17 @@ The account `kdamy` must be able to read three files. Each attempt ends with the
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-elif kd_do mkdir -m 755 /srv/kd-lab/cases; then
+if kd_do mkdir -m 755 /srv/kd-lab/cases; then
   set -- $(shuf -e 1 2 3)
   for c in a b c; do
     dir=/srv/kd-lab/cases/$c/data
-    kd_do mkdir -m 755 "/srv/kd-lab/cases/$c" "${dir:?}"
-    echo "content of $c" | kd_do tee "${dir:?}/file.txt" > /dev/null
+    kd_do mkdir -m 755 "/srv/kd-lab/cases/$c" "${dir:?}" &&
+    { echo "content of $c" | kd_do tee "${dir:?}/file.txt" > /dev/null; } &&
     case $1 in
-      1) kd_do chmod 644 "${dir:?}/file.txt"; kd_do chmod 750 "${dir:?}" ;;
-      2) kd_do setfacl -m u:kdamy:r "${dir:?}/file.txt"; kd_do chmod 600 "${dir:?}/file.txt" ;;
-      3) kd_do chown kdamy:kdteam "${dir:?}/file.txt"; kd_do chmod 040 "${dir:?}/file.txt" ;;
-    esac
+      1) kd_do chmod 644 "${dir:?}/file.txt" && kd_do chmod 750 "${dir:?}" ;;
+      2) kd_do setfacl -m u:kdamy:r "${dir:?}/file.txt" && kd_do chmod 600 "${dir:?}/file.txt" ;;
+      3) kd_do chown kdamy:kdteam "${dir:?}/file.txt" && kd_do chmod 040 "${dir:?}/file.txt" ;;
+    esac || break
     shift
   done
 fi
@@ -728,7 +723,7 @@ fi
 See the symptom:
 
 ```bash
-for c in a b c; do sudo -u kdamy cat "/srv/kd-lab/cases/$c/data/file.txt" || true; done
+kd_do true && for c in a b c; do kd_do -u kdamy cat "/srv/kd-lab/cases/$c/data/file.txt" || true; done
 ```
 
 **Goal:** For each file, name the rule that refuses `kdamy` and the line of output that proves it. Then make the smallest change that lets `kdamy` read. `kdeve` must stay out of all three.
@@ -742,18 +737,18 @@ Follow the diagram of the gates. Can `kdamy` pass every directory? Which class d
 <details>
 <summary>Hint 2: commands</summary>
 
-`sudo namei -l FILE` answers the first question. `sudo getfacl -p FILE` answers the other two: look at the `# owner:` line, at the entry for `kdamy`, and at the comment `#effective`.
+`kd_do namei -l FILE` answers the first question. `kd_do getfacl -p FILE` answers the other two: look at the `# owner:` line, at the entry for `kdamy`, and at the comment `#effective`.
 </details>
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-for c in a b c; do
+kd_do true && for c in a b c; do
   f=/srv/kd-lab/cases/$c/data/file.txt
   echo "=== $c"
-  sudo namei -l "$f"
-  sudo getfacl -p "$f"
+  kd_do namei -l "$f"
+  kd_do getfacl -p "$f"
 done
 ```
 
@@ -761,22 +756,20 @@ Your order differs, but you find these three:
 
 | Evidence | Rule | Smallest repair |
 |---|---|---|
-| `namei` shows `drwxr-x--- root root data`. The file itself is `644`. | No search permission on a directory of the path | Give the directory to the group of `kdamy`: `sudo chgrp kdteam DIR` |
-| `user:kdamy:r--  #effective:---` | The mask cuts the ACL entry | Raise the mask to read: `sudo setfacl -m m::r FILE` |
-| `# owner: kdamy` and `user::---`, although the group may read | The owner class is chosen, and it is empty | `sudo chmod u+r FILE` |
+| `namei` shows `drwxr-x--- root root data`. The file itself is `644`. | No search permission on a directory of the path | Give the directory to the group of `kdamy`: `kd_do chgrp kdteam DIR` |
+| `user:kdamy:r--  #effective:---` | The mask cuts the ACL entry | Raise the mask to read: `kd_do setfacl -m m::r FILE` |
+| `# owner: kdamy` and `user::---`, although the group may read | The owner class is chosen, and it is empty | `kd_do chmod u+r FILE` |
 
 Opening the directory with `chmod 755` would also help `kdamy`. But the file is `644`, so `kdeve` could read it as well. These commands apply each repair to the case whose evidence asks for it:
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-else
+if kd_do true; then
   for c in a b c; do
     dir=/srv/kd-lab/cases/$c/data
     f=$dir/file.txt
-    if ! sudo -u kdamy test -x "$dir"; then
+    if ! kd_do -u kdamy test -x "$dir"; then
       kd_do chgrp kdteam "${dir:?}"
-    elif sudo getfacl -p "$f" | grep -q '^user:kdamy:.*#effective:---'; then
+    elif kd_do getfacl -p "$f" | grep -q '^user:kdamy:.*#effective:---'; then
       kd_do setfacl -m m::r "${f:?}"
     else
       kd_do chmod u+r "${f:?}"
@@ -789,12 +782,12 @@ fi
 **Check:** you need `kdamy reads only, kdeve refused` three times.
 
 ```bash
-for c in a b c; do
+kd_do true && for c in a b c; do
   f=/srv/kd-lab/cases/$c/data/file.txt
   amy=refused; eve=refused
-  sudo -u kdamy cat "$f" > /dev/null 2>&1 && amy="reads only"
-  sudo -u kdamy test -w "$f" && amy="reads and writes"
-  sudo -u kdeve cat "$f" > /dev/null 2>&1 && eve=reads
+  kd_do -u kdamy cat "$f" > /dev/null 2>&1 && amy="reads only"
+  kd_do -u kdamy test -w "$f" && amy="reads and writes"
+  kd_do -u kdeve cat "$f" > /dev/null 2>&1 && eve=reads
   echo "$c: kdamy $amy, kdeve $eve"
 done
 ```
@@ -824,11 +817,9 @@ Two requirements are about files that do not exist yet. Only one of the tools in
 A plain `2770` directory misses the first two requirements. With `umask 077`, a new file gets mode `600`, so the colleague is refused. And `kdsvc` is not in the team, so it cannot enter. A default ACL solves both:
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-elif kd_do install -d -o root -g kdteam -m 2770 /srv/kd-lab/share; then
-  kd_do setfacl -m u:kdsvc:rx,d:g::rwx,d:u:kdsvc:rx,d:o::- /srv/kd-lab/share
-  getfacl -p /srv/kd-lab/share
+if kd_do install -d -o root -g kdteam -m 2770 /srv/kd-lab/share; then
+  kd_do setfacl -m u:kdsvc:rx,d:g::rwx,d:u:kdsvc:rx,d:o::- /srv/kd-lab/share &&
+  kd_do getfacl -p /srv/kd-lab/share
 fi
 ```
 
@@ -848,11 +839,11 @@ Adding `kdsvc` to `kdteam` would be shorter, but then the service could write.
 ```bash
 check_share() {
   local s=/srv/kd-lab/share d bad=0
-  if [ ! -e /srv/kd-lab.created ]; then echo "STOP: run the setup of the exercise first."; return 1; fi
+  kd_do true || return 1
   d=$(kd_do mktemp -u "$s/check.XXXXXX") && [[ $d == "$s"/check.?????? ]] || return 1
   expect() {
     local want=$1 text=$2 got=no; shift 2
-    sudo -u "$@" > /dev/null 2>&1 && got=yes
+    kd_do -u "$@" > /dev/null 2>&1 && got=yes
     if [ "$got" = "$want" ]; then echo "pass  $text"; else echo "FAIL  $text"; bad=1; fi
   }
   expect yes "1 kdamy creates with umask 077"    kdamy bash -c "umask 077; mkdir $d && echo v1 > $d/app"
@@ -871,7 +862,7 @@ check_share() {
 check_share && echo "all requirements met"
 ```
 
-Read a `FAIL` line as a question. If a member cannot change the file of the other one, look at that file, not at the directory: `sudo getfacl -p` shows whether the entries were inherited and what the mask cuts. A line with `cannot` that fails means that a right is too wide.
+Read a `FAIL` line as a question. If a member cannot change the file of the other one, look at that file, not at the directory: `kd_do getfacl -p` shows whether the entries were inherited and what the mask cuts. A line with `cannot` that fails means that a right is too wide.
 
 ### Task 4: One Right Instead of Root
 
@@ -880,17 +871,15 @@ Read a `FAIL` line as a question. If a member cannot change the file of the othe
 Check `sysctl net.ipv4.ip_unprivileged_port_start`. To observe the refusal below, use a VM where that threshold is higher than 81. A threshold of `0` lets ordinary users bind to port 81 without extra rights.
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-elif kd_do mkdir -m 755 /srv/kd-lab/bin; then
-  kd_do install -m 755 /bin/nc.openbsd /srv/kd-lab/bin/listen
-  sudo -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 || true
+if kd_do mkdir -m 755 /srv/kd-lab/bin; then
+  kd_do install -m 755 /bin/nc.openbsd /srv/kd-lab/bin/listen &&
+  { kd_do -u kdsvc timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 || true; }
 fi
 ```
 
 It prints `Permission denied`, because the port is privileged.
 
-**Goal:** `kdsvc` can listen on port 81 with this program and without root. `kdeve` cannot use the program for this. Use a group that exists already. (If you skipped Task 1, first run `sudo usermod -aG kdreports kdsvc`.) Before you start, write down in which order you run your commands, and why the order matters.
+**Goal:** `kdsvc` can listen on port 81 with this program and without root. `kdeve` cannot use the program for this. Use a group that exists already. (If you skipped Task 1, first run `kd_do usermod -aG kdreports kdsvc`.) Before you start, write down in which order you run your commands, and why the order matters.
 
 <details>
 <summary>Hint</summary>
@@ -904,14 +893,10 @@ A file capability works for everybody who may start the file, so you also need t
 `kdsvc` is in `kdreports` since Task 1, so this group may start the program and nobody else. The capability comes last, because a change of owner or group removes it:
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-else
-  kd_do chgrp kdreports /srv/kd-lab/bin/listen
-  kd_do chmod 750 /srv/kd-lab/bin/listen
-  kd_do setcap cap_net_bind_service=ep /srv/kd-lab/bin/listen
-  sudo getcap /srv/kd-lab/bin/listen
-fi
+kd_do chgrp kdreports /srv/kd-lab/bin/listen &&
+kd_do chmod 750 /srv/kd-lab/bin/listen &&
+kd_do setcap cap_net_bind_service=ep /srv/kd-lab/bin/listen &&
+kd_do getcap /srv/kd-lab/bin/listen
 ```
 
 For a real service, `AmbientCapabilities=` in its unit is usually better: the file stays an ordinary file, and an update that replaces it cannot lose the right.
@@ -921,14 +906,15 @@ For a real service, `AmbientCapabilities=` in its unit is usually better: the fi
 
 ```bash
 can_listen() {
-  sudo -u "$1" "${@:2}" timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 > /dev/null 2>&1
+  kd_do true || return 1
+  kd_do -u "$1" "${@:2}" timeout 2 /srv/kd-lab/bin/listen -l 127.0.0.1 81 > /dev/null 2>&1
   if [ $? -eq 124 ]; then echo yes; else echo no; fi
 }
 echo "kdsvc: $(can_listen kdsvc)"
 echo "kdeve: $(can_listen kdeve)"
-echo "runs as root: $(sudo test -u /srv/kd-lab/bin/listen && echo yes || echo no)"
+echo "runs as root: $(kd_do test -u /srv/kd-lab/bin/listen && echo yes || echo no)"
 echo "without new rights: $(can_listen kdsvc setpriv --no-new-privs)"
-echo "capabilities: $(sudo getcap /srv/kd-lab/bin/listen | cut -d" " -f2-)"
+echo "capabilities: $(kd_do getcap /srv/kd-lab/bin/listen | cut -d" " -f2-)"
 ```
 
 The function counts it as a success if the program still listens after two seconds. The fourth line starts the program as many hardened services do, with `no_new_privs`. The file capability then has no effect. If you see `yes` for `kdeve`, check who may start the file. If you see `no` for `kdsvc`, repeat your steps one by one and run `getcap` after each of them. If the last line shows `=ep` without a name, or a second name, the program has more rights than it needs.
@@ -955,16 +941,12 @@ Read the list of commands in `systemctl --help`. Which of them changes what the 
 The rule also allows `stop` and `disable`, so `kdben` can switch the service off. Worse is `systemctl edit`: it opens an editor as root. From an editor you can start a shell, and you can also change the unit so that it runs any command as root. `visudo` checks the syntax, not the consequences. (`sudo-rs` in Ubuntu 26.04 is stricter: its `visudo` does not accept a wildcard at this place.)
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-else
-  ( KD_DRAFT=$(mktemp /tmp/kd-sudoers.XXXXXXXX) && [[ $KD_DRAFT == /tmp/kd-sudoers.???????? && -f $KD_DRAFT ]] && (( BASH_SUBSHELL )) &&
-    trap '[[ ${KD_DRAFT:-} == /tmp/kd-sudoers.???????? && -f $KD_DRAFT ]] && rm -f -- "$KD_DRAFT"' EXIT && trap 'exit 1' INT TERM &&
-    echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service' > "${KD_DRAFT:?Run the whole block}" &&
-    kd_do visudo -cf "${KD_DRAFT:?Run the whole block}" &&
-    kd_do install -m 440 -o root -g root "${KD_DRAFT:?Run the whole block}" /etc/sudoers.d/kd-lab &&
-    sudo -l -U kdben )
-fi
+( set -e; kd_do true; KD_DRAFT=$(mktemp /tmp/kd-sudoers.XXXXXXXX)
+[[ $KD_DRAFT == /tmp/kd-sudoers.???????? && -f $KD_DRAFT ]] && (( BASH_SUBSHELL )) && trap '[[ ${KD_DRAFT:-} == /tmp/kd-sudoers.???????? && -f $KD_DRAFT ]] && rm -f -- "$KD_DRAFT"' EXIT && trap 'exit 1' INT TERM
+echo 'kdben ALL=(root) NOPASSWD: /usr/bin/systemctl restart kd-report.service' > "${KD_DRAFT:?Run the whole block}"
+kd_do visudo -cf "${KD_DRAFT:?Run the whole block}"
+kd_do grep -qxF "file:/etc/sudoers.d/kd-lab" /srv/kd-lab/.owned || { kd_do test ! -e /etc/sudoers.d/kd-lab && echo "file:/etc/sudoers.d/kd-lab" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; }
+kd_do install -m 440 -o root -g root "${KD_DRAFT:?Run the whole block}" /etc/sudoers.d/kd-lab; kd_do -l -U kdben )
 ```
 
 The draft is checked before it reaches the directory that `sudo` reads.
@@ -973,13 +955,13 @@ The draft is checked before it reaches the directory that `sudo` reads.
 **Check:** the function asks `sudo` what `kdben` may do, without running the commands. Only the first line may say `allowed`, and the last line must show exactly one command, the restart.
 
 ```bash
-may() { if sudo -u kdben sudo -n -l "$@" > /dev/null 2>&1; then echo "allowed  $*"; else echo "refused  $*"; fi; }
+may() { kd_do true || return 1; if kd_do -u kdben sudo -n -l "$@" > /dev/null 2>&1; then echo "allowed  $*"; else echo "refused  $*"; fi; }
 for c in restart cat disable edit enable kill mask reload revert start stop; do
   may /usr/bin/systemctl "$c" kd-report.service
 done
 may /usr/bin/systemctl restart ssh.service
 may /usr/bin/id
-sudo -l -U kdben | grep '^ *('
+kd_do -l -U kdben | grep '^ *('
 ```
 
 If `restart` is refused, compare the path and every argument with your rule. If the file has a dot in its name, `sudo` does not read it.
@@ -994,10 +976,9 @@ You test a copy of this stack under a name of its own, `kd-pam`. No login progra
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
-else
-  kd_do mkdir -p -m 755 /srv/kd-lab/faillock &&
+unset -f try unlock 2>/dev/null || true; unset kd_password
+if kd_do mkdir -p -m 755 /srv/kd-lab/faillock &&
+  { kd_do grep -qxF "file:/etc/pam.d/kd-pam" /srv/kd-lab/.owned || { kd_do test ! -e /etc/pam.d/kd-pam && echo "file:/etc/pam.d/kd-pam" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; }; } &&
   kd_do tee /etc/pam.d/kd-pam > /dev/null <<'EOF' &&
 auth       required        pam_env.so
 auth       sufficient      pam_unix.so
@@ -1007,13 +988,9 @@ auth       required        pam_deny.so
 account    required        pam_faillock.so   dir=/srv/kd-lab/faillock
 account    required        pam_unix.so
 EOF
-  kd_password=$(head -c 18 /dev/urandom | base64) &&
-  echo "kdeve:${kd_password:?}" | kd_do chpasswd
-  try() {
-    if printf '%s\n' "$1" | sudo pamtester kd-pam kdeve authenticate acct_mgmt > /dev/null 2>&1
-    then echo accepted; else echo refused; fi
-  }
-  unlock() { kd_do faillock --dir /srv/kd-lab/faillock --user kdeve --reset; }
+  kd_password=$(head -c 18 /dev/urandom | base64) && { echo "kdeve:${kd_password:?}" | kd_do chpasswd; }; then
+  try() { kd_do grep -qxF "file:/etc/pam.d/kd-pam" /srv/kd-lab/.owned || return 1; if printf '%s\n' "$1" | kd_do pamtester kd-pam kdeve authenticate acct_mgmt > /dev/null 2>&1; then echo accepted; else echo refused; fi; }
+  unlock() { kd_do grep -qxF "file:/etc/pam.d/kd-pam" /srv/kd-lab/.owned && kd_do faillock --dir /srv/kd-lab/faillock --user kdeve --reset; }
 fi
 ```
 </details>
@@ -1040,15 +1017,16 @@ Follow the **right** password from the top. At which line does the stack end? Wh
 ```bash
 unlock
 echo "wrong once:            $(try wrong)"
-echo "right:                 $(try "$kd_password")"
+echo "right:                 $(try "${kd_password:?}")"
 for i in 1 2 3; do try wrong > /dev/null; done
-sudo faillock --dir /srv/kd-lab/faillock --user kdeve
-echo "right after 3 wrong:   $(try "$kd_password")"
+kd_do faillock --dir /srv/kd-lab/faillock --user kdeve
+echo "right after 3 wrong:   $(try "${kd_password:?}")"
 ```
 
 The last answer should be `refused`, and it is `accepted`. The failures are recorded, but nobody asks for them in time. With the right password, `pam_unix` succeeds, and `sufficient` ends the stack in the second line. The `preauth` line, which would refuse a locked account, comes after it. So the attacker can go on until one password is right. The check for the lock must stand **before** the check of the password:
 
 ```bash
+kd_do grep -qxF "file:/etc/pam.d/kd-pam" /srv/kd-lab/.owned &&
 kd_do tee /etc/pam.d/kd-pam > /dev/null <<'EOF'
 auth       required        pam_env.so
 auth       requisite       pam_faillock.so   preauth silent deny=3 unlock_time=600 dir=/srv/kd-lab/faillock
@@ -1069,18 +1047,18 @@ The five answers must be `refused`, `accepted`, `accepted`, `refused`, `accepted
 ```bash
 unlock
 echo "wrong once:            $(try wrong)"
-echo "right:                 $(try "$kd_password")"
+echo "right:                 $(try "${kd_password:?}")"
 for i in 1 2; do try wrong > /dev/null; done
-echo "right after 2 wrong:   $(try "$kd_password")"
+echo "right after 2 wrong:   $(try "${kd_password:?}")"
 for i in 1 2 3; do try wrong > /dev/null; done
-echo "right after 3 wrong:   $(try "$kd_password")"
+echo "right after 3 wrong:   $(try "${kd_password:?}")"
 unlock
-echo "right after unlock:    $(try "$kd_password")"
+echo "right after unlock:    $(try "${kd_password:?}")"
 ```
 
 This check does not wait for the ten minutes. Read your file once more: both `auth` lines of `pam_faillock` must still say `deny=3` and `unlock_time=600`.
 
-If every answer is `refused`, look at the reason with `sudo journalctl -t pamtester -n 5`. Often a module name has a typing error: PAM then refuses everybody. This is the mistake that locks you out on a real server.
+If every answer is `refused`, look at the reason with `kd_do journalctl -t pamtester -n 5`. Often a module name has a typing error: PAM then refuses everybody. This is the mistake that locks you out on a real server.
 </details>
 
 ### Task 7 (Optional): A Pod That Wants Port 80
@@ -1090,23 +1068,24 @@ This task needs Docker, [`kind`](https://kind.sigs.k8s.io/), and `kubectl`. With
 A team wants to listen on port 80 in a Pod that does not run as root. Read the manifest and predict before you run it: which groups does the process have, who owns the file `/data/ok`, and which capabilities are in the **effective** set?
 
 ```bash
-if [ ! -e /srv/kd-lab.created ]; then
-  echo "STOP: run the setup of the exercise first."
+unset -f kd_k8s 2>/dev/null || true
+if ! kd_do true; then
+  false
 elif ! clusters=$(kind get clusters); then
   echo "STOP: kind cannot list its clusters. Check that kind is installed and Docker runs. Nothing was changed."
-elif grep -qx kd-perms <<< "$clusters"; then
-  echo "STOP: a cluster kd-perms exists already, and this task does not touch it."
+elif grep -qx "kd-perms-$KD_RUN" <<< "$clusters"; then
+  echo "STOP: a cluster kd-perms-$KD_RUN exists already, and this task does not touch it."
 else
-  kd_do touch /srv/kd-lab/cluster.created &&
-  kd_k8s kind create cluster --name kd-perms --wait 120s
+  kd_do install -d -m 700 -o "$(id -un)" -g "$(id -gn)" /srv/kd-lab/k8s &&
+  { kd_do grep -qxF "cluster:kd-perms-$KD_RUN" /srv/kd-lab/.owned || echo "cluster:kd-perms-$KD_RUN" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; } &&
+  kind create cluster --name "kd-perms-${KD_RUN:?Run setup first}" --kubeconfig /srv/kd-lab/k8s/kubeconfig --wait 120s &&
+  { echo "kd-perms-$KD_RUN" | kd_do tee /srv/kd-lab/.cluster > /dev/null; } &&
+  kd_k8s() { kd_do test -f /srv/kd-lab/.cluster && [[ $(cat /srv/kd-lab/.cluster 2>/dev/null) == "kd-perms-$KD_RUN" && -f /srv/kd-lab/k8s/kubeconfig ]] || { echo "STOP: this lab has no cluster of its own. Create it first." >&2; return 1; }; kubectl --kubeconfig /srv/kd-lab/k8s/kubeconfig --context "kind-kd-perms-$KD_RUN" "$@"; }
 fi
 ```
 
 ```bash
-if [ ! -e /srv/kd-lab/cluster.created ]; then
-  echo "STOP: this lab has no cluster of its own. Create it first."
-else
-  kd_k8s kubectl --context kind-kd-perms apply -f - <<'EOF'
+kd_k8s apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1136,9 +1115,8 @@ spec:
     - name: data
       emptyDir: {}
 EOF
-  kubectl --context kind-kd-perms wait pod/users-perms-demo --for=condition=Ready --timeout=90s
-  kubectl --context kind-kd-perms exec users-perms-demo -- sh -c 'id; ls -ld /data; ls -ln /data/ok; grep -E "^(CapEff|CapBnd|NoNewPrivs)" /proc/1/status; cat /proc/sys/net/ipv4/ip_unprivileged_port_start'
-fi
+kd_k8s wait pod/users-perms-demo --for=condition=Ready --timeout=90s &&
+kd_k8s exec users-perms-demo -- sh -c 'id; ls -ld /data; ls -ln /data/ok; grep -E "^(CapEff|CapBnd|NoNewPrivs)" /proc/1/status; cat /proc/sys/net/ipv4/ip_unprivileged_port_start'
 ```
 
 <details>
@@ -1164,10 +1142,7 @@ The limit is a setting of the kernel, and each Pod has its own copy of it. The s
 Remove `add:`, and set the sysctl for the Pod. This application needs no volume, so the manifest is shorter:
 
 ```bash
-if [ ! -e /srv/kd-lab/cluster.created ]; then
-  echo "STOP: this lab has no cluster of its own. Create it first."
-else
-  kd_k8s kubectl --context kind-kd-perms apply -f - <<'EOF'
+kd_k8s apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1192,8 +1167,7 @@ spec:
         capabilities:
           drop: ["ALL"]
 EOF
-  kubectl --context kind-kd-perms wait pod/users-perms-fixed --for=condition=Ready --timeout=90s
-fi
+kd_k8s wait pod/users-perms-fixed --for=condition=Ready --timeout=90s
 ```
 
 Ports from 80 upwards are now free for every process in this Pod, and for no process outside it.
@@ -1203,16 +1177,17 @@ Ports from 80 upwards are now free for every process in this Pod, and for no pro
 
 ```bash
 sleep 2
-kubectl --context kind-kd-perms exec users-perms-fixed -- sh -c 'nc 127.0.0.1 80 < /dev/null; id -u; grep -E "^(CapEff|CapBnd)" /proc/1/status; echo "limit $(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)"'
+kd_k8s exec users-perms-fixed -- sh -c 'nc 127.0.0.1 80 < /dev/null; id -u; grep -E "^(CapEff|CapBnd)" /proc/1/status; echo "limit $(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)"'
 ```
 
-If the Pod does not start, read the last lines of `kubectl --context kind-kd-perms describe pod users-perms-fixed`. If `CapBnd` is not zero, a capability is still in the manifest.
+If the Pod does not start, read the last lines of `kd_k8s describe pod users-perms-fixed`. If `CapBnd` is not zero, a capability is still in the manifest.
 
 Remove the cluster of this task. Clean Up does the same if you stop before this point:
 
 ```bash
-if [ -e /srv/kd-lab/cluster.created ]; then
-  kd_k8s kind delete cluster --name kd-perms && kd_do rm /srv/kd-lab/cluster.created
+if kd_do true && kd_do grep -qxF "cluster:kd-perms-$KD_RUN" /srv/kd-lab/.owned 2>/dev/null; then
+  clusters=$(kind get clusters) && { ! grep -qx "kd-perms-$KD_RUN" <<< "$clusters" || kind delete cluster --name "kd-perms-${KD_RUN:?Run setup first}"; } &&
+  kd_do rm -f /srv/kd-lab/.cluster /srv/kd-lab/k8s/kubeconfig && kd_do sed -i "/^cluster:kd-perms-$KD_RUN$/d" /srv/kd-lab/.owned && unset -f kd_k8s
 else
   echo "nothing to delete: this lab has no cluster"
 fi
@@ -1220,40 +1195,23 @@ fi
 
 ### Clean Up
 
-This removes what the setup created, and nothing else. The setup had checked that none of these names existed before. You can run it again at any time, also after an interruption:
+This removes only what this run recorded in `/srv/kd-lab/.owned`, and nothing else. It prints `clean-up complete` only after everything is gone, and you can run it again after a partial failure:
 
 ```bash
-kd_leftovers() {
-  getent passwd kdamy kdben kdsvc kdeve
-  getent group kdteam kdreports kdamy kdben kdsvc kdeve
-  sudo ls -d /srv/kd-lab /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null
-  systemctl list-units --all --plain --no-legend kd-report.service
-}
-kd_clean_do() { [ -e /srv/kd-lab.created ] || { echo "nothing to clean: the setup of this lab did not run here" >&2; return 1; }; sudo "$@"; }
-if [ -e /srv/kd-lab.created ]; then
-  kd_clean_do rm -f /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam
-  kd_clean_do systemctl stop kd-report.service 2>/dev/null
-  kd_clean_do systemctl reset-failed kd-report.service 2>/dev/null
-  for u in kdamy kdben kdsvc kdeve; do
-    if getent passwd "$u" > /dev/null; then kd_clean_do userdel "$u"; fi
-  done
-  for g in kdteam kdreports kdamy kdben kdsvc kdeve; do
-    if getent group "$g" > /dev/null; then kd_clean_do groupdel "$g"; fi
-  done
-  if [ -e /srv/kd-lab/cluster.created ]; then
-    kd_clean_do test -e /srv/kd-lab/cluster.created && kind delete cluster --name kd-perms && kd_clean_do rm /srv/kd-lab/cluster.created
-  fi
-  if [ ! -e /srv/kd-lab/cluster.created ]; then kd_clean_do rm -rf /srv/kd-lab; fi
-  left=$(kd_leftovers)
-  if [ -z "$left" ]; then
-    kd_clean_do rm /srv/kd-lab.created
-    echo "clean-up complete"
-  else
-    echo "still there:"
-    echo "$left"
-  fi
+if ! declare -F kd_do > /dev/null || ! kd_do test -f /srv/kd-lab/.owned 2>/dev/null; then
+  echo "nothing to clean: this terminal has no active lab"
 else
-  echo "nothing to clean: the setup of this lab did not run here"
+  still=()
+  while IFS=: read -r kind name; do case $kind in
+    file) if kd_do test -e "${name:?}" -o -L "${name:?}"; then kd_do rm -f -- "${name:?}" || still+=("$kind:$name"); fi ;;
+    service) kd_do systemctl stop "${name:?}" 2>/dev/null || true; kd_do systemctl reset-failed "${name:?}" 2>/dev/null || true; if ! u=$(systemctl list-units --all --plain --no-legend "${name:?}" 2>/dev/null) || [ -n "$u" ]; then still+=("$kind:$name"); fi ;;
+    cluster) if clusters=$(kind get clusters 2>/dev/null); then if grep -qx "${name:?}" <<< "$clusters"; then kind delete cluster --name "${name:?}" || still+=("$kind:$name"); fi; else still+=("$kind:$name"); fi ;;
+  esac; done < /srv/kd-lab/.owned
+  while IFS=: read -r kind name; do [ "$kind" = user ] && getent passwd "${name:?}" > /dev/null && { kd_do userdel "${name:?}" || still+=("user:$name"); }; done < /srv/kd-lab/.owned
+  while IFS=: read -r kind name; do [[ $kind == group || $kind == user ]] && getent group "${name:?}" > /dev/null && { kd_do groupdel "${name:?}" || still+=("group:$name"); }; done < /srv/kd-lab/.owned
+  if [ "${#still[@]}" -eq 0 ] && kd_do grep -qxF "dir:/srv/kd-lab" /srv/kd-lab/.owned && kd_do rm -rf /srv/kd-lab && [ ! -e /srv/kd-lab ] && [ ! -L /srv/kd-lab ]; then
+    unset -f kd_do kd_k8s try unlock 2>/dev/null || true; unset KD_RUN kd_password; echo "clean-up complete"
+  else printf 'still there:\n' >&2; printf '%s\n' "${still[@]:-/srv/kd-lab}" >&2; false; fi
 fi
 ```
 

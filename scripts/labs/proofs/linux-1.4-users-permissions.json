@@ -1,20 +1,20 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "3351b110f2ccfd0a17f1098cdc952173c95695eb1398c0db40cdc2a81d60105e",
+  "page_sha256": "bea4545449160f37241d33fe44d2d82330b0058283cb1649786fa589adc00d31",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 590,
+      "line": 580,
       "lang": "bash",
-      "sha256": "67c131b48229e9bd161909b645f85a900bc936b484e3e87bf3b10c5b8829842f",
-      "statements": 4,
+      "sha256": "c80c34fde5d7d4bb7de8d22924f1c89c239a55bb63d39cdad070505d4156590c",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null)\"",
+        "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service; systemctl list-unit-files --plain --no-legend | grep -E '^kd-report\\.service[[:space:]]')\"",
         "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' > \"$__lp_out/login-files.before\""
       ],
       "expect_output": [
@@ -22,15 +22,16 @@
       ],
       "verify": [
         "test \"$(id -nG kdamy)\" = 'kdamy kdteam' && test \"$(id -nG kdben)\" = 'kdben kdteam' && test \"$(id -nG kdsvc)\" = kdsvc && test \"$(id -nG kdeve)\" = kdeve",
-        "out=$( . \"$__lp_out/b1s4.sh\" 2>&1 ); echo \"$out\"; grep -q \"^STOP: these names\" <<< \"$out\" && ! grep -q \"setup finished\" <<< \"$out\""
+        "[[ ${KD_RUN:-} =~ ^[0-9a-f]{8}$ ]] && test \"$(cat /srv/kd-lab/.run)\" = \"$KD_RUN\" && grep -qxF 'dir:/srv/kd-lab' /srv/kd-lab/.owned",
+        "out=$( . \"$__lp_out/b1s5.sh\" 2>&1 ); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q '^STOP: these names' <<< \"$out\" && ! grep -q 'Clean Up' <<< \"$out\" && ! grep -q 'setup finished' <<< \"$out\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 631,
+      "line": 632,
       "lang": "bash",
-      "sha256": "56d0f3139eb2683039581b847cbd93e8db9e30a6110dbae497bc800052f48053",
+      "sha256": "92688537f3d635bbb5f7f494dea5f710b5f822a9b45cf3ef64c4a2cd2a5493f8",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -40,9 +41,9 @@
     {
       "n": 3,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 658,
+      "line": 655,
       "lang": "bash",
-      "sha256": "a35aadbd60794007a76156d998dc590283fd0c4d023e1a06397249b840fb2eb9",
+      "sha256": "c9e50706348af726c148ecc1ee1e1a769cc486c587b480b6b4eaa3e1328c48e6",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -54,9 +55,9 @@
     {
       "n": 4,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 675,
+      "line": 672,
       "lang": "bash",
-      "sha256": "7bb61d5e3e954f712b387f86958ffbfe83a2cd64e6b127a083371c76583c3953",
+      "sha256": "4ad55ccb687323b33d36db2c6bead726e1a50b256a8922eda0ca3b6308a11d67",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -66,9 +67,9 @@
     {
       "n": 5,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 684,
+      "line": 681,
       "lang": "bash",
-      "sha256": "2bc544c2047be278c66d3f958226f57809944856024ff2a191e66734c2ec932a",
+      "sha256": "f9120bc7d4473fcb7d3a63ae35eedbc54689e41093ab13e6fcef1cb6aa2915ec",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -78,9 +79,9 @@
     {
       "n": 6,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 693,
+      "line": 690,
       "lang": "bash",
-      "sha256": "71a23801254aa40e44ef4e1badd91e5c13544e3a4e6102b8161ff73007ab2808",
+      "sha256": "179ac5559e69e87c6a26e27214811db03687ab3bc9415b93335ada1d19ef8911",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -93,9 +94,9 @@
     {
       "n": 7,
       "heading": "Task 2: Three Files, One Message",
-      "line": 709,
+      "line": 706,
       "lang": "bash",
-      "sha256": "00d6f8d1b30ba93caf27b7a598a5a437d8dfdcdc74e1d5d4718c308b91fd7de6",
+      "sha256": "d944ddbb89365dc9ea8dccdeca9f0434d38f09b119bb2d821157d9c32c9bc9c9",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -105,9 +106,9 @@
     {
       "n": 8,
       "heading": "Task 2: Three Files, One Message",
-      "line": 731,
+      "line": 726,
       "lang": "bash",
-      "sha256": "9c20ede5e67b034322e443321964ddd829d66e838f81d18a004193c50f40c3af",
+      "sha256": "538068ddf68818d06cd14b8f75202f139466b2db452d52577096b4d0af99ab32",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -117,9 +118,9 @@
     {
       "n": 9,
       "heading": "Task 2: Three Files, One Message",
-      "line": 752,
+      "line": 747,
       "lang": "bash",
-      "sha256": "4339076c60b5701a89cce3359d4aaa0032836e8b831cf86c89328d3223206830",
+      "sha256": "bfc90d37ab863bb6197c312922f83707f9bb568a3a6cae90210cfe60aedebbca",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -131,18 +132,18 @@
     {
       "n": 10,
       "heading": "Task 2: Three Files, One Message",
-      "line": 771,
+      "line": 766,
       "lang": "bash",
-      "sha256": "e2b63f901519b3f4ae854c9ea80eb28124753356c780017e786975a0234318d6",
+      "sha256": "1dad8503104bc823616ffda665fc61eb0fb1806d4af2cc910539b3dfd1e126e8",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 11,
       "heading": "Task 2: Three Files, One Message",
-      "line": 792,
+      "line": 785,
       "lang": "bash",
-      "sha256": "6e55bb592c58ebcdfb1280efce1da656d80144e644ac929f1599864c799fc1cb",
+      "sha256": "7c7302790e07753d2bf45e1c8e09b9a7458cac4dac4bf48352987266161a96fc",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -154,9 +155,9 @@
     {
       "n": 12,
       "heading": "Task 3: Design a Shared Directory",
-      "line": 827,
+      "line": 820,
       "lang": "bash",
-      "sha256": "dcac74666c9be1650724953e203a6c75c1c628ccb22f6c5cb00a98f7873d9f8e",
+      "sha256": "f3bcfb1f82795ede2395ad75728307dc1007d8239221b3611c7f587afd77e92b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -168,9 +169,9 @@
     {
       "n": 13,
       "heading": "Task 3: Design a Shared Directory",
-      "line": 849,
+      "line": 840,
       "lang": "bash",
-      "sha256": "654fcd3195f30dbb42771c567bd432ec31a0bf8ecfbc44e5c338a034c08a8481",
+      "sha256": "8e2070af4ea31c98be094eb9cec84ac61190193933cc3d66db0ae35922dadfe5",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -183,9 +184,9 @@
     {
       "n": 14,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 883,
+      "line": 874,
       "lang": "bash",
-      "sha256": "e4c02aad0ed862ad667109a29fd8903c118a14ea5e4ec4e0ec53bb1bcd198c19",
+      "sha256": "51f95cca96b55fd276f7eda4d3d96d7ac04245b7fec7715beb677ca6950f98f8",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -198,9 +199,9 @@
     {
       "n": 15,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 907,
+      "line": 896,
       "lang": "bash",
-      "sha256": "a906e5a32ca8fa28fd9e3c287610b72ad50f6c369bce9807026cd904a2eefa7d",
+      "sha256": "dcfbdf9f960348f937150ecdac77f0035a0af475c3d19773257602d83d3aae67",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -214,9 +215,9 @@
     {
       "n": 16,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 923,
+      "line": 908,
       "lang": "bash",
-      "sha256": "d426179e9465ab0602b4ce8239fb6430302175c22ffe6c923caac88159f601e1",
+      "sha256": "2e70bb31906bc6860497a75eef566151ef350351324399393c4f9c648e71e5a3",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -230,7 +231,7 @@
     {
       "n": 17,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 941,
+      "line": 927,
       "lang": "text",
       "sha256": "788cb4148c2fe7cb6421aef30314f795c2c1b2b1603fb98b2b30c7efd2f864c7",
       "run": "skip",
@@ -239,9 +240,9 @@
     {
       "n": 18,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 958,
+      "line": 944,
       "lang": "bash",
-      "sha256": "0895536f5f2a9f7128cc12781e05bce6170bd8f49bfb116f33284dc19339edb7",
+      "sha256": "892b6be44b0618f52051e988c8c5e0aa2577b9b30d159b35f1ed82c7475bfcf7",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -257,9 +258,9 @@
     {
       "n": 19,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 976,
+      "line": 958,
       "lang": "bash",
-      "sha256": "3cca6ec7a0fa692417fb0886a3c0f0a0b4954ab025feaf07eb4917c1959f4a94",
+      "sha256": "d38ddbfd7aec4e60104609448c31d0e38e6f0bdac6835014534c20d318fc8ceb",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -278,10 +279,10 @@
     {
       "n": 20,
       "heading": "Task 6: Test a Login Lock",
-      "line": 997,
+      "line": 979,
       "lang": "bash",
-      "sha256": "ef51bf323989a732832995227b3407eccdcbc3077f87fc41b7aeb6e0cbe711cf",
-      "statements": 1,
+      "sha256": "4812a3398241917709d1030bb74b78d7602343aad5b311386771419ae4ac283f",
+      "statements": 3,
       "run": "required",
       "verify": [
         "declare -F try unlock",
@@ -291,9 +292,9 @@
     {
       "n": 21,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1041,
+      "line": 1018,
       "lang": "bash",
-      "sha256": "b220677cffae8a327978a23b765875a98d225e0e5ba7271218de7761ee99fb18",
+      "sha256": "8e95ef6e31f58c9ce1e9c80002c7007389daeba9bcee67d12fc13d2d20b76cc8",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -305,18 +306,18 @@
     {
       "n": 22,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1052,
+      "line": 1029,
       "lang": "bash",
-      "sha256": "45bef9797eb375312d9c72997439cf58cf44eb0f1ddb9782cc8ae243b256bab2",
+      "sha256": "c9cf76e52e89cf09b529422d86a38421f57d4c0a5ed9a50750bbbf1634b5b24c",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 23,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1070,
+      "line": 1048,
       "lang": "bash",
-      "sha256": "cf8c0bbf7cab1f0989421eda18928b18a54992bda482235ed18c4eba6a8bec42",
+      "sha256": "2df2833ed726c1444dbd8ef2d8ca104f78a26bd7b292775270e1f2de4110cfcd",
       "statements": 9,
       "run": "required",
       "expect_output": [
@@ -330,25 +331,25 @@
     {
       "n": 24,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1093,
+      "line": 1071,
       "lang": "bash",
-      "sha256": "722ca6d326e15e00cd30b30d5b996c8444924f6301b5e10352c8cd9cd41f161f",
-      "statements": 1,
+      "sha256": "5eb4d6601b876729474b47e964e01cd30fc53e2346563ebec9781329db57e38c",
+      "statements": 2,
       "run": "required",
       "preconditions": [
-        "! kind get clusters | grep -x kd-perms"
+        "! kind get clusters | grep -x \"kd-perms-$KD_RUN\""
       ],
       "verify": [
-        "kind get clusters | grep -x kd-perms && test -e /srv/kd-lab/cluster.created",
-        "out=$( . \"$__lp_out/b24s1.sh\" 2>&1 ); echo \"$out\"; grep -q '^STOP: a cluster' <<< \"$out\""
+        "kind get clusters | grep -x \"kd-perms-$KD_RUN\" && test \"$(cat /srv/kd-lab/.cluster)\" = \"kd-perms-$KD_RUN\" && test -f /srv/kd-lab/k8s/kubeconfig",
+        "out=$( . \"$__lp_out/b24s2.sh\" 2>&1 ); echo \"$out\"; grep -q '^STOP: a cluster' <<< \"$out\""
       ]
     },
     {
       "n": 25,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1106,
+      "line": 1088,
       "lang": "bash",
-      "sha256": "577e762b46f3658828a745483d841af6024973313a6582772e7922005832be4d",
+      "sha256": "a25d3f65be00a715bffa21f00971cc94eff25c3a2b9ca0376236a79c5778431d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -363,9 +364,9 @@
     {
       "n": 26,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1167,
+      "line": 1145,
       "lang": "bash",
-      "sha256": "973c6d9f33f444c6d410c1a194dca3677823e4fc63b5926306f749f33bcc5b52",
+      "sha256": "7b7d871e68fac71af15d22ad04980382cf8aaf08d2afa970145425f6f016e244",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -375,9 +376,9 @@
     {
       "n": 27,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1205,
+      "line": 1179,
       "lang": "bash",
-      "sha256": "70a1ea6ea590ea615660e64f585bc376b4f1a5c5573bc3ee999810211d10724c",
+      "sha256": "a4639957e604a310ab39507507f764f273cfa225a24a113b7f71799f9872bc3f",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -391,24 +392,24 @@
     {
       "n": 28,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1214,
+      "line": 1188,
       "lang": "bash",
-      "sha256": "69b780b21e11204ba2f8f53f7902dfde76a956a78ccdd7f99155e68e85efdb20",
+      "sha256": "10b129f5773704d6f0a8965ee8e074a79051a0a8fd80f31dfaf39921ddeb5301",
       "statements": 1,
       "run": "required",
       "verify": [
-        "! kind get clusters | grep -x kd-perms && ! test -e /srv/kd-lab/cluster.created",
-        "for rc in 1 127; do ( kind() { return $rc; }; . \"$__lp_out/b24s1.sh\" ) | grep \"^STOP: kind cannot list\" || exit 1; done; ! test -e /srv/kd-lab/cluster.created",
-        "calls=$__lp_out/kind.calls; : > \"$calls\"; kind() { echo \"kind $*\" >> \"$calls\"; if [ \"$1\" = get ]; then echo kd-perms; fi; }; kubectl() { echo \"kubectl $*\" >> \"$calls\"; }; for b in 24 25 26 28; do . \"$__lp_out/b${b}s1.sh\"; done; cat \"$calls\"; grep -q '^kind get' \"$calls\" && ! grep -q 'create\\|delete\\|kubectl' \"$calls\""
+        "! kind get clusters | grep -x \"kd-perms-$KD_RUN\" && ! test -e /srv/kd-lab/.cluster && ! declare -F kd_k8s",
+        "for rc in 1 127; do ( kind() { return $rc; }; . \"$__lp_out/b24s1.sh\"; . \"$__lp_out/b24s2.sh\" ) | grep '^STOP: kind cannot list' || exit 1; done; ! test -e /srv/kd-lab/.cluster",
+        "calls=$__lp_out/kind.calls; : > \"$calls\"; kind() { echo \"kind $*\" >> \"$calls\"; if [ \"$1\" = get ]; then echo \"kd-perms-$KD_RUN\"; fi; }; kubectl() { echo \"kubectl $*\" >> \"$calls\"; }; ( . \"$__lp_out/b24s1.sh\"; . \"$__lp_out/b24s2.sh\"; for f in b25s1 b26s1 b27s2 b28s1; do . \"$__lp_out/$f.sh\" 2>/dev/null || true; done ); cat \"$calls\"; grep -q '^kind get' \"$calls\" && ! grep -q 'create\\|delete\\|kubectl' \"$calls\""
       ]
     },
     {
       "n": 29,
       "heading": "Clean Up",
-      "line": 1226,
+      "line": 1201,
       "lang": "bash",
-      "sha256": "e96cb4fecadf1fceb2e16bb14e4cd1d588af4463da11c38805d4e90e6afd75ad",
-      "statements": 3,
+      "sha256": "caa5fc91e58145a13030c4f4d4da79345025d6d9d33311ef68b33d7c24fcfb8e",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "clean-up complete"
@@ -416,8 +417,9 @@
       "verify": [
         "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
         "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' | diff \"$__lp_out/login-files.before\" -",
-        ". \"$__lp_out/b29s3.sh\" | grep \"nothing to clean\"",
-        "for n in $(seq 2 23); do ( for f in \"$__lp_out\"/b${n}s?.sh; do if [ -e \"$f\" ]; then . \"$f\"; fi; done ) < /dev/null; done; sudo ls -d /srv/kd-lab /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam && exit 1; test -z \"$(kd_in_use)\""
+        ". \"$__lp_out/b29s1.sh\" | grep 'nothing to clean'",
+        "! declare -F kd_do && ! declare -F kd_k8s && ! declare -F try && ! declare -F unlock",
+        "for n in $(seq 2 28); do ( for f in \"$__lp_out\"/b${n}s?.sh; do if [ -e \"$f\" ]; then . \"$f\" 2>/dev/null || true; fi; done ) < /dev/null; done; sudo ls -d /srv/kd-lab /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null && exit 1; test -z \"$(kd_in_use)\""
       ]
     }
   ]

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "71fa33d1062363da19a68f85142fd780a30184e95f6c48985d7a0c3afbbab73d",
+  "page_sha256": "05541cbd00b43d8b1c5bde6cfdd3798e22b455cc05f284a6a43cb49941c5455a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,36 +10,36 @@
       "heading": "Set Up the Practice Network",
       "line": 710,
       "lang": "bash",
-      "sha256": "417765967a79c21f7d93c516c5119f615651092572deef7675ffeb54205e2254",
-      "statements": 2,
+      "sha256": "6cbdaefddeb1ecff742f201d30ea284f93291ebd7a0f4f30287806b73abe2e87",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "Lab directory: /tmp/tcpip-lab.",
         "The practice network is up."
       ],
       "verify": [
-        "# Regression: netlab goes on in a shell that is not Bash and creates files in the current directory.\ncd \"$(mktemp -d)\" && ! BASH_VERSION=5 sh \"$TCP_DIR/netlab\" up 2> err.txt && grep 'needs bash' err.txt && test \"$(ls)\" = err.txt",
-        "client ip route get 10.244.2.37 | grep -F 'via 10.244.1.1 dev eth0 src 10.244.1.10'",
-        "node1 ip route get 10.244.2.37 | grep -F 'dev vxlan0'",
-        "node1 ip link show vxlan0 | grep -F 'mtu 1450'",
-        "client nc -vz -w 3 10.244.2.37 8080 2>&1 | grep succeeded",
-        "client nc -vz -w 3 10.244.2.37 8081 2>&1 | grep 'Connection refused'",
-        "client nc -vz -w 6 10.244.2.99 8080 2>&1 | grep 'No route to host' && node2 ip neigh show 10.244.2.99 | grep -E 'FAILED|INCOMPLETE'",
-        "client nc -vz -w 4 10.244.2.37 9999 > /dev/null 2>&1 & sleep 1; client ss -Htan state syn-sent | grep -F 10.244.2.37:9999",
-        "client nc -vz -w 3 10.244.2.10 53 && client ss -Htan state time-wait 'dport = :53' | grep -F 10.244.2.10:53 && test -z \"$(server ss -Htan state time-wait 'sport = :53')\"",
-        "client ping -c 1 -W 2 -M do -s 1422 10.244.2.37 && ! client ping -c 1 -W 2 -M do -s 1423 10.244.2.37 && client ip route get 10.244.2.37 | grep 'mtu 1450'",
-        "client curl -s -m 5 -o /dev/null -w '%{size_download}' http://web/large | grep -x 200000",
-        "test \"$(client sysctl -n net.ipv4.tcp_syn_retries net.ipv4.tcp_syn_linear_timeouts | xargs)\" = '6 4'",
-        "node2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9998 reject with tcp reset\nserver timeout 3 tcpdump -nni eth0 tcp dst port 9998 > \"$TCP_DIR/mid.txt\" 2> /dev/null &\nsleep 1; client nc -vz -w 2 10.244.2.37 9998 2>&1 | tee \"$TCP_DIR/mid-nc.txt\"; wait\nnode2 nft delete rule ip filter forward handle \"$(node2 nft -a list chain ip filter forward | awk '/dport 9998/ { print $NF }')\"\necho captured:; cat \"$TCP_DIR/mid.txt\"; grep 'Connection refused' \"$TCP_DIR/mid-nc.txt\" && ! grep -F 'Flags [S]' \"$TCP_DIR/mid.txt\"",
-        "out=$(tcp_setup 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q \"Use a new terminal\" <<< \"$out\""
+        "out=$(bash --noprofile --norc -c '. \"$1/b1s1.sh\"; . \"$1/b1s2.sh\"; . \"$1/b1s3.sh\"; . \"$1/b1s4.sh\"; . \"$1/b1s5.sh\"' _ \"$__lp_out\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q '^STOP: existing lab names found' <<< \"$out\"",
+        "tcp_client ip route get 10.244.2.37 | grep -F 'via 10.244.1.1 dev eth0 src 10.244.1.10'",
+        "tcp_node1 ip route get 10.244.2.37 | grep -F 'dev vxlan0'",
+        "tcp_node1 ip link show vxlan0 | grep -F 'mtu 1450'",
+        "tcp_client nc -vz -w 3 10.244.2.37 8080 2>&1 | grep succeeded",
+        "tcp_client nc -vz -w 3 10.244.2.37 8081 2>&1 | grep 'Connection refused'",
+        "tcp_client nc -vz -w 6 10.244.2.99 8080 2>&1 | grep 'No route to host' && tcp_node2 ip neigh show 10.244.2.99 | grep -E 'FAILED|INCOMPLETE'",
+        "tcp_client nc -vz -w 4 10.244.2.37 9999 > /dev/null 2>&1 & sleep 1; tcp_client ss -Htan state syn-sent | grep -F 10.244.2.37:9999",
+        "tcp_client nc -vz -w 3 10.244.2.10 53 && tcp_client ss -Htan state time-wait 'dport = :53' | grep -F 10.244.2.10:53 && test -z \"$(tcp_server ss -Htan state time-wait 'sport = :53')\"",
+        "tcp_client ping -c 1 -W 2 -M do -s 1422 10.244.2.37 && ! tcp_client ping -c 1 -W 2 -M do -s 1423 10.244.2.37 && tcp_client ip route get 10.244.2.37 | grep 'mtu 1450'",
+        "tcp_client curl -s -m 5 -o /dev/null -w '%{size_download}' http://web/large | grep -x 200000",
+        "test \"$(tcp_client sysctl -n net.ipv4.tcp_syn_retries net.ipv4.tcp_syn_linear_timeouts | xargs)\" = '6 4'",
+        "tcp_node2 nft add rule ip filter forward ip daddr 10.244.2.37 tcp dport 9998 reject with tcp reset\ntcp_server timeout 3 tcpdump -nni eth0 tcp dst port 9998 > \"$TCP_DIR/mid.txt\" 2> /dev/null &\nsleep 1; tcp_client nc -vz -w 2 10.244.2.37 9998 2>&1 | tee \"$TCP_DIR/mid-nc.txt\"; wait\ntcp_node2 nft delete rule ip filter forward handle \"$(tcp_node2 nft -a list chain ip filter forward | awk '/dport 9998/ { print $NF }')\"\necho captured:; cat \"$TCP_DIR/mid.txt\"; grep 'Connection refused' \"$TCP_DIR/mid-nc.txt\" && ! grep -F 'Flags [S]' \"$TCP_DIR/mid.txt\"",
+        "out=$(tcp_setup 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q 'Use a new terminal' <<< \"$out\""
       ]
     },
     {
       "n": 2,
       "heading": "Set Up the Practice Network",
-      "line": 855,
+      "line": 831,
       "lang": "bash",
-      "sha256": "d213b92ac16681eebcaea89c2536398848021b3d8d5d1a0c232f055791f4c99a",
+      "sha256": "942693d1c40a40f946d90239c0773ecf8a1043a5dced078decfff99dd8797423",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -50,9 +50,9 @@
     {
       "n": 3,
       "heading": "Task 1: Predict the Path",
-      "line": 882,
+      "line": 858,
       "lang": "bash",
-      "sha256": "f640fe7529899bbcdc0b91d9bfc943d0868eb0f3eb04c678e4e02783cf2dc02e",
+      "sha256": "8234080a93039d0b0f28eb5529d1aaf93517c095f70e9db18398288ab458773d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -65,7 +65,7 @@
     {
       "n": 4,
       "heading": "Task 1: Predict the Path",
-      "line": 888,
+      "line": 864,
       "lang": "text",
       "sha256": "7a3c2d4bcc8d4ac9cff856f7f3660e32cad898b0acc0124a60eedbe5ded941e7",
       "run": "skip",
@@ -74,9 +74,9 @@
     {
       "n": 5,
       "heading": "Task 1: Predict the Path",
-      "line": 905,
+      "line": 881,
       "lang": "bash",
-      "sha256": "88e095041958bd9b8bcc6a00a1daa57ce89b3cd40cf9d33744b828c69f24ea37",
+      "sha256": "a4d49e8ab7e7b0fabc20ae397a9ada0cd825d4fa7180d24abbda8f1f869fac12",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -87,9 +87,9 @@
     {
       "n": 6,
       "heading": "Task 2: Count the Questions",
-      "line": 925,
+      "line": 901,
       "lang": "bash",
-      "sha256": "962eb46eb03dcb38c3b7116e107b3b71957bb9ff1a7b8704f3db30b1cb36901e",
+      "sha256": "d7f18f97c78b060f89902a1d81c4ad12ff8660270412959780dba8080ca8452a",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -101,7 +101,7 @@
     {
       "n": 7,
       "heading": "Task 2: Count the Questions",
-      "line": 936,
+      "line": 912,
       "lang": "text",
       "sha256": "51830410f4637011e1c96ec8549bcb3232c25b3ceefdb030133aaabb10e0d2df",
       "run": "skip",
@@ -110,9 +110,9 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 959,
+      "line": 935,
       "lang": "bash",
-      "sha256": "320a7097f3393972e4951f36497382fd795712c4a4890c73e216fe4e210974b6",
+      "sha256": "a01a223d2895c8360fecdb7540272d8b9ccaad97846f1752376f329517c06cd8",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -123,43 +123,43 @@
     {
       "n": 9,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 973,
+      "line": 949,
       "lang": "bash",
-      "sha256": "d83a4d5df863fd710d4a1b9bb50a95f4246f8c294fdc76ee62b3fee595b47264",
+      "sha256": "6e4abd1aef0e3d9689f7cab2930ed110deeb19c0179f8c2d7aca39f505970dec",
       "statements": 1,
       "run": "required",
       "verify": [
-        ". \"$__lp_out/b9s1.sh\" && test \"$(server ss -Htln '( sport = :9001 or sport = :9002 )' | wc -l)\" = 2"
+        ". \"$__lp_out/b9s1.sh\" && test \"$(tcp_server ss -Htln '( sport = :9001 or sport = :9002 )' | wc -l)\" = 2"
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1002,
+      "line": 979,
       "lang": "bash",
-      "sha256": "07af297bb21c0a6c8bb60d38191fe5e9887465ac76331261a75d0da3b00d29c0",
+      "sha256": "a97fa4507c0c93be09a3f47d4db774a378c8df1da288646074fb69ba2351b8a8",
       "statements": 4,
       "run": "required",
       "verify": [
-        "test \"$(for p in 9001 9002; do client curl -s -m 2 \"http://10.244.2.37:$p/\"; echo $?; done | sort -u)\" = 28"
+        "test \"$(for p in 9001 9002; do tcp_client curl -s -m 2 \"http://10.244.2.37:$p/\"; echo $?; done | sort -u)\" = 28"
       ]
     },
     {
       "n": 11,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1030,
+      "line": 1007,
       "lang": "bash",
-      "sha256": "b332a26303a430e2f66b279f7037e3751482ae5fcdfdc14b7ae9b7eb7c85de7d",
+      "sha256": "6a43296b881b9fce6eb37dc26a21e776b0d3610347187fc8b2abbe05a60d859b",
       "statements": 2,
       "run": "required",
       "verify": [
-        "server ss -Htanp state close-wait '( sport = :9001 or sport = :9002 )' | grep -q python3 && server ss -Htanp state close-wait '( sport = :9001 or sport = :9002 )' | grep -v python3"
+        "tcp_server ss -Htanp state close-wait '( sport = :9001 or sport = :9002 )' | grep -q python3 && tcp_server ss -Htanp state close-wait '( sport = :9001 or sport = :9002 )' | grep -v python3"
       ]
     },
     {
       "n": 12,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1035,
+      "line": 1012,
       "lang": "text",
       "sha256": "627a2cfbc84b0e45a3f09d970002218a7dd26e43dd7658d7fafb6f222c2cef41",
       "run": "skip",
@@ -168,21 +168,21 @@
     {
       "n": 13,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1060,
+      "line": 1037,
       "lang": "bash",
-      "sha256": "efea5d003b555f2259927404acb16bc495c9582e27fac94e560b12096d873664",
+      "sha256": "732c8519d01711375408263219caed066b9320b16c9070dded303d9a4ae3de42",
       "statements": 1,
       "run": "required",
       "verify": [
-        "test \"$(server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 == 3 && $3 == 2' | wc -l)\" = 1 && test \"$(server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 == 0' | wc -l)\" = 1"
+        "test \"$(tcp_server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 == 3 && $3 == 2' | wc -l)\" = 1 && test \"$(tcp_server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 == 0' | wc -l)\" = 1"
       ]
     },
     {
       "n": 14,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1087,
+      "line": 1064,
       "lang": "bash",
-      "sha256": "2a3475ba2b9b1ab1055e37f2979efd27c92dce1c892240cb60cad4526a387ed0",
+      "sha256": "3e08ef83f78089ebe75a18c47589a58244bf2154dd25b5916c6629c6fd9bfdb3",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -194,7 +194,7 @@
     {
       "n": 15,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1096,
+      "line": 1073,
       "lang": "text",
       "sha256": "61d5a44b715380075bf17f4c242a1c829fa86b774703c2fd1a08953fff309b59",
       "run": "skip",
@@ -203,30 +203,30 @@
     {
       "n": 16,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1110,
+      "line": 1087,
       "lang": "bash",
-      "sha256": "ee75d6aefa9f7f486fc23ac37343bee8b4cb831e1058b98a292f0b6686306524",
+      "sha256": "7d5e66c6f3ee2d8e721607f7895101fac3351eecfb63a3eceff9001886e78db6",
       "statements": 2,
       "run": "required"
     },
     {
       "n": 17,
       "heading": "Task 5: Four Broken Services",
-      "line": 1124,
+      "line": 1101,
       "lang": "bash",
-      "sha256": "0e06c4bb1f0e24bf3023bcf7a1074c43f66cf2c8c19083e1b564bbcaf86d6587",
-      "statements": 1,
+      "sha256": "98504be04f35332d9a7f714cdc199fc6282464ef7ef8dea649fe4619558c2f4a",
+      "statements": 2,
       "run": "required",
       "verify": [
-        "tcp_lab sudo \"$TCP_DIR/break-services\" && test \"$(node2 nft list table ip filter | grep -c 'dport 8080 drop')\" = 1 && test \"$(server nft list table ip filter | grep -c 'icmp drop')\" = 1 && test \"$(server ip rule show | grep -c '^14[1-4]:')\" = 4 && test \"$(server ss -Htln 'src 127.0.0.1 and sport = :8080' | wc -l)\" = 1 && test \"$(server ss -Htln 'sport = :8080' | wc -l)\" = 5"
+        "break_services && test \"$(tcp_node2 nft list table ip filter | grep -c 'dport 8080 drop')\" = 1 && test \"$(tcp_server nft list table ip filter | grep -c 'icmp drop')\" = 1 && test \"$(tcp_server ip rule show | grep -c '^14[1-4]:')\" = 4 && test \"$(tcp_server ss -Htln 'src 127.0.0.1 and sport = :8080' | wc -l)\" = 1 && test \"$(tcp_server ss -Htln 'sport = :8080' | wc -l)\" = 5"
       ]
     },
     {
       "n": 18,
       "heading": "Task 5: Four Broken Services",
-      "line": 1172,
+      "line": 1141,
       "lang": "bash",
-      "sha256": "c56fc437ce97200edbc9301a125fac9f8349e64bbcdca3be730c445c01b5002b",
+      "sha256": "e1d6f225682c355fd58c33b2b3a0d46c821f63d9a01e8ed273eac1c36404f5b9",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -236,9 +236,9 @@
     {
       "n": 19,
       "heading": "Task 5: Four Broken Services",
-      "line": 1212,
+      "line": 1181,
       "lang": "bash",
-      "sha256": "fe44dd05a1a88f698e70aa2a977ce22f333c9afeae3bab3a1c3a2974525d46ef",
+      "sha256": "630fe74be5305f9219b9b82ff6ce5ea0d26b220b5a130cc3792af799fa69a8e0",
       "statements": 10,
       "run": "required",
       "expect_output": [
@@ -258,19 +258,19 @@
     {
       "n": 20,
       "heading": "Task 5: Four Broken Services",
-      "line": 1252,
+      "line": 1221,
       "lang": "bash",
-      "sha256": "ca6b9e0e42b1994193377b36664123968673552cc7c0780e81f0b073656d68d8",
+      "sha256": "ba51a843f263e09d0aadd7787a7ef0d29fee3fca66fc396a921e919bfc4fd2cc",
       "statements": 1,
       "run": "required",
       "verify": [
-        "node2 nft list table ip filter | grep 'dport 9999 drop'"
+        "tcp_node2 nft list table ip filter | grep 'dport 9999 drop'"
       ]
     },
     {
       "n": 21,
       "heading": "Task 5: Four Broken Services",
-      "line": 1283,
+      "line": 1252,
       "lang": "bash",
       "sha256": "9e69aa19fd8deb5c42b517ca9df187a7fd0e57e02d19c60901b5d47533111f9b",
       "statements": 1,
@@ -282,16 +282,16 @@
     {
       "n": 22,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1302,
+      "line": 1271,
       "lang": "bash",
-      "sha256": "2183a6728154e944bcdd61641449eb7725133a7560201bdfa9d8f15a9cbf3b29",
+      "sha256": "3fc37dd330bebf7b223b6a107bee54c198490dcbbf1c0963e31e824774d2f0c6",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 23,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1331,
+      "line": 1300,
       "lang": "bash",
       "sha256": "1c7b8dcbf5d05e7592518541b1c853f51fcaaea371439fedcc8a1c1482faf0d6",
       "statements": 5,
@@ -307,9 +307,9 @@
     {
       "n": 24,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1343,
+      "line": 1312,
       "lang": "bash",
-      "sha256": "1328f258f321991ffb4d94a65c29ddba2bd20d5906a865f9312e3d753cc115c9",
+      "sha256": "6e82cb937294c0b26f3cda39c86e97e1f2201793379b7686d1d399d511b4f36a",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -319,9 +319,9 @@
     {
       "n": 25,
       "heading": "Clean Up",
-      "line": 1354,
+      "line": 1323,
       "lang": "bash",
-      "sha256": "b4bda1c699074f6b786138736b7b7802da61764782c2be297872d7ca6ec8ff2d",
+      "sha256": "7057e37aab047ed14fb928660ade477597777dd848008ba55faa4f6f6a75518a",
       "statements": 2,
       "run": "required",
       "verify": [
