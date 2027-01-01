@@ -481,12 +481,14 @@ The ratios below are not universal rules; they are starting points for conversat
 You can set resources directly in a manifest or use `kubectl set resources` against an existing workload. For long-lived systems, prefer declarative manifests in version control because the resource contract is part of the workload design. For an exam or a quick repair, `kubectl set resources` is useful because it changes a controller's pod template, and the controller then replaces its pods with ones that carry the new values.
 
 ```bash
-# Preview the new template locally. Task 6 performs the live rollout.
 kubectl create deployment nginx --image=nginx:1.30.8 --dry-run=client -o yaml |
 kubectl set resources --local -f - -o yaml \
   -c nginx \
   --requests=cpu=100m,memory=128Mi \
   --limits=cpu=500m,memory=256Mi
+
+# This preview is local. Task 6 applies a change to a live Deployment.
+# The Deployment rolls out new pods; the old ones are replaced, not changed
 ```
 
 Monitoring commands help you compare declared intent with observed behavior. `kubectl describe node` shows capacity, allocatable resources, and allocated requests and limits. `kubectl top` shows recent usage when metrics-server is installed and healthy; a cluster without it, such as a default kind cluster, answers with an error that the metrics API is not available. Neither command is enough alone. The declared values tell you what the scheduler and quota system believe, while usage metrics tell you whether the workload actually uses the contract you gave it.
@@ -689,6 +691,7 @@ Read each task as a miniature troubleshooting lab, not just a typing exercise. P
 
 ### Setup
 
+Use a local Docker daemon that sees your `/tmp` paths unchanged. Keep the daemon and cluster exclusively for this run through Cleanup. Save the three `QOSLAB_...` assignments outside the terminal as soon as Setup prints them, before waiting for the node. They let you recover after an interruption.
 You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image, and network access to Docker Hub for the BusyBox image. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. The cluster runs one node container. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks that `kubectl` answers with a client minor from 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each failed check prints why and ends the block with a non-zero status. It makes a private, empty directory with `mktemp -d`, derives a per-run cluster name from that directory's random suffix, so two runs never share a name, and writes the daemon ID into a `docker-id` file in that directory before it creates anything, so the record survives a lost shell. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), waits up to 180 seconds for the node to be ready, and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `qos-lab` namespace and compares the server version with `v1.37.0`. <!-- exam-version-literal: example 1.36 1.38 -->
@@ -699,9 +702,8 @@ The lab runs one image, `busybox:1.38.0`, pinned by tag and by its Docker Hub in
 
 ```bash
 qoslab() {
-  [[ ${QOSLAB_CREATED:-} == true ]] || return 1
-  [[ ${qoslab_ready:-} == "$QOSLAB_DIR" || "$1 ${2:-}" == "create namespace" ||
-     $1 == wait || $1 == version || $1 == get ]] || return 1
+  [[ ${QOSLAB_CREATED:-} == true && ( ${qoslab_ready:-} == "$QOSLAB_DIR" ||
+     "$1 ${2:-}" == "create namespace" || $1 == wait || $1 == version || $1 == get ) ]] || return 1
   command kubectl --kubeconfig "${QOSLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$QOSLAB_DIR/cache" --request-timeout=30s \
     --context "kind-${QOSLAB_CLUSTER:?run the Setup block first}" --namespace qos-lab "$@"
@@ -746,6 +748,7 @@ else
     printf '%s\n' "$QOSLAB_DOCKER_ID" > "$QOSLAB_DIR/docker-id" &&
     printf 'QOSLAB_DIR=%s\nQOSLAB_CLUSTER=%s\nQOSLAB_DOCKER_ID=%s\n' "$QOSLAB_DIR" "$QOSLAB_CLUSTER" "$QOSLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$QOSLAB_CLUSTER" \
+      --config <(printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n  extraMounts: [{hostPath: %s/docker-id, containerPath: /qoslab-id, readOnly: true}]\n' "$QOSLAB_DIR") \
       --kubeconfig "$QOSLAB_DIR/kubeconfig" --wait 180s \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     QOSLAB_CREATED=true &&
@@ -763,7 +766,7 @@ fi
 ```
 
 Continue only when the block printed the `QOSLAB_DIR=...`, `QOSLAB_CLUSTER=...` and `QOSLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/qos-lab created` and then `serviceaccount/default condition met` appeared, and the last line is `PASS: the lab cluster runs Kubernetes v1.37.0.` Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `kept_id=$(<"$QOSLAB_DIR/docker-id"); rm -f "$QOSLAB_DIR/docker-id" && rmdir "$QOSLAB_DIR" && unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$QOSLAB_DIR/docker-id"; false; }`, and run Setup again for a new name.
-If cluster creation fails for any other reason, keep the directory and daemon record. A cluster with that name might already exist. Check the original Docker daemon and kind logs before recovery. Never set `QOSLAB_CREATED` on the strength of a name match. Only follow the directory removal step below after `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` succeeds on that daemon and the name is absent.
+If cluster creation fails for any other reason, wait until kind has stopped. Even a failed [kubeconfig export](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go#L137-L149) can leave a node running. If the shell is gone, restore the three values as described under [Cleanup](#cleanup). Continue only with the original assignments and an unchanged private directory. Check that `docker info --format '{{.ID}}'` succeeds and matches both `$QOSLAB_DOCKER_ID` and the run’s `docker-id` file. Run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on that daemon. If the name appears, run `docker ps -a --no-trunc --filter "label=io.x-k8s.kind.cluster=$QOSLAB_CLUSTER" --format '{{.Names}},{{.Mounts}},'`. Look for exactly one row, named `$QOSLAB_CLUSTER-control-plane`, with the exact path `$QOSLAB_DIR/docker-id` among its comma-separated mounts. Setup gives just this node that [read-only mount](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/providers/docker/provision.go#L328-L341). Only with that evidence, set `QOSLAB_CREATED=true` and run Cleanup immediately, even if Setup never printed `PASS`. If a check fails or ownership is uncertain, stop and keep the directory. Restore access to the original daemon before repeating these checks. Do not repeat Setup over a partial run. The directory-only step below applies solely when `kind get clusters` succeeded on the verified daemon and omitted this cluster. An empty `docker ps` result for a listed cluster is a mismatch.
 If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$QOSLAB_DIR/cache"; rm -f "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock"; kept_id=$(<"$QOSLAB_DIR/docker-id"); rm -f "$QOSLAB_DIR/docker-id" && rmdir "$QOSLAB_DIR" && unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$QOSLAB_DIR/docker-id"; false; }`.
 
 Setup waits up to 30 seconds for the namespace's `default` ServiceAccount. A [controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) creates that account shortly after the namespace, and [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) rejects a Pod while the account is missing. If a wait fails, do not start Task 1. Run `qoslab get serviceaccount default --request-timeout=5s` to see whether the account is still missing or the API reports an access or connection problem. Then run [Cleanup](#cleanup) in this shell, resolve any access or connection problem, and run Setup again.
@@ -777,8 +780,7 @@ Every command this exercise expects to be refused runs through `qoslab_must_fail
 Create three long-running pods: `guaranteed` sets only CPU and memory limits, `burstable` sets requests below its limits, and `besteffort` sets nothing. Predict each class, and predict the requests the API server stores for `guaranteed`, whose manifest has no `requests` block.
 
 ```bash
-unset qoslab_pods_dir
-qoslab create -f - <<EOF &&
+unset qoslab_pods_dir && qoslab create -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1096,12 +1098,10 @@ Expected results: `deployment.apps/web created`, a `successfully rolled out` lin
 Delete the Task 1 pods so the namespace starts empty. Create a LimitRange that sets container defaults and a `128Mi` memory maximum, and a ResourceQuota that allows `48Mi` of memory requests in total. Then create a pod without resources and read what the API server stored. Predict the stored requests and limits, and the class.
 
 ```bash
-unset qoslab_policy_dir
-[[ -n ${qoslab_pods_dir:-} && $qoslab_pods_dir == "$QOSLAB_DIR" ]] &&
+unset qoslab_policy_dir && [[ -n ${qoslab_pods_dir:-} && $qoslab_pods_dir == "$QOSLAB_DIR" ]] &&
 qoslab delete pod guaranteed burstable besteffort --ignore-not-found --timeout=60s &&
   qoslab wait --for=delete pod --all --timeout=120s &&
-  unset qoslab_pods_dir &&
-  qoslab create -f - <<'EOF' &&
+  unset qoslab_pods_dir && qoslab create -f - <<'EOF' &&
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -1148,8 +1148,7 @@ Expected results: three `deleted from qos-lab namespace` lines (the pods were cr
 Now try two pods the API server should refuse: one whose memory limit is above the LimitRange maximum, and a second pod without resources, which would receive the same `32Mi` default request as `defaulted`. Predict which admission plugin refuses each one.
 
 ```bash
-[[ -n ${qoslab_policy_dir:-} && $qoslab_policy_dir == "$QOSLAB_DIR" ]] &&
-qoslab_must_fail 'maximum memory usage per Container is 128Mi, but limit is 256Mi' create -f - <<EOF &&
+[[ -n ${qoslab_policy_dir:-} && $qoslab_policy_dir == "$QOSLAB_DIR" ]] && qoslab_must_fail 'maximum memory usage per Container is 128Mi, but limit is 256Mi' create -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1208,12 +1207,17 @@ qoslab_cleanup() {
   if [[ -n ${QOSLAB_CLUSTER:-} && $QOSLAB_CLUSTER != "$cluster" ]]; then
     echo "QOSLAB_CLUSTER '$QOSLAB_CLUSTER' does not belong to $QOSLAB_DIR (expected '$cluster'); nothing removed." >&2; return 1
   fi
+  [[ -O $QOSLAB_DIR && ! -L $QOSLAB_DIR && -f $QOSLAB_DIR/docker-id && -O $QOSLAB_DIR/docker-id && ! -L $QOSLAB_DIR/docker-id ]] || return 1
   if ! recorded=$(<"$QOSLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$QOSLAB_DOCKER_ID" ]]; then
     echo "The daemon record $QOSLAB_DIR/docker-id is missing or differs from QOSLAB_DOCKER_ID; nothing removed." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run the Cleanup block again." >&2; return 1
   fi
+  clusters=$(docker ps -a --no-trunc --filter "label=io.x-k8s.kind.cluster=$cluster" --format '{{.Names}},{{.Mounts}},') || return
+  [[ -z $clusters || ( $clusters != *$'\n'* && $clusters == "$cluster-control-plane,"* && $clusters == *",$QOSLAB_DIR/docker-id,"* ) ]] ||
+    { echo 'Cannot verify a single node with this run’s mount. Nothing removed.' >&2; return 1; }
+  [[ -z $clusters ]] ||
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$QOSLAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $QOSLAB_DIR until deletion of $cluster is confirmed." >&2; return 1
@@ -1241,7 +1245,7 @@ if ! qoslab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-qoslab-..."`, then the final line reads `Removed kind cluster cka-qoslab-<suffix> and /tmp/cka-qoslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory and clears the variables. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If any other step fails, fix the cause it reports and run the Cleanup block again. If you lose the Bash session after a successful Setup, recover only if you saved its three printed assignments and its final `PASS:` line and the cluster has never been replaced. Restore `QOSLAB_DIR` and `QOSLAB_CLUSTER` from those lines. Read `QOSLAB_DOCKER_ID=$(<"$QOSLAB_DIR/docker-id")` from the saved directory. Only if the read succeeds and the ID matches the saved output, set `QOSLAB_CREATED=true` and run Cleanup. Without that evidence, keep the directory for manual recovery. A directory name and daemon ID alone cannot establish who created the cluster.
+Expected result: kind prints `Deleting cluster "cka-qoslab-..."`, then the final line reads `Removed kind cluster cka-qoslab-<suffix> and /tmp/cka-qoslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, the block skips deletion when no nodes remain and re-checks the listing before it removes the record and the empty directory and clears the variables. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If any other step fails, fix the cause it reports and run the Cleanup block again. If you lose the Bash session, even before `PASS`, copy the saved `QOSLAB_DIR` and `QOSLAB_CLUSTER` assignments into a fresh Bash shell. Use only your own original private directory. Read `QOSLAB_DOCKER_ID=$(<"$QOSLAB_DIR/docker-id")` and compare it with the printed ID. Stop if the assignments are missing, the read fails or the IDs differ. Follow the [Setup recovery checks](#setup) before setting `QOSLAB_CREATED`, even after a successful run. Cleanup checks the mount again on every retry and refuses unexpected nodes.
 
 ### Prediction Cards
 
