@@ -51,6 +51,21 @@ Senior operators do not begin with the most powerful tool; they begin with the l
 
 The costly part of a process incident is rarely the first restart. The cost appears when every restart destroys the evidence that could have separated a kernel wait from an application deadlock, a descriptor leak from a storage outage, or a container namespace mismatch from a genuine upstream failure. Process debugging gives you a disciplined way to preserve that evidence while still moving toward recovery, which is the difference between "we made it green again" and "we know why it failed and how to prevent the next outage."
 
+## Set Up a Practice Folder
+
+Many examples on this page write trace files, and the exercise starts two practice processes. Open a new terminal for this module, run this Setup, and use the same terminal until Cleanup:
+
+```bash
+in63() { # with a PID: also check that this process runs in the practice folder
+  [ -f "${WORKDIR:-}/.kubedojo-63" ] && cd -P -- "$WORKDIR" && WORKDIR=$PWD || { echo "Run Setup first." >&2; return 1; }
+  [ $# -eq 0 ] || [ "$(readlink "/proc/$1/cwd")" = "$WORKDIR" ] || { echo "PID '$1' is not a practice process." >&2; return 1; }
+}
+in63 2>/dev/null || { WORKDIR=$(mktemp -d /tmp/kd-procdebug.XXXXXX) && : > "$WORKDIR/.kubedojo-63"; } &&
+  echo "Practice folder: $WORKDIR"
+```
+
+Commands that write a file start with `in63`, which checks Setup and enters the folder. If a new terminal prints `in63: command not found`, set `WORKDIR` to the printed path and run Setup again; it keeps an existing folder. The tracing examples attach to `$$`, the shell you are typing in. In an incident, put the PID that you confirmed there.
+
 ## Core Section 1: Build a Process Debugging Mental Model
 
 A Linux process is not a mysterious black box once you know which boundary to inspect. The process has user-space code, shared libraries, kernel-facing system calls, open file descriptors, memory mappings, namespaces, limits, and scheduler state. Each tool in this module observes one layer of that stack, so the main skill is choosing the layer that matches the symptom.
@@ -141,13 +156,13 @@ pgrep -a bash | head
 PID="$(pgrep bash | head -n 1)"
 printf 'Examining PID=%s\n' "$PID"
 ps -o pid,ppid,lstart,stat,wchan,comm,args -p "$PID"
-{
+in63 && {
   date -Is
   ps -o pid,ppid,lstart,stat,wchan,comm,args -p "$PID"
   readlink "/proc/$PID/exe"
   ls -l "/proc/$PID/fd" | sed -n '1,20p'
   grep -E 'State|Threads|VmRSS|VmSize|FDSize' "/proc/$PID/status"
-} > "/tmp/process-$PID-baseline.txt"
+} > baseline.txt
 ```
 
 The command line and executable symlink answer different questions. [`/proc/$PID/cmdline` shows the arguments used to start the process, while `/proc/$PID/exe` points to the executable image that is still mapped by the process](https://raw.githubusercontent.com/mkerrisk/man-pages/master/man5/proc.5). If a deployment replaced or deleted the binary on disk, the symlink can show a deleted marker even while the old program continues running from its mapped image.
@@ -243,47 +258,47 @@ Before tracing a production process, decide whether you need to run a command un
 
 ```bash
 strace -c true
-strace -e trace=file ls /tmp >/tmp/ls.out 2>/tmp/ls.trace
-sed -n '1,20p' /tmp/ls.trace
+in63 && strace -e trace=file ls /tmp >ls.out 2>ls.trace
+in63 && sed -n '1,20p' ls.trace
 ```
 
 [By default, `strace` writes trace output to standard error.](https://raw.githubusercontent.com/strace/strace/master/doc/strace.1.in) The traced program still writes its normal output to standard output unless you redirect it. This matters during debugging because mixing program output and trace output makes evidence harder to read and may break scripts that expect clean output.
 
 ```bash
-strace ls /tmp >/tmp/program-output.txt 2>/tmp/trace-output.txt
+in63 && strace ls /tmp >program-output.txt 2>trace-output.txt
 printf 'Program output:\n'
-sed -n '1,10p' /tmp/program-output.txt
+in63 && sed -n '1,10p' program-output.txt
 printf 'Trace output:\n'
-sed -n '1,10p' /tmp/trace-output.txt
+in63 && sed -n '1,10p' trace-output.txt
 ```
 
 [The most useful `strace` filters are categories. `trace=file` focuses on path-based operations such as opening, statting, renaming, and unlinking files. `trace=network` focuses on sockets and connection activity. `trace=process` follows fork, clone, exec, wait, and exit behavior.](https://raw.githubusercontent.com/strace/strace/master/doc/strace.1.in) These categories make the trace match the theory you are testing.
 
 ```bash
-strace -e trace=file cat /etc/passwd >/tmp/passwd.copy 2>/tmp/file.trace
-strace -e trace=process bash -c 'echo child' >/tmp/child.out 2>/tmp/process.trace
-strace -e trace=network curl -I -s https://example.com >/tmp/curl.headers 2>/tmp/network.trace
+in63 && strace -e trace=file cat /etc/passwd >passwd.copy 2>file.trace
+in63 && strace -e trace=process bash -c 'echo child' >child.out 2>process.trace
+in63 && strace -e trace=network curl -I -s https://example.com >curl.headers 2>network.trace
 ```
 
 When debugging slowness, add timing. The `-T` option prints time spent inside each system call, which helps separate frequent cheap calls from rare expensive calls. The `-tt` option gives high-resolution timestamps, which helps correlate trace events with logs, metrics, and user reports.
 
 ```bash
-strace -tt -T -e trace=file ls /usr/bin >/tmp/listing.out 2>/tmp/timed-file.trace
-sed -n '1,20p' /tmp/timed-file.trace
+in63 && strace -tt -T -e trace=file ls /usr/bin >listing.out 2>timed-file.trace
+in63 && sed -n '1,20p' timed-file.trace
 ```
 
 When debugging child processes, remember that many services delegate work. A shell script may start a helper, a web server may fork workers, and a build command may exec several tools. Without `-f`, you can trace the parent and miss the child that actually fails.
 
 ```bash
-strace -f -e trace=process,file bash -c 'printf hello | wc -c' >/tmp/pipeline.out 2>/tmp/fork.trace
-sed -n '1,40p' /tmp/fork.trace
+in63 && strace -f -e trace=process,file bash -c 'printf hello | wc -c' >pipeline.out 2>fork.trace
+in63 && sed -n '1,40p' fork.trace
 ```
 
 **Worked example:** A program reports "configuration failed" but does not say which file it tried to load. Use a file-only trace and look for `ENOENT`, `EACCES`, or surprising paths. This is more reliable than guessing because it shows the exact path the process asked the kernel to open.
 
 ```bash
-strace -e trace=file cat /etc/hosts >/tmp/hosts.copy 2>/tmp/config.trace
-grep -E 'openat|stat|access|ENOENT|EACCES' /tmp/config.trace | sed -n '1,30p'
+in63 && strace -e trace=file cat /etc/hosts >hosts.copy 2>config.trace
+in63 && grep -E 'openat|stat|access|ENOENT|EACCES' config.trace | sed -n '1,30p'
 ```
 
 If the trace shows repeated `ENOENT` for a path you did not expect, the problem is probably a search path, working directory, or environment issue. If it shows `EACCES`, the file exists but permissions, ownership, or mandatory access controls may block the process. If it shows a successful open followed by a failed read or parse, the problem moves above the kernel boundary.
@@ -293,16 +308,15 @@ If the trace shows repeated `ENOENT` for a path you did not expect, the problem 
 <details>
 <summary>Check your prediction</summary>
 
-One explanation is that the failure path does not touch files at all; it may be waiting on a socket, timer, futex, or child process. Another is that you attached to the wrong worker or missed the child that handled the request. For an upstream API dependency, try `strace -f -e trace=network -p "$PID"` briefly, then detach after capturing the connection attempt.
+One explanation is that the failure path does not touch files at all; it may be waiting on a socket, timer, futex, or child process. Another is that you attached to the wrong worker or missed the child that handled the request. For an upstream API dependency, try `strace -f -e trace=network -p <PID>` briefly, then detach after capturing the connection attempt.
 
 </details>
 
 For live processes, combine filtering with a timeout so the trace stops even if you forget to detach. This habit is especially useful during incidents because it keeps the evidence window short and lowers the chance of leaving a high-overhead tracer attached.
 
 ```bash
-PID="$(pgrep -n bash)"
-sudo timeout 5s strace -tt -T -e trace=file -p "$PID" 2>/tmp/live-file.trace
-sed -n '1,30p' /tmp/live-file.trace
+in63 && sudo timeout 5s strace -tt -T -e trace=file -p "$$" 2>live-file.trace
+in63 && sed -n '1,30p' live-file.trace
 ```
 
 Some systems restrict tracing for security. If attaching fails with an operation-not-permitted error, check whether you have the same UID, sufficient privileges, and a compatible `ptrace_scope` setting. Do not disable security controls casually on shared hosts; capture what you can from `/proc` first and escalate with a clear reason if tracing is necessary. When tracing is approved, write to a restricted file, keep strings short unless you need payload evidence, and prefer `-yy` only when file-descriptor paths are part of the question.
@@ -310,9 +324,8 @@ Some systems restrict tracing for security. If attaching fails with an operation
 ```bash
 cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || true
 id
-umask 077
-sudo timeout 5s strace -f -tt -T -s 80 -e trace=file -p "$PID" 2>"/tmp/trace-$PID-file.txt"
-sed -n '1,30p' "/tmp/trace-$PID-file.txt"
+in63 && ( umask 077; sudo timeout 5s strace -f -tt -T -s 80 -e trace=file -p "$$" 2>trace-file.txt )
+in63 && sed -n '1,30p' trace-file.txt
 ```
 
 ## Core Section 4: Interpret Process States, Wait Channels, and Zombies
@@ -473,7 +486,7 @@ The distinction is practical rather than academic. If you need to know which pat
 This is also where you decide whether the process debugger should hand off to another discipline. A hot loop inside managed runtime code may need a language profiler. A consistent futex wait may need application lock analysis. A blocked network namespace may belong in the network debugging workflow from the next module. Process debugging does not solve every problem alone; it tells you which layer owns the next useful question and prevents random tool-hopping.
 
 ```bash
-command -v ltrace >/dev/null 2>&1 && ltrace -e getenv,strlen ls /tmp >/tmp/ltrace.out 2>/tmp/ltrace.err || echo "ltrace not installed"
+in63 && { command -v ltrace >/dev/null 2>&1 && ltrace -e getenv,strlen ls /tmp >ltrace.out 2>ltrace.err || echo "ltrace not installed"; }
 ```
 
 Threaded programs add another layer because each thread may be waiting on a different event. [Linux represents threads as tasks under `/proc/$PID/task`, and each task has its own status, stack, and wait channel](https://raw.githubusercontent.com/mkerrisk/man-pages/master/man5/proc.5). If the process is alive but only one worker is stuck, inspecting the process as a single unit can hide the useful evidence.
@@ -490,9 +503,8 @@ done | sed -n '1,20p'
 Futex waits are common in threaded applications. [A futex is a fast user-space locking primitive with kernel assistance when a thread must sleep](https://raw.githubusercontent.com/mkerrisk/man-pages/master/man2/futex.2). Seeing futex activity in `strace` does not automatically mean the kernel is broken; it often means the application is waiting on a lock, condition variable, or runtime scheduler event.
 
 ```bash
-PID="$(pgrep -n bash)"
-sudo timeout 3s strace -f -e trace=futex -p "$PID" 2>/tmp/futex.trace
-sed -n '1,20p' /tmp/futex.trace
+in63 && sudo timeout 3s strace -f -e trace=futex -p "$$" 2>futex.trace
+in63 && sed -n '1,20p' futex.trace
 ```
 
 Container debugging uses the same process tools, but you must pay attention to namespaces. A PID inside a container may not match the PID seen from the host. Mount, network, IPC, UTS, user, and PID namespaces can all change what the process sees. [`nsenter` lets you enter selected namespaces of a target process so commands run from the same perspective](https://raw.githubusercontent.com/util-linux/util-linux/master/sys-utils/nsenter.1.adoc).
@@ -531,11 +543,9 @@ sudo nsenter --target "$PID" --net getent hosts example.com 2>/dev/null || true
 A senior debugging plan also includes privacy and blast-radius controls. Traces can capture file paths, hostnames, tokens in arguments, environment variables, and snippets of data passed to system calls. Capture to a restricted file, keep the trace window short, and redact before sharing evidence outside the incident team.
 
 ```bash
-umask 077
-PID="$(pgrep -n bash)"
-sudo timeout 5s strace -f -tt -T -s 120 -e trace=file,network -p "$PID" 2>/tmp/process-debug.trace
-ls -l /tmp/process-debug.trace
-sed -n '1,30p' /tmp/process-debug.trace
+in63 && ( umask 077; sudo timeout 5s strace -f -tt -T -s 120 -e trace=file,network -p "$$" 2>process-debug.trace )
+in63 && ls -l process-debug.trace
+in63 && sed -n '1,30p' process-debug.trace
 ```
 
 ## Process Debugging Playbooks
@@ -547,11 +557,11 @@ Use these playbooks when the first baseline points to a specific failure class. 
 If `wchan` shows an event wait such as `do_epoll_wait`, the process may be idle by design, starved of incoming work, or waiting on network events that never complete. Confirm open sockets and then trace network syscalls briefly.
 
 ```bash
-PID="$(pgrep -n bash)"
+PID=$$
 ps -o pid,stat,wchan:24,comm,args -p "$PID"
 lsof -a -p "$PID" -i -P -n 2>/dev/null | sed -n '1,30p'
-sudo timeout 5s strace -f -tt -T -e trace=network -p "$PID" 2>"/tmp/trace-$PID-network.txt"
-grep -E '^strace:|connect|accept|recvfrom|sendto|poll|epoll' "/tmp/trace-$PID-network.txt" | sed -n '1,40p'
+in63 && sudo timeout 5s strace -f -tt -T -e trace=network -p "$$" 2>trace-network.txt
+in63 && grep -E '^strace:|connect|accept|recvfrom|sendto|poll|epoll' trace-network.txt | sed -n '1,40p'
 ```
 
 Interpretation depends on direction. Repeated `connect` calls returning `ETIMEDOUT` or `ECONNREFUSED` point toward routing, policy, DNS, or the upstream service. A quiet trace while requests are supposed to be active can mean you attached to the wrong worker, the application is stuck before the network call, or the event loop has no work to process.
@@ -561,15 +571,15 @@ Interpretation depends on direction. Repeated `connect` calls returning `ETIMEDO
 Futex-heavy traces often mean a thread is waiting on a lock, condition variable, runtime scheduler, or worker pool. That is application behavior expressed through a kernel primitive, so inspect all threads before blaming the kernel.
 
 ```bash
-PID="$(pgrep -n bash)"
+PID=$$
 for task in /proc/"$PID"/task/*; do
   TID="${task##*/}"
   printf 'TID=%s ' "$TID"
   ps -o stat,wchan:24,comm -p "$TID" --no-headers
 done | sed -n '1,40p'
 
-sudo timeout 5s strace -f -tt -T -e trace=futex -p "$PID" 2>"/tmp/trace-$PID-futex.txt"
-sed -n '1,40p' "/tmp/trace-$PID-futex.txt"
+in63 && sudo timeout 5s strace -f -tt -T -e trace=futex -p "$$" 2>trace-futex.txt
+in63 && sed -n '1,40p' trace-futex.txt
 ```
 
 Long waits in a few worker threads are different from every thread waiting on the same lock. If all request-handling threads wait on one futex while a single thread is runnable, the next owner may need language-level stack dumps, runtime profiling, or application lock analysis rather than more Linux tracing.
@@ -599,11 +609,12 @@ Kubernetes adds API objects and container runtimes, but the kernel evidence stil
 
 ```bash
 alias k=kubectl
-NS=default
-POD="$(k get pods -n "$NS" -o jsonpath='{.items[0].metadata.name}')"
-k describe pod "$POD" -n "$NS" | sed -n '1,80p'
-k debug -n "$NS" -it "$POD" --image=busybox:1.36 --target="$POD" -- sh
+k --context <CONTEXT> -n <NAMESPACE> get pods
+k --context <CONTEXT> -n <NAMESPACE> describe pod <POD_NAME> | sed -n '1,80p'
+k --context <CONTEXT> -n <NAMESPACE> debug -it <POD_NAME> --image=busybox:1.36 --target=<CONTAINER_NAME> -- sh
 ```
+
+Replace the placeholders in capitals. `--target` takes the name of a container, not of the Pod. The last command changes the Pod: [an ephemeral container cannot be removed again](https://kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/), so use a Pod that you may replace.
 
 Inside the debug container, start with process identity and namespaces. If the pod shares a process namespace with the target container, `/proc` and `ps` can show the workload directly. If it does not, use the node/runtime workflow approved by your platform team to find the host PID, then enter only the namespace you need.
 
@@ -617,10 +628,9 @@ ls -l /proc/1/fd | sed -n '1,20p'
 Use host-level `nsenter` when you have the node PID and need the workload's network or mount view. That distinction matters because host DNS and routes can succeed while the container namespace fails.
 
 ```bash
-TARGET_PID=12345
-sudo nsenter --target "$TARGET_PID" --net ip route
-sudo nsenter --target "$TARGET_PID" --net getent hosts kubernetes.default.svc
-sudo nsenter --target "$TARGET_PID" --mount ls -l /proc/1/root
+sudo nsenter --target <HOST_PID> --net ip route
+sudo nsenter --target <HOST_PID> --net getent hosts kubernetes.default.svc
+sudo nsenter --target <HOST_PID> --mount ls -l /proc/1/root
 ```
 
 ### Playbook: Minimal Escalation Bundle
@@ -629,17 +639,16 @@ When another team owns the next fix, send evidence that is specific enough to co
 
 ```bash
 PID="$(pgrep -n bash)"
-OUT="/tmp/process-$PID-escalation.txt"
-{
+in63 && {
   date -Is
   ps -o pid,ppid,lstart,stat,wchan:24,comm,args -p "$PID"
   grep -E 'State|Threads|VmRSS|VmSwap|FDSize' "/proc/$PID/status"
   grep 'Max open files' "/proc/$PID/limits"
   printf 'fd_count=%s\n' "$(ls "/proc/$PID/fd" | wc -l)"
   ls -l "/proc/$PID/fd" | sed -n '1,30p'
-} > "$OUT"
-chmod 600 "$OUT"
-sed -n '1,80p' "$OUT"
+} > escalation.txt
+in63 && chmod 600 escalation.txt
+in63 && sed -n '1,80p' escalation.txt
 ```
 
 ## Did You Know?
@@ -707,7 +716,7 @@ A service fails only in production because it cannot find a configuration file, 
 <details>
 <summary>Show Answer</summary>
 
-Run a file-focused trace such as `strace -e trace=file -o /tmp/startup.trace ./service-command` and search for `openat`, `stat`, `access`, `ENOENT`, and `EACCES`. `ENOENT` means the process asked for a path the kernel could not find, so check working directory, environment variables, search paths, and packaging. `EACCES` means the file likely exists but permissions or security controls prevented access. A successful open followed by a later failure means the config file was found and the problem may be parsing or application-level validation rather than file discovery.
+Run a file-focused trace such as `strace -e trace=file -o <TRACE_FILE> <SERVICE_COMMAND>` and search for `openat`, `stat`, `access`, `ENOENT`, and `EACCES`. `ENOENT` means the process asked for a path the kernel could not find, so check working directory, environment variables, search paths, and packaging. `EACCES` means the file likely exists but permissions or security controls prevented access. A successful open followed by a later failure means the config file was found and the problem may be parsing or application-level validation rather than file discovery.
 
 </details>
 
@@ -718,7 +727,7 @@ A containerized web service times out when connecting to an internal API. From t
 <details>
 <summary>Show Answer</summary>
 
-Host-level `curl` proves only that the host network namespace can reach the API. The containerized process may have a different network namespace, DNS configuration, route table, or policy. Identify the host PID for the process, inspect `/proc/$PID/ns`, then enter the network namespace with `sudo nsenter --target "$PID" --net` and run minimal checks such as `ip route`, `getent hosts`, and a connection test. If the command fails inside the namespace but succeeds on the host, the problem is in the workload's network context rather than the external API itself.
+Host-level `curl` proves only that the host network namespace can reach the API. The containerized process may have a different network namespace, DNS configuration, route table, or policy. Identify the host PID for the process, inspect `/proc/$PID/ns`, then enter the network namespace with `sudo nsenter --target <HOST_PID> --net <COMMAND>` and run minimal checks such as `ip route`, `getent hosts`, and a connection test. If the command fails inside the namespace but succeeds on the host, the problem is in the workload's network context rather than the external API itself.
 
 </details>
 
@@ -740,7 +749,7 @@ A shell wrapper starts a helper binary that fails quickly, but tracing the wrapp
 <details>
 <summary>Show Answer</summary>
 
-You may have traced only the parent shell while the failing behavior occurred in a child process after `fork`, `clone`, or `execve`. Rerun with `-f` so `strace` follows child processes, and filter for the theory you are testing. For example, use `strace -f -e trace=process,file -o /tmp/wrapper.trace ./wrapper.sh` for missing files or `strace -f -e trace=process,network -o /tmp/wrapper.trace ./wrapper.sh` for connection failures. The process lifecycle events help connect the parent wrapper to the child that actually failed.
+You may have traced only the parent shell while the failing behavior occurred in a child process after `fork`, `clone`, or `execve`. Rerun with `-f` so `strace` follows child processes, and filter for the theory you are testing. For example, use `strace -f -e trace=process,file -o <TRACE_FILE> <WRAPPER_SCRIPT>` for missing files or `strace -f -e trace=process,network -o <TRACE_FILE> <WRAPPER_SCRIPT>` for connection failures. The process lifecycle events help connect the parent wrapper to the child that actually failed.
 
 </details>
 
@@ -752,11 +761,10 @@ You will debug live Linux processes using the same progression you would use dur
 
 ### Part 1: Establish a Safe Debugging Workspace
 
-Create a temporary directory and record the tools available on your machine. This prevents your evidence files from mixing with unrelated shell output and forces you to notice when optional tools such as `strace`, `lsof`, or `ltrace` are missing.
+Run the block under [Set Up a Practice Folder](#set-up-a-practice-folder) if this terminal has not run it yet. Then enter the folder and record the tools available on your machine. This prevents your evidence files from mixing with unrelated shell output and forces you to notice when optional tools such as `strace`, `lsof`, or `ltrace` are missing.
 
 ```bash
-WORKDIR="$(mktemp -d /tmp/kd-procdebug.XXXXXX)"
-echo "$WORKDIR"
+in63 && echo "$WORKDIR"
 command -v ps
 command -v strace || true
 command -v lsof || true
@@ -773,8 +781,7 @@ command -v nsenter || true
 Start a harmless long-running process, then inspect its command line, executable, working directory, limits, status, and descriptors. The goal is to build a baseline without tracing or changing the process.
 
 ```bash
-sleep 600 &
-TARGET_PID=$!
+in63 && { sleep 600 & TARGET_PID=$!; }
 echo "TARGET_PID=$TARGET_PID"
 ps -o pid,ppid,lstart,stat,wchan,comm,args -p "$TARGET_PID"
 tr '\0' ' ' < "/proc/$TARGET_PID/cmdline"
@@ -796,10 +803,10 @@ ls -l "/proc/$TARGET_PID/fd"
 Use `strace` against small commands first so you can read the output before attaching to a live process. Separate program output from trace output, then compare a file trace with a process trace.
 
 ```bash
-strace -e trace=file ls /tmp >"$WORKDIR/ls.out" 2>"$WORKDIR/ls-file.trace"
-sed -n '1,20p' "$WORKDIR/ls-file.trace"
-strace -f -e trace=process bash -c 'printf hello | wc -c' >"$WORKDIR/pipeline.out" 2>"$WORKDIR/pipeline-process.trace"
-sed -n '1,40p' "$WORKDIR/pipeline-process.trace"
+in63 && strace -e trace=file ls /tmp >ls.out 2>ls-file.trace
+in63 && sed -n '1,20p' ls-file.trace
+in63 && strace -f -e trace=process bash -c 'printf hello | wc -c' >pipeline.out 2>pipeline-process.trace
+in63 && sed -n '1,40p' pipeline-process.trace
 ```
 
 - [ ] You captured trace output separately from command output.
@@ -809,11 +816,11 @@ sed -n '1,40p' "$WORKDIR/pipeline-process.trace"
 
 ### Part 4: Attach Briefly to a Running Process
 
-Attach to the `sleep` process with a timeout. Ubuntu can restrict tracing a process that your tracer did not start, so use `sudo` for this lab process. Exit 124 means the timeout expired. If the attach is refused, read the error before interpreting the trace.
+Attach to the `sleep` process with a timeout. Ubuntu can restrict tracing a process that your tracer did not start, so use `sudo` for this lab process. `in63 "$TARGET_PID"` first checks that the process is yours; if it is not, start Part 2 again. Exit 124 means the timeout expired. If the attach is refused, read the error before interpreting the trace.
 
 ```bash
-sudo timeout 3s strace -tt -T -p "$TARGET_PID" 2>"$WORKDIR/live-sleep.trace"
-sed -n '1,30p' "$WORKDIR/live-sleep.trace"
+in63 "$TARGET_PID" && sudo timeout 3s strace -tt -T -p "$TARGET_PID" 2>live-sleep.trace
+in63 && sed -n '1,30p' live-sleep.trace
 ps -o pid,stat,wchan,comm,args -p "$TARGET_PID"
 ```
 
@@ -827,8 +834,7 @@ ps -o pid,stat,wchan,comm,args -p "$TARGET_PID"
 This scenario reproduces a common disk-full incident safely in your temporary directory. A process opens a file, the directory entry is removed, and the descriptor remains open until the process exits.
 
 ```bash
-python_script="$WORKDIR/hold_deleted.py"
-printf '%s\n' \
+in63 && printf '%s\n' \
 'import os, time' \
 'path = os.environ["HOLD_FILE"]' \
 'f = open(path, "w")' \
@@ -836,8 +842,8 @@ printf '%s\n' \
 'f.flush()' \
 'os.unlink(path)' \
 'print(os.getpid(), flush=True)' \
-'time.sleep(600)' > "$python_script"
-coproc HOLDER_JOB { HOLD_FILE="$WORKDIR/held.log" exec python3 "$python_script"; }
+'time.sleep(600)' > hold_deleted.py
+in63 && coproc HOLDER_JOB { HOLD_FILE="$WORKDIR/held.log" exec python3 hold_deleted.py; }
 HOLDER_PID=$HOLDER_JOB_PID
 if read -r -t 5 ready_pid <&"${HOLDER_JOB[0]}" && [ "$ready_pid" = "$HOLDER_PID" ]; then
     echo "HOLDER_PID=$HOLDER_PID"
@@ -905,7 +911,7 @@ sudo nsenter --target "$TARGET_PID" --mount pwd 2>/dev/null || true
 
 ### Cleanup/reset
 
-Reset on the same Killercoda Ubuntu session or disposable Linux host where you started the exercise. This run's leftover objects are the `sleep` and holder PIDs this session printed, plus the directory under `/tmp/kd-procdebug.*` that `mktemp` printed. Privileged `nsenter` and `lsof` steps are inspect-only and do not persist kernel objects; a leftover `strace` attach should already have ended because those commands used `timeout`. Inspect first, and do not signal or delete anything whose PID or path you did not print during this run.
+Reset on the same Killercoda Ubuntu session or disposable Linux host where you started the exercise. This run's leftover objects are the `sleep` and holder PIDs this session printed, plus the directory under `/tmp/kd-procdebug.*` that Setup printed. In a new terminal, set `WORKDIR` to that path and run Setup again first. Privileged `nsenter` and `lsof` steps are inspect-only and do not persist kernel objects; a leftover `strace` attach should already have ended because those commands used `timeout`. Inspect first, and do not signal or delete anything whose PID or path you did not print during this run.
 
 ```bash
 # Replace with the exact TARGET_PID, HOLDER_PID, and WORKDIR this run printed.
@@ -913,17 +919,16 @@ ps -o pid,ppid,stat,comm,args -p "$TARGET_PID","$HOLDER_PID" 2>/dev/null || true
 ls -d /tmp/kd-procdebug.* 2>/dev/null || true
 ```
 
-If those PIDs still match the `sleep` and holder commands this run started, stop only those PIDs. If a matching `/tmp/kd-procdebug.*` directory remains and its name equals the WORKDIR this run printed, remove only that directory. Quote the path. Do not expand the glob into unrelated `/tmp` entries.
+If those PIDs still match the `sleep` and holder commands this run started, stop only those PIDs. If a matching `/tmp/kd-procdebug.*` directory remains and its name equals the WORKDIR this run printed, remove only that directory. Quote the path. Do not expand the glob into unrelated `/tmp` entries. The block makes both checks for you: it stops only `sleep` and `python3` processes that run in the practice folder, and it deletes only a folder with the marker file of Setup. A second run prints `Run Setup first.`, because the folder is gone:
 
 ```bash
-kill "$TARGET_PID" "$HOLDER_PID" 2>/dev/null || true
-wait "$TARGET_PID" "$HOLDER_PID" 2>/dev/null || true
-case ${WORKDIR:-} in
-    /tmp/kd-procdebug.??????) if [ -d "$WORKDIR" ]; then rm -r -- "$WORKDIR"; fi ;;
-esac
+for p in $(pgrep -x 'sleep|python3'); do
+  in63 "$p" 2>/dev/null && kill "$p" && wait "$p" 2>/dev/null
+done
+in63 && cd ~ && rm -rf -- "$WORKDIR"/* && rm -rf -- "$WORKDIR" && echo "clean"
 ```
 
-Forbidden on shared or production hosts: `killall sleep`, `killall python`, `pkill -9`, `rm -rf /tmp`, or any glob that can match processes or directories you did not create. A missing PID in `ps` does not prove the holder released the unlinked inode if another process inherited the descriptor; inspect leftover `/proc/*/fd` links only for PIDs this lab started.
+Forbidden on shared or production hosts: `killall <NAME>`, `pkill -9 <PATTERN>`, deleting `/tmp` itself, or any glob that can match processes or directories you did not create. A missing PID in `ps` does not prove the holder released the unlinked inode if another process inherited the descriptor; inspect leftover `/proc/*/fd` links only for PIDs this lab started.
 
 - [ ] `ps` shows neither TARGET_PID nor HOLDER_PID from this run, or you investigated why the PID remained.
 - [ ] No `/tmp/kd-procdebug.*` directory from this run remains.
