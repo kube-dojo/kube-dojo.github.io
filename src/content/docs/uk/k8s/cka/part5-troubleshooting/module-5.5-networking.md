@@ -20,10 +20,6 @@ calque_review:
   content_sha: "fc9c4d41868fefb00b3a96f4344d2f3195fbaf070b99a558331dfdf0fb47941a"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 > **Складність**: `[COMPLEX]` — кілька рівнів для налагодження.
 >
 > **Час на проходження**: 50-60 хвилин.
@@ -80,13 +76,15 @@ flowchart TD
 
 Діаграма навмисно побудована знизу вгору, бо нижчі рівні є передумовами для вищих. Маршрутизація под-до-пода має працювати, перш ніж ClusterIP зможе надійно пересилати трафік до бекенд-подів. DNS має повертати очікуване ім'я сервісу, перш ніж клієнт зможе використовувати стабільне виявлення сервісів. kube-proxy або його заміна має транслювати віртуальну IP-адресу до реального бекенд-ендпоінта, перш ніж запит досягне контейнера застосунку. Зовнішній доступ додає ще більше систем, зокрема хмарні балансувальники навантаження, контролери інгресу, брандмауери вузлів та політики маршрутизації поза межами Kubernetes.
 
-Використовуйте спеціально створений образ для налагодження, коли контейнер застосунку занадто малий для мережевих інструментів. Багато виробничих контейнерів є distroless або навмисно мінімальними, що добре для безпеки та розміру образу, але дратує під час діагностики. Под для налагодження дає вам `curl`, `wget`, `dig`, `nslookup`, `ss`, `tcpdump` та супутні утиліти без повторного збирання образу застосунку. Ефемерний контейнер для налагодження особливо корисний, коли вам потрібно спостерігати за пакетами з мережевого простору імен цільового пода.
+Використовуйте спеціально створений образ для налагодження, коли контейнер застосунку занадто малий для мережевих інструментів. Багато виробничих контейнерів є distroless або навмисно мінімальними, що добре для безпеки та розміру образу, але дратує під час діагностики. Под для налагодження дає вам `curl`, `wget`, `dig`, `nslookup`, `ss`, `tcpdump` та супутні утиліти без повторного збирання образу застосунку. Ефемерний контейнер для налагодження особливо корисний, коли вам потрібно спостерігати за пакетами з мережевого простору імен цільового пода. Команди на цій сторінці, які щось змінюють, працюють лише в навчальному кластері. Спершу створіть його блоком із розділу [Налаштування](#налаштування) і залишайтеся в тому самому терміналі. Команди з `--dry-run=server` нічого не змінюють: сервер лише перевіряє запит. На іспиті їх виконують без цього параметра. Команди, які лише читають, звертаються до вашого поточного кластера; щоб прочитати навчальний, поставте перед ними такий самий рядок `KUBECONFIG=…`. Для перехоплення пакетів візьміть Pod `client` із простору імен `network-lab`.
 
 ```bash
 # Create a debug pod for testing.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl run netshoot --image=nicolaka/netshoot --rm -it --restart=Never -- bash
 
 # Or use a smaller BusyBox pod when you only need simple tools.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl run debug --image=busybox:1.36 --rm -it --restart=Never -- sh
 ```
 
@@ -119,6 +117,7 @@ kubectl exec <source-pod> -- nc -zv <target-pod-ip> <port>
 # Capture packets using an ephemeral debug container.
 # This is useful when target pods run distroless or minimal images.
 # --target and --share-processes attach to the workload container's network namespace.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl debug <target-pod> -n <ns> -it --image=nicolaka/netshoot --target=<container> --share-processes -- tcpdump -nni eth0 -c 10 port <port>
 ```
 
@@ -238,7 +237,7 @@ kubectl -n kube-system get endpoints kube-dns
 kubectl -n kube-system get deployment coredns
 
 # Scale up if replicas were accidentally reduced.
-kubectl -n kube-system scale deployment coredns --replicas=2
+kubectl -n kube-system scale deployment coredns --replicas=2 --dry-run=server # preview only
 
 # Check for pod issues.
 kubectl -n kube-system describe pod -l k8s-app=kube-dns
@@ -249,6 +248,7 @@ kubectl -n kube-system describe pod -l k8s-app=kube-dns
 kubectl -n kube-system logs -l k8s-app=kube-dns | grep -i loop
 
 # Fix in an exam lab by editing the CoreDNS ConfigMap.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n kube-system edit configmap coredns
 # Remove or correct the problematic loop or forwarding configuration.
 ```
@@ -353,7 +353,7 @@ kubectl get svc my-service -o jsonpath='{.spec.selector}'
 kubectl get pods --show-labels
 
 # If they do not match, fix the Service selector.
-kubectl patch svc my-service -p '{"spec":{"selector":{"app":"correct-label"}}}'
+kubectl patch svc my-service -p '{"spec":{"selector":{"app":"correct-label"}}}' --dry-run=server # preview only
 # Or fix pod labels when the Service selector is the intended contract.
 ```
 
@@ -367,7 +367,7 @@ kubectl exec <pod> -- netstat -tlnp
 kubectl exec <pod> -- ss -tlnp
 
 # Fix the service mapping.
-kubectl patch svc my-service -p '{"spec":{"ports":[{"port":80,"targetPort":8080}]}}'
+kubectl patch svc my-service -p '{"spec":{"ports":[{"port":80,"targetPort":8080}]}}' --dry-run=server # preview only
 ```
 
 NetworkPolicy додає ще один рівень рішень, бо вона змінює те, який трафік дозволено після того, як поди вибрано політикою. Політики є адитивними в межах одного напрямку для одного пода: трафік дозволено для цього напрямку, якщо будь-яка застосовна політика його дозволяє, але под стає ізольованим для напрямку лише тоді, коли політика, що вибирає цей под, застосовується до вхідного чи вихідного трафіку для цього напрямку. З'єднання дозволено лише тоді, коли застосовні правила вихідного трафіку на вихідному поді ТА правила вхідного трафіку на цільовому поді ОБИДВА його дозволяють; адитивне об'єднання застосовується окремо в межах кожного напрямку. Це джерело багатьох несподіванок: додавання політики лише для вхідного трафіку не обмежує автоматично вихідний, тоді як додавання `Egress` без жодних правил вихідного трафіку може заблокувати DNS, репозиторії пакетів, API та інші залежності.
@@ -434,20 +434,11 @@ spec:
       port: 53
 ```
 
-У лабораторії тимчасове видалення політики може бути швидким способом довести, що політика є блокувальником. У виробництві такий маневр може розширити доступ більше, ніж задумано, тому надавайте перевагу вузькому тестовому простору імен, скопійованому навантаженню чи тимчасовому дозвільному правилу, яке легко переглянути та видалити. Якщо ви все ж видаляєте політику під час екзамену чи ізольованої вправи, спочатку збережіть її та негайно відновіть після спостереження. Мета — докази, а не постійний обхід безпеки.
+У лабораторії тимчасове видалення політики може бути швидким способом довести, що політика є блокувальником. У виробництві такий маневр може розширити доступ більше, ніж задумано, тому надавайте перевагу вузькому тестовому простору імен, скопійованому навантаженню чи тимчасовому дозвільному правилу, яке легко переглянути та видалити. У Завданні 4 політику вимкнено лише на один запит: її селектор отримує мітку, якої не має жоден Pod, а потім цю мітку прибрано. Мета — докази, а не постійний обхід безпеки.
 
 ```bash
-# Save the policy.
-kubectl get networkpolicy <name> -o yaml > policy-backup.yaml
-
-# Delete to test in an isolated lab.
-kubectl delete networkpolicy <name>
-
 # Test connectivity.
 kubectl exec <pod> -- wget -qO- http://<service>
-
-# Restore.
-kubectl apply -f policy-backup.yaml
 ```
 
 Зовнішнє з'єднання додає найменше гарантій Kubernetes і найбільше специфічної для середовища поведінки. Для вихідного трафіку спочатку доведіть DNS, потім доведіть базову досяжність IP, потім порівняйте поведінку пода з поведінкою вузла. Для вхідного трафіку розрізняйте NodePort, LoadBalancer та Ingress, бо кожен додає різну інфраструктуру. LoadBalancer, що застряг у стані `pending`, зазвичай є проблемою хмарного контролера чи інтеграції з провайдером, тоді як Ingress, що повертає неправильну відповідь, може бути проблемою контролера інгресу, правила хосту, TLS чи бекенд-сервісу.
@@ -672,17 +663,29 @@ CoreDNS виявив, що запити пересилаються назад у
 
 ### Налаштування
 
+Потрібні Bash, Docker, `kubectl` і [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Підготовка створює окремий кластер лише для цієї вправи, тому інші ваші кластери не змінюються. Виконуйте всі блоки в одному терміналі. Якщо підготовка зупинилася або ви її перервали, виконайте прибирання й почніть спочатку. Якщо термінал закрився, виконайте в новому рядок `cka55=…`, який вивела підготовка, а потім прибирання.
+
 ```bash
+cka55_setup() {
+  local name=cka55-$(date +%s)-$RANDOM id nodes; [[ -z ${cka55:-} ]] && mkdir -m 700 "/tmp/$name" && cka55=$name && echo "cka55=$name" &&
+  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${name:?run Setup first}" --kubeconfig "/tmp/$name/config" && cka55_config=/tmp/$name/config; }
+cka55_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 # Create test namespace.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl create ns network-lab
+KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab wait --for=create serviceaccount/default --timeout=60s
 
 # Create a test deployment.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab create deployment web --image=nginx:1.25 --replicas=2
 
 # Expose as service.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab expose deployment web --port=80
 
 # Create a client pod.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab run client --image=busybox:1.36 --command -- sleep 3600
 ```
 
@@ -691,6 +694,7 @@ kubectl -n network-lab run client --image=busybox:1.36 --command -- sleep 3600
 Спочатку встановіть справну базову лінію. Ви маєте побачити, що поди web стають Ready, сервіс отримує ClusterIP, а клієнтський под отримує відповідь nginx і через з'єднання сервісу, і через розв'язання DNS. Якщо ця базова лінія відмовляє, не переходьте до симульованих збоїв; налагодьте базову лінію тим самим методом з основного уроку.
 
 ```bash
+( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Wait for pods to be ready.
 kubectl -n network-lab wait --for=condition=ready pod --all --timeout=60s
 
@@ -703,6 +707,7 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 # Test DNS resolution (busybox client — use FQDN; short names may NXDOMAIN).
 kubectl -n network-lab exec client -- nslookup web.network-lab.svc.cluster.local
 kubectl -n network-lab exec client -- nslookup web
+)
 ```
 
 <details>
@@ -717,6 +722,7 @@ kubectl -n network-lab exec client -- nslookup web
 Ендпоінти з'єднують абстракцію сервісу з реальними бекенд-адресами подів. У цьому завданні порівняйте селектор сервісу з мітками подів і підтвердьте, що вибрані поди готові (Ready). Це звичка, яка запобігає марнуванню часу на DNS чи CNI, коли фактична несправність — це проста невідповідність міток.
 
 ```bash
+( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Verify endpoints exist (deprecated view; prefer EndpointSlices on 1.33+).
 kubectl -n network-lab get endpoints web
 
@@ -724,6 +730,7 @@ kubectl -n network-lab get endpoints web
 # If empty, check:
 kubectl -n network-lab get svc web -o jsonpath='{.spec.selector}'
 kubectl -n network-lab get pods --show-labels
+)
 ```
 
 <details>
@@ -738,7 +745,9 @@ kubectl -n network-lab get pods --show-labels
 Тепер навмисно зламайте сервіс, змінивши його селектор на мітку, якої немає в жодного пода. Зверніть увагу, що DNS усе ще розв'язує ім'я сервісу, бо об'єкт Service усе ще існує. Важливий симптом — порожній список ендпоінтів, що означає, що сервіс не має готових бекенд-призначень.
 
 ```bash
+( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Break the service by changing selector.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab patch svc web -p '{"spec":{"selector":{"app":"wrong"}}}'
 
 # Try to connect. This should fail (connection refused is common for a few seconds
@@ -749,11 +758,13 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 kubectl -n network-lab get endpoints web
 
 # Fix it.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
 
 # Verify fixed.
 kubectl -n network-lab get endpoints web
 kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
+)
 ```
 
 <details>
@@ -768,8 +779,9 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 Це завдання застосовує обмежувальну політику, яка вибирає всі поди в просторі імен та ізолює і вхідний, і вихідний трафік без дозвільних правил. Клієнт більше не має досягати сервісу, а DNS також може відмовити залежно від шляху запиту та примусового виконання політики. Урок — спостерігати, як напрямок політики змінює симптоми, а потім видалити лабораторну політику, щоб відновити відому справну базову лінію.
 
 ```bash
+( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Apply a restrictive policy.
-cat <<EOF | kubectl apply -f -
+cat <<EOF | (export KUBECONFIG="${cka55_config:?run Setup first}"; kubectl apply -f -)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -788,11 +800,20 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 # Check what policies exist.
 kubectl -n network-lab get networkpolicy
 
+# Switch the policy off for one request: its selector gets a label that no Pod has. In the whole block, every exit removes the label.
+uid=$(KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab get networkpolicy deny-all -o jsonpath='{.metadata.uid}')
+test_label() { KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab patch networkpolicy deny-all --type=merge --request-timeout=30s -p \
+  '{"metadata":{"uid":"'"$uid"'"},"spec":{"podSelector":{"matchLabels":{"cka55-test":'"$1"'}}}}'; }
+(( BASH_SUBSHELL )) && trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
+test_label '"off"' && sleep 5 && KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
+if (( BASH_SUBSHELL )); then trap "" INT HUP; test_label null && trap - EXIT INT HUP || exit; else test_label null; fi
 # Remove policy to restore connectivity.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab delete networkpolicy deny-all
 
 # Verify restored.
 kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
+)
 ```
 
 <details>
@@ -861,7 +882,12 @@ kubectl get endpoints <service>              # Endpoints (deprecated view; prefe
 ### Прибирання
 
 ```bash
-kubectl delete ns network-lab
+unset cka55_config; ( [[ ${cka55:-} == cka55-* ]] && {
+  [[ ! -s /tmp/$cka55/docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<"/tmp/$cka55/docker-id")" ]] &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cka55:?run Setup first}" --kubeconfig "/tmp/$cka55/config" &&
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka55") && [[ -z $nodes ]]; }; } &&
+  rm -f "/tmp/${cka55:?run Setup first}"/{config,docker-id} && rmdir "/tmp/$cka55"
+) && unset cka55 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
 
 ## Перевірка засвоєного
