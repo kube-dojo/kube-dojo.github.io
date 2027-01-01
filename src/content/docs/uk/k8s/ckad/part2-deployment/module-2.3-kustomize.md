@@ -1233,9 +1233,9 @@ cd /tmp && rm -rf "$drill_dir"; }
 - [Kustomize labels reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/)
 - [Kustomize namePrefix reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/nameprefix/)
 - [Kustomize namespace reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/namespace/)
-- [Kubernetes 1.37: object names and UIDs](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/)
-- [Kubernetes 1.37: DeleteOptions and preconditions](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/)
-- [Kubernetes 1.37: deleting a namespace](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/namespaces/)
+- [Kubernetes documentation: object names and UIDs](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/)
+- [Kubernetes documentation: DeleteOptions and preconditions](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/)
+- [Kubernetes documentation: deleting a namespace](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/namespaces/)
 
 ## Наступний модуль
 
