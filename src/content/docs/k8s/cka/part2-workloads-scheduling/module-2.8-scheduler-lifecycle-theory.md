@@ -1091,7 +1091,7 @@ For each statement, commit to true or false before opening its explanation. Then
 
 Timed practice is useful because scheduler lifecycle questions often look long but collapse quickly once you identify the responsible component. Repeat these drills until you can state whether the scheduler, kubelet, PDB controller, or workload controller is making the decision. The goal is not to memorize every command; it is to build a fast diagnostic loop from symptom to component to controlling field.
 
-Run these drills only in a disposable practice cluster, never your own: repeat Step 1 of the exercise to create one, target it with `--kubeconfig "$SCHED_DIR/config"` (or inside a `( scheduler_target || exit 1; ... )` subshell, because Step 1 does not change your shell's `KUBECONFIG`), and run Cleanup afterwards.
+Run these drills in a practice cluster created with Step 1, never your own, and run Cleanup afterwards. Pass `--kubeconfig "$SCHED_DIR/config"` to each `kubectl` command so it targets that cluster instead of your default one.
 
 | # | Drill | Target Time |
 |---|---|---|

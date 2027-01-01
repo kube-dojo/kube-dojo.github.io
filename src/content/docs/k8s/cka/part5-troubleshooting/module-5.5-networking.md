@@ -121,23 +121,10 @@ kubectl exec <source-pod> -- ping -c 3 <target-pod-ip>
 kubectl exec <source-pod> -- wget -qO- --timeout=2 http://<target-pod-ip>:<port>
 kubectl exec <source-pod> -- nc -zv -w 2 <target-pod-ip> <port>
 
-# Capture packets from inside the practice cluster's client pod (run Setup in the exercise below first;
-# netlab wraps kubectl for that cluster's network-lab namespace).
-# Every container in a Pod shares the Pod's network namespace, so the debug
-# container sees the same eth0. --target also shares that container's process
-# namespace; --profile=netadmin adds the NET_ADMIN and NET_RAW capabilities
-# that packet capture relies on.
-# Start a short port 80 request loop in the same session so tcpdump sees traffic, and stop it on exit.
-(
-  : "${NETLAB_DIR:?run the Setup block first}" "${NETLAB_CLUSTER:?run the Setup block first}"
-  declare -F netlab >/dev/null || { echo 'netlab: run the Setup block first' >&2; exit 1; }
-  set -m
-  ( for _ in {1..60}; do sleep 2; netlab exec client -- wget -qO- --timeout=2 http://web; done ) >/dev/null 2>&1 &
-  gen=$!; set +m
-  trap 'kill -- -"$gen" 2>/dev/null; wait "$gen" 2>/dev/null' EXIT; trap 'exit 130' INT TERM
-  netlab debug client -it --image=nicolaka/netshoot:v0.17 --target=client \
-    --profile=netadmin -- tcpdump -nni eth0 -c 10 port 80
-)
+# Capture port 80 packets on the practice cluster's client pod (run Setup in the exercise below first).
+# The debug container shares the pod's eth0, sends a few curl requests to web for tcpdump to see, and stops when tcpdump exits.
+netlab debug client -it --image=nicolaka/netshoot:v0.17 --target=client --profile=netadmin -- \
+  sh -c '(for i in 1 2 3 4 5; do sleep 1; curl -s -m 2 -o /dev/null http://web; done) & tcpdump -nni eth0 -c 10 port 80'
 ```
 
 Two `kubectl debug` details matter here. The `--share-processes` flag only applies together with `--copy-to`, when kubectl makes a copy of the Pod; an ephemeral container never needs it to see the network. And the default profile, `general`, adds neither `NET_ADMIN` nor `NET_RAW`; whether capture then works depends on the container runtime's default capabilities, so ask for `netadmin` explicitly when you capture packets. Ephemeral containers stay in the Pod until the Pod is deleted, so use them on Pods you are allowed to modify.
