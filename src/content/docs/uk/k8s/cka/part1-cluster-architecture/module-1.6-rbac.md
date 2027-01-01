@@ -147,7 +147,7 @@ rules:
 
 ```bash
 # Apply the Role
-kubectl apply -f role-pod-reader.yaml
+kubectl create -f role-pod-reader.yaml
 
 # Or create imperatively
 kubectl create role pod-reader \
@@ -172,7 +172,7 @@ rules:
 
 ```bash
 # Apply
-kubectl apply -f clusterrole-node-reader.yaml
+kubectl create -f clusterrole-node-reader.yaml
 
 # Or imperatively
 kubectl create clusterrole node-reader \
@@ -368,14 +368,13 @@ kubectl get sa default -o yaml
 kubectl -n default create serviceaccount myapp-sa
 
 # Or with YAML
-cat > myapp-sa.yaml << 'EOF'
+cat << 'EOF' | kubectl create -f -
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: myapp-sa
   namespace: default
 EOF
-kubectl apply -f myapp-sa.yaml
 ```
 
 Створення спеціального сервісного акаунта — це еквівалент для робочого навантаження видачі окремої перепустки замість того, щоб дозволяти кожному процесу ділити загальну гостьову перепустку будівлі. Це дає вам одне місце для прив'язки дозволів, одну ідентичність для аудиту та одне ім'я для використання, коли помилка Forbidden повідомляє `system:serviceaccount:<namespace>:<name>`. Це також тримає дозволи застосунку окремо від дозволів конвеєра розгортання, які зазвичай мають бути різними ідентичностями.
@@ -546,7 +545,7 @@ Kubernetes 1.35 та новіші заслуговують особливої у
 
 ```bash
 # Create namespace
-kubectl create namespace development
+kubectl create namespace development && {
 
 # Create ServiceAccount
 kubectl create serviceaccount developer -n development
@@ -556,6 +555,7 @@ kubectl create rolebinding developer-edit \
   --clusterrole=edit \
   --serviceaccount=development:developer \
   -n development
+}
 ```
 
 Цей сценарій доступу розробника використовує вбудовану ClusterRole `edit` через RoleBinding простору імен. Надання широке всередині `development`, тож воно прийнятне для навчального простору імен чи довіреного пісочного середовища розробки, але воно було б надто широким для контролера, що лише оновлює Деплойменти. Дизайнерське питання не в тому, чи працює `edit`; питання в тому, чи відповідають його включені ресурси ризику ідентичності, що його отримує.
@@ -723,25 +723,28 @@ RBAC опрацьовує звичайні дозволи команд, робо
 
 ## Практична вправа
 
-У цій вправі ви побудуєте локальну для простору імен ідентичність розробника, доведете, що вона може й не може робити, потім розширите патерн кількома короткими практичними дрилами. Команди припускають, що у вас доступний кластер Kubernetes v1.35 чи новіший і що ваша поточна ідентичність kubeconfig може створювати об'єкти RBAC для лабораторії. Якщо ви використовуєте спільний кластер, використовуйте тимчасові простори імен і запускайте команди очищення.
+У цій вправі ви побудуєте локальну для простору імен ідентичність розробника, доведете, що вона може й не може робити, потім розширите патерн кількома короткими практичними дрилами. Команди припускають, що у вас доступний кластер Kubernetes v1.35 чи новіший і що ваша поточна ідентичність kubeconfig може створювати об'єкти RBAC для лабораторії. Якщо ви використовуєте спільний кластер, використовуйте тимчасові простори імен і запускайте команди очищення. Якщо об'єкт із таким іменем уже існує, команди його не змінюють і не видаляють. Виконуйте всі блоки вправи в одному терміналі: прибирання видаляє лише те, що створено в ньому.
 
 ### Основне завдання: RBAC команди розробників
 
 1. Створіть простір імен, що міститиме ідентичність робочого навантаження.
 
 ```bash
-kubectl create namespace dev-team
+dev_team_made=false
+kubectl create namespace dev-team && dev_team_made=true
 ```
 
 2. Створіть спеціальний сервісний акаунт замість використання усталеного для простору імен.
 
 ```bash
+[[ ${dev_team_made:-} == true ]] &&
 kubectl create serviceaccount dev-sa -n dev-team
 ```
 
 3. Створіть Role для повсякденних дій розробника в цьому просторі імен.
 
 ```bash
+[[ ${dev_team_made:-} == true ]] &&
 kubectl create role developer \
   --verb=get,list,watch,create,update,delete \
   --resource=pods,deployments,services,configmaps \
@@ -751,6 +754,7 @@ kubectl create role developer \
 4. Прив'яжіть Role до спеціального сервісного акаунта.
 
 ```bash
+[[ ${dev_team_made:-} == true ]] &&
 kubectl create rolebinding dev-sa-developer \
   --role=developer \
   --serviceaccount=dev-team:dev-sa \
@@ -781,7 +785,7 @@ kubectl auth can-i get pods -n default \
 6. Створіть под, що використовує сервісний акаунт, і зачекайте, доки він стане готовим.
 
 ```bash
-cat > dev-pod.yaml << 'EOF'
+[[ ${dev_team_made:-} == true ]] && cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -794,8 +798,6 @@ spec:
     image: bitnami/kubectl
     command: ["sleep", "infinity"]
 EOF
-
-kubectl apply -f dev-pod.yaml
 
 # Wait for the pod to be running
 kubectl wait --for=condition=Ready pod/dev-shell -n dev-team --timeout=60s
@@ -812,9 +814,10 @@ kubectl exec dev-shell -n dev-team -- kubectl get pods -n default   # Should fai
 8. Додайте доступ для читання рівня кластера як навмисне розширення, потім перевірте зміну області видимості.
 
 ```bash
-kubectl create clusterrolebinding dev-sa-view \
+dev_view_made=false
+[[ ${dev_team_made:-} == true ]] && kubectl create clusterrolebinding dev-sa-view \
   --clusterrole=view \
-  --serviceaccount=dev-team:dev-sa
+  --serviceaccount=dev-team:dev-sa && dev_view_made=true
 
 # Now the ServiceAccount can read resources cluster-wide
 kubectl auth can-i get pods -n default \
@@ -825,9 +828,8 @@ kubectl auth can-i get pods -n default \
 9. Очистіть ресурси лабораторії.
 
 ```bash
-kubectl delete namespace dev-team
-kubectl delete clusterrolebinding dev-sa-view
-rm dev-pod.yaml
+if [[ ${dev_team_made:-} == true ]]; then kubectl delete namespace dev-team && dev_team_made=false; fi
+if [[ ${dev_view_made:-} == true ]]; then kubectl delete clusterrolebinding dev-sa-view && dev_view_made=false; fi
 ```
 
 ### Практичні дрили
@@ -838,7 +840,7 @@ rm dev-pod.yaml
 
 ```bash
 # Create namespace
-kubectl create ns rbac-drill
+kubectl create ns rbac-drill && {
 
 # Create ServiceAccount
 kubectl create sa drill-sa -n rbac-drill
@@ -854,12 +856,13 @@ kubectl auth can-i get pods -n rbac-drill --as=system:serviceaccount:rbac-drill:
 
 # Cleanup
 kubectl delete ns rbac-drill
+}
 ```
 
 #### Дрил 2: тестування дозволів
 
 ```bash
-kubectl create ns perm-test
+kubectl create ns perm-test && {
 kubectl create sa test-sa -n perm-test
 
 # Create limited role
@@ -876,12 +879,14 @@ kubectl auth can-i get services -n perm-test --as=system:serviceaccount:perm-tes
 
 # Cleanup
 kubectl delete ns perm-test
+}
 ```
 
 #### Дрил 3: ClusterRole проти Role
 
 ```bash
 # Create namespaces
+found=$(kubectl get ns/ns-a ns/ns-b clusterrole/pod-reader-cluster --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create ns ns-a
 kubectl create ns ns-b
 kubectl create sa cross-ns-sa -n ns-a
@@ -904,13 +909,15 @@ kubectl auth can-i get pods -n ns-b --as=system:serviceaccount:ns-a:cross-ns-sa 
 # Cleanup
 kubectl delete ns ns-a ns-b
 kubectl delete clusterrole pod-reader-cluster
+}
 ```
 
 #### Дрил 4: усунення несправностей — відмова в доступі
 
 ```bash
 # Setup: Create SA with intentionally wrong binding
-kubectl create ns debug-rbac
+debug_made=false
+kubectl create ns debug-rbac && debug_made=true && {
 kubectl create sa debug-sa -n debug-rbac
 kubectl create role secret-reader --verb=get,list --resource=secrets -n debug-rbac
 # WRONG: binding role to different SA name
@@ -921,12 +928,14 @@ kubectl auth can-i get secrets -n debug-rbac --as=system:serviceaccount:debug-rb
 # no
 
 # YOUR TASK: Diagnose and fix
+}
 ```
 
 <details>
 <summary>Рішення</summary>
 
 ```bash
+[[ ${debug_made:-} == true ]] && {
 # Check what the rolebinding references
 kubectl get rolebinding wrong-binding -n debug-rbac -o yaml | grep -A5 subjects
 # Shows: other-sa, not debug-sa
@@ -940,7 +949,8 @@ kubectl auth can-i get secrets -n debug-rbac --as=system:serviceaccount:debug-rb
 # yes
 
 # Cleanup
-kubectl delete ns debug-rbac
+kubectl delete ns debug-rbac && debug_made=false
+}
 ```
 
 </details>
@@ -949,7 +959,7 @@ kubectl delete ns debug-rbac
 
 ```bash
 # Create aggregated role
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && {
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -973,13 +983,14 @@ kubectl get clusterrole view -o yaml | grep -A20 "rules:"
 
 # Cleanup
 kubectl delete clusterrole aggregate-reader
+}
 ```
 
 #### Дрил 6: RBAC для користувача
 
 ```bash
 # Create role for hypothetical user "alice"
-kubectl create ns alice-ns
+kubectl create ns alice-ns && {
 kubectl create role alice-admin --verb='*' --resource='*' -n alice-ns
 kubectl create rolebinding alice-is-admin --role=alice-admin --user=alice -n alice-ns
 
@@ -994,6 +1005,7 @@ kubectl auth can-i --list -n alice-ns --as=alice
 
 # Cleanup
 kubectl delete ns alice-ns
+}
 ```
 
 #### Дрил 7: виклик — налаштування найменших привілеїв
@@ -1001,7 +1013,8 @@ kubectl delete ns alice-ns
 Створіть RBAC для `deployment-manager`, який може створювати, оновлювати й видаляти Деплойменти в просторі імен `app`, переглядати, але не змінювати Сервіси в просторі імен `app`, та переглядати Поди в будь-якому просторі імен.
 
 ```bash
-kubectl create ns app
+app_made=false
+kubectl create ns app && app_made=true
 # YOUR TASK: Create the necessary Role, ClusterRole, and bindings
 ```
 
@@ -1009,6 +1022,7 @@ kubectl create ns app
 <summary>Рішення</summary>
 
 ```bash
+[[ ${app_made:-} == true ]] && viewer_made=false && pods_made=false && {
 # Role for deployment management in 'app' namespace
 kubectl create role deployment-manager \
   --verb=create,update,delete,get,list,watch \
@@ -1024,7 +1038,7 @@ kubectl create role service-viewer \
 # ClusterRole for cluster-wide pod viewing
 kubectl create clusterrole pod-viewer \
   --verb=get,list,watch \
-  --resource=pods
+  --resource=pods && viewer_made=true
 
 # Create ServiceAccount
 kubectl create sa deployment-manager -n app
@@ -1042,7 +1056,7 @@ kubectl create rolebinding dm-services \
 
 kubectl create clusterrolebinding dm-pods \
   --clusterrole=pod-viewer \
-  --serviceaccount=app:deployment-manager
+  --serviceaccount=app:deployment-manager && pods_made=true
 
 # Test
 kubectl auth can-i create deployments -n app --as=system:serviceaccount:app:deployment-manager  # yes
@@ -1050,9 +1064,10 @@ kubectl auth can-i delete services -n app --as=system:serviceaccount:app:deploym
 kubectl auth can-i get pods -n default --as=system:serviceaccount:app:deployment-manager        # yes
 
 # Cleanup
-kubectl delete ns app
-kubectl delete clusterrole pod-viewer
-kubectl delete clusterrolebinding dm-pods
+kubectl delete ns app && app_made=false
+[[ $viewer_made == true ]] && kubectl delete clusterrole pod-viewer
+[[ $pods_made == true ]] && kubectl delete clusterrolebinding dm-pods
+}
 ```
 
 </details>
