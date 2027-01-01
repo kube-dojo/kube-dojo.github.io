@@ -703,9 +703,9 @@ If you stopped in the middle of an earlier attempt, run [Clean Up](#clean-up) fi
 
 ```bash
 stat -fc %T /sys/fs/cgroup
-if [ -n "${CGLAB:-}" ] && [ -d "$CGLAB" ]; then echo "CGLAB is already set: $CGLAB (run Clean Up first)" >&2; false
-elif tmp=$(mktemp -d -p "${TMPDIR:-/var/tmp}" cgroup-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp"; then CGLAB=$tmp; unset tmp; echo "Lab directory: $CGLAB"
-else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp CGLAB; false; fi
+if [ -f "${CGLAB:-}/.kubedojo-lab" ]; then echo "CGLAB is already set: $CGLAB (run Clean Up first)" >&2; false
+elif tmp=$(mktemp -d /var/tmp/cgroup-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-lab; then CGLAB=$tmp; CG=cglab${CGLAB##*.}; unset tmp; echo "Lab directory: $CGLAB"
+else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp CGLAB CG; false; fi
 ```
 
 The first line of the output must be `cgroup2fs`. All services of this lab have names that start with `cglab`, and they run below one slice, `cglab.slice`. They stop by themselves after two hours at the latest, or when you stop the slice.
@@ -720,14 +720,14 @@ The web team says: "Our service may use 400 MB. We set it ourselves." You want t
 <summary>Setup: it chooses the limits at random and does not print them</summary>
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && {
-sudo systemd-run --quiet --unit=cglab-web --slice=cglab-team-web.slice \
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; CGLAB=${CGLAB%/}; CG=cglab${CGLAB##*.}; cd -- "$CGLAB"
+sudo systemd-run --quiet --unit="$CG-web" --slice="$CG-team-web.slice" \
   -p MemoryMax=400M -p MemorySwapMax=0 -p TasksMax=50 sleep 7200
-set -- $(shuf -e cglab-team.slice cglab-team-web.slice) $(shuf -n 1 -e 90M 110M 130M)
+set -- $(shuf -e "$CG-team.slice" "$CG-team-web.slice") $(shuf -n 1 -e 90M 110M 130M)
 sudo systemctl set-property --runtime "$1" MemoryMax="$3"
 sudo systemctl set-property --runtime "$2" MemoryMax=300M
 set --
-}
+)
 ```
 </details>
 
@@ -762,7 +762,7 @@ limits_of() {
   done
 }
 
-limits_of "$(systemctl show -p MainPID --value cglab-web.service)"
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && limits_of "$(systemctl show -p MainPID --value "cglab${CGLAB##*.}-web.service")"
 ```
 
 Your directory and your values can differ, because the setup chose them. An example:
@@ -786,8 +786,8 @@ Your directory and your values can differ, because the setup chose them. An exam
 Three groups have a memory limit, and the smallest number wins. In this example it is 115343360 bytes, or 110 MB, in `cglab-team.slice`. The 400 MB of the service and the 300 MB of the other slice never take effect. Everything else that runs below the deciding directory shares its limit. The experiment confirms it:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" &&
-sudo systemd-run --wait --collect --slice=cglab-team-web.slice \
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} &&
+sudo systemd-run --wait --collect --slice="cglab${CGLAB##*.}-team-web.slice" \
   -p MemoryMax=400M -p MemorySwapMax=0 python3 -c 'data = b"x" * (200 << 20)'
 ```
 
@@ -814,19 +814,18 @@ Each of three programs handles 200 MB. Each runs in a group of its own that may 
 First create the file for A. The kernel keeps new files in memory, so the second and third command write it to the disk and drop the copy. Otherwise A would find the file in memory, and its own group would not grow:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && {
-head -c 200M /dev/zero > big.bin
-sync big.bin
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$CGLAB" &&
+head -c 200M /dev/zero > big.bin &&
+sync big.bin &&
 dd if=big.bin iflag=nocache count=0 status=none
-}
 ```
 
 This function starts a command with the limits:
 
 ```bash
 limited() {
-  cd -- "${CGLAB:?run Setup first}" &&
-  sudo systemd-run --wait --pipe --collect --slice=cglab.slice -p User="$(id -un)" \
+  [ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && CG=cglab${CGLAB##*.} && cd -- "$CGLAB" &&
+  sudo systemd-run --wait --pipe --collect --slice="$CG.slice" -p User="$(id -un)" \
     -p MemoryMax=64M -p MemorySwapMax=0 "$@"
 }
 ```
@@ -859,7 +858,7 @@ A survives, B and C do not:
 ```bash
 limited sha1sum "$CGLAB/big.bin"
 limited python3 -c 'data = b"x" * (200 << 20)'
-limited dd if=/dev/zero of=/dev/shm/cglab.bin bs=1M count=200 status=none
+limited dd if=/dev/zero of="/dev/shm/${CG:?run Setup first}.bin" bs=1M count=200 status=none
 ```
 
 A finishes with `success`. B and C end with `oom-kill`.
@@ -872,14 +871,13 @@ Would C survive if it wrote to the disk? Do not rely on it. The kernel can drop 
 **Check:** compare each prediction with the line `Finished with result`. Then look at A more closely. This reads the file again, and prints the counters before the group disappears:
 
 ```bash
-dd if="$CGLAB/big.bin" iflag=nocache count=0 status=none
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && dd if="$CGLAB/big.bin" iflag=nocache count=0 status=none
 limited bash -c '
   sha1sum "$0"
   cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)"
   grep -E "^(max|oom_kill) " memory.events
   grep -E "^(anon|file|shmem) " memory.stat' "$CGLAB/big.bin"
-cd -- "${CGLAB:?run Setup first}" &&
-rm -f /dev/shm/cglab.bin
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && rm -f "/dev/shm/cglab${CGLAB##*.}.bin"
 ```
 
 <details>
@@ -895,19 +893,17 @@ On Ubuntu 26.04 `/tmp` is a `tmpfs` as well. That is why this lab keeps its file
 Two batch jobs calculate without end on the same CPU. `taskset -c 0` keeps them on CPU 0, so that they have to compete:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && {
-sudo systemd-run --quiet --unit=cglab-low --slice=cglab.slice -p RuntimeMaxSec=7200 \
-  taskset -c 0 sha1sum /dev/zero
-sudo systemd-run --quiet --unit=cglab-high --slice=cglab.slice -p RuntimeMaxSec=7200 \
-  taskset -c 0 sha1sum /dev/zero
-
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && CG=cglab${CGLAB##*.} &&
+sudo systemd-run --quiet --unit="$CG-low" --slice="$CG.slice" -p RuntimeMaxSec=7200 \
+  taskset -c 0 sha1sum /dev/zero &&
+sudo systemd-run --quiet --unit="$CG-high" --slice="$CG.slice" -p RuntimeMaxSec=7200 \
+  taskset -c 0 sha1sum /dev/zero &&
 cpu_share() {
-  local f=/sys/fs/cgroup/cglab.slice/$1.service/cpu.stat a b
+  local f=/sys/fs/cgroup/$CG.slice/${1/cglab-/$CG-}.service/cpu.stat a b
   a=$(awk '$1 == "usage_usec" { print $2 }' "$f")
   sleep 5
   b=$(awk '$1 == "usage_usec" { print $2 }' "$f")
   echo "$1: $(( (b - a) / 50000 ))% of one CPU"
-}
 }
 ```
 
@@ -943,14 +939,14 @@ Check whether your setting arrived: `systemctl show SERVICE -p CPUWeight -p CPUQ
 <summary>Solution</summary>
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && {
-sudo systemctl set-property --runtime cglab-high.service CPUWeight=300
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; CGLAB=${CGLAB%/}; CG=cglab${CGLAB##*.}
+sudo systemctl set-property --runtime "$CG-high.service" CPUWeight=300
 cpu_share cglab-low & cpu_share cglab-high & wait
-sudo systemctl stop cglab-high.service
+sudo systemctl stop "$CG-high.service"
 cpu_share cglab-low
-sudo systemctl set-property --runtime cglab-low.service CPUQuota=25%
+sudo systemctl set-property --runtime "$CG-low.service" CPUQuota=25%
 cpu_share cglab-low
-}
+)
 ```
 
 On the test machine:
@@ -970,9 +966,8 @@ The counter is `nr_throttled`. Only the quota pauses the group. In step 1, `low`
 **Check:** find your counter in this list. It must be above 0 now. Then stop the job:
 
 ```bash
-grep -E '_usec|^nr_' /sys/fs/cgroup/cglab.slice/cglab-low.service/cpu.stat
-cd -- "${CGLAB:?run Setup first}" &&
-sudo systemctl stop cglab-low.service
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && grep -E '_usec|^nr_' "/sys/fs/cgroup/cglab${CGLAB##*.}.slice/cglab${CGLAB##*.}-low.service/cpu.stat"
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && sudo systemctl stop "cglab${CGLAB##*.}-low.service"
 ```
 
 If your counter is 0, or the shares are not what you expected, hint 3 shows how to find the reason.
@@ -985,7 +980,7 @@ Three services run the same program. Each has to do one start-up job, and then i
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && {
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; CGLAB=${CGLAB%/}; CG=cglab${CGLAB##*.}; cd -- "$CGLAB"
 cat > service.py <<'EOF'
 #!/usr/bin/env python3
 import os
@@ -1039,12 +1034,12 @@ set -- $(shuf -e 1 2 3)
 for s in svc-a svc-b svc-c; do
   mem=400M cpu=200% tasks=100
   case $1 in 1) mem=64M ;; 2) cpu=5% ;; 3) tasks=8 ;; esac
-  sudo systemd-run --quiet --unit="cglab-$s" --slice=cglab.slice -p User="$(id -un)" \
+  sudo systemd-run --quiet --unit="$CG-$s" --slice="$CG.slice" -p User="$(id -un)" \
     -p RuntimeMaxSec=7200 -p OOMPolicy=continue -p MemorySwapMax=0 \
     -p MemoryMax=$mem -p CPUQuota=$cpu -p TasksMax=$tasks "$CGLAB/service.py" "$s"
   shift
 done
-}
+)
 ```
 </details>
 
@@ -1091,8 +1086,9 @@ Collect the three counters for each service:
 ```bash
 count() { awk -v key="$2" '$1 == key { print $2 }' "$1"; }
 
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && CG=cglab${CGLAB##*.} &&
 for s in svc-a svc-b svc-c; do
-  d=/sys/fs/cgroup$(systemctl show -p ControlGroup --value "cglab-$s.service")
+  d=/sys/fs/cgroup$(systemctl show -p ControlGroup --value "$CG-$s.service")
   echo "$s: killed=$(count "$d/memory.events" oom_kill)" \
     "throttled=$(count "$d/cpu.stat" nr_throttled)" \
     "refused=$(count "$d/pids.events" max)"
@@ -1118,9 +1114,11 @@ Your order differs, but in each line only one counter is above 0:
 These commands change the property that the evidence names:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" &&
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && CG=cglab${CGLAB##*.} &&
 for s in svc-a svc-b svc-c; do
-  d=/sys/fs/cgroup$(systemctl show -p ControlGroup --value "cglab-$s.service")
+  cg=$(systemctl show -p ControlGroup --value "$CG-$s.service")
+  [[ $cg == "/$CG.slice/$CG-$s.service" ]] || continue
+  d=/sys/fs/cgroup$cg
   if [ "$(count "$d/memory.events" oom_kill)" -gt 0 ]; then
     fix=MemoryMax=400M; big=$d
   elif [ "$(count "$d/cpu.stat" nr_throttled)" -gt 0 ]; then
@@ -1129,7 +1127,7 @@ for s in svc-a svc-b svc-c; do
     fix=TasksMax=100
   fi
   echo "$s: $fix"
-  sudo systemctl set-property --runtime "cglab-$s.service" "$fix"
+  sudo systemctl set-property --runtime "$CG-$s.service" "$fix"
 done
 ```
 
@@ -1158,11 +1156,11 @@ On the test machine this printed `138092544`, which is about 132 MB. A limit of 
 A container runtime does not ask systemd for each file. It gets a part of the tree and builds its own groups there. Do the same. This service owns the part that you may use:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && {
-sudo systemd-run --quiet --unit=cglab-raw --slice=cglab.slice -p Delegate=yes sleep 7200
-RAW=/sys/fs/cgroup$(systemctl show -p ControlGroup --value cglab-raw.service)
-echo "$RAW"
-}
+RAW=
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} && CG=cglab${CGLAB##*.} &&
+sudo systemd-run --quiet --unit="$CG-raw" --slice="$CG.slice" -p Delegate=yes sleep 7200 &&
+cg=$(systemctl show -p ControlGroup --value "$CG-raw.service") && [[ $cg == "/$CG.slice/$CG-raw.service" ]] &&
+RAW=/sys/fs/cgroup$cg && echo "$RAW"
 ```
 
 **Goal:** Below `$RAW`, create a group `batch` that allows 50 MB of memory, no swap, 5 processes and a fifth of one CPU, using only `mkdir`, `cat` and `tee`. Then run a command in it. One of your steps will fail with an error from the kernel. Explain the error, and solve it without stopping the service.
@@ -1185,14 +1183,14 @@ A new group has a `memory.max` only if its parent has switched the controller on
 The direct way fails:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && [[ "${RAW:-}" == /sys/fs/cgroup/cglab.slice/* ]] &&
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && [[ "${RAW:-}" == "/sys/fs/cgroup/cglab${CGLAB##*.}.slice/cglab${CGLAB##*.}-raw.service" ]] &&
 echo "+cpu +memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
 ```
 
 The kernel answers `Device or resource busy`. In v2, a group can hold processes, or it can distribute resources such as memory to its children. It cannot do both. Otherwise the processes in the group would compete with the child groups, and no file could say how. The `sleep` of the service is in `$RAW`, so give it a group of its own first:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && [[ "${RAW:-}" == /sys/fs/cgroup/cglab.slice/* ]] && {
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && [[ "${RAW:-}" == "/sys/fs/cgroup/cglab${CGLAB##*.}.slice/cglab${CGLAB##*.}-raw.service" ]] && ( set -eo pipefail
 sudo mkdir "$RAW/main" "$RAW/batch"
 cat "$RAW/cgroup.procs" | sudo tee "$RAW/main/cgroup.procs"
 echo "+cpu +memory +pids" | sudo tee "$RAW/cgroup.subtree_control"
@@ -1200,13 +1198,13 @@ echo 50M | sudo tee "$RAW/batch/memory.max"
 echo 0 | sudo tee "$RAW/batch/memory.swap.max"
 echo 5 | sudo tee "$RAW/batch/pids.max"
 echo "20000 100000" | sudo tee "$RAW/batch/cpu.max"
-}
+)
 ```
 
 A process joins a group when its ID is written to `cgroup.procs`. This shell first moves itself and then becomes the command:
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && [[ "${RAW:-}" == /sys/fs/cgroup/cglab.slice/* ]] &&
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && [[ "${RAW:-}" == "/sys/fs/cgroup/cglab${CGLAB##*.}.slice/cglab${CGLAB##*.}-raw.service" ]] &&
 sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec cat /proc/self/cgroup"
 ```
 
@@ -1216,7 +1214,7 @@ It prints a path that ends in `/batch`. Container runtimes do these same steps, 
 **Check:** this program must be killed by the limit of your group, and the counter must say so.
 
 ```bash
-cd -- "${CGLAB:?run Setup first}" && [[ "${RAW:-}" == /sys/fs/cgroup/cglab.slice/* ]] &&
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && [[ "${RAW:-}" == "/sys/fs/cgroup/cglab${CGLAB##*.}.slice/cglab${CGLAB##*.}-raw.service" ]] &&
 sudo sh -c "echo \$\$ > '$RAW/batch/cgroup.procs' && exec python3 -c 'data = b\"x\" * (100 << 20)'"
 grep '^oom_kill ' "$RAW/batch/memory.events"
 ```
@@ -1281,7 +1279,8 @@ The size of the image has nothing to do with these limits: it is disk space, not
 **Check:** compare your calculated values for `api` with a real group. systemd translates the same limits for you:
 
 ```bash
-sudo systemd-run --wait --pipe --collect --slice=cglab.slice -p CPUQuota=50% -p MemoryMax=512M \
+[ -f "${CGLAB:?run Setup first}/.kubedojo-lab" ] && CGLAB=${CGLAB%/} &&
+sudo systemd-run --wait --pipe --collect --slice="cglab${CGLAB##*.}.slice" -p CPUQuota=50% -p MemoryMax=512M \
   bash -c 'cd "/sys/fs/cgroup$(cut -d: -f3- /proc/self/cgroup)" && cat cpu.max memory.max'
 ```
 
@@ -1292,13 +1291,15 @@ sudo systemd-run --wait --pipe --collect --slice=cglab.slice -p CPUQuota=50% -p 
 Everything in this lab runs below `cglab.slice`, so one command stops it. These commands touch only what the lab created. You can run them at any time, also twice, and also after an interruption:
 
 ```bash
-sudo systemctl stop cglab.slice
-sudo systemctl revert cglab-team.slice cglab-team-web.slice
-sudo systemctl reset-failed 'cglab*'
-rm -f /dev/shm/cglab.bin
 cd ~
-if [[ ( -n "${TMPDIR:-}" && "${CGLAB:+${CGLAB%/}}" == "${TMPDIR%/}"/cgroup-lab.?????? ) || "${CGLAB:+${CGLAB%/}}" == /var/tmp/cgroup-lab.?????? ]] && [[ "${CGLAB:+${CGLAB%/}}" != */cgroup-lab.*/* ]]; then rm -rf --one-file-system -- "${CGLAB%/}"
-else echo "CGLAB is not set; look for old lab directories:"; ls -d /var/tmp/cgroup-lab.* 2>/dev/null || true; fi
+if CGLAB=${CGLAB%/}; case $CGLAB in /var/tmp/cgroup-lab.*/*) false ;; /var/tmp/cgroup-lab.??????) [ ! -L "$CGLAB" ] && [ -f "$CGLAB/.kubedojo-lab" ] ;; *) false ;; esac; then
+  CG=cglab${CGLAB##*.}
+  sudo systemctl stop "$CG.slice"
+  sudo systemctl revert "$CG-team.slice" "$CG-team-web.slice"
+  sudo systemctl reset-failed "$CG*"
+  rm -f "/dev/shm/$CG.bin"
+  rm -rf --one-file-system -- "$CGLAB"
+else echo "CGLAB is not set to a lab directory; look for old lab directories:"; ls -d /var/tmp/cgroup-lab.* 2>/dev/null || true; fi
 ```
 
 `revert` removes the limits that Task 1 gave the two slices. If you work in a new terminal, the last command lists directories of this lab instead of deleting them. Set `CGLAB` to the one that you want to remove, and run the block again.
@@ -1306,9 +1307,9 @@ else echo "CGLAB is not set; look for old lab directories:"; ls -d /var/tmp/cgro
 **Check:** nothing of the lab is left.
 
 ```bash
-systemctl list-units --all --no-legend 'cglab*'
-[ ! -e /sys/fs/cgroup/cglab.slice ] && [ ! -e /dev/shm/cglab.bin ] &&
-  ! ls -d /var/tmp/cgroup-lab.* 2>/dev/null && echo "clean"
+[ -n "${CGLAB:-}" ] && systemctl list-units --all --no-legend "cglab${CGLAB##*.}*"
+[ -n "${CGLAB:-}" ] && CG=cglab${CGLAB##*.} && [ ! -e "/sys/fs/cgroup/$CG.slice" ] && [ ! -e "/dev/shm/$CG.bin" ] &&
+  [ ! -e "$CGLAB" ] && echo "clean"
 ```
 
 If the word `clean` is missing, the output names what is left: a unit, or a directory of an earlier attempt.

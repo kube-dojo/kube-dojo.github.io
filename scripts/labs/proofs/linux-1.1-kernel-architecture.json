@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
-  "page_sha256": "351c5b387dac88eeb609783519682e1ac4eb289ae9237bdb52647f902ccf1ca7",
+  "page_sha256": "7ec3c0b888aa8270dfc16d5e6bcf06ddf944f7a1ad8c128c7d5b271cd57bccdc",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "",
       "line": 641,
       "lang": "bash",
-      "sha256": "9ae58247862c020b826a2af343c60d72ca698f82a575c97d79b7a6311f3baa41",
+      "sha256": "87cb0c8635ea2cdb9ca34992935722099b1c41ba45db77a531523756d8ce119b",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -18,7 +18,7 @@
       ],
       "verify": [
         "command -v strace python3",
-        "test \"$PWD\" = \"$LAB\" && test -z \"$(ls -A \"$LAB\")\"",
+        "test \"$PWD\" = \"$LAB\" && test \"$(ls -A \"$LAB\")\" = .kubedojo-lab",
         "strace -c ls /usr 2>&1 | grep -w getdents64",
         "strace -e trace=openat,getdents64,write ls /usr 2>&1 | grep -E '^(openat.*\"/usr\"|getdents64|write\\(1)' | cut -d\"(\" -f1 | uniq | tr \"\\n\" \" \" | grep -x \"openat getdents64 write \""
       ]
@@ -28,7 +28,7 @@
       "heading": "Task 1: Reconstruct the Boot",
       "line": 665,
       "lang": "bash",
-      "sha256": "098053ea2a72dfa58efe0405b4aca298d8bcfefd55f0c55afe3138ae1e86a1e4",
+      "sha256": "b8f36edae7f3309ae21f763354cb8b87963dde418f93f12b9342feadf5f6254d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -82,8 +82,8 @@
       "heading": "Task 2: What Can This Kernel Provide?",
       "line": 738,
       "lang": "bash",
-      "sha256": "8589d0840c94d91fce75933d5120c4f5e3d9ec7d14a87bb21d025eca6407b6f3",
-      "statements": 5,
+      "sha256": "21da9f5e24875e83c00f663ce8a033e84f33879b4249ce9beca55a0bb4c4a8c1",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "ip_vs: loaded",
@@ -96,7 +96,7 @@
     {
       "n": 7,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 748,
+      "line": 749,
       "lang": "text",
       "sha256": "86897d6cfb19dd8484f76be53ef6ba878f549ddff4020cccbda193be16d3432a",
       "run": "skip",
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 759,
+      "line": 760,
       "lang": "bash",
       "sha256": "8a76d5e5be84debfa1dd7337824af9245b54115b7db1548c176934662f18587b",
       "statements": 2,
@@ -123,9 +123,9 @@
     {
       "n": 9,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 773,
+      "line": 774,
       "lang": "bash",
-      "sha256": "f9ceab6c21f4dfdcc823ef43d8337df0a6e2f6a650f6c8911210fef1f960eb2c",
+      "sha256": "5e23ec752575047e32b8b822e54e02030cbc40edfc07452df52b74b0fde0fa8d",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -136,7 +136,7 @@
     {
       "n": 10,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 796,
+      "line": 797,
       "lang": "bash",
       "sha256": "e7839a3c2f9c5a15e5f3e4e5661a0b3309a93ef38277c896e9df58c1d32a5ece",
       "statements": 1,
@@ -148,9 +148,9 @@
     {
       "n": 11,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 805,
+      "line": 806,
       "lang": "bash",
-      "sha256": "c014d112536778ddf45f3feff1680f1cb11e22aabfbbfe988320937fa7b69a07",
+      "sha256": "6fb7a346835c1b3a5429c99e4321039a3428a901793deb3b9875f916894e03c1",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -174,7 +174,7 @@
       "heading": "Task 4: Three Services That Do Not Start",
       "line": 832,
       "lang": "bash",
-      "sha256": "12cd5dda55577ba7e4b91cf9dec7bee8bd4961cd7f406d6e9050a9bc85f6b93c",
+      "sha256": "1ae44815df5c71eaf31bb7947e5443c9d551fdfa09a66e2d503b44450c0e1e57",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -186,7 +186,7 @@
       "heading": "Task 4: Three Services That Do Not Start",
       "line": 880,
       "lang": "bash",
-      "sha256": "7eeedf4c01f55e24c38472c2bcd1849e3cb8488e328f6fe2f9c9a4c13b3da30f",
+      "sha256": "4b0ee996f7ef28c766fd332516ba123a2c54b31f87b04e80d6b78ceeee570320",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -200,7 +200,7 @@
       "heading": "Task 4: Three Services That Do Not Start",
       "line": 905,
       "lang": "bash",
-      "sha256": "f5c76a08061a37539bdb26bc97e4794847c44c16af5cb8f7a3ee665f8a85795a",
+      "sha256": "53172ec32da2e39264562335453e627ff455fe45397e370eedc649287ee1c0f8",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -219,7 +219,7 @@
       "heading": "Task 4: Three Services That Do Not Start",
       "line": 925,
       "lang": "bash",
-      "sha256": "55fd57274ed2cd6b6d1ad419686e776ec14038b7edfe693b9d711fe6252e49e0",
+      "sha256": "0ddc1db86aa409b1b68edd5caf0217dd952e225d2e0d8112ecbca960304f65b0",
       "statements": 1,
       "run": "required"
     },
@@ -228,7 +228,7 @@
       "heading": "Task 4: Three Services That Do Not Start",
       "line": 939,
       "lang": "bash",
-      "sha256": "a7f4e5beb66ed4465be467756b927958b0d54e900a958c82c36a2dcaa04515e4",
+      "sha256": "e907de12de8e9eb9dcc4a61d2a7195c82456a6d2103cfa74ff931ed0f81c7d80",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -296,14 +296,14 @@
       "heading": "Task 6: Decide Which Hosts May Join",
       "line": 1003,
       "lang": "bash",
-      "sha256": "c04a41f8896b29aa3572c41e44fd09c0d03d5f9efd5d17de721ce83802c2d438",
+      "sha256": "61b47d952575e040e32ff32a94896c024a3c8985ea373c82528318d5c1d0e873",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 23,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 1037,
+      "line": 1036,
       "lang": "bash",
       "sha256": "7101ede9cbe8605b3077e38f87af881feb5e427d0d912fe4d5d83c9ff84e7f97",
       "statements": 1,
@@ -318,9 +318,9 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1049,
+      "line": 1048,
       "lang": "bash",
-      "sha256": "35dee7bc782e07d1d5c9200ec3396d6c6745b2a8a424c264292c2a128cc8bb2d",
+      "sha256": "3569cd353fbe0b3b837c82939c520498d6383d2ec148b3eea14ef26cd1c9220f",
       "statements": 2,
       "run": "required",
       "verify": [

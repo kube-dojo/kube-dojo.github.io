@@ -639,8 +639,8 @@ Try each task before you open the hint. Keep notes: for every statement about th
 
 ```bash
 sudo apt-get update && sudo apt-get install -y strace python3
-if [ -n "${LAB:-}" ] && [ -d "$LAB" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
-elif tmp=$(mktemp -d -p "${TMPDIR:-/tmp}" kernel-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp"; then LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
+if [ -f "${LAB:-}/.kubedojo-lab" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+elif tmp=$(mktemp -d /tmp/kernel-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && : > .kubedojo-lab; then LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
 else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB; false; fi
 ```
 
@@ -662,7 +662,7 @@ The kernel log of the current boot has all of this: `sudo journalctl -k -b`. The
 <summary>Solution</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
 sudo journalctl -k -b -o short-monotonic --no-pager > boot.log
 grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
@@ -674,7 +674,7 @@ else
   echo "still booting after two minutes; it waits for:"
   systemctl list-jobs
 fi
-}
+)
 ```
 
 This is the result on an Ubuntu 24.04 machine. Names and long lines are shortened:
@@ -735,11 +735,12 @@ for m in ext4 overlay br_netfilter ip_vs kubedojo_fs; do module_state "$m"; done
 Now change the kernel and look at the evidence. The last command removes the module only if you loaded it. `rmmod` leaves the modules that `ip_vs` depends on in place, and a reboot removes them:
 
 ```bash
-before=$(module_state ip_vs)
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && before=$(module_state ip_vs) && ( set -eo pipefail
 sudo modprobe ip_vs
 module_state ip_vs
 sudo dmesg | grep 'IPVS' | tail -n 4
 [ "$before" = "ip_vs: loaded" ] || sudo rmmod ip_vs
+)
 ```
 
 On the test machine the kernel answered:
@@ -770,14 +771,14 @@ Two programs read the same file. Users say that one of them wastes a lot of CPU 
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
 head -c 32768 /dev/zero > data.bin
 set -- $(shuf -e 1 4096)
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$1" > reader-a
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$2" > reader-b
 set --
 chmod 755 reader-a reader-b
-}
+)
 ```
 </details>
 
@@ -802,10 +803,9 @@ done
 One program needs more than 32768 `read` calls: one for every byte, plus a few to start. The other needs only a few. Both deliver the same data. The fix is a larger buffer, not a faster CPU:
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
-printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
+printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed &&
 chmod 755 reader-fixed
-}
 ```
 
 The same pattern hides in real programs that read or write without buffering, or that ask for the metadata of thousands of files one by one.
@@ -829,7 +829,7 @@ Check `sysctl net.ipv4.ip_unprivileged_port_start` before starting. The port che
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
 cat > service.py <<'EOF'
 #!/usr/bin/env python3
 import os
@@ -870,14 +870,14 @@ done
 chmod 755 service.py
 chmod 644 .role-* svc-*.conf
 chmod 600 data.db
-}
+)
 ```
 </details>
 
 See the symptom. All three must fail before you start:
 
 ```bash
-for s in svc-a svc-b svc-c; do sudo -u nobody ./service.py $s || true; done
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s || true; done
 ```
 
 If one of them already prints `started`, your machine has another rule than a standard Ubuntu, for example a lower limit for privileged ports. Work on the other two.
@@ -887,7 +887,7 @@ If one of them already prints `started`, your machine has another rule than a st
 <details>
 <summary>Hint 1: how to get evidence</summary>
 
-Run the service under `strace` as the same user: `sudo -u nobody strace ./service.py svc-a 2> svc-a.trace`. If you traced it as root, the kernel would allow what it refuses to `nobody`, and the fault would disappear.
+Run the service from `$LAB` under `strace` as the same user: `[ -f "${LAB:?}/.kubedojo-lab" ] && cd -- "$LAB" && sudo -u nobody strace "$LAB/service.py" svc-a 2> svc-a.trace`. If you traced it as root, the kernel would allow what it refuses to `nobody`, and the fault would disappear.
 </details>
 
 <details>
@@ -902,9 +902,9 @@ Failed calls contain ` = -1 E`. A Python program makes many harmless failed call
 Collect the last failure of each service:
 
 ```bash
-cd -- "${LAB:?run Setup first}" &&
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
 for s in svc-a svc-b svc-c; do
-  sudo -u nobody strace ./service.py $s 2> $s.trace
+  sudo -u nobody strace "$LAB/service.py" $s 2> $s.trace
   echo "$s: $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1)"
 done
 ```
@@ -922,7 +922,7 @@ Your order differs, but you find these three:
 These commands apply each repair to the service whose trace asks for it:
 
 ```bash
-cd -- "${LAB:?run Setup first}" &&
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
 for s in svc-a svc-b svc-c; do
   case $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1) in
     bind*)   sed -i 's/^port=.*/port=18080/' $s.conf ;;
@@ -936,7 +936,7 @@ done
 **Check:** you must see `started` three times.
 
 ```bash
-for s in svc-a svc-b svc-c; do sudo -u nobody ./service.py $s; done
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" && for s in svc-a svc-b svc-c; do sudo -u nobody "$LAB/service.py" $s; done
 ```
 
 If a service still fails, trace it again. The same refused call means that your change did not reach it: check the name of the file and its spelling. A different refused call is a new fault, for example `EADDRINUSE` if your new port is taken.
@@ -1000,8 +1000,8 @@ Sections 5 and 6 name the three requirements: a minimum kernel version, the cgro
 <summary>Solution</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
-cat > node-check.sh <<'EOF'
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
+cat > node-check.sh <<'EOF' &&
 #!/usr/bin/env bash
 fail=0
 check() {
@@ -1019,7 +1019,6 @@ check "OverlayFS for this kernel" has_overlay
 exit "$fail"
 EOF
 chmod 755 node-check.sh
-}
 ```
 
 **host-b: does not pass.** `tmpfs` means cgroup v1, so the kubelet 1.35 does not start by default. Kernel 4.18 is also below the 5.13 that `nftables` mode needs. Next action: rebuild the host with a current distribution release. Setting `failCgroupV1: false` would remove only the first obstacle.
@@ -1047,7 +1046,7 @@ This removes the directory of this run and nothing else:
 
 ```bash
 cd ~
-if [[ ( -n "${TMPDIR:-}" && "${LAB:+${LAB%/}}" == "${TMPDIR%/}"/kernel-lab.?????? ) || "${LAB:+${LAB%/}}" == /tmp/kernel-lab.?????? ]] && [[ "${LAB:+${LAB%/}}" != */kernel-lab.*/* ]]; then rm -rf --one-file-system -- "${LAB%/}"
+if LAB=${LAB%/}; case $LAB in /tmp/kernel-lab.*/*) false ;; /tmp/kernel-lab.??????) [ ! -L "$LAB" ] && [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then rm -rf --one-file-system -- "$LAB"
 else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 

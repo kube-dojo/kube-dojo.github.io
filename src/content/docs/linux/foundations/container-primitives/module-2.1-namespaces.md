@@ -633,9 +633,8 @@ Try each task before you open the hint. Note for every statement the command tha
 ```bash
 sudo true
 for c in unshare nsenter lsns ip pgrep python3; do command -v "$c" > /dev/null || echo "missing: $c"; done
-if [ -n "${LAB:-}" ] && [ -d "$LAB" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
-elif tmp=$(mktemp -d -p "${TMPDIR:-/tmp}" ns-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp"; then LAB=$tmp; unset tmp
-cat > idle.py <<'EOF'
+if [ -f "${LAB:-}/.kubedojo-lab" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+elif tmp=$(mktemp -d /tmp/ns-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp" && cat > idle.py <<'EOF' && : > .kubedojo-lab; then
 import signal
 import sys
 
@@ -644,9 +643,10 @@ if "handler" in sys.argv:
 while True:
     signal.pause()
 EOF
-lab_pid() { pgrep -f "^python3 $LAB/$1"; }
+LAB=$tmp; unset tmp
+lab_pid() { local p; [ -f "${LAB:-}/.kubedojo-lab" ] && p=$(pgrep -f "^python3 ${LAB//./\\.}/$1") && [[ $p =~ ^[0-9]+$ ]] && printf '%s\n' "$p"; }
 echo "Lab directory: $LAB"
-else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB; false; fi
+else [ -z "${tmp:-}" ] || { rm -f -- "$tmp/idle.py" "$tmp/.kubedojo-lab"; rmdir -- "$tmp" 2>/dev/null; }; unset tmp LAB; false; fi
 ```
 
 An Ubuntu server has all these programs. If the loop names a missing one, install its package: `util-linux` for `unshare`, `nsenter`, and `lsns`, `iproute2` for `ip`, `procps` for `pgrep`, or `python3`.
@@ -663,11 +663,10 @@ The setup starts a process with some namespaces of its own. Chance decides which
 <summary>Setup: copy it without studying it, because it contains the answer</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
-shuf -n 3 -e cgroup ipc mnt net uts | sort > .mystery
-sudo -b unshare $(sed 's/^mnt$/mount/; s/^/--/' .mystery) python3 "$LAB/idle.py" mystery > /dev/null 2>&1
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && cd -- "$LAB" &&
+shuf -n 3 -e cgroup ipc mnt net uts | sort > .mystery &&
+sudo -b unshare $(sed 's/^mnt$/mount/; s/^/--/' .mystery) python3 "$LAB/idle.py" mystery > /dev/null 2>&1 &&
 sleep 1
-}
 ```
 </details>
 
@@ -684,7 +683,7 @@ The loop in "Inspecting Namespace Membership" compares two processes. You only n
 
 ```bash
 ns_diff() {
-  local ns
+  local ns; [ -n "$1" ] || return 1
   for ns in cgroup ipc mnt net pid time user uts; do
     [ "$(readlink "/proc/$$/ns/$ns")" = "$(sudo readlink "/proc/$1/ns/$ns")" ] || echo "$ns"
   done
@@ -718,34 +717,33 @@ If `diff` prints five lines with `<`, your function listed all eight types: the 
 <summary>Solution</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; cd -- "$LAB"
 sudo -b unshare --pid --fork --mount-proc python3 "$LAB/idle.py" stubborn > /dev/null 2>&1
 sleep 1
 pid=$(lab_pid "idle.py stubborn")
 grep NSpid "/proc/$pid/status"
-sudo kill -TERM "$pid"
+pid=$(lab_pid "idle.py stubborn"); sudo kill -TERM "$pid"
 sleep 1
 lab_pid "idle.py stubborn" > /dev/null && echo "still running after SIGTERM"
-}
+)
 ```
 
 The program has no handler for `SIGTERM`. In your shell the default action would end it. As PID 1 of its namespace it does not even receive the signal. Now with a handler:
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; cd -- "$LAB"
 sudo -b unshare --pid --fork --mount-proc python3 "$LAB/idle.py" polite handler > /dev/null 2>&1
 sleep 1
-sudo kill -TERM "$(lab_pid "idle.py polite")"
+pid=$(lab_pid "idle.py polite"); sudo kill -TERM "$pid"
 sleep 1
-lab_pid "idle.py polite" > /dev/null || echo "stopped by SIGTERM"
-}
+! lab_pid "idle.py polite" > /dev/null && echo "stopped by SIGTERM"
+)
 ```
 
 `SIGKILL` from the host ends the first program without asking it. That is what a container runtime does when the grace period is over:
 
 ```bash
-cd -- "${LAB:?run Setup first}" &&
-sudo kill -KILL "$(lab_pid "idle.py stubborn")"
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && pid=$(lab_pid "idle.py stubborn") && sudo kill -KILL "$pid"
 sleep 1
 ```
 </details>
@@ -753,7 +751,7 @@ sleep 1
 **Check:** neither program may be left.
 
 ```bash
-[ -n "$LAB" ] && ! pgrep -f "^python3 $LAB/idle.py (stubborn|polite)" && echo "both programs are gone"
+[ -f "${LAB:-}/.kubedojo-lab" ] && ! pgrep -f "^python3 ${LAB//./\\.}/idle.py (stubborn|polite)" && echo "both programs are gone"
 ```
 
 If a number appears, that program still runs. Compare its command line with the solution: `ps -o args= -p <number>`. If nothing appears, `LAB` is empty: see the note about a new terminal.
@@ -772,35 +770,34 @@ Use the name of your lab directory for the namespace, so that you cannot meet so
 <summary>Solution</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
-NS=${LAB##*/}
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && LAB=${LAB%/} && NS=${LAB##*/} && ( set -e
 sudo ip netns add "$NS"
 sudo ip -n "$NS" -brief address
 sudo ip -n "$NS" link set lo up
 sudo ip -n "$NS" -brief address
 sudo ip -n "$NS" -4 route show table main
 sudo ip -n "$NS" -4 route show table local
-}
+)
 ```
 
 `lo` changes from `DOWN` to `UNKNOWN`, which is normal for loopback, and gets `127.0.0.1/8`. The `main` table stays empty. The `local` table has the loopback routes that the kernel added. Now delete the name while a process uses the namespace:
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
-sudo -b ip netns exec "$NS" python3 "$LAB/idle.py" holder > /dev/null 2>&1
-sleep 1
-net_id=$(sudo readlink "/proc/$(lab_pid "idle.py holder")/ns/net" | tr -dc 0-9)
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && LAB=${LAB%/} && NS=${LAB##*/} &&
+sudo -b ip netns exec "$NS" python3 "$LAB/idle.py" holder > /dev/null 2>&1 &&
+sleep 1 && pid=$(lab_pid "idle.py holder") &&
+net_id=$(sudo readlink "/proc/$pid/ns/net" | tr -dc 0-9) && [ -n "$net_id" ] && ( set -e
 sudo ip netns delete "$NS"
-ip netns list | grep -w "$NS" || echo "the name is gone"
+if ip netns list | grep -qw "$NS"; then false; fi
+echo "the name is gone"
 sudo lsns -t net -o NS,PID,COMMAND | grep "$net_id"
-}
+)
 ```
 
 The last line shows the namespace, held by your process. `ip netns delete` removed only the name. On a real machine, this is how interfaces and addresses stay in use although `ip netns list` is empty. End the process, and the kernel frees the namespace:
 
 ```bash
-cd -- "${LAB:?run Setup first}" &&
-sudo kill "$(lab_pid "idle.py holder")"
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && pid=$(lab_pid "idle.py holder") && sudo kill "$pid"
 sleep 1
 ```
 </details>
@@ -808,7 +805,7 @@ sleep 1
 **Check:** the identity of the namespace must no longer appear.
 
 ```bash
-[ -n "$net_id" ] && list=$(sudo lsns -n -t net -o NS) && ! grep -w "$net_id" <<< "$list" && echo "the namespace is gone"
+[ -f "${LAB:-}/.kubedojo-lab" ] && [ -n "$net_id" ] && list=$(sudo lsns -n -t net -o NS) && ! grep -w "$net_id" <<< "$list" && echo "the namespace is gone"
 ```
 
 If a number appears, `sudo lsns -t net` shows which process still holds it. If nothing appears, `net_id` is empty: you deleted the namespace before you read its identity, so repeat the task.
@@ -827,7 +824,7 @@ One command line can mount, write the file, and then become the program: `sh -c 
 <summary>Solution</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; cd -- "$LAB"
 mkdir inbox
 echo "written on the host" > inbox/host.txt
 sudo -b unshare --mount sh -c "mount -t tmpfs tmpfs '$LAB/inbox' && echo 'written in the box' > '$LAB/inbox/box.txt' && exec python3 '$LAB/idle.py' tenant" > /dev/null 2>&1
@@ -836,7 +833,7 @@ pid=$(lab_pid "idle.py tenant")
 ls inbox
 sudo ls "/proc/$pid/root$LAB/inbox"
 sudo findmnt --task "$pid" "$LAB/inbox"
-}
+)
 ```
 
 Your shell sees `host.txt`, and the process sees `box.txt`. The mount covers `host.txt` in one namespace and deletes nothing. The same thing happens when a Kubernetes volume is mounted over a directory that has files in the image: they are hidden, not lost.
@@ -847,7 +844,7 @@ The way through `/proc/<pid>/root` also shows a risk. Whoever may use it reads t
 **Check:** each side must see exactly one file, and not the same one.
 
 ```bash
-[ "$(ls inbox)" = "host.txt" ] && [ "$(sudo ls "/proc/$(lab_pid "idle.py tenant")/root$LAB/inbox")" = "box.txt" ] && echo "two views of one path"
+[ -f "${LAB:-}/.kubedojo-lab" ] && pid=$(lab_pid "idle.py tenant") && [ "$(ls "$LAB/inbox")" = "host.txt" ] && [ "$(sudo ls "/proc/$pid/root$LAB/inbox")" = "box.txt" ] && echo "two views of one path"
 ```
 
 If your shell sees `box.txt`, the mount or the file was made outside the new namespace: check that both commands are inside the quotes of `sh -c`. `sudo umount "$LAB/inbox"` removes a wrong mount.
@@ -866,16 +863,16 @@ If your shell sees `box.txt`, the mount or the file was made outside the new nam
 <summary>Solution</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -eo pipefail; cd -- "$LAB"
 sudo -b unshare --user python3 "$LAB/idle.py" mapped > /dev/null 2>&1
 sleep 1
 pid=$(lab_pid "idle.py mapped")
 echo "0 100000 65536" | sudo tee "/proc/$pid/uid_map" "/proc/$pid/gid_map"
 mkdir -m 777 drop
-sudo nsenter -t "$pid" -U -S 0 -G 0 sh -c 'id -u; touch drop/from-box; ls -ln drop'
+pid=$(lab_pid "idle.py mapped"); sudo nsenter -t "$pid" -U -S 0 -G 0 sh -c 'id -u; touch drop/from-box; ls -ln drop'
 ls -ln drop
-sudo nsenter -t "$pid" -U -S 0 -G 0 cat /etc/shadow || echo "refused"
-}
+! sudo nsenter -t "$pid" -U -S 0 -G 0 cat /etc/shadow && echo "refused"
+)
 ```
 
 Inside, `id` prints 0 and the file belongs to 0. On the host, the same file belongs to 100000. The file has one owner, and each side translates it. `/etc/shadow` belongs to host root, which has no number inside. The mapped root may not read it, although it has every capability inside its own user namespace: those count only for resources that belong to that namespace.
@@ -903,7 +900,7 @@ This is what the service needs, according to its manual:
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-cd -- "${LAB:?run Setup first}" && {
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && ( set -e; cd -- "$LAB"
 cat > service.py <<'EOF'
 import pathlib
 import socket
@@ -950,7 +947,7 @@ for b in box-a box-b box-c; do
   shift
 done
 sleep 3
-}
+)
 ```
 </details>
 
@@ -980,8 +977,8 @@ For the network and the hostname, enter one namespace with `nsenter` and use a t
 Look at every box from its own view:
 
 ```bash
-for b in box-a box-b box-c; do
-  pid=$(lab_pid "service.py $LAB/$b")
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && for b in box-a box-b box-c; do
+  pid=$(lab_pid "service.py $LAB/$b") || continue
   echo "== $b, host PID $pid"
   sudo nsenter -t "$pid" -n ip -brief address show lo
   sudo nsenter -t "$pid" -u hostname
@@ -1000,16 +997,14 @@ Your order differs, but you find these three:
 `findmnt --task` proves the third case, because it shows a tmpfs on `data` that the other two boxes do not have. The files on the host are complete, so restoring them from a backup would not have helped. These commands apply each repair to the box whose evidence asks for it:
 
 ```bash
-cd -- "${LAB:?run Setup first}" &&
-for b in box-a box-b box-c; do
-  pid=$(lab_pid "service.py $LAB/$b")
-  [ -n "$pid" ] || continue
+[ -f "${LAB:?run Setup first}/.kubedojo-lab" ] && for b in box-a box-b box-c; do
+  pid=$(lab_pid "service.py $LAB/$b") || continue
   if sudo nsenter -t "$pid" -n ip -brief address show lo | grep -q DOWN; then
-    sudo nsenter -t "$pid" -n ip link set lo up
-  elif [ "$(sudo nsenter -t "$pid" -u hostname)" != "$b" ]; then
-    sudo nsenter -t "$pid" -u hostname "$b"
+    pid=$(lab_pid "service.py $LAB/$b") && sudo nsenter -t "$pid" -n ip link set lo up
+  elif host=$(sudo nsenter -t "$pid" -u hostname) && [ "$host" != "$b" ]; then
+    pid=$(lab_pid "service.py $LAB/$b") && sudo nsenter -t "$pid" -u hostname "$b"
   elif sudo findmnt --task "$pid" "$LAB/$b/data" > /dev/null; then
-    sudo nsenter -t "$pid" -m umount "$LAB/$b/data"
+    pid=$(lab_pid "service.py $LAB/$b") && sudo nsenter -t "$pid" -m umount "$LAB/$b/data"
   fi
 done
 sleep 3
@@ -1070,8 +1065,8 @@ This ends the processes of this run, and removes the name of the network namespa
 
 ```bash
 cd ~
-if [[ ( -n "${TMPDIR:-}" && "${LAB:+${LAB%/}}" == "${TMPDIR%/}"/ns-lab.?????? ) || "${LAB:+${LAB%/}}" == /tmp/ns-lab.?????? ]] && [[ "${LAB:+${LAB%/}}" != */ns-lab.*/* ]]; then LAB=${LAB%/}
-    for pid in $(pgrep -f "^python3 $LAB/"); do sudo kill -KILL "$pid"; done
+if LAB=${LAB%/}; case $LAB in /tmp/ns-lab.*/*) false ;; /tmp/ns-lab.??????) [ ! -L "$LAB" ] && [ -f "$LAB/.kubedojo-lab" ] ;; *) false ;; esac; then
+    for pid in $(pgrep -f "^python3 ${LAB//./\\.}/"); do sudo kill -KILL "$pid"; done
     sleep 1
     if [ -e "/run/netns/${LAB##*/}" ]; then sudo ip netns delete "${LAB##*/}"; fi
     sudo rm -rf --one-file-system -- "$LAB"
@@ -1081,7 +1076,7 @@ else echo "LAB is not set to a lab directory; nothing was removed"; fi
 **Check:** no process, no network name, and no directory of this run may be left.
 
 ```bash
-[ -n "$LAB" ] && ! pgrep -af "^python3 $LAB/" && [ ! -e "/run/netns/${LAB##*/}" ] && [ ! -e "$LAB" ] && echo "clean"
+[ -n "$LAB" ] && ! pgrep -af "^python3 ${LAB//./\\.}/" && [ ! -e "/run/netns/${LAB##*/}" ] && [ ! -e "$LAB" ] && echo "clean"
 ```
 
 If the word does not appear, run the clean-up again and read its messages. `rm: skipping ... since it's on a different device` means that the mount from Task 4 landed on the host: `sudo umount "$LAB/inbox"` removes it, and then the clean-up can finish. The mounts of the boxes need no step of their own, because they disappear with the last process of their mount namespace. For a complete reset, delete the virtual machine.
