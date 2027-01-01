@@ -669,23 +669,24 @@ CoreDNS виявив, що запити пересилаються назад у
 cka55_setup() {
   local name=cka55-$(date +%s)-$RANDOM id nodes; [[ -z ${cka55:-} ]] && mkdir -m 700 "/tmp/$name" && cka55=$name && echo "cka55=$name" &&
   id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka55_config=/tmp/$name/config
-}
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka55_config=/tmp/$name/config; }
 cka55_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
-( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Create test namespace.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl create ns network-lab
-kubectl -n network-lab wait --for=create serviceaccount/default --timeout=60s
+KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab wait --for=create serviceaccount/default --timeout=60s
 
 # Create a test deployment.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab create deployment web --image=nginx:1.25 --replicas=2
 
 # Expose as service.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab expose deployment web --port=80
 
 # Create a client pod.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab run client --image=busybox:1.36 --command -- sleep 3600
-)
 ```
 
 ### Завдання 1: Перевірте базове з'єднання
@@ -746,6 +747,7 @@ kubectl -n network-lab get pods --show-labels
 ```bash
 ( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Break the service by changing selector.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab patch svc web -p '{"spec":{"selector":{"app":"wrong"}}}'
 
 # Try to connect. This should fail (connection refused is common for a few seconds
@@ -756,6 +758,7 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 kubectl -n network-lab get endpoints web
 
 # Fix it.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab patch svc web -p '{"spec":{"selector":{"app":"web"}}}'
 
 # Verify fixed.
@@ -778,7 +781,7 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 ```bash
 ( export KUBECONFIG="${cka55_config:?run Setup first}"
 # Apply a restrictive policy.
-cat <<EOF | kubectl apply -f -
+cat <<EOF | (export KUBECONFIG="${cka55_config:?run Setup first}"; kubectl apply -f -)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -799,12 +802,13 @@ kubectl -n network-lab get networkpolicy
 
 # Switch the policy off for one request: its selector gets a label that no Pod has. Every exit removes the label.
 uid=$(kubectl -n network-lab get networkpolicy deny-all -o jsonpath='{.metadata.uid}')
-test_label() { kubectl -n network-lab patch networkpolicy deny-all --type=merge --request-timeout=30s -p \
+test_label() { KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab patch networkpolicy deny-all --type=merge --request-timeout=30s -p \
   '{"metadata":{"uid":"'"$uid"'"},"spec":{"podSelector":{"matchLabels":{"cka55-test":'"$1"'}}}}'; }
 trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
 test_label '"off"' && sleep 5 && kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 trap "" INT HUP; test_label null && trap - EXIT INT HUP || exit
 # Remove policy to restore connectivity.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab delete networkpolicy deny-all
 
 # Verify restored.

@@ -323,8 +323,8 @@ kubectl edit deployment <name>
 Збої приватного реєстру вимагають узгодження Secret, простору імен, ServiceAccount та шаблону Пода. Secret реєстру Docker у хибному просторі імен невидимий для Пода. Secret, що існує, але не зазначений через `imagePullSecrets`, теж невидимий під час завантаження. Патчинг сервісного акаунта default може бути добрим виправленням на рівні простору імен у лабораторії, тоді як виробничі команди часто роблять цей вибір явно через специфічні для навантаження ServiceAccount.
 
 ```bash
-( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Create registry secret
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret docker-registry regcred \
   --docker-server=registry.example.com \
   --docker-username=user \
@@ -336,14 +336,16 @@ kubectl get serviceaccount default -o jsonpath='{.imagePullSecrets[*].name}{"\n"
 kubectl get deployment <name> -o jsonpath='{.spec.template.spec.imagePullSecrets[*].name}{"\n"}'
 
 # ServiceAccount already has a list: append, so its entries stay (without a list this fails and changes nothing)
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl patch serviceaccount default --type=json -p '[{"op":"add","path":"/imagePullSecrets/-","value":{"name":"regcred"}}]'
 
 # ServiceAccount has no list yet: add imagePullSecrets with "- name: regcred" in the editor
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl edit serviceaccount default
 
 # Or add to a specific deployment: this list merges by name, so entries in the template stay
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl patch deployment <name> -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
-)
 ```
 
 Не застосовуйте до ServiceAccount команду patch із `-p '{"imagePullSecrets":[{"name":"regcred"}]}'`, якщо він уже має список: ця форма замінює весь список, і нові Pod'и вже не отримують інших об'єктів Secret для завантаження образів. Команда для Deployment має інший ризик. Pod отримує список від ServiceAccount лише тоді, коли специфікація самого Pod'а не називає жодного Secret для завантаження образів. Тож якщо шаблон досі не називав жодного, вкажіть у ньому також кожен Secret зі списку ServiceAccount, який ще потрібен образам із цього шаблону.
@@ -389,17 +391,19 @@ kubectl describe configmap <name>
 Secret заслуговують особливої обережності, бо їхня наявність може задовольнити Kubernetes, тоді як їхній вміст лишається хибним. Secret із правильною назвою, але старим паролем, хибною назвою ключа чи значенням, закодованим із хибного джерела, може дозволити Поду стартувати й дати збій проти зовнішньої залежності. Kubernetes не автентифікує ваш пароль до бази даних під час створення Пода. Він лише проєктує байти в контейнер, тож логи застосунку та телеметрія залежностей можуть знадобитися й після того, як Kubernetes прийняв об'єкт.
 
 ```bash
-( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Create missing ConfigMap
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap <name> --from-literal=key=value
 
 # Create missing Secret
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret generic <name> --from-literal=password=your-password-here
 
 # If you have the data file
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap <name> --from-file=config.yaml
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create secret generic <name> --from-file=credentials.json
-)
 ```
 
 Хибні ключі тонші за відсутні об'єкти. ConfigMap із назвою `app-settings` може існувати й усе одно не мати ключа `REDIS_HOST`, на який очікує контейнер. Якщо застосунок читає шлях змонтованого файлу, логи можуть показати `file not found`. Якщо він читає змінну середовища, логи можуть показати помилку відсутньої змінної та код завершення `1`, що означає: Kubernetes успішно стартував процес, але застосунок відхилив свої вхідні дані.
@@ -734,15 +738,13 @@ livenessProbe:
 cka52_setup() {
   local name=cka52-$(date +%s)-$RANDOM id nodes; [[ -z ${cka52:-} ]] && mkdir -m 700 "/tmp/$name" && cka52=$name && echo "cka52=$name" &&
   id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka52_config=/tmp/$name/config
-}
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka52_config=/tmp/$name/config; }
 cka52_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
-( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Create namespace
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create ns app-debug-lab
-kubectl create deployment web --image=nginx:1.25
-kubectl -n app-debug-lab wait --for=create serviceaccount/default --timeout=60s
-)
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl create deployment web --image=nginx:1.25
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl -n app-debug-lab wait --for=create serviceaccount/default --timeout=60s
 ```
 
 ### Сценарій 1: CrashLoopBackOff
@@ -779,7 +781,7 @@ kubectl get pod crash-app -n app-debug-lab -o jsonpath='{.status.containerStatus
 kubectl logs crash-app -n app-debug-lab --previous
 
 # Fix: update the command to sleep instead of exit
-kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | kubectl replace --force -f -
+(export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | kubectl replace --force -f -)
 
 # Verify
 kubectl get pod crash-app -n app-debug-lab
@@ -825,6 +827,7 @@ kubectl describe pod config-app -n app-debug-lab | grep -A 5 Events
 # "configmap "app-settings" not found"
 
 # Fix
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl create configmap app-settings -n app-debug-lab --from-literal=key=value
 
 # Verify
@@ -864,7 +867,9 @@ kubectl describe pod image-app -n app-debug-lab | grep -A 5 "Failed\|Error"
 # "manifest for nginx:v99.99.99 not found"
 
 # Fix - delete and recreate with correct image
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl delete pod image-app -n app-debug-lab --force
+KUBECONFIG="${cka52_config:?run Setup first}" \
 kubectl run image-app -n app-debug-lab --image=nginx:1.25
 
 # Verify
@@ -911,7 +916,7 @@ kubectl get pod oom-app -n app-debug-lab -o jsonpath='{.status.containerStatuses
 
 # The container tries to use 500MB but only has 100Mi limit
 # Fix: increase memory limit by replacing the pod
-kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | kubectl replace --force -f -
+(export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | kubectl replace --force -f -)
 
 # Verify
 kubectl get pod oom-app -n app-debug-lab
