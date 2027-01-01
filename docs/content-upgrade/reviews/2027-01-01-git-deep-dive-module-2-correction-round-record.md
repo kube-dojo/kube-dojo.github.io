@@ -87,6 +87,18 @@ Still open from the last reading:
 - **P3:** one sentence of advice calls the Git command "the last visible action".
 - **P3:** the page could say that each setup makes a new directory.
 
+## Rule for the last editorial reading
+
+Written on 2027-01-01, before the reader of round 9 starts. This file otherwise still describes round 5; it is renewed with the results.
+
+Two readings of the same words by `gpt-6.2-sol` differed on GDD2-066, GDD2-125 and GDD2-223: `kd-l49-5207-fix-r6ed` approved them, `kd-l49-5207-fix-r7ed` withheld them. So `gemini-4-neon-high` decides. The lead fixed this rule:
+
+- It reads the whole final page once, with the same prompt as the last Sol editor.
+- Its answer on the 39 advice passages counts, also if it is a no.
+- Its wishes about lines that this pull request does not change go to the list for the next change, unless they name a wrong fact or damage to something the learner had.
+
+Its first reading (`kd-l49-5207-fix-r8ed`) approved all 39 passages. It is repeated only because one phrase of line 291 had to be corrected, and an approval holds only for the exact page.
+
 ## Limits
 
 - The lab ran on Linux with the `linux-amd64` archive. The other three archives and macOS were not run.
