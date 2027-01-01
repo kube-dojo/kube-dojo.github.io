@@ -464,7 +464,7 @@ kubectl describe sts web
 
 ```bash
 # Scale
-kubectl scale sts web --replicas=5
+kubectl scale sts NAME --replicas=5
 ```
 
 ```bash
@@ -478,13 +478,13 @@ kubectl get pvc
 ```
 
 ```bash
-# Ownership check: web and its pods
-kubectl delete sts web
+# Ownership check: NAME and its pods
+kubectl delete sts NAME
 ```
 
 ```bash
 # Ownership check: PVCs and stored data at risk
-kubectl delete pvc data-web-0 data-web-1 data-web-2
+kubectl delete pvc data-NAME-0 data-NAME-1 data-NAME-2
 ```
 
 Headless-сервіси завершують історію StatefulSet, бо вони надають стабільні записи, не змушуючи кожне з'єднання проходити через єдиний віртуальний IP. Звичайний Сервіс отримує ClusterIP, і клієнти розв'язують ім'я Сервісу в цей віртуальний IP. Headless-сервіс пропускає цей віртуальний IP і дозволяє DNS повертати інформацію про endpoint'и напряму. Для StatefulSets важлива перевага не просто «кілька IP»; це здатність розв'язувати імена на рівні Pod'а, що кодують порядкову ідентичність.
@@ -727,6 +727,7 @@ flowchart TD
 Створіть невеликий DaemonSet, чий Pod виводить своє ім'я хоста. Образ та команда навмисно прості, тож фокусом є поведінка контролера, а не застосунок. Після застосування маніфесту порівняйте бажану, поточну та готову кількість DaemonSet із кількістю планованих нод. Потім подивіться на розміщення Pod'ів на нодах за допомогою `-o wide`.
 
 ```bash
+unset monitor
 if monitor_file=$(mktemp); then
 cat > "$monitor_file" << 'EOF'
 apiVersion: apps/v1
@@ -922,8 +923,7 @@ if [[ -n ${collector:-} ]]; then kubectl delete "$collector" && unset collector;
 ```bash
 # Drill 2: DaemonSet with nodeSelector
 NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-unset labeled_node
-if old_disk=$(kubectl get node "$NODE" -o jsonpath='{.metadata.labels.disk}') &&
+if [[ -z ${labeled_node:-} ]] && old_disk=$(kubectl get node "$NODE" -o jsonpath='{.metadata.labels.disk}') &&
    [[ -z $old_disk ]] && kubectl label node "$NODE" disk=ssd; then labeled_node=$NODE; fi
 ```
 
@@ -998,7 +998,7 @@ EOF
 ```bash
 kubectl get pods -l app=db -w &
 sleep 30
-kill %1
+kill $!
 kubectl get pods -l app=db
 if [[ -n ${db_set:-} ]]; then kubectl delete $db_set && unset db_set; fi
 ```
@@ -1084,22 +1084,26 @@ EOF
 ```
 
 ```bash
+if [[ -n ${order_set:-} ]]; then
 kubectl scale sts order --replicas=3
 kubectl get pods -l app=order-test -w &
 sleep 30
-kill %1
+kill $!
 kubectl scale sts order --replicas=1
 kubectl get pods -l app=order-test -w &
 sleep 30
-kill %1
-if [[ -n ${order_set:-} ]]; then kubectl delete $order_set && unset order_set; fi
+kill $!
+kubectl delete $order_set && unset order_set
+fi
 ```
+
+Виконуйте вправу Drill 6 лише на власному навчальному вузлі. Останній блок її розв'язання знімає taint: запустіть його в тому самому терміналі, навіть якщо один із кроків не вдався. В іншому терміналі зніміть taint командою `kubectl taint node YOUR_PRACTICE_NODE special:NoSchedule-`.
 
 ```bash
 # Drill 6: Troubleshooting a DaemonSet missing a tainted node
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-unset special_node
-if kubectl taint node "$NODE" special=true:NoSchedule; then special_node=$NODE; fi
+# Put the name of your own practice node here
+NODE="YOUR_PRACTICE_NODE"
+if [[ -z ${special_node:-} ]] && kubectl taint node "$NODE" special=true:NoSchedule; then special_node=$NODE; fi
 ```
 
 ```bash

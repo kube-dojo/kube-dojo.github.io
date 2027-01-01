@@ -571,9 +571,14 @@ spec:
 
 `minAvailable` та `maxUnavailable` — це взаємовиключні способи виразити той самий захист. `minAvailable: 2` каже, що принаймні два вибрані Поди мають залишатися доступними, тоді як `maxUnavailable: 1` каже, що щонайбільше один вибраний Под може бути недоступним під час добровільного руйнування. Відсотки дозволені, але для невеликих кількостей реплік ціле число легше осягнути на іспиті, бо поведінка округлення може здивувати вас під тиском.
 
+Виконуйте ці команди лише на власному навчальному вузлі.
+
 ```bash
+# Put the name of your own practice node here
+NODE="YOUR_PRACTICE_NODE"
 # Eviction risk for unrelated workloads
-kubectl drain node-2 --ignore-daemonsets --timeout=300s
+kubectl drain "$NODE" --ignore-daemonsets --timeout=300s
+kubectl uncordon "$NODE"
 ```
 
 Зробіть паузу та спрогнозуйте: Deployment із трьома репліками має PDB з `minAvailable: 3`, і одна з його реплік перебуває на ноді, яку ви хочете злити. Злив блокується, бо виселення того Пода знизило б кількість доступних реплік нижче вимоги PDB. Якщо нода натомість падає, PDB не може зупинити недобровільну втрату; контролер має створити заміну, а кластер має мати ємність, щоб її запустити.
@@ -741,7 +746,7 @@ PDB вимагає, щоб усі три репліки залишалися д�
 
 ## Практична вправа
 
-Ця вправа проводить через класифікацію QoS, спостереження за витісненням, індикатори виселення kubelet'ом і захищені PDB зливи. Запускайте її на одноразовому кластері kind чи minikube, бо тести зливу й витіснення умисно руйнують Поди. Якщо ваш локальний кластер має дуже мало виділюваного CPU, скоригуйте кількості реплік і запити вниз, зберігаючи ті самі співвідношення між високим і низьким пріоритетом.
+Ця вправа проводить через класифікацію QoS, спостереження за витісненням, індикатори виселення kubelet'ом і захищені PDB зливи. Запускайте її на одноразовому кластері kind чи minikube, бо тести зливу й витіснення умисно руйнують Поди. Якщо в кластері вже є Pod'и з іншої роботи, вправа зупиняється, нічого в них не змінює й показує їхні простори імен. Якщо ваш локальний кластер має дуже мало виділюваного CPU, скоригуйте кількості реплік і запити вниз, зберігаючи ті самі співвідношення між високим і низьким пріоритетом.
 
 <details>
 <summary>Крок 1: Створіть Поди з різними класами QoS</summary>
@@ -749,7 +754,15 @@ PDB вимагає, щоб усі три репліки залишалися д�
 ```bash
 # Create a namespace for this exercise
 unset scheduler_id high_class low_class
-if scheduler_id=$(kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
+
+# Pods from other work stop the exercise: preemption and drain could remove them.
+no_other_pods() {
+  local spaces
+  spaces=$(kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\n"}{end}') &&
+    ! grep -vxE 'scheduler-lab|kube-system|kube-flannel|local-path-storage|^$' <<< "$spaces"
+}
+
+if no_other_pods && scheduler_id=$(kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
 
 # Guaranteed QoS pod
 cat <<'EOF' | kubectl create -f -
@@ -855,7 +868,7 @@ EOF
 then low_class="low-priority-$scheduler_id"; fi
 fi
 
-if [[ -n ${high_class:-} && -n ${low_class:-} ]]; then
+if [[ -n ${high_class:-} && -n ${low_class:-} ]] && no_other_pods; then
 # Fill the node with low-priority pods.
 # Adjust CPU requests based on your cluster's allocatable CPU.
 kubectl create deployment low-batch \
@@ -960,7 +973,7 @@ kubectl get pods -n scheduler-lab -l app=web-app -o wide
 
 # Try draining a node that has a web-app pod with a client-side dry run first.
 NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
-kubectl drain "$NODE" --ignore-daemonsets --dry-run=client
+if [[ -n $NODE ]] && no_other_pods && kubectl drain "$NODE" --ignore-daemonsets --dry-run=client; then
 
 # Eviction risk for unrelated workloads
 kubectl drain "$NODE" --ignore-daemonsets --timeout=120s
@@ -971,6 +984,7 @@ kubectl get pdb -n scheduler-lab
 
 # Uncordon the node when done.
 kubectl uncordon "$NODE"
+fi
 fi
 ```
 </details>

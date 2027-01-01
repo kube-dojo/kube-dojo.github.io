@@ -188,6 +188,8 @@ sudo journalctl -u kubelet --since "10 minutes ago" | grep -i error
 
 Якщо kubelet просто зупинено, його запуск є розумним, але переконайтеся, що службу ввімкнено для наступного завантаження й що вузол повертається у справний стан. Якщо він одразу знову падає, перестаньте вважати перезапуск виправленням і поверніться до логів та конфігурації. Багато збоїв kubelet є детермінованими: поганий прапорець, відсутній файл, неправильна кінцева точка CRI, недійсний сертифікат чи недосяжний API-сервер відтворюватимуться щоразу.
 
+Команди цього уроку, що змінюють вузол, запускайте лише на власному навчальному вузлі.
+
 ```bash
 # Start kubelet
 sudo systemctl start kubelet
@@ -209,8 +211,8 @@ cat /var/lib/kubelet/config.yaml
 cat /etc/systemd/system/kubelet.service.d/10-kubeadm.conf
 
 # After fixing config, reload and restart
-sudo systemctl daemon-reload
-sudo systemctl restart kubelet
+sudo systemctl daemon-reload &&
+sudo systemctl restart kubelet &&
 sudo systemctl status kubelet  # Verify service started
 ```
 
@@ -227,7 +229,7 @@ ls -la /var/lib/kubelet/pki/
 
 # For expired certs, may need to rejoin node
 # On control plane: kubeadm token create --print-join-command
-# On worker: kubeadm reset && kubeadm join ...
+# On worker: reset and join only after the node is drained (see the recovery section below)
 ```
 
 Сторона дослідження, що стосується середовища виконання, починається зі стану служби containerd чи CRI-O, потім переходить до сокета й нарешті до прямої інспекції CRI. `crictl` є цінним, бо він спілкується з локальним середовищем виконання, а не з API Kubernetes. Коли API-сервер недосяжний, `kubectl logs` може зазнавати збою глобально, але `sudo crictl logs <container-id>` досі може показати, що відбувається на тому хості.
@@ -271,8 +273,8 @@ sudo journalctl -u containerd --since "10 minutes ago"
 Налаштуйте `crictl` явно, якщо хост ще не спрямовує його на правильний сокет CRI. Це уникає заплутаних збоїв, коли `crictl` справний, але дивиться на неправильну кінцеву точку. Після налаштування перевіряйте контейнери, логи та метадані безпосередньо. Під час збою вузла це може підтвердити, чи контейнер програми досі працює, чи він завершився локально, чи kubelet лише втратив здатність звітувати про свій стан.
 
 ```bash
-# Configure crictl for containerd
-cat <<EOF | sudo tee /etc/crictl.yaml
+# Configure crictl for containerd; an existing file stays as it is
+[[ ! -e /etc/crictl.yaml ]] && cat <<EOF | sudo tee /etc/crictl.yaml
 runtime-endpoint: unix:///run/containerd/containerd.sock
 image-endpoint: unix:///run/containerd/containerd.sock
 timeout: 10
@@ -283,10 +285,10 @@ EOF
 sudo crictl ps -a
 
 # Get container logs
-sudo crictl logs <container-id>
+sudo crictl logs CONTAINER_ID
 
 # Inspect container
-sudo crictl inspect <container-id>
+sudo crictl inspect CONTAINER_ID
 ```
 
 Опрацьований приклад: припустимо, `kubectl describe node worker-a` показує `Ready=False`, і SSH досі працює. `systemctl status kubelet` повідомляє active, але `journalctl -u kubelet` неодноразово показує connection refused для `unix:///run/containerd/containerd.sock`. У цей момент перезапуск kubelet першим — це слабкий хід, бо kubelet лише повідомляє, що його залежність відсутня. Перевірте `systemctl status containerd`, переконайтеся у шляху до сокета, перевірте логи containerd, а потім перезапустіть чи відремонтуйте середовище виконання, перш ніж повертатися до kubelet.
@@ -378,14 +380,11 @@ kubectl top pods -A --sort-by=memory
 # Find large files
 sudo find / -type f -size +100M -exec ls -lh {} \;
 
-# Clean up container images
-sudo crictl rmi --prune
+# See how much space the journald logs take
+sudo journalctl --disk-usage
 
-# Clean up old logs
-sudo journalctl --vacuum-time=3d
-
-# Clean up unused containers
-sudo crictl ps -a -q --state exited | xargs -r sudo crictl rm
+# List stopped containers for inspection only. The kubelet removes them.
+sudo crictl ps -a --state exited
 ```
 
 Тиск PID менш помітний, ніж тиск пам'яті чи диска, але він може бути так само серйозним. Linux потребує вільного ідентифікатора процесу, щоб запустити оболонку, виконати пробу, відгалузити помічника чи створити новий процес програми. Баг із надмірним відгалуженням може зробити вузол ніби населеним привидами, бо навіть прості команди періодично зазнають збою. Перевірте фактичний `pid_max`, порахуйте процеси й визначте користувача чи родину контейнерів, що генерують більшість із них, перш ніж піднімати ліміти. Підняття ліміту виграє час; воно не виправляє неконтрольоване створення процесів.
@@ -490,45 +489,43 @@ flowchart TD
 
 Drain та cordon вирішують різні проблеми. `cordon` запобігає потраплянню нових Pod'ів на вузол, але він не переміщує наявні Pod'и. `drain` виконує cordon вузла й виселяє придатні Pod'и, дотримуючись PodDisruptionBudget'ів для добровільних порушень роботи й вимагаючи явної обробки для DaemonSet'ів та даних `emptyDir`. На іспиті використання неправильного марнує час. У продакшені використання неправильного може або не очистити вузол, або порушити роботу більшої кількості робочих навантажень, ніж задумано.
 
+Виконуйте ці команди лише на власному навчальному вузлі.
+
 ```bash
-# Drain node (evicts pods safely)
-kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data
+# Put the name of your own practice node here
+NODE="YOUR_PRACTICE_NODE"
+
+# Drain node (stops when a pod has emptyDir data, so the data stays)
+kubectl drain "$NODE" --ignore-daemonsets --timeout=120s
 
 # Cordon only (prevent new pods)
-kubectl cordon <node-name>
+kubectl cordon "$NODE"
 
 # Uncordon (allow scheduling again)
-kubectl uncordon <node-name>
+kubectl uncordon "$NODE"
 ```
 
 Якщо стан Kubernetes вузла пошкоджено понад швидкий ремонт, повторне приєднання може бути швидшим і безпечнішим за ручне редагування кожного пошкодженого файлу. Це поширене після проблем із сертифікатами, поганого завантаження kubelet чи зламаної локальної конфігурації. Розглядайте `kubeadm reset` як руйнівний для членства вузла в Kubernetes, а не для всього кластера. Згенеруйте свіжу команду приєднання з площини управління, виконайте reset робочого вузла, повторно приєднайте, потім перевірте готовність вузла, мітки, taint'и та розміщення робочих навантажень.
 
-```bash
-# On the worker node
-sudo kubeadm reset -f
-
-# On control plane - generate new join token
-kubeadm token create --print-join-command
-
-# On worker - rejoin
-sudo kubeadm join <api-server>:6443 --token <token> --discovery-token-ca-cert-hash <hash>
-```
+Цей крок зараз виправляємо. Безпечний порядок дій є в [цьому ж уроці англійською](/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes/#network-shutdown-and-recovery-paths).
 
 Якщо обладнання чи ВМ ніколи не повернеться, видаліть об'єкт вузла, щоб кластер припинив нести застарілий стан. Спершу виконайте drain, коли можливо, бо саме лише видалення не переміщує магічно контейнери, що працюють, з мертвої машини; воно лише видаляє об'єкт API. Якщо вузол уже зник і drain неможливий, задокументуйте наслідки для сховища та програми, перш ніж видаляти його. Стейтфул робочі навантаження та локальні персистентні томи потребують додаткової обережності, бо кластер може бути не здатний безпечно від'єднати чи замінити дані без дії оператора.
 
 Після відновлення перевіряйте більше, ніж `Ready=True`. Перевірте, що очікувані мітки, taint'и, версії середовища виконання, файли CNI, конфігурація kubelet та виділювані ресурси вузла відповідають решті пулу. Підтвердьте, що DaemonSet'и повернулися, плагіни сховища справні, а малий тестовий Pod може запланувати й досягти DNS кластера. Багато ремонтів вузлів зазнають збою на цьому останньому кроці, бо машина повторно приєднується, але їй бракує мітки чи демона, потрібного для продакшен робочих навантажень.
 
+Виконуйте ці команди лише на власному навчальному вузлі.
+
 ```bash
-# Drain first
-kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+# Put the name of your own practice node here
+NODE="YOUR_PRACTICE_NODE"
 
-# Delete node from cluster
-kubectl delete node <node-name>
+# Delete the node only when the drain succeeded; otherwise let it work again
+kubectl drain "$NODE" --ignore-daemonsets --timeout=120s && kubectl delete node "$NODE" ||
+  kubectl uncordon "$NODE"
 kubectl get nodes  # Verify node is removed
-
-# On the node itself
-sudo kubeadm reset -f
 ```
+
+Крок із `kubeadm reset` на самому вузлі зараз виправляємо. Безпечний порядок дій є в [цьому ж уроці англійською](/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes/#network-shutdown-and-recovery-paths).
 
 ## Патерни та антипатерни
 
@@ -790,30 +787,35 @@ kubectl describe node <node-name> | grep -A 10 "Allocated resources"
 
 ### Завдання 5: Cordon та Uncordon безпечно
 
-Ви вирішили, що вузол потребує перезавантаження для очищення підозрюваного витоку пам'яті. Виконайте cordon вузла, перевірте, що планувальник уникає його, потім виконайте uncordon, щоб лабораторія не залишила кластер у режимі обслуговування.
+Ви вирішили, що вузол потребує перезавантаження для очищення підозрюваного витоку пам'яті. Виконайте cordon вузла, перевірте, що планувальник уникає його, потім виконайте uncordon, щоб лабораторія не залишила кластер у режимі обслуговування. Виконуйте ці команди лише на власному навчальному вузлі.
 
 <details>
 <summary>Розв'язання</summary>
 
 ```bash
-# Cordon a node (prevents new scheduling)
-kubectl cordon <node-name>
+# Put the name of your own practice node here
+NODE="YOUR_PRACTICE_NODE"
+
+# Cordon a node (prevents new scheduling); a node that is cordoned already stays as it is
+if state=$(kubectl get node "$NODE" -o jsonpath='{.metadata.name}:{.spec.unschedulable}') &&
+   [[ $state == "$NODE:" ]] && kubectl cordon "$NODE"; then
 
 # Verify it's unschedulable
-kubectl get node <node-name>
+kubectl get node "$NODE"
 
 # Try to schedule a pod
-kubectl run test-pod --image=nginx
+kubectl run test-pod --image=nginx && test_pod_made=true
 kubectl get pods test-pod -o wide  # Should NOT be on cordoned node
 
 # Uncordon
-kubectl uncordon <node-name>
+kubectl uncordon "$NODE"
 
 # Verify node is schedulable again
-kubectl get node <node-name>
+kubectl get node "$NODE"
+fi
 
 # Cleanup
-kubectl delete pod test-pod
+if [[ ${test_pod_made:-} == true ]]; then kubectl delete pod test-pod && test_pod_made=false; fi
 ```
 </details>
 
@@ -876,8 +878,10 @@ kubectl describe node <node> | grep -A 5 "Allocated resources"
 #### Вправа 7: Drain вузла
 
 ```bash
-# Task: Safely drain a node
-kubectl drain <node> --ignore-daemonsets --delete-emptydir-data
+# Task: Show what a drain would evict, without changing anything
+# Put the name of your own practice node here
+NODE="YOUR_PRACTICE_NODE"
+kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --dry-run=client
 ```
 
 #### Вправа 8: Використання диска

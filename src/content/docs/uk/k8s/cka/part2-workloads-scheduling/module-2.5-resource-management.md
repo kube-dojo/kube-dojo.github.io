@@ -163,7 +163,7 @@ kubectl describe node <node-name> | grep -A6 "Allocatable"
 
 ```bash
 # Create pod with huge request
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -365,7 +365,7 @@ spec:
 
 ```bash
 # Apply LimitRange to namespace
-kubectl apply -f limitrange.yaml
+kubectl create -f limitrange.yaml
 
 # Now create pod without resources
 kubectl run test --image=nginx -n development
@@ -456,7 +456,7 @@ kubectl run new-pod --image=nginx -n development
 
 ```bash
 # Create with resources using a manifest
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && nginx_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -477,8 +477,8 @@ EOF
 
 ```bash
 # Update existing deployment
-kubectl set resources deployment/nginx \
-  -c nginx \
+kubectl set resources deployment/NAME \
+  -c CONTAINER \
   --requests="cpu=100m,memory=128Mi" \
   --limits="cpu=500m,memory=256Mi"
 
@@ -520,8 +520,9 @@ Kubernetes 1.35 робить зміну розміру ресурсів поду
 # Check current resources
 kubectl get pod nginx -o jsonpath='{.spec.containers[0].resources}'
 
-# Resize CPU and memory without replacing the Pod object
-kubectl patch pod nginx --subresource resize --patch '
+# Resize CPU and memory without replacing the Pod object.
+# Only the nginx Pod that this terminal created above is changed.
+[[ ${nginx_made:-} == true ]] && kubectl patch pod nginx --subresource resize --patch '
 {
   "spec": {
     "containers": [{
@@ -663,14 +664,14 @@ spec:
 
 ## Практична вправа
 
-Ця вправа використовує звичайні поди та політику простору імен, щоб пов'язати планування, QoS і поведінку допуску. Виконуйте її в одноразовому кластері чи лабораторному середовищі. Мета — не запам'ятати кожну команду, а передбачити результат перед кожною перевіркою, а потім порівняти це передбачення зі статусом, подіями та YAML об'єктів Kubernetes.
+Ця вправа використовує звичайні поди та політику простору імен, щоб пов'язати планування, QoS і поведінку допуску. Виконуйте її в одноразовому кластері чи лабораторному середовищі. Мета — не запам'ятати кожну команду, а передбачити результат перед кожною перевіркою, а потім порівняти це передбачення зі статусом, подіями та YAML об'єктів Kubernetes. Якщо об'єкт із таким іменем уже існує, команди його не змінюють і не видаляють. Виконуйте всі блоки вправи в одному терміналі: прибирання видаляє лише те, що створено в ньому.
 
 ### Завдання 1: Створіть под Burstable із явними запитами та лімітами
 
 Створіть под, де запити й ліміти відрізняються, потім перевірте клас QoS. Зверніть увагу, що под не є Guaranteed, навіть попри те, що має і значення CPU, і значення пам'яті, бо значення запиту й ліміту не рівні.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && test_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -697,7 +698,7 @@ kubectl get pod resource-test -o jsonpath='{.status.qosClass}'
 Тепер створіть под, де запити CPU та пам'яті дорівнюють лімітам. Це суворий патерн, якого Kubernetes вимагає для QoS Guaranteed.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && guaranteed_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -724,7 +725,7 @@ kubectl get pod guaranteed -o jsonpath='{.status.qosClass}'
 Створіть под без налаштувань ресурсів і підтвердьте, що Kubernetes класифікує його як BestEffort. У спільному кластері це зазвичай сигнал про те, що бракує стандартних значень простору імен.
 
 ```bash
-kubectl run besteffort --image=nginx
+kubectl run besteffort --image=nginx && besteffort_made=true
 kubectl get pod besteffort -o jsonpath='{.status.qosClass}'
 # BestEffort
 ```
@@ -734,7 +735,7 @@ kubectl get pod besteffort -o jsonpath='{.status.qosClass}'
 Створіть простір імен, додайте LimitRange, а потім створіть под без явних ресурсів. Маніфест поду, який ви надіслали, не містив ресурсів, але допущений под має показати стандартні значення, надані політикою простору імен.
 
 ```bash
-kubectl create namespace limits-test
+kubectl create namespace limits-test && limits_made=true && {
 
 cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
@@ -758,6 +759,7 @@ kubectl run test-defaults --image=nginx -n limits-test
 
 # Check - defaults applied!
 kubectl get pod test-defaults -n limits-test -o yaml | grep -A8 resources
+}
 ```
 
 ### Завдання 5: Перевірте допуск ResourceQuota
@@ -765,6 +767,7 @@ kubectl get pod test-defaults -n limits-test -o yaml | grep -A8 resources
 Додайте квоту на кількість подів і створюйте поди, доки бюджет простору імен не вичерпається. `test-defaults` із Завдання 4 уже займає один із двох дозволених слотів подів, тож `pod1` доводить простір імен до `2/2`, і другий новий под відхиляється.
 
 ```bash
+[[ ${limits_made:-} == true ]] && {
 cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: ResourceQuota
@@ -781,6 +784,7 @@ kubectl run pod1 --image=nginx -n limits-test
 kubectl run pod2 --image=nginx -n limits-test  # Should fail: test-defaults + pod1 already reach 2/2
 
 kubectl describe resourcequota pod-quota -n limits-test
+}
 ```
 
 ### Завдання 6: Прибирання
@@ -788,8 +792,10 @@ kubectl describe resourcequota pod-quota -n limits-test
 Видаліть окремі поди й тестовий простір імен, щоб лабораторія залишила кластер чистим для наступного модуля.
 
 ```bash
-kubectl delete pod resource-test guaranteed besteffort
-kubectl delete namespace limits-test
+if [[ ${test_made:-} == true ]]; then kubectl delete pod resource-test && test_made=false; fi
+if [[ ${guaranteed_made:-} == true ]]; then kubectl delete pod guaranteed && guaranteed_made=false; fi
+if [[ ${besteffort_made:-} == true ]]; then kubectl delete pod besteffort && besteffort_made=false; fi
+if [[ ${limits_made:-} == true ]]; then kubectl delete namespace limits-test && limits_made=false; fi
 ```
 
 ### Критерії успіху
@@ -806,7 +812,7 @@ kubectl delete namespace limits-test
 
 ```bash
 # Drill 1: Resource Creation
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && {
 apiVersion: v1
 kind: Pod
 metadata:
@@ -827,11 +833,13 @@ EOF
 kubectl get pod web -o jsonpath='{.spec.containers[0].resources}'
 kubectl get pod web -o jsonpath='{.status.qosClass}'
 kubectl delete pod web
+}
 ```
 
 ```bash
 # Drill 2: QoS Class Identification
-cat << 'EOF' | kubectl apply -f -
+found=$(kubectl get pod/qos-guaranteed pod/qos-burstable pod/qos-besteffort --ignore-not-found -o name) && [[ -z $found ]] && {
+cat << 'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -849,7 +857,7 @@ spec:
         memory: "100Mi"
 EOF
 
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -870,11 +878,12 @@ for pod in qos-guaranteed qos-burstable qos-besteffort; do
 done
 
 kubectl delete pod qos-guaranteed qos-burstable qos-besteffort
+}
 ```
 
 ```bash
 # Drill 3: LimitRange
-kubectl create namespace lr-test
+kubectl create namespace lr-test && {
 
 cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
@@ -914,11 +923,12 @@ spec:
 EOF
 
 kubectl delete namespace lr-test
+}
 ```
 
 ```bash
 # Drill 4: ResourceQuota
-kubectl create namespace quota-test
+kubectl create namespace quota-test && {
 
 cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
@@ -1011,11 +1021,12 @@ EOF
 
 kubectl describe resourcequota compute-quota -n quota-test
 kubectl delete namespace quota-test
+}
 ```
 
 ```bash
 # Drill 5: Resource Troubleshooting
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && {
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1033,8 +1044,7 @@ EOF
 kubectl get pod pending-pod
 kubectl describe pod pending-pod | grep -A5 "Events"
 
-kubectl delete pod pending-pod
-cat << 'EOF' | kubectl apply -f -
+kubectl delete pod pending-pod && cat << 'EOF' | kubectl create -f - && {
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1051,11 +1061,13 @@ EOF
 
 kubectl get pod pending-pod
 kubectl delete pod pending-pod
+}
+}
 ```
 
 ```bash
 # Drill 6: Update Resources
-kubectl create deployment resource-update --image=nginx --replicas=2
+kubectl create deployment resource-update --image=nginx --replicas=2 && {
 
 kubectl set resources deployment/resource-update \
   --requests="cpu=100m,memory=128Mi" \
@@ -1063,17 +1075,18 @@ kubectl set resources deployment/resource-update \
 
 kubectl get pods -l app=resource-update -w &
 sleep 10
-kill %1 2>/dev/null
+kill $! 2>/dev/null
 
 kubectl describe deployment resource-update | grep -A10 "Resources"
 kubectl delete deployment resource-update
+}
 ```
 
 <details>
 <summary>Розв'язок Drill 7: повне налаштування ресурсів простору імен</summary>
 
 ```bash
-kubectl create namespace challenge
+kubectl create namespace challenge && {
 
 cat << 'EOF' | kubectl apply -f -
 apiVersion: v1
@@ -1112,6 +1125,7 @@ kubectl create deployment app --image=nginx --replicas=2 -n challenge
 kubectl get all -n challenge
 kubectl describe resourcequota quota -n challenge
 kubectl delete namespace challenge
+}
 ```
 
 </details>
