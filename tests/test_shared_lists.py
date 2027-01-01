@@ -24,7 +24,7 @@ NOTES = "docs/changelog"
 # A lesson never edits these files, in any format. Change a digest only when the
 # pull request is about the lab guide itself or corrects an old archive entry.
 SHA256 = {
-    LABS: "7580915b3c4b579c53e42439642c51d3b292aab8f1c7f2fac5802dee46c0ba77",
+    LABS: "360af78ffbe6ef249715fc68adec2100e60a96bf4ea5ade990c0344e6602b37d",
     HISTORY: "eeb7b3443862d0ad2c6ab602409fd8f557ed0ec470e734bc6c78526ed3e2902a",
 }
 INSTEAD = {

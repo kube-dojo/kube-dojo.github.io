@@ -73,14 +73,17 @@ finish before you push again.
 ## Try a block locally in the lesson box
 
 Run a lesson command inside `scripts/labs/lesson_box.py FOLDER -- COMMAND ...`,
-where `FOLDER` is an existing directory under `/tmp` or `/var/tmp` (bound read-write as `/work`).
-System paths stay read-only, `/home`, `/root`, `/run`, `/tmp`, `/var/tmp`, `/var/lib/machinery` and `/mnt` are empty,
-network, capabilities and host environment are dropped (only `PATH`, `HOME`, `LANG` and `TERM` remain), and `FOLDER/bin` comes first in `PATH` for stand-ins (`docker`, `kubectl`, etc.).
-Open any needed pseudo terminal inside the box (e.g. with Python's `pty` module); if `bwrap` is missing or cannot lock, the program exits with an error and runs nothing.
+where `FOLDER` is a caller-owned `0700` directory under `/tmp` or `/var/tmp` (bound read-write as `/work` via its open descriptor, and rejected if it contains sockets, FIFOs, devices, hard-linked files or nested mounts).
+System paths stay read-only and `/home`, `/root`, `/run`, `/var/lib/machinery` and `/mnt` are empty and read-only.
+`/tmp`, `/var/tmp` and `/dev/shm` are empty, writable ephemeral `tmpfs` mounts capped at 256 MiB each and discarded on exit so tools such as `mktemp` work.
+Network, capabilities, extra file descriptors above 2 and the host environment are dropped (only `PATH`, `HOME`, `LANG`, `TERM` and `PWD=/work` remain), `/usr/bin/bwrap` runs with a fixed minimal environment, and `FOLDER/bin` comes first in `PATH` for stand-ins (`docker`, `kubectl`, etc.).
+Open any needed pseudo terminal inside the box (e.g. with Python's `pty` module); if `/usr/bin/bwrap` is missing or cannot lock, the program exits with an error and runs nothing.
+On our server, verify the box with `LESSON_BOX_REQUIRED=1 python3 tests/test_lesson_box.py` so a missing or failing lock fails the run instead of skipping.
 
 ```bash
 work=$(mktemp -d /tmp/lesson-box.XXXXXX)
 python3 -I scripts/labs/lesson_box.py "$work" -- bash -c 'pwd && touch ok'
+LESSON_BOX_REQUIRED=1 python3 tests/test_lesson_box.py
 ```
 
 ## Prove a lab
