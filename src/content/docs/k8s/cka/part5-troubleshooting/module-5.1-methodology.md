@@ -49,7 +49,7 @@ This matters on the CKA because [troubleshooting is a large exam domain and the 
 >
 > A strong emergency-room physician does not start with surgery because a patient says "it hurts." They stabilize, observe symptoms, check vital signs, order targeted tests, decide which system is failing, and only then treat. Kubernetes troubleshooting works the same way. You start with the visible symptom, gather low-risk evidence, isolate the failing layer, then apply the smallest fix that addresses the diagnosed cause.
 
-Before the commands begin, confirm that your `kubectl` client is available and pointed at the intended cluster. `kubectl` is supported within one minor version (older or newer) of the API server, so the client you practise with should match the cluster minor or sit one minor either side of it. Examples outside the hands-on exercise use full `kubectl` commands with placeholders. The CrashLoopBackOff worked example in Part 4 and the hands-on exercise use a `lab` helper that the exercise Setup defines for its own kind cluster; those blocks require the same Bash session and a successful Setup.
+Before the commands begin, confirm that your `kubectl` client is available and pointed at the intended cluster. `kubectl` is supported within one minor version (older or newer) of the API server, so the client you practise with should match the cluster minor or sit one minor either side of it. For the `lab` blocks in Sections 1.5, 3.6, 4.2 and the exercise, run [Setup](#setup) once and keep that Bash session open. These blocks use the exercise's disposable kind cluster. Other examples use full `kubectl` commands with placeholders.
 
 ```bash
 kubectl version --client
@@ -202,11 +202,45 @@ The lifecycle order is why `describe` is so powerful. It combines scheduling eve
 
 The best repair is the smallest change that directly addresses the confirmed cause. If a deployment references `nginx:latestt`, set the image to a valid tag; do not rebuild the deployment from memory. If a service selector is `app: api` while pods are labeled `app: backend`, change one side intentionally; do not recreate the namespace. Small repairs reduce risk, make validation easier, and preserve the reasoning chain for review.
 
+For practice, run the **first** [Setup](#setup) block below and confirm it succeeded. Use only its disposable kind cluster and `troubleshoot` namespace. Keep the cluster for [Section 3.6](#36-in-pod-network-and-dns-tests). Never substitute your usual context or a shared cluster.
+
+Read the fixture first. Which image tag is wrong? Which [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables) must supply `MODE`? Compare the Pod label with the Service selector. Run the entire block together so a failed creation stops the repairs.
+
 ```bash
-kubectl set image deployment/web -n prod app=nginx:1.27
-kubectl patch service web -n prod --type='merge' -p '{"spec":{"selector":{"app":"web"}}}'
-kubectl create configmap app-config -n prod --from-literal=MODE=production
+(
+  [[ ${LAB_CREATED:-} == true ]] && declare -F lab >/dev/null || exit 1
+  lab create -f - <<'YAML' || exit 1
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+      - name: app
+        image: nginx:latestt
+        envFrom:
+        - configMapRef:
+            name: app-config
+YAML
+  lab expose deployment web --port=80 --selector=app=api || exit 1
+  lab get service web -o jsonpath='{.spec.selector}{"\n"}' || exit 1
+
+  lab create configmap app-config --from-literal=MODE=production || exit 1
+  lab set image deployment/web app=nginx:1.27 || exit 1
+  lab rollout status deployment/web --timeout=90s || exit 1
+  lab exec deployment/web -- printenv MODE || exit 1
+  lab patch service web --type=merge -p '{"spec":{"selector":{"app":"web"}}}' || exit 1
+  lab get service web -o jsonpath='{.spec.selector}{"\n"}'
+)
 ```
+
+Expect a completed rollout and `production` from the container. The Service selector should change from `app=api` to `app=web`. Section 3.6 tests whether traffic actually reaches nginx. If setup stops or a [name is taken](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names), leave the existing objects alone. Use [Cleanup](#cleanup) for this disposable run and start with a fresh Setup before repeating the repair.
 
 In production, a repair should usually have a rollback path. On the CKA, the rollback path may simply be knowing the exact command you ran and verifying the result immediately. In a team environment, it means recording the change, using version-controlled manifests when possible, and resisting the temptation to make multiple speculative fixes at once.
 
@@ -436,12 +470,34 @@ Events can be noisy and expire: the API server keeps them for one hour by defaul
 
 Network tests are meaningful only when run from the right place. Testing a service from your laptop is not the same as testing it from a pod in the same namespace and policy context. For cluster-internal failures, run a temporary pod or exec into a related pod and test the same DNS name, port, and protocol the application uses.
 
+After [Section 1.5](#15-repair-the-smallest-confirmed-cause) succeeds, stay in the same disposable lab session. Copy this whole block. The API server [generates a Pod name](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) for each attempt. Use the name returned by creation and [wait for readiness](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples) before running either test.
+
 ```bash
-kubectl run netcheck -n <namespace> --image=busybox:1.36 --restart=Never -- sleep 3600
-kubectl exec -n <namespace> netcheck -- nslookup kubernetes.default.svc.cluster.local
-kubectl exec -n <namespace> netcheck -- wget -qO- http://<service-name>:<port>/healthz
-kubectl delete pod netcheck -n <namespace>
+(
+  [[ ${LAB_CREATED:-} == true ]] && declare -F lab >/dev/null || exit 1
+  client=$(lab create -f - -o name <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: netcheck-
+spec:
+  restartPolicy: Never
+  containers:
+  - name: client
+    image: busybox:1.36
+    command: ["sleep", "300"]
+YAML
+  ) || exit 1
+  [[ $client == pod/netcheck-?* ]] || exit 1
+  lab wait --for=condition=Ready "$client" --timeout=90s || exit 1
+  lab exec "$client" -- nslookup web.troubleshoot.svc.cluster.local || exit 1
+  lab exec "$client" -- wget -T 5 -qO- http://web:80/
+)
 ```
+
+Expect the Service IP from DNS and the nginx welcome page over HTTP. If DNS succeeds but HTTP fails, [inspect the backends](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) with `lab describe endpointslices -l kubernetes.io/service-name=web`. Check the addresses and their ready conditions.
+
+If creation fails or you interrupt the test, retry the whole block. A Pod may already exist even if you missed the response. Leave it alone. Its sleep ends after five minutes, and [Cleanup](#cleanup) removes all attempts with this run's cluster when you finish.
 
 If your cluster image lacks `wget` or `nslookup`, choose a debug image available in the environment. When the application image has no shell at all, [`kubectl debug`](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) can add an ephemeral debug container to the running pod, for example `kubectl debug -it <pod-name> -n <namespace> --image=busybox:1.36 --target=<container-name>`; since Kubernetes 1.36 its default profile is `general` rather than `legacy`. <!-- exam-version-literal: historical 1.36 --> In a restricted environment, a minimal debug image is often enough for DNS and simple HTTP checks. The important habit is matching the source and destination path instead of testing from a place that bypasses the failure.
 
@@ -1400,7 +1456,7 @@ After cleanup, write a brief troubleshooting note for yourself. It should includ
 
 ## Learner check
 
-> The hands-on exercise defines `lab` to keep its supplied commands on its own kind cluster and `troubleshoot` namespace. Run those blocks, and the Part 4 worked example, in the same Bash session after a successful Setup. Other examples use full `kubectl` commands; the exercise helper is not an exam prerequisite or a general-purpose command sandbox.
+> The hands-on exercise defines `lab` to keep its supplied commands on its own kind cluster and `troubleshoot` namespace. Run those blocks and the worked examples in Sections 1.5, 3.6 and 4.2 in the same Bash session after a successful Setup. The helper is for this exercise only.
 
 You are evaluating an OOMKilled pod before raising its memory limit. Which command shows per-container CPU and memory usage from the metrics API, and why should you run it after reading `kubectl describe pod` rather than before?
 
