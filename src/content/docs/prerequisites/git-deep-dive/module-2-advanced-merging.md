@@ -433,7 +433,7 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 
 If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
-A merge commit preserves the fact that a feature branch existed. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new SHAs. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
+A merge commit records its parents, so the history shows where lines of work were joined. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new SHAs. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
 **Lesson advice.** The table pairs common situations with a starting move and the validation to run on the result.
 
@@ -518,7 +518,7 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 
 ### Setup
 
-Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints: Task 5 needs Git 2.36 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
+Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity, the `diff3` conflict style and Git's default fast-forward rule. Record the Git version it prints: Task 5 needs Git 2.36 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
 unset practice_repo &&
@@ -531,6 +531,7 @@ unset practice_repo &&
   git config --local user.email "practice@example.invalid" &&
   git config --local commit.gpgsign false &&
   git config --local merge.conflictStyle diff3 &&
+  git config --local merge.ff true &&
   practice_repo=$PWD &&
   echo "Setup ready: $practice_repo"
 ```
@@ -764,7 +765,7 @@ git ls-files -u
 }
 ```
 
-The merge base is the commit `main` points at, because both branches started there. The merge stops and reports a content conflict in `configmap.yaml` and in `deployment.yaml`. Both files show `UU`, and each has stages 1, 2 and 3. Print each side's replica count and the conflicted Deployment:
+The merge base is the commit `main` points at, because both branches started there. The merge stops and reports a content conflict in `configmap.yaml` and in `deployment.yaml`. Both files show `UU`, and each has stages 1, 2 and 3. Print the replica count in each stage, then the conflicted Deployment:
 
 ```bash
 cd "${practice_repo:?Run the setup block first}" && {
@@ -784,7 +785,7 @@ The stages hold two, three and five replicas. In the working file, the `replicas
 <details>
 <summary>Show the Task 4 commands</summary>
 
-The release owner chooses five replicas for capacity and strict mode because hardening matters more than burst behavior. Write the resolved files and compare them with what Git first wrote:
+The release owner chooses five replicas for capacity and strict mode because hardening matters more than burst behavior. Write the resolved files and compare the ConfigMap with what Git first wrote:
 
 ```bash
 cd "${practice_repo:?Run the setup block first}" && {

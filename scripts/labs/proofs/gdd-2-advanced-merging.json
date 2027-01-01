@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "3f3d11ef6290fb4c37d0d1bf679209d2ac5315c00326ce5979111f6089481b61",
+  "page_sha256": "09373992c8ad5eaa32cdeda0c48ee64f3d1c60da6112e8285de30add6ab418d1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 524,
       "lang": "bash",
-      "sha256": "49dbbea40bc989ff0f02cae439b35f55310542de3659ed357d9ed266c07b086b",
+      "sha256": "89863f9b9e4fa5814d24a75dc587655fb6b0da687e42dcfb7fbc147858934ae4",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -27,7 +27,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 552,
+      "line": 553,
       "lang": "bash",
       "sha256": "46951e36c6ef4c51d1adea6c1e76d757c9270f9e0fd57c630ee9fb3e1f839b99",
       "statements": 1,
@@ -44,7 +44,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 578,
+      "line": 579,
       "lang": "bash",
       "sha256": "4b8bfa8150ff7880a3de6064acbe9e6a8fb4cded845833526d9aa22efeb9beda",
       "statements": 1,
@@ -58,7 +58,7 @@
     {
       "n": 4,
       "heading": "Tasks",
-      "line": 651,
+      "line": 652,
       "lang": "bash",
       "sha256": "50abfa54b2ff9002e429121b71edb823ffefa6507afd44c8b458b51ea27ca076",
       "statements": 1,
@@ -76,7 +76,7 @@
     {
       "n": 5,
       "heading": "Tasks",
-      "line": 672,
+      "line": 673,
       "lang": "bash",
       "sha256": "23814baf7c81a08a6f32179d628c20d6baf1a2f066763821ed1a26af4b14f059",
       "statements": 1,
@@ -95,7 +95,7 @@
     {
       "n": 6,
       "heading": "Tasks",
-      "line": 757,
+      "line": 758,
       "lang": "bash",
       "sha256": "00b7eea77ec2b711864893a203a82f5b1d40427e649fc430279d14dff26f5b91",
       "statements": 1,
@@ -118,7 +118,7 @@
     {
       "n": 7,
       "heading": "Tasks",
-      "line": 770,
+      "line": 771,
       "lang": "bash",
       "sha256": "070e1534f33813b4f742fff60d3f98e1b698002cb59e5798d91f79bd9dbbe0e3",
       "statements": 1,
@@ -143,7 +143,7 @@
     {
       "n": 8,
       "heading": "Tasks",
-      "line": 790,
+      "line": 791,
       "lang": "bash",
       "sha256": "639a8ab8989f49f78b115e105a7f3024267c3131ca428d4b22ac4fbbf3c88c9f",
       "statements": 1,
@@ -158,7 +158,7 @@
     {
       "n": 9,
       "heading": "Tasks",
-      "line": 834,
+      "line": 835,
       "lang": "bash",
       "sha256": "0a6b719831f19123915aa03f21def9957d0e9835353bc326538e902b212a2bbc",
       "statements": 1,
@@ -183,7 +183,7 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 856,
+      "line": 857,
       "lang": "bash",
       "sha256": "51849a6db5f01d4dcbe2e9d33e77e9afbedc8aca91e92b1d0d31b91b3e687f68",
       "statements": 1,
@@ -203,7 +203,7 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 868,
+      "line": 869,
       "lang": "bash",
       "sha256": "d45498e584d067410aca99fe2f1628991729dd7ef8f21f1dde5c98ab0b4b1270",
       "statements": 1,
@@ -220,7 +220,7 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 887,
+      "line": 888,
       "lang": "bash",
       "sha256": "f0f8a4ef140243a3524b8a44b25a31fabf910f86956da85cfc6b221f11f63f86",
       "statements": 1,
@@ -236,7 +236,7 @@
     {
       "n": 13,
       "heading": "Tasks",
-      "line": 911,
+      "line": 912,
       "lang": "bash",
       "sha256": "71f80d9bd2b4304bfd7ef2bc64dad41b8c07299c3a3b0f7c8314ba8244c2a721",
       "statements": 1,
@@ -258,7 +258,7 @@
     {
       "n": 14,
       "heading": "Tasks",
-      "line": 924,
+      "line": 925,
       "lang": "bash",
       "sha256": "95b8c424df864a8e9d9d87cb6b20b5a2b219a4d6390d5cb2379c99229a0c059c",
       "statements": 1,
@@ -279,7 +279,7 @@
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 950,
+      "line": 951,
       "lang": "bash",
       "sha256": "4d4c80034e6cd28b42c61e5b85cf0d9ff8ae9bc36abbea6a0f2ce51074b8fe0e",
       "statements": 1,
@@ -289,7 +289,7 @@
       ],
       "verify": [
         "root=$(cat \"$__lp_out/practice_root\") && test -n \"$root\" && test ! -e \"$root\"",
-        "# Replay the lesson's own blocks in fresh interactive shells that start in a learner's repository.\nset -eo pipefail\nw=$(mktemp -d); mkdir \"$w/tmp\" \"$w/home\"; git init -q -b main \"$w/own\"; cd \"$w/own\"\nfor f in README.md configmap.yaml deployment.yaml configmap.next ingress-notes.txt; do echo \"mine $f\" > \"$f\"; done\nprintf '[user]\\n\\tname = Learner\\n\\temail = learner@example.invalid\\n' > \"$w/home/.gitconfig\"\ngit add README.md; git -c user.name=L -c user.email=l@example.invalid commit -q -m own\npaste() { local b; for b in \"$@\"; do cat \"$__lp_out/b$b\"s?.sh; echo; done; }\nsnap() { tar --sort=name --mtime=@0 -C \"$w\" -cf - own home | sha256sum; }\n# try NAME REFUSED LEFT [NAME=VALUE]: paste stdin into a shell, count refused blocks and practice directories left.\ntry() {\n  local before refused left\n  before=$(snap); { echo \"mktemp() { command mktemp -d '$w/tmp/gdd-merge.XXXXXX'; }; kubeconform() { :; }\"; cat; echo 'echo end-of-paste'; } > \"$w/in\"\n  env -i PATH=\"$PATH\" HOME=\"$w/home\" HISTFILE=/dev/null ${4:+\"$4\"} bash --noprofile --norc -i < \"$w/in\" > \"$w/log\" 2>&1 || true\n  refused=$(grep -cE 'practice_repo: Run the setup block first$|cd: .*/repo: No such file' \"$w/log\" || true)\n  left=$(find \"$w/tmp\" -mindepth 1 -maxdepth 1 | wc -l)\n  echo \"$1: $refused blocks refused, $left practice directories left\"\n  [[ $(snap) == \"$before\" && $refused == \"$2\" && $left == \"$3\" ]] && grep -q '^end-of-paste' \"$w/log\" || { echo \"FAILED: $1\"; tail -n 40 \"$w/log\"; exit 1; }\n}\nsaw() { grep -qE \"$1\" \"$w/log\" || { echo \"missing: $1\"; exit 1; }; }\nnodir='mktemp() { command mktemp -d /nonexistent/gdd-merge.XXXXXX; }'\nlater=$(seq 2 14); offline=\"3 4 5 6 7 8 9 10 12 13 14\"\npaste $later 15 | try 'new terminal' 13 0; saw 'practice_root: No practice directory to remove$'\n{ echo \"$nodir\"; paste 1 $later 15; } | try 'no practice directory' 13 0; saw 'practice_root: No practice directory to remove$'\nfor step in init user.name merge.conflictStyle; do\n  { echo \"git() { [[ \\\" \\$* \\\" != *' $step '* ]] && command git \\\"\\$@\\\"; }\"; paste 1 $later 15; } | try \"setup fails at $step\" 13 0\ndone\n{ echo 'git() { [[ \" $* \" != *\" commit.gpgsign \"* ]] || kill -INT $$; command git \"$@\"; }'; paste 1 $later 15; } | try 'setup interrupted' 13 0\n{ paste 1 3 15; echo \"$nodir\"; paste 1 $later; } | try 'second setup fails' 13 0\n{ echo 'git() { [[ \" $* \" != *\" commit \"* ]] || kill -INT $$; command git \"$@\"; }'; paste 1 $offline 15; } | try 'later blocks interrupted' 0 0\n{ paste 1 3; echo 'rm() { unset -f rm; kill -INT $$; }'; paste 15 4 15 4 15; } | try 'cleanup interrupted, then repeated' 2 0; saw 'practice_root: No practice directory to remove$'\n{ paste 1; echo 'command rm -rf -- \"$practice_root\"'; paste $later 15; } | try 'practice directory gone' 13 0\npaste 1 $offline 15 | try 'inherited GIT_DIR' 0 0 \"GIT_DIR=$w/own/.git\"; saw 'Should not be doing an octopus'\n{ echo 'git() { [[ $1 != rev-parse ]] || kill -INT $$; command git \"$@\"; }'; paste 1 $later 15; } | try 'inherited GIT_DIR, lookup interrupted' 13 0 \"GIT_DIR=$w/own/.git\"\n{ paste 1 3 4 5 6 8; echo 'kubeconform() { false; }'; paste 9; echo 'git rev-parse -q --verify MERGE_HEAD && echo merge-not-recorded'; paste 15; } | try 'validation fails' 0 0; saw '^merge-not-recorded$'\nrm -rf -- \"$w\""
+        "# Replay the lesson's own blocks in fresh interactive shells that start in a learner's repository.\nset -eo pipefail\nw=$(mktemp -d); mkdir \"$w/tmp\" \"$w/home\"; git init -q -b main \"$w/own\"; cd \"$w/own\"\nfor f in README.md configmap.yaml deployment.yaml configmap.next ingress-notes.txt; do echo \"mine $f\" > \"$f\"; done\nprintf '[user]\\n\\tname = Learner\\n\\temail = learner@example.invalid\\n[merge]\\n\\tff = only\\n' > \"$w/home/.gitconfig\"\ngit add README.md; git -c user.name=L -c user.email=l@example.invalid commit -q -m own\npaste() { local b; for b in \"$@\"; do cat \"$__lp_out/b$b\"s?.sh; echo; done; }\nsnap() { tar --sort=name --mtime=@0 -C \"$w\" -cf - own home | sha256sum; }\n# try NAME REFUSED LEFT [NAME=VALUE]: paste stdin into a shell, count refused blocks and practice directories left.\ntry() {\n  local before refused left\n  before=$(snap); { echo \"mktemp() { command mktemp -d '$w/tmp/gdd-merge.XXXXXX'; }; kubeconform() { :; }\"; cat; echo 'echo end-of-paste'; } > \"$w/in\"\n  env -i PATH=\"$PATH\" HOME=\"$w/home\" HISTFILE=/dev/null ${4:+\"$4\"} bash --noprofile --norc -i < \"$w/in\" > \"$w/log\" 2>&1 || true\n  refused=$(grep -cE 'practice_repo: Run the setup block first$|cd: .*/repo: No such file' \"$w/log\" || true)\n  left=$(find \"$w/tmp\" -mindepth 1 -maxdepth 1 | wc -l)\n  echo \"$1: $refused blocks refused, $left practice directories left\"\n  [[ $(snap) == \"$before\" && $refused == \"$2\" && $left == \"$3\" ]] && grep -q '^end-of-paste' \"$w/log\" || { echo \"FAILED: $1\"; tail -n 40 \"$w/log\"; exit 1; }\n}\nsaw() { grep -qE \"$1\" \"$w/log\" || { echo \"missing: $1\"; exit 1; }; }\nnodir='mktemp() { command mktemp -d /nonexistent/gdd-merge.XXXXXX; }'\nlater=$(seq 2 14); offline=\"3 4 5 6 7 8 9 10 12 13 14\"\npaste $later 15 | try 'new terminal' 13 0; saw 'practice_root: No practice directory to remove$'\n{ echo \"$nodir\"; paste 1 $later 15; } | try 'no practice directory' 13 0; saw 'practice_root: No practice directory to remove$'\nfor step in init user.name merge.conflictStyle; do\n  { echo \"git() { [[ \\\" \\$* \\\" != *' $step '* ]] && command git \\\"\\$@\\\"; }\"; paste 1 $later 15; } | try \"setup fails at $step\" 13 0\ndone\n{ echo 'git() { [[ \" $* \" != *\" commit.gpgsign \"* ]] || kill -INT $$; command git \"$@\"; }'; paste 1 $later 15; } | try 'setup interrupted' 13 0\n{ paste 1 3 15; echo \"$nodir\"; paste 1 $later; } | try 'second setup fails' 13 0\n{ echo 'git() { [[ \" $* \" != *\" commit \"* ]] || kill -INT $$; command git \"$@\"; }'; paste 1 $offline 15; } | try 'later blocks interrupted' 0 0\n{ paste 1 3; echo 'rm() { unset -f rm; kill -INT $$; }'; paste 15 4 15 4 15; } | try 'cleanup interrupted, then repeated' 2 0; saw 'practice_root: No practice directory to remove$'\n{ paste 1; echo 'command rm -rf -- \"$practice_root\"'; paste $later 15; } | try 'practice directory gone' 13 0\npaste 1 $offline 15 | try 'inherited GIT_DIR' 0 0 \"GIT_DIR=$w/own/.git\"; saw 'Should not be doing an octopus'\n{ echo 'git() { [[ $1 != rev-parse ]] || kill -INT $$; command git \"$@\"; }'; paste 1 $later 15; } | try 'inherited GIT_DIR, lookup interrupted' 13 0 \"GIT_DIR=$w/own/.git\"\n{ paste 1 3 4 5 6 8; echo 'kubeconform() { false; }'; paste 9; echo 'git rev-parse -q --verify MERGE_HEAD && echo merge-not-recorded'; paste 15; } | try 'validation fails' 0 0; saw '^merge-not-recorded$'\nrm -rf -- \"$w\""
       ]
     }
   ]
