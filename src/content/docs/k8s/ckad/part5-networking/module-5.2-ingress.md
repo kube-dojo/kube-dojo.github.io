@@ -632,6 +632,7 @@ Install the controller on the kind cluster and wait for it to become ready. Pass
 
 ```bash
 HELM_CACHE_HOME="${INGRESS_LAB_DIR:?set by the Setup block}/helm" \
+HELM_CONTENT_CACHE="$INGRESS_LAB_DIR/helm/content" \
 helm install traefik traefik \
   --repo https://traefik.github.io/charts --version 43.0.0 \
   --repository-config "$INGRESS_LAB_DIR/helm/repositories.yaml" \
