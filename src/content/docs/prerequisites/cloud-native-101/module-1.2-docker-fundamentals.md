@@ -34,7 +34,7 @@ Use the [Docker Engine installation guide](https://docs.docker.com/engine/instal
 | Item | Exercise setting |
 | --- | --- |
 | Docker Engine | Use Server version 28.0.0 or later. Docker documents that other hosts on the same local network may reach ports published to localhost on older releases. |
-| Base image | The [Python 3.12.16 slim image](https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim) supplies the interpreter. The exercise pins its image index digest. |
+| Base image | The [Python 3.12.16 slim image](https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim) supplies the interpreter. The exercise pins the image index digest this tag had on 28 November 2026. |
 
 ## From Dockerfile to running process
 

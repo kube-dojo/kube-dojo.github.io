@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
-  "page_sha256": "28120cfa0dc1876193f186de11503c0514ef5bb99c2de0d3cdf16dd689a09370",
+  "page_sha256": "07e2cf561e5af36caa3703c990a9c0c3273d022e4d5e1a7fb49ae11edca3c5a1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
