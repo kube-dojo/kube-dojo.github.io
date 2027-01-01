@@ -704,7 +704,7 @@ EOF
 
 **Goal:** Find out for each container where its bytes are. Write the result into the file `grow/found`, one line per container in the form `a <place>`, in the order `a` to `d`, with one of the words `layer`, `log`, `volume` or `deleted`. While you search, do not read the service script or the arguments of the containers. In a real incident there is no script that tells you.
 
-Then free the space of all four with the smallest change that fits the place, and keep the volumes. If you replace a container, start the same command, and keep the name, the volume and the label `kubedojo.lab=$ID`. The script of the service is in the directory `grow`; mount it at `/service.sh`. For each one, say what must change so that it does not come back.
+Then free the space of all four with the smallest change that fits the place, and keep the volumes. At the end, no container may hold more than 12 MB in all places together. If you replace a container, start the same command, and keep the name, the volume and the label `kubedojo.lab=$ID`. The script of the service is in the directory `grow`; mount it at `/service.sh`. For each one, say what must change so that it does not come back.
 
 <details>
 <summary>Hint 1: how to begin</summary>
@@ -976,7 +976,9 @@ esac
 [ -n "$ID" ] && [ -z "$(docker ps -aq --filter "label=kubedojo.lab=$ID"; docker volume ls -q --filter "label=kubedojo.lab=$ID"; docker images -q --filter "label=kubedojo.lab=$ID")" ] && ! grep -F "/$ID/" /proc/self/mountinfo && [ ! -e "$LAB" ] && echo "clean"
 ```
 
-The image `alpine:3.24` and the build cache stay, because other work on this machine may use them. For a complete reset, delete the virtual machine.
+The image `alpine:3.24` and the build cache stay, because other work on this machine may use them.
+
+**Lesson advice.** For a complete reset, delete the virtual machine.
 
 ### Success Criteria
 
