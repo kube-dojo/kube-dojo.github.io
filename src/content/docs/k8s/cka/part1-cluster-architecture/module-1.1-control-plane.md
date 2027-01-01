@@ -102,7 +102,7 @@ A stopped kubelet cannot start new Pods on its node or update that node's status
 
 The Kubernetes components overview marks two of these as optional. The cloud-controller-manager integrates with the cloud provider in clusters that run it. kube-proxy is the default Service implementation, and kubeadm and kind both deploy it as a DaemonSet, but a network plugin can take over Service handling instead. These options change which Pods you expect to find in `kube-system`.
 
-When you run a command such as `kubectl create deployment nginx --image=nginx:1.30 --replicas=3`, you are not talking to the scheduler or to a node directly. `kubectl` sends an HTTP request to the API server using credentials from your kubeconfig. The API server authenticates the user, authorizes the action, applies admission logic, validates the object, and stores the accepted desired state. Only after the object exists in the API can controllers and the scheduler react to it.
+`kubectl` sends an HTTP request to the API server using credentials from your kubeconfig. The API server authenticates the user, authorizes the action, applies admission logic, validates the object, and stores the accepted desired state. Only after the object exists in the API can controllers and the scheduler react to it.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -450,7 +450,7 @@ kubectl get pods -n kube-system | grep controller-manager
 kubectl logs -n kube-system kube-controller-manager-<control-plane-node>
 
 # Show log lines containing error or failed, regardless of case
-kubectl logs -n kube-system kube-controller-manager-<node> | grep -i "error\|failed"
+kubectl logs -n kube-system kube-controller-manager-<node> | grep -Ei 'error|failed'
 ```
 
 Node agents complete the path from desired state to running containers. The kubelet registers the node and renews the node's Lease in `kube-node-lease` as its heartbeat. It watches for Pods assigned to it and asks the container runtime to create their containers. kube-proxy watches Services and EndpointSlices, then programs node-level network rules so Service virtual IPs can reach backing Pods. Its default mode on Linux is `iptables`. The container runtime performs image and container operations through the Container Runtime Interface.
@@ -493,12 +493,12 @@ Use the symptom to choose the first component to inspect.
 
 ## End-to-End Deployment Walkthrough and Recovery
 
-The following command looks simple, but it causes several independent control loops to cooperate.
+Preview the Deployment as YAML. The client prints it without creating anything. The timeline below shows what would happen if the API server accepted a real request.
 
 You can define Deployments to create new ReplicaSets. A ReplicaSet's purpose is to maintain a stable set of replica Pods running at any given time. A scheduler watches for newly created Pods that have no Node assigned. The kubelet ensures that Pods are running, including their containers.
 
 ```bash
-kubectl create deployment nginx --image=nginx:1.30 --replicas=3
+kubectl create deployment nginx --image=nginx:1.30 --replicas=3 --dry-run=client -o yaml
 ```
 
 ```
@@ -566,7 +566,7 @@ If containers are still serving traffic, kubelet and the runtime have already do
 
 There is also a difference between "not happening yet" and "cannot happen." Controllers and schedulers watch the API and work asynchronously, so a small delay after creating an object can be normal. A `FailedScheduling` Event can name an unsatisfied placement requirement. If no node meets a Pod's required affinity, the Pod remains unassigned while that constraint is unsatisfied. If a component loses leadership, another candidate can take over when it acquires the Lease.
 
-Worked example: suppose you run `kubectl create deployment api --image=nginx:1.30 --replicas=3`, and the command returns success. One minute later, `kubectl get deployment api` shows the Deployment, but `kubectl get rs` shows no ReplicaSet. The scheduler has not had a chance to matter because there are no Pods to schedule. The kubelet has not had a chance to matter because there are no assigned Pods. The component responsible for creating the next object is the Deployment controller inside the controller manager. If the Deployment's ReplicaSet appears, the Deployment controller has completed that transition.
+Suppose the API server has accepted a Deployment named `api` with three replicas. One minute later, `kubectl get deployment api` shows the Deployment, but `kubectl get rs` shows no ReplicaSet. The scheduler has not had a chance to matter because there are no Pods to schedule. The kubelet has not had a chance to matter because there are no assigned Pods. The component responsible for creating the next object is the Deployment controller inside the controller manager. If the Deployment's ReplicaSet appears, the Deployment controller has completed that transition.
 
 In this rollout, the Deployment controller created the ReplicaSet and the ReplicaSet controller created the three Pods. If all three Pods are `Pending` and unassigned, the next transition is scheduling. An unavailable scheduler can leave them unassigned. A working scheduler also leaves a Pod unassigned when no node meets its requirements. A Pod with a required node selector can be placed once a node matches those labels and meets the other scheduling requirements.
 
@@ -763,7 +763,7 @@ The scheduler in a kubeadm control plane is commonly a static Pod managed by kub
 </details>
 
 <details>
-<summary>Question 5: <code>kubectl run test --image=nginx</code> succeeds, the Pod gets a <code>nodeName</code>, but the container never starts and kubelet reports image pull failures. Which component owns the next diagnostic step, and why?</summary>
+<summary>Question 5: A new Pod has a <code>nodeName</code>, but the container never starts and kubelet reports image pull failures. Which component owns the next diagnostic step, and why?</summary>
 
 The API server and scheduler have already done their parts because the Pod exists and has been assigned to a node. The next owner is the kubelet on the selected node, working with the container runtime to pull the image and create the container.
 
@@ -803,7 +803,7 @@ This exercise uses the Kubernetes 1.37 node image pinned by digest in Setup. <!-
 
 This exercise runs in a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need kind v0.33.0, `jq`, a `kubectl` client within one minor version of `kube-apiserver`, and a running Docker daemon (node commands run with `docker exec` inside the kind node container, never on your own machine; `systemctl`, `journalctl` and `crictl` below all run inside that container).
 
-**Lesson advice.** Use one Bash session for the whole exercise. Record what your cluster actually shows, and when it differs, treat the difference as the thing to explain.
+Open a new Bash terminal for this exercise and close it after Cleanup. If Bash prints `command not found` for a lab helper, run Setup in that terminal before continuing.
 
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID that Docker returns in a `docker-id` file before creating the cluster. Cleanup stops unless `docker info --format '{{.ID}}'` returns the same ID string. Each refusal prints its reason and leaves the block with a non-zero exit status. In a Bash `&&` list, a non-zero exit status from Setup skips the next command. It makes a private, empty directory with `mktemp -d` and derives the cluster name by lowercasing that directory's random suffix. If the generated name already exists, kind refuses to create the cluster. <!-- exam-version-literal: example 1.36 1.38 -->
 
@@ -811,11 +811,14 @@ It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` 
 
 ```bash
 cplab() {
+  [[ ${CPLAB_CREATED:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
   command kubectl --kubeconfig "${CPLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$CPLAB_DIR/cache" \
     --context "kind-${CPLAB_CLUSTER:?run the Setup block first}" "$@"
 }
 cplab_node() {
+  local daemon_id
+  [[ ${CPLAB_CREATED:-} == true && -n ${CPLAB_DOCKER_ID:-} ]] && daemon_id=$(docker info --format '{{.ID}}') && [[ $daemon_id == "$CPLAB_DOCKER_ID" ]] || { echo "Check Setup and the Docker daemon." >&2; return 1; }
   docker exec "${CPLAB_NODE:?run the Setup block first}" "$@"
 }
 cplab_wait_static_pod() {
@@ -834,8 +837,13 @@ cplab_wait_static_pod() {
   return 1
 }
 cplab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'; run cplab_cleanup first." >&2; false
+if [[ -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then
+  if [[ ${CPLAB_CREATED:-} == true ]]; then
+    echo "This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run the Cleanup block first." >&2
+  else
+    echo "Setup did not finish. Check for leftover nodes and files as described below, then retry in a fresh terminal." >&2
+  fi
+  false
 elif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then
   echo "kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first." >&2; false
 elif ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
@@ -846,11 +854,11 @@ elif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $C
 else
   CPLAB_DIR=$(mktemp -d /tmp/cka-cplab.XXXXXXXX) &&
     CPLAB_CLUSTER=cka-cplab-$(printf %s "${CPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf '%s\n' "$CPLAB_DOCKER_ID" > "$CPLAB_DIR/docker-id" &&
+    (set -C; : "${CPLAB_DIR:?run Setup}"; printf '%s\n' "${CPLAB_DOCKER_ID:?run Setup}" > "$CPLAB_DIR/docker-id") &&
     printf 'CPLAB_DIR=%s\nCPLAB_CLUSTER=%s\nCPLAB_DOCKER_ID=%s\n' "$CPLAB_DIR" "$CPLAB_CLUSTER" "$CPLAB_DOCKER_ID" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CPLAB_CLUSTER" \
-      --kubeconfig "$CPLAB_DIR/kubeconfig" \
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${CPLAB_CLUSTER:?run Setup}" --kubeconfig "${CPLAB_DIR:?run Setup}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    (set -C; printf '%s\n' "$CPLAB_CLUSTER" > "${CPLAB_DIR:?run Setup}/created") &&
     CPLAB_CREATED=true &&
     [[ $(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.cluster" }}/{{ index .Config.Labels "io.x-k8s.kind.role" }}' "$CPLAB_CLUSTER-control-plane") == "$CPLAB_CLUSTER/control-plane" ]] &&
     CPLAB_NODE=$CPLAB_CLUSTER-control-plane &&
@@ -859,21 +867,11 @@ else
 fi
 ```
 
-**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if `kind create cluster` fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it. Use the command below to remove this run's `docker-id` record and then remove its directory. Run Setup again. `mktemp` replaces the template's `X` characters with an unpredictable suffix for the next run directory.
-
-```bash
-kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }
-```
+**Lesson advice.** Continue only when Setup printed the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...`, `CPLAB_DOCKER_ID=...` and `CPLAB_NODE=...` lines, kind reported that you can use the cluster, and the server version shown by `cplab version` matches the `v1.37.0` pin. Stop if kind fails. If this run created the cluster but Setup did not print a `CPLAB_NODE=` line, skip node commands and follow the Cleanup instructions. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it. Retry Setup in a fresh terminal.
 
 When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` fails while listing nodes, it prints no cluster names.
 
-**Lesson advice.** For any other creation failure, check that `docker info --format '{{.ID}}'` prints the same ID string saved in `$CPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. If the listing fails, keep the directory and variables. Resolve the listing error and rerun the listing before trying Cleanup or removing the run's files. Run `CPLAB_CREATED=true` and then the Cleanup block below only if the listing includes the name and you know this Setup created that cluster. If the listing succeeds and does not show the name, remove the run's directory with this command.
-
-```bash
-rm -f "$CPLAB_DIR/kubeconfig"; kept_id=$(<"$CPLAB_DIR/docker-id"); rm -f "$CPLAB_DIR/docker-id" && rmdir "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }
-```
-
-`cplab` and `cplab_node` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `CPLAB_DIR: run the Setup block first` (or the same for `CPLAB_NODE`) and runs nothing.
+If creation fails, compare the printed Docker ID with `docker info --format '{{.ID}}'` and check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on that daemon. A matching name alone cannot prove ownership. Keep the directory until you know what survived. If the run left no cluster, inspect its private directory and remove only the files this run created. Without a successful creation record, handle any remaining nodes manually after confirming their origin.
 
 kind removes the control-plane taint when a cluster has only one node, so ordinary Pods in this lab schedule onto the control plane node.
 
@@ -968,8 +966,8 @@ In Tasks 4 and 5, `cplab_wait_static_pod` requires both the runtime query and th
 Move the scheduler manifest out of the watched directory, but keep it inside the node, in a backup directory outside `/etc/kubernetes/manifests/`. Predict what `kubectl` will show for the scheduler Pod and for a new Pod before you run the block.
 
 ```bash
-cplab create namespace cplab-work
-cplab_node mkdir -p /etc/kubernetes/cplab-backup
+cplab create namespace cplab-work &&
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
 cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&
 cplab_wait_static_pod absent kube-scheduler 60 &&
 cplab_node crictl ps --name kube-scheduler &&
@@ -1046,8 +1044,8 @@ In Task 5, the missing ReplicaSet marked the Deployment controller transition. T
 Predict whether restarting the kubelet restarts the static control plane Pods.
 
 ```bash
-cplab_before=$(cplab_node crictl ps --name kube-apiserver -q)
-cplab_node systemctl restart kubelet
+cplab_before=$(cplab_node crictl ps --name kube-apiserver -q) &&
+cplab_node systemctl restart kubelet &&
 cplab wait --for=condition=Ready node/"$CPLAB_NODE" --timeout=120s
 cplab_after=$(cplab_node crictl ps --name kube-apiserver -q)
 echo "before=$cplab_before after=$cplab_after"
@@ -1086,7 +1084,7 @@ Tasks 4 and 5 named the file before you moved it. This task does not. On the fir
     entries=$(find "$backup" -mindepth 1 -maxdepth 1 -printf .) || exit 1
     if test -z "$entries"; then
       test -f "$manifests/$scheduler" && test -f "$manifests/$controller" || invalid_backup
-      f=$(shuf -n1 -e "$scheduler" "$controller") && mv "$manifests/$f" "$backup/" || exit 1
+      f=$(shuf -n1 -e "$scheduler" "$controller") && mv "${manifests:?run inside cplab_node}/${f:?}" "${backup:?}/" || exit 1
     else
       test "$entries" = . || invalid_backup
       if test -f "$backup/$scheduler"; then
@@ -1158,7 +1156,7 @@ cplab_node sh -c '
   fi
   test ! -L "$backup/$f" && test -f "$manifests/$other" &&
     test ! -e "$manifests/$f" && test ! -L "$manifests/$f" &&
-    mv "$backup/$f" "$manifests/"
+    mv "${backup:?run inside cplab_node}/${f:?}" "${manifests:?}/"
 ' &&
 cplab_wait_static_pod present kube-scheduler 60 &&
 cplab_wait_static_pod present kube-controller-manager 60 &&
@@ -1176,9 +1174,7 @@ Expected results: both waits print `condition met`, then `deployment "drill-myst
 
 ### Practice Drills
 
-These drills use direct commands for a kubeadm-style setup. Before running Drill 2, 3, or 7, define `drill_wait_static_pod` from the start of Drill 2 in your Bash session. Drills 2 and 3 end by deleting `drill-pod` and `drill-deploy`. If `kubectl get pod/drill-pod deployment/drill-deploy` finds one before you start, treat it as yours and skip that drill.
-
-**Lesson advice.** Run node commands on the control plane node itself, and run anything that breaks a component only on a disposable cluster.
+Use the same Setup terminal. Drills 2, 3, 5 and 7 use the default namespace in this run’s kind cluster, separate from the tasks in `cplab-work`. Restore each component before starting the next drill. If interrupted after moving a manifest, resume at the absence check in the solution or run Cleanup.
 
 #### Drill 1: Component Identification Race
 
@@ -1209,36 +1205,20 @@ These drills use direct commands for a kubeadm-style setup. Before running Drill
 
 #### Drill 2: Troubleshooting Missing Scheduler
 
-Exercise scenario: New Pods stay Pending while the scheduler's manifest is outside the watched directory. Lab Task 4 runs this in kind; this is the kubeadm form.
+Exercise scenario: New Pods stay Pending while the scheduler's manifest is outside the watched directory.
 
 ```bash
-drill_wait_static_pod() {
-  local state=$1 component=$2 attempts=$3 ids pods i
-  for ((i=1; i<=attempts; i++)); do
-    if ids=$(sudo crictl ps --name "$component" -q) &&
-       pods=$(kubectl -n kube-system get pods -l "component=$component" -o name); then
-      case "$state" in
-        absent) [[ -z $ids && -z $pods ]] && return 0 ;;
-        present) [[ -n $ids && -n $pods ]] && return 0 ;;
-      esac
-    fi
-    sleep 2
-  done
-  echo "Could not confirm $component is $state. Check crictl, kube-system Pods, and the manifest and backup directories." >&2
-  return 1
-}
-
-# Setup: Break the scheduler (on the control plane node)
-sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/ &&
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
+cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&
 # Wait until the runtime and the API agree the scheduler is gone
-drill_wait_static_pod absent kube-scheduler 60 &&
+cplab_wait_static_pod absent kube-scheduler 60 &&
 
 # Create a test pod
-kubectl run drill-pod --image=nginx:1.30 &&
+cplab run drill-pod --image=nginx:1.30 &&
 
 # Observe the problem
-kubectl get pods &&  # Check for a Pending Pod
-kubectl describe pod drill-pod | grep -A5 Events
+cplab get pods &&  # Check for a Pending Pod
+cplab describe pod drill-pod | grep -A5 Events
 
 # YOUR TASK: Diagnose and fix
 # 1. What's missing?
@@ -1263,23 +1243,19 @@ That transition belongs to one static Pod; where does the kubelet read it from?
 <summary>Solution</summary>
 
 ```bash
-# Wait until the runtime and the API agree, then read both
-drill_wait_static_pod absent kube-scheduler 60 &&
-sudo crictl ps --name kube-scheduler &&
-kubectl get pods -n kube-system -l component=kube-scheduler &&
+cplab_wait_static_pod absent kube-scheduler 60 &&
 
 # Restore scheduler (on the control plane node)
-sudo mv /tmp/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
-drill_wait_static_pod present kube-scheduler 60 &&
+cplab_node mv /etc/kubernetes/cplab-backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
+cplab_wait_static_pod present kube-scheduler 60 &&
 
 # Wait for the mirror to be Ready, then verify
-kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
-kubectl get pods -n kube-system -l component=kube-scheduler &&  # Running
-kubectl wait --for=condition=Ready pod/drill-pod --timeout=120s &&
-kubectl get pod drill-pod -o wide &&  # Running, with a node
+cplab -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
+cplab wait --for=condition=Ready pod/drill-pod --timeout=120s &&
+cplab get pod drill-pod -o wide &&  # Running, with a node
 
 # Cleanup
-kubectl delete pod drill-pod
+cplab delete pod drill-pod
 ```
 
 The Events section is empty while the scheduler is gone: no component has tried to place the Pod yet.
@@ -1288,21 +1264,20 @@ The Events section is empty while the scheduler is gone: no component has tried 
 
 #### Drill 3: Troubleshooting Controller Manager Down
 
-Exercise scenario: The API server accepts the Deployment. Its ReplicaSet and Pods remain absent while the controller manager's manifest is outside the watched directory. Lab Task 5 runs this in kind.
+Exercise scenario: The API server accepts the Deployment. Its ReplicaSet and Pods remain absent while the controller manager's manifest is outside the watched directory.
 
 ```bash
-# Setup (on the control plane node)
-sudo mv /etc/kubernetes/manifests/kube-controller-manager.yaml /tmp/ &&
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
+cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&
 # Wait until the runtime and the API agree the controller manager is gone
-drill_wait_static_pod absent kube-controller-manager 60 &&
+cplab_wait_static_pod absent kube-controller-manager 60 &&
 
 # Create deployment
-kubectl create deployment drill-deploy --image=nginx:1.30 --replicas=3 &&
+cplab create deployment drill-deploy --image=nginx:1.30 --replicas=3 &&
 
 # Observe
-kubectl get deploy &&  # Shows 0/3 ready
-kubectl get rs &&      # No ReplicaSet created!
-kubectl get pods    # No pods!
+cplab get deploy &&  # Shows 0/3 ready
+cplab get rs,pods   # Neither a ReplicaSet nor Pods yet
 
 # YOUR TASK: Diagnose and fix
 ```
@@ -1325,90 +1300,84 @@ That transition belongs to one static Pod; where does the kubelet read it from?
 <summary>Solution</summary>
 
 ```bash
-# Wait until the runtime and the API agree, then read both
-drill_wait_static_pod absent kube-controller-manager 60 &&
-sudo crictl ps --name kube-controller-manager &&
-kubectl get pods -n kube-system -l component=kube-controller-manager &&
+cplab_wait_static_pod absent kube-controller-manager 60 &&
 
 # Restore controller manager (on the control plane node)
-sudo mv /tmp/kube-controller-manager.yaml /etc/kubernetes/manifests/ &&
-drill_wait_static_pod present kube-controller-manager 60 &&
+cplab_node mv /etc/kubernetes/cplab-backup/kube-controller-manager.yaml /etc/kubernetes/manifests/ &&
+cplab_wait_static_pod present kube-controller-manager 60 &&
 
 # Watch pods appear
-kubectl rollout status deployment drill-deploy &&  # 3 pods created
+cplab rollout status deployment drill-deploy --timeout=180s &&  # 3 pods created
 
 # Cleanup
-kubectl delete deployment drill-deploy
+cplab delete deployment drill-deploy
 ```
 
 </details>
 
 #### Drill 4: API Server Health Deep Dive
 
-**Lesson advice.** Compare an API server health request sent directly from the control plane node with one sent by kubectl using your kubeconfig.
+**Lesson advice.** Compare the two requests to `/livez`. `cplab` runs `kubectl` with the kubeconfig created during Setup. `curl` sends the request directly from the control plane node.
 
 ```bash
 # Method 1: Basic connectivity
-kubectl cluster-info
+cplab cluster-info
 
 # Method 2: Health endpoints
-kubectl get --raw='/readyz'
-kubectl get --raw='/livez'
+cplab get --raw='/readyz'
+cplab get --raw='/livez'
 
 # Method 3: Detailed health, and one check at a time
-kubectl get --raw='/readyz?verbose' | grep -E '^\[[+-]\]|check'
-kubectl get --raw='/readyz/etcd'
+cplab get --raw='/readyz?verbose' | grep -E '^\[[+-]\]|check'
+cplab get --raw='/readyz/etcd'
 
 # Method 4: Direct curl (on the control plane node)
-curl -k https://localhost:6443/livez
+cplab_node curl -k https://localhost:6443/livez
 
 # Method 5: Check API server logs for errors
-kubectl logs -n kube-system -l component=kube-apiserver --tail=20 | grep -i error
+cplab logs -n kube-system -l component=kube-apiserver --tail=20 | awk 'tolower($0) ~ /error/'
 ```
 
 #### Drill 5: Watch the Reconciliation Loop
 
-**Lesson advice.**
+Compare the ReplicaSet counts after each rollout. Look for corresponding controller messages in the last five minutes of logs. Detail depends on verbosity.
 
 ```bash
-# Terminal 1: Watch controller manager logs
-kubectl logs -n kube-system -l component=kube-controller-manager -f | grep -i "replicaset\|deployment"
-
-# Terminal 2: Create, scale, delete deployment
-kubectl create deployment watch-me --image=nginx:1.30 --replicas=2 &&
-kubectl rollout status deployment watch-me &&
-
-kubectl scale deployment watch-me --replicas=5 &&
-kubectl rollout status deployment watch-me &&
-
-kubectl delete deployment watch-me
-
-# Watch Terminal 1 for matching messages. Log detail depends on verbosity.
+cplab create deployment watch-me --image=nginx:1.30 --replicas=2 &&
+cplab rollout status deployment watch-me --timeout=180s &&
+cplab get rs -l app=watch-me &&
+cplab scale deployment watch-me --replicas=5 &&
+cplab rollout status deployment watch-me --timeout=180s &&
+cplab get rs -l app=watch-me &&
+cplab delete deployment watch-me &&
+cplab logs -n kube-system -l component=kube-controller-manager --since=5m --tail=-1
 ```
-The first terminal follows the controller manager logs while the second creates, scales, and deletes a Deployment. The Deployment controller reconciles ReplicaSets, and the kubelet starts containers after the scheduler assigns Pods.
+The Deployment controller reconciles ReplicaSets, and the kubelet starts containers after the scheduler assigns Pods.
+
 #### Drill 6: etcd Exploration
 
-This drill reads keys with `etcdctl` and local client certificates on a kubeadm control plane node. This reuses the client certificate the API server itself uses for etcd.
+Read keys from the lab’s etcd Pod using its local health check certificate.
 
 **Lesson advice.** Avoid listing all keys in production clusters because the output can be large and can include Kubernetes object names.
 
-**Lesson advice.**
 ```bash
-# Set up an etcdctl alias (on the control plane node)
-alias etcdk='sudo etcdctl --endpoints=https://127.0.0.1:2379 \
-  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-  --cert=/etc/kubernetes/pki/apiserver-etcd-client.crt \
-  --key=/etc/kubernetes/pki/apiserver-etcd-client.key'
+cplab_etcd() {
+  cplab -n kube-system exec "etcd-$CPLAB_NODE" -- etcdctl --endpoints=https://127.0.0.1:2379 \
+    --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+    --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt \
+    --key=/etc/kubernetes/pki/etcd/healthcheck-client.key "$@"
+}
 
 # List some keys (be careful in production!)
-etcdk get / --prefix --keys-only | head -50
+cplab_etcd get / --prefix --keys-only --limit=50
 
 # Find all pods, and all Services (note the services/specs prefix)
-etcdk get /registry/pods --prefix --keys-only
-etcdk get /registry/services/specs --prefix --keys-only
+cplab_etcd get /registry/pods --prefix --keys-only
+cplab_etcd get /registry/services/specs --prefix --keys-only
 
-# A specific pod's data: mostly binary protobuf, so only look at its size
-etcdk get /registry/pods/default/<pod-name> --print-value-only | wc -c
+# Measure the etcd mirror Pod's stored data without printing binary protobuf
+cplab_bytes=$(cplab_etcd get "/registry/pods/kube-system/etcd-$CPLAB_NODE" --print-value-only | wc -c) &&
+echo "$cplab_bytes"
 ```
 
 #### Drill 7: Restart One Static Pod the Documented Way
@@ -1425,21 +1394,21 @@ The helper makes up to 30 attempts to confirm absence. Both queries must succeed
 **Lesson advice.**
 ```bash
 # 1. Note the current container (on the control plane node)
-sudo crictl ps --name kube-scheduler
+cplab_node crictl ps --name kube-scheduler &&
 
 # 2. Move the manifest out. Wait until the runtime and the API agree it is gone, then move it back.
-sudo mkdir -p /etc/kubernetes/backup &&
-sudo mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/backup/ &&
-drill_wait_static_pod absent kube-scheduler 30 &&
-sudo mv /etc/kubernetes/backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
-drill_wait_static_pod present kube-scheduler 60 &&
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
+cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&
+cplab_wait_static_pod absent kube-scheduler 30 &&
+cplab_node mv /etc/kubernetes/cplab-backup/kube-scheduler.yaml /etc/kubernetes/manifests/ &&
+cplab_wait_static_pod present kube-scheduler 60 &&
 
 # 3. Verify recovery once the container and mirror Pod are back.
-kubectl -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
-sudo crictl ps --name kube-scheduler &&  # a new container ID
-kubectl run recovery-test --image=nginx:1.30 &&
-kubectl wait --for=condition=Ready pod/recovery-test --timeout=120s &&
-kubectl delete pod recovery-test
+cplab -n kube-system wait --for=condition=Ready pod -l component=kube-scheduler --timeout=120s &&
+cplab_node crictl ps --name kube-scheduler &&  # a new container ID
+cplab run recovery-test --image=nginx:1.30 &&
+cplab wait --for=condition=Ready pod/recovery-test --timeout=120s &&
+cplab delete pod recovery-test
 ```
 
 After it is back, `crictl` shows a container and `kubectl wait` reports `condition met` for the mirror.
@@ -1511,7 +1480,7 @@ Cleanup removes this run's kind cluster (which also removes the `cplab-work` nam
 
 ```bash
 cplab_cleanup() {
-  local clusters daemon recorded extra
+  local clusters daemon recorded extra cplab_target
   [[ ${CPLAB_CREATED:-} == true && -n ${CPLAB_CLUSTER:-} && -d ${CPLAB_DIR:-} && -n ${CPLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1525,17 +1494,25 @@ cplab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run cplab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CPLAB_CLUSTER" --kubeconfig "$CPLAB_DIR/kubeconfig" || return
+  cplab_target=$(<"$CPLAB_DIR/created") && [[ $cplab_target == "$CPLAB_CLUSTER" ]] || { echo "No matching record of successful creation." >&2; return 1; }
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cplab_target:?run cplab_cleanup}" --kubeconfig "${CPLAB_DIR:?run Setup}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $CPLAB_DIR until deletion of $CPLAB_CLUSTER is confirmed." >&2; return 1
   fi
   if grep -qx -- "$CPLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $CPLAB_CLUSTER; run cplab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$CPLAB_DIR/cache" && rm -f -- "$CPLAB_DIR/kubeconfig" && if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" || { printf '%s\n' "$recorded" > "$CPLAB_DIR/docker-id"; false; } || return
+  local cleanup_dir=$CPLAB_DIR
+  if [[ -d ${cleanup_dir:?run cplab_cleanup}/cache ]]; then rm -r -- "${cleanup_dir:?run cplab_cleanup}/cache" || return; fi
+  if [[ -f ${cleanup_dir:?run cplab_cleanup}/kubeconfig ]]; then rm -- "${cleanup_dir:?run cplab_cleanup}/kubeconfig" || return; fi
+  if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name created -print) || [[ -n $extra ]]; then
+    echo "Inspect $CPLAB_DIR before retrying Cleanup." >&2; return 1
+  fi
+  rm -- "${cleanup_dir:?run cplab_cleanup}/created" "${cleanup_dir:?run cplab_cleanup}/docker-id" && rmdir -- "${cleanup_dir:?run cplab_cleanup}" ||
+    { (set -C; : "${cleanup_dir:?run cplab_cleanup}"; printf '%s\n' "$recorded" > "${cleanup_dir:?run cplab_cleanup}/docker-id"; printf '%s\n' "$cplab_target" > "${cleanup_dir:?run cplab_cleanup}/created"); return 1; }
   echo "Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR."
-  unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after
-  unset -f cplab cplab_node cplab_wait_static_pod drill_wait_static_pod
+  unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after cplab_bytes
+  unset -f cplab cplab_node cplab_wait_static_pod cplab_etcd
 }
 if ! cplab_cleanup; then
   echo "cplab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
@@ -1544,7 +1521,7 @@ fi
 
 Expected: kind prints `Deleting cluster "cka-cplab-..."`, then the `Removed kind cluster ...` line. There is no automatic EXIT cleanup. If `kind get clusters` fails, the function keeps the run's directory and variables. kind reads a missing kubeconfig as empty, and the block still requires a successful cluster listing and a nonzero `grep -qx` status before it removes anything else.
 
-**Lesson advice.** Do this only for a run directory and cluster you know this exercise created. If the daemon ID record is missing, leave the directory alone. If `rmdir` reports that the directory is not empty, inspect it and move any files you saved elsewhere, leave the `docker-id` file in place, and run the Cleanup block again. If kind reports `failed to update kubeconfig`, check whether this run's name still appears in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`, because kind can delete the nodes before returning the kubeconfig error. If the name is absent, remove the run's kubeconfig and its lock with `rm -f "$CPLAB_DIR/kubeconfig" "$CPLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. If Cleanup stops while checking the Docker ID, check the Docker context or `DOCKER_HOST` you used for Setup. Rerun Cleanup once `docker info --format '{{.ID}}'` returns the recorded ID string. If you lose the Bash session, recover in a new one with the `CPLAB_DIR=...`, `CPLAB_CLUSTER=...` and `CPLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-cplab.*` shows run directories, and each cluster name is `cka-cplab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `CPLAB_DOCKER_ID=$(<"$CPLAB_DIR/docker-id")`, never from whatever daemon Docker selects now). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `CPLAB_CREATED=true` and the Cleanup block: it checks that the directory suffix matches the recorded cluster name and passes the run's kubeconfig to the delete command.
+If Cleanup stops, inspect the run directory and Docker context before retrying. Keep `docker-id` and `created` in place. If you lose the Bash session, restore `CPLAB_DIR` and `CPLAB_CLUSTER` from Setup’s output in a fresh Bash terminal and read `CPLAB_DOCKER_ID=$(<"$CPLAB_DIR/docker-id")`. Only after successful creation, set `CPLAB_CREATED=true` and run Cleanup. It checks the name in `created`, which Setup saves only after kind succeeds.
 
 ---
 
