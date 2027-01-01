@@ -1,10 +1,10 @@
 {
   "schema": "kubedojo.source_editorial.v1",
-  "page_digest": "sha256:b1895e3904acbe4ec1d253279b4c63be95e0fe2d411a6bcc5720da9c614ddb4a",
+  "page_digest": "sha256:f05af9fe14fcb8a35cfadb2a555c208af93ecefcc16d792f464c42991639bb9e",
   "reviewer": {
-    "identity": "kd-l49-5207-read-ed8",
-    "family": "openai",
-    "evidence_ref": "docs/content-upgrade/reviews/2027-01-01-git-deep-dive-module-2-correction-editorial.md (gpt-6.2-sol, commit 9913bbf449b0b1805504d28f68f83b61ca75dcba, dispatch nonce 027121657d1247639b6742a1b0495d72, reply sha256:9c0c997011cbbc7c0cc0e89511346d2477e43e14c6d6bc301084fc12cbcf9a52)"
+    "identity": "kd-l49-5207-fix-r10ed",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2027-01-01-git-deep-dive-module-2-correction-editorial.md (gemini-4-neon-high, commit bfa391bf99b28c00cea26dc5362d5b0c3262ac6c, dispatch nonce d2e237643b164a068851e85a41018624, reply sha256:a4477953e6cc02ab3df10c1e4286c2c39a4c70b58c94c55a54766c3ae5ced536)"
   },
   "approved_claim_ids": [
     "GDD2-021",
