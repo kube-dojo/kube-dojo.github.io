@@ -76,13 +76,15 @@ flowchart TD
 
 Діаграма навмисно побудована знизу вгору, бо нижчі рівні є передумовами для вищих. Маршрутизація под-до-пода має працювати, перш ніж ClusterIP зможе надійно пересилати трафік до бекенд-подів. DNS має повертати очікуване ім'я сервісу, перш ніж клієнт зможе використовувати стабільне виявлення сервісів. kube-proxy або його заміна має транслювати віртуальну IP-адресу до реального бекенд-ендпоінта, перш ніж запит досягне контейнера застосунку. Зовнішній доступ додає ще більше систем, зокрема хмарні балансувальники навантаження, контролери інгресу, брандмауери вузлів та політики маршрутизації поза межами Kubernetes.
 
-Використовуйте спеціально створений образ для налагодження, коли контейнер застосунку занадто малий для мережевих інструментів. Багато виробничих контейнерів є distroless або навмисно мінімальними, що добре для безпеки та розміру образу, але дратує під час діагностики. Под для налагодження дає вам `curl`, `wget`, `dig`, `nslookup`, `ss`, `tcpdump` та супутні утиліти без повторного збирання образу застосунку. Ефемерний контейнер для налагодження особливо корисний, коли вам потрібно спостерігати за пакетами з мережевого простору імен цільового пода.
+Використовуйте спеціально створений образ для налагодження, коли контейнер застосунку занадто малий для мережевих інструментів. Багато виробничих контейнерів є distroless або навмисно мінімальними, що добре для безпеки та розміру образу, але дратує під час діагностики. Под для налагодження дає вам `curl`, `wget`, `dig`, `nslookup`, `ss`, `tcpdump` та супутні утиліти без повторного збирання образу застосунку. Ефемерний контейнер для налагодження особливо корисний, коли вам потрібно спостерігати за пакетами з мережевого простору імен цільового пода. Команди на цій сторінці, які щось змінюють, працюють лише в навчальному кластері. Спершу створіть його блоком із розділу [Налаштування](#налаштування) і залишайтеся в тому самому терміналі. Команди з `--dry-run=server` нічого не змінюють: сервер лише перевіряє запит. На іспиті їх виконують без цього параметра. Команди, які лише читають, звертаються до вашого поточного кластера; щоб прочитати навчальний, поставте перед ними такий самий рядок `KUBECONFIG=…`. Для перехоплення пакетів візьміть Pod `client` із простору імен `network-lab`.
 
 ```bash
 # Create a debug pod for testing.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl run netshoot --image=nicolaka/netshoot --rm -it --restart=Never -- bash
 
 # Or use a smaller BusyBox pod when you only need simple tools.
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl run debug --image=busybox:1.36 --rm -it --restart=Never -- sh
 ```
 
@@ -101,14 +103,9 @@ kubectl run debug --image=busybox:1.36 --rm -it --restart=Never -- sh
 
 ## Збої подів, CNI та DNS
 
-Перевірки под-до-пода — найчистіший спосіб відокремити процес застосунку від кластерної маршрутизації. Спочатку визначте IP-адреси вихідного та цільового подів за допомогою `kubectl get pods -o wide`, а потім перевірте мінімальний шлях, перш ніж використовувати ім'я сервісу. ICMP може бути корисним, коли він дозволений, але багато кластерів чи образів обмежують ping, тому TCP-перевірки на фактичний порт застосунку є надійнішими. Перш ніж це запускати, який результат ви очікуєте, якщо цільовий под досяжний на рівні IP, але застосунок не слухає на перевіреному порту? Функція `check_uid` у наступному блоці дозволяє зміну, лише якщо UID об'єкта збігається з тим, який ви вказали. Беріть UID із власного запису про об'єкт у своєму навчальному кластері. Виконуйте дальші блоки в тому самому терміналі.
+Перевірки под-до-пода — найчистіший спосіб відокремити процес застосунку від кластерної маршрутизації. Спочатку визначте IP-адреси вихідного та цільового подів за допомогою `kubectl get pods -o wide`, а потім перевірте мінімальний шлях, перш ніж використовувати ім'я сервісу. ICMP може бути корисним, коли він дозволений, але багато кластерів чи образів обмежують ping, тому TCP-перевірки на фактичний порт застосунку є надійнішими. Перш ніж це запускати, який результат ви очікуєте, якщо цільовий под досяжний на рівні IP, але застосунок не слухає на перевіреному порту?
 
 ```bash
-# Goes on only if the live object has the UID you give
-check_uid() {
-  [[ -n ${1:-} && $(kubectl get "${@:2}" -o jsonpath='{.metadata.uid}') == "$1" ]] || { echo 'No match: nothing changed.' >&2; return 1; }
-}
-
 # Get pod IPs.
 kubectl get pods -o wide
 
@@ -120,7 +117,7 @@ kubectl exec <source-pod> -- nc -zv <target-pod-ip> <port>
 # Capture packets using an ephemeral debug container.
 # This is useful when target pods run distroless or minimal images.
 # --target and --share-processes attach to the workload container's network namespace.
-check_uid '<uid>' 'pod/<target-pod>' -n '<ns>' &&
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl debug <target-pod> -n <ns> -it --image=nicolaka/netshoot --target=<container> --share-processes -- tcpdump -nni eth0 -c 10 port <port>
 ```
 
@@ -240,8 +237,7 @@ kubectl -n kube-system get endpoints kube-dns
 kubectl -n kube-system get deployment coredns
 
 # Scale up if replicas were accidentally reduced.
-check_uid '<uid>' 'deployment/coredns' -n kube-system &&
-kubectl -n kube-system scale deployment coredns --replicas=2
+kubectl -n kube-system scale deployment coredns --replicas=2 --dry-run=server # preview only
 
 # Check for pod issues.
 kubectl -n kube-system describe pod -l k8s-app=kube-dns
@@ -252,7 +248,7 @@ kubectl -n kube-system describe pod -l k8s-app=kube-dns
 kubectl -n kube-system logs -l k8s-app=kube-dns | grep -i loop
 
 # Fix in an exam lab by editing the CoreDNS ConfigMap.
-check_uid '<uid>' 'configmap/coredns' -n kube-system &&
+KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n kube-system edit configmap coredns
 # Remove or correct the problematic loop or forwarding configuration.
 ```
@@ -357,8 +353,7 @@ kubectl get svc my-service -o jsonpath='{.spec.selector}'
 kubectl get pods --show-labels
 
 # If they do not match, fix the Service selector.
-check_uid '<uid>' 'service/my-service' &&
-kubectl patch svc my-service -p '{"spec":{"selector":{"app":"correct-label"}}}'
+kubectl patch svc my-service -p '{"spec":{"selector":{"app":"correct-label"}}}' --dry-run=server # preview only
 # Or fix pod labels when the Service selector is the intended contract.
 ```
 
@@ -372,8 +367,7 @@ kubectl exec <pod> -- netstat -tlnp
 kubectl exec <pod> -- ss -tlnp
 
 # Fix the service mapping.
-check_uid '<uid>' 'service/my-service' &&
-kubectl patch svc my-service -p '{"spec":{"ports":[{"port":80,"targetPort":8080}]}}'
+kubectl patch svc my-service -p '{"spec":{"ports":[{"port":80,"targetPort":8080}]}}' --dry-run=server # preview only
 ```
 
 NetworkPolicy додає ще один рівень рішень, бо вона змінює те, який трафік дозволено після того, як поди вибрано політикою. Політики є адитивними в межах одного напрямку для одного пода: трафік дозволено для цього напрямку, якщо будь-яка застосовна політика його дозволяє, але под стає ізольованим для напрямку лише тоді, коли політика, що вибирає цей под, застосовується до вхідного чи вихідного трафіку для цього напрямку. З'єднання дозволено лише тоді, коли застосовні правила вихідного трафіку на вихідному поді ТА правила вхідного трафіку на цільовому поді ОБИДВА його дозволяють; адитивне об'єднання застосовується окремо в межах кожного напрямку. Це джерело багатьох несподіванок: додавання політики лише для вхідного трафіку не обмежує автоматично вихідний, тоді як додавання `Egress` без жодних правил вихідного трафіку може заблокувати DNS, репозиторії пакетів, API та інші залежності.
@@ -440,21 +434,11 @@ spec:
       port: 53
 ```
 
-У лабораторії тимчасове видалення політики може бути швидким способом довести, що політика є блокувальником. У виробництві такий маневр може розширити доступ більше, ніж задумано, тому надавайте перевагу вузькому тестовому простору імен, скопійованому навантаженню чи тимчасовому дозвільному правилу, яке легко переглянути та видалити. Блок нижче політику не видаляє: він додає до її селектора мітку, якої не має жоден Pod, і політика тимчасово не діє. Наприкінці блок прибирає лише цю мітку. Мета — докази, а не постійний обхід безпеки.
+У лабораторії тимчасове видалення політики може бути швидким способом довести, що політика є блокувальником. У виробництві такий маневр може розширити доступ більше, ніж задумано, тому надавайте перевагу вузькому тестовому простору імен, скопійованому навантаженню чи тимчасовому дозвільному правилу, яке легко переглянути та видалити. У Завданні 4 політику вимкнено лише на один запит: її селектор отримує мітку, якої не має жоден Pod, а потім цю мітку прибрано. Мета — докази, а не постійний обхід безпеки.
 
 ```bash
-( name='<name>' uid='<uid>'; check_uid "$uid" "networkpolicy/$name" || exit
-# The server refuses the patch if the UID differs; null removes only the test label.
-test_label() { kubectl patch networkpolicy "$name" --type=merge --request-timeout=30s -p \
-  '{"metadata":{"uid":"'"$uid"'"},"spec":{"podSelector":{"matchLabels":{"cka55-test":'"$1"'}}}}'; }
-
-# Restore at the end, also after an error, Ctrl+C or a closed terminal.
-trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
-test_label '"off"' || exit
-
 # Test connectivity.
-sleep 5; kubectl exec <pod> -- wget -qO- --timeout=2 http://<service>
-)
+kubectl exec <pod> -- wget -qO- http://<service>
 ```
 
 Зовнішнє з'єднання додає найменше гарантій Kubernetes і найбільше специфічної для середовища поведінки. Для вихідного трафіку спочатку доведіть DNS, потім доведіть базову досяжність IP, потім порівняйте поведінку пода з поведінкою вузла. Для вхідного трафіку розрізняйте NodePort, LoadBalancer та Ingress, бо кожен додає різну інфраструктуру. LoadBalancer, що застряг у стані `pending`, зазвичай є проблемою хмарного контролера чи інтеграції з провайдером, тоді як Ingress, що повертає неправильну відповідь, може бути проблемою контролера інгресу, правила хосту, TLS чи бекенд-сервісу.
@@ -813,6 +797,13 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 # Check what policies exist.
 kubectl -n network-lab get networkpolicy
 
+# Switch the policy off for one request: its selector gets a label that no Pod has. Every exit removes the label.
+uid=$(kubectl -n network-lab get networkpolicy deny-all -o jsonpath='{.metadata.uid}')
+test_label() { kubectl -n network-lab patch networkpolicy deny-all --type=merge --request-timeout=30s -p \
+  '{"metadata":{"uid":"'"$uid"'"},"spec":{"podSelector":{"matchLabels":{"cka55-test":'"$1"'}}}}'; }
+trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
+test_label '"off"' && sleep 5 && kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
+trap "" INT HUP; test_label null && trap - EXIT INT HUP || exit
 # Remove policy to restore connectivity.
 kubectl -n network-lab delete networkpolicy deny-all
 
