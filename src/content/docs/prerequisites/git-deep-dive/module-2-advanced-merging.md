@@ -518,40 +518,36 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 
 ### Setup
 
-Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints.
+Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
-unset -f practice_ready; practice_root=
-if practice_vars=$(git rev-parse --local-env-vars) && unset $practice_vars &&
-  practice_base=$(cd -- "${TMPDIR:-/tmp}" && pwd -P) &&
-  practice_root=$(mktemp -d "$practice_base/gdd-merge.XXXXXX") &&
+unset practice_repo $(git rev-parse --local-env-vars)
+practice_root=$(mktemp -d "${TMPDIR:-/tmp}/gdd-merge.XXXXXX") &&
   git --version &&
   git init --initial-branch=main "$practice_root/repo" &&
-  git -C "$practice_root/repo" config --local user.name "Merge practice" &&
-  git -C "$practice_root/repo" config --local user.email "practice@example.invalid" &&
-  git -C "$practice_root/repo" config --local commit.gpgsign false &&
-  git -C "$practice_root/repo" config --local merge.conflictStyle diff3
-then
-  practice_ready() {
-    cd -- "${practice_root:?run Setup first}/repo" &&
-      test "$(git rev-parse --absolute-git-dir)" = "$practice_root/repo/.git" ||
-      { echo "The practice repository is not ready." >&2; return 1; }
-  }
-  practice_ready
-else
-  echo "Setup failed. Run Cleanup, then run Setup again." >&2
-  false
-fi
+  cd "$practice_root/repo" &&
+  git config --local user.name "Merge practice" &&
+  git config --local user.email "practice@example.invalid" &&
+  git config --local commit.gpgsign false &&
+  git config --local merge.conflictStyle diff3 &&
+  practice_repo=$PWD &&
+  echo "Setup ready: $practice_repo"
 ```
 
-`practice_ready` is defined only after the steps before it succeed. Each later block before Cleanup starts with `practice_ready && {`: it enters the practice repository and checks that Git uses it, and if that fails, Bash skips the commands in the braces. If Setup failed or was interrupted, run Cleanup, then Setup again. A new terminal also needs a new Setup. Setup also clears Git's repository variables, such as `GIT_DIR`, in this session, so they do not point these commands at another repository.
+The first line clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository.
+
+Each later block starts with a `cd "${variable:?message}" && {` line. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables.
+
+| If you see | What to do |
+| --- | --- |
+| No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run the cleanup block, then run setup again. |
+| `Run the setup block first` | Setup has not finished in this terminal. Run it, then every block after it in order. |
+| `No practice directory to remove` | This terminal has no practice directory to clean up. If you still want to practice, run setup. |
 
 Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if the archive's SHA-256 matches the digest the release page lists for it.
 
-The recorded lab run uses `linux-amd64`. The other three choices have not been run for this lesson.
-
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 kc_platform=linux-amd64
 case "$kc_platform" in
   linux-amd64) kc_expected=9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 ;;
@@ -577,7 +573,7 @@ fi
 Write and commit the baseline ConfigMap and Deployment:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 cat > configmap.yaml <<'EOF'
 apiVersion: v1
 kind: ConfigMap
@@ -650,7 +646,7 @@ A schema check validates each object alone. Compare the Deployment's `configMapR
 <summary>Show the Task 1 commands</summary>
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git checkout -b feature/readme
 printf '# API manifests\n' > README.md
 git add README.md
@@ -671,7 +667,7 @@ The merge prints `Fast-forward`, and the graph is one straight line of two commi
 <summary>Show the Task 2 commands</summary>
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git checkout -b feature/harden-api main
 cat > configmap.yaml <<'EOF'
 apiVersion: v1
@@ -756,7 +752,7 @@ Before running the merge, predict which files conflict and which change Git can 
 <summary>Show the Task 3 commands</summary>
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git checkout feature/harden-api
 git merge-base HEAD feature/scale-api
 git rev-parse main
@@ -769,7 +765,7 @@ git ls-files -u
 The merge base is the commit `main` points at, because both branches started there. The merge stops and reports a content conflict in `configmap.yaml` and in `deployment.yaml`. Both files show `UU`, and each has stages 1, 2 and 3. Print each side's replica count and the conflicted Deployment:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git show :1:deployment.yaml | grep 'replicas:'
 git show :2:deployment.yaml | grep 'replicas:'
 git show :3:deployment.yaml | grep 'replicas:'
@@ -789,7 +785,7 @@ The stages hold two, three and five replicas. In the working file, the `replicas
 The release owner chooses five replicas for capacity and strict mode because hardening matters more than burst behavior. Write the resolved files and compare them with what Git first wrote:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 cat > configmap.yaml <<'EOF'
 apiVersion: v1
 kind: ConfigMap
@@ -833,7 +829,7 @@ git diff AUTO_MERGE -- configmap.yaml
 `FEATURE_MODE` was the ConfigMap's only conflicting line, so the diff removes the marker lines and the `standard` base and `burst` incoming lines, and keeps `strict`. Validate, compare the reference, then record the merge:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git diff --check
 kubeconform -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml
 grep -n 'name: api-settings' configmap.yaml deployment.yaml
@@ -854,7 +850,7 @@ git log -1 --format='%h %p %s'
 <summary>Show the Task 5 commands</summary>
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git show HEAD
 git show --diff-merges=separate --stat HEAD
 git show --remerge-diff HEAD
@@ -866,7 +862,7 @@ git show --remerge-diff HEAD
 Now create a copy of the Deployment that references a ConfigMap that does not exist, outside the repository:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 sed 's/name: api-settings/name: absent-settings/' deployment.yaml > "$practice_root/missing-reference.yaml"
 kubeconform -strict -kubernetes-version 1.37.0 -summary "$practice_root/missing-reference.yaml"
 grep -n 'name: absent-settings' "$practice_root/missing-reference.yaml"
@@ -885,7 +881,7 @@ kubeconform reports the Deployment as valid: the reference is still a string in 
 Create a `release` branch from the merge and three topic branches. Two add notes files; the third changes `LOG_LEVEL`, which `release` also changes:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git branch release
 git checkout -b feature/ingress release
 printf 'Ingress rules: pending review\n' > ingress-notes.txt
@@ -909,7 +905,7 @@ git commit -am "chore: lower api log level to warn"
 Merge with the conflicting branch last, inspect the state, then abort:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 release_before=$(git rev-parse release)
 git merge feature/ingress feature/autoscaling feature/log-level
 git rev-parse release
@@ -922,7 +918,7 @@ git status --short
 The merge stops after `Automatic merge failed; fix conflicts and then commit the result.` The `release` ref still equals `release_before`, `configmap.yaml` shows `UU`, and both notes files are staged as added. After `git merge --abort`, the status is empty. Now list the conflicting branch first:
 
 ```bash
-practice_ready && {
+cd "${practice_repo:?Run the setup block first}" && {
 git merge feature/log-level feature/ingress feature/autoscaling
 git status --short
 git rev-parse release
@@ -945,12 +941,14 @@ This time the merge prints `Should not be doing an octopus.` and `Merge with str
 
 ### Cleanup
 
-Leave the practice directory and remove it. If this block is interrupted, run it again. It removes nothing and prints nothing when Setup created no directory in this session:
+Leave the practice directory and remove it:
 
 ```bash
-[[ ${practice_root:-} == */gdd-merge.?????? ]] && cd "$(dirname "$practice_root")" &&
-  rm -rf -- "$practice_root" && unset -f practice_ready &&
-  test ! -e "$practice_root" && echo "Practice workspace removed."
+cd "${practice_root:?No practice directory to remove}/.." && {
+unset practice_repo
+rm -rf -- "$practice_root"
+test ! -e "$practice_root" && unset practice_root && echo "Practice workspace removed."
+}
 ```
 
 **Transfer challenge:** Two branches change a Deployment's `spec.selector.matchLabels` and its Pod template labels in different hunks, and the merge completes without a conflict. How do you check the result, and which question still needs a target cluster?
