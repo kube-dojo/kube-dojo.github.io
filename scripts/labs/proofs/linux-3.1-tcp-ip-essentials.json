@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/networking/module-3.1-tcp-ip-essentials.md",
-  "page_sha256": "05541cbd00b43d8b1c5bde6cfdd3798e22b455cc05f284a6a43cb49941c5455a",
+  "page_sha256": "3151d29fa806d626c8cd05ceb20d820f31f8927ffffe77c8f0791750d541b206",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Set Up the Practice Network",
       "line": 710,
       "lang": "bash",
-      "sha256": "6cbdaefddeb1ecff742f201d30ea284f93291ebd7a0f4f30287806b73abe2e87",
+      "sha256": "bac0c360d0d056ea6eb154528a35767a815182b4ec03ab94162c499bc00e78bf",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -37,7 +37,7 @@
     {
       "n": 2,
       "heading": "Set Up the Practice Network",
-      "line": 831,
+      "line": 840,
       "lang": "bash",
       "sha256": "942693d1c40a40f946d90239c0773ecf8a1043a5dced078decfff99dd8797423",
       "statements": 2,
@@ -50,7 +50,7 @@
     {
       "n": 3,
       "heading": "Task 1: Predict the Path",
-      "line": 858,
+      "line": 867,
       "lang": "bash",
       "sha256": "8234080a93039d0b0f28eb5529d1aaf93517c095f70e9db18398288ab458773d",
       "statements": 1,
@@ -65,7 +65,7 @@
     {
       "n": 4,
       "heading": "Task 1: Predict the Path",
-      "line": 864,
+      "line": 873,
       "lang": "text",
       "sha256": "7a3c2d4bcc8d4ac9cff856f7f3660e32cad898b0acc0124a60eedbe5ded941e7",
       "run": "skip",
@@ -74,7 +74,7 @@
     {
       "n": 5,
       "heading": "Task 1: Predict the Path",
-      "line": 881,
+      "line": 890,
       "lang": "bash",
       "sha256": "a4d49e8ab7e7b0fabc20ae397a9ada0cd825d4fa7180d24abbda8f1f869fac12",
       "statements": 2,
@@ -87,7 +87,7 @@
     {
       "n": 6,
       "heading": "Task 2: Count the Questions",
-      "line": 901,
+      "line": 910,
       "lang": "bash",
       "sha256": "d7f18f97c78b060f89902a1d81c4ad12ff8660270412959780dba8080ca8452a",
       "statements": 5,
@@ -101,7 +101,7 @@
     {
       "n": 7,
       "heading": "Task 2: Count the Questions",
-      "line": 912,
+      "line": 921,
       "lang": "text",
       "sha256": "51830410f4637011e1c96ec8549bcb3232c25b3ceefdb030133aaabb10e0d2df",
       "run": "skip",
@@ -110,7 +110,7 @@
     {
       "n": 8,
       "heading": "Task 2: Count the Questions",
-      "line": 935,
+      "line": 944,
       "lang": "bash",
       "sha256": "a01a223d2895c8360fecdb7540272d8b9ccaad97846f1752376f329517c06cd8",
       "statements": 1,
@@ -123,7 +123,7 @@
     {
       "n": 9,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 949,
+      "line": 958,
       "lang": "bash",
       "sha256": "6e4abd1aef0e3d9689f7cab2930ed110deeb19c0179f8c2d7aca39f505970dec",
       "statements": 1,
@@ -135,7 +135,7 @@
     {
       "n": 10,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 979,
+      "line": 988,
       "lang": "bash",
       "sha256": "a97fa4507c0c93be09a3f47d4db774a378c8df1da288646074fb69ba2351b8a8",
       "statements": 4,
@@ -147,7 +147,7 @@
     {
       "n": 11,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1007,
+      "line": 1016,
       "lang": "bash",
       "sha256": "6a43296b881b9fce6eb37dc26a21e776b0d3610347187fc8b2abbe05a60d859b",
       "statements": 2,
@@ -159,7 +159,7 @@
     {
       "n": 12,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1012,
+      "line": 1021,
       "lang": "text",
       "sha256": "627a2cfbc84b0e45a3f09d970002218a7dd26e43dd7658d7fafb6f222c2cef41",
       "run": "skip",
@@ -168,7 +168,7 @@
     {
       "n": 13,
       "heading": "Task 3: Two Programs That Do Not Answer",
-      "line": 1037,
+      "line": 1046,
       "lang": "bash",
       "sha256": "732c8519d01711375408263219caed066b9320b16c9070dded303d9a4ae3de42",
       "statements": 1,
@@ -180,7 +180,7 @@
     {
       "n": 14,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1064,
+      "line": 1073,
       "lang": "bash",
       "sha256": "3e08ef83f78089ebe75a18c47589a58244bf2154dd25b5916c6629c6fd9bfdb3",
       "statements": 6,
@@ -194,7 +194,7 @@
     {
       "n": 15,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1073,
+      "line": 1082,
       "lang": "text",
       "sha256": "61d5a44b715380075bf17f4c242a1c829fa86b774703c2fd1a08953fff309b59",
       "run": "skip",
@@ -203,7 +203,7 @@
     {
       "n": 16,
       "heading": "Task 4: Follow One Service Connection",
-      "line": 1087,
+      "line": 1096,
       "lang": "bash",
       "sha256": "7d5e66c6f3ee2d8e721607f7895101fac3351eecfb63a3eceff9001886e78db6",
       "statements": 2,
@@ -212,7 +212,7 @@
     {
       "n": 17,
       "heading": "Task 5: Four Broken Services",
-      "line": 1101,
+      "line": 1110,
       "lang": "bash",
       "sha256": "98504be04f35332d9a7f714cdc199fc6282464ef7ef8dea649fe4619558c2f4a",
       "statements": 2,
@@ -224,7 +224,7 @@
     {
       "n": 18,
       "heading": "Task 5: Four Broken Services",
-      "line": 1141,
+      "line": 1150,
       "lang": "bash",
       "sha256": "e1d6f225682c355fd58c33b2b3a0d46c821f63d9a01e8ed273eac1c36404f5b9",
       "statements": 2,
@@ -236,7 +236,7 @@
     {
       "n": 19,
       "heading": "Task 5: Four Broken Services",
-      "line": 1181,
+      "line": 1190,
       "lang": "bash",
       "sha256": "630fe74be5305f9219b9b82ff6ce5ea0d26b220b5a130cc3792af799fa69a8e0",
       "statements": 10,
@@ -258,7 +258,7 @@
     {
       "n": 20,
       "heading": "Task 5: Four Broken Services",
-      "line": 1221,
+      "line": 1230,
       "lang": "bash",
       "sha256": "ba51a843f263e09d0aadd7787a7ef0d29fee3fca66fc396a921e919bfc4fd2cc",
       "statements": 1,
@@ -270,7 +270,7 @@
     {
       "n": 21,
       "heading": "Task 5: Four Broken Services",
-      "line": 1252,
+      "line": 1261,
       "lang": "bash",
       "sha256": "9e69aa19fd8deb5c42b517ca9df187a7fd0e57e02d19c60901b5d47533111f9b",
       "statements": 1,
@@ -282,7 +282,7 @@
     {
       "n": 22,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1271,
+      "line": 1280,
       "lang": "bash",
       "sha256": "3fc37dd330bebf7b223b6a107bee54c198490dcbbf1c0963e31e824774d2f0c6",
       "statements": 1,
@@ -291,7 +291,7 @@
     {
       "n": 23,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1300,
+      "line": 1309,
       "lang": "bash",
       "sha256": "1c7b8dcbf5d05e7592518541b1c853f51fcaaea371439fedcc8a1c1482faf0d6",
       "statements": 5,
@@ -307,7 +307,7 @@
     {
       "n": 24,
       "heading": "Task 6: Design Your Own Triage",
-      "line": 1312,
+      "line": 1321,
       "lang": "bash",
       "sha256": "6e82cb937294c0b26f3cda39c86e97e1f2201793379b7686d1d399d511b4f36a",
       "statements": 2,
@@ -319,16 +319,21 @@
     {
       "n": 25,
       "heading": "Clean Up",
-      "line": 1323,
+      "line": 1332,
       "lang": "bash",
-      "sha256": "7057e37aab047ed14fb928660ade477597777dd848008ba55faa4f6f6a75518a",
+      "sha256": "de2646a1aaea1de7bc6d9bea11d38b59df5f462910269f5857fb296f9848c9bb",
       "statements": 2,
       "run": "required",
       "verify": [
         "test ! -e \"$TCP_DIR\" && ! ip netns list | grep -F \"$TCP_ID\" && test ! -e \"/etc/netns/$TCP_ID-client\" && test ! -e \"/etc/netns/$TCP_ID-server\"",
         "! pgrep -af \"$TCP_ID\"",
         "out=$(. \"$__lp_out/b25s2.sh\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q \"Lab directory missing\" <<< \"$out\"",
-        "out=$(bash --noprofile --norc -c '. \"$1/b25s2.sh\"' _ \"$__lp_out\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -qE \"unbound variable|command not found\" <<< \"$out\""
+        "out=$(bash --noprofile --norc -c '. \"$1/b25s2.sh\"' _ \"$__lp_out\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -qE \"unbound variable|command not found\" <<< \"$out\"",
+        "# test_tcp_down_preserves_marker_after_failed_removal: proves missing-dir retry succeeds and tcp_down preserves etc-client marker on failed removal in both standalone and conditional calls\nbash --noprofile --norc -c '\nset -euo pipefail\n. \"$1/b1s1.sh\"\nTCP_DIR=$(mktemp -d /tmp/tcpip-lab.XXXXXXXX)\nTCP_ID=${TCP_DIR##*/}\ntcp_lab() { [[ ${TCP_DIR:-} == /tmp/tcpip-lab.???????? && -d $TCP_DIR && ! -L $TCP_DIR ]] || return 1; if (( $# )); then \"$@\"; fi; }\nhad_etc=0; if [[ -d /etc/netns ]]; then had_etc=1; fi\n_cleanup() { command sudo rm -rf -- \"/etc/netns/$TCP_ID-client\" \"/etc/netns/$TCP_ID-server\" \"$TCP_DIR\" 2>/dev/null || true; if [ \"$had_etc\" -eq 0 ]; then command sudo rmdir /etc/netns 2>/dev/null || true; fi; }\ntrap _cleanup EXIT\nsudo mkdir -p \"/etc/netns/$TCP_ID-server\"\ntouch \"$TCP_DIR/etc-client\" \"$TCP_DIR/etc-server\"\ntcp_down\ntest ! -e \"$TCP_DIR/etc-client\" || exit 1\ntest ! -e \"$TCP_DIR/etc-server\" || exit 1\ntest ! -e \"/etc/netns/$TCP_ID-server\" || exit 1\nsudo mkdir -p \"/etc/netns/$TCP_ID-client\"\ntouch \"$TCP_DIR/etc-client\"\nsudo() { if [[ $1 == rm ]]; then echo \"simulated rm error\" >&2; return 1; fi; command sudo \"$@\"; }\nset +e; tcp_down; rc_direct=$?; set -e\nif tcp_down; then rc_cond=0; else rc_cond=$?; fi\nunset -f sudo\necho \"rc_direct=$rc_direct rc_cond=$rc_cond\"\n[ \"$rc_direct\" -ne 0 ] || { echo \"FAIL: standalone tcp_down returned 0 after failed rm\" >&2; exit 1; }\n[ \"$rc_cond\" -ne 0 ] || { echo \"FAIL: conditional tcp_down returned 0 after failed rm\" >&2; exit 1; }\ntest -e \"$TCP_DIR/etc-client\" || { echo \"FAIL: etc-client marker lost after failed rm\" >&2; exit 1; }\ntest -d \"/etc/netns/$TCP_ID-client\" || { echo \"FAIL: /etc/netns/$TCP_ID-client missing after failed rm\" >&2; exit 1; }\n' _ \"$__lp_out\"",
+        "# test_tcp_cleanup_refuses_unmarked_resource_and_failed_check: proves Clean Up keeps TCP_DIR, leaves unmarked names untouched, suppresses completion, and names snapshot on unmarked leftovers or check failure\nbash --noprofile --norc -c '\nset -euo pipefail\n. \"$1/b1s1.sh\"\nTCP_DIR=$(mktemp -d /tmp/tcpip-lab.XXXXXXXX)\nTCP_ID=${TCP_DIR##*/}\ntcp_lab() { [[ ${TCP_DIR:-} == /tmp/tcpip-lab.???????? && -d $TCP_DIR && ! -L $TCP_DIR ]] || return 1; if (( $# )); then \"$@\"; fi; }\nhad_etc=0; if [[ -d /etc/netns ]]; then had_etc=1; fi\n_cleanup() { command sudo ip netns delete \"$TCP_ID-client\" 2>/dev/null || true; command sudo rm -rf -- \"/etc/netns/$TCP_ID-client\" \"$TCP_DIR\" 2>/dev/null || true; if [ \"$had_etc\" -eq 0 ]; then command sudo rmdir /etc/netns 2>/dev/null || true; fi; }\ntrap _cleanup EXIT\ncommand sudo ip netns add \"$TCP_ID-client\"\nset +e; out=$(. \"$1/b25s2.sh\" 2>&1); rc=$?; set -e\necho \"unmarked-ns rc=$rc: $out\"\n[ \"$rc\" -ne 0 ] || { echo \"FAIL: Clean Up exited 0 with unmarked namespace\" >&2; exit 1; }\ntest -d \"$TCP_DIR\" || { echo \"FAIL: Clean Up deleted TCP_DIR with unmarked namespace\" >&2; exit 1; }\ncommand sudo test -e \"/run/netns/$TCP_ID-client\" || { echo \"FAIL: Clean Up removed unmarked namespace\" >&2; exit 1; }\nif grep -q \"clean-up complete\" <<< \"$out\"; then echo \"FAIL: Clean Up printed complete with unmarked namespace\" >&2; exit 1; fi\ngrep -qi \"snapshot\" <<< \"$out\" || { echo \"FAIL: Clean Up did not name snapshot with unmarked namespace\" >&2; exit 1; }\ncommand sudo ip netns delete \"$TCP_ID-client\"\ncommand sudo mkdir -p \"/etc/netns/$TCP_ID-client\"\nset +e; out=$(. \"$1/b25s2.sh\" 2>&1); rc=$?; set -e\necho \"unmarked-etc rc=$rc: $out\"\n[ \"$rc\" -ne 0 ] || { echo \"FAIL: Clean Up exited 0 with unmarked resolver dir\" >&2; exit 1; }\ntest -d \"$TCP_DIR\" || { echo \"FAIL: Clean Up deleted TCP_DIR with unmarked resolver dir\" >&2; exit 1; }\ncommand sudo test -d \"/etc/netns/$TCP_ID-client\" || { echo \"FAIL: Clean Up removed unmarked resolver dir\" >&2; exit 1; }\nif grep -q \"clean-up complete\" <<< \"$out\"; then echo \"FAIL: Clean Up printed complete with unmarked resolver dir\" >&2; exit 1; fi\ngrep -qi \"snapshot\" <<< \"$out\" || { echo \"FAIL: Clean Up did not name snapshot with unmarked resolver dir\" >&2; exit 1; }\ncommand sudo rm -rf -- \"/etc/netns/$TCP_ID-client\"\nsudo() { if [[ $1 == sh ]]; then echo \"simulated check error\" >&2; return 1; fi; command sudo \"$@\"; }\nset +e; out=$(. \"$1/b25s2.sh\" 2>&1); rc=$?; set -e\nunset -f sudo\necho \"check-fail rc=$rc: $out\"\n[ \"$rc\" -ne 0 ] || { echo \"FAIL: Clean Up exited 0 when leftover check failed\" >&2; exit 1; }\ntest -d \"$TCP_DIR\" || { echo \"FAIL: Clean Up deleted TCP_DIR when leftover check failed\" >&2; exit 1; }\nif grep -q \"clean-up complete\" <<< \"$out\"; then echo \"FAIL: Clean Up printed complete when leftover check failed\" >&2; exit 1; fi\ngrep -qi \"snapshot\" <<< \"$out\" || { echo \"FAIL: Clean Up did not name snapshot when leftover check failed\" >&2; exit 1; }\n' _ \"$__lp_out\""
+      ],
+      "expect_output": [
+        "clean-up complete"
       ]
     }
   ]
