@@ -438,31 +438,53 @@ Rolling back a Kubernetes upgrade is harder than the upgrade itself. You must pl
 
 kubeadm has no rollback command. You put the pre-upgrade snapshot, packages and manifests back yourself. The order matters: etcd must not run while its data is replaced, and no API server may run while any member is restored.
 
-This is the rollback for a cluster with stacked etcd whose workers still run 1.34. Use the [restore steps in Module 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#restore-from-snapshot). Finish each step on **all** control-plane nodes before you begin the next one:
+This is the rollback for a cluster with stacked etcd whose workers still run 1.34. Use the [restore steps in Module 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#restore-from-snapshot). Finish each step on **all** control-plane nodes before you begin the next one.
 
-1. On every node, set `BACKUP=` to the directory that the node printed before the upgrade.
+**If a step prints `FAILED`, or you want to stop after step 2:** use [Return to 1.35](#return-to-135) below, also for the steps of Module 8.1. Do not use the way back of Module 8.1 alone. It does not know the 1.34 packages and manifests.
+
+1. On every node, set `BACKUP=` to the directory that the node printed before the upgrade. If a node already has `/var/lib/etcd-restore`, an earlier restore is not finished there: solve that first.
 2. Choose the snapshot of **one** node and copy it to the others. Set `SNAPSHOT=` to that same file on every node.
 3. Run steps 1 and 2 of Module 8.1. They stop the control plane, wait until it has stopped, and restore every etcd member. They keep the old data.
 4. Point the package repository at `v1.34`, because each minor has its own. Then run the block below.
 5. Run steps 3 to 5 of Module 8.1. They start etcd, then the API servers, then the other parts.
 
 ```bash
-# Put the 1.34 packages and manifests back while the control plane is stopped
-R=/var/lib/etcd-restore
-ls "$BACKUP"/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && grep kube-apiserver:v1.34 "$BACKUP/kube-apiserver.yaml" &&
-test -d $R/old && ls $R/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && # steps 1 and 2 are done, step 3 is not
+# Step 4: put the 1.34 packages and manifests in place while the control plane is stopped
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+test -d $R/old && test -d /var/lib/etcd/member && test ! -e $M/etcd.yaml && # steps 1 and 2 of Module 8.1 are done, step 3 is not
+mkdir -p $R/upgraded $R/failed && touch $R/failed/use-module-7.1 && # this file makes "Way back 2" of Module 8.1 stop
+for F in {kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml; do test -e $R/upgraded/$F || mv $R/$F $R/upgraded/; done &&
+ls {$R/upgraded,"$BACKUP"}/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && grep kube-apiserver:v1.34 "$BACKUP/kube-apiserver.yaml" &&
 apt-mark unhold kubeadm kubelet kubectl && apt-get update &&
 apt-get install -y --allow-downgrades kubeadm=1.34.6-1.1 kubelet=1.34.6-1.1 kubectl=1.34.6-1.1 &&
 apt-mark hold kubeadm kubelet kubectl && systemctl daemon-reload && systemctl restart kubelet &&
-mkdir $R/upgraded && mv $R/*.yaml $R/upgraded/ && cp "$BACKUP"/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml $R/ && echo "Rollback DONE" || echo "Rollback FAILED"
+cp "$BACKUP"/{kube-apiserver,kube-controller-manager,kube-scheduler,etcd}.yaml $R/ && echo "Rollback DONE" || echo "Rollback FAILED"
 ```
 
-If a node prints `FAILED`, do not run step 3 of Module 8.1 on any node. Correct the error and run the block again, or return to 1.35:
+If a node prints `Rollback FAILED`, do not go on to step 5 on any node. Correct the error and run the block again, or return to 1.35.
 
-1. Run "Way back 1" of Module 8.1 on every node.
-2. On each node that has `/var/lib/etcd-restore/upgraded`, run `cp /var/lib/etcd-restore/upgraded/*.yaml /var/lib/etcd-restore/`.
-3. Install the 1.35.3 packages again where the block replaced them.
-4. Run "Way back 2" of Module 8.1 on every node.
+#### Return to 1.35
+
+This is the way back from every point after step 2, also after step 5. Everything written since the restore is lost. Finish each step on **all** nodes before the next one:
+
+1. Did you point the package repository at `v1.34`? Point it at `v1.35` again.
+2. Run the block below. Leave out a node that has 1.35 manifests in `/etc/kubernetes/manifests` and no `/var/lib/etcd-restore`: it was not changed.
+3. When every node printed `Return DONE`, run only "Way back 2" of [Module 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#if-a-step-fails). It puts the 1.35 data back and starts 1.35.
+
+```bash
+# Return to 1.35: stop the control plane, then put the 1.35 packages and manifests in place
+R=/var/lib/etcd-restore M=/etc/kubernetes/manifests
+test -d $R || { grep kube-apiserver:v1.34 $M/kube-apiserver.yaml && mv -T "$(ls -d $R-[0-9]* | tail -1)" $R; } # the last step of Module 8.1 renamed it
+test -d $R && for F in {kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml; do test ! -e $M/$F || mv $M/$F $R/; done &&
+timeout 180 bash -c 'until P=$(crictl pods -q --state ready --label tier=control-plane) && [ -z "$P" ]; do sleep 2; done' &&
+{ test ! -d $R/upgraded || { apt-mark unhold kubeadm kubelet kubectl && apt-get update &&
+  apt-get install -y kubeadm=1.35.3-1.1 kubelet=1.35.3-1.1 kubectl=1.35.3-1.1 && apt-mark hold kubeadm kubelet kubectl &&
+  systemctl daemon-reload && systemctl restart kubelet && cp -r $R/upgraded/. $R/; }; } &&
+ls $R/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && grep kube-apiserver:v1.35 $R/kube-apiserver.yaml &&
+rm -f $R/failed/use-module-7.1 && echo "Return DONE" || echo "Return FAILED"
+```
+
+If a node prints `Return FAILED`, do not begin "Way back 2" on any node. After any `FAILED` here, correct the error, then run this block and "Way back 2" again on that node. Once step 4 of the rollback has begun, "Way back 2" stops with `FAILED` until this block is done.
 
 > **Pause and predict**: You are about to upgrade your control plane. The etcd snapshot is your safety net. If you skip this step and the upgrade corrupts etcd's WAL format, what are your options for recovery?
 
