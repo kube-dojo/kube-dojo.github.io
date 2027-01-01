@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
-  "page_sha256": "e6153d673a8ae0d41ecc9e954aaca58504ed8b36fcf84dc6315fa1a0039faa2c",
+  "page_sha256": "3bbf580867393ed65f3bef07f295a138aa242bafbc1aecae2e9120bef117f4f4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 530,
+      "line": 532,
       "lang": "bash",
       "sha256": "6bf01984555d0707f4c8d789a34da5061c343f6e43c7a3e7bd31ce64f2b4a90b",
       "statements": 4,
@@ -25,7 +25,7 @@
     {
       "n": 2,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 548,
+      "line": 550,
       "lang": "bash",
       "sha256": "c7f5f1797e652b927d53929d2b3bffcf551f79971e38995597cc05c4090111e9",
       "statements": 1,
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 575,
+      "line": 577,
       "lang": "bash",
       "sha256": "0b88d7e1b8a76fa6999517e8a9ae33f65fab3d8dfb7b59de48284959fafa231b",
       "statements": 1,
@@ -54,7 +54,7 @@
     {
       "n": 4,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 596,
+      "line": 598,
       "lang": "bash",
       "sha256": "afc952103c722d5d4d6ad75bce761b66623a9861e7ffce8e3c4bb18c8ab167f3",
       "statements": 1,
@@ -69,7 +69,7 @@
     {
       "n": 5,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 604,
+      "line": 606,
       "lang": "bash",
       "sha256": "27921d3af02715f9882637d61a7edcaeb3d5092a6489b617b75ee328007a4634",
       "statements": 1,
@@ -87,7 +87,7 @@
     {
       "n": 6,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 618,
+      "line": 620,
       "lang": "bash",
       "sha256": "9cf4672fb8cf70b04427248828395c9fdc10147d968a58a9b34cfbf06bb1a8a4",
       "statements": 1,
@@ -99,7 +99,7 @@
     {
       "n": 7,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 638,
+      "line": 640,
       "lang": "bash",
       "sha256": "7cee81ddf3b779e48d043a2d91ba1d0a3f175d221913ae5a0709142aae270eb2",
       "statements": 1,
@@ -112,7 +112,7 @@
     {
       "n": 8,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 655,
+      "line": 657,
       "lang": "bash",
       "sha256": "213f3ce09743e8873ef5a7507dd6c76c110d673ec2e0ae4495c19ec65a16fb93",
       "statements": 1,
@@ -124,7 +124,7 @@
     {
       "n": 9,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 661,
+      "line": 663,
       "lang": "bash",
       "sha256": "5ffaf908f791887764b2b4a169351dbe04dd22ce381591750c3f569d928096f5",
       "statements": 1,
@@ -137,7 +137,7 @@
     {
       "n": 10,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 675,
+      "line": 677,
       "lang": "bash",
       "sha256": "4b87fb7528f852a3ae873b733a118d92e641cbb5c7811a63f65f6c33dabe1362",
       "statements": 1,
@@ -150,7 +150,7 @@
     {
       "n": 11,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 729,
+      "line": 731,
       "lang": "bash",
       "sha256": "a3e1f7d96f598ccf25c2703c49b3fd740316add9102dc2654f348a9366c701e5",
       "statements": 2,
@@ -163,7 +163,7 @@
     {
       "n": 12,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 742,
+      "line": 744,
       "lang": "bash",
       "sha256": "70bbd6fe570b96710ad8b44a8239f973fae0ff88eaffdbe6d9f2ef7cc36aef40",
       "statements": 1,
@@ -178,7 +178,7 @@
     {
       "n": 13,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 764,
+      "line": 766,
       "lang": "bash",
       "sha256": "103129b40bb3deb5f71b2578b566aa372026eb49ce15a28da1f7697b88ddbb2b",
       "statements": 1,
@@ -187,7 +187,7 @@
     {
       "n": 14,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 788,
+      "line": 790,
       "lang": "bash",
       "sha256": "36476422ebaac364aedc921917efb290591279c05c3e1413915b29e59abc5cfa",
       "statements": 1,
@@ -199,9 +199,9 @@
     {
       "n": 15,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 792,
+      "line": 794,
       "lang": "bash",
-      "sha256": "97a99ab24d3a45e1a18a7309978d1203613f78271977d053b587e07c1235caf8",
+      "sha256": "57a6e526fb8381271ebac646d35c0caf6c2ab32b595a77eb8588fc16eb8f7631",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -212,13 +212,13 @@
       ],
       "verify": [
         "test \"$(docker volume ls -q --filter \"label=kubedojo.lab=$ID\" | wc -l)\" = 4",
-        "set -e\ncd \"$LAB\"; b=$(sed -n 's/ log$//p' grow/found); test -n \"$b\"\nagain() { docker rm -f \"$ID-$b\" > /dev/null; docker run -d --name \"$ID-$b\" --label \"kubedojo.lab=$ID\" \"$@\" -v \"$ID-$b:/data\" -v \"$LAB/grow/service.sh:/service.sh:ro\" alpine:3.24 sh /service.sh 2 > /dev/null; sleep 5; . \"$__lp_out/b15s1.sh\"; }\necho \"== the local driver with a limit\"; got=$(again --log-driver local --log-opt max-size=5m --log-opt max-file=2); echo \"$got\"; test -z \"$(docker inspect -f '{{.LogPath}}' \"$ID-$b\")\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 4\necho \"== json-file without a limit\"; got=$(again --log-driver json-file); echo \"$got\"; grep -q \"^$b: still [0-9]* bytes\" <<< \"$got\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 3\necho \"== json-file with a limit\"; got=$(again --log-driver json-file --log-opt max-size=5m --log-opt max-file=2); echo \"$got\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 4"
+        "set -e\ncd \"$LAB\"; b=$(sed -n 's/ log$//p' grow/found); test -n \"$b\"\nagain() { docker rm -f \"$ID-$b\" > /dev/null; docker run -d --name \"$ID-$b\" --label \"kubedojo.lab=$ID\" \"$@\" -v \"$ID-$b:/data\" -v \"$LAB/grow/service.sh:/service.sh:ro\" alpine:3.24 sh /service.sh 2 > /dev/null; sleep 5; . \"$__lp_out/b15s1.sh\"; }\necho \"== the local driver with a limit\"; got=$(again --log-driver local --log-opt max-size=5m --log-opt max-file=2); echo \"$got\"; test -z \"$(docker inspect -f '{{.LogPath}}' \"$ID-$b\")\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 4\necho \"== json-file without a limit\"; got=$(again --log-driver json-file); echo \"$got\"; grep -q \"^$b: still [0-9]* bytes\" <<< \"$got\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 3\necho \"== no writable layer found\"; got=$(findmnt() { :; }; sudo() { if [ \"$1\" != findmnt ]; then command sudo \"$@\"; fi; }; . \"$__lp_out/b15s1.sh\"); echo \"$got\"; test \"$(grep -c \"no writable layer found$\" <<< \"$got\")\" = 4; if grep freed <<< \"$got\"; then exit 1; fi\necho \"== json-file with a limit\"; got=$(again --log-driver json-file --log-opt max-size=5m --log-opt max-file=2); echo \"$got\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 4"
       ]
     },
     {
       "n": 16,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 811,
+      "line": 814,
       "lang": "bash",
       "sha256": "5978dd26a87d96f2fe80cd071f46a39742573196c639ee99acd411d1ed74c214",
       "statements": 1,
@@ -234,7 +234,7 @@
     {
       "n": 17,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 845,
+      "line": 848,
       "lang": "bash",
       "sha256": "0e7a601f0630d19c12451f1e30003baf1f886c06f77de25a6c4f458ba3e1667f",
       "statements": 1,
@@ -249,7 +249,7 @@
     {
       "n": 18,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 864,
+      "line": 867,
       "lang": "bash",
       "sha256": "c1bb5931e14cabd20de10c0a390192a123cd727f0b87d0b041d0c530bca083a2",
       "statements": 1,
@@ -261,7 +261,7 @@
     {
       "n": 19,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 889,
+      "line": 892,
       "lang": "bash",
       "sha256": "eaed8a908261e9f73c544e42734b80a22917b68fb6ff6b4316d80ce04d5a44a3",
       "statements": 1,
@@ -276,7 +276,7 @@
     {
       "n": 20,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 898,
+      "line": 901,
       "lang": "bash",
       "sha256": "8a8d62fa96f7f7f02fa717d9ab9f0a766ec8b99aab8222145ded257e8b684e55",
       "statements": 1,
@@ -292,7 +292,7 @@
     {
       "n": 21,
       "heading": "Task 5: Three Requests",
-      "line": 914,
+      "line": 917,
       "lang": "text",
       "sha256": "896ecd11c63e0d704a62bd31708487b173335fbc7e0caf236371f4331dc92697",
       "run": "skip",
@@ -301,7 +301,7 @@
     {
       "n": 22,
       "heading": "Clean Up",
-      "line": 960,
+      "line": 963,
       "lang": "bash",
       "sha256": "df55cc4a72309c605cbee4fc884107f8c7b3452989553c949e25adca9d82af01",
       "statements": 2,
@@ -314,7 +314,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 983,
+      "line": 986,
       "lang": "bash",
       "sha256": "59f79d363d8d5ba6faf260d138c19ce59a20a7074eafbd2f8fe1413fd0579141",
       "statements": 1,

@@ -481,7 +481,7 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 <details>
 <summary>An image has these last three steps: <code>COPY model.bin /srv/</code> with a file of 4 GB, <code>RUN chmod 644 /srv/model.bin</code>, and <code>USER app</code>. The image has more than 8 GB. Why, and how do you get rid of half of it?</summary>
 
-`chmod` changes only the mode, but the file is in a lower layer at that moment. OverlayFS copies the whole file up to change it, unless the feature `metacopy` is on. The size of the image shows that this happened here: the layer of this step contains all 4 GB again. `docker history` shows the size of each step. `USER` changes only settings and costs nothing.
+`chmod` changes only the mode, but the file is in a lower layer at that moment. OverlayFS copies the whole file up to change it, unless the feature `metacopy` is on. Then the layer of this step contains all 4 GB again. Check it with `docker history`, which shows the size of each step. `USER` changes only settings and costs nothing.
 
 **Lesson advice.** Set the mode when the file is stored: `COPY --chmod=644 model.bin /srv/`, and remove the `RUN` step.
 </details>
@@ -524,7 +524,9 @@ Try each task before you open the hint. Write your prediction down before you ru
 
 **Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo` and with Docker Engine on the same machine. If `docker` works only with `sudo`, define the function from "What Does a Later `rm` Save?" first. Work in one Bash session.
 
-**Lesson advice.** Keep at least 2 GB of disk space free for the exercise.
+The files of Task 2 alone take about 320 MiB: three files of 64 MiB, and copies of two of them.
+
+**Lesson advice.** Before you start, check with `df -h` how much disk space is free.
 
 ```bash
 sudo true
@@ -792,6 +794,7 @@ diff "${LAB:?set LAB and ID first}/grow/found" "$LAB/grow/.where" && echo "all f
 for b in a b c d; do
   pid=$(docker container inspect -f '{{.State.Pid}}' "${ID:?set LAB and ID first}-$b")
   upper=$(sudo findmnt --task "$pid" --mountpoint / -no OPTIONS | tr , '\n' | sed -n 's/^upperdir=//p')
+  if [ -z "$upper" ]; then echo "$b: no writable layer found"; continue; fi
   logs=$(docker info -f '{{.DockerRootDir}}')/containers/$(docker container inspect -f '{{.ID}}' "$ID-$b")
   volume=$(docker volume inspect -f '{{.Mountpoint}}' "$ID-$b")
   files=$(sudo du -sbc "$upper" "$logs" "$volume" | tail -n 1 | cut -f1)
