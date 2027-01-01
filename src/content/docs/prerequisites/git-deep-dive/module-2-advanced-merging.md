@@ -518,7 +518,7 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 
 ### Setup
 
-Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity, the `diff3` conflict style and Git's default fast-forward rule. Record the Git version it prints: Task 5 needs Git 2.36 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
+Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity, the `diff3` conflict style, Git's default fast-forward rule and no hooks. Record the Git version it prints: Task 5 needs Git 2.36 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
 unset practice_repo &&
@@ -532,11 +532,12 @@ unset practice_repo &&
   git config --local commit.gpgsign false &&
   git config --local merge.conflictStyle diff3 &&
   git config --local merge.ff true &&
+  git config --local core.hooksPath /dev/null &&
   practice_repo=$PWD &&
   echo "Setup ready: $practice_repo"
 ```
 
-Setup first clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository. Each `&&` runs the next command only if the one before it succeeded.
+Setup clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository. Each `&&` runs the next command only if the one before it succeeded.
 
 Each later block starts with a `cd` line that contains `${variable:?message}` and ends with `&& {`. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. Before you run setup again, run cleanup in this terminal to remove the previous practice directory.
 
@@ -545,7 +546,7 @@ Each later block starts with a `cd` line that contains `${variable:?message}` an
 | No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run cleanup, then setup. |
 | `Run the setup block first` | Setup has not finished in this terminal, or cleanup has started. Run cleanup, then setup and every block after it in order. |
 | `No practice directory to remove` | This terminal has no saved practice directory, so you can run setup. If you ran setup in another terminal, run cleanup there. |
-| `No such file or directory` from `cd` | The practice directory is gone. Run setup, then every block after it in order. |
+| `No such file or directory` from `cd` | The directory this block needs is gone. Run setup, then every block after it in order. |
 
 Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if the archive's SHA-256 matches the digest the release page lists for it.
 
@@ -567,7 +568,7 @@ if test -n "$kc_expected" && test "$kc_actual" = "$kc_expected"; then
     PATH="$practice_root/bin:$PATH" &&
     kubeconform -v
 else
-  echo "The archive does not match the release digest; kubeconform was not installed." >&2
+  echo "kubeconform was not installed: the download failed or the archive does not match the release digest." >&2
   false
 fi
 }
@@ -785,7 +786,7 @@ The stages hold two, three and five replicas. In the working file, the `replicas
 <details>
 <summary>Show the Task 4 commands</summary>
 
-The release owner chooses five replicas for capacity and strict mode because hardening matters more than burst behavior. Write the resolved files and compare the ConfigMap with what Git first wrote:
+In this lab, the release owner chooses five replicas for capacity and strict mode because hardening matters more than burst behavior. Write the resolved files and compare the ConfigMap with what Git first wrote:
 
 ```bash
 cd "${practice_repo:?Run the setup block first}" && {
