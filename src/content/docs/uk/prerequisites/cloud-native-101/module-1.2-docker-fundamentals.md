@@ -7,10 +7,6 @@ sidebar:
 en_commit: "c57aca8602be965012a2fc26e064555ee860cf4a"
 en_file: "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md"
 ---
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 > **Складність**: `[MEDIUM]`
 >
 > **Час на виконання**: 90–120 хвилин (докладне читання + практична вправа)
@@ -40,7 +36,7 @@ en_file: "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fund
 | Елемент | Параметр для вправи |
 | --- | --- |
 | Docker Engine | Використовуйте версію Server 28.0.0 або новішу. У документації Docker зазначено, що в старіших випусках інші хости в тій самій локальній мережі можуть отримати доступ до портів, опублікованих на localhost. |
-| Базовий образ | [Зменшений образ Python 3.12.16 (slim)](https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim) надає інтерпретатор. У вправі закріплено дайджест індексу цього образу. |
+| Базовий образ | [Зменшений образ Python 3.12.16 (slim)](https://hub.docker.com/v2/repositories/library/python/tags/3.12.16-slim) надає інтерпретатор. У вправі закріплено дайджест індексу образу, який цей тег мав 28 листопада 2026 року. |
 
 ## Від Dockerfile до запущеного процесу
 
@@ -58,7 +54,7 @@ Dockerfile — це рецепт збирання образу. Образ па�
 | `EXPOSE` | Документує призначений порт контейнера. **Порада.** У цій вправі скористайтеся `-p`, щоб зіставити порт на хості з цим портом контейнера. |
 | `CMD` | Задає типову команду для цього образу, коли ви запускаєте контейнер, не перевизначаючи її. |
 
-У команді `docker build -t dojo-cn12:lab .` крапка в кінці вибирає поточний каталог як контекст збирання. Контекст надає файли, які збирач може скопіювати. Для вправи використайте новий каталог проєкту.
+У команді `docker build -t IMAGE_NAME .` замість `IMAGE_NAME` вказують назву образу, а крапка в кінці вибирає поточний каталог як контекст збирання. Контекст надає файли, які збирач може скопіювати. Для вправи використайте новий каталог проєкту.
 
 ### Патерни збирання образів
 
@@ -185,7 +181,7 @@ Dockerfile — це рецепт збирання образу. Образ па�
 
 ### Підготуйте термінал
 
-Працюйте в одному сеансі Bash у локальному навчальному середовищі. Виконуйте команди по черзі й зупиняйтеся на першому несподіваному результаті. Перевірте, чи вибраний контекст Docker вказує на ваш локальний навчальний рушій. Зупиніться, якщо контекст вказує на іншу машину, вам бракує прав доступу або будь-яка команда підготовки завершується помилкою.
+Відкрийте для вправи новий термінал із Bash у локальному навчальному середовищі й закрийте його після прибирання. Виконуйте команди по черзі й зупиняйтеся на першому несподіваному результаті. Перевірте, чи вибраний контекст Docker вказує на ваш локальний навчальний рушій. Зупиніться, якщо контекст вказує на іншу машину, вам бракує прав доступу або будь-яка команда підготовки завершується помилкою.
 
 Зберігайте ідентифікатори та назву тому, які створите в цьому сеансі. Як і в лабораторній роботі Модуля 1.1, використайте ці значення для прибирання. Запис `${variable:?message}` наказує Bash зупинити цю команду з повідомленням, якщо змінна відсутня або порожня.
 
@@ -201,32 +197,61 @@ docker --context "$dojo_context" compose version
 
 ### Рівень 1. Зберіть образ, запустіть застосунок і перевірте запит
 
-Зберіть образ застосунку, запустіть його з привітанням і надішліть один запит із хосту. Вкажіть рядок Dockerfile, який задає користувача процесу, і передбачте, який ідентифікатор користувача виведе перевірка. Потім перевірте процес і зіставлення портів.
+Зберіть образ застосунку, запустіть його з привітанням і надішліть один запит із хосту. Потім перевірте процес і зіставлення портів.
 
 <details>
 <summary>Зберіть і перевірте застосунок привітань</summary>
 
-Створіть новий каталог, перевірте, чи не зайнятий тег образу з уроку, і завантажте базовий образ. Якщо перевірка завершиться помилкою, зупиніться й попросіть власника лабораторного середовища надати невикористане середовище.
+Цей блок перевіряє, чи вільна назва `dojo-cn12`, завантажує базовий образ і переходить у новий каталог. Продовжуйте, коли останній рядок починається з `Setup ready`. Якщо він інший, скористайтеся таблицею під блоком.
 
 ```bash
-dojo_dir=$(mktemp -d)
-cd "$dojo_dir"
 dojo_base=python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 dojo_image=dojo-cn12:lab
-dojo_existing=$(docker --context "$dojo_context" image ls --quiet "$dojo_image")
-test -z "$dojo_existing"
-docker --context "$dojo_context" pull "$dojo_base"
+dojo_docker() { (cd "${dojo_dir:?Run the setup block first}" && docker --context "$dojo_engine" "$@"); }
+dojo_setup() {
+  local found dir engine=${dojo_context:?Run the terminal checks first}
+  found=$(docker --context "$engine" image ls --quiet dojo-cn12 &&
+    docker --context "$engine" ps --all --quiet --filter name=dojo-cn12 &&
+    docker --context "$engine" network ls --quiet --filter name=dojo-cn12 &&
+    docker --context "$engine" compose ls --all --quiet --filter name=dojo-cn12) || return
+  [ -z "$found" ] || { echo 'Stopped: the name dojo-cn12 is already in use'; return 1; }
+  docker --context "$engine" pull "$dojo_base" || return
+  dir=$(mktemp -d /tmp/dojo-cn12-XXXXXX) || return
+  cd "$dir" || return
+  dojo_engine=$engine dojo_dir=$dir
+  echo "Setup ready: $dojo_dir"
+}
+dojo_setup
 ```
+
+Далі у вправі замість `docker` стоїть `dojo_docker`. Ця функція запускає `docker` у каталозі вправи й завжди з тим контекстом, який ви перевірили. До прибирання не змінюйте `DOCKER_HOST` і налаштування цього контексту.
+
+| Що ви бачите | Що зробити |
+| --- | --- |
+| `Run the terminal checks first` | У цьому терміналі ще не вибрано контекст. Виконайте перевірки з розділу «Підготуйте термінал», а потім блок підготовки. |
+| `dojo_docker: command not found` або `Run the setup block first` | У цьому терміналі підготовку не завершено, тому команда нічого не змінила. Виконайте блок підготовки. |
+| `Missing container ID` або інше повідомлення з `Missing` | У цьому терміналі немає потрібного ідентифікатора, тегу чи назви, тому команда нічого не змінила. Поверніться до блоку, який їх створює, а в новому терміналі почніть спочатку за кроками нижче. |
+| `Stopped: the name dojo-cn12 is already in use` | Якщо це залишки вашої власної незавершеної вправи, почніть спочатку за кроками нижче. Інакше нічого не видаляйте й попросіть власника лабораторного середовища надати невикористане середовище. |
+| Помилка від Docker або `mktemp` | Усуньте причину, яку названо в повідомленні, і виконайте блок підготовки ще раз. |
+
+**Як почати спочатку.** Ці кроки призначені лише для того, що залишилося від вашої власної вправи.
+
+1. Відкрийте новий термінал і ще раз виконайте перевірки з розділу «Підготуйте термінал».
+2. Виконайте `docker compose ls --all`. Якщо для проєкту `dojo-cn12` у стовпці `CONFIG FILES` вказано файл із вашого каталогу `/tmp/dojo-cn12-…`, видаліть проєкт командою `docker compose -p PROJECT_NAME down`, вказавши його назву замість `PROJECT_NAME`.
+3. Знайдіть контейнери вправи командою `docker ps -a --filter ancestor=dojo-cn12:lab --filter ancestor=dojo-cn12:edit`. Переконайтеся, що кожен із них ваш, і видаліть його командою `docker rm -f CONTAINER_ID`.
+4. Знайдіть мережу вправи командою `docker network ls --filter name=dojo-cn12`. Вона могла залишитися, якщо ви вже запускали Compose. Видаліть власну мережу командою `docker network rm NETWORK_NAME`. Docker не видалить мережу, яку ще використовує контейнер.
+5. Знайдіть теги вправи командою `docker image ls dojo-cn12`. Видаліть кожен власний тег командою `docker image rm IMAGE_NAME:TAG`.
+6. Якщо ви створили том, видаліть його командою `docker volume rm VOLUME_NAME`, вказавши назву, яку записали. Потім виконайте блок підготовки.
 
 Під час запуску приклад зчитує змінну `DOJO_GREETING`. Якщо привітання не задано, застосунок завершує роботу з повідомленням. Застосунок імпортує невеликий допоміжний модуль привітання, щоб ви могли змінити код застосунку й побачити, як Docker повторно використовує крок копіювання незміненого допоміжного модуля. У Dockerfile інструкція `COPY --chmod=0644` дає користувачу без прав root змогу читати обидва файли. Вбудований сервер Python призначений для цієї локальної вправи.
 
 ```bash
-cat > greeting.py <<'PY'
+cat > "${dojo_dir:?Run the setup block first}/greeting.py" <<'PY'
 def render(greeting):
     return f"{greeting}\n".encode()
 PY
 
-cat > app.py <<'PY'
+cat > "${dojo_dir:?Run the setup block first}/app.py" <<'PY'
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from greeting import render
@@ -246,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
 HTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
 PY
 
-cat > Dockerfile <<'DOCKERFILE'
+cat > "${dojo_dir:?Run the setup block first}/Dockerfile" <<'DOCKERFILE'
 FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
 COPY --chmod=0644 greeting.py .
@@ -256,31 +281,33 @@ EXPOSE 8000
 CMD ["python", "app.py"]
 DOCKERFILE
 
-cat > .dockerignore <<'IGNORE'
+cat > "${dojo_dir:?Run the setup block first}/.dockerignore" <<'IGNORE'
 rebuild.log
 IGNORE
 
-docker --context "$dojo_context" build -t "$dojo_image" .
+dojo_docker build -t "$dojo_image" .
 ```
 
-**Порада.** Якщо `docker create` завершиться помилкою, зупиніться й не чіпайте наявні контейнери. Після успішного створення, перш ніж запускати контейнер, збережіть ідентифікатор, який виведе `printf`.
+Перш ніж виконувати наступний блок, вкажіть рядок `Dockerfile`, який задає користувача процесу, і передбачте, який ідентифікатор користувача виведе перевірка.
+
+**Порада.** Якщо `docker create` повідомить про помилку, не зважайте на решту виводу цього блоку й не чіпайте наявні контейнери. Після успішного створення збережіть ідентифікатор, який виведе `printf`, щоб пізніше знайти цей контейнер.
 
 ```bash
-dojo_web=$(docker --context "$dojo_context" create --name dojo-cn12-web \
+dojo_web=$(dojo_docker create --name dojo-cn12-web \
   -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello, Docker!' "$dojo_image")
 printf '%s\n' "$dojo_web"
-docker --context "$dojo_context" start "$dojo_web"
-docker --context "$dojo_context" port "$dojo_web" 8000/tcp
+dojo_docker start "$dojo_web"
+dojo_docker port "$dojo_web" 8000/tcp
 curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/
-docker --context "$dojo_context" top "$dojo_web"
-docker --context "$dojo_context" exec "$dojo_web" id -u
+dojo_docker top "$dojo_web"
+dojo_docker exec "$dojo_web" id -u
 ```
 
 Перевірте, чи зіставлення показує `127.0.0.1:18082`, відповідь містить `Hello, Docker!`, список процесів показує `python app.py`, а перевірка користувача — `10001`. Який порт використовує запит із хосту і який порт ви налаштували для прослуховування в застосунку? Зупиніть і видаліть цей контейнер за його записаним ідентифікатором.
 
 ```bash
-docker --context "$dojo_context" stop "${dojo_web:?Missing container ID}"
-docker --context "$dojo_context" rm "${dojo_web:?Missing container ID}"
+dojo_docker stop "${dojo_web:?Missing container ID}"
+dojo_docker rm "${dojo_web:?Missing container ID}"
 ```
 
 </details>
@@ -292,18 +319,16 @@ docker --context "$dojo_context" rm "${dojo_web:?Missing container ID}"
 <details>
 <summary>Пройдіть повторне збирання крок за кроком</summary>
 
-Змініть привітання, яке передається в допоміжний модуль. Виконайте збирання з простим виводом перебігу, який записує кроки збирання до журналу. Якщо збирання зупиниться, відкрийте `rebuild.log`, щоб прочитати помилку.
+Змініть привітання, яке передається в допоміжний модуль. Виконайте збирання з простим виводом перебігу, який записує кроки збирання до журналу. Якщо збирання зупиниться, відкрийте `rebuild.log` у каталозі вправи, щоб прочитати помилку.
 
 ```bash
 dojo_edit=dojo-cn12:edit
-dojo_existing=$(docker --context "$dojo_context" image ls --quiet "$dojo_edit")
-test -z "$dojo_existing"
-sed 's/render(greeting)/render(greeting + " (edited)")/' app.py > edited.py
-mv edited.py app.py
-docker --context "$dojo_context" build --progress=plain -t "$dojo_edit" . > rebuild.log 2>&1
-cat rebuild.log
-docker --context "$dojo_context" run --rm "$dojo_edit" grep -F 'render(greeting + " (edited)")' /app/app.py
-docker --context "$dojo_context" image rm "${dojo_edit:?Missing edited image tag}"
+sed 's/render(greeting)/render(greeting + " (edited)")/' "${dojo_dir:?Run the setup block first}/app.py" > "${dojo_dir:?Run the setup block first}/edited.py" &&
+  mv "${dojo_dir:?Run the setup block first}/edited.py" "${dojo_dir:?Run the setup block first}/app.py"
+dojo_docker build --progress=plain -t "$dojo_edit" . > "${dojo_dir:?Run the setup block first}/rebuild.log" 2>&1
+cat "${dojo_dir:?Run the setup block first}/rebuild.log"
+dojo_docker run --rm "$dojo_edit" grep -F 'render(greeting + " (edited)")' /app/app.py
+dojo_docker image rm "${dojo_edit:?Missing edited image tag}"
 ```
 
 У журналі знайдіть номер кроку для `COPY --chmod=0644 greeting.py .` і перевірте, чи відбулося влучання в кеш на цьому кроці. Допоміжний модуль не змінився, тому Docker може повторно використати крок його копіювання. Перевірте, чи файл у перезібраному образі містить відредагований рядок. Який тег ви дали цьому повторно зібраному образу?
@@ -339,24 +364,24 @@ docker --context "$dojo_context" image rm "${dojo_edit:?Missing edited image tag
 <summary>Діагностуйте збій і перевірте контейнер на заміну</summary>
 
 ```bash
-dojo_failed=$(docker --context "$dojo_context" create "$dojo_image")
-docker --context "$dojo_context" start "$dojo_failed"
-docker --context "$dojo_context" wait "$dojo_failed"
-docker --context "$dojo_context" inspect --format '{{.State.Status}}' "$dojo_failed"
-docker --context "$dojo_context" logs "$dojo_failed"
+dojo_failed=$(dojo_docker create "$dojo_image")
+dojo_docker start "$dojo_failed"
+dojo_docker wait "$dojo_failed"
+dojo_docker inspect --format '{{.State.Status}}' "$dojo_failed"
+dojo_docker logs "$dojo_failed"
 ```
 
 Перевірте, чи код завершення дорівнює `1`, стан — `exited`, а журнали містять `Set DOJO_GREETING`. Знайдіть у коді застосунку рядок, який пояснює це повідомлення. Залиште той самий образ і змініть середовище контейнера на заміну.
 
 ```bash
-docker --context "$dojo_context" rm "${dojo_failed:?Missing container ID}"
-dojo_fixed=$(docker --context "$dojo_context" create \
+dojo_docker rm "${dojo_failed:?Missing container ID}"
+dojo_fixed=$(dojo_docker create \
   -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello again!' "$dojo_image")
-docker --context "$dojo_context" start "$dojo_fixed"
+dojo_docker start "$dojo_fixed"
 curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/
-docker --context "$dojo_context" top "$dojo_fixed"
-docker --context "$dojo_context" exec "$dojo_fixed" ls /app/app.py
-docker --context "$dojo_context" inspect \
+dojo_docker top "$dojo_fixed"
+dojo_docker exec "$dojo_fixed" ls /app/app.py
+dojo_docker inspect \
   --format '{{range .Config.Env}}{{println .}}{{end}}' "$dojo_fixed" |
   grep '^DOJO_GREETING='
 ```
@@ -364,8 +389,8 @@ docker --context "$dojo_context" inspect \
 Перевірте, чи відповідь містить `Hello again!`, процес — `python app.py`, список файлів показує `/app/app.py`, а відфільтроване середовище — `DOJO_GREETING=Hello again!`. Чому варто зупинити й видалити контейнер на заміну, перш ніж запускати проєкт Compose на тому самому порту хосту?
 
 ```bash
-docker --context "$dojo_context" stop "${dojo_fixed:?Missing container ID}"
-docker --context "$dojo_context" rm "${dojo_fixed:?Missing container ID}"
+dojo_docker stop "${dojo_fixed:?Missing container ID}"
+dojo_docker rm "${dojo_fixed:?Missing container ID}"
 ```
 
 </details>
@@ -376,12 +401,12 @@ docker --context "$dojo_context" rm "${dojo_fixed:?Missing container ID}"
 Дозвольте Docker згенерувати назву тому. Запишіть її й використайте цю назву в обох монтуваннях.
 
 ```bash
-dojo_volume=$(docker --context "$dojo_context" volume create)
+dojo_volume=$(dojo_docker volume create)
 printf '%s\n' "$dojo_volume"
-docker --context "$dojo_context" run --rm \
+dojo_docker run --rm \
   --mount "type=volume,source=${dojo_volume:?Missing volume name},target=/data" \
   "$dojo_base" sh -c 'printf "%s\n" retained > /data/marker'
-docker --context "$dojo_context" run --rm \
+dojo_docker run --rm \
   --mount "type=volume,source=${dojo_volume:?Missing volume name},target=/data,readonly" \
   "$dojo_base" cat /data/marker
 ```
@@ -389,7 +414,7 @@ docker --context "$dojo_context" run --rm \
 Перевірте, чи вивід другого контейнера містить `retained`. Прапорець Docker `--rm` видаляє контейнер після завершення його роботи. Іменований том зберігається після видалення контейнера. Коли прочитаєте маркер, видаліть навчальний том за записаною назвою.
 
 ```bash
-docker --context "$dojo_context" volume rm "${dojo_volume:?Missing volume name}"
+dojo_docker volume rm "${dojo_volume:?Missing volume name}"
 ```
 
 </details>
@@ -404,7 +429,7 @@ docker --context "$dojo_context" volume rm "${dojo_volume:?Missing volume name}"
 У тому самому каталозі вправи створіть файл `compose.yaml`. Сервіс клієнта перевизначає команду образу, щоб виконати один запит і вивести привітання.
 
 ```bash
-cat > compose.yaml <<'YAML'
+cat > "${dojo_dir:?Run the setup block first}/compose.yaml" <<'YAML'
 services:
   web:
     image: dojo-cn12:lab
@@ -430,18 +455,19 @@ services:
         print(f"Probe saw: {greeting}")
 YAML
 
-docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 config --quiet
-docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 up -d web
+dojo_docker compose -f compose.yaml -p dojo-cn12 config --quiet
+dojo_docker compose -f compose.yaml -p dojo-cn12 up -d web
 dojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/)
 printf 'Host saw: %s\n' "$dojo_host_greeting"
-docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 run --rm -T probe
+dojo_docker compose -f compose.yaml -p dojo-cn12 run --rm -T probe
 ```
 
-Перевірте обидва результати на наявність рядків `Host saw: Hello from Compose!` і `Probe saw: Hello from Compose!`. Із хосту використовуйте `127.0.0.1:18082`. Із контейнера клієнта використовуйте `web:8000` у мережі Compose. Для прибирання виконайте наведені нижче команди з каталогу вправи, використовуючи той самий контекст і назву проєкту. Збережіть каталог, якщо захочете оглянути свої файли пізніше.
+Перевірте обидва результати на наявність рядків `Host saw: Hello from Compose!` і `Probe saw: Hello from Compose!`. Із хосту використовуйте `127.0.0.1:18082`. Із контейнера клієнта використовуйте `web:8000` у мережі Compose. Для прибирання виконайте в тому самому терміналі наведені нижче команди. Остання з них скидає змінну `dojo_dir`. Після цього `dojo_docker` і команди, які записують файли вправи, зупиняються з повідомленням `Run the setup block first`. Збережіть каталог, якщо захочете оглянути свої файли пізніше.
 
 ```bash
-docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 down
-docker --context "$dojo_context" image rm "${dojo_image:?Missing exercise image tag}"
+dojo_docker compose -f compose.yaml -p dojo-cn12 down &&
+  dojo_docker image rm "${dojo_image:?Missing exercise image tag}" &&
+  unset dojo_dir
 ```
 
 </details>
