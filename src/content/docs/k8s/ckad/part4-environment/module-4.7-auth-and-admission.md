@@ -5,6 +5,10 @@ slug: k8s/ckad/part4-environment/module-4.7-auth-and-admission
 sidebar:
   order: 7
 ---
+:::caution[Use caution with commands]
+Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
+:::
+
 
 > **Complexity**: `[MEDIUM]` - Core CKAD Domain 4 competency (25% exam weight)
 >
