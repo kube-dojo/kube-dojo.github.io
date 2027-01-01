@@ -859,7 +859,7 @@ You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from
 
 Open a new Bash terminal for this exercise and close it after Cleanup. The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, and kind refuses a name already in use. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
 
-The block defines two helpers. `dnslab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `dnslab_until <seconds> is|not <value> <command...>` repeats a command every 5 seconds until it passes or the time runs out. `is` passes only when the command exits 0 and its output equals the value; `not` passes only when the command exits 0 and its output does not contain the value. A failing command, such as an `exec` into a Pod that is gone or a `dig` that gets no reply, never passes either check.
+The block defines three helpers. Task 7 uses `dnslab_must_fail` to check the Corefile diff. `dnslab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `dnslab_until <seconds> is|not <value> <command...>` repeats a command every 5 seconds until it passes or the time runs out. `is` passes only when the command exits 0 and its output equals the value; `not` passes only when the command exits 0 and its output does not contain the value. A failing command, such as an `exec` into a Pod that is gone or a `dig` that gets no reply, never passes either check.
 
 ```bash
 dnslab() {
@@ -1142,7 +1142,7 @@ dnslab_corefile "$DNSLAB_DIR/Corefile.before" &&
   dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' \
     > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" &&
-  echo 'coredns ConfigMap matches the saved Corefile'
+  echo 'coredns ConfigMap matches the saved Corefile' &&
 dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
 ( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
     { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
@@ -1274,7 +1274,7 @@ if ! dnslab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-dnslab-..."`, then the final line reads `Removed kind cluster cka-dnslab-<suffix> and /tmp/cka-dnslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every namespace, Pod, Service, and Corefile change the tasks made, because they exist only inside this run's cluster. If you lose the Bash session, paste the four saved assignments into a fresh Bash terminal. Read the recorded ID with `DNSLAB_DOCKER_ID=$(<"$DNSLAB_DIR/docker-id")` and run Cleanup only if it matches the ID you saved. If Docker has switched daemons, switch back first. Move any extra files out of the directory and retry Cleanup.
+Expected result: kind prints `Deleting cluster "cka-dnslab-..."`, then the final line reads `Removed kind cluster cka-dnslab-<suffix> and /tmp/cka-dnslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every namespace, Pod, Service, and Corefile change the tasks made, because they exist only inside this run's cluster. If you lose the Bash session, paste the four saved assignments into a fresh Bash terminal. Run `cat "$DNSLAB_DIR/docker-id"`. Run Cleanup only if the printed ID matches the saved `DNSLAB_DOCKER_ID`. If Docker has switched daemons, switch back first. Move any extra files out of the directory and retry Cleanup.
 
 ---
 

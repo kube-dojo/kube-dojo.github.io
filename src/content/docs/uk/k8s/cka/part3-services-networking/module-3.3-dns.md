@@ -285,7 +285,7 @@ dig +short SRV _http._tcp.web-svc.default.svc.cluster.local
 # 0 50 8080 10-244-0-8.web-svc.default.svc.cluster.local.
 ```
 
-Сервіс ExternalName не має ні селектора, ні ClusterIP. CoreDNS повертає запис CNAME зі значенням `externalName`. Команда `kubectl create service externalname billing --external-name billing.example.com --dry-run=client -o yaml` показує опис сервісу без створення. Після створення сервісу ім’я `billing.<namespace>.svc.cluster.local` стане псевдонімом для `billing.example.com`. Ніщо не виконує проксі-переспрямування трафіку: клієнт під'єднується до того, у що розв'яжеться ціль CNAME, а перевірки TLS або заголовка HTTP `Host` бачать ім'я, яке використав клієнт.
+Сервіс ExternalName не має ні селектора, ні ClusterIP. CoreDNS повертає запис CNAME зі значенням `externalName`. Команда `kubectl create service externalname billing --external-name billing.example.com --dry-run=client -o yaml` показує опис Сервісу без створення. Після створення Сервісу ім'я `billing.<namespace>.svc.cluster.local` стане псевдонімом для `billing.example.com`. Ніщо не виконує проксі-переспрямування трафіку: клієнт під'єднується до того, у що розв'яжеться ціль CNAME, а перевірки TLS або заголовка HTTP `Host` бачать ім'я, яке використав клієнт.
 
 | Форма імені | Приклад | Найкраще застосування | Операційний ризик |
 |-----------|---------|----------|------------------|
@@ -534,7 +534,7 @@ kubectl describe clusterrole system:coredns
 
 ```bash
 # Create a debug Pod with dig, nslookup, host, and curl (the documented dnsutils image).
-kubectl run dnsutils --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --restart=Never --dry-run=client -o yaml  # Для перевірок потрібен наявний Pod dnsutils.
+kubectl run dnsutils --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --restart=Never --dry-run=client -o yaml  # Для перевірок потрібен наявний pod/dnsutils.
 
 # Wait for the Pod to be ready.
 kubectl wait --for=condition=Ready pod/dnsutils --timeout=60s
@@ -867,53 +867,62 @@ Start with the failing name
 
 Вам знадобиться Docker із запущеним демоном, kind v0.33.0 та клієнт `kubectl` версії від 1.36 до 1.38, що тримає його в межах допустимого відхилення в одну мінорну версію від образу ноди Kubernetes 1.37. Використовуйте одну сесію Bash для всієї вправи. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Відкрийте для вправи новий термінал Bash і закрийте його після прибирання. Блок спершу відмовляється запускатися, якщо ця оболонка вже зберігає дані про лабораторний кластер, тож повторне налаштування не перезапише імена першого запуску. Він перевіряє мінорну версію клієнта `kubectl` і зупиняється поза діапазоном 1.36–1.38, а також перевіряє, чи відповідає Docker. Далі створює приватний порожній каталог через `mktemp -d` і формує назву кластера з випадкового суфікса цього каталогу. Якщо назву вже зайнято, kind зупиниться. Блок створює кластер через провайдер Docker із образу `kindest/node:v1.37.0`, зафіксованого за дайджестом (тим самим, який публікують примітки до релізу kind v0.33.0 і який зафіксовано в `docs/pins/kubernetes.yaml`), та записує kubeconfig кластера лише в каталог цього запуску, не змінюючи ваш звичайний kubeconfig. <!-- exam-version-literal: example 1.36 1.38 -->
+Відкрийте для вправи новий термінал Bash і закрийте його після прибирання. Блок спершу відмовляється запускатися, якщо ця оболонка вже зберігає дані про лабораторний кластер, тож повторне налаштування не перезапише імена першого запуску. Він перевіряє мінорну версію клієнта `kubectl` і зупиняється поза діапазоном 1.36–1.38, а також перевіряє, чи відповідає Docker. Далі створює приватний порожній каталог через `mktemp -d` і формує назву кластера з випадкового суфікса цього каталогу. Перед створенням кластера блок записує ідентифікатор демона Docker у файл `docker-id` у цьому каталозі. Якщо назву вже зайнято, kind зупиниться. Блок створює кластер через провайдер Docker із образу `kindest/node:v1.37.0`, зафіксованого за дайджестом (тим самим, який публікують примітки до релізу kind v0.33.0 і який зафіксовано в `docs/pins/kubernetes.yaml`), та записує kubeconfig кластера лише в каталог цього запуску, не змінюючи ваш звичайний kubeconfig. <!-- exam-version-literal: example 1.36 1.38 -->
 
-Блок визначає дві допоміжні функції. `dnslab` запускає `kubectl` із kubeconfig цього запуску, контекстом `kind-<cluster name>` і каталогом кешу `kubectl` усередині каталогу запуску під час кожного виклику, тож кеші discovery та HTTP для цього кластера ніколи не потрапляють у ваш домашній каталог; кожне завдання вказує свій простір імен через `--namespace`. `dnslab_until <seconds> is|not <value> <command...>` повторює команду кожні 5 секунд, доки перевірка не пройде або не спливе час. `is` проходить лише тоді, коли команда повертає код 0 і її вивід точно дорівнює значенню; `not` проходить лише тоді, коли команда повертає код 0 і її вивід не містить цього значення. Невдала команда — наприклад `exec` у видалений Под або `dig` без відповіді — ніколи не пройде жодну з перевірок.
+Блок визначає три допоміжні функції. У завданні 7 `dnslab_must_fail` перевіряє, чи команда `diff` завершилася з ненульовим кодом і чи є у виводі `legacy-api.internal`. `dnslab` запускає `kubectl` із kubeconfig цього запуску, контекстом `kind-<cluster name>` і каталогом кешу `kubectl` усередині каталогу запуску під час кожного виклику, тож кеші discovery та HTTP для цього кластера ніколи не потрапляють у ваш домашній каталог; кожне завдання вказує свій простір імен через `--namespace`. `dnslab_until <seconds> is|not <value> <command...>` повторює команду кожні 5 секунд, доки перевірка не пройде або не спливе час. `is` проходить лише тоді, коли команда повертає код 0 і її вивід точно дорівнює значенню; `not` проходить лише тоді, коли команда повертає код 0 і її вивід не містить цього значення. Невдала команда — наприклад `exec` у видалений Под або `dig` без відповіді — ніколи не пройде жодну з перевірок.
 
 ```bash
 dnslab() {
-  [[ -n ${DNSLAB_CREATED:-} && $DNSLAB_CREATED == "$DNSLAB_CLUSTER" ]] || { echo "Run Setup first." >&2; return 1; }
-  command kubectl --kubeconfig "${DNSLAB_DIR:?run the Setup block first}/kubeconfig" \
+  [[ -n ${DNSLAB_CREATED:-} && $DNSLAB_CREATED == "$DNSLAB_CLUSTER" ]] || { echo "Спершу виконайте блок «Налаштування»." >&2; return 1; }
+  command kubectl --kubeconfig "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/kubeconfig" \
     --cache-dir "$DNSLAB_DIR/cache" \
-    --context "kind-${DNSLAB_CLUSTER:?run the Setup block first}" "$@"
+    --context "kind-${DNSLAB_CLUSTER:?спершу виконайте блок «Налаштування»}" "$@"
 }
 dnslab_until() {  # usage: dnslab_until <seconds> is|not <value> <command...>
   local limit=$1 mode=$2 want=$3 out rc waited=0
   shift 3
   while :; do
-    out=$("$@")
-    rc=$?
+    rc=0
+    out=$("$@") || rc=$?
     if [[ $rc -eq 0 && ( ( $mode == is && $out == "$want" ) || ( $mode == not && $out != *"$want"* ) ) ]]; then
-      echo "PASS ($mode '$want') after ${waited}s: $*"
+      echo "PASS ($mode '$want') через ${waited} секунд — $*"
       return 0
     fi
     if (( waited >= limit )); then
-      echo "FAIL: expected output that $mode '$want', got exit $rc and output '$out': $*" >&2
+      echo "FAIL: умова $mode '$want' не виконана. Код виходу $rc, вивід '$out' — $*" >&2
       return 1
     fi
     sleep 5
     waited=$((waited + 5))
   done
 }
+dnslab_must_fail() {  # usage: dnslab_must_fail '<text the error must contain>' <command...>
+  local out
+  if out=$("${@:2}" 2>&1); then
+    printf 'UNEXPECTED: команда завершилася успішно.\n%s\n' "$out" >&2
+    return 1
+  elif [[ $out != *"$1"* ]]; then
+    printf 'UNEXPECTED: у повідомленні про помилку немає «%s».\n%s\n' "$1" "$out" >&2
+    return 1
+  fi
+  printf 'Очікувана помилка — %s\n' "$out"
+}
 dnslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${DNSLAB_CREATED:-} || -n ${DNSLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${DNSLAB_CLUSTER:-unknown}'; run dnslab_cleanup first." >&2
-  false
+  echo "У цьому терміналі вже є кластер «${DNSLAB_CLUSTER:-невідомий}». Спершу виконайте dnslab_cleanup." >&2; false
 elif [[ -z $dnslab_minor || $dnslab_minor -lt 36 || $dnslab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${dnslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
-  false
+  echo "Мінорна версія клієнта kubectl (${dnslab_minor:-невідома}) поза межами 36–38. Установіть сумісну версію." >&2; false
 elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
-  false
-elif ! DNSLAB_DOCKER_ID=$(docker info --format '{{.ID}}') || [[ -z $DNSLAB_DOCKER_ID ]]; then
-  echo 'Missing Docker daemon ID.' >&2; false
+  echo 'Спершу запустіть демон Docker.' >&2; false
+elif ! DNSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $DNSLAB_DOCKER_ID ]]; then
+  echo 'Docker не надав ідентифікатора демона. Без нього прибирання неможливе.' >&2
+  unset DNSLAB_DOCKER_ID; false
 else
   DNSLAB_DIR=$(mktemp -d /tmp/cka-dnslab.XXXXXXXX) &&
     DNSLAB_CLUSTER=cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id" &&
+    : "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}" && printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id" &&
     printf 'DNSLAB_DIR=%s\nDNSLAB_CLUSTER=%s\nDNSLAB_DOCKER_ID=%s\n' "$DNSLAB_DIR" "$DNSLAB_CLUSTER" "$DNSLAB_DOCKER_ID" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${DNSLAB_CLUSTER:?run Setup first}" \
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${DNSLAB_CLUSTER:?спершу виконайте блок «Налаштування»}" \
       --kubeconfig "$DNSLAB_DIR/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     DNSLAB_CREATED=$DNSLAB_CLUSTER &&
@@ -1102,32 +1111,32 @@ dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster
 ```bash
 dnslab_corefile() {  # usage: dnslab_corefile <Corefile path>
   dnslab --namespace kube-system create configmap coredns --from-file=Corefile="$1" \
-    --dry-run=client -o yaml > "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" &&
+    --dry-run=client -o yaml > "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/coredns-configmap.yaml" &&
     dnslab --namespace kube-system replace -f "$DNSLAB_DIR/coredns-configmap.yaml"
 }
-if [[ ! -e "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]]; then
-  dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
+if [[ ! -e "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/Corefile.before" ]]; then
+  dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/Corefile.live" &&
   grep -qx ' *ready' "$DNSLAB_DIR/Corefile.live" &&
-  mv -n "${DNSLAB_DIR:?run Setup first}/Corefile.live" "$DNSLAB_DIR/Corefile.before"
+  mv -n "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/Corefile.live" "$DNSLAB_DIR/Corefile.before"
 fi &&
   grep -qx ' *ready' "$DNSLAB_DIR/Corefile.before" &&
   awk '{ print } /^ *ready$/ { print "    hosts {"; print "       10.0.5.100 legacy-api.internal"; print "       fallthrough"; print "    }" }' \
-    "$DNSLAB_DIR/Corefile.before" > "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
-  { diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" || [[ $? == 1 ]]; } &&
+    "$DNSLAB_DIR/Corefile.before" > "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/Corefile.new" &&
+  dnslab_must_fail 'legacy-api.internal' diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" &&
   dnslab_corefile "$DNSLAB_DIR/Corefile.new" &&
 dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
 ( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
-    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
+    { echo 'FAIL: не вдалося прочитати кількість реплік Deployment coredns' >&2; exit 1; }
   [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
-    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
+    { echo "FAIL: кількість реплік Deployment coredns має бути додатною. Отримано «${dnslab_want}»" >&2; exit 1; }
   dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
     -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
-    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
+    { echo 'FAIL: не вдалося отримати список для CoreDNS за міткою k8s-app=kube-dns' >&2; exit 1; }
   set -f -- $dnslab_pods
   [[ $# -eq $dnslab_want ]] ||
-    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
+    { echo "FAIL: очікувана кількість реплік CoreDNS — $dnslab_want, знайдено $#" >&2; exit 1; }
   for dnslab_pod; do
-    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
+    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} ще не має значення .status.podIP" >&2; exit 1; }
     dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
   done ) &&
 dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
@@ -1141,28 +1150,28 @@ dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 ```bash
 dnslab_corefile "$DNSLAB_DIR/Corefile.before" &&
   dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' \
-    > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
+    > "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/Corefile.live" &&
   diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" &&
-  echo 'coredns ConfigMap matches the saved Corefile'
+  echo 'ConfigMap coredns відповідає збереженому файлу Corefile' &&
 dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
 ( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
-    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
+    { echo 'FAIL: не вдалося прочитати кількість реплік Deployment coredns' >&2; exit 1; }
   [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
-    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
+    { echo "FAIL: кількість реплік Deployment coredns має бути додатною. Отримано «${dnslab_want}»" >&2; exit 1; }
   dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
     -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
-    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
+    { echo 'FAIL: не вдалося отримати список для CoreDNS за міткою k8s-app=kube-dns' >&2; exit 1; }
   set -f -- $dnslab_pods
   [[ $# -eq $dnslab_want ]] ||
-    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
+    { echo "FAIL: очікувана кількість реплік CoreDNS — $dnslab_want, знайдено $#" >&2; exit 1; }
   for dnslab_pod; do
-    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
+    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} ще не має значення .status.podIP" >&2; exit 1; }
     dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
   done ) &&
 dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
 ```
 
-Очікувані результати: `configmap/coredns replaced`, порожній вивід `diff` і рядок `coredns ConfigMap matches the saved Corefile`. Перше очікування проходить, щойно репліка CoreDNS, яка відповіла, перезавантажить початковий Corefile і `legacy-api.internal` перестане повертати `10.0.5.100`; тоді ім'я йде до вищих резолверів, які відповідають, що воно не існує, тому `dig` нічого не виводить. Потім блок у дужках звертається до кожного Пода CoreDNS напряму й друкує по одному рядку `PASS` для кожного Пода, щойно той перестане повертати `10.0.5.100`, тож репліка, яка ще не перезавантажилася, не сховається за тією, що вже перезавантажилася. Под зі старим Corefile відповідає на це ім'я зі свого блоку `hosts`, тому будь-яка інша відповідь, порожній `NXDOMAIN` від вищого резолвера чи `SERVFAIL` від плагіна `forward`, показує, що Под уже не має цього запису. Якщо хост Docker не має робочого вищого DNS, `dig` може завершитися тайм-аутом, перше очікування виведе `FAIL` із кодом виходу 9, і ланцюжок на цьому зупиниться. Відновлення все одно може бути правильним, але без вищого DNS ця лабораторна робота не може довести його для кожної репліки: перевірка через API вище доводить збережений Corefile, а останній рядок `Running configuration SHA512` у `dnslab --namespace kube-system logs <pod>` для кожного Пода є лише ознакою, бо репліка, яка перезапустилася, записує той Corefile, з яким вона запустилася. Виконайте останній рядок окремо, щоб довести, що імена Сервісів і далі розв'язуються, і зафіксуйте, що відновлення в DNS не доведено. Останнє очікування доводить, що імена Сервісів і далі розв'язуються після відновлення.
+Очікувані результати: `configmap/coredns replaced`, порожній вивід `diff` і рядок `ConfigMap coredns відповідає збереженому файлу Corefile`. Перше очікування проходить, щойно репліка CoreDNS, яка відповіла, перезавантажить початковий Corefile і `legacy-api.internal` перестане повертати `10.0.5.100`; тоді ім'я йде до вищих резолверів, які відповідають, що воно не існує, тому `dig` нічого не виводить. Потім блок у дужках звертається до кожного Пода CoreDNS напряму й друкує по одному рядку `PASS` для кожного Пода, щойно той перестане повертати `10.0.5.100`, тож репліка, яка ще не перезавантажилася, не сховається за тією, що вже перезавантажилася. Под зі старим Corefile відповідає на це ім'я зі свого блоку `hosts`, тому будь-яка інша відповідь, порожній `NXDOMAIN` від вищого резолвера чи `SERVFAIL` від плагіна `forward`, показує, що Под уже не має цього запису. Якщо хост Docker не має робочого вищого DNS, `dig` може завершитися тайм-аутом, перше очікування виведе `FAIL` із кодом виходу 9, і ланцюжок на цьому зупиниться. Відновлення все одно може бути правильним, але без вищого DNS ця лабораторна робота не може довести його для кожної репліки: перевірка через API вище доводить збережений Corefile, а останній рядок `Running configuration SHA512` у `dnslab --namespace kube-system logs <pod>` для кожного Пода є лише ознакою, бо репліка, яка перезапустилася, записує той Corefile, з яким вона запустилася. Виконайте останній рядок окремо, щоб довести, що імена Сервісів і далі розв'язуються, і зафіксуйте, що відновлення в DNS не доведено. Останнє очікування доводить, що імена Сервісів і далі розв'язуються після відновлення.
 
 **Картка A: Успішне розв'язання `kubernetes.default.svc.cluster.local` доводить, що `example.com` також розв'яжеться.** Слухач бачить один успішний пошук у кластері й припускає, що кожне зовнішнє ім'я йде тим самим робочим шляхом DNS.
 
@@ -1241,34 +1250,41 @@ dnslab --namespace dns-other run probe --rm -i --restart=Never \
 
 ```bash
 dnslab_cleanup() {
-  local clusters
-  local daemon
+  local clusters daemon recorded extra
   [[ ${DNSLAB_CREATED:-} == "$DNSLAB_CLUSTER" && -n ${DNSLAB_CLUSTER:-} && -d ${DNSLAB_DIR:-} && -n ${DNSLAB_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
+    echo 'У цьому сеансі кластер не створено. Нічого не видалено.' >&2; return 1;
   }
-  [[ $DNSLAB_DIR =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ && $DNSLAB_CLUSTER == "cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" &&
-     $(<"$DNSLAB_DIR/docker-id") == "$DNSLAB_DOCKER_ID" ]] &&
-    daemon=$(docker info --format '{{.ID}}') && [[ $daemon == "$DNSLAB_DOCKER_ID" ]] ||
-    { echo 'Check the run directory, cluster name and Docker daemon.' >&2; return 1; }
-  : "${DNSLAB_CREATED:?run Setup first}" && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DNSLAB_CLUSTER" --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" || return
+  if [[ ! $DNSLAB_DIR =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ ||
+    $DNSLAB_CLUSTER != "cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "Каталог $DNSLAB_DIR і назва кластера $DNSLAB_CLUSTER не відповідають одне одному. Нічого не видалено." >&2; return 1
+  fi
+  if ! recorded=$(<"$DNSLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$DNSLAB_DOCKER_ID" ]]; then
+    echo "Немає запису в $DNSLAB_DIR/docker-id або він не збігається з DNSLAB_DOCKER_ID. Нічого не видалено." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Демон Docker ($recorded) не відповідає. Перевірте, який демон вибрано, і повторіть dnslab_cleanup." >&2; return 1
+  fi
+  : "${DNSLAB_CREATED:?спершу виконайте блок «Налаштування»}" && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DNSLAB_CLUSTER" --kubeconfig "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $DNSLAB_DIR until deletion of $DNSLAB_CLUSTER is confirmed." >&2; return 1
+    echo "Не вдалося отримати список кластерів kind. Каталог $DNSLAB_DIR збережено до підтвердження видалення $DNSLAB_CLUSTER." >&2; return 1
   fi
   if grep -qx -- "$DNSLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $DNSLAB_CLUSTER; run dnslab_cleanup again." >&2; return 1
+    echo "Кластер $DNSLAB_CLUSTER досі є в списку kind. Повторіть dnslab_cleanup." >&2; return 1
   fi
-  rm -rf -- "${DNSLAB_DIR:?run Setup first}/cache" &&
-    rm -f -- "${DNSLAB_DIR:?run Setup first}/kubeconfig" "$DNSLAB_DIR/web.yaml" "$DNSLAB_DIR/coredns-configmap.yaml" \
+  rm -rf -- "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/cache" &&
+    rm -f -- "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}/kubeconfig" "$DNSLAB_DIR/web.yaml" "$DNSLAB_DIR/coredns-configmap.yaml" \
       "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" "$DNSLAB_DIR/Corefile.live" &&
-    rm -- "${DNSLAB_DIR:?run Setup first}/docker-id" && rmdir -- "$DNSLAB_DIR" || { printf '%s\n' "$DNSLAB_DOCKER_ID" > "${DNSLAB_DIR:?run Setup first}/docker-id"; return 1; }
-  echo "Removed kind cluster $DNSLAB_CLUSTER and $DNSLAB_DIR."
-  unset DNSLAB_CREATED DNSLAB_CLUSTER DNSLAB_DIR dnslab_minor dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
-  unset -f dnslab dnslab_until dnslab_corefile
+    if ! extra=$(find "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Кластер видалено. Перевірте каталог $DNSLAB_DIR (${extra:-не вдалося прочитати каталог}), перенесіть зайві файли й повторіть блок «Прибирання»." >&2; return 1; fi && rm -f -- "$DNSLAB_DIR/docker-id" && rmdir -- "$DNSLAB_DIR" || { : "${DNSLAB_DIR:?спершу виконайте блок «Налаштування»}" && printf '%s\n' "$recorded" > "$DNSLAB_DIR/docker-id"; false; } || return
+  echo "Видалено кластер kind $DNSLAB_CLUSTER і каталог $DNSLAB_DIR."
+  unset DNSLAB_CREATED DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_minor dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
+  unset -f dnslab dnslab_must_fail dnslab_until dnslab_corefile
 }
-dnslab_cleanup
+if ! dnslab_cleanup; then
+  echo "Прибирання перервано. Змінні збережено. Усуньте причину помилки й повторіть блок «Прибирання»." >&2
+fi
 ```
 
-Очікуваний результат: kind виводить `Deleting cluster "cka-dnslab-..."`, а останній рядок повідомляє `Removed kind cluster cka-dnslab-<suffix> and /tmp/cka-dnslab.<suffix>.` Автоматичного прибирання при виході (EXIT) немає: переривання вправи не повинно тихо її видаляти. Видалення кластера також завершує всі простори імен, Поди, Сервіси та зміни Corefile, створені завданнями, бо вони існують лише всередині кластера цього запуску. Якщо сеанс перервався, введіть чотири збережені рядки в новому терміналі. Прочитайте запис командою `DNSLAB_DOCKER_ID=$(<"$DNSLAB_DIR/docker-id")`. Повторіть блок «Прибирання», лише якщо значення збігається зі збереженим. Якщо змінився демон Docker, поверніться до попереднього. Зайві файли перенесіть з каталогу й повторіть прибирання.
+Очікуваний результат: kind виводить `Deleting cluster "cka-dnslab-..."`, а останній рядок повідомляє `Видалено кластер kind cka-dnslab-<suffix> і каталог /tmp/cka-dnslab.<suffix>.` Автоматичного прибирання при виході (EXIT) немає: переривання вправи не повинно тихо її видаляти. Видалення кластера також завершує всі простори імен, Поди, Сервіси та зміни Corefile, створені завданнями, бо вони існують лише всередині кластера цього запуску. Якщо сеанс перервався, введіть чотири збережені рядки в новому терміналі. Виконайте `cat "$DNSLAB_DIR/docker-id"`. Запустіть блок «Прибирання», лише якщо виведений ідентифікатор збігається зі збереженим значенням `DNSLAB_DOCKER_ID`. Якщо змінився демон Docker, поверніться до попереднього. Зайві файли перенесіть з каталогу й повторіть прибирання.
 
 ---
 
