@@ -126,10 +126,7 @@ jobs:
           cd /opt/replay
           mount -o ro LABEL=cidata /mnt
           tar xzf /mnt/files.tgz
-          if ! command -v strace >/dev/null 2>&1 && ls /mnt/debs/*.deb >/dev/null 2>&1; then
-            dpkg -i /mnt/debs/*.deb
-            echo "strace_installed_offline=yes ($(strace -V | head -n 1))"
-          fi
+          command -v strace >/dev/null 2>&1
           mkdir -p .venv/bin
           ln -sf /usr/bin/python3 .venv/bin/python
           proof=scripts/labs/proofs/linux-4.1-kernel-hardening.json
@@ -259,11 +256,9 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get -qq update
           apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
-          mkdir -p debs/partial
-          apt-get install -d -y --no-install-recommends -o Dir::Cache::archives="$PWD/debs" strace >/dev/null || true
           echo 'instance-id: trial41-reboot' > meta-data
           printf 'version: 2\nethernets: {}\n' > network-config
-          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz debs=debs
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
           qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 10G
           qemu-system-x86_64 --version
           echo '=== Starting Boot 1 (KVM, 2 CPUs, 3072 MiB, no NIC) ==='
@@ -654,7 +649,7 @@ jobs:
               parts.append(f"echo '=== BLOCK L{line_no} ({sha16}, {len(stmts)} stmts) ==='\n")
               for s_idx, stmt in enumerate(stmts, 1):
                   first_code = next((ln.strip() for ln in stmt.splitlines() if ln.strip() and not ln.strip().startswith("#")), "")
-                  safe_preview = first_code.replace("'", "'\\''")[:90]
+                  safe_preview = first_code[:90].replace("'", "'\\''")
                   parts.append(f"echo '--- L{line_no} S{s_idx}: {safe_preview}'\n")
                   body = stmt if stmt.endswith("\n") else stmt + "\n"
                   parts.append(body)
