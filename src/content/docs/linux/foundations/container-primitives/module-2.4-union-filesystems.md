@@ -8,7 +8,7 @@ sidebar:
 lab:
   id: "linux-2.4-union-filesystems"
   url: "https://killercoda.com/kubedojo/scenario/linux-2.4-union-filesystems"
-  duration: "45-60 min"
+  duration: "40 min"
   difficulty: "intermediate"
   environment: "ubuntu"
 ---
@@ -76,7 +76,7 @@ With OverlayFS, each layer is a directory with files on the host. When several l
 
 ## OverlayFS: Four Directories
 
-[OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) is a union filesystem in the Linux kernel. [containerd](https://github.com/containerd/containerd/blob/main/docs/snapshotters/README.md) and [Docker](https://docs.docker.com/engine/storage/drivers/select-storage-driver/) use it by default. One mount has four parts:
+[OverlayFS](https://docs.kernel.org/filesystems/overlayfs.html) is a union filesystem in the Linux kernel. [containerd](https://github.com/containerd/containerd/blob/main/docs/snapshotters/README.md) and [Docker](https://docs.docker.com/engine/storage/drivers/select-storage-driver/) use it by default. containerd is a container runtime, a program that manages containers. [Docker Engine uses it](https://docs.docker.com/engine/daemon/alternative-runtimes/), and a Kubernetes node can use it too. One mount has four parts:
 
 | Option | Role |
 |--------|------|
@@ -115,7 +115,7 @@ cd "${DEMO:?set DEMO to the printed directory}" && {
 }
 ```
 
-The last part of the output looks like this. Your user name, the dates and the `total` can differ:
+The last part of the output looks like this. The user name, the permissions of the ordinary files, the dates and the `total` can differ:
 
 ```text
 == merged
@@ -195,7 +195,7 @@ New contents are not the only thing that starts a copy-up:
 | Overwrite it from the beginning, as `>` does | No old contents, because they are thrown away anyway |
 | Change it a second time | Nothing. The copy is already there |
 
-The row with `chmod` and `chown` matters in Dockerfiles. `RUN chown -R app /app` in its own step [stores the files that it changes a second time](https://docs.docker.com/engine/storage/drivers/#copying-makes-containers-efficient). `COPY --chown=app . /app` sets the owner when it stores the files, so this second copy is not needed.
+The row with `chmod` and `chown` matters in Dockerfiles. `RUN chown -R app /app` in its own step [stores the files that it changes a second time](https://docs.docker.com/engine/storage/drivers/#copying-makes-containers-efficient). `COPY --chown=app . /app` sets the owner when it stores the files, and `COPY --chmod=755 start.sh /app/` sets the permissions in the same way. So this second copy is not needed.
 
 There is an exception. XFS and Btrfs can share blocks between files. If the upper and the lower layer are on the same filesystem of this kind, OverlayFS [first asks the filesystem to share the blocks](https://github.com/torvalds/linux/blob/master/fs/overlayfs/copy_up.c) instead of copying them. The new file has its full size, but at first it uses the same blocks on the disk as the old one. ext4 does not offer this, so there the copy is a real one.
 
@@ -215,7 +215,7 @@ About 30 GB. The way the file is opened decides, not what follows. Opening for w
 
 ## Image Layers: The Past Stays
 
-An image is a list of layers. When you build one, `RUN`, `COPY` and `ADD` record what they changed in the filesystem [as a new layer](https://docs.docker.com/engine/storage/drivers/#images-and-layers). `ENV`, `CMD` and `LABEL` change only the settings of the image. The next instruction can add a layer. It can never change an earlier one.
+An image is a list of layers. When you build one, `RUN`, `COPY` and `ADD` record what they changed in the filesystem [as a new layer](https://docs.docker.com/engine/storage/drivers/#images-and-layers). `ENV`, `CMD`, `LABEL` and `USER` change only the settings of the image. The next instruction can add a layer. It can never change an earlier one.
 
 An image travels between machines as archives, and there a deletion is stored without a device file: as an empty file whose name is [the prefix `.wh.` plus the deleted name](https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts). The runtime turns it into an OverlayFS whiteout when it unpacks the layer.
 
@@ -316,7 +316,7 @@ When a build needs large tools that the result does not need, a [multi-stage bui
 |---|---|---|
 | Image layers | `docker pull`, `docker build` | `docker system df`, `docker history <image>` |
 | Writable layer | The application writes to a path without a volume | `docker ps -s` for the size, `docker diff <container>` for the paths |
-| Container log | The application writes to standard output | The size of the file that `docker inspect -f '{{.LogPath}}' <container>` names, and of older log files next to it |
+| Container log | The application writes to standard output or standard error | With the log driver `json-file`: the size of the file that `docker inspect -f '{{.LogPath}}' <container>` names, and of older log files next to it |
 | Volume | The application writes below a mount point | `docker system df -v` |
 | Deleted file that is still open | A process deletes a file and does not close it | The entries marked `(deleted)` in `/proc/<pid>/fd` |
 | Build cache | Every build | `docker system df` |
@@ -324,7 +324,7 @@ When a build needs large tools that the result does not need, a [multi-stage bui
 Four details save you from a wrong conclusion:
 
 - **`docker ps -s` prints two numbers.** `40MB (virtual 48MB)` means 40 MB in the writable layer. [The virtual size adds the image](https://docs.docker.com/engine/storage/drivers/#container-size-on-disk), and all containers of this image share that part. So the sum of the virtual sizes is too large.
-- **It does not count logs and volumes.** A container can show `0B` and still use a lot of disk space. Docker's default log driver `json-file` [has no size limit](https://docs.docker.com/engine/logging/drivers/json-file/) unless you set `max-size`. To prevent a full disk, Docker recommends [the `local` driver](https://docs.docker.com/engine/logging/configure/), which rotates its logs by default.
+- **It does not count logs and volumes.** A container can show `0B` and still use a lot of disk space. Docker's default log driver `json-file` [has no size limit](https://docs.docker.com/engine/logging/drivers/json-file/) unless you set `max-size`. At this size Docker starts a new log file, and `max-file` says how many files it keeps. To prevent a full disk, Docker recommends [the `local` driver](https://docs.docker.com/engine/logging/configure/), which rotates its logs by default.
 - **A deleted file keeps its space until the last process closes it.** [Only then is it really removed](https://man7.org/linux/man-pages/man2/unlink.2.html). `du` and `docker ps -s` add up the files that they find in a directory tree, so they miss it. `df` reports the free space of the whole filesystem, so there the space is still missing.
 - **One image can take more space than its layers.** The newer image store of Docker [keeps the compressed download as well as the unpacked files](https://docs.docker.com/engine/storage/containerd/#disk-space-usage).
 
@@ -360,13 +360,13 @@ docker rm -f "${BOX:?set BOX to the printed name}"
 
 ### What `prune` Removes, and What It Does Not
 
-`docker system prune` [removes stopped containers, unused networks, images without a name, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). With `-a` it also removes every image that no container uses and the whole build cache, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. The writable layer and the log of a running container stay, so it does not help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
+`docker system prune` [removes stopped containers, unused networks, dangling images, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). Dangling images have no name, and no container uses them. With `-a` it also removes every image that no container uses and the whole build cache, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. The writable layer and the log of a running container stay, so it does not help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
 
 ### The Same Places in Kubernetes
 
-On a Kubernetes node, a [container runtime](https://v1-35.docs.kubernetes.io/docs/concepts/containers/) such as containerd still stacks the layers. Kubernetes adds rules about how long data lives, and about which Pod has to leave when the disk is full:
+On a Kubernetes node, a [container runtime](https://v1-35.docs.kubernetes.io/docs/concepts/containers/) such as containerd still stacks the layers. Kubernetes runs containers in a [**Pod**](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/), a group of one or more containers with shared storage and network. An agent on each node, the [**kubelet**](https://v1-35.docs.kubernetes.io/docs/concepts/overview/components/), makes sure that they run. Kubernetes adds rules about how long data lives, and about which Pod has to leave when the disk is full:
 
-- **A restarted container starts with a clean state.** After a crash, [the kubelet restarts the container, and the files that it wrote before are lost](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/). An `emptyDir` volume survives a crash of the container. It is deleted when the Pod is removed from the node. A persistent volume can outlive the Pod. `docker restart` is different: it starts the same container again, and its writable layer stays.
+- **A restarted container starts with a clean state.** After a crash, [the kubelet restarts the container, and the files that it wrote before are lost](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/). An `emptyDir` is a volume that starts empty and belongs to one Pod. It survives a crash of the container. It is deleted when the Pod is removed from the node. A persistent volume can outlive the Pod. `docker restart` is different: it starts the same container again, and its writable layer stays.
 - **Logs, writable layers and `emptyDir` count together** as [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/). An `emptyDir` in memory counts as memory instead. The kubelet marks a Pod for eviction when it uses more than its limit for `ephemeral-storage`. Without limits, one Pod can use up the disk of the node, and then [other Pods may be evicted as well](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/).
 - **The kubelet rotates container logs**, [by default at 10 MiB and with 5 files](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation). These are the logs that containers write to standard output and standard error. A log file that the application writes inside the container is not one of them.
 
@@ -398,7 +398,7 @@ docker info --format '{{.Driver}}'
 
 ### Pattern: Decide per Path
 
-**Lesson advice.** Go through the paths that an application writes to, and give each one a home: writable layer, temporary volume or lasting volume. Write the list down next to the manifest. Later it tells you which data a restart may delete, and what a disk limit has to cover.
+**Lesson advice.** Go through the paths that an application writes to, and give each one a home: writable layer, temporary volume or lasting volume. Write the list down next to the configuration of the application. Later it tells you which data a restart may delete, and what a disk limit has to cover.
 
 ### Pattern: Make the Root Filesystem Read-Only
 
@@ -473,13 +473,17 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 <details>
 <summary>An application works on a developer's machine. In a container it stops at the start with <code>Invalid cross-device link</code>, when it renames its directory <code>plugins</code> to <code>plugins.old</code>. Both names are in the same directory. What happens, and what are two repairs?</summary>
 
-`plugins` came with the image, so it is in a lower layer. On this host OverlayFS does not rename such a directory, and that is the default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. The first repair is in the application: it can handle the error like `mv` does, copy the directory and delete the old one. The second repair is a volume for the directory above them, because a volume is not part of the overlay. Permissions are not the problem, so `chmod` or more privileges would not help.
+`plugins` came with the image, so it is in a lower layer. On this host OverlayFS does not rename such a directory, and that is the default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. Permissions are not the problem, so `chmod` or more privileges would not help.
+
+**Lesson advice.** The first repair is in the application: let it handle the error like `mv` does, copy the directory and delete the old one. The second repair is a volume for the directory above them, because a volume is not part of the overlay. An empty Docker volume gets a copy of the files that the image has at this path. A directory of the host or an `emptyDir` does not, so there you have to copy `plugins` yourself.
 </details>
 
 <details>
 <summary>An image has these last three steps: <code>COPY model.bin /srv/</code> with a file of 4 GB, <code>RUN chmod 644 /srv/model.bin</code>, and <code>USER app</code>. The image has more than 8 GB. Why, and how do you get rid of half of it?</summary>
 
-`chmod` changes only the mode, but the file is in a lower layer at that moment. The step copies the whole file up to change it, and the layer of this step contains all 4 GB again. `docker history` shows two steps with the same size. Set the mode when the file is stored: `COPY --chmod=644 model.bin /srv/`, and remove the `RUN` step. `USER` changes only settings and costs nothing.
+`chmod` changes only the mode, but the file is in a lower layer at that moment. The step copies the whole file up to change it, and the layer of this step contains all 4 GB again. `docker history` shows two steps with the same size. `USER` changes only settings and costs nothing.
+
+**Lesson advice.** Set the mode when the file is stored: `COPY --chmod=644 model.bin /srv/`, and remove the `RUN` step.
 </details>
 
 <details>
@@ -487,7 +491,7 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 
 These two commands do not show the container logs, nor files that were deleted and are still open. Docker's default log driver has no size limit. The space of a deleted file becomes free when the last process that has it open closes it or ends.
 
-**Lesson advice.** Look first at the size of the file in `LogPath` of each container. If one of them grows, set `max-size` and `max-file` for new containers, and ask why the application writes so much. If the logs are small, look for entries marked `(deleted)` in `/proc/<pid>/fd` of the container processes. Restart that process to free the space, and repair the application so that it closes its file. If neither explains it, the bytes may not belong to a container at all: `sudo du -xh --max-depth=2 /var` shows the sizes of the directories.
+**Lesson advice.** Look first at the size of the file in `LogPath` of each container. If one of them grows, replace that container with one that has the limits `max-size` and `max-file`. Set the limits for new containers too, and ask why the application writes so much. If the logs are small, look for entries marked `(deleted)` in `/proc/<pid>/fd` of the container processes. Restart that process to free the space, and repair the application so that it closes its file. If neither explains it, the bytes may not belong to a container at all: `sudo du -xh --max-depth=2 /var` shows the sizes of the directories.
 </details>
 
 <details>
@@ -499,7 +503,9 @@ Nobody touched the first step, and that is the cause. For `RUN`, Docker compares
 <details>
 <summary>A Pod stores its session files in <code>/var/lib/app</code> and has no volume. The container crashes, and the kubelet starts it again in the same Pod. Users have to log in again. A teammate says: "The Pod was never deleted, so this cannot be the storage." Is that right? What do you propose?</summary>
 
-It is not right. The files were in the writable layer, and this belongs to the container and not to the Pod. After the crash, the kubelet started the container with a clean state. An `emptyDir` mounted at `/var/lib/app` belongs to the Pod and survives a crash of the container. It does not survive when the Pod is deleted, for example by an update. If the sessions must survive that too, they need a persistent volume or a store outside the Pod.
+It is not right. The files were in the writable layer, and this belongs to the container and not to the Pod. After the crash, the kubelet started the container with a clean state. An `emptyDir` mounted at `/var/lib/app` belongs to the Pod and survives a crash of the container. It does not survive when the Pod is deleted, for example by an update.
+
+**Lesson advice.** Use an `emptyDir` if the sessions have to survive only a crash. If they must survive an update too, use a persistent volume or a store outside the Pod.
 </details>
 
 <details>
@@ -696,9 +702,9 @@ EOF
 ```
 </details>
 
-**Goal:** Find out for each container where its bytes are. Write the result into the file `grow/found`, one line per container in the form `a <place>`, in the order `a` to `d`, with one of the words `layer`, `log`, `volume` or `deleted`. Do not read the service script or the arguments of the containers. In a real incident there is no script that tells you.
+**Goal:** Find out for each container where its bytes are. Write the result into the file `grow/found`, one line per container in the form `a <place>`, in the order `a` to `d`, with one of the words `layer`, `log`, `volume` or `deleted`. While you search, do not read the service script or the arguments of the containers. In a real incident there is no script that tells you.
 
-Then free the space of all four with the smallest change that fits the place, and keep the volumes. For each one, say what must change so that it does not come back.
+Then free the space of all four with the smallest change that fits the place, and keep the volumes. If you replace a container, start the same command, and keep the name, the volume and the label `kubedojo.lab=$ID`. The script of the service is in the directory `grow`; mount it at `/service.sh`. For each one, say what must change so that it does not come back.
 
 <details>
 <summary>Hint 1: how to begin</summary>
@@ -784,9 +790,9 @@ diff "${LAB:?set LAB and ID first}/grow/found" "$LAB/grow/.where" && echo "all f
 for b in a b c d; do
   pid=$(docker inspect -f '{{.State.Pid}}' "${ID:?set LAB and ID first}-$b")
   upper=$(sudo findmnt --task "$pid" --mountpoint / -no OPTIONS | tr , '\n' | sed -n 's/^upperdir=//p')
-  log=$(docker inspect -f '{{.LogPath}}' "$ID-$b")
+  logs=$(docker info -f '{{.DockerRootDir}}')/containers/$(docker inspect -f '{{.Id}}' "$ID-$b")
   volume=$(docker volume inspect -f '{{.Mountpoint}}' "$ID-$b")
-  files=$(sudo du -sbc "$upper" "$(dirname "$log")" "$volume" | tail -n 1 | cut -f1)
+  files=$(sudo du -sbc "$upper" "$logs" "$volume" | tail -n 1 | cut -f1)
   open=$(sudo find "/proc/$pid/fd" -lname '*(deleted)' -exec stat -L -c %s {} + | sort -n | tail -n 1)
   bytes=$((files + ${open:-0}))
   if [ "$pid" -gt 0 ] && [ "$bytes" -lt 12000000 ]; then echo "$b: freed"; else echo "$b: still $bytes bytes, process $pid"; fi
@@ -837,7 +843,7 @@ In the container everything looks clean. `layers.py` shows what the image really
 docker save "overlay-lab:${ID##*.}-before" | python3 "${LAB:?set LAB and ID first}/layers.py" | awk '$1 > 0'
 ```
 
-**Goal:** Change the build so that all of this is true, and name the new image `overlay-lab:${ID##*.}-after`:
+**Goal:** Change the build so that all of this is true, name the new image `overlay-lab:${ID##*.}-after`, and give it the label `kubedojo.lab=$ID`, so that the clean-up finds it:
 
 1. The container prints the same line as before.
 2. Neither the tool nor `.env` is in any layer, and there is no whiteout for them either.
@@ -875,18 +881,19 @@ The new image does not change the old one, which still contains the password.
 **Lesson advice.** If the old image was ever pushed, change the password.
 </details>
 
-**Check:** the first block looks for leftovers in all layers. The second changes the application and looks at the cache.
+**Check:** the first block looks for leftovers in all layers. The second gives the application a new version number and looks at the cache.
 
 ```bash
-docker run --rm "overlay-lab:${ID##*.}-after" | grep -x 'version 1, locked: library 1.0' && docker save "overlay-lab:${ID##*.}-after" | python3 "${LAB:?set LAB and ID first}/layers.py" > "$LAB/files" && grep -q '/app/app.sh$' "$LAB/files" && ! grep -E 'tmp/(\.wh\.)?tool$|\.env$' "$LAB/files" && echo "no leftovers in any layer"
+docker run --rm "overlay-lab:${ID##*.}-after" | grep -Ex 'version [0-9]+, locked: library 1[.]0' && docker save "overlay-lab:${ID##*.}-after" | python3 "${LAB:?set LAB and ID first}/layers.py" > "$LAB/files" && grep -q '/app/app.sh$' "$LAB/files" && ! grep -E 'tmp/(\.wh\.)?tool$|\.env$' "$LAB/files" && echo "no leftovers in any layer"
 ```
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd image && {
-  sed -i 's/version 1/version 2/' app.sh
+  new="version $(date +%s%N)"
+  sed -i "s/version [0-9]*/$new/" app.sh
   docker build --progress=plain --label "kubedojo.lab=$ID" -t "overlay-lab:${ID##*.}-after" . > ../build.log 2>&1
   step=$(sed -n 's/^\(#[0-9]*\) \[.*RUN dd .*/\1/p' ../build.log | head -n 1)
-  grep -x "$step CACHED" ../build.log && docker run --rm "overlay-lab:${ID##*.}-after" | grep 'version 2' && echo "the installation came from the cache"
+  grep -x "$step CACHED" ../build.log && docker run --rm "overlay-lab:${ID##*.}-after" | grep "$new," && echo "the installation came from the cache"
 }
 ```
 
@@ -931,7 +938,7 @@ For A, compare the columns `ACTIVE` and `RECLAIMABLE`. For B, ask how long the d
 
 **A: refuse.** The bytes are in the writable layers of running containers, 71.3 GB, and `prune` does not touch those. `RECLAIMABLE` says it too: 0.4 GB in total. In exchange, the job could delete images and, on other nights, stopped containers that somebody may need. First command: `docker ps -s`, and then `docker diff` for the largest container. Propose a volume for the path that grows, or a repair in the application. What would change your mind: a large number under `RECLAIMABLE`. Then a clean-up helps, but only one for the row with that number.
 
-**B: refuse, and propose a volume.** The index is in the writable layer, and each restart of the container begins with a new one. An `emptyDir` at `/index` survives a crash of the container, and it is one small change to the Pod. In the image, the index would be as old as the build, although new documents arrive every hour. And each container that updates it would first copy it up. First command: `kubectl describe pod`, for the reason of the crash, because that is the real defect. What would change your mind: an index that changes only with a new version of the application and is only read. Then the image is a good place, because all containers share it.
+**B: refuse, and propose a volume.** The index is in the writable layer, and each restart of the container begins without it. An `emptyDir` at `/index` survives a crash of the container, and it is one small change to the Pod. In the image, the index would be as old as the build, although new documents arrive every hour. And each container that updates it would first copy it up. First command: `kubectl describe pod`. It shows the state of the containers and why the last one ended, and this crash is the real defect. What would change your mind: an index that changes only with a new version of the application and is only read. Then the image is a good place, because all containers share it.
 
 **C: refuse.** The key is in the layer of the step that copied it, and everybody who pulled the image has it. `ls` shows the merged tree and not the layers. The first action is not a build: revoke the key and replace it. Then build an image without it, with the file in `.dockerignore`, and remove the old image from the registry. First command: `docker save` with a look into all layers, as in Task 4. What would change your mind: the look shows that no layer ever contained the key, for example because the scan reported another image.
 </details>
@@ -990,7 +997,7 @@ The image `alpine:3.24` and the build cache stay, because other work on this mac
 - Docker commands: [`docker system prune`](https://docs.docker.com/reference/cli/docker/system/prune/), [`docker container ls`](https://docs.docker.com/reference/cli/docker/container/ls/), [`docker container diff`](https://docs.docker.com/reference/cli/docker/container/diff/), [the `json-file` log driver](https://docs.docker.com/engine/logging/drivers/json-file/), and [the log drivers and their defaults](https://docs.docker.com/engine/logging/configure/)
 - [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
 - [containerd: snapshotters](https://github.com/containerd/containerd/blob/main/docs/snapshotters/README.md)
-- Kubernetes 1.35: [containers and runtimes](https://v1-35.docs.kubernetes.io/docs/concepts/containers/), [read-only root filesystem](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/), [volumes](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/), [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/), [node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), and [log rotation](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation)
+- Kubernetes 1.35: [containers and runtimes](https://v1-35.docs.kubernetes.io/docs/concepts/containers/), [Pods](https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/), [the kubelet](https://v1-35.docs.kubernetes.io/docs/concepts/overview/components/), [read-only root filesystem](https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/), [volumes](https://v1-35.docs.kubernetes.io/docs/concepts/storage/volumes/), [local ephemeral storage](https://v1-35.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/), [node-pressure eviction](https://v1-35.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), and [log rotation](https://v1-35.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation)
 
 ## Next Module
 
