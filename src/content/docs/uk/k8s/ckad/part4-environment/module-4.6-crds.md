@@ -420,7 +420,7 @@ RBAC — це теж частина узгодження. Контролер м�
 
 Цей практичний приклад зберігає CRD `Website` з оригінального модуля, бо він достатньо малий, щоб дослідити його за один раз. Сенс не в тому, щоб побудувати оператор для вебсайтів; контролера в цій вправі немає. Сенс у тому, щоб побачити, як API-сервер приймає новий тип ресурсу, зберігає кастомні ресурси, розкриває ресурс через виявлення, підтримує `kubectl explain` та забезпечує дотримання межі між збереженим наміром та автоматизованою дією.
 
-Для вправи візьміть одноразовий навчальний кластер, де працюєте лише ви. Виконуйте всі команди в одному терміналі Bash. Задайте в `KUBECONFIG` абсолютний шлях до одного файлу для цього кластера (`export KUBECONFIG=...`). Не змінюйте контекст і простір імен (`default`). Після помилки або переривання зупиніться. Для повторної спроби візьміть новий кластер.
+Для вправи візьміть одноразовий навчальний кластер, де працюєте лише ви. Виконуйте всі команди в одному терміналі Bash. Задайте в `KUBECONFIG` абсолютний шлях до одного файлу для цього кластера (`export KUBECONFIG=...`). Не змінюйте контекст і простір імен (`default`). Після помилки або переривання зупиніться. Для повторної спроби візьміть новий кластер. Схема нового типу може з'явитися на кілька секунд пізніше, тому `explain46` робить до 16 спроб.
 
 ```bash
 ck46() {
@@ -434,6 +434,7 @@ create46() {
 delete46() {
   [[ -n ${2:-} ]] && ck46 delete --raw "$1" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$2"'"}}'
 }
+explain46() { local n; for n in {1..15}; do ck46 explain "$1" 2>/dev/null && return; sleep 2; done; ck46 explain "$1"; }
 ```
 
 Спершу створіть CRD та зачекайте, доки кінцева точка API не буде встановлена. Команда очікування не є декоративною. Без неї швидкий термінал може подати перший кастомний ресурс, перш ніж виявлення наздожене, видаючи заплутану помилку "no matches for kind", навіть якщо CRD щойно успішно застосовано.
@@ -473,7 +474,7 @@ EOF
 
 # Verify CRD created and API endpoint is established
 ) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com &&
-  ck46 get crd websites.example.com && site_ready=$site_uid
+  site_ready=$site_uid && ck46 get crd websites.example.com && explain46 websites >/dev/null
 ```
 
 Тепер створіть два кастомні ресурси. Вони будуть збережені API-сервером, бо CRD існує, а поля `spec` відповідають типам схеми. Жодного Деплойменту, Сервісу чи Інгресу не з'явиться, бо цей приклад навмисно не має контролера, що спостерігає за об'єктами `Website`. Ця відсутність корисна: вона змушує вас побачити, що CRD сам по собі робить, а чого — ні.
@@ -519,8 +520,7 @@ kubectl get ws my-blog -o yaml
 
 # Edit (using patch for non-interactive automation)
 # Rationale: CRDs do not support strategic merge patch (the default), so we must explicitly use --type=merge
-[[ -n ${blog_uid:-} && -n ${shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge \
-  -p '{"metadata":{"uid":"'"$blog_uid"'"},"spec":{"replicas":2}}'
+[[ -n ${blog_uid:-} && -n ${shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge -p '{"metadata":{"uid":"'"$blog_uid"'"},"spec":{"replicas":2}}'
 ```
 
 Нарешті, підтвердьте виявлення та видимість схеми. `kubectl api-resources` показує групу нового ресурсу, ознаку належності до простору імен, kind та короткі імена. Найбезпечніша звичка виявлення — зачекати, доки CRD стане встановленим, а потім повторювати `kubectl explain`, доки виявлення не зможе розв'язати кастомний ресурс. `kubectl explain` читає опубліковану схему й допомагає вам навігувати полями кастомного об'єкта, не залишаючи термінал.
@@ -676,7 +676,7 @@ CRD — це визначення API для кожного кастомного
 
 ## Практична вправа
 
-Для цієї вправи візьміть окремий навчальний кластер і виконайте блок із функціями `ck46`, `create46`, `delete46` з прикладу `Website`. Після видалення CRD зникають усі об'єкти цього типу в усіх просторах імен.
+CRD `websites.example.com` із прикладу залишився в кластері. Тому для цієї вправи візьміть інший навчальний кластер, задайте в `KUBECONFIG` шлях до його файлу й виконайте блок із функціями `ck46`, `create46`, `delete46`, `explain46` з прикладу `Website`. Після видалення CRD зникають усі об'єкти цього типу в усіх просторах імен.
 
 ### Підготовка
 
@@ -724,9 +724,9 @@ spec:
     - ws
 EOF
 
-) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com &&
-  ck46 api-resources --api-group=example.com &&
-  ck46 explain website.spec && lab_ready=$lab_uid
+) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com && lab_ready=$lab_uid &&
+  explain46 website.spec &&
+  ck46 api-resources --api-group=example.com
 ```
 </details>
 
@@ -853,10 +853,8 @@ spec:
     - bk
 EOF
 
-) && [[ -n $drill_uid ]] && {
-ck46 get crd backups.drill.example.com &&
+) && ck46 get crd backups.drill.example.com &&
 delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/backups.drill.example.com "$drill_uid"
-}
 ```
 
 ```bash
@@ -889,7 +887,7 @@ spec:
 EOF
 
 # Verify CRD is established
-) && [[ -n $drill_uid ]] && ck46 wait --for condition=established --timeout=60s crd/tasks.drill.example.com && {
+) && ck46 wait --for condition=established --timeout=60s crd/tasks.drill.example.com && explain46 tasks >/dev/null && {
 
 # Create CR
 task_uid=$(create46 <<'EOF'
@@ -944,15 +942,14 @@ spec:
 EOF
 
 # Verify CRD is established
-) && [[ -n $drill_uid ]] && ck46 wait --for condition=established --timeout=60s crd/configs.drill.example.com && {
+) && ck46 wait --for condition=established --timeout=60s crd/configs.drill.example.com &&
 
 # Use explain
-ck46 explain config &&
-ck46 explain config.spec &&
+explain46 config &&
+explain46 config.spec
 
 # Cleanup
 delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/configs.drill.example.com "$drill_uid"
-}
 ```
 </details>
 
@@ -998,7 +995,7 @@ spec:
 EOF
 
 # Verify CRD is established
-) && [[ -n $drill_uid ]] && ck46 wait --for condition=established --timeout=60s crd/caches.drill.example.com && {
+) && ck46 wait --for condition=established --timeout=60s crd/caches.drill.example.com && explain46 caches >/dev/null && {
 
 # 2. Try to apply an invalid CR (memoryLimit is a string instead of an integer)
 if validation=$(ck46 create --dry-run=server -f - 2>&1 <<'EOF'

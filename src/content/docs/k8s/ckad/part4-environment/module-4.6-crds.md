@@ -500,7 +500,7 @@ Exercise scenario: a teammate gives you a `KafkaTopic` manifest and says the ope
 
 This worked example uses a small `Website` CRD because it is small enough to inspect in one sitting. The point is not to build a website operator; there is no controller in this example. The point is to see the API server accept a new resource type, store custom resources, expose the resource through discovery, support `kubectl explain`, and enforce the boundary between stored intent and automated action. The hands-on exercise below runs the same steps, with checks, on a disposable cluster.
 
-Use one Bash session and a fresh disposable cluster that only you use. Export `KUBECONFIG` with the absolute path to its single kubeconfig file. Use the `default` namespace and keep the context fixed. Stop on any error or interruption and use a fresh cluster for another run. The later kind lab has its own setup.
+Use one Bash session and a fresh disposable cluster that only you use. Export `KUBECONFIG` with the absolute path to its single kubeconfig file. Use the `default` namespace and keep the context fixed. Stop on any error or interruption and use a fresh cluster for another run. The API server can publish a new type a few seconds late, so `explain46` tries `explain` up to 16 times. The later kind lab has its own setup.
 
 ```bash
 ck46() {
@@ -514,6 +514,7 @@ create46() {
 delete46() {
   [[ -n ${2:-} ]] && ck46 delete --raw "$1" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$2"'"}}'
 }
+explain46() { local n; for n in {1..15}; do ck46 explain "$1" 2>/dev/null && return; sleep 2; done; ck46 explain "$1"; }
 ```
 
 First create the CRD and wait until the API endpoint is established. The wait command is not decorative. Without it, a fast terminal can submit the first custom resource before discovery lists the new type, producing a confusing "no matches for kind" error even though the CRD was just applied successfully.
@@ -553,7 +554,7 @@ EOF
 
 # Verify CRD created and API endpoint is established
 ) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com &&
-  ck46 get crd websites.example.com && site_ready=$site_uid
+  site_ready=$site_uid && ck46 get crd websites.example.com && explain46 websites >/dev/null
 ```
 
 Now create two custom resources. They will be stored by the API server because the CRD exists and the `spec` fields match the schema types. No Deployment, Service, or Ingress appears, because this example deliberately has no controller watching `Website` objects. That absence is useful: it forces you to see what a CRD alone does and does not do.
@@ -598,8 +599,7 @@ kubectl describe website my-blog
 kubectl get ws my-blog -o yaml
 
 # Edit with a JSON merge patch (the default strategic merge patch is refused for custom resources)
-[[ -n ${blog_uid:-} && -n ${shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge \
-  -p '{"metadata":{"uid":"'"$blog_uid"'"},"spec":{"replicas":2}}'
+[[ -n ${blog_uid:-} && -n ${shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge -p '{"metadata":{"uid":"'"$blog_uid"'"},"spec":{"replicas":2}}'
 ```
 
 Finally, confirm discovery and schema visibility. `kubectl api-resources` shows the new resource group, namespaced status, kind, and short names, and it always asks the server, so it also refreshes `kubectl`'s discovery cache. `kubectl explain` reads the published schema and helps you navigate the custom object fields without leaving the terminal; if it cannot find the resource right after the CRD was created, repeat it once discovery lists `websites`.
