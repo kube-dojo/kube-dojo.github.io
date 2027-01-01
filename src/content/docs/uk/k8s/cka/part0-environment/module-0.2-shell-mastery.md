@@ -261,7 +261,7 @@ kubectl_whereami
 
 ## Імперативна генерація YAML та безпечне видалення
 
-Іспити з Kubernetes і реальне реагування на інциденти однаково винагороджують цикл «згенерувати — відредагувати — перевірити». Ручне написання повного маніфесту з порожнього файлу є повільним і схильним до помилок, бо відступи, версія API, розташування полів і форма об'єкта мають бути правильними одночасно. Імперативні команди `kubectl` можуть створити допустимий вихідний об'єкт, а `--dry-run=client -o yaml` дає змогу захопити цей об'єкт, не створюючи його. Після цього ви свідомо редагуєте результат і перевіряєте його перед застосуванням.
+Іспити з Kubernetes і реальне реагування на інциденти однаково винагороджують цикл «згенерувати — відредагувати — перевірити». Ручне написання повного маніфесту з порожнього файлу є повільним і схильним до помилок, бо відступи, версія API, розташування полів і форма об'єкта мають бути правильними одночасно. Імперативні команди `kubectl` можуть створити допустимий вихідний об'єкт, а `--dry-run=client -o yaml` дає змогу захопити цей об'єкт, не створюючи його. Після цього ви свідомо редагуєте результат і перевіряєте його перед застосуванням. Працюйте в новому порожньому каталозі, бо `>` без запитання замінює наявний файл із такою самою назвою.
 
 ```bash
 # Optional interactive variable for a focused shell session.
@@ -271,13 +271,16 @@ export do='--dry-run=client -o yaml'
 Ця змінна — зручність, а не вимога. Вона розгортається у два звичайні прапорці `kubectl`, тож ви маєте знати повну форму, навіть якщо інтерактивно користуєтеся короткою змінною. У спільній документації віддавайте перевагу повним прапорцям, коли важлива ясність; у персональному тренуванні на час змінна є прийнятною, якщо ви її відпрацювали і можете відновитися, коли вона не задана.
 
 ```bash
-# Generate a Pod manifest without creating the Pod.
+# Generate a Pod manifest in a new directory without creating the Pod.
+practice_dir=$(mktemp -d) && cd "$practice_dir" &&
 kubectl run nginx --image=nginx --dry-run=client -o yaml > pod.yaml
 ```
 
+Продовжуйте лише тоді, коли новий каталог створено: якщо `mktemp` або `cd` повідомляє про помилку, зупиніться. Команди нижче записують файли в поточний каталог.
+
 ```bash
 # The same idea using the optional interactive variable.
-kubectl run nginx --image=nginx $do > pod.yaml
+kubectl run nginx --image=nginx $do
 ```
 
 Деплойменти — поширене місце, де генерація заощаджує час, бо об'єкт має вкладені селектори, шаблони Подів та налаштування реплік. Згенерований YAML не завжди є остаточною відповіддю, але він дає вам допустиму структуру. Ви можете додати запити ресурсів, мітки, селектори вузлів, толерантності (tolerations) чи проби у правильному місці замість того, щоб будувати весь об'єкт з пам'яті.
@@ -426,7 +429,7 @@ kubectl config use-context prod<TAB>
 
 ```bash
 # YAML generation with the explicit flags.
-kubectl run nginx --image=nginx --dry-run=client -o yaml > nginx.yaml
+kubectl run nginx --image=nginx --dry-run=client -o yaml
 ```
 
 ```mermaid
@@ -662,19 +665,21 @@ kubectl config set-context --current --namespace=default
 
 ### Завдання 3: Згенеруйте та перевірте YAML
 
-Згенеруйте Под, Деплоймент, Сервіс, ConfigMap і Secret, використовуючи вивід `dry-run` на стороні клієнта. Перевірте файли, не створюючи живих ресурсів, потім огляньте принаймні один файл, щоб визначити, де ви додали б мітки, обмеження ресурсів чи селектори.
+Згенеруйте Под, Деплоймент, Сервіс, ConfigMap і Secret, використовуючи вивід `dry-run` на стороні клієнта. Почніть в іншому новому каталозі, щоб файли, які ви редагували раніше, залишилися без змін. Продовжуйте лише тоді, коли каталог створено: якщо `mktemp` або `cd` повідомляє про помилку, зупиніться. Перевірте файли, не створюючи живих ресурсів, потім огляньте принаймні один файл, щоб визначити, де ви додали б мітки, обмеження ресурсів чи селектори.
 
 ```bash
-kubectl run nginx --image=nginx $do > pod.yaml
-kubectl create deployment web --image=nginx --replicas=3 $do > deploy.yaml
-kubectl create service clusterip web --tcp=80:80 $do > svc.yaml
-kubectl create configmap app-config --from-literal=mode=practice $do > cm.yaml
-kubectl create secret generic app-secret --from-literal=password=demo-password $do > secret.yaml
-kubectl apply -f pod.yaml --dry-run=client
-kubectl apply -f deploy.yaml --dry-run=client
-kubectl apply -f svc.yaml --dry-run=client
-kubectl apply -f cm.yaml --dry-run=client
-kubectl apply -f secret.yaml --dry-run=client
+practice_dir=$(mktemp -d) && cd "$practice_dir" && {
+kubectl run nginx --image=nginx $do > practice-pod.yaml
+kubectl create deployment web --image=nginx --replicas=3 $do > practice-deploy.yaml
+kubectl create service clusterip web --tcp=80:80 $do > practice-svc.yaml
+kubectl create configmap app-config --from-literal=mode=practice $do > practice-cm.yaml
+kubectl create secret generic app-secret --from-literal=password=demo-password $do > practice-secret.yaml
+kubectl apply -f practice-pod.yaml --dry-run=client
+kubectl apply -f practice-deploy.yaml --dry-run=client
+kubectl apply -f practice-svc.yaml --dry-run=client
+kubectl apply -f practice-cm.yaml --dry-run=client
+kubectl apply -f practice-secret.yaml --dry-run=client
+}
 ```
 
 <details><summary>Розв'язання</summary>
@@ -688,9 +693,9 @@ kubectl apply -f secret.yaml --dry-run=client
 Використайте нешкідливу назву Пода зі своєї лабораторії або створіть одноразовий Под, якщо ваше середовище це дозволяє. Огляньте його перед видаленням, потім видаліть звичайно. Тренуйте негайне видалення лише на одноразових ресурсах і запишіть, чому примусове видалення було б або не було б прийнятним у цій ситуації.
 
 ```bash
-kubectl run delete-practice --image=nginx --restart=Never
-kubectl get po delete-practice -o wide
-kubectl describe po delete-practice
+kubectl run delete-practice --image=nginx --restart=Never &&
+kubectl get po delete-practice -o wide &&
+kubectl describe po delete-practice &&
 kubectl delete po delete-practice
 ```
 
@@ -721,11 +726,11 @@ kubectl get no
 
 ### Завдання 6: Приберіть практичні файли
 
-Видаляйте згенеровані YAML-файли лише після того, як ви їх перевірили й навчилися з їхньої структури. Прибирання є частиною майстерності роботи з оболонкою, бо воно не дає майбутнім переглядам каталогу та випадковим командам `kubectl apply -f .` включати застарілі практичні артефакти.
+Видаляйте YAML-файли із Завдання 3 лише після того, як ви їх перевірили й навчилися з їхньої структури. Спершу скопіюйте до власного каталогу ті файли, які хочете зберегти. Блок повертається до каталогу із Завдання 3 і нічого не видаляє, якщо в цьому терміналі такого каталогу немає. Прибирання є частиною майстерності роботи з оболонкою, бо воно не дає майбутнім переглядам каталогу та випадковим командам `kubectl apply -f .` включати застарілі практичні артефакти.
 
 ```bash
-ls -la *.yaml
-rm -f pod.yaml deploy.yaml svc.yaml cm.yaml secret.yaml
+cd "${practice_dir:?no practice directory}" && ls -la *.yaml &&
+rm -f practice-pod.yaml practice-deploy.yaml practice-svc.yaml practice-cm.yaml practice-secret.yaml
 ```
 
 <details><summary>Розв'язання</summary>
