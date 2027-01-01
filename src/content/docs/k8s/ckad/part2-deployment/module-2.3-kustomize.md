@@ -779,7 +779,9 @@ In `$kz_dir/demo/base`, create `Deployment/web-app` (1 replica, label/selector `
 <summary>Solution and checks</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/demo/base" && cd "$kz_dir/demo"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/demo/base"
+cd "$kz_dir/demo"
 cat << 'EOF' > base/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -825,7 +827,9 @@ In `$kz_dir/demo/overlays/dev/kustomization.yaml`, reference `../../base`, set `
 <summary>Solution and checks</summary>
 
 ```bash
-kz_ready && ( set -e; cd "$kz_dir/demo" && mkdir -p overlays/dev
+kz_ready && ( set -e
+cd "$kz_dir/demo"
+mkdir -p overlays/dev
 cat << 'EOF' > overlays/dev/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -854,7 +858,9 @@ In `$kz_dir/demo/overlays/prod/kustomization.yaml`, reference `../../base`, set 
 <summary>Solution and checks</summary>
 
 ```bash
-kz_ready && ( set -e; cd "$kz_dir/demo" && mkdir -p overlays/prod
+kz_ready && ( set -e
+cd "$kz_dir/demo"
+mkdir -p overlays/prod
 cat << 'EOF' > overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -889,28 +895,29 @@ Create `development` (with a guard), apply `overlays/dev/`, wait for rollout, an
 <summary>Solution and checks</summary>
 
 ```bash
-kz_ready && cd "$kz_dir/demo" && {
-dev_ns_created=false
-kubectl create namespace development && { dev_ns_created=true
-kubectl apply -k overlays/dev/
-kubectl rollout status deployment/dev-web-app -n development --timeout=180s
-kubectl get all -n development
-kubectl get configmaps -n development
-cm_before=$(kubectl get deployment dev-web-app -n development -o jsonpath='{.spec.template.spec.containers[0].envFrom[0].configMapRef.name}')
-echo "cm_before=$cm_before"
-kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG
-sed 's/DEBUG=true/DEBUG=false/' overlays/dev/kustomization.yaml > overlays/dev/kustomization.yaml.tmp && mv overlays/dev/kustomization.yaml.tmp overlays/dev/kustomization.yaml
-kubectl kustomize overlays/dev/ | grep -E 'name: dev-app-config-'
-kubectl apply -k overlays/dev/
-kubectl rollout status deployment/dev-web-app -n development --timeout=180s
-kubectl get configmaps -n development
-cm_after=$(kubectl get deployment dev-web-app -n development -o jsonpath='{.spec.template.spec.containers[0].envFrom[0].configMapRef.name}')
-echo "cm_after=$cm_after"
-test "$cm_before" != "$cm_after" && echo "hash changed: $cm_before -> $cm_after"
-kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG
-kubectl delete -k overlays/dev/
+kz_ready && cd "$kz_dir/demo" &&
+dev_ns_created=false &&
+kubectl create namespace development && dev_ns_created=true &&
+kubectl apply -k overlays/dev/ &&
+kubectl rollout status deployment/dev-web-app -n development --timeout=180s &&
+kubectl get all -n development &&
+kubectl get configmaps -n development &&
+cm_before=$(kubectl get deployment dev-web-app -n development -o jsonpath='{.spec.template.spec.containers[0].envFrom[0].configMapRef.name}') &&
+echo "cm_before=$cm_before" &&
+kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG &&
+sed 's/DEBUG=true/DEBUG=false/' overlays/dev/kustomization.yaml > overlays/dev/kustomization.yaml.tmp &&
+mv overlays/dev/kustomization.yaml.tmp overlays/dev/kustomization.yaml &&
+kubectl kustomize overlays/dev/ | grep -E 'name: dev-app-config-' &&
+kubectl apply -k overlays/dev/ &&
+kubectl rollout status deployment/dev-web-app -n development --timeout=180s &&
+kubectl get configmaps -n development &&
+cm_after=$(kubectl get deployment dev-web-app -n development -o jsonpath='{.spec.template.spec.containers[0].envFrom[0].configMapRef.name}') &&
+echo "cm_after=$cm_after" &&
+test "$cm_before" != "$cm_after" &&
+echo "hash changed: $cm_before -> $cm_after" &&
+kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG &&
+kubectl delete -k overlays/dev/ &&
 if [[ $dev_ns_created == true ]]; then kubectl delete namespace development; fi
-}; }
 ```
 
 Updating `DEBUG` generates a new 10-character hash, updates `configMapRef.name`, and triggers a rollout (`DEBUG=false`), while leaving the old ConfigMap available for rollbacks until cleanup.
@@ -929,7 +936,9 @@ In `$kz_dir/drill1`, deploy `Deployment/nginx` (`nginx:1.27-alpine`) into a guar
 <summary>Solution</summary>
 
 ```bash
-kz_ready && mkdir -p "$kz_dir/drill1" && cd "$kz_dir/drill1" && {
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill1"
+cd "$kz_dir/drill1"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -953,14 +962,15 @@ labels:
   includeTemplates: true
 EOF
 kubectl kustomize ./
-drill1_ns_created=false
-kubectl create namespace drill1-lab && { drill1_ns_created=true
-kubectl apply -k ./
-kubectl rollout status deployment/nginx -n drill1-lab --timeout=180s
-kubectl get deployments,pods -n drill1-lab -l environment=test
-kubectl delete -k ./
+) &&
+cd "$kz_dir/drill1" &&
+drill1_ns_created=false &&
+kubectl create namespace drill1-lab && drill1_ns_created=true &&
+kubectl apply -k ./ &&
+kubectl rollout status deployment/nginx -n drill1-lab --timeout=180s &&
+kubectl get deployments,pods -n drill1-lab -l environment=test &&
+kubectl delete -k ./ &&
 if [[ $drill1_ns_created == true ]]; then kubectl delete namespace drill1-lab; fi
-}; }
 ```
 
 </details>
@@ -973,7 +983,9 @@ In `$kz_dir/drill2`, override `Deployment/app`'s `nginx:1.19` image to tag `1.22
 <summary>Solution</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/drill2" && cd "$kz_dir/drill2"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill2"
+cd "$kz_dir/drill2"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1005,7 +1017,9 @@ In `$kz_dir/drill3`, wire `Deployment/app` to `app-config` via `envFrom` and gen
 <summary>Solution</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/drill3" && cd "$kz_dir/drill3"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill3"
+cd "$kz_dir/drill3"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1042,7 +1056,9 @@ In `$kz_dir/drill4`, patch `Deployment/web` (`replicas: 1`) inline to `replicas:
 <summary>Solution</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/drill4" && cd "$kz_dir/drill4"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill4"
+cd "$kz_dir/drill4"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1086,7 +1102,9 @@ In `$kz_dir/drill5`, transform `Deployment/app` with `namePrefix: staging-`, `na
 <summary>Solution</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/drill5" && cd "$kz_dir/drill5"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill5"
+cd "$kz_dir/drill5"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1123,7 +1141,9 @@ In `$kz_dir/drill6`, build `base/` (`Deployment/api`, `my-api:latest`, port 8080
 <summary>Solution</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/drill6"/{base,overlays/dev,overlays/prod} && cd "$kz_dir/drill6"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill6"/{base,overlays/dev,overlays/prod}
+cd "$kz_dir/drill6"
 cat << 'EOF' > base/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1164,8 +1184,10 @@ patches:
     metadata: { name: api }
     spec: { replicas: 3 }
 EOF
-echo "=== DEV ===" && kubectl kustomize overlays/dev/
-echo "=== PROD ===" && kubectl kustomize overlays/prod/
+echo "=== DEV ==="
+kubectl kustomize overlays/dev/
+echo "=== PROD ==="
+kubectl kustomize overlays/prod/
 )
 ```
 
@@ -1179,8 +1201,10 @@ Create placeholder `tls.crt` and `tls.key` in `$kz_dir/drill7` and `$kz_dir/dril
 <summary>Solution</summary>
 
 ```bash
-kz_ready && ( set -e; mkdir -p "$kz_dir/drill7" "$kz_dir/drill7-dup"
-printf 'placeholder-cert\n' > "$kz_dir/drill7/tls.crt" && printf 'placeholder-key\n' > "$kz_dir/drill7/tls.key"
+kz_ready && ( set -e
+mkdir -p "$kz_dir/drill7" "$kz_dir/drill7-dup"
+printf 'placeholder-cert\n' > "$kz_dir/drill7/tls.crt"
+printf 'placeholder-key\n' > "$kz_dir/drill7/tls.key"
 cp "$kz_dir/drill7/tls.crt" "$kz_dir/drill7/tls.key" "$kz_dir/drill7-dup/"
 cat << 'EOF' > "$kz_dir/drill7/kustomization.yaml"
 apiVersion: kustomize.config.k8s.io/v1beta1

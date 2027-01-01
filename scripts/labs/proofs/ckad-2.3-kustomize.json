@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.3-kustomize.md",
-  "page_sha256": "d8f09a0e32c7ca26ab8cf18a98f1f0e36e087e238d2dad9832a2588492c4b075",
+  "page_sha256": "8e8eba9895d3a83e29c0f1fb950c58688aaac2e830b5b7c297cee47b83ebe168",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -29,7 +29,7 @@
       "heading": "Part 1: Create the Base",
       "line": 782,
       "lang": "bash",
-      "sha256": "f640e119fe4f9eecfd242e56f03442498b7591b5ee3e11272543666528566381",
+      "sha256": "d6ff27fdbc71df88efb298867caea97fb3c9ac6b8281b2f0ba021af8df0c3550",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -46,9 +46,9 @@
     {
       "n": 3,
       "heading": "Part 2: Create the Dev Overlay",
-      "line": 828,
+      "line": 830,
       "lang": "bash",
-      "sha256": "46d09772b720a170c328167a04b78c11405098ef7c9843b3d0029a250dc29070",
+      "sha256": "0b856470fcd68fb7f281d5759860f3a11e60821095bd14b3bc02bc8886e969fd",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -66,9 +66,9 @@
     {
       "n": 4,
       "heading": "Part 3: Create the Prod Overlay",
-      "line": 857,
+      "line": 861,
       "lang": "bash",
-      "sha256": "f4a721fea41ef373213035994cd627778c23c738443ef3cb738bdacafa9077dc",
+      "sha256": "4db354005157f31bb60bdbeab73f4480a5cc6cdd5c70ce215aab006075f55b0b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -87,9 +87,9 @@
     {
       "n": 5,
       "heading": "Part 4: Apply Dev, Verify ConfigMap Consumption, and Trigger a Hash Rollout",
-      "line": 892,
+      "line": 898,
       "lang": "bash",
-      "sha256": "a906abbc51c797d88f3d1d614aba6a3577b580018eeda2fc8a8290a28997e7aa",
+      "sha256": "7259687838308fdf20e8f3ed156bb921d87081777d58cc549794d88a2c501a34",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -114,9 +114,9 @@
     {
       "n": 6,
       "heading": "Drill 1: Basic Kustomization (Target: 3 minutes)",
-      "line": 932,
+      "line": 939,
       "lang": "bash",
-      "sha256": "b1b1687a6ad020e42d02bfa31ff637127e834684a49804045cf3c46f7f99687c",
+      "sha256": "26a13faa972326928909d8589305d078087e89ed873d1184ebbd460cfb04baf6",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -136,9 +136,9 @@
     {
       "n": 7,
       "heading": "Drill 2: Image Override (Target: 2 minutes)",
-      "line": 976,
+      "line": 986,
       "lang": "bash",
-      "sha256": "fd22ed9c63d5b98983ebd92fb1c8e93db2d5773a0195e3621f846aee43176119",
+      "sha256": "3975a16df1cd2c1fb5e6e2e0153a72a17ba4f4482c2b4e355a2cf230878f6229",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -151,9 +151,9 @@
     {
       "n": 8,
       "heading": "Drill 3: ConfigMap Generator (Target: 3 minutes)",
-      "line": 1008,
+      "line": 1020,
       "lang": "bash",
-      "sha256": "1b17a060722f5125ce9ba3bf35e13aecea19aa787e578852ade0e19aee3b7562",
+      "sha256": "5fdc3a98f32586afa642b68398855680a6ec80201edabb070d8d2e04d785deaf",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -169,9 +169,9 @@
     {
       "n": 9,
       "heading": "Drill 4: Patches (Target: 4 minutes)",
-      "line": 1045,
+      "line": 1059,
       "lang": "bash",
-      "sha256": "1812b71e5cf0fa8c0cb5631859a9736cad59fccbb9c7336f420425dcd7636445",
+      "sha256": "38c6b02d86dfbc8839b5420011292bd25807f742bedebe1857675f61a7dad91c",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -186,9 +186,9 @@
     {
       "n": 10,
       "heading": "Drill 5: Name Prefix and Namespace (Target: 2 minutes)",
-      "line": 1089,
+      "line": 1105,
       "lang": "bash",
-      "sha256": "9c426320e821512da8e64b24078a6a634dfddece55de8ce7393f6227d5b356fb",
+      "sha256": "1bca3f0819538aec4f840532b3fb1865cb78a107a5243593befe319f842754dc",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -203,9 +203,9 @@
     {
       "n": 11,
       "heading": "Drill 6: Complete Overlay Scenario (Target: 6 minutes)",
-      "line": 1126,
+      "line": 1144,
       "lang": "bash",
-      "sha256": "ba8ab5926fbb76321707c8d5bcb51fe56d02fc3d1f8530f1fc78365031db8767",
+      "sha256": "dcf16a8259a910362bd44ed13f96c8ff37d29a76282658395d181ea40de654d0",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -226,9 +226,9 @@
     {
       "n": 12,
       "heading": "Drill 7: Multiple Secret Generators vs Duplicate Keys (Target: 2 minutes)",
-      "line": 1182,
+      "line": 1204,
       "lang": "bash",
-      "sha256": "8b33466be63b5876315a2954ff2922a5d6c12b3bc64a9ba06ed73921888b09cc",
+      "sha256": "b98d81a2111793351f8bb7456e1e28920b8874deee648625f69b436611383f81",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -245,7 +245,7 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 1218,
+      "line": 1242,
       "lang": "bash",
       "sha256": "e056f6487ceaec5b15976b50c4cffd37a42a796f5f5bbb29947fc47659d6194b",
       "statements": 3,
