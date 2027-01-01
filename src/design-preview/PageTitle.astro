@@ -8,10 +8,12 @@ import LabBanner from './LabBanner.astro';
 import { routes } from '#kubedojo-progress-routes';
 import LabProgressBar from './LabProgressBar.astro';
 import DailyBanner from '../components/DailyBanner.astro';
+import PageNoticeBanner from '../components/PageNoticeBanner.astro';
 import RevisionBanner from '../components/RevisionBanner.astro';
 import QaBanner from '../components/QaBanner.astro';
 import SectionHealthSummary from '../components/SectionHealthSummary.astro';
 import { resolveDailyBanner } from '../components/daily-banner';
+import { resolvePageNotice } from '../components/page-notice';
 import { labsOf, partByKey } from './course-data';
 import { segmentLabel } from '../data/curriculum-labels';
 const PAGE_TITLE_ID = '_top';
@@ -39,6 +41,10 @@ const dailyBanner = resolveDailyBanner({
   entryFilePath,
   isUk,
 });
+const pageNotice = resolvePageNotice({
+  pathname: Astro.url.pathname,
+  entryFilePath,
+});
 // Strip 'uk/' prefix from parts so breadcrumbs work the same way
 const rawParts = route.id.split('/').filter(Boolean);
 const parts = (rawParts[0] === 'uk') ? rawParts.slice(1) : rawParts;
@@ -61,6 +67,12 @@ const crumbs = parts.slice(0, -1).map((segment, i) => {
   </nav>
 )}
 <h1 id={PAGE_TITLE_ID} class="kd-title">{title}</h1>
+{pageNotice && (
+  <PageNoticeBanner
+    heading={pageNotice.heading}
+    paragraphs={pageNotice.paragraphs}
+  />
+)}
 {isCertificationIndex && <p><a href="/k8s/releases/">Kubernetes Release Radar</a></p>}
 
 {revisionPending && <RevisionBanner />}
