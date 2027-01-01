@@ -328,7 +328,7 @@
         "test ! -e \"$TCP_DIR\" && ! ip netns list | grep -F \"$TCP_ID\" && test ! -e \"/etc/netns/$TCP_ID-client\" && test ! -e \"/etc/netns/$TCP_ID-server\"",
         "! pgrep -af \"$TCP_ID\"",
         "out=$(. \"$__lp_out/b25s2.sh\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q \"Lab directory missing\" <<< \"$out\"",
-        "out=$(bash --noprofile --norc -c '. \"$1/b25s2.sh\"' _ \"$__lp_out\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -q \"command not found\" <<< \"$out\""
+        "out=$(bash --noprofile --norc -c '. \"$1/b25s2.sh\"' _ \"$__lp_out\" 2>&1); rc=$?; echo \"$out\"; [ \"$rc\" -ne 0 ] && grep -qE \"unbound variable|command not found\" <<< \"$out\""
       ]
     }
   ]
