@@ -708,10 +708,19 @@ You do not need to understand the script. It creates the four machines, connects
 
 ```bash frame="code"
 tcp_down() (
-  set -euo pipefail; tcp_lab
-  for m in client node1 node2 server; do if [[ -e $TCP_DIR/ns-$m ]]; then if [[ -e /run/netns/$TCP_ID-$m ]]; then tcp_lab sudo ip netns pids "$TCP_ID-$m" | tcp_lab xargs -r sudo kill 2>/dev/null || true; tcp_lab sudo ip netns delete "$TCP_ID-$m"; fi; tcp_lab rm -- "$TCP_DIR/ns-$m"; fi; done
-  for m in client server; do if [[ -e $TCP_DIR/etc-$m ]]; then tcp_lab sudo rm -rf -- "/etc/netns/$TCP_ID-${m:?}"; tcp_lab sudo test ! -e "/etc/netns/$TCP_ID-${m:?}" -a ! -L "/etc/netns/$TCP_ID-${m:?}"; tcp_lab rm -- "$TCP_DIR/etc-$m"; fi; done
-  if [[ -e $TCP_DIR/made-etc-netns ]]; then tcp_lab sudo rmdir /etc/netns 2>/dev/null || true; tcp_lab rm -f -- "$TCP_DIR/made-etc-netns"; fi
+  set -uo pipefail; tcp_lab && [[ ${TCP_ID:-} == tcpip-lab.???????? ]] || exit 1
+  for m in client node1 node2 server; do [[ -e $TCP_DIR/ns-$m ]] || continue
+    if tcp_lab sudo test -e "/run/netns/$TCP_ID-$m" -o -L "/run/netns/$TCP_ID-$m"; then
+      tcp_lab sudo ip netns pids "$TCP_ID-$m" | tcp_lab xargs -r sudo kill 2>/dev/null || true; tcp_lab sudo ip netns delete "$TCP_ID-$m" || exit 1
+    fi
+    tcp_lab sudo test ! -e "/run/netns/$TCP_ID-$m" -a ! -L "/run/netns/$TCP_ID-$m" && tcp_lab rm -- "$TCP_DIR/ns-$m" || exit 1
+  done
+  for m in client server; do [[ -e $TCP_DIR/etc-$m ]] || continue
+    tcp_lab sudo rm -rf -- "/etc/netns/$TCP_ID-$m" && tcp_lab sudo test ! -e "/etc/netns/$TCP_ID-$m" -a ! -L "/etc/netns/$TCP_ID-$m" && tcp_lab rm -- "$TCP_DIR/etc-$m" || exit 1
+  done
+  left=$(tcp_lab sudo sh -c 'for m in client node1 node2 server; do for p in "/run/netns/$1-$m" "/etc/netns/$1-$m"; do if [ -e "$p" ] || [ -L "$p" ]; then printf "%s\n" "$p"; fi; done; done' _ "$TCP_ID") || { echo "STOP: could not check remaining lab names; go back to your snapshot or a fresh practice machine." >&2; exit 1; }
+  if [[ -n $left ]]; then echo "STOP: unmarked lab names remain; go back to your snapshot or a fresh practice machine:" >&2; printf '%s\n' "$left" >&2; exit 1; fi
+  if [[ -e $TCP_DIR/made-etc-netns ]]; then tcp_lab sudo rmdir /etc/netns 2>/dev/null || true; tcp_lab rm -f -- "$TCP_DIR/made-etc-netns" || exit 1; fi
 )
 
 tcp_serve() {

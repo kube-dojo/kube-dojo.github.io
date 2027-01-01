@@ -1227,7 +1227,7 @@ elif kd_do true; then
 else false; fi
 ```
 
-If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user (or `kd-report.service` if Task 1 was interrupted before it was recorded). End it and run the block again, or go back to your snapshot. If a `cluster:` line or only `/srv/kd-lab` is still there, `kind` could not delete the cluster of Task 7: start Docker and run the block again. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
+If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user (or `kd-report.service` if Task 1 was interrupted before it was recorded). End it and run the block again, or go back to your snapshot. If a `cluster:` line is still there, `kind` could not delete the cluster of Task 7: start Docker and run the block again. If only `/srv/kd-lab` is still there, read the error above it, run the block again in the same terminal, or go back to your snapshot if the records inside `/srv/kd-lab` are missing. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
 
 ### Success Criteria
 
