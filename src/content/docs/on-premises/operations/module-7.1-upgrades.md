@@ -96,18 +96,20 @@ The control plane is the blast-radius center of every Kubernetes upgrade. On kub
 [etcd's Write-Ahead Log format can change between versions](https://etcd.io/docs/v3.6/op-guide/recovery/), and kubeadm bundles a compatible etcd version with each Kubernetes release. If you upgrade etcd and later discover a workload regression, downgrading the etcd binary alone does not rewind the on-disk state. The snapshot is your time machine.
 
 ```bash
-# ALWAYS back up etcd before ANY control plane upgrade
-ETCDCTL_API=3 etcdctl snapshot save /backup/etcd-pre-upgrade.db \
+# ALWAYS back up etcd and the static Pod manifests before ANY control plane upgrade
+BACKUP="/backup/pre-upgrade-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP" && cp /etc/kubernetes/manifests/*.yaml "$BACKUP/" &&
+etcdctl snapshot save "$BACKUP/etcd.db" \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
-  --key=/etc/kubernetes/pki/etcd/server.key
+  --key=/etc/kubernetes/pki/etcd/server.key &&
 
 # Verify the backup
-etcdutl snapshot status /backup/etcd-pre-upgrade.db --write-out=table
+etcdutl snapshot status "$BACKUP/etcd.db" --write-out=table && echo "Backup DONE: $BACKUP" || echo "Backup FAILED: do not upgrade"
 ```
 
-Run this on a control-plane node with valid client certificates, then copy the snapshot off-node. A backup that lives only on the server you are about to reboot is not a backup. For external etcd clusters, snapshot from a member with quorum healthy and store artifacts in object storage with versioning enabled.
+Run this as root on **every** control-plane node before you upgrade the first one, because each node has its own manifests. Write down the directory that each node prints, then copy it off-node. A backup that lives only on the server you are about to reboot is not a backup. For external etcd clusters, snapshot from a member with quorum healthy and store artifacts in object storage with versioning enabled.
 
 [kubeadm also writes automatic backups under `/etc/kubernetes/tmp/kubeadm-backup-etcd-*` and `kubeadm-backup-manifests-*` during upgrade](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/), but treat those as convenience copies, not your primary recovery path. They disappear when nodes are reimaged, and they are easy to overlook after a long upgrade weekend.
 
@@ -434,45 +436,37 @@ Rolling back a Kubernetes upgrade is harder than the upgrade itself. You must pl
 
 ### Control Plane Rollback
 
+kubeadm has no rollback command. You put the pre-upgrade snapshot, packages and manifests back yourself. The order matters: etcd must not run while its data is replaced, and no API server may run while any member is restored.
+
+This is the rollback for a cluster with stacked etcd whose workers still run 1.34. Use the [restore steps in Module 8.1](/on-premises/resilience/module-8.1-multi-site-dr/#restore-from-snapshot). Finish each step on **all** control-plane nodes before you begin the next one:
+
+1. On every node, set `BACKUP=` to the directory that the node printed before the upgrade.
+2. Choose the snapshot of **one** node and copy it to the others. Set `SNAPSHOT=` to that same file on every node.
+3. Run steps 1 and 2 of Module 8.1. They stop the control plane, wait until it has stopped, and restore every etcd member. They keep the old data.
+4. Point the package repository at `v1.34`, because each minor has its own. Then run the block below.
+5. Run steps 3 to 5 of Module 8.1. They start etcd, then the API servers, then the other parts.
+
 ```bash
-# kubeadm does NOT have a built-in rollback command
-# You must manually downgrade packages
-
-# Step 1: Install the previous kubeadm version
-apt-mark unhold kubeadm
-apt-get install -y kubeadm=1.34.6-1.1
-apt-mark hold kubeadm
-
-# Step 2: Downgrade kubelet and kubectl
-apt-mark unhold kubelet kubectl
-apt-get install -y kubelet=1.34.6-1.1 kubectl=1.34.6-1.1
-apt-mark hold kubelet kubectl
-systemctl daemon-reload
-systemctl restart kubelet
-
-# Step 3: Restore etcd from backup (if schema changed)
-# This is why you ALWAYS back up etcd before upgrading
-etcdutl snapshot restore /backup/etcd-pre-upgrade.db \
-  --data-dir /var/lib/etcd-restored \
-  --name $(hostname) \
-  --initial-cluster $(hostname)=https://$(hostname):2380 \
-  --initial-advertise-peer-urls https://$(hostname):2380
-
-# Step 4: Swap the etcd data directory
-mv /var/lib/etcd /var/lib/etcd-broken
-mv /var/lib/etcd-restored /var/lib/etcd
-
-# Step 5: Restore static pod manifests from pre-upgrade backup
-# Without this, the control plane containers will still run the newer images
-# Note: kubeadm cluster upgrades also create backups under /etc/kubernetes/tmp/kubeadm-backup-manifests-*
-cp /backup/manifests-pre-upgrade/* /etc/kubernetes/manifests/
-# Alternatively, use the automated backup:
-# cp /etc/kubernetes/tmp/kubeadm-backup-manifests-*/... /etc/kubernetes/manifests/
+# Put the 1.34 packages and manifests back while the control plane is stopped
+R=/var/lib/etcd-restore
+ls "$BACKUP"/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && grep kube-apiserver:v1.34 "$BACKUP/kube-apiserver.yaml" &&
+test -d $R/old && ls $R/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml && # steps 1 and 2 are done, step 3 is not
+apt-mark unhold kubeadm kubelet kubectl && apt-get update &&
+apt-get install -y --allow-downgrades kubeadm=1.34.6-1.1 kubelet=1.34.6-1.1 kubectl=1.34.6-1.1 &&
+apt-mark hold kubeadm kubelet kubectl && systemctl daemon-reload && systemctl restart kubelet &&
+mkdir $R/upgraded && mv $R/*.yaml $R/upgraded/ && cp "$BACKUP"/{kube-apiserver,etcd,kube-controller-manager,kube-scheduler}.yaml $R/ && echo "Rollback DONE" || echo "Rollback FAILED"
 ```
+
+If a node prints `FAILED`, do not run step 3 of Module 8.1 on any node. Correct the error and run the block again, or return to 1.35:
+
+1. Run "Way back 1" of Module 8.1 on every node.
+2. On each node that has `/var/lib/etcd-restore/upgraded`, run `cp /var/lib/etcd-restore/upgraded/*.yaml /var/lib/etcd-restore/`.
+3. Install the 1.35.3 packages again where the block replaced them.
+4. Run "Way back 2" of Module 8.1 on every node.
 
 > **Pause and predict**: You are about to upgrade your control plane. The etcd snapshot is your safety net. If you skip this step and the upgrade corrupts etcd's WAL format, what are your options for recovery?
 
-[Restoring etcd rewinds cluster state](https://etcd.io/docs/v3.6/op-guide/recovery/). Any objects created after the snapshot disappear. Controllers with cached informers may behave inconsistently until watches realign; for Kubernetes workloads, consider revision bump options documented in etcd recovery guides when restoring into a live fleet.
+[Restoring etcd rewinds cluster state](https://etcd.io/docs/v3.6/op-guide/recovery/). Any objects created after the snapshot disappear. Controllers with cached informers may behave inconsistently until watches realign; step 2 of Module 8.1 therefore uses the revision bump options of the etcd recovery guide.
 
 ### Quarterly etcd Restore Drill
 
@@ -781,7 +775,7 @@ Troubleshoot OS-level prerequisites before blaming hardware age. Kubernetes 1.35
 <details>
 <summary>4. You upgraded the control plane from 1.34 to 1.35 twenty minutes ago and must roll back due to a workload regression. etcd accepted writes on 1.35. What is the safe sequence?</summary>
 
-Stop apiservers from writing new state by moving static manifests out of `/etc/kubernetes/manifests/`. Restore etcd from the pre-upgrade snapshot with `etcdctl snapshot restore` or `etcdutl snapshot restore`, swap data directories, downgrade kubeadm/kubelet/kubectl packages to 1.34, restore manifests from `/etc/kubernetes/tmp/kubeadm-backup-manifests-*`, and restart kubelet. Accept that objects created in the last twenty minutes are lost. Rehearse this on staging quarterly.
+Move the static Pod manifests out of `/etc/kubernetes/manifests/` on every control-plane node, and wait until the API servers and etcd have stopped. Restore every etcd member from the same pre-upgrade snapshot into a new directory with `etcdutl snapshot restore`, then swap the data directories and keep the old one. Downgrade the kubeadm, kubelet and kubectl packages to 1.34 and take the manifests from the pre-upgrade backup. Start etcd on all nodes, then the API servers, then the other parts. Accept that objects created in the last twenty minutes are lost. Rehearse this on staging quarterly.
 </details>
 
 <details>
