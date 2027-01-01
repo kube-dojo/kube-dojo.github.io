@@ -11,10 +11,6 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[MEDIUM]` - Template-free customization for Kubernetes
 >
 > **Time to Complete**: 40-50 minutes
@@ -124,10 +120,10 @@ Command pattern (assumes `./my-app/` holds those files):
 kubectl kustomize ./my-app/
 
 # Apply the kustomization
-kubectl apply -k ./my-app/
+kubectl apply -k ./my-app/ --dry-run=client
 
 # Delete resources
-kubectl delete -k ./my-app/
+kubectl delete -k ./my-app/ --dry-run=client
 ```
 
 Previewing and applying are separate habits: `kubectl kustomize` prints rendered YAML locally, `kubectl apply -k` sends it to the API server, and `kubectl delete -k` deletes the rendered objects by identity. A bad path, missing resource file, or unmatched implicit strategic merge patch fails preview before the API server sees anything; an unmatched explicit patch `target` succeeds silently, so inspect the rendered fields.
@@ -489,8 +485,8 @@ kubectl kustomize overlays/dev/
 kubectl kustomize overlays/prod/
 
 # Apply dev and prod after verifying the rendered output and namespaces
-kubectl apply -k overlays/dev/
-kubectl apply -k overlays/prod/
+kubectl apply -k overlays/dev/ --dry-run=client
+kubectl apply -k overlays/prod/ --dry-run=client
 ```
 
 Apply the overlay rather than the base when environment changes are needed. In a cluster where environments coexist, prefixes and namespaces keep identities distinct. You may omit prefixes when a task requires exact names, though multiple overlays can still coexist in one namespace whenever their resource names and selectors are distinct.
@@ -515,8 +511,8 @@ Command patterns (run `./` inside a directory with `kustomization.yaml`; run `ov
 ```bash
 # Preview, apply, or delete from a directory containing kustomization.yaml
 kubectl kustomize ./
-kubectl apply -k ./
-kubectl delete -k ./
+kubectl apply -k ./ --dry-run=client
+kubectl delete -k ./ --dry-run=client
 
 # View a specific overlay from the project root
 kubectl kustomize overlays/prod/
@@ -782,6 +778,7 @@ In `$kz_dir/demo/base`, create `Deployment/web-app` (1 replica, label/selector `
 <summary>Solution and checks</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/demo/base" && cd "$kz_dir/demo"
 cat << 'EOF' > base/deployment.yaml
 apiVersion: apps/v1
@@ -813,6 +810,7 @@ kind: Kustomization
 resources: [deployment.yaml, service.yaml]
 EOF
 kubectl kustomize base/
+)
 ```
 
 Without a generator in the base, `configMapRef.name` stays `app-config`. A base mistake carries into overlays unless an overlay overrides that field.
@@ -827,6 +825,7 @@ In `$kz_dir/demo/overlays/dev/kustomization.yaml`, reference `../../base`, set `
 <summary>Solution and checks</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 cd "$kz_dir/demo" && mkdir -p overlays/dev
 cat << 'EOF' > overlays/dev/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -841,6 +840,7 @@ configMapGenerator:
   literals: [ENV=development, DEBUG=true]
 EOF
 kubectl kustomize overlays/dev/
+)
 ```
 
 Kustomize generates `dev-app-config-<10-char hash>`, sets `namespace: development`, overrides the image, and rewrites `dev-web-app`'s `configMapRef.name`.
@@ -855,6 +855,7 @@ In `$kz_dir/demo/overlays/prod/kustomization.yaml`, reference `../../base`, set 
 <summary>Solution and checks</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 cd "$kz_dir/demo" && mkdir -p overlays/prod
 cat << 'EOF' > overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -875,6 +876,7 @@ configMapGenerator:
   literals: [ENV=production, DEBUG=false]
 EOF
 kubectl kustomize overlays/prod/
+)
 ```
 
 The patch targets `web-app` (not `prod-web-app`) because `patches` run before this overlay's `namePrefix` and `namespace`.
@@ -889,9 +891,11 @@ Create `development` (with a guard), apply `overlays/dev/`, wait for rollout, an
 <summary>Solution and checks</summary>
 
 ```bash
+if [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]]; then
 cd "$kz_dir/demo"
 dev_ns_created=false
-kubectl create namespace development && dev_ns_created=true
+if kubectl create namespace development; then
+dev_ns_created=true
 kubectl apply -k overlays/dev/
 kubectl rollout status deployment/dev-web-app -n development --timeout=180s
 kubectl get all -n development
@@ -910,6 +914,8 @@ test "$cm_before" != "$cm_after" && echo "hash changed: $cm_before -> $cm_after"
 kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG
 kubectl delete -k overlays/dev/
 if [[ $dev_ns_created == true ]]; then kubectl delete namespace development; fi
+else echo "Namespace development already exists." >&2; false; fi
+else echo "Run Setup first." >&2; false; fi
 ```
 
 Updating `DEBUG` generates a new 10-character hash, updates `configMapRef.name`, and triggers a rollout (`DEBUG=false`), while leaving the old ConfigMap available for rollbacks until cleanup.
@@ -928,6 +934,7 @@ In `$kz_dir/drill1`, deploy `Deployment/nginx` (`nginx:1.27-alpine`) into a guar
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill1" && cd "$kz_dir/drill1"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -953,12 +960,14 @@ labels:
 EOF
 kubectl kustomize ./
 drill1_ns_created=false
-kubectl create namespace drill1-lab && drill1_ns_created=true
+kubectl create namespace drill1-lab
+drill1_ns_created=true
 kubectl apply -k ./
 kubectl rollout status deployment/nginx -n drill1-lab --timeout=180s
 kubectl get deployments,pods -n drill1-lab -l environment=test
 kubectl delete -k ./
 if [[ $drill1_ns_created == true ]]; then kubectl delete namespace drill1-lab; fi
+)
 ```
 
 </details>
@@ -971,6 +980,7 @@ In `$kz_dir/drill2`, override `Deployment/app`'s `nginx:1.19` image to tag `1.22
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill2" && cd "$kz_dir/drill2"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -990,6 +1000,7 @@ resources: [deployment.yaml]
 images: [{ name: nginx, newTag: "1.22" }]
 EOF
 kubectl kustomize ./ | grep -F 'image: nginx:1.22'
+)
 ```
 
 </details>
@@ -1002,6 +1013,7 @@ In `$kz_dir/drill3`, wire `Deployment/app` to `app-config` via `envFrom` and gen
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill3" && cd "$kz_dir/drill3"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1026,6 +1038,7 @@ configMapGenerator:
   literals: [DATABASE_URL=postgres://localhost, LOG_LEVEL=debug]
 EOF
 kubectl kustomize ./
+)
 ```
 
 </details>
@@ -1038,6 +1051,7 @@ In `$kz_dir/drill4`, patch `Deployment/web` (`replicas: 1`) inline to `replicas:
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill4" && cd "$kz_dir/drill4"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1069,6 +1083,7 @@ patches:
             resources: { limits: { memory: 128Mi, cpu: 100m } }
 EOF
 kubectl kustomize ./
+)
 ```
 
 </details>
@@ -1081,6 +1096,7 @@ In `$kz_dir/drill5`, transform `Deployment/app` with `namePrefix: staging-`, `na
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill5" && cd "$kz_dir/drill5"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1105,6 +1121,7 @@ labels:
   includeTemplates: true
 EOF
 kubectl kustomize ./
+)
 ```
 
 </details>
@@ -1117,6 +1134,7 @@ In `$kz_dir/drill6`, build `base/` (`Deployment/api`, `my-api:latest`, port 8080
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill6"/{base,overlays/dev,overlays/prod} && cd "$kz_dir/drill6"
 cat << 'EOF' > base/deployment.yaml
 apiVersion: apps/v1
@@ -1160,6 +1178,7 @@ patches:
 EOF
 echo "=== DEV ===" && kubectl kustomize overlays/dev/
 echo "=== PROD ===" && kubectl kustomize overlays/prod/
+)
 ```
 
 </details>
@@ -1172,6 +1191,7 @@ Create placeholder `tls.crt` and `tls.key` in `$kz_dir/drill7` and `$kz_dir/dril
 <summary>Solution</summary>
 
 ```bash
+( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
 mkdir -p "$kz_dir/drill7" "$kz_dir/drill7-dup"
 printf 'placeholder-cert\n' > "$kz_dir/drill7/tls.crt" && printf 'placeholder-key\n' > "$kz_dir/drill7/tls.key"
 cp "$kz_dir/drill7/tls.crt" "$kz_dir/drill7/tls.key" "$kz_dir/drill7-dup/"
@@ -1190,6 +1210,7 @@ echo "single-list-secrets=$(kubectl kustomize "$kz_dir/drill7" | grep -c '^kind:
 awk '/^- name: tls-certs/{print "secretGenerator:"} 1' "$kz_dir/drill7/kustomization.yaml" > "$kz_dir/drill7-dup/kustomization.yaml"
 kubectl kustomize "$kz_dir/drill7-dup" | grep -E '^(kind:|  name:|type:)'
 echo "duplicate-key-secrets=$(kubectl kustomize "$kz_dir/drill7-dup" | grep -c '^kind: Secret$')"
+)
 ```
 
 </details>
@@ -1227,6 +1248,7 @@ One `secretGenerator:` list with two valid entries renders two Secret objects (`
 
 - [Kubernetes documentation: Managing Kubernetes objects using Kustomize](https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/)
 - [kubectl apply reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/)
+- [kubectl delete reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/)
 - [kubectl diff reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/)
 - [kubectl kustomize reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/)
 - [RFC 6902: JavaScript Object Notation (JSON) Patch](https://www.rfc-editor.org/rfc/rfc6902)

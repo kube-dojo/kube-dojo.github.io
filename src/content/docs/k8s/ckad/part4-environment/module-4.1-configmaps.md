@@ -11,10 +11,6 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[MEDIUM]` - CKAD competency "Understand ConfigMaps" (Application Environment, Configuration and Security)
 >
 > **Time to Complete**: 45-60 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
@@ -52,13 +48,13 @@ The simplest creation path is imperative because it is fast and easy to inspect.
 
 ```bash
 # Single key-value
-kubectl create configmap app-config-single --from-literal=APP_ENV=production
+kubectl create configmap app-config-single --from-literal=APP_ENV=production --dry-run=client -o yaml
 
 # Multiple key-values
 kubectl create configmap app-config-multi \
   --from-literal=APP_ENV=production \
   --from-literal=LOG_LEVEL=info \
-  --from-literal=MAX_CONNECTIONS=100
+  --from-literal=MAX_CONNECTIONS=100 --dry-run=client -o yaml
 
 # View the result
 kubectl get configmap app-config-multi -o yaml
@@ -69,20 +65,22 @@ The output places literal values under the `data` field, not under `spec`, becau
 Files become useful when the application already expects a configuration file format. A Java service might read `application.properties`, nginx might read a `.conf` file, and a small script might read a JSON document. When you create a ConfigMap from a file, the default key name is the base filename. You can keep that default, give the key a different name with `--from-file=<key>=<path>`, or add multiple files so the ConfigMap becomes a small bundle of named configuration documents. `kubectl` stores a file whose content is valid UTF-8 under `data` and any other file under `binaryData`, base64-encoded.
 
 ```bash
+cm_dir=$(mktemp -d) && ( set -e; cd "$cm_dir"
 # Create config files
 printf '%s\n' 'database.host=db.example.com' 'database.port=5432' 'database.name=myapp' > app.properties
 printf '%s\n' 'log.level=debug' > logging.properties
 
 # Create ConfigMap from file (key: app.properties)
-kubectl create configmap app-config-file --from-file=app.properties
+kubectl create configmap app-config-file --from-file=app.properties --dry-run=client -o yaml
 
 # Custom key name (key: config.properties)
-kubectl create configmap app-config-custom --from-file=config.properties=app.properties
+kubectl create configmap app-config-custom --from-file=config.properties=app.properties --dry-run=client -o yaml
 
 # Multiple files (keys: app.properties and logging.properties)
 kubectl create configmap app-config-multifile \
   --from-file=app.properties \
-  --from-file=logging.properties
+  --from-file=logging.properties --dry-run=client -o yaml
+)
 ```
 
 The custom key form is easy to overlook, but it is one of the cleanest ways to adapt infrastructure to an existing application. If the repository stores a file named `settings-prod.properties` but the application insists on reading `application.properties`, you can create the ConfigMap key with the name the application expects. That avoids rebuilding the image or adding a wrapper script whose only job is to rename files at startup. It also makes the expected filename visible in the Kubernetes manifest instead of hiding it in container startup logic.
@@ -90,17 +88,20 @@ The custom key form is easy to overlook, but it is one of the cleanest ways to a
 Directories are a convenience layer over the same file behavior. Each regular file in the directory becomes one ConfigMap key, and the file content becomes the value; subdirectories, symlinks, devices, and pipes are ignored, and you cannot give a directory a custom key name. Directory input is useful for local practice and small bundles, but it can surprise teams when editor backup files, temporary files, or unrelated notes are present in the directory. In production workflows, generated manifests from Kustomize, Helm, or another packaging tool make the selected inputs more explicit.
 
 ```bash
+( set -e; cd "${cm_dir:?run the file example above first}"
 # Create directory and files
-mkdir ./config-dir
+mkdir -p ./config-dir
 cp app.properties logging.properties ./config-dir/
 
 # All regular files in the directory become keys
-kubectl create configmap app-config-dir --from-file=./config-dir/
+kubectl create configmap app-config-dir --from-file=./config-dir/ --dry-run=client -o yaml
+)
 ```
 
 Env files are the fourth imperative source, and they behave differently from `--from-file`. With `--from-env-file`, each line becomes its own key rather than the whole file becoming one value. `kubectl` reads the file line by line: it strips leading whitespace, skips blank lines and lines that start with `#`, and splits each remaining line at the first `=`. Quotation marks get no special treatment, so `GREETING="hello world"` stores the value with its quotes. A line with no `=` takes its value from the environment of the shell that runs `kubectl`. Keys must be valid environment variable names (letters, digits, `_`, `-`, or `.`, not starting with a digit). You can pass `--from-env-file` more than once, but you cannot combine it with `--from-file` or `--from-literal` in the same command.
 
 ```bash
+env_dir=$(mktemp -d) && ( set -e; cd "$env_dir"
 cat > app.env <<'EOF'
 # Lines that start with # and blank lines are skipped
 
@@ -108,8 +109,8 @@ APP_MODE=production
 GREETING="hello world"
 EOF
 
-kubectl create configmap app-config-env --from-env-file=app.env
-kubectl get configmap app-config-env -o jsonpath='{.data}{"\n"}'
+kubectl create configmap app-config-env --from-env-file=app.env --dry-run=client -o jsonpath='{.data}{"\n"}'
+)
 # {"APP_MODE":"production","GREETING":"\"hello world\""}
 ```
 
@@ -131,7 +132,7 @@ data:
     database.name=myapp
 ```
 
-On the exam, you rarely need to type that YAML from memory. Any imperative command above becomes a manifest generator when you add `--dry-run=client -o yaml`: `kubectl create configmap app-config --from-literal=APP_ENV=production --from-file=app.properties --dry-run=client -o yaml > app-config.yaml` prints the object without sending it to the API server, so you can edit, review, and apply it. The important habit is to inspect the resulting keys and values before wiring them into a Pod, because Kubernetes will not infer that `APP_ENV` and `APP_ENVIRONMENT` were meant to be the same setting.
+On the exam, you rarely need to type that YAML from memory. Any imperative command above becomes a manifest generator when you add `--dry-run=client -o yaml`: `kubectl create configmap app-config --from-literal=APP_ENV=production --from-file=app.properties --dry-run=client -o yaml` prints the object without sending it to the API server, so you can save it to a new file, edit, review, and apply it. The important habit is to inspect the resulting keys and values before wiring them into a Pod, because Kubernetes will not infer that `APP_ENV` and `APP_ENVIRONMENT` were meant to be the same setting.
 
 ### Object Rules: Keys, Size, and binaryData
 
@@ -146,21 +147,21 @@ Another useful boundary is ownership. A ConfigMap should usually have the same o
 ConfigMaps are namespaced, so the same object name can safely mean different values in different environments. That is why teams often create `app-config` in a `development` namespace and another `app-config` in a `production` namespace. The Pod reference does not cross namespace boundaries. A Pod in `production` that references `app-config` only sees the ConfigMap named `app-config` in `production`, which is a useful guardrail when environment names are managed consistently.
 
 ```bash
-# Create namespaces
-kubectl create ns development
-kubectl create ns production
+# Create namespaces (preview; drop --dry-run=client in a practice cluster)
+kubectl create ns development --dry-run=client
+kubectl create ns production --dry-run=client
 
 # Development
 kubectl create configmap app-config \
   --from-literal=APP_ENV=development \
   --from-literal=DEBUG=true \
-  -n development
+  -n development --dry-run=client -o yaml
 
 # Production
 kubectl create configmap app-config \
   --from-literal=APP_ENV=production \
   --from-literal=DEBUG=false \
-  -n production
+  -n production --dry-run=client -o yaml
 ```
 
 The namespace pattern reduces accidental sharing, but it does not replace review. If both namespaces use the same object name, your troubleshooting commands must include the namespace or run in a context that is already set correctly. A common exam trap is to create the ConfigMap in the default namespace and then create the Pod somewhere else. The Pod will fail to resolve the reference even though `kubectl get configmap app-config` appears to work from your current namespace.
@@ -217,7 +218,7 @@ Key names are where older material and current clusters disagree. From Kubernete
 
 **Kubernetes 1.38 upgrade** — Remove `RelaxedEnvironmentVariableValidation` from `--feature-gates` before upgrading. The [gate is gone](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L491), and relaxed validation stays on. `envFrom` still imports `app.properties` as written. <!-- exam-version-literal: example 1.38 -->
 
-`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config` writes one explicit `env` entry per `data` key, each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
+`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config --dry-run=client -o yaml` previews one explicit `env` entry per `data` key (drop `--dry-run=client -o yaml` to update the Deployment), each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
 
 Pause and predict: you update a ConfigMap that a Pod consumes via `envFrom`. Will the running container automatically pick up the new values, and would your answer change if the same ConfigMap were mounted as a volume instead of injected as environment variables?
 
@@ -343,8 +344,8 @@ The table is short, but it drives many debugging decisions. If a Deployment read
 
 ```bash
 # Replace the Pods of a Deployment so new containers read the current ConfigMap
-kubectl rollout restart deployment/myapp
-kubectl rollout status deployment/myapp
+kubectl rollout restart deployment/NAME
+kubectl rollout status deployment/NAME
 
 # Volume files update on their own within the kubelet sync period plus the cache delay;
 # subPath files and environment variables need the rollout above
@@ -363,7 +364,7 @@ kubectl create configmap NAME --from-file=FILE
 kubectl create configmap NAME --from-file=KEY=FILE
 kubectl create configmap NAME --from-file=DIR/
 kubectl create configmap NAME --from-env-file=FILE
-kubectl create configmap NAME --from-literal=KEY=VALUE --dry-run=client -o yaml > cm.yaml
+kubectl create configmap NAME --from-literal=KEY=VALUE --dry-run=client -o yaml
 
 # View
 kubectl get configmap NAME -o yaml
@@ -439,6 +440,7 @@ For exam practice, build a short mental checklist before you type: namespace, ob
 Nginx shows why file-based configuration is a natural ConfigMap use case. Nginx already reads configuration files, so a ConfigMap can provide a file without building a custom image. The example below writes an `nginx.conf`, creates a ConfigMap from it, and mounts that one file over `/etc/nginx/conf.d/default.conf` with `subPath`. The point of `subPath` here is deliberate: nginx images already contain useful directory structure, and replacing the entire directory would be a different operational choice.
 
 ```bash
+nginx_dir=$(mktemp -d) && ( set -e; cd "$nginx_dir"
 # nginx.conf
 cat << 'EOF' > nginx.conf
 server {
@@ -450,10 +452,10 @@ server {
 }
 EOF
 
-kubectl create configmap nginx-config --from-file=nginx.conf
+kubectl create configmap nginx-config --from-file=nginx.conf --dry-run=client -o yaml
 
-# Mount in pod
-cat << 'EOF' | kubectl apply -f -
+# Mount in pod (preview; drop --dry-run=client -o yaml in a practice cluster)
+cat << 'EOF' | kubectl apply --dry-run=client -o yaml -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -471,6 +473,7 @@ spec:
     configMap:
       name: nginx-config
 EOF
+)
 ```
 
 After this Pod starts, the container sees a file at `/etc/nginx/conf.d/default.conf` whose content came from the ConfigMap key `nginx.conf`. Other files in `/etc/nginx/conf.d` remain visible because the volume did not replace the whole directory. The cost is update behavior: changing the ConfigMap will not update that `subPath` file in the running container. If you need a new nginx configuration, restart the Pod or roll a Deployment so the file is mounted fresh during container creation.
@@ -1107,7 +1110,7 @@ Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final
 
 ## Learner check
 
-> When you delete mixed resource types in one `kubectl delete` command, use slash notation such as `kubectl delete pod/drill2 configmap/drill1` so each argument names both the resource type and the object.
+> When you delete mixed resource types in one `kubectl delete` command, use slash notation such as `kubectl delete pod/NAME configmap/NAME` so each argument names both the resource type and the object. Delete only resources you created yourself.
 
 A Deployment imports a ConfigMap with `envFrom` and also mounts it as a volume. After you patch one value, which of the two views changes in the running Pod, roughly when, and what single command makes the other view match? Then explain what would change in your answer if the volume were mounted with `subPath`.
 

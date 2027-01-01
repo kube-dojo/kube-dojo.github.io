@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.3-kustomize.md",
-  "page_sha256": "19e3a5438a2522bb093248d38f03beeceb79c0e157d606501d618c725442856f",
+  "page_sha256": "03b76178b1cc71d03efc73d310cdb84d4a04bfcab38a1e8af4f6d52e2eead6f2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 744,
+      "line": 740,
       "lang": "bash",
       "sha256": "35d1797875bca42bca3e38a1f590ba6bafe806c0abf77ff35ddd48ef2a6bc38c",
       "statements": 3,
@@ -27,10 +27,10 @@
     {
       "n": 2,
       "heading": "Part 1: Create the Base",
-      "line": 785,
+      "line": 781,
       "lang": "bash",
-      "sha256": "98fc7ddb7ba4525820b61d55e881aec09e3c989a4647046c5da0af04d5e31ef1",
-      "statements": 5,
+      "sha256": "8a910987d4bcc6d079233aac2d826437562ccc4d173dc917a952b7ba16d2eaba",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "kind: Service",
@@ -46,10 +46,10 @@
     {
       "n": 3,
       "heading": "Part 2: Create the Dev Overlay",
-      "line": 830,
+      "line": 828,
       "lang": "bash",
-      "sha256": "ea8d1203d60e432f1a3cd6a6677a1fb16c6697974e567e963bf695e4bc07d137",
-      "statements": 3,
+      "sha256": "9bf42f379f006163c64be1ed5d58149825ca230769cb32901c2566f7c4c95705",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "kind: ConfigMap",
@@ -68,8 +68,8 @@
       "heading": "Part 3: Create the Prod Overlay",
       "line": 858,
       "lang": "bash",
-      "sha256": "23798f640c08617c949bebc928a32c9ac2704516a367028e2a90b3518e66269a",
-      "statements": 3,
+      "sha256": "8a52075c3c103ba26d9c717baa9119180c062e78dee1b049e15de9eb4eaa5352",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "kind: ConfigMap",
@@ -87,10 +87,10 @@
     {
       "n": 5,
       "heading": "Part 4: Apply Dev, Verify ConfigMap Consumption, and Trigger a Hash Rollout",
-      "line": 892,
+      "line": 894,
       "lang": "bash",
-      "sha256": "650ca72363581100728daa0a18bc201f3eadbd2863b70a6f37d7a9260622c2e8",
-      "statements": 21,
+      "sha256": "115d03cc065a37b476aa27fdb9ba8ba750440e99b3717237f4329b454903ad5e",
+      "statements": 1,
       "run": "required",
       "preconditions": [
         "absent=$(kubectl get ns development --ignore-not-found -o name) && [[ -z $absent ]]"
@@ -114,10 +114,10 @@
     {
       "n": 6,
       "heading": "Drill 1: Basic Kustomization (Target: 3 minutes)",
-      "line": 931,
+      "line": 937,
       "lang": "bash",
-      "sha256": "c13c65fc23f64d756c59156da93716c8524fec9eed891f838e5c826946e52160",
-      "statements": 11,
+      "sha256": "f5dad6b72a7b834a3b25fa0f46f2bb637f7d6e6f9a3eb7b3f092fecd4608d56d",
+      "statements": 1,
       "run": "required",
       "preconditions": [
         "absent=$(kubectl get ns drill1-lab --ignore-not-found -o name) && [[ -z $absent ]]"
@@ -136,10 +136,10 @@
     {
       "n": 7,
       "heading": "Drill 2: Image Override (Target: 2 minutes)",
-      "line": 974,
+      "line": 983,
       "lang": "bash",
-      "sha256": "6c6ee3021f5760fe7b909b47b9e15dd37aaa99e42fab65bbd59f33d999302cf4",
-      "statements": 4,
+      "sha256": "c6599a49b19780e062e9ee9e6b954f51961053e3e249ea7d9853602aef5e6559",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "image: nginx:1.22"
@@ -151,10 +151,10 @@
     {
       "n": 8,
       "heading": "Drill 3: ConfigMap Generator (Target: 3 minutes)",
-      "line": 1005,
+      "line": 1016,
       "lang": "bash",
-      "sha256": "c880ca6e489aad6a1552f8cb0e354409446071be3722a3216942fea90dd13093",
-      "statements": 4,
+      "sha256": "62110c8445a5e34316bd21e220ddf8eb5243969345d01b6478ccaf7101dc5864",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "kind: ConfigMap",
@@ -169,10 +169,10 @@
     {
       "n": 9,
       "heading": "Drill 4: Patches (Target: 4 minutes)",
-      "line": 1041,
+      "line": 1054,
       "lang": "bash",
-      "sha256": "5a3d8ec78ca43b0ea2346d68658454823c4c1356364ec759df80cd248cd53b85",
-      "statements": 4,
+      "sha256": "af71ea37e234a42e5c943d0287678ca1d76ad32b0797cf5c451770cf3069a113",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "replicas: 3",
@@ -186,10 +186,10 @@
     {
       "n": 10,
       "heading": "Drill 5: Name Prefix and Namespace (Target: 2 minutes)",
-      "line": 1084,
+      "line": 1099,
       "lang": "bash",
-      "sha256": "c8fbc22d2528bfe0e04f26320966a42d8498d07b9e839d9b2e0ee9b1285648b5",
-      "statements": 4,
+      "sha256": "51aa079a88eb7faf2e35e01c88a5ad568a7abaccbec97cb8bebb22543ce275b8",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "name: staging-app",
@@ -203,10 +203,10 @@
     {
       "n": 11,
       "heading": "Drill 6: Complete Overlay Scenario (Target: 6 minutes)",
-      "line": 1120,
+      "line": 1137,
       "lang": "bash",
-      "sha256": "38be975190910506af28294b1b24a7dc1f68f4bf553859c40f090dc8bb5ba366",
-      "statements": 7,
+      "sha256": "a43c2c70c09464de0432eafc33bcd781e59a607bbab48f5850b60b4cb746fd11",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "=== DEV ===",
@@ -226,10 +226,10 @@
     {
       "n": 12,
       "heading": "Drill 7: Multiple Secret Generators vs Duplicate Keys (Target: 2 minutes)",
-      "line": 1175,
+      "line": 1194,
       "lang": "bash",
-      "sha256": "0ceab42e44f5924d358e60d5d8a3267eeec93ed65f67b9146ff08ca44bf302c2",
-      "statements": 9,
+      "sha256": "8c874035a52accce6e030f0a7de4a60179ff7aec3089565a1ba32a4e52f2ba64",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "name: db-credentials-",
@@ -245,7 +245,7 @@
     {
       "n": 13,
       "heading": "Cleanup",
-      "line": 1210,
+      "line": 1231,
       "lang": "bash",
       "sha256": "e056f6487ceaec5b15976b50c4cffd37a42a796f5f5bbb29947fc47659d6194b",
       "statements": 3,
