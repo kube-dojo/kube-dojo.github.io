@@ -1211,7 +1211,7 @@ inglab create secret tls example-tls --namespace ingress-lab \
   --cert="$INGLAB_DIR/tls.crt" --key="$INGLAB_DIR/tls.key" \
   --dry-run=client -o yaml | inglab apply --namespace ingress-lab -f -
 inglab get secret example-tls --namespace ingress-lab
-inglab exec -i client --namespace ingress-lab -- sh -c 'cat > /tmp/tls.crt' < "$INGLAB_DIR/tls.crt"
+inglab exec client --namespace ingress-lab -- sh -c 'printf "%s\n" "$1" > /tmp/tls.crt' sh "$(<"$INGLAB_DIR/tls.crt")"
 inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress

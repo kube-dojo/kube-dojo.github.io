@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md",
-  "page_sha256": "bab99b0e3313bd76251992a8f77528ea4330f83b7bf57a70f03c3daa472d1f56",
+  "page_sha256": "081e677affec316ae8a7137bde26d9a9bb807f81247510e0112c89b7860ab7a4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -40,7 +40,8 @@
       "sha256": "21a7ea5c9c4562c5e03b73a46f73214c0b53ac5ca519c2a1691efea14595b184", "statements": 3, "run": "required",
       "expect_output": ["PASS api.example.com /: api-backend [200]","PASS web.example.com /: web-backend [200]","PASS unknown.example.com / -o /dev/null:  [404]","PASS ignored.example.com / -o /dev/null:  [404]"] },
     { "n": 11, "heading": "Task 4: Add TLS Termination With a SAN Certificate", "line": 1205, "lang": "bash",
-      "sha256": "5cf76cc5a2123de3b29aacb56db549766ee8bd952815528517aca039162504af", "statements": 6, "run": "required" },
+      "sha256": "522809a5a412f9d25df79d26b9f43e3dc62af3c60dd3fe029b7259f51bc30026", "statements": 6, "run": "required",
+      "verify": ["inglab exec client -n ingress-lab -- cksum /tmp/tls.crt | grep -F \"$(cksum < \"$INGLAB_DIR/tls.crt\")\""] },
     { "n": 12, "heading": "Task 4: Add TLS Termination With a SAN Certificate", "line": 1242, "lang": "bash",
       "sha256": "21dca626f5203ac88d0f259500e97123cbdc49651b6274eb3c41a9860e961cd3", "statements": 1, "run": "required",
       "expect_output": ["PASS https://secure.example.com/: web-backend [200]","Failed as expected:","self-signed certificate"] },
