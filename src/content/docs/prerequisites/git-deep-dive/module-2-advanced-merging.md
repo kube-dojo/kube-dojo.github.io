@@ -537,12 +537,12 @@ unset practice_repo &&
 
 Setup first clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository. Each `&&` runs the next command only if the one before it succeeded.
 
-Each later block starts with a `cd "${variable:?message}" && {` line. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. Before you run setup again, run cleanup in this terminal to remove the previous practice directory.
+Each later block starts with a `cd` line that contains `${variable:?message}` and ends with `&& {`. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. Before you run setup again, run cleanup in this terminal to remove the previous practice directory.
 
 | If you see | What to do |
 | --- | --- |
 | No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run cleanup, then setup. |
-| `Run the setup block first` | Setup has not finished in this terminal. Run it, then every block after it in order. |
+| `Run the setup block first` | Setup has not finished in this terminal, or cleanup has started. Run cleanup, then setup and every block after it in order. |
 | `No practice directory to remove` | This terminal has no saved practice directory, so you can run setup. If you ran setup in another terminal, run cleanup there. |
 | `No such file or directory` from `cd` | The practice directory is gone. Run setup, then every block after it in order. |
 
