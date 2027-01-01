@@ -752,7 +752,7 @@ A NodePort Service uses `externalTrafficPolicy: Local` so the team can preserve 
 
 Exercise scenario: you will create a small namespace, expose an nginx Deployment, break the Service in two different ways, expose it through NodePort and LoadBalancer, and practice reading the evidence before applying the fix. The point is not the nginx image; it is the sequence of observations. You should be able to explain why a missing endpoint list points to selectors or readiness, why a populated endpoint list can still fail when the target port is wrong, why a NodePort test must include the node address and the client's network, and why a pending LoadBalancer is an infrastructure question.
 
-Each task states the result to expect on Kubernetes 1.37 with kind v0.33.0. Record what your cluster actually shows. When it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+NOT EXECUTED: Tasks 2 to 5 were not run for this revision. Their expected results come from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recording of a run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
