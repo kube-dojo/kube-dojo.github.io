@@ -147,13 +147,13 @@ rules:
 
 ```bash
 # Apply the Role
-kubectl create -f role-pod-reader.yaml
+kubectl create -f role-pod-reader.yaml && pod_reader_made=true
 
 # Or create imperatively
-kubectl create role pod-reader \
+[[ ${pod_reader_made:-} == true ]] || kubectl create role pod-reader \
   --verb=get,list,watch \
   --resource=pods \
-  -n default
+  -n default && pod_reader_made=true
 ```
 
 Ця Role навмисно вузька: вона надає доступ лише для читання до подів у просторі імен `default` і нічого більше. Вона не надає доступ до подів у `production`, не надає доступ до Secret'ів у `default` і не надає доступ до Node, бо Node мають кластерну область видимості. API-сервер не виводить пов'язані ресурси; ви маєте назвати кожен ресурс і субресурс, який насправді потрібен робочому навантаженню чи користувачу.
@@ -172,12 +172,12 @@ rules:
 
 ```bash
 # Apply
-kubectl create -f clusterrole-node-reader.yaml
+kubectl create -f clusterrole-node-reader.yaml && node_reader_made=true
 
 # Or imperatively
-kubectl create clusterrole node-reader \
+[[ ${node_reader_made:-} == true ]] || kubectl create clusterrole node-reader \
   --verb=get,list,watch \
-  --resource=nodes
+  --resource=nodes && node_reader_made=true
 ```
 
 ClusterRole — це правильне місце для дозволів на Node, бо Node не належать простору імен. Якби ви спробували розмістити `nodes` у Role, об'єкт міг би бути прийнятий, але правило не може авторизувати запит до Node кластерного рівня всередині простору імен. Ця відмінність — поширене джерело помилок на іспиті, бо багато команд виглядають схожими, доки ви не запитаєте, чи має цільовий ресурс стовпець простору імен у `kubectl api-resources`.
@@ -264,8 +264,8 @@ roleRef:
 ```
 
 ```bash
-# Imperative command
-kubectl create rolebinding alice-pod-reader \
+# Imperative command (runs only if this terminal created the Role above)
+[[ ${pod_reader_made:-} == true ]] && kubectl create rolebinding alice-pod-reader \
   --role=pod-reader \
   --user=alice \
   -n default
@@ -292,8 +292,8 @@ roleRef:
 ```
 
 ```bash
-# Imperative command
-kubectl create clusterrolebinding bob-node-reader \
+# Imperative command (runs only if this terminal created the ClusterRole above)
+[[ ${node_reader_made:-} == true ]] && kubectl create clusterrolebinding bob-node-reader \
   --clusterrole=node-reader \
   --user=bob
 ```
@@ -365,10 +365,10 @@ kubectl get sa default -o yaml
 
 ```bash
 # Create a ServiceAccount
-kubectl -n default create serviceaccount myapp-sa
+kubectl -n default create serviceaccount myapp-sa && myapp_sa_made=true
 
 # Or with YAML
-cat << 'EOF' | kubectl create -f -
+[[ ${myapp_sa_made:-} == true ]] || cat << 'EOF' | kubectl create -f - && myapp_sa_made=true
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -383,12 +383,12 @@ EOF
 
 ```bash
 # Create the Role if not already created above
-kubectl -n default create role pod-reader \
+[[ ${pod_reader_made:-} == true ]] || kubectl -n default create role pod-reader \
   --verb=get,list,watch \
-  --resource=pods
+  --resource=pods && pod_reader_made=true
 
-# Bind it to the ServiceAccount
-kubectl -n default create rolebinding myapp-pod-reader \
+# Bind it to the ServiceAccount (both must come from this terminal)
+[[ ${pod_reader_made:-} == true && ${myapp_sa_made:-} == true ]] && kubectl -n default create rolebinding myapp-pod-reader \
   --role=pod-reader \
   --serviceaccount=default:myapp-sa
 #                  ^^^^^^^^^^^^^^^^^
@@ -545,24 +545,23 @@ Kubernetes 1.35 та новіші заслуговують особливої у
 
 ```bash
 # Create namespace
-kubectl create namespace development && {
+kubectl create namespace development &&
 
 # Create ServiceAccount
-kubectl create serviceaccount developer -n development
+kubectl create serviceaccount developer -n development &&
 
 # Bind edit ClusterRole (read/write most resources)
 kubectl create rolebinding developer-edit \
   --clusterrole=edit \
   --serviceaccount=development:developer \
   -n development
-}
 ```
 
 Цей сценарій доступу розробника використовує вбудовану ClusterRole `edit` через RoleBinding простору імен. Надання широке всередині `development`, тож воно прийнятне для навчального простору імен чи довіреного пісочного середовища розробки, але воно було б надто широким для контролера, що лише оновлює Деплойменти. Дизайнерське питання не в тому, чи працює `edit`; питання в тому, чи відповідають його включені ресурси ризику ідентичності, що його отримує.
 
 ```bash
 # ServiceAccount for monitoring tools
-kubectl create serviceaccount monitoring -n monitoring
+kubectl create serviceaccount monitoring -n monitoring &&
 
 # Cluster-wide read access
 kubectl create clusterrolebinding monitoring-view \
@@ -577,7 +576,7 @@ kubectl create clusterrolebinding monitoring-view \
 kubectl create role deployer \
   --verb=get,list,watch,create,update,patch,delete \
   --resource=deployments,services,configmaps \
-  -n production
+  -n production &&
 
 # Bind to CI/CD ServiceAccount
 kubectl create rolebinding cicd-deployer \
@@ -594,7 +593,7 @@ kubectl create rolebinding cicd-deployer \
 kubectl create role app-reader \
   --verb=get,list,watch \
   --resource=pods,services \
-  -n app
+  -n app &&
 
 # Task: Bind the role to user "john"
 kubectl create rolebinding john-app-reader \
@@ -614,11 +613,11 @@ kubectl auth can-i delete pods -n app --as=john
 ```bash
 # Task: Create ServiceAccount "dashboard" that can list pods across all namespaces
 
-kubectl create serviceaccount dashboard -n kube-system
+kubectl create serviceaccount dashboard -n kube-system &&
 
 kubectl create clusterrole pod-list \
   --verb=list \
-  --resource=pods
+  --resource=pods &&
 
 kubectl create clusterrolebinding dashboard-pod-list \
   --clusterrole=pod-list \
@@ -730,15 +729,14 @@ RBAC опрацьовує звичайні дозволи команд, робо
 1. Створіть простір імен, що міститиме ідентичність робочого навантаження.
 
 ```bash
-dev_team_made=false
-kubectl create namespace dev-team && dev_team_made=true
+[[ ${dev_team_made:-} == true ]] || kubectl create namespace dev-team && dev_team_made=true
 ```
 
 2. Створіть спеціальний сервісний акаунт замість використання усталеного для простору імен.
 
 ```bash
 [[ ${dev_team_made:-} == true ]] &&
-kubectl create serviceaccount dev-sa -n dev-team
+kubectl create serviceaccount dev-sa -n dev-team && dev_sa_made=true
 ```
 
 3. Створіть Role для повсякденних дій розробника в цьому просторі імен.
@@ -748,13 +746,13 @@ kubectl create serviceaccount dev-sa -n dev-team
 kubectl create role developer \
   --verb=get,list,watch,create,update,delete \
   --resource=pods,deployments,services,configmaps \
-  -n dev-team
+  -n dev-team && dev_role_made=true
 ```
 
 4. Прив'яжіть Role до спеціального сервісного акаунта.
 
 ```bash
-[[ ${dev_team_made:-} == true ]] &&
+[[ ${dev_sa_made:-} == true && ${dev_role_made:-} == true ]] &&
 kubectl create rolebinding dev-sa-developer \
   --role=developer \
   --serviceaccount=dev-team:dev-sa \
@@ -764,6 +762,7 @@ kubectl create rolebinding dev-sa-developer \
 5. Перевірте очікувані дозволи й заборони, перш ніж запускати под.
 
 ```bash
+[[ ${dev_sa_made:-} == true ]] && {
 # Test as the ServiceAccount
 kubectl auth can-i get pods -n dev-team \
   --as=system:serviceaccount:dev-team:dev-sa
@@ -780,12 +779,13 @@ kubectl auth can-i get secrets -n dev-team \
 kubectl auth can-i get pods -n default \
   --as=system:serviceaccount:dev-team:dev-sa
 # no (role only applies in dev-team namespace)
+}
 ```
 
 6. Створіть под, що використовує сервісний акаунт, і зачекайте, доки він стане готовим.
 
 ```bash
-[[ ${dev_team_made:-} == true ]] && cat << 'EOF' | kubectl apply -f -
+[[ ${dev_sa_made:-} == true ]] && cat << 'EOF' | kubectl create -f - && dev_pod_made=true
 apiVersion: v1
 kind: Pod
 metadata:
@@ -800,27 +800,28 @@ spec:
 EOF
 
 # Wait for the pod to be running
-kubectl wait --for=condition=Ready pod/dev-shell -n dev-team --timeout=60s
+[[ ${dev_pod_made:-} == true ]] && kubectl wait --for=condition=Ready pod/dev-shell -n dev-team --timeout=60s
 ```
 
 7. Тестуйте зсередини пода, щоб ви побачили дозволи, прикріплені до ідентичності робочого навантаження, що працює.
 
 ```bash
+[[ ${dev_pod_made:-} == true ]] && {
 kubectl exec dev-shell -n dev-team -- kubectl get pods              # Should work
 kubectl exec dev-shell -n dev-team -- kubectl get secrets           # Should fail (forbidden)
 kubectl exec dev-shell -n dev-team -- kubectl get pods -n default   # Should fail (forbidden)
+}
 ```
 
 8. Додайте доступ для читання рівня кластера як навмисне розширення, потім перевірте зміну області видимості.
 
 ```bash
-dev_view_made=false
-[[ ${dev_team_made:-} == true ]] && kubectl create clusterrolebinding dev-sa-view \
+[[ ${dev_sa_made:-} == true && ${dev_view_made:-} != true ]] && kubectl create clusterrolebinding dev-sa-view \
   --clusterrole=view \
   --serviceaccount=dev-team:dev-sa && dev_view_made=true
 
 # Now the ServiceAccount can read resources cluster-wide
-kubectl auth can-i get pods -n default \
+[[ ${dev_view_made:-} == true ]] && kubectl auth can-i get pods -n default \
   --as=system:serviceaccount:dev-team:dev-sa
 # yes (but read-only)
 ```
@@ -828,8 +829,8 @@ kubectl auth can-i get pods -n default \
 9. Очистіть ресурси лабораторії.
 
 ```bash
-if [[ ${dev_team_made:-} == true ]]; then kubectl delete namespace dev-team && dev_team_made=false; fi
-if [[ ${dev_view_made:-} == true ]]; then kubectl delete clusterrolebinding dev-sa-view && dev_view_made=false; fi
+if [[ ${dev_team_made:-} == true ]]; then kubectl delete namespace dev-team --ignore-not-found && dev_team_made=false dev_sa_made=false dev_role_made=false dev_pod_made=false; fi
+if [[ ${dev_view_made:-} == true ]]; then kubectl delete clusterrolebinding dev-sa-view --ignore-not-found && dev_view_made=false; fi
 ```
 
 ### Практичні дрили
@@ -840,34 +841,34 @@ if [[ ${dev_view_made:-} == true ]]; then kubectl delete clusterrolebinding dev-
 
 ```bash
 # Create namespace
-kubectl create ns rbac-drill && {
+[[ ${rbac_drill_made:-} == true ]] || kubectl create ns rbac-drill && rbac_drill_made=true && {
 
 # Create ServiceAccount
-kubectl create sa drill-sa -n rbac-drill
+kubectl create sa drill-sa -n rbac-drill &&
 
 # Create Role (read pods)
-kubectl create role pod-reader --verb=get,list,watch --resource=pods -n rbac-drill
+kubectl create role pod-reader --verb=get,list,watch --resource=pods -n rbac-drill &&
 
 # Create RoleBinding
-kubectl create rolebinding drill-binding --role=pod-reader --serviceaccount=rbac-drill:drill-sa -n rbac-drill
+kubectl create rolebinding drill-binding --role=pod-reader --serviceaccount=rbac-drill:drill-sa -n rbac-drill &&
 
 # Test
 kubectl auth can-i get pods -n rbac-drill --as=system:serviceaccount:rbac-drill:drill-sa
 
 # Cleanup
-kubectl delete ns rbac-drill
+kubectl delete ns rbac-drill --ignore-not-found && rbac_drill_made=false
 }
 ```
 
 #### Дрил 2: тестування дозволів
 
 ```bash
-kubectl create ns perm-test && {
-kubectl create sa test-sa -n perm-test
+[[ ${perm_test_made:-} == true ]] || kubectl create ns perm-test && perm_test_made=true && {
+kubectl create sa test-sa -n perm-test &&
 
 # Create limited role
-kubectl create role limited --verb=get,list --resource=pods,services -n perm-test
-kubectl create rolebinding limited-binding --role=limited --serviceaccount=perm-test:test-sa -n perm-test
+kubectl create role limited --verb=get,list --resource=pods,services -n perm-test &&
+kubectl create rolebinding limited-binding --role=limited --serviceaccount=perm-test:test-sa -n perm-test && {
 
 # Test various permissions
 echo "=== Testing as test-sa ==="
@@ -876,9 +877,10 @@ kubectl auth can-i create pods -n perm-test --as=system:serviceaccount:perm-test
 kubectl auth can-i get secrets -n perm-test --as=system:serviceaccount:perm-test:test-sa   # no
 kubectl auth can-i get pods -n default --as=system:serviceaccount:perm-test:test-sa        # no
 kubectl auth can-i get services -n perm-test --as=system:serviceaccount:perm-test:test-sa  # yes
+}
 
 # Cleanup
-kubectl delete ns perm-test
+kubectl delete ns perm-test --ignore-not-found && perm_test_made=false
 }
 ```
 
@@ -886,13 +888,12 @@ kubectl delete ns perm-test
 
 ```bash
 # Create namespaces
-found=$(kubectl get ns/ns-a ns/ns-b clusterrole/pod-reader-cluster --ignore-not-found -o name) && [[ -z $found ]] && {
-kubectl create ns ns-a
-kubectl create ns ns-b
-kubectl create sa cross-ns-sa -n ns-a
+[[ ${ns_a_made:-} == true ]] || kubectl create ns ns-a && ns_a_made=true
+[[ ${ns_b_made:-} == true ]] || kubectl create ns ns-b && ns_b_made=true
+[[ ${ns_a_made:-} == true && ${ns_b_made:-} == true ]] && kubectl create sa cross-ns-sa -n ns-a && {
 
 # Option 1: Role (namespace-scoped) - only works in ns-a
-kubectl create role ns-a-reader --verb=get,list --resource=pods -n ns-a
+kubectl create role ns-a-reader --verb=get,list --resource=pods -n ns-a &&
 kubectl create rolebinding ns-a-binding --role=ns-a-reader --serviceaccount=ns-a:cross-ns-sa -n ns-a
 
 # Test
@@ -900,31 +901,31 @@ kubectl auth can-i get pods -n ns-a --as=system:serviceaccount:ns-a:cross-ns-sa 
 kubectl auth can-i get pods -n ns-b --as=system:serviceaccount:ns-a:cross-ns-sa  # no
 
 # Option 2: ClusterRole + RoleBinding (still namespace-scoped binding)
-kubectl create clusterrole pod-reader-cluster --verb=get,list --resource=pods
+[[ ${reader_cluster_made:-} == true ]] || kubectl create clusterrole pod-reader-cluster --verb=get,list --resource=pods && reader_cluster_made=true &&
 kubectl create rolebinding ns-b-binding -n ns-b --clusterrole=pod-reader-cluster --serviceaccount=ns-a:cross-ns-sa
 
 # Now can read ns-b too
 kubectl auth can-i get pods -n ns-b --as=system:serviceaccount:ns-a:cross-ns-sa  # yes
+}
 
 # Cleanup
-kubectl delete ns ns-a ns-b
-kubectl delete clusterrole pod-reader-cluster
-}
+[[ ${ns_a_made:-} == true ]] && kubectl delete ns ns-a --ignore-not-found && ns_a_made=false
+[[ ${ns_b_made:-} == true ]] && kubectl delete ns ns-b --ignore-not-found && ns_b_made=false
+[[ ${reader_cluster_made:-} == true ]] && kubectl delete clusterrole pod-reader-cluster --ignore-not-found && reader_cluster_made=false
 ```
 
 #### Дрил 4: усунення несправностей — відмова в доступі
 
 ```bash
 # Setup: Create SA with intentionally wrong binding
-debug_made=false
-kubectl create ns debug-rbac && debug_made=true && {
-kubectl create sa debug-sa -n debug-rbac
-kubectl create role secret-reader --verb=get,list --resource=secrets -n debug-rbac
+[[ ${debug_made:-} == true ]] || kubectl create ns debug-rbac && debug_made=true && {
+kubectl create sa debug-sa -n debug-rbac &&
+kubectl create role secret-reader --verb=get,list --resource=secrets -n debug-rbac &&
 # WRONG: binding role to different SA name
-kubectl create rolebinding wrong-binding --role=secret-reader --serviceaccount=debug-rbac:other-sa -n debug-rbac
+kubectl create rolebinding wrong-binding --role=secret-reader --serviceaccount=debug-rbac:other-sa -n debug-rbac && wrong_made=true
 
 # User reports: "I can't read secrets!"
-kubectl auth can-i get secrets -n debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
+[[ ${wrong_made:-} == true ]] && kubectl auth can-i get secrets -n debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
 # no
 
 # YOUR TASK: Diagnose and fix
@@ -937,19 +938,19 @@ kubectl auth can-i get secrets -n debug-rbac --as=system:serviceaccount:debug-rb
 ```bash
 [[ ${debug_made:-} == true ]] && {
 # Check what the rolebinding references
-kubectl get rolebinding wrong-binding -n debug-rbac -o yaml | grep -A5 subjects
+[[ ${wrong_made:-} == true ]] && kubectl get rolebinding wrong-binding -n debug-rbac -o yaml | grep -A5 subjects
 # Shows: other-sa, not debug-sa
 
 # Fix: Create correct binding
-kubectl delete rolebinding wrong-binding -n debug-rbac
-kubectl create rolebinding correct-binding --role=secret-reader --serviceaccount=debug-rbac:debug-sa -n debug-rbac
+[[ ${wrong_made:-} == true ]] && kubectl delete rolebinding wrong-binding -n debug-rbac && wrong_made=false &&
+kubectl create rolebinding correct-binding --role=secret-reader --serviceaccount=debug-rbac:debug-sa -n debug-rbac &&
 
 # Verify
 kubectl auth can-i get secrets -n debug-rbac --as=system:serviceaccount:debug-rbac:debug-sa
 # yes
 
 # Cleanup
-kubectl delete ns debug-rbac && debug_made=false
+kubectl delete ns debug-rbac --ignore-not-found && debug_made=false wrong_made=false
 }
 ```
 
@@ -959,7 +960,7 @@ kubectl delete ns debug-rbac && debug_made=false
 
 ```bash
 # Create aggregated role
-cat << 'EOF' | kubectl create -f - && {
+[[ ${aggregate_made:-} == true ]] || cat << 'EOF' | kubectl create -f - && aggregate_made=true && {
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -982,7 +983,7 @@ EOF
 kubectl get clusterrole view -o yaml | grep -A20 "rules:"
 
 # Cleanup
-kubectl delete clusterrole aggregate-reader
+kubectl delete clusterrole aggregate-reader --ignore-not-found && aggregate_made=false
 }
 ```
 
@@ -990,8 +991,8 @@ kubectl delete clusterrole aggregate-reader
 
 ```bash
 # Create role for hypothetical user "alice"
-kubectl create ns alice-ns && {
-kubectl create role alice-admin --verb='*' --resource='*' -n alice-ns
+[[ ${alice_ns_made:-} == true ]] || kubectl create ns alice-ns && alice_ns_made=true && {
+kubectl create role alice-admin --verb='*' --resource='*' -n alice-ns &&
 kubectl create rolebinding alice-is-admin --role=alice-admin --user=alice -n alice-ns
 
 # Test as alice
@@ -1004,7 +1005,7 @@ kubectl auth can-i create namespaces --as=alice                   # no (cluster 
 kubectl auth can-i --list -n alice-ns --as=alice
 
 # Cleanup
-kubectl delete ns alice-ns
+kubectl delete ns alice-ns --ignore-not-found && alice_ns_made=false
 }
 ```
 
@@ -1013,8 +1014,7 @@ kubectl delete ns alice-ns
 Створіть RBAC для `deployment-manager`, який може створювати, оновлювати й видаляти Деплойменти в просторі імен `app`, переглядати, але не змінювати Сервіси в просторі імен `app`, та переглядати Поди в будь-якому просторі імен.
 
 ```bash
-app_made=false
-kubectl create ns app && app_made=true
+[[ ${app_made:-} == true ]] || kubectl create ns app && app_made=true
 # YOUR TASK: Create the necessary Role, ClusterRole, and bindings
 ```
 
@@ -1022,52 +1022,53 @@ kubectl create ns app && app_made=true
 <summary>Рішення</summary>
 
 ```bash
-[[ ${app_made:-} == true ]] && viewer_made=false && pods_made=false && {
+[[ ${app_made:-} == true ]] && {
 # Role for deployment management in 'app' namespace
 kubectl create role deployment-manager \
   --verb=create,update,delete,get,list,watch \
   --resource=deployments \
-  -n app
+  -n app &&
 
 # Role for service viewing in 'app' namespace
 kubectl create role service-viewer \
   --verb=get,list,watch \
   --resource=services \
-  -n app
+  -n app &&
 
 # ClusterRole for cluster-wide pod viewing
-kubectl create clusterrole pod-viewer \
+{ [[ ${viewer_made:-} == true ]] || kubectl create clusterrole pod-viewer \
   --verb=get,list,watch \
-  --resource=pods && viewer_made=true
+  --resource=pods; } && viewer_made=true &&
 
 # Create ServiceAccount
-kubectl create sa deployment-manager -n app
+kubectl create sa deployment-manager -n app &&
 
 # Bind all roles
 kubectl create rolebinding dm-deployments \
   --role=deployment-manager \
   --serviceaccount=app:deployment-manager \
-  -n app
+  -n app &&
 
 kubectl create rolebinding dm-services \
   --role=service-viewer \
   --serviceaccount=app:deployment-manager \
-  -n app
+  -n app &&
 
 kubectl create clusterrolebinding dm-pods \
   --clusterrole=pod-viewer \
-  --serviceaccount=app:deployment-manager && pods_made=true
+  --serviceaccount=app:deployment-manager && pods_made=true && {
 
 # Test
 kubectl auth can-i create deployments -n app --as=system:serviceaccount:app:deployment-manager  # yes
 kubectl auth can-i delete services -n app --as=system:serviceaccount:app:deployment-manager     # no
 kubectl auth can-i get pods -n default --as=system:serviceaccount:app:deployment-manager        # yes
+}
+}
 
 # Cleanup
-kubectl delete ns app && app_made=false
-[[ $viewer_made == true ]] && kubectl delete clusterrole pod-viewer
-[[ $pods_made == true ]] && kubectl delete clusterrolebinding dm-pods
-}
+[[ ${app_made:-} == true ]] && kubectl delete ns app --ignore-not-found && app_made=false
+[[ ${viewer_made:-} == true ]] && kubectl delete clusterrole pod-viewer --ignore-not-found && viewer_made=false
+[[ ${pods_made:-} == true ]] && kubectl delete clusterrolebinding dm-pods --ignore-not-found && pods_made=false
 ```
 
 </details>
