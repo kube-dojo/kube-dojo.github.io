@@ -113,7 +113,7 @@ resources:
 
 The `apiVersion` and `kind` identify the file as a Kustomize configuration rather than a Kubernetes workload object. Under `resources`, each path is relative to the directory containing this `kustomization.yaml`. A resource can be a file, a directory containing another kustomization, or in some Kustomize workflows a remote reference, but for CKAD work you should expect local files and local bases. Keep paths simple and verify them from the directory you are rendering.
 
-Command pattern (assumes `./my-app/` holds those files):
+Command pattern (assumes `./my-app/` holds those files; theory examples use `--dry-run=client` as previews—drop it in a practice cluster):
 
 ```bash
 # Preview what will be applied
@@ -737,6 +737,7 @@ On a fresh Kubernetes {{exam-version ckad}} cluster, build a base and overlays w
 Use a shell with `KUBECONFIG` unset. Setup creates a private directory and kind cluster (`kindest/node:v1.37.0`), exports `KUBECONFIG`, sets context namespace `kustomize-lab`, and refuses to overwrite an active lab.
 
 ```bash
+kz_ready() { [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; return 1; }; }
 start_kustomize() {
   [[ ! -v kz_dir && ! -v KUBECONFIG && ! -v KIND_EXPERIMENTAL_PROVIDER ]] || { echo "Lab or cluster settings already present. Use a fresh shell or run cleanup_kustomize first." >&2; return 1; }
   kz_daemon=$(docker info --format '{{.ID}}') && [[ -n $kz_daemon ]] || { echo "Cannot identify Docker. Check the daemon." >&2; return 1; }
@@ -778,8 +779,7 @@ In `$kz_dir/demo/base`, create `Deployment/web-app` (1 replica, label/selector `
 <summary>Solution and checks</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/demo/base" && cd "$kz_dir/demo"
+kz_ready && ( set -e; mkdir -p "$kz_dir/demo/base" && cd "$kz_dir/demo"
 cat << 'EOF' > base/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -825,8 +825,7 @@ In `$kz_dir/demo/overlays/dev/kustomization.yaml`, reference `../../base`, set `
 <summary>Solution and checks</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-cd "$kz_dir/demo" && mkdir -p overlays/dev
+kz_ready && ( set -e; cd "$kz_dir/demo" && mkdir -p overlays/dev
 cat << 'EOF' > overlays/dev/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -855,8 +854,7 @@ In `$kz_dir/demo/overlays/prod/kustomization.yaml`, reference `../../base`, set 
 <summary>Solution and checks</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-cd "$kz_dir/demo" && mkdir -p overlays/prod
+kz_ready && ( set -e; cd "$kz_dir/demo" && mkdir -p overlays/prod
 cat << 'EOF' > overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -891,11 +889,9 @@ Create `development` (with a guard), apply `overlays/dev/`, wait for rollout, an
 <summary>Solution and checks</summary>
 
 ```bash
-if [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]]; then
-cd "$kz_dir/demo"
+kz_ready && cd "$kz_dir/demo" && {
 dev_ns_created=false
-if kubectl create namespace development; then
-dev_ns_created=true
+kubectl create namespace development && { dev_ns_created=true
 kubectl apply -k overlays/dev/
 kubectl rollout status deployment/dev-web-app -n development --timeout=180s
 kubectl get all -n development
@@ -914,8 +910,7 @@ test "$cm_before" != "$cm_after" && echo "hash changed: $cm_before -> $cm_after"
 kubectl exec -n development deployment/dev-web-app -- printenv ENV DEBUG
 kubectl delete -k overlays/dev/
 if [[ $dev_ns_created == true ]]; then kubectl delete namespace development; fi
-else echo "Namespace development already exists." >&2; false; fi
-else echo "Run Setup first." >&2; false; fi
+}; }
 ```
 
 Updating `DEBUG` generates a new 10-character hash, updates `configMapRef.name`, and triggers a rollout (`DEBUG=false`), while leaving the old ConfigMap available for rollbacks until cleanup.
@@ -934,8 +929,7 @@ In `$kz_dir/drill1`, deploy `Deployment/nginx` (`nginx:1.27-alpine`) into a guar
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill1" && cd "$kz_dir/drill1"
+kz_ready && mkdir -p "$kz_dir/drill1" && cd "$kz_dir/drill1" && {
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -960,14 +954,13 @@ labels:
 EOF
 kubectl kustomize ./
 drill1_ns_created=false
-kubectl create namespace drill1-lab
-drill1_ns_created=true
+kubectl create namespace drill1-lab && { drill1_ns_created=true
 kubectl apply -k ./
 kubectl rollout status deployment/nginx -n drill1-lab --timeout=180s
 kubectl get deployments,pods -n drill1-lab -l environment=test
 kubectl delete -k ./
 if [[ $drill1_ns_created == true ]]; then kubectl delete namespace drill1-lab; fi
-)
+}; }
 ```
 
 </details>
@@ -980,8 +973,7 @@ In `$kz_dir/drill2`, override `Deployment/app`'s `nginx:1.19` image to tag `1.22
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill2" && cd "$kz_dir/drill2"
+kz_ready && ( set -e; mkdir -p "$kz_dir/drill2" && cd "$kz_dir/drill2"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1013,8 +1005,7 @@ In `$kz_dir/drill3`, wire `Deployment/app` to `app-config` via `envFrom` and gen
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill3" && cd "$kz_dir/drill3"
+kz_ready && ( set -e; mkdir -p "$kz_dir/drill3" && cd "$kz_dir/drill3"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1051,8 +1042,7 @@ In `$kz_dir/drill4`, patch `Deployment/web` (`replicas: 1`) inline to `replicas:
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill4" && cd "$kz_dir/drill4"
+kz_ready && ( set -e; mkdir -p "$kz_dir/drill4" && cd "$kz_dir/drill4"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1096,8 +1086,7 @@ In `$kz_dir/drill5`, transform `Deployment/app` with `namePrefix: staging-`, `na
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill5" && cd "$kz_dir/drill5"
+kz_ready && ( set -e; mkdir -p "$kz_dir/drill5" && cd "$kz_dir/drill5"
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1134,8 +1123,7 @@ In `$kz_dir/drill6`, build `base/` (`Deployment/api`, `my-api:latest`, port 8080
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill6"/{base,overlays/dev,overlays/prod} && cd "$kz_dir/drill6"
+kz_ready && ( set -e; mkdir -p "$kz_dir/drill6"/{base,overlays/dev,overlays/prod} && cd "$kz_dir/drill6"
 cat << 'EOF' > base/deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -1191,8 +1179,7 @@ Create placeholder `tls.crt` and `tls.key` in `$kz_dir/drill7` and `$kz_dir/dril
 <summary>Solution</summary>
 
 ```bash
-( set -e; [[ -n ${kz_node:-} && -d ${kz_dir:-} && ${KUBECONFIG:-} == "$kz_dir/config" ]] || { echo "Run Setup first." >&2; exit 1; }
-mkdir -p "$kz_dir/drill7" "$kz_dir/drill7-dup"
+kz_ready && ( set -e; mkdir -p "$kz_dir/drill7" "$kz_dir/drill7-dup"
 printf 'placeholder-cert\n' > "$kz_dir/drill7/tls.crt" && printf 'placeholder-key\n' > "$kz_dir/drill7/tls.key"
 cp "$kz_dir/drill7/tls.crt" "$kz_dir/drill7/tls.key" "$kz_dir/drill7-dup/"
 cat << 'EOF' > "$kz_dir/drill7/kustomization.yaml"

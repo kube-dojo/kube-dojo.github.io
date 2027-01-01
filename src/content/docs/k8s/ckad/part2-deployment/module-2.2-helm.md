@@ -110,7 +110,7 @@ Helm is therefore best treated as a change coordinator rather than a health orac
 
 ## Installing Charts Without Losing Context
 
-Repository management is the front door to most CKAD Helm tasks. You add a repository once, refresh the local index, search for a chart, and then install by repository-qualified chart name. In an exam environment, the repository may already exist, but checking `helm repo list` and refreshing with `helm repo update` costs little and prevents stale chart-index confusion.
+Repository management is the front door to most CKAD Helm tasks. You add a repository once, refresh the local index, search for a chart, and then install by repository-qualified chart name. In an exam environment, the repository may already exist, but checking `helm repo list` and refreshing with `helm repo update` costs little and prevents stale chart-index confusion. Theory commands below are previews (`--dry-run=client`/`--dry-run=server` for `install`/`upgrade`, `--dry-run` for `rollback`/`uninstall`); drop the dry-run flag in a practice cluster.
 
 ```bash
 repo_tmp=$(mktemp -d) && ( set -e; export HELM_CONFIG_HOME="$repo_tmp/config" HELM_CACHE_HOME="$repo_tmp/cache"
@@ -146,7 +146,7 @@ Installing a chart is a commitment to a release name, chart reference, namespace
 The commands below are **syntax patterns (mutually exclusive alternatives, not a sequential script)**; reusing `my-release` fails once that release name exists, and `-f values.yaml` requires creating that file locally first:
 
 ```bash
-# Pattern: install with default values (preview; drop --dry-run=client in a practice cluster)
+# Pattern: install with default values
 helm install my-release bitnami/nginx --dry-run=client
 
 # Pattern: install in a namespace, creating it if absent
@@ -334,16 +334,16 @@ Rollback should be deliberate, not a reflex. First read history, identify the re
 
 ```bash
 helm history my-release              # Inspect history first
-helm rollback my-release 2 --dry-run # Option A: preview specific revision
-helm rollback my-release --dry-run   # Option B: preview previous revision
+helm rollback my-release 2 --dry-run # Option A: specific revision
+helm rollback my-release --dry-run   # Option B: immediately previous revision
 ```
 
 Uninstalling removes the release's Kubernetes resources, while `--keep-history` retains release metadata. Because plain uninstall purges history immediately, these are **mutually exclusive alternatives**:
 
 ```bash
-helm uninstall my-release --dry-run                  # Option A: preview purge (drop --dry-run for your own release)
-helm uninstall my-release --keep-history --dry-run   # Option B: preview removing resources, keep history
-helm uninstall my-release -n production --dry-run    # Preview targeting a specific namespace
+helm uninstall my-release --dry-run                  # Option A: purge release and history
+helm uninstall my-release --keep-history --dry-run   # Option B: remove resources, keep history
+helm uninstall my-release -n production --dry-run    # Target a specific namespace
 ```
 
 The quickest complete workflow is install, verify, upgrade, verify, rollback only if needed, verify again, and clean up and verify removal when the task is done. Notice that verification appears after every state-changing command. Helm can tell you whether the release operation ran, but Kubernetes tells you whether the Pods, Services, labels, and events match the desired state.
@@ -548,7 +548,7 @@ Start with `helm get manifest <release> -n <namespace>` to retrieve the rendered
 <details>
 <summary>Question 5: You need to deploy nginx into a new <code>checkout</code> namespace as release <code>api-gw</code> with three replicas and an internal service. Which parts of the command protect you from the two most common namespace mistakes?</summary>
 
-Use both `-n checkout` and `--create-namespace`, for example `helm install api-gw bitnami/nginx --set replicaCount=3 --set service.type=ClusterIP -n checkout --create-namespace --dry-run=client` (drop `--dry-run=client` in a practice cluster). Without `-n checkout`, the release lands in the current namespace (`default`); without `--create-namespace`, installing into an absent namespace fails. Verify afterward with `helm list -n checkout` and `kubectl rollout status deployment/api-gw-nginx -n checkout`.
+Use both `-n checkout` and `--create-namespace`, for example `helm install api-gw bitnami/nginx --set replicaCount=3 --set service.type=ClusterIP -n checkout --create-namespace --dry-run=client`. Without `-n checkout`, the release lands in the current namespace (`default`); without `--create-namespace`, installing into an absent namespace fails. Verify afterward with `helm list -n checkout` and `kubectl rollout status deployment/api-gw-nginx -n checkout`.
 </details>
 
 <details>

@@ -42,7 +42,7 @@ In this module, you will build the same configuration object several ways and th
 
 ## Creating ConfigMaps as Runtime Inputs
 
-A ConfigMap is a namespaced Kubernetes API object that stores non-confidential key-value data. The key is always a string, and the value can be a short scalar such as `LOG_LEVEL=info` or a whole configuration file stored under a key such as `app.properties`. That sounds small, but it changes the release model of an application. Instead of producing one image per environment, you produce one image and attach the environment's runtime contract when the Pod is created.
+A ConfigMap is a namespaced Kubernetes API object that stores non-confidential key-value data. The key is always a string, and the value can be a short scalar such as `LOG_LEVEL=info` or a whole configuration file stored under a key such as `app.properties`. That sounds small, but it changes the release model of an application. Instead of producing one image per environment, you produce one image and attach the environment's runtime contract when the Pod is created. Theory commands below are previews (`--dry-run=client`, with `-o yaml`/`-o jsonpath`); drop those flags in a practice cluster.
 
 The simplest creation path is imperative because it is fast and easy to inspect. Use literals when the values are short, when you are practicing an exam task, or when the configuration is naturally a set of environment-like names. `--from-literal` splits each argument at the first `=`, so `--from-literal=URL=https://example.com/?a=b` stores the key `URL` with everything after the first `=` as its value. Before running this, what output do you expect from the final YAML view, and where will each literal appear under the ConfigMap object?
 
@@ -147,7 +147,7 @@ Another useful boundary is ownership. A ConfigMap should usually have the same o
 ConfigMaps are namespaced, so the same object name can safely mean different values in different environments. That is why teams often create `app-config` in a `development` namespace and another `app-config` in a `production` namespace. The Pod reference does not cross namespace boundaries. A Pod in `production` that references `app-config` only sees the ConfigMap named `app-config` in `production`, which is a useful guardrail when environment names are managed consistently.
 
 ```bash
-# Create namespaces (preview; drop --dry-run=client in a practice cluster)
+# Create namespaces
 kubectl create ns development --dry-run=client
 kubectl create ns production --dry-run=client
 
@@ -218,7 +218,7 @@ Key names are where older material and current clusters disagree. From Kubernete
 
 **Kubernetes 1.38 upgrade** — Remove `RelaxedEnvironmentVariableValidation` from `--feature-gates` before upgrading. The [gate is gone](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L491), and relaxed validation stays on. `envFrom` still imports `app.properties` as written. <!-- exam-version-literal: example 1.38 -->
 
-`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config --dry-run=client -o yaml` previews one explicit `env` entry per `data` key (drop `--dry-run=client -o yaml` to update the Deployment), each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
+`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config --dry-run=client -o yaml` previews one explicit `env` entry per `data` key, each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
 
 Pause and predict: you update a ConfigMap that a Pod consumes via `envFrom`. Will the running container automatically pick up the new values, and would your answer change if the same ConfigMap were mounted as a volume instead of injected as environment variables?
 
@@ -454,7 +454,7 @@ EOF
 
 kubectl create configmap nginx-config --from-file=nginx.conf --dry-run=client -o yaml
 
-# Mount in pod (preview; drop --dry-run=client -o yaml in a practice cluster)
+# Mount in pod
 cat << 'EOF' | kubectl apply --dry-run=client -o yaml -f -
 apiVersion: v1
 kind: Pod
@@ -1110,7 +1110,7 @@ Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final
 
 ## Learner check
 
-> When you delete mixed resource types in one `kubectl delete` command, use slash notation such as `kubectl delete pod/NAME configmap/NAME` so each argument names both the resource type and the object. Delete only resources you created yourself.
+> When you delete mixed resource types in one `kubectl delete` command, use slash notation such as `kubectl delete pod/NAME configmap/NAME` so each argument names both the resource type and the object.
 
 A Deployment imports a ConfigMap with `envFrom` and also mounts it as a volume. After you patch one value, which of the two views changes in the running Pod, roughly when, and what single command makes the other view match? Then explain what would change in your answer if the volume were mounted with `subPath`.
 
