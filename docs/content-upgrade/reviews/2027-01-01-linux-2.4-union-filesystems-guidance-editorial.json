@@ -1,0 +1,34 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:3bbf580867393ed65f3bef07f295a138aa242bafbc1aecae2e9120bef117f4f4",
+  "reviewer": {
+    "identity": "gemini-4-neon-high",
+    "family": "google",
+    "evidence_ref": "docs/content-upgrade/reviews/2027-01-01-linux-2.4-union-filesystems-editorial.md (commit b1a933e6684c626665c6a8a31b3e3231a6c52fa4, dispatch kd-l49-linux24-ed3 nonce 6e92b35fa8374477868b5378b85e5ae7, reply sha256:154d37c73e250fb66bd05d575894fd85c50609e77e902fd9a9b43d551192aa7d)"
+  },
+  "approved_claim_ids": [
+    "L24-G01",
+    "L24-G02",
+    "L24-G03",
+    "L24-G04",
+    "L24-G05",
+    "L24-G06",
+    "L24-G07",
+    "L24-G08",
+    "L24-G09",
+    "L24-G10",
+    "L24-G11",
+    "L24-G12",
+    "L24-G13",
+    "L24-G14",
+    "L24-G15",
+    "L24-G16",
+    "L24-G17",
+    "L24-G18",
+    "L24-G19",
+    "L24-G20",
+    "L24-G21",
+    "L24-G22",
+    "L24-G23"
+  ]
+}
