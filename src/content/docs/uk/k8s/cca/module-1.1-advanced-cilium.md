@@ -1086,7 +1086,8 @@ spec:
     spec:
       containers:
       - name: echo
-        image: cilium/json-mock:1.3.8
+        image: registry.k8s.io/e2e-test-images/agnhost:2.55
+        args: ["serve-hostname", "--port=8080"]
         ports:
         - containerPort: 8080
 EOF
@@ -1130,7 +1131,8 @@ spec:
     spec:
       containers:
       - name: echo
-        image: cilium/json-mock:1.3.8
+        image: registry.k8s.io/e2e-test-images/agnhost:2.55
+        args: ["serve-hostname", "--port=8080"]
         ports:
         - containerPort: 8080
 EOF
@@ -1165,8 +1167,9 @@ kubectl --context kind-cluster-a -n demo run client \
 kubectl --context kind-cluster-a -n demo wait --for=condition=ready pod/client --timeout=60s
 
 # Test: traffic should go to local (Cluster A) endpoints due to affinity
+kubectl --context kind-cluster-a -n demo get pods -l app=echo -o name
 kubectl --context kind-cluster-a -n demo exec client -- \
-  curl -s echo:8080
+  curl -sS -w '\n' echo:8080
 
 # Now scale down Cluster A's echo to 0 replicas
 kubectl --context kind-cluster-a -n demo scale deployment echo --replicas=0
@@ -1175,8 +1178,9 @@ kubectl --context kind-cluster-a -n demo scale deployment echo --replicas=0
 sleep 15
 
 # Test again: traffic should now fail over to Cluster B
+kubectl --context kind-cluster-b -n demo get pods -l app=echo -o name
 kubectl --context kind-cluster-a -n demo exec client -- \
-  curl -s echo:8080
+  curl -sS -w '\n' echo:8080
 
 # Restore Cluster A replicas
 kubectl --context kind-cluster-a -n demo scale deployment echo --replicas=2

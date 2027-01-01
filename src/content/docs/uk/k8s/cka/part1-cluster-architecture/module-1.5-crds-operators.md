@@ -278,34 +278,38 @@ kubectl -n default get crontab my-cron-job -o yaml
 
 Цей режим відмови достатньо поширений, щоб стати інстинктом. Коли API приймає об'єкт, але нічого далі не відбувається, оглядайте шлях контролера. Коли API відхиляє об'єкт, оглядайте шлях CRD та схеми. Коли дочірні об'єкти існують, але повертаються до попереднього стану після ручних правок, оглядайте, який власний ресурс володіє бажаним станом. Ці три запитання охоплюють велику частку інцидентів з операторами, не вимагаючи глибокого знання конкретного продукту.
 
-Наступний маніфест не лише встановлює cert-manager. У кластері, де cert-manager уже працює, `kubectl apply` одразу [оновлює його](https://cert-manager.io/docs/installation/upgrade/) до версії із цього маніфесту й замінює аргументи в об'єктах Deployment, які належать cert-manager, тож ви можете втратити власні налаштування.
+**Працюйте лише в новому кластері.** Якщо застосувати маніфест до наявної інсталяції, можна [оновити cert-manager](https://cert-manager.io/docs/installation/upgrade/) і втратити власні налаштування Deployment. Відсутність одного CRD ще не означає, що інших ресурсів немає.
 
-**Порада.** Працюйте в тренувальному кластері. Спершу перевірте контекст і CRD та продовжуйте, лише якщо друга команда повертає `NotFound`. Якщо вона показує CRD, то cert-manager або його CRD уже є в кластері: не застосовуйте маніфест. Якщо вона повертає іншу помилку, ви ще не знаєте, чи є там cert-manager, тож спершу усуньте причину цієї помилки.
-
-```bash
-kubectl config current-context
-kubectl get crd certificates.cert-manager.io
-# Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "certificates.cert-manager.io" not found
-```
-
-Встановлюйте лише після `NotFound`:
+Створіть окремий кластер kind за [інструкцією англійською мовою](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#setup). Не давайте доступу до нього іншим. У тому самому сеансі Bash виконайте весь блок. [Таблиця сумісності](https://cert-manager.io/docs/releases/) підтверджує підтримку Kubernetes 1.37 у версії cert-manager 1.22. Перед [створенням ресурсів](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/) блок перевіряє контекст і [шукає](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/) кожен об'єкт із маніфесту. <!-- exam-version-literal: example 1.37 1.22 -->
 
 ```bash
-# Install cert-manager (includes CRDs)
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml
-
-# Check CRDs created
-kubectl get crd | grep cert-manager
-# certificates.cert-manager.io
-# clusterissuers.cert-manager.io
-# issuers.cert-manager.io
-# ...
+(
+  [[ ${CRDLAB_CREATED:-} == true && ${CRDLAB_DIR:-} == /*/cka-crdlab.???????? ]] || exit 1
+  suffix=$(printf %s "${CRDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || exit 1
+  [[ ${CRDLAB_CLUSTER:-} == "cka-crdlab-$suffix" ]] || exit 1
+  config="$CRDLAB_DIR/kubeconfig"
+  context=$(kubectl --kubeconfig "$config" config current-context) || exit 1
+  [[ $context == "kind-$CRDLAB_CLUSTER" ]] || exit 1
+  cm_lab() {
+    command kubectl --kubeconfig "$config" --context "$context" --cache-dir "$CRDLAB_DIR/cache" "$@"
+  }
+  cm_lab get namespace crd-lab >/dev/null || exit 1
+  manifest=https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+  found=$(cm_lab get -f "$manifest" --ignore-not-found -o name) || exit 1
+  [[ -z $found ]] || { printf 'Already present:\n%s\n' "$found" >&2; exit 1; }
+  cm_lab create -f "$manifest" || exit 1
+  cm_lab get crd -o name
+) || { echo 'cert-manager install stopped. If no error is shown above, run Setup in this shell first.' >&2; false; }
 ```
+
+У списку має бути шість CRD, зокрема `certificates.cert-manager.io` та `issuers.cert-manager.io`. Потім перевірте [готовність контролера](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#installing-and-configuring-an-operator) і виконайте команди виявлення нижче. Перед практичною вправою виконайте [прибирання](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#cleanup) лише для щойно створеного кластера. Якщо перевірка завершилася з помилкою або об'єкт уже існує, зупиніться. У разі помилки під час встановлення частина ресурсів може залишитися в кластері: виконайте те саме прибирання й почніть у новому кластері. Не повторюйте спробу з `apply`.
+
+**До нового кластера звертається лише команда `crdlab`**, яку визначає ця інструкція. Звичайний `kubectl` і далі працює з вашим попереднім кластером, тому приклади з `kubectl` на цій сторінці лише читайте, не виконуйте їх там.
 
 Об'єкт `Certificate` нижче є корисним прикладом, бо власний ресурс короткий, тоді як фактичний робочий процес — ні. Контролеру може знадобитися створити CertificateRequest, розв'язати перевірки ACME, оновити умови статусу, обробити повтори та записати Secret лише після успішної видачі. API, видимий для того, хто навчається, залишається компактним, бо оператор ховає процедурну роботу за декларативним типом.
 
 ```yaml
-# Create a Certificate resource
+# Read this example only. Do not submit it to a cluster.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -357,14 +361,14 @@ spec:
 
 ```bash
 # List all CRDs in cluster
-kubectl get crd
+crdlab get crd
 
 # See all custom resources of a type
-kubectl get certificates -A
+crdlab get certificates -A
 
-# Check if operator is running
-kubectl get pods -A | grep operator
-kubectl get pods -A | grep -E "cert-manager|prometheus"
+# Inspect the cert-manager controller Deployment and list matching pods
+crdlab -n cert-manager get deployment cert-manager
+crdlab get pods -A | grep -E "cert-manager|prometheus"
 ```
 
 ## Схема, область дії, статус та життєвий цикл
@@ -679,7 +683,11 @@ Design a CRD with schema, scope, status, printer columns, and versioning.
 
 ## Практична вправа
 
-У цій вправі ви створите невеликий CRD, створите власні ресурси, оглянете виявлення, додасте концепції валідації та запустите простий навчальний цикл оператора. Приклади оболонки розраховані на одноразовий кластер Kubernetes. Вони створюють локальні файли у вашій поточній директорії та видаляють їх під час прибирання, тож запускайте їх із чорнового робочого простору, а не всередині репозиторію застосунку.
+:::caution[Не виконуйте команди цієї вправи]
+Вони змінюють і видаляють ресурси у вашому попередньому кластері, а також перезаписують і видаляють файли в поточній директорії. Ми їх ще не виправили. Тут вправу наведено лише для читання. Виконайте [вправу англійською мовою](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#hands-on-exercise): вона створює окремий кластер.
+:::
+
+У цій вправі ви створите невеликий CRD, створите власні ресурси, оглянете виявлення, додасте концепції валідації та запустите простий навчальний цикл оператора.
 
 Читайте кожне завдання як мініатюрну діагностичну лабораторію, а не просто як вправу з набирання тексту. Після кожного застосування запитуйте, який компонент прийняв запит і який компонент, якщо такий є, має на нього діяти. Коли об'єкт не з'являється, використайте виявлення. Коли об'єкт відхилено, використайте помилки схеми. Коли об'єкт існує, але більше нічого не змінюється, використайте шлях контролера. Це повторення і є сенсом лабораторії.
 
@@ -1236,7 +1244,7 @@ rm website-operator.sh
 
 ### Прибирання
 
-Запустіть це прибирання, якщо ви виконали попередні завдання та хочете видалити тренувальні ресурси. Деякі об'єкти можуть бути вже відсутні, якщо ви дотрималися кожної вбудованої команди прибирання, тож `--ignore-not-found` робить фінальне очищення нешкідливим.
+Не виконуйте й ці команди: вони можуть видалити ваші власні ресурси та файли з такими самими назвами. Кластер з англійської вправи видаляє [її прибирання](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#cleanup).
 
 ```bash
 kubectl delete website company-site blog my-portfolio --ignore-not-found

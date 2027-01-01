@@ -522,7 +522,7 @@ A good exam answer describes the path and the evidence. For example: "I added th
 
 Promotion is where many GitOps mistakes become visible. A team updates an image in dev, validates it, and then wants the same release in staging. The dangerous shortcut is to patch the staging Deployment directly because it appears faster. The correct GitOps approach is to move the release intent through the repository path that staging reconciles.
 
-In this example, dev already runs `nginx:1.27.6` and staging runs `nginx:1.27.5`. The task is to promote the image to staging while preserving Git history, environment boundaries, and controller ownership. The actual image is not important; the delivery reasoning is.
+In this example, dev already runs `nginx:1.30.9` and staging runs `nginx:1.27.5`. The task is to promote the image to staging while preserving Git history, environment boundaries, and controller ownership. The actual image is not important; the delivery reasoning is.
 
 First inspect the current overlay difference. This is more reliable than guessing from memory because many incidents start with a stale assumption about which environment already changed. The `grep` command is simple, but the habit is professional: verify the input before editing the path.
 
@@ -533,7 +533,7 @@ grep -R "image:" apps/payment-api/overlays/dev apps/payment-api/overlays/staging
 Assume the output shows dev ahead of staging. The promotion change belongs in the staging overlay, not in the base, because the task is not to update every environment. If production references the same base, changing the base would turn a staging promotion into a broader release.
 
 ```bash
-perl -0pi -e 's/nginx:1\.27\.5/nginx:1.27.6/g' apps/payment-api/overlays/staging/patch-image.yaml
+perl -0pi -e 's/nginx:1\.27\.5/nginx:1.30.9/g' apps/payment-api/overlays/staging/patch-image.yaml
 
 git diff -- apps/payment-api/overlays/staging/patch-image.yaml
 ```
@@ -563,7 +563,7 @@ kubectl get pods -n payments-staging -l app.kubernetes.io/name=payment-api -o js
 
 The promotion is complete only when the evidence aligns. Git contains the staging overlay change. The controller has reconciled the commit. Kubernetes shows the intended image. The rollout completed. Pods are ready. If any one of those statements is false, report the exact boundary that failed instead of saying "deployment failed."
 
-> **What would happen if:** You manually run `kubectl set image deploy/payment-api payment-api=nginx:1.27.6 -n payments-staging` while Argo CD self-heal is enabled, but you do not commit the overlay change?
+> **What would happen if:** You manually run `kubectl set image deploy/payment-api payment-api=nginx:1.30.9 -n payments-staging` while Argo CD self-heal is enabled, but you do not commit the overlay change?
 
 The live Deployment may briefly change, but the GitOps controller will detect drift and restore the image from Git. If self-heal is disabled, the live object may remain patched while the controller reports drift. Both outcomes are operationally worse than a clean promotion because the repository no longer explains the cluster.
 
@@ -718,7 +718,7 @@ spec:
     spec:
       containers:
         - name: payment-api
-          image: nginx:1.27.6
+          image: nginx:1.30.9
           ports:
             - containerPort: 80
 ```

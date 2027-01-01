@@ -670,7 +670,7 @@ metadata:
 spec:
   type: Python
   mode: cluster
-  image: mycompany/spark-etl:3.5.0
+  image: mycompany/spark-etl:3.5.0  # Example image name
   mainApplicationFile: gs://spark-jobs/aggregate_trips.py
   arguments:
     - "--date=2025-11-15"
@@ -1234,7 +1234,7 @@ Build a coordinator Job that applies extract and transform manifests in sequence
 <details>
 <summary>Solution</summary>
 
-> **Image note:** `bitnamilegacy/kubectl` receives no security updates; production should use a maintained image such as `rancher/kubectl` or `alpine/k8s`.
+This Job runs a shell script that calls `kubectl`. The pinned `alpine/k8s` image includes both `/bin/sh` and `kubectl`.
 
 ```yaml
 apiVersion: batch/v1
@@ -1250,7 +1250,7 @@ spec:
       serviceAccountName: pipeline-runner
       containers:
         - name: orchestrator
-          image: bitnamilegacy/kubectl:1.35
+          image: alpine/k8s:1.36.8
           command:
             - /bin/sh
             - -c
@@ -1349,7 +1349,7 @@ Convert the orchestrator into a CronJob with `concurrencyPolicy: Forbid` so a sl
 <details>
 <summary>Solution</summary>
 
-> **Image note:** `bitnamilegacy/kubectl` receives no security updates; production should use a maintained image such as `rancher/kubectl` or `alpine/k8s`.
+This CronJob uses the same image as the Job. Its script uses `/bin/sh` and `date` to simulate the scheduled run.
 
 ```yaml
 apiVersion: batch/v1
@@ -1371,7 +1371,7 @@ spec:
           serviceAccountName: pipeline-runner
           containers:
             - name: orchestrator
-              image: bitnamilegacy/kubectl:1.35
+              image: alpine/k8s:1.36.8
               command:
                 - /bin/sh
                 - -c

@@ -483,7 +483,7 @@ spec:
           serviceAccountName: scaler
           containers:
           - name: scaler
-            image: bitnami/kubectl:1.35
+            image: alpine/k8s:1.36.8
             command:
             - /bin/sh
             - -c
@@ -506,7 +506,7 @@ spec:
           serviceAccountName: scaler
           containers:
           - name: scaler
-            image: bitnami/kubectl:1.35
+            image: alpine/k8s:1.36.8
             command:
             - /bin/sh
             - -c

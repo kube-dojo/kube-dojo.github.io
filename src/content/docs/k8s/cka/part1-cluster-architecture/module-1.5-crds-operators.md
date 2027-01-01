@@ -322,36 +322,36 @@ The API server stores an accepted custom resource whether or not a controller is
 
 **Lesson advice.** Use that split to decide what to inspect first. When the API accepts an object but nothing follows, inspect the controller path. Check the CRD, the custom resource status and events, the operator Deployment, the operator logs, and the RBAC binding that gives the controller permission to manage Secrets. When the API rejects an object, inspect the CRD and schema path. When the child objects exist but drift back after manual edits, inspect which custom resource owns the desired state.
 
-The next manifest does more than install. On a cluster that already runs cert-manager, `kubectl apply` [upgrades it](https://cert-manager.io/docs/installation/upgrade/) to this version at once and replaces the arguments of its Deployments, so custom settings can be lost.
+**Practice on a new cluster only.** Applying the release manifest to an existing installation can [upgrade cert-manager](https://cert-manager.io/docs/installation/upgrade/) and replace custom Deployment arguments. One missing CRD cannot rule out a partial installation.
 
-**Lesson advice.** Use a practice cluster. Check the context and the CRD first, and continue only if the second command returns `NotFound`. If it lists the CRD, cert-manager or its CRDs are already there: do not apply the manifest. If it returns another error, you do not know yet, so resolve that error first.
-
-```bash
-kubectl config current-context
-kubectl get crd certificates.cert-manager.io
-# Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "certificates.cert-manager.io" not found
-```
-
-Only after `NotFound`, install:
+Run [Setup](#setup) for a fresh kind cluster, then paste this whole block in the same Bash session. Keep the cluster for your use only. The [support table](https://cert-manager.io/docs/releases/) includes Kubernetes 1.37 for cert-manager 1.22. The block checks the private context and [looks up](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/) every object in the manifest before using [create](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/). <!-- exam-version-literal: example 1.37 1.22 -->
 
 ```bash
-# Install cert-manager v1.21.3: CRDs, controllers, RBAC and webhook in one manifest
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
-
-# Check CRDs created
-kubectl get crd | grep cert-manager.io
-# certificaterequests.cert-manager.io   Namespaced   v1(storage)   ...
-# certificates.cert-manager.io          Namespaced   v1(storage)   ...
-# challenges.acme.cert-manager.io       Namespaced   v1(storage)   ...
-# clusterissuers.cert-manager.io        Cluster      v1(storage)   ...
-# issuers.cert-manager.io               Namespaced   v1(storage)   ...
-# orders.acme.cert-manager.io           Namespaced   v1(storage)   ...
+(
+  [[ ${CRDLAB_CREATED:-} == true && ${CRDLAB_DIR:-} == /*/cka-crdlab.???????? ]] || exit 1
+  suffix=$(printf %s "${CRDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || exit 1
+  [[ ${CRDLAB_CLUSTER:-} == "cka-crdlab-$suffix" ]] || exit 1
+  config="$CRDLAB_DIR/kubeconfig"
+  context=$(kubectl --kubeconfig "$config" config current-context) || exit 1
+  [[ $context == "kind-$CRDLAB_CLUSTER" ]] || exit 1
+  cm_lab() {
+    command kubectl --kubeconfig "$config" --context "$context" --cache-dir "$CRDLAB_DIR/cache" "$@"
+  }
+  cm_lab get namespace crd-lab >/dev/null || exit 1
+  manifest=https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+  found=$(cm_lab get -f "$manifest" --ignore-not-found -o name) || exit 1
+  [[ -z $found ]] || { printf 'Already present:\n%s\n' "$found" >&2; exit 1; }
+  cm_lab create -f "$manifest" || exit 1
+  cm_lab get crd -o name
+) || { echo 'cert-manager install stopped. If no error is shown above, run Setup in this shell first.' >&2; false; }
 ```
+
+Expect six CRDs, including `certificates.cert-manager.io` and `issuers.cert-manager.io`. [Check controller readiness](#installing-and-configuring-an-operator), then run [Cleanup](#cleanup) before starting the main exercise. If any check fails or an object already exists, stop. Creation can also fail partway through. Use Cleanup only for the cluster you just created, then start fresh. Never retry with `apply`. Only `crdlab` reaches the new cluster. Plain `kubectl` still uses the cluster you had before, so read the plain `kubectl` examples on this page without running them there.
 
 The `Certificate` object below is a useful example because the custom resource is short while the actual workflow is not. A controller may need to create CertificateRequests, solve ACME challenges, update status conditions, handle retries, and write a Secret only after successful issuance.
 
 ```yaml
-# Create a Certificate resource
+# Read this example only. Do not submit it to a cluster.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -408,14 +408,14 @@ The examples use the `cert-manager.io` and `monitoring.coreos.com` API groups. T
 
 ```bash
 # List all CRDs in cluster (add -o wide for group, kind and short names)
-kubectl get crd
+crdlab get crd
 
 # See all custom resources of a type
-kubectl get certificates -A
+crdlab get certificates -A
 
 # Inspect the cert-manager controller Deployment and list matching pods
-kubectl -n cert-manager get deployment cert-manager
-kubectl get pods -A | grep -E "cert-manager|prometheus"
+crdlab -n cert-manager get deployment cert-manager
+crdlab get pods -A | grep -E "cert-manager|prometheus"
 ```
 
 ### Installing and Configuring an Operator
@@ -423,14 +423,14 @@ kubectl get pods -A | grep -E "cert-manager|prometheus"
 The CRD must be established before the API accepts a custom resource of that type. The cert-manager controller Deployment must be running for its controller to reconcile a Certificate. A validating, mutating, or conversion webhook has to be reachable when the API server calls it. The dynamic admission documentation's validating-webhook example marks `failurePolicy: Fail` as the fail-closed default: a webhook that does not respond rejects the request. `failurePolicy: Ignore` proceeds and skips that webhook. The cert-manager release manifest bundles the CRDs, controller, and webhook shown here.
 
 ```bash
-# After applying the cert-manager v1.21.3 manifest above
-kubectl wait --for=condition=Established crd/certificates.cert-manager.io --timeout=60s
-kubectl -n cert-manager rollout status deployment/cert-manager --timeout=180s
-kubectl -n cert-manager rollout status deployment/cert-manager-webhook --timeout=180s
-kubectl -n cert-manager rollout status deployment/cert-manager-cainjector --timeout=180s
+# In the same Bash session, after the lab install
+crdlab wait --for=condition=Established crd/certificates.cert-manager.io --timeout=60s
+crdlab -n cert-manager rollout status deployment/cert-manager --timeout=180s
+crdlab -n cert-manager rollout status deployment/cert-manager-webhook --timeout=180s
+crdlab -n cert-manager rollout status deployment/cert-manager-cainjector --timeout=180s
 
 # What may the controller's ServiceAccount do?
-kubectl auth can-i create secrets -n default --as=system:serviceaccount:cert-manager:cert-manager
+crdlab auth can-i create secrets -n default --as=system:serviceaccount:cert-manager:cert-manager
 ```
 
 Operator settings and resource intent are configured separately. The operator's own settings live on its Deployment (container arguments and environment), in a ConfigMap it reads, in chart values, and they decide things such as which namespaces it watches, whether leader election is on, and which feature flags it enables. The user's intent lives in the custom resources it reconciles. An operator that only watches one namespace will ignore a perfectly valid custom resource in another.
@@ -441,7 +441,7 @@ Operator settings and resource intent are configured separately. The operator's 
 
 | Project | What it is | Release cited | Released |
 |---------|------------|----------------|----------|
-| cert-manager | Operator for `cert-manager.io` certificates and issuers | v1.21.3 <!-- exam-version-literal: example 1.21 --> | 2026-10-23 |
+| cert-manager | Operator for `cert-manager.io` certificates and issuers | v1.22.0 <!-- exam-version-literal: example 1.22 --> | 2026-12-17 |
 | Prometheus Operator | Operator for `monitoring.coreos.com` resources | v0.95.2 | 2026-11-12 |
 | Kubebuilder | Scaffolding for writing operators in Go | v4.16.0 | 2026-09-10 |
 | Operator SDK | Operator Framework scaffolding and code generation | v1.42.3 <!-- exam-version-literal: example 1.42 --> | 2026-06-26 |
@@ -1704,7 +1704,7 @@ Each entry names what it backs. The references below include Kubernetes document
 - [Dynamic Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) — `failurePolicy: Fail` marked as the fail-closed default in the validating-webhook example, and `failurePolicy: Ignore` proceeding while skipping the webhook.
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest".
 - [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-- [cert-manager v1.21.3 release](https://github.com/cert-manager/cert-manager/releases/tag/v1.21.3) — the pinned `cert-manager.yaml` manifest with six CRDs and the `cert-manager`, `cert-manager-cainjector` and `cert-manager-webhook` Deployments in the `cert-manager` namespace; [cert-manager documentation](https://cert-manager.io/docs/) for the `Certificate` API. <!-- exam-version-literal: example 1.21 -->
+- [cert-manager v1.22.0 release](https://github.com/cert-manager/cert-manager/releases/tag/v1.22.0) — the pinned `cert-manager.yaml` manifest with six CRDs and the `cert-manager`, `cert-manager-cainjector` and `cert-manager-webhook` Deployments in the `cert-manager` namespace; [cert-manager documentation](https://cert-manager.io/docs/) for the `Certificate` API. <!-- exam-version-literal: example 1.22 -->
 - [Prometheus Operator documentation](https://prometheus-operator.dev/docs/getting-started/introduction/) and [v0.95.2 CRDs](https://github.com/prometheus-operator/prometheus-operator/tree/v0.95.2/example/prometheus-operator-crd) — the `monitoring.coreos.com` resources and the `Prometheus` fields used above.
 - [Kubebuilder book](https://book.kubebuilder.io/), [Operator SDK documentation](https://sdk.operatorframework.io/docs/) and [controller-runtime](https://pkg.go.dev/sigs.k8s.io/controller-runtime) — the operator tooling named in the snapshot; release numbers from [Kubebuilder](https://github.com/kubernetes-sigs/kubebuilder/releases), [Operator SDK](https://github.com/operator-framework/operator-sdk/releases), [controller-runtime](https://github.com/kubernetes-sigs/controller-runtime/releases) and [Prometheus Operator](https://github.com/prometheus-operator/prometheus-operator/releases) releases.
 

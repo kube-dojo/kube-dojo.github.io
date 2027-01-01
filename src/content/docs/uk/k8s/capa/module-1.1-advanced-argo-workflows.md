@@ -207,7 +207,7 @@ spec:
               dependencies: [extract]
       - name: run-etl
         container:
-          image: etl-runner:v1.35.0
+          image: etl-runner:v1.35.0  # Приклад назви
           command: [python, run.py]
 ```
 
@@ -354,7 +354,7 @@ graph LR
   inputs:
     parameters: [{name: dataset}, {name: version}]
   container:
-    image: processor:v1.35.0
+    image: processor:v1.35.0  # Приклад назви
     command: [python, process.py]
   outputs:
     parameters:
@@ -399,7 +399,7 @@ spec:
       template: log-completion
       expression: "steps['deploy'].status == 'Failed'"  # Conditional hook
   container:
-    image: bitnami/kubectl:1.35
+    image: alpine/k8s:1.36.8
     command: [kubectl, apply, -f, /manifests/]
 ```
 
@@ -432,7 +432,7 @@ spec:
     runAsUser: 1000
     runAsNonRoot: true
   container:
-    image: my-app:v1.35.0
+    image: my-app:v1.35.0  # Приклад назви
     securityContext:
       allowPrivilegeEscalation: false
       readOnlyRootFilesystem: true

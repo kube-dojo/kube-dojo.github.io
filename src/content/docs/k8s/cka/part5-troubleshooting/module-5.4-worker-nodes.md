@@ -12,7 +12,7 @@ lab:
   environment: kubernetes
 ---
 :::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
+Use only your own practice cluster on a fresh disposable Linux VM with a dedicated local Docker daemon, a new Bash session and no unrelated work or credentials. Treat repair advice, tables and quiz choices as planning only. Only lift a cordon you set for this maintenance. Substitute the practice worker’s name for `PRACTICE_NODE` and the API host for `API_SERVER`. Keep every `--dry-run=client` flag. Only the kind exercise makes live changes.
 :::
 
 > **Complexity**: `[MEDIUM]` - Critical for cluster operations
@@ -94,10 +94,10 @@ kubectl describe node <node-name>
 kubectl get nodes -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,REASON:.status.conditions[?(@.type=="Ready")].reason'
 
 # Every condition of one node with its status and reason
-kubectl get node <node-name> -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
+kubectl get node PRACTICE_NODE -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
 
 # When did the kubelet last renew its Lease heartbeat?
-kubectl get lease <node-name> -n kube-node-lease -o jsonpath='{.spec.renewTime}{"\n"}'
+kubectl get lease PRACTICE_NODE -n kube-node-lease -o jsonpath='{.spec.renewTime}{"\n"}'
 ```
 
 The node controller turns a `Ready` condition that stays `False` or `Unknown` into taints: `node.kubernetes.io/not-ready` for `False` and `node.kubernetes.io/unreachable` for `Unknown`, each with both `NoSchedule` and `NoExecute` effects. The important operational lesson is that Kubernetes intentionally delays some reactions because short network blips are common. Immediate eviction on every missed heartbeat would create more disruption than it solves.
@@ -207,11 +207,7 @@ Three of those start failures are deliberate kubelet defaults. `failSwapOn` defa
 If kubelet is simply stopped, starting it is reasonable, but verify that the service is enabled for the next boot and that the node returns to a healthy state. If it immediately fails again, stop treating the restart as the fix and move back to logs and configuration. Many kubelet failures are deterministic: a bad flag, missing file, wrong CRI endpoint, invalid certificate, or unreachable API server will reproduce every time.
 
 ```bash
-# Start kubelet
-sudo systemctl start kubelet
-
-# Enable on boot
-sudo systemctl enable kubelet
+sudo systemctl is-enabled kubelet
 
 # Check status
 sudo systemctl status kubelet
@@ -236,8 +232,6 @@ systemctl cat kubelet
 kubectl get --raw "/api/v1/nodes/<node-name>/proxy/configz" | jq '.kubeletconfig'
 
 # After fixing a unit or drop-in, reload systemd, then restart
-sudo systemctl daemon-reload
-sudo systemctl restart kubelet
 sudo systemctl status kubelet  # Verify service started
 ```
 
@@ -287,8 +281,6 @@ When the runtime stops answering, the kubelet does not become `Unknown`, because
 If containerd has crashed, restart it, then check both runtime and kubelet logs. A runtime restart does not automatically fix disk exhaustion, corrupt images, registry DNS failures, or cgroup problems. Treat the restart as a test that tells you whether the runtime can come back cleanly. If it remains unhealthy, the error messages after the restart are often more useful than the stale errors before it.
 
 ```bash
-# Start containerd
-sudo systemctl start containerd
 
 # Check status
 sudo systemctl status containerd
@@ -297,11 +289,11 @@ sudo systemctl status containerd
 sudo journalctl -u containerd --since "10 minutes ago"
 ```
 
-Configure `crictl` explicitly if the host does not already point it at the correct CRI socket. This avoids confusing failures where `crictl` is healthy but looking at the wrong endpoint. After configuration, inspect containers, logs, and metadata directly. In a node outage, this can confirm whether the application container is still running, whether it exited locally, or whether the kubelet only lost the ability to report its state.
+Compare the printed example with the practice node’s settings. The queries assume the correct socket is already configured. Otherwise add the [endpoint flag](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) after `crictl` in each query, for example `--runtime-endpoint unix:///run/containerd/containerd.sock`. Replace `<container-id>` with the ID from the listing.
 
 ```bash
 # Configure crictl for containerd
-cat <<EOF | sudo tee /etc/crictl.yaml
+cat <<'EOF'
 runtime-endpoint: unix:///run/containerd/containerd.sock
 image-endpoint: unix:///run/containerd/containerd.sock
 timeout: 10
@@ -419,8 +411,7 @@ Disk diagnosis should include both bytes and inodes. A filesystem can have free 
 # Find large files on the root filesystem only
 sudo find / -xdev -type f -size +100M -exec ls -lh {} \;
 
-# Clean up old logs
-sudo journalctl --vacuum-time=3d
+sudo journalctl --disk-usage
 
 # List stopped containers for inspection only. The kubelet removes them.
 sudo crictl ps -a --state exited
@@ -465,8 +456,8 @@ ping <api-server-ip>
 
 # Check API server reachability and readiness
 # (/healthz is deprecated; -k skips certificate checks, so this proves reachability, not trust)
-curl -k https://<api-server>:6443/livez
-curl -k https://<api-server>:6443/readyz
+curl -k https://API_SERVER:6443/livez
+curl -k https://API_SERVER:6443/readyz
 
 # Check the node's resolver (cluster Service names resolve only from Pods, not the host)
 cat /etc/resolv.conf
@@ -532,10 +523,10 @@ Non-graceful shutdown is a different story. If a VM disappears, or the shutdown 
 
 ```bash
 # Only after confirming the node is powered off, not restarting:
-kubectl taint nodes <node-name> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
+kubectl taint nodes PRACTICE_NODE --dry-run=client node.kubernetes.io/out-of-service=nodeshutdown:NoExecute
 
 # After the pods have moved and the node is recovered, remove it yourself:
-kubectl taint nodes <node-name> node.kubernetes.io/out-of-service=nodeshutdown:NoExecute-
+kubectl taint nodes PRACTICE_NODE --dry-run=client node.kubernetes.io/out-of-service=nodeshutdown:NoExecute-
 ```
 
 Kubernetes 1.37 also adds alpha Node lifecycle conditions such as `GracefulNodeShutdownInProgress`, `DrainInProgress`, and `MaintenanceInProgress` behind the `NodeLifecycleConditions` feature gate, which is off by default. Expect not to see them on a default or exam cluster; the `Ready` condition's reason and message and the taints above remain the signals to read. **Kubernetes 1.38 difference:** `kubectl` 1.38 can write the `DrainInProgress` and `Drained` conditions during `kubectl drain` and `kubectl uncordon`, but only if you set `KUBECTL_DRAIN_NODE_CONDITIONS=true` in its environment; it is off by default. <!-- exam-version-literal: historical 1.37 1.38 -->
@@ -544,46 +535,46 @@ Drain and cordon solve different problems. `cordon` prevents new pods from landi
 
 ```bash
 # Drain node (evicts pods through the Eviction API, honoring PodDisruptionBudgets)
-kubectl drain <node-name> --ignore-daemonsets --delete-emptydir-data
+kubectl drain PRACTICE_NODE --dry-run=client --ignore-daemonsets
 
 # Cordon only (prevent new pods)
-kubectl cordon <node-name>
+kubectl cordon PRACTICE_NODE --dry-run=client
 
 # Uncordon (allow scheduling again)
-kubectl uncordon <node-name>
+kubectl uncordon PRACTICE_NODE --dry-run=client
 ```
 
 Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and node-local volume data. Add `--delete-emptydir-data` to the drain only after confirming those `emptyDir` contents can be discarded. DaemonSet pods and the mirror pods for static pods remain bound during drain, and evicted pods can stay bound while `Terminating`.
 
-1. **Control plane — drain the worker.** Substitute its actual name for `worker-1` and keep using this control-plane shell for the later steps. Save the original node details so you can restore your own labels and taints.
+1. **Plan the drain.** Use the practice worker’s name for `worker-1` in one shell. Record the original labels and taints. A [preview](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/) cannot prove eviction will succeed. Identify blockers such as `emptyDir` data. Skip the wait in step 4 and predict why it would time out on a busy worker.
 
    ```bash
    NODE=worker-1
-   kubectl get node "$NODE" -o yaml > "${NODE}-before-reset.yaml"
-   kubectl drain "$NODE" --ignore-daemonsets --timeout=120s
+   kubectl get node "$NODE" -o yaml
+   kubectl drain "$NODE" --dry-run=client --ignore-daemonsets
    kubectl get pods -A --field-selector "spec.nodeName=$NODE"
    kubectl get pods -A -o wide
    ```
 
    Before continuing, confirm that needed local data is saved and replacement pods are healthy on other nodes. If the drain times out because the kubelet is stopped and evicted pods are still `Terminating`, continue after the same checks for workloads that can move now. Pods that need the old pod removed first, such as StatefulSet pods with the same name, can be replaced only after the old Node is deleted and Pod garbage collection removes the old pods. Resolve other drain failures, such as evictions blocked by a PodDisruptionBudget, before proceeding.
 
-2. **Control plane — print and save the join command.** Keep the printed command for step 5.
+2. **Plan the join.** Find `--print-join-command` in the control plane help. Identify the endpoint, token and CA hash needed for step 5 without generating credentials.
 
    ```bash
-   sudo kubeadm token create --print-join-command
+   kubeadm token create --help
    ```
 
-3. **Worker — reset the node.** Before running reset, copy any custom static pod manifests from `/etc/kubernetes/manifests` to a safe location outside `/etc/kubernetes` for step 5. If the worker joined with a custom `--cri-socket`, pass the same flag and value to reset. Confirm the prompt on the worker. Reset stops the kubelet, unmounts its mounts, and removes Kubernetes-managed containers. Resolve any cleanup errors and confirm the kubelet and old workload containers are stopped before proceeding.
+3. **Plan the reset.** A worker reset tries to stop kubelet, unmount its mounts and remove Kubernetes-managed containers. First preserve custom static pod manifests outside `/etc/kubernetes` and identify any custom `--cri-socket`. The operator must resolve reset errors and verify that old workloads have stopped before deleting the Node.
 
    ```bash
-   sudo kubeadm reset
+   kubeadm reset --help
    ```
 
 4. **Control plane — delete the old Node object.** This clears the old cordon and removes any lingering `Ready` status that would make kubeadm reject a same-name join. Wait for pods bound to the old node to disappear before reusing its name, so Pod garbage collection can see that the node is gone. If the wait times out, check which pods are still bound and resolve their deletion before joining.
 
    ```bash
    (
-     kubectl delete node "$NODE" || exit $?
+     [[ -n ${NODE:-} ]] || exit 1
      SECONDS=0
      while true; do
        pods=$(kubectl get pods -A --field-selector "spec.nodeName=$NODE" --request-timeout=5s -o 'jsonpath={range .items[*]}{.metadata.namespace}/{.metadata.name}{"\n"}{end}') || exit $?
@@ -597,7 +588,7 @@ Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and nod
    )
    ```
 
-5. **Worker — rejoin the cluster.** Run the saved command as `sudo kubeadm join ...`, keeping the endpoint, token, and CA hash from step 2. If this worker originally joined with a custom `--node-name` or `--cri-socket`, use the same value again. Restore any custom static pod manifests you saved.
+5. **Plan the rejoin.** Read `kubeadm join --help` on the worker. Match the endpoint, `--token` and `--discovery-token-ca-cert-hash` to the fields from step 2. Reuse any custom `--node-name` and `--cri-socket`. After a successful join the operator restores the saved static pod manifests.
 
 6. **Control plane — verify readiness and restore scheduling metadata.** The worker should show `Ready` without `SchedulingDisabled`.
 
@@ -607,14 +598,14 @@ Before rebuilding a kubeadm worker, back up or migrate needed `emptyDir` and nod
    kubectl get nodes
    ```
 
-   Use the saved node details to restore your own labels with `kubectl label node "$NODE" key=value` and your own taints with `kubectl taint node "$NODE" key=value:Effect`, substituting your original values. Check that replacement pods, including any that waited for the old Node to be deleted, are healthy.
+   Compare the node with the inventory from step 1. Preview restoring your own missing metadata with `kubectl label node "$NODE" pool=batch --dry-run=client` and `kubectl taint node "$NODE" pool=batch:NoSchedule --dry-run=client`, substituting the original values. Check replacement pod health.
 
 To decommission a reachable worker, use the same drain and verification steps above, then reset the worker before deleting its node object. If the host is already gone and a drain is impossible, review the impact on workloads and storage before deleting the node object. Stateful workloads and local persistent volumes may need operator action before their replacements can start safely.
 
 ```bash
 # Delete the node after drain and reset
-kubectl delete node <node-name>
-kubectl get nodes  # Verify node is removed
+kubectl delete node PRACTICE_NODE --dry-run=client
+kubectl get nodes  # A preview leaves the worker listed
 ```
 
 After recovery, validate more than `Ready=True`. Check that expected labels, taints, runtime versions, CNI files, kubelet configuration, and node allocatable resources match the rest of the pool. Confirm DaemonSets have returned, storage plugins are healthy, and a small test pod can schedule and reach cluster DNS. Many node repairs fail at this last step because the machine rejoins but lacks a label or daemon required by production workloads.
@@ -702,7 +693,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 | Deleting a node before drain | Removing the API object feels like cleanup, but it does not safely evict reachable workloads. | Use `kubectl drain` when the node can participate, then delete only when replacement is intended. |
 | Forgetting DaemonSet pods during drain | DaemonSet pods are managed differently and are not evicted like ordinary replicated pods. | Use `--ignore-daemonsets` and verify that node-level agents tolerate the maintenance workflow. |
 | Blaming kubelet for runtime failures | Kubelet logs report CRI errors, so the dependency failure looks like a kubelet failure. | Check `systemctl status containerd`, the CRI socket, and `sudo crictl info` before restarting kubelet repeatedly. |
-| Ignoring disk and inode usage | Memory alerts are obvious, while full filesystems and inodes surface as unrelated image or log failures. | Run `df -h` and `df -i`, check kubelet garbage collection, and vacuum old journald logs if they are the source of pressure. |
+| Ignoring disk and inode usage | Full filesystems and exhausted inodes can both prevent writes. | Check `df -h` and `df -i`, inspect [kubelet garbage collection](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/garbage-collection/) and measure [journal usage](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--disk-usage) without removing evidence. |
 | Restarting without `daemon-reload` | Edited systemd units and drop-ins are not loaded automatically, so the old kubelet flags remain active. | Run `sudo systemctl daemon-reload` before restarting kubelet after changing unit files or drop-ins. |
 | Skipping CNI and route checks | A node that answers SSH can still fail pod networking or API reachability. | Compare routes, firewall rules, DNS, CNI pods, MTU, and API server connectivity against a healthy node. |
 
@@ -745,7 +736,7 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 <summary>Question 4: You need to patch a healthy worker node and want existing workloads to move away before rebooting. Which command sequence is appropriate?</summary>
 
 1. `kubectl cordon`, reboot immediately, then hope controllers replace pods.
-2. `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`, patch, reboot, validate, then `kubectl uncordon`.
+2. Drain with `--ignore-daemonsets`, adding `--delete-emptydir-data` only if those data can be discarded. After a successful drain, patch, reboot, validate and lift only the cordon you set.
 3. `kubectl delete node`, patch, and expect the same node object to return automatically.
 4. Restart containerd because maintenance is a runtime problem.
 
@@ -767,11 +758,11 @@ Finally, decide what evidence proves completion. For a kubelet repair, completio
 <summary>Question 6: A node has <code>DiskPressure=True</code>, image pulls are failing, and <code>/var/log</code> is very large. Which remediation is safest as an initial step?</summary>
 
 1. Remove random directories under `/var/lib/containerd` with `rm -rf`.
-2. Vacuum old journald logs, let the kubelet reclaim unused images, and verify free space and inodes.
+2. Measure journal usage, check kubelet garbage collection, and verify free space and inodes.
 3. Raise every eviction threshold so Kubernetes stops complaining.
 4. Delete the node object before checking the filesystem.
 
-**Answer:** Option 2 is correct because it uses runtime-aware and log-aware cleanup before touching fragile runtime internals. It also confirms whether capacity and inode pressure actually improve. Option 1 risks corrupting runtime metadata or removing evidence. Option 3 hides the symptom while the host remains close to failure. Option 4 is an API cleanup action, not a disk repair.
+**Answer:** Option 2 distinguishes a large journal from other files in `/var/log` and preserves evidence. Deleting runtime files risks corruption. Raising thresholds or deleting the Node cannot identify the cause.
 </details>
 
 <details>
@@ -809,12 +800,22 @@ This exercise runs in a disposable two-node [kind](https://kind.sigs.k8s.io/) cl
 The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that `jq` is installed and Docker answers, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. It writes a two-node kind configuration into that directory and creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), writing the cluster's kubeconfig only into the run's directory so your usual kubeconfig is not changed. It then checks that the container `<cluster>-worker` carries this cluster's kind labels with the `worker` role before recording its name. It defines two helpers: `lab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory, and `lab_node` runs a command inside this run's verified worker container. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
+lab_nodes() { docker ps -a --no-trunc --format '{{.ID}} {{.Names}}'; }
+lab_identity() { docker info --format '{{.ID}}' && lab_nodes && sha256sum "${LAB_DIR:?}/kubeconfig"; }
+lab_check() {
+  local current
+  [[ ${LAB_CREATED:-} == true && ${LAB_DELETING:-} != "${LAB_DIR:?}" && ${LAB_WORKER:-} == "${LAB_CLUSTER:?}-worker" ]] &&
+    current=$(lab_identity) && [[ $current == "${LAB_IDENTITY:-}" ]] && return 0
+  echo 'Check the original session, Docker daemon, containers and kubeconfig.' >&2; return 1
+}
 lab() {
+  lab_check || return 1
   command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$LAB_DIR/cache" \
     --context "kind-${LAB_CLUSTER:?run the Setup block first}" "$@"
 }
 lab_node() {
+  lab_check || return 1
   docker exec "${LAB_WORKER:?run the Setup block first}" "$@"
 }
 lab_wait_for_taint() {
@@ -851,6 +852,8 @@ elif ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
 elif ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]]; then
   echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
   unset LAB_DOCKER_ID; false
+elif ! existing=$(docker ps -aq) || [[ -n $existing ]]; then
+  echo 'Use an empty, dedicated Docker daemon.' >&2; false
 else
   LAB_DIR=$(mktemp -d /tmp/cka-nodes.XXXXXXXX) &&
     LAB_CLUSTER=cka-nodes-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
@@ -863,15 +866,16 @@ else
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     LAB_CREATED=true &&
     [[ $(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.cluster" }}/{{ index .Config.Labels "io.x-k8s.kind.role" }}' "$LAB_CLUSTER-worker") == "$LAB_CLUSTER/worker" ]] &&
+    LAB_IDENTITY=$(lab_identity) &&
     LAB_WORKER=$LAB_CLUSTER-worker &&
     printf 'LAB_WORKER=%s\n' "$LAB_WORKER" &&
     lab version
 fi
 ```
 
-Continue only when the block printed the `LAB_DIR=...`, `LAB_CLUSTER=...`, `LAB_DOCKER_ID=...` and `LAB_WORKER=...` lines, kind reported the cluster ready, and `lab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run's files with `rm -f "$LAB_DIR/kind.yaml"; kept_id=$(<"$LAB_DIR/docker-id"); rm -f "$LAB_DIR/docker-id" && rmdir "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `LAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's files with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml"; kept_id=$(<"$LAB_DIR/docker-id"); rm -f "$LAB_DIR/docker-id" && rmdir "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }`. If no `LAB_WORKER=` line appeared after the cluster was created, the worker check failed: do not run node commands, and run the Cleanup block.
+Continue only after Setup succeeds and `lab version` shows server `v1.37.0`. Keep this VM exclusively for the exercise. If you paste Setup again, use Cleanup only for a run that completed Setup. If creation failed or you lose the shell, retire only this disposable VM. Never reconstruct ownership from a cluster name.
 
-`lab` and `lab_node` refuse to run when their variables are unset, so a new terminal cannot silently fall back to another cluster or container: Bash prints `LAB_DIR: run the Setup block first` (or the same for `LAB_WORKER`) and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+`lab` and `lab_node` check the original session, Docker daemon, container IDs and names, and kubeconfig checksum before invoking `kubectl` or `docker exec`. Stop if any check fails. Keep the private run directory free of other files, including notes and logs.
 
 ### Task 1: Record a Healthy Baseline
 
@@ -989,7 +993,7 @@ lab get node "$LAB_WORKER"
 lab run probe --image=busybox:1.37 --restart=Never -- sleep 600
 lab get pod probe -o wide
 lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling
-lab drain "$LAB_WORKER" --ignore-daemonsets --delete-emptydir-data --timeout=180s
+lab drain "$LAB_WORKER" --ignore-daemonsets --timeout=180s
 lab get pods -o wide
 lab uncordon "$LAB_WORKER"
 lab wait --for=condition=PodScheduled pod/probe --timeout=120s
@@ -1078,7 +1082,7 @@ lab_node df -i /var/lib/containerd
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory with its kubeconfig and kind configuration. The function refuses to run unless this session created the cluster and `LAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `LAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. Otherwise it deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the two files and the empty directory. It never touches another kind cluster, another container, your usual kubeconfig, or your own `kubectl` cache.
+Run Cleanup in the original shell. It checks the full Setup inventory and kubeconfig before the first deletion. If kind removes one node and fails, retry this block after fixing the error. The kubeconfig may have changed, but every remaining container must still match a Setup ID and name on the recorded daemon. An unfamiliar container stops cleanup. Leave it alone.
 
 ```bash
 lab_cleanup() {
@@ -1096,6 +1100,13 @@ lab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run lab_cleanup again." >&2; return 1
   fi
+  [[ ${LAB_DELETING:-} == "$LAB_DIR" && -n ${LAB_IDENTITY:-} ]] || lab_check || return 1
+  local remaining node
+  remaining=$(lab_nodes) || { echo 'Cannot read Docker inventory.' >&2; return 1; }
+  while IFS= read -r node; do
+    [[ -z $node ]] || grep -Fxq -- "$node" <<<"$LAB_IDENTITY" || { echo 'Unexpected Docker container.' >&2; return 1; }
+  done <<<"$remaining"
+  LAB_DELETING=$LAB_DIR
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2; return 1
@@ -1105,6 +1116,7 @@ lab_cleanup() {
   fi
   rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml" && if ! extra=$(find "$LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
+  unset LAB_DELETING LAB_IDENTITY; unset -f lab_nodes lab_identity lab_check
   unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID LAB_WORKER lab_minor
   unset -f lab lab_node lab_wait_for_taint lab_must_fail
 }
@@ -1114,7 +1126,7 @@ if ! lab_cleanup; then
 fi
 ```
 
-Expected result: the final line reads `Removed kind cluster cka-nodes-<suffix> and /tmp/cka-nodes.<suffix>.` There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-nodes.*` shows run directories, and each cluster name is `cka-nodes-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `LAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+Expect confirmation that the cluster and private directory are gone. If you saved notes there, move only your notes out and retry. If you lose the Bash session, use the printed `LAB_DIR` only to identify the run. Compare `( LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id") && printf '%s\n' "$LAB_DOCKER_ID" )` with the original output. Never reconstruct cleanup variables. If ownership is uncertain or cleanup cannot finish, retire only the dedicated VM.
 
 ### Card A: An Unknown node means every container on it has already stopped.
 
