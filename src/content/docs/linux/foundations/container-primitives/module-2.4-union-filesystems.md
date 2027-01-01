@@ -259,7 +259,7 @@ Remove the two images. In a new terminal, set `TAG` to the printed value first:
 docker rmi "${TAG:?set TAG to the printed value}-later" "$TAG-same"
 ```
 
-`No such image` means that Docker has no image with this name. This removes only the two images. The build cache stays, because later builds may use it.
+`No such image` means that Docker has no image with this name. The build cache stays, because later builds may use it.
 
 The same rule keeps a secret in an image. A key that one step copies into the image and a later step deletes is still in the earlier layer, and whoever can pull the image can read it. Deleting it in a new layer does not change the earlier one.
 
@@ -316,7 +316,7 @@ When a build needs large tools that the result does not need, a [multi-stage bui
 |---|---|---|
 | Image layers | `docker pull`, `docker build` | `docker system df`, `docker history <image>` |
 | Writable layer | The application writes to a path without a volume | `docker ps -s` for the size, `docker diff <container>` for the paths |
-| Container log | The application writes to standard output or standard error | With the log driver `json-file`: the size of the file that `docker inspect -f '{{.LogPath}}' <container>` names, and of older log files next to it |
+| Container log | The application writes to standard output or standard error | With the log driver `json-file`: the size of the file that `docker container inspect -f '{{.LogPath}}' <container>` names, and of older log files next to it |
 | Volume | The application writes below a mount point | `docker system df -v` |
 | Deleted file that is still open | A process deletes a file and does not close it | The entries marked `(deleted)` in `/proc/<pid>/fd` |
 | Build cache | `docker build` keeps the results of its steps | `docker system df` |
@@ -346,7 +346,7 @@ The first number is about 31 MB, because Docker counts 1 MB as 1,000,000 bytes a
 Now find the same bytes on the host. The root of the container is an OverlayFS mount, and its options name the upper directory:
 
 ```bash
-PID=$(docker inspect -f '{{.State.Pid}}' "${BOX:?set BOX to the printed name}")
+PID=$(docker container inspect -f '{{.State.Pid}}' "${BOX:?set BOX to the printed name}")
 UPPER=$(sudo findmnt --task "$PID" --mountpoint / -no OPTIONS | tr , '\n' | sed -n 's/^upperdir=//p')
 echo "$UPPER"
 sudo ls -l "${UPPER:?the root of this container is not an OverlayFS mount}/var/cache"
@@ -360,7 +360,7 @@ docker rm -f "${BOX:?set BOX to the printed name}"
 
 ### What `prune` Removes, and What It Does Not
 
-`docker system prune` [removes stopped containers, unused networks, dangling images, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). Dangling images have no name, and no container uses them. With `-a` it also removes every image that no container uses, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. The writable layer and the log of a running container stay, so it does not help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
+`docker system prune` [removes stopped containers, unused networks, dangling images, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). Dangling images have no name, and no container uses them. With `-a` it also removes every image that no container uses, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. So the writable layer and the log of a running container stay as they are. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
 
 ### The Same Places in Kubernetes
 
@@ -471,9 +471,9 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 </details>
 
 <details>
-<summary>An application works on a developer's machine. In a container it stops at the start with <code>Invalid cross-device link</code>, when it renames its directory <code>plugins</code> to <code>plugins.old</code>. Both names are in the same directory. What happens, and what are two repairs?</summary>
+<summary>An application works on a developer's machine, where it runs without a container. In a container it stops at the start with <code>Invalid cross-device link</code>, when it renames the directory <code>plugins</code>, which came with its image, to <code>plugins.old</code>. Both names are in the same directory. What happens, and what are two repairs?</summary>
 
-`plugins` came with the image, so it is in a lower layer. On this host OverlayFS does not rename such a directory, and that is the default. It returns `EXDEV`, the error for a target on another filesystem. On the developer's machine it is an ordinary directory, and there the rename works. Permissions are not the problem, so `chmod` or more privileges would not help.
+`plugins` came with the image, so it is in a lower layer. By default OverlayFS does not rename such a directory. It returns `EXDEV`, the error for a target on another filesystem. Without a container, `plugins` is an ordinary directory, and there the rename works. Permissions are not the problem, so `chmod` or more privileges would not help.
 
 **Lesson advice.** The first repair is in the application: let it handle the error like `mv` does, copy the directory and delete the old one. The second repair is a volume for the directory above them, because a volume is not part of the overlay. An empty Docker volume gets a copy of the files that the image has at this path. A directory of the host or an `emptyDir` does not, so there you have to copy `plugins` yourself.
 </details>
@@ -481,7 +481,7 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 <details>
 <summary>An image has these last three steps: <code>COPY model.bin /srv/</code> with a file of 4 GB, <code>RUN chmod 644 /srv/model.bin</code>, and <code>USER app</code>. The image has more than 8 GB. Why, and how do you get rid of half of it?</summary>
 
-`chmod` changes only the mode, but the file is in a lower layer at that moment. The step copies the whole file up to change it, and the layer of this step contains all 4 GB again. `docker history` shows two steps with about the same size. `USER` changes only settings and costs nothing.
+`chmod` changes only the mode, but the file is in a lower layer at that moment. OverlayFS copies the whole file up to change it, unless the feature `metacopy` is on. The size of the image shows that this happened here: the layer of this step contains all 4 GB again. `docker history` shows the size of each step. `USER` changes only settings and costs nothing.
 
 **Lesson advice.** Set the mode when the file is stored: `COPY --chmod=644 model.bin /srv/`, and remove the `RUN` step.
 </details>
@@ -522,7 +522,9 @@ You take over a container host that loses disk space, and an image that is too l
 
 Try each task before you open the hint. Write your prediction down before you run a command, so that you can compare it with the result.
 
-**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo` and with Docker Engine on the same machine. You need about 1 GB of free space. If `docker` works only with `sudo`, define the function from "What Does a Later `rm` Save?" first. Work in one Bash session.
+**Environment:** a disposable Ubuntu 24.04 or 26.04 virtual machine with `sudo` and with Docker Engine on the same machine. If `docker` works only with `sudo`, define the function from "What Does a Later `rm` Save?" first. Work in one Bash session.
+
+**Lesson advice.** Keep at least 2 GB of disk space free for the exercise.
 
 ```bash
 sudo true
@@ -650,7 +652,7 @@ The first number is small. The second is about 64 higher, and the third again ab
 **Check:** two steps must be expensive, and two must be free.
 
 ```bash
-cd "${LAB:?set LAB and ID first}/price" && awk '{ d = $1 - last; last = $1; printf "%s ", (d >= 60 ? "copy" : "free") }' sizes | grep -x 'free copy copy free ' && echo "the price is the file, not the change"
+cd "${LAB:?set LAB and ID first}/price" && awk '{ d = $1 - last; last = $1; printf "%s ", (d >= 60 ? "copy" : "free") } END { print "" }' sizes | grep -x 'free copy copy free ' && echo "the price is the file, not the change"
 ```
 
 If the check prints nothing, look at `sizes`. It must have exactly four lines, and the first one must be small. To repeat the task, remove its directory with this block, and then run the setup again:
@@ -715,7 +717,7 @@ Start with `docker ps -s`. It shows a large number for one container and says no
 <details>
 <summary>Hint 2: the one that has no large file</summary>
 
-One container has no large file at any path. Get its process ID with `docker inspect -f '{{.State.Pid}}'`, and look at what this process has open: `sudo ls -l /proc/<pid>/fd`. `sudo stat -L -c %s /proc/<pid>/fd/<number>` prints the size.
+One container has no large file at any path. Get its process ID with `docker container inspect -f '{{.State.Pid}}'`, and look at what this process has open: `sudo ls -l /proc/<pid>/fd`. `sudo stat -L -c %s /proc/<pid>/fd/<number>` prints the size.
 </details>
 
 <details>
@@ -726,8 +728,8 @@ Ask about all four places for all four containers:
 ```bash
 docker ps -s --filter "label=kubedojo.lab=${ID:?set LAB and ID first}" --format '{{.Names}} {{.Size}}' | sort
 for b in a b c d; do
-  pid=$(docker inspect -f '{{.State.Pid}}' "$ID-$b")
-  log=$(sudo stat -c %s "$(docker inspect -f '{{.LogPath}}' "$ID-$b")")
+  pid=$(docker container inspect -f '{{.State.Pid}}' "$ID-$b")
+  log=$(sudo stat -c %s "$(docker container inspect -f '{{.LogPath}}' "$ID-$b")")
   volume=$(sudo du -sb "$(docker volume inspect -f '{{.Mountpoint}}' "$ID-$b")" | cut -f1)
   deleted=$(sudo find "/proc/$pid/fd" -lname '*(deleted)' -exec stat -L -c %s {} +)
   echo "$b: log $log, volume $volume, deleted but open ${deleted:-0}"
@@ -739,9 +741,9 @@ Your order can differ. One container has a large number in the first list. Each 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd grow && {
   for b in a b c d; do
-    pid=$(docker inspect -f '{{.State.Pid}}' "$ID-$b")
+    pid=$(docker container inspect -f '{{.State.Pid}}' "$ID-$b")
     if docker diff "$ID-$b" | grep -qx 'A /var/cache/report'; then echo "$b layer"
-    elif [ "$(sudo stat -c %s "$(docker inspect -f '{{.LogPath}}' "$ID-$b")")" -gt 40000000 ]; then echo "$b log"
+    elif [ "$(sudo stat -c %s "$(docker container inspect -f '{{.LogPath}}' "$ID-$b")")" -gt 40000000 ]; then echo "$b log"
     elif docker exec "$ID-$b" test -e /data/report; then echo "$b volume"
     elif sudo find "/proc/$pid/fd" -lname '*(deleted)' | grep -q .; then echo "$b deleted"
     fi
@@ -788,9 +790,9 @@ diff "${LAB:?set LAB and ID first}/grow/found" "$LAB/grow/.where" && echo "all f
 
 ```bash
 for b in a b c d; do
-  pid=$(docker inspect -f '{{.State.Pid}}' "${ID:?set LAB and ID first}-$b")
+  pid=$(docker container inspect -f '{{.State.Pid}}' "${ID:?set LAB and ID first}-$b")
   upper=$(sudo findmnt --task "$pid" --mountpoint / -no OPTIONS | tr , '\n' | sed -n 's/^upperdir=//p')
-  logs=$(docker info -f '{{.DockerRootDir}}')/containers/$(docker inspect -f '{{.Id}}' "$ID-$b")
+  logs=$(docker info -f '{{.DockerRootDir}}')/containers/$(docker container inspect -f '{{.ID}}' "$ID-$b")
   volume=$(docker volume inspect -f '{{.Mountpoint}}' "$ID-$b")
   files=$(sudo du -sbc "$upper" "$logs" "$volume" | tail -n 1 | cut -f1)
   open=$(sudo find "/proc/$pid/fd" -lname '*(deleted)' -exec stat -L -c %s {} + | sort -n | tail -n 1)
@@ -978,7 +980,9 @@ esac
 **Check:** no container, no volume, no image, no mount and no directory of this run may be left.
 
 ```bash
-[ -n "$ID" ] && [ -z "$(docker ps -aq --filter "label=kubedojo.lab=$ID"; docker volume ls -q --filter "label=kubedojo.lab=$ID"; docker images -aq --filter "label=kubedojo.lab=$ID")" ] && ! grep -F "/$ID/" /proc/self/mountinfo && [ ! -e "$LAB" ] && echo "clean"
+left=$(docker ps -aq --filter "label=kubedojo.lab=$ID" && docker volume ls -q --filter "label=kubedojo.lab=$ID" && docker images -aq --filter "label=kubedojo.lab=$ID") &&
+  mounts=$(cat /proc/self/mountinfo) &&
+  [ -n "$ID" ] && [ -z "$left" ] && [[ $mounts != *"/$ID/"* ]] && [ ! -e "$LAB" ] && echo "clean"
 ```
 
 The image `alpine:3.24` and the build cache stay, because other work on this machine may use them.
