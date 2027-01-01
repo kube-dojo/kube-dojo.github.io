@@ -12,6 +12,10 @@ lab:
   environment: kubernetes
 ---
 
+:::caution[Use caution with commands]
+Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
+:::
+
 > **Complexity**: `[COMPLEX]` - Advanced scheduling internals, high exam yield
 >
 > **Time to Complete**: 35-45 minutes
