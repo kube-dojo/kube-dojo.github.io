@@ -966,7 +966,7 @@ git rev-parse release
 ```bash
 cd "${merge_root:?No practice directory to remove}/.." && {
 unset merge_repo
-gdd2 rm -r -- "${merge_root:?No practice directory to remove}" &&
+gdd2 true && rm -rf -- "${merge_root:?No practice directory to remove}" &&
 test ! -e "$merge_root" && unset merge_root && unset -f gdd2 && echo "Practice workspace removed."
 }
 ```
