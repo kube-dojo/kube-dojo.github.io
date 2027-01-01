@@ -33,16 +33,18 @@ def _check_mode(rel: str, mode: int) -> None:
         raise ValueError(f"--from contains unsupported entry: {rel}")
 
 
-def _copy_dir(src_fd: int, dst: Path, prefix: str = "") -> None:
+def _copy_dir(src_fd: int, dst: Path, dst_id: tuple[int, int], prefix: str = "") -> None:
     for name in sorted(os.listdir(src_fd)):
         rel, st = f"{prefix}{name}", os.lstat(name, dir_fd=src_fd)
+        if (st.st_dev, st.st_ino) == dst_id:
+            raise ValueError(f"--from cannot contain the work folder: {rel}")
         _check_mode(rel, st.st_mode)
         target = dst / name
         if stat.S_ISDIR(st.st_mode):
             child_fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=src_fd)
             try:
                 target.mkdir(mode=0o700)
-                _copy_dir(child_fd, target, f"{rel}/")
+                _copy_dir(child_fd, target, dst_id, f"{rel}/")
                 target.chmod(stat.S_IMODE(st.st_mode) & 0o777)
             finally:
                 os.close(child_fd)
@@ -53,7 +55,12 @@ def _copy_dir(src_fd: int, dst: Path, prefix: str = "") -> None:
             if not stat.S_ISREG(fst.st_mode):
                 raise ValueError(f"--from entry is not a plain file: {rel}")
             with target.open("wb") as dst_f:
-                shutil.copyfileobj(src_f, dst_f)
+                while buf := src_f.read(65536):
+                    if buf.count(0) != len(buf):
+                        dst_f.write(buf)
+                    else:
+                        dst_f.seek(len(buf), os.SEEK_CUR)
+                dst_f.truncate(dst_f.tell())
                 os.fchmod(dst_f.fileno(), stat.S_IMODE(fst.st_mode) & 0o777)
 
 
@@ -68,7 +75,12 @@ def copy_seed(src: str, dst: Path) -> None:
     except OSError as exc:
         raise ValueError(f"--from cannot be opened as a directory: {src!r} ({exc.strerror})") from exc
     try:
-        _copy_dir(root_fd, dst)
+        src_real, dst_real = Path(cleaned).resolve(), dst.resolve()
+        dst_st, par_st, root_st = os.stat(dst_real), os.stat(dst_real.parent), os.fstat(root_fd)
+        dst_id = (dst_st.st_dev, dst_st.st_ino)
+        if dst_real == src_real or src_real in dst_real.parents or (root_st.st_dev, root_st.st_ino) in (dst_id, (par_st.st_dev, par_st.st_ino)):
+            raise ValueError(f"--from cannot contain the work folder: {src!r}")
+        _copy_dir(root_fd, dst, dst_id)
     except OSError as exc:
         raise ValueError(f"--from copy failed: {exc}") from exc
     finally:
@@ -76,9 +88,12 @@ def copy_seed(src: str, dst: Path) -> None:
 
 
 def _rmtree_force(path: Path) -> None:
+    with contextlib.suppress(OSError):
+        os.chmod(path, 0o700)
     for root, dirs, _ in os.walk(path):
         for name in dirs:
-            os.chmod(os.path.join(root, name), 0o700)
+            with contextlib.suppress(OSError):
+                os.chmod(os.path.join(root, name), 0o700)
     shutil.rmtree(path, ignore_errors=True)
 
 
@@ -136,13 +151,15 @@ def main(argv: list[str] | None = None, *, bwrap: str = BWRAP_PATH) -> int:
         work = Path(tempfile.mkdtemp(prefix="lesson-box-", dir=WORK_PARENT))
         if seed is not None:
             copy_seed(seed, work)
+        if not os.path.exists(bwrap):
+            return _fail(f"{bwrap} not found; refusing to run unlocked", 127, work)
+        if not os.path.isfile(bwrap) or not os.access(bwrap, os.X_OK):
+            return _fail(f"{bwrap} is not executable; refusing to run unlocked", 126, work)
+        close_extra_fds()
     except ValueError as exc:
         return _fail(str(exc), 2, work)
-    if not os.path.exists(bwrap):
-        return _fail(f"{bwrap} not found; refusing to run unlocked", 127, work)
-    if not os.path.isfile(bwrap) or not os.access(bwrap, os.X_OK):
-        return _fail(f"{bwrap} is not executable; refusing to run unlocked", 126, work)
-    close_extra_fds()
+    except KeyboardInterrupt:
+        return _fail("interrupted", 130, work)
     print(f"lesson_box: work={work}", file=sys.stderr, flush=True)
     try:
         os.execve(bwrap, build_bwrap_cmd(work, command, bwrap), BWRAP_ENV)

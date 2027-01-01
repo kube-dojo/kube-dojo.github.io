@@ -72,19 +72,31 @@ finish before you push again.
 
 ## Try a block locally in the lesson box
 
-Run a lesson block inside `python3 -I scripts/labs/lesson_box.py [--from FOLDER] -- bash -c '...'` with the whole block in single quotes, or put the block in a script file copied in via `--from FOLDER` and run `-- bash /work/script.sh`.
-A pipe (`|`), redirection (`>`), or expansion left outside the quotes is run by the outer shell, outside the box.
-Each run creates a fresh mode-`0700` directory under `/tmp` and binds only that directory as `/work`; `--from FOLDER` copies only plain files and directories with their mode bits (refusing links, sockets, pipes and devices by name) and never binds the caller's folder.
-After the run, the new `/tmp/lesson-box-...` directory stays and its path is printed on stderr so you can inspect results or pass it to the next run with `--from`; the caller removes it when done.
+To run a lesson block word for word — whatever single or double quotes, pipes, redirections, or expansions it contains — feed it to `bash -s` via a here-document with a quoted end word (`<<'LESSON_BLOCK'`):
+
+```bash
+python3 -I scripts/labs/lesson_box.py -- bash -s <<'LESSON_BLOCK'
+bash -c 'printf hello | wc -c' > /work/pipeline.out
+LESSON_BLOCK
+```
+
+For a block that reads from the terminal (stdin), or when reusing files across steps, put the block in a script file copied in via `--from FOLDER` and run `-- bash /work/step.sh`:
+
+```bash
+python3 -I scripts/labs/lesson_box.py --from /tmp/lesson-box-PREV -- bash /work/step.sh
+rm -rf /tmp/lesson-box-PREV /tmp/lesson-box-NEXT
+```
+
+Use the inline form `python3 -I scripts/labs/lesson_box.py -- bash -c '...'` only for short one-liners that contain no single quotes; any literal single quote ends the outer argument and lets the host shell run pipes, redirections, or expansions outside the box.
+
+Each run creates a fresh mode-`0700` directory under `/tmp` and binds only that directory as `/work`; `--from FOLDER` copies only plain files (preserving sparse holes) and directories with their mode bits (refusing links, sockets, pipes, devices, and any folder containing the new work directory by name) and never binds the caller's folder.
+After the run, the new `/tmp/lesson-box-...` directory stays and its path is printed on stderr so you can inspect results or pass it to the next run with `--from`; the caller removes it when done (Ctrl+C during `--from` removes the partial directory and exits 130).
 `/`, `/usr`, `/dev`, and the empty `/home`, `/root`, `/run`, `/var/lib/machinery` and `/mnt` stay read-only; `/tmp`, `/var/tmp` and `/dev/shm` are empty, writable ephemeral `tmpfs` mounts capped at 256 MiB each and discarded on exit.
 Network, capabilities, extra file descriptors above 2 and the host environment are dropped (only `PATH`, `HOME`, `LANG`, `TERM` and `PWD=/work` remain), `/usr/bin/bwrap` runs with a fixed minimal environment, and `/work/bin` comes first in `PATH` for stand-ins (`docker`, `kubectl`, etc.).
 Open any needed pseudo terminal inside the box (e.g. with Python's `pty` module); if `/usr/bin/bwrap` is missing or cannot lock, the program exits with an error and runs nothing.
 On our server, verify the box with `LESSON_BOX_REQUIRED=1 python3 tests/test_lesson_box.py` so a missing or failing lock fails the run instead of skipping.
 
 ```bash
-python3 -I scripts/labs/lesson_box.py -- bash -c 'pwd && echo ok > /work/out.txt'
-python3 -I scripts/labs/lesson_box.py --from /tmp/lesson-box-PREV -- bash /work/step.sh
-rm -rf /tmp/lesson-box-PREV /tmp/lesson-box-NEXT
 LESSON_BOX_REQUIRED=1 python3 tests/test_lesson_box.py
 ```
 
