@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
-  "page_sha256": "07e2cf561e5af36caa3703c990a9c0c3273d022e4d5e1a7fb49ae11edca3c5a1",
+  "page_sha256": "ffd95e2e9cd7f173d5d6d5c5b5a899223e3a2acf8dfe3906f5e3116702e16292",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "Prepare your terminal",
       "line": 187,
       "lang": "bash",
-      "sha256": "33db19bb9ad6464d188e2af6b8c237547100ad0228fd986a36c588f118778aa0",
-      "statements": 5,
+      "sha256": "6d2b96320262249f7de6173de8ec5d1d9f263b82fdc92eae4cc39fcb17ee8f7f",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "Endpoints",
@@ -26,10 +26,10 @@
     {
       "n": 2,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 208,
+      "line": 207,
       "lang": "bash",
-      "sha256": "f6d28c51ca3cd49d0aa348715a5b117f9cec58c2a15ba2a12ea681ad34fb6014",
-      "statements": 5,
+      "sha256": "79a68fa2b3de8ac0292dafae7cc1097b59d21fd3ded75c4c88932bf872286b43",
+      "statements": 4,
       "run": "required",
       "preconditions": [
         "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect 'python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016' >/dev/null 2>&1"
@@ -45,9 +45,9 @@
     {
       "n": 3,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 236,
+      "line": 242,
       "lang": "bash",
-      "sha256": "49cf58934116beb02acf3fee6da34a065d218e6692ded438dfa7494b70f14c45",
+      "sha256": "e6feafbf24cd5708950a5a0b16491e45976dfecb272204a22e4a40cb2089c10c",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -58,9 +58,9 @@
     {
       "n": 4,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 283,
+      "line": 291,
       "lang": "bash",
-      "sha256": "d715f1d7d9fc5e5d1e69042747ecddbf665a0729c7214f429af1e9f041feafa4",
+      "sha256": "f1ce12138a4007d9d77e12e353e27285c59b943b3df74bcc5df20f1b528928f0",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -82,9 +82,9 @@
     {
       "n": 5,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 298,
+      "line": 306,
       "lang": "bash",
-      "sha256": "1c5b34aa71d2ba914d8eb457bff018704a7d79bd48ca69c49580cb4dcca92603",
+      "sha256": "b87e97b5b81ce44e8bcc19776037b5169d5a42780ff926357428815e2b9055c1",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -94,9 +94,9 @@
     {
       "n": 6,
       "heading": "Rebuild after a source edit",
-      "line": 316,
+      "line": 324,
       "lang": "bash",
-      "sha256": "d988b1d19c97190208f832c87d35f6546bbb3b49215425adb3fd4cf628fddc0e",
+      "sha256": "261d340fe451fc87efbc66f315efb446867d6462e8a8a167228218a442b8e7f8",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -110,9 +110,9 @@
     {
       "n": 7,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 360,
+      "line": 368,
       "lang": "bash",
-      "sha256": "387c5995a1439e440d6b4a9d76b06cc6ae0830e24f2993ef481d241f46e863da",
+      "sha256": "0e646a1e6558431efae33d23f117afb2b64fcfc4ab2c47558284e3aad03b963f",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -127,9 +127,9 @@
     {
       "n": 8,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 372,
+      "line": 380,
       "lang": "bash",
-      "sha256": "e8d054668f0de3ae9dace6d836bc82af0e9802776c116b6b3d7a0831b8a9c1be",
+      "sha256": "e600c0761b24d1142a6672b55cfbb1c28064e02ba0516162a252278011074bf5",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -149,9 +149,9 @@
     {
       "n": 9,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 389,
+      "line": 397,
       "lang": "bash",
-      "sha256": "d20273ef5037f76f54f8bd1535e45264586d34f80b13e0194e5d96184fdaf1e0",
+      "sha256": "bcbfd9beca0ee73e4fc228a1038128423c99f5d612db2112b5d5e4bd026c72be",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -161,9 +161,9 @@
     {
       "n": 10,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 403,
+      "line": 411,
       "lang": "bash",
-      "sha256": "f91ea4b857fae24888d7732964a9a18b8f40cb9f2f8ad2108953d4de7ad0c311",
+      "sha256": "18eeea942255a5dd5e4b21dabd70f737f06ed0b479abad3bd77a00748480a4a1",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -176,9 +176,9 @@
     {
       "n": 11,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 418,
+      "line": 426,
       "lang": "bash",
-      "sha256": "231ba521a6b366d6a237dde0c2ca00fe56c6a1306fe616e51b5e157d960f12e5",
+      "sha256": "aebbfa9246eca7d575173625ce24d1a03b78c7533515d96e95f0c1ab92b180c0",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -188,9 +188,9 @@
     {
       "n": 12,
       "heading": "Level 3. Check a Compose service from a second container",
-      "line": 435,
+      "line": 443,
       "lang": "bash",
-      "sha256": "b3f272383d041eb24c86509964650008a38526a62501b50554399d203a963e33",
+      "sha256": "ec018d07e037a6cf85e303d3197e98cd2fd3731690f907fe6ec2166dd3381905",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -210,16 +210,16 @@
     {
       "n": 13,
       "heading": "Level 3. Check a Compose service from a second container",
-      "line": 473,
+      "line": 481,
       "lang": "bash",
-      "sha256": "6c0ffdc9e20b1b5fa3d54a5ea140b85d3b36f4117606b9ef89295ea39d1afd69",
+      "sha256": "cd61ab4d845d57612cd9874d0d481fddd2c5a1dd63a981bda1114c92a65e6e70",
       "statements": 1,
       "run": "required",
       "verify": [
         "containers=$(docker --context \"$dojo_context\" ps --all --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$containers\"",
         "networks=$(docker --context \"$dojo_context\" network ls --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$networks\"",
         "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect \"$dojo_image\" >/dev/null 2>&1",
-        "set -eu\nprobe=$(mktemp -d)\nmkdir \"$probe/mine\"\ncd \"$probe/mine\"\nfor f in greeting.py app.py Dockerfile .dockerignore edited.py rebuild.log compose.yaml; do echo \"mine $f\" > \"$f\"; done\nbase=$dojo_base\nown=unix:///var/run/docker.sock\nother=unix://$probe/sock\nunset DOCKER_HOST DOCKER_CONTEXT\no() { docker -H \"$other\" \"$@\"; }\nd() { docker -H \"$own\" \"$@\"; }\necho '{}' > \"$probe/daemon.json\"\nsudo -n dockerd --config-file \"$probe/daemon.json\" --data-root \"$probe/data\" --exec-root \"$probe/exec\" --pidfile \"$probe/pid\" --host \"$other\" --group \"$(id -g)\" --containerd-namespace dojo-other --containerd-plugins-namespace dojo-other-plugins --bridge none --iptables=false --ip6tables=false --ip-forward=false > \"$probe/dockerd.log\" 2>&1 &\ntrap 'docker context rm -f dojo-other > /dev/null 2>&1; sudo -n kill \"$(sudo -n cat \"$probe/pid\")\"; wait' EXIT\ntimeout 60 bash -c \"until docker -H '$other' info > /dev/null 2>&1; do sleep 1; done\" || { tail -n 20 \"$probe/dockerd.log\"; exit 1; }\ntest \"$(d info --format '{{.ID}}')\" != \"$(o info --format '{{.ID}}')\"\ndocker context create dojo-other --docker \"host=$other\" > /dev/null\ncat > \"$probe/snap\" <<SNAP\nfor e in $own $other; do\n  docker -H \\$e ps -aq --no-trunc\n  docker -H \\$e image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}'\n  docker -H \\$e volume ls -q\n  docker -H \\$e network ls -q --no-trunc\ndone | sort\nfind \"$probe/mine\" -type f -exec sha256sum {} + | sort\nSNAP\npaste() { for b in \"$@\"; do cat \"$__lp_out/b$b\"s?.sh; done; }\nsnap() { echo \"bash '$probe/snap' > '$probe/$1'\"; }\nsession() { { echo 'curl() { :; }'; cat; echo; } | PS1='' PS2='' bash --noprofile --norc -i > \"$probe/out\" 2>&1 || true; }\nunchanged() {\n  diff \"$probe/before\" \"$probe/after\" || { cat \"$probe/out\"; exit 1; }\n  n=$(grep -cE '^Finish the setup block on this Docker engine first$|dojo_ready: command not found$' \"$probe/out\") || true\n  test \"$n\" -eq \"$1\" || { echo \"expected $1 refusals, got $n\"; cat \"$probe/out\"; exit 1; }\n  rm \"$probe/before\" \"$probe/after\"\n  echo \"refused, nothing changed: $2\"\n}\nlater=$(seq 3 13)\nfails() { { snap before; paste 1 2 $later; snap after; } | session; unchanged 11 \"$1\"; }\nTMPDIR=/nonexistent fails 'no temporary directory'\n{ snap before; paste $later; snap after; } | session\nunchanged 11 'new terminal'\nd tag \"$base\" dojo-cn12:lab\nd tag \"$base\" dojo-cn12:edit\nfails 'image name in use'\nd image rm dojo-cn12:lab dojo-cn12:edit\nprintf 'services:\\n  web:\\n    image: %s\\n    command: [sleep, \"300\"]\\n' \"$base\" > \"$probe/own.yaml\"\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 up -d\nown_web=$(d ps -q --filter label=com.docker.compose.project=dojo-cn12)\ntest -n \"$own_web\"\nfails 'Compose project in use'\ntest \"$(d inspect --format '{{.State.Running}}' \"$own_web\")\" = true\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 down -t 1\n{ paste 1 2 3 10 13; echo \"docker tag $base dojo-cn12:lab\"; snap before; paste 2 10 11; snap after; echo 'docker volume rm \"$dojo_volume\" && echo \"volume was kept\"'; } | session\nunchanged 2 'volume blocks after a later setup failed'\ngrep -Fx 'volume was kept' \"$probe/out\"\nd tag \"$base\" dojo-other:load\nd save dojo-other:load | o load\no tag dojo-other:load dojo-cn12:lab\no create --network none --label com.docker.compose.project=dojo-cn12 dojo-cn12:lab sleep 300\nd image rm dojo-other:load dojo-cn12:lab\nbash \"$probe/snap\" > \"$probe/start\"\nswitched() {\n  { paste 1 2 3 10; snap before; echo \"$2\"; paste 1 $later 2 $later; snap after; echo \"$3\"; paste 1 11 13; } | session\n  unchanged 23 \"$1\"\n  bash \"$probe/snap\" | diff \"$probe/start\" -\n  echo \"own run cleaned up after switching back: $1\"\n}\nswitched 'other context' 'export DOCKER_CONTEXT=dojo-other' 'unset DOCKER_CONTEXT'\nswitched 'same context name, other engine' \"export DOCKER_HOST=$other\" 'unset DOCKER_HOST'\nswitched 'other context, lookup fails' 'export DOCKER_CONTEXT=dojo-other; docker() { [ \"$1 $2\" != \"context show\" ] && command docker \"$@\"; }' 'unset DOCKER_CONTEXT; unset -f docker'"
+        "set -eu\nprobe=$(mktemp -d)\nmkdir \"$probe/mine\"\ncd \"$probe/mine\"\nfor f in greeting.py app.py Dockerfile .dockerignore edited.py rebuild.log compose.yaml; do echo \"mine $f\" > \"$f\"; done\nbase=$dojo_base\nown=unix:///var/run/docker.sock\nother=unix://$probe/sock\nunset DOCKER_HOST DOCKER_CONTEXT\no() { docker -H \"$other\" \"$@\"; }\nd() { docker -H \"$own\" \"$@\"; }\necho '{}' > \"$probe/daemon.json\"\nsudo -n dockerd --config-file \"$probe/daemon.json\" --data-root \"$probe/data\" --exec-root \"$probe/exec\" --pidfile \"$probe/pid\" --host \"$other\" --group \"$(id -g)\" --containerd-namespace dojo-other --containerd-plugins-namespace dojo-other-plugins --bridge none --iptables=false --ip6tables=false --ip-forward=false > \"$probe/dockerd.log\" 2>&1 &\ntrap 'docker context rm -f dojo-other > /dev/null 2>&1; sudo -n kill \"$(sudo -n cat \"$probe/pid\")\"; wait' EXIT\ntimeout 60 bash -c \"until docker -H '$other' info > /dev/null 2>&1; do sleep 1; done\" || { tail -n 20 \"$probe/dockerd.log\"; exit 1; }\ntest \"$(d info --format '{{.ID}}')\" != \"$(o info --format '{{.ID}}')\"\ndocker context create dojo-other --docker \"host=$other\" > /dev/null\ncat > \"$probe/snap\" <<SNAP\nfor e in $own $other; do\n  docker -H \\$e ps -aq --no-trunc\n  docker -H \\$e image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}'\n  docker -H \\$e volume ls -q\n  docker -H \\$e network ls -q --no-trunc\ndone | sort\nfind \"$probe/mine\" -type f -exec sha256sum {} + | sort\nSNAP\npaste() { for b in \"$@\"; do cat \"$__lp_out/b$b\"s?.sh; done; }\nsnap() { echo \"bash '$probe/snap' > '$probe/$1'\"; }\nsession() { { echo 'curl() { :; }'; cat; echo; } | PS1='' PS2='' bash --noprofile --norc -i > \"$probe/out\" 2>&1 || true; }\ncount() {\n  n=$(grep -cE \"$2\" \"$probe/out\") || true\n  test \"$n\" -eq \"$1\" || { echo \"expected $1 times '$2', got $n\"; cat \"$probe/out\"; exit 1; }\n}\nunchanged() {\n  diff \"$probe/before\" \"$probe/after\" || { cat \"$probe/out\"; exit 1; }\n  count \"$1\" 'dojo_dir: Run the setup block first$'\n  rm \"$probe/before\" \"$probe/after\"\n  echo \"refused, nothing changed: $2\"\n}\nlater=$(seq 3 13)\ntaken='^Stopped: a dojo-cn12 image or Compose project already exists$'\nfails() { { snap before; paste 1 2 $later; snap after; } | session; unchanged 11 \"$1\"; }\nTMPDIR=/nonexistent fails 'no temporary directory'\n{ snap before; paste $later 2; snap after; } | session\nunchanged 11 'new terminal'\ncount 1 'dojo_context: Run the terminal checks first$'\nd tag \"$base\" dojo-cn12:lab\nd tag \"$base\" dojo-cn12:edit\nfails 'image name in use'\ncount 1 \"$taken\"\nd image rm dojo-cn12:lab dojo-cn12:edit\nprintf 'services:\\n  web:\\n    image: %s\\n    command: [sleep, \"300\"]\\n' \"$base\" > \"$probe/own.yaml\"\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 up -d\nown_web=$(d ps -q --filter label=com.docker.compose.project=dojo-cn12)\ntest -n \"$own_web\"\nfails 'Compose project in use'\ncount 1 \"$taken\"\ntest \"$(d inspect --format '{{.State.Running}}' \"$own_web\")\" = true\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 stop -t 1\nfails 'stopped Compose project'\ncount 1 \"$taken\"\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 down -t 1\n{ paste 1 2 3 10 13; echo \"docker tag $base dojo-cn12:lab\"; snap before; paste 2 10 11; snap after; echo 'docker volume rm \"$dojo_volume\" && echo \"volume was kept\"; docker image rm dojo-cn12:lab'; } | session\nunchanged 2 'volume blocks after a later setup failed'\ncount 1 '^volume was kept$'\nd tag \"$base\" dojo-other:load\nd save dojo-other:load | o load\no tag dojo-other:load dojo-cn12:lab\no create --network none --label com.docker.compose.project=dojo-cn12 dojo-cn12:lab sleep 300\nd image rm dojo-other:load\nbash \"$probe/snap\" > \"$probe/start\"\nstart_over() {\n  paste 1\n  echo 'docker compose -p dojo-cn12 down'\n  echo 'docker rm -f $(docker ps -aq --filter ancestor=dojo-cn12:lab)'\n  echo 'docker image rm $(docker image ls --format \"{{.Repository}}:{{.Tag}}\" dojo-cn12)'\n  echo 'docker volume rm \"$(cat \"'\"$probe\"'/volume\")\"'\n}\nswitched() {\n  { paste 1 2 3 7 10; echo 'echo \"$dojo_volume\" > \"'\"$probe\"'/volume\"'; paste 12; snap before; echo \"$2\"; paste 1 $later 2 $later; snap after; } | session\n  unchanged 22 \"$1\"\n  count \"$3\" \"$taken\"\n  { paste 2 1 2; start_over; snap cleaned; paste 2; } | session\n  count 1 'dojo_context: Run the terminal checks first$'\n  count 1 \"$taken\"\n  count 1 '^Setup ready: /'\n  diff \"$probe/start\" \"$probe/cleaned\" || { cat \"$probe/out\"; exit 1; }\n  echo \"own run cleaned up in a new terminal: $1\"\n}\nswitched 'other context' 'export DOCKER_CONTEXT=dojo-other' 1\nswitched 'same context name, other engine' \"export DOCKER_HOST=$other\" 1\nswitched 'other context, lookup fails' 'export DOCKER_CONTEXT=dojo-other; docker() { [ \"$1 $2\" != \"context show\" ] && command docker \"$@\"; }' 0\n{ paste 1 2 3; snap before; echo 'export DOCKER_CONTEXT=dojo-other'; paste 4 5; snap after; echo 'unset DOCKER_CONTEXT'; paste 13; } | session\nunchanged 0 'other context, checks not repeated: the run stays on its own engine'\nbash \"$probe/snap\" | diff \"$probe/start\" -"
       ]
     }
   ]
