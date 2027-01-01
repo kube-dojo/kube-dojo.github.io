@@ -12,10 +12,6 @@ lab:
   environment: kubernetes
 ---
 
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[COMPLEX]` - Advanced scheduling internals, high exam yield
 >
 > **Time to Complete**: 35-45 minutes
@@ -584,8 +580,9 @@ spec:
 `minAvailable` and `maxUnavailable` are mutually exclusive ways to express the same protection. `minAvailable: 2` says at least two selected pods must stay available, while `maxUnavailable: 1` says at most one selected pod may be unavailable during voluntary disruption. Percentages are allowed, but for small replica counts an integer is easier to reason about during exams because rounding behavior can surprise you under pressure.
 
 ```bash
-# Draining can evict other workloads and discard their emptyDir data.
-kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s
+# Preview which pods a drain would evict without cordoning node-2 or discarding emptyDir data.
+# Drop --dry-run=client only on a node you intend to drain.
+kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s --dry-run=client
 ```
 
 **Pause and predict:** A three-replica Deployment has a PDB with `minAvailable: 3`, and one replica runs on a node scheduled for maintenance. What happens during a planned eviction, and what changes if the node fails unexpectedly?
@@ -1117,6 +1114,7 @@ Timed practice is useful because scheduler lifecycle questions often look long b
 - [Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
 - [Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
 - [API Reference: PriorityClass](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/priority-class-v1/)
+- [kubectl drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/)
 
 ## Next Module
 
