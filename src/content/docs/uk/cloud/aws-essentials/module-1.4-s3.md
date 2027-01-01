@@ -6,10 +6,6 @@ sidebar:
 en_commit: a4a4935b266ce46eefb0682ff97beb7279f2f869
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 **Складність**: [MEDIUM] | **Час на виконання**: 2.5 год | **Передумови**: Модуль 1.1
 
 ## Чому цей модуль важливий
@@ -123,7 +119,7 @@ BPA має чотири незалежні налаштування:
 ```bash
 # Увімкнення BPA на рівні АКАУНТА (рекомендовано)
 aws s3control put-public-access-block \
-    --account-id $(aws sts get-caller-identity --query Account --output text) \
+    --account-id ACCOUNT_ID \
     --public-access-block-configuration \
     "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
 ```
@@ -228,11 +224,7 @@ aws s3 presign s3://my-bucket/private/report.pdf --expires-in 300
 # Приклад виводу:
 # https://my-bucket.s3.amazonaws.com/private/report.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=...&X-Amz-Expires=300&X-Amz-Signature=abc123...
 
-# Генеруємо посилання для ЗАВАНТАЖЕННЯ (PUT)
-aws s3 presign s3://my-bucket/uploads/user-photo.jpg \
-    --expires-in 3600
-
-# Будь-хто з цим посиланням зможе завантажити файл за цим ключем протягом 1 години
+# Для PUT використовуйте AWS SDK. Команда aws s3 presign створює посилання для GET.
 ```
 
 Важливі деталі про підписані URL:
@@ -293,7 +285,7 @@ S3 пропонує різні класи зберігання, розробле
 aws s3api get-bucket-lifecycle-configuration --bucket my-bucket
 
 # Видалення всіх правил життєвого циклу (обережно!)
-aws s3api delete-bucket-lifecycle --bucket my-bucket
+aws s3api delete-bucket-lifecycle --bucket BUCKET:NAME
 ```
 
 ### Обмеження правил життєвого циклу
@@ -323,27 +315,29 @@ AWS CLI надає дві групи команд для S3:
 
 ### Копіювання файлів
 
+Параметр `--dryrun` показує заплановані дії без зміни файлів. `BUCKET:NAME` позначає умовну назву.
+
 ```bash
 # Завантаження одного файлу
-aws s3 cp backup.tar.gz s3://my-bucket/backups/backup.tar.gz
+aws s3 cp backup.tar.gz s3://my-bucket/backups/backup.tar.gz --dryrun
 
 # Скачування файлу
-aws s3 cp s3://my-bucket/backups/backup.tar.gz ./backup.tar.gz
+aws s3 cp s3://my-bucket/backups/backup.tar.gz ./backup.tar.gz --dryrun
 
 # Копіювання між бакетами
-aws s3 cp s3://source-bucket/data.csv s3://dest-bucket/archive/data.csv
+aws s3 cp s3://source-bucket/data.csv s3://dest-bucket/archive/data.csv --dryrun
 
 # Завантаження з конкретним класом зберігання
-aws s3 cp archive.tar.gz s3://my-bucket/archives/ --storage-class GLACIER
+aws s3 cp archive.tar.gz s3://my-bucket/archives/ --storage-class GLACIER --dryrun
 
 # Завантаження із шифруванням (KMS)
-aws s3 cp report.pdf s3://my-bucket/confidential/ --sse aws:kms --sse-kms-key-id alias/my-key
+aws s3 cp report.pdf s3://my-bucket/confidential/ --sse aws:kms --sse-kms-key-id alias/my-key --dryrun
 
 # Копіювання цілої папки (рекурсивно)
-aws s3 cp ./logs/ s3://my-bucket/logs/ --recursive
+aws s3 cp ./logs/ s3://my-bucket/logs/ --recursive --dryrun
 
 # Копіювання з фільтром — тільки .log файли
-aws s3 cp ./logs/ s3://my-bucket/logs/ --recursive --exclude "*" --include "*.log"
+aws s3 cp ./logs/ s3://my-bucket/logs/ --recursive --exclude "*" --include "*.log" --dryrun
 ```
 
 ### Синхронізація директорій
@@ -352,17 +346,14 @@ aws s3 cp ./logs/ s3://my-bucket/logs/ --recursive --exclude "*" --include "*.lo
 
 ```bash
 # Синхронізація локальної папки в S3
-aws s3 sync ./website/ s3://my-website-bucket/
+aws s3 sync ./website/ s3://my-website-bucket/ --dryrun
 
 # Синхронізація з S3 на локальну машину
-aws s3 sync s3://my-bucket/data/ ./local-data/
+aws s3 sync s3://my-bucket/data/ ./local-data/ --dryrun
 
 # Синхронізація з ВИДАЛЕННЯМ файлів у цілі, яких немає в джерелі
-# (робить ціль точною копією — використовуйте обережно!)
-aws s3 sync ./website/ s3://my-website-bucket/ --delete
-
-# Dry run — подивитися, що БУЛО Б зроблено, без реальних змін
-aws s3 sync ./website/ s3://my-website-bucket/ --dryrun
+# Перевірте список файлів, які було б видалено.
+aws s3 sync ./website/ s3://my-website-bucket/ --delete --dryrun
 ```
 
 ### Перегляд та перевірка
@@ -385,22 +376,22 @@ aws s3api head-object --bucket my-bucket --key reports/q4-summary.pdf
 
 ```bash
 # Створення бакета
-aws s3 mb s3://my-new-bucket --region us-west-2
+aws s3 mb s3://BUCKET:NAME --region us-west-2
 
 # Видалення ПОРОЖНЬОГО бакета
-aws s3 rb s3://my-empty-bucket
+aws s3 rb s3://BUCKET:NAME
 
-# Видалення бакета РАЗОМ із вмістом (деструктивно!)
-aws s3 rb s3://my-bucket --force
+# Видалення сховища разом із вмістом, якщо S3 Versioning вимкнено
+aws s3 rb s3://BUCKET:NAME --force
 
 # Увімкнення версійності
 aws s3api put-bucket-versioning \
-    --bucket my-bucket \
+    --bucket BUCKET:NAME \
     --versioning-configuration Status=Enabled
 
 # Увімкнення шифрування за замовчуванням (SSE-S3)
 aws s3api put-bucket-encryption \
-    --bucket my-bucket \
+    --bucket BUCKET:NAME \
     --server-side-encryption-configuration '{
         "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
     }'
@@ -413,12 +404,12 @@ aws s3api put-bucket-encryption \
 ```bash
 # Ініціація відновлення (Expedited = 1-5 хв, Standard = 3-5 год, Bulk = 5-12 год)
 aws s3api restore-object \
-    --bucket my-archive-bucket \
+    --bucket BUCKET:NAME \
     --key old-logs/app-2023.tar.gz \
     --restore-request '{"Days": 7, "GlacierJobParameters": {"Tier": "Standard"}}'
 
 # Перевірка статусу відновлення
-aws s3api head-object --bucket my-archive-bucket --key old-logs/app-2023.tar.gz
+aws s3api head-object --bucket BUCKET:NAME --key old-logs/app-2023.tar.gz
 
 # Заголовок "Restore" покаже:
 #   ongoing-request="true"   → ще відновлюється
@@ -539,58 +530,69 @@ GET з ?versionId=abc789 поверне Фінальну версію.
 
 ### Завдання 1: Створення та захист бакета
 
-```bash
-# Генеруємо унікальне ім'я бакета
-export MY_BUCKET="dojo-backup-$(openssl rand -hex 6)"
-echo "Bucket name: $MY_BUCKET"
+Відкрийте для вправи новий термінал Bash і закрийте його після очищення. Якщо бачите `s3lab: command not found`, у цьому терміналі підготовка не завершилася. Зупиніться після першої помилки.
 
-# Створюємо бакет
-aws s3 mb s3://$MY_BUCKET
+Функція `s3lab` виконує команди в окремому каталозі. У регіоні `us-west-2` спроба створити сховище з уже зайнятою назвою завершиться помилкою.
+
+```bash
+unset -f s3lab &&
+dojo_dir=$(mktemp -d /tmp/dojo-s3.XXXXXXXX) &&
+dojo_suffix=$(openssl rand -hex 12) &&
+dojo_bucket="dojo-backup-$dojo_suffix" &&
+echo "Bucket name: $dojo_bucket" &&
+aws s3 mb "s3://dojo-backup-${dojo_suffix:?}" --region us-west-2 &&
+s3lab() (
+    cd -- "${dojo_dir:?}" || exit 1
+    export AWS_REGION=us-west-2 AWS_PAGER=""
+    "$@"
+)
 
 # Вмикаємо Block Public Access (усі чотири налаштування)
-aws s3api put-public-access-block \
-    --bucket $MY_BUCKET \
+s3lab aws s3api put-public-access-block \
+    --bucket "$dojo_bucket" \
     --public-access-block-configuration \
-    "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
+    "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true" &&
 
 # Вмикаємо шифрування за замовчуванням (SSE-S3)
-aws s3api put-bucket-encryption \
-    --bucket $MY_BUCKET \
+s3lab aws s3api put-bucket-encryption \
+    --bucket "$dojo_bucket" \
     --server-side-encryption-configuration '{
         "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
-    }'
+    }' &&
 
 # Вмикаємо версійність
-aws s3api put-bucket-versioning \
-    --bucket $MY_BUCKET \
-    --versioning-configuration Status=Enabled
+s3lab aws s3api put-bucket-versioning \
+    --bucket "$dojo_bucket" \
+    --versioning-configuration Status=Enabled &&
 
 # Перевірка налаштувань
-aws s3api get-bucket-versioning --bucket $MY_BUCKET
+s3lab aws s3api get-bucket-versioning --bucket "$dojo_bucket"
 ```
 
 ### Завдання 2: Завантаження бекапів та робота з версіями
 
+Після першого ввімкнення S3 Versioning [AWS радить зачекати 15 хвилин](https://docs.aws.amazon.com/cli/latest/reference/s3api/put-bucket-versioning.html) перед записом даних.
+
 Симулюємо щоденний бекап бази даних, який перезаписує той самий файл.
 
 ```bash
-mkdir -p ./backup-exercise
-
 # День 1
-echo '{"date": "2025-01-01", "status": "healthy"}' > ./backup-exercise/db-dump.json
-aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json
+echo '{"date": "2025-01-01", "status": "healthy"}' |
+    s3lab aws s3 cp - "s3://$dojo_bucket/backups/daily/db-dump.json" &&
 
 # День 2 (перезаписує файл, але версійність збереже День 1)
-echo '{"date": "2025-01-02", "status": "healthy"}' > ./backup-exercise/db-dump.json
-aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json
+echo '{"date": "2025-01-02", "status": "healthy"}' |
+    s3lab aws s3 cp - "s3://$dojo_bucket/backups/daily/db-dump.json" &&
+DAY2_VERSION=$(s3lab aws s3api head-object --bucket "$dojo_bucket" \
+    --key backups/daily/db-dump.json --query VersionId --output text) &&
 
 # День 3 (зіпсований бекап!)
-echo '{"date": "2025-01-03", "status": "CORRUPTED"}' > ./backup-exercise/db-dump.json
-aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json
+echo '{"date": "2025-01-03", "status": "CORRUPTED"}' |
+    s3lab aws s3 cp - "s3://$dojo_bucket/backups/daily/db-dump.json" &&
 
 # Список УСІХ версій — зверніть увагу на VersionId
-aws s3api list-object-versions \
-    --bucket $MY_BUCKET \
+s3lab aws s3api list-object-versions \
+    --bucket "$dojo_bucket" \
     --prefix backups/daily/db-dump.json \
     --query 'Versions[].{Key:Key,VersionId:VersionId,LastModified:LastModified}'
 ```
@@ -600,21 +602,14 @@ aws s3api list-object-versions \
 Повернемося до здорового бекапа за День 2, завантаживши конкретну версію.
 
 ```bash
-# Отримуємо ID версії за День 2 (другий у списку, індекс [1])
-DAY2_VERSION=$(aws s3api list-object-versions \
-    --bucket $MY_BUCKET \
-    --prefix backups/daily/db-dump.json \
-    --query 'Versions[1].VersionId' --output text)
-
 # Завантажуємо саме цю версію
-aws s3api get-object \
-    --bucket $MY_BUCKET \
+s3lab aws s3api get-object \
+    --bucket "$dojo_bucket" \
     --key backups/daily/db-dump.json \
-    --version-id $DAY2_VERSION \
-    ./backup-exercise/restored.json
+    --version-id "$DAY2_VERSION" restored.json &&
 
 # Перезаписуємо поточний файл здоровою версією
-aws s3 cp ./backup-exercise/restored.json s3://$MY_BUCKET/backups/daily/db-dump.json
+s3lab aws s3 cp restored.json "s3://$dojo_bucket/backups/daily/db-dump.json" &&
 echo "Бекап відновлено."
 ```
 
@@ -622,17 +617,19 @@ echo "Бекап відновлено."
 
 ```bash
 # Створюємо кілька лог-файлів
-for i in 1 2 3; do echo "Log $i" > ./backup-exercise/log-$i.txt; done
+s3lab mkdir logs &&
+echo "Log 1" | s3lab tee logs/log-1.txt &&
+echo "Log 2" | s3lab tee logs/log-2.txt &&
+echo "Log 3" | s3lab tee logs/log-3.txt &&
 
 # Синхронізація папки в S3 (копіюються тільки нові файли)
-aws s3 sync ./backup-exercise/ s3://$MY_BUCKET/logs/ --exclude "*.json"
+s3lab aws s3 sync logs/ "s3://$dojo_bucket/logs/" &&
 
 # Генерація підписаного посилання на 10 хвилин
-SIGNED_URL=$(aws s3 presign s3://$MY_BUCKET/logs/log-1.txt --expires-in 600)
-echo "Тимчасове посилання: $SIGNED_URL"
+SIGNED_URL=$(s3lab aws s3 presign "s3://$dojo_bucket/logs/log-1.txt" --expires-in 600) &&
 
 # Перевірка (має вивести вміст лога)
-curl -s "$SIGNED_URL"
+s3lab curl -qfsS "$SIGNED_URL"
 ```
 
 ### Завдання 5: Налаштування правил життєвого циклу
@@ -640,8 +637,9 @@ curl -s "$SIGNED_URL"
 Створимо комплексну політику автоматизації.
 
 ```bash
-cat << 'EOF' > lifecycle.json
-{
+s3lab aws s3api put-bucket-lifecycle-configuration \
+    --bucket "$dojo_bucket" \
+    --lifecycle-configuration '{
     "Rules": [
         {
             "ID": "ArchiveOldLogs",
@@ -660,34 +658,28 @@ cat << 'EOF' > lifecycle.json
             "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7}
         }
     ]
-}
-EOF
-
-# Застосовуємо конфігурацію
-aws s3api put-bucket-lifecycle-configuration \
-    --bucket $MY_BUCKET \
-    --lifecycle-configuration file://lifecycle.json
+}'
 ```
 
 ### Очищення
 
-Оскільки бакет з версійністю містить приховані дані, звичайне видалення через CLI може бути складним. Використаємо Python-скрипт для повного очищення.
+Спочатку видаліть кожну версію за ключем та ідентифікатором. Потім видаліть порожнє сховище й навчальні файли.
 
 ```bash
-cat << EOF > empty_bucket.py
-import boto3
-import sys
-bucket_name = sys.argv[1]
-s3 = boto3.resource('s3')
-bucket = s3.Bucket(bucket_name)
-print(f"Видалення всіх версій у {bucket_name}...")
-bucket.object_versions.delete()
-print(f"Видалення бакета {bucket_name}...")
-bucket.delete()
-EOF
-
-python3 empty_bucket.py $MY_BUCKET
-rm -rf ./backup-exercise lifecycle.json empty_bucket.py
+versions=$(s3lab aws s3api list-object-versions --bucket "$dojo_bucket" \
+    --query 'Versions[].[Key,VersionId]' --output text) &&
+(while read -r key version; do
+    case "$key" in
+        backups/daily/db-dump.json|logs/log-[123].txt)
+            s3lab aws s3api delete-object --bucket "$dojo_bucket" \
+                --key "$key" --version-id "$version" || exit 1 ;;
+    esac
+done <<< "$versions") &&
+s3lab aws s3api delete-bucket --bucket "$dojo_bucket" &&
+s3lab rm -- restored.json logs/log-{1,2,3}.txt &&
+s3lab rmdir logs &&
+s3lab rmdir "$dojo_dir" &&
+unset -f s3lab
 ```
 
 ### Критерії успіху
