@@ -820,11 +820,20 @@ EOF
 
 ### Частина 4: Попередній перегляд і застосування
 
-Спершу виконайте цей блок у кожному новому терміналі: без нього вправа не створює об'єктів, які потім прибирає. `delete_own` видаляє об'єкт лише тоді, коли його UID збігається із записаним під час створення.
+Виконуйте вправу лише в навчальному кластері, яким більше ніхто не користується. Видалення простору імен видаляє все, що в ньому є, а перевірка UID і застосування — це два окремі запити, і між ними хтось інший міг би замінити об'єкт.
+
+Спершу виконайте цей блок у кожному новому терміналі: без нього вправа не створює об'єктів, які потім прибирає. `is_own` зупиняє вправу, якщо об'єкта немає або його UID інший. `delete_own` видаляє об'єкт лише тоді, коли його UID збігається із записаним під час створення.
 
 ```bash
 # Run this first in every new terminal
 own='jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}'
+is_own() { # true only while the object with this name still has the recorded UID
+  local api kind name uid ns now
+  read -r api kind name uid ns <<< "$1"
+  [[ -n $uid ]] && now=$(kubectl get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') && [[ $now == "$uid" ]] && return 0
+  echo "Stop: cannot confirm that ${kind:-object} $name is the one you created. Check the current context." >&2
+  return 1
+}
 delete_own() { # the API server refuses the delete if the UID differs from the recorded one
   local api kind name uid ns uri now sent=false
   read -r api kind name uid ns <<< "$1"
@@ -848,18 +857,22 @@ kubectl kustomize overlays/dev/
 kubectl kustomize overlays/prod/
 
 # Apply dev (create namespace first)
-cd "${kz_dir:?}" && { [[ ${kz_dev_made:-} == true ]] || kz_dev_id=$(kubectl create ns development -o "${own:?}"); } && kz_dev_made=true && {
+# A retry first removes the namespace that this terminal created, or stops
+cd "${kz_dir:?}" && { [[ ${kz_dev_made:-} != true ]] || { is_own "$kz_dev_id" && delete_own "$kz_dev_id" && kz_dev_made=false; }; } &&
+kz_dev_id=$(kubectl create ns development -o "${own:?}") && kz_dev_made=true && is_own "$kz_dev_id" && {
 kubectl apply -k overlays/dev/ &&
 
 # Verify
-kubectl get all -n development &&
+kubectl get all -n development
 
 # Cleanup
-delete_own "$kz_dev_id" && kz_dev_made=false
+is_own "$kz_dev_id" && delete_own "$kz_dev_id" && kz_dev_made=false
 }
 ```
 
-Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Якщо простір імен `development` уже існує, команди нічого в ньому не змінюють і не видаляють його. Виконуйте всі частини вправи в одному терміналі. Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення використовує ту саму накладку, що має значення, тому що видалення потребує відрендерити ті самі ідентичності об'єктів. Якщо ви зміните накладку після застосування й перед видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
+Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Якщо простір імен `development` уже існує, команди нічого в ньому не змінюють і не видаляють його. Виконуйте всі частини вправи в одному терміналі. Якщо блок перервався, виконайте його ще раз: він спершу прибере простір імен, створений у цьому терміналі, і лише потім створить новий. Якщо цього простору імен немає або його UID інший, блок зупиниться й нічого не застосує і не видалить. Тоді перевірте поточний контекст. Якщо контекст правильний, почніть вправу з частини 1 у новому терміналі.
+
+Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення видаляє простір імен за записаним UID разом з усім, що в ньому є. Натомість `kubectl delete -k` видаляє об'єкти за іменами з відрендереної накладки. Якщо ви зміните накладку після застосування й перед таким видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
 
 ### Критерії успіху
 
@@ -925,7 +938,7 @@ EOF
 kubectl kustomize ./
 
 # Apply
-[[ ${kz_drill1_made:-} == true ]] || kz_drill1_id=$(kubectl create -k ./ -o "${own:?}") && kz_drill1_made=true && {
+[[ ${kz_drill1_made:-} == true ]] || kz_drill1_id=$(kubectl create -k ./ -o "${own:?}") && kz_drill1_made=true && is_own "$kz_drill1_id" && {
 
 # Verify
 kubectl get deployments,pods -l environment=test
@@ -1220,6 +1233,9 @@ cd /tmp && rm -rf "$drill_dir"; }
 - [Kustomize labels reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/)
 - [Kustomize namePrefix reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/nameprefix/)
 - [Kustomize namespace reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/namespace/)
+- [Kubernetes 1.37: object names and UIDs](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/)
+- [Kubernetes 1.37: DeleteOptions and preconditions](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/)
+- [Kubernetes 1.37: deleting a namespace](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/namespaces/)
 
 ## Наступний модуль
 
