@@ -161,7 +161,7 @@ esac
 | Create a file | Creates it there |
 | Change a file from a lower layer | Copies the file up, then changes the copy |
 | Delete a file from a lower layer | Creates a whiteout with this name |
-| Delete a file that exists only in the upper layer | Removes it. Its space is free when no process has the file open any more |
+| Delete a file that exists only in the upper layer | Removes it. Its space is free when the file has no other name and no process has it open |
 | Delete a directory from a lower layer and create it again | Creates an **opaque** directory. It hides everything that the lower one contains |
 | Rename a file from a lower layer | Copies it up under the new name, and leaves a whiteout at the old one |
 | Rename a directory from a lower layer | Depends on the option `redirect_dir`, see below |
@@ -175,7 +175,7 @@ A host can also have the option `redirect_dir` switched on. Then the rename work
 <details>
 <summary>Check your prediction</summary>
 
-Nothing becomes free. The files are in an image layer, which OverlayFS does not change. The writable layer gets one whiteout, and other containers from this image still see the files. If the container had created the directory itself, the files would be in its own writable layer, and deleting them would really remove them.
+Nothing becomes free. The files are in an image layer, which OverlayFS does not change. The writable layer gets only a mark that hides the directory, and other containers from this image still see the files. If the container had created the directory itself, the files would be in its own writable layer, and deleting them would really remove them.
 
 **Lesson advice.** Before you delete something to gain space, find out which layer has it.
 </details>
@@ -197,7 +197,7 @@ New contents are not the only thing that starts a copy-up:
 
 The row with `chmod` and `chown` matters in Dockerfiles. `RUN chown -R app /app` in its own step [stores the files that it changes a second time](https://docs.docker.com/engine/storage/drivers/#copying-makes-containers-efficient). `COPY --chown=app . /app` sets the owner when it stores the files, and `COPY --chmod=755 start.sh /app/` sets the permissions in the same way. So this second copy is not needed.
 
-There is an exception. XFS and Btrfs can share blocks between files. If the upper and the lower layer are on the same filesystem of this kind, OverlayFS [first asks the filesystem to share the blocks](https://github.com/torvalds/linux/blob/master/fs/overlayfs/copy_up.c) instead of copying them. The new file has its full size, but at first it uses the same blocks on the disk as the old one. ext4 does not offer this, so there the copy is a real one.
+There is an exception. XFS and Btrfs can share blocks between files. If the upper and the lower layer are on the same filesystem of this kind, OverlayFS [first asks the filesystem to share the blocks](https://github.com/torvalds/linux/blob/master/fs/overlayfs/copy_up.c) instead of copying them. If this works, the new file has its full size, but at first it uses the same blocks on the disk as the old one. Otherwise OverlayFS copies the data. ext4 does not offer this, so there the copy is a real one.
 
 **Lesson advice.** Keep two kinds of data out of the layers: large files that change, and files that change all the time. Put them on a **volume**.
 
@@ -227,13 +227,13 @@ This example needs Docker. Check that your user may control it:
 docker version --format '{{.Server.Version}}'
 ```
 
-If this prints a version, continue. If it reports `permission denied`, [your user has no access to the Docker daemon](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user). Then define this function in each terminal that you use for this module. It makes `docker` mean `sudo docker`:
+If this prints a version, continue. If it reports `permission denied while trying to connect`, [your user has no access to the Docker daemon](https://docs.docker.com/engine/install/linux-postinstall/#manage-docker-as-a-non-root-user). Then define this function in each terminal that you use for this module. It makes `docker` mean `sudo docker`:
 
 ```bash
 docker() { sudo docker "$@"; }
 ```
 
-Build two images. The first deletes a 20 MB file in a later step, the second in the same step:
+1 MiB is 1,048,576 bytes. Build two images. The first deletes a file of 20 MiB in a later step, the second in the same step:
 
 ```bash
 TAG=overlay-demo:$(cat /proc/sys/kernel/random/uuid)
@@ -259,7 +259,7 @@ Remove the two images. In a new terminal, set `TAG` to the printed value first:
 docker rmi "${TAG:?set TAG to the printed value}-later" "$TAG-same"
 ```
 
-`No such image` means that Docker has no image with this name. The base image and the build cache stay, because other builds may use them.
+`No such image` means that Docker has no image with this name. This removes only the two images. The build cache stays, because later builds may use it.
 
 The same rule keeps a secret in an image. A key that one step copies into the image and a later step deletes is still in the earlier layer, and whoever can pull the image can read it. Deleting it in a new layer does not change the earlier one.
 
@@ -319,7 +319,7 @@ When a build needs large tools that the result does not need, a [multi-stage bui
 | Container log | The application writes to standard output or standard error | With the log driver `json-file`: the size of the file that `docker inspect -f '{{.LogPath}}' <container>` names, and of older log files next to it |
 | Volume | The application writes below a mount point | `docker system df -v` |
 | Deleted file that is still open | A process deletes a file and does not close it | The entries marked `(deleted)` in `/proc/<pid>/fd` |
-| Build cache | Every build | `docker system df` |
+| Build cache | `docker build` keeps the results of its steps | `docker system df` |
 
 Four details save you from a wrong conclusion:
 
@@ -330,7 +330,7 @@ Four details save you from a wrong conclusion:
 
 ### Worked Example: From the Container to the Directory
 
-This starts a container, writes 30 MB in it, and asks Docker about it:
+This starts a container, writes 30 MiB in it, and asks Docker about it:
 
 ```bash
 BOX=overlay-demo-$(cat /proc/sys/kernel/random/uuid)
@@ -360,7 +360,7 @@ docker rm -f "${BOX:?set BOX to the printed name}"
 
 ### What `prune` Removes, and What It Does Not
 
-`docker system prune` [removes stopped containers, unused networks, dangling images, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). Dangling images have no name, and no container uses them. With `-a` it also removes every image that no container uses and the whole build cache, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. The writable layer and the log of a running container stay, so it does not help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
+`docker system prune` [removes stopped containers, unused networks, dangling images, and unused build cache](https://docs.docker.com/reference/cli/docker/system/prune/). Dangling images have no name, and no container uses them. With `-a` it also removes every image that no container uses, and with `--volumes` also unused anonymous volumes. It removes only stopped containers. The writable layer and the log of a running container stay, so it does not help if a running application fills the disk. And a stopped container can be the only place where the evidence of a crash still exists: its writable layer is deleted together with it.
 
 ### The Same Places in Kubernetes
 
@@ -378,9 +378,9 @@ Docker and containerd can also store layers in other ways. This table compares s
 |---|---|---|
 | `overlayfs` | OverlayFS. Copies whole files up | containerd by default, and Docker with the containerd image store |
 | `overlay2` | The same kernel feature, with other directories on the host | Docker with the older image store |
-| `fuse-overlayfs` | The same idea in a user program | Docker without root on kernels before 5.11 |
+| `fuse-overlayfs` | The same idea in a user program | Docker without root, on kernels from 4.18 to before 5.11 |
 | `btrfs`, `zfs` | Snapshots of the filesystem itself. Copies only the changed blocks | Hosts where Docker or containerd stores its data on this filesystem |
-| `vfs` (Docker), `native` (containerd) | Shares nothing. Every layer is a full copy | Tests, and places where nothing else works |
+| `vfs` (Docker), `native` (containerd) | Shares nothing. Every layer is a full copy | `vfs`: tests, and places where nothing else works |
 
 **Lesson advice.** Read the third column first: what does your host already have?
 
@@ -443,7 +443,7 @@ It looks like an ordinary directory tree. But a file in an image layer belongs t
 ## Did You Know?
 
 - **OverlayFS was not always there.** It has been in the Linux kernel [since version 3.18](https://man7.org/linux/man-pages/man8/mount.8.html).
-- **A layer cannot contain a file named `.wh.something`.** The prefix is reserved for whiteouts, and the [image specification](https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts) says so.
+- **No file in an image can have a name like `.wh.something`.** In the archive of a layer this prefix marks a whiteout, and the [image specification](https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts) says so.
 - **The lower layer of an overlay can be an overlay itself.** The [kernel documentation](https://docs.kernel.org/filesystems/overlayfs.html#upper-and-lower) allows it.
 
 ## Common Mistakes
@@ -452,7 +452,7 @@ It looks like an ordinary directory tree. But a file in an image layer belongs t
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Deleting files from the image in a running container to gain space | The files disappear in the container | Build a smaller image. In the container, only deleting files that it wrote itself frees space |
+| Deleting files from the image in a running container to gain space | The files disappear in the container | Build a smaller image. In the container, deleting frees only what is in its writable layer |
 | `RUN rm` as a separate step at the end of the Dockerfile | The final container looks clean | Delete in the same step, or use a multi-stage build |
 | `RUN chown -R` after `COPY` | It reads like a small change of settings | `COPY --chown=...`, so that each file is stored once |
 | Adding up the virtual sizes of `docker ps -s` | The number stands next to each container | Count the image once, and add the first number of each container |
@@ -481,7 +481,7 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 <details>
 <summary>An image has these last three steps: <code>COPY model.bin /srv/</code> with a file of 4 GB, <code>RUN chmod 644 /srv/model.bin</code>, and <code>USER app</code>. The image has more than 8 GB. Why, and how do you get rid of half of it?</summary>
 
-`chmod` changes only the mode, but the file is in a lower layer at that moment. The step copies the whole file up to change it, and the layer of this step contains all 4 GB again. `docker history` shows two steps with the same size. `USER` changes only settings and costs nothing.
+`chmod` changes only the mode, but the file is in a lower layer at that moment. The step copies the whole file up to change it, and the layer of this step contains all 4 GB again. `docker history` shows two steps with about the same size. `USER` changes only settings and costs nothing.
 
 **Lesson advice.** Set the mode when the file is stored: `COPY --chmod=644 model.bin /srv/`, and remove the `RUN` step.
 </details>
@@ -497,7 +497,7 @@ These two commands do not show the container logs, nor files that were deleted a
 <details>
 <summary>A Dockerfile has <code>RUN apt-get update</code> in one step and <code>RUN apt-get install -y nginx</code> in the next. A month later somebody adds <code>curl</code> to the second step, and the build fails because a package cannot be found. Nobody touched the first step. Why does it fail?</summary>
 
-Nobody touched the first step, and that is the cause. For `RUN`, Docker compares only the text of the command. The text is the same, so the package list from last month comes out of the cache. The second step changed and runs again. With the old list it can ask for package versions that the server no longer has. With both commands in one step, each change to the packages in this step also fetches a new package list.
+Nobody touched the first step, and that is the cause. For a `RUN` step like this one, Docker compares only the text of the command. The text is the same, so the package list from last month comes out of the cache. The second step changed and runs again. With the old list it can ask for package versions that the server no longer has. With both commands in one step, each change to the packages in this step also fetches a new package list.
 </details>
 
 <details>
@@ -534,9 +534,9 @@ LAB=$(mktemp -d /var/tmp/overlay-lab.XXXXXX) && ID=${LAB##*/} && chmod 755 "$LAB
 }
 ```
 
-Every container, volume and image of this exercise gets a label with the name of your lab directory, which is in `ID`. So the clean-up finds exactly the things of this run.
+The volumes, the containers that keep running, and the images that you build get a label with the name of your lab directory, which is in `ID`. The clean-up uses this label to find the things of this run.
 
-In the tasks, every block that creates or changes something starts with the same line. It checks `LAB` and `ID` and changes into the lab directory. If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/overlay-lab.*` shows it if you did not note it), and repeat `ID=${LAB##*/}`. Until you do that, these blocks stop with `set LAB and ID first` and change nothing.
+In the tasks, each block that creates or changes files, containers or images starts with the same line. It checks `LAB` and `ID` and changes into the lab directory. If you open a new terminal, set `LAB` to the printed path (`ls -d /var/tmp/overlay-lab.*` shows it if you did not note it), and repeat `ID=${LAB##*/}`. Until you do that, these blocks stop with `set LAB and ID first` and change nothing.
 
 ### Task 1: Predict the Upper Layer
 
@@ -558,7 +558,7 @@ EOF
 }
 ```
 
-**Goal:** Before you run the script, write down what `upper` will contain after it, one entry per line, in the file `prediction`. Use the form `<type> <path>`, with `f` for a file, `d` for a directory, and `c` for a whiteout, for example `f some/file.txt`. Then mount `merged` so that the layer `app` lies above `base`, run the script inside `merged`, and compare. Add the options `redirect_dir=off,metacopy=off` to the mount. They are the defaults of the kernel, and with them the result does not depend on the settings of your machine.
+**Goal:** Before you run the script, write down what `upper` will contain after it, one entry per line, in the file `prediction`. Use the form `<type> <path>`, with `f` for a file, `d` for a directory, and `c` for a whiteout, for example `f some/file.txt`. Then mount `merged` so that the layer `app` lies above `base`, run the script inside `merged`, and compare. Add the options `redirect_dir=off,metacopy=off` to the mount. They switch off two features that some machines have on by default. So the result does not depend on that setting of your machine.
 
 <details>
 <summary>Hint</summary>
@@ -626,7 +626,7 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && mkdir pr
 <details>
 <summary>Hint</summary>
 
-`du -sm upper | cut -f1` prints the size in MiB, rounded up. So an empty directory shows 1. The section "Copy-Up" has a row for each of the four steps.
+`du -sm upper | cut -f1` prints the size in MiB, rounded up. So a few KB show as 1. The section "Copy-Up" has a row for each of the four steps.
 </details>
 
 <details>
@@ -642,7 +642,7 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd price
 }
 ```
 
-You see 1, about 65, about 129, and the same number again. One byte costs 64 MiB, and so does a new mode without any new contents. Overwriting costs almost nothing, because `>` throws the old contents away before it writes, and then there is nothing to copy.
+The first number is small. The second is about 64 higher, and the third again about 64 higher. The last one stays about the same. For example, you see 1, 65, 129 and 129. One byte costs 64 MiB, and so does a new mode without any new contents. Overwriting costs almost nothing, because `>` throws the old contents away before it writes, and then there is nothing to copy.
 
 `du` measures the files in `upper`. On a filesystem that can share blocks, the disk can lose less space than that, as the section "Copy-Up" explains.
 </details>
@@ -683,7 +683,7 @@ if [ ! -e /started ]; then
        dd if=/dev/zero bs=1M count=40 >&3 ;;
   esac
 fi
-exec sleep infinity
+exec sleep 86400
 EOF
   names=("" layer log volume deleted)
   set -- $(shuf -e 1 2 3 4)
@@ -702,14 +702,14 @@ EOF
 ```
 </details>
 
-**Goal:** Find out for each container where its bytes are. Write the result into the file `grow/found`, one line per container in the form `a <place>`, in the order `a` to `d`, with one of the words `layer`, `log`, `volume` or `deleted`. While you search, do not read the service script or the arguments of the containers. In a real incident there is no script that tells you.
+**Goal:** Find out for each container where its bytes are. Write the result into the file `grow/found`, one line per container in the form `a <place>`, in the order `a` to `d`, with one of the words `layer`, `log`, `volume` or `deleted`. While you search, do not read the service script or the arguments of the containers, because they contain the answer.
 
 Then free the space of all four with the smallest change that fits the place, and keep the volumes. At the end, no container may hold more than 12 MB in all places together. If you replace a container, start the same command, and keep the name, the volume and the label `kubedojo.lab=$ID`. The script of the service is in the directory `grow`; mount it at `/service.sh`. For each one, say what must change so that it does not come back.
 
 <details>
 <summary>Hint 1: how to begin</summary>
 
-Start with `docker ps -s`. It shows a large number for one container and says nothing about the other three. Then go through the table in "Where Did the Space Go?". It has one command for each place.
+Start with `docker ps -s`. It shows a large number for one container and says nothing about the other three. Then go through the table in "Where Did the Space Go?". It says for each place where you look.
 </details>
 
 <details>
@@ -799,11 +799,11 @@ for b in a b c d; do
 done
 ```
 
-If a container still holds its bytes after a repair, you freed another place than the one that was full.
+If a container still holds its bytes after a repair, look at all four places again. You may have freed another one than the one that was full.
 
 ### Task 4: An Image That Keeps Everything
 
-A team sends you this build. The "installation" is simulated: it needs a tool of 30 MB for a moment and produces the small file `deps.lock`.
+A team sends you this build. The "installation" is simulated: it needs a tool of 30 MiB for a moment and produces the small file `deps.lock`.
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && mkdir image && cd image && {
@@ -852,7 +852,7 @@ docker save "overlay-lab:${ID##*.}-before" | python3 "${LAB:?set LAB and ID firs
 <details>
 <summary>Hint</summary>
 
-Each goal belongs to one rule of "Image Layers". Which file must never reach the build? At which moment must the tool be gone? Which files does the installation need, and which ones does it get at the moment? `docker build --progress=plain` prints `CACHED` for a step that it did not run again.
+The goals 2 and 3 follow from the rules in "Image Layers". Which file must never reach the build? At which moment must the tool be gone? Which files does the installation need, and which ones does it get at the moment? `docker build --progress=plain` prints `CACHED` for a step that it did not run again.
 </details>
 
 <details>
@@ -884,7 +884,12 @@ The new image does not change the old one, which still contains the password.
 **Check:** the first block looks for leftovers in all layers. The second gives the application a new version number and looks at the cache.
 
 ```bash
-docker run --rm "overlay-lab:${ID##*.}-after" | grep -Ex 'version [0-9]+, locked: library 1[.]0' && docker save "overlay-lab:${ID##*.}-after" | python3 "${LAB:?set LAB and ID first}/layers.py" > "$LAB/files" && grep -q '/app/app.sh$' "$LAB/files" && ! grep -E 'tmp/(\.wh\.)?tool$|\.env$' "$LAB/files" && echo "no leftovers in any layer"
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  docker run --rm "overlay-lab:${ID##*.}-after" | grep -Ex 'version [0-9]+, locked: library 1[.]0' &&
+    docker save "overlay-lab:${ID##*.}-after" | python3 layers.py > files &&
+    grep -q '/app/app.sh$' files && ! grep -E 'tmp/(\.wh\.)?tool$|\.env$' files &&
+    echo "no leftovers in any layer"
+}
 ```
 
 ```bash
@@ -897,7 +902,7 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd image
 }
 ```
 
-If the first check prints a line with `.env` or `tool`, its first number is the layer that has the file. If the second one prints nothing, read `build.log` in the lab directory: which `COPY` before the installation takes `app.sh` along?
+If the first check prints a line with `.env` or `tool`, its first number is the layer that has the file or its whiteout. If the second one prints nothing, read `build.log` in the lab directory: which `COPY` before the installation takes `app.sh` along?
 
 ### Task 5: Three Requests
 
@@ -936,7 +941,7 @@ For A, compare the columns `ACTIVE` and `RECLAIMABLE`. For B, ask how long the d
 
 **Lesson advice.** These are the decisions that this lesson recommends.
 
-**A: refuse.** The bytes are in the writable layers of running containers, 71.3 GB, and `prune` does not touch those. `RECLAIMABLE` says it too: 0.4 GB in total. In exchange, the job could delete images and, on other nights, stopped containers that somebody may need. First command: `docker ps -s`, and then `docker diff` for the largest container. Propose a volume for the path that grows, or a repair in the application. What would change your mind: a large number under `RECLAIMABLE`. Then a clean-up helps, but only one for the row with that number.
+**A: refuse.** The bytes are in the writable layers of active containers, 71.3 GB, and `prune` does not touch those. `RECLAIMABLE` says it too: 0.4 GB in total. In exchange, the job could delete images and, on other nights, stopped containers that somebody may need. First command: `docker ps -s`, and then `docker diff` for the largest container. Propose a volume for the path that grows, or a repair in the application. What would change your mind: a large number under `RECLAIMABLE`. Then a clean-up helps, but only one for the row with that number.
 
 **B: refuse, and propose a volume.** The index is in the writable layer, and each restart of the container begins without it. An `emptyDir` at `/index` survives a crash of the container, and it is one small change to the Pod. In the image, the index would be as old as the build, although new documents arrive every hour. And each container that updates it would first copy it up. First command: `kubectl describe pod`. It shows the state of the containers and why the last one ended, and this crash is the real defect. What would change your mind: an index that changes only with a new version of the application and is only read. Then the image is a good place, because all containers share it.
 
@@ -956,7 +961,7 @@ case "$LAB" in
     ID=${LAB##*/}
     for c in $(docker ps -aq --filter "label=kubedojo.lab=$ID"); do docker rm -f "$c"; done
     for v in $(docker volume ls -q --filter "label=kubedojo.lab=$ID"); do docker volume rm "$v"; done
-    for i in $(docker images -q --filter "label=kubedojo.lab=$ID" | sort -u); do docker rmi -f "$i"; done
+    for i in $(docker images -aq --filter "label=kubedojo.lab=$ID" | sort -u); do docker rmi -f "$i"; done
     for m in trace price; do
       if mountpoint -q "$LAB/$m/merged"; then sudo umount "$LAB/$m/merged"; fi
     done
@@ -973,12 +978,12 @@ esac
 **Check:** no container, no volume, no image, no mount and no directory of this run may be left.
 
 ```bash
-[ -n "$ID" ] && [ -z "$(docker ps -aq --filter "label=kubedojo.lab=$ID"; docker volume ls -q --filter "label=kubedojo.lab=$ID"; docker images -q --filter "label=kubedojo.lab=$ID")" ] && ! grep -F "/$ID/" /proc/self/mountinfo && [ ! -e "$LAB" ] && echo "clean"
+[ -n "$ID" ] && [ -z "$(docker ps -aq --filter "label=kubedojo.lab=$ID"; docker volume ls -q --filter "label=kubedojo.lab=$ID"; docker images -aq --filter "label=kubedojo.lab=$ID")" ] && ! grep -F "/$ID/" /proc/self/mountinfo && [ ! -e "$LAB" ] && echo "clean"
 ```
 
 The image `alpine:3.24` and the build cache stay, because other work on this machine may use them.
 
-**Lesson advice.** For a complete reset, delete the virtual machine.
+**Lesson advice.** If you made a virtual machine only for this lesson, you can delete it now.
 
 ### Success Criteria
 

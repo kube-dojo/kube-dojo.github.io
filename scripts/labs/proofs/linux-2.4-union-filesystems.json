@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
-  "page_sha256": "f260933b30effdf69deba84ca57e4c1037d3667cd5263983883687c0ca3fb574",
+  "page_sha256": "c428b3ce0b5476041c0d152c2b88c6765c5b7b7f1573f617c2ed0a45b031d50b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -139,7 +139,7 @@
       "heading": "Task 3: Four Containers, 40 MB Each",
       "line": 673,
       "lang": "bash",
-      "sha256": "316e91349ead9f38ede5034a8fc08a5bf9ec62afd5f9de738ecfaa20758334d3",
+      "sha256": "4b87fb7528f852a3ae873b733a118d92e641cbb5c7811a63f65f6c33dabe1362",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -263,7 +263,7 @@
       "heading": "Task 4: An Image That Keeps Everything",
       "line": 887,
       "lang": "bash",
-      "sha256": "197c2652878a5ad8f2520cf9fa1c2a64f9b1fc7e931fb270cce7dddff51497f5",
+      "sha256": "eaed8a908261e9f73c544e42734b80a22917b68fb6ff6b4316d80ce04d5a44a3",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -276,7 +276,7 @@
     {
       "n": 20,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 891,
+      "line": 896,
       "lang": "bash",
       "sha256": "8a8d62fa96f7f7f02fa717d9ab9f0a766ec8b99aab8222145ded257e8b684e55",
       "statements": 1,
@@ -285,14 +285,14 @@
         "the installation came from the cache"
       ],
       "verify": [
-        "set -e\ncd \"$LAB/image\"; echo \"== the first check after the second\"; (. \"$__lp_out/b19s1.sh\") | grep -x 'no leftovers in any layer'\ncp Dockerfile ../Dockerfile.good; sed -i '/^COPY /d; /^WORKDIR/a COPY . .' Dockerfile; cat Dockerfile\nfor i in 1 2; do got=$(. \"$__lp_out/b20s1.sh\") || true; echo \"wrong order, run $i: $got\"; if grep 'came from the cache' <<< \"$got\"; then exit 1; fi; done\nmv ../Dockerfile.good Dockerfile; for i in 1 2; do (. \"$__lp_out/b20s1.sh\") | grep -x 'the installation came from the cache'; sleep 1; done",
-        "set -eo pipefail\nw=$(mktemp -d); o=\"$__lp_out/fresh\"; for n in 2 3 5 6 7 9 10 12 13 16 18 20; do cat \"$__lp_out/b${n}s1.sh\"; echo; done > \"$o.in\"; echo \"echo end-of-blocks\" >> \"$o.in\"\n# A refused paste must not change any inventory. Keep repeated IDs and resource types distinct.\nsnap() {\n  ls -A \"$w\" \"$LAB\" \"$LAB\"/*\n  echo '[containers]'\n  docker ps -aq | LC_ALL=C sort\n  echo '[images]'\n  docker images -q | LC_ALL=C sort\n  echo '[volumes]'\n  docker volume ls -q | LC_ALL=C sort\n  grep overlay /proc/self/mountinfo\n}\nsnap > \"$o.before\"\nfor d in \"$w\" \"$LAB\"; do env -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null bash -c \"cd '$d' && exec bash --noprofile --norc -i\" < \"$o.in\" > \"$o.log\" 2>&1\nr=$(grep -c \"set LAB and ID first$\" \"$o.log\"); echo \"start in $d: $r refusals\"; snap > \"$o.after\"; diff \"$o.before\" \"$o.after\" && [ \"$r\" -eq 12 ] && grep -q end-of-blocks \"$o.log\" || exit 1; done"
+        "set -e\ncd \"$LAB/image\"; echo \"== the first check after the second\"; (. \"$__lp_out/b19s1.sh\") | grep -x 'no leftovers in any layer'\ncp Dockerfile ../Dockerfile.good; sed -i '/^COPY /d; /^WORKDIR/a COPY . .' Dockerfile; cat Dockerfile\nfor i in 1 2; do got=$(. \"$__lp_out/b20s1.sh\") || true; echo \"wrong order, run $i: $got\"; if grep 'came from the cache' <<< \"$got\"; then exit 1; fi; done\nmv ../Dockerfile.good Dockerfile; for i in 1 2; do (. \"$__lp_out/b20s1.sh\") | grep -x 'the installation came from the cache'; sleep 1; done\necho \"== images without a name that the clean-up has to find\"; docker images -aq --filter dangling=true --filter \"label=kubedojo.lab=$ID\" | grep .",
+        "set -eo pipefail\nw=$(mktemp -d); o=\"$__lp_out/fresh\"; for n in 2 3 5 6 7 9 10 12 13 16 18 19 20; do cat \"$__lp_out/b${n}s1.sh\"; echo; done > \"$o.in\"; echo \"echo end-of-blocks\" >> \"$o.in\"\n# A refused paste must not change any inventory. Keep repeated IDs and resource types distinct.\nsnap() {\n  ls -A \"$w\" \"$LAB\" \"$LAB\"/*\n  echo '[containers]'\n  docker ps -aq | LC_ALL=C sort\n  echo '[images]'\n  docker images -q | LC_ALL=C sort\n  echo '[volumes]'\n  docker volume ls -q | LC_ALL=C sort\n  grep overlay /proc/self/mountinfo\n}\nsnap > \"$o.before\"\nfor d in \"$w\" \"$LAB\"; do env -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null bash -c \"cd '$d' && exec bash --noprofile --norc -i\" < \"$o.in\" > \"$o.log\" 2>&1\nr=$(grep -c \"set LAB and ID first$\" \"$o.log\"); echo \"start in $d: $r refusals\"; snap > \"$o.after\"; diff \"$o.before\" \"$o.after\" && [ \"$r\" -eq 13 ] && grep -q end-of-blocks \"$o.log\" || exit 1; done"
       ]
     },
     {
       "n": 21,
       "heading": "Task 5: Three Requests",
-      "line": 907,
+      "line": 912,
       "lang": "text",
       "sha256": "896ecd11c63e0d704a62bd31708487b173335fbc7e0caf236371f4331dc92697",
       "run": "skip",
@@ -301,9 +301,9 @@
     {
       "n": 22,
       "heading": "Clean Up",
-      "line": 953,
+      "line": 958,
       "lang": "bash",
-      "sha256": "0bfb63ebbacd10ba6c738e02db2761bacb96c07fdcb90a58390f072a583aa5df",
+      "sha256": "df55cc4a72309c605cbee4fc884107f8c7b3452989553c949e25adca9d82af01",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -314,9 +314,9 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 976,
+      "line": 981,
       "lang": "bash",
-      "sha256": "538a68f3dc15ff0354381a1b14b4dfaa6211e0521699a4d9549bd240c77f02cd",
+      "sha256": "22ddd9f18e7c6e9ba9dc2bf4684aaecb99bea9b20a916b620c83982f6f776098",
       "statements": 1,
       "run": "required",
       "expect_output": [
