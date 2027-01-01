@@ -3,7 +3,7 @@
   "module_path": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
   "module_key": "prerequisites/git-deep-dive/module-2-advanced-merging",
   "page_sha256": "f05af9fe14fcb8a35cfadb2a555c208af93ecefcc16d792f464c42991639bb9e",
-  "page_commit": "71f4cfd4f32d1c985a8728667aa44d7dea554509",
+  "page_commit": "bfa391bf99b28c00cea26dc5362d5b0c3262ac6c",
   "page_blob": "7038202c95f9f9410f86e0bcb62bc4b33a84e1e8",
   "author": {
     "identity": "claude-opus-5-6",
@@ -743,7 +743,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-066-P1": "kubeconform validates manifests against the Kubernetes OpenAPI schemas without contacting a cluster.",
+        "GDD2-066-P1": "kubeconform only validates manifests using the official Kubernetes OpenAPI specifications.",
         "GDD2-066-P2": "Kubeconform does not cover the server-side validations that Kubernetes performs, and kubectl --dry-run=server can fill that gap.",
         "GDD2-066-P3": "kubectl get secret lists a Secret from the cluster.",
         "GDD2-066-P4": "With --dry-run=server, kubectl submits a server-side request without persisting the resource."
@@ -2503,7 +2503,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-210-P1": "In the index during a merge, stage 1 is the common ancestor, stage 2 the current side and stage 3 the incoming side."
+        "GDD2-210-P1": "In the index during a merge, stage 1 is the common ancestor, stage 2 is the target branch's version, typically the current branch, and stage 3 is the version from the branch being merged."
       }
     },
     {
@@ -2674,7 +2674,7 @@
       ],
       "claim_class": "author_guidance",
       "premises": {
-        "GDD2-220-P1": "Fixes made on a maintenance or release branch must also be merged into the other branches that need them."
+        "GDD2-220-P1": "Git's own workflow merges fixes upwards into newer branches, and GitFlow merges the fixes of a release branch back into develop."
       }
     },
     {
