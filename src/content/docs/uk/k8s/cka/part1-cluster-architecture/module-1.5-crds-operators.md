@@ -278,34 +278,36 @@ kubectl -n default get crontab my-cron-job -o yaml
 
 Цей режим відмови достатньо поширений, щоб стати інстинктом. Коли API приймає об'єкт, але нічого далі не відбувається, оглядайте шлях контролера. Коли API відхиляє об'єкт, оглядайте шлях CRD та схеми. Коли дочірні об'єкти існують, але повертаються до попереднього стану після ручних правок, оглядайте, який власний ресурс володіє бажаним станом. Ці три запитання охоплюють велику частку інцидентів з операторами, не вимагаючи глибокого знання конкретного продукту.
 
-Наступний маніфест не лише встановлює cert-manager. У кластері, де cert-manager уже працює, `kubectl apply` одразу [оновлює його](https://cert-manager.io/docs/installation/upgrade/) до версії із цього маніфесту й замінює аргументи в об'єктах Deployment, які належать cert-manager, тож ви можете втратити власні налаштування.
+**Працюйте лише в новому кластері.** Якщо застосувати маніфест до наявної інсталяції, можна [оновити cert-manager](https://cert-manager.io/docs/installation/upgrade/) і втратити власні налаштування Deployment. Відсутність одного CRD ще не означає, що інших ресурсів немає.
 
-**Порада.** Працюйте в тренувальному кластері. Спершу перевірте контекст і CRD та продовжуйте, лише якщо друга команда повертає `NotFound`. Якщо вона показує CRD, то cert-manager або його CRD уже є в кластері: не застосовуйте маніфест. Якщо вона повертає іншу помилку, ви ще не знаєте, чи є там cert-manager, тож спершу усуньте причину цієї помилки.
-
-```bash
-kubectl config current-context
-kubectl get crd certificates.cert-manager.io
-# Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "certificates.cert-manager.io" not found
-```
-
-Встановлюйте лише після `NotFound`:
+Створіть окремий кластер kind за [інструкцією англійською мовою](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#setup). Працюйте в ньому самостійно. У тому самому сеансі Bash виконайте весь блок. [Таблиця сумісності](https://cert-manager.io/docs/releases/) підтверджує підтримку Kubernetes 1.37 у версії cert-manager 1.22. Перед [створенням ресурсів](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/) блок перевіряє контекст і [шукає](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/) кожен об'єкт із маніфесту. <!-- exam-version-literal: example 1.37 1.22 -->
 
 ```bash
-# Install cert-manager (includes CRDs)
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml
-
-# Check CRDs created
-kubectl get crd | grep cert-manager
-# certificates.cert-manager.io
-# clusterissuers.cert-manager.io
-# issuers.cert-manager.io
-# ...
+(
+  [[ ${CRDLAB_CREATED:-} == true && ${CRDLAB_DIR:-} == /*/cka-crdlab.???????? ]] || exit 1
+  suffix=$(printf %s "${CRDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || exit 1
+  [[ ${CRDLAB_CLUSTER:-} == "cka-crdlab-$suffix" ]] || exit 1
+  config="$CRDLAB_DIR/kubeconfig"
+  context=$(kubectl --kubeconfig "$config" config current-context) || exit 1
+  [[ $context == "kind-$CRDLAB_CLUSTER" ]] || exit 1
+  cm_lab() {
+    command kubectl --kubeconfig "$config" --context "$context" --cache-dir "$CRDLAB_DIR/cache" "$@"
+  }
+  cm_lab get namespace crd-lab >/dev/null || exit 1
+  manifest=https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+  found=$(cm_lab get -f "$manifest" --ignore-not-found -o name) || exit 1
+  [[ -z $found ]] || { printf 'Already present:\n%s\n' "$found" >&2; exit 1; }
+  cm_lab create -f "$manifest" || exit 1
+  cm_lab get crd -o name
+)
 ```
+
+У списку має бути шість CRD, зокрема `certificates.cert-manager.io` та `issuers.cert-manager.io`. Якщо перевірка завершилася з помилкою або об'єкт уже існує, зупиніться. У разі помилки під час встановлення частина ресурсів може залишитися в кластері. Не повторюйте спробу з `apply`. Після вправи виконайте [прибирання](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#cleanup) лише для щойно створеного кластера.
 
 Об'єкт `Certificate` нижче є корисним прикладом, бо власний ресурс короткий, тоді як фактичний робочий процес — ні. Контролеру може знадобитися створити CertificateRequest, розв'язати перевірки ACME, оновити умови статусу, обробити повтори та записати Secret лише після успішної видачі. API, видимий для того, хто навчається, залишається компактним, бо оператор ховає процедурну роботу за декларативним типом.
 
 ```yaml
-# Create a Certificate resource
+# Read this example only. Do not submit it to a cluster.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
