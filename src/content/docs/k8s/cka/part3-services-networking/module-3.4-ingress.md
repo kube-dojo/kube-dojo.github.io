@@ -515,8 +515,8 @@ Ingress Not Working?
     │   └── Helm chart → app.kubernetes.io/component=contour or app.kubernetes.io/component=envoy
     │
     └── Test from inside cluster
-        kubectl run test --rm -i --restart=Never --image=curlimages/curl -- \
-          curl -s <service>
+        (client Pod of the hands-on exercise, after Task 1)
+        inglab exec client -n ingress-lab -- curl -s http://<service>
 ```
 
 ```bash

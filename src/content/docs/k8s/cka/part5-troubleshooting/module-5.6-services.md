@@ -577,7 +577,7 @@ Practise the one-node repair in the disposable lab cluster only. Run the exercis
 
   # Replace that Pod and wait for the new one
   svclab -n kube-system delete "$proxy" || exit 1
-  svclab -n kube-system rollout status daemonset/kube-proxy --timeout=90s || exit 1
+  svclab -n kube-system wait pod -l k8s-app=kube-proxy --for=create --for=condition=Ready --timeout=90s || exit 1
   svclab -n kube-system get pods -l k8s-app=kube-proxy -o wide
 
   # Verify iptables rules exist for a Service every cluster has
@@ -752,7 +752,7 @@ A NodePort Service uses `externalTrafficPolicy: Local` so the team can preserve 
 
 Exercise scenario: you will create a small namespace, expose an nginx Deployment, break the Service in two different ways, expose it through NodePort and LoadBalancer, and practice reading the evidence before applying the fix. The point is not the nginx image; it is the sequence of observations. You should be able to explain why a missing endpoint list points to selectors or readiness, why a populated endpoint list can still fail when the target port is wrong, why a NodePort test must include the node address and the client's network, and why a pending LoadBalancer is an infrastructure question.
 
-NOT EXECUTED: this exercise was not run for this revision. Each task states the expected result from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recording of a run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Each task states the result to expect on Kubernetes 1.37 with kind v0.33.0. Record what your cluster actually shows. When it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
 
 ### Setup
 
@@ -1033,12 +1033,12 @@ kubectl exec <pod> -- wget -qO- --timeout=2 http://<service>
 
 ```bash
 # Task: Update service selector. The new Service selects app=drill-selector, which no Pod has.
-svclab create service clusterip drill-selector --tcp=80:80 &&
-  svclab patch svc drill-selector -p '{"spec":{"selector":{"app":"web"}}}' &&
-  svclab get endpointslices -l kubernetes.io/service-name=drill-selector
+svclab create service clusterip drill-selector --tcp=80:80
+svclab patch svc drill-selector -p '{"spec":{"selector":{"app":"web"}}}'
+svclab get endpointslices -l kubernetes.io/service-name=drill-selector
 ```
 
-Expect the two Pod addresses that `web` also lists, after a few seconds. If the Service already exists, the block stops before the patch.
+Expect the two Pod addresses that `web` also lists. If you see `<unset>` or no slice, wait a few seconds and repeat the last command. If you run the whole block again, `create` reports that the Service already exists, and the other two commands still work.
 
 ```bash
 # Task: Verify the Ingress controller behind a class

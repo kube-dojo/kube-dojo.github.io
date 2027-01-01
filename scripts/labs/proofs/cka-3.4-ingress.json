@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.4-ingress.md",
-  "page_sha256": "081e677affec316ae8a7137bde26d9a9bb807f81247510e0112c89b7860ab7a4",
+  "page_sha256": "94a55b011d7f0c598ab60b14f66dbd5452d93a3fcf936dae838d626460a2b3bb",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -17,7 +17,8 @@
       "verify": ["inglab get deployment/contour -n projectcontour -o jsonpath='{.spec.template.spec.containers[*].image}' | tr \" \" \"\\n\" | grep -Fx ghcr.io/projectcontour/contour:v1.33.8","inglab get daemonset/envoy -n projectcontour -o jsonpath='{.spec.template.spec.containers[*].image}' | tr \" \" \"\\n\" | grep -Fx docker.io/envoyproxy/envoy:distroless-v1.38.9"] },
     { "n": 3, "heading": "Task 1: Install Project Contour and Create Backend Services", "line": 952, "lang": "bash",
       "sha256": "4572cd1d81b7bb242d31f83b1dcbcc35d574fb63ff98d7471ee01fa35b1c57d4", "statements": 9, "run": "required",
-      "expect_output": ["namespace/ingress-lab created","pod/client condition met"] },
+      "expect_output": ["namespace/ingress-lab created","pod/client condition met"],
+      "verify": ["inglab exec client -n ingress-lab -- curl -s http://web | grep -F web-backend"] },
     { "n": 4, "heading": "Test competing defaults, host misses and unsupported backends", "line": 979, "lang": "bash",
       "sha256": "526bb8b435bc0dd3d2b549b2ac61867dac9ed16f8fc24597b57b2eb67ce1c938", "statements": 3, "run": "required" },
     { "n": 5, "heading": "Test competing defaults, host misses and unsupported backends", "line": 998, "lang": "bash",
