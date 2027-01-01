@@ -1050,7 +1050,7 @@ delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/caches.drill.ex
 
 ## Sources
 
-- [DeleteOptions.preconditions.uid](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go#L748-L752) · [kubectl delete --raw](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/kubectl/pkg/rawhttp/raw.go#L45-L78) <!-- exam-version-literal: example 1.35 -->
+- [DeleteOptions.preconditions.uid, v1.35.0](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go#L748-L752) · [kubectl delete --raw](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/kubectl/pkg/rawhttp/raw.go#L45-L78) <!-- exam-version-literal: example 1.35 -->
 - https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
 - https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
 - https://kubernetes.io/docs/reference/kubernetes-api/extend-resources/custom-resource-definition-v1/
