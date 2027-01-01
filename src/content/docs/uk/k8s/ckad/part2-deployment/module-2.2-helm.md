@@ -20,9 +20,7 @@ calque_review:
   content_sha: "a3adaf63079ca0f338b508a8078ddf3968c3fababe6a9116425101fd82c0ba50"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/ckad/part2-deployment/module-2.2-helm/).
-:::
+Виконуйте вправи в одному терміналі Bash у власному навчальному кластері. Не змінюйте контекст і простір імен. Якщо ім'я вже зайняте, зупиніться.
 
 > **Складність**: `[СЕРЕДНЯ]` — основний інструмент розгортання для CKAD
 >
@@ -338,16 +336,16 @@ helm install my-release bitnami/nginx -f values.yaml --set replicaCount=5
 
 ```bash
 # Upgrade with new values
-helm upgrade my-release bitnami/nginx --set replicaCount=5
+# helm upgrade my-release bitnami/nginx --set replicaCount=5
 
 # Upgrade with values file
-helm upgrade my-release bitnami/nginx -f new-values.yaml
+# helm upgrade my-release bitnami/nginx -f new-values.yaml
 
 # Upgrade or install if not exists
-helm upgrade --install my-release bitnami/nginx
+# helm upgrade --install my-release bitnami/nginx
 
 # Reuse existing values and add new ones
-helm upgrade my-release bitnami/nginx --reuse-values --set image.tag=1.21
+# helm upgrade my-release bitnami/nginx --reuse-values --set image.tag=1.21
 ```
 
 Зупиніться й подумайте: ви запускаєте `helm upgrade my-release bitnami/nginx --set replicaCount=5` без `--reuse-values`. Що вам слід перевірити, перш ніж припускати, що реліз усе ще має кожне налаштування з попереднього встановлення? Інспектуйте значення релізу й порівняйте їх із файлом значень, який ви мали намір зберегти. Помилка не в тому, що Helm оновив; помилка в тому, що оператор не зробив бажаний набір значень явним.
@@ -360,10 +358,10 @@ Helm також має прапорці керування збоями, що м
 
 ```bash
 # Rollback to previous revision
-helm rollback my-release
+# helm rollback my-release
 
 # Rollback to specific revision
-helm rollback my-release 2
+# helm rollback my-release 2
 
 # Check history first
 helm history my-release
@@ -373,13 +371,13 @@ helm history my-release
 
 ```bash
 # Uninstall release
-helm uninstall my-release
+# helm uninstall my-release
 
 # Uninstall but keep history
-helm uninstall my-release --keep-history
+# helm uninstall my-release --keep-history
 
 # Uninstall from namespace
-helm uninstall my-release -n production
+# helm uninstall my-release -n production
 ```
 
 Найшвидший повний робочий процес — це встановити, перевірити, оновити, перевірити, відкотити лише за потреби й прибрати, коли завдання виконано. Зверніть увагу, що перевірка з'являється після кожної команди, що змінює стан. Helm може сказати вам, чи відпрацювала операція релізу, але Kubernetes каже вам, чи відповідають Поди, Сервіси, мітки та події бажаному стану.
@@ -396,10 +394,11 @@ helm repo add bitnami https://charts.bitnami.com/bitnami
 helm repo update
 
 # Install with custom values
+nginx_web_made=false
 helm install my-nginx bitnami/nginx \
   --set replicaCount=2 \
   --set service.type=ClusterIP \
-  -n web --create-namespace
+  -n web --create-namespace && nginx_web_made=true
 
 # Verify
 helm list -n web
@@ -416,14 +415,14 @@ helm list -n web
 helm get values my-nginx -n web
 
 # Upgrade
-helm upgrade my-nginx bitnami/nginx --reuse-values --set replicaCount=3 -n web
+[[ ${nginx_web_made:-} == true ]] && helm upgrade my-nginx bitnami/nginx --reuse-values --set replicaCount=3 -n web
 
 # Verify upgrade
 helm history my-nginx -n web
 kubectl get pods -n web
 
 # Something goes wrong - rollback
-helm rollback my-nginx 1 -n web
+[[ ${nginx_web_made:-} == true ]] && helm rollback my-nginx 1 -n web
 
 # Verify
 helm list -n web
@@ -476,7 +475,7 @@ my-chart/
 ```bash
 # Release stuck in pending-install
 helm list --pending
-helm uninstall stuck-release
+# helm uninstall stuck-release
 
 # See what's wrong
 helm get manifest my-release | kubectl apply --dry-run=server -f -
@@ -494,7 +493,7 @@ helm status my-release
 
 ```bash
 # See rendered templates
-helm template my-release bitnami/nginx > rendered.yaml
+helm template my-release bitnami/nginx
 
 # Validate without installing
 helm install my-release bitnami/nginx --dry-run=client --debug
@@ -633,9 +632,10 @@ helm repo update
 helm show values bitnami/nginx | head -30
 
 # Install with custom values
+ckad_web_made=false
 helm install web bitnami/nginx \
   --set replicaCount=2 \
-  --set service.type=ClusterIP
+  --set service.type=ClusterIP && ckad_web_made=true
 
 # Verify installation
 helm list
@@ -655,7 +655,7 @@ kubectl get pods -l app.kubernetes.io/instance=web
 
 ```bash
 # Upgrade replicas
-helm upgrade web bitnami/nginx --reuse-values --set replicaCount=3
+[[ ${ckad_web_made:-} == true ]] && helm upgrade web bitnami/nginx --reuse-values --set replicaCount=3
 
 # Check history
 helm history web
@@ -676,7 +676,7 @@ kubectl get pods -l app.kubernetes.io/instance=web
 
 ```bash
 # Rollback to revision 1
-helm rollback web 1
+[[ ${ckad_web_made:-} == true ]] && helm rollback web 1
 
 # Verify reverted
 helm get values web
@@ -694,7 +694,7 @@ kubectl get pods -l app.kubernetes.io/instance=web
 Видаліть реліз після завершення робочого процесу. Прибирання є частиною вправи, бо застарілий реліз може зробити пізніші тренування заплутаними, особливо коли селектори повертають старі Поди чи `helm install` провалюється, бо ім'я релізу вже зайняте. Якщо ви встановлювали в недефолтний простір імен, додайте той самий прапорець простору імен під час видалення.
 
 ```bash
-helm uninstall web
+if [[ ${ckad_web_made:-} == true ]]; then helm uninstall web && ckad_web_made=false; fi
 ```
 
 <details>
@@ -727,7 +727,7 @@ helm repo list
 
 ```bash
 # Install nginx
-helm install drill2 bitnami/nginx
+helm install drill2 bitnami/nginx && {
 
 # List releases
 helm list
@@ -737,33 +737,36 @@ helm status drill2
 
 # Cleanup
 helm uninstall drill2
+}
 ```
 
 #### Вправа 3: Встановлення зі значеннями (Ціль: 3 хвилини)
 
 ```bash
 # Create values file
-cat << 'EOF' > /tmp/values.yaml
+values_dir=$(mktemp -d) && cd "$values_dir" &&
+cat << 'EOF' > values.yaml &&
 replicaCount: 2
 service:
   type: ClusterIP
 EOF
 
 # Install with values file
-helm install drill3 bitnami/nginx -f /tmp/values.yaml
+helm install drill3 bitnami/nginx -f values.yaml && {
 
 # Verify values applied
 helm get values drill3
 
 # Cleanup
 helm uninstall drill3
+}
 ```
 
 #### Вправа 4: Оновлення та відкат (Ціль: 4 хвилини)
 
 ```bash
 # Install
-helm install drill4 bitnami/nginx --set replicaCount=1
+helm install drill4 bitnami/nginx --set replicaCount=1 && {
 
 # Verify install
 helm status drill4
@@ -782,13 +785,15 @@ helm get values drill4
 
 # Cleanup
 helm uninstall drill4
+}
 ```
 
 #### Вправа 5: Операції з простором імен (Ціль: 3 хвилини)
 
 ```bash
 # Install in new namespace
-helm install drill5 bitnami/nginx -n helm-test --create-namespace
+kubectl create namespace helm-test &&
+helm install drill5 bitnami/nginx -n helm-test && {
 
 # List in namespace
 helm list -n helm-test
@@ -797,8 +802,9 @@ helm list -n helm-test
 kubectl get pods -n helm-test
 
 # Cleanup
-helm uninstall drill5 -n helm-test
+helm uninstall drill5 -n helm-test &&
 kubectl delete ns helm-test
+}
 ```
 
 #### Вправа 6: Повний сценарій (Ціль: 6 хвилин)
@@ -809,7 +815,8 @@ kubectl delete ns helm-test
 
 ```bash
 # 1. Create values file
-cat << 'EOF' > /tmp/prod-values.yaml
+values_dir=$(mktemp -d) && cd "$values_dir" &&
+cat << 'EOF' > prod-values.yaml &&
 replicaCount: 3
 service:
   type: NodePort
@@ -825,10 +832,10 @@ resources:
 EOF
 
 # 2. Dry-run first
-helm install prod-web bitnami/nginx -f /tmp/prod-values.yaml --dry-run=client
+helm install prod-web bitnami/nginx -f prod-values.yaml --dry-run=client &&
 
 # 3. Install
-helm install prod-web bitnami/nginx -f /tmp/prod-values.yaml
+helm install prod-web bitnami/nginx -f prod-values.yaml && {
 
 # 4. Verify
 helm list
@@ -836,7 +843,7 @@ helm get values prod-web
 kubectl get pods -l app.kubernetes.io/instance=prod-web
 
 # 5. Upgrade with more replicas
-helm upgrade prod-web bitnami/nginx -f /tmp/prod-values.yaml --set replicaCount=5
+helm upgrade prod-web bitnami/nginx -f prod-values.yaml --set replicaCount=5
 
 # Verify upgrade
 helm status prod-web
@@ -847,6 +854,7 @@ helm rollback prod-web 1
 
 # 7. Cleanup
 helm uninstall prod-web
+}
 ```
 
 ### Критерії успіху

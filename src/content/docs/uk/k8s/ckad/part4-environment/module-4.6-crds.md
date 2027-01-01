@@ -14,9 +14,7 @@ calque_review:
   content_sha: "e3a4aef0e61b80fbf0861bd99ee76d371d226fefd04c9d755a4005cd20e48ecb"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/ckad/part4-environment/module-4.6-crds/).
-:::
+Виконуйте вправи в одному терміналі Bash у власному навчальному кластері. Не змінюйте контекст і простір імен. Якщо ім'я вже зайняте, зупиніться.
 
 > **Складність**: `[СЕРЕДНЯ]` — нове в CKAD 2025, важливе концептуальне розуміння.
 >
@@ -253,7 +251,7 @@ kubectl describe database my-database
 kubectl get database my-database -o yaml
 
 # Delete a CR
-kubectl delete database my-database
+# kubectl delete database my-database
 ```
 
 Найпоширеніша помилка виявлення — це сплутування імені CRD з іменем ресурсу. `databases.example.com` — це ім'я об'єкта CRD, тоді як `databases`, `database` та, можливо, `db` — це імена для кінцевої точки кастомного ресурсу. Якщо `kubectl get database` не спрацьовує, не вгадуйте множину; виконайте `kubectl api-resources | grep example.com` або дослідіть `spec.names` у CRD.
@@ -266,9 +264,9 @@ kubectl get crd
 kubectl describe crd NAME
 
 # Work with custom resources
-kubectl get <resource>
-kubectl describe <resource> NAME
-kubectl delete <resource> NAME
+kubectl get RESOURCE
+kubectl describe RESOURCE NAME
+# kubectl delete RESOURCE NAME
 
 # Get API resources (includes CRDs)
 kubectl api-resources | grep example.com
@@ -423,7 +421,8 @@ RBAC — це теж частина узгодження. Контролер м�
 Спершу створіть CRD та зачекайте, доки кінцева точка API не буде встановлена. Команда очікування не є декоративною. Без неї швидкий термінал може подати перший кастомний ресурс, перш ніж виявлення наздожене, видаючи заплутану помилку "no matches for kind", навіть якщо CRD щойно успішно застосовано.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+example_crd_made=false example_ready=false example_sites_made=false
+kubectl create -f - <<'EOF' && example_crd_made=true
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -455,14 +454,14 @@ spec:
 EOF
 
 # Verify CRD created and API endpoint is established
-kubectl wait --for condition=established --timeout=60s crd/websites.example.com
+[[ ${example_crd_made:-} == true ]] && kubectl wait --for condition=established --timeout=60s crd/websites.example.com && example_ready=true
 kubectl get crd websites.example.com
 ```
 
 Тепер створіть два кастомні ресурси. Вони будуть збережені API-сервером, бо CRD існує, а поля `spec` відповідають типам схеми. Жодного Деплойменту, Сервісу чи Інгресу не з'явиться, бо цей приклад навмисно не має контролера, що спостерігає за об'єктами `Website`. Ця відсутність корисна: вона змушує вас побачити, що CRD сам по собі робить, а чого — ні.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+[[ ${example_ready:-} == true ]] && kubectl create -f - <<'EOF' && example_sites_made=true
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -497,7 +496,7 @@ kubectl get ws my-blog -o yaml
 
 # Edit (using patch for non-interactive automation)
 # Rationale: CRDs do not support strategic merge patch (the default), so we must explicitly use --type=merge
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
+[[ ${example_sites_made:-} == true ]] && kubectl patch websites.example.com my-blog --type=merge -p '{"spec":{"replicas":2}}'
 ```
 
 Нарешті, підтвердьте виявлення та видимість схеми. `kubectl api-resources` показує групу нового ресурсу, ознаку належності до простору імен, kind та короткі імена. Найбезпечніша звичка виявлення — зачекати, доки CRD стане встановленим, а потім повторювати `kubectl explain`, доки виявлення не зможе розв'язати кастомний ресурс. `kubectl explain` читає опубліковану схему й допомагає вам навігувати полями кастомного об'єкта, не залишаючи термінал.
@@ -507,15 +506,14 @@ kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
 kubectl api-resources | grep example.com
 
 # Use explain
-until kubectl explain website >/dev/null 2>&1; do sleep 1; done
 kubectl explain website
 ```
 
 Приберіть кастомні ресурси перед видаленням CRD. Цей порядок віддзеркалює безпечну операційну практику: спершу видаліть екземпляри, перевірте, що залишилося, і лише потім видаліть визначення API, коли ви свідомо виводите цей тип ресурсу з експлуатації.
 
 ```bash
-kubectl delete website my-blog my-shop
-kubectl delete crd websites.example.com
+if [[ ${example_sites_made:-} == true ]]; then kubectl delete websites.example.com my-blog my-shop && example_sites_made=false; fi
+if [[ ${example_crd_made:-} == true ]]; then kubectl delete crd websites.example.com && example_crd_made=false example_ready=false example_sites_made=false; fi
 ```
 
 Приклад завершується на прибиранні, бо він довів повну поведінку API: визначення, встановлення, створення кастомного ресурсу, перелік через множину та короткі імена, опис, отримання YAML, merge-патч, виявлення, пояснення та видалення. Реальний оператор додав би узгодження після того, як кастомні ресурси існують, але механіка API та сама.
@@ -668,7 +666,8 @@ CRD — це визначення API для кожного кастомного
 <summary>Розв'язок</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+lab_ready=false
+kubectl create -f - <<'EOF' &&
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -699,9 +698,8 @@ spec:
     - ws
 EOF
 
-kubectl wait --for condition=established --timeout=60s crd/websites.example.com
+kubectl wait --for condition=established --timeout=60s crd/websites.example.com && lab_ready=true
 kubectl api-resources | grep example.com
-until kubectl explain website.spec >/dev/null 2>&1; do sleep 1; done
 kubectl explain website.spec
 ```
 </details>
@@ -716,7 +714,7 @@ kubectl explain website.spec
 <summary>Розв'язок</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+[[ ${lab_ready:-} == true ]] && kubectl create -f - <<'EOF' && {
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -737,8 +735,9 @@ EOF
 kubectl get websites
 kubectl get website
 kubectl get ws
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
+kubectl patch websites.example.com my-blog --type=merge -p '{"spec":{"replicas":2}}'
 kubectl get ws my-blog -o yaml
+}
 ```
 </details>
 
@@ -792,7 +791,7 @@ kubectl api-resources --api-group=example.com
 <summary>Розв'язок</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF' && {
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -825,11 +824,12 @@ EOF
 
 kubectl get crd backups.drill.example.com
 kubectl delete crd backups.drill.example.com
+}
 ```
 
 ```bash
 # First create CRD
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF' && {
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -857,10 +857,10 @@ spec:
 EOF
 
 # Verify CRD is established
-kubectl wait --for condition=established --timeout=60s crd/tasks.drill.example.com
+kubectl wait --for condition=established --timeout=60s crd/tasks.drill.example.com &&
 
 # Create CR
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF' && {
 apiVersion: drill.example.com/v1
 kind: Task
 metadata:
@@ -875,13 +875,15 @@ kubectl describe task important-task
 kubectl get task important-task -o yaml
 
 # Cleanup
-kubectl delete task important-task
+kubectl delete tasks.drill.example.com important-task
+}
 kubectl delete crd tasks.drill.example.com
+}
 ```
 
 ```bash
 # Create a simple CRD
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF' && {
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -911,16 +913,15 @@ spec:
 EOF
 
 # Verify CRD is established
-kubectl wait --for condition=established --timeout=60s crd/configs.drill.example.com
+kubectl wait --for condition=established --timeout=60s crd/configs.drill.example.com &&
 
 # Use explain
-until kubectl explain config >/dev/null 2>&1; do sleep 1; done
-kubectl explain config
-until kubectl explain config.spec >/dev/null 2>&1; do sleep 1; done
+kubectl explain config &&
 kubectl explain config.spec
 
 # Cleanup
 kubectl delete crd configs.drill.example.com
+}
 ```
 </details>
 
@@ -935,7 +936,7 @@ kubectl delete crd configs.drill.example.com
 
 ```bash
 # 1. Create a CRD with validation
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF' && {
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -966,10 +967,10 @@ spec:
 EOF
 
 # Verify CRD is established
-kubectl wait --for condition=established --timeout=60s crd/caches.drill.example.com
+kubectl wait --for condition=established --timeout=60s crd/caches.drill.example.com && {
 
 # 2. Try to apply an invalid CR (memoryLimit is a string instead of an integer)
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF'
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -982,7 +983,7 @@ EOF
 # error: ValidationError(Cache.spec.memoryLimit): invalid type for drill.example.com/v1.Cache.spec.memoryLimit: got "string", expected "integer"
 
 # 3. Fix the CR by providing a valid integer >= 128
-cat << 'EOF' | kubectl apply -f -
+kubectl create -f - <<'EOF' &&
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -993,9 +994,11 @@ EOF
 
 # 4. Verify it was created successfully
 kubectl get cache good-cache
+}
 
 # 5. Cleanup
 kubectl delete crd caches.drill.example.com
+}
 ```
 </details>
 

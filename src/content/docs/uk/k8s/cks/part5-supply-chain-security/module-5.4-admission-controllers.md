@@ -20,9 +20,7 @@ calque_review:
   content_sha: "90169c5e0d87b55092b2047e6e46a05f5132e0af3a1ee1d5dad30c7f7d699ee7"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers/).
-:::
+Виконуйте вправи в одному терміналі Bash у власному навчальному кластері. Не змінюйте контекст і простір імен. Якщо ім'я вже зайняте, зупиніться.
 
 > **Складність**: `[СКЛАДНИЙ]` — критична межа політик у CKS
 >
@@ -445,16 +443,17 @@ Kyverno особливо привабливий, коли команда хоч�
 Створіть простір імен `admission-lab`, позначте його для прив'язки VAP і прив'яжіть обмежене застосування Pod Security до версії кластера, який ви запускаєте.
 
 ```bash
-kubectl create namespace admission-lab
+admission_made=false admission_ready=false policy_made=false binding_made=false
+kubectl create namespace admission-lab && admission_made=true &&
 
-kubectl label namespace admission-lab environment=production --overwrite
+kubectl label namespace admission-lab environment=production --overwrite &&
 
 kubectl label namespace admission-lab \
   pod-security.kubernetes.io/enforce=restricted \
   pod-security.kubernetes.io/enforce-version=v1.35 \
   pod-security.kubernetes.io/warn=restricted \
   pod-security.kubernetes.io/warn-version=v1.35 \
-  --overwrite
+  --overwrite && admission_ready=true
 
 kubectl get namespace admission-lab --show-labels
 ```
@@ -464,7 +463,7 @@ kubectl get namespace admission-lab --show-labels
 Застосуйте привілейований Под і зафіксуйте відмову PSA. Це доводить, що вбудований валідаційний допуск запускається перед вашим власним правилом VAP.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+[[ ${admission_ready:-} == true ]] && kubectl create --dry-run=server -n admission-lab -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -485,7 +484,7 @@ EOF
 Встановіть контролі бюджету простору імен, потім поспостерігайте, як типізація LimitRanger впливає на об'єкт, який оцінює ResourceQuota.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+[[ ${admission_ready:-} == true ]] && kubectl create -f - <<'EOF'
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -517,7 +516,7 @@ kubectl describe limitrange admission-lab-defaults -n admission-lab
 Створіть Деплоймент, шаблон Пода якого пропускає запити CPU. LimitRanger має типізувати кожен контейнер до `100m`, а ResourceQuota має зарахувати цю фінальну форму.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+[[ ${admission_ready:-} == true ]] && kubectl create -n admission-lab -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -557,7 +556,8 @@ kubectl describe resourcequota admission-lab-quota -n admission-lab
 Застосуйте об'єкти політики нижче, потім зробіть коротку паузу, щоб API-сервер зареєстрував політику перед першим тестовим Подом. На kind v1.35 негайне створення може один раз пройти успішно, доки прив'язка не стане активною.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+policy_made=false binding_made=false
+[[ ${admission_ready:-} == true ]] && kubectl create -f - <<'EOF' && policy_made=true
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -565,6 +565,8 @@ metadata:
 spec:
   failurePolicy: Fail
   matchConstraints:
+    namespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: admission-lab}
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]
@@ -573,7 +575,8 @@ spec:
   validations:
     - expression: "'team' in object.metadata.?labels.orValue({})"
       message: "pods in production namespaces must include metadata.labels.team"
----
+EOF
+[[ ${policy_made:-} == true ]] && kubectl create -f - <<'EOF' && binding_made=true
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
@@ -585,6 +588,7 @@ spec:
     namespaceSelector:
       matchLabels:
         environment: production
+        kubernetes.io/metadata.name: admission-lab
 EOF
 
 sleep 3
@@ -596,7 +600,7 @@ kubectl get validatingadmissionpolicy,validatingadmissionpolicybinding
 Створіть один Под без мітки `team` і один із нею. Обидві специфікації задовольняють обмежений PSA, тож повідомлення VAP є відмінністю.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+[[ ${binding_made:-} == true ]] && kubectl create -n admission-lab -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -621,7 +625,7 @@ EOF
 Створення має зазнати збою з повідомленням VAP про `metadata.labels.team`.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+[[ ${binding_made:-} == true ]] && kubectl create -n admission-lab -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -654,9 +658,9 @@ kubectl get pod with-team-label -n admission-lab
 ### Завдання 8: Прибирання
 
 ```bash
-kubectl delete validatingadmissionpolicybinding require-team-label-production
-kubectl delete validatingadmissionpolicy require-team-label.example.com
-kubectl delete namespace admission-lab
+if [[ ${binding_made:-} == true ]]; then kubectl delete validatingadmissionpolicybinding require-team-label-production && binding_made=false; fi
+if [[ ${policy_made:-} == true && ${binding_made:-} != true ]]; then kubectl delete validatingadmissionpolicy require-team-label.example.com && policy_made=false; fi
+if [[ ${admission_made:-} == true ]]; then kubectl delete namespace admission-lab && admission_made=false && admission_ready=false; fi
 ```
 
 Видаліть необов'язкові ресурси Gatekeeper чи Kyverno, якщо ви створили їх у завданні 7.
