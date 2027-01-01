@@ -442,7 +442,7 @@ A merge commit preserves the fact that a feature branch existed. A squash merge 
 | Current branch is behind and has no unique commits | `git merge --ff-only incoming` | The branch pointer moves without creating a merge commit. | Run the relevant tests or render manifests if the incoming branch was not already validated. |
 | Two branches advanced from the same base and changed different files | Normal three-way merge with `ort` | Git combines independent file changes and records both parents. | Review the merge commit and run targeted CI for changed areas. |
 | Two branches touched the same Kubernetes manifest | Resolve intent, then validate in layers | Text adjacency cannot establish resource relationships. | Render, validate against the chosen schema version, inspect references, and run server-side checks where you have access. |
-| Several independent branches need one release branch | Consider octopus when the changes combine automatically | Octopus refuses merges that need manual resolution of a complex conflict. | Inspect status after a failure; abort and integrate the conflicting branch separately. |
+| Several independent branches need one release branch | Consider octopus when the changes combine automatically | Octopus refuses merges that need manual resolution of a complex conflict. | Run `git status` after a failure and abort if a merge is still in progress. Then integrate the conflicting branch separately. |
 | Old branch has a stale merge base | Inspect intent, then compare merge and selective cherry-pick | Old assumptions may need adaptation; age alone does not predict conflicts. | Review dependencies and test selected changes after replay. |
 | Pull request contains noisy local commits | Clean up before review (Module 3) | Reviewers see a coherent story instead of temporary savepoints. | Re-run tests after rewriting, and coordinate with collaborators before force-pushing a branch they share. |
 
@@ -518,7 +518,7 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 
 ### Setup
 
-Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
+Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints: Task 5 needs Git 2.36 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
 unset practice_repo &&
@@ -834,7 +834,8 @@ git diff AUTO_MERGE -- configmap.yaml
 cd "${practice_repo:?Run the setup block first}" && {
 git diff --check &&
   kubeconform -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml &&
-  grep -n 'name: api-settings' configmap.yaml deployment.yaml &&
+  grep -Hn 'name: api-settings$' configmap.yaml &&
+  grep -Hn 'name: api-settings$' deployment.yaml &&
   git add configmap.yaml deployment.yaml &&
   git ls-files -u &&
   git commit --no-edit &&
@@ -871,7 +872,7 @@ grep -n 'name: absent-settings' "$practice_root/missing-reference.yaml"
 }
 ```
 
-kubeconform reports the Deployment as valid: the reference is still a string in the permitted place. Only comparing the names exposes the broken relationship, and only a target cluster can show whether the object exists there.
+kubeconform reports the Deployment as valid: the reference is still a string in the permitted place. Comparing the names exposes the mismatch, and only a target cluster can show whether the object exists there.
 
 </details>
 

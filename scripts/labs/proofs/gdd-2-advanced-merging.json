@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/git-deep-dive/module-2-advanced-merging.md",
-  "page_sha256": "b79d4a07e8169f292e353cf676f345816d243ced17853688d21db8409a2ad4c1",
+  "page_sha256": "351583dd3113c41b7123f5cbf9f28661970197d985815d2227a196c0cf6e53d9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -160,7 +160,7 @@
       "heading": "Tasks",
       "line": 834,
       "lang": "bash",
-      "sha256": "a17046155ebf05781458d2474d8c1661d7f65611a629683400e54c0241fc291d",
+      "sha256": "0a6b719831f19123915aa03f21def9957d0e9835353bc326538e902b212a2bbc",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -183,7 +183,7 @@
     {
       "n": 10,
       "heading": "Tasks",
-      "line": 855,
+      "line": 856,
       "lang": "bash",
       "sha256": "51849a6db5f01d4dcbe2e9d33e77e9afbedc8aca91e92b1d0d31b91b3e687f68",
       "statements": 1,
@@ -203,7 +203,7 @@
     {
       "n": 11,
       "heading": "Tasks",
-      "line": 867,
+      "line": 868,
       "lang": "bash",
       "sha256": "d45498e584d067410aca99fe2f1628991729dd7ef8f21f1dde5c98ab0b4b1270",
       "statements": 1,
@@ -220,7 +220,7 @@
     {
       "n": 12,
       "heading": "Tasks",
-      "line": 886,
+      "line": 887,
       "lang": "bash",
       "sha256": "f0f8a4ef140243a3524b8a44b25a31fabf910f86956da85cfc6b221f11f63f86",
       "statements": 1,
@@ -236,7 +236,7 @@
     {
       "n": 13,
       "heading": "Tasks",
-      "line": 910,
+      "line": 911,
       "lang": "bash",
       "sha256": "71f80d9bd2b4304bfd7ef2bc64dad41b8c07299c3a3b0f7c8314ba8244c2a721",
       "statements": 1,
@@ -258,7 +258,7 @@
     {
       "n": 14,
       "heading": "Tasks",
-      "line": 923,
+      "line": 924,
       "lang": "bash",
       "sha256": "95b8c424df864a8e9d9d87cb6b20b5a2b219a4d6390d5cb2379c99229a0c059c",
       "statements": 1,
@@ -279,7 +279,7 @@
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 949,
+      "line": 950,
       "lang": "bash",
       "sha256": "4d4c80034e6cd28b42c61e5b85cf0d9ff8ae9bc36abbea6a0f2ce51074b8fe0e",
       "statements": 1,
