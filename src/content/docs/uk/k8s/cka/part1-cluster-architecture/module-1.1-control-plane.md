@@ -452,7 +452,7 @@ kubectl get pods -n kube-system | grep controller-manager
 kubectl logs -n kube-system kube-controller-manager-<control-plane-node>
 
 # Show log lines containing error or failed, regardless of case
-kubectl logs -n kube-system kube-controller-manager-<node> | grep -i "error\|failed"
+kubectl logs -n kube-system kube-controller-manager-<node> | grep -Ei 'error|failed'
 ```
 
 Агенти вузлів завершують шлях від бажаного стану до запущених контейнерів. kubelet реєструє вузол і поновлює його об'єкт Lease у просторі імен `kube-node-lease` як сигнал активності. Він відстежує призначені цьому вузлу Pod'и та просить середовище виконання контейнерів створити їхні контейнери. kube-proxy стежить за об'єктами Service та EndpointSlice, а потім програмує мережеві правила на рівні вузла, щоб віртуальні IP-адреси об'єктів Service могли досягати цільових Pod'ів. Його типовий режим у Linux — `iptables`. Середовище виконання контейнерів виконує операції з образами й контейнерами через Container Runtime Interface.
@@ -840,7 +840,12 @@ cplab_wait_static_pod() {
 }
 cplab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${CPLAB_CLUSTER:-} ]]; then
-  echo "This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'; run cplab_cleanup first." >&2; false
+  if [[ ${CPLAB_CREATED:-} == true ]]; then
+    echo "This shell already records lab cluster '${CPLAB_CLUSTER:-unknown}'. Run the Cleanup block first." >&2
+  else
+    echo "Setup did not finish. Check for leftover nodes and files as described below, then retry in a fresh terminal." >&2
+  fi
+  false
 elif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then
   echo "kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first." >&2; false
 elif ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
@@ -1261,10 +1266,10 @@ cplab delete pod drill-pod
 
 #### Вправа 3: Пошук причини збою при зупиненому менеджері контролерів
 
-Сценарій вправи: API-сервер приймає об'єкт Deployment. Його об'єкт ReplicaSet і Pod'и не з'являються, поки маніфест менеджера контролерів лежить поза відстежуваним каталогом. У Завданні 5 лабораторної це виконується в kind.
+Сценарій вправи: API-сервер приймає об'єкт Deployment. Його об'єкт ReplicaSet і Pod'и не з'являються, поки маніфест менеджера контролерів лежить поза відстежуваним каталогом.
 
 ```bash
-# Setup (on the control plane node)
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
 cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&
 # Wait until the runtime and the API agree the controller manager is gone
 cplab_wait_static_pod absent kube-controller-manager 60 &&
@@ -1314,7 +1319,7 @@ cplab delete deployment drill-deploy
 
 #### Вправа 4: Поглиблена перевірка стану API-сервера
 
-**Порада.** Порівняйте запит перевірки стану API-сервера, надісланий напряму з вузла площини управління, із запитом, надісланим через kubectl із використанням вашого kubeconfig.
+**Порада.** Порівняйте два запити до `/livez`. Команда `cplab` запускає `kubectl` з файлом `kubeconfig`, створеним під час підготовки. Команда `curl` надсилає запит безпосередньо з вузла площини управління.
 
 ```bash
 # Method 1: Basic connectivity
@@ -1332,7 +1337,7 @@ cplab get --raw='/readyz/etcd'
 cplab_node curl -k https://localhost:6443/livez
 
 # Method 5: Check API server logs for errors
-cplab logs -n kube-system -l component=kube-apiserver --tail=20 | sed -n '/error/Ip'
+cplab logs -n kube-system -l component=kube-apiserver --tail=20 | awk 'tolower($0) ~ /error/'
 ```
 
 #### Вправа 5: Спостереження за циклом узгодження
@@ -1372,8 +1377,9 @@ cplab_etcd get / --prefix --keys-only --limit=50
 cplab_etcd get /registry/pods --prefix --keys-only
 cplab_etcd get /registry/services/specs --prefix --keys-only
 
-# A specific pod's data: mostly binary protobuf, so only look at its size
-cplab_etcd get /registry/pods/cplab-work/drill-pod --print-value-only | wc -c
+# Measure the etcd mirror Pod's stored data without printing binary protobuf
+cplab_bytes=$(cplab_etcd get "/registry/pods/kube-system/etcd-$CPLAB_NODE" --print-value-only | wc -c) &&
+echo "$cplab_bytes"
 ```
 
 #### Вправа 7: Перезапуск одного статичного Pod'а задокументованим способом
@@ -1501,13 +1507,13 @@ cplab_cleanup() {
   local cleanup_dir=$CPLAB_DIR
   if [[ -d ${cleanup_dir:?run cplab_cleanup}/cache ]]; then rm -r -- "${cleanup_dir:?run cplab_cleanup}/cache" || return; fi
   if [[ -f ${cleanup_dir:?run cplab_cleanup}/kubeconfig ]]; then rm -- "${cleanup_dir:?run cplab_cleanup}/kubeconfig" || return; fi
-  if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name created -print -quit) || [[ -n $extra ]]; then
+  if ! extra=$(find "$CPLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name created -print) || [[ -n $extra ]]; then
     echo "Inspect $CPLAB_DIR before retrying Cleanup." >&2; return 1
   fi
   rm -- "${cleanup_dir:?run cplab_cleanup}/created" "${cleanup_dir:?run cplab_cleanup}/docker-id" && rmdir -- "${cleanup_dir:?run cplab_cleanup}" ||
     { (set -C; : "${cleanup_dir:?run cplab_cleanup}"; printf '%s\n' "$recorded" > "${cleanup_dir:?run cplab_cleanup}/docker-id"; printf '%s\n' "$cplab_target" > "${cleanup_dir:?run cplab_cleanup}/created"); return 1; }
   echo "Removed kind cluster $CPLAB_CLUSTER and $CPLAB_DIR."
-  unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after
+  unset CPLAB_CREATED CPLAB_CLUSTER CPLAB_DIR CPLAB_DOCKER_ID CPLAB_NODE cplab_minor cplab_before cplab_after cplab_bytes
   unset -f cplab cplab_node cplab_wait_static_pod cplab_etcd
 }
 if ! cplab_cleanup; then

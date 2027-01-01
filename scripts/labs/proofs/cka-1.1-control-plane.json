@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "7877de6b9b86c6060f680399cad8a13c0829a33151d8c363f8b40f74e70c8645",
+  "page_sha256": "2af65882136dfce60a0da68cd8425b80cd80978a71109fb336d56959af57a161",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 813,
       "lang": "bash",
-      "sha256": "3549acdb7823624bb460890e7307128b9a3031083c29079690910c7d8567dd42",
+      "sha256": "32549a5ee68e340d21f94819d9567aa4422d8f8ee44eae069baf53979d7012c8",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -28,7 +28,7 @@
     {
       "n": 2,
       "heading": "Task 1: Map the Control Plane from the API and from the Node",
-      "line": 878,
+      "line": 883,
       "lang": "bash",
       "sha256": "3149144c302f1fe376321d24baf1426cc4b2b040834dbc9fbd3dbbeca01c5754",
       "statements": 7,
@@ -53,7 +53,7 @@
     {
       "n": 3,
       "heading": "Task 2: Read Health and Leadership",
-      "line": 913,
+      "line": 918,
       "lang": "bash",
       "sha256": "d66700ea48ae91afb059759e3d343cb88c887ced0e250aae2acc8946e9ba3edc",
       "statements": 10,
@@ -71,7 +71,7 @@
     {
       "n": 4,
       "heading": "Task 3: Read Versions from the Artifacts",
-      "line": 948,
+      "line": 953,
       "lang": "bash",
       "sha256": "6f7ee036311ab70ef191c7bcf0bd67fa4d42d93c452b0efe525b69132deae037",
       "statements": 5,
@@ -92,7 +92,7 @@
     {
       "n": 5,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 964,
+      "line": 969,
       "lang": "bash",
       "sha256": "18fa4a567f157a187c3da74b85f9fd7003826bd819f75e4e42174410ec559f02",
       "statements": 1,
@@ -111,7 +111,7 @@
     {
       "n": 6,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 981,
+      "line": 986,
       "lang": "bash",
       "sha256": "ec396d4981b74ad41d4d20b0ef87cf222689cd440cfddca523276adcb81b4a4e",
       "statements": 1,
@@ -128,7 +128,7 @@
     {
       "n": 7,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1005,
+      "line": 1010,
       "lang": "bash",
       "sha256": "73cf2e4de88dfa0660e304e7c098153495688a6037bfe04eb21eb8000c8bf729",
       "statements": 1,
@@ -146,7 +146,7 @@
     {
       "n": 8,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1020,
+      "line": 1025,
       "lang": "bash",
       "sha256": "21e0e4dd34bfe172190bf1f676c6c6bb20e6f9e8e81621dd33cdedd7f1ffc5b5",
       "statements": 1,
@@ -162,7 +162,7 @@
     {
       "n": 9,
       "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 1042,
+      "line": 1047,
       "lang": "bash",
       "sha256": "4a5e977bc6cbbdb4b8dfe9013c4846f9d2a9a26c3b036f036554df429e3e894b",
       "statements": 5,
@@ -179,7 +179,7 @@
     {
       "n": 10,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1069,
+      "line": 1074,
       "lang": "bash",
       "sha256": "9fe91e3c2f783385a3c697f65157db6fbc50285b3812c1bd43e95a472d094827",
       "statements": 1,
@@ -195,7 +195,7 @@
     {
       "n": 11,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1138,
+      "line": 1143,
       "lang": "bash",
       "sha256": "2537b7289449dd3db32fe22ee36cd2de333239ccfec0fd3f3047ebae2c5de013",
       "statements": 1,
@@ -212,7 +212,7 @@
     {
       "n": 12,
       "heading": "Practice Drills",
-      "line": 1206,
+      "line": 1211,
       "lang": "bash",
       "sha256": "2741a2c24a1e27d6a5f64fee3f6eecb44fd5c6dbbafa13c4e90834664113f13c",
       "statements": 1,
@@ -225,7 +225,7 @@
     {
       "n": 13,
       "heading": "Practice Drills",
-      "line": 1241,
+      "line": 1246,
       "lang": "bash",
       "sha256": "4d8dbfa01c136ec1bd2c8dd5f95115a89cab909a87a3d79874fe6ff5991fd1f5",
       "statements": 1,
@@ -239,9 +239,9 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1265,
+      "line": 1270,
       "lang": "bash",
-      "sha256": "fd174eea3376c70f7b1cb8f033a5665be1970d3aa7241dc4c486767f7cbba279",
+      "sha256": "4160e9dd4f75db63074b1360f000c744d6577c8d43c7c85d960ded199f822eb1",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -252,7 +252,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1298,
+      "line": 1303,
       "lang": "bash",
       "sha256": "ecb70fb3414a2c0cb73b3112ac40b7027c6c7422c07445ed3107ea8215e115eb",
       "statements": 1,
@@ -265,9 +265,9 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1318,
+      "line": 1323,
       "lang": "bash",
-      "sha256": "c0a557cd01fb2817db1ad8888ff26917cf6a0005fc1f2659ed9a978feccda3a4",
+      "sha256": "bdfc702edfafe8406e83836d088893d72bcc8f10b1a975bf8240af7a5231a30f",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -277,7 +277,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1341,
+      "line": 1346,
       "lang": "bash",
       "sha256": "a67dec12c2195d94e1b61e0d73a1f906d500cff0347edec7b65385dca4f00a75",
       "statements": 1,
@@ -291,20 +291,23 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1359,
+      "line": 1364,
       "lang": "bash",
-      "sha256": "764d893de1062954634983b5dacbc0c1fc236254583194dd227d52957b77fd66",
+      "sha256": "d37f99e14f3ee47a1edd52b2ca718b6b6c038f4a628ae0cc66431fdd55471991",
       "statements": 5,
       "run": "required",
       "expect_output": [
-        "/registry/pods/cplab-work/drill-pod",
+        "/registry/pods/kube-system/etcd-cka-cplab-",
         "/registry/services/specs/default/kubernetes"
+      ],
+      "verify": [
+        "test \"$cplab_bytes\" -gt 0"
       ]
     },
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1390,
+      "line": 1396,
       "lang": "bash",
       "sha256": "82d560526751aa1a31e060d09f616496f2057380cac9e016fb6a7b4901ecf45e",
       "statements": 1,
@@ -317,9 +320,9 @@
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 1476,
+      "line": 1482,
       "lang": "bash",
-      "sha256": "3a83595d132e8ecd22862806f838768acac9a58e5a0f97950e65bc159f261e88",
+      "sha256": "53b6927070a3588fb3b821a3e49e82116cf7a11b9198a9ebf2f336261bb0f730",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -327,7 +330,7 @@
         "Removed kind cluster"
       ],
       "verify": [
-        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod"
+        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}${cplab_bytes:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd"
       ]
     }
   ]
