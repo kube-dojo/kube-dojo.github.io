@@ -733,22 +733,27 @@ kz_clean_own() { # $1 is the status of the work before it; a failed clean-up nev
 kz_create_own() { # first removes what an earlier run left, then records the new object
   kz_clean_own && kz_id=$(kz_kubectl create "$@" -o 'jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}')
 }
+kz_remove() { # forgets the path only after the folder is gone
+  [[ -z ${kz_tmp:-} ]] || { unset kz_config; rm -rf "$kz_tmp" && unset kz_tmp; }
+}
 if [[ -n ${kz_config:-} ]]; then
   echo 'This terminal keeps the cluster chosen earlier' >&2
 elif [[ :${KUBECONFIG:-/} == *:[^/]* ]]; then
   echo 'Stop: use only absolute paths in KUBECONFIG' >&2
-else # a private copy of this one context
-  kz_new=$(mktemp) && kubectl config view --raw --minify --flatten --context "${kz_context:-not set}" > "$kz_new" && kz_config=$kz_new || rm -f "$kz_new"
+else # a private folder with a copy of this one context; its path is recorded before the copy is written
+  kz_remove && kz_tmp=$(mktemp -d /tmp/kz.XXXXXXXXXX) && kubectl config view --raw --minify --flatten --context "${kz_context:-not set}" > "$kz_tmp/config" && kz_config=$kz_tmp/config || kz_remove
 fi
 kz_kubectl config view -o jsonpath='{.clusters[0].cluster.server}{"\n"}' && kz_kubectl get namespaces
 ```
 
-Блок показує адресу сервера та простори імен. Якщо це не ваш навчальний кластер, зупиніться й почніть у новому терміналі. `kz_kubectl` — це `kubectl` із копією налаштувань лише цього кластера, тож ні зміна каталогу, ні пізніша зміна контексту не спрямує команди в інший кластер. На іспиті ви вводите звичайний `kubectl`. `kz_create_own` записує UID створеного об'єкта, а `kz_clean_own` видаляє цей об'єкт, лише якщо UID збігається.
+Блок показує адресу сервера та простори імен. Якщо це не ваш навчальний кластер, зупиніться: виконайте блок прибирання після вправи 1, укажіть правильний контекст і повторіть підготовку. `kz_kubectl` — це `kubectl` із копією налаштувань лише цього кластера, тож ні зміна каталогу, ні пізніша зміна контексту не спрямує команди в інший кластер. На іспиті ви вводите звичайний `kubectl`. `kz_create_own` записує UID створеного об'єкта, а `kz_clean_own` видаляє цей об'єкт, лише якщо UID збігається.
+
+Копія налаштувань і файли практичної вправи та вправи 1 лежать в одному тимчасовому каталозі в `/tmp`, доступному лише вашому користувачеві. Якщо підготовка перервалася, виконайте її ще раз: спершу вона видалить недописану копію. Перш ніж закрити термінал, завжди виконуйте блок прибирання після вправи 1, навіть якщо цю вправу пропускаєте.
 
 ### Частина 1: Створення бази
 
 ```bash
-: "${kz_config:?run the preparation block first}" && kz_dir=$(mktemp -d) && cd "$kz_dir" && mkdir base && {
+: "${kz_config:?run the preparation block first}" && kz_dir=$(mktemp -d "$kz_tmp/work.XXXXXXXXXX") && cd "$kz_dir" && mkdir base && {
 
 # Create deployment
 cat << 'EOF' > base/deployment.yaml
@@ -892,7 +897,7 @@ kz_clean_own $?
 
 Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Якщо простір імен `development` уже існує, блок зупиниться: він нічого в ньому не змінить і не видалить його. Якщо застосування чи перевірка не вдалися, блок прибере за собою й поверне код помилки. Якщо він перервався або не вдалося прибирання, виконайте його ще раз: спершу він видалить простір імен, створений у цьому терміналі, і лише потім створить новий.
 
-Буває, що сервер створив об'єкт, але відповідь не дійшла або ви перервали команду `create`. Тоді запису з UID немає, і наступна спроба зупиниться з помилкою `AlreadyExists`. Не видаляйте такий об'єкт за іменем, бо вже не можна довести, що він ваш. Створіть навчальний кластер заново й почніть із підготовки в новому терміналі. Те саме стосується об'єкта Deployment `nginx` у вправі 1.
+Буває, що сервер створив об'єкт, але відповідь не дійшла або ви перервали команду `create`. Тоді запису з UID немає, і наступна спроба зупиниться з помилкою `AlreadyExists`. Не видаляйте такий об'єкт за іменем, бо вже не можна довести, що він ваш. Виконайте блок прибирання після вправи 1, створіть навчальний кластер заново й повторіть підготовку. Те саме стосується об'єкта Deployment `nginx` у вправі 1.
 
 Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення видаляє простір імен за записаним UID разом з усім, що в ньому є. Натомість `kubectl delete -k` видаляє об'єкти за іменами, які зараз показує `kubectl kustomize`. Якщо ви зміните накладку після застосування й перед таким видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
 
@@ -914,12 +919,12 @@ kz_clean_own $?
 
 ### Тренувальні вправи
 
-Ці вправи зберігають ту саму механіку в менших таймованих відрізках. Використовуйте їх, коли хочете повторення без перебудови повного дерева бази та накладок. Команди очищення видаляють локальні чернеткові каталоги чи ресурси кластера, створені вправою, але все одно переглядайте перед застосуванням, коли вправа торкається кластера. Перед вправою 1 виконайте в тому самому терміналі блок підготовки з практичної вправи.
+Ці вправи зберігають ту саму механіку в менших таймованих відрізках. Використовуйте їх, коли хочете повторення без перебудови повного дерева бази та накладок. Команди очищення видаляють локальні чернеткові каталоги чи ресурси кластера, створені вправою, але все одно переглядайте перед застосуванням, коли вправа торкається кластера. Перед вправою 1 виконайте в тому самому терміналі блок підготовки з практичної вправи. Якщо у вправах 2–6 каталог не вдалося видалити, наступний блок спершу повторить видалення.
 
 ### Вправа 1: Базова Kustomization (Ціль: 3 хвилини)
 
 ```bash
-: "${kz_config:?run the preparation block first}" && drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+: "${kz_config:?run the preparation block first}" && kz_drill=$(mktemp -d "$kz_tmp/drill.XXXXXXXXXX") && cd "$kz_drill" && {
 
 # Create deployment
 cat << 'EOF' > deployment.yaml
@@ -972,16 +977,16 @@ kz_clean_own $?
 }
 ```
 
-Після вправи 1 видаліть копію налаштувань, бо в ній можуть бути дані для входу в кластер:
+Після вправи 1 виконайте блок прибирання. Він видаляє тимчасовий каталог разом із копією налаштувань, бо в ній можуть бути дані для входу в кластер. Якщо видалити не вдалося, шлях до каталогу зберігається: усуньте причину, яку показала команда, і виконайте блок ще раз у цьому ж терміналі. Якщо самого кластера вже немає, спершу виконайте `kz_id=`, щоб стерти запис про об'єкт.
 
 ```bash
-kz_clean_own && rm -f "${kz_config:?}" && unset kz_config
+kz_clean_own && cd /tmp && kz_remove
 ```
 
 ### Вправа 2: Перевизначення образу (Ціль: 2 хвилини)
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1016,13 +1021,13 @@ EOF
 kubectl kustomize ./ | grep image
 
 # Cleanup
-cd /tmp && rm -rf "$drill_dir"; }
+drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
 ```
 
 ### Вправа 3: Генератор ConfigMap (Ціль: 3 хвилини)
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1062,13 +1067,13 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-cd /tmp && rm -rf "$drill_dir"; }
+drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
 ```
 
 ### Вправа 4: Патчі (Ціль: 4 хвилини)
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1117,13 +1122,13 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-cd /tmp && rm -rf "$drill_dir"; }
+drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
 ```
 
 ### Вправа 5: Префікс імені та простір імен (Ціль: 2 хвилини)
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && {
 
 cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
@@ -1162,13 +1167,13 @@ EOF
 kubectl kustomize ./
 
 # Cleanup
-cd /tmp && rm -rf "$drill_dir"; }
+drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
 ```
 
 ### Вправа 6: Повний сценарій накладки (Ціль: 6 хвилин)
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && mkdir -p base overlays/dev overlays/prod && {
+rm -rf "${drill_dir:-}" && drill_dir=$(mktemp -d /tmp/kz.XXXXXXXXXX) && cd "$drill_dir" && mkdir -p base overlays/dev overlays/prod && {
 
 # Base
 cat << 'EOF' > base/deployment.yaml
@@ -1235,11 +1240,11 @@ patches:
 EOF
 
 # Compare outputs
-echo "=== DEV ===" && kubectl kustomize overlays/dev/
+echo "=== DEV ===" && kubectl kustomize overlays/dev/ &&
 echo "=== PROD ===" && kubectl kustomize overlays/prod/
 
 # Cleanup
-cd /tmp && rm -rf "$drill_dir"; }
+drill_code=$?; cd /tmp && rm -rf "$drill_dir" && unset drill_dir && (exit "$drill_code"); }
 ```
 
 ## Перевірка для того, хто навчається
