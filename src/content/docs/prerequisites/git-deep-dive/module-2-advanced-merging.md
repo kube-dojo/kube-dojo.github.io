@@ -364,7 +364,7 @@ GitFlow separates a release-history branch from `develop`, where features are in
 #### 2. GitHub Flow: Branch, Review and Merge
 [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow) gives each change a branch, then uses a pull request for feedback before merging into the default branch. Required checks and review rules depend on repository configuration.
 
-- **Lesson advice.** Make a separate branch for each set of unrelated changes, which makes it easier for reviewers to give feedback.
+- **Lesson advice.** Give each independent change its own branch, so that reviewers can assess it separately.
 
 #### 3. Trunk-Based Development: Frequent Integration
 [Trunk-based development](https://trunkbaseddevelopment.com/) centers development on one shared trunk and avoids long-lived development branches. Teams can commit directly to the trunk or use short-lived feature branches with review. The diagram below illustrates the review-branch variant.
@@ -440,7 +440,7 @@ A merge commit preserves the fact that a feature branch existed. A squash merge 
 | Situation | Preferred Move | Why | Validation |
 | :--- | :--- | :--- | :--- |
 | Current branch is behind and has no unique commits | `git merge --ff-only incoming` | The branch pointer moves without creating a merge commit. | Run the relevant tests or render manifests if the incoming branch was not already validated. |
-| Two fresh branches touched different files | Normal three-way merge with `ort` | Git combines independent file changes and records both parents. | Review the merge commit and run targeted CI for changed areas. |
+| Two branches advanced from the same base and changed different files | Normal three-way merge with `ort` | Git combines independent file changes and records both parents. | Review the merge commit and run targeted CI for changed areas. |
 | Two branches touched the same Kubernetes manifest | Resolve intent, then validate in layers | Text adjacency cannot establish resource relationships. | Render, validate against the chosen schema version, inspect references, and run server-side checks where you have access. |
 | Several independent branches need one release branch | Consider octopus when the changes combine automatically | Octopus refuses merges that need manual resolution of a complex conflict. | Inspect status after a failure; abort and integrate the conflicting branch separately. |
 | Old branch has a stale merge base | Inspect intent, then compare merge and selective cherry-pick | Old assumptions may need adaptation; age alone does not predict conflicts. | Review dependencies and test selected changes after replay. |
@@ -521,8 +521,9 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity and the `diff3` conflict style. Record the Git version it prints. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
-unset practice_repo $(git rev-parse --local-env-vars)
-practice_root=$(mktemp -d "${TMPDIR:-/tmp}/gdd-merge.XXXXXX") &&
+unset practice_repo &&
+  git_names=$(git rev-parse --local-env-vars) && unset $git_names &&
+  practice_root=$(mktemp -d /tmp/gdd-merge.XXXXXX) &&
   git --version &&
   git init --initial-branch=main "$practice_root/repo" &&
   cd "$practice_root/repo" &&
@@ -534,15 +535,15 @@ practice_root=$(mktemp -d "${TMPDIR:-/tmp}/gdd-merge.XXXXXX") &&
   echo "Setup ready: $practice_repo"
 ```
 
-The first line clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository.
+Setup first clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository. Each `&&` runs the next command only if the one before it succeeded.
 
-Each later block starts with a `cd "${variable:?message}" && {` line. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables.
+Each later block starts with a `cd "${variable:?message}" && {` line. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. To start over, run cleanup, then setup.
 
 | If you see | What to do |
 | --- | --- |
-| No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run the cleanup block, then run setup again. |
+| No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Then start over. |
 | `Run the setup block first` | Setup has not finished in this terminal. Run it, then every block after it in order. |
-| `No practice directory to remove` | This terminal has no practice directory to clean up. If you still want to practice, run setup. |
+| `No practice directory to remove` | This terminal has no saved practice directory. If you ran setup in another terminal, run cleanup there. |
 
 Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if the archive's SHA-256 matches the digest the release page lists for it.
 
@@ -826,17 +827,17 @@ git diff AUTO_MERGE -- configmap.yaml
 }
 ```
 
-`FEATURE_MODE` was the ConfigMap's only conflicting line, so the diff removes the marker lines and the `standard` base and `burst` incoming lines, and keeps `strict`. Validate, compare the reference, then record the merge:
+`FEATURE_MODE` was the ConfigMap's only conflicting line, so the diff removes the marker lines and the `standard` base and `burst` incoming lines, and keeps `strict`. Validate, compare the reference, then record the merge. The commit runs only if every command before it succeeds:
 
 ```bash
 cd "${practice_repo:?Run the setup block first}" && {
-git diff --check
-kubeconform -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml
-grep -n 'name: api-settings' configmap.yaml deployment.yaml
-git add configmap.yaml deployment.yaml
-git ls-files -u
-git commit --no-edit
-git log -1 --format='%h %p %s'
+git diff --check &&
+  kubeconform -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml &&
+  grep -n 'name: api-settings' configmap.yaml deployment.yaml &&
+  git add configmap.yaml deployment.yaml &&
+  git ls-files -u &&
+  git commit --no-edit &&
+  git log -1 --format='%h %p %s'
 }
 ```
 
@@ -857,9 +858,9 @@ git show --remerge-diff HEAD
 }
 ```
 
-`git show HEAD` prints the commit header with no diff: each resolved hunk matches one of the parents, so the dense combined view omits it. The separate view shows a diff against each parent. The remerge diff compares Git's re-created merge, conflict markers included, with the recorded result, so it shows the marker lines being replaced by the resolution.
+`git show HEAD` prints the commit header with no diff: each resolved hunk matches one of the parents, so the dense combined view omits it. The separate view compares the merge with each parent, and `--stat` shows only the changed files and their line counts. The remerge diff compares Git's re-created merge, conflict markers included, with the recorded result, so it shows the marker lines being replaced by the resolution.
 
-Now create a copy of the Deployment that references a ConfigMap that does not exist, outside the repository:
+Now create, outside the repository, a copy of the Deployment that names a ConfigMap this lab does not define:
 
 ```bash
 cd "${practice_repo:?Run the setup block first}" && {
