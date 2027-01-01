@@ -750,18 +750,18 @@ PDB вимагає, щоб усі три репліки залишалися д�
 cka28_setup() {
   local name=cka28-$(date +%s)-$RANDOM id nodes; [[ -z ${cka28:-} ]] && mkdir -m 700 "/tmp/$name" && cka28=$name && echo "cka28=$name" &&
   id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" --config - \
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${name:?run Setup first}" --kubeconfig "/tmp/$name/config" --config - \
     <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' && cka28_config=/tmp/$name/config
 }
 cka28_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 ( export KUBECONFIG="${cka28_config:?run Setup first}"
 # Create a namespace for this exercise
 unset scheduler_id high_class low_class
-if scheduler_id=$(kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
+if scheduler_id=$(KUBECONFIG="${cka28_config:?run Setup first}" kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
 
-kubectl -n scheduler-lab wait --for=create serviceaccount/default --timeout=60s
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl -n scheduler-lab wait --for=create serviceaccount/default --timeout=60s
 # Guaranteed QoS pod
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -781,7 +781,7 @@ spec:
 EOF
 
 # Burstable QoS pod
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -801,7 +801,7 @@ spec:
 EOF
 
 # BestEffort QoS pod
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -844,10 +844,10 @@ qos-guaranteed    Guaranteed   Running
 
 ```bash
 ( export KUBECONFIG="${cka28_config:?run Setup first}"
-scheduler_id=$(kubectl get namespace scheduler-lab -o jsonpath='{.metadata.uid}')
+scheduler_id=$(KUBECONFIG="${cka28_config:?run Setup first}" kubectl get namespace scheduler-lab -o jsonpath='{.metadata.uid}')
 # Create PriorityClasses
 if [[ -n ${scheduler_id:-} && -z ${high_class:-} && -z ${low_class:-} ]]; then
-if cat <<EOF | kubectl create -f -
+if cat <<EOF | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
@@ -857,7 +857,7 @@ globalDefault: false
 description: "High priority for critical workloads"
 EOF
 then high_class="high-priority-$scheduler_id"; fi
-if cat <<EOF | kubectl create -f -
+if cat <<EOF | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
@@ -872,14 +872,14 @@ fi
 if [[ -n ${high_class:-} && -n ${low_class:-} ]]; then
 # Fill the node with low-priority pods.
 # Adjust CPU requests based on your cluster's allocatable CPU.
-cpu=$(kubectl get node "$cka28-worker" -o jsonpath='{.status.allocatable.cpu}') && (( cpu > 1 )) || { echo 'Each worker needs 2 whole CPUs.' >&2; exit 1; }
-kubectl create deployment low-batch \
+cpu=$(KUBECONFIG="${cka28_config:?run Setup first}" kubectl get node "$cka28-worker" -o jsonpath='{.status.allocatable.cpu}') && (( cpu > 1 )) || : "${cka28_cpus:?Each worker needs 2 whole CPUs}"
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl create deployment low-batch \
   --image=nginx:1.30.9 \
   --replicas=10 \
   -n scheduler-lab &&
 
 # Patch to add priority and resource requests.
-kubectl patch deployment low-batch -n scheduler-lab --type=json -p='[
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl patch deployment low-batch -n scheduler-lab --type=json -p='[
   {"op": "add", "path": "/spec/template/spec/priorityClassName", "value": "'"$low_class"'"},
   {"op": "add", "path": "/spec/template/spec/containers/0/resources", "value": {"requests": {"cpu": "'$((cpu * 200 - 100))'m", "memory": "64Mi"}}}
 ]' &&
@@ -888,7 +888,7 @@ kubectl patch deployment low-batch -n scheduler-lab --type=json -p='[
 kubectl rollout status deployment/low-batch -n scheduler-lab --timeout=60s
 
 # Now create a high-priority pod that requests significant resources.
-cat <<EOF | kubectl create -f -
+cat <<EOF | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -948,7 +948,7 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 ```bash
 ( export KUBECONFIG="${cka28_config:?run Setup first}"
 # Create a Deployment with multiple replicas.
-kubectl create deployment web-app \
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl create deployment web-app \
   --image=nginx:1.30.9 \
   --replicas=3 \
   -n scheduler-lab
@@ -956,7 +956,7 @@ kubectl create deployment web-app \
 kubectl rollout status deployment/web-app -n scheduler-lab --timeout=60s
 
 # Create a PDB.
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | KUBECONFIG="${cka28_config:?run Setup first}" kubectl create -f -
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -977,19 +977,19 @@ kubectl get pdb -n scheduler-lab
 kubectl get pods -n scheduler-lab -l app=web-app -o wide
 
 # Try draining a node that has a web-app pod with a client-side dry run first.
-NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
-kubectl drain "$NODE" --pod-selector=app=web-app --dry-run=client
+NODE=$(KUBECONFIG="${cka28_config:?run Setup first}" kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl drain "$NODE" --pod-selector=app=web-app --dry-run=client
 
-# The selector keeps the other Pods on the node; Ctrl+C also uncordons it
-trap 'kubectl uncordon "$NODE"; exit 130' INT
-kubectl drain "$NODE" --pod-selector=app=web-app --timeout=120s
+# The selector keeps the other Pods on the node; in the whole block, Ctrl+C also uncordons it
+(( BASH_SUBSHELL )) && trap 'KUBECONFIG="${cka28_config:?run Setup first}" kubectl uncordon "$NODE"; exit 130' INT
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl drain "$NODE" --pod-selector=app=web-app --timeout=120s
 
 # Observe that the PDB allows draining one pod at a time.
 kubectl get pods -n scheduler-lab -l app=web-app -o wide
 kubectl get pdb -n scheduler-lab
 
 # Uncordon the node when done.
-kubectl uncordon "$NODE"
+KUBECONFIG="${cka28_config:?run Setup first}" kubectl uncordon "$NODE"
 )
 ```
 </details>
@@ -998,11 +998,11 @@ kubectl uncordon "$NODE"
 <summary>Прибирання</summary>
 
 ```bash
-unset cka28_config; ( [[ ${cka28:-} == cka28-* ]] && cd "/tmp/$cka28" || exit
-  [[ ! -s docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka28" --kubeconfig config &&
-    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka28") && [[ -z $nodes ]]; } || exit
-  rm -f config docker-id && rmdir "/tmp/$cka28"
+unset cka28_config; ( [[ ${cka28:-} == cka28-* ]] && {
+  [[ ! -s /tmp/$cka28/docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<"/tmp/$cka28/docker-id")" ]] &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cka28:?run Setup first}" --kubeconfig "/tmp/$cka28/config" &&
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka28") && [[ -z $nodes ]]; }; } &&
+  rm -f "/tmp/${cka28:?run Setup first}"/{config,docker-id} && rmdir "/tmp/$cka28"
 ) && unset cka28 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
 </details>

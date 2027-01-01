@@ -738,7 +738,7 @@ livenessProbe:
 cka52_setup() {
   local name=cka52-$(date +%s)-$RANDOM id nodes; [[ -z ${cka52:-} ]] && mkdir -m 700 "/tmp/$name" && cka52=$name && echo "cka52=$name" &&
   id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka52_config=/tmp/$name/config; }
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${name:?run Setup first}" --kubeconfig "/tmp/$name/config" && cka52_config=/tmp/$name/config; }
 cka52_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 # Create namespace
 KUBECONFIG="${cka52_config:?run Setup first}" \
@@ -781,7 +781,7 @@ kubectl get pod crash-app -n app-debug-lab -o jsonpath='{.status.containerStatus
 kubectl logs crash-app -n app-debug-lab --previous
 
 # Fix: update the command to sleep instead of exit
-(export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | kubectl replace --force -f -)
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl get pod crash-app -n app-debug-lab -o yaml | sed 's/exit 1/sleep 3600/g' | KUBECONFIG="${cka52_config:?run Setup first}" kubectl replace --force -f -
 
 # Verify
 kubectl get pod crash-app -n app-debug-lab
@@ -916,7 +916,7 @@ kubectl get pod oom-app -n app-debug-lab -o jsonpath='{.status.containerStatuses
 
 # The container tries to use 500MB but only has 100Mi limit
 # Fix: increase memory limit by replacing the pod
-(export KUBECONFIG="${cka52_config:?run Setup first}"; kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | kubectl replace --force -f -)
+KUBECONFIG="${cka52_config:?run Setup first}" kubectl get pod oom-app -n app-debug-lab -o yaml | sed 's/100Mi/600Mi/g' | KUBECONFIG="${cka52_config:?run Setup first}" kubectl replace --force -f -
 
 # Verify
 kubectl get pod oom-app -n app-debug-lab
@@ -935,11 +935,11 @@ kubectl get pod oom-app -n app-debug-lab
 ### Прибирання
 
 ```bash
-unset cka52_config; ( [[ ${cka52:-} == cka52-* ]] && cd "/tmp/$cka52" || exit
-  [[ ! -s docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka52" --kubeconfig config &&
-    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka52") && [[ -z $nodes ]]; } || exit
-  rm -f config docker-id && rmdir "/tmp/$cka52"
+unset cka52_config; ( [[ ${cka52:-} == cka52-* ]] && {
+  [[ ! -s /tmp/$cka52/docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<"/tmp/$cka52/docker-id")" ]] &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cka52:?run Setup first}" --kubeconfig "/tmp/$cka52/config" &&
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka52") && [[ -z $nodes ]]; }; } &&
+  rm -f "/tmp/${cka52:?run Setup first}"/{config,docker-id} && rmdir "/tmp/$cka52"
 ) && unset cka52 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
 

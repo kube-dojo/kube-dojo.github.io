@@ -669,7 +669,7 @@ CoreDNS виявив, що запити пересилаються назад у
 cka55_setup() {
   local name=cka55-$(date +%s)-$RANDOM id nodes; [[ -z ${cka55:-} ]] && mkdir -m 700 "/tmp/$name" && cka55=$name && echo "cka55=$name" &&
   id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka55_config=/tmp/$name/config; }
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${name:?run Setup first}" --kubeconfig "/tmp/$name/config" && cka55_config=/tmp/$name/config; }
 cka55_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 # Create test namespace.
 KUBECONFIG="${cka55_config:?run Setup first}" \
@@ -800,13 +800,13 @@ kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
 # Check what policies exist.
 kubectl -n network-lab get networkpolicy
 
-# Switch the policy off for one request: its selector gets a label that no Pod has. Every exit removes the label.
-uid=$(kubectl -n network-lab get networkpolicy deny-all -o jsonpath='{.metadata.uid}')
+# Switch the policy off for one request: its selector gets a label that no Pod has. In the whole block, every exit removes the label.
+uid=$(KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab get networkpolicy deny-all -o jsonpath='{.metadata.uid}')
 test_label() { KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab patch networkpolicy deny-all --type=merge --request-timeout=30s -p \
   '{"metadata":{"uid":"'"$uid"'"},"spec":{"podSelector":{"matchLabels":{"cka55-test":'"$1"'}}}}'; }
-trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
-test_label '"off"' && sleep 5 && kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
-trap "" INT HUP; test_label null && trap - EXIT INT HUP || exit
+(( BASH_SUBSHELL )) && trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
+test_label '"off"' && sleep 5 && KUBECONFIG="${cka55_config:?run Setup first}" kubectl -n network-lab exec client -- wget -qO- --timeout=2 http://web
+if (( BASH_SUBSHELL )); then trap "" INT HUP; test_label null && trap - EXIT INT HUP || exit; else test_label null; fi
 # Remove policy to restore connectivity.
 KUBECONFIG="${cka55_config:?run Setup first}" \
 kubectl -n network-lab delete networkpolicy deny-all
@@ -882,11 +882,11 @@ kubectl get endpoints <service>              # Endpoints (deprecated view; prefe
 ### Прибирання
 
 ```bash
-unset cka55_config; ( [[ ${cka55:-} == cka55-* ]] && cd "/tmp/$cka55" || exit
-  [[ ! -s docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka55" --kubeconfig config &&
-    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka55") && [[ -z $nodes ]]; } || exit
-  rm -f config docker-id && rmdir "/tmp/$cka55"
+unset cka55_config; ( [[ ${cka55:-} == cka55-* ]] && {
+  [[ ! -s /tmp/$cka55/docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<"/tmp/$cka55/docker-id")" ]] &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cka55:?run Setup first}" --kubeconfig "/tmp/$cka55/config" &&
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka55") && [[ -z $nodes ]]; }; } &&
+  rm -f "/tmp/${cka55:?run Setup first}"/{config,docker-id} && rmdir "/tmp/$cka55"
 ) && unset cka55 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
 
