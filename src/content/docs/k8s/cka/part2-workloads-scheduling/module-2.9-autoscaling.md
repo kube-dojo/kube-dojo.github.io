@@ -499,7 +499,7 @@ kubectl rollout status deployment/web --timeout=120s
 kubectl autoscale deployment web --name=web-load --min=1 --max=5 --cpu=50%
 kubectl wait --for=condition=ScalingActive hpa/web-load --timeout=120s
 kubectl run load-generator --image=busybox:1.36.1 --restart=Never --command -- \
-  sh -c 'while wget -qO /dev/null http://web; do :; done'
+  sh -c 'while true; do wget -qO /dev/null -T 5 http://web; done'
 kubectl wait --for=condition=Ready pod/load-generator --timeout=120s
 ```
 
@@ -524,16 +524,17 @@ In this exercise you will create a Deployment, attach an HPA, generate load, and
 - [ ] Compare the baseline with sustained load. Record a condition or event and the corresponding CPU reading.
 - [ ] Stop load and explain any delay before cleanup.
 
-Start at two replicas so the first change cannot be a correction to the minimum. Check for the nginx welcome page before creating the HPA.
+Start at two replicas so the first change cannot be a correction to the minimum. A new Service can need a few seconds before every node and the cluster DNS know it, so the probe asks several times.
 
 ```bash
 kubectl create deployment challenge-web --image=nginx:alpine --replicas=2
 kubectl set resources deployment challenge-web --requests=cpu=50m,memory=64Mi --limits=cpu=100m,memory=128Mi
 kubectl expose deployment challenge-web --port=80
 kubectl rollout status deployment/challenge-web --timeout=120s
-kubectl run probe --image=busybox:1.36.1 --restart=Never --command -- wget -qO- http://challenge-web
-kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/probe --timeout=120s
-kubectl logs probe
+kubectl run probe --image=busybox:1.36.1 --restart=Never --command -- \
+  sh -c 'for i in 1 2 3 4 5 6; do wget -qO- -T 5 http://challenge-web && exit 0; sleep 2; done; exit 1'
+kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/probe --timeout=60s || kubectl logs probe
+kubectl logs probe | grep 'Welcome to nginx!'
 kubectl autoscale deployment challenge-web --min=2 --max=8 --cpu=50%
 kubectl wait --for=condition=ScalingActive hpa/challenge-web --timeout=120s
 kubectl get hpa challenge-web
@@ -544,7 +545,7 @@ Generate load and verify that the generator can still reach nginx. Compare the w
 
 ```bash
 kubectl run load --image=busybox:1.36.1 --restart=Never --command -- \
-  sh -c 'while wget -qO /dev/null http://challenge-web; do :; done'
+  sh -c 'while true; do wget -qO /dev/null -T 5 http://challenge-web; done'
 kubectl wait --for=condition=Ready pod/load --timeout=120s
 kubectl exec load -- wget -qO- http://challenge-web
 timeout --verbose 45s kubectl get hpa challenge-web -w
@@ -647,6 +648,7 @@ done
 - [HPA controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go) and [replica calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go) for metric failures, request selection and stabilization.
 - [HPA resource client](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go), [kubectl top](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_node.go) and [table printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go) for API versions and status columns.
 - [Deployment rollouts](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Pod disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/) and [resource quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/)
+- [Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) and [DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
 
 ## Next Module
 

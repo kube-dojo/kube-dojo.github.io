@@ -7,24 +7,25 @@
     "ledger_row": "93f943640aeb276ea85c97b70ebfe95850fc0dadbea19d2a2e2a9d37df6d85cc"
   },
   "new": {
-    "page": "b1895e3904acbe4ec1d253279b4c63be95e0fe2d411a6bcc5720da9c614ddb4a",
-    "seed": "d76c5f05108d5ef719bf11037710f595b90116420193c9fd4ea79a10ecd443ae",
-    "ledger_row": "051d89c625cac2c6e8fcb375e5651227eaa20be918dfd7d83562fda23b66c658"
+    "page": "f05af9fe14fcb8a35cfadb2a555c208af93ecefcc16d792f464c42991639bb9e",
+    "seed": "032ec9977feb1ba5bfce6d0d196748213b3230203969231dd9705202a03b46a5",
+    "ledger_row": "b8377eccd8af64bad2ab5a00093c8f7d371c0b1364963becabe8b8f2c6f8fbd0"
   },
   "review": {
     "identity": "gpt-6.2-sol",
     "family": "openai",
-    "reference": "dispatch:kd-l49-5207-read-rebind1 (nonce e2ffafa70457417780ef635a9819c672)",
+    "reference": "dispatch:kd-l49-5207-fix-rec (nonce b0cd773f146842399fcde9aa0989a51a)",
     "verdict": "APPROVE",
-    "receipt_sha256": "5b0f728e3e501a88775701816759f57e2b1e84ab1d601b5df3511f797dfb0a52"
+    "receipt_sha256": "d8d5b3330aaf4fa2a57be80dc4a9c3f4612b01ca396a627369e32f9c2c74ea4c"
   },
   "pending_deployment": {
     "pull_request": 5207,
     "lead": "KubeDojo stream driver for epic:13636",
     "deadline": "2027-01-04T20:00:00Z",
     "expect": [
-      "The directory this block needs is gone.",
-      "Before you run setup again, run cleanup in this terminal to remove the previous practice directory.",
+      "this exercise needs Git 2.38 or later",
+      "Run cleanup once; it may show the same message. Then run setup and every block after it in order.",
+      "A conflict at the last head can leave a merge in progress.",
       "The commit runs only if every command before it succeeds:",
       "Give each independent change its own branch, so that reviewers can assess it separately."
     ],
