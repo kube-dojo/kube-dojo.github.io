@@ -660,11 +660,6 @@ files:
   "src/content/docs/uk/k8s/ckad/part1-design-build/part1-cumulative-quiz.md":
     - {literal: "1.21", context: "овинен запускати nginx версії 1.21.", kind: historical}
 
-  "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.1-deployments.md":
-    - {literal: "1.35", context: "командами у стилі Kubernetes 1.35. Приклади зберігають операцій", kind: claim}
-    - {literal: "1.35", context: "манди. У прикладах Kubernetes 1.35 використовуйте анотації для в", kind: claim}
-    - {literal: "1.35", context: "Kubernetes 1.35 усе ще використовує ланцюг ко", kind: claim}
-
   "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.2-helm.md":
     - {literal: "1.35", context: "та перевіркою для Kubernetes 1.35+.", kind: claim}
     - {literal: "1.35", context: "им для API-сервера Kubernetes 1.35+.", kind: claim}
@@ -675,9 +670,6 @@ files:
     - {literal: "1.35", context: "лювати помилку. На Kubernetes 1.35 і новіших іспитових середовищ", kind: claim}
     - {literal: "1.14", context: "довано в kubectl з Kubernetes 1.14. Це означає, що іспитове сере", kind: historical}
     - {literal: "1.35", context: "спитове середовище Kubernetes 1.35 чи новіше може рендерити й за", kind: claim}
-
-  "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.4-deployment-strategies.md":
-    - {literal: "1.35", context: "ристовуючи кластер Kubernetes 1.35+. У командах застосовуються о", kind: claim}
 
   "src/content/docs/uk/k8s/ckad/part2-deployment/part2-cumulative-quiz.md":
     - {literal: "1.35", context: "ння застосунків на Kubernetes 1.35+", kind: claim}

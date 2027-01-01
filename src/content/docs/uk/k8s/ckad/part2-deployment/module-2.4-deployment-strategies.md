@@ -159,7 +159,7 @@ flowchart TB
     Start --> Step1 --> Step2 --> Step3 --> Step4
 ```
 
-Найзручніший для іспиту спосіб спостерігати механізм — оновити образ і стежити одночасно за статусом розгортання та за Подами. Використовуйте повну команду `kubectl` у скриптах і навчальних нотатках, бо аліаси оболонки не розгортаються надійно поза інтерактивною оболонкою. Замість `NAME` вкажіть назву об'єкта.
+Найзручніший для іспиту спосіб спостерігати механізм — оновити образ і стежити одночасно за статусом розгортання та за Подами. Використовуйте повну команду `kubectl` у скриптах і навчальних нотатках, бо аліаси оболонки не розгортаються надійно поза інтерактивною оболонкою. Замість `NAME` вкажіть назву наявного об'єкта `Deployment` з міткою `app=web` у шаблоні.
 
 Спостерігаючи за розгортанням, звертайте увагу не лише на кількості, а й на імена. Нові Поди зазвичай належать до новішого хешу ReplicaSet, тоді як старі Поди зберігають попередній хеш, доки їх не завершено. Якщо розгортання призупиняється, список Подів часто підказує, чи контролер чекає на готовність, планування, завантаження образу чи відновлення після збою. Вивід команди — це не просто підтвердження; це доказ для наступного рішення.
 
@@ -336,6 +336,12 @@ spec:
 ### Крок 4: Перемкнути трафік
 
 ```bash
+kubectl create -f BLUE_FILE -f SERVICE_FILE -f GREEN_FILE
+```
+
+Для перемикання потрібен Сервіс, який уже вибирає об'єкти `Pod` з міткою `version: blue`. Замість `NAME` вкажіть назву цього Сервісу.
+
+```bash
 # Switch service to green
 kubectl patch svc NAME -p '{"spec":{"selector":{"version":"green"}}}'
 
@@ -343,19 +349,15 @@ kubectl patch svc NAME -p '{"spec":{"selector":{"version":"green"}}}'
 kubectl patch svc NAME -p '{"spec":{"selector":{"version":"blue"}}}'
 ```
 
-Зверніть увагу, що патч вище змінює лише `version`, а не `app`. У реальному кластері ви часто зберігаєте стабільну мітку застосунку, як-от `app: myapp`, і використовуєте додаткову мітку релізу, як-от `version: blue` чи `version: green`, для перемикання трафіку. Якщо ви випадково запатчите селектор на мітку, якої не має жоден Под, Сервіс не матиме ендпоінтів, і найшвидший діагноз — це `kubectl get endpoints` або `kubectl describe svc`.
+Зверніть увагу, що патч вище змінює лише `version`, а не `app`. У реальному кластері ви часто зберігаєте стабільну мітку застосунку, як-от `app: myapp`, і використовуєте додаткову мітку релізу, як-от `version: blue` чи `version: green`, для перемикання трафіку. Якщо потрібної мітки немає, перевірте селектор командою `kubectl describe svc NAME`.
 
-Перевірка ендпоінтів — практичний запобіжник. Патч селектора може успішно виконатися, навіть коли він вибирає нуль Подів, бо API Kubernetes лише перевіряє, що об'єкт Сервісу синтаксично правильний. Він не знає, чи ваша мітка релізу осмислена. Запуск `kubectl get endpoints myapp` або еквівалента EndpointSlice після патчу підтверджує, що трафіку є куди йти, перш ніж ви оголосите перемикання завершеним.
+Після зміни селектора виконайте `kubectl get endpointslices -l kubernetes.io/service-name=NAME` і перевірте, чи є адреси з ознакою `ready: true`.
 
 Blue/green також має поведінку з'єднань, що дивує нових операторів. Зміна селектора Сервісу змінює набір ендпоінтів, доступних для нових рішень балансування навантаження, але не обов'язково стирає кожне наявне клієнтське з'єднання тієї самої миті. Довготривалі з'єднання, повторні спроби клієнтів та сесії на рівні застосунку можуть зробити спостережуваний перехід менш чітким, ніж патч площини управління. Для іспитових завдань ключовою дією є відкат селектора; для реальних систем дренування з'єднань та поведінка сесій заслуговують на окрему перевірку.
 
-```bash
-kubectl create -f BLUE_FILE -f SERVICE_FILE -f GREEN_FILE
-```
-
 Сценарій вправи: у вас є blue, що обслуговує `nginx:1.25`, та green, що обслуговує `nginx:1.26`, обидва з трьома репліками. Перед перемиканням виконайте прямий тест проти green за допомогою port-forward або створивши тимчасовий Сервіс, що вибирає `version: green`. Якщо прямий тест зазнає невдачі, не патчте продакшн-трафік; виправте green-Деплоймент, поки blue продовжує обслуговування.
 
-Послідовність команд навмисно компактна, бо завдання CKAD часто винагороджують вільне володіння мітками. Поширена пастка — позначити об'єкт Деплойменту, але не шаблон Пода; Сервіс вибирає Поди, а не сам об'єкт Деплойменту. У завданні 6 додайте мітку до `spec.template.metadata.labels`.
+Сервіс вибирає об'єкти `Pod` за їхніми мітками. Якщо додати мітку лише до `metadata.labels` об'єкта `Deployment`, у шаблоні вона не з'явиться. У завданні 6 додайте мітку до `spec.template.metadata.labels`.
 
 Є ще одна тонкість в імперативних тренуваннях blue/green: зміна мітки шаблону Пода запускає новий ReplicaSet, бо шаблон Пода змінився. Це зазвичай нормально в лабораторії, але в продакшні ви воліли б правильно визначити мітки в YAML до створення Деплойменту. Коли часу обмаль, пам'ятайте: іспитова мета — спостережувана коректність: селектор Сервісу та мітки Подів мають збігатися, а відповідні Поди мають бути Ready.
 
@@ -456,7 +458,7 @@ kubectl delete deploy CANARY
 
 Відкат у цьому рідному патерні простий, бо канарка ізольована як власний Деплоймент. Ви можете масштабувати канарку до нуля, видалити її або змінити селектор Сервісу так, щоб він більше не включав канаркові Поди. Це не скасовує побічних ефектів, створених запитами, які вже досягли канарки, але припиняє надходження нового трафіку Сервісу до нової версії. Як і з blue/green, контроль трафіку швидкий, тоді як відкат даних залишається окремою інженерною проблемою.
 
-Канаркові співвідношення можуть дрейфувати, коли інші контролери змінюють кількість реплік. HorizontalPodAutoscaler на стабільному, ручне масштабування канарки чи недоступні Поди в будь-якій доріжці змінюють пул готових ендпоінтів, який бачить Сервіс. Саме тому канаркове розгортання має включати спостереження після кожного кроку масштабування, а не лише заплановану арифметику. У базовій лабораторії `kubectl get endpoints` та готовність Подів є достатніми; у продакшні метрики підтверджують, чи канарка справді отримала очікувану форму трафіку.
+Канаркові співвідношення можуть дрейфувати, коли інші контролери змінюють кількість реплік. HorizontalPodAutoscaler на стабільному, ручне масштабування канарки чи недоступні Поди в будь-якій доріжці змінюють пул готових ендпоінтів, який бачить Сервіс. Саме тому канаркове розгортання має включати спостереження після кожного кроку масштабування, а не лише заплановану арифметику. У вправі перевірте готовність об'єктів `Pod` і перегляньте `kubectl get endpointslices`. Щоб дізнатися, яку частку запитів отримала канарка, перевірте метрики.
 
 ---
 
@@ -529,7 +531,7 @@ spec:
           periodSeconds: 3
 ```
 
-Оцінюючи стан розкочування, використовуйте кілька поглядів замість того, щоб довіряти одній команді. `kubectl rollout status` повідомляє, чи контролер Деплойменту вважає розкочування завершеним. `kubectl get pods` показує, чи Поди у стані Pending, Running, Ready чи перезапускаються. `kubectl get endpoints` або `kubectl get endpointslice` підтверджує, куди Сервіс справді може спрямовувати трафік. Ці три спостереження відображають стан контролера, стан робочого навантаження і стан трафіку.
+Оцінюючи стан розкочування, використовуйте кілька поглядів замість того, щоб довіряти одній команді. `kubectl rollout status` повідомляє, чи контролер Деплойменту вважає розкочування завершеним. `kubectl get pods` показує, чи Поди у стані Pending, Running, Ready чи перезапускаються. `kubectl get endpointslices` підтверджує, куди Сервіс справді може спрямовувати трафік. Ці три спостереження відображають стан контролера, стан робочого навантаження і стан трафіку.
 
 Ця тривимірна модель також корисна під тиском іспиту. Якщо статус розкочування очікує, але ендпоінти все ще вказують на старі Поди, застосунок може бути справним для користувачів, поки реліз застряг. Якщо статус розкочування успішний, але ендпоінти включають Поди, що дають збій на реальних запитах, проба надто слабка. Якщо Поди готові (Ready), але Сервіс не має ендпоінтів, селектор неправильний. Кожна комбінація звужує наступну команду, яку вам слід виконати.
 
@@ -611,7 +613,7 @@ flowchart TD
 |---------|----------------|---------------|
 | Немає проби готовності | Процес контейнера запускається до того, як застосунок зможе обслуговувати реальні запити, тож Kubernetes може додати Под до ендпоінтів зарано | Додайте пробу готовності, що перевіряє реальний шлях обслуговування або шлюз залежності |
 | `maxUnavailable: 100%` на Деплойменті, зверненому до користувачів | Це виглядає як налаштування для швидкого розкочування, але дозволяє всім бажаним Подам бути недоступними під час заміни | Тримайте `maxUnavailable` малим і використовуйте `maxSurge` для швидкості, коли ємність наявна |
-| Неправильний селектор Сервісу для blue/green | Селектор запатчено на мітку, що існує на об'єкті Деплойменту, але не на Подах | Помістіть мітки релізу в `spec.template.metadata.labels` і перевірте за допомогою `kubectl get endpoints` |
+| Неправильний селектор Сервісу для blue/green | Мітку з селектора має лише `Deployment` | Помістіть мітки релізу в `spec.template.metadata.labels` і перевірте `kubectl get endpointslices -l kubernetes.io/service-name=NAME` |
 | Не тестувати green перед перемиканням селектора | Blue тримає продакшн справним, тож непротестоване середовище green може ховатися, поки всіх користувачів не буде туди спрямовано | Протестуйте green напряму за допомогою тимчасового Сервісу, port-forward або внутрішньокластерного димового тесту |
 | Забути масштабувати чи видалити старе середовище | Blue/green тримає обидві версії живими, тож старий Деплоймент продовжує споживати ресурси після успіху | Тримайте blue, поки ризик відкату не стане прийнятним, потім видаліть або масштабуйте його навмисно |
 | Припускати, що канарка — це точна відсоткова маршрутизація | Рідні Сервіси вибирають ендпоінти і не застосовують зважені правила запитів | Використовуйте співвідношення Подів для приблизних канарок або додайте інгрес, mesh чи контролер розкочування для точних ваг |
@@ -656,7 +658,7 @@ flowchart TD
 </details>
 
 <details>
-<summary>У налаштуванні blue/green <code>kubectl patch svc NAME -p '{"spec":{"selector":{"version":"green"}}}'</code> виконується успішно, але <code>kubectl get endpoints NAME</code> не показує жодних адрес. Що вам слід дослідити першим?</summary>
+<summary>У налаштуванні blue/green <code>kubectl patch svc NAME -p '{"spec":{"selector":{"version":"green"}}}'</code> виконується успішно, але <code>kubectl get endpointslices -l kubernetes.io/service-name=NAME</code> не показує жодних адрес. Що вам слід дослідити першим?</summary>
 
 Дослідіть мітки на green-Подах, а не лише мітки на об'єкті Деплойменту. Сервіси вибирають Поди через мітки Подів, а мітка, розміщена лише в метаданих Деплойменту, не стає автоматично міткою шаблону Пода. Перевірте `spec.template.metadata.labels` на green-Деплойменті й порівняйте їх із селектором Сервісу. Щойно мітки збігатимуться, а Поди будуть готовими (Ready), список ендпоінтів має заповнитися без перестворення Сервісу.
 
@@ -672,13 +674,13 @@ Blue/green пасує краще, коли строга швидкість ві�
 ---
 ## Практична вправа
 
-Сценарій вправи: ви впровадите плавне оновлення, blue/green, канарку, повне перестворення та перевірки розкочування з урахуванням готовності, використовуючи кластер Kubernetes 1.35+. У командах застосовуються образи `nginx`, тож фокус лишається на механіці Деплойментів і Сервісів, а не на коді застосунку.
+Сценарій вправи: ви впровадите плавне оновлення, blue/green, канарку, повне перестворення та перевірки розкочування з урахуванням готовності, використовуючи кластер Kubernetes {{exam-version ckad}}. У командах застосовуються образи `nginx`, тож фокус лишається на механіці Деплойментів і Сервісів, а не на коді застосунку.
 
 Перед початком вирішіть, як ви спостерігатимете за кожним завданням. Для плавного оновлення спостерігайте за кількістю Подів і статусом розкочування. Для blue/green спостерігайте за ендпоінтами Сервісу до й після патчів селектора. Для канарки спостерігайте за членством в ендпоінтах у міру зміни кількості реплік. Для готовності спостерігайте, чи Поди стають ендпоінтами лише після того, як можуть обслуговувати. Це перетворює вправу з повторення команд на контрольоване дослідження поведінки Kubernetes.
 
 ### Налаштування
 
-Відкрийте новий термінал для цієї вправи й закрийте його після очищення. Вам потрібні Bash 4.2+, Docker, kind v0.33.0, kubectl і доступ до Docker Hub. Команда `start24` створює окремий кластер Kubernetes {{exam-version ckad}}. Якщо налаштування не вдалося, виконайте `clean24` у цьому терміналі. Повідомлення `command not found` для `kd24` означає, що в цьому терміналі ви ще не виконали налаштування.
+Відкрийте новий термінал для цієї вправи й закрийте його після очищення. Вам потрібні Bash 4.2+, Docker, kind v0.33.0, kubectl і доступ до Docker Hub. Команда `start24` створює окремий кластер Kubernetes {{exam-version ckad}}. Якщо налаштування не вдалося, виконайте `clean24` у цьому терміналі. Повідомлення `command not found` для `kd24` означає, що в цьому терміналі ви ще не виконали налаштування. Щоб повторити завдання, запустіть його з першої команди після видалення ресурсів.
 
 ```bash
 kd24() {
@@ -736,9 +738,8 @@ spec:
         image: nginx:1.25
 EOF
 
-# Update and watch the rollout
 kd24 rollout status deploy/rolling-demo --timeout=180s &&
-kd24 set image deploy/rolling-demo nginx=nginx:1.26 && kd24 rollout status deploy/rolling-demo --timeout=180s && kd24 get rs -l app=rolling
+kd24 set image deploy/rolling-demo nginx=nginx:1.26 && kd24 rollout status deploy/rolling-demo --timeout=180s && kd24 get rs -l app=rolling && kd24 delete deploy/rolling-demo
 ```
 
 <details>
@@ -759,12 +760,12 @@ kd24 patch deploy drill1 -p '{"spec":{"strategy":{"type":"RollingUpdate","rollin
 kd24 get deploy drill1 -o jsonpath='{.spec.strategy}{"\n"}' &&
 
 # Update and observe
-kd24 set image deploy/drill1 nginx=nginx:1.26 && kd24 rollout status deploy/drill1 --timeout=180s
+kd24 set image deploy/drill1 nginx=nginx:1.26 && kd24 rollout status deploy/drill1 --timeout=180s && kd24 delete deploy/drill1
 ```
 
 ### Завдання 2: Blue/Green розгортання та відкат
 
-Побудуйте blue- та green-Деплойменти з різними мітками `version`, спрямуйте Сервіс на blue, перемкніть на green, а потім перемкніть назад. Це завдання про контроль селектора, тож перевіряйте ендпоінти після кожного патча замість того, щоб припускати, що Сервіс перемістився. Імена Деплойментів зручні для людини, але Сервісу до цих імен байдуже; лише мітки на готових Подах вирішують, куди може текти трафік.
+Побудуйте blue- та green-Деплойменти з різними мітками `version`, спрямуйте Сервіс на blue, перемкніть на green, а потім перемкніть назад. Порівняйте імена об'єктів `Pod` у `EndpointSlice` з версією `nginx` у заголовку `Server` відповіді від `demo-svc`. Імена Деплойментів зручні для людини, але Сервісу до цих імен байдуже; лише мітки на готових Подах вирішують, куди може текти трафік.
 
 ```bash
 # Blue deployment
@@ -827,20 +828,31 @@ spec:
         image: nginx:1.26
 EOF
 
-# Switch to green
 kd24 rollout status deploy/blue --timeout=180s && kd24 rollout status deploy/green --timeout=180s &&
 kd24 expose deploy green --name=green-test --port=80 &&
-kd24 run client --image=busybox:1.36 --rm --attach --restart=Never -- wget -qO- http://green-test &&
-kd24 patch svc demo-svc -p '{"spec":{"selector":{"version":"green"}}}' && kd24 get endpoints demo-svc &&
+kd24 run client --image=busybox:1.36 --rm --attach --restart=Never --command -- sh -c 'for try in $(seq 20); do
+  wget -S -T 5 -O /dev/null http://green-test 2>&1 | grep -i "^ *Server: nginx/1[.]26[.]" && exit 0; sleep 1; done; exit 1' &&
+kd24 run client --image=busybox:1.36 --rm --attach --restart=Never --command -- sh -c 'for try in $(seq 20); do
+  wget -S -T 5 -O /dev/null http://demo-svc 2>&1 | grep -i "^ *Server: nginx/1[.]25[.]" && exit 0; sleep 1; done; exit 1' &&
+kd24 get endpointslices -l kubernetes.io/service-name=demo-svc -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
+# Switch to green
+kd24 patch svc demo-svc -p '{"spec":{"selector":{"version":"green"}}}' &&
+kd24 run client --image=busybox:1.36 --rm --attach --restart=Never --command -- sh -c 'for try in $(seq 20); do
+  wget -S -T 5 -O /dev/null http://demo-svc 2>&1 | grep -i "^ *Server: nginx/1[.]26[.]" && exit 0; sleep 1; done; exit 1' &&
+kd24 get endpointslices -l kubernetes.io/service-name=demo-svc -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
 
 # Rollback to blue
-kd24 patch svc demo-svc -p '{"spec":{"selector":{"version":"blue"}}}' && kd24 get endpoints demo-svc && kd24 delete svc/green-test
+kd24 patch svc demo-svc -p '{"spec":{"selector":{"version":"blue"}}}' &&
+kd24 run client --image=busybox:1.36 --rm --attach --restart=Never --command -- sh -c 'for try in $(seq 20); do
+  wget -S -T 5 -O /dev/null http://demo-svc 2>&1 | grep -i "^ *Server: nginx/1[.]25[.]" && exit 0; sleep 1; done; exit 1' &&
+kd24 get endpointslices -l kubernetes.io/service-name=demo-svc -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
+kd24 delete svc/green-test svc/demo-svc deploy/green deploy/blue
 ```
 
 <details>
 <summary>Нотатки до розв'язку Завдання 2</summary>
 
-Після першого патча адреси ендпоінтів мають відповідати green-Подам, щойно вони стануть готовими (Ready). Після патча відкату вони мають знову відповідати blue-Подам. Якщо список ендпоінтів порожній, порівняйте селектор Сервісу з мітками Подів і пам'ятайте, що міток метаданих Деплойменту недостатньо.
+Для `demo-svc` очікуйте `nginx/1.25.x`, потім `nginx/1.26.x` і знову `nginx/1.25.x`. Після зміни селектора попередня версія ще може відповідати, тож клієнт повторює запит до 20 разів. Якщо список порожній, порівняйте селектор Сервісу з мітками об'єктів `Pod`.
 
 </details>
 
@@ -913,9 +925,9 @@ kd24 rollout status deploy/stable --timeout=180s && kd24 rollout status deploy/c
 kd24 scale deploy canary --replicas=3 && kd24 rollout status deploy/canary --timeout=180s &&
 kd24 scale deploy stable --replicas=7 && kd24 rollout status deploy/stable --timeout=180s &&
 # approximately 30% after stable is scaled down
-kd24 get endpoints canary-svc &&
+kd24 get endpointslices -l kubernetes.io/service-name=canary-svc -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
 kd24 scale deploy canary --replicas=10 && kd24 rollout status deploy/canary --timeout=180s &&
-kd24 scale deploy stable --replicas=0 && kd24 get endpoints canary-svc &&
+kd24 scale deploy stable --replicas=0 && kd24 get endpointslices -l kubernetes.io/service-name=canary-svc -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
 kd24 delete deploy/stable deploy/canary svc/canary-svc
 ```
 
@@ -956,7 +968,7 @@ EOF
 
 # Update (watch all pods terminate first)
 kd24 rollout status deploy/drill2 --timeout=180s &&
-kd24 set image deploy/drill2 nginx=nginx:1.26 && kd24 rollout status deploy/drill2 --timeout=180s && kd24 describe deploy drill2 | grep Scaled
+kd24 set image deploy/drill2 nginx=nginx:1.26 && kd24 rollout status deploy/drill2 --timeout=180s && kd24 describe deploy drill2 | grep Scaled && kd24 delete deploy/drill2
 ```
 
 <details>
@@ -1003,7 +1015,8 @@ EOF
 kd24 rollout status deploy/drill5 --timeout=180s && kd24 expose deploy drill5 --port=80 &&
 
 # Update (zero downtime)
-kd24 set image deploy/drill5 nginx=nginx:1.26 && kd24 rollout status deploy/drill5 --timeout=180s && kd24 get endpoints drill5
+kd24 set image deploy/drill5 nginx=nginx:1.26 && kd24 rollout status deploy/drill5 --timeout=180s && kd24 get endpointslices -l kubernetes.io/service-name=drill5 -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
+kd24 delete deploy/drill5 svc/drill5
 ```
 
 <details>
@@ -1022,21 +1035,20 @@ kd24 create deploy prod --image=nginx:1.25 --replicas=5 && kd24 expose deploy pr
 kd24 create deploy canary --image=nginx:1.26 --replicas=1 &&
 kd24 patch deploy prod -p '{"spec":{"template":{"metadata":{"labels":{"release":"production"}}}}}' && kd24 rollout status deploy/prod --timeout=180s &&
 kd24 patch deploy canary -p '{"spec":{"template":{"metadata":{"labels":{"release":"production"}}}}}' && kd24 rollout status deploy/canary --timeout=180s &&
-kd24 set selector svc production release=production && kd24 get endpoints production &&
+kd24 set selector svc production release=production && kd24 get endpointslices -l kubernetes.io/service-name=production -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
 kd24 logs -l app=canary --tail=3 &&
 kd24 scale deploy canary --replicas=3 && kd24 rollout status deploy/canary --timeout=180s &&
 kd24 scale deploy prod --replicas=3 && kd24 rollout status deploy/prod --timeout=180s &&
 
-# Full rollout
 kd24 scale deploy canary --replicas=5 && kd24 rollout status deploy/canary --timeout=180s &&
-kd24 scale deploy prod --replicas=0 && kd24 get endpoints production &&
+kd24 scale deploy prod --replicas=0 && kd24 get endpointslices -l kubernetes.io/service-name=production -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{" ready="}{.conditions.ready}{"\n"}{end}' &&
 kd24 delete deploy/prod deploy/canary svc/production
 ```
 
 <details>
 <summary>Нотатки до розв'язку Завдання 6</summary>
 
-Після `kd24 set selector svc production release=production` Сервіс має вибирати будь-який готовий Под, шаблон якого отримав мітку `release: production`. Оскільки наявні Поди може знадобитися перестворити, щоб вони отримали нову мітку шаблону, перевірте за допомогою `kd24 get pods --show-labels` та `kd24 get endpoints production`. Якщо ендпоінти не відповідають очікуванням, перезапустіть Деплойменти або визначте спільну мітку до створення Подів у реальному робочому процесі.
+Після `kd24 set selector svc production release=production` Сервіс має вибирати будь-який готовий Под, шаблон якого отримав мітку `release: production`. Перевірте мітки та адреси за допомогою `kd24 get pods --show-labels` та `kd24 get endpointslices -l kubernetes.io/service-name=production`. Якщо ендпоінти не відповідають очікуванням, перезапустіть Деплойменти або визначте спільну мітку до створення Подів у реальному робочому процесі.
 
 </details>
 
@@ -1049,7 +1061,7 @@ clean24
 ### Критерії успіху
 
 - [ ] Ви впровадили плавне оновлення з `maxSurge: 1` та `maxUnavailable: 0`, потім пояснили, чому вільна ємність має значення.
-- [ ] Ви перемкнули Сервіс з blue на green і назад, патчачи селектори, потім перевірили ендпоінти.
+- [ ] Ви перевірили імена готових об'єктів `Pod` і заголовок `Server` для `demo-svc` до перемикання, після нього та після повернення до `blue`.
 - [ ] Ви побудували рідну канарку, де один Сервіс вибирав стабільні та канаркові Поди через спільну мітку.
 - [ ] Ви поспостерігали або проміркували, як `Recreate` уникає змішаних версій, приймаючи простій.
 - [ ] Ви додали міркування про розкочування з урахуванням готовності й пов'язали поведінку проби з вибором ендпоінтів Сервісу.
