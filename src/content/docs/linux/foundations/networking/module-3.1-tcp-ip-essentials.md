@@ -178,15 +178,15 @@ tcp_client ip route get 10.244.1.77
 ```
 
 ```text
-$ node1 ip route show
+$ tcp_node1 ip route show
 10.244.1.0/24 dev pod0 proto kernel scope link src 10.244.1.1
 10.244.2.0/24 via 172.16.42.2 dev vxlan0
 172.16.42.0/30 dev vxlan0 proto kernel scope link src 172.16.42.1
 192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.1
-$ node1 ip route get 10.244.2.37
+$ tcp_node1 ip route get 10.244.2.37
 10.244.2.37 via 172.16.42.2 dev vxlan0 src 172.16.42.1 uid 0
     cache
-$ client ip route get 10.244.1.77
+$ tcp_client ip route get 10.244.1.77
 10.244.1.77 dev eth0 src 10.244.1.10 uid 0
     cache
 ```
@@ -239,9 +239,9 @@ tcp_node2 ip neigh show
 
 ```text
 nc: connect to 10.244.2.99 port 8080 (tcp) failed: No route to host
-$ client ip neigh show
+$ tcp_client ip neigh show
 10.244.1.1 dev eth0 lladdr 7a:95:e6:8c:44:4b REACHABLE
-$ node2 ip neigh show
+$ tcp_node2 ip neigh show
 10.244.2.99 dev pod0 FAILED
 192.168.10.1 dev eth0 lladdr fe:8d:d6:c4:7f:14 REACHABLE
 10.244.2.10 dev pod0 lladdr 4e:dd:42:ae:dc:35 REACHABLE
@@ -700,18 +700,27 @@ You work in the practice network from section 1. First you predict what a health
 
 Try each task before you open the hint. For every conclusion, note the command that proves it and what it does *not* prove.
 
-**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. The practice network has no connection to your real network, and your machine's own addresses, routes, and firewall rules stay as they are. Open a new terminal for this exercise and close it after Clean Up. Some blocks run a command in the background with `&`. If `sudo` asks for a password on your machine, run `sudo -v` before such a block, because a background command cannot ask you.
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. Take a snapshot before you start: going back to it (or a fresh practice machine) is the complete reset. The practice network has no connection to your real network, and your machine's own addresses, routes, and firewall rules stay as they are. Open a new terminal for this exercise and close it after Clean Up. Some blocks run a command in the background with `&`. If `sudo` asks for a password on your machine, run `sudo -v` before such a block, because a background command cannot ask you.
 
 ### Set Up the Practice Network
 
-You do not need to understand the script. It creates the four machines, connects them, and starts a web server and a DNS server on `server`. Run the whole block in Bash; only a setup that succeeds defines `tcp_lab`, `tcp_client`, `tcp_node1`, `tcp_node2`, and `tcp_server` in this terminal. If a later command prints `command not found`, run this setup block in the same terminal first.
+You do not need to understand the script. It creates the four machines, connects them, and starts a web server and a DNS server on `server`. Run the whole block in Bash; only a setup that succeeds defines `tcp_lab`, `tcp_client`, `tcp_node1`, `tcp_node2`, and `tcp_server` in this terminal. If a command prints `command not found` before Setup has run, run this setup block in the same terminal; if Setup was interrupted, you lost the terminal, or you rebooted, go back to your snapshot (or a fresh practice machine).
 
 ```bash frame="code"
 tcp_down() (
-  set -euo pipefail; tcp_lab
-  for m in client node1 node2 server; do if [[ -e $TCP_DIR/ns-$m && -e /run/netns/$TCP_ID-$m ]]; then tcp_lab sudo ip netns pids "$TCP_ID-$m" | tcp_lab xargs -r sudo kill 2>/dev/null || true; tcp_lab sudo ip netns delete "$TCP_ID-$m"; tcp_lab rm -- "$TCP_DIR/ns-$m"; fi; done
-  for m in client server; do if [[ -e $TCP_DIR/etc-$m ]]; then tcp_lab sudo rm -r -- "/etc/netns/$TCP_ID-${m:?}"; tcp_lab rm -- "$TCP_DIR/etc-$m"; fi; done
-  if [[ -e $TCP_DIR/made-etc-netns ]]; then tcp_lab sudo rmdir /etc/netns 2>/dev/null || true; tcp_lab rm -f -- "$TCP_DIR/made-etc-netns"; fi
+  set -uo pipefail; tcp_lab && [[ ${TCP_ID:-} == tcpip-lab.???????? ]] || exit 1
+  for m in client node1 node2 server; do [[ -e $TCP_DIR/ns-$m ]] || continue
+    if tcp_lab sudo test -e "/run/netns/$TCP_ID-$m" -o -L "/run/netns/$TCP_ID-$m"; then
+      tcp_lab sudo ip netns pids "$TCP_ID-$m" | tcp_lab xargs -r sudo kill 2>/dev/null || true; tcp_lab sudo ip netns delete "$TCP_ID-$m" || exit 1
+    fi
+    tcp_lab sudo test ! -e "/run/netns/$TCP_ID-$m" -a ! -L "/run/netns/$TCP_ID-$m" && tcp_lab rm -- "$TCP_DIR/ns-$m" || exit 1
+  done
+  for m in client server; do [[ -e $TCP_DIR/etc-$m ]] || continue
+    tcp_lab sudo rm -rf -- "/etc/netns/$TCP_ID-$m" && tcp_lab sudo test ! -e "/etc/netns/$TCP_ID-$m" -a ! -L "/etc/netns/$TCP_ID-$m" && tcp_lab rm -- "$TCP_DIR/etc-$m" || exit 1
+  done
+  left=$(tcp_lab sudo sh -c 'for m in client node1 node2 server; do for p in "/run/netns/$1-$m" "/etc/netns/$1-$m"; do if [ -e "$p" ] || [ -L "$p" ]; then printf "%s\n" "$p"; fi; done; done' _ "$TCP_ID") || { echo "STOP: could not check remaining lab names; go back to your snapshot or a fresh practice machine." >&2; exit 1; }
+  if [[ -n $left ]]; then echo "STOP: unmarked lab names remain; go back to your snapshot or a fresh practice machine:" >&2; printf '%s\n' "$left" >&2; exit 1; fi
+  if [[ -e $TCP_DIR/made-etc-netns ]]; then tcp_lab sudo rmdir /etc/netns 2>/dev/null || true; tcp_lab rm -f -- "$TCP_DIR/made-etc-netns" || exit 1; fi
 )
 
 tcp_serve() {
@@ -816,7 +825,7 @@ tcp_setup() {
     if [[ -e $path || -L $path ]]; then [[ $dir == /tmp/tcpip-lab.???????? ]] && rmdir -- "$dir" 2>/dev/null || true; echo "Name taken: $path" >&2; return 1; fi
   done; done
   ( set -euo pipefail; TCP_DIR=$dir TCP_ID=$id ok=0; _tcp_def
-    trap 'if [ "$ok" -ne 1 ]; then tcp_down 2>/dev/null || true; if [[ ${dir:-} == /tmp/tcpip-lab.???????? ]]; then rm -rf -- "$dir" 2>/dev/null || true; fi; fi' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+    trap 'if [ "$ok" -ne 1 ]; then if tcp_down; then if [[ ${dir:-} == /tmp/tcpip-lab.???????? ]]; then rm -rf -- "$dir"; fi; else echo "STOP: setup failed or was interrupted; go back to your snapshot or use a fresh practice machine." >&2; fi; fi' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
     echo "Lab directory: $TCP_DIR"; tcp_up; ok=1 )
   if [ $? -ne 0 ]; then return 1; fi
   readonly TCP_DIR="$dir" TCP_ID="$id"; _tcp_def
@@ -832,7 +841,7 @@ tcp_client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.
 tcp_client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
 
-You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. To build a fresh network in the same terminal, run `tcp_up`: it removes this run's marked network first and builds it anew. The network does not survive a reboot; after one, start again from Set Up the Practice Network in a new terminal. The setups of Task 3 and Task 5 build a fresh network themselves, so you can repeat them at any time. If you came from section 1, go back there now.
+You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. To build a fresh network in the same terminal, run `tcp_up`: it removes this run's marked network first and builds it anew. Rebuilding the network clears the setup of a single task, so restart the current task from its first block. The network does not survive a reboot, and its files under `/etc/netns` stay on disk; after a reboot or a lost terminal, go back to your snapshot (or a fresh practice machine) before starting again. The setups of Task 3 and Task 5 build a fresh network themselves, so you can repeat them at any time. If you came from section 1, go back there now.
 
 ### Task 1: Predict the Path
 
@@ -1317,14 +1326,14 @@ You should see `refused` once, `large` once, and `timeout` twice, in any order. 
 
 ### Clean Up
 
-This stops the programs of this run, and removes its four machines and its directory. It touches nothing else, and you can run it again if it was interrupted:
+This stops the programs of this run, and removes its four machines and its directory. It touches nothing else, prints `clean-up complete` only when everything is gone, and you can run it again if it was interrupted:
 
 ```bash
 cd ~
-( set -euo pipefail; tcp_down; tcp_lab rm -rf -- "${TCP_DIR:?}" )
+( set -euo pipefail; tcp_down; tcp_lab rm -rf -- "${TCP_DIR:?}" && [ ! -e "$TCP_DIR" ] && echo "clean-up complete" )
 ```
 
-If you closed the terminal or interrupted setup, restore the disposable virtual machine from a snapshot. Close the terminal when you finish.
+If you closed the terminal, interrupted setup, or rebooted, go back to your snapshot (or a fresh practice machine). Close the terminal when you finish.
 
 The installed packages stay on the machine, and so do the kernel modules that the commands loaded, until the next reboot. For a complete reset, go back to a snapshot or delete the virtual machine.
 
