@@ -126,9 +126,10 @@ spec:
 
 Том `hostPath` у цьому прикладі не є декоративним; він пояснює, чому DaemonSet корисний для цього навантаження. Pod'у потрібен каталог `/var/log` з ноди, на якій він працює, і кожна нода має власне локальне уявлення про цей шлях. Деплоймент міг би випадково зосередити репліки на меншому наборі нод і залишити інші ноди без збору логів. DaemonSet робить зв'язок із локальною нодою явним.
 
+Попередній перегляд не створює DaemonSet. Наступні команди показують наявні об'єкти.
+
 ```bash
-unset fluentd_created
-if kubectl create -f fluentd-daemonset.yaml; then fluentd_created=yes; fi
+kubectl create --dry-run=client -f fluentd-daemonset.yaml -o name
 ```
 
 Зупиніться й передбачте: у вас є кластер із п'яти нод, і ви створюєте цей DaemonSet. Потім до кластера приєднується шоста нода з мітками й тейнтами, сумісними з шаблоном Pod'а. Перш ніж читати далі, вирішіть, скільки Pod'ів fluentd має існувати і чи знадобиться вам редагувати поле реплік. Тепер порівняйте це з Деплойментом, налаштованим на п'ять реплік, і запитайте, що станеться, коли приєднається шоста нода.
@@ -151,7 +152,7 @@ kubectl get pods -l app=fluentd -o wide
 
 ```bash
 # Delete DaemonSet
-if [[ ${fluentd_created:-} == yes ]]; then kubectl delete ds fluentd && unset fluentd_created; fi
+# kubectl delete ds YOUR_DAEMONSET
 ```
 
 Подання `-o wide` має більше значення для DaemonSets, ніж для багатьох Деплойментів без стану, бо стовпець ноди підказує, чи покриття відповідає очікуванню. Якщо DaemonSet повідомляє, що бажаних Pod'ів менше, ніж кількість нод у кластері, це не автоматично є помилкою. Це може означати, що селектори виключили деякі ноди, тейнти відштовхнули Pod або в кластері є непланувані ноди. Добра діагностика DaemonSet читає статус контролера разом із мітками нод, тейнтами та подіями планування Pod'ів.
@@ -201,7 +202,7 @@ spec:
 
 ```bash
 # Label a node
-kubectl label node worker-1 disk=ssd
+# kubectl label node YOUR_WORKER disk=ssd
 ```
 
 ```bash
@@ -468,7 +469,7 @@ kubectl describe sts web
 
 ```bash
 # Scale
-kubectl scale sts web --replicas=5
+# kubectl scale sts YOUR_STATEFULSET --replicas=5
 ```
 
 ```bash
@@ -483,12 +484,12 @@ kubectl get pvc
 
 ```bash
 # Ownership check: web and its pods
-kubectl delete sts web
+# kubectl delete sts YOUR_STATEFULSET
 ```
 
 ```bash
-# Ownership check: PVCs and stored data at risk
-kubectl delete pvc data-web-0 data-web-1 data-web-2
+# Приклади для довідки. Видалення PVC може призвести до втрати даних.
+# kubectl delete pvc YOUR_CLAIM
 ```
 
 Headless-сервіси завершують історію StatefulSet, бо вони надають стабільні записи, не змушуючи кожне з'єднання проходити через єдиний віртуальний IP. Звичайний Сервіс отримує ClusterIP, і клієнти розв'язують ім'я Сервісу в цей віртуальний IP. Headless-сервіс пропускає цей віртуальний IP і дозволяє DNS повертати інформацію про endpoint'и напряму. Для StatefulSets важлива перевага не просто «кілька IP»; це здатність розв'язувати імена на рівні Pod'а, що кодують порядкову ідентичність.
@@ -726,13 +727,37 @@ flowchart TD
 
 Ця лабораторна робота зберігає практичний шлях оригінального модуля: створіть DaemonSet, поспостерігайте за поведінкою «один Pod на ноду», створіть StatefulSet із headless-сервісом, а потім доведіть, що імена StatefulSet та DNS-записи стабільні. Запускайте її на одноразовому навчальному кластері Kubernetes 1.35+, бо команди створюють і видаляють ресурси. Якщо у вашому середовищі лише одна нода, частина з DaemonSet усе одно працює, але спостереження «один на ноду» буде менш цікавим, ніж на кластері з багатьма нодами.
 
+Працюйте в одному новому сеансі Bash на одноразовому кластері без інших користувачів. Перевірте контекст (`kubectl config current-context`) і виберіть робочий вузол без мітки `disk` і без обмеження `special` (`kubectl describe nodes`). Спостерігайте за порядком появи та завершення роботи Pod. Після кожної зміни дочекайтеся потрібної кількості готових Pod і зупиніть спостереження клавішами Ctrl+C.
+
+Замініть `YOUR_CONTEXT` і `YOUR_WORKER` своїми значеннями. Функція `cka23` перевіряє UID нового простору імен перед кожною командою. Якщо створення не вдалося, зупиніться. Після останньої вправи виконайте прибирання, навіть якщо пропустили частину вправ. Збережіть рядки `declare`. Якщо сеанс перервався, у новому сеансі Bash відновіть змінні з цих рядків, повторіть блок із функцією `cka23` і виконайте прибирання. Відновлюйте `labeled_node` і `special_node` лише для змін, які ще не скасували. Прибирання охоплює й частково створені ресурси.
+
+```bash
+if [[ -z ${cka23_ns:-} ]]; then
+  cka23_ctx=YOUR_CONTEXT cka23_node=YOUR_WORKER
+  if [[ $cka23_ctx != YOUR_* && $cka23_node != YOUR_* && $(kubectl config current-context) == "$cka23_ctx" ]] &&
+     record=$(kubectl --context "$cka23_ctx" create -f - -o jsonpath='{.metadata.name} {.metadata.uid}' \
+       <<< '{"apiVersion":"v1","kind":"Namespace","metadata":{"generateName":"cka23-"}}'); then
+    read -r cka23_ns cka23_uid <<< "$record"
+    unset monitor web_svc web_set collector labeled_node ssd_ds db_set dns_set order_uids special_node untolerated tolerated
+    declare -p cka23_ctx cka23_node cka23_ns cka23_uid
+  else echo 'Check the practice context and worker first.' >&2
+  fi
+fi
+cka23() {
+  local uid
+  [[ -n ${cka23_ctx:-} && ${cka23_ns:-} == cka23-* && -n ${cka23_uid:-} ]] &&
+    uid=$(kubectl --context "$cka23_ctx" get namespace "$cka23_ns" -o jsonpath='{.metadata.uid}') &&
+    [[ $uid == "$cka23_uid" ]] || { echo 'Check the lab namespace.' >&2; return 1; }
+  kubectl --context "$cka23_ctx" -n "$cka23_ns" "$@"
+}
+```
+
 ### Частина A: Покриття DaemonSet
 
 Створіть невеликий DaemonSet, чий Pod виводить своє ім'я хоста. Образ та команда навмисно прості, тож фокусом є поведінка контролера, а не застосунок. Після застосування маніфесту порівняйте бажану, поточну та готову кількість DaemonSet із кількістю планованих нод. Потім подивіться на розміщення Pod'ів на нодах за допомогою `-o wide`.
 
 ```bash
-if monitor_file=$(mktemp); then
-cat > "$monitor_file" << 'EOF'
+if [[ -z ${monitor:-} ]] && ! monitor=$(cka23 create -f - -o name <<'EOF'
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -755,24 +780,21 @@ spec:
             memory: 50Mi
             cpu: 50m
 EOF
-
-if ! monitor=$(kubectl create -f "$monitor_file" -o name); then unset monitor; fi
-fi
+); then unset monitor; fi
 ```
 
 ```bash
-kubectl get pods -l app=node-monitor -o wide
-kubectl get ds node-monitor
+cka23 get pods -l app=node-monitor -o wide
+cka23 get ds node-monitor
 # DESIRED = CURRENT = READY = number of eligible nodes
 ```
 
 ```bash
-kubectl logs -l app=node-monitor --all-containers
+cka23 logs -l app=node-monitor --all-containers
 ```
 
 ```bash
-if [[ -n ${monitor:-} ]]; then kubectl delete "$monitor" && unset monitor; fi
-if [[ -n ${monitor_file:-} ]]; then rm -- "$monitor_file" && unset monitor_file; fi
+if [[ -n ${monitor:-} ]]; then cka23 delete "$monitor" && unset monitor; fi
 ```
 
 <details>
@@ -789,7 +811,7 @@ DaemonSet має створити один Pod на кожній придатн�
 ```bash
 if [[ -n ${web_svc:-} || -n ${web_set:-} ]]; then
   echo 'This drill already created an object. Run cleanup first.'
-elif web_svc=$(kubectl create -f - -o name <<'EOF'
+elif web_svc=$(cka23 create -f - -o name <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -802,7 +824,7 @@ spec:
   - port: 80
 EOF
 ); then
-  if ! web_set=$(kubectl create -f - -o name <<'EOF'
+  if ! web_set=$(cka23 create -f - -o name <<'EOF'
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -835,23 +857,23 @@ fi
 ```
 
 ```bash
-kubectl get pods -l app=nginx -w
+cka23 get pods -l app=nginx -w
 # web-0 Running, then web-1, then web-2
 ```
 
 ```bash
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
+cka23 run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
+cka23 run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
 ```
 
 ```bash
 if [[ -z ${web_set:-} ]]; then
   echo 'No StatefulSet created by this drill. Skipping scale.' >&2
-elif replicas=$(kubectl get "$web_set" -o jsonpath='{.spec.replicas}'); then
+elif replicas=$(cka23 get "$web_set" -o jsonpath='{.spec.replicas}'); then
   if [[ $replicas == 1 ]]; then
     echo 'Already at 1 replica. Skipping scale.'
   else
-    kubectl scale "$web_set" --replicas=1 && kubectl get pods -l app=nginx -w
+    cka23 scale "$web_set" --replicas=1 && cka23 get pods -l app=nginx -w
   fi
 fi
 # web-2 terminates, then web-1
@@ -860,11 +882,11 @@ fi
 ```bash
 if [[ -z ${web_set:-} ]]; then
   echo 'No StatefulSet created by this drill. Skipping scale.' >&2
-elif replicas=$(kubectl get "$web_set" -o jsonpath='{.spec.replicas}'); then
+elif replicas=$(cka23 get "$web_set" -o jsonpath='{.spec.replicas}'); then
   if [[ $replicas == 3 ]]; then
     echo 'Already at 3 replicas. Skipping scale.'
   else
-    kubectl scale "$web_set" --replicas=3 && kubectl get pods -l app=nginx -w
+    cka23 scale "$web_set" --replicas=3 && cka23 get pods -l app=nginx -w
   fi
 fi
 # web-1 created, then web-2
@@ -872,10 +894,10 @@ fi
 
 ```bash
 if [[ -n ${web_set:-} ]]; then
-  kubectl delete "$web_set" --ignore-not-found && unset web_set
+  cka23 delete "$web_set" --ignore-not-found && unset web_set
 fi
 if [[ -z ${web_set:-} && -n ${web_svc:-} ]]; then
-  kubectl delete "$web_svc" --ignore-not-found && unset web_svc
+  cka23 delete "$web_svc" --ignore-not-found && unset web_svc
 fi
 if [[ -z ${web_set:-} && -z ${web_svc:-} ]]; then
   echo 'No drill StatefulSet or Service left to remove.'
@@ -895,7 +917,7 @@ StatefulSet має створювати Pod'и в порядковому пор�
 
 ```bash
 # Drill 1: DaemonSet creation
-if ! collector=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${collector:-} ]] && ! collector=$(cat << 'EOF' | cka23 create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -918,21 +940,19 @@ EOF
 ```
 
 ```bash
-kubectl get ds log-collector
-kubectl get pods -l app=log-collector -o wide
-if [[ -n ${collector:-} ]]; then kubectl delete "$collector" && unset collector; fi
+cka23 get ds log-collector
+cka23 get pods -l app=log-collector -o wide
+if [[ -n ${collector:-} ]]; then cka23 delete "$collector" && unset collector; fi
 ```
 
 ```bash
 # Drill 2: DaemonSet with nodeSelector
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-unset labeled_node
-if old_disk=$(kubectl get node "$NODE" -o jsonpath='{.metadata.labels.disk}') &&
-   [[ -z $old_disk ]] && kubectl label node "$NODE" disk=ssd; then labeled_node=$NODE; fi
+if [[ -z ${labeled_node:-} ]] && cka23 get nodes -l '!disk' -o name | grep -Fxq "node/$cka23_node" &&
+   cka23 label node "$cka23_node" disk=ssd; then labeled_node=$cka23_node; declare -p labeled_node; fi
 ```
 
 ```bash
-if ! ssd_ds=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${ssd_ds:-} ]] && ! ssd_ds=$(cat << 'EOF' | cka23 create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -957,14 +977,14 @@ EOF
 ```
 
 ```bash
-kubectl get pods -l app=ssd-only -o wide
-if [[ -n ${ssd_ds:-} ]]; then kubectl delete "$ssd_ds" && unset ssd_ds; fi
-if [[ -n ${labeled_node:-} ]]; then kubectl label node "$labeled_node" disk- && unset labeled_node; fi
+cka23 get pods -l app=ssd-only -o wide
+if [[ -n ${ssd_ds:-} ]]; then cka23 delete "$ssd_ds" && unset ssd_ds; fi
+if [[ -n ${labeled_node:-} ]]; then cka23 label node "$labeled_node" disk- && unset labeled_node; fi
 ```
 
 ```bash
 # Drill 3: StatefulSet basic
-if ! db_set=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${db_set:-} ]] && ! db_set=$(cat << 'EOF' | cka23 create -f - -o name
 apiVersion: v1
 kind: Service
 metadata:
@@ -1000,16 +1020,14 @@ EOF
 ```
 
 ```bash
-kubectl get pods -l app=db -w &
-sleep 30
-kill %1
-kubectl get pods -l app=db
-if [[ -n ${db_set:-} ]]; then kubectl delete $db_set && unset db_set; fi
+cka23 rollout status sts/db --timeout=120s
+cka23 get pods -l app=db
+if [[ -n ${db_set:-} ]]; then cka23 delete $db_set && unset db_set; fi
 ```
 
 ```bash
 # Drill 4: StatefulSet DNS test
-if ! dns_set=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${dns_set:-} ]] && ! dns_set=$(cat << 'EOF' | cka23 create -f - -o name
 apiVersion: v1
 kind: Service
 metadata:
@@ -1044,16 +1062,16 @@ EOF
 ```
 
 ```bash
-kubectl rollout status sts/web --timeout=60s
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup nginx
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
-kubectl run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
-if [[ -n ${dns_set:-} ]]; then kubectl delete $dns_set && unset dns_set; fi
+cka23 rollout status sts/web --timeout=60s
+cka23 run dns-test --image=busybox --rm -it --restart=Never -- nslookup nginx
+cka23 run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-0.nginx
+cka23 run dns-test --image=busybox --rm -it --restart=Never -- nslookup web-1.nginx
+if [[ -n ${dns_set:-} ]]; then cka23 delete $dns_set && unset dns_set; fi
 ```
 
 ```bash
 # Drill 5: StatefulSet scaling order
-if ! order_set=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${order_uids:-} ]] && ! order_uids=$(cka23 create -f - -o jsonpath='{.metadata.uid}{"\n"}' <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -1084,30 +1102,34 @@ spec:
       - name: nginx
         image: nginx
 EOF
-); then unset order_set; fi
+); then unset order_uids; fi
 ```
 
 ```bash
-kubectl scale sts order --replicas=3
-kubectl get pods -l app=order-test -w &
-sleep 30
-kill %1
-kubectl scale sts order --replicas=1
-kubectl get pods -l app=order-test -w &
-sleep 30
-kill %1
-if [[ -n ${order_set:-} ]]; then kubectl delete $order_set && unset order_set; fi
+scale_order() {
+  # Повторіть зміну, якщо версія ресурсу змінилася.
+  local current
+  [[ ${order_uids:-} == *$'\n'* ]] &&
+    current=$(cka23 get sts order -o jsonpath='{.metadata.uid} {.metadata.resourceVersion}') &&
+    [[ ${current% *} == "${order_uids##*$'\n'}" ]] &&
+    cka23 scale sts order --resource-version="${current##* }" --replicas="$1" &&
+    cka23 get pods -l app=order-test -w
+}
+scale_order 3
+```
+
+```bash
+scale_order 1
 ```
 
 ```bash
 # Drill 6: Troubleshooting a DaemonSet missing a tainted node
-NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')
-unset special_node
-if kubectl taint node "$NODE" special=true:NoSchedule; then special_node=$NODE; fi
+if [[ -z ${special_node:-} ]] && keys=$(cka23 get node "$cka23_node" -o jsonpath='{.spec.taints[*].key}') &&
+   [[ " $keys " != *" special "* ]] && cka23 taint node "$cka23_node" special=true:NoSchedule; then special_node=$cka23_node; declare -p special_node; fi
 ```
 
 ```bash
-if ! untolerated=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${untolerated:-} ]] && ! untolerated=$(cat << 'EOF' | cka23 create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -1130,16 +1152,16 @@ EOF
 ```
 
 ```bash
-kubectl get pods -l app=no-toleration -o wide
-kubectl get ds no-toleration
-if [[ -n ${untolerated:-} ]]; then kubectl delete "$untolerated" && unset untolerated; fi
+cka23 get pods -l app=no-toleration -o wide
+cka23 get ds no-toleration
+if [[ -n ${untolerated:-} ]]; then cka23 delete "$untolerated" && unset untolerated; fi
 ```
 
 <details>
 <summary>Розв'язання для вправи з тейнтом</summary>
 
 ```bash
-if ! tolerated=$(cat << 'EOF' | kubectl create -f - -o name
+if [[ -z ${tolerated:-} ]] && ! tolerated=$(cat << 'EOF' | cka23 create -f - -o name
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
@@ -1167,10 +1189,10 @@ EOF
 ```
 
 ```bash
-kubectl get pods -l app=with-toleration -o wide
-if [[ -n ${tolerated:-} ]]; then kubectl delete "$tolerated" && unset tolerated; fi
+cka23 get pods -l app=with-toleration -o wide
+if [[ -n ${tolerated:-} ]]; then cka23 delete "$tolerated" && unset tolerated; fi
 if [[ -n ${special_node:-} ]]; then
-  kubectl taint node "$special_node" special:NoSchedule- && unset special_node
+  cka23 taint node "$special_node" special:NoSchedule- && unset special_node
 fi
 ```
 
@@ -1183,6 +1205,17 @@ fi
 
 </details>
 
+**Прибирання** — спочатку зніміть мітку й обмеження з вузла. Якщо команда не вдалася, повторіть блок. Видалення простору імен також видалить усі ресурси в ньому.
+
+```bash
+if [[ -n ${labeled_node:-} ]]; then cka23 label node "$labeled_node" disk- && unset labeled_node; fi
+if [[ -n ${special_node:-} ]]; then cka23 taint node "$special_node" special:NoSchedule- && unset special_node; fi
+if [[ -n ${cka23_ns:-} && -z ${labeled_node:-} && -z ${special_node:-} ]]; then
+  cka23 delete --raw "/api/v1/namespaces/$cka23_ns" -f - <<< '{"apiVersion":"v1","kind":"DeleteOptions","preconditions":{"uid":"'"$cka23_uid"'"}}' &&
+    unset cka23_ns cka23_uid cka23_ctx cka23_node
+fi
+```
+
 ### Критерії успіху
 
 - [ ] Розгорнути DaemonSets у різноманітних топологіях нод і перевірити розміщення Pod'ів за допомогою `kubectl get pods -o wide`.
@@ -1193,6 +1226,7 @@ fi
 
 ## Джерела
 
+- [UID](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/), [kubectl create](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/), [kubectl scale](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/), [DeleteOptions](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/)
 - [DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/)
 - [Perform a Rolling Update on a DaemonSet](https://kubernetes.io/docs/tasks/manage-daemon/update-daemon-set/)
 - [StatefulSets](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/)
