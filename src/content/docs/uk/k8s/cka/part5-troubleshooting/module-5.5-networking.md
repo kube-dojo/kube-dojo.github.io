@@ -440,21 +440,20 @@ spec:
       port: 53
 ```
 
-У лабораторії тимчасове видалення політики може бути швидким способом довести, що політика є блокувальником. У виробництві такий маневр може розширити доступ більше, ніж задумано, тому надавайте перевагу вузькому тестовому простору імен, скопійованому навантаженню чи тимчасовому дозвільному правилу, яке легко переглянути та видалити. Якщо ви все ж видаляєте політику під час екзамену чи ізольованої вправи, спочатку збережіть її та негайно відновіть після спостереження. Мета — докази, а не постійний обхід безпеки.
+У лабораторії тимчасове видалення політики може бути швидким способом довести, що політика є блокувальником. У виробництві такий маневр може розширити доступ більше, ніж задумано, тому надавайте перевагу вузькому тестовому простору імен, скопійованому навантаженню чи тимчасовому дозвільному правилу, яке легко переглянути та видалити. Блок нижче політику не видаляє: він додає до її селектора мітку, якої не має жоден Pod, і політика тимчасово не діє. Наприкінці блок прибирає лише цю мітку. Мета — докази, а не постійний обхід безпеки.
 
 ```bash
-( name='<name>'; check_uid '<uid>' "networkpolicy/$name" && backup=$(mktemp) &&
-# Save the policy.
-kubectl get networkpolicy "$name" -o yaml > "$backup" && [[ -s $backup ]] || exit
+( name='<name>' uid='<uid>'; check_uid "$uid" "networkpolicy/$name" || exit
+# The server refuses the patch if the UID differs; null removes only the test label.
+test_label() { kubectl patch networkpolicy "$name" --type=merge --request-timeout=30s -p \
+  '{"metadata":{"uid":"'"$uid"'"},"spec":{"podSelector":{"matchLabels":{"cka55-test":'"$1"'}}}}'; }
 
-# Restore at the end, also after an error or Ctrl+C.
-trap 'kubectl create -f "$backup" && rm "$backup" || echo "Restore it from $backup" >&2' EXIT
-
-# Delete to test in an isolated lab.
-kubectl delete networkpolicy "$name"
+# Restore at the end, also after an error, Ctrl+C or a closed terminal.
+trap 'trap "" INT HUP; test_label null || echo "Not restored: run this block again." >&2' EXIT
+test_label '"off"' || exit
 
 # Test connectivity.
-kubectl exec <pod> -- wget -qO- --timeout=2 http://<service>
+sleep 5; kubectl exec <pod> -- wget -qO- --timeout=2 http://<service>
 )
 ```
 
@@ -683,14 +682,10 @@ CoreDNS виявив, що запити пересилаються назад у
 Потрібні Bash, Docker, `kubectl` і [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Підготовка створює окремий кластер лише для цієї вправи, тому інші ваші кластери не змінюються. Виконуйте всі блоки в одному терміналі. Якщо підготовка зупинилася або ви її перервали, виконайте прибирання й почніть спочатку. Якщо термінал закрився, виконайте в новому рядок `cka55=…`, який вивела підготовка, а потім прибирання.
 
 ```bash
-# A private cluster: its kubeconfig opens no other cluster
 cka55_setup() {
-  local name=cka55-$(date +%s)-$RANDOM id nodes
-  [[ -z ${cka55:-} ]] && mkdir -m 700 "/tmp/$name" && cka55=$name && echo "cka55=$name" &&
-  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] &&
-  nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" &&
-  cka55_config=/tmp/$name/config
+  local name=cka55-$(date +%s)-$RANDOM id nodes; [[ -z ${cka55:-} ]] && mkdir -m 700 "/tmp/$name" && cka55=$name && echo "cka55=$name" &&
+  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka55_config=/tmp/$name/config
 }
 cka55_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 ( export KUBECONFIG="${cka55_config:?run Setup first}"
@@ -892,13 +887,10 @@ kubectl get endpoints <service>              # Endpoints (deprecated view; prefe
 ### Прибирання
 
 ```bash
-unset cka55_config
-( [[ ${cka55:-} == cka55-* ]] && cd "/tmp/$cka55" || exit
-  if [[ -s docker-id ]]; then
-    [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
+unset cka55_config; ( [[ ${cka55:-} == cka55-* ]] && cd "/tmp/$cka55" || exit
+  [[ ! -s docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka55" --kubeconfig config &&
-    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka55") && [[ -z $nodes ]] || exit
-  fi
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka55") && [[ -z $nodes ]]; } || exit
   rm -f config docker-id && rmdir "/tmp/$cka55"
 ) && unset cka55 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```

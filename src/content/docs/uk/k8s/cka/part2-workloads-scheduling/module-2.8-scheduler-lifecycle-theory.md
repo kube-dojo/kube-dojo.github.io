@@ -306,7 +306,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 500m
@@ -331,7 +331,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 250m
@@ -356,7 +356,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
 ```
 
 ```bash
@@ -747,15 +747,11 @@ PDB вимагає, щоб усі три репліки залишалися д�
 <summary>Крок 1: Створіть Поди з різними класами QoS</summary>
 
 ```bash
-# A private cluster: its kubeconfig opens no other cluster
 cka28_setup() {
-  local name=cka28-$(date +%s)-$RANDOM id nodes
-  [[ -z ${cka28:-} ]] && mkdir -m 700 "/tmp/$name" && cka28=$name && echo "cka28=$name" &&
-  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] &&
-  nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
+  local name=cka28-$(date +%s)-$RANDOM id nodes; [[ -z ${cka28:-} ]] && mkdir -m 700 "/tmp/$name" && cka28=$name && echo "cka28=$name" &&
+  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" --config - \
-    <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' &&
-  cka28_config=/tmp/$name/config
+    <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' && cka28_config=/tmp/$name/config
 }
 cka28_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 ( export KUBECONFIG="${cka28_config:?run Setup first}"
@@ -774,7 +770,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 200m
@@ -794,7 +790,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 100m
@@ -814,7 +810,7 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
 EOF
 else
   unset scheduler_id
@@ -878,7 +874,7 @@ if [[ -n ${high_class:-} && -n ${low_class:-} ]]; then
 # Adjust CPU requests based on your cluster's allocatable CPU.
 cpu=$(kubectl get node "$cka28-worker" -o jsonpath='{.status.allocatable.cpu}') && (( cpu > 1 )) || { echo 'Each worker needs 2 whole CPUs.' >&2; exit 1; }
 kubectl create deployment low-batch \
-  --image=nginx:1.35 \
+  --image=nginx:1.30.9 \
   --replicas=10 \
   -n scheduler-lab &&
 
@@ -902,7 +898,7 @@ spec:
   priorityClassName: $high_class
   containers:
   - name: app
-    image: nginx:1.35
+    image: nginx:1.30.9
     resources:
       requests:
         cpu: 600m
@@ -953,7 +949,7 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 ( export KUBECONFIG="${cka28_config:?run Setup first}"
 # Create a Deployment with multiple replicas.
 kubectl create deployment web-app \
-  --image=nginx:1.35 \
+  --image=nginx:1.30.9 \
   --replicas=3 \
   -n scheduler-lab
 
@@ -1002,13 +998,10 @@ kubectl uncordon "$NODE"
 <summary>Прибирання</summary>
 
 ```bash
-unset cka28_config
-( [[ ${cka28:-} == cka28-* ]] && cd "/tmp/$cka28" || exit
-  if [[ -s docker-id ]]; then
-    [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
+unset cka28_config; ( [[ ${cka28:-} == cka28-* ]] && cd "/tmp/$cka28" || exit
+  [[ ! -s docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka28" --kubeconfig config &&
-    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka28") && [[ -z $nodes ]] || exit
-  fi
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka28") && [[ -z $nodes ]]; } || exit
   rm -f config docker-id && rmdir "/tmp/$cka28"
 ) && unset cka28 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```

@@ -734,19 +734,15 @@ livenessProbe:
 Потрібні Bash, Docker, `kubectl` і [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Підготовка створює окремий кластер лише для цієї вправи, тому інші ваші кластери не змінюються. Виконуйте всі блоки в одному терміналі. Якщо підготовка зупинилася або ви її перервали, виконайте прибирання й почніть спочатку. Якщо термінал закрився, виконайте в новому рядок `cka52=…`, який вивела підготовка, а потім прибирання.
 
 ```bash
-# A private cluster: its kubeconfig opens no other cluster
 cka52_setup() {
-  local name=cka52-$(date +%s)-$RANDOM id nodes
-  [[ -z ${cka52:-} ]] && mkdir -m 700 "/tmp/$name" && cka52=$name && echo "cka52=$name" &&
-  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] &&
-  nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" &&
-  cka52_config=/tmp/$name/config
+  local name=cka52-$(date +%s)-$RANDOM id nodes; [[ -z ${cka52:-} ]] && mkdir -m 700 "/tmp/$name" && cka52=$name && echo "cka52=$name" &&
+  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] && nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" && cka52_config=/tmp/$name/config
 }
 cka52_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
 ( export KUBECONFIG="${cka52_config:?run Setup first}"
 # Create namespace
-kubectl create ns app-debug-lab &&
+kubectl create ns app-debug-lab
 kubectl -n app-debug-lab wait --for=create serviceaccount/default --timeout=60s
 )
 ```
@@ -936,13 +932,10 @@ kubectl get pod oom-app -n app-debug-lab
 ### Прибирання
 
 ```bash
-unset cka52_config
-( [[ ${cka52:-} == cka52-* ]] && cd "/tmp/$cka52" || exit
-  if [[ -s docker-id ]]; then
-    [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
+unset cka52_config; ( [[ ${cka52:-} == cka52-* ]] && cd "/tmp/$cka52" || exit
+  [[ ! -s docker-id ]] || { [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka52" --kubeconfig config &&
-    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka52") && [[ -z $nodes ]] || exit
-  fi
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka52") && [[ -z $nodes ]]; } || exit
   rm -f config docker-id && rmdir "/tmp/$cka52"
 ) && unset cka52 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
