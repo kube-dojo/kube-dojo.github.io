@@ -111,6 +111,8 @@ You can compare two processes without entering a namespace and without tools in 
 ls -l /proc/$$/ns
 ```
 
+The two links that end in `_for_children` name the namespaces for new child processes. The others name the namespaces of the shell itself.
+
 Now compare your shell with PID 1 of the machine. On Ubuntu this is `systemd`:
 
 ```bash
@@ -138,14 +140,6 @@ sudo lsns -t net
 
 **Lesson advice.** Compare first, enter second. If the links of the relevant type match, the namespace does not cause the difference, so look at routes, permissions, or configuration instead. If they differ, you know which window to look through.
 
-> **Pause and predict:** A colleague says: "This container is not isolated. I can see its process with `ps` on the host." Is that proof? What would you compare?
-
-<details>
-<summary>Check your prediction</summary>
-
-It is no proof. PID namespaces are nested, and a process is [visible in its own PID namespace and in every ancestor](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) up to the first one. The host therefore sees container processes in any case. Compare `/proc/<host-pid>/ns/pid` with `/proc/1/ns/pid`. If the targets differ, the container has a PID namespace of its own, and from inside it cannot see the processes of the host.
-</details>
-
 ## PID Namespaces: Process Trees and PID 1
 
 Without a PID namespace of its own, a process belongs to the tree of the host, as in this example:
@@ -171,6 +165,14 @@ flowchart LR
         contApp["PID 1: app process"] --> contWorker["PID 2: worker child"]
     end
 ```
+
+> **Pause and predict:** A colleague says: "This container is not isolated. I can see its process with `ps` on the host." Is that proof? What would you compare?
+
+<details>
+<summary>Check your prediction</summary>
+
+It is no proof. PID namespaces are nested, and a process is [visible in its own PID namespace and in every ancestor](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html) up to the first one. The host therefore sees container processes in any case. Compare `/proc/<host-pid>/ns/pid` with `/proc/1/ns/pid`. If the targets differ, the container has a PID namespace of its own, and from inside it cannot see the processes of the host.
+</details>
 
 [`unshare`](https://man7.org/linux/man-pages/man1/unshare.1.html) starts a program in new namespaces. Run it twice and compare:
 
@@ -225,14 +227,14 @@ flowchart TD
 You build such a connection yourself in [Module 3.3](/linux/foundations/networking/module-3.3-network-namespaces/). Here you only need the unconnected namespace. `unshare --net` makes one that disappears with its process:
 
 ```bash
-sudo unshare --net sh -c 'ip -brief address; ip link set lo up; ip -brief address; ip route'
+sudo unshare --net sh -c 'ip -brief address && ip link set lo up && ip -brief address && ip route'
 ```
 
 The first output shows `lo` as `DOWN` and without an address. After it is switched on, it has `127.0.0.1`. The last command prints nothing. By default `ip route` shows only the [`main` table](https://man7.org/linux/man-pages/man8/ip-route.8.html). The kernel keeps the routes for local addresses in another table, `local`. So the empty `main` table does not mean that there are no routes at all. Here it means that no route leads out of the namespace.
 
 `ip netns add` creates a namespace with a name. The name is a mount point below `/run/netns`. It keeps the namespace alive without a process. [`ip netns delete` removes the name](https://man7.org/linux/man-pages/man8/ip-netns.8.html), and the namespace itself is freed when its last user is gone. In the exercise you will see the difference.
 
-> **Pause and predict:** Two web servers both want to listen on `0.0.0.0:8080`. When does this work: in two containers of one Pod, or in two Pods on one node?
+> **Pause and predict:** In Kubernetes, the containers of one Pod share a network namespace. By default, two Pods have two. Two web servers both want to listen on `0.0.0.0:8080`. When does this work: in two containers of one Pod, or in two Pods on one node?
 
 <details>
 <summary>Check your prediction</summary>
@@ -265,7 +267,7 @@ flowchart LR
 A tmpfs is a filesystem in memory. Watch one that exists for a single process only:
 
 ```bash
-sudo unshare --mount sh -c 'mount -t tmpfs tmpfs /mnt; findmnt /mnt'
+sudo unshare --mount sh -c 'mount -t tmpfs tmpfs /mnt && findmnt /mnt'
 findmnt /mnt || echo "the host has no mount on /mnt"
 ```
 
@@ -273,7 +275,7 @@ Only the first command shows the tmpfs. Two limits matter in practice.
 
 **A private list of mounts does not protect what you mount into it.** If a runtime mounts the Docker socket `/var/run/docker.sock` into a container, [a process there that may use the socket controls the Docker daemon](https://docs.docker.com/reference/cli/docker/container/run/#volume). By default, [this daemon has root rights](https://docs.docker.com/engine/security/#docker-daemon-attack-surface).
 
-**Mounts can propagate between namespaces.** `systemd` marks all mounts of the host as [`shared`](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html). A new mount below a shared mount can then also appear in other namespaces. `unshare` switches the mounts in its new namespace to `private`, which is why the example above does not leak. Some storage drivers on Kubernetes nodes need propagation on purpose, and use the field [`mountPropagation`](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation). This command shows the setting of a mount:
+**Mounts can propagate between namespaces.** At startup, `systemd` marks all mounts as [`shared`](https://man7.org/linux/man-pages/man7/mount_namespaces.7.html). A new mount below a shared mount can then also appear in other namespaces. `unshare` switches the mounts in its new namespace to `private`, which is why the example above does not leak. Some storage drivers on Kubernetes nodes need propagation on purpose, and use the field [`mountPropagation`](https://kubernetes.io/docs/concepts/storage/volumes/#mount-propagation). This command shows the setting of a mount:
 
 ```bash
 findmnt -o TARGET,PROPAGATION /
@@ -284,7 +286,7 @@ findmnt -o TARGET,PROPAGATION /
 A [UTS namespace](https://man7.org/linux/man-pages/man7/uts_namespaces.7.html) isolates the hostname and the NIS domain name. This is a small boundary. But [a log message can name the host that it comes from](https://www.rfc-editor.org/rfc/rfc5424.html), so a wrong hostname can mislead you:
 
 ```bash
-sudo unshare --uts sh -c 'hostname box-1; echo "inside:  $(hostname)"'
+sudo unshare --uts sh -c 'hostname box-1 && echo "inside:  $(hostname)"'
 echo "outside: $(hostname)"
 ```
 
@@ -293,7 +295,7 @@ echo "outside: $(hostname)"
 An [IPC namespace](https://man7.org/linux/man-pages/man7/ipc_namespaces.7.html) isolates System V shared memory, semaphores, and message queues, and also POSIX message queues. These objects are not identified by a path in the filesystem, so a mount namespace does not separate them:
 
 ```bash
-sudo unshare --ipc sh -c 'ipcmk -M 4096; echo "inside:"; ipcs -m'
+sudo unshare --ipc sh -c 'ipcmk -M 4096 && echo "inside:" && ipcs -m'
 echo "outside:"
 ipcs -m
 ```
@@ -339,7 +341,7 @@ By default, an ID that has no mapping appears inside as [65534](https://man7.org
 
 **Lesson advice.** If a container shows files that belong to `nobody` for no clear reason, suspect the mapping.
 
-User namespaces have a price. If the Docker daemon uses [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), the kernel checks access to a bind mount with the mapped ID. So the mapped user needs access to such a directory. Ubuntu 24.04 [restricts user namespaces that are created without privileges](https://docs.docker.com/engine/security/rootless/troubleshoot/). There, `unshare --user --map-root-user` without `sudo` can fail with `Operation not permitted`. That is a policy, not a broken kernel.
+User namespaces have a price. If the Docker daemon uses [`userns-remap`](https://docs.docker.com/engine/security/userns-remap/), the kernel checks access to a bind mount, a directory of the host that is mounted into the container, with the mapped ID. So the mapped user needs access to such a directory. Ubuntu 24.04 [restricts user namespaces that are created without privileges](https://docs.docker.com/engine/security/rootless/troubleshoot/). There, `unshare --user --map-root-user` without `sudo` can fail with `Operation not permitted`. That is a policy, not a broken kernel.
 
 > **Snapshot — as of 2027-01. Verify before you rely on it.** In Kubernetes, a Pod asks for a user namespace with `hostUsers: false`. The feature is [on by default since 1.33](https://kubernetes.io/blog/2025/04/25/userns-enabled-by-default/) and [stable since 1.36](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/). It needs a runtime that supports it, such as containerd 2.0, and in practice Linux 6.3 or later. It cannot be combined with `hostNetwork`, `hostPID`, or `hostIPC`. Kubernetes mounts volumes with an ID mapping, so files in a volume keep the owners that the container sees, and the ownership problem of `userns-remap` does not arise there. The filesystem of every volume must support such a mapping. [NFS does not](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#filesystem-support), and a Pod with an NFS volume does not start with `hostUsers: false`.
 
@@ -370,8 +372,8 @@ A container named `<CONTAINER_NAME>` has a network problem. Its image contains o
 Read this sequence as an example for a minimal container such as `registry.k8s.io/pause:3.10`. Its program only waits for signals. If you try it on a disposable VM with Docker, replace `<CONTAINER_NAME>` with a fresh name that does not exist yet. If [your user may not control the Docker daemon](https://docs.docker.com/engine/install/linux-postinstall/), write `sudo docker` instead of `docker`:
 
 ```bash
-docker run -d --name <CONTAINER_NAME> registry.k8s.io/pause:3.10
-docker exec <CONTAINER_NAME> sh || echo "no shell in this image"
+docker run -d --name <CONTAINER_NAME> registry.k8s.io/pause:3.10 &&
+  { docker exec <CONTAINER_NAME> sh || echo "no shell in this image"; }
 ```
 
 **Step 1: find the host PID.** It leads to all namespaces of the container:
@@ -422,7 +424,7 @@ In a cluster where you have no access to the node, [`kubectl --context <CONTEXT>
 | Symptom | First boundary | Command on the host | What it can show |
 |---------|----------------|---------------------|------------------|
 | Container cannot reach a dependency | Network | `sudo nsenter -t "$PID" -n ip route` | A missing route |
-| Sidecar does not find a file | Mount | `sudo findmnt --task "$PID"` | A missing volume or another mount path |
+| A helper container (sidecar) does not find a file | Mount | `sudo findmnt --task "$PID"` | A missing volume or another mount path |
 | Application ignores termination | PID | `sudo grep -E 'NSpid\|SigCgt' "/proc/$PID/status"` | The process is PID 1; the mask of caught signals |
 | Unexpected hostname in logs | UTS | `sudo nsenter -t "$PID" -u hostname` | The name that the process sees |
 | Shared memory segment is missing | IPC | `sudo nsenter -t "$PID" -i ipcs -m` | System V segments of this namespace |
@@ -906,7 +908,8 @@ sudo -b unshare --user python3 "$LAB/idle.py" mapped > /dev/null 2>&1
 sleep 1
 pid=$(lab_pid "idle.py mapped")
 echo "0 100000 65536" | sudo tee "/proc/$pid/uid_map" "/proc/$pid/gid_map"
-mkdir -p -m 777 drop
+mkdir -p drop
+chmod 777 drop
 pid=$(lab_pid "idle.py mapped"); sudo nsenter -t "$pid" -U -S 0 -G 0 sh -c 'id -u && touch drop/from-box && ls -ln drop'
 ls -ln drop
 ! sudo nsenter -t "$pid" -U -S 0 -G 0 cat /etc/shadow && echo "refused"
