@@ -20,10 +20,6 @@ calque_review:
   content_sha: "05e5cf9cd34e47bc7b5d09b9fa4d799ec4d79387cfda8d766fd695a69fba5978"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/ckad/part2-deployment/module-2.1-deployments/).
-:::
-
 > **Складність**: `[MEDIUM]` — основна навичка CKAD з кількома операціями
 >
 > **Час на проходження**: 45–55 хвилин
@@ -134,17 +130,17 @@ spec:
 
 Є два корисні способи створювати Деплойменти під час роботи CKAD: імперативні команди та декларативні маніфести. Імперативні команди швидкі, коли запитуваний об'єкт простий, а годинник іспиту йде. Декларативний YAML кращий, коли об'єкту потрібно кілька полів, коли ви хочете відтворюваності або коли вам потрібно переглянути точний diff перед застосуванням. Сильний оператор може переходити між обома стилями, не змінюючи базової ментальної моделі.
 
-Імперативні команди створення нижче навмисно повні. Вони не покладаються на shell-псевдонім і створюють справжні об'єкти Деплойменту. `kubectl create deployment` задає типовий селектор на основі імені Деплойменту й записує образ у шаблон Пода. Форма `--dry-run=client -o yaml` особливо корисна, бо дає змогу згенерувати дійсний стартовий маніфест, відредагувати його, а потім застосувати файл після додавання полів стратегії чи ресурсів.
+Імперативні команди створення нижче навмисно повні. Вони показують, які об'єкти створить клієнт. Замість `NAME` вкажіть назву об'єкта. `kubectl create deployment` задає типовий селектор на основі імені Деплойменту й записує образ у шаблон Пода. Форма `--dry-run=client -o yaml` особливо корисна, бо дає змогу згенерувати дійсний стартовий маніфест, відредагувати його, а потім застосувати файл після додавання полів стратегії чи ресурсів.
 
 ```bash
 # Imperative creation
-kubectl create deployment nginx --image=nginx:1.21 --replicas=3
+kubectl create deployment web-app --image=nginx:1.21 --replicas=3 --dry-run=client -o yaml
 
 # With port
-kubectl create deployment web --image=nginx --port=80
+kubectl create deployment api-server --image=nginx --port=80 --dry-run=client -o yaml
 
 # Generate YAML
-kubectl create deployment api --image=httpd --replicas=2 --dry-run=client -o yaml > deploy.yaml
+kubectl create deployment api --image=httpd --replicas=2 --dry-run=client -o yaml
 ```
 
 Після створення огляд має відповісти на три окремі питання. По-перше, чи прийняв об'єкт Деплойменту бажану кількість реплік? По-друге, чи створив ReplicaSet очікувані Поди? По-третє, чи справді ці Поди готові (Ready), чи вони лише присутні? Деплоймент може існувати, тоді як кожен Под застряг у `ImagePullBackOff`, і просте перерахування об'єктів не пояснить достатньо, доки ви не оглянете дочірні ресурси.
@@ -153,20 +149,20 @@ kubectl create deployment api --image=httpd --replicas=2 --dry-run=client -o yam
 
 ```bash
 # Scale to 5 replicas
-kubectl scale deployment web-app --replicas=5
+kubectl scale deployment NAME --replicas=5
 
 # Scale to zero (stop all pods)
-kubectl scale deployment web-app --replicas=0
+kubectl scale deployment NAME --replicas=0
 
 # Scale multiple deployments
-kubectl scale deployment web-app api-server --replicas=3
+kubectl scale deployment NAME OTHER_NAME --replicas=3
 ```
 
 Ручне масштабування корисне для негайних операцій, але воно може конфліктувати з контролерами, які також записують кількість реплік. Якщо HorizontalPodAutoscaler керує тим самим Деплойментом, `kubectl scale` змінює поточну бажану кількість лише доти, доки автомасштабувальник не узгодить стан знову. Під час іспиту в об'єкта зазвичай немає автомасштабувальника, якщо завдання цього не вказує. У продакшені завжди перевіряйте, чи володіє цим полем інший контролер, перш ніж припускати, що ваше ручне значення збережеться.
 
 ```bash
 # Watch pods scale; press Ctrl-C after the desired Pods are ready.
-kubectl get pods -l app=web -w
+kubectl get pods -l app=web-app -w
 
 # Check deployment status
 kubectl get deployment web-app
@@ -179,7 +175,7 @@ kubectl describe deployment web-app | grep -A5 Replicas
 
 Декларативне масштабування у YAML так само просте: змініть `spec.replicas` і застосуйте маніфест. Перевага — аудитованість. Ризик у тому, що застарілий локальний файл може перезаписати поля, які хтось інший змінив, якщо ви необережні з повнооб'єктним apply. Для CKAD згенерований маніфест, відредагований на місці, зазвичай прийнятний, але звичка, яку варто виробити, — це читати цільовий об'єкт перед застосуванням змін, що впливають на поведінку релізу.
 
-Відкриття доступу пов'язане з роботою Деплойменту, але ним володіє Сервіс. `kubectl expose deployment production --port=80` створює Сервіс, селектор якого виводиться з міток Деплойменту, і цей Сервіс надсилає трафік до відповідних Подів. Якщо ви оновлюєте образ Деплойменту, Сервіс зазвичай лишається незмінним, бо трафік має й далі йти за стабільною міткою застосунку. Якщо ви необережно зміните мітки шаблону, Сервіс може не мати кінцевих точок, навіть коли Деплоймент готовий (Ready).
+Відкриття доступу пов'язане з роботою Деплойменту, але ним володіє Сервіс. `kubectl expose deployment NAME --port=80` створює Сервіс, який використовує `spec.selector.matchLabels` як селектор. Якщо ви оновлюєте образ Деплойменту, Сервіс зазвичай лишається незмінним, бо трафік має й далі йти за стабільною міткою застосунку. Якщо ви необережно зміните мітки шаблону, Сервіс може не мати кінцевих точок, навіть коли Деплоймент готовий (Ready).
 
 Простори імен — ще одна практична межа. У роботі на іспиті чи в лабораторії одноразовий простір імен полегшує очищення й зменшує ймовірність того, що широкий селектор захопить непов'язані Поди. У продакшені простори імен також пов'язані з квотами, мережевою політикою та RBAC, тож розгортання, яке працює в одному просторі імен, може провалитися в іншому, бо квота ресурсів блокує новий ReplicaSet. Коли Деплоймент не може створити Поди, перевірте обмеження на рівні простору імен, перш ніж звинувачувати маніфест Деплойменту.
 
@@ -254,13 +250,13 @@ spec:
 
 ```bash
 # Update container image
-kubectl set image deployment/web-app nginx=nginx:1.22
+kubectl set image deployment/NAME nginx=nginx:1.22
 
 # Track a change cause with an annotation
-kubectl annotate deployment web-app kubernetes.io/change-cause="Update nginx to 1.22" --overwrite
+kubectl annotate deployment NAME kubernetes.io/change-cause="Update nginx to 1.22" --overwrite
 
 # Update using patch
-kubectl patch deployment web-app -p '{"spec":{"template":{"spec":{"containers":[{"name":"nginx","image":"nginx:1.22"}]}}}}'
+kubectl patch deployment NAME -p '{"spec":{"template":{"spec":{"containers":[{"name":"nginx","image":"nginx:1.22"}]}}}}'
 ```
 
 Ви також можете об'єднати кілька змін шаблону в одне розгортання. Призупинення Деплойменту наказує контролеру й далі приймати зміни специфікації без запуску нового ReplicaSet для кожної з них. Це корисно, коли образ, змінна середовища та ліміт ресурсів мають змінитися разом. Це не спосіб зупинити весь трафік; наявні Поди й далі працюють, доки Деплоймент призупинено.
@@ -269,14 +265,14 @@ kubectl patch deployment web-app -p '{"spec":{"template":{"spec":{"containers":[
 
 ```bash
 # Pause rollout for batched changes
-kubectl rollout pause deployment/web-app
+kubectl rollout pause deployment/NAME
 
 # Make multiple changes while paused
-kubectl set image deployment/web-app nginx=nginx:1.23
-kubectl set resources deployment/web-app -c nginx --limits=memory=256Mi
+kubectl set image deployment/NAME nginx=nginx:1.23
+kubectl set resources deployment/NAME -c nginx --limits=memory=256Mi
 
 # Resume rollout
-kubectl rollout resume deployment/web-app
+kubectl rollout resume deployment/NAME
 ```
 
 Тип стратегії — інший важливий вибір. `RollingUpdate` є типовим і має бути вашим звичайним варіантом для застосунків без збереження стану, які можуть терпіти короткочасну роботу більш ніж однієї версії. `Recreate` спершу завершує старі Поди, а потім створює нові. Це робить простій імовірним, але запобігає одночасній роботі двох версій.
@@ -358,13 +354,13 @@ spec:
 
 Збій завантаження образу — класичне застрягле розгортання. Новий ReplicaSet існує, нові Поди створюються, і ці Поди лишаються в очікуванні, бо тег образу неправильний або реєстр недоступний. Старий ReplicaSet може лишатися частково масштабованим залежно від налаштувань стратегії. Ваші варіанти відновлення — задати дійсний образ, скасувати розгортання або призупинити, доки ви розслідуєте. Безпечний варіант залежить від того, чи наявні Поди ще обслуговують правильно.
 
-Що сталося б, якби ви запустили `kubectl set image deployment/web-app nginx=nginx:nonexistent-tag`? Kubernetes починає розгортання, а потім чекає, бо нові Поди не можуть стати готовими (Ready). Він не обирає відкат автоматично. Ваша найбезпечніша негайна дія — зазвичай `kubectl rollout undo deployment/web-app`, якщо попередня версія була перевірено справною, з подальшими перевірками статусу та оглядом подій.
+Що сталося б, якби ви запустили `kubectl set image deployment/NAME nginx=nginx:nonexistent-tag`? Kubernetes починає розгортання, а потім чекає, бо нові Поди не можуть стати готовими (Ready). Він не обирає відкат автоматично. Ваша найбезпечніша негайна дія — зазвичай `kubectl rollout undo deployment/NAME`, якщо попередня версія була перевірено справною, з подальшими перевірками статусу та оглядом подій.
 
 Огляд ReplicaSet пояснює, який шаблон активний і скільки Подів володіє кожна ревізія. Найновіший ReplicaSet зазвичай має ненульову кількість бажаних реплік під час розгортання, тоді як старіші ReplicaSet стискаються до нуля. Якщо і старий, і новий ReplicaSet мають бажані Поди тривалий час, шукайте збої готовності, нестачу потужності або бюджет недоступності, що заважає масштабуванню вниз.
 
 ```bash
 # Each template change creates a new ReplicaSet
-kubectl get rs -l app=web
+kubectl get rs -l app=web-app
 
 # Example output:
 # NAME                  DESIRED   CURRENT   READY   AGE
@@ -386,10 +382,10 @@ kubectl get rs -l app=web
 
 ```bash
 # Roll back to previous revision
-kubectl rollout undo deployment/web-app
+kubectl rollout undo deployment/NAME
 
 # Roll back to specific revision
-kubectl rollout undo deployment/web-app --to-revision=2
+kubectl rollout undo deployment/NAME --to-revision=2
 
 # Check rollback status
 kubectl rollout status deployment/web-app
@@ -408,10 +404,10 @@ spec:
 
 ```bash
 # Create a rolling restart without changing the image.
-kubectl rollout restart deployment/web-app
+kubectl rollout restart deployment/NAME
 
 # Alternative template annotation trigger for restricted environments.
-kubectl patch deployment web-app -p '{"spec":{"template":{"metadata":{"annotations":{"restart.kubedojo.io/requested-at":"'$(date +%s)'"}}}}}'
+kubectl patch deployment NAME -p '{"spec":{"template":{"metadata":{"annotations":{"restart.kubedojo.io/requested-at":"'$(date +%s)'"}}}}}'
 ```
 
 Будьте обережні з екрануванням у shell, коли використовуєте патчі. Команда вище покладається на JSON в одинарних лапках із вставленим посередині розширенням shell, що працює в оболонках POSIX-стилю, але його легко набрати з помилкою. Під час CKAD згенерований файл YAML часто безпечніший, коли патч стає важко читати. Швидко — добре лише тоді, коли ви все ще можете точно бачити, що змінюєте.
@@ -446,10 +442,10 @@ spec:
 
 ```bash
 # Add label to deployment metadata only
-kubectl label deployment web-app environment=production
+kubectl label deployment NAME environment=production
 
 # Add label to pods via the template, which triggers a rollout
-kubectl patch deployment web-app -p '{"spec":{"template":{"metadata":{"labels":{"version":"v2"}}}}}'
+kubectl patch deployment NAME -p '{"spec":{"template":{"metadata":{"labels":{"version":"v2"}}}}}'
 ```
 
 Саме тому селектори Сервісу зазвичай мають націлюватися на стабільні мітки ідентичності, а не на мітки релізу. Якщо Сервіс обирає `app=web`, зміна мітки `version` Пода не порушує трафік. Якщо Сервіс обирає `version=v1`, розгортання до `version=v2` може видалити кожну кінцеву точку, доки Сервіс не оновлено. Іноді це навмисно для маршрутизації canary, але це ніколи не має ставатися випадково.
@@ -586,13 +582,13 @@ and resume              |          |
 <details>
 <summary>Ваша команда оновлює <code>deployment/api-server</code> з <code>api:v1</code> до <code>api:v2</code>, і <code>kubectl rollout status</code> завершується по тайм-ауту. Нові Поди показують <code>ImagePullBackOff</code>, тоді як старий ReplicaSet усе ще має готові (Ready) Поди. Що ви перевіряєте першим, і яке найбезпечніше відновлення, якщо <code>api:v1</code> був перевірено справним?</summary>
 
-Почніть із підтвердження умов Деплойменту, потім огляньте події нових Подів, щоб перевірити збій завантаження образу. Найбезпечніше відновлення — `kubectl rollout undo deployment/api-server`, коли попередня версія перевірено справна, з подальшим `kubectl rollout status deployment/api-server`. Kubernetes не відкочуватиме автоматично, бо не може знати, чи стара версія безпечна для ваших поточних даних чи залежностей. Після відновлення сервісу виправте посилання на образ чи доступ до реєстру, перш ніж пробувати нове розгортання.
+Почніть із підтвердження умов Деплойменту, потім огляньте події нових Подів, щоб перевірити збій завантаження образу. Найбезпечніше відновлення — `kubectl rollout undo deployment/NAME`, коли попередня версія перевірено справна, з подальшим `kubectl rollout status deployment/NAME`. Kubernetes не відкочуватиме автоматично, бо не може знати, чи стара версія безпечна для ваших поточних даних чи залежностей. Після відновлення сервісу виправте посилання на образ чи доступ до реєстру, перш ніж пробувати нове розгортання.
 </details>
 
 <details>
 <summary>Вам потрібно змінити і образ, і ліміт пам'яті <code>deployment/web-app</code>, але ви хочете одну ревізію розгортання, а не дві. Яку операцію Деплойменту слід використати?</summary>
 
-Призупиніть Деплоймент за допомогою `kubectl rollout pause deployment/web-app`, внесіть обидві зміни шаблону, а потім запустіть `kubectl rollout resume deployment/web-app`. Призупинення не зупиняє наявні Поди, але воно заважає кожній правці шаблону запускати власний ReplicaSet. Після відновлення перевірте за допомогою `kubectl rollout status` і огляньте історію, щоб підтвердити, що пакетна зміна з'являється як одне розгортання. Це краще, ніж видавати окремі непризупинені команди, коли дві зміни мають тестуватися разом.
+Призупиніть Деплоймент за допомогою `kubectl rollout pause deployment/NAME`, внесіть обидві зміни шаблону, а потім запустіть `kubectl rollout resume deployment/NAME`. Призупинення не зупиняє наявні Поди, але воно заважає кожній правці шаблону запускати власний ReplicaSet. Після відновлення перевірте за допомогою `kubectl rollout status` і огляньте історію, щоб підтвердити, що пакетна зміна з'являється як одне розгортання. Це краще, ніж видавати окремі непризупинені команди, коли дві зміни мають тестуватися разом.
 </details>
 
 <details>
@@ -627,74 +623,80 @@ and resume              |          |
 
 ## Практична вправа
 
-Сценарій вправи: ви оперуватимете невеликим Деплойментом `webapp` через створення, масштабування, оновлення образу, відкат, пакетні зміни та очищення. Використовуйте одноразовий простір імен, якщо політика вашого кластера це дозволяє. Кроки написані так, щоб кожне завдання мало видиму умову успіху, а вправи на час повторюють ті самі навички в менших циклах для швидкості CKAD.
+Сценарій вправи: ви оперуватимете невеликим Деплойментом `webapp` через створення, масштабування, оновлення образу, відкат, пакетні зміни та очищення. Кроки написані так, щоб кожне завдання мало видиму умову успіху, а вправи на час повторюють ті самі навички в менших циклах для швидкості CKAD.
 
 Почніть із читання команд перед їх запуском. Спрогнозуйте, яка операція змінює `spec.replicas`, яка операція змінює `spec.template`, а яка лише читає статус. Цей прогноз змушує вас пов'язати кожну команду з поведінкою контролера з уроку, що є різницею між копіюванням синтаксису та діагностикою реального розгортання.
 
 ### Налаштування
 
+Відкрийте новий термінал для цієї вправи й закрийте його після очищення. Вам потрібні Bash 4.2+, Docker, kind v0.33.0, kubectl і доступ до Docker Hub. Команда `start21` створює окремий кластер Kubernetes {{exam-version ckad}}. Якщо налаштування не вдалося, виконайте `clean21` у цьому терміналі. Повідомлення `command not found` для `kd21` означає, що в цьому терміналі ви ще не виконали налаштування.
+
 ```bash
-kubectl create namespace ckad-deployments
-kubectl config set-context --current --namespace=ckad-deployments
+kd21() {
+  [[ -n ${kd21_live:-} && -f $kd21_dir/config && ${kd21_ready:-} == yes ]] || { echo "Run Setup first." >&2; return 1; }
+  kubectl --kubeconfig "${kd21_dir:?}/config" --context "kind-${kd21_live:?}" --cache-dir "$kd21_dir/cache" -n ckad-deployments "$@"
+}
+start21() {
+  [[ ! -v kd21_dir && ! -v kd21_live ]] || { echo "Run clean21 first." >&2; return 1; }
+  kd21_dir=$(mktemp -d /tmp/kd21.XXXXXXXX) || { unset kd21_dir; return 1; }
+  kd21_name=kd21-${kd21_dir##*.}
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${kd21_name,,}" --kubeconfig "${kd21_dir:?}/config" --wait 180s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  kd21_live=${kd21_name,,} kd21_ready=yes
+  kd21 create namespace ckad-deployments || { unset kd21_ready; echo "Setup failed. Run clean21." >&2; return 1; }
+}
+clean21() {
+  [[ -n ${kd21_dir:-} ]] || return 0
+  if [[ -n ${kd21_live:-} ]]; then
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${kd21_live:?}" --kubeconfig "${kd21_dir:?}/config" || return 1
+    unset kd21_live kd21_ready
+  fi
+  [[ $kd21_dir == /tmp/kd21.???????? && -z ${kd21_live:-} ]] && rm -r -- "$kd21_dir" || return 1
+  unset kd21_dir kd21_name
+}
+start21
 ```
 
 ### Завдання 1: Створення та масштабування
 
 ```bash
 # Create deployment
-kubectl create deployment webapp --image=nginx:1.20 --replicas=2
-
-# Verify
-kubectl get deployment webapp
-kubectl get pods -l app=webapp
+kd21 create deployment webapp --image=nginx:1.20 --replicas=2 && kd21 get deployment webapp &&
 
 # Scale up
-kubectl scale deployment webapp --replicas=5
-
-# Verify scaling; press Ctrl-C after five Pods appear.
-kubectl get pods -l app=webapp -w
+kd21 scale deployment webapp --replicas=5 && kd21 rollout status deployment/webapp --timeout=180s && kd21 get pods -l app=webapp
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 1</summary>
 
-Команда create записує Деплоймент із двома бажаними репліками, а команда scale змінює `spec.replicas` на п'ять. Шаблон Пода не змінюється під час масштабування, тож це завдання не має створювати нову ревізію розгортання. Якщо спостереження не показує Подів, перевірте селектор міток за допомогою `kubectl get deployment webapp -o yaml` і підтвердьте, що мітка шаблону — `app: webapp`.
+Команда create записує Деплоймент із двома бажаними репліками, а команда scale змінює `spec.replicas` на п'ять. Шаблон Пода не змінюється під час масштабування, тож це завдання не має створювати нову ревізію розгортання. Якщо спостереження не показує Подів, перевірте селектор міток за допомогою `kd21 get deployment webapp -o yaml` і підтвердьте, що мітка шаблону — `app: webapp`.
 </details>
 
 ### Завдання 2: Поетапне оновлення
 
 ```bash
 # Update image
-kubectl set image deployment/webapp nginx=nginx:1.21
-
-# Watch rollout
-kubectl rollout status deployment/webapp
-
-# Check history
-kubectl rollout history deployment/webapp
+kd21 set image deployment/webapp nginx=nginx:1.21 && kd21 rollout status deployment/webapp --timeout=180s &&
 
 # Update again
-kubectl set image deployment/webapp nginx=nginx:1.22
+kd21 set image deployment/webapp nginx=nginx:1.22 && kd21 rollout status deployment/webapp --timeout=180s && kd21 rollout history deployment/webapp
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 2</summary>
 
-Кожна зміна образу оновлює шаблон Пода й створює розгортання. Команда історії має показати кілька ревізій після другого оновлення. Якщо ім'я контейнера неправильне, `kubectl set image` не оновить призначене поле, тож підтвердьте, що контейнер називається `nginx`, перш ніж припускати, що контролер розгортання зламано.
+Кожна зміна образу оновлює шаблон Пода й створює розгортання. Команда історії має показати кілька ревізій після другого оновлення. Якщо ім'я контейнера неправильне, `kd21 set image` не оновить призначене поле, тож підтвердьте, що контейнер називається `nginx`, перш ніж припускати, що контролер розгортання зламано.
 </details>
 
 ### Завдання 3: Відкат
 
 ```bash
 # Roll back to previous
-kubectl rollout undo deployment/webapp
-
-# Verify image reverted
-kubectl describe deployment webapp | grep Image
+kd21 rollout undo deployment/webapp && kd21 rollout status deployment/webapp --timeout=180s &&
+kd21 describe deployment webapp | grep Image &&
 
 # Roll back to specific revision
-kubectl rollout history deployment/webapp
-kubectl rollout undo deployment/webapp --to-revision=1
+kd21 rollout history deployment/webapp && kd21 rollout undo deployment/webapp --to-revision=1 && kd21 rollout status deployment/webapp --timeout=180s
 ```
 
 <details>
@@ -707,17 +709,13 @@ kubectl rollout undo deployment/webapp --to-revision=1
 
 ```bash
 # Pause
-kubectl rollout pause deployment/webapp
+kd21 rollout pause deployment/webapp &&
 
 # Make multiple changes
-kubectl set image deployment/webapp nginx=nginx:1.23
-kubectl set resources deployment/webapp -c nginx --limits=memory=128Mi
+kd21 set image deployment/webapp nginx=nginx:1.23 && kd21 set resources deployment/webapp -c nginx --limits=memory=128Mi &&
 
 # Resume
-kubectl rollout resume deployment/webapp
-
-# Verify single rollout
-kubectl rollout status deployment/webapp
+kd21 rollout resume deployment/webapp && kd21 rollout status deployment/webapp --timeout=180s
 ```
 
 <details>
@@ -730,102 +728,67 @@ kubectl rollout status deployment/webapp
 
 ```bash
 # Restart pods without changing the image
-kubectl rollout restart deployment/webapp
-
-# Verify the rolling restart completes
-kubectl rollout status deployment/webapp
-
-# Confirm new pods were created (AGE should reset)
-kubectl get pods -l app=webapp
+kd21 rollout restart deployment/webapp && kd21 rollout status deployment/webapp --timeout=180s &&
+kd21 get pods -l app=webapp
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 5</summary>
 
-`kubectl rollout restart` запускає поетапне оновлення, змінюючи анотацію шаблону Пода, а не образ контейнера. Деплоймент зберігає той самий тег образу, але замінює кожен Под, щоб процеси підхопили зміни змонтованого ConfigMap чи інший стан виконання. Спостерігайте за статусом розгортання, бо перезапуск усе ще потребує потужності планування та готовності, як і оновлення образу.
+`kd21 rollout restart` запускає поетапне оновлення, змінюючи анотацію шаблону Пода, а не образ контейнера. Деплоймент зберігає той самий тег образу, але замінює кожен Под, щоб процеси підхопили зміни змонтованого ConfigMap чи інший стан виконання. Спостерігайте за статусом розгортання, бо перезапуск усе ще потребує потужності планування та готовності, як і оновлення образу.
 </details>
 
-### Завдання 6: Очищення
+### Завдання 6: Видалення `webapp`
 
 ```bash
-kubectl delete deployment webapp
-kubectl delete namespace ckad-deployments
+kd21 delete deployment webapp
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 6</summary>
 
-Видалення Деплойменту прибирає контролер та керовані ним ReplicaSet і Поди. Видалення простору імен — це зручний крок очищення для одноразової лабораторії, але не видаляйте спільний простір імен, якщо ви не створили його для вправи. Якщо видалення простору імен заблоковано, огляньте решту ресурсів у цьому просторі імен перед повторною спробою.
+Видалення Деплойменту прибирає контролер та керовані ним ReplicaSet і Поди.
 </details>
 
 ### Вправи на час
 
-Вправи нижче зберігають оригінальний потік практики, водночас використовуючи повні команди `kubectl`. Запускайте їх після основної вправи й трактуйте цільові часи як приблизний тиск, а не як привід пропускати перевірку. Швидкість корисна лише тоді, коли вона все ж дає правильний стан об'єкта.
+Для цих вправ використовуйте функцію `kd21`. Запускайте їх після основної вправи й трактуйте цільові часи як приблизний тиск, а не як привід пропускати перевірку. Швидкість корисна лише тоді, коли вона все ж дає правильний стан об'єкта.
 
 ### Вправа 1: Базовий Деплоймент (Ціль: 2 хвилини)
 
 ```bash
 # Create deployment with 3 replicas
-kubectl create deployment drill1 --image=nginx --replicas=3
-
-# Verify all pods running
-kubectl get pods -l app=drill1
+kd21 create deployment drill1 --image=nginx --replicas=3 && kd21 get pods -l app=drill1 &&
 
 # Scale to 5
-kubectl scale deployment drill1 --replicas=5
-
-# Verify
-kubectl get deployment drill1
-
-# Cleanup
-kubectl delete deployment drill1
+kd21 scale deployment drill1 --replicas=5 && kd21 get deployment drill1
 ```
 
 ### Вправа 2: Оновлення образу (Ціль: 3 хвилини)
 
 ```bash
 # Create deployment
-kubectl create deployment drill2 --image=nginx:1.20
-
-# Update image
-kubectl set image deployment/drill2 nginx=nginx:1.21
-
-# Check rollout status
-kubectl rollout status deployment/drill2
-
-# Verify new image
-kubectl describe deployment drill2 | grep Image
-
-# Cleanup
-kubectl delete deployment drill2
+kd21 create deployment drill2 --image=nginx:1.20 && kd21 set image deployment/drill2 nginx=nginx:1.21 &&
+kd21 rollout status deployment/drill2 --timeout=180s &&
+kd21 describe deployment drill2 | grep Image
 ```
 
 ### Вправа 3: Відкат (Ціль: 3 хвилини)
 
 ```bash
 # Create and update multiple times
-kubectl create deployment drill3 --image=nginx:1.19
-kubectl set image deployment/drill3 nginx=nginx:1.20
-kubectl set image deployment/drill3 nginx=nginx:1.21
-
-# Check history
-kubectl rollout history deployment/drill3
-
-# Roll back to revision 1
-kubectl rollout undo deployment/drill3 --to-revision=1
-
-# Verify image is 1.19
-kubectl describe deployment drill3 | grep Image
-
-# Cleanup
-kubectl delete deployment drill3
+kd21 create deployment drill3 --image=nginx:1.19 && kd21 rollout status deployment/drill3 --timeout=180s &&
+kd21 set image deployment/drill3 nginx=nginx:1.20 && kd21 rollout status deployment/drill3 --timeout=180s &&
+kd21 set image deployment/drill3 nginx=nginx:1.21 && kd21 rollout status deployment/drill3 --timeout=180s &&
+kd21 rollout history deployment/drill3 && kd21 rollout undo deployment/drill3 --to-revision=1 && kd21 rollout status deployment/drill3 --timeout=180s &&
+kd21 describe deployment drill3 | grep Image
 ```
 
 ### Вправа 4: Налаштування поетапного оновлення (Ціль: 4 хвилини)
 
 ```bash
 # Create deployment with custom strategy
-cat << 'EOF' | kubectl apply -f -
+kd21 create -f - <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -849,39 +812,23 @@ spec:
       - name: nginx
         image: nginx:1.20
 EOF
-
-# Update and watch; this should show 5 Pods max and 4 always ready.
-kubectl set image deployment/drill4 nginx=nginx:1.21
-kubectl get pods -l app=drill4 -w
-
-# Cleanup
-kubectl delete deployment drill4
+kd21 rollout status deployment/drill4 --timeout=180s &&
+kd21 set image deployment/drill4 nginx=nginx:1.21 && kd21 rollout status deployment/drill4 --timeout=180s && kd21 get pods -l app=drill4
 ```
 
 ### Вправа 5: Призупинення та відновлення (Ціль: 3 хвилини)
 
 ```bash
 # Create deployment
-kubectl create deployment drill5 --image=nginx:1.20
-
-# Pause
-kubectl rollout pause deployment/drill5
+kd21 create deployment drill5 --image=nginx:1.20 && kd21 rollout status deployment/drill5 --timeout=180s &&
+kd21 rollout pause deployment/drill5 &&
 
 # Make changes, with no rollout yet
-kubectl set image deployment/drill5 nginx=nginx:1.21
-kubectl set resources deployment/drill5 -c nginx --requests=cpu=100m
-
-# Verify paused
-kubectl get deployment drill5 -o jsonpath='{.spec.paused}{"\n"}'
+kd21 set image deployment/drill5 nginx=nginx:1.21 && kd21 set resources deployment/drill5 -c nginx --requests=cpu=100m &&
+kd21 get deployment drill5 -o jsonpath='{.spec.paused}{"\n"}' &&
 
 # Resume
-kubectl rollout resume deployment/drill5
-
-# Check single rollout applied both changes
-kubectl rollout status deployment/drill5
-
-# Cleanup
-kubectl delete deployment drill5
+kd21 rollout resume deployment/drill5 && kd21 rollout status deployment/drill5 --timeout=180s
 ```
 
 ### Вправа 6: Повний сценарій Деплойменту (Ціль: 6 хвилин)
@@ -889,35 +836,21 @@ kubectl delete deployment drill5
 Сценарій вправи: розгорніть застосунок, оновіть його, зіткніться з проблемою образу та відкотіться, щоб відновити сервіс.
 
 ```bash
-# 1. Create initial deployment
-kubectl create deployment production --image=nginx:1.20 --replicas=3
+kd21 create deployment production --image=nginx:1.20 --replicas=3 && kd21 expose deployment production --port=80 &&
+kd21 rollout status deployment/production --timeout=180s &&
+kd21 set image deployment/production nginx=nginx:broken-tag &&
 
-# 2. Expose as service
-kubectl expose deployment production --port=80
+( kd21 rollout status deployment/production --timeout=30s || echo "Not finished after 30 seconds" ) &&
+kd21 get pods -l app=production && kd21 describe deployment production &&
+kd21 get rs -l app=production && kd21 get events &&
+kd21 rollout undo deployment/production && kd21 rollout status deployment/production --timeout=180s &&
+kd21 delete deploy/production svc/production
+```
 
-# 3. Verify working
-kubectl rollout status deployment/production
-kubectl get pods -l app=production
+### Очищення
 
-# 4. Update to a broken image to simulate a bad release
-kubectl set image deployment/production nginx=nginx:broken-tag
-
-# 5. Check rollout stalled
-kubectl rollout status deployment/production --timeout=30s
-
-# 6. See problem pods
-kubectl get pods -l app=production
-
-# 7. Roll back quickly
-kubectl rollout undo deployment/production
-
-# 8. Verify recovered
-kubectl rollout status deployment/production
-kubectl get pods -l app=production
-
-# 9. Cleanup
-kubectl delete deployment production
-kubectl delete service production
+```bash
+clean21
 ```
 
 ### Критерії успіху
@@ -933,7 +866,7 @@ kubectl delete service production
 
 > Перезапуск розгортання відрізняється від відкату. Перезапуск зберігає той самий образ і поля шаблону, але змінює анотацію шаблону Пода, тож Деплоймент створює свіжі Поди.
 
-Після Завдання 5 поясніть, чому `kubectl rollout restart deployment/webapp` створює новий ReplicaSet, навіть коли тег образу nginx не змінився, і що б ви перевірили, якби перезапуск зупинився на половині.
+Після Завдання 5 поясніть, чому `kubectl rollout restart deployment/NAME` створює новий ReplicaSet, навіть коли тег образу nginx не змінився, і що б ви перевірили, якби перезапуск зупинився на половині.
 
 ## Джерела
 
