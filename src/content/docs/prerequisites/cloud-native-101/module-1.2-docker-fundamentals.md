@@ -5,10 +5,6 @@ slug: prerequisites/cloud-native-101/module-1.2-docker-fundamentals
 sidebar:
   order: 3
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[MEDIUM]`
 >
 > **Time to Complete**: 90–120 minutes (long-form read + hands-on exercise)
