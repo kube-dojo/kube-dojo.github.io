@@ -1,0 +1,196 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/uk/k8s/ckad/part2-deployment/module-2.3-kustomize.md",
+  "page_sha256": "c73d89124ed944948b3f4f11d90922bd353a944c428aac7cb1af05947f52af8e",
+  "section": "## Практична вправа",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Підготовка",
+      "line": 707,
+      "lang": "bash",
+      "sha256": "c6ae599d140ad19e2a29a653c8be346cb06dc5fd63631e6ced18e5b1902b9211",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ $RUNNER_ENVIRONMENT == github-hosted && -z ${KUBECONFIG:-} && ! -v kz_config && ! -v kz_tmp && ! -v kz_id && ! -v ckad23_drill ]]",
+        "names=$(kind get clusters) && ! grep -Fxq \"ckad23-uk-$$\" <<<\"$names\" && contexts=$(kubectl config get-contexts -o name) && ! grep -Fxq -e YOUR-PRACTICE-CONTEXT -e \"kind-ckad23-uk-$$\" <<<\"$contexts\"",
+        "kind create cluster --name \"ckad23-uk-$$\" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s && kubectl config rename-context \"kind-ckad23-uk-$$\" YOUR-PRACTICE-CONTEXT"
+      ],
+      "verify": [
+        "[[ $kz_context == YOUR-PRACTICE-CONTEXT && $(kubectl config current-context) == \"$kz_context\" ]] && kubectl config get-contexts",
+        "set -o pipefail; kubectl version -o json | jq -e '{client:.clientVersion.gitVersion, server:.serverVersion.gitVersion, kustomize:.kustomizeVersion} | ., (.server == \"v1.37.0\")'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Підготовка",
+      "line": 712,
+      "lang": "bash",
+      "sha256": "a071d69653aee4f27bdce0aa6297df836cc6f5d09d75e3e3b0c5f16a2086e478",
+      "statements": 7,
+      "run": "required",
+      "expect_output": ["kube-system", "default"],
+      "verify": [
+        "[[ -s $kz_config && $kz_config == \"$kz_tmp/config\" && $(stat -c %a \"$kz_tmp\") == 700 && $(kz_kubectl config current-context) == \"$kz_context\" ]]",
+        "port=$(docker port \"ckad23-uk-$$-control-plane\" 6443/tcp) && [[ $port == 127.0.0.1:* && $(kz_kubectl config view -o jsonpath='{.clusters[0].cluster.server}') == \"https://$port\" ]] && grep -Fx \"https://$port\" \"$__lp_out/b2s7.stdout\"",
+        "uid=$(kubectl get ns kube-system -o jsonpath='{.metadata.uid}') && [[ -n $uid && $(kz_kubectl get ns kube-system -o jsonpath='{.metadata.uid}') == \"$uid\" ]] && echo \"kube-system UID $uid\""
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Частина 1: Створення бази",
+      "line": 756,
+      "lang": "bash",
+      "sha256": "0a0e4b804477ae18f09d32617ab860133fe5ed0290a9cb7997887b78eafe4747",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(kubectl kustomize base/) && echo \"$out\" && [[ $out == *'kind: Deployment'* && $out == *'kind: Service'* && $out == *'image: nginx:1.20'* && $(grep -cE '^ +app: web$' <<<\"$out\") == 3 && $(grep -c '^  name: web-app$' <<<\"$out\") == 2 ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Частина 2: Створення накладки Dev",
+      "line": 810,
+      "lang": "bash",
+      "sha256": "bc54d1e0754ac233e1e31ed45bf3a668128fbb4edcae662972d19201ebbee9b1",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(kubectl kustomize overlays/dev/) && echo \"$out\" && [[ $(grep -c '^  namespace: development$' <<<\"$out\") == 3 && $(grep -c '^  name: dev-web-app$' <<<\"$out\") == 2 && $out == *'image: nginx:1.21'* && $out == *'replicas: 1'* ]] && grep -Ex '  name: dev-app-config-[a-z0-9]{10}' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Частина 3: Створення накладки Prod",
+      "line": 839,
+      "lang": "bash",
+      "sha256": "c7e9c74ee303b490cbd1c69725a840b016514212a7e410a2bbe3ad067da0bf84",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(kubectl kustomize overlays/prod/) && echo \"$out\" && [[ $(grep -c '^  namespace: production$' <<<\"$out\") == 3 && $(grep -c '^  name: prod-web-app$' <<<\"$out\") == 2 && $out == *'image: nginx:1.22'* && $out == *'replicas: 3'* ]] && grep -Ex '  name: prod-app-config-[a-z0-9]{10}' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Частина 4: Попередній перегляд і застосування",
+      "line": 877,
+      "lang": "bash",
+      "sha256": "4a98779ad1f274443b9987f356dea5a89076189079ca7c27410284b11eafafdb",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "set -o pipefail; kz_kubectl get --raw /api/v1/namespaces | jq -er 'select(all(.items[]; .metadata.name != \"development\" and .metadata.name != \"production\")) | .metadata.resourceVersion'"
+      ],
+      "expect_output": ["configmap/dev-app-config-", "service/dev-web-app created", "deployment.apps/dev-web-app created", "deployment \"dev-web-app\" successfully rolled out", "replicaset.apps/dev-web-app-", "pod/dev-web-app-"],
+      "verify": [
+        "awk '$1 ~ /^pod\\/dev-web-app-/ && $2==\"1/1\" && $3==\"Running\" {ok=1} END{exit !ok}' \"$__lp_out/b6s1.stdout\"",
+        "set -o pipefail; rv=$(<\"$__lp_out/b6p1.stdout\") && [[ -n $rv ]] && kz_kubectl get --raw \"/api/v1/namespaces?watch=true&resourceVersion=$rv&fieldSelector=metadata.name%3Ddevelopment&timeoutSeconds=2\" | jq -se '[.[] | select(.type == \"ADDED\" or .type == \"DELETED\") | {type, name:.object.metadata.name, uid:.object.metadata.uid}] | ., (map(.type) == [\"ADDED\",\"DELETED\"] and all(.name == \"development\") and (.[0].uid | length) > 0 and .[0].uid == .[1].uid)'",
+        "left=$(kz_kubectl get ns development production --ignore-not-found -o name) && [[ -z $left && -z $kz_id ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Вправа 1: Базова Kustomization (Ціль: 3 хвилини)",
+      "line": 927,
+      "lang": "bash",
+      "sha256": "7a93d267f858c16b28a40cee29419fec729b71a14052e828829757dd78a1d2dd",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "set -o pipefail; kz_kubectl get --raw /apis/apps/v1/namespaces/default/deployments | jq -er 'select(.items == []) | .metadata.resourceVersion'"
+      ],
+      "expect_output": ["environment: test", "deployment \"nginx\" successfully rolled out", "deployment.apps/nginx", "pod/nginx-"],
+      "verify": [
+        "awk '$1 ~ /^pod\\/nginx-/ && $2==\"1/1\" && $3==\"Running\" {ok=1} END{exit !ok}' \"$__lp_out/b7s1.stdout\"",
+        "set -o pipefail; rv=$(<\"$__lp_out/b7p1.stdout\") && [[ -n $rv ]] && kz_kubectl get --raw \"/apis/apps/v1/namespaces/default/deployments?watch=true&resourceVersion=$rv&fieldSelector=metadata.name%3Dnginx&timeoutSeconds=2\" | jq -se '[.[] | select(.type == \"ADDED\" or .type == \"DELETED\") | {type, name:.object.metadata.name, uid:.object.metadata.uid}] | ., (map(.type) == [\"ADDED\",\"DELETED\"] and all(.name == \"nginx\") and (.[0].uid | length) > 0 and .[0].uid == .[1].uid)'",
+        "[[ -z $kz_id ]] && kz_kubectl wait --for=delete rs,pod -n default -l environment=test --timeout=90s && left=$(kz_kubectl get deploy,rs,pod -n default -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Вправа 1: Базова Kustomization (Ціль: 3 хвилини)",
+      "line": 983,
+      "lang": "bash",
+      "sha256": "c38a12b23a71eb44bda36299369009087ca1367478306dfc9851fcc9a98def62",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ $PWD == /tmp && ! -v kz_config && ! -v kz_tmp && -n $kz_dir && -n $kz_drill && ! -e $kz_dir && ! -e $kz_drill && ! -e ${kz_dir%/*} ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Вправа 2: Перевизначення образу (Ціль: 2 хвилини)",
+      "line": 989,
+      "lang": "bash",
+      "sha256": "a8c5ceac2406a6e7b10fda3020cfa6293b7fbdf99ef1b73c2dede688a66adbec",
+      "statements": 2,
+      "run": "required",
+      "expect_output": ["image: nginx:1.22"],
+      "verify": [
+        "[[ $PWD == /tmp && ! -v ckad23_drill ]] && ! compgen -G \"/tmp/ckad23.$$.*\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Вправа 3: Генератор ConfigMap (Ціль: 3 хвилини)",
+      "line": 1036,
+      "lang": "bash",
+      "sha256": "c0a402dde55d53ae437520b14f6b9c06a5d9bc7db8096793e2cc5ca0d851a19a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": ["kind: ConfigMap", "DATABASE_URL: postgres://localhost", "LOG_LEVEL: debug", "configMapRef:"],
+      "verify": [
+        "awk '$1==\"name:\" && length($2)==21 && $2 ~ /^app-config-[a-z0-9]+$/ {names[$2]++; n++} END{exit !(n==2 && length(names)==1)}' \"$__lp_out/b10s2.stdout\"",
+        "[[ $PWD == /tmp && ! -v ckad23_drill ]] && ! compgen -G \"/tmp/ckad23.$$.*\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Вправа 4: Патчі (Ціль: 4 хвилини)",
+      "line": 1088,
+      "lang": "bash",
+      "sha256": "3dec5e622ee80f946195a242f4df87995d1fc3d360cef7a425979ca47f00ca69",
+      "statements": 2,
+      "run": "required",
+      "expect_output": ["name: web", "replicas: 3", "limits:", "memory: 128Mi", "cpu: 100m"],
+      "verify": [
+        "[[ $PWD == /tmp && ! -v ckad23_drill ]] && ! compgen -G \"/tmp/ckad23.$$.*\""
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Вправа 5: Префікс імені та простір імен (Ціль: 2 хвилини)",
+      "line": 1149,
+      "lang": "bash",
+      "sha256": "84675fac47e7d3d6e987a2f251dbd443faa72707ca560c7f5cca4f5ed4303827",
+      "statements": 2,
+      "run": "required",
+      "expect_output": ["name: staging-app", "namespace: staging"],
+      "verify": [
+        "[[ $(grep -cE '^ +env: staging$' \"$__lp_out/b12s2.stdout\") == 3 ]]",
+        "[[ $PWD == /tmp && ! -v ckad23_drill ]] && ! compgen -G \"/tmp/ckad23.$$.*\""
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Вправа 6: Повний сценарій накладки (Ціль: 6 хвилин)",
+      "line": 1200,
+      "lang": "bash",
+      "sha256": "602b4facaecbc1695f4c8bed7005de79c11a3070d6a1e2ba4f5d285e6086ddb9",
+      "statements": 2,
+      "run": "required",
+      "expect_output": ["=== DEV ===", "name: dev-api", "namespace: dev", "image: my-api:dev-latest", "replicas: 1", "=== PROD ===", "name: prod-api", "namespace: prod", "image: my-api:v1.0.0", "replicas: 3"],
+      "verify": [
+        "awk '/^=== DEV ===/{env=\"dev\"} /^=== PROD ===/{env=\"prod\"} /replicas:/ {rep[env]=$2} /image:/ {img[env]=$NF} END{exit !(rep[\"dev\"]==1 && rep[\"prod\"]==3 && img[\"dev\"]==\"my-api:dev-latest\" && img[\"prod\"]==\"my-api:v1.0.0\")}' \"$__lp_out/b13s2.stdout\"",
+        "[[ $PWD == /tmp && ! -v ckad23_drill ]] && ! compgen -G \"/tmp/ckad23.$$.*\"",
+        "[[ $(kubectl config current-context) == \"$kz_context\" ]] && kubectl config rename-context \"$kz_context\" \"kind-ckad23-uk-$$\" && kind delete cluster --name \"ckad23-uk-$$\"",
+        "nodes=$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=ckad23-uk-$$\") && [[ -z $nodes ]] && contexts=$(kubectl config get-contexts -o name) && ! grep -Fxq -e \"$kz_context\" -e \"kind-ckad23-uk-$$\" <<<\"$contexts\""
+      ]
+    }
+  ]
+}
