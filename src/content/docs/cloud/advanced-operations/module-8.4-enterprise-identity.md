@@ -483,7 +483,7 @@ spec:
       serviceAccountName: data-reader
       containers:
         - name: worker
-          image: gcr.io/team-a-prod/analytics-worker:v1.4.2
+          image: gcr.io/team-a-prod/analytics-worker:v1.4.2  # Example image name
           # No GCP credentials needed - Workload Identity provides them
 EOF
 ```
@@ -959,7 +959,7 @@ spec:
           serviceAccountName: jit-cleanup-sa
           containers:
             - name: cleanup
-              image: bitnami/kubectl:1.35
+              image: alpine/k8s:1.36.8
               command:
                 - /bin/sh
                 - -c

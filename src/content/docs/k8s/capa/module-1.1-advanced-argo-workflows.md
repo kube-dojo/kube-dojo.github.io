@@ -198,7 +198,7 @@ spec:
               dependencies: [extract]
       - name: run-etl
         container:
-          image: etl-runner:v1.35.0
+          image: etl-runner:v1.35.0  # Example image name
           command: [python, run.py]
 ```
 
@@ -345,7 +345,7 @@ Memoization caches step output parameters in a ConfigMap. If inputs match an exi
   inputs:
     parameters: [{name: dataset}, {name: version}]
   container:
-    image: processor:v1.35.0
+    image: processor:v1.35.0  # Example image name
     command: [python, process.py]
   outputs:
     parameters:
@@ -390,7 +390,7 @@ Only `exit` is a reserved hook name that fires unconditionally as an exit handle
       template: log-completion
       expression: "steps['deploy'].status == 'Failed'"  # Conditional hook
   container:
-    image: bitnami/kubectl:1.35
+    image: alpine/k8s:1.36.8
     command: [kubectl, apply, -f, /manifests/]
 ```
 
@@ -423,7 +423,7 @@ Lock down your containers with strict security contexts so the executor and task
     runAsUser: 1000
     runAsNonRoot: true
   container:
-    image: my-app:v1.35.0
+    image: my-app:v1.35.0  # Example image name
     securityContext:
       allowPrivilegeEscalation: false
       readOnlyRootFilesystem: true

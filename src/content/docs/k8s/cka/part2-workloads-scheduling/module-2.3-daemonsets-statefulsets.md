@@ -5,10 +5,6 @@ revision_pending: false
 sidebar:
   order: 4
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 
 > **Complexity**: `[MEDIUM]` - Specialized workload patterns
 >
@@ -120,9 +116,10 @@ spec:
 
 The `hostPath` volume in this example is not decorative; it explains why a DaemonSet is useful for this workload. The pod needs the `/var/log` directory from the node where it is running, and each node has its own local view of that path. A Deployment could accidentally concentrate replicas on a smaller set of nodes and leave other nodes uncollected. The DaemonSet makes the local-node relationship explicit. The image tag `fluent/fluentd:v1.20.1-debian-1.3` was the current Fluentd Debian release on Docker Hub when this lesson was checked; it is a Fluentd version, not a Kubernetes version.
 
+This preview creates no DaemonSet. The queries below require an existing one.
+
 ```bash
-unset fluentd_created
-if kubectl create -f fluentd-daemonset.yaml; then fluentd_created=yes; fi
+kubectl create --dry-run=client -f fluentd-daemonset.yaml -o name
 ```
 
 ```bash
@@ -143,7 +140,7 @@ kubectl get pods -l app=fluentd -o wide
 
 ```bash
 # Delete DaemonSet
-if [[ ${fluentd_created:-} == yes ]]; then kubectl delete ds fluentd && unset fluentd_created; fi
+# kubectl delete ds YOUR_DAEMONSET
 ```
 
 The `-o wide` view matters more for DaemonSets than it does for many stateless Deployments because the node column tells you whether coverage matches expectation. If the DaemonSet's DESIRED count is lower than the cluster node count, that is not automatically a bug. It means some nodes are not eligible: a `nodeSelector` or node affinity excludes them, or they carry a taint the pod does not tolerate. A good DaemonSet diagnosis reads the controller status together with node labels, taints, and pod scheduling events.
@@ -208,7 +205,7 @@ The selector above is deliberately simple because `nodeSelector` is easy to reas
 
 ```bash
 # Label a node
-kubectl label node worker-1 disk=ssd
+# kubectl label node YOUR_WORKER disk=ssd
 ```
 
 ```bash
@@ -535,7 +532,7 @@ kubectl describe sts web
 
 ```bash
 # Scale
-kubectl scale sts web --replicas=5
+# kubectl scale sts YOUR_STATEFULSET --replicas=5
 ```
 
 ```bash
@@ -555,12 +552,12 @@ kubectl get pvc
 
 ```bash
 # Only for your own web StatefulSet. Deletion removes its pods.
-kubectl delete sts web
+# kubectl delete sts YOUR_STATEFULSET
 ```
 
 ```bash
 # Confirm ownership first. Deleting these claims can destroy stored data.
-kubectl delete pvc data-web-0 data-web-1 data-web-2
+# kubectl delete pvc YOUR_CLAIM
 ```
 
 ### Headless Service DNS
@@ -1471,6 +1468,7 @@ Failure layer: confusing controller deletion with persistent claim deletion. Nex
 
 ## Sources
 
+- [kubectl create](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/) — client-side preview with `--dry-run=client`.
 Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-03 against the kubernetes.io pages of that date (which served the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source and says so. kind behaviour was checked against the kind v0.33.0 release notes and source, and the image tags and digests against Docker Hub and registry.k8s.io, on the same date. The 1.38 Recreate change was checked on 2026-12-22 and the partition budget on 2026-12-26 against the v1.38.0 source tag and the 1.38 changelog. <!-- exam-version-literal: historical 1.35 1.37 1.38 -->
 
 - [DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/) — pods on all or selected nodes, the `matchFields` node affinity on `metadata.name` the controller sets and the default scheduler binding the pod, the table of tolerations the controller adds (including `network-unavailable` only for host-network pods), and the example toleration for control plane nodes.

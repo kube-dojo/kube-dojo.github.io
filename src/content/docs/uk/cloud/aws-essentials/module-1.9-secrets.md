@@ -6,10 +6,6 @@ sidebar:
 en_commit: a4a4935b266ce46eefb0682ff97beb7279f2f869
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 **Складність:** `[MEDIUM]` | **Час на виконання:** 1.5 години | **Трек:** Основи AWS DevOps
 
 ## Передумови
@@ -60,24 +56,24 @@ Parameter Store — це "швейцарський ніж" для зберіга
 
 ### Ієрархічне іменування
 
-Найкраща практика — структурувати параметри як файлову систему:
+Найкраща практика — структурувати параметри як файлову систему. У прикладах до вправи `--generate-cli-skeleton output` показує зразок відповіді без запиту до AWS.
 
 ```bash
 # Створення параметра
-aws ssm put-parameter \
+aws ssm put-parameter --generate-cli-skeleton output \
   --name "/myapp/prod/db/host" \
   --value "db.production.internal" \
   --type String
 
 # Створення секретного параметра
-aws ssm put-parameter \
+aws ssm put-parameter --generate-cli-skeleton output \
   --name "/myapp/prod/db/password" \
   --value "SuperSecret123" \
   --type SecureString \
   --key-id alias/aws/ssm
 
 # Отримання всіх параметрів за шляхом
-aws ssm get-parameters-by-path \
+aws ssm get-parameters-by-path --generate-cli-skeleton output \
   --path "/myapp/prod/" \
   --recursive \
   --with-decryption
@@ -96,7 +92,7 @@ Secrets Manager схожий на Parameter Store, але він має одну
 
 ```bash
 # Створення секрету (JSON формат)
-aws secretsmanager create-secret \
+aws secretsmanager create-secret --generate-cli-skeleton output \
   --name "myapp/prod/db-creds" \
   --secret-string '{"user":"admin","pass":"complex-password"}'
 ```
@@ -137,17 +133,26 @@ aws secretsmanager create-secret \
 
 ## Практична вправа: Створення та читання секрету
 
-1. **Створіть секрет** у Secrets Manager через CLI:
+Відкрийте для вправи новий термінал Bash і закрийте його після очищення. Якщо бачите `secretlab: command not found`, у цьому терміналі підготовка не завершилася. Зупиніться після першої помилки.
+
+1. **Створіть секрет** із навчальним значенням. Функція `secretlab` використовує повний ARN, який повертає `create-secret`.
    ```bash
-   aws secretsmanager create-secret --name "dojo/lab-secret" --secret-string "MySecretValue"
+   unset -f secretlab &&
+   dojo_name="dojo/lab-secret-$RANDOM-$RANDOM" &&
+   echo "Secret name: $dojo_name" &&
+   dojo_arn=$(aws secretsmanager create-secret \
+     --name "${dojo_name:?}" --secret-string "MySecretValue" \
+     --query ARN --output text) &&
+   [[ $dojo_arn == arn:*:secretsmanager:*:*:secret:"$dojo_name"-?????? ]] &&
+   secretlab() { aws secretsmanager "$@" --secret-id "$dojo_arn"; }
    ```
-2. **Спробуйте прочитати** його:
+2. **Прочитайте значення**. Очікуваний результат — `MySecretValue`.
    ```bash
-   aws secretsmanager get-secret-value --secret-id "dojo/lab-secret"
+   secretlab get-secret-value --query SecretString --output text
    ```
-3. **Видаліть секрет** (зверніть увагу, що AWS за замовчуванням видаляє їх через 7-30 днів, використовуйте `--force-delete-without-recovery` тільки для тестів):
+3. **Заплануйте видалення**. Перевірте дату в полі `DeletionDate`. На відновлення секрету ви матимете сім днів.
    ```bash
-   aws secretsmanager delete-secret --secret-id "dojo/lab-secret" --force-delete-without-recovery
+   secretlab delete-secret --recovery-window-in-days 7 && unset -f secretlab
    ```
 
 ---

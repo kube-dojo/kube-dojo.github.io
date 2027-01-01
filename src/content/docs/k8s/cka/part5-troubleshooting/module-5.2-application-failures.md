@@ -11,9 +11,6 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
 
 > **Complexity**: `[MEDIUM]` - Most common troubleshooting scenarios
 >
@@ -54,7 +51,7 @@ You should also notice the difference between repair and explanation. Repair get
 
 ## Reading the Pod Startup Path
 
-Outside the guided exercise, Bash blocks and practice drills are reference templates, not a second executed lab. Replace every `<...>` placeholder before use: select a known disposable kubeconfig and context, the intended namespace and object name, and the specific app or init container. Keep the same target in both sides of a pipeline and nested lookups. Commands that change objects require a diagnosed cause; do not run these blocks as a bundle.
+Run [Setup](#setup) first in this Bash session. `cka52` is `kubectl` with the lab’s kubeconfig, context and cache. Use it for repairs. In read-only templates, supply that same kubeconfig and context. Replace placeholders such as `<pod>` or `NAME` with the actual names. Diagnose the fault before choosing a repair.
 
 [Explicit container selection](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/#options) avoids an annotation or first-container default targeting the wrong container. JSONPath examples with `[0]` inspect only the first app container; confirm its name or select the intended container before interpreting the value. Container commands require their binaries in that actual image, including `sh` for shell commands and `cat` for file reads; missing tools are not application-health evidence. Do not install tools automatically as part of diagnosis.
 
@@ -104,7 +101,7 @@ Phase `Pending` is not the same as unscheduled. A Pod's phase stays `Pending` un
 
 ```bash
 # Has the scheduler placed the Pod? (node name, then PodScheduled status)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.nodeName}{"\t"}{.status.conditions[?(@.type=="PodScheduled")].status}{"\n"}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.spec.nodeName}{"\t"}{.status.conditions[?(@.type=="PodScheduled")].status}{"\n"}'
 
 # Check why an unscheduled pod is pending
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep -A 10 Events
@@ -128,14 +125,11 @@ The supporting commands should match the hypothesis produced by Events. If Event
 
 ```bash
 # Check node resources
-kubectl --kubeconfig <kubeconfig> --context <context> describe nodes | grep -A 5 "Allocated resources"
-kubectl --kubeconfig <kubeconfig> --context <context> top nodes
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' describe nodes | grep -A 5 "Allocated resources"
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' top nodes
 
-# Check node taints
-kubectl --kubeconfig <kubeconfig> --context <context> get nodes -o custom-columns='NAME:.metadata.name,TAINTS:.spec.taints[*].key'
-
-# Check node labels (for nodeSelector)
-kubectl --kubeconfig <kubeconfig> --context <context> get nodes --show-labels
+# Check node taints and labels
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' get nodes -o custom-columns='NAME:.metadata.name,TAINTS:.spec.taints[*].key,LABELS:.metadata.labels'
 ```
 
 `ContainerCreating` means the scheduler has already placed the Pod on a node, so the investigation moves from the scheduler to kubelet preparation. At this stage kubelet may be pulling images, mounting volumes, reading ConfigMaps and Secrets, preparing the network namespace, and asking the container runtime to create containers. Logs are often empty here because the main process has not started yet.
@@ -144,7 +138,7 @@ The Pod's `PodReadyToStartContainers` condition, stable since Kubernetes 1.37, s
 
 ```bash
 # Read the sandbox condition and its message
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{range .status.conditions[?(@.type=="PodReadyToStartContainers")]}{.status}{"\t"}{.message}{"\n"}{end}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{range .status.conditions[?(@.type=="PodReadyToStartContainers")]}{.status}{"\t"}{.message}{"\n"}{end}'
 ```
 
 Kubelet preparation failures are often caused by dependencies that look small in YAML but are mandatory at runtime. A single misspelled Secret name can prevent an otherwise perfect image from starting. A PVC that is not bound can block the volume mount. A private image without a usable pull Secret can stop the process before your application code exists. The YAML may be syntactically valid while still describing a workload that cannot be materialized on the node.
@@ -189,7 +183,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get configm
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get secret <name>
 
 # Check PVC status
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pvc
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pvc
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pvc <name>
 ```
 
@@ -228,10 +222,10 @@ Restart behaviour is no longer only a Pod-level choice. With container restart r
 
 ```bash
 # Show the Pod-level policy, then each init and app container's own policy and rules
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.restartPolicy}{"\n"}{range .spec.initContainers[*]}init {.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}{range .spec.containers[*]}app {.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.spec.restartPolicy}{"\n"}{range .spec.initContainers[*]}init {.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}{range .spec.containers[*]}app {.name}{"\t"}{.restartPolicy}{"\t"}{.restartPolicyRules}{"\n"}{end}'
 
 # Shows True while a RestartAllContainers restart is in progress
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.status.conditions[?(@.type=="AllContainersRestarting")].status}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.status.conditions[?(@.type=="AllContainersRestarting")].status}'
 ```
 
 The practical sequence is status, Events, current state, previous logs, and exit code. Status tells you whether a restart loop exists. Events often show probe kills, OOM kills, and image or mount messages. Current state tells you whether the container is waiting, running, or terminated now. Previous logs and `lastState` tell you what happened to the last process instance, which is usually the one that contains the real failure.
@@ -263,10 +257,10 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe po
 # Step 4: Check PREVIOUS container logs (crucial!)
 # For multi-container pods, identify the failing container and specify it with -c
 # kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{range .status.containerStatuses[*]}{.name}{"\t"}{.restartCount}{"\n"}{end}'
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> logs <pod> -c <container> --previous
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' logs '<pod>' -c '<container>' --previous
 
 # Step 5: Check exit code
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
 ```
 
 Exit codes are compact evidence, not proof. The values in the table are common shell and runtime conventions: a process can exit with any code, so a script that runs `exit 137` looks exactly like a SIGKILL. Read the code together with the termination `reason`, the `signal` field when the runtime reports one, the previous logs and the Events. Code `1` usually means the application chose to exit with a generic error, so logs and configuration become important. Code `127` usually means a shell could not find a command; an entrypoint that does not exist in the image can instead fail before any process runs, which the kubelet reports as `RunContainerError` with the runtime's message. Code `137` usually means SIGKILL, which may be an OOM kill or another forced termination, so you must check the termination reason rather than assuming every `137` is a memory leak.
@@ -290,18 +284,36 @@ The budget that ran out is not always the container's own limit. With Pod-level 
 
 The CKA exam usually rewards the direct correction, but production work requires one more question: why was this limit wrong for this workload? A startup spike may call for a higher limit or smaller preload. A true leak may require rollback or code repair. A batch task placed in a request-serving Deployment may need a Job or separate worker. The Kubernetes symptom tells you the enforcement event; it does not automatically choose the long-term capacity design.
 
+Use Bash and `jq` for a running practice Pod with metrics and an OOMKilled last termination for the chosen container. Run [Setup](#setup) first and set `namespace`, `pod` and `container`. From your own Deployment's creation record, enter its name and UID when prompted. Confirm that the Pod budget allows 512Mi. Follow the Pod’s controlling ReplicaSet to that Deployment. The [conditional patch](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/#updates-to-existing-resources) previews raising only that container from 256Mi to 512Mi and stops on a stale read. Review the server’s YAML before applying the change in the lab without `--dry-run=server -o yaml`. Recheck the diagnosis before retrying.
+
 ```bash
+( set -o pipefail
+(( BASH_SUBSHELL )) && : "${CKA52_LAB_DIR:?run Setup first}" && target=(cka52 -n "${namespace:?}")
 # Check for OOMKilled status
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep -i oom
+read -r -p 'Practice Deployment name and UID: ' name expected </dev/tty && [[ -n $name && -n $expected ]] &&
+"${target[@]}" describe pod "${pod:?}" | grep -i oom &&
 
 # Check memory limits: Pod-level first, then each container's own
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}'
+"${target[@]}" get pod "$pod" -o jsonpath='pod {.spec.resources.limits.memory}{"\n"}{range .spec.containers[*]}{.name} {.resources.limits.memory}{"\n"}{end}' &&
 
 # Check actual memory usage (if pod is running)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> top pod <pod>
+"${target[@]}" top pod "$pod" &&
 
 # Fix: Increase memory limit
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch deployment <name> -p '{"spec":{"template":{"spec":{"containers":[{"name":"<container>","resources":{"limits":{"memory":"512Mi"}}}]}}}}'
+owner() { jq -er --arg kind "$1" '.metadata.ownerReferences[] | select(.controller and .kind == $kind) | [.name,.uid] | @tsv'; } &&
+p=$("${target[@]}" get pod "$pod" -o json) && ref=$(owner ReplicaSet <<< "$p") &&
+jq -e --arg c "${container:?}" 'any(.status.containerStatuses[]; .name==$c and .lastState.terminated.reason=="OOMKilled")' <<< "$p" &&
+rs=$("${target[@]}" get rs "${ref%%$'\t'*}" -o json) &&
+rs_id=$(jq -er .metadata.uid <<< "$rs") && [[ -n $rs_id && $rs_id == "${ref#*$'\t'}" ]] &&
+dep=$(owner Deployment <<< "$rs") && [[ $dep == "$name"$'\t'"$expected" ]] &&
+d=$("${target[@]}" get deployment "$name" -o json) &&
+patch=$(jq -e --arg c "${container:?}" --arg id "$expected" '
+  select(.metadata.uid==$id and (.metadata.resourceVersion|length>0)) |
+  select(any(.spec.template.spec.containers[]; .name==$c and .resources.limits.memory=="256Mi")) |
+  {metadata:{uid:$id,resourceVersion:.metadata.resourceVersion},
+   spec:{template:{spec:{containers:[{name:$c,resources:{limits:{memory:"512Mi"}}}]}}}}' <<< "$d") &&
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n "${namespace:?}" patch deployment "$name" --type=strategic -p "$patch" --dry-run=server -o yaml
+)
 ```
 
 For a Pod that a controller owns, the template is the durable fix: a patched Pod is replaced from the old template on its next recreation. A running Pod can also be resized in place through its `resize` subresource (`kubectl patch pod <pod> --subresource resize ...`): stable since Kubernetes 1.35 for container resources, beta and on by default since 1.36 for Pod-level resources (**Kubernetes 1.38 difference:** [Stable](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474)), and stable in 1.37 for init containers. A resize cannot change the Pod's QoS class, so a Guaranteed Pod needs its memory request and limit raised together. <!-- exam-version-literal: historical 1.35 1.36 1.37 1.38 -->
@@ -365,13 +377,13 @@ Image names carry several pieces of meaning at once: registry host, repository p
 
 ```bash
 # Check current image
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.containers[0].image}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.spec.containers[0].image}'
 
 # Fix with set image
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> set image deployment/<name> <container>=<correct-image>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE set image deployment/NAME CONTAINER=CORRECT_IMAGE
 
 # Or edit directly
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> edit deployment <name>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE edit deployment NAME
 ```
 
 Private registry failures require matching the Secret, namespace, ServiceAccount, and Pod template. A Docker registry Secret in the wrong namespace is invisible to the Pod. A Secret that exists but is not referenced through `imagePullSecrets` is also invisible during the pull. Patching the default ServiceAccount can be a good namespace-level fix in a lab, while production teams often make that choice explicitly through workload-specific ServiceAccounts.
@@ -380,24 +392,24 @@ A private image already cached on the node no longer rescues a Pod that lacks va
 
 ```bash
 # Create registry secret
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create secret docker-registry regcred \
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create secret docker-registry regcred \
   --docker-server=registry.example.com \
   --docker-username=user \
   --docker-password=your-registry-password-here \
   --docker-email=user@example.com
 
 # Which pull Secrets do the ServiceAccount and the Deployment's template already name?
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get serviceaccount default -o jsonpath='{.imagePullSecrets[*].name}{"\n"}'
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get deployment <name> -o jsonpath='{.spec.template.spec.imagePullSecrets[*].name}{"\n"}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get serviceaccount default -o jsonpath='{.imagePullSecrets[*].name}{"\n"}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get deployment '<name>' -o jsonpath='{.spec.template.spec.imagePullSecrets[*].name}{"\n"}'
 
 # ServiceAccount already has a list: append, so its entries stay (without a list this fails and changes nothing)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch serviceaccount default --type=json -p '[{"op":"add","path":"/imagePullSecrets/-","value":{"name":"regcred"}}]'
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE patch serviceaccount default --type=json -p '[{"op":"add","path":"/imagePullSecrets/-","value":{"name":"regcred"}}]'
 
 # ServiceAccount has no list yet: add imagePullSecrets with "- name: regcred" in the editor
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> edit serviceaccount default
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE edit serviceaccount default
 
 # Or add to a specific deployment: this list merges by name, so entries in the template stay
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch deployment <name> -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE patch deployment NAME -p '{"spec":{"template":{"spec":{"imagePullSecrets":[{"name":"regcred"}]}}}}'
 ```
 
 Do not patch the ServiceAccount with `-p '{"imagePullSecrets":[{"name":"regcred"}]}'` when it already has a list: that form replaces the whole list, and new Pods lose the other pull Secrets. The Deployment patch has a different trap. A Pod gets the ServiceAccount's pull Secrets only when its own spec names none, so if the template named none before, also name every ServiceAccount pull Secret its images still need.
@@ -406,10 +418,10 @@ Rate limiting is different from a bad image reference because the same image may
 
 ```bash
 # Option 1: Use authenticated pulls
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create secret docker-registry dockerhub \
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create secret docker-registry dockerhub \
   --docker-server=https://index.docker.io/v1/ \
-  --docker-username=<username> \
-  --docker-password=<TOKEN>
+  --docker-username=USERNAME \
+  --docker-password=TOKEN
 
 # Option 2: Use alternative registry (e.g., quay.io, public.ecr.aws)
 # nginx:latest -> public.ecr.aws/nginx/nginx:latest
@@ -436,11 +448,10 @@ The diagnosis begins by reading the Pod spec for declared inputs and then checki
 
 ```bash
 # Check what ConfigMaps/Secrets the pod needs
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 5 "configMap\|secret"
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o yaml | grep -A 5 "configMap\|secret"
 
 # Verify they exist
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get configmap
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get secret
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get configmap,secret
 
 # Check specific one
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe configmap <name>
@@ -452,24 +463,24 @@ Secrets deserve special caution because their presence can satisfy Kubernetes wh
 
 ```bash
 # Create missing ConfigMap
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create configmap <name> --from-literal=key=value
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create configmap NAME --from-literal=key=value
 
 # Create missing Secret
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create secret generic <name> --from-literal=password=your-password-here
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create secret generic NAME --from-literal=password=your-password-here
 
 # If you have the data file
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create configmap <name> --from-file=config.yaml
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create secret generic <name> --from-file=credentials.json
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create configmap NAME --from-file=config.yaml
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create secret generic NAME --from-file=credentials.json
 ```
 
 Wrong keys are subtler than missing objects. A ConfigMap named `app-settings` may exist and still lack the `REDIS_HOST` key that the container expects. If the application reads a mounted file path, logs might show `file not found`. If it reads an environment variable, logs might show a missing variable error and exit code `1`, which means Kubernetes successfully started the process but the application rejected its inputs.
 
 ```bash
 # Check what keys exist in ConfigMap
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get configmap <name> -o yaml
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get configmap '<name>' -o yaml
 
 # Check pod's expected keys
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 10 configMapKeyRef
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o yaml | grep -A 10 configMapKeyRef
 
 # Compare expected vs actual
 ```
@@ -478,10 +489,10 @@ Patching a ConfigMap changes the object, but it does not always update a running
 
 ```bash
 # Add missing key to ConfigMap (other keys stay; an existing key with this name gets the new value)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> patch configmap <name> -p '{"data":{"missing-key":"value"}}'
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE patch configmap NAME -p '{"data":{"missing-key":"value"}}'
 
 # Or edit the live object, which keeps every key you do not touch
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> edit configmap <name>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE edit configmap NAME
 ```
 
 Do not pipe `kubectl create configmap ... --dry-run=client -o yaml` into `kubectl apply` with only the new keys: if the ConfigMap was made with `kubectl apply`, that deletes every previously applied key you did not list. Apply a manifest only when it holds the complete data.
@@ -490,14 +501,14 @@ Environment variable debugging is most useful after the container is running or 
 
 ```bash
 # Check environment variables in running container
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> exec <pod> -c <container> -- env
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' exec '<pod>' -c '<container>' -- env
 
 # Check what's defined in spec
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.spec.containers[0].env[*]}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.spec.containers[0].env[*]}'
 
 # Common issue: ConfigMap key name doesn't match env var name
 # Check with:
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 5 valueFrom
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o yaml | grep -A 5 valueFrom
 ```
 
 ## Tracing Deployment Rollout Failures
@@ -555,11 +566,10 @@ ReplicaSets are valuable because they preserve rollout history in object form. T
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe deployment <name> | grep -A 10 Conditions
 
 # Check new ReplicaSet's pods
-NEW_RS=$(kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get rs -l app=<name> --sort-by='.metadata.creationTimestamp' -o name | tail -1)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe "$NEW_RS"
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE describe "$(cka52 -n NAMESPACE get rs -l app=NAME --sort-by='.metadata.creationTimestamp' -o name | tail -1)"
 
 # Check why pods aren't ready
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pods -l app=<name> -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\tReady="}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pods -l app='<name>' -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\tReady="}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <failing-pod>
 ```
 
@@ -570,10 +580,10 @@ Rollback is a service-restoration tool, not an admission of defeat. If the new r
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout history deployment/<name>
 
 # Rollback to previous version
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout undo deployment/<name>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE rollout undo deployment/NAME
 
 # Rollback to specific revision
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout undo deployment/<name> --to-revision=2
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE rollout undo deployment/NAME --to-revision=2
 
 # Verify rollback
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout status deployment/<name>
@@ -585,18 +595,18 @@ Fix-forward is appropriate when the root cause is obvious and safe to correct, s
 
 ```bash
 # Option 1: Fix the issue and let rollout continue
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> set image deployment/<name> <container>=<fixed-image>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE set image deployment/NAME CONTAINER=FIXED_IMAGE
 
 # Option 2: Rollback
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout undo deployment/<name>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE rollout undo deployment/NAME
 
 # Option 3: Restart (a new rollout that replaces every Pod, same template otherwise)
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout restart deployment/<name>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE rollout restart deployment/NAME
 
 # Option 4: Scale down then up (nuclear option: stops every Pod); note the current count first
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get deployment <name> -o jsonpath='{.spec.replicas}{"\n"}'
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> scale deployment/<name> --replicas=0
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> scale deployment/<name> --replicas=<previous-count>
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get deployment '<name>' -o jsonpath='{.spec.replicas}{"\n"}'
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE scale deployment/NAME --replicas=0
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE scale deployment/NAME --replicas=PREVIOUS_COUNT
 ```
 
 ## Readiness, Liveness, and Probe-Caused Failures
@@ -635,16 +645,16 @@ A bounded inspection recorded on a Kubernetes 1.35 arm64 fixture, before this le
 
 ```bash
 # Is the Pod's address marked ready in its Service's EndpointSlices?
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get endpointslices -l kubernetes.io/service-name=<service> -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{"\tready="}{.conditions.ready}{"\n"}{end}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get endpointslices -l kubernetes.io/service-name='<service>' -o jsonpath='{range .items[*].endpoints[*]}{.targetRef.name}{"\tready="}{.conditions.ready}{"\n"}{end}'
 
 # Check probe configuration
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 10 "livenessProbe\|readinessProbe"
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o yaml | grep -A 10 "livenessProbe\|readinessProbe"
 
 # Check for probe failures in events
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep -i "unhealthy\|probe"
 
 # Supplementary local checks; require tools in the selected container
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> exec <pod> -c <container> -- curl -sf "<scheme>://127.0.0.1:<port><path>"
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' exec '<pod>' -c '<container>' -- curl -sf "<scheme>://127.0.0.1:<port><path>"
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> exec <pod> -c <container> -- cat <configured-file-path>
 ```
 
@@ -799,6 +809,7 @@ The crash and OOM comparisons create separately named corrected Pods and retain 
 The lab runs on a dedicated kind cluster that you create for this run and delete at the end, so the scenarios and their cleanups touch only what this run created. You need Bash, `jq`, `kind` with a container engine it supports, such as a running Docker, and a `kubectl` client from 1.36, 1.37 or 1.38. kubectl is supported within one minor version of the API server, and the cluster runs Kubernetes 1.37 from the kind node image this lesson pins, `kindest/node:v1.37.0`. The image is pinned by its `@sha256` digest as well as its tag, because the kind v0.33.0 release notes, which publish that digest, say you must use the digest to guarantee an image built for that release. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 ```bash
+cka52() { command kubectl --kubeconfig "${CKA52_LAB_DIR:?run Setup first}/kubeconfig" --cache-dir "$CKA52_LAB_DIR/cache" --context "kind-${CKA52_LAB_CLUSTER:?run Setup first}" "$@"; }
 # Refuse a second Setup while an earlier run is still recorded in this shell
 [[ -z ${CKA52_LAB_DIR:-} && -z ${_APP_LAB_NS+x} && -z ${_APP_LAB_RECEIPT+x} ]] ||
   { echo 'An earlier lab run is still recorded in this shell; remove it first.' >&2; false; } &&
@@ -811,7 +822,7 @@ The lab runs on a dedicated kind cluster that you create for this run and delete
   CKA52_LAB_CLUSTER=cka52-$(printf %s "${CKA52_LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
   printf '%s\n' "$CKA52_LAB_DOCKER_ID" > "$CKA52_LAB_DIR/docker-id" &&
   printf 'CKA52_LAB_DIR=%s\nCKA52_LAB_CLUSTER=%s\nCKA52_LAB_DOCKER_ID=%s\n' "$CKA52_LAB_DIR" "$CKA52_LAB_CLUSTER" "$CKA52_LAB_DOCKER_ID" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$CKA52_LAB_CLUSTER" --kubeconfig "$CKA52_LAB_DIR/kubeconfig" \
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${CKA52_LAB_CLUSTER:?run Setup first}" --kubeconfig "${CKA52_LAB_DIR:?run Setup first}/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
   CKA52_LAB_CREATED=$CKA52_LAB_CLUSTER &&
   CKA52_LAB_UID=$(kubectl --kubeconfig "$CKA52_LAB_DIR/kubeconfig" --cache-dir "$CKA52_LAB_DIR/cache" \
@@ -830,7 +841,7 @@ The lab runs on a dedicated kind cluster that you create for this run and delete
   printf 'Lab cluster ready: context %s, kube-system UID %s\n' "$APP_LAB_CONTEXT" "$APP_LAB_CLUSTER_UID"
 ```
 
-The first line refuses to start while this shell still records an earlier run, either this block's directory or the helpers' namespace state, so a second Setup can never mix its values with a first run's. Remove the earlier run first. Before it makes the directory, the block records the ID of the Docker daemon that answered, and stops if Docker reports none, so the cluster removal at the end can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Keep the `CKA52_LAB_DIR=...`, `CKA52_LAB_CLUSTER=...` and `CKA52_LAB_DOCKER_ID=...` lines the block prints. `mktemp -d` creates a new, empty directory that only your user can read, with the template's trailing `X`s replaced by random letters and digits, for example `/tmp/cka52-lab.Ab3dE5fG`. `CKA52_LAB_CLUSTER` lowercases that suffix into a cluster name such as `cka52-ab3de5fg`, which matches kind's cluster-name rule (`^[a-z0-9.-]+$`), so each run gets its own name. `KIND_EXPERIMENTAL_PROVIDER=docker` makes kind use its Docker provider whatever your shell sets, and the cleanup uses the same provider. `--kubeconfig` makes kind write this cluster's credentials to a file inside the new directory, and every later command in the exercise passes that file explicitly. Every `kubectl` call also passes `--cache-dir` naming a `cache` directory beside that file, inside the run directory, so discovery and HTTP caches for this cluster never land in `~/.kube/cache`. Your own `KUBECONFIG`, its clusters and your own `kubectl` cache are left alone. kind names the context `kind-` followed by the cluster name. kind refuses a name that already has nodes, so `CKA52_LAB_CREATED`, which is set only after `kind create cluster` succeeds, is this run's proof that it created the cluster; `CKA52_LAB_UID` records the new cluster's `kube-system` UID right after that. The `jq` check stops the chain unless the server reports Kubernetes 1.37 and your client is 1.36, 1.37 or 1.38. The `&&` chain stops at the first command that fails, and the last line prints the context and UID only when every step succeeded. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+After defining `cka52`, the block refuses to start while this shell still records an earlier run, either this block's directory or the helpers' namespace state, so a second Setup can never mix its values with a first run's. Remove the earlier run first. Before it makes the directory, the block records the ID of the Docker daemon that answered, and stops if Docker reports none, so the cluster removal at the end can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Keep the `CKA52_LAB_DIR=...`, `CKA52_LAB_CLUSTER=...` and `CKA52_LAB_DOCKER_ID=...` lines the block prints. `mktemp -d` creates a new, empty directory that only your user can read, with the template's trailing `X`s replaced by random letters and digits, for example `/tmp/cka52-lab.Ab3dE5fG`. `CKA52_LAB_CLUSTER` lowercases that suffix into a cluster name such as `cka52-ab3de5fg`, which matches kind's cluster-name rule (`^[a-z0-9.-]+$`), so each run gets its own name. `KIND_EXPERIMENTAL_PROVIDER=docker` makes kind use its Docker provider whatever your shell sets, and the cleanup uses the same provider. `--kubeconfig` makes kind write this cluster's credentials to a file inside the new directory, and every later command in the exercise passes that file explicitly. Every `kubectl` call also passes `--cache-dir` naming a `cache` directory beside that file, inside the run directory, so discovery and HTTP caches for this cluster never land in `~/.kube/cache`. Your own `KUBECONFIG`, its clusters and your own `kubectl` cache are left alone. kind names the context `kind-` followed by the cluster name. kind refuses a name that already has nodes, so `CKA52_LAB_CREATED`, which is set only after `kind create cluster` succeeds, is this run's proof that it created the cluster; `CKA52_LAB_UID` records the new cluster's `kube-system` UID right after that. The `jq` check stops the chain unless the server reports Kubernetes 1.37 and your client is 1.36, 1.37 or 1.38. The `&&` chain stops at the first command that fails, and the last line prints the context and UID only when every step succeeded. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 Stop if any step fails, and run the block in "Remove the lab cluster" at the end of this exercise before you start again. That block deletes a cluster only when `CKA52_LAB_CREATED` names it and, when a UID was recorded, the cluster still has that `kube-system` UID. After a failed `kind create cluster`, `CKA52_LAB_CREATED` stays unset, so the block deletes nothing and removes this run's directory: check first that no cluster of this run survived. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: run the block and start again for a new name. For any other creation failure, including one you interrupted, check that `docker info --format '{{.ID}}'` still prints `$CKA52_LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CKA52_LAB_CREATED=$CKA52_LAB_CLUSTER` and then the block, which deletes it. If the listing succeeds and does not show the name, run the block. After a failed version check, the block deletes the cluster this run created; then start again with a client in the supported range.
 
@@ -842,7 +853,7 @@ Scenario 3 retains its separate `KUBEDOJO_LAB_*` inputs, namespace and cleanup. 
 
 ```bash
 _app_lab_base() {
-  command kubectl --kubeconfig="$_APP_LAB_CONFIG" --cache-dir="${_APP_LAB_CONFIG%/*}/cache" \
+  command kubectl --kubeconfig="${_APP_LAB_CONFIG:?run Setup first}" --cache-dir="${_APP_LAB_CONFIG%/*}/cache" \
     --context="$_APP_LAB_CONTEXT" --namespace="${_APP_LAB_NS:-default}" --request-timeout=30s "$@"
 }
 _app_lab_identity() {
@@ -1041,8 +1052,7 @@ rollout_lab_must_fail() {  # usage: rollout_lab_must_fail '<text the error must 
 ```
 
 ```bash
-(
-  set -euo pipefail
+( set -euo pipefail
   : "${KUBEDOJO_LAB_KUBECONFIG:?Set by the lab Setup block}"
   : "${KUBEDOJO_LAB_CONTEXT:?Set a dedicated disposable context}"
   : "${KUBEDOJO_LAB_NAMESPACE:?Set a fresh namespace name}"
@@ -1066,8 +1076,8 @@ rollout_lab_must_fail() {  # usage: rollout_lab_must_fail '<text the error must 
     --arg owner "$KUBEDOJO_LAB_OWNER" \
     --arg context "$KUBEDOJO_LAB_CONTEXT" \
     '{apiVersion:"v1",kind:"Namespace",metadata:{name:$name,labels:{"kubedojo.io/lab-owner":$owner},annotations:{"kubedojo.io/lab-context":$context}}}' |
-    kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --cache-dir "${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" --context "$KUBEDOJO_LAB_CONTEXT" create -f -
-  cat <<EOF | kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --cache-dir "${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" --context "$KUBEDOJO_LAB_CONTEXT" apply -f -
+    kubectl --kubeconfig "${KUBEDOJO_LAB_KUBECONFIG:?run Setup first}" --cache-dir "${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" --context "$KUBEDOJO_LAB_CONTEXT" create -f -
+  cat <<EOF | kubectl --kubeconfig "${KUBEDOJO_LAB_KUBECONFIG:?run Setup first}" --cache-dir "${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" --context "$KUBEDOJO_LAB_CONTEXT" apply -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1168,8 +1178,7 @@ one request, checks them, and sends a DELETE with that UID as a precondition,
 so it can delete only the namespace it checked:
 
 ```bash
-(
-  set -euo pipefail
+( set -euo pipefail
   : "${KUBEDOJO_LAB_KUBECONFIG:?Set by the lab Setup block}"
   : "${KUBEDOJO_LAB_CONTEXT:?Set the dedicated disposable context}"
   : "${KUBEDOJO_LAB_NAMESPACE:?Set the lab namespace}"
@@ -1178,7 +1187,7 @@ so it can delete only the namespace it checked:
     exit 1
   fi
   KUBEDOJO_LAB_OWNER=cka52-2337
-  lab_kubectl() { kubectl --kubeconfig "$KUBEDOJO_LAB_KUBECONFIG" --cache-dir "${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" --context "$KUBEDOJO_LAB_CONTEXT" "$@"; }
+  lab_kubectl() { kubectl --kubeconfig "${KUBEDOJO_LAB_KUBECONFIG:?run Setup first}" --cache-dir "${KUBEDOJO_LAB_KUBECONFIG%/*}/cache" --context "$KUBEDOJO_LAB_CONTEXT" "$@"; }
   if namespace_record=$(lab_kubectl get namespace "$KUBEDOJO_LAB_NAMESPACE" --ignore-not-found -o jsonpath="{.metadata.uid}{\"|\"}{.metadata.labels['kubedojo\.io/lab-owner']}{\"|\"}{.metadata.annotations['kubedojo\.io/lab-context']}"); then :; else
     status=$?
     echo "Namespace lookup failed; refusing cleanup (kubectl status $status)" >&2
@@ -1278,7 +1287,7 @@ app_lab_verify_oom() {
   path='{.metadata.uid}{"|"}{.status.containerStatuses[0].containerID}{"|"}{.status.containerStatuses[0].state.running.startedAt}{"|"}{.status.containerStatuses[0].restartCount}{"|"}{.status.conditions[?(@.type=="Ready")].status}'
   app_lab wait --for=condition=Ready pod/oom-app-fixed --timeout=90s || return
   baseline=$(app_lab get pod oom-app-fixed -o "jsonpath=$path") || return
-  IFS='|' read -r uid container started restarts ready extra <<< "$baseline"
+  [[ -n ${FUNCNAME[0]:-} ]] && IFS='|' read -r uid container started restarts ready extra <<< "$baseline"
   [[ -n $uid && -n $container && -n $started && $restarts == 0 && $ready == True && -z $extra ]] || {
     echo 'Comparison Pod lacks a fresh running, ready container; stop.' >&2; return 1;
   }
@@ -1434,15 +1443,15 @@ Run this last, from the Setup terminal, after both scenario cleanups or whenever
         get namespace kube-system -o jsonpath='{.metadata.uid}') == "$CKA52_LAB_UID" ]] ||
       { echo 'This cluster is not the one this run created; nothing deleted.' >&2; false; }; } &&
     CKA52_LAB_DELETE_SENT=$CKA52_LAB_CLUSTER &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CKA52_LAB_CLUSTER" --kubeconfig "$CKA52_LAB_DIR/kubeconfig" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${CKA52_LAB_CLUSTER:?run Setup first}" --kubeconfig "${CKA52_LAB_DIR:?run Setup first}/kubeconfig" &&
     if ! cka52_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
       echo "Cannot list kind clusters; kept $CKA52_LAB_DIR until deletion of $CKA52_LAB_CLUSTER is confirmed." >&2; false
     fi &&
     { ! grep -qx -- "$CKA52_LAB_CLUSTER" <<<"$cka52_clusters" ||
       { echo "kind still lists $CKA52_LAB_CLUSTER; run this block again." >&2; false; }; }
   fi &&
-  rm -rf "$CKA52_LAB_DIR/cache" &&
-  rm -f "$CKA52_LAB_DIR/kubeconfig" && if ! extra=$(find "$CKA52_LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CKA52_LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$CKA52_LAB_DIR/docker-id" && rmdir -- "$CKA52_LAB_DIR"; then true; else printf '%s\n' "$recorded" > "$CKA52_LAB_DIR/docker-id"; false; fi &&
+  rm -rf "${CKA52_LAB_DIR:?run Setup first}/cache" &&
+  rm -f "${CKA52_LAB_DIR:?run Setup first}/kubeconfig" && if ! extra=$(find "$CKA52_LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $CKA52_LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "${CKA52_LAB_DIR:?run Setup first}/docker-id" && rmdir -- "$CKA52_LAB_DIR"; then true; else printf '%s\n' "$recorded" > "${CKA52_LAB_DIR:?run Setup first}/docker-id"; false; fi &&
   unset CKA52_LAB_DIR CKA52_LAB_CLUSTER CKA52_LAB_CREATED CKA52_LAB_UID CKA52_LAB_DELETE_SENT CKA52_LAB_DOCKER_ID cka52_daemon \
     APP_LAB_KUBECONFIG APP_LAB_CONTEXT APP_LAB_CLUSTER_UID \
     KUBEDOJO_LAB_KUBECONFIG KUBEDOJO_LAB_CONTEXT KUBEDOJO_LAB_NAMESPACE KUBEDOJO_LAB_NS_UID \
@@ -1454,27 +1463,27 @@ The first line stops the block before anything is deleted if any of its three va
 
 ### Practice Drills
 
-These optional drills use the same reference-template targeting rules; substitute the placeholders before considering any command. They are not lab steps and name no environment of their own; to practise them on the lab cluster before you remove it, use `--kubeconfig "$CKA52_LAB_DIR/kubeconfig" --cache-dir "$CKA52_LAB_DIR/cache" --context "kind-$CKA52_LAB_CLUSTER"` and the namespace that Setup or Scenario 3 created. Treat them as timed recall only after you understand the evidence path, because speed without diagnosis can make you confidently wrong. The goal is to make the correct next command feel automatic once the Pod phase and Events have pointed you in the right direction.
+Use the same [Setup](#setup) terminal before removing the lab cluster. Substitute the namespace from Setup or Scenario 3 and the names of its objects. Time the drills once you know what each observation proves.
 
 ### Drill 1: Quick Pod Status (30 sec)
 
 ```bash
 # Task: Show Pods whose first app container has restart count > 0
-kubectl --kubeconfig <kubeconfig> --context <context> get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,RESTARTS:.status.containerStatuses[0].restartCount' | awk 'NR > 1 && $3 ~ /^[0-9]+$/ && $3 > 0'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,RESTARTS:.status.containerStatuses[0].restartCount' | awk 'NR > 1 && $3 ~ /^[0-9]+$/ && $3 > 0'
 ```
 
 ### Drill 2: Previous Logs (30 sec)
 
 ```bash
 # Task: Get last 50 lines from previous container instance
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> logs <pod> -c <container> --previous --tail=50
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' logs '<pod>' -c '<container>' --previous --tail=50
 ```
 
 ### Drill 3: Exit Code Check (1 min)
 
 ```bash
 # Task: Get exit code from crashed container
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
 # Or from describe:
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe pod <pod> | grep "Exit Code"
 ```
@@ -1483,30 +1492,30 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> describe po
 
 ```bash
 # Task: Update image in deployment
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> set image deployment/<name> <container>=<new-image>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE set image deployment/NAME CONTAINER=NEW_IMAGE
 ```
 
 ### Drill 5: Create Missing ConfigMap (1 min)
 
 ```bash
 # Task: Create ConfigMap from literal
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create configmap <name> --from-literal=key=value
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create configmap NAME --from-literal=key=value
 # From file
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> create configmap <name> --from-file=<filename>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE create configmap NAME --from-file=FILENAME
 ```
 
 ### Drill 6: Environment Variable Debug (1 min)
 
 ```bash
 # Task: Check all env vars in running container
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> exec <pod> -c <container> -- env | sort
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' exec '<pod>' -c '<container>' -- env | sort
 ```
 
 ### Drill 7: Rollback Deployment (1 min)
 
 ```bash
 # Task: Rollback to previous version
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout undo deployment/<name>
+: "${CKA52_LAB_DIR:?run Setup first}" && cka52 -n NAMESPACE rollout undo deployment/NAME
 kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout status deployment/<name>
 ```
 
@@ -1514,8 +1523,7 @@ kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> rollout sta
 
 ```bash
 # Task: View probe configuration
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 15 livenessProbe
-kubectl --kubeconfig <kubeconfig> --context <context> -n <namespace> get pod <pod> -o yaml | grep -A 15 readinessProbe
+kubectl --kubeconfig '<kubeconfig>' --context '<context>' -n '<namespace>' get pod '<pod>' -o yaml | grep -A 15 -E 'livenessProbe|readinessProbe'
 ```
 
 ## Learner check

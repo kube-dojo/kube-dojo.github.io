@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "4c5735be6ac9887edf26bb81472d26aae262036dcdba3a8f2361408655715d70",
+  "page_sha256": "2af65882136dfce60a0da68cd8425b80cd80978a71109fb336d56959af57a161",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 813,
       "lang": "bash",
-      "sha256": "1566904f14519edb5c5c30fa758d9da7909f4fd7dc810f7df5c9713770c4dd50",
+      "sha256": "32549a5ee68e340d21f94819d9567aa4422d8f8ee44eae069baf53979d7012c8",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -27,26 +27,8 @@
     },
     {
       "n": 2,
-      "heading": "Setup",
-      "line": 865,
-      "lang": "bash",
-      "sha256": "c13bc056de959c16be1ea85d93c41928b6f1e69d4f8926b5df533b1eeacdb184",
-      "run": "skip",
-      "reason": "This command removes the run directory after kind reports that nodes already exist for this name. A successful Setup must not run it, because it would delete the live lab directory. The recovery stub proves the empty-directory removal and the non-empty write-back."
-    },
-    {
-      "n": 3,
-      "heading": "Setup",
-      "line": 873,
-      "lang": "bash",
-      "sha256": "763528a82bc51128977f2739693eb636a6975047f8114bb8802f969a4d1d9a81",
-      "run": "skip",
-      "reason": "This command removes the run directory when cluster creation failed and kind does not list the name. A successful Setup must not run it. The recovery stub proves the kubeconfig removal and the non-empty write-back."
-    },
-    {
-      "n": 4,
       "heading": "Task 1: Map the Control Plane from the API and from the Node",
-      "line": 885,
+      "line": 883,
       "lang": "bash",
       "sha256": "3149144c302f1fe376321d24baf1426cc4b2b040834dbc9fbd3dbbeca01c5754",
       "statements": 7,
@@ -69,9 +51,9 @@
       ]
     },
     {
-      "n": 5,
+      "n": 3,
       "heading": "Task 2: Read Health and Leadership",
-      "line": 920,
+      "line": 918,
       "lang": "bash",
       "sha256": "d66700ea48ae91afb059759e3d343cb88c887ced0e250aae2acc8946e9ba3edc",
       "statements": 10,
@@ -87,9 +69,9 @@
       ]
     },
     {
-      "n": 6,
+      "n": 4,
       "heading": "Task 3: Read Versions from the Artifacts",
-      "line": 955,
+      "line": 953,
       "lang": "bash",
       "sha256": "6f7ee036311ab70ef191c7bcf0bd67fa4d42d93c452b0efe525b69132deae037",
       "statements": 5,
@@ -108,12 +90,12 @@
       ]
     },
     {
-      "n": 7,
+      "n": 5,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 971,
+      "line": 969,
       "lang": "bash",
-      "sha256": "9c801b9185cc7d9bacd991aff1031c44062a30af37a27eacb9a692ec04adb022",
-      "statements": 3,
+      "sha256": "18fa4a567f157a187c3da74b85f9fd7003826bd819f75e4e42174410ec559f02",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "namespace/cplab-work created",
@@ -127,9 +109,9 @@
       ]
     },
     {
-      "n": 8,
+      "n": 6,
       "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 988,
+      "line": 986,
       "lang": "bash",
       "sha256": "ec396d4981b74ad41d4d20b0ef87cf222689cd440cfddca523276adcb81b4a4e",
       "statements": 1,
@@ -144,9 +126,9 @@
       ]
     },
     {
-      "n": 9,
+      "n": 7,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1012,
+      "line": 1010,
       "lang": "bash",
       "sha256": "73cf2e4de88dfa0660e304e7c098153495688a6037bfe04eb21eb8000c8bf729",
       "statements": 1,
@@ -162,9 +144,9 @@
       ]
     },
     {
-      "n": 10,
+      "n": 8,
       "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1027,
+      "line": 1025,
       "lang": "bash",
       "sha256": "21e0e4dd34bfe172190bf1f676c6c6bb20e6f9e8e81621dd33cdedd7f1ffc5b5",
       "statements": 1,
@@ -178,12 +160,12 @@
       ]
     },
     {
-      "n": 11,
+      "n": 9,
       "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 1049,
+      "line": 1047,
       "lang": "bash",
-      "sha256": "f92c2cef0be380aaa300fbf5a1096631cedddb905c1e994762ae255a666fd7b0",
-      "statements": 7,
+      "sha256": "4a5e977bc6cbbdb4b8dfe9013c4846f9d2a9a26c3b036f036554df429e3e894b",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "condition met",
@@ -195,11 +177,11 @@
       ]
     },
     {
-      "n": 12,
+      "n": 10,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1076,
+      "line": 1074,
       "lang": "bash",
-      "sha256": "5dd93748f4add64bd1029be2cf3978047b9d7fe237b7c3c79d25141347c258b8",
+      "sha256": "9fe91e3c2f783385a3c697f65157db6fbc50285b3812c1bd43e95a472d094827",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -211,11 +193,11 @@
       ]
     },
     {
-      "n": 13,
+      "n": 11,
       "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1145,
+      "line": 1143,
       "lang": "bash",
-      "sha256": "e8efcab76a716316a14f7d1adff91f31069dfd2362c6685ad64511de8d78c7db",
+      "sha256": "2537b7289449dd3db32fe22ee36cd2de333239ccfec0fd3f3047ebae2c5de013",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -228,83 +210,119 @@
       ]
     },
     {
+      "n": 12,
+      "heading": "Practice Drills",
+      "line": 1211,
+      "lang": "bash",
+      "sha256": "2741a2c24a1e27d6a5f64fee3f6eecb44fd5c6dbbafa13c4e90834664113f13c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/drill-pod created",
+        "Pending"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Practice Drills",
+      "line": 1246,
+      "lang": "bash",
+      "sha256": "4d8dbfa01c136ec1bd2c8dd5f95115a89cab909a87a3d79874fe6ff5991fd1f5",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/drill-pod condition met",
+        "Running",
+        "deleted"
+      ]
+    },
+    {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1215,
+      "line": 1270,
       "lang": "bash",
-      "sha256": "b9fb45d3cec0187b4ac54809c2888eea9b8cc5d262535736cf9c6447ca5b7ee3",
-      "run": "skip",
-      "reason": "Drill 2's setup is the kubeadm form: sudo on the control plane node and the default kubectl. It is not this kind exercise, and Task 4 already moves the scheduler manifest on the lab cluster."
+      "sha256": "4160e9dd4f75db63074b1360f000c744d6577c8d43c7c85d960ded199f822eb1",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/drill-deploy created",
+        "0/3"
+      ]
     },
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1266,
+      "line": 1303,
       "lang": "bash",
-      "sha256": "ab82a1f90be2c43f6907c4315618b558c932d7d5de6a9d51f647d25b2ed6bb8a",
-      "run": "skip",
-      "reason": "Drill 2's solution uses sudo and the default kubectl on a kubeadm node. Task 4 checks the scheduler mirror and waits for drill-pod itself to become Ready on kind."
+      "sha256": "ecb70fb3414a2c0cb73b3112ac40b7027c6c7422c07445ed3107ea8215e115eb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "successfully rolled out",
+        "deleted"
+      ]
     },
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1294,
+      "line": 1323,
       "lang": "bash",
-      "sha256": "9fd2e11095c3dfa251e2db6140b252fc0fa4521815f72dad895d1ce56a7e6627",
-      "run": "skip",
-      "reason": "Drill 3's setup is the kubeadm form with sudo and the default kubectl. Task 5 already moves the controller manager manifest on the lab cluster."
+      "sha256": "bdfc702edfafe8406e83836d088893d72bcc8f10b1a975bf8240af7a5231a30f",
+      "statements": 7,
+      "run": "required",
+      "expect_output": [
+        "readyz check passed"
+      ]
     },
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1328,
+      "line": 1346,
       "lang": "bash",
-      "sha256": "04f63086c03d16ef71f589de2c46eefafd9078211303075ec893fcca39af2154",
-      "run": "skip",
-      "reason": "Drill 3's solution is the kubeadm form. Task 5 already restores the controller manager on the lab cluster."
+      "sha256": "a67dec12c2195d94e1b61e0d73a1f906d500cff0347edec7b65385dca4f00a75",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/watch-me created",
+        "scaled",
+        "deleted"
+      ]
     },
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1351,
+      "line": 1364,
       "lang": "bash",
-      "sha256": "39e670e8fb7a2e8fab7df5db56c7d09b1691080f8e16eeb0dbe81b1a72572002",
-      "run": "skip",
-      "reason": "Drill 4 uses the default kubectl and curl to localhost:6443 on a kubeadm node. This kind exercise reaches those endpoints through cplab and cplab_node in Tasks 2 and 3."
+      "sha256": "d37f99e14f3ee47a1edd52b2ca718b6b6c038f4a628ae0cc66431fdd55471991",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "/registry/pods/kube-system/etcd-cka-cplab-",
+        "/registry/services/specs/default/kubernetes"
+      ],
+      "verify": [
+        "test \"$cplab_bytes\" -gt 0"
+      ]
     },
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1374,
+      "line": 1396,
       "lang": "bash",
-      "sha256": "c8e33184483ffcbac860e615db2aa198ec8d2374d4dd53ddca0168db5430cc80",
-      "run": "skip",
-      "reason": "Drill 5 follows controller-manager logs with kubectl logs -f, which does not return, and it uses the default kubectl. One Bash process cannot run that watch."
+      "sha256": "82d560526751aa1a31e060d09f616496f2057380cac9e016fb6a7b4901ecf45e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/recovery-test condition met",
+        "deleted"
+      ]
     },
     {
       "n": 20,
-      "heading": "Practice Drills",
-      "line": 1397,
-      "lang": "bash",
-      "sha256": "fcd769eb86757563d8f466616d963f253646cdb82b70c9a9101ad4c9afedd9f7",
-      "run": "skip",
-      "reason": "Drill 6 is an etcdctl session against kubeadm certificates on the control plane node. This kind exercise reads etcd health and the etcd image in Tasks 2 and 3 instead."
-    },
-    {
-      "n": 21,
-      "heading": "Practice Drills",
-      "line": 1427,
-      "lang": "bash",
-      "sha256": "f31c218600c1e3f1fe666cb1b2c8853a9c6a2d1e7eca0a588ee2ac569bec0e6c",
-      "run": "skip",
-      "reason": "Drill 7 uses sudo and the default kubectl on a kubeadm node. Task 4 checks scheduler absence and recovery through both runtime and mirror Pod queries on kind with a 60-attempt bound. It does not run this drill's 30-attempt absence check."
-    },
-    {
-      "n": 22,
       "heading": "Cleanup",
-      "line": 1513,
+      "line": 1482,
       "lang": "bash",
-      "sha256": "08560ce1aacca00a32cca9574aeaaf180efed9ecc56b2c4be593fb49e932b90d",
+      "sha256": "53b6927070a3588fb3b821a3e49e82116cf7a11b9198a9ebf2f336261bb0f730",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -312,7 +330,7 @@
         "Removed kind cluster"
       ],
       "verify": [
-        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod"
+        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}${cplab_bytes:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd"
       ]
     }
   ]

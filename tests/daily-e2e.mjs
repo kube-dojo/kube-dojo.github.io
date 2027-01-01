@@ -1069,7 +1069,7 @@ async function closedBook() {
     // Closed-book leak (R4, follow-up 3): in a review of a two-question unit, a miss or "I don't
     // remember" on question 1 shows and announces only its verdict. No idea text, no question-1
     // explanation, and (in the live region) no question-1 option is shown before question 2 is answered.
-    for (const unitId of ['cn101-1-2-r1-compose-or-kubernetes', 'ztt-0-9-r1-which-htop']) {
+    for (const unitId of ['cn101-1-4-r1-security-stage', 'ztt-0-9-r1-which-htop']) {
       const { pack, unit } = unitById(unitId);
       assert.equal(unit.checks.length, 2, `${unitId} has two questions`);
       for (const how of ['wrong', 'dont-remember']) {
@@ -1113,7 +1113,7 @@ async function closedBook() {
     }
 
     // Unstable shuffle: a reload the same day shows every question's options in the same order.
-    const shuffleUnit = unitById('cn101-1-2-r1-compose-or-kubernetes');
+    const shuffleUnit = unitById('cn101-1-4-r1-security-stage');
     await openSeeded(shuffleUnit.pack, dueRecord([shuffleUnit.unit.id]));
     const order = 'JSON.stringify([...document.querySelectorAll("[data-check-option]")].map((n) => n.dataset.checkOption))';
     const before = await evalValue(cdp, sessionId, order);

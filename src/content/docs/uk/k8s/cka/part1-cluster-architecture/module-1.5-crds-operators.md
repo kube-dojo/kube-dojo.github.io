@@ -14,10 +14,6 @@ calque_review:
   content_sha: "d395bb9039d344ff1c33170028ee5812e9e560d4e9a9dc4b9590e5748ca9be75"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/).
-:::
-
 > **Складність**: `[СЕРЕДНЯ]` — новинка в CKA 2025
 >
 > **Час на проходження**: 35-45 хвилин
@@ -123,22 +119,14 @@ spec:
 Група API заслуговує на ретельне іменування, бо вона стає частиною кожного маніфесту власного ресурсу. Публічні проєкти зазвичай використовують домен, який вони контролюють, тоді як внутрішні платформи часто використовують внутрішній домен або групу, специфічну для організації. Уникайте загальних груп на кшталт `apps.example.com` у реальних робочих API, якщо вони не призначені лише для навчання, бо колізії та незрозуміле володіння ускладнюють подальші операції. Група має підказувати майбутньому інженеру, звідки взявся тип і яка команда володіє його життєвим циклом.
 
 ```bash
-# Apply the CRD
-kubectl apply -f crontab-crd.yaml
-
-# Verify it was created
-kubectl get crd crontabs.stable.example.com
-
-# Now you can create instances
-kubectl get crontabs
-# No resources found (expected - we haven't created any yet)
+kubectl apply --dry-run=server -f crontab-crd.yaml
 ```
 
 CRD зберігаються в etcd, як і вбудовані ресурси, але API-сервер усе одно суворіший за просте сховище «ключ-значення». Він валідує об'єкти за схемою, виставляє тип через виявлення, застосовує RBAC до дієслів на кшталт `get` та `update` і дозволяє клієнтам спостерігати за змінами. Саме ці спільні механізми пояснюють, чому власні ресурси чисто працюють із інструментами GitOps, контролерами допуску, журналами аудиту та стандартними операційними процесами.
 
 Ці спільні механізми також пояснюють, чому CRD слід встановлювати через той самий контрольований процес, що й інші API кластера. Зламаний CRD може заблокувати встановлення застосунків, а видалений CRD може видалити власні ресурси, що від нього залежали. У зрілих кластерах зміни CRD переглядають як код, застосовують перед власними ресурсами, що їх використовують, та тестують під час оновлень. Якщо чарт чи набір маніфестів змішує CRD та власні ресурси, перевірте порядок встановлення, перш ніж припускати, що пізніша помилка є проблемою контролера.
 
-Перший екземпляр власного ресурсу виглядає як будь-який інший маніфест, бо CRD зробив `stable.example.com/v1` та `CronTab` розпізнаваними для API-сервера. Об'єкт нижче фіксує бажаний стан, а не фактичну запущену реалізацію cron. Без контролера він просто лежатиме в etcd як дійсні декларативні дані — видимі та редаговані, але кластер на них не діятиме.
+З параметром `--dry-run=server` сервер перевіряє запит, але не зберігає змін. Для наступного прикладу потрібен уже встановлений CRD. Маніфест `CronTab` описує бажаний стан. Навіть якщо зберегти об'єкт у кластері, без контролера ніхто не виконає завдання за розкладом.
 
 ```yaml
 apiVersion: stable.example.com/v1
@@ -153,31 +141,25 @@ spec:
 ```
 
 ```bash
-kubectl apply -f my-crontab.yaml
-kubectl -n default get crontabs
-kubectl -n default get ct    # Using shortName
-kubectl -n default describe crontab my-cron-job
+kubectl apply --dry-run=server -f my-crontab.yaml
 ```
 
-Стандартні операції працюють, бо власний ресурс тепер є ресурсом API. Ви можете виводити його по всіх просторах імен, редагувати, видаляти, спостерігати за ним та отримувати збережений YAML. Конкретні доступні дієслова досі залежать від RBAC, тож розробник може мати змогу створити `Certificate` в одному просторі імен, тоді як керувати issuer на рівні кластера можуть лише адміністратори платформи.
+Команда вище не створює `my-cron-job`. Подальші приклади стосуються кластера, де цей об'єкт уже існує. Ви можете переглядати, редагувати й видаляти власні ресурси та спостерігати за змінами. Доступ до цих операцій залежить від правил RBAC.
 
 Важлива звичка — читати ресурс і через погляд користувача, і через погляд API. Погляд користувача запитує, чи чітко об'єкт виражає бажаний результат. Погляд API запитує, яка група, версія, область дії, схема, статус та дозволи керують цим об'єктом. Коли кластер містить багато операторів, другий погляд утримує вас від того, щоб сприймати кожен незнайомий вид як загадковий. Це досі механіка Kubernetes API, лише розширена контрактом, специфічним для проєкту.
 
 ```bash
-# Create
-kubectl apply -f crontab.yaml
-
 # List
 kubectl get crontabs -A
 
 # Describe
 kubectl -n default describe crontab my-cron-job
 
-# Edit
-kubectl -n default edit crontab my-cron-job
+# Edit an existing resource (replace the capitalized placeholders)
+kubectl -n NAMESPACE edit crontab CRONTAB_NAME
 
 # Delete
-kubectl -n default delete crontab my-cron-job
+kubectl -n default delete crontab my-cron-job --dry-run=server
 
 # Watch
 kubectl -n default get crontabs -w
@@ -278,34 +260,39 @@ kubectl -n default get crontab my-cron-job -o yaml
 
 Цей режим відмови достатньо поширений, щоб стати інстинктом. Коли API приймає об'єкт, але нічого далі не відбувається, оглядайте шлях контролера. Коли API відхиляє об'єкт, оглядайте шлях CRD та схеми. Коли дочірні об'єкти існують, але повертаються до попереднього стану після ручних правок, оглядайте, який власний ресурс володіє бажаним станом. Ці три запитання охоплюють велику частку інцидентів з операторами, не вимагаючи глибокого знання конкретного продукту.
 
-Наступний маніфест не лише встановлює cert-manager. У кластері, де cert-manager уже працює, `kubectl apply` одразу [оновлює його](https://cert-manager.io/docs/installation/upgrade/) до версії із цього маніфесту й замінює аргументи в об'єктах Deployment, які належать cert-manager, тож ви можете втратити власні налаштування.
+**Працюйте лише в новому кластері.** Якщо застосувати маніфест до наявної інсталяції, можна [оновити cert-manager](https://cert-manager.io/docs/installation/upgrade/) і втратити власні налаштування Deployment. Відсутність одного CRD ще не означає, що інших ресурсів немає.
 
-**Порада.** Працюйте в тренувальному кластері. Спершу перевірте контекст і CRD та продовжуйте, лише якщо друга команда повертає `NotFound`. Якщо вона показує CRD, то cert-manager або його CRD уже є в кластері: не застосовуйте маніфест. Якщо вона повертає іншу помилку, ви ще не знаєте, чи є там cert-manager, тож спершу усуньте причину цієї помилки.
+Відкрийте новий термінал для цієї вправи й закрийте його після прибирання. Якщо бачите `crdlab: command not found`, у цьому терміналі функцію не визначено.
 
-```bash
-kubectl config current-context
-kubectl get crd certificates.cert-manager.io
-# Error from server (NotFound): customresourcedefinitions.apiextensions.k8s.io "certificates.cert-manager.io" not found
-```
-
-Встановлюйте лише після `NotFound`:
+Створіть окремий кластер kind за [інструкцією англійською мовою](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#setup). Не давайте доступу до нього іншим. У тому самому сеансі Bash виконайте весь блок. [Таблиця сумісності](https://cert-manager.io/docs/releases/) підтверджує підтримку Kubernetes 1.37 у версії cert-manager 1.22. Перед [створенням ресурсів](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/) блок перевіряє контекст і [шукає](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/) кожен об'єкт із маніфесту. <!-- exam-version-literal: example 1.37 1.22 -->
 
 ```bash
-# Install cert-manager (includes CRDs)
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/latest/download/cert-manager.yaml
-
-# Check CRDs created
-kubectl get crd | grep cert-manager
-# certificates.cert-manager.io
-# clusterissuers.cert-manager.io
-# issuers.cert-manager.io
-# ...
+(
+  [[ ${CRDLAB_CREATED:-} == true && ${CRDLAB_DIR:-} == /*/cka-crdlab.???????? ]] || exit 1
+  suffix=$(printf %s "${CRDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || exit 1
+  [[ ${CRDLAB_CLUSTER:-} == "cka-crdlab-$suffix" ]] || exit 1
+  config="$CRDLAB_DIR/kubeconfig"
+  context=$(kubectl --kubeconfig "$config" config current-context) || exit 1
+  [[ $context == "kind-$CRDLAB_CLUSTER" ]] || exit 1
+  cm_lab() {
+    command kubectl --kubeconfig "${config:?run Setup first}" --context "${context:?run Setup first}" --cache-dir "$CRDLAB_DIR/cache" "$@"
+  }
+  cm_lab get namespace crd-lab >/dev/null || exit 1
+  manifest=https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+  found=$(cm_lab get -f "$manifest" --ignore-not-found -o name) || exit 1
+  [[ -z $found ]] || { printf 'Already present:\n%s\n' "$found" >&2; exit 1; }
+  cm_lab create -f "$manifest" && cm_lab get crd -o name
+) || { echo 'cert-manager install stopped. If no error is shown above, run Setup in this shell first.' >&2; false; }
 ```
+
+У списку має бути шість CRD, зокрема `certificates.cert-manager.io` та `issuers.cert-manager.io`. Потім перевірте [готовність контролера](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#installing-and-configuring-an-operator) і виконайте команди виявлення нижче. Перед практичною вправою виконайте [прибирання](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#cleanup) лише для щойно створеного кластера. Якщо перевірка завершилася з помилкою або об'єкт уже існує, зупиніться. У разі помилки під час встановлення частина ресурсів може залишитися в кластері: виконайте те саме прибирання й почніть у новому кластері. Не повторюйте спробу з `apply`.
+
+**До нового кластера звертається лише команда `crdlab`**, яку визначає ця інструкція. Звичайний `kubectl` і далі працює з вашим попереднім кластером, тому приклади з `kubectl` на цій сторінці лише читайте, не виконуйте їх там.
 
 Об'єкт `Certificate` нижче є корисним прикладом, бо власний ресурс короткий, тоді як фактичний робочий процес — ні. Контролеру може знадобитися створити CertificateRequest, розв'язати перевірки ACME, оновити умови статусу, обробити повтори та записати Secret лише після успішної видачі. API, видимий для того, хто навчається, залишається компактним, бо оператор ховає процедурну роботу за декларативним типом.
 
 ```yaml
-# Create a Certificate resource
+# Read this example only. Do not submit it to a cluster.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -357,14 +344,14 @@ spec:
 
 ```bash
 # List all CRDs in cluster
-kubectl get crd
+crdlab get crd
 
 # See all custom resources of a type
-kubectl get certificates -A
+crdlab get certificates -A
 
-# Check if operator is running
-kubectl get pods -A | grep operator
-kubectl get pods -A | grep -E "cert-manager|prometheus"
+# Inspect the cert-manager controller Deployment and list matching pods
+crdlab -n cert-manager get deployment cert-manager
+crdlab get pods -A | grep -E "cert-manager|prometheus"
 ```
 
 ## Схема, область дії, статус та життєвий цикл
@@ -404,7 +391,7 @@ schema:
 
 ```bash
 # This would fail validation
-kubectl apply -f bad-crontab.yaml
+kubectl apply --dry-run=server -f bad-crontab.yaml
 # Error: spec.replicas: Invalid value: 15: must be <= 10
 ```
 
@@ -448,8 +435,8 @@ versions:
 ```
 
 ```bash
-# Now this works
-kubectl -n default scale crontab my-cron-job --replicas=5
+# Preview scaling an existing CronTab with the scale subresource
+kubectl -n default scale crontab my-cron-job --replicas=5 --dry-run=server
 ```
 
 Область дії — це рішення дизайну щодо володіння. Власні ресурси з областю простору імен пасують наміру, що належить застосунку чи команді, як-от сертифікат для одного простору імен, база даних для одного сервісу чи політика розгортання застосунку. Ресурси з областю кластера пасують спільній інфраструктурі, як-от issuer на рівні кластера, профіль сховища, глобальна політика чи інтеграція на рівні вузла. Неправильна область створює або зайве дублювання, або надмірну централізацію.
@@ -504,16 +491,16 @@ kubectl get crd certificates.cert-manager.io -o yaml
 
 ```bash
 # List custom resources
-kubectl get <resource-name> -A
+kubectl get RESOURCE_NAME -A
 
 # Get specific resource
 kubectl get certificate my-cert -o yaml
 
 # Edit custom resource
-kubectl edit certificate my-cert
+kubectl -n NAMESPACE edit certificate CERTIFICATE_NAME
 
 # Delete custom resource
-kubectl delete certificate my-cert
+kubectl delete certificate my-cert --dry-run=server
 ```
 
 Виявлення API також допомагає уникнути вгадування назв у множині. Вид може бути `Certificate`, але ресурс може бути `certificates`; вид може бути `PrometheusRule`, але назва ресурсу може бути `prometheusrules`. Група API ідентифікує проєкт-розширення, що нею володіє, що допомагає знайти правильну документацію, Deployment контролера та правила RBAC, коли поведінки немає.
@@ -618,7 +605,7 @@ Design a CRD with schema, scope, status, printer columns, and versioning.
 | Помилка | Чому вона трапляється | Як її виправити |
 |---------|----------------|---------------|
 | Створення власного ресурсу до CRD | API-сервер ще не має зареєстрованого виду чи запису виявлення | Спочатку встановіть CRD, потім повторно застосуйте власний ресурс після оновлення виявлення |
-| Використання неправильної групи чи версії API | Маніфести скопійовано з іншого релізу оператора чи старої документації | Перевірте `kubectl api-resources` та `kubectl get crd <name> -o yaml` на обслуговувані версії |
+| Використання неправильної групи чи версії API | Маніфести скопійовано з іншого релізу оператора чи старої документації | Перевірте `kubectl api-resources` та `kubectl get crd CRD_NAME -o yaml` на обслуговувані версії |
 | Очікування, що CRD створить навантаження сам по собі | CRD зберігає бажаний стан, але жодна логіка узгодження не працює | Встановіть та перевірте контролер оператора, потім огляньте статус власного ресурсу |
 | Видалення CRD до видалення екземплярів | Тип і його власні ресурси видаляються разом | Експортуйте чи зробіть резервну копію екземплярів, видаляйте їх обдумано та розумійте фіналізатори перед видаленням CRD |
 | Припущення, що кожен власний ресурс має область простору імен | Деякі платформні ресурси мають область кластера та ігнорують `-n` | Перевірте `kubectl api-resources --namespaced=false` чи прочитайте `spec.scope` на CRD |
@@ -679,7 +666,9 @@ Design a CRD with schema, scope, status, printer columns, and versioning.
 
 ## Практична вправа
 
-У цій вправі ви створите невеликий CRD, створите власні ресурси, оглянете виявлення, додасте концепції валідації та запустите простий навчальний цикл оператора. Приклади оболонки розраховані на одноразовий кластер Kubernetes. Вони створюють локальні файли у вашій поточній директорії та видаляють їх під час прибирання, тож запускайте їх із чорнового робочого простору, а не всередині репозиторію застосунку.
+Відкрийте новий термінал для цієї вправи й закрийте його після прибирання. Виконайте [блок підготовки](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#setup) у Bash. Він створить окремий кластер kind і визначить функцію `crdlab`. Якщо бачите `crdlab: command not found`, у цьому терміналі функцію не визначено. Продовжуйте лише після успішної підготовки.
+
+У цій вправі ви створите невеликий CRD, створите власні ресурси, оглянете виявлення, додасте концепції валідації та запустите простий навчальний цикл оператора.
 
 Читайте кожне завдання як мініатюрну діагностичну лабораторію, а не просто як вправу з набирання тексту. Після кожного застосування запитуйте, який компонент прийняв запит і який компонент, якщо такий є, має на нього діяти. Коли об'єкт не з'являється, використайте виявлення. Коли об'єкт відхилено, використайте помилки схеми. Коли об'єкт існує, але більше нічого не змінюється, використайте шлях контролера. Це повторення і є сенсом лабораторії.
 
@@ -688,7 +677,7 @@ Design a CRD with schema, scope, status, printer columns, and versioning.
 Створіть ресурс `Website`, що записує URL та кількість реплік. Цей перший CRD не запускає вебсайт сам по собі; він дає API-серверу новий тип і дозволяє вам попрактикувати виявлення та валідацію. Зверніть увагу, що схема вимагає `spec.url`, тоді як `spec.replicas` має типове значення.
 
 ```bash
-cat > website-crd.yaml << 'EOF'
+crdlab apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -710,6 +699,7 @@ spec:
               properties:
                 url:
                   type: string
+                image: {type: string, default: "nginx:alpine"}
                 replicas:
                   type: integer
                   default: 1
@@ -731,19 +721,17 @@ spec:
     shortNames:
       - ws
 EOF
-
-kubectl apply -f website-crd.yaml
+crdlab wait --for=condition=Established crd/websites.stable.example.com --timeout=60s
 ```
 
 ```bash
-kubectl get crd websites.stable.example.com
-kubectl api-resources | grep website
+crdlab api-resources | grep website
 ```
 
 <details>
 <summary>Нотатки до розв'язання</summary>
 
-CRD має з'явитися як `websites.stable.example.com`, а `kubectl api-resources` має показати ресурс `websites` із короткою назвою `ws`. Якщо виявлення його не показує, огляньте помилку встановлення CRD, перш ніж створювати екземпляри. API-сервер має знати тип, перш ніж зможе прийняти об'єкт `Website`.
+`websites.stable.example.com` — це назва CRD у команді `crdlab wait`. У виводі `crdlab api-resources` знайдіть ресурс `websites` із короткою назвою `ws` і версією API `stable.example.com/v1`. Якщо такого рядка немає, перевірте, чи не виникла помилка під час встановлення CRD, перш ніж створювати екземпляри. API-сервер має знати тип, перш ніж зможе прийняти об'єкт `Website`.
 
 </details>
 
@@ -752,37 +740,33 @@ CRD має з'явитися як `websites.stable.example.com`, а `kubectl api
 Створіть один екземпляр `Website`, потім використайте форми множини, однини та короткої назви, щоб оглянути його. Це завдання навмисно про поведінку API, а не про хостинг вебсайтів. Об'єкт записує бажаний стан і стає видимим для стандартних інструментів Kubernetes.
 
 ```bash
-cat > my-website.yaml << 'EOF'
+crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
   name: company-site
-  namespace: default
 spec:
   url: https://example.com
   replicas: 3
 EOF
-
-kubectl apply -f my-website.yaml
 ```
 
 ```bash
 # List websites
-kubectl get websites
-kubectl get ws    # Short name
+crdlab get websites
 
 # Describe
-kubectl describe website company-site
+crdlab describe website company-site
 
 # Get as YAML
-kubectl get website company-site -o yaml
+crdlab get website company-site -o yaml
 
 # Edit
-kubectl edit website company-site
+crdlab edit website company-site
 ```
 
 ```bash
-cat > blog.yaml << 'EOF'
+crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
@@ -791,15 +775,13 @@ spec:
   url: https://blog.example.com
   replicas: 2
 EOF
-
-kubectl apply -f blog.yaml
-kubectl get ws
+crdlab get ws
 ```
 
 <details>
 <summary>Нотатки до розв'язання</summary>
 
-І `company-site`, і `blog` мають з'явитися з власними колонками виводу, якщо ваш кластер прийняв CRD точно так, як його написано. Якщо вивід не показує колонки, перевірте, що `additionalPrinterColumns` вкладено під обслуговувану версію. Якщо `kubectl get ws` зазнає невдачі, переконайтеся, що `shortNames` було прийнято в CRD.
+І `company-site`, і `blog` мають з'явитися з власними колонками виводу, якщо ваш кластер прийняв CRD точно так, як його написано. Якщо вивід не показує колонки, перевірте, що `additionalPrinterColumns` вкладено під обслуговувану версію. Якщо `crdlab get ws` зазнає невдачі, переконайтеся, що `shortNames` було прийнято в CRD.
 
 </details>
 
@@ -808,28 +790,14 @@ kubectl get ws
 Використайте команди виявлення, щоб ідентифікувати будь-які API, керовані операторами, що вже присутні у вашому кластері. Невеликий тренувальний кластер може не мати встановлених cert-manager чи Prometheus, тож відсутній результат не є автоматично невдачею. Сенс у тому, щоб попрактикувати перехід від назв CRD до екземплярів ресурсів, а потім до ймовірних подів контролера.
 
 ```bash
-# Check for cert-manager
-kubectl get crd | grep cert-manager
-
-# Check for prometheus operator
-kubectl get crd | grep monitoring.coreos.com
-
-# List all CRDs
-kubectl get crd
-```
-
-```bash
-# List all CRDs
-kubectl get crd
-
-# Get details on a specific CRD
-kubectl get crd <crd-name> -o yaml | head -50
+# Check for cert-manager and Prometheus
+crdlab get crd | grep -E 'cert-manager|monitoring\.coreos\.com'
 
 # List instances of a CRD
-kubectl get <resource-name> -A
+crdlab get websites -A
 
 # Describe a CRD
-kubectl describe crd <crd-name>
+crdlab describe crd websites.stable.example.com
 ```
 
 <details>
@@ -845,7 +813,7 @@ kubectl describe crd <crd-name>
 
 ```bash
 # Create CRD
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -878,10 +846,10 @@ spec:
 EOF
 
 # Verify CRD exists
-kubectl get crd apps.example.com
+crdlab wait --for=condition=Established crd/apps.example.com --timeout=60s
 
 # Create an instance
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: example.com/v1
 kind: App
 metadata:
@@ -892,15 +860,11 @@ spec:
 EOF
 
 # Query using short name
-kubectl get ap
-
-# Cleanup
-kubectl delete app my-app
-kubectl delete crd apps.example.com
+crdlab get ap
 ```
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -942,9 +906,9 @@ spec:
                   type: string
                   default: "10Gi"
 EOF
-
+crdlab wait --for=condition=Established crd/databases.stable.example.com --timeout=60s
 # Try to create invalid resource (should fail)
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Database
 metadata:
@@ -955,7 +919,7 @@ spec:
 EOF
 
 # Create valid resource
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Database
 metadata:
@@ -964,14 +928,11 @@ spec:
   engine: postgres
   version: "14"
 EOF
-
-# Cleanup
-kubectl delete database prod-db
-kubectl delete crd databases.stable.example.com
+crdlab get database prod-db -o yaml
 ```
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -1005,9 +966,9 @@ spec:
                 completedAt:
                   type: string
 EOF
-
+crdlab wait --for=condition=Established crd/tasks.work.example.com --timeout=60s
 # Create task
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: work.example.com/v1
 kind: Task
 metadata:
@@ -1017,11 +978,7 @@ spec:
 EOF
 
 # View the task
-kubectl get task build-job -o yaml
-
-# Cleanup
-kubectl delete task build-job
-kubectl delete crd tasks.work.example.com
+crdlab get task build-job -o yaml
 ```
 
 <details>
@@ -1037,7 +994,7 @@ kubectl delete crd tasks.work.example.com
 
 ```bash
 # Try to create a resource for non-existent CRD
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: nonexistent.example.com/v1
 kind: Widget
 metadata:
@@ -1049,8 +1006,7 @@ EOF
 # Error: no matches for kind "Widget"
 
 # Diagnose
-kubectl get crd | grep widget  # Nothing
-kubectl api-resources | grep -i widget  # Nothing
+crdlab api-resources | grep -i widget  # Nothing
 
 # Solution: CRD must be created before resources
 # Create the CRD first, then the resource
@@ -1066,7 +1022,7 @@ kubectl api-resources | grep -i widget  # Nothing
 <summary>Розв'язання</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -1106,8 +1062,8 @@ spec:
                   type: integer
                   default: 7
 EOF
-
-cat << 'EOF' | kubectl apply -f -
+crdlab wait --for=condition=Established crd/backups.backup.example.com --timeout=60s
+crdlab apply -f - <<'EOF'
 apiVersion: backup.example.com/v1
 kind: Backup
 metadata:
@@ -1119,109 +1075,46 @@ spec:
   retention: 14
 EOF
 
-kubectl get bk
-kubectl delete backup daily-db-backup
-kubectl delete crd backups.backup.example.com
+crdlab get bk
 ```
 
 </details>
 
 ### Завдання 6: Запустіть базовий навчальний оператор
 
-Це фінальне завдання використовує цикл Bash як навчальний контролер для CRD `Website`. Це не робочий оператор, але він робить узгодження видимим: цикл виводить власні ресурси, читає їхній бажаний стан та застосовує Deployment, названий за кожним вебсайтом. Після того як ви видалите керований Deployment, цикл відтворює його з власного ресурсу.
+Цикл Bash двічі читає бажаний стан `Website` і застосовує його до Deployment. Після першого проходу він видаляє Deployment. Порівняйте значення `UID` до та після відновлення.
 
 ```bash
-# 1. First, create the Website CRD
-cat << 'EOF' | kubectl apply -f -
-apiVersion: apiextensions.k8s.io/v1
-kind: CustomResourceDefinition
-metadata:
-  name: websites.stable.example.com
-spec:
-  group: stable.example.com
-  scope: Namespaced
-  names:
-    plural: websites
-    singular: website
-    kind: Website
-    shortNames: [ws]
-  versions:
-    - name: v1
-      served: true
-      storage: true
-      schema:
-        openAPIV3Schema:
-          type: object
-          properties:
-            spec:
-              type: object
-              properties:
-                image: {type: string, default: "nginx:alpine"}
-                replicas: {type: integer, default: 1}
-EOF
-
-# 2. Create the Operator Script
-# This represents the controller's reconciliation loop
-cat << 'EOF' > website-operator.sh
-#!/bin/bash
-echo "Starting Website Operator..."
-while true; do
-  # Find all Website custom resources
-  for ws in $(kubectl get websites -o jsonpath='{.items[*].metadata.name}' 2>/dev/null); do
-    image=$(kubectl get website $ws -o jsonpath='{.spec.image}')
-    replicas=$(kubectl get website $ws -o jsonpath='{.spec.replicas}')
-
-    # Reconcile: Ensure a Deployment exists with the desired state
-    kubectl create deployment $ws-site --image=$image --replicas=$replicas --dry-run=client -o yaml | kubectl apply -f - >/dev/null 2>&1
-    echo "Reconciled Website: $ws -> Image: $image, Replicas: $replicas"
-  done
-  sleep 5
-done
-EOF
-chmod +x website-operator.sh
-
-# 3. Run the operator in the background
-./website-operator.sh &
-OPERATOR_PID=$!
-
-# 4. Create a Custom Resource
-cat << 'EOF' | kubectl apply -f -
+crdlab apply -f - <<'EOF'
 apiVersion: stable.example.com/v1
 kind: Website
 metadata:
   name: my-portfolio
 spec:
+  url: https://portfolio.example.com
   image: "nginx:alpine"
   replicas: 2
 EOF
 
-# 5. Observe the reconciliation (Wait a few seconds for the loop)
-sleep 6
-kubectl get deployments
-kubectl get pods
-
-# 6. Test the Reconciliation Loop
-# The operator should fight back if we delete the managed deployment
-echo "Deleting the managed deployment to simulate a failure..."
-kubectl delete deployment my-portfolio-site
-
-# 7. Check again in 5-10 seconds
-sleep 6
-kubectl get deployments
-# The operator recreated it! This is the reconciliation loop in action.
-
-# 8. Clean up
-kill $OPERATOR_PID
-kubectl delete website my-portfolio
-kubectl delete deployment my-portfolio-site
-kubectl delete crd websites.stable.example.com
-rm website-operator.sh
+reconcile_portfolio() {
+  local image replicas pass
+  for pass in 1 2; do
+    image=$(crdlab get website my-portfolio -o jsonpath='{.spec.image}') || return 1
+    replicas=$(crdlab get website my-portfolio -o jsonpath='{.spec.replicas}') || return 1
+    crdlab create deployment my-portfolio-site --image="$image" --replicas="$replicas" --dry-run=client -o yaml | crdlab apply -f - || return 1
+    crdlab get deployment my-portfolio-site -o custom-columns=NAME:.metadata.name,UID:.metadata.uid || return 1
+    if [[ $pass == 1 ]]; then
+      crdlab delete deployment my-portfolio-site || return 1
+    fi
+  done
+}
+reconcile_portfolio
 ```
 
 <details>
 <summary>Нотатки до розв'язання</summary>
 
-Коли скрипт працює, Deployment має з'явитися після того, як власний ресурс `Website` існує. Якщо ви видалите Deployment, доки скрипт продовжує працювати, наступний цикл має його відтворити. Якщо цього не сталося, огляньте, чи повертає `kubectl get websites` власний ресурс, чи має скрипт дозвіл створювати деплойменти та чи збігається назва Deployment з угодою про іменування у скрипті.
+Новий `UID` означає, що другий прохід створив новий об'єкт. Якщо цього не сталося, перевірте поля `image` і `replicas` у `Website` та повідомлення про помилки.
 
 </details>
 
@@ -1236,18 +1129,7 @@ rm website-operator.sh
 
 ### Прибирання
 
-Запустіть це прибирання, якщо ви виконали попередні завдання та хочете видалити тренувальні ресурси. Деякі об'єкти можуть бути вже відсутні, якщо ви дотрималися кожної вбудованої команди прибирання, тож `--ignore-not-found` робить фінальне очищення нешкідливим.
-
-```bash
-kubectl delete website company-site blog my-portfolio --ignore-not-found
-kubectl delete deployment my-portfolio-site --ignore-not-found
-kubectl delete crd websites.stable.example.com --ignore-not-found
-kubectl delete crd apps.example.com --ignore-not-found
-kubectl delete crd databases.stable.example.com --ignore-not-found
-kubectl delete crd tasks.work.example.com --ignore-not-found
-kubectl delete crd backups.backup.example.com --ignore-not-found
-rm -f website-crd.yaml my-website.yaml blog.yaml website-operator.sh
-```
+У тому самому терміналі виконайте [блок прибирання](/k8s/cka/part1-cluster-architecture/module-1.5-crds-operators/#cleanup). Він видалить кластер цієї вправи разом з усіма його ресурсами.
 
 ## Джерела
 

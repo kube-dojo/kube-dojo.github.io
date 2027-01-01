@@ -23,6 +23,8 @@ Before starting this module, make sure you can already inspect Linux processes, 
 - **Required**: [Module 3.1: TCP/IP Essentials](/linux/foundations/networking/module-3.1-tcp-ip-essentials/)
 - **Helpful**: Understanding of basic security concepts
 
+> **Disposable machine required:** Run all modifying examples in this lesson (including the AIDE walkthrough and the `sysctl` exercise) on a throw-away Ubuntu VM, not on a workstation or shared/production host. Discard the VM afterward to remove installed packages and databases.
+
 ## Learning Outcomes
 
 After this module, you will be able to make and defend kernel-hardening decisions using live evidence from the host rather than relying on memorized benchmark lines:
@@ -322,34 +324,47 @@ Beyond runtime kernel settings, you need to verify that system files haven't bee
 
 AIDE creates a database of file checksums, permissions, and timestamps, then compares the current state against that baseline. The baseline is only meaningful if you create it when the system is trusted, store it carefully, and update it after legitimate changes through a controlled process. If you initialize AIDE after an attacker has modified the system, you have merely taught the tool to trust the wrong state.
 
-Each full scan can take several minutes, including the check and update.
+Run this AIDE walkthrough on a disposable VM that has no existing AIDE baseline. Each full scan can take several minutes, including the check and update.
 
 ```bash
+(
+set -e
+if sudo test -e /var/lib/aide/aide.db || sudo test -L /var/lib/aide/aide.db || sudo test -e /var/lib/aide/aide.db.new; then
+  echo 'STOP: /var/lib/aide already has a database; use a disposable VM without one' >&2; exit 1
+fi
+
 # Ubuntu, without the recommended mail server
 sudo apt install --no-install-recommends aide aide-common
 
 # Initialize the database. A full scan can take several minutes.
 sudo aideinit
 
-# The new database is created at /var/lib/aide/aide.db.new
-# Move it into place as the reference baseline
-sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+# aideinit has already put /var/lib/aide/aide.db in place as the baseline
+sudo test -s /var/lib/aide/aide.db
+sudo rm -- /var/lib/aide/aide.db.new
+sudo touch /var/lib/aide/.kubedojo-4.1-baseline
 
 # Check system integrity against the baseline
 sudo aide --config /etc/aide/aide.conf --check
+)
 ```
 
 Read the report even if the exit status is nonzero. AIDE adds 1 for new files, 2 for removed files, and 4 for changed files. For example, 7 means the scan found all three kinds of difference. The same codes apply to `--update`.
 
 ```bash
 # After legitimate changes (patching, config updates), update the baseline
-sudo aide --config /etc/aide/aide.conf --update
+if sudo test -e /var/lib/aide/.kubedojo-4.1-baseline && sudo rm -f -- /var/lib/aide/.kubedojo-4.1-update-ready; then
+  sudo aide --config /etc/aide/aide.conf --update
+  [ "$?" -le 7 ] && sudo test -s /var/lib/aide/aide.db.new && sudo touch /var/lib/aide/.kubedojo-4.1-update-ready
+fi
 ```
 
 Read the update report before copying the new database into place.
 
 ```bash
-sudo cp /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+if sudo test -e /var/lib/aide/.kubedojo-4.1-baseline && sudo test -e /var/lib/aide/.kubedojo-4.1-update-ready && sudo test -s /var/lib/aide/aide.db.new; then
+  sudo mv -- /var/lib/aide/aide.db.new /var/lib/aide/aide.db && sudo rm -f -- /var/lib/aide/.kubedojo-4.1-update-ready
+fi
 ```
 
 AIDE output requires judgment because not every change is malicious. Package updates, certificate rotations, log policy changes, and administrator edits can all produce differences. The operational pattern is to compare AIDE findings with change records, package manager history, deployment logs, and incident timelines. A suspicious binary change with no corresponding package update is very different from an expected configuration change during a planned maintenance window.
@@ -756,7 +771,8 @@ Create a small audit script that checks representative settings and reports pass
 
 ```bash
 # Create a simple audit script
-cat <<'EOF' > "$lab/audit-sysctl.sh"
+if [[ ${lab:-} =~ ^/var/tmp/kubedojo-sysctl\.[[:alnum:]]{8}$ && -d $lab && ! -L $lab ]]; then
+cat <<'EOF' > "$lab/audit-sysctl.sh" &&
 #!/bin/bash
 echo "=== CIS Benchmark Sysctl Audit ==="
 
@@ -779,6 +795,9 @@ check "fs.protected_symlinks" "1"
 EOF
 
 bash "$lab/audit-sysctl.sh"
+else
+  echo 'STOP: lab directory is missing; set lab from Task 2 first.' >&2
+fi
 ```
 
 <details><summary>Solution guidance for Task 4</summary>

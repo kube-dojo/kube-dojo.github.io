@@ -1,0 +1,58 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+  "old": {
+    "page": "1be4b3eefcb5e64a3d41789f657b45420a62d056daf12ad0fcbe8f55e34285d1",
+    "seed": "c4ba128dc9ad708b9f9ec9aa966f36003284f7ce46b6d6bb4fca89fec8f27308",
+    "ledger_row": "6767847b06ae2b59d48dda18f89389805563430d5baaa93a9cf05dcf983da430"
+  },
+  "new": {
+    "page": "029c0e3b529c756c058b70d38b0150175677b243b07bba36f6690d01a7e3f8ac",
+    "seed": "631651a1fabf0e383671eb037afae6f7b54b87009c13054940f4a0e7eec098dd",
+    "ledger_row": "ce5e94c2065faf245215e52b0f2f00b20e5e5257a2c955c51434d072769470b7"
+  },
+  "review": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "reference": "dispatch:kd-l49-5206-read-rebind3 (nonce 97e1824017094380b9a0076c7af1abc4)",
+    "verdict": "APPROVE",
+    "receipt_sha256": "726833734a595c56163dda2ed85ec38b6d54e399775bc8ae2363b5e940809403"
+  },
+  "pending_deployment": {
+    "pull_request": 5206,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2027-01-03T16:45:00Z",
+    "expect": [
+      "The exercise pins the image index digest this tag had on 28 November 2026.",
+      "Use these steps only to remove your own unfinished run.",
+      "Check that each one is yours, then remove it with"
+    ],
+    "links": [
+      "changelog/",
+      "prerequisites/",
+      "prerequisites/cloud-native-101/",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#choosing-between-docker-compose-and-kubernetes",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#common-mistakes",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#did-you-know",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#from-dockerfile-to-running-process",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#hands-on-exercise",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#image-build-patterns",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#installing-docker",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#level-1-build-the-image-start-the-app-and-verify-a-request",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#level-2-diagnose-a-failed-start-and-keep-a-file-through-replacement",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#level-3-check-a-compose-service-from-a-second-container",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#next-module",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#prepare-your-terminal",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#quiz",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#rebuild-after-a-source-edit",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#sources",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#starting-observing-and-replacing-containers",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#success-criteria",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#what-youll-be-able-to-do",
+      "prerequisites/cloud-native-101/module-1.2-docker-fundamentals/#why-this-module-matters",
+      "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes/",
+      "progress/",
+      "status/"
+    ]
+  }
+}

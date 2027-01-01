@@ -12,10 +12,6 @@ lab:
   environment: kubernetes
 ---
 
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[COMPLEX]` - Advanced scheduling internals, high exam yield
 >
 > **Time to Complete**: 35-45 minutes
@@ -584,8 +580,9 @@ spec:
 `minAvailable` and `maxUnavailable` are mutually exclusive ways to express the same protection. `minAvailable: 2` says at least two selected pods must stay available, while `maxUnavailable: 1` says at most one selected pod may be unavailable during voluntary disruption. Percentages are allowed, but for small replica counts an integer is easier to reason about during exams because rounding behavior can surprise you under pressure.
 
 ```bash
-# Draining can evict other workloads and discard their emptyDir data.
-kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s
+# Preview which pods a drain would evict without cordoning node-2 or discarding emptyDir data.
+# Drop --dry-run=client only on a node you intend to drain.
+kubectl drain node-2 --ignore-daemonsets --delete-emptydir-data --timeout=300s --dry-run=client
 ```
 
 **Pause and predict:** A three-replica Deployment has a PDB with `minAvailable: 3`, and one replica runs on a node scheduled for maintenance. What happens during a planned eviction, and what changes if the node fails unexpectedly?
@@ -761,18 +758,33 @@ The crash is involuntary, so the PDB could not prevent the first loss, but the u
 
 ## Hands-On Exercise
 
-This exercise walks through QoS classification, preemption observation, kubelet eviction indicators, and PDB-protected drains. Run it on a disposable kind or minikube cluster because drain and preemption tests intentionally disrupt pods. If your local cluster has very small allocatable CPU, adjust replica counts and requests downward while preserving the same relationships between high and low priority.
+Use Bash, Docker, `jq` and [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Preemption and drains can disrupt unrelated Pods. Give this run its own [two-worker cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) with spare capacity. Keep it private and use one terminal. If Docker is down, start it and retry Step 1. Once you have a printed directory, save it and use Cleanup after any failure or interruption. Continue only after all three QoS Pods are created.
 
 <details>
 <summary>Step 1: Create pods with different QoS classes</summary>
 
 ```bash
+scheduler_target() {
+  (( BASH_SUBSHELL )) && export KUBECONFIG="${SCHED_DIR:?run Step 1 first}/config" KUBECACHEDIR="$SCHED_DIR/cache" || return 1
+  [[ -s $KUBECONFIG && -n ${scheduler_id:-} ]] &&
+  live=$(kubectl get ns scheduler-lab -o jsonpath='{.metadata.uid}') && [[ $live == "$scheduler_id" ]]
+}
+if [[ -z ${SCHED_DIR:-} ]] && unset scheduler_id high_class low_class &&
+SCHED_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $SCHED_DOCKER_ID ]] &&
+SCHED_DIR=$(mktemp -d /tmp/scheduler.XXXXXXXX) && echo "SCHED_DIR=$SCHED_DIR" &&
+printf '%s\n' "$SCHED_DOCKER_ID" > "$SCHED_DIR/docker-id" &&
+cluster=sched-$(printf %s "${SCHED_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${cluster:?run Step 1 first}" --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --config - \
+  <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' &&
+docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$cluster" > "${SCHED_DIR:?run Step 1 first}/nodes" &&
+[[ $(wc -l < "$SCHED_DIR/nodes") -eq 3 ]] &&
 # Create a namespace for this exercise
-unset scheduler_id high_class low_class
-if scheduler_id=$(kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
+created=$(kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $created ]]; then
+( scheduler_id=$created
+scheduler_target && kubectl wait -n scheduler-lab --for=create serviceaccount/default --timeout=60s || exit 1
 
 # Guaranteed QoS pod
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f - || exit 1
 apiVersion: v1
 kind: Pod
 metadata:
@@ -792,7 +804,7 @@ spec:
 EOF
 
 # Burstable QoS pod
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f - || exit 1
 apiVersion: v1
 kind: Pod
 metadata:
@@ -812,7 +824,7 @@ spec:
 EOF
 
 # BestEffort QoS pod
-cat <<'EOF' | kubectl create -f -
+cat <<'EOF' | kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -823,18 +835,21 @@ spec:
   - name: app
     image: nginx:1.30.9
 EOF
+) && scheduler_id=$created
 else
-  unset scheduler_id
+  false
 fi
 ```
 
 Verify QoS classification:
 
 ```bash
+( scheduler_target || exit 1
 kubectl get pods -n scheduler-lab -o custom-columns=\
 NAME:.metadata.name,\
 QOS:.status.qosClass,\
 STATUS:.status.phase
+)
 ```
 
 Expected output:
@@ -851,9 +866,10 @@ qos-guaranteed    Guaranteed   Running
 <summary>Step 2: Set up PriorityClasses and observe preemption</summary>
 
 ```bash
+( set -eo pipefail; scheduler_target || exit 1
 # Create PriorityClasses
 if [[ -n ${scheduler_id:-} && -z ${high_class:-} && -z ${low_class:-} ]]; then
-if cat <<EOF | kubectl create -f -
+if cat <<EOF | kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f -
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
@@ -863,7 +879,7 @@ globalDefault: false
 description: "High priority for critical workloads"
 EOF
 then high_class="high-priority-$scheduler_id"; fi
-if cat <<EOF | kubectl create -f -
+if cat <<EOF | kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f -
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
@@ -878,22 +894,23 @@ fi
 if [[ -n ${high_class:-} && -n ${low_class:-} ]]; then
 # Fill the node with low-priority pods.
 # Adjust CPU requests based on your cluster's allocatable CPU.
-kubectl create deployment low-batch \
+batch=$(kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create deployment low-batch \
   --image=nginx:1.30.9 \
   --replicas=10 \
-  -n scheduler-lab &&
+  -n scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $batch ]] &&
 
 # Patch to add priority and resource requests.
-kubectl patch deployment low-batch -n scheduler-lab --type=json -p='[
+kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" patch deployment low-batch -n scheduler-lab --type=json -p='[
+  {"op": "test", "path": "/metadata/uid", "value": "'"$batch"'"},
   {"op": "add", "path": "/spec/template/spec/priorityClassName", "value": "'"$low_class"'"},
   {"op": "add", "path": "/spec/template/spec/containers/0/resources", "value": {"requests": {"cpu": "100m", "memory": "64Mi"}}}
 ]' &&
 
 # Wait for pods to be running.
-kubectl rollout status deployment/low-batch -n scheduler-lab --timeout=60s
+kubectl rollout status deployment/low-batch -n scheduler-lab --timeout=60s || exit 1
 
 # Now create a high-priority pod that requests significant resources.
-cat <<EOF | kubectl create -f -
+cat <<EOF | kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -918,7 +935,9 @@ kubectl get pod critical-service -n scheduler-lab
 
 # Check if any low-priority pods were preempted.
 kubectl get pods -n scheduler-lab -o wide
+else exit 1
 fi
+)
 ```
 </details>
 
@@ -926,6 +945,7 @@ fi
 <summary>Step 3: Observe eviction indicators with memory-pressure concepts</summary>
 
 ```bash
+( set -eo pipefail; scheduler_target || exit 1
 # Check current node conditions.
 kubectl describe nodes | grep -A 5 "Conditions:"
 
@@ -941,24 +961,29 @@ kubectl exec qos-guaranteed -n scheduler-lab -- cat /proc/1/oom_score_adj
 
 kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 # Expected: value between -997 and 1000 (calculated based on requests ratio)
+)
 ```
 </details>
 
 <details>
 <summary>Step 4: Test a PDB-protected drain</summary>
 
+A [drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/) cordons the whole node. Limit eviction to the run's unique Pod label across namespaces. Check that the selected worker hosts one of our replicas and is schedulable. Earlier QoS and preemption Pods stay put.
+
 ```bash
-if [[ -n ${scheduler_id:-} ]]; then
+( set -o pipefail; scheduler_target || exit 1
 # Create a Deployment with multiple replicas.
-kubectl create deployment web-app \
+worker() { kubectl get node "$NODE" -o json | jq -er --arg n "$NODE" 'select(.metadata.name==$n and .spec.unschedulable!=true) | .metadata.uid // empty'; }
+app=web-app-$scheduler_id
+web_uid=$(kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create deployment "$app" \
   --image=nginx:1.30.9 \
   --replicas=3 \
-  -n scheduler-lab
+  -n scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $web_uid ]] &&
 
-kubectl rollout status deployment/web-app -n scheduler-lab --timeout=60s
+kubectl rollout status "deployment/$app" -n scheduler-lab --timeout=60s &&
 
 # Create a PDB.
-cat <<'EOF' | kubectl create -f -
+kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" create -f - <<EOF &&
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -968,46 +993,52 @@ spec:
   minAvailable: 2
   selector:
     matchLabels:
-      app: web-app
+      app: $app
 EOF
 
 # Verify PDB status.
-kubectl get pdb -n scheduler-lab
+kubectl wait -n scheduler-lab --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-app-pdb --timeout=60s &&
 # ALLOWED DISRUPTIONS should be 1 (3 replicas - 2 minAvailable)
 
 # Find which node has web-app pods.
-kubectl get pods -n scheduler-lab -l app=web-app -o wide
+sets=$(kubectl get rs -n scheduler-lab -l "app=$app" -o json) &&
+rs=$(jq -er --arg uid "$web_uid" '.items[] | select(any(.metadata.ownerReferences[]; .controller and .uid==$uid)) | .metadata.uid' <<< "$sets") &&
+pods=$(kubectl get pods -A -l "app=$app" -o json) &&
+NODE=$(jq -er --arg rs "$rs" 'select((.items|length)==3 and all(.items[]; .metadata.namespace=="scheduler-lab" and
+  any(.metadata.ownerReferences[]; .controller and .uid==$rs))) | .items[0].spec.nodeName // empty' <<< "$pods") &&
+[[ $NODE == "$cluster-worker" || $NODE == "$cluster-worker2" ]] &&
 
 # Try draining a node that has a web-app pod with a client-side dry run first.
-NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
-kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --dry-run=client
-
-# This drain can evict other workloads and discard their emptyDir data. Use a disposable cluster.
-kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --timeout=120s
+id=$(worker) && [[ -n $id ]] && kubectl drain "$NODE" --pod-selector="app=$app" --dry-run=client &&
+scheduler_target && current=$(worker) && [[ $current == "$id" ]] && printf 'Worker %s UID %s\n' "$NODE" "$id" && {
+  (( BASH_SUBSHELL )) && trap 'rc=$?; current=$(kubectl get node "$NODE" -o jsonpath="{.metadata.uid}") && [[ $current == "$id" ]] && KUBECONFIG="${SCHED_DIR:?run Step 1 first}/config" kubectl uncordon "$NODE" || exit 1; exit "$rc"' EXIT
+  kubectl --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" --cache-dir "$SCHED_DIR/cache" drain "$NODE" --pod-selector="app=$app" --timeout=120s &&
 
 # Observe that the PDB allows draining one pod at a time.
-kubectl get pods -n scheduler-lab -l app=web-app -o wide
+kubectl get pods -n scheduler-lab -l "app=$app" -o wide &&
 kubectl get pdb -n scheduler-lab
-
-# Uncordon the node when done.
-kubectl uncordon "$NODE"
-fi
+}
+)
 ```
 </details>
 
 <details>
 <summary>Cleanup</summary>
 
+The exit trap tries to uncordon even after a timeout. Retire this private cluster, including both PriorityClasses, after the exercise or an interruption. If you lose the Bash session, restore the printed `SCHED_DIR` and read `SCHED_DOCKER_ID=$(<"$SCHED_DIR/docker-id")`. Do this only for your own directory. Retry interrupted Cleanup on the original daemon. If the node query succeeds and finds no nodes, Cleanup resets the shell even if creation failed or deletion already finished. If nodes remain without recorded IDs, check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on that daemon and compare the nodes with the creation log. Never adopt a collision. If ownership is uncertain, leave the nodes alone. For a confirmed partial run, record only its verified full container IDs in the directory’s `nodes` file, one per line, then retry Cleanup. After success, remove only the printed directory’s `cache` directory and its `config`, `nodes` and `docker-id` files and the empty directory before restarting Step 1.
+
 ```bash
-if [[ -n ${scheduler_id:-} ]]; then
-  kubectl delete namespace scheduler-lab && unset scheduler_id
-fi
-if [[ -n ${high_class:-} ]]; then
-  kubectl delete priorityclass "$high_class" && unset high_class
-fi
-if [[ -n ${low_class:-} ]]; then
-  kubectl delete priorityclass "$low_class" && unset low_class
-fi
+( nodes() { docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$cluster"; }
+[[ ${SCHED_DIR:-} =~ ^/tmp/scheduler\.[[:alnum:]]{8}$ ]] || exit 1
+cluster=sched-$(printf %s "${SCHED_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || exit 1
+if ! recorded=$(<"$SCHED_DIR/docker-id") || [[ -z $recorded || $recorded != "$SCHED_DOCKER_ID" ]]; then exit 1; fi
+if ! daemon=$(docker info --format '{{.ID}}') || [[ $daemon != "$recorded" ]]; then exit 1; fi
+live=$(nodes) || exit 1; [[ -n $live ]] || exit 0
+[[ -s $SCHED_DIR/nodes ]] || exit 1
+while read -r id; do grep -Fxq "$id" "$SCHED_DIR/nodes" || exit 1; done <<< "$live"
+KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cluster:?run Step 1 first}" --kubeconfig "${SCHED_DIR:?run Step 1 first}/config" &&
+live=$(nodes) && [[ -z $live ]]
+) && unset SCHED_DIR SCHED_DOCKER_ID scheduler_id cluster
 ```
 </details>
 
@@ -1059,11 +1090,13 @@ For each statement, commit to true or false before opening its explanation. Then
 
 Timed practice is useful because scheduler lifecycle questions often look long but collapse quickly once you identify the responsible component. Repeat these drills until you can state whether the scheduler, kubelet, PDB controller, or workload controller is making the decision. The goal is not to memorize every command; it is to build a fast diagnostic loop from symptom to component to controlling field.
 
+Run these drills in a practice cluster created with Step 1, never your own, and run Cleanup afterwards. Pass `--kubeconfig "$SCHED_DIR/config"` to each `kubectl` command so it targets that cluster instead of your default one.
+
 | # | Drill | Target Time |
 |---|---|---|
 | 1 | Create three pods (Guaranteed, Burstable, BestEffort) and verify their QoS class using jsonpath | 3 min |
 | 2 | Create two PriorityClasses (high=10000, low=100) and a pod using each. Verify with `kubectl get pod -o yaml \| grep priority` | 2 min |
-| 3 | Create a 3-replica Deployment with a PDB (`maxUnavailable: 1`). Drain a node and verify only one pod is evicted at a time | 5 min |
+| 3 | In the practice cluster, create a 3-replica Deployment with a PDB (`maxUnavailable: 1`). Drain one of its workers with `--pod-selector` as in Step 4, verify only one pod is evicted at a time, and uncordon the worker | 5 min |
 | 4 | A pod is Pending. Use `kubectl describe pod` and `kubectl describe node` to identify whether the issue is insufficient resources, taints, or affinity | 3 min |
 | 5 | Create a pod with a PreStop hook that writes to a log file, delete it with `--grace-period=60`, and verify the hook ran by checking the log | 4 min |
 | 6 | Given a cluster with resource fragmentation, explain why a pod requesting 2 CPU is Pending and propose two fixes | 2 min |
@@ -1082,6 +1115,7 @@ Timed practice is useful because scheduler lifecycle questions often look long b
 - [Disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
 - [Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
 - [API Reference: PriorityClass](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/priority-class-v1/)
+- [kubectl drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/)
 
 ## Next Module
 

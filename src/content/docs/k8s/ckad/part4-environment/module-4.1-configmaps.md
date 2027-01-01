@@ -11,10 +11,6 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 > **Complexity**: `[MEDIUM]` - CKAD competency "Understand ConfigMaps" (Application Environment, Configuration and Security)
 >
 > **Time to Complete**: 45-60 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation is excluded.
@@ -46,43 +42,42 @@ In this module, you will build the same configuration object several ways and th
 
 ## Creating ConfigMaps as Runtime Inputs
 
-A ConfigMap is a namespaced Kubernetes API object that stores non-confidential key-value data. The key is always a string, and the value can be a short scalar such as `LOG_LEVEL=info` or a whole configuration file stored under a key such as `app.properties`. That sounds small, but it changes the release model of an application. Instead of producing one image per environment, you produce one image and attach the environment's runtime contract when the Pod is created.
+A ConfigMap is a namespaced Kubernetes API object that stores non-confidential key-value data. The key is always a string, and the value can be a short scalar such as `LOG_LEVEL=info` or a whole configuration file stored under a key such as `app.properties`. That sounds small, but it changes the release model of an application. Instead of producing one image per environment, you produce one image and attach the environment's runtime contract when the Pod is created. Theory commands below are previews (`--dry-run=client`, with `-o yaml`/`-o jsonpath`); drop those flags in a practice cluster.
 
-The simplest creation path is imperative because it is fast and easy to inspect. Use literals when the values are short, when you are practicing an exam task, or when the configuration is naturally a set of environment-like names. `--from-literal` splits each argument at the first `=`, so `--from-literal=URL=https://example.com/?a=b` stores the key `URL` with everything after the first `=` as its value. Before running this, what output do you expect from the final YAML view, and where will each literal appear under the ConfigMap object?
+The simplest creation path is imperative because it is fast and easy to inspect. Use literals when the values are short, when you are practicing an exam task, or when the configuration is naturally a set of environment-like names. `--from-literal` splits each argument at the first `=`, so `--from-literal=URL=https://example.com/?a=b` stores the key `URL` with everything after the first `=` as its value. Before running this, what output do you expect from the second YAML preview, and where will each literal appear under the ConfigMap object?
 
 ```bash
 # Single key-value
-kubectl create configmap app-config-single --from-literal=APP_ENV=production
+kubectl create configmap app-config-single --from-literal=APP_ENV=production --dry-run=client -o yaml
 
 # Multiple key-values
 kubectl create configmap app-config-multi \
   --from-literal=APP_ENV=production \
   --from-literal=LOG_LEVEL=info \
-  --from-literal=MAX_CONNECTIONS=100
-
-# View the result
-kubectl get configmap app-config-multi -o yaml
+  --from-literal=MAX_CONNECTIONS=100 --dry-run=client -o yaml
 ```
 
-The output places literal values under the `data` field, not under `spec`, because a ConfigMap is not a controller that reconciles desired state into child objects. It is a data container that other Pod specs reference. That distinction matters when debugging. If a Pod does not pick up a value, you do not look for ConfigMap events that restart the Pod. You inspect the ConfigMap data, the consuming Pod spec, and the way the kubelet injected or projected the data when it started the container. Every value is a string: `MAX_CONNECTIONS` is stored as `"100"`, and the application decides how to parse it.
+The preview places literal values under the `data` field, not under `spec`, because a ConfigMap is not a controller that reconciles desired state into child objects (after a live create without `--dry-run=client -o yaml`, inspect the stored object with `kubectl get configmap app-config-multi -o yaml`). It is a data container that other Pod specs reference. That distinction matters when debugging. If a Pod does not pick up a value, you do not look for ConfigMap events that restart the Pod. You inspect the ConfigMap data, the consuming Pod spec, and the way the kubelet injected or projected the data when it started the container. Every value is a string: `MAX_CONNECTIONS` is stored as `"100"`, and the application decides how to parse it.
 
 Files become useful when the application already expects a configuration file format. A Java service might read `application.properties`, nginx might read a `.conf` file, and a small script might read a JSON document. When you create a ConfigMap from a file, the default key name is the base filename. You can keep that default, give the key a different name with `--from-file=<key>=<path>`, or add multiple files so the ConfigMap becomes a small bundle of named configuration documents. `kubectl` stores a file whose content is valid UTF-8 under `data` and any other file under `binaryData`, base64-encoded.
 
 ```bash
+cm_dir=$(mktemp -d) && ( cd "$cm_dir" &&
 # Create config files
-printf '%s\n' 'database.host=db.example.com' 'database.port=5432' 'database.name=myapp' > app.properties
-printf '%s\n' 'log.level=debug' > logging.properties
+printf '%s\n' 'database.host=db.example.com' 'database.port=5432' 'database.name=myapp' > "${cm_dir:?}/app.properties" &&
+printf '%s\n' 'log.level=debug' > "${cm_dir:?}/logging.properties" &&
 
 # Create ConfigMap from file (key: app.properties)
-kubectl create configmap app-config-file --from-file=app.properties
+kubectl create configmap app-config-file --from-file=app.properties --dry-run=client -o yaml &&
 
 # Custom key name (key: config.properties)
-kubectl create configmap app-config-custom --from-file=config.properties=app.properties
+kubectl create configmap app-config-custom --from-file=config.properties=app.properties --dry-run=client -o yaml &&
 
 # Multiple files (keys: app.properties and logging.properties)
 kubectl create configmap app-config-multifile \
   --from-file=app.properties \
-  --from-file=logging.properties
+  --from-file=logging.properties --dry-run=client -o yaml
+)
 ```
 
 The custom key form is easy to overlook, but it is one of the cleanest ways to adapt infrastructure to an existing application. If the repository stores a file named `settings-prod.properties` but the application insists on reading `application.properties`, you can create the ConfigMap key with the name the application expects. That avoids rebuilding the image or adding a wrapper script whose only job is to rename files at startup. It also makes the expected filename visible in the Kubernetes manifest instead of hiding it in container startup logic.
@@ -90,30 +85,33 @@ The custom key form is easy to overlook, but it is one of the cleanest ways to a
 Directories are a convenience layer over the same file behavior. Each regular file in the directory becomes one ConfigMap key, and the file content becomes the value; subdirectories, symlinks, devices, and pipes are ignored, and you cannot give a directory a custom key name. Directory input is useful for local practice and small bundles, but it can surprise teams when editor backup files, temporary files, or unrelated notes are present in the directory. In production workflows, generated manifests from Kustomize, Helm, or another packaging tool make the selected inputs more explicit.
 
 ```bash
+( cd "${cm_dir:?run the file example above first}" &&
 # Create directory and files
-mkdir ./config-dir
-cp app.properties logging.properties ./config-dir/
+mkdir -p "${cm_dir:?}/config-dir" &&
+cp "${cm_dir:?}/app.properties" "${cm_dir:?}/logging.properties" "${cm_dir:?}/config-dir/" &&
 
 # All regular files in the directory become keys
-kubectl create configmap app-config-dir --from-file=./config-dir/
+kubectl create configmap app-config-dir --from-file="${cm_dir:?}/config-dir/" --dry-run=client -o yaml
+)
 ```
 
 Env files are the fourth imperative source, and they behave differently from `--from-file`. With `--from-env-file`, each line becomes its own key rather than the whole file becoming one value. `kubectl` reads the file line by line: it strips leading whitespace, skips blank lines and lines that start with `#`, and splits each remaining line at the first `=`. Quotation marks get no special treatment, so `GREETING="hello world"` stores the value with its quotes. A line with no `=` takes its value from the environment of the shell that runs `kubectl`. Keys must be valid environment variable names (letters, digits, `_`, `-`, or `.`, not starting with a digit). You can pass `--from-env-file` more than once, but you cannot combine it with `--from-file` or `--from-literal` in the same command.
 
 ```bash
-cat > app.env <<'EOF'
+env_dir=$(mktemp -d) && ( cd "$env_dir" &&
+cat > "${env_dir:?}/app.env" <<'EOF' &&
 # Lines that start with # and blank lines are skipped
 
 APP_MODE=production
 GREETING="hello world"
 EOF
 
-kubectl create configmap app-config-env --from-env-file=app.env
-kubectl get configmap app-config-env -o jsonpath='{.data}{"\n"}'
+kubectl create configmap app-config-env --from-env-file=app.env --dry-run=client -o jsonpath='{.data}{"\n"}'
+)
 # {"APP_MODE":"production","GREETING":"\"hello world\""}
 ```
 
-Every creation path refuses a duplicate key. `kubectl create configmap dup --from-literal=MODE=a --from-literal=MODE=b` fails with `cannot add key "MODE", another key by that name already exists in Data for ConfigMap "dup"`, and the same error appears when two env files, or two lines of one env file, define the same key. Nothing is created when the command fails, so there is no partial object to clean up.
+Every creation path refuses a duplicate key. `kubectl create configmap dup --from-literal=MODE=a --from-literal=MODE=b --dry-run=client` fails with `cannot add key "MODE", another key by that name already exists in Data for ConfigMap "dup"`, and the same error appears when two env files, or two lines of one env file, define the same key. Nothing is created when the command fails, so there is no partial object to clean up.
 
 Declarative YAML is the form you should prefer for reviewable changes, repeatable environments, and Git-based delivery. The object below contains the same mix of literal-style settings and a multi-line properties file. YAML block scalars are helpful because they preserve line breaks inside a single ConfigMap value, which is exactly what file-oriented applications need after the value is projected as a file in a volume.
 
@@ -131,7 +129,7 @@ data:
     database.name=myapp
 ```
 
-On the exam, you rarely need to type that YAML from memory. Any imperative command above becomes a manifest generator when you add `--dry-run=client -o yaml`: `kubectl create configmap app-config --from-literal=APP_ENV=production --from-file=app.properties --dry-run=client -o yaml > app-config.yaml` prints the object without sending it to the API server, so you can edit, review, and apply it. The important habit is to inspect the resulting keys and values before wiring them into a Pod, because Kubernetes will not infer that `APP_ENV` and `APP_ENVIRONMENT` were meant to be the same setting.
+On the exam, you rarely need to type that YAML from memory. Any imperative command above becomes a manifest generator when you add `--dry-run=client -o yaml`: `kubectl create configmap app-config --from-literal=APP_ENV=production --from-file="${cm_dir:?run the file example first}/app.properties" --dry-run=client -o yaml` reads the file from the example above and prints the object without sending it to the API server, so you can save it to a new file, edit, review, and apply it. The important habit is to inspect the resulting keys and values before wiring them into a Pod, because Kubernetes will not infer that `APP_ENV` and `APP_ENVIRONMENT` were meant to be the same setting.
 
 ### Object Rules: Keys, Size, and binaryData
 
@@ -147,20 +145,20 @@ ConfigMaps are namespaced, so the same object name can safely mean different val
 
 ```bash
 # Create namespaces
-kubectl create ns development
-kubectl create ns production
+kubectl create ns development --dry-run=client
+kubectl create ns production --dry-run=client
 
 # Development
 kubectl create configmap app-config \
   --from-literal=APP_ENV=development \
   --from-literal=DEBUG=true \
-  -n development
+  -n development --dry-run=client -o yaml
 
 # Production
 kubectl create configmap app-config \
   --from-literal=APP_ENV=production \
   --from-literal=DEBUG=false \
-  -n production
+  -n production --dry-run=client -o yaml
 ```
 
 The namespace pattern reduces accidental sharing, but it does not replace review. If both namespaces use the same object name, your troubleshooting commands must include the namespace or run in a context that is already set correctly. A common exam trap is to create the ConfigMap in the default namespace and then create the Pod somewhere else. The Pod will fail to resolve the reference even though `kubectl get configmap app-config` appears to work from your current namespace.
@@ -217,7 +215,7 @@ Key names are where older material and current clusters disagree. From Kubernete
 
 **Kubernetes 1.38 upgrade** — Remove `RelaxedEnvironmentVariableValidation` from `--feature-gates` before upgrading. The [gate is gone](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L491), and relaxed validation stays on. `envFrom` still imports `app.properties` as written. <!-- exam-version-literal: example 1.38 -->
 
-`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config` writes one explicit `env` entry per `data` key, each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
+`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config --dry-run=client -o yaml` reads both `deployment/web` and `configmap/app-config` from the selected namespace without writing (both objects must already exist—in an empty cluster, run Setup, Task 1, and then Task 2 of the Hands-On Exercise below, where `setenv-demo` and `file-config` take the places of `web` and `app-config`), and previews one explicit `env` entry per `data` key, each with a `configMapKeyRef`, renaming keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
 
 Pause and predict: you update a ConfigMap that a Pod consumes via `envFrom`. Will the running container automatically pick up the new values, and would your answer change if the same ConfigMap were mounted as a volume instead of injected as environment variables?
 
@@ -343,8 +341,8 @@ The table is short, but it drives many debugging decisions. If a Deployment read
 
 ```bash
 # Replace the Pods of a Deployment so new containers read the current ConfigMap
-kubectl rollout restart deployment/myapp
-kubectl rollout status deployment/myapp
+kubectl rollout restart deployment/NAME
+kubectl rollout status deployment/NAME
 
 # Volume files update on their own within the kubelet sync period plus the cache delay;
 # subPath files and environment variables need the rollout above
@@ -363,7 +361,7 @@ kubectl create configmap NAME --from-file=FILE
 kubectl create configmap NAME --from-file=KEY=FILE
 kubectl create configmap NAME --from-file=DIR/
 kubectl create configmap NAME --from-env-file=FILE
-kubectl create configmap NAME --from-literal=KEY=VALUE --dry-run=client -o yaml > cm.yaml
+kubectl create configmap NAME --from-literal=KEY=VALUE --dry-run=client -o yaml
 
 # View
 kubectl get configmap NAME -o yaml
@@ -439,8 +437,9 @@ For exam practice, build a short mental checklist before you type: namespace, ob
 Nginx shows why file-based configuration is a natural ConfigMap use case. Nginx already reads configuration files, so a ConfigMap can provide a file without building a custom image. The example below writes an `nginx.conf`, creates a ConfigMap from it, and mounts that one file over `/etc/nginx/conf.d/default.conf` with `subPath`. The point of `subPath` here is deliberate: nginx images already contain useful directory structure, and replacing the entire directory would be a different operational choice.
 
 ```bash
+nginx_dir=$(mktemp -d) && ( cd "$nginx_dir" &&
 # nginx.conf
-cat << 'EOF' > nginx.conf
+cat << 'EOF' > "${nginx_dir:?}/nginx.conf" &&
 server {
     listen 80;
     server_name localhost;
@@ -450,10 +449,10 @@ server {
 }
 EOF
 
-kubectl create configmap nginx-config --from-file=nginx.conf
+kubectl create configmap nginx-config --from-file=nginx.conf --dry-run=client -o yaml &&
 
 # Mount in pod
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl apply --dry-run=client -o yaml -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -471,9 +470,10 @@ spec:
     configMap:
       name: nginx-config
 EOF
+)
 ```
 
-After this Pod starts, the container sees a file at `/etc/nginx/conf.d/default.conf` whose content came from the ConfigMap key `nginx.conf`. Other files in `/etc/nginx/conf.d` remain visible because the volume did not replace the whole directory. The cost is update behavior: changing the ConfigMap will not update that `subPath` file in the running container. If you need a new nginx configuration, restart the Pod or roll a Deployment so the file is mounted fresh during container creation.
+When you apply these manifests in a practice cluster (without `--dry-run=client -o yaml`) and the Pod starts, the container sees a file at `/etc/nginx/conf.d/default.conf` whose content came from the ConfigMap key `nginx.conf`. Other files in `/etc/nginx/conf.d` remain visible because the volume did not replace the whole directory. The cost is update behavior: changing the ConfigMap will not update that `subPath` file in the running container. If you need a new nginx configuration, restart the Pod or roll a Deployment so the file is mounted fresh during container creation.
 
 Exercise scenario: a logging agent container ships with certificates and defaults under `/etc/agent`, but your custom logging configuration needs to appear beside those files. If you mount the entire ConfigMap at `/etc/agent`, the volume hides the certificates and defaults from the image. The safer design is to create a ConfigMap key such as `custom.conf` and mount it at `/etc/agent/custom.conf` with `subPath`, then document that updating the file requires replacing the Pod. This is not a story about a real outage; it is the exact mechanics of volume mounting applied to a common agent layout.
 
@@ -704,11 +704,11 @@ else
 fi
 ```
 
-Continue only when the block printed the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/cm-lab created` and then `serviceaccount/default condition met` appeared, and `cmlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CMLAB_DIR/kubeconfig"; kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`.
+Continue only when the block printed the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/cm-lab created` and then `serviceaccount/default condition met` appeared, and `cmlab version` shows a server version of `v1.37.0`. Stop if cluster creation fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "${CMLAB_DIR:?run the Setup block first}/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "${CMLAB_DIR:?run the Setup block first}/kubeconfig"; kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "${CMLAB_DIR:?run the Setup block first}/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`.
 
 Setup waits up to 30 seconds for the namespace's `default` ServiceAccount. A [controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) creates that account shortly after the namespace, and [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) rejects a Pod while the account is missing. If a wait fails, do not start Task 1. Run `cmlab get serviceaccount default --request-timeout=5s` to see whether the account is still missing or the API reports an access or connection problem. Then run [Cleanup](#cleanup) in this shell, resolve any access or connection problem, and run Setup again.
 
-`cmlab` refuses to run when `CMLAB_DIR` or `CMLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CMLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+In a new terminal `cmlab` does not exist: `cmlab: command not found` means that nothing ran, so return to the Setup terminal. Where the function exists but `CMLAB_DIR` or `CMLAB_CLUSTER` is unset, it cannot silently fall back to another cluster either: Bash prints `CMLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
 
 Every command this exercise expects `kubectl` or the API server to refuse runs through `cmlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. An `UNEXPECTED:` line means the command was accepted or failed for a different reason: stop and explain the difference before going on.
 
@@ -717,9 +717,9 @@ Every command this exercise expects `kubectl` or the API server to refuse runs t
 Write two input files into a `files` directory inside the run directory, then create one ConfigMap from literals, one from files with a default and a custom key, one from the whole directory, and one from an env file. Before running the block, predict the keys of `dir-config` and the stored value of `GREETING`.
 
 ```bash
-mkdir -p -- "$CMLAB_DIR/files" &&
-  printf '%s\n' 'database.host=db.example.com' 'database.port=5432' >"$CMLAB_DIR/files/app.properties" &&
-  printf '%s\n' '# comments and blank lines are skipped' '' 'APP_MODE=production' 'GREETING="hello world"' '  LOG_LEVEL=info' >"$CMLAB_DIR/files/app.env"
+mkdir -p -- "${CMLAB_DIR:?run the Setup block first}/files" &&
+  printf '%s\n' 'database.host=db.example.com' 'database.port=5432' >"${CMLAB_DIR:?run the Setup block first}/files/app.properties" &&
+  printf '%s\n' '# comments and blank lines are skipped' '' 'APP_MODE=production' 'GREETING="hello world"' '  LOG_LEVEL=info' >"${CMLAB_DIR:?run the Setup block first}/files/app.env"
 cmlab create configmap literal-config --from-literal=APP_COLOR=blue --from-literal=APP_MODE=production
 cmlab create configmap file-config --from-file="$CMLAB_DIR/files/app.properties" \
   --from-file=application.properties="$CMLAB_DIR/files/app.properties"
@@ -1048,12 +1048,12 @@ Use these as timed repetitions in the same cluster after the tasks; each takes u
 
 ```bash
 # Drill 1: generate a ConfigMap manifest without creating it, then apply the file
-cmlab create configmap drill1 --from-literal=KEY1=value1 --from-literal=KEY2=value2 --dry-run=client -o yaml >"$CMLAB_DIR/files/drill1.yaml"
+cmlab create configmap drill1 --from-literal=KEY1=value1 --from-literal=KEY2=value2 --dry-run=client -o yaml >"${CMLAB_DIR:?run the Setup block first}/files/drill1.yaml"
 cmlab apply -f "$CMLAB_DIR/files/drill1.yaml"
 
 # Drill 2: mount one key under a new filename with items, and list what the container sees
 cmlab run drill2 --image=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec \
-  --restart=Never --dry-run=client -o yaml -- sleep 3600 >"$CMLAB_DIR/files/drill2.yaml"
+  --restart=Never --dry-run=client -o yaml -- sleep 3600 >"${CMLAB_DIR:?run the Setup block first}/files/drill2.yaml"
 # Edit drill2.yaml: add a configMap volume for drill1 with items (key KEY1, path key1.conf)
 # and a volumeMount at /config, then:
 cmlab apply -f "$CMLAB_DIR/files/drill2.yaml"
@@ -1103,11 +1103,11 @@ if ! cmlab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final line reads `Removed kind cluster ckad-cmlab-<suffix> and /tmp/ckad-cmlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory. Do not remove the run directory by hand, because the run's variables would stay set and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CMLAB_DIR/kubeconfig" "$CMLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CMLAB_DIR=...` and `CMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-cmlab.*` shows run directories; take the daemon ID from the run's own record with `CMLAB_DOCKER_ID=$(<"$CMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set `CMLAB_DIR` and `CMLAB_DOCKER_ID` to those values. The cluster name is `ckad-cmlab-` plus the directory's suffix in lower case; set `CMLAB_CLUSTER` to that name, run `CMLAB_CREATED=true`, and run the Cleanup block: it refuses a directory and a name that Setup did not make together, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CMLAB_CLUSTER" --kubeconfig "$CMLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final line reads `Removed kind cluster ckad-cmlab-<suffix> and /tmp/ckad-cmlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory. Do not remove the run directory by hand, because the run's variables would stay set and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "${CMLAB_DIR:?run the Setup block first}/kubeconfig" "$CMLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CMLAB_DIR=...` and `CMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-cmlab.*` shows run directories; take the daemon ID from the run's own record with `CMLAB_DOCKER_ID=$(<"$CMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set `CMLAB_DIR` and `CMLAB_DOCKER_ID` to those values. The cluster name is `ckad-cmlab-` plus the directory's suffix in lower case; set `CMLAB_CLUSTER` to that name, run `CMLAB_CREATED=true`, and run the Cleanup block: it refuses a directory and a name that Setup did not make together, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${CMLAB_CLUSTER:?}" --kubeconfig "${CMLAB_DIR:?}/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
 
 ## Learner check
 
-> When you delete mixed resource types in one `kubectl delete` command, use slash notation such as `kubectl delete pod/drill2 configmap/drill1` so each argument names both the resource type and the object.
+> When you delete mixed resource types in one `kubectl delete` command, use slash notation such as `kubectl delete pod/NAME configmap/NAME` so each argument names both the resource type and the object.
 
 A Deployment imports a ConfigMap with `envFrom` and also mounts it as a volume. After you patch one value, which of the two views changes in the running Pod, roughly when, and what single command makes the other view match? Then explain what would change in your answer if the volume were mounted with `subPath`.
 

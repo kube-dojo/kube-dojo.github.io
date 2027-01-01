@@ -14,10 +14,6 @@ calque_review:
   content_sha: "37db89303675e0a4aa1eea62a0bacbed1a9a786cdfcc4a5a87466eff0965e9e6"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/cka/part5-troubleshooting/module-5.1-methodology/).
-:::
-
 > **Складність**: `[СЕРЕДНЯ]` — основа для кожного завдання з усунення несправностей на CKA та для реальної роботи з реагування на інциденти у продакшені
 >
 > **Час на проходження**: 50-65 хвилин
@@ -50,7 +46,7 @@ calque_review:
 >
 > Сильний лікар невідкладної допомоги не починає з операції лише тому, що пацієнт каже «болить». Він стабілізує стан, спостерігає симптоми, перевіряє життєві показники, призначає цілеспрямовані аналізи, вирішує, яка система дає збій, і лише тоді лікує. Усунення несправностей у Kubernetes працює так само. Ви починаєте з видимого симптому, збираєте низькоризикові докази, ізолюєте рівень, що відмовив, а потім застосовуєте найменше виправлення, яке усуває діагностовану причину.
 
-Перш ніж починати команди, переконайтеся, що ваш клієнт `kubectl` доступний і спрямований на потрібний кластер. Цей модуль записує кожен виконуваний приклад повною командою `kubectl`, тому що скопійовані shell-блоки мають працювати в неінтерактивних терміналах, скриптах та екзаменаційних середовищах без опори на локальні аліаси.
+Перш ніж починати команди, переконайтеся, що ваш клієнт `kubectl` доступний і спрямований на потрібний кластер. У прикладах замініть назви великими літерами на власні значення. Для команд `lab` відкрийте новий термінал і виконайте [блок підготовки](/k8s/cka/part5-troubleshooting/module-5.1-methodology/#setup) у Bash. Він створить окремий кластер kind і визначить функцію `lab`. Якщо бачите `lab: command not found`, у цьому терміналі функцію не визначено. Продовжуйте лише після успішної підготовки. Закрийте термінал після прибирання.
 
 ```bash
 kubectl version --client
@@ -102,10 +98,10 @@ kubectl -n kube-system get pods -o wide
 
 | Спостереження | На що вказує | Безпечніший наступний крок |
 |---|---|---|
-| Один новий под у стані `ImagePullBackOff` | Проблема з іменем образу, тегом, реєстром або pull-секретом | `kubectl describe pod <pod> -n <ns>` |
-| Багато подів у `Pending` у різних просторах імен | Проблема з місткістю, taint-ами, планувальником або доступністю нод | `kubectl describe pod <pod> -n <ns>` та `kubectl describe node <node>` |
-| Поди на одній ноді в стані `Unknown` | Проблема з kubelet, мережею ноди, середовищем виконання або справністю ноди | `kubectl describe node <node>` перед перезапуском навантажень |
-| Сервіс повертає connection refused | Проблема з ендпоїнтом, цільовим портом, готовністю чи слухачем застосунку | `kubectl get endpointslices -n <ns> -l kubernetes.io/service-name=<svc>` |
+| Один новий под у стані `ImagePullBackOff` | Проблема з іменем образу, тегом, реєстром або pull-секретом | `kubectl describe pod POD -n NS` |
+| Багато подів у `Pending` у різних просторах імен | Проблема з місткістю, taint-ами, планувальником або доступністю нод | `kubectl describe pod POD -n NS` та `kubectl describe node NODE` |
+| Поди на одній ноді в стані `Unknown` | Проблема з kubelet, мережею ноди, середовищем виконання або справністю ноди | `kubectl describe node NODE` перед перезапуском навантажень |
+| Сервіс повертає connection refused | Проблема з ендпоїнтом, цільовим портом, готовністю чи слухачем застосунку | `kubectl get endpointslices -n NS -l kubernetes.io/service-name=SVC` |
 | `kubectl` повільний або відвалюється за тайм-аутом | Проблема з API-сервером, etcd, площиною управління або мережевим шляхом | [`kubectl get --raw='/readyz?verbose'`](https://kubernetes.io/docs/reference/using-api/health-checks/), якщо API відповідає |
 
 Точний симптом цінніший за драматичний. «Застосунок не працює» — надто широко, щоб це перевірити. «Запити до `checkout.default.svc.cluster.local:8080` відвалюються за тайм-аутом із фронтенд-пода, тоді як прямі запити до IP пода checkout успішні» — достатньо конкретно, щоб відокремити маршрутизацію сервісу від справності застосунку.
@@ -114,7 +110,7 @@ kubectl -n kube-system get pods -o wide
 
 Колега каже: «Новий под зламаний, просто видали його й дай Kubernetes перестворити». Перш ніж прийняти цю пораду, вирішіть, який доказ знищило б видалення. Якщо под застряг через помилку завантаження образу, його видалення створить інший под з тією самою подією. Якщо він падає, видалення може прибрати попередні логи контейнера та історію лічильника перезапусків, які пояснили б збій.
 
-Запишіть першу команду лише для читання, яку ви виконали б для кожного симптому, перш ніж читати відповіді. Для `CrashLoopBackOff` найсильніша перша команда — зазвичай `kubectl describe pod <pod> -n <namespace>`, бо події та стан контейнера підкажуть вам, чи крах — це насправді вихід застосунку, збій проби чи проблема конфігурації. Для «Сервіс не має трафіку» найсильніша перша команда — зазвичай `kubectl get endpointslices` або `kubectl get endpoints` для сервісу, бо сервіс без ендпоїнтів не може маршрутизувати, навіть якщо об'єкт сервісу існує.
+Запишіть першу команду лише для читання, яку ви виконали б для кожного симптому, перш ніж читати відповіді. Для `CrashLoopBackOff` найсильніша перша команда — зазвичай `kubectl describe pod POD -n NAMESPACE`, бо події та стан контейнера підкажуть вам, чи крах — це насправді вихід застосунку, збій проби чи проблема конфігурації. Для «Сервіс не має трафіку» найсильніша перша команда — зазвичай `kubectl get endpointslices` або `kubectl get endpoints` для сервісу, бо сервіс без ендпоїнтів не може маршрутизувати, навіть якщо об'єкт сервісу існує.
 
 ### 1.3 Ізолюйте за рівнем, а не за здогадом
 
@@ -182,9 +178,10 @@ kubectl -n kube-system get pods -o wide
 Найкращий ремонт — це найменша зміна, яка прямо усуває підтверджену причину. Якщо деплоймент посилається на `nginx:latestt`, встановіть образу коректний тег; не перебудовуйте деплоймент з пам'яті. Якщо селектор сервісу — `app: api`, тоді як поди мають мітку `app: backend`, навмисно змініть один бік; не пересоздавайте простір імен. Малі ремонти зменшують ризик, спрощують валідацію та зберігають ланцюг міркувань для перегляду.
 
 ```bash
-kubectl set image deployment/web -n prod app=nginx:1.27
-kubectl patch service web -n prod --type='merge' -p '{"spec":{"selector":{"app":"web"}}}'
-kubectl create configmap app-config -n prod --from-literal=MODE=production
+# Preview only. No changes are saved.
+kubectl set image deployment/web -n prod app=nginx:1.27 --dry-run=server
+kubectl patch service web -n prod --type='merge' -p '{"spec":{"selector":{"app":"web"}}}' --dry-run=server
+kubectl create configmap app-config -n prod --from-literal=MODE=production --dry-run=server
 ```
 
 У продакшені ремонт зазвичай має мати шлях відкату. На CKA шляхом відкату може бути просто знання точної команди, яку ви виконали, та негайна перевірка результату. У командному середовищі це означає фіксацію зміни, використання версійованих маніфестів, де можливо, та опір спокусі робити кілька спекулятивних виправлень одночасно.
@@ -197,7 +194,7 @@ kubectl create configmap app-config -n prod --from-literal=MODE=production
 kubectl rollout status deployment/backend -n prod --timeout=90s
 kubectl get pods -n prod -l app=backend -o wide
 kubectl get endpointslices -n prod -l kubernetes.io/service-name=backend
-kubectl exec -n prod deploy/frontend -- wget -qO- http://backend:8080/healthz
+kubectl exec -n NAMESPACE deploy/frontend -- wget -qO- http://backend:8080/healthz
 ```
 
 Валідація також включає перевірку того, що виправлення не створило нового збою. Под, який успішно перезапускається, але втрачає свої ендпоїнти, бо готовність тепер не проходить, не є виправленим. Сервіс, який починає маршрутизувати трафік після того, як ви послабили селектор, може тепер маршрутизувати до непов'язаних подів. Валідуйте шлях, яким користувачі або залежні навантаження фактично користуються, коли тільки можете.
@@ -240,7 +237,7 @@ kubectl exec -n prod deploy/frontend -- wget -qO- http://backend:8080/healthz
 |---|---|---|---|
 | kube-apiserver | API Kubernetes, допуск, автентифікація, записи об'єктів | Тайм-аути `kubectl`, помилки чи невдале створення об'єктів | `kubectl get --raw='/readyz?verbose'` |
 | etcd | Довговічний стан кластера для об'єктів API | Помилки API, застарілі читання, невдалі записи, нестабільність площини управління | Логи API-сервера та вивід готовності |
-| kube-scheduler | Призначення незапланованих подів на ноди | Поди залишаються в `Pending` з подіями планування | `kubectl describe pod <pod>` |
+| kube-scheduler | Призначення незапланованих подів на ноди | Поди залишаються в `Pending` з подіями планування | `kubectl describe pod POD` |
 | kube-controller-manager | Узгодження для деплойментів, джобів, ендпоїнтів, нод | Бажаний стан перестає сходитися після прийняття об'єктів | Логи подів kube-system та статус об'єктів |
 | cloud-controller-manager | Хмарні балансувальники, маршрути, інтеграція хмарних нод | LoadBalancer у стані pending, відсутні хмарні маршрути | Логи cloud-controller та події сервісу |
 
@@ -252,7 +249,7 @@ kubectl exec -n prod deploy/frontend -- wget -qO- http://backend:8080/healthz
 
 | Компонент | Чим володіє | Форма збою | Корисний перший доказ |
 |---|---|---|---|
-| kubelet | Життєвий цикл подів на ноді, звітування про статус, проби, налаштування томів | Нода `NotReady`, поди застрягли на створенні, події проб | `kubectl describe node <node>` та логи kubelet |
+| kubelet | Життєвий цикл подів на ноді, звітування про статус, проби, налаштування томів | Нода `NotReady`, поди застрягли на створенні, події проб | `kubectl describe node NODE` та логи kubelet |
 | середовище виконання контейнерів | Завантаження образів, запуск контейнерів, виходи контейнерів | `ImagePullBackOff`, збої запуску, помилки середовища виконання | Події пода та статус сервісу середовища виконання |
 | плагін CNI | Налаштування мережевого інтерфейсу та маршрутизації пода | Поди не можуть отримати мережу, міжподовий трафік відмовляє | Події kubelet та логи подів CNI |
 | kube-proxy або dataplane сервісів | Маршрутизація віртуального IP сервісу | Сервіс досяжний з одних шляхів, але не з інших | Ендпоїнти, логи dataplane ноди, тести сервісу |
@@ -265,11 +262,11 @@ kubectl exec -n prod deploy/frontend -- wget -qO- http://backend:8080/healthz
 Деплойменти, ReplicaSet-и, StatefulSet-и, DaemonSet-и та джоби кожен додає власний статус і слід подій. Крах пода часто видно на рівні пода, але збій викочування видно на рівні деплойменту. Збій джоба може потребувати погляду на завершені чи невдалі поди, які контролер створив раніше. Проблема зі сховищем StatefulSet-а може проявлятися в PVC так само, як у подіях пода.
 
 ```bash
-kubectl describe deployment <name> -n <namespace>
-kubectl rollout status deployment/<name> -n <namespace> --timeout=90s
-kubectl get rs -n <namespace> -l app=<label> -o wide
-kubectl get jobs -n <namespace>
-kubectl describe job <name> -n <namespace>
+kubectl describe deployment NAME -n NAMESPACE
+kubectl rollout status deployment/NAME -n NAMESPACE --timeout=90s
+kubectl get rs -n NAMESPACE -l app=LABEL -o wide
+kubectl get jobs -n NAMESPACE
+kubectl describe job NAME -n NAMESPACE
 ```
 
 Контролери особливо корисні для відрізнення симптому одного пода від проблеми бажаного стану. Якщо один под нездоровий, але ReplicaSet створив заміну, Kubernetes може відновлюватися. Якщо деплоймент не може створити нові ReplicaSet-и або перевищено дедлайн викочування, контролер каже вам, що робоче навантаження як ціле не сходиться.
@@ -310,8 +307,7 @@ kubectl describe job <name> -n <namespace>
 ```bash
 kubectl get pods -A -o wide
 kubectl get nodes -o wide
-kubectl get deploy,rs,pods -n <namespace>
-kubectl get svc,endpoints,endpointslices -n <namespace>
+kubectl get deploy,rs,pods,svc,endpoints,endpointslices -n NAMESPACE
 kubectl get events -A --sort-by='.lastTimestamp' | tail -30
 ```
 
@@ -322,10 +318,10 @@ kubectl get events -A --sort-by='.lastTimestamp' | tail -30
 [`describe` зазвичай найкраща друга команда, бо містить власне пояснення Kubernetes щодо нещодавніх збоїв.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) [Він показує події, обрану ноду, томи, стан контейнера, стан останнього завершення, готовність, лічильник перезапусків та повідомлення проб.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) Логи можуть пояснити запущений процес, але вони не можуть пояснити, чому процес так і не запустився.
 
 ```bash
-kubectl describe pod <pod-name> -n <namespace>
-kubectl describe deployment <deployment-name> -n <namespace>
-kubectl describe node <node-name>
-kubectl describe pvc <claim-name> -n <namespace>
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl describe deployment DEPLOYMENT_NAME -n NAMESPACE
+kubectl describe node NODE_NAME
+kubectl describe pvc CLAIM_NAME -n NAMESPACE
 ```
 
 Сильний оператор читає `describe` і згори, і знизу. Верх каже вам поточний стан і зв'язки об'єктів. Розділ Events унизу каже вам, що планувальник, kubelet та контролери намагалися зробити й чому зазнали невдачі. У багатьох збоях розділ Events — найкоротший шлях до першопричини.
@@ -358,17 +354,16 @@ kubectl describe pvc <claim-name> -n <namespace>
 [Логи відповідають на те, що процес контейнера записав у stdout і stderr](https://kubernetes.io/docs/concepts/cluster-administration/logging/) — стандартний шлях логування застосунку, який очікує Kubernetes. Для пода, який перезапустився, [поточні логи можуть показувати лише новий екземпляр контейнера, що може приховати фактичний крах. Використовуйте `--previous`, коли лічильник перезапусків більший за нуль або коли розділ Events каже, що контейнер завершився.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)
 
 ```bash
-kubectl logs <pod-name> -n <namespace>
-kubectl logs <pod-name> -n <namespace> --previous
-kubectl logs <pod-name> -n <namespace> -c <container-name>
-kubectl logs deployment/<deployment-name> -n <namespace> --tail=100
+kubectl logs POD_NAME -n NAMESPACE
+kubectl logs POD_NAME -n NAMESPACE --previous
+kubectl logs POD_NAME -n NAMESPACE -c CONTAINER_NAME
+kubectl logs deployment/DEPLOYMENT_NAME -n NAMESPACE --tail=100
 ```
 
 Багатоконтейнерні поди вимагають явного вибору контейнера. Sidecar може виглядати справним, тоді як контейнер застосунку падає, тож завжди визначайте імена контейнерів, перш ніж дійти висновку, що логи чисті. Специфікація пода та JSONPath можуть швидко перелічити контейнери.
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.spec.containers[*].name}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[*].name}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.spec.containers[*].name}{"\n"}{.status.containerStatuses[*].name}{"\n"}'
 ```
 
 ### 3.4 YAML і JSONPath для точних доказів
@@ -376,11 +371,9 @@ kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuse
 Коли `describe` підсумовує забагато, читайте збережений об'єкт API напряму. YAML корисний для порівняння селекторів, міток, проб, ресурсів, монтувань, толерувань та посилань на середовище. JSONPath корисний, коли вам потрібне одне точне поле під час екзамену або коли ви хочете уникнути візуального перегляду великого об'єкта.
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o yaml
-kubectl get svc <service-name> -n <namespace> -o yaml
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.phase}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[0].restartCount}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o yaml
+kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.phase}{" "}{.status.containerStatuses[0].restartCount}{" "}{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
 ```
 
 YAML — це також місце, де ви ловите тонкі проблеми невідповідності. Селектор сервісу `app: web` не обере поди з міткою `app.kubernetes.io/name: web`. Том, що посилається на `configMap.name: app-config`, відмовить, якщо ConfigMap існує в іншому просторі імен, бо посилання в межах простору імен не перетинають його меж.
@@ -390,9 +383,9 @@ YAML — це також місце, де ви ловите тонкі проб�
 [Події Kubernetes — це короткочасні сигнали, що їх видають контролери та агенти нод. Вони не є повноцінною системою логування](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/), але [вони часто є найкращим безпосереднім доказом для збоїв планування, завантаження образу, монтування та проб](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/). Сортуйте їх за міткою часу, коли простір імен має багато об'єктів.
 
 ```bash
-kubectl get events -n <namespace> --sort-by='.lastTimestamp'
+kubectl get events -n NAMESPACE --sort-by='.lastTimestamp'
 kubectl get events -A --field-selector type=Warning --sort-by='.lastTimestamp'
-kubectl get events -n <namespace> --field-selector involvedObject.name=<pod-name>
+kubectl get events -n NAMESPACE --field-selector involvedObject.name=POD_NAME
 ```
 
 Події можуть бути шумними й можуть спливати, тож не сприймайте відсутню подію як доказ того, що нічого не сталося. Якщо проблема виникла кілька годин тому, використовуйте статус робочого навантаження, логи, метрики та зовнішню спостережуваність, де вони доступні. На CKA події найкорисніші для активних збоїв, що відбуваються, поки ви розслідуєте.
@@ -402,10 +395,10 @@ kubectl get events -n <namespace> --field-selector involvedObject.name=<pod-name
 Мережеві тести мають сенс лише тоді, коли їх запускають з правильного місця. Тестування сервісу з вашого ноутбука — це не те саме, що тестування його з пода в тому самому просторі імен і контексті політик. Для збоїв усередині кластера запустіть тимчасовий под або зайдіть через exec у споріднений под і протестуйте те саме DNS-ім'я, порт і протокол, які використовує застосунок.
 
 ```bash
-kubectl run netcheck -n <namespace> --image=busybox:1.36 --restart=Never -- sleep 3600
-kubectl exec -n <namespace> netcheck -- nslookup kubernetes.default.svc.cluster.local
-kubectl exec -n <namespace> netcheck -- wget -qO- http://<service-name>:<port>/healthz
-kubectl delete pod netcheck -n <namespace>
+kubectl run CHECK_POD -n NAMESPACE --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- sleep 3600
+# Use an existing client Pod for both checks
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup kubernetes.default.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- wget -qO- http://SERVICE_NAME:PORT/healthz
 ```
 
 Якщо образ вашого кластера не містить `wget` чи `nslookup`, оберіть налагоджувальний образ, доступний у середовищі. У обмеженому середовищі мінімального налагоджувального образу часто достатньо для DNS та простих HTTP-перевірок. Важлива звичка — узгоджувати джерело й шлях призначення, а не тестувати з місця, яке обходить збій.
@@ -415,12 +408,10 @@ kubectl delete pod netcheck -n <namespace>
 Перевірки ноди стають доречними, коли докази вказують нижче специфікації пода. Под, застряглий у `ContainerCreating` з повторюваними помилками середовища виконання, багато подів, що падають на одній ноді, чи нода, позначена `NotReady`, — усе це виправдовує перехід до доказів рівня ноди. [На екзаменаційних кластерах у стилі kubeadm](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) [компоненти площини управління часто працюють як статичні поди в `kube-system`](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/), тоді як kubelet працює як системний сервіс на ноді.
 
 ```bash
-kubectl describe node <node-name>
+kubectl describe node NODE_NAME
 kubectl -n kube-system get pods -o wide
-kubectl -n kube-system logs <control-plane-pod-name> --tail=100
-ssh <node-name> "systemctl status kubelet --no-pager"
-ssh <node-name> "journalctl -u kubelet --no-pager -n 100"
-ssh <node-name> "systemctl status containerd --no-pager"
+kubectl -n kube-system logs CONTROL_PLANE_POD_NAME --tail=100
+ssh NODE_NAME 'systemctl status kubelet containerd --no-pager; journalctl -u kubelet --no-pager -n 100'
 ```
 
 Не починайте зі SSH лише тому, що це відчувається потужним. SSH доречний, коли докази Kubernetes кажуть, що ймовірно зламаний рівень — це агент ноди, середовище виконання, локальне сховище чи локальна мережа. Якщо збій — це поганий тег образу в деплойменті, вхід на ноду марнує час і додає ризик.
@@ -482,18 +473,16 @@ ssh <node-name> "systemctl status containerd --no-pager"
 
 ### 4.2 Розбір прикладу CrashLoopBackOff
 
-Цей розібраний приклад демонструє повний цикл, перш ніж ви розв'язуватимете схожі збої у вправі. Сценарій простий: под запускається, приблизно через 30 секунд виходить, і Kubernetes перезапускає його з експоненційним відкатом. Мета — не просто виправити под, а попрактикувати порядок доказів.
+Цей розібраний приклад демонструє повний цикл, перш ніж ви розв'язуватимете схожі збої у вправі. Після кожного збою Kubernetes перезапускає контейнер у тому самому `Pod`, спочатку збільшуючи затримку між спробами вдвічі. Мета — не просто виправити под, а попрактикувати порядок доказів.
 
-Створіть простір імен і навмисно падаючий под. Цей под використовує BusyBox і виходить зі статусом `1`, тож збій детермінований і безпечний для відтворення в практичному кластері.
+Виконайте [блок підготовки](/k8s/cka/part5-troubleshooting/module-5.1-methodology/#setup), якщо ще цього не зробили, і в тому самому терміналі створіть `crash-demo`. Приблизно через 30 секунд після запуску процес у контейнері завершиться з кодом `1`.
 
 ```bash
-kubectl create ns method-demo
-cat <<'EOF' | kubectl apply -f -
+lab apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: crash-demo
-  namespace: method-demo
 spec:
   containers:
   - name: app
@@ -508,37 +497,36 @@ EOF
 Спостерігайте, не змінюючи под. Перша команда каже вам видимий статус і лічильник перезапусків. Вона ще не доводить, чому контейнер падає.
 
 ```bash
-kubectl get pod crash-demo -n method-demo
+lab get pod crash-demo
 ```
 
 Тепер інспектуйте докази Kubernetes. Розділ Events покаже запуск контейнера та поведінку відкату, а стан контейнера покаже деталі завершення. Це пояснює, що Kubernetes може запустити контейнер, тож збій настає після початку процесу.
 
 ```bash
-kubectl describe pod crash-demo -n method-demo
+lab describe pod crash-demo
 ```
 
 Перейдіть до попередніх логів, бо поточний контейнер міг уже перезапуститися. [Прапорець `--previous` запитує логи останнього завершеного екземпляра](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), а саме там і живе повідомлення про крах. Попередній екземпляр з'являється лише після першого перезапуску; до того kubectl може повернути помилку замість логів. Тож запускайте команду, коли `RESTARTS` показує щонайменше `1`, а `STATUS` — `Running`. Поки под чекає на перезапуск (`STATUS` показує `Error` або `CrashLoopBackOff`), kubectl може вивести `unable to retrieve container logs for containerd://...` і завершитися з кодом `0`, так і не показавши логів. Тоді дочекайтеся, доки `STATUS` знову покаже `Running`, і повторіть команду: кожен екземпляр працює близько 30 секунд.
 
 ```bash
-kubectl logs crash-demo -n method-demo --previous
+lab logs crash-demo --previous
 ```
 
 Використайте JSONPath, щоб підтвердити код виходу. Це не завжди потрібно, але корисно, коли треба вибрати між виходом застосунку, завершенням за сигналом та поведінкою OOM. Код виходу `1` тут підтверджує звичайний збій рівня застосунку, а не збій планувальника, образу чи тому.
 
 ```bash
-kubectl get pod crash-demo -n method-demo -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
+lab get pod crash-demo -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
 ```
 
 Відремонтуйте под, замінивши падаючу команду на довготривалу. У звичайній продакшен-роботі ви редагували б версійовані маніфести чи оновлювали шаблон деплойменту, але окремий практичний под можна замінити напряму.
 
 ```bash
-kubectl delete pod crash-demo -n method-demo
-cat <<'EOF' | kubectl apply -f -
+lab delete pod crash-demo &&
+  lab apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: crash-demo
-  namespace: method-demo
 spec:
   containers:
   - name: app
@@ -553,8 +541,9 @@ EOF
 Валідуйте початковий симптом. Под має припинити перезапуски, а логи мають показати старт без повідомлення про збій. Ви валідуєте не теоретичне виправлення; ви перевіряєте, що спостережений стан збою змінився.
 
 ```bash
-kubectl get pod crash-demo -n method-demo
-kubectl logs crash-demo -n method-demo
+lab wait --for=condition=Ready pod/crash-demo --timeout=90s &&
+  lab logs crash-demo
+lab get pod crash-demo
 ```
 
 Урок з цього прикладу — у послідовності. `describe` довів, що контейнер запустився й перезапустився. `logs --previous` розкрив, що записав завершений процес. JSONPath підтвердив код виходу. Ремонт змінив лише підтверджену падаючу команду. Валідація перевірила той самий об'єкт і симптом, які були зламані спочатку.
@@ -581,9 +570,9 @@ kubectl logs crash-demo -n method-demo
 Готовність — це міст між запущеним процесом і трафіком сервісу. Kubernetes може виконувати процес контейнера, виключаючи його з ендпоїнтів сервісу, бо readiness-проба не проходить. Це здорова поведінка: вона запобігає тому, щоб трафік досягав пода, який не готовий обслуговувати.
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
-kubectl describe pod <pod-name> -n <namespace> | sed -n '/Readiness/,/Environment/p'
-kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name>
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+kubectl describe pod POD_NAME -n NAMESPACE | sed -n '/Readiness/,/Environment/p'
+kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME
 ```
 
 Діапазон `sed` вище припускає фіксований порядок розділів у виводі `describe`; порядок розділів може відрізнятися за версією Kubernetes, тож повертайтеся до читання повного опису, коли діапазон не повертає нічого корисного.
@@ -626,17 +615,16 @@ kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service
 Сервіс без ендпоїнтів зазвичай не є мережевою проблемою. Зазвичай це проблема міток чи готовності. Порівняйте селектор сервісу з мітками подів точно, зокрема імена ключів, значення та простір імен.
 
 ```bash
-kubectl get svc <service-name> -n <namespace> -o yaml
-kubectl get pods -n <namespace> --show-labels
-kubectl get endpoints <service-name> -n <namespace>
-kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name> -o wide
+kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml
+kubectl get pods -n NAMESPACE --show-labels
+kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME -o wide
 ```
 
 Якщо ендпоїнти існують, протестуйте відображення портів. `port` сервісу — це те, що використовують клієнти. [`targetPort` сервісу — це те, на чому бекенд-поди мають фактично слухати.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) Іменований `targetPort` має збігатися з іменованим портом контейнера, що покращує читабельність YAML, але може відмовити, якщо ім'я неправильне.
 
 ```bash
-kubectl get svc <service-name> -n <namespace> -o jsonpath='{.spec.ports[*].port}{" -> "}{.spec.ports[*].targetPort}{"\n"}'
-kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<port>/healthz
+kubectl get svc SERVICE_NAME -n NAMESPACE -o jsonpath='{.spec.ports[*].port}{" -> "}{.spec.ports[*].targetPort}{"\n"}'
+kubectl exec -n NAMESPACE CLIENT_POD -- wget -qO- http://SERVICE_NAME:PORT/healthz
 ```
 
 ### Тріаж DNS
@@ -644,8 +632,8 @@ kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<por
 Проблеми DNS слід тестувати зсередини кластера. Перше питання — чи може под-клієнт розв'язати ім'я. Друге — чи може він з'єднатися з розв'язаним сервісом. Третє — чи здоровий сам CoreDNS, якщо кілька подів і просторів імен мають збої розв'язання.
 
 ```bash
-kubectl exec -n <namespace> <client-pod> -- nslookup kubernetes.default.svc.cluster.local
-kubectl exec -n <namespace> <client-pod> -- nslookup <service-name>.<namespace>.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup kubernetes.default.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup SERVICE_NAME.NAMESPACE.svc.cluster.local
 kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
 kubectl -n kube-system logs -l k8s-app=kube-dns --tail=100
 ```
@@ -657,10 +645,10 @@ kubectl -n kube-system logs -l k8s-app=kube-dns --tail=100
 Збої мережевої політики — це передусім проблеми політики й міток, і лише потім проблеми пакетів. [Політика обирає поди, потім визначає дозволений вхідний (ingress) чи вихідний (egress) трафік.](https://kubernetes.io/docs/concepts/services-networking/network-policies/) [Якщо под обрано обмежувальною політикою, і жодне правило не дозволяє трафік, трафік заборонено](https://kubernetes.io/docs/concepts/services-networking/network-policies/), навіть коли сервіси, ендпоїнти та DNS інакше коректні.
 
 ```bash
-kubectl get networkpolicy -n <namespace>
-kubectl describe networkpolicy <policy-name> -n <namespace>
-kubectl get pods -n <namespace> --show-labels
-kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<port>/
+kubectl get networkpolicy -n NAMESPACE
+kubectl describe networkpolicy POLICY_NAME -n NAMESPACE
+kubectl get pods -n NAMESPACE --show-labels
+kubectl exec -n NAMESPACE CLIENT_POD -- wget -qO- http://SERVICE_NAME:PORT/
 ```
 
 Налагоджуючи політику, порівняйте чотири набори міток: селектор подів політики, мітки вихідного пода, мітки вихідного простору імен та мітки пода призначення. Багато збоїв походять від політики, що обирає більше подів, ніж задумано, або від селектора простору імен, який більше не збігається після зміни міток простору імен.
@@ -670,11 +658,11 @@ kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<por
 Збої сховища часто проявляються як поди, застряглі в `Pending` чи `ContainerCreating`, але докази в основі можуть жити в PVC, PV, StorageClass чи подах CSI-драйвера. [Под не може запуститися, якщо необхідний йому том не може зв'язатися, підключитися чи змонтуватися.](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) Подія пода зазвичай указує на об'єкт сховища, що потребує глибшої інспекції.
 
 ```bash
-kubectl get pvc -n <namespace>
-kubectl describe pvc <claim-name> -n <namespace>
+kubectl get pvc -n NAMESPACE
+kubectl describe pvc CLAIM_NAME -n NAMESPACE
 kubectl get pv
 kubectl get storageclass
-kubectl describe pod <pod-name> -n <namespace>
+kubectl describe pod POD_NAME -n NAMESPACE
 kubectl -n kube-system get pods | grep -i csi
 ```
 
@@ -735,9 +723,9 @@ CKA винагороджує правильні виправлення під ч
 ```bash
 kubectl config current-context
 kubectl get ns
-kubectl get pods -n <namespace> -o wide
-kubectl describe pod <pod-name> -n <namespace>
-kubectl get deploy,svc,endpoints -n <namespace>
+kubectl get pods -n NAMESPACE -o wide
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl get deploy,svc,endpoints -n NAMESPACE
 ```
 
 Якщо у формулюванні завдання дано шлях сервісу чи застосунку, валідуйте через цей шлях, а не зупиняйтеся на статусі пода. Якщо завдання каже «зробити вебсервіс досяжним», то важать ендпоїнт сервісу та HTTP-перевірка. Якщо завдання каже «виправити викочування деплойменту», то важить `kubectl rollout status`.
@@ -763,9 +751,9 @@ kubectl get deploy,svc,endpoints -n <namespace>
 | Питання, на яке потрібна відповідь | Команда | Якщо так | Якщо ні |
 |---|---|---|---|
 | Чи збій ізольований в одному просторі імен? | `kubectl get pods -A -o wide` | Інспектуйте навантаження простору імен | Інспектуйте ноди чи спільні сервіси |
-| Чи под запланувався? | `kubectl describe pod <pod> -n <ns>` | Інспектуйте kubelet, образ, том, стан контейнера | Інспектуйте події планувальника та обмеження нод |
+| Чи под запланувався? | `kubectl describe pod POD -n NS` | Інспектуйте kubelet, образ, том, стан контейнера | Інспектуйте події планувальника та обмеження нод |
 | Чи контейнер запустився й вийшов? | `kubectl describe pod` та `kubectl logs --previous` | Інспектуйте команду застосунку, конфігурацію, проби, ресурси | Інспектуйте образ, монтування та конструювання конфігурації |
-| Чи под готовий до трафіку сервісу? | `kubectl get pod <pod> -o jsonpath=...` | Інспектуйте ендпоїнти й порти сервісу | Інспектуйте readiness-пробу та слухача застосунку |
+| Чи под готовий до трафіку сервісу? | `kubectl get pod POD -o jsonpath=...` | Інспектуйте ендпоїнти й порти сервісу | Інспектуйте readiness-пробу та слухача застосунку |
 | Чи сервіс обирає готові поди? | `kubectl get endpointslices` | Протестуйте цільовий порт та відповідь застосунку | Порівняйте селектор, мітки й готовність |
 | Чи одна нода особлива? | `kubectl get pods -A -o wide` | Інспектуйте умови ноди й kubelet | Інспектуйте навантаження чи спільний рівень кластера |
 | Чи нещодавні події вказують на причину? | `kubectl get events --sort-by='.lastTimestamp'` | Слідуйте за залученим об'єктом | Використайте YAML, логи, метрики чи статус контролера |
@@ -794,9 +782,9 @@ kubectl get events -A --field-selector type=Warning --sort-by='.lastTimestamp' |
 Це тренування відповідає на питання, де под застряг у своєму життєвому циклі. Використовуйте його для `Pending`, `ContainerCreating`, `CrashLoopBackOff`, збоїв готовності та несподіваних перезапусків. Послідовність рухається від підсумку до подій Kubernetes і до доказів контейнера.
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o wide
-kubectl describe pod <pod-name> -n <namespace>
-kubectl get pod <pod-name> -n <namespace> -o yaml
+kubectl get pod POD_NAME -n NAMESPACE -o wide
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl get pod POD_NAME -n NAMESPACE -o yaml
 ```
 
 Після виконання тренування класифікуйте перший етап збою. Якщо под так і не запланувався, не інспектуйте логи. Якщо образ так і не завантажився, ще не налагоджуйте конфігурацію застосунку. Якщо процес запустився й вийшов, тоді логи та коди виходу стають доречними.
@@ -806,10 +794,9 @@ kubectl get pod <pod-name> -n <namespace> -o yaml
 Це тренування відповідає на питання, чому контейнер перезапустився. Воно поєднує попередні логи зі статусом завершення й уникає поширеної помилки читання лише поточних логів контейнера. Використовуйте його щоразу, коли лічильник перезапусків ненульовий.
 
 ```bash
-kubectl describe pod <pod-name> -n <namespace>
-kubectl logs <pod-name> -n <namespace> --previous
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[*].lastState.terminated.exitCode}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[*].restartCount}{"\n"}'
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl logs POD_NAME -n NAMESPACE --previous
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{range .status.containerStatuses[*]}{.name}{" "}{.lastState.terminated.exitCode}{" "}{.restartCount}{"\n"}{end}'
 ```
 
 Ваш висновок має поєднати докази з причиною. «Под у CrashLoop, бо попередній лог контейнера каже, що він не може прочитати `/etc/app/config.yaml`, а події пода показують, що том ConfigMap успішно змонтувався, тож я інспектуватиму шлях файлу й аргументи застосунку» — краще за «застосунок упав».
@@ -819,10 +806,9 @@ kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuse
 Це тренування відповідає на питання, чи маршрутизація сервісу має придатні бекенд-поди. Воно корисне, коли об'єкт сервісу існує, але трафік відмовляє. Порівняйте селектори й мітки, перш ніж припускати, що DNS чи CNI зламані.
 
 ```bash
-kubectl get svc <service-name> -n <namespace> -o yaml
-kubectl get endpoints <service-name> -n <namespace>
-kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name> -o wide
-kubectl get pods -n <namespace> --show-labels
+kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml
+kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME -o wide
+kubectl get pods -n NAMESPACE --show-labels
 ```
 
 Якщо ендпоїнти порожні, поясніть, чи селектор неправильний, чи поди не готові. Якщо ендпоїнти існують, поясніть, чи порт сервісу відображається на слухача застосунку. Ця відмінність запобігає широким «мережевим» виправленням, які не торкаються справжньої причини.
@@ -832,8 +818,8 @@ kubectl get pods -n <namespace> --show-labels
 Це тренування відповідає на питання, чи може клієнт розв'язати й досягти призначення зсередини кластера. Використовуйте вихідний под у тому самому просторі імен і контексті політик, коли можливо. Уникайте тестування лише з ноутбука, бо це обходить внутрішньокластерну маршрутизацію та політику.
 
 ```bash
-kubectl exec -n <namespace> <client-pod> -- nslookup <service-name>.<namespace>.svc.cluster.local
-kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<port>/healthz
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup SERVICE_NAME.NAMESPACE.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- wget -qO- http://SERVICE_NAME:PORT/healthz
 kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
 ```
 
@@ -844,11 +830,9 @@ kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
 Це тренування відповідає на питання, чи конкретна нода є першим зламаним рівнем. Використовуйте його, коли багато збоїв скупчуються на одній ноді або коли нода в стані `NotReady`. Спершу йдуть докази Kubernetes, потім докази сервісів ноди, якщо у вас є доступ до ноди.
 
 ```bash
-kubectl describe node <node-name>
-kubectl get pods -A -o wide --field-selector spec.nodeName=<node-name>
-ssh <node-name> "systemctl status kubelet --no-pager"
-ssh <node-name> "journalctl -u kubelet --no-pager -n 100"
-ssh <node-name> "systemctl status containerd --no-pager"
+kubectl describe node NODE_NAME
+kubectl get pods -A -o wide --field-selector spec.nodeName=NODE_NAME
+ssh NODE_NAME 'systemctl status kubelet containerd --no-pager; journalctl -u kubelet --no-pager -n 100'
 ```
 
 Шукайте умови тиску, проблеми з heartbeat kubelet, збої середовища виконання, тиск диска та помилки CNI. Якщо лише одне навантаження падає на інакше здоровій ноді, поверніться до доказів навантаження. Якщо багато непов'язаних навантажень падають на одній ноді, нода заслуговує глибшої уваги.
@@ -858,9 +842,9 @@ ssh <node-name> "systemctl status containerd --no-pager"
 Це тренування відповідає на питання, чи збій сховища відбувається на етапі зв'язування, чи на етапі монтування. Статус PVC і події пода разом кажуть вам, чи планувальник і kubelet чекають на сховище. Ця відмінність важлива, бо зв'язування й монтування залучають різні компоненти.
 
 ```bash
-kubectl get pvc -n <namespace>
-kubectl describe pvc <claim-name> -n <namespace>
-kubectl describe pod <pod-name> -n <namespace>
+kubectl get pvc -n NAMESPACE
+kubectl describe pvc CLAIM_NAME -n NAMESPACE
+kubectl describe pod POD_NAME -n NAMESPACE
 kubectl get storageclass
 ```
 
@@ -871,10 +855,10 @@ kubectl get storageclass
 Це тренування відповідає на питання, чому деплоймент не сходиться. Статус деплойменту каже вам, чи прогресує викочування, ReplicaSet-и показують, яка ревізія володіє якими подами, а інспекція пода пояснює фактичний збій. Це один із найпоширеніших екзаменаційних та продакшен-патернів.
 
 ```bash
-kubectl rollout status deployment/<deployment-name> -n <namespace> --timeout=60s
-kubectl describe deployment <deployment-name> -n <namespace>
-kubectl get rs,pods -n <namespace> -l <selector-key>=<selector-value> -o wide
-kubectl describe pod <new-pod-name> -n <namespace>
+kubectl rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE --timeout=60s
+kubectl describe deployment DEPLOYMENT_NAME -n NAMESPACE
+kubectl get rs,pods -n NAMESPACE -l SELECTOR_KEY=SELECTOR_VALUE -o wide
+kubectl describe pod NEW_POD_NAME -n NAMESPACE
 ```
 
 Зупинене викочування рідко виправляється сліпим перезапуском деплойменту. Якщо нові поди не проходять готовність, виправте готовність чи старт застосунку. Якщо нові поди не можуть завантажити образ, виправте посилання на образ чи облікові дані pull. Якщо селектор деплойменту не збігається з мітками шаблону, обережно виправте незмінні чи шаблонні поля відповідно до того, що дозволяє Kubernetes.
@@ -914,7 +898,7 @@ kubectl describe pod <new-pod-name> -n <namespace>
 <details>
 <summary>Відповідь</summary>
 
-Почніть із `kubectl describe pod <new-api-pod> -n prod`, обравши один із нових падаючих подів. Опис каже вам, чи Kubernetes успішно запланував под, завантажив образ, змонтував томи, побудував конфігурацію контейнера, а потім запустив процес, який упав. Якщо події показують збій образу, ConfigMap, Secret, монтування чи проби, логи можуть не бути першим корисним доказом. Якщо контейнер таки запустився й завершився, тоді переходьте до `kubectl logs <pod> -n prod --previous`, щоб інспектувати останній невдалий екземпляр процесу.
+Почніть із `kubectl describe pod NEW_API_POD -n prod`, обравши один із нових падаючих подів. Опис каже вам, чи Kubernetes успішно запланував под, завантажив образ, змонтував томи, побудував конфігурацію контейнера, а потім запустив процес, який упав. Якщо події показують збій образу, ConfigMap, Secret, монтування чи проби, логи можуть не бути першим корисним доказом. Якщо контейнер таки запустився й завершився, тоді переходьте до `kubectl logs POD -n prod --previous`, щоб інспектувати останній невдалий екземпляр процесу.
 
 </details>
 
@@ -958,7 +942,7 @@ kubectl describe pod <new-pod-name> -n <namespace>
 <details>
 <summary>Відповідь</summary>
 
-Спершу перевірте ендпоїнти через `kubectl get endpoints payments -n <namespace>` або EndpointSlice-и з міткою service-name. Це доводить, чи сервіс має готові адреси бекенд-подів. Другою перевіркою перевірте порт сервісу й targetPort через `kubectl get svc payments -n <namespace> -o yaml`, потім порівняйте його зі слухаючим портом контейнера чи іменованим портом у специфікації пода. Успіх DNS доводить лише розв'язання імені у віртуальний IP сервісу; ендпоїнти й targetPort доводять, чи трафік має бекенд і чи надсилається він до правильного порту контейнера.
+Спершу перевірте ендпоїнти через `kubectl get endpoints payments -n NAMESPACE` або EndpointSlice-и з міткою service-name. Це доводить, чи сервіс має готові адреси бекенд-подів. Другою перевіркою перевірте порт сервісу й targetPort через `kubectl get svc payments -n NAMESPACE -o yaml`, потім порівняйте його зі слухаючим портом контейнера чи іменованим портом у специфікації пода. Успіх DNS доводить лише розв'язання імені у віртуальний IP сервісу; ендпоїнти й targetPort доводять, чи трафік має бекенд і чи надсилається він до правильного порту контейнера.
 
 </details>
 
@@ -969,7 +953,7 @@ kubectl describe pod <new-pod-name> -n <namespace>
 <details>
 <summary>Відповідь</summary>
 
-Спершу підтвердьте докази завершення в `kubectl describe pod`, потім інспектуйте запити й ліміти контейнера через `kubectl get pod <pod> -o yaml` та нещодавнє використання, якщо метрики доступні через `kubectl top pod <pod> -n <namespace> --containers`. Подвоєння ліміту може бути доречним, якщо легітимний попит навантаження зріс і нода має місткість, але воно може приховати витік пам'яті чи погане визначення розміру запиту. Також інспектуйте, чи под має нереалістично низький ліміт, чи численні перезапуски почалися після конкретної версії образу та чи сприяв тиск пам'яті ноди. Ремонт має усувати діагностовану причину, а не просто прибирати видимий ліміт.
+Спершу підтвердьте докази завершення в `kubectl describe pod`, потім інспектуйте запити й ліміти контейнера через `kubectl get pod POD -o yaml` та нещодавнє використання, якщо метрики доступні через `kubectl top pod POD -n NAMESPACE --containers`. Подвоєння ліміту може бути доречним, якщо легітимний попит навантаження зріс і нода має місткість, але воно може приховати витік пам'яті чи погане визначення розміру запиту. Також інспектуйте, чи под має нереалістично низький ліміт, чи численні перезапуски почалися після конкретної версії образу та чи сприяв тиск пам'яті ноди. Ремонт має усувати діагностовану причину, а не просто прибирати видимий ліміт.
 
 </details>
 
@@ -991,7 +975,7 @@ kubectl describe pod <new-pod-name> -n <namespace>
 <details>
 <summary>Відповідь</summary>
 
-Валідуйте запитаний шлях сервісу, а не лише фазу пода. Виконайте `kubectl rollout status deployment/<name> -n <namespace>`, щоб підтвердити сходження викочування, потім перевірте `kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=web -o wide`, щоб підтвердити, що сервіс має готові бекенди. Нарешті, зробіть внутрішньокластерний запит із придатного пода-клієнта, як-от `kubectl exec -n <namespace> <client-pod> -- wget -qO- http://web:<port>/healthz`. Початкова вимога — досяжність через сервіс, тож самих лише подів у стані `Running` недостатньо для валідації.
+Валідуйте запитаний шлях сервісу, а не лише фазу пода. Виконайте `kubectl rollout status deployment/NAME -n NAMESPACE`, щоб підтвердити сходження викочування, потім перевірте `kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=web -o wide`, щоб підтвердити, що сервіс має готові бекенди. Нарешті, зробіть внутрішньокластерний запит із придатного пода-клієнта, як-от `kubectl exec -n NAMESPACE CLIENT_POD -- wget -qO- http://web:PORT/healthz`. Початкова вимога — досяжність через сервіс, тож самих лише подів у стані `Running` недостатньо для валідації.
 
 </details>
 
@@ -1005,16 +989,14 @@ kubectl describe pod <new-pod-name> -n <namespace>
 
 ### Підготовка
 
-Створіть одноразовий простір імен і розгорніть зламане навантаження. Маніфест виконуваний як написано, але містить кілька навмисних помилок, які ви маєте виявити за допомогою доказів, а не візуальним переглядом спершу.
+Якщо ви ще не виконали [блок підготовки](/k8s/cka/part5-troubleshooting/module-5.1-methodology/#setup), виконайте його в новому терміналі Bash. Для прикладу з `crash-demo` і цієї вправи достатньо одного кластера. Якщо бачите `lab: command not found`, у цьому терміналі функцію не визначено. Закрийте термінал після прибирання.
 
 ```bash
-kubectl create ns troubleshoot-lab
-cat <<'EOF' | kubectl apply -f -
+lab apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: broken-app
-  namespace: troubleshoot-lab
 spec:
   replicas: 2
   selector:
@@ -1057,7 +1039,6 @@ apiVersion: v1
 kind: Service
 metadata:
   name: broken-app
-  namespace: troubleshoot-lab
 spec:
   selector:
     app: broken-api
@@ -1073,8 +1054,8 @@ EOF
 Почніть широко й поки що нічого не виправляйте. Зафіксуйте, які об'єкти існують, які поди падають і які події найновіші. Запишіть одне речення, що описує перший видимий симптом, перш ніж заглиблюватися.
 
 ```bash
-kubectl get deploy,rs,pods,svc,endpoints -n troubleshoot-lab -o wide
-kubectl get events -n troubleshoot-lab --sort-by='.lastTimestamp'
+lab get deploy,rs,pods,svc,endpoints -o wide
+lab get events --sort-by='.lastTimestamp'
 ```
 
 Критерії успіху для цього завдання базуються на доказах. Ви маєте змогти сказати, чи деплоймент створив поди, чи поди досягли `Running` і чи сервіс має ендпоїнти. Якщо ви не можете сформулювати ці три речі, ви спостерігали недостатньо.
@@ -1089,8 +1070,7 @@ kubectl get events -n troubleshoot-lab --sort-by='.lastTimestamp'
 Інспектуйте один зламаний под через `describe`. Не стрибайте до логів, доки не дізнаєтеся, чи запустився контейнер. Використайте розділ Events, щоб вирішити, чи перший зламаний рівень — це планувальник, завантаження образу, монтування тому, процес контейнера, готовність чи вибір сервісу.
 
 ```bash
-POD_NAME="$(kubectl get pods -n troubleshoot-lab -l app=broken-app -o jsonpath='{.items[0].metadata.name}')"
-kubectl describe pod "$POD_NAME" -n troubleshoot-lab
+lab describe pod "$(lab get pods -l app=broken-app -o jsonpath='{.items[0].metadata.name}')"
 ```
 
 Ви маєте виявити принаймні два блокери запуску пода протягом ремонту. Точний порядок залежить від того, що Kubernetes звітує першим, але і друкарська помилка в образі, і відсутній ConfigMap — обидві реальні проблеми. Виправляйте одну підтверджену проблему за раз і повторно спостерігайте після кожного виправлення.
@@ -1105,10 +1085,10 @@ kubectl describe pod "$POD_NAME" -n troubleshoot-lab
 Застосуйте найменші ремонти для друкарської помилки в образі та відсутнього ConfigMap. Використовуйте команди, що прямо усувають підтверджені причини. Потім стежте за викочуванням достатньо довго, щоб побачити наступний рівень збою, бо виправлення блокерів запуску може розкрити проблеми готовності чи сервісу.
 
 ```bash
-kubectl set image deployment/broken-app -n troubleshoot-lab app=nginx:1.27
-kubectl create configmap nginx-config -n troubleshoot-lab --from-literal=default.conf='server { listen 80; location / { return 200 "ok\n"; } location /ready { return 200 "ready\n"; } }'
-kubectl rollout status deployment/broken-app -n troubleshoot-lab --timeout=90s
-kubectl get pods -n troubleshoot-lab -l app=broken-app
+lab set image deployment/broken-app app=nginx:1.27
+lab create configmap nginx-config --from-literal=default.conf='server { listen 80; location / { return 200 "ok\n"; } location /ready { return 200 "ready\n"; } }'
+lab rollout status deployment/broken-app --timeout=90s
+lab get pods -l app=broken-app
 ```
 
 Якщо викочування все ще не завершується, інспектуйте найновіший под знову. Не припускайте, що перший ремонт виправив усе. Усунення несправностей у Kubernetes часто розкриває один блокер за раз, бо пізніші етапи життєвого циклу не можуть відмовити, доки не вдадуться раніші етапи.
@@ -1123,19 +1103,19 @@ kubectl get pods -n troubleshoot-lab -l app=broken-app
 Тепер протестуйте вимогу, яка хвилювала б користувача: трафік через сервіс. Об'єкт сервісу існує, але селектор навмисно неправильний. Використайте ендпоїнти й мітки, щоб довести причину, перш ніж її латати.
 
 ```bash
-kubectl get svc broken-app -n troubleshoot-lab -o yaml
-kubectl get endpoints broken-app -n troubleshoot-lab
-kubectl get endpointslices -n troubleshoot-lab -l kubernetes.io/service-name=broken-app -o wide
-kubectl get pods -n troubleshoot-lab --show-labels
+lab get svc broken-app -o yaml
+lab get endpointslices -l kubernetes.io/service-name=broken-app -o wide
+lab get pods --show-labels
 ```
 
 Латайте селектор сервісу лише після того, як зможете пояснити невідповідність. Потім створіть тимчасовий под-клієнт і протестуйте сервіс через його кластерне DNS-ім'я та порт.
 
 ```bash
-kubectl patch svc broken-app -n troubleshoot-lab --type='merge' -p '{"spec":{"selector":{"app":"broken-app"}}}'
-kubectl get endpoints broken-app -n troubleshoot-lab
-kubectl run client -n troubleshoot-lab --image=busybox:1.36 --restart=Never -- sleep 3600
-kubectl exec -n troubleshoot-lab client -- wget -qO- http://broken-app:8080/
+lab patch svc broken-app --type='merge' -p '{"spec":{"selector":{"app":"broken-app"}}}'
+lab get endpoints broken-app
+lab run client --image=busybox:1.36 --restart=Never -- sleep 3600 &&
+  lab wait --for=condition=Ready pod/client --timeout=90s &&
+  lab exec client -- wget -qO- http://broken-app:8080/
 ```
 
 Валідація має повернути відповідь від nginx через сервіс. Якщо вона відмовляє, інспектуйте ендпоїнти, targetPort, готовність подів та статус тимчасового пода-клієнта, перш ніж змінювати щось інше. Пам'ятайте, що досяжність сервісу — це шлях, а не один об'єкт.
@@ -1150,12 +1130,11 @@ kubectl exec -n troubleshoot-lab client -- wget -qO- http://broken-app:8080/
 Створіть окремий падаючий под і застосуйте послідовність розібраного прикладу, не озираючись на розв'язок. Цей под запускається, виводить дані й виходить із ненульовим кодом. Ваша мета — зафіксувати попередні логи й деталі завершення перед ремонтом.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+lab apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: crash-pod
-  namespace: troubleshoot-lab
 spec:
   containers:
   - name: app
@@ -1172,10 +1151,10 @@ EOF
 Команді `logs --previous` потрібен попередній екземпляр контейнера, тож спершу дочекайтеся, доки `RESTARTS` покаже щонайменше `1`, а `STATUS` — `Running`. Поки под чекає на перезапуск (`STATUS` показує `Error` або `CrashLoopBackOff`), вона може вивести `unable to retrieve container logs for containerd://...` і завершитися з кодом `0`. Це не логи попереднього екземпляра, а код виходу з JSONPath тоді з'явиться в кінці того самого рядка. У такому разі повторіть команди, коли `STATUS` знову покаже `Running`: кожен екземпляр працює близько 30 секунд.
 
 ```bash
-kubectl get pod crash-pod -n troubleshoot-lab
-kubectl describe pod crash-pod -n troubleshoot-lab
-kubectl logs crash-pod -n troubleshoot-lab --previous
-kubectl get pod crash-pod -n troubleshoot-lab -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
+lab get pod crash-pod
+lab describe pod crash-pod
+lab logs crash-pod --previous
+lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
 ```
 
 Вам не потрібно ремонтувати цей окремий под, хіба що ви хочете додаткової практики. Важливий результат — пояснити, чому важить `--previous` і чому збій є поведінкою процесу застосунку, а не плануванням, завантаженням образу чи налаштуванням тому.
@@ -1190,12 +1169,11 @@ kubectl get pod crash-pod -n troubleshoot-lab -o jsonpath='{.status.containerSta
 Створіть под, що запитує нереалістичні ресурси. Він має залишитися в `Pending`, бо планувальник не може знайти придатну ноду. Ваше завдання — довести, що жодних логів застосунку ще не може існувати і що подія планувальника є релевантним доказом.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+lab apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: pending-pod
-  namespace: troubleshoot-lab
 spec:
   containers:
   - name: app
@@ -1210,10 +1188,10 @@ EOF
 Інспектуйте докази планувальника та місткість нод. Не намагайтеся виконати exec чи прочитати логи з пода, який не запустився. Збій — це рішення планування, а не помилка застосунку.
 
 ```bash
-kubectl get pod pending-pod -n troubleshoot-lab
-kubectl describe pod pending-pod -n troubleshoot-lab
-kubectl get nodes
-kubectl describe node "$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')" | sed -n '/Allocatable/,/System Info/p'
+lab get pod pending-pod
+lab describe pod pending-pod
+lab get nodes
+lab describe node "$(lab get nodes -o jsonpath='{.items[0].metadata.name}')" | sed -n '/Allocatable/,/System Info/p'
 ```
 
 Хороша відповідь визначає планувальник як компонент, що відмовляє в розміщенні, бо жодна нода не може задовольнити запит ресурсів. Ремонтом було б зниження запитів до реалістичних значень, додавання придатної місткості чи зміна обмежень планування залежно від реальної вимоги навантаження.
@@ -1225,12 +1203,7 @@ kubectl describe node "$(kubectl get nodes -o jsonpath='{.items[0].metadata.name
 
 ### Прибирання
 
-Видаліть практичний простір імен після завершення вправи. Це видаляє всі зламані ресурси й тимчасові поди, створені під час лабораторної роботи.
-
-```bash
-kubectl delete ns troubleshoot-lab
-kubectl delete ns method-demo --ignore-not-found=true
-```
+У тому самому терміналі виконайте [блок прибирання](/k8s/cka/part5-troubleshooting/module-5.1-methodology/#cleanup). Він видалить кластер цієї вправи разом з усіма його ресурсами.
 
 ### Рефлексія за вправою
 
@@ -1246,8 +1219,6 @@ kubectl delete ns method-demo --ignore-not-found=true
 ---
 
 ## Перевірка засвоєного
-
-> Цей модуль записує кожен виконуваний приклад повною командою `kubectl`, тому що скопійовані shell-блоки мають працювати в неінтерактивних терміналах, скриптах та екзаменаційних середовищах без опори на локальні аліаси.
 
 Ви оцінюєте под, убитий OOM, перед підвищенням його ліміту пам'яті. Яка команда показує поконтейнерне використання CPU й пам'яті з API метрик і чому ви маєте виконати її після читання `kubectl describe pod`, а не до нього?
 
