@@ -63117,7 +63117,8 @@
         "docs/content-upgrade/reviews/2027-01-01-cloud-native-101-module-1.2-correction-guidance-editorial.json",
         "scripts/labs/proofs/cn101-1.2-docker-fundamentals.json",
         "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53159628628/job/164617098026",
-        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5206"
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5206",
+        "docs/content-upgrade/reviews/rebind-smoke/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md/5206.json#sha256:9598b3564ed8660e234313e6ebf5fe123f7130eb73050a5ddce880170b7f13e0"
       ],
       "independent_statuses": {
         "page_presence": "pass",
@@ -63125,7 +63126,7 @@
         "technical_source": "pass",
         "editorial_review": "pass",
         "lab_execution": "pass",
-        "deployed_smoke": "pending"
+        "deployed_smoke": "pass"
       },
       "acceptance_refs": [
         "lead:turn-kd-lead49:ACCEPT:pending-deployment-route message_9c7148d73bff438985f2d61afb01ba24 2027-01-01T16:29:38Z (lead of epic:13636, small-correction rule of #5013; page digest sha256:029c0e3b529c756c058b70d38b0150175677b243b07bba36f6690d01a7e3f8ac, seed digest sha256:631651a1fabf0e383671eb037afae6f7b54b87009c13054940f4a0e7eec098dd, receipt sha256:ea8a97506e0186de5b1ad66dbb328aa5335d3cb85949afc5fc7ce35829d6bd00; the published page is not accepted: deployed_smoke stays pending until a separate reviewed PR adopts the passing rebind smoke receipt)"
