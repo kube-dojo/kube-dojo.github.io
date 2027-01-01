@@ -14,10 +14,6 @@ calque_review:
   content_sha: "df0bc3b720dc05c6077fa5be93510c514cf448f08050ef348f97e4afbf158a42"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/cka/part3-services-networking/module-3.4-ingress/).
-:::
-
 > **Складність**: `[СЕРЕДНЯ]` — маршрутизація HTTP/HTTPS
 >
 > **Час на проходження**: 45–55 хвилин
@@ -119,30 +115,31 @@ NodePort і LoadBalancer досі корисні, але вони розв'яз�
 
 Для підготовки до іспиту та локальних лабораторних робіт ви все ще бачитимете приклади у стилі NGINX, бо вони роблять зв'язок між ресурсом, класом, контролером і бекендом легким для спостереження. Сприймайте ці приклади як навчальну ціль, а не як загальну рекомендацію для промислового застосування. Коли реальна організація обирає контролер для Kubernetes 1.35+, у рішенні слід враховувати статус підтримки, підтримку Gateway API, інтеграцію з хмарою, підтримку політик безпеки, спостережуваність і те, як пізніше переноситимуться анотації, специфічні для контролера.
 
+### Налаштування
+
+Відкрийте для вправи новий термінал Bash і закрийте його після прибирання. Потрібні Docker, kind, kubectl та OpenSSL. Для підготовки до іспиту з Kubernetes {{exam-version cka}} перший блок створює окремий навчальний кластер, а другий встановлює Contour. Повідомлення `inglab: command not found` означає, що в цьому терміналі треба виконати блок налаштування. Якщо kind повідомляє про помилку, зупиніться. Не видаляйте кластер, якщо його назву вже зайнято.
+
 ```bash
-# For kind
-# retired controller — lab/learning use only; see Sources for maintained alternatives
-kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
-
-# For minikube
-minikube addons enable ingress
-
-# Verify installation
-kubectl get pods -n ingress-nginx
-kubectl get svc -n ingress-nginx
+inglab() { command kubectl --kubeconfig "${INGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "$INGLAB_DIR/cache" \
+    --context "kind-${INGLAB_CLUSTER:?run Setup first}" "$@"; }
+if [[ -n ${INGLAB_DIR:-} || -n ${INGLAB_CLUSTER:-} ]]; then echo "Run Cleanup first" >&2; false; else
+  INGLAB_DIR=$(mktemp -d /tmp/cka-inglab.XXXXXXXX) &&
+  INGLAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $INGLAB_DOCKER_ID ]] &&
+  inglab_name=cka-inglab-$(printf %s "${INGLAB_DIR##*.}" | LC_ALL=C tr "[:upper:]" "[:lower:]") &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$inglab_name" --kubeconfig "${INGLAB_DIR:?run Setup first}/kubeconfig" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+  INGLAB_CLUSTER=$inglab_name && inglab version
+fi
 ```
 
-Цей блок встановлення корисний для контрольованих навчальних середовищ, бо дає вам конкретний контролер для дослідження. Важлива операційна деталь — не сама команда; це той факт, що контролер працює як Pod'и, відкриває Сервіс і реєструє або використовує `IngressClass`. Якщо учень здатен знайти ці об'єкти, він може міркувати про те, чи має кластер цикл управління та площину даних, потрібні для роботи Інгресу.
-
 ```bash
-# Check pods
-kubectl get pods -n ingress-nginx
-
-# Check service
-kubectl get svc -n ingress-nginx
-
-# Check IngressClass
-kubectl get ingressclass
+inglab apply -f https://raw.githubusercontent.com/projectcontour/contour/v1.33.8/examples/render/contour.yaml
+inglab apply -f - <<< '{"apiVersion":"networking.k8s.io/v1","kind":"IngressClass",
+  "metadata":{"name":"contour"},"spec":{"controller":"projectcontour.io/ingress-controller"}}'
+inglab wait job/contour-certgen-v1-33-8 --namespace projectcontour --for=condition=Complete --timeout=180s
+inglab rollout status deployment/contour --namespace projectcontour --timeout=300s
+inglab rollout status daemonset/envoy --namespace projectcontour --timeout=300s
+inglab get pods,svc --namespace projectcontour
 ```
 
 `ingressClassName` — це рукостискання між ресурсом Інгресу та контролером, який має його обробляти. У кластерах з одним стандартним класом пропущений клас усе ще може спрацювати, але ця звичка стає крихкою, коли на платформі є кілька контролерів. У кластері може бути один контролер для публічного інтернет-трафіку, інший — для приватного внутрішнього трафіку, а ще один — для хмарного балансувальника навантаження застосунків; некласифікований Інгрес можуть проігнорувати, його може перехопити неправильний стандартний контролер, або його відхилить політика допуску.
@@ -325,14 +322,7 @@ spec:
 Термінація TLS — це точка, де зашифрований HTTPS-трафік стає розшифрованим HTTP-трафіком. За типового налаштування Інгресу клієнт спілкується з контролером через HTTPS, контролер пред'являє сертифікат із Secret'а типу TLS у Kubernetes, а контролер перенаправляє звичайний HTTP до бекенд-Сервісу всередині кластера. Деякі середовища також шифрують стрибок до бекенду, але це не частина базового контракту Інгресу й залежить від можливостей контролера чи політики сервісної сітки.
 
 ```bash
-# Generate self-signed certificate (for testing)
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
-openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com"
-
-# Create secret
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
+kubectl create secret tls example-tls --cert=CERT_FILE --key=KEY_FILE --dry-run=client  # Preview only
 ```
 
 Цей Secret має перебувати в тому самому просторі імен, що й Інгрес. Це правило простору імен — не примха контролера; це частина того, як API Інгресу посилається на Secret'и. Якщо ви створите `example-tls` у `default`, а Інгрес у `production`, контролер не зможе використати цей Secret через посилання в Інгресі, і ви можете побачити стандартний сертифікат або помилку TLS — залежно від контролера.
@@ -474,11 +464,10 @@ Ingress Not Working?
     │       └── No endpoints? → Service has no pods
     │
     ├── Check Ingress controller logs
-    │   kubectl logs -n ingress-nginx <controller-pod>
+    │   inglab logs --namespace projectcontour -l app=contour --tail=10
     │
     └── Test from inside cluster
-        kubectl run test --rm -i --image=curlimages/curl -- \
-          curl -s <service>
+        inglab exec client --namespace ingress-lab -- curl -sS http://web
 ```
 
 ```bash
@@ -733,25 +722,25 @@ Gateway API покращує кілька сфер, які Інгрес розт
 
 ## Практична вправа
 
-Сценарій вправи: побудуйте невелику конструкцію HTTP-маршрутизації з двома Сервісами, одним Інгресом за шляхом, одним Інгресом за хостом та одним TLS-Інгресом. Лабораторна робота передбачає навчальний кластер з Інгрес-контролером і доступним IngressClass `nginx`; якщо ваш кластер використовує інший підтримуваний контролер, збережіть ту саму структуру API, але замініть ім'я класу й анотації, специфічні для контролера, відповідно до документації цього контролера.
+Спершу виконайте обидва блоки [налаштування](#налаштування) для [Contour](https://projectcontour.io/getting-started/), якщо ви їх іще не виконали. Усі завдання й тренувальні вправи виконуйте в тому самому терміналі.
 
 ### Завдання 1: Створіть бекенд-Сервіси
 
 Створіть два простих Деплойменти й відкрийте їх як Сервіси ClusterIP. Образи навмисно банальні, бо мета — поведінка маршрутизації, а не логіка застосунку. Після створення перевірте обидва Деплойменти й Сервіси, перш ніж писати будь-яке правило Інгресу, бо правильний маршрут не врятує відсутній бекенд.
 
 ```bash
-# API service
-kubectl create deployment api --image=nginx
-kubectl expose deployment api --port=80
-
-# Web service
-kubectl create deployment web --image=nginx
-kubectl expose deployment web --port=80
+inglab create namespace ingress-lab
+inglab create deployment api --namespace ingress-lab --image=nginx:1.30
+inglab expose deployment api --namespace ingress-lab --port=80
+inglab create deployment web --namespace ingress-lab --image=nginx:1.30
+inglab expose deployment web --namespace ingress-lab --port=80
+inglab run client --namespace ingress-lab --image=curlimages/curl:8.23.0 --restart=Never --command -- sleep 86400
+inglab rollout status deployment/api deployment/web --namespace ingress-lab --timeout=180s
+inglab wait pod/client --namespace ingress-lab --for=condition=Ready --timeout=180s
 ```
 
 ```bash
-kubectl get deployment api web
-kubectl get svc api web
+inglab get deployment,svc --namespace ingress-lab
 ```
 
 <details>
@@ -766,13 +755,13 @@ kubectl get svc api web
 Створіть один Інгрес, який спрямовує `/api` до API-Сервісу, а `/` — до вебсервісу. Це найменша корисна форма маршрутизації для іспиту, бо вона змушує вас пов'язати пріоритетність шляхів, імена Сервісів, порти Сервісів та обраний IngressClass в одному маніфесті.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: multi-path-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -794,24 +783,17 @@ EOF
 ```
 
 ```bash
-kubectl get ingress
-kubectl describe ingress multi-path-ingress
+inglab describe ingress multi-path-ingress --namespace ingress-lab
 ```
 
 ```bash
-# Get ingress address (fallback to localhost if no LB IP is assigned in local clusters)
-INGRESS_IP=$(kubectl get ingress multi-path-ingress -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-[ -z "$INGRESS_IP" ] && INGRESS_IP="localhost"
-
-# Test paths directly from the host node (since INGRESS_IP might be localhost)
-curl -s http://$INGRESS_IP/api
-curl -s http://$INGRESS_IP/
+inglab exec client --namespace ingress-lab -- curl -sS http://envoy.projectcontour/api http://envoy.projectcontour/
 ```
 
 <details>
 <summary>Нотатки до розв'язання Завдання 2</summary>
 
-Важливий сигнал успіху — те, що Інгрес має правила, які вказують на Сервіси `api` та `web` на порту `80`. У локальних кластерах значення `ADDRESS` може відрізнятися, тож не підлаштовуйтеся надмірно під зовнішню IP у хмарному стилі. Якщо `/api` зазнає невдачі, але `/` працює, дослідіть тип шляху й ендпоінти бекенд-Сервісу, перш ніж редагувати непов'язані налаштування TLS чи анотацій.
+У виводі `describe` перевірте, що `/api` веде до `api:80`, а `/` до `web:80`. У стандартному образі nginx немає сторінки `/api`, тому навіть за правильного маршруту nginx може повернути `404`. Порівняйте відповідь із результатом прямого запиту `inglab exec client --namespace ingress-lab -- curl -sS http://api/api`.
 
 </details>
 
@@ -820,13 +802,13 @@ curl -s http://$INGRESS_IP/
 Створіть Інгрес, що маршрутизує два різних імені хостів до двох Сервісів. Маршрутизація за хостом — найчистіший спосіб розділити володіння між застосунками, бо кожна команда може міркувати про власне DNS-ім'я, не ділячись префіксами шляхів під одним публічним сайтом.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: host-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: api.example.com
     http:
@@ -852,7 +834,7 @@ EOF
 ```
 
 ```bash
-kubectl describe ingress host-ingress
+inglab describe ingress host-ingress --namespace ingress-lab
 ```
 
 <details>
@@ -867,26 +849,21 @@ kubectl describe ingress host-ingress
 Створіть самопідписаний сертифікат для практики й збережіть його як Secret типу TLS у Kubernetes. Самопідписані сертифікати — не промисловий матеріал, але вони хороші для навчання, бо дозволяють відпрацювати форму об'єкта, не покладаючись на зовнішнього емітента сертифікатів.
 
 ```bash
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt \
-  -subj "/CN=example.com"
-
-kubectl create secret tls example-tls --cert=tls.crt --key=tls.key
+  -keyout "${INGLAB_DIR:?run the Setup block first}/tls.key" -out "$INGLAB_DIR/tls.crt" \
+  -subj "/CN=secure.example.com" -addext "subjectAltName=DNS:secure.example.com" &&
+inglab create secret tls example-tls --namespace ingress-lab --cert="$INGLAB_DIR/tls.crt" --key="$INGLAB_DIR/tls.key" \
+  --dry-run=client -o yaml | inglab apply --namespace ingress-lab -f -
 ```
 
 ```bash
-kubectl get secret example-tls
-```
-
-```bash
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace ingress-lab -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: tls-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
     - secure.example.com
@@ -906,7 +883,7 @@ EOF
 ```
 
 ```bash
-kubectl describe ingress tls-ingress
+inglab describe ingress tls-ingress --namespace ingress-lab
 ```
 
 <details>
@@ -918,14 +895,10 @@ kubectl describe ingress tls-ingress
 
 ### Завдання 5: Прибирання та перевірка успіху
 
-Приберіть ресурси лабораторної роботи після того, як ви їх дослідили. Видалення ресурсів Інгресу першими прибирає зовнішні маршрути перед видаленням бекендів, а це той самий безпечний порядок, який ви зазвичай використовуєте під час контрольованого згортання.
+Видаліть простір імен разом з усіма ресурсами вправи. Залиште кластер для тренування.
 
 ```bash
-kubectl delete ingress multi-path-ingress host-ingress tls-ingress
-kubectl delete deployment api web
-kubectl delete svc api web
-kubectl delete secret example-tls
-rm tls.key tls.crt
+inglab delete namespace ingress-lab
 ```
 
 Критерії успіху:
@@ -938,23 +911,24 @@ rm tls.key tls.crt
 
 ### Хронометровані практичні дрилі
 
-Ці дрилі зберігають екзаменаційно-швидку практику з оригінального модуля. Запускайте їх лише в одноразовому просторі імен або лабораторному кластері. Вони навмисно повторюють невеликі форми маршрутизації, щоб ви могли швидко писати правильні маніфести, водночас пояснюючи, чому маршрут має працювати.
+Виконуйте вправи по черзі. Перша створює простір імен `drills` і готує сервіси для наступних вправ, а остання видаляє цей простір імен.
 
 #### Дриль 1: Базовий Інгрес
 
 ```bash
-# Create service
-kubectl create deployment drill-app --image=nginx
-kubectl expose deployment drill-app --port=80
+inglab create namespace drills &&
+for app in drill-app api web app1 app2 secure-app annotated-app; do
+  inglab create deployment "$app" --namespace drills --image=nginx:1.30 &&
+    inglab expose deployment "$app" --namespace drills --port=80 || break
+done
 
-# Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: drill-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -967,33 +941,21 @@ spec:
               number: 80
 EOF
 
-# Check
-kubectl get ingress drill-ingress
-kubectl describe ingress drill-ingress
+inglab describe ingress drill-ingress --namespace drills
 
-# Cleanup
-kubectl delete ingress drill-ingress
-kubectl delete deployment drill-app
-kubectl delete svc drill-app
+inglab delete --namespace drills ingress/drill-ingress deployment/drill-app svc/drill-app
 ```
 
 #### Дриль 2: Інгрес з кількома шляхами
 
 ```bash
-# Create services
-kubectl create deployment api --image=nginx
-kubectl create deployment web --image=nginx
-kubectl expose deployment api --port=80
-kubectl expose deployment web --port=80
-
-# Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: multi-path
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1013,32 +975,21 @@ spec:
               number: 80
 EOF
 
-# Verify
-kubectl describe ingress multi-path
+inglab describe ingress multi-path --namespace drills
 
-# Cleanup
-kubectl delete ingress multi-path
-kubectl delete deployment api web
-kubectl delete svc api web
+inglab delete --namespace drills ingress/multi-path deployment/api deployment/web svc/api svc/web
 ```
 
 #### Дриль 3: Інгрес за хостом
 
 ```bash
-# Create services
-kubectl create deployment app1 --image=nginx
-kubectl create deployment app2 --image=nginx
-kubectl expose deployment app1 --port=80
-kubectl expose deployment app2 --port=80
-
-# Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: host-based
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: app1.example.com
     http:
@@ -1062,39 +1013,26 @@ spec:
               number: 80
 EOF
 
-# Verify
-kubectl get ingress host-based
-kubectl describe ingress host-based
+inglab describe ingress host-based --namespace drills
 
-# Cleanup
-kubectl delete ingress host-based
-kubectl delete deployment app1 app2
-kubectl delete svc app1 app2
+inglab delete --namespace drills ingress/host-based deployment/app1 deployment/app2 svc/app1 svc/app2
 ```
 
 #### Дриль 4: TLS-Інгрес
 
 ```bash
-# Create service
-kubectl create deployment secure-app --image=nginx
-kubectl expose deployment secure-app --port=80
-
-# Generate certificate
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=secure.local"
+  -keyout "${INGLAB_DIR:?run the Setup block first}/drill-tls.key" -out "$INGLAB_DIR/drill-tls.crt" \
+  -subj "/CN=secure.local" -addext "subjectAltName=DNS:secure.local" &&
+inglab create secret tls tls-secret --namespace drills --cert="$INGLAB_DIR/drill-tls.crt" --key="$INGLAB_DIR/drill-tls.key"
 
-# Create secret
-kubectl create secret tls tls-secret --cert=tls.crt --key=tls.key
-
-# Create Ingress with TLS
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: tls-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
     - secure.local
@@ -1112,48 +1050,35 @@ spec:
               number: 80
 EOF
 
-# Verify
-kubectl describe ingress tls-ingress
+inglab describe ingress tls-ingress --namespace drills
 
-# Cleanup
-kubectl delete ingress tls-ingress
-kubectl delete deployment secure-app
-kubectl delete svc secure-app
-kubectl delete secret tls-secret
-rm tls.key tls.crt
+inglab delete --namespace drills ingress/tls-ingress deployment/secure-app svc/secure-app secret/tls-secret
 ```
 
 #### Дриль 5: Перевірка IngressClass
 
 ```bash
-# List IngressClasses
-kubectl get ingressclass
-
 # Describe
-kubectl describe ingressclass nginx
+inglab describe ingressclass contour
 
 # Check which is default
-kubectl get ingressclass -o jsonpath="{range .items[*]}{.metadata.name}{\"\\t\"}{.metadata.annotations['ingressclass\\.kubernetes\\.io/is-default-class']}{\"\\n\"}{end}"
+inglab get ingressclass -o 'custom-columns=NAME:.metadata.name,DEFAULT:.metadata.annotations.ingressclass\.kubernetes\.io/is-default-class'
 ```
 
 #### Дриль 6: Інгрес з анотаціями
 
 ```bash
-# Create service
-kubectl create deployment annotated-app --image=nginx
-kubectl expose deployment annotated-app --port=80
-
-# Create Ingress with annotations
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: annotated-ingress
   annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "false"
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "30"
+    projectcontour.io/response-timeout: "30s"
+    projectcontour.io/retry-on: "5xx"
+    projectcontour.io/num-retries: "2"
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1166,26 +1091,21 @@ spec:
               number: 80
 EOF
 
-# Check annotations
-kubectl get ingress annotated-ingress -o yaml | grep -A5 annotations
+inglab get ingress annotated-ingress --namespace drills -o yaml | grep -A5 annotations
 
-# Cleanup
-kubectl delete ingress annotated-ingress
-kubectl delete deployment annotated-app
-kubectl delete svc annotated-app
+inglab delete --namespace drills ingress/annotated-ingress deployment/annotated-app svc/annotated-app
 ```
 
 #### Дриль 7: Налагодження Інгресу
 
 ```bash
-# Create Ingress with wrong service name (intentionally broken)
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: broken-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - http:
       paths:
@@ -1198,24 +1118,15 @@ spec:
               number: 80
 EOF
 
-# Debug
-kubectl describe ingress broken-ingress
-# Look for warnings about backend
+inglab describe ingress broken-ingress --namespace drills
+inglab logs --namespace projectcontour -l app=contour --tail=10
 
-# Check ingress controller logs (if installed)
-kubectl logs -n ingress-nginx -l app.kubernetes.io/name=ingress-nginx --tail=10
+inglab create deployment fix-app --namespace drills --image=nginx:1.30
+inglab expose deployment fix-app --namespace drills --port=80 --name=nonexistent-service
 
-# Fix: create the missing service
-kubectl create deployment fix-app --image=nginx
-kubectl expose deployment fix-app --port=80 --name=nonexistent-service
+inglab describe ingress broken-ingress --namespace drills
 
-# Verify
-kubectl describe ingress broken-ingress
-
-# Cleanup
-kubectl delete ingress broken-ingress
-kubectl delete deployment fix-app
-kubectl delete svc nonexistent-service
+inglab delete --namespace drills ingress/broken-ingress deployment/fix-app svc/nonexistent-service
 ```
 
 #### Дриль 8: Виклик — повне налаштування Інгресу
@@ -1231,21 +1142,21 @@ kubectl delete svc nonexistent-service
 
 ```bash
 # 1. Create deployments
-kubectl create deployment api --image=nginx
-kubectl create deployment frontend --image=nginx
+inglab create deployment api --namespace drills --image=nginx:1.30
+inglab create deployment frontend --namespace drills --image=nginx:1.30
 
 # 2. Expose as ClusterIP
-kubectl expose deployment api --port=80
-kubectl expose deployment frontend --port=80
+inglab expose deployment api --namespace drills --port=80
+inglab expose deployment frontend --namespace drills --port=80
 
 # 3. Create Ingress
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: challenge-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   rules:
   - host: myapp.local
     http:
@@ -1267,19 +1178,20 @@ spec:
 EOF
 
 # 4. Add TLS
-# self-signed, no SAN — modern curl needs --insecure (lab/testing only)
 openssl req -x509 -nodes -days 1 -newkey rsa:2048 \
-  -keyout tls.key -out tls.crt -subj "/CN=myapp.local"
-kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key
+  -keyout "${INGLAB_DIR:?run the Setup block first}/drill-tls.key" -out "$INGLAB_DIR/drill-tls.crt" \
+  -subj "/CN=myapp.local" -addext "subjectAltName=DNS:myapp.local" &&
+inglab create secret tls myapp-tls --namespace drills --cert="$INGLAB_DIR/drill-tls.crt" --key="$INGLAB_DIR/drill-tls.key" \
+  --dry-run=client -o yaml | inglab apply --namespace drills -f -
 
 # Update Ingress with TLS
-cat << 'EOF' | kubectl apply -f -
+inglab apply --namespace drills -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: challenge-ingress
 spec:
-  ingressClassName: nginx
+  ingressClassName: contour
   tls:
   - hosts:
     - myapp.local
@@ -1305,17 +1217,21 @@ spec:
 EOF
 
 # 5. Verify
-kubectl describe ingress challenge-ingress
+inglab describe ingress challenge-ingress --namespace drills
 
 # 6. Cleanup
-kubectl delete ingress challenge-ingress
-kubectl delete deployment api frontend
-kubectl delete svc api frontend
-kubectl delete secret myapp-tls
-rm tls.key tls.crt
+inglab delete namespace drills
 ```
 
 </details>
+
+### Прибирання
+
+```bash
+[[ $(docker info --format '{{.ID}}') == "${INGLAB_DOCKER_ID:?run Setup first}" ]] &&
+KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${INGLAB_CLUSTER:?run Setup first}" --kubeconfig "${INGLAB_DIR:?run Setup first}/kubeconfig" &&
+rm -r -- "${INGLAB_DIR:?run Setup first}" && unset INGLAB_DIR INGLAB_CLUSTER INGLAB_DOCKER_ID || { echo "Cleanup stopped. Check Setup and Docker." >&2; false; }
+```
 
 ## Джерела
 
@@ -1330,7 +1246,6 @@ rm tls.key tls.crt
 - [Ingress NGINX Retirement: What You Need to Know | Kubernetes Blog](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
 - [Ingress NGINX Statement | Kubernetes Blog](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)
 - [ingress2gateway | Kubernetes SIGs](https://github.com/kubernetes-sigs/ingress2gateway)
-- [ingress-nginx kind deployment manifest](https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml) — retired controller; lab/learning use only; see maintained alternatives above
 
 ## Наступний модуль
 
