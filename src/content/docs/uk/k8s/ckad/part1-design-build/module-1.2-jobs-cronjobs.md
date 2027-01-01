@@ -13,22 +13,14 @@ calque_review:
   flags_resolved: 3
   content_sha: "d746a82f8db8f6a5a659d6ea076d046855486dabab8830fb06413710a172c1a0"
 ---
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 
 > **Складність**: `[СЕРЕДНЯ]` — невіддільна навичка CKAD з конкретними виробничими компромісами
 >
 > **Час на проходження**: 45-50 хвилин
 >
-> **Передумови**: Модуль 1.1 (Образи контейнерів), базове знання життєвого циклу Pod'а та робочий кластер Kubernetes 1.35+
+> **Передумови**: Модуль 1.1 (Образи контейнерів), базове знання життєвого циклу Pod'а. Для перевірки наявних об’єктів перед вправою потрібні `kubectl` та робочий кластер Kubernetes 1.35+
 
-Приклади в цьому модулі використовують стандартний для CKAD псевдонім `alias k=kubectl`. Створіть його у своїй оболонці перед практикою, щоб команди збігалися з екзаменаційним стилем роботи, а наведені нижче приклади діагностики працювали як належить.
-
-```bash
-alias k=kubectl
-```
+У прикладах перед вправою `k` означає `kubectl`. Якщо у вас немає такого скорочення, пишіть `kubectl`.
 
 ---
 
@@ -217,13 +209,13 @@ CronJob — це фабрика Job'ів із годинником. Він не 
 
 ```bash
 # Every minute
-k create cronjob minute-task --image=busybox --schedule="* * * * *" -- echo "Every minute"
+k create cronjob minute-task --image=busybox --schedule="* * * * *" --dry-run=client -o yaml -- echo "Every minute"
 
 # Every hour at minute 30
-k create cronjob hourly-task --image=busybox --schedule="30 * * * *" -- date
+k create cronjob hourly-task --image=busybox --schedule="30 * * * *" --dry-run=client -o yaml -- date
 
 # Daily at midnight
-k create cronjob daily-cleanup --image=busybox --schedule="0 0 * * *" -- echo "Daily cleanup"
+k create cronjob daily-cleanup --image=busybox --schedule="0 0 * * *" --dry-run=client -o yaml -- echo "Daily cleanup"
 
 # Generate YAML
 k create cronjob backup --image=busybox --schedule="0 2 * * *" --dry-run=client -o yaml -- /backup.sh
@@ -350,12 +342,12 @@ k logs my-job-abc12
 k logs -f job/my-job
 ```
 
-Ручний запуск — найбезпечніший спосіб протестувати шаблон CronJob'а, не чекаючи на годинник. Команда нижче створює одноразовий Job із поточного шаблону CronJob'а, що дозволяє перевірити поведінку завантаження образу, синтаксис команди, монтування ConfigMap та RBAC, перш ніж покладатися на розклад. Це не доводить, що cron-вираз правильний, але доводить, що шаблон Job'а може виконатися просто зараз.
+Якщо в кластері вже є CronJob `daily-backup`, команда нижче покаже YAML для окремого Job на основі його шаблону. Вона не запускає Job. Ручний запуск ви перевірите в завданні 2.
 
 Ця відмінність корисна під час реагування на інциденти, бо швидко звужує пошук. Якщо ручний запуск зазнає невдачі так само, як запланований, зосередьтеся на шаблоні Job'а та залежностях. Якщо ручний запуск вдається, але запланований не з'явився, зосередьтеся на розкладі CronJob'а, стані призупинення, дедлайні, часовому поясі та подіях контролера. Розділення цих двох класів збоїв вберігає вас від переписування робочих команд контейнера, поки справжня проблема — це правило планування.
 
 ```bash
-# Create job from cronjob immediately
+# Preview a Job from an existing CronJob
 k create job manual-backup --from=cronjob/daily-backup --dry-run=client -o yaml
 ```
 
@@ -364,11 +356,11 @@ k create job manual-backup --from=cronjob/daily-backup --dry-run=client -o yaml
 Правильне вікно збереження залежить від того, наскільки швидко люди та системи моніторингу помічають збої. Для частого завдання очищення зберігання трьох успішних запусків та одного збійного може бути достатньо, бо наступний збій станеться скоро, а сповіщення мають спрацьовувати оперативно. Для щомісячного експорту для відповідності ви могли б зберігати більше історії або експортувати докази деінде, перш ніж TTL видалить Job. Налаштування збереження Kubernetes мають доповнювати, а не заміщати логи, метрики та зовнішнє аудиторське сховище.
 
 ```bash
-# Delete job
-k delete job my-job
+# Preview Job deletion
+k delete job my-job --dry-run=client
 
-# Delete cronjob (also deletes jobs it created)
-k delete cronjob my-cronjob
+# Preview CronJob deletion
+k delete cronjob my-cronjob --dry-run=client
 
 # Delete completed jobs older than TTL
 # (Automatic if ttlSecondsAfterFinished is set)
@@ -376,7 +368,7 @@ k delete cronjob my-cronjob
 
 Коли Job не завершується, читайте його як ланцюг контрактів. Образ має завантажитися, Pod має заплануватися, команда має виконатися, контейнер має вийти з наміреним кодом, а контролер Job'а має все ще мати повторні спроби та час, що лишилися. Не-нульовий код виходу не є за своєю суттю поганим; це спосіб застосунку сказати Kubernetes, що робота не відповідала контракту успіху і має бути повторена або позначена як збійна.
 
-Контракт коду виходу — ось чому оболонкові обгортки заслуговують на обережність. Команда на кшталт `sh -c "step1; step2; echo done"` може надрукувати радісне повідомлення, навіть коли попередній крок зазнав невдачі, залежно від того, як написано оболонку. У виробничих скриптах команди часто використовують `set -e` або явні перевірки помилок, щоб контейнер виходив із не-нульовим кодом, коли робота насправді не вдалася. Kubernetes може діяти лише на статус виходу, який отримує, тож недбале написання скриптів може перетворити справжні збої на хибні завершення.
+Контракт коду виходу — ось чому оболонкові обгортки заслуговують на обережність. Команда на кшталт `sh -c "STEP_ONE; STEP_TWO; echo done"` може надрукувати радісне повідомлення, навіть коли попередній крок зазнав невдачі, залежно від того, як написано оболонку. У виробничих скриптах команди часто використовують `set -e` або явні перевірки помилок, щоб контейнер виходив із не-нульовим кодом, коли робота насправді не вдалася. Kubernetes може діяти лише на статус виходу, який отримує, тож недбале написання скриптів може перетворити справжні збої на хибні завершення.
 
 ```bash
 # Check status
@@ -418,8 +410,8 @@ k get cronjob my-cronjob -o jsonpath='{.status.lastScheduleTime}'
 # Check if suspended
 k get cronjob my-cronjob -o jsonpath='{.spec.suspend}'
 
-# Resume if suspended
-k patch cronjob my-cronjob -p '{"spec":{"suspend":false}}'
+# Preview resuming the CronJob
+k patch cronjob my-cronjob --dry-run=client -o yaml -p '{"spec":{"suspend":false}}'
 ```
 
 Гіпотетичний сценарій: платформена команда планує нічний генератор звітів як CronJob із типовою політикою `Allow`, бо YAML виглядає меншим, а перші кілька запусків завершуються швидко. На кінець місяця кожен запуск триває довше, наступний розклад створює ще один Job, і кілька Pod'ів конкурують за ту саму репліку читання бази даних, доки затримка дашборду не стрибне. Виправлення не екзотичне: встановити `concurrencyPolicy: Forbid`, додати дедлайн виконання, налаштувати запити ресурсів і створити сповіщення, коли запуск пропускається через те, що попередній ще активний.
@@ -535,7 +527,7 @@ API-сервер відхиляє Job, бо шаблон Pod'а для Job'а м
 
 <details><summary>Job із <code>restartPolicy: Never</code> та збійною командою має кілька збійних Pod'ів. Колега хоче видалити Job і одразу його перестворити. Що слід оглянути першим?</summary>
 
-Огляньте `k describe job`, перелічіть Pod'и через `k get pods -l job-name=<name>` і прочитайте логи зі збійних Pod'ів, перш ніж видаляти докази. З `restartPolicy: Never` кожна збійна спроба може зберігати іншу послідовність подій або логів, особливо якщо збої планування, завантаження образу та застосунку сталися в різний час. Вам також слід перевірити `backoffLimit` та будь-які поля дедлайну, щоб зрозуміти, чи Kubernetes припинив повторні спроби, як налаштовано. Надто швидке перестворення Job'а може стерти слід, що пояснює корінну причину.
+Огляньте `k describe job`, перелічіть Pod'и через `k get pods -l job-name=JOB_NAME` і прочитайте журнали збійних Pod'ів, перш ніж видаляти докази. З `restartPolicy: Never` кожна збійна спроба може зберігати іншу послідовність подій або логів, особливо якщо збої планування, завантаження образу та застосунку сталися в різний час. Вам також слід перевірити `backoffLimit` та будь-які поля дедлайну, щоб зрозуміти, чи Kubernetes припинив повторні спроби, як налаштовано. Надто швидке перестворення Job'а може стерти слід, що пояснює корінну причину.
 
 </details>
 
@@ -547,9 +539,45 @@ CronJob пасує, бо робота скінченна і повторюван
 
 ## Практична вправа
 
-Ця вправа будує невеликий робочий процес резервного копіювання та очищення шарами. Ви створите одноразовий Job, запустите CronJob вручну, виконаєте паралельні завершення, поспостерігаєте за поведінкою повторних спроб і завершите повнішим CronJob'ом резервного копіювання, що використовує елементи керування історією та TTL. Працюйте в одноразовому просторі імен, якщо він у вас є, і приберіть наприкінці, щоб ваша подальша практика CKAD не була забруднена старими Job'ами.
+Ця вправа будує невеликий робочий процес резервного копіювання та очищення шарами. Ви створите одноразовий Job, запустите CronJob вручну, виконаєте паралельні завершення, поспостерігаєте за поведінкою повторних спроб і завершите повнішим CronJob'ом резервного копіювання, що використовує елементи керування історією та TTL.
 
 Працюючи над завданнями, ведіть невеликий журнал розслідування у своєму терміналі чи нотатках: створений об'єкт, очікувана поведінка контролера, команда для перевірки та команда очищення. Це може здаватися формальним для крихітних прикладів, але це тренує саме той цикл, який вам потрібен, коли пакетна робота зазнає невдачі у спільному просторі імен. Мета не лише в тому, щоб команди пройшли; вона в тому, щоб пов'язати кожну команду з рішенням контролера, яке вона підтверджує.
+
+### Підготовка
+
+Відкрийте новий термінал для вправи й закрийте його після очищення. Версія Kubernetes для іспиту CKAD та вправи — {{exam-version ckad}}. Для вправи потрібні Bash 4.2+, Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) і `kubectl`. Функція `joblab` працює з окремим кластером. Повідомлення `joblab: command not found` означає, що в цьому терміналі ви ще не виконали підготовку.
+
+```bash
+joblab() {
+  local jobs_dir jobs_name node; local -x KIND_EXPERIMENTAL_PROVIDER=docker
+  if [[ $1 == setup ]]; then
+    [[ ! -v CKJOB_DIR && ! -v CKJOB_NODE ]] || { echo "Open a new terminal." >&2; return 1; }
+    jobs_dir=$(mktemp -d /tmp/ckad-jobs-XXXXXXXX) || return 1
+    jobs_name=${jobs_dir##*/}; jobs_name=${jobs_name,,}
+    echo "$jobs_name  $jobs_dir"
+    kind create cluster --name "${jobs_name:?}" --kubeconfig "${jobs_dir:?}/config" --wait 180s \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+    node=$(docker inspect --type container --format '{{.Id}}' "$jobs_name-control-plane") && [[ -n $node ]] ||
+      { echo "Check the practice node." >&2; return 1; }
+    declare -gr CKJOB_DIR="$jobs_dir" CKJOB_NODE="$node" || return 1
+    joblab version && joblab wait --for=create serviceaccount/default --timeout=90s; return
+  fi
+  [[ -n ${CKJOB_NODE:-} && -s ${CKJOB_DIR:-}/config ]] || { echo "Run Setup first." >&2; return 1; }
+  jobs_dir=$CKJOB_DIR; jobs_name=${jobs_dir##*/}; jobs_name=${jobs_name,,}
+  if [[ $1 == cleanup ]]; then
+    node=$(docker ps -a --no-trunc --filter "label=io.x-k8s.kind.cluster=$jobs_name" --format '{{.ID}}') &&
+      [[ $node == "$CKJOB_NODE" ]] || { echo "Unexpected node. Stopping." >&2; return 1; }
+    kind delete cluster --name "${jobs_name:?}" --kubeconfig "${jobs_dir:?}/config" || return 1
+    if [[ -e ${jobs_dir:?}/config ]]; then rm -- "${jobs_dir:?}/config" || return 1; fi
+    rmdir -- "${jobs_dir:?}"
+    return
+  fi
+  command kubectl --kubeconfig="${jobs_dir:?}/config" --context="kind-${jobs_name:?}" "$@"
+}
+joblab setup
+```
+
+Продовжуйте лише після успішної підготовки. У разі помилки зупиніться. Якщо ім’я вже зайняте, не видаляйте наявний кластер. Якщо ви перервали вправу після підготовки, виконайте `joblab cleanup` у тому самому терміналі.
 
 ### Завдання 1: Запустіть та огляньте одноразовий Job
 
@@ -559,14 +587,13 @@ CronJob пасує, бо робота скінченна і повторюван
 
 ```bash
 # Create a job that simulates a database backup
-k create job db-backup --image=busybox -- sh -c "echo 'Backing up database' && sleep 5 && echo 'Backup complete'"
+joblab create job db-backup --image=busybox -- sh -c "echo 'Backing up database' && sleep 5 && echo 'Backup complete'"
 
 # Wait for completion
-k wait --for=condition=complete job/db-backup --timeout=60s
-k get job db-backup
+joblab wait --for=condition=complete job/db-backup --timeout=60s && joblab get job db-backup
 
 # Check logs
-k logs job/db-backup
+joblab logs job/db-backup
 ```
 
 <details><summary>Нотатки до розв'язку для Завдання 1</summary>
@@ -583,23 +610,22 @@ Job має досягти умови `Complete`, а логи мають пока
 
 ```bash
 # Create cronjob for hourly cleanup
-k create cronjob hourly-cleanup \
+joblab create cronjob hourly-cleanup \
   --image=busybox \
   --schedule="0 * * * *" \
   -- sh -c 'echo "Cleanup at $(date)"'
 
 # Manually trigger for testing
-k create job manual-cleanup --from=cronjob/hourly-cleanup
+joblab create job manual-cleanup --from=cronjob/hourly-cleanup
 
 # Check results
-k get jobs
-k wait --for=condition=complete job/manual-cleanup --timeout=60s
-k logs job/manual-cleanup
+joblab get jobs
+joblab wait --for=condition=complete job/manual-cleanup --timeout=60s && joblab logs job/manual-cleanup
 ```
 
 <details><summary>Нотатки до розв'язку для Завдання 2</summary>
 
-Ви маєте побачити, як Job `manual-cleanup` завершується і друкує позначку часу очищення. Це доводить, що шаблон Job'а може виконатися, але не доводить, що щогодинний розклад спрацював. Використайте `k describe cronjob hourly-cleanup`, коли хочете оглянути статус розкладу, час останнього розкладу та події.
+Ви маєте побачити, як Job `manual-cleanup` завершується і друкує позначку часу очищення. Це доводить, що шаблон Job'а може виконатися, але не доводить, що щогодинний розклад спрацював. Використайте `joblab describe cronjob hourly-cleanup`, коли хочете оглянути статус розкладу, час останнього розкладу та події.
 
 </details>
 
@@ -607,11 +633,11 @@ k logs job/manual-cleanup
 
 Наступний маніфест зберігає оригінальний приклад паралельної обробки і дає конкретний спосіб спостерігати за завершеннями та активними Pod'ами. Застосуйте його, поспостерігайте за Pod'ами і порівняйте те, чого хоче Job, з тим, що кластер наразі запускає.
 
-Не очікуйте, що кожен виклик `k get pods` показуватиме рівно два запущені Pod'и, бо час має значення. Деякі Pod'и можуть завершитися між операціями переліку, а контролер може створити заміну достатньо швидко, щоб знімок змінювався із секунди в секунду. Важливий доказ — це тенденція: Job просувається до шести завершень, тримаючи за нормальних умов не більше за налаштований паралелізм. Якщо він застрягає, опишіть Job і потім огляньте Pod'и, які не вдалися.
+Не очікуйте, що кожен виклик `joblab get pods` показуватиме рівно два запущені Pod'и, бо час має значення. Деякі Pod'и можуть завершитися між операціями переліку, а контролер може створити заміну достатньо швидко, щоб знімок змінювався із секунди в секунду. Важливий доказ — це тенденція: Job просувається до шести завершень, тримаючи за нормальних умов не більше за налаштований паралелізм. Якщо він застрягає, опишіть Job і потім огляньте Pod'и, які не вдалися.
 
 ```bash
-# Create parallel-job.yaml
-cat << 'EOF' > parallel-job.yaml
+# Send the manifest directly to the practice cluster
+joblab create -f - <<'EOF'
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -629,10 +655,8 @@ spec:
       restartPolicy: Never
 EOF
 
-k apply -f parallel-job.yaml
-k get pods -l job-name=parallel-process
-k wait --for=condition=complete job/parallel-process --timeout=60s
-k get job parallel-process
+joblab get pods -l job-name=parallel-process
+joblab wait --for=condition=complete job/parallel-process --timeout=60s && joblab get job parallel-process
 ```
 
 <details><summary>Нотатки до розв'язку для Завдання 3</summary>
@@ -645,7 +669,7 @@ Job націлений на шість успішних завершень, до
 
 Ці тренування навмисно короткі, але не ставтеся до них лише як до запам'ятовування. Після кожної команди назвіть поведінку контролера, яку ви очікуєте, перш ніж перевіряти вивід. Ця звичка робить екзаменаційну діагностику швидшою, бо ви помічаєте, коли об'єкт поводиться інакше, ніж життєвий цикл, який ви мали на думці.
 
-Тренування з повторними спробами особливо корисне, бо створює контрольований збій. Збійний Job тут не випадковість; це лабораторний інструмент. Поспостерігайте, як збійні Pod'и накопичуються з `restartPolicy: Never`, як `backoffLimit` змінюється, коли контролер припиняє спроби, і як `k describe job` підсумовує стан. Коли ви побачили навмисний збій, випадковий збій стає набагато менш загадковим.
+Тренування з повторними спробами особливо корисне, бо створює контрольований збій. Збійний Job тут не випадковість; це лабораторний інструмент. Поспостерігайте, як збійні Pod'и накопичуються з `restartPolicy: Never`, як `backoffLimit` обмежує кількість спроб і як `joblab describe job retry-job` підсумовує стан. Коли ви побачили навмисний збій, випадковий збій стає набагато менш загадковим.
 
 ```bash
 # Create a job that:
@@ -653,17 +677,16 @@ Job націлений на шість успішних завершень, до
 # - Runs busybox
 # - Echoes "Hello from job"
 
-k create job hello-job --image=busybox -- echo "Hello from job"
+joblab create job hello-job --image=busybox -- echo "Hello from job"
 
 # Verify completion
-k wait --for=condition=complete job/hello-job --timeout=60s
-k get job hello-job
+joblab wait --for=condition=complete job/hello-job --timeout=60s && joblab get job hello-job
 
 # Check logs
-k logs job/hello-job
+joblab logs job/hello-job
 
 # Cleanup
-k delete job hello-job
+joblab delete job hello-job
 ```
 
 ```bash
@@ -672,25 +695,25 @@ k delete job hello-job
 # - Runs every minute
 # - Prints current date
 
-k create cronjob every-minute --image=busybox --schedule="* * * * *" -- date
+joblab create cronjob every-minute --image=busybox --schedule="* * * * *" -- date
 
 # Wait 1 minute and check
 sleep 65
-k get jobs
-EVERY_MINUTE_JOB=$(k get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep '^every-minute-' | tail -n 1)
-test -n "$EVERY_MINUTE_JOB"
+joblab get jobs
+(EVERY_MINUTE_JOB=$(joblab get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep '^every-minute-' | tail -n 1) &&
+  test -n "$EVERY_MINUTE_JOB" &&
 
 # Check logs of triggered job
-k wait --for=condition=complete "job/${EVERY_MINUTE_JOB}" --timeout=60s
-k logs "job/${EVERY_MINUTE_JOB}"
+  joblab wait --for=condition=complete "job/${EVERY_MINUTE_JOB}" --timeout=60s &&
+  joblab logs "job/${EVERY_MINUTE_JOB}")
 
 # Cleanup
-k delete cronjob every-minute
+joblab delete cronjob every-minute
 ```
 
 ```bash
 # Create a job that fails and retries
-cat << 'EOF' | k apply -f -
+joblab create -f - <<'EOF'
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -707,19 +730,18 @@ spec:
 EOF
 
 # Wait for the retry policy to finish
-k wait --for=condition=failed job/retry-job --timeout=120s
-k get pods -l job-name=retry-job
+joblab wait --for=condition=failed job/retry-job --timeout=120s && joblab get pods -l job-name=retry-job
 
 # Check job status
-k describe job retry-job | grep -A5 Conditions
+joblab describe job retry-job | grep -A5 Conditions
 
 # Cleanup
-k delete job retry-job
+joblab delete job retry-job
 ```
 
 ```bash
 # Create a parallel job
-cat << 'EOF' | k apply -f -
+joblab create -f - <<'EOF'
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -737,17 +759,16 @@ spec:
 EOF
 
 # Observe active Pods, then wait for all completions
-k get pods -l job-name=parallel
-k wait --for=condition=complete job/parallel --timeout=60s
-k get job parallel
+joblab get pods -l job-name=parallel
+joblab wait --for=condition=complete job/parallel --timeout=60s && joblab get job parallel
 
 # Cleanup
-k delete job parallel
+joblab delete job parallel
 ```
 
 ```bash
 # Create cronjob that forbids overlap
-cat << 'EOF' | k apply -f -
+joblab create -f - <<'EOF'
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -767,21 +788,20 @@ spec:
 EOF
 
 # Check policy
-k get cronjob no-overlap -o jsonpath='{.spec.concurrencyPolicy}'
+joblab get cronjob no-overlap -o jsonpath='{.spec.concurrencyPolicy}'
 
 # Wait 2 minutes and verify at most one CronJob-owned Job is active
 sleep 120
-k get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.metadata.name}{" active="}{.status.active}{"\n"}{end}'
-ACTIVE_COUNT=$(k get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.status.active}{"\n"}{end}' | awk '$1 == 1 {count++} END {print count+0}')
-test "$ACTIVE_COUNT" -le 1
+joblab get jobs --sort-by=.metadata.creationTimestamp -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.metadata.name}{" active="}{.status.active}{"\n"}{end}'
+(set -o pipefail; joblab get jobs -o jsonpath='{range .items[?(@.metadata.ownerReferences[0].name=="no-overlap")]}{.status.active}{"\n"}{end}' | awk '$1 == 1 {count++} END {print count+0; exit (count > 1)}')
 
 # Cleanup
-k delete cronjob no-overlap
+joblab delete cronjob no-overlap
 ```
 
 <details><summary>Нотатки до розв'язку для Завдання 4</summary>
 
-Базовий Job має завершитися один раз, CronJob `every-minute` має створити принаймні один Job після спрацювання розкладу, Job повторних спроб має показати збійні спроби, доки не буде досягнуто політики відкату, паралельний Job має запускати до двох Pod'ів водночас, а CronJob `no-overlap` має уникнути старту другого активного Job'а, поки перший ще виконується. Якщо ваш вивід відрізняється, використайте `k describe`, перш ніж щось видаляти.
+Базовий Job має завершитися один раз, CronJob `every-minute` має створити принаймні один Job після спрацювання розкладу, Job повторних спроб має показати збійні спроби, доки не буде досягнуто політики відкату, паралельний Job має запускати до двох Pod'ів водночас, а CronJob `no-overlap` має уникнути старту другого активного Job'а, поки перший ще виконується. Якщо ваш вивід відрізняється, використайте `joblab describe cronjob no-overlap`, перш ніж щось видаляти.
 
 </details>
 
@@ -793,7 +813,7 @@ k delete cronjob no-overlap
 
 ```bash
 # 1. Create configmap with backup script
-k create configmap backup-script --from-literal=script.sh='#!/bin/sh
+joblab create configmap backup-script --from-literal=script.sh='#!/bin/sh
 echo "Starting backup at $(date)"
 echo "Compressing data..."
 sleep 3
@@ -803,7 +823,7 @@ echo "Backup complete at $(date)"
 '
 
 # 2. Create CronJob using the script
-cat << 'EOF' | k apply -f -
+joblab create -f - <<'EOF'
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -833,19 +853,16 @@ spec:
 EOF
 
 # 3. Test with manual trigger
-k create job test-backup --from=cronjob/backup-system
+joblab create job test-backup --from=cronjob/backup-system
 
 # 4. Check logs
-k wait --for=condition=complete job/test-backup --timeout=60s
-k logs job/test-backup
+joblab wait --for=condition=complete job/test-backup --timeout=60s && joblab logs job/test-backup
 
 # 5. Verify history limits
-k get cronjob backup-system -o jsonpath='{.spec.successfulJobsHistoryLimit}'
+joblab get cronjob backup-system -o jsonpath='{.spec.successfulJobsHistoryLimit}'
 
-# Cleanup
-k delete job test-backup
-k delete cronjob backup-system
-k delete configmap backup-script
+# Cleanup removes the cluster with all remaining Jobs, CronJobs and the ConfigMap
+joblab cleanup
 ```
 
 <details><summary>Нотатки до розв'язку для Завдання 5</summary>
