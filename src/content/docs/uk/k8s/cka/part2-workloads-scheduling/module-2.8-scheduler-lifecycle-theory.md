@@ -20,10 +20,6 @@ calque_review:
   content_sha: "79dc54d208f506eb2774ac6a703411defe1067120051d46fa46d6286b0318195"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, виконуйте команди лише в середовищі, яке вам не шкода втратити.
-:::
-
 > **Складність**: `[СКЛАДНИЙ]` — просунуті внутрішні механізми планування, висока віддача на іспиті.
 >
 > **Час на проходження**: 35–45 хвилин.
@@ -577,7 +573,7 @@ spec:
 
 ```bash
 # Eviction risk for unrelated workloads
-kubectl drain node-2 --ignore-daemonsets --timeout=300s
+kubectl drain YOUR_NODE --ignore-daemonsets --timeout=300s --dry-run=client
 ```
 
 Зробіть паузу та спрогнозуйте: Deployment із трьома репліками має PDB з `minAvailable: 3`, і одна з його реплік перебуває на ноді, яку ви хочете злити. Злив блокується, бо виселення того Пода знизило б кількість доступних реплік нижче вимоги PDB. Якщо нода натомість падає, PDB не може зупинити недобровільну втрату; контролер має створити заміну, а кластер має мати ємність, щоб її запустити.
@@ -745,16 +741,29 @@ PDB вимагає, щоб усі три репліки залишалися д�
 
 ## Практична вправа
 
-Ця вправа проводить через класифікацію QoS, спостереження за витісненням, індикатори виселення kubelet'ом і захищені PDB зливи. Запускайте її на одноразовому кластері kind чи minikube, бо тести зливу й витіснення умисно руйнують Поди. Якщо ваш локальний кластер має дуже мало виділюваного CPU, скоригуйте кількості реплік і запити вниз, зберігаючи ті самі співвідношення між високим і низьким пріоритетом.
+Ця вправа проводить через класифікацію QoS, спостереження за витісненням, індикатори виселення kubelet'ом і захищені PDB зливи. Потрібні Bash, Docker, `kubectl` і [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Підготовка створює окремий кластер лише для цієї вправи, тому інші ваші кластери не змінюються. Виконуйте всі блоки в одному терміналі. Якщо підготовка зупинилася або ви її перервали, виконайте прибирання й почніть спочатку. Якщо термінал закрився, виконайте в новому рядок `cka28=…`, який вивела підготовка, а потім прибирання. Для Docker виділіть щонайменше два процесори.
 
 <details>
 <summary>Крок 1: Створіть Поди з різними класами QoS</summary>
 
 ```bash
+# A private cluster: its kubeconfig opens no other cluster
+cka28_setup() {
+  local name=cka28-$(date +%s)-$RANDOM id nodes
+  [[ -z ${cka28:-} ]] && mkdir -m 700 "/tmp/$name" && cka28=$name && echo "cka28=$name" &&
+  id=$(docker info --format '{{.ID}}') && [[ -n $id ]] &&
+  nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$name") && [[ -z $nodes ]] && echo "$id" > "/tmp/$name/docker-id" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$name" --kubeconfig "/tmp/$name/config" --config - \
+    <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' &&
+  cka28_config=/tmp/$name/config
+}
+cka28_setup || echo 'Setup stopped: run Cleanup, then start again.' >&2
+( export KUBECONFIG="${cka28_config:?run Setup first}"
 # Create a namespace for this exercise
 unset scheduler_id high_class low_class
 if scheduler_id=$(kubectl create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $scheduler_id ]]; then
 
+kubectl -n scheduler-lab wait --for=create serviceaccount/default --timeout=60s
 # Guaranteed QoS pod
 cat <<'EOF' | kubectl create -f -
 apiVersion: v1
@@ -810,15 +819,18 @@ EOF
 else
   unset scheduler_id
 fi
+)
 ```
 
 Перевірте класифікацію QoS:
 
 ```bash
+( export KUBECONFIG="${cka28_config:?run Setup first}"
 kubectl get pods -n scheduler-lab -o custom-columns=\
 NAME:.metadata.name,\
 QOS:.status.qosClass,\
 STATUS:.status.phase
+)
 ```
 
 Очікуваний вивід:
@@ -835,6 +847,8 @@ qos-guaranteed    Guaranteed   Running
 <summary>Крок 2: Налаштуйте PriorityClass і поспостерігайте за витісненням</summary>
 
 ```bash
+( export KUBECONFIG="${cka28_config:?run Setup first}"
+scheduler_id=$(kubectl get namespace scheduler-lab -o jsonpath='{.metadata.uid}')
 # Create PriorityClasses
 if [[ -n ${scheduler_id:-} && -z ${high_class:-} && -z ${low_class:-} ]]; then
 if cat <<EOF | kubectl create -f -
@@ -862,6 +876,7 @@ fi
 if [[ -n ${high_class:-} && -n ${low_class:-} ]]; then
 # Fill the node with low-priority pods.
 # Adjust CPU requests based on your cluster's allocatable CPU.
+cpu=$(kubectl get node "$cka28-worker" -o jsonpath='{.status.allocatable.cpu}') && (( cpu > 1 )) || { echo 'Each worker needs 2 whole CPUs.' >&2; exit 1; }
 kubectl create deployment low-batch \
   --image=nginx:1.35 \
   --replicas=10 \
@@ -870,7 +885,7 @@ kubectl create deployment low-batch \
 # Patch to add priority and resource requests.
 kubectl patch deployment low-batch -n scheduler-lab --type=json -p='[
   {"op": "add", "path": "/spec/template/spec/priorityClassName", "value": "'"$low_class"'"},
-  {"op": "add", "path": "/spec/template/spec/containers/0/resources", "value": {"requests": {"cpu": "100m", "memory": "64Mi"}}}
+  {"op": "add", "path": "/spec/template/spec/containers/0/resources", "value": {"requests": {"cpu": "'$((cpu * 200 - 100))'m", "memory": "64Mi"}}}
 ]' &&
 
 # Wait for pods to be running.
@@ -890,7 +905,7 @@ spec:
     image: nginx:1.35
     resources:
       requests:
-        cpu: 500m
+        cpu: 600m
         memory: 256Mi
 EOF
 
@@ -903,6 +918,7 @@ kubectl get pod critical-service -n scheduler-lab
 # Check if any low-priority pods were preempted.
 kubectl get pods -n scheduler-lab -o wide
 fi
+)
 ```
 </details>
 
@@ -910,6 +926,7 @@ fi
 <summary>Крок 3: Поспостерігайте за індикаторами виселення на концепціях тиску пам'яті</summary>
 
 ```bash
+( export KUBECONFIG="${cka28_config:?run Setup first}"
 # Check current node conditions.
 kubectl describe nodes | grep -A 5 "Conditions:"
 
@@ -925,6 +942,7 @@ kubectl exec qos-guaranteed -n scheduler-lab -- cat /proc/1/oom_score_adj
 
 kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 # Expected: value between -997 and 1000 (calculated based on requests ratio)
+)
 ```
 </details>
 
@@ -932,7 +950,7 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 <summary>Крок 4: Протестуйте захищений PDB злив</summary>
 
 ```bash
-if [[ -n ${scheduler_id:-} ]]; then
+( export KUBECONFIG="${cka28_config:?run Setup first}"
 # Create a Deployment with multiple replicas.
 kubectl create deployment web-app \
   --image=nginx:1.35 \
@@ -964,10 +982,11 @@ kubectl get pods -n scheduler-lab -l app=web-app -o wide
 
 # Try draining a node that has a web-app pod with a client-side dry run first.
 NODE=$(kubectl get pods -n scheduler-lab -l app=web-app -o jsonpath='{.items[0].spec.nodeName}')
-kubectl drain "$NODE" --ignore-daemonsets --dry-run=client
+kubectl drain "$NODE" --pod-selector=app=web-app --dry-run=client
 
-# Eviction risk for unrelated workloads
-kubectl drain "$NODE" --ignore-daemonsets --timeout=120s
+# The selector keeps the other Pods on the node; Ctrl+C also uncordons it
+trap 'kubectl uncordon "$NODE"; exit 130' INT
+kubectl drain "$NODE" --pod-selector=app=web-app --timeout=120s
 
 # Observe that the PDB allows draining one pod at a time.
 kubectl get pods -n scheduler-lab -l app=web-app -o wide
@@ -975,7 +994,7 @@ kubectl get pdb -n scheduler-lab
 
 # Uncordon the node when done.
 kubectl uncordon "$NODE"
-fi
+)
 ```
 </details>
 
@@ -983,15 +1002,15 @@ fi
 <summary>Прибирання</summary>
 
 ```bash
-if [[ -n ${scheduler_id:-} ]]; then
-  kubectl delete namespace scheduler-lab && unset scheduler_id
-fi
-if [[ -n ${high_class:-} ]]; then
-  kubectl delete priorityclass "$high_class" && unset high_class
-fi
-if [[ -n ${low_class:-} ]]; then
-  kubectl delete priorityclass "$low_class" && unset low_class
-fi
+unset cka28_config
+( [[ ${cka28:-} == cka28-* ]] && cd "/tmp/$cka28" || exit
+  if [[ -s docker-id ]]; then
+    [[ $(docker info --format '{{.ID}}') == "$(<docker-id)" ]] &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cka28" --kubeconfig config &&
+    nodes=$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$cka28") && [[ -z $nodes ]] || exit
+  fi
+  rm -f config docker-id && rmdir "/tmp/$cka28"
+) && unset cka28 || echo 'Cleanup stopped: check Docker and the directory, then repeat.' >&2
 ```
 </details>
 
@@ -1011,7 +1030,7 @@ fi
 |---|---|---|
 | 1 | Створіть три Поди (Guaranteed, Burstable, BestEffort) і перевірте їхній клас QoS через jsonpath | 3 хв |
 | 2 | Створіть два PriorityClass (high=10000, low=100) і Под, що використовує кожен. Перевірте через `kubectl get pod -o yaml \| grep priority` | 2 хв |
-| 3 | Створіть Deployment із 3 репліками й PDB (`maxUnavailable: 1`). Злийте ноду й перевірте, що виселяється лише один Под за раз | 5 хв |
+| 3 | Створіть Deployment із 3 репліками й PDB (`maxUnavailable: 1`). У кластері з підготовки злийте робочий вузол із `--pod-selector` і перевірте, що виселяється лише один Под за раз | 5 хв |
 | 4 | Под у стані Pending. Скористайтеся `kubectl describe pod` і `kubectl describe node`, щоб визначити, чи проблема в недостатніх ресурсах, taint'ах чи спорідненості | 3 хв |
 | 5 | Створіть Под із хуком PreStop, що записує у файл логу, видаліть його з `--grace-period=60` і перевірте, що хук виконався, перевіривши лог | 4 хв |
 | 6 | Маючи кластер із фрагментацією ресурсів, поясніть, чому Под, що запитує 2 CPU, перебуває в стані Pending, і запропонуйте два виправлення | 2 хв |
