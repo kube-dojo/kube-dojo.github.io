@@ -7,6 +7,10 @@ prerequisites: ["Module 1 (Git Internals)"]
 nextModule: "[Module 3: History as a Choice — Interactive Rebasing](../module-3-interactive-rebasing/)"
 revision_pending: false
 ---
+:::caution[Use caution with commands]
+Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
+:::
+
 
 > **Complexity**: `[MEDIUM]`
 >

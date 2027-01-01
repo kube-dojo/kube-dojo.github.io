@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.1-namespaces.md",
-  "page_sha256": "afedcdc93588ff584c3df106c5e4c9e9e8e31a5572e98ca45f5cd5d9697dae23",
+  "page_sha256": "b08175ffd2defceba615a4d13bf3e267a66cd95e26d3931c2dcc7df55c2a0a6f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 630,
+      "line": 634,
       "lang": "bash",
       "sha256": "873b7fc29b2a2e7d2df0579af00317e76617460aa0e41a8b41dceeec33444f98",
       "statements": 8,
@@ -24,7 +24,7 @@
     {
       "n": 2,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 662,
+      "line": 666,
       "lang": "bash",
       "sha256": "fb734ffbd4f4145c85c83ffaf8a5f8f0ad75ef732ed0e5e8675608d87782fdce",
       "statements": 3,
@@ -37,7 +37,7 @@
     {
       "n": 3,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 680,
+      "line": 684,
       "lang": "bash",
       "sha256": "10645a24b0bb8e8c4cfcf7c16db0cb82578f995cdfda5d4a35898d64a833e625",
       "statements": 2,
@@ -50,7 +50,7 @@
     {
       "n": 4,
       "heading": "Task 1: Which Boundaries Does This Process Have?",
-      "line": 696,
+      "line": 700,
       "lang": "bash",
       "sha256": "8c8cff9e95e7eaee0c768fa6f35219d8a8c24812bc272bf385ed38ecd8be607e",
       "statements": 1,
@@ -62,7 +62,7 @@
     {
       "n": 5,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 715,
+      "line": 719,
       "lang": "bash",
       "sha256": "66647ae7a2f535997fe4d54a43b6cb3d240d54ed4a779a75cb2cfcf7a83b6ec0",
       "statements": 7,
@@ -78,7 +78,7 @@
     {
       "n": 6,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 727,
+      "line": 731,
       "lang": "bash",
       "sha256": "5b972667cd4b253323d2b3dfd681b2b9b8406e8483e3cdd23db1a71abd86a1b1",
       "statements": 5,
@@ -90,7 +90,7 @@
     {
       "n": 7,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 737,
+      "line": 741,
       "lang": "bash",
       "sha256": "e41dae0be6c17a4b346ae7ac04712b62085538521a62dc6b8edc2fe8d5e16946",
       "statements": 2,
@@ -102,7 +102,7 @@
     {
       "n": 8,
       "heading": "Task 2: A Program That Will Not Stop",
-      "line": 745,
+      "line": 749,
       "lang": "bash",
       "sha256": "f7faa815d7866e4d8fbd9e2d65140d05324fecd59844231123ee0d344f5329b1",
       "statements": 1,
@@ -117,7 +117,7 @@
     {
       "n": 9,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 764,
+      "line": 768,
       "lang": "bash",
       "sha256": "252b970c8bcde8e22a84c48b13587732178ee4bbcc74896fb8bb9f5c97c9e140",
       "statements": 7,
@@ -134,7 +134,7 @@
     {
       "n": 10,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 776,
+      "line": 780,
       "lang": "bash",
       "sha256": "158ddc61b7b1aa6f147bfed71135b435210a253ca0d79dcd318db0ca15ee60c5",
       "statements": 6,
@@ -151,7 +151,7 @@
     {
       "n": 11,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 787,
+      "line": 791,
       "lang": "bash",
       "sha256": "6a2a7d8a0669b0dcf24be78251e2dbbfd3fd5a7fa29c08bf069c713bd2e68b85",
       "statements": 2,
@@ -163,7 +163,7 @@
     {
       "n": 12,
       "heading": "Task 3: The Name Is Gone. Is the Namespace?",
-      "line": 795,
+      "line": 799,
       "lang": "bash",
       "sha256": "0adfbed779c5d7a45deef298cdca8323fbca15f37917720b261e68e7a6363dda",
       "statements": 1,
@@ -175,7 +175,7 @@
     {
       "n": 13,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 814,
+      "line": 818,
       "lang": "bash",
       "sha256": "245768312d2c95627f7bb888fca9617d16f5c56c69e036d7c1f69c1d7ea5e857",
       "statements": 8,
@@ -193,7 +193,7 @@
     {
       "n": 14,
       "heading": "Task 4: One Path, Two Contents",
-      "line": 832,
+      "line": 836,
       "lang": "bash",
       "sha256": "e245941ab6104357547044f7f45df9ed71e2279192eb2db261aa0b823797d65e",
       "statements": 1,
@@ -205,7 +205,7 @@
     {
       "n": 15,
       "heading": "Task 5: Root Without Power",
-      "line": 851,
+      "line": 855,
       "lang": "bash",
       "sha256": "f7b73e65d8651bffac46e01ac30cbdcc501a2cf8bc2e6a71da656fd1f8198224",
       "statements": 8,
@@ -221,7 +221,7 @@
     {
       "n": 16,
       "heading": "Task 5: Root Without Power",
-      "line": 867,
+      "line": 871,
       "lang": "bash",
       "sha256": "52ce7c6e09c93aed898248fc924392748813ff5638993731fe0cdaa83072afc5",
       "statements": 1,
@@ -236,7 +236,7 @@
     {
       "n": 17,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 886,
+      "line": 890,
       "lang": "bash",
       "sha256": "13f2355ab9b2cee6fc2d90735f4ad511ef454c45db46b4a214f029222dde07f0",
       "statements": 5,
@@ -248,7 +248,7 @@
     {
       "n": 18,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 938,
+      "line": 942,
       "lang": "bash",
       "sha256": "c1561673a2d55b5134354bf20c8c4b599c4fc299fbb24a67b8e6275a83059542",
       "statements": 1,
@@ -262,7 +262,7 @@
     {
       "n": 19,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 961,
+      "line": 965,
       "lang": "bash",
       "sha256": "e17525fd53480366b81853b07770eac06a861af56f7ec0601626a649b0d068e8",
       "statements": 1,
@@ -279,7 +279,7 @@
     {
       "n": 20,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 981,
+      "line": 985,
       "lang": "bash",
       "sha256": "efe325c5a96d61d0d5ea6a6268fee3518b0d45f632fc69761e0204013edb1b00",
       "statements": 2,
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 6: Three Unhealthy Services",
-      "line": 1000,
+      "line": 1004,
       "lang": "bash",
       "sha256": "38cf819a7cd75524d4fb8cf5089208a89bcfa196e756d903f5f5bb03c06d1e07",
       "statements": 2,
@@ -308,7 +308,7 @@
     {
       "n": 22,
       "heading": "Task 7: How Much May These Pods Share?",
-      "line": 1011,
+      "line": 1015,
       "lang": "text",
       "sha256": "adb8d6622ceaace52660e44cd08af2cdf7aa1debd0a7c7ba23a132e0825f54a0",
       "run": "skip",
@@ -317,7 +317,7 @@
     {
       "n": 23,
       "heading": "Clean Up",
-      "line": 1048,
+      "line": 1052,
       "lang": "bash",
       "sha256": "5f40f8552b771d8e2da4b1bff112c40ea700cbd78f94df0731c473ad60f43130",
       "statements": 2,
@@ -332,7 +332,7 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1063,
+      "line": 1067,
       "lang": "bash",
       "sha256": "7b504b023eb905c4dc84853aa3af8fd60e91b157441c827f5d811af25491d92c",
       "statements": 1,
