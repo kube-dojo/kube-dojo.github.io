@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/everyday-use/module-0.4-services-logs.md",
-  "page_sha256": "f53b3bfecb6ecd665dc9402be1c45801761026a38f4c80d7daca2bbfdcee00d8",
+  "page_sha256": "d123bed989cf5d9db0e299192a7e7ab5a04ec0b1b106c9904148c884c0a3d78d",
   "section": "## Hands-On Practice",
   "timeout_seconds": 420,
   "blocks": [
     {
       "n": 1,
       "heading": "Task 1: Read a Unit You Did Not Write",
-      "line": 580,
+      "line": 592,
       "lang": "bash",
       "sha256": "f2c932721c82b9395888cbb9333296721c1812f6cfd777d75a4ad6d75011ce3c",
       "statements": 4,
@@ -25,10 +25,10 @@
     {
       "n": 2,
       "heading": "Task 2: Configure a Service",
-      "line": 599,
+      "line": 611,
       "lang": "bash",
-      "sha256": "6edccfe84ebdd5f57e2e7bec70f5a3af81e951d16befaef3c028c02dcb1b4491",
-      "statements": 2,
+      "sha256": "357aa410ab64dc9300767a86945e4379fcde9a47d9034e576a934f60b6368cb2",
+      "statements": 3,
       "run": "required",
       "preconditions": [
         "test ! -e /srv/dojo-web",
@@ -46,7 +46,7 @@
     {
       "n": 3,
       "heading": "Task 2: Configure a Service",
-      "line": 620,
+      "line": 637,
       "lang": "text",
       "sha256": "5622f0d779b1c80db61a577bdb00694e943e0592b2c118df2b95a698f5ebd374",
       "run": "skip",
@@ -55,22 +55,23 @@
     {
       "n": 4,
       "heading": "Task 2: Configure a Service",
-      "line": 641,
+      "line": 658,
       "lang": "bash",
-      "sha256": "95f9a146dc66403e3b59674c762869bcd1eca97cdf683f10e1f6b7c268bc082b",
+      "sha256": "9ceddd21cacd82bf0f0edbb9294dfdd29c4b83810c7edb1355ed94e1689e84c1",
       "statements": 1,
       "run": "required",
       "verify": [
-        "test -s /etc/systemd/system/dojo-web.service"
+        "test -s /etc/systemd/system/dojo-web.service",
+        "mine"
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Configure a Service",
-      "line": 673,
+      "line": 691,
       "lang": "bash",
-      "sha256": "122d4c83cf4bcfefe0eb18b45d0de143f594eea167e837bedd39866aa20550b7",
-      "statements": 7,
+      "sha256": "3651f2d7582931125ae48a38800ddd6bad60c33c56782d83e0b9a5290aa7b6bd",
+      "statements": 6,
       "run": "required",
       "expect_output": [
         "enabled",
@@ -87,7 +88,7 @@
     {
       "n": 6,
       "heading": "Task 2: Configure a Service",
-      "line": 685,
+      "line": 702,
       "lang": "bash",
       "sha256": "96aa3c33189f2cbd287e4ca0e345d900bd807f7f2990e48a430b1c267561b6fa",
       "statements": 1,
@@ -101,9 +102,9 @@
     {
       "n": 7,
       "heading": "Task 3: Kill It, Then Stop It",
-      "line": 701,
+      "line": 718,
       "lang": "bash",
-      "sha256": "0c0e7813dd4abe203824b5198e0f9249ee60aad1fb7cb6a35e29a818aa4b56bb",
+      "sha256": "23e14f39038c1abcd73b179dcb3823336802f2eacfc9c42238fd7c7d49e51146",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -117,9 +118,9 @@
     {
       "n": 8,
       "heading": "Task 3: Kill It, Then Stop It",
-      "line": 711,
+      "line": 728,
       "lang": "bash",
-      "sha256": "a52146d932a62530201395507e187b46f8e0b28ce454e342b6780acafd4c7276",
+      "sha256": "32879f9c1c398ddd6374a374ad763005b380a375d02842b14bd9a3443a929a76",
       "statements": 4,
       "run": "required",
       "expect_failures": [
@@ -137,9 +138,9 @@
     {
       "n": 9,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 730,
+      "line": 747,
       "lang": "bash",
-      "sha256": "50fc1296b7af02e76dd08b2598b442eb8a1a7338bf250f29dc70b44fb2d94d9d",
+      "sha256": "0b33a67bbba14dc7c7536a5841507831432b7e618b02b8bd7f01f151a57df4d3",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -152,7 +153,7 @@
     {
       "n": 10,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 763,
+      "line": 780,
       "lang": "bash",
       "sha256": "bbc91bcfa4eeb9aed015c7d9d7558081a0d8e9c5289cca06952c6372882bc03a",
       "statements": 4,
@@ -177,10 +178,10 @@
     {
       "n": 11,
       "heading": "Task 4: Diagnose an Unknown Fault",
-      "line": 790,
+      "line": 807,
       "lang": "bash",
-      "sha256": "db7d3aa0daf0c00245afc81d23a50390f88020ffbb78217e1eb27ae367cdf537",
-      "statements": 6,
+      "sha256": "01daad3e9bf2824b1991d65045c05903a3d793a4d8b46c266940efa9eb6136ac",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "hello from dojo-web"
@@ -195,7 +196,7 @@
     {
       "n": 12,
       "heading": "Task 5: Leave an Audit Trail with a Transient Unit",
-      "line": 826,
+      "line": 842,
       "lang": "bash",
       "sha256": "911e8ed397c6128e6d7e56b040eed34fb759f2193e7a5a235b12d120458fa9e3",
       "statements": 4,
@@ -208,7 +209,7 @@
     {
       "n": 13,
       "heading": "Task 6: Will the Evidence Survive a Reboot?",
-      "line": 845,
+      "line": 861,
       "lang": "bash",
       "sha256": "4c3692ab6f24244201b85e2d930dfc95eaf1e2452c2819a857b14b63ee66db60",
       "statements": 4,
@@ -222,10 +223,10 @@
     {
       "n": 14,
       "heading": "Clean Up",
-      "line": 874,
+      "line": 890,
       "lang": "bash",
-      "sha256": "e8630d4bdc7b33a1266b30043376f4c2ecb0770ac8afe3a45b11f5899c8ee206",
-      "statements": 1,
+      "sha256": "2953df0c2d086c2a287115c67a69eaf3211892d8d841cc77490775c3a92f7b1a",
+      "statements": 3,
       "run": "required",
       "verify": [
         "test ! -e /etc/systemd/system/dojo-web.service",
@@ -233,7 +234,9 @@
         "test ! -e /srv/dojo-web",
         "test -z \"$(ss -Hltn 'sport = :8088')\"",
         "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)\" = \"not-found inactive\"",
-        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-other.service | xargs)\" = \"not-found inactive\""
+        "test \"$(systemctl show -p LoadState -p ActiveState --value dojo-other.service | xargs)\" = \"not-found inactive\"",
+        "set -euo pipefail; ( . \"$__lp_out/b2s1.sh\" && . \"$__lp_out/b2s2.sh\" && . \"$__lp_out/b2s3.sh\" && . \"$__lp_out/b4s1.sh\" && . \"$__lp_out/b5s2.sh\" ); systemctl is-active --quiet dojo-web.service; bash --noprofile --norc -c '! declare -F mine >/dev/null && ! declare -F cleanup_dojo >/dev/null || exit 99; . \"$1/b14s1.sh\" && . \"$1/b14s2.sh\" && . \"$1/b14s3.sh\"' _ \"$__lp_out\"; test ! -e /etc/systemd/system/dojo-web.service && test ! -e /etc/systemd/system/dojo-web.service.d && test ! -e /srv/dojo-web && test -z \"$(ss -Hltn 'sport = :8088')\" && test \"$(systemctl show -p LoadState -p ActiveState --value dojo-web.service | xargs)\" = \"not-found inactive\"",
+        "set -euo pipefail; trap 'sudo systemctl stop dojo-web.service 2>/dev/null || true; sudo rm -f /etc/systemd/system/dojo-web.service; sudo systemctl daemon-reload; sudo systemctl reset-failed dojo-web.service 2>/dev/null || true; sudo rm -rf /srv/dojo-web' EXIT; printf '[Unit]\\nDescription=Foreign dojo-web service\\n[Service]\\nExecStart=/usr/bin/sleep 300\\n' | sudo tee /etc/systemd/system/dojo-web.service >/dev/null; sudo systemctl daemon-reload; sudo systemctl start dojo-web.service; systemctl is-active --quiet dojo-web.service; before=$(sha256sum /etc/systemd/system/dojo-web.service); out2=$(bash --noprofile --norc -c '. \"$1/b2s1.sh\" && . \"$1/b2s2.sh\" && . \"$1/b2s3.sh\"' _ \"$__lp_out\" 2>&1); echo \"block2: $out2\"; grep -q '^STOP, already in use:' <<< \"$out2\"; test ! -e /srv/dojo-web; out4a=$(bash --noprofile --norc -c '. \"$1/b4s1.sh\"' _ \"$__lp_out\" 2>&1); echo \"block4-no-dir: $out4a\"; grep -q '^STOP:' <<< \"$out4a\"; ! bash --noprofile --norc -c '. \"$1/b2s1.sh\" && . \"$1/b8s1.sh\"' _ \"$__lp_out\"; out14a=$(bash --noprofile --norc -c '. \"$1/b14s1.sh\" && . \"$1/b14s2.sh\" && . \"$1/b14s3.sh\"' _ \"$__lp_out\" 2>&1); echo \"cleanup-no-dir: $out14a\"; grep -q '^Nothing removed:' <<< \"$out14a\"; test \"$(sha256sum /etc/systemd/system/dojo-web.service)\" = \"$before\"; systemctl is-active --quiet dojo-web.service; sudo mkdir /srv/dojo-web; sudo touch /srv/dojo-web/.kubedojo-0.4; printf '0000000000000000000000000000000000000000000000000000000000000000  /etc/systemd/system/dojo-web.service\\n' | sudo tee /srv/dojo-web/.kubedojo-0.4-unit >/dev/null; out4b=$(bash --noprofile --norc -c '. \"$1/b4s1.sh\"' _ \"$__lp_out\" 2>&1); echo \"block4-with-dir: $out4b\"; grep -q '^STOP: dojo-web.service already exists' <<< \"$out4b\"; if out14b=$(bash --noprofile --norc -c '. \"$1/b14s1.sh\" && . \"$1/b14s2.sh\" && . \"$1/b14s3.sh\"' _ \"$__lp_out\" 2>&1); then rc=0; else rc=$?; fi; echo \"cleanup-mismatch (exit $rc): $out14b\"; test \"$rc\" -ne 0; grep -q '^Stopped: /etc/systemd/system/dojo-web.service' <<< \"$out14b\"; test -e /srv/dojo-web/.kubedojo-0.4; test -e /srv/dojo-web/.kubedojo-0.4-unit; test \"$(sha256sum /etc/systemd/system/dojo-web.service)\" = \"$before\"; systemctl is-active --quiet dojo-web.service"
       ]
     }
   ]
