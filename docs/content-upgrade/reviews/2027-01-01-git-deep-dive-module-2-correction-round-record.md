@@ -11,7 +11,7 @@ All 246 claims of the corrected lesson are supported, and the last check of the 
 | [Line decisions](2027-01-01-git-deep-dive-module-2-correction-line-dispositions.json) | `549b2824f35bb9dfe81f65746dc018ba0cda423d92537d5e6e5da62ebf6a2207` |
 | [Verdicts](2027-01-01-git-deep-dive-module-2-correction-round5-source-verdicts.json) | `6bc1a9ad2f7618a8ca8df9d250b90f4b9aa4b7b5eb30d487c1980e27e7826b55` |
 | [Source receipt](2027-01-01-git-deep-dive-module-2-correction-source-receipt.json) | `cd8fa7e52831b9dd09158c1cef9da9adada0e24fa475cd3da335d2cb9de9e2d0` |
-| [Editorial reading](2027-01-01-git-deep-dive-module-2-correction-editorial.md) | `008c71c930f96e012ad8f73b0535c3c071f50578e2769baf7ebf2474937a8003` |
+| [Editorial reading](2027-01-01-git-deep-dive-module-2-correction-editorial.md) | `9b711f32ecc5d4a2f68bf46201dc700f9638941697f6d530fe9756761f3cd73a` |
 | [Advice approval](2027-01-01-git-deep-dive-module-2-correction-guidance-editorial.json) | `2017639a1d1e2daa6b8f177ee4a51348b190575000fde5deb5a3f51cefdd4af4` |
 
 The author family is `anthropic`. Every reader and the editor was `gpt-6.2-sol` (family `openai`), each in its own task. A source reader had only its own portion in its checkout, and no prompt named an earlier verdict. The [hosted lab](https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53176554719/job/164671047907) passed on these lesson and proof bytes.
