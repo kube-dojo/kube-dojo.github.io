@@ -1,0 +1,21 @@
+{
+  "schema": "kubedojo.source_editorial.v1",
+  "page_digest": "sha256:029c0e3b529c756c058b70d38b0150175677b243b07bba36f6690d01a7e3f8ac",
+  "reviewer": {
+    "identity": "kd-l49-5206-read-ed2",
+    "family": "openai",
+    "evidence_ref": "docs/content-upgrade/reviews/2027-01-01-cloud-native-101-module-1.2-correction-editorial-2.md (gpt-6.2-sol, commit ff9e9080e87bc2798703042c5b5346e7ea02c1ea, dispatch nonce a168da29e947457cbe2eef194457fb06, reply sha256:20ceba2a4d4eb1160b123e6b1f56742d9fb0249a1ae029b5b72c93efdb2a443d)"
+  },
+  "approved_claim_ids": [
+    "CN12-016",
+    "CN12-021",
+    "CN12-024",
+    "CN12-026",
+    "CN12-028",
+    "CN12-049",
+    "CN12-050",
+    "CN12-054",
+    "CN12-062",
+    "CN12-066"
+  ]
+}
