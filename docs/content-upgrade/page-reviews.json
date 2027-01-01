@@ -63128,7 +63128,7 @@
         "deployed_smoke": "pending"
       },
       "acceptance_refs": [
-        "lead:turn-kd-lead49:PREPARE:pending-deployment-route 2027-01-01 (order of task kd-l49-5206-read, card #4964; no lead acceptance is claimed here; page digest sha256:029c0e3b529c756c058b70d38b0150175677b243b07bba36f6690d01a7e3f8ac, seed digest sha256:631651a1fabf0e383671eb037afae6f7b54b87009c13054940f4a0e7eec098dd, receipt sha256:ea8a97506e0186de5b1ad66dbb328aa5335d3cb85949afc5fc7ce35829d6bd00; deployed_smoke pending until a separate reviewed PR adopts the passing rebind smoke receipt)"
+        "lead:turn-kd-lead49:ACCEPT:pending-deployment-route message_9c7148d73bff438985f2d61afb01ba24 2027-01-01T16:29:38Z (lead of epic:13636, small-correction rule of #5013; page digest sha256:029c0e3b529c756c058b70d38b0150175677b243b07bba36f6690d01a7e3f8ac, seed digest sha256:631651a1fabf0e383671eb037afae6f7b54b87009c13054940f4a0e7eec098dd, receipt sha256:ea8a97506e0186de5b1ad66dbb328aa5335d3cb85949afc5fc7ce35829d6bd00; the published page is not accepted: deployed_smoke stays pending until a separate reviewed PR adopts the passing rebind smoke receipt)"
       ],
       "source_acceptance": {
         "schema": "kubedojo.source_acceptance.v1",

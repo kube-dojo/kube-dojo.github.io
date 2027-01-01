@@ -1,6 +1,6 @@
 # Docker Fundamentals correction: source check
 
-All 120 claims of the corrected lesson are supported, and the last whole-page check named no statement without a claim. `build_source_receipt check` returned `accepted: true` with every external source rebuilt from its stored copy. This record claims no lead acceptance. `deployed_smoke` is pending.
+All 120 claims of the corrected lesson are supported, and the last whole-page check named no statement without a claim. `build_source_receipt check` returned `accepted: true` with every external source rebuilt from its stored copy. The lead of epic:13636 accepted the pending-deployment route for these bytes (`message_9c7148d73bff438985f2d61afb01ba24`, 2027-01-01T16:29:38Z). The published page is not accepted: `deployed_smoke` stays pending until a separate pull request adopts the live check.
 
 | Item | SHA-256 |
 | --- | --- |
