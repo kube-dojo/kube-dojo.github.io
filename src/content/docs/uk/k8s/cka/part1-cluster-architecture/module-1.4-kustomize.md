@@ -609,11 +609,31 @@ kubectl diff -k webapp/overlays/prod/
 
 Застосовуйте лише після того, як рендеринг відповідає завданню. На CKA спершу створюйте простори імен, якщо оверлей їх очікує, а завдання їх не надає. Встановлення Kustomize `namespace: production` не створює автоматично об'єкт Namespace, якщо ви не включите ресурс Namespace.
 
+Спершу виконайте цей блок у кожному новому терміналі: без нього вправа не створює об'єктів, які потім прибирає. `delete_own` видаляє об'єкт лише тоді, коли його UID збігається із записаним під час створення.
+
 ```bash
-cd "${kz_dir:?}" && { [[ ${prod_made:-} == true ]] || kubectl create namespace production; } && prod_made=true && {
+# Run this first in every new terminal
+own='jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}'
+delete_own() { # the API server refuses the delete if the UID differs from the recorded one
+  local api kind name uid ns uri now sent=false
+  read -r api kind name uid ns <<< "$1"
+  [[ -n $uid ]] || return 1
+  case $api in */*) uri=/apis/$api ;; *) uri=/api/$api ;; esac
+  uri=$uri${ns:+/namespaces/$ns}/$(tr A-Z a-z <<< "$kind")s/$name
+  kubectl delete --raw "$uri" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}' > /dev/null && sent=true
+  # Done only when a successful lookup no longer shows this UID
+  while now=$(kubectl get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1; [[ $now == "$uid" ]]; do
+    [[ $sent == true ]] || return 1
+    sleep 1
+  done
+}
+```
+
+```bash
+cd "${kz_dir:?}" && { [[ ${prod_made:-} == true ]] || prod_id=$(kubectl create namespace production -o "${own:?}"); } && prod_made=true && {
 kubectl apply -k webapp/overlays/prod/
 kubectl get deploy,svc -n production
-kubectl delete namespace production --ignore-not-found && prod_made=false prod_applied=false
+delete_own "$prod_id" && prod_made=false prod_applied=false
 }
 ```
 
@@ -1102,12 +1122,12 @@ kubectl apply --dry-run=server -k webapp/overlays/prod/
 
 ```bash
 cd "${kz_dir:?}" && {
-[[ ${dev_made:-} == true ]] || kubectl create namespace development && dev_made=true && kubectl apply -k webapp/overlays/dev/
-[[ ${prod_made:-} == true ]] || kubectl create namespace production && prod_made=true && kubectl apply -k webapp/overlays/prod/ && prod_applied=true
+[[ ${dev_made:-} == true ]] || dev_id=$(kubectl create namespace development -o "${own:?}") && dev_made=true && kubectl apply -k webapp/overlays/dev/
+[[ ${prod_made:-} == true ]] || prod_id=$(kubectl create namespace production -o "${own:?}") && prod_made=true && kubectl apply -k webapp/overlays/prod/ && prod_applied=true
 }
 ```
 
-Якщо простір імен уже існує, команди нічого в ньому не змінюють, а прибирання його не видаляє. Виконуйте всі кроки вправи в одному терміналі.
+Якщо простір імен уже існує, команди нічого в ньому не змінюють, а прибирання його не видаляє. Виконуйте всі кроки вправи в одному терміналі; спершу виконайте в ньому наведений вище блок із `delete_own`.
 
 ### Крок 14: перевірте стан кластера
 
@@ -1147,8 +1167,8 @@ kubectl kustomize webapp/overlays/prod/
 ### Прибирання
 
 ```bash
-if [[ ${dev_made:-} == true ]]; then kubectl delete namespace development --ignore-not-found && dev_made=false; fi
-if [[ ${prod_made:-} == true ]]; then kubectl delete namespace production --ignore-not-found && prod_made=false prod_applied=false; fi
+if [[ ${dev_made:-} == true ]]; then delete_own "$dev_id" && dev_made=false; fi
+if [[ ${prod_made:-} == true ]]; then delete_own "$prod_id" && prod_made=false prod_applied=false; fi
 rm -rf "${kz_dir:?}/webapp"
 ```
 
@@ -1193,9 +1213,9 @@ EOF
 
 kubectl kustomize drill-preview/
 kubectl get deploy preview-demo
-[[ ${preview_made:-} == true ]] || kubectl create -k drill-preview/ && preview_made=true && {
+[[ ${preview_made:-} == true ]] || preview_id=$(kubectl create -k drill-preview/ -o "${own:?}") && preview_made=true && {
 kubectl get deploy preview-demo
-kubectl delete -k drill-preview/ --ignore-not-found && preview_made=false
+delete_own "$preview_id" && preview_made=false
 }
 rm -rf drill-preview
 }

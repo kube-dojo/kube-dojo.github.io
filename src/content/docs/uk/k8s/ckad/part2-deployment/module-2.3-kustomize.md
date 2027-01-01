@@ -820,6 +820,26 @@ EOF
 
 ### Частина 4: Попередній перегляд і застосування
 
+Спершу виконайте цей блок у кожному новому терміналі: без нього вправа не створює об'єктів, які потім прибирає. `delete_own` видаляє об'єкт лише тоді, коли його UID збігається із записаним під час створення.
+
+```bash
+# Run this first in every new terminal
+own='jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}'
+delete_own() { # the API server refuses the delete if the UID differs from the recorded one
+  local api kind name uid ns uri now sent=false
+  read -r api kind name uid ns <<< "$1"
+  [[ -n $uid ]] || return 1
+  case $api in */*) uri=/apis/$api ;; *) uri=/api/$api ;; esac
+  uri=$uri${ns:+/namespaces/$ns}/$(tr A-Z a-z <<< "$kind")s/$name
+  kubectl delete --raw "$uri" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}' > /dev/null && sent=true
+  # Done only when a successful lookup no longer shows this UID
+  while now=$(kubectl get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1; [[ $now == "$uid" ]]; do
+    [[ $sent == true ]] || return 1
+    sleep 1
+  done
+}
+```
+
 ```bash
 # Preview dev
 kubectl kustomize overlays/dev/
@@ -828,15 +848,14 @@ kubectl kustomize overlays/dev/
 kubectl kustomize overlays/prod/
 
 # Apply dev (create namespace first)
-cd "${kz_dir:?}" && { [[ ${kz_dev_made:-} == true ]] || kubectl create ns development; } && kz_dev_made=true && {
+cd "${kz_dir:?}" && { [[ ${kz_dev_made:-} == true ]] || kz_dev_id=$(kubectl create ns development -o "${own:?}"); } && kz_dev_made=true && {
 kubectl apply -k overlays/dev/ &&
 
 # Verify
 kubectl get all -n development &&
 
 # Cleanup
-kubectl delete -k overlays/dev/
-kubectl delete ns development --ignore-not-found && kz_dev_made=false
+delete_own "$kz_dev_id" && kz_dev_made=false
 }
 ```
 
@@ -860,7 +879,7 @@ kubectl delete ns development --ignore-not-found && kz_dev_made=false
 
 ### Тренувальні вправи
 
-Ці вправи зберігають ту саму механіку в менших таймованих відрізках. Використовуйте їх, коли хочете повторення без перебудови повного дерева бази та накладок. Команди очищення видаляють локальні чернеткові каталоги чи ресурси кластера, створені вправою, але все одно переглядайте перед застосуванням, коли вправа торкається кластера.
+Ці вправи зберігають ту саму механіку в менших таймованих відрізках. Використовуйте їх, коли хочете повторення без перебудови повного дерева бази та накладок. Команди очищення видаляють локальні чернеткові каталоги чи ресурси кластера, створені вправою, але все одно переглядайте перед застосуванням, коли вправа торкається кластера. Перед вправою 1 виконайте в тому самому терміналі наведений вище блок із `delete_own`.
 
 ### Вправа 1: Базова Kustomization (Ціль: 3 хвилини)
 
@@ -906,13 +925,13 @@ EOF
 kubectl kustomize ./
 
 # Apply
-[[ ${kz_drill1_made:-} == true ]] || kubectl create -k ./ && kz_drill1_made=true && {
+[[ ${kz_drill1_made:-} == true ]] || kz_drill1_id=$(kubectl create -k ./ -o "${own:?}") && kz_drill1_made=true && {
 
 # Verify
 kubectl get deployments,pods -l environment=test
 
 # Cleanup
-kubectl delete -k ./ --ignore-not-found && kz_drill1_made=false
+delete_own "$kz_drill1_id" && kz_drill1_made=false
 }
 }
 ```
