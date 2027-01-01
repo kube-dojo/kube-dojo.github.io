@@ -47,4 +47,5 @@ export const DAILY_WITHDRAWN_PACKS: readonly DailyWithdrawnPack[] = [
   { id: 'cks-module-4.5', parentModulePath: '/k8s/cks/part4-microservice-vulnerabilities/module-4.5-pod-to-pod-encryption/' },
   { id: 'cks-module-5.4', parentModulePath: '/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers/' },
   { id: 'cloud-native-101-module-1.2', parentModulePath: '/prerequisites/cloud-native-101/module-1.2-docker-fundamentals/' },
+  { id: 'git-deep-dive-advanced-merging', parentModulePath: '/prerequisites/git-deep-dive/module-2-advanced-merging/' },
 ];
