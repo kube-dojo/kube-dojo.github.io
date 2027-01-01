@@ -733,24 +733,29 @@ All existing object versions will remain in the bucket exactly as they were, and
 
 ## Hands-On Exercise: Production Backup Bucket with Lifecycle Management
 
-Build a backup bucket with security hardening, versioning and lifecycle rules. Use one fresh Bash terminal configured for `us-west-2` with Python 3 and boto3 already available. S3 rejects a bucket name you already own there. Task 1 enters a new private directory. Stay there and stop on any error. Each task records its success in `s3_step` before the next can run.
+In this exercise, you will build a production-grade backup bucket with security hardening, versioning, lifecycle automation, and practice essential CLI operations. This mirrors what a real platform team configures for application backups.
 
 ### Task 1: Create and Secure the Bucket
 
 ```bash
-[[ -z ${s3_dir:-} && -z ${s3_step:-} ]] && s3_dir=$(mktemp -d) && cd "$s3_dir" && MY_BUCKET="dojo-backup-$(openssl rand -hex 6)" &&
+# Generate a unique bucket name
+export MY_BUCKET="dojo-backup-$(openssl rand -hex 6)"
+echo "Bucket name: $MY_BUCKET"
 
-aws s3 mb "s3://$MY_BUCKET" --region us-west-2 &&
+# Create the bucket (default region)
+aws s3 mb s3://$MY_BUCKET
 
 # Create a customer-managed KMS key
-KMS_KEY_ID=$(aws kms create-key \
+export KMS_KEY_ID=$(aws kms create-key \
     --description "KMS key for Dojo Backup Bucket" \
-    --query 'KeyMetadata.KeyId' --output text) &&
+    --query 'KeyMetadata.KeyId' --output text)
+echo "Created KMS Key: $KMS_KEY_ID"
+
 # Enforce Block Public Access (all four settings)
 aws s3api put-public-access-block \
     --bucket $MY_BUCKET \
     --public-access-block-configuration \
-    "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true" &&
+    "BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
 
 # Enable default encryption (SSE-KMS)
 aws s3api put-bucket-encryption \
@@ -765,17 +770,20 @@ aws s3api put-bucket-encryption \
                 "BucketKeyEnabled": true
             }
         ]
-    }' &&
+    }'
 
 # Enable Object Versioning
 aws s3api put-bucket-versioning \
     --bucket $MY_BUCKET \
-    --versioning-configuration Status=Enabled &&
+    --versioning-configuration Status=Enabled
 
 # Verify all settings
-aws s3api get-public-access-block --bucket $MY_BUCKET &&
-aws s3api get-bucket-encryption --bucket $MY_BUCKET &&
-aws s3api get-bucket-versioning --bucket $MY_BUCKET && s3_step=1
+echo "=== Block Public Access ==="
+aws s3api get-public-access-block --bucket $MY_BUCKET
+echo "=== Encryption ==="
+aws s3api get-bucket-encryption --bucket $MY_BUCKET
+echo "=== Versioning ==="
+aws s3api get-bucket-versioning --bucket $MY_BUCKET
 ```
 
 ### Task 2: Upload Backups and Observe Versioning
@@ -784,28 +792,33 @@ Simulate a real backup workflow: daily database dumps overwrite the same key on 
 
 ```bash
 # Create a simulated "daily backup" directory
-[[ ${s3_step:-} == 1 && $PWD == "$s3_dir" ]] && mkdir ./backup-exercise &&
+mkdir -p ./backup-exercise
 
 # Day 1 backup
-echo '{"date": "2025-01-01", "records": 1000, "status": "healthy"}' > ./backup-exercise/db-dump.json &&
-aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json &&
+echo '{"date": "2025-01-01", "records": 1000, "status": "healthy"}' > ./backup-exercise/db-dump.json
+aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json
+echo "Uploaded Day 1 backup"
 
 # Day 2 backup (overwrites same key — versioning keeps Day 1)
-echo '{"date": "2025-01-02", "records": 1042, "status": "healthy"}' > ./backup-exercise/db-dump.json &&
-aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json &&
+echo '{"date": "2025-01-02", "records": 1042, "status": "healthy"}' > ./backup-exercise/db-dump.json
+aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json
+echo "Uploaded Day 2 backup"
 
 # Day 3 backup (corrupted!)
-echo '{"date": "2025-01-03", "records": -1, "status": "CORRUPTED"}' > ./backup-exercise/db-dump.json &&
-aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json &&
+echo '{"date": "2025-01-03", "records": -1, "status": "CORRUPTED"}' > ./backup-exercise/db-dump.json
+aws s3 cp ./backup-exercise/db-dump.json s3://$MY_BUCKET/backups/daily/db-dump.json
+echo "Uploaded Day 3 backup (corrupted)"
 
 # View the current (corrupted) version
-aws s3 cp s3://$MY_BUCKET/backups/daily/db-dump.json - &&
+echo "=== Current version ==="
+aws s3 cp s3://$MY_BUCKET/backups/daily/db-dump.json -
 
 # List ALL versions — note the VersionIds
+echo "=== All versions ==="
 aws s3api list-object-versions \
     --bucket $MY_BUCKET \
     --prefix backups/daily/db-dump.json \
-    --query 'Versions[].{Key:Key,VersionId:VersionId,LastModified:LastModified,Size:Size}' && s3_step=2
+    --query 'Versions[].{Key:Key,VersionId:VersionId,LastModified:LastModified,Size:Size}'
 ```
 
 ### Task 3: Recover from the Corrupted Backup
@@ -814,46 +827,54 @@ Roll back to the healthy Day 2 backup by downloading a specific version, and the
 
 ```bash
 # Get the version ID of Day 2 (the second entry, index [1])
-[[ ${s3_step:-} == 2 && $PWD == "$s3_dir" ]] && DAY2_VERSION=$(aws s3api list-object-versions \
+DAY2_VERSION=$(aws s3api list-object-versions \
     --bucket $MY_BUCKET \
     --prefix backups/daily/db-dump.json \
-    --query 'Versions[1].VersionId' --output text) &&
+    --query 'Versions[1].VersionId' --output text)
+echo "Day 2 version ID: $DAY2_VERSION"
 
 # Download the Day 2 version specifically
 aws s3api get-object \
     --bucket $MY_BUCKET \
     --key backups/daily/db-dump.json \
     --version-id $DAY2_VERSION \
-    ./backup-exercise/db-dump-day2-restored.json &&
+    ./backup-exercise/db-dump-day2-restored.json
 
-cat ./backup-exercise/db-dump-day2-restored.json &&
+echo "=== Restored Day 2 backup ==="
+cat ./backup-exercise/db-dump-day2-restored.json
 
 # Re-upload the healthy version as the current version
-aws s3 cp ./backup-exercise/db-dump-day2-restored.json "s3://$MY_BUCKET/backups/daily/db-dump.json" &&
+aws s3 cp ./backup-exercise/db-dump-day2-restored.json \
+    s3://$MY_BUCKET/backups/daily/db-dump.json
+echo "Day 2 backup restored as current version"
 
 # Verify
-aws s3 cp s3://$MY_BUCKET/backups/daily/db-dump.json - && s3_step=3
+aws s3 cp s3://$MY_BUCKET/backups/daily/db-dump.json -
 ```
 
 ### Task 4: Sync a Local Directory and Generate a Pre-Signed URL
 
 ```bash
 # Create some additional "application logs"
-[[ ${s3_step:-} == 3 && $PWD == "$s3_dir" ]] && for i in 1 2 3 4 5; do
+for i in 1 2 3 4 5; do
     echo "Log entry $i: $(date -u +%Y-%m-%dT%H:%M:%SZ) - Application started" \
-        > ./backup-exercise/app-log-day$i.txt || break
-done && [[ $i == 5 && -s ./backup-exercise/app-log-day5.txt ]] &&
+        > ./backup-exercise/app-log-day$i.txt
+done
 
 # Sync the entire directory to S3 (only new/changed files are uploaded)
-aws s3 sync ./backup-exercise/ "s3://$MY_BUCKET/logs/" --exclude "*.json" &&
+aws s3 sync ./backup-exercise/ s3://$MY_BUCKET/logs/ \
+    --exclude "*.json"
 
 # Verify with a recursive listing
-aws s3 ls s3://$MY_BUCKET/ --recursive --human-readable &&
+aws s3 ls s3://$MY_BUCKET/ --recursive --human-readable
 
 # Generate a pre-signed URL to share one log file (valid 10 minutes)
-SIGNED_URL=$(aws s3 presign s3://$MY_BUCKET/logs/app-log-day1.txt --expires-in 600) &&
+SIGNED_URL=$(aws s3 presign s3://$MY_BUCKET/logs/app-log-day1.txt --expires-in 600)
+echo "=== Pre-Signed URL (valid 10 min) ==="
+echo "$SIGNED_URL"
+
 # Test the URL (should return the log content)
-curl -fsS "$SIGNED_URL" && s3_step=4
+curl -s "$SIGNED_URL"
 ```
 
 ### Task 5: Configure Production Lifecycle Rules
@@ -861,7 +882,7 @@ curl -fsS "$SIGNED_URL" && s3_step=4
 Set up a comprehensive lifecycle policy with multiple rules so you can compare current-object transitions, noncurrent version transitions, and cleanup behavior in one end-to-end configuration.
 
 ```bash
-[[ ${s3_step:-} == 4 && $PWD == "$s3_dir" ]] && cat << 'EOF' > lifecycle.json &&
+cat << 'EOF' > lifecycle.json
 {
     "Rules": [
         {
@@ -927,10 +948,10 @@ EOF
 # Apply the lifecycle configuration
 aws s3api put-bucket-lifecycle-configuration \
     --bucket $MY_BUCKET \
-    --lifecycle-configuration file://lifecycle.json &&
+    --lifecycle-configuration file://lifecycle.json
 
 # Verify — inspect each rule
-aws s3api get-bucket-lifecycle-configuration --bucket $MY_BUCKET && s3_step=5
+aws s3api get-bucket-lifecycle-configuration --bucket $MY_BUCKET
 ```
 
 This rule set accomplishes three operational goals:
@@ -945,7 +966,7 @@ This rule set accomplishes three operational goals:
 
 ```bash
 # Create a bucket policy that denies unencrypted uploads
-[[ ${s3_step:-} == 5 && $PWD == "$s3_dir" ]] && cat << EOF > bucket-policy.json &&
+cat << EOF > bucket-policy.json
 {
     "Version": "2012-10-17",
     "Statement": [
@@ -983,10 +1004,10 @@ EOF
 # Apply the bucket policy
 aws s3api put-bucket-policy \
     --bucket $MY_BUCKET \
-    --policy file://bucket-policy.json &&
+    --policy file://bucket-policy.json
 
 # Verify
-aws s3api get-bucket-policy --bucket $MY_BUCKET --output text && s3_step=6
+aws s3api get-bucket-policy --bucket $MY_BUCKET --output text | python3 -m json.tool
 ```
 
 ### Clean Up
@@ -995,7 +1016,7 @@ Because a versioned bucket contains hidden data, a simple `rm --recursive` won't
 
 ```bash
 # Python script to delete all versions and markers
-[[ ${s3_step:-} == 6 && $PWD == "$s3_dir" ]] && cat << EOF > empty_bucket.py &&
+cat << EOF > empty_bucket.py
 import boto3
 import sys
 
@@ -1009,17 +1030,19 @@ bucket.delete()
 print("Done!")
 EOF
 
+# Install required dependency
+python3 -m pip install boto3
+
 # Run script to delete bucket and contents
-python3 empty_bucket.py $MY_BUCKET &&
+python3 empty_bucket.py $MY_BUCKET
 
 # Schedule KMS key deletion (minimum 7 days)
 aws kms schedule-key-deletion \
     --key-id $KMS_KEY_ID \
-    --pending-window-in-days 7 &&
+    --pending-window-in-days 7
 
 # Clean up local files
-rm -- backup-exercise/{db-dump,db-dump-day2-restored}.json backup-exercise/app-log-day{1..5}.txt lifecycle.json bucket-policy.json empty_bucket.py &&
-rmdir backup-exercise && cd .. && rmdir "$s3_dir" && unset s3_dir s3_step MY_BUCKET KMS_KEY_ID
+rm -rf ./backup-exercise lifecycle.json bucket-policy.json empty_bucket.py
 ```
 
 **Card A: A bucket policy granting `s3:GetObject` to `*` overrides account Block Public Access.** An administrator attaches a resource-based policy to an S3 bucket explicitly granting `s3:GetObject` permissions to all principals (`*`). The engineer assumes that because resource policies are evaluated directly on the bucket, this explicit allow statement overrides account-wide security configurations. They believe that anonymous internet users will be able to download objects immediately despite organizational restrictions. Consequently, the team skips reviewing account-level Block Public Access settings and assumes the bucket is fully public.

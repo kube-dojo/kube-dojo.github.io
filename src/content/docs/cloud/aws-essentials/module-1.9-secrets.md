@@ -875,7 +875,7 @@ Build a complete secrets pipeline: create a secret in Secrets Manager, configure
 Ensure you have these preconditions before you start:
 - AWS CLI configured with sufficient permissions
 - A default VPC with subnets (or know your VPC/subnet IDs)
-- An existing ECS cluster named `secrets-lab` and an explicit default Region. Use one fresh Bash terminal for all five tasks. Stop at the first error, including a name collision. Only a successful create supplies the ARN used for cleanup.
+- An ECS cluster (create one if needed: `aws ecs create-cluster --cluster-name secrets-lab`)
 
 ### Task 1: Create the Secret
 
@@ -885,8 +885,20 @@ Store simulated database credentials in Secrets Manager so the lab can consisten
 <summary>Solution</summary>
 
 ```bash
-[[ -z ${secret_arn:-} && -z ${secret_step:-} ]] && secret_arn=$(aws secretsmanager create-secret --name secrets-lab/db-credentials --query ARN --output text \
-  --secret-string '{"username":"labuser","password":"L4bP@ssw0rd!2026","host":"lab-db.example.com","port":"5432","dbname":"labdb"}') && [[ $secret_arn == arn:* ]] && secret_step=1
+# Create the secret
+aws secretsmanager create-secret \
+  --name "secrets-lab/db-credentials" \
+  --description "Lab exercise - simulated DB credentials" \
+  --secret-string '{"username":"labuser","password":"L4bP@ssw0rd!2026","host":"lab-db.example.com","port":"5432","dbname":"labdb"}'
+
+# Verify it was created
+aws secretsmanager describe-secret \
+  --secret-id "secrets-lab/db-credentials"
+
+# Retrieve and verify the value
+aws secretsmanager get-secret-value \
+  --secret-id "secrets-lab/db-credentials" \
+  --query 'SecretString' --output text
 ```
 </details>
 
@@ -899,7 +911,7 @@ Create the execution role (for pulling secrets at startup) and a task role, whic
 
 ```bash
 # Create the trust policy for ECS tasks
-[[ ${secret_step:-} == 1 ]] && secret_dir=$(mktemp -d) && cat > "$secret_dir/ecs-trust-policy.json" <<'EOF' &&
+cat > /tmp/ecs-trust-policy.json <<'EOF'
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -917,17 +929,18 @@ EOF
 # Create execution role
 aws iam create-role \
   --role-name secrets-lab-execution-role \
-  --assume-role-policy-document "file://$secret_dir/ecs-trust-policy.json" &&
+  --assume-role-policy-document file:///tmp/ecs-trust-policy.json
 
 # Attach the standard ECS execution policy
 aws iam attach-role-policy \
   --role-name secrets-lab-execution-role \
-  --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy &&
+  --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
 
-ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text) &&
+# Get your account ID
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 
 # Create inline policy for Secrets Manager access
-cat > "$secret_dir/secrets-policy.json" <<EOF &&
+cat > /tmp/secrets-policy.json <<EOF
 {
   "Version": "2012-10-17",
   "Statement": [
@@ -943,13 +956,12 @@ EOF
 aws iam put-role-policy \
   --role-name secrets-lab-execution-role \
   --policy-name SecretsAccess \
-  --policy-document "file://$secret_dir/secrets-policy.json" &&
+  --policy-document file:///tmp/secrets-policy.json
 
 # Create task role (minimal for this lab)
 aws iam create-role \
   --role-name secrets-lab-task-role \
-  --assume-role-policy-document "file://$secret_dir/ecs-trust-policy.json" &&
-aws logs create-log-group --log-group-name /ecs/secrets-lab && secret_step=2
+  --assume-role-policy-document file:///tmp/ecs-trust-policy.json
 ```
 </details>
 
@@ -961,8 +973,13 @@ Create a Fargate task definition that injects the database username and password
 <summary>Solution</summary>
 
 ```bash
-[[ ${secret_step:-} == 2 ]] && SECRET_ARN=$secret_arn && AWS_REGION=$(aws configure get region) &&
-cat > "$secret_dir/task-definition.json" <<EOF &&
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+SECRET_ARN=$(aws secretsmanager describe-secret \
+  --secret-id "secrets-lab/db-credentials" \
+  --query 'ARN' --output text)
+AWS_REGION=$(aws configure get region || echo us-east-1)
+
+cat > /tmp/task-definition.json <<EOF
 {
   "family": "secrets-lab-task",
   "networkMode": "awsvpc",
@@ -1005,8 +1022,8 @@ cat > "$secret_dir/task-definition.json" <<EOF &&
 }
 EOF
 
-task_arn=$(aws ecs register-task-definition \
-  --cli-input-json "file://$secret_dir/task-definition.json" --query taskDefinition.taskDefinitionArn --output text) && secret_step=3
+aws ecs register-task-definition \
+  --cli-input-json file:///tmp/task-definition.json
 ```
 </details>
 
@@ -1019,27 +1036,27 @@ Launch the Fargate task and check CloudWatch Logs to confirm the secrets appeare
 
 ```bash
 # Get a subnet from the default VPC
-[[ ${secret_step:-} == 3 ]] && SUBNET_ID=$(aws ec2 describe-subnets \
+SUBNET_ID=$(aws ec2 describe-subnets \
   --filters "Name=default-for-az,Values=true" \
-  --query 'Subnets[0].SubnetId' --output text) &&
+  --query 'Subnets[0].SubnetId' --output text)
 
 # Get the default security group
 VPC_ID=$(aws ec2 describe-subnets \
   --subnet-ids $SUBNET_ID \
-  --query 'Subnets[0].VpcId' --output text) &&
+  --query 'Subnets[0].VpcId' --output text)
 
 SG_ID=$(aws ec2 describe-security-groups \
   --filters "Name=vpc-id,Values=$VPC_ID" "Name=group-name,Values=default" \
-  --query 'SecurityGroups[0].GroupId' --output text) &&
+  --query 'SecurityGroups[0].GroupId' --output text)
 
 # Run the task
-run_arn=$(aws ecs run-task --query 'tasks[0].taskArn' --output text \
+aws ecs run-task \
   --cluster secrets-lab \
-  --task-definition "$task_arn" \
+  --task-definition secrets-lab-task \
   --launch-type FARGATE \
-  --network-configuration "awsvpcConfiguration={subnets=[$SUBNET_ID],securityGroups=[$SG_ID],assignPublicIp=ENABLED}") && [[ $run_arn == arn:* ]] &&
+  --network-configuration "awsvpcConfiguration={subnets=[$SUBNET_ID],securityGroups=[$SG_ID],assignPublicIp=ENABLED}"
 
-aws ecs wait tasks-stopped --cluster secrets-lab --tasks "$run_arn" &&
+# Wait 30-60 seconds for the task to start, then check logs
 aws logs get-log-events \
   --log-group-name /ecs/secrets-lab \
   --log-stream-name "$(aws logs describe-log-streams \
@@ -1047,7 +1064,7 @@ aws logs get-log-events \
     --order-by LastEventTime \
     --descending \
     --query 'logStreams[0].logStreamName' --output text)" \
-  --query 'events[*].message' --output text && secret_step=4
+  --query 'events[*].message' --output text
 
 # You should see:
 # DB_USER=labuser
@@ -1058,32 +1075,38 @@ aws logs get-log-events \
 
 ### Task 5: Clean Up
 
-After the task finishes, schedule deletion of this run’s secret with a seven-day recovery window. Deregister the exact revision you registered and remove the roles and log group created in Task 2.
+Remove all resources created in this exercise, including the secret, task definition, IAM roles, log group, and cluster, so the lab finishes in a clean state.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-[[ ${secret_step:-} == 4 && -n ${secret_arn:-} ]] && aws secretsmanager delete-secret --secret-id "$secret_arn" --recovery-window-in-days 7 &&
+# Delete the secret (force, no recovery window for lab)
+aws secretsmanager delete-secret \
+  --secret-id "secrets-lab/db-credentials" \
+  --force-delete-without-recovery
 
 # Deregister task definition
-aws ecs deregister-task-definition --task-definition "$task_arn" &&
+aws ecs deregister-task-definition \
+  --task-definition secrets-lab-task:1
 
 # Delete IAM roles
 aws iam delete-role-policy \
   --role-name secrets-lab-execution-role \
-  --policy-name SecretsAccess &&
+  --policy-name SecretsAccess
 
 aws iam detach-role-policy \
   --role-name secrets-lab-execution-role \
-  --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy &&
+  --policy-arn arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
 
-aws iam delete-role --role-name secrets-lab-execution-role &&
-aws iam delete-role --role-name secrets-lab-task-role &&
+aws iam delete-role --role-name secrets-lab-execution-role
+aws iam delete-role --role-name secrets-lab-task-role
 
 # Delete log group
-aws logs delete-log-group --log-group-name /ecs/secrets-lab &&
-rm -- "$secret_dir"/{ecs-trust-policy,secrets-policy,task-definition}.json && rmdir "$secret_dir" && unset secret_step secret_arn
+aws logs delete-log-group --log-group-name /ecs/secrets-lab
+
+# Delete cluster (if created for this lab)
+aws ecs delete-cluster --cluster-name secrets-lab
 ```
 </details>
 
