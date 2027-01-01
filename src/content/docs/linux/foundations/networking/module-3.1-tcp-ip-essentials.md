@@ -222,7 +222,7 @@ The address after `from` must belong to the machine that you ask. For a packet t
 <details>
 <summary>Check your prediction</summary>
 
-The reply has the source `198.51.100.5`, but without a policy rule the kernel looks only at the destination. It uses the default route and sends the packet out through `eth0`. The router there may drop a packet with a foreign source address, and a stateful firewall on that side has never seen the SYN. `ip route get <client> from 198.51.100.5` shows the wrong device. The repair is a rule and a table for that source address.
+The reply has the source `198.51.100.5`, but without a policy rule the kernel looks only at the destination. It uses the default route and sends the packet out through `eth0`. The router there may drop a packet with a foreign source address, and a stateful firewall on that side has never seen the SYN. `ip route get CLIENT from 198.51.100.5` shows the wrong device. The repair is a rule and a table for that source address.
 </details>
 
 ## 5. Neighbors: From Next Hop to MAC Address
@@ -566,11 +566,11 @@ The path MTU. Short answers fit into small packets, and the report fills large o
 A packet capture shows what passes one device at one moment. Its value depends on the place. Ask first: "Which two explanations do I have, and where would they look different?"
 
 ```bash
-node2 timeout 4 tcpdump -ni any host 10.244.2.37 and tcp > "$LAB/capture.txt" 2> /dev/null &
+(tcp_lab && node2 timeout 4 tcpdump -ni any host 10.244.2.37 and tcp > "$TCP_DIR/capture.txt" 2> /dev/null) &
 sleep 1
 client nc -vz -w 2 10.244.2.37 9999
 wait
-grep 9999 "$LAB/capture.txt"
+tcp_lab grep 9999 "$TCP_DIR/capture.txt"
 ```
 
 ```text
@@ -616,12 +616,12 @@ Work from the symptom to the first question. Each answer should cut the number o
 
 | Symptom at the client | First question | Command | If yes | If no |
 |---|---|---|---|---|
-| Name does not resolve | Does the DNS server know the full name? | `dig <full name>` | Compare search list and `ndots` | Record, or path to the DNS server |
+| Name does not resolve | Does the DNS server know the full name? | `dig FULL_NAME` | Compare search list and `ndots` | Record, or path to the DNS server |
 | Refused, at once | Does a process listen on the address and port that the packet really reaches? | `ss -tlnp` on the target | A rule rejects, or the Service points elsewhere | Start it, or bind it to the right address. Then test again: a rule can reject as well |
 | Unreachable, after some seconds | Does the last router know the target's MAC address? | `ip neigh show` | Look for a route or rule that rejects | Target is down, or the address is wrong |
-| Timeout | Does the SYN reach the target? | `tcpdump` on the target | Follow the reply: `ip route get <client> from <target>` | Capture halfway, find the machine that drops it |
+| Timeout | Does the SYN reach the target? | `tcpdump` on the target | Follow the reply: `ip route get CLIENT from TARGET` | Capture halfway, find the machine that drops it |
 | Connects, then no answer | Does the listener's `Recv-Q` grow? | `ss -tln` on the target | The program does not accept | The program accepted and is stuck: application logs |
-| Small works, large hangs | Does a large ping with `-M do` return an error message? | `ping -M do -s <size>` | The path reports its limit; check the sender | Something drops ICMP, or two devices disagree on the MTU |
+| Small works, large hangs | Does a large ping with `-M do` return an error message? | `ping -M do -s SIZE` | The path reports its limit; check the sender | Something drops ICMP, or two devices disagree on the MTU |
 | Only new connections fail | Is the conntrack table full? | `sysctl net.netfilter.nf_conntrack_count` | Find what fills it, then size it | Look at the accept queue |
 
 Then choose the repair at the place that owns the fault. A temporary route on one node disappears with the next reboot. If a CNI plugin, a cloud route table, or a configuration tool wrote the wrong value, correct it there.
@@ -639,7 +639,7 @@ Then choose the repair at the place that owns the fault. A temporary route on on
 | Declaring the network healthy after a `ping` | It is the first command that everybody learns. | Test the real protocol and port, and once with a large answer. |
 | Looking for `SYN-SENT` after the attempt has failed | The commands are typed one after the other. | Run the attempt in the background, and read `ss` while it waits. |
 | Reading `No route to host` as a missing route | The text says so. | Check the neighbor table of the last router as well. |
-| Reading only the `main` route table | `ip route show` prints nothing else. | Ask `ip route get <target> from <source>`. |
+| Reading only the `main` route table | `ip route show` prints nothing else. | Ask `ip route get TARGET from SOURCE`. |
 | Testing with `dig` and concluding that the program resolves the name too | Both "do DNS". | `dig` skips the search list and `/etc/hosts`. Use `getent`. |
 | Filtering a capture for the Service address behind the NAT | The Service address is the one in the ticket. | Read the backend from conntrack, and filter for that. |
 | Treating `TIME-WAIT` as a leak | The list is long, and the word sounds like a problem. | Look for growing `CLOSE-WAIT` instead. |
@@ -655,13 +655,13 @@ The first node compares 24 bits, sees that `192.168.11.30` is in another network
 <details>
 <summary>A virtual IP moves from load balancer A to load balancer B. Most clients in the same network continue to work. Three clients time out, but only when they connect to this address, and after ten minutes they still do. Their routes are identical to the others. Which evidence decides, and what do you repair?</summary>
 
-Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, that explains the timeouts, but not why the entry is still wrong. An entry that the kernel learned, and that these clients keep using, would have recovered long before ten minutes are over. Two checks find what keeps it, and you need both, because both causes can exist together. First, does A still have the address? `ip address` on A shows it. If it does, remove the address there. Second, which state does the entry have on the client? `PERMANENT` is a static entry: remove the configuration that creates it, and delete this one entry (`ip neigh del <address> dev <device>`). Keep this order. As long as A and B both answer, a deleted entry can come back with the MAC address of A. A flush of the whole table would only hide how many entries were wrong.
+Compare the neighbor entry for the virtual IP on a broken and on a healthy client with `ip neigh show`. If the broken client has the MAC address of A, that explains the timeouts, but not why the entry is still wrong. An entry that the kernel learned, and that these clients keep using, would have recovered long before ten minutes are over. Two checks find what keeps it, and you need both, because both causes can exist together. First, does A still have the address? `ip address` on A shows it. If it does, remove the address there. Second, which state does the entry have on the client? `PERMANENT` is a static entry: remove the configuration that creates it, and delete this one entry (`ip neigh del ADDRESS dev DEVICE`). Keep this order. As long as A and B both answer, a deleted entry can come back with the MAC address of A. A flush of the whole table would only hide how many entries were wrong.
 </details>
 
 <details>
 <summary>Clients get <code>connection refused</code> from a ClusterIP at once. A colleague says: "Then the network is fine, and the application is down." Name two different causes that fit, and the evidence that separates them.</summary>
 
-The colleague is right about one thing: something answered, so this is not a lost packet. That single symptom still does not prove the network path is clear, because a reject rule on a node or firewall can send the same refusal. Two causes fit the symptom. First cause: the Service has no usable backend — either no backend address is published for it (for example, no Pod matches its selector or the workload is scaled to zero), or none of its endpoints is eligible to receive traffic. kube-proxy then rejects the connection on the node, and no packet reaches a Pod. Second cause: the Service has an eligible endpoint address, but nothing listens on the Service's mapped target port at that Pod's IP — the Service's `targetPort` may not match the application's port, or the program may listen only on `127.0.0.1` or not at all. To separate them, inspect the named Service and its [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) in its namespace instead of running an unfiltered list: `kubectl -n <namespace> get service <service> -o yaml` (for `port` to `targetPort` mapping, `selector`, and `spec.publishNotReadyAddresses`) and `kubectl -n <namespace> get endpointslices -l kubernetes.io/service-name=<service> -o yaml`. Do not just count EndpointSlice objects: an unfiltered command lists every Service in the namespace, and even for one Service the controller can retain a slice with no `endpoints` entries (shown as `<unset>` in table output) after its Pods disappear. Check every slice for that Service for `endpoints[].addresses`, resolved `ports`, and [`conditions`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions) (`ready`, `serving`, `terminating`). Normally, proxies route to endpoints with `ready: true` (`serving: true` and not `terminating`), with two exceptions: `ready` is always `true` when `spec.publishNotReadyAddresses: true`, and proxies may route to endpoints that are both `serving: true` and `terminating: true` when all available endpoints are terminating. If no slice holds an eligible endpoint address, that points to the first cause — inspect the Service selector, Pods, and readiness. If an eligible address and resolved target port exist, connect directly to that Pod IP and target port and read `ss -tln` inside the Pod: if the direct connection works while the ClusterIP refuses, check that the client uses a Service port mapped to it in `spec.ports[]` and check kube-proxy or firewall rules on the node; if the direct connection is also refused and `ss -tln` shows no listener on that Pod IP and target port (for example, the program listens on another port or only on `127.0.0.1`), that confirms the second cause — whereas a listener bound there points to a reject rule on the path or the Pod's node.
+The colleague is right about one thing: something answered, so this is not a lost packet. That single symptom still does not prove the network path is clear, because a reject rule on a node or firewall can send the same refusal. Two causes fit the symptom. First cause: the Service has no usable backend — either no backend address is published for it (for example, no Pod matches its selector or the workload is scaled to zero), or none of its endpoints is eligible to receive traffic. kube-proxy then rejects the connection on the node, and no packet reaches a Pod. Second cause: the Service has an eligible endpoint address, but nothing listens on the Service's mapped target port at that Pod's IP — the Service's `targetPort` may not match the application's port, or the program may listen only on `127.0.0.1` or not at all. To separate them, inspect the named Service and its [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) in its namespace instead of running an unfiltered list: `kubectl -n NAMESPACE get service SERVICE -o yaml` (for `port` to `targetPort` mapping, `selector`, and `spec.publishNotReadyAddresses`) and `kubectl -n NAMESPACE get endpointslices -l kubernetes.io/service-name=SERVICE -o yaml`. Do not just count EndpointSlice objects: an unfiltered command lists every Service in the namespace, and even for one Service the controller can retain a slice with no `endpoints` entries (shown as `<unset>` in table output) after its Pods disappear. Check every slice for that Service for `endpoints[].addresses`, resolved `ports`, and [`conditions`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions) (`ready`, `serving`, `terminating`). Normally, proxies route to endpoints with `ready: true` (`serving: true` and not `terminating`), with two exceptions: `ready` is always `true` when `spec.publishNotReadyAddresses: true`, and proxies may route to endpoints that are both `serving: true` and `terminating: true` when all available endpoints are terminating. If no slice holds an eligible endpoint address, that points to the first cause — inspect the Service selector, Pods, and readiness. If an eligible address and resolved target port exist, connect directly to that Pod IP and target port and read `ss -tln` inside the Pod: if the direct connection works while the ClusterIP refuses, check that the client uses a Service port mapped to it in `spec.ports[]` and check kube-proxy or firewall rules on the node; if the direct connection is also refused and `ss -tln` shows no listener on that Pod IP and target port (for example, the program listens on another port or only on `127.0.0.1`), that confirms the second cause — whereas a listener bound there points to a reject rule on the path or the Pod's node.
 </details>
 
 <details>
@@ -700,36 +700,43 @@ You work in the practice network from section 1. First you predict what a health
 
 Try each task before you open the hint. For every conclusion, note the command that proves it and what it does *not* prove.
 
-**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. The practice network has no connection to your real network, and your machine's own addresses, routes, and firewall rules stay as they are. Work in one terminal. Some blocks run a command in the background with `&`. If `sudo` asks for a password on your machine, run `sudo -v` before such a block, because a background command cannot ask you.
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. The practice network has no connection to your real network, and your machine's own addresses, routes, and firewall rules stay as they are. Open a new terminal for this exercise and close it after Clean Up. Some blocks run a command in the background with `&`. If `sudo` asks for a password on your machine, run `sudo -v` before such a block, because a background command cannot ask you.
 
 ### Set Up the Practice Network
 
-You do not need to understand the script. It creates the four machines, connects them, and starts a web server and a DNS server on `server`.
+You do not need to understand the script. It creates the four machines, connects them, and starts a web server and a DNS server on `server`. Run the whole block in Bash; if a later command prints `command not found` for `tcp_lab` or a machine helper, run this setup block in the same terminal first.
 
 ```bash frame="code"
-sudo apt-get update && sudo apt-get install -y bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump
-LAB=$(mktemp -d /var/tmp/tcpip-lab.XXXXXX)
-echo "Lab directory: $LAB"
-chmod 755 "$LAB"
-cat > "$LAB/netlab" <<'EOF'
+tcp_setup() {
+  local dir m path
+  if [[ -v TCP_DIR || -v TCP_ID ]]; then echo "Use a new terminal" >&2; return 1; fi
+  sudo -v || return 1
+  sudo apt-get update && sudo apt-get install -y bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump || return 1
+  dir=$(mktemp -d /tmp/tcpip-lab.XXXXXXXX) && [[ $dir == /tmp/tcpip-lab.???????? && -d $dir ]] || return 1
+  for m in client node1 node2 server; do for path in "/run/netns/${dir##*/}-$m" "/etc/netns/${dir##*/}-$m"; do
+    if [[ -e $path || -L $path ]]; then rmdir -- "$dir"; echo "Name taken: $path" >&2; return 1; fi
+  done; done
+  readonly TCP_DIR="$dir" TCP_ID="${dir##*/}"
+  tcp_lab() { [[ ${TCP_DIR:-} == /tmp/tcpip-lab.???????? && -d $TCP_DIR && ! -L $TCP_DIR ]] || { echo "Lab directory missing" >&2; return 1; }; if (( $# )); then "$@"; fi; }
+  echo "Lab directory: $TCP_DIR"
+  chmod 755 "${TCP_DIR:?}"
+  cat > "${TCP_DIR:?}/netlab" <<'EOF'
 #!/usr/bin/env bash
 # Practice network of Module 3.1. Usage: netlab up | down | serve ADDRESS PORT
 command -v shopt > /dev/null || { echo "netlab needs bash: copy the whole block, with its first line" >&2; exit 1; }
 set -euo pipefail
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+[[ $LAB == /tmp/tcpip-lab.???????? && -d $LAB && ! -L $LAB ]] || { echo "Invalid lab directory" >&2; exit 1; }
 ID=${LAB##*/}
-on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
+on() { local machine=$1; shift; ip netns exec "${ID:?}-${machine:?}" "$@"; }
 
 down() {
   local m
   for m in client node1 node2 server; do
-    if [ -e "/run/netns/$ID-$m" ]; then
-      ip netns pids "$ID-$m" | xargs -r kill 2>/dev/null || true
-      ip netns delete "$ID-$m"
-    fi
-    rm -rf "/etc/netns/$ID-$m"
+    if [ -e "${LAB:?}/ns-$m" ] && [ -e "/run/netns/${ID:?}-$m" ]; then ip netns pids "${ID:?}-$m" | xargs -r kill 2>/dev/null || true; ip netns delete "${ID:?}-$m"; rm -f -- "${LAB:?}/ns-$m"; fi
+    if [ -e "${LAB:?}/etc-$m" ]; then rm -rf -- "/etc/netns/${ID:?}-$m" && rm -f -- "${LAB:?}/etc-$m"; fi
   done
-  if [ -e "$LAB/made-etc-netns" ]; then rmdir /etc/netns 2>/dev/null || true; fi
+  if [ -e "${LAB:?}/made-etc-netns" ]; then rmdir /etc/netns 2>/dev/null || true; fi
 }
 
 cable() { ip link add name "$2" netns "$ID-$1" type veth peer name "$4" netns "$ID-$3"; }
@@ -746,7 +753,7 @@ address() {
 }
 
 serve() {
-  on server setsid python3 -m http.server --bind "$1" --directory "$LAB/www" "$2" >> "$LAB/web.log" 2>&1 < /dev/null &
+  on server setsid python3 -m http.server --bind "$1" --directory "${LAB:?}/www" "$2" >> "${LAB:?}/web.log" 2>&1 < /dev/null &
   for _ in $(seq 100); do
     if on server ss -Htln "src $1 and sport = :$2" | grep -q .; then return; fi
     sleep 0.1
@@ -760,7 +767,7 @@ up() {
   local m
   down
   for m in client node1 node2 server; do
-    ip netns add "$ID-$m"
+    ip netns add "${ID:?}-$m" && touch "${LAB:?}/ns-$m"
     on "$m" ip link set lo up
   done
   cable client eth0 node1 pod0
@@ -808,16 +815,17 @@ table ip filter {
 }
 RULES
 
-  [ -d /etc/netns ] || touch "$LAB/made-etc-netns"
-  mkdir -p "/etc/netns/$ID-client" "/etc/netns/$ID-server" "$LAB/www"
+  [ -d /etc/netns ] || touch "${LAB:?}/made-etc-netns"
+  mkdir -p /etc/netns "${LAB:?}/www"
+  mkdir "/etc/netns/${ID:?}-client" "/etc/netns/${ID:?}-server" && touch "${LAB:?}/etc-client" "${LAB:?}/etc-server"
   printf '%s\n' 'nameserver 10.96.0.10' 'search shop.svc.cluster.local svc.cluster.local cluster.local' \
-    'options ndots:5' > "/etc/netns/$ID-client/resolv.conf"
-  echo 'hosts: files dns' > "/etc/netns/$ID-client/nsswitch.conf"
+    'options ndots:5' > "/etc/netns/${ID:?}-client/resolv.conf"
+  echo 'hosts: files dns' > "/etc/netns/${ID:?}-client/nsswitch.conf"
   # The web server looks up its own address before it listens. Without this it would ask an unreachable DNS server.
-  echo 'hosts: files' > "/etc/netns/$ID-server/nsswitch.conf"
-  head -c 64 /dev/zero | tr '\0' a > "$LAB/www/small"
-  head -c 200000 /dev/zero | tr '\0' b > "$LAB/www/large"
-  on server dnsmasq --conf-file=/dev/null --user=root --pid-file="$LAB/dns.pid" --no-hosts --no-resolv \
+  echo 'hosts: files' > "/etc/netns/${ID:?}-server/nsswitch.conf"
+  head -c 64 /dev/zero | tr '\0' a > "${LAB:?}/www/small"
+  head -c 200000 /dev/zero | tr '\0' b > "${LAB:?}/www/large"
+  on server dnsmasq --conf-file=/dev/null --user=root --pid-file="${LAB:?}/dns.pid" --no-hosts --no-resolv \
     --bind-interfaces --listen-address=10.244.2.10 --local=/cluster.local/ --local=/example.com/ \
     --host-record=web.shop.svc.cluster.local,10.96.12.34 --host-record=api.example.com,203.0.113.10 \
     --host-record=svc-a.shop.svc.cluster.local,10.96.20.1 --host-record=svc-b.shop.svc.cluster.local,10.96.20.2 \
@@ -832,17 +840,13 @@ case ${1:-} in
   *) echo "usage: netlab up | down | serve ADDRESS PORT" >&2; exit 2 ;;
 esac
 EOF
-chmod 755 "$LAB/netlab"
-cat > "$LAB/env" <<EOF
-LAB=$LAB
-client() { sudo ip netns exec ${LAB##*/}-client "\$@"; }
-node1() { sudo ip netns exec ${LAB##*/}-node1 "\$@"; }
-node2() { sudo ip netns exec ${LAB##*/}-node2 "\$@"; }
-server() { sudo ip netns exec ${LAB##*/}-server "\$@"; }
-EOF
-. "$LAB/env"
-sudo "$LAB/netlab" up
-echo "The practice network is up. In a new terminal, run this first: . $LAB/env"
+  chmod 755 "${TCP_DIR:?}/netlab"
+  tcp_on() { tcp_lab || return 1; local m=${1:?}; shift; [[ -f $TCP_DIR/ns-$m ]] || { echo "Run tcp_setup first" >&2; return 1; }; tcp_lab sudo ip netns exec "$TCP_ID-$m" "$@"; }
+  client() { tcp_on client "$@"; }; node1() { tcp_on node1 "$@"; }
+  node2() { tcp_on node2 "$@"; }; server() { tcp_on server "$@"; }
+  tcp_lab sudo "$TCP_DIR/netlab" up && echo "The practice network is up."
+}
+tcp_setup
 ```
 
 **Check:** both answers must arrive.
@@ -852,7 +856,7 @@ client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.2.37
 client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
 
-You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. In that case, or if you want a fresh network at any time, run `sudo "$LAB/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot. After one, load the `env` file and run the same command. A new terminal, a fresh network, and a reboot all forget the setup of a single task, so start the current task again from its first block. The setups of Task 3 and Task 5 build a fresh network themselves, so you can repeat them at any time. If you came from section 1, go back there now.
+You should see `direct: 200` and `by name: 200`. If not, look at the output of the block above for the first error. In that case, or if you want a fresh network in the same terminal, run `tcp_lab sudo "$TCP_DIR/netlab" up` again: it removes this run's network first and builds it anew. The network does not survive a reboot; after one, start again from Set Up the Practice Network in a new terminal. The setups of Task 3 and Task 5 build a fresh network themselves, so you can repeat them at any time. If you came from section 1, go back there now.
 
 ### Task 1: Predict the Path
 
@@ -911,21 +915,21 @@ If you cannot explain it, look at the position of DNAT and the route decision in
 <details>
 <summary>Hint</summary>
 
-Capture on `eth0` of `client`, filter for UDP port 53, and let `getent ahosts <name>` do the lookups while the capture runs. The library asks for an IPv4 address (`A`) and an IPv6 address (`AAAA`) each time.
+Capture on `eth0` of `client`, filter for UDP port 53, and let `getent ahosts NAME` do the lookups while the capture runs. The library asks for an IPv4 address (`A`) and an IPv6 address (`AAAA`) each time.
 </details>
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-client timeout 5 tcpdump -ni eth0 -l udp dst port 53 > "$LAB/dns.txt" 2> /dev/null &
+(tcp_lab && client timeout 5 tcpdump -ni eth0 -l udp dst port 53 > "$TCP_DIR/dns.txt" 2> /dev/null) &
 sleep 1
 for name in web api.example.com api.example.com.; do
   client getent ahosts "$name" > /dev/null
   sleep 0.5
 done
 wait
-grep -oE '(A|AAAA)\? [^ ]+' "$LAB/dns.txt"
+tcp_lab grep -oE '(A|AAAA)\? [^ ]+' "$TCP_DIR/dns.txt"
 ```
 
 ```text
@@ -952,7 +956,7 @@ AAAA? api.example.com.
 The capture must contain twelve questions:
 
 ```bash
-grep -cE '(A|AAAA)\? ' "$LAB/dns.txt"
+tcp_lab grep -cE '(A|AAAA)\? ' "$TCP_DIR/dns.txt"
 ```
 
 A larger number usually means that you ran a lookup twice, or that an answer was lost and the question repeated. With 0, the capture was not running yet: repeat the solution block.
@@ -966,7 +970,8 @@ Two programs run on `server`, on the ports 9001 and 9002. Users report the same 
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-cat > "$LAB/app.py" <<'EOF'
+( set -euo pipefail
+tcp_lab tee "$TCP_DIR/app.py" >/dev/null <<'EOF'
 import socket
 import sys
 import time
@@ -982,12 +987,12 @@ while True:
     connection.recv(4096)
     clients.append(connection)
 EOF
-sudo "$LAB/netlab" up
+tcp_lab sudo "$TCP_DIR/netlab" up
 set -- $(shuf -e 1 2)
-(server setsid python3 "$LAB/app.py" "$1" 9001 > "$LAB/app-1.log" 2>&1 < /dev/null &)
-(server setsid python3 "$LAB/app.py" "$2" 9002 > "$LAB/app-2.log" 2>&1 < /dev/null &)
-set --
+(tcp_lab && server setsid python3 "$TCP_DIR/app.py" "$1" 9001 > "$TCP_DIR/app-1.log" 2>&1 < /dev/null &)
+(tcp_lab && server setsid python3 "$TCP_DIR/app.py" "$2" 9002 > "$TCP_DIR/app-2.log" 2>&1 < /dev/null &)
 sleep 1
+)
 ```
 </details>
 
@@ -1079,12 +1084,12 @@ The first three answers are in one line of `node1 conntrack -L`. For the last on
 <summary>Solution</summary>
 
 ```bash
-node2 timeout 3 tcpdump -ni eth0 udp port 4789 > "$LAB/cable.txt" 2> /dev/null &
+(tcp_lab && node2 timeout 3 tcpdump -ni eth0 udp port 4789 > "$TCP_DIR/cable.txt" 2> /dev/null) &
 sleep 1
 client curl -s -o /dev/null http://web/small
 wait
 node1 conntrack -L -d 10.96.12.34 2> /dev/null | tail -n 1
-grep -B 1 -m 1 '10.244.2.37.8080' "$LAB/cable.txt"
+tcp_lab grep -B 1 -m 1 '10.244.2.37.8080' "$TCP_DIR/cable.txt"
 ```
 
 ```text
@@ -1103,7 +1108,7 @@ IP 10.244.1.10.49308 > 10.244.2.37.8080: Flags [S], seq 642708945, win 64240, ..
 
 ```bash
 node1 conntrack -L -d 10.96.12.34 2> /dev/null | grep -c 'src=10.244.2.37 dst=10.244.1.10 sport=8080'
-grep -c '192.168.10.1.* > 192.168.10.2.4789: VXLAN' "$LAB/cable.txt"
+tcp_lab grep -c '192.168.10.1.* > 192.168.10.2.4789: VXLAN' "$TCP_DIR/cable.txt"
 ```
 
 Both numbers must be 1 or higher. Entries of closed connections disappear after about two minutes, so repeat the request if the first number is 0.
@@ -1116,14 +1121,16 @@ Four new Services, `svc-a` to `svc-d`, should each serve the same files as `web`
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
-cat > "$LAB/break-services" <<'EOF'
+( set -euo pipefail
+tcp_lab tee "$TCP_DIR/break-services" >/dev/null <<'EOF'
 #!/usr/bin/env bash
 # Builds a fresh network, then gives each of the four Services one of four faults, in random order.
 set -euo pipefail
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+[[ $LAB == /tmp/tcpip-lab.???????? && -d $LAB && ! -L $LAB ]] || { echo "Invalid lab directory" >&2; exit 1; }
 ID=${LAB##*/}
-on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
-"$LAB/netlab" up
+on() { local machine=$1; shift; ip netns exec "${ID:?}-${machine:?}" "$@"; }
+"${LAB:?}/netlab" up
 n=0
 for role in $(shuf -e 1 2 3 4); do
   n=$((n + 1))
@@ -1148,14 +1155,15 @@ RULES
   esac
   on server ip route replace default via "$gateway" dev eth0 src "$a" table "$((140 + n))"
   on server ip rule add from "$a" lookup "$((140 + n))" priority "$((140 + n))"
-  "$LAB/netlab" serve "$listen" 8080
+  "${LAB:?}/netlab" serve "$listen" 8080
 done
 EOF
-chmod 755 "$LAB/break-services"
-sudo "$LAB/break-services"
+tcp_lab chmod 755 "$TCP_DIR/break-services"
+tcp_lab sudo "$TCP_DIR/break-services"
+)
 ```
 
-If the script stops with `no listener on ...`, a web server did not start in time. Run the last line again: it begins with a fresh network.
+If the script stops with `no listener on ...`, a web server did not start in time. Run `tcp_lab sudo "$TCP_DIR/break-services"` again: it begins with a fresh network.
 </details>
 
 See the symptoms. Each Service must be able to deliver a small file and a large one:
@@ -1182,13 +1190,13 @@ Keep notes in this form, because two of the faults look identical from the clien
 <details>
 <summary>Hint 1: a plan</summary>
 
-Get the backend addresses from `node1 nft list table ip services`. Then sort the Services by symptom, with `client nc -vz -w 3 <service> 80` and with the small and the large file. Work on one Service at a time, and use its backend address in every filter.
+Get the backend addresses from `node1 nft list table ip services`. Then sort the Services by symptom, with `client nc -vz -w 3 SERVICE 80` and with the small and the large file. Work on one Service at a time, and use its backend address in every filter.
 </details>
 
 <details>
 <summary>Hint 2: when the client sees only silence</summary>
 
-One capture on `node2`, with the filter `host <backend>` and the device `any`, shows which way the packets go. Does the SYN leave through `pod0`? If it does, the question moves to `server`: did it get the SYN, and where does it send its answer? Section 4 shows how to ask that for one source address.
+One capture on `node2`, with the filter `host BACKEND` and the device `any`, shows which way the packets go. Does the SYN leave through `pod0`? If it does, the question moves to `server`: did it get the SYN, and where does it send its answer? Section 4 shows how to ask that for one source address.
 </details>
 
 <details>
@@ -1202,7 +1210,7 @@ Section 8 says which message the sender must receive. Who is the sender of the l
 
 ```bash
 for n in 1 2 3 4; do
-  node2 timeout 5 tcpdump -ni any host "10.244.2.4$n" > "$LAB/path-$n.txt" 2> /dev/null &
+  (tcp_lab && node2 timeout 5 tcpdump -ni any host "10.244.2.4$n" > "$TCP_DIR/path-$n.txt" 2> /dev/null) &
 done
 sleep 1
 for s in svc-a svc-b svc-c svc-d; do client curl -s -m 2 -o /dev/null "http://$s/large" & done
@@ -1212,8 +1220,8 @@ wait
 for n in 1 2 3 4; do
   echo "== backend 10.244.2.4$n"
   client nc -vz -w 2 "10.244.2.4$n" 8080
-  grep -oE '(In|Out|B) +(IP|ARP).*' "$LAB/path-$n.txt" | cut -c 1-100 | head -n 4
-  grep -oE -m 1 'Out +IP .* ICMP .*' "$LAB/path-$n.txt"
+  tcp_lab grep -oE '(In|Out|B) +(IP|ARP).*' "$TCP_DIR/path-$n.txt" | cut -c 1-100 | head -n 4
+  tcp_lab grep -oE -m 1 'Out +IP .* ICMP .*' "$TCP_DIR/path-$n.txt"
   server ip route get 10.244.1.10 from "10.244.2.4$n" | head -n 1
 done
 server ss -tlnp 'sport = :8080'
@@ -1241,26 +1249,29 @@ In the capture of the fourth fault, some packets of `server` are longer than its
 The commands find the affected address by themselves, because the order is random. By hand, you would copy it from the output:
 
 ```bash
+( set -eu
 # 1. The backend address without a listener. Stop the wrong program, start it on the right address.
+missing=
 for n in 1 2 3 4; do
   if ! server ss -Htln "src 10.244.2.4$n and sport = :8080" | grep -q .; then missing=10.244.2.4$n; fi
 done
 pid=$(server ss -Htlnp 'src 127.0.0.1 and sport = :8080' | sed -E 's/.*pid=([0-9]+).*/\1/')
-sudo kill "$pid"
-sudo "$LAB/netlab" serve "$missing" 8080
+[[ $pid =~ ^[0-9]+$ ]] && tcp_lab sudo grep -aqF "${TCP_DIR:?}/www" "/proc/$pid/cmdline" && tcp_lab sudo kill "$pid"
+tcp_lab sudo "$TCP_DIR/netlab" serve "${missing:?Check the listeners first}" 8080
 
 # 2. The rule on node2 for port 8080. The rule for port 9999 stays.
 handle=$(node2 nft -a list chain ip filter forward | awk '/dport 8080 drop/ { print $NF }')
-node2 nft delete rule ip filter forward handle "$handle"
+tcp_lab node2 nft delete rule ip filter forward handle "${handle:?}"
 
 # 3. The table with the wrong gateway.
 table=$(server ip route show table all | awk '/via 10.244.2.254/ { for (i = 1; i < NF; i++) if ($i == "table") print $(i + 1) }')
 source=$(server ip rule show | awk -v t="$table" '$NF == t { print $3 }')
-server ip route replace default via 10.244.2.1 dev eth0 src "$source" table "$table"
+tcp_lab server ip route replace default via 10.244.2.1 dev eth0 src "${source:?}" table "${table:?}"
 
 # 4. The rule on server that drops ICMP.
 handle=$(server nft -a list chain ip filter input | awk '/icmp drop/ { print $NF }')
-server nft delete rule ip filter input handle "$handle"
+tcp_lab server nft delete rule ip filter input handle "${handle:?}"
+)
 ```
 
 For the fourth fault, a smaller MTU on `server` would also make the transfer work. It would treat one symptom and leave the machine deaf to every other ICMP error. Remove the cause first.
@@ -1276,7 +1287,7 @@ If one line still says `FAILED`, treat it as a new case: is the symptom the same
 
 ### Task 6: Design Your Own Triage
 
-**Goal:** Write a shell function `triage <name or address> <port>` that runs on `client` and prints one word for the first thing that fails: `name`, `refused`, `unreachable`, `timeout`, `large`, or `healthy`. Decide the order of the tests first, and give a reason for it. Then answer: which faults from Task 5 can your function not tell apart?
+**Goal:** Write a shell function `triage NAME_OR_ADDRESS PORT` that runs on `client` and prints one word for the first thing that fails: `name`, `refused`, `unreachable`, `timeout`, `large`, or `healthy`. Decide the order of the tests first, and give a reason for it. Then answer: which faults from Task 5 can your function not tell apart?
 
 <details>
 <summary>Hint</summary>
@@ -1329,7 +1340,7 @@ The results must be `name`, `healthy`, `refused`, `unreachable`, and `timeout`. 
 **Transfer:** Run the fault script of Task 5 again. It builds a fresh network and brings the faults back in a new random order. Predict what your function will print for the four Services, and then run it:
 
 ```bash
-sudo "$LAB/break-services"
+tcp_lab sudo "$TCP_DIR/break-services"
 for s in svc-a svc-b svc-c svc-d; do triage "$s" 80; done
 ```
 
@@ -1341,11 +1352,10 @@ This stops the programs of this run, and removes its four machines and its direc
 
 ```bash
 cd ~
-if [ -x "${LAB:?}/netlab" ]; then sudo "$LAB/netlab" down; fi
-sudo rm -rf -- "${LAB:?}"
+( set -euo pipefail; tcp_lab sudo "$TCP_DIR/netlab" down; tcp_lab sudo rm -rf -- "$TCP_DIR" )
 ```
 
-If you closed the terminal, `ls -d /var/tmp/tcpip-lab.*` shows the directories that are left. Load `. /var/tmp/tcpip-lab.<suffix>/env` for each one, and run the block.
+If you closed the terminal or interrupted setup, restore the disposable virtual machine from a snapshot. Close the terminal when you finish.
 
 The installed packages stay on the machine, and so do the kernel modules that the commands loaded, until the next reboot. For a complete reset, go back to a snapshot or delete the virtual machine.
 

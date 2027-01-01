@@ -1,17 +1,17 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "62a8ed6a2a10150c6faec7b273e8167554c6fada03363121336d6917363dce35",
+  "page_sha256": "3351b110f2ccfd0a17f1098cdc952173c95695eb1398c0db40cdc2a81d60105e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 578,
+      "line": 590,
       "lang": "bash",
-      "sha256": "ebe8af572fd6e20087df6248674c5a08a295ab297dcd9c425ff2762bc4d73d30",
-      "statements": 2,
+      "sha256": "67c131b48229e9bd161909b645f85a900bc936b484e3e87bf3b10c5b8829842f",
+      "statements": 4,
       "run": "required",
       "preconditions": [
         "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null)\"",
@@ -22,15 +22,15 @@
       ],
       "verify": [
         "test \"$(id -nG kdamy)\" = 'kdamy kdteam' && test \"$(id -nG kdben)\" = 'kdben kdteam' && test \"$(id -nG kdsvc)\" = kdsvc && test \"$(id -nG kdeve)\" = kdeve",
-        "out=$( . \"$__lp_out/b1s2.sh\" 2>&1 ); echo \"$out\"; grep -q \"^STOP: these names\" <<< \"$out\" && ! grep -q \"setup finished\" <<< \"$out\""
+        "out=$( . \"$__lp_out/b1s4.sh\" 2>&1 ); echo \"$out\"; grep -q \"^STOP: these names\" <<< \"$out\" && ! grep -q \"setup finished\" <<< \"$out\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 617,
+      "line": 631,
       "lang": "bash",
-      "sha256": "f485c936c066ec0d3690509d3485f1db0ecaf4b2e29b7286517c3a665cd0b33a",
+      "sha256": "56d0f3139eb2683039581b847cbd93e8db9e30a6110dbae497bc800052f48053",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -40,7 +40,7 @@
     {
       "n": 3,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 644,
+      "line": 658,
       "lang": "bash",
       "sha256": "a35aadbd60794007a76156d998dc590283fd0c4d023e1a06397249b840fb2eb9",
       "statements": 3,
@@ -54,7 +54,7 @@
     {
       "n": 4,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 661,
+      "line": 675,
       "lang": "bash",
       "sha256": "7bb61d5e3e954f712b387f86958ffbfe83a2cd64e6b127a083371c76583c3953",
       "statements": 4,
@@ -66,9 +66,9 @@
     {
       "n": 5,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 670,
+      "line": 684,
       "lang": "bash",
-      "sha256": "0b0bf0c883d3b7c7c9b596ba5fcc981243020acf60fa9699187d6cfc558b1add",
+      "sha256": "2bc544c2047be278c66d3f958226f57809944856024ff2a191e66734c2ec932a",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -78,7 +78,7 @@
     {
       "n": 6,
       "heading": "Task 1: The Service That Still Cannot Read",
-      "line": 679,
+      "line": 693,
       "lang": "bash",
       "sha256": "71a23801254aa40e44ef4e1badd91e5c13544e3a4e6102b8161ff73007ab2808",
       "statements": 4,
@@ -93,9 +93,9 @@
     {
       "n": 7,
       "heading": "Task 2: Three Files, One Message",
-      "line": 695,
+      "line": 709,
       "lang": "bash",
-      "sha256": "97e8fbb0294da5bdcf1b6fd4d4ae7c9717e6f9a7594c7f4e2e34c5703024ff74",
+      "sha256": "00d6f8d1b30ba93caf27b7a598a5a437d8dfdcdc74e1d5d4718c308b91fd7de6",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "Task 2: Three Files, One Message",
-      "line": 717,
+      "line": 731,
       "lang": "bash",
       "sha256": "9c20ede5e67b034322e443321964ddd829d66e838f81d18a004193c50f40c3af",
       "statements": 1,
@@ -117,7 +117,7 @@
     {
       "n": 9,
       "heading": "Task 2: Three Files, One Message",
-      "line": 738,
+      "line": 752,
       "lang": "bash",
       "sha256": "4339076c60b5701a89cce3359d4aaa0032836e8b831cf86c89328d3223206830",
       "statements": 1,
@@ -131,16 +131,16 @@
     {
       "n": 10,
       "heading": "Task 2: Three Files, One Message",
-      "line": 757,
+      "line": 771,
       "lang": "bash",
-      "sha256": "540c77b44f2e35bed0bb6b0f342ceecc9d643eb903d541061ee452404a9931a6",
+      "sha256": "e2b63f901519b3f4ae854c9ea80eb28124753356c780017e786975a0234318d6",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 11,
       "heading": "Task 2: Three Files, One Message",
-      "line": 778,
+      "line": 792,
       "lang": "bash",
       "sha256": "6e55bb592c58ebcdfb1280efce1da656d80144e644ac929f1599864c799fc1cb",
       "statements": 1,
@@ -154,9 +154,9 @@
     {
       "n": 12,
       "heading": "Task 3: Design a Shared Directory",
-      "line": 813,
+      "line": 827,
       "lang": "bash",
-      "sha256": "9222eaba593c4ce4cc0d1d6f6751461ac999b5dcdf7e44f1cb58a78f3ba9abc9",
+      "sha256": "dcac74666c9be1650724953e203a6c75c1c628ccb22f6c5cb00a98f7873d9f8e",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -168,9 +168,9 @@
     {
       "n": 13,
       "heading": "Task 3: Design a Shared Directory",
-      "line": 835,
+      "line": 849,
       "lang": "bash",
-      "sha256": "3a44628e20e94c7907aae09e1da89e78cb03f989ace37d4a25ae425a307cb45e",
+      "sha256": "654fcd3195f30dbb42771c567bd432ec31a0bf8ecfbc44e5c338a034c08a8481",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -183,9 +183,9 @@
     {
       "n": 14,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 869,
+      "line": 883,
       "lang": "bash",
-      "sha256": "2f3c6f98a60fae5bfdcc87025868246a901aa735a11823749fa983d57a4052a2",
+      "sha256": "e4c02aad0ed862ad667109a29fd8903c118a14ea5e4ec4e0ec53bb1bcd198c19",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -198,9 +198,9 @@
     {
       "n": 15,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 893,
+      "line": 907,
       "lang": "bash",
-      "sha256": "187cf448f47cbb44fedf073cff035c75fee651605f4730e21e6501aae04e9c27",
+      "sha256": "a906e5a32ca8fa28fd9e3c287610b72ad50f6c369bce9807026cd904a2eefa7d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -214,7 +214,7 @@
     {
       "n": 16,
       "heading": "Task 4: One Right Instead of Root",
-      "line": 909,
+      "line": 923,
       "lang": "bash",
       "sha256": "d426179e9465ab0602b4ce8239fb6430302175c22ffe6c923caac88159f601e1",
       "statements": 6,
@@ -230,7 +230,7 @@
     {
       "n": 17,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 927,
+      "line": 941,
       "lang": "text",
       "sha256": "788cb4148c2fe7cb6421aef30314f795c2c1b2b1603fb98b2b30c7efd2f864c7",
       "run": "skip",
@@ -239,10 +239,10 @@
     {
       "n": 18,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 944,
+      "line": 958,
       "lang": "bash",
-      "sha256": "bb1bbae2fc899e7305cbb19713bf2f8f9e72022937758e43034cca0878adc415",
-      "statements": 5,
+      "sha256": "0895536f5f2a9f7128cc12781e05bce6170bd8f49bfb116f33284dc19339edb7",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "parsed OK",
@@ -257,7 +257,7 @@
     {
       "n": 19,
       "heading": "Task 5: Judge a sudo Rule",
-      "line": 961,
+      "line": 976,
       "lang": "bash",
       "sha256": "3cca6ec7a0fa692417fb0886a3c0f0a0b4954ab025feaf07eb4917c1959f4a94",
       "statements": 5,
@@ -278,9 +278,9 @@
     {
       "n": 20,
       "heading": "Task 6: Test a Login Lock",
-      "line": 982,
+      "line": 997,
       "lang": "bash",
-      "sha256": "d02efe90d90dc15f3bd2eab06d2ccf2c0d69e629b48a89dfc6708f32e90826ea",
+      "sha256": "ef51bf323989a732832995227b3407eccdcbc3077f87fc41b7aeb6e0cbe711cf",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -291,7 +291,7 @@
     {
       "n": 21,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1026,
+      "line": 1041,
       "lang": "bash",
       "sha256": "b220677cffae8a327978a23b765875a98d225e0e5ba7271218de7761ee99fb18",
       "statements": 6,
@@ -305,16 +305,16 @@
     {
       "n": 22,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1037,
+      "line": 1052,
       "lang": "bash",
-      "sha256": "d64706e3c2ede3ebfef84f3869845fae43696854bb870452935d4ac612b13c43",
+      "sha256": "45bef9797eb375312d9c72997439cf58cf44eb0f1ddb9782cc8ae243b256bab2",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 23,
       "heading": "Task 6: Test a Login Lock",
-      "line": 1055,
+      "line": 1070,
       "lang": "bash",
       "sha256": "cf8c0bbf7cab1f0989421eda18928b18a54992bda482235ed18c4eba6a8bec42",
       "statements": 9,
@@ -330,9 +330,9 @@
     {
       "n": 24,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1078,
+      "line": 1093,
       "lang": "bash",
-      "sha256": "85086d29d6893dd24f7bb22a9ee5476d890c435d88820391b29a0f679d16bc15",
+      "sha256": "722ca6d326e15e00cd30b30d5b996c8444924f6301b5e10352c8cd9cd41f161f",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -346,9 +346,9 @@
     {
       "n": 25,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1091,
+      "line": 1106,
       "lang": "bash",
-      "sha256": "3f1d2bdfb65da174a067c62152b252d0c15662908e69826acc3b413d3fb6983b",
+      "sha256": "577e762b46f3658828a745483d841af6024973313a6582772e7922005832be4d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -363,9 +363,9 @@
     {
       "n": 26,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1152,
+      "line": 1167,
       "lang": "bash",
-      "sha256": "a758dc6b479c425401b0d24eebcef77c3e4dec9668a468fa8fae27d3e14853be",
+      "sha256": "973c6d9f33f444c6d410c1a194dca3677823e4fc63b5926306f749f33bcc5b52",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -375,7 +375,7 @@
     {
       "n": 27,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1190,
+      "line": 1205,
       "lang": "bash",
       "sha256": "70a1ea6ea590ea615660e64f585bc376b4f1a5c5573bc3ee999810211d10724c",
       "statements": 2,
@@ -391,9 +391,9 @@
     {
       "n": 28,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1199,
+      "line": 1214,
       "lang": "bash",
-      "sha256": "81b27bf8e868568c120b6c0e0184504e9e37302208a38c623f5954b8ef58c3c8",
+      "sha256": "69b780b21e11204ba2f8f53f7902dfde76a956a78ccdd7f99155e68e85efdb20",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -405,10 +405,10 @@
     {
       "n": 29,
       "heading": "Clean Up",
-      "line": 1211,
+      "line": 1226,
       "lang": "bash",
-      "sha256": "d4f6d55d336a1889325b560d6866837a0878549ffceba8e2caceb57cd92513c6",
-      "statements": 2,
+      "sha256": "e96cb4fecadf1fceb2e16bb14e4cd1d588af4463da11c38805d4e90e6afd75ad",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "clean-up complete"
@@ -416,7 +416,7 @@
       "verify": [
         "test -z \"$(getent passwd kdamy kdben kdsvc kdeve; getent group kdteam kdreports kdamy kdben kdsvc kdeve; sudo ls -d /srv/kd-lab /srv/kd-lab.created /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam 2>/dev/null; systemctl list-units --all --plain --no-legend kd-report.service)\"",
         "sudo sh -c 'sha256sum /etc/pam.d/* /etc/sudoers /etc/sudoers.d/*' | diff \"$__lp_out/login-files.before\" -",
-        ". \"$__lp_out/b29s2.sh\" | grep \"nothing to clean\"",
+        ". \"$__lp_out/b29s3.sh\" | grep \"nothing to clean\"",
         "for n in $(seq 2 23); do ( for f in \"$__lp_out\"/b${n}s?.sh; do if [ -e \"$f\" ]; then . \"$f\"; fi; done ) < /dev/null; done; sudo ls -d /srv/kd-lab /etc/sudoers.d/kd-lab /etc/pam.d/kd-pam && exit 1; test -z \"$(kd_in_use)\""
       ]
     }
