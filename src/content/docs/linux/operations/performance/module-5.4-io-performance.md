@@ -305,6 +305,7 @@ The exact cgroup paths differ between cgroup v1, cgroup v2, Docker, containerd, 
 
 ```bash
 # Use the disk that backs the test container on your Docker lab host.
+(
 lsblk -d -o PATH,TYPE,SIZE
 read -r -p 'Lab disk path: ' disk
 if [ -b "$disk" ]; then
@@ -313,11 +314,11 @@ if [ -b "$disk" ]; then
       --device-write-bps "$disk:10mb" \
       --device-read-iops "$disk:1000" \
       --device-write-iops "$disk:1000" nginx) &&
-      docker stats --no-stream --format "{{.Name}}: BlockIO: {{.BlockIO}}" "$container"
+      [[ $container =~ ^[0-9a-f]{12,64}$ ]] || exit 1
+    trap 'docker stop -- "$container"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+    docker stats --no-stream --format "{{.Name}}: BlockIO: {{.BlockIO}}" "$container"
 fi
-
-# Clean up the demonstration container.
-if [ -n "${container:-}" ]; then docker stop "$container"; fi
+)
 ```
 
 I/O limits are useful when one workload must not starve another, but they can also hide the real capacity of the system. A team may see low host utilization and assume the storage class is oversized, while a tenant sees painful latency because the tenant is hitting a bytes-per-second throttle. The operational question is not only "How fast is the disk?" It is also "Which control group is allowed to use the disk, at what rate, and during which burst?"
@@ -440,20 +441,21 @@ Benchmarking belongs after the first diagnosis, not before it. A benchmark gives
 
 ```bash
 # Use a disk-backed directory. On Ubuntu 26.04, /tmp may be a tmpfs.
-io_lab=$(mktemp -d /var/tmp/io-lab.XXXXXX)
-findmnt -T "$io_lab" -o TARGET,FSTYPE
-dd if=/dev/zero of="$io_lab/testfile" bs=1M count=1024 conv=fdatasync
+(
+io_lab=$(mktemp -d /var/tmp/io-lab.XXXXXX) || exit 1
+case "$io_lab" in /var/tmp/io-lab.??????) [ -d "$io_lab" ] && [ ! -L "$io_lab" ] || exit 1 ;; *) exit 1 ;; esac
+trap 'rm -rf -- "$io_lab"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+findmnt -T "$io_lab" -o TARGET,FSTYPE &&
+dd if=/dev/zero of="$io_lab/testfile" bs=1M count=1024 conv=fdatasync &&
 
 # Test sequential read
-dd if="$io_lab/testfile" of=/dev/null bs=1M
+dd if="$io_lab/testfile" of=/dev/null bs=1M &&
 
 # Better tool: fio
 fio --name=randread --ioengine=libaio --direct=1 \
     --bs=4k --iodepth=32 --rw=randread \
     --size=1G --numjobs=1 --runtime=60 --filename="$io_lab/fiotest"
-
-# Clean up
-rm -r -- "$io_lab"
+)
 ```
 
 `fio --direct=1` is especially useful because it reduces page cache distortion for device-focused tests. That does not make direct I/O the only valid measurement; many real applications benefit from the page cache and should be measured with it. The point is to know which path you are measuring. If you benchmark cached reads and later size a cold recovery path from that result, the number will mislead you.
@@ -649,17 +651,18 @@ iostat -x 1 10
 
 ```bash
 # 1. Create test file (adjust size for your system)
-testfile=$(mktemp /var/tmp/iotest.XXXXXX)
-findmnt -T "$testfile" -o TARGET,FSTYPE
-dd if=/dev/zero of="$testfile" bs=1M count=500 2>&1
+(
+testfile=$(mktemp /var/tmp/iotest.XXXXXX) || exit 1
+case "$testfile" in /var/tmp/iotest.??????) [ -f "$testfile" ] && [ ! -L "$testfile" ] || exit 1 ;; *) exit 1 ;; esac
+trap 'rm -f -- "$testfile"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+findmnt -T "$testfile" -o TARGET,FSTYPE &&
+dd if=/dev/zero of="$testfile" bs=1M count=500 2>&1 &&
 
 # 2. Test read
-sync
-echo 3 | sudo tee /proc/sys/vm/drop_caches  # Clear cache
+sync &&
+echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null &&
 dd if="$testfile" of=/dev/null bs=1M 2>&1
-
-# 3. Clean up
-rm -- "$testfile"
+)
 ```
 
 <details>
@@ -723,16 +726,17 @@ Run a small container that writes repeatedly, watch container-level counters, an
 
 ```bash
 # 1. Run container generating I/O
-docker run -d --name io-test alpine sh -c "while true; do dd if=/dev/zero of=/tmp/test bs=1M count=10 2>/dev/null; sleep 1; done"
+(
+cid=$(docker run -d alpine sh -c "while true; do dd if=/dev/zero of=/tmp/test bs=1M count=10 2>/dev/null; sleep 1; done") &&
+  [[ $cid =~ ^[0-9a-f]{12,64}$ ]] || exit 1
+trap 'docker rm -f -- "$cid"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 
 # 2. Monitor container I/O
-docker stats --no-stream io-test
+docker stats --no-stream "$cid" &&
 
 # 3. Check from host
-sudo iotop -o
-
-# 4. Clean up
-docker rm -f io-test
+sudo iotop -o -b -n 3
+)
 ```
 
 <details>
