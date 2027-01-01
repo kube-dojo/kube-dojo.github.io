@@ -639,10 +639,9 @@ Try each task before you open the hint. Keep notes: for every statement about th
 
 ```bash
 sudo apt-get update && sudo apt-get install -y strace python3
-LAB=$(mktemp -d /tmp/kernel-lab.XXXXXX)
-chmod 755 "$LAB"
-cd "$LAB"
-echo "Lab directory: $LAB"
+if [ -n "${LAB:-}" ] && [ -d "$LAB" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+elif tmp=$(mktemp -d -p "${TMPDIR:-/tmp}" kernel-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp"; then LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
+else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB; false; fi
 ```
 
 Every run gets a new directory of its own, so the clean-up at the end cannot delete anything else. If you open a new terminal, set `LAB` to the printed path again and change into it. A new terminal also forgets the functions and variables of a task, so start that task again from its beginning. If you lose the terminal in Task 2 while `ip_vs` is loaded, reboot or go back to your snapshot first; otherwise you would record the changed state as the original one.
@@ -663,6 +662,7 @@ The kernel log of the current boot has all of this: `sudo journalctl -k -b`. The
 <summary>Solution</summary>
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 sudo journalctl -k -b -o short-monotonic --no-pager > boot.log
 grep -m 1 'Linux version' boot.log
 grep -m 1 -i 'command line:' boot.log
@@ -674,6 +674,7 @@ else
   echo "still booting after two minutes; it waits for:"
   systemctl list-jobs
 fi
+}
 ```
 
 This is the result on an Ubuntu 24.04 machine. Names and long lines are shortened:
@@ -769,12 +770,14 @@ Two programs read the same file. Users say that one of them wastes a lot of CPU 
 <summary>Setup: copy it without studying it, because it contains the fault</summary>
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 head -c 32768 /dev/zero > data.bin
 set -- $(shuf -e 1 4096)
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$1" > reader-a
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=%s status=none\n' "$LAB" "$2" > reader-b
 set --
 chmod 755 reader-a reader-b
+}
 ```
 </details>
 
@@ -799,8 +802,10 @@ done
 One program needs more than 32768 `read` calls: one for every byte, plus a few to start. The other needs only a few. Both deliver the same data. The fix is a larger buffer, not a faster CPU:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 printf '#!/bin/sh\nexec dd if=%s/data.bin of=/dev/null bs=64K status=none\n' "$LAB" > reader-fixed
 chmod 755 reader-fixed
+}
 ```
 
 The same pattern hides in real programs that read or write without buffering, or that ask for the metadata of thousands of files one by one.
@@ -824,6 +829,7 @@ Check `sysctl net.ipv4.ip_unprivileged_port_start` before starting. The port che
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 cat > service.py <<'EOF'
 #!/usr/bin/env python3
 import os
@@ -864,6 +870,7 @@ done
 chmod 755 service.py
 chmod 644 .role-* svc-*.conf
 chmod 600 data.db
+}
 ```
 </details>
 
@@ -895,6 +902,7 @@ Failed calls contain ` = -1 E`. A Python program makes many harmless failed call
 Collect the last failure of each service:
 
 ```bash
+cd -- "${LAB:?run Setup first}" &&
 for s in svc-a svc-b svc-c; do
   sudo -u nobody strace ./service.py $s 2> $s.trace
   echo "$s: $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1)"
@@ -914,6 +922,7 @@ Your order differs, but you find these three:
 These commands apply each repair to the service whose trace asks for it:
 
 ```bash
+cd -- "${LAB:?run Setup first}" &&
 for s in svc-a svc-b svc-c; do
   case $(grep ' = -1 E' $s.trace | grep -v ENOENT | tail -n 1) in
     bind*)   sed -i 's/^port=.*/port=18080/' $s.conf ;;
@@ -991,6 +1000,7 @@ Sections 5 and 6 name the three requirements: a minimum kernel version, the cgro
 <summary>Solution</summary>
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 cat > node-check.sh <<'EOF'
 #!/usr/bin/env bash
 fail=0
@@ -1009,6 +1019,7 @@ check "OverlayFS for this kernel" has_overlay
 exit "$fail"
 EOF
 chmod 755 node-check.sh
+}
 ```
 
 **host-b: does not pass.** `tmpfs` means cgroup v1, so the kubelet 1.35 does not start by default. Kernel 4.18 is also below the 5.13 that `nftables` mode needs. Next action: rebuild the host with a current distribution release. Setting `failCgroupV1: false` would remove only the first obstacle.
@@ -1036,7 +1047,8 @@ This removes the directory of this run and nothing else:
 
 ```bash
 cd ~
-rm -r -- "${LAB:?}"
+if [[ ( -n "${TMPDIR:-}" && "${LAB:+${LAB%/}}" == "${TMPDIR%/}"/kernel-lab.?????? ) || "${LAB:+${LAB%/}}" == /tmp/kernel-lab.?????? ]] && [[ "${LAB:+${LAB%/}}" != */kernel-lab.*/* ]]; then rm -rf --one-file-system -- "${LAB%/}"
+else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 
 Some things remain on the machine: the packages `strace` and `python3`, if they were not installed before, the modules that `ip_vs` brought along, and the images `alpine` and `ubuntu`, if you ran the Docker part. A reboot removes the modules. For a complete reset, go back to your snapshot or delete the virtual machine.

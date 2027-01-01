@@ -507,15 +507,15 @@ Install the tools and create a directory for this run:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y dnsmasq-base bind9-dnsutils
-LAB=$(mktemp -d /tmp/dns-lab.XXXXXX)
-chmod 755 "$LAB"
-cd "$LAB"
-echo "Lab directory: $LAB"
+if [ -n "${LAB:-}" ] && [ -d "$LAB" ]; then echo "LAB is already set: $LAB (run Clean Up first)" >&2; false
+elif tmp=$(mktemp -d -p "${TMPDIR:-/tmp}" dns-lab.XXXXXX) && chmod 755 "$tmp" && cd -- "$tmp"; then LAB=$tmp; unset tmp; echo "Lab directory: $LAB"
+else [ -z "${tmp:-}" ] || rmdir -- "$tmp" 2>/dev/null; unset tmp LAB; false; fi
 ```
 
 Now create the helpers. You do not have to understand every line, but read the comments:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 cat > lab.sh <<'EOF'
 # Helpers of the DNS lab. In a new terminal, load this file again.
 LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -572,6 +572,7 @@ asked() {
 }
 EOF
 . ./lab.sh
+}
 ```
 
 `as_host` is the trick of this lab. It starts a command in a [mount namespace](../../container-primitives/module-2.1-namespaces/) of its own and puts other files over the three in `/etc`. The command believes that it runs on another machine. Your own files never change.
@@ -579,6 +580,7 @@ EOF
 Start the DNS server on an address of its own:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && : "${ID:?run Setup first}" &&
 if ip -oneline address | grep -q ' 192\.0\.2\.53/'; then
   echo "192.0.2.53 is in use, probably by an earlier run. Clean that run up first."
 else
@@ -633,6 +635,7 @@ If it does not appear, look at the `SERVER` line of `dig ip6-allnodes`. If that 
 Create two machines. `vm` is a server of the company. `pod` has the resolver file of a Pod in the namespace `shop`:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 mkdir -p vm pod
 for h in vm pod; do
   echo '127.0.0.1 localhost' > $h/hosts
@@ -647,6 +650,7 @@ nameserver 192.0.2.53
 search shop.svc.cluster.local svc.cluster.local cluster.local
 options ndots:5
 EOF
+}
 ```
 
 **Goal, part 1:** Predict how many different names each lookup asks for. Then measure it with `asked as_host vm getent ahosts NAME`, and the same for `pod`:
@@ -677,6 +681,7 @@ asked as_host pod getent ahosts payments
 The numbers are 1, 4, 1 and 1. On `pod`, the external name has two dots, which is fewer than five. So three names with the search domains fail before the right one. `payments` is cheap, because the first search domain already fits. You see most names twice: `A` asks for IPv4 and `AAAA` for IPv6. A machine without any IPv6 address asks only for `A`.
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 mkdir -p tuned
 cp pod/* tuned/
 sed -i 's/ndots:5/ndots:2/' tuned/resolv.conf
@@ -684,6 +689,7 @@ asked as_host tuned getent ahosts api.partner.example
 asked as_host tuned getent ahosts payments.shop
 asked as_host pod getent ahosts payments.shop.svc
 asked as_host tuned getent ahosts payments.shop.svc
+}
 ```
 
 `payments.shop.svc` needs three names with `ndots:5` and four with `ndots:2`, because the name as it is comes first and fails. The setting does not remove work, it moves it. It is a good choice only if you know which names the programs use.
@@ -705,11 +711,13 @@ If a line has no address, look at `cat tuned/resolv.conf`. A missing `search` li
 Your own machine must reach the company's names. Tell `systemd-resolved` that questions for `corp.example`, and only those, go to the lab server:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && : "${ID:?run Setup first}" && {
 dns_server main 192.0.2.53 203.0.113.10
 sudo resolvectl revert "dnslab-$ID"
 sudo resolvectl dns "dnslab-$ID" 192.0.2.53
 sudo resolvectl domain "dnslab-$ID" '~corp.example'
 getent ahostsv4 db.corp.example
+}
 ```
 
 The first two lines matter only when you repeat the task: they put it back to its start. You see the current address, `203.0.113.10`. Now the database moves, and the DNS administrator publishes the new address:
@@ -764,6 +772,7 @@ This task needs [Docker](https://docs.docker.com/engine/install/ubuntu/), [`kind
 The cluster gets a name and a configuration file of its own, so it does not touch another cluster of yours:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && : "${ID:?run Setup first}" && {
 export KUBECONFIG="$LAB/kubeconfig"
 kind create cluster --name "dnslab-${ID,,}" --wait 120s
 kubectl create namespace shop
@@ -771,6 +780,7 @@ kubectl -n shop wait --for=create serviceaccount/default --timeout=60s
 kubectl -n shop create service clusterip payments --tcp=80:80
 kubectl -n shop run probe --image=registry.k8s.io/e2e-test-images/agnhost:2.39
 kubectl -n shop wait --for=condition=Ready pod/probe --timeout=120s
+}
 ```
 
 **Goal:** First show the healthy path: the resolver file of the Pod, the Service behind its `nameserver`, the Pods behind that Service, and a lookup of `payments`. Then switch CoreDNS off with the command below, and predict before you look: which of these four still look healthy?
@@ -822,6 +832,7 @@ done
 If the line does not appear, look at the CoreDNS Pods with `kubectl -n kube-system get pods -l k8s-app=kube-dns`. Then remove the cluster:
 
 ```bash
+cd -- "${LAB:?run Setup first}" && : "${ID:?run Setup first}" &&
 kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "$LAB/kubeconfig"
 unset KUBECONFIG
 ```
@@ -834,6 +845,7 @@ Four application servers use the short name `db`. Each one gives up after two se
 <summary>Setup: copy it without studying it, because it contains the faults</summary>
 
 ```bash
+cd -- "${LAB:?run Setup first}" && {
 . ./lab.sh
 dns_server main 192.0.2.53 203.0.113.11
 dns_server second 192.0.2.54 203.0.113.11
@@ -860,6 +872,7 @@ app() {
   else
     echo "$1: no connection to the database"
   fi
+}
 }
 ```
 </details>
@@ -890,6 +903,7 @@ Compare the two addresses. Both right, but slow: look at the servers in the orde
 Collect the three facts for every server:
 
 ```bash
+cd -- "${LAB:?run Setup first}" &&
 for h in app-a app-b app-c app-d; do
   start=$SECONDS
   lib=$(as_host $h getent ahostsv4 db | awk 'NR == 1 { print $1 }')
@@ -914,6 +928,7 @@ The third server shows why "does it resolve?" is a weak test. The name resolves,
 These commands apply each repair to the server whose evidence asks for it:
 
 ```bash
+cd -- "${LAB:?run Setup first}" &&
 for h in app-a app-b app-c app-d; do
   read -r lib dns took < $h/evidence
   if [ "$lib" = "203.0.113.10" ]; then
@@ -990,12 +1005,14 @@ This removes the cluster of Task 4 if it still exists, stops the DNS servers of 
 
 ```bash
 cd ~
+if [[ ( -n "${TMPDIR:-}" && "${LAB:+${LAB%/}}" == "${TMPDIR%/}"/dns-lab.?????? ) || "${LAB:+${LAB%/}}" == /tmp/dns-lab.?????? ]] && [[ "${LAB:+${LAB%/}}" != */dns-lab.*/* ]]; then
 LAB=${LAB%/}
 ID=${LAB##*.}
 if command -v kind > /dev/null; then kind delete cluster --name "dnslab-${ID,,}" --kubeconfig "${LAB:?}/kubeconfig"; fi
 sudo systemctl stop "dnslab-$ID-*.service"
 if [ -e "/sys/class/net/dnslab-$ID" ]; then sudo ip link delete "dnslab-$ID"; fi
-rm -rf -- "${LAB:?}"
+rm -rf --one-file-system -- "$LAB"
+else echo "LAB is not set to a lab directory; nothing was removed"; fi
 ```
 
 You can run it again if it was interrupted. In a new terminal, first set `LAB` to the printed path. If you stopped in the middle of Task 4, also run `unset KUBECONFIG` in the terminal of that task.

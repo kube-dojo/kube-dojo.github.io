@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.1-kernel-architecture.md",
-  "page_sha256": "25527cddc28447a1b41424f62ad6568890bd90963e22fbcdf3de51e69bb363a8",
+  "page_sha256": "351c5b387dac88eeb609783519682e1ac4eb289ae9237bdb52647f902ccf1ca7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 300,
   "blocks": [
@@ -10,8 +10,8 @@
       "heading": "",
       "line": 641,
       "lang": "bash",
-      "sha256": "d1999e09a3043ca3d27e45fee769c10877c073e8171016bed59de7aaf0a55d29",
-      "statements": 5,
+      "sha256": "9ae58247862c020b826a2af343c60d72ca698f82a575c97d79b7a6311f3baa41",
+      "statements": 2,
       "run": "required",
       "expect_output": [
         "Lab directory: /tmp/kernel-lab."
@@ -26,10 +26,10 @@
     {
       "n": 2,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 666,
+      "line": 665,
       "lang": "bash",
-      "sha256": "05e1373afa5d56e9a7e4662a2fc4189707648f425b292017c4600db7171de830",
-      "statements": 6,
+      "sha256": "098053ea2a72dfa58efe0405b4aca298d8bcfefd55f0c55afe3138ae1e86a1e4",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Linux version ",
@@ -42,7 +42,7 @@
     {
       "n": 3,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 682,
+      "line": 683,
       "lang": "text",
       "sha256": "5f299e33dd4f2491d405b06d25d45e4520036a4a4cc460025d3767f13a6613df",
       "run": "skip",
@@ -51,7 +51,7 @@
     {
       "n": 4,
       "heading": "Task 1: Reconstruct the Boot",
-      "line": 698,
+      "line": 699,
       "lang": "bash",
       "sha256": "3356bd12d45970ad5bf4523a0b3e47746abcf7f251372b8b2a89fbf08d9d5677",
       "statements": 2,
@@ -64,7 +64,7 @@
     {
       "n": 5,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 718,
+      "line": 719,
       "lang": "bash",
       "sha256": "9aa8749955a16bb58fd1ae4cd981ac7ef2d356596bbe756005a71e439b9bb463",
       "statements": 2,
@@ -80,7 +80,7 @@
     {
       "n": 6,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 737,
+      "line": 738,
       "lang": "bash",
       "sha256": "8589d0840c94d91fce75933d5120c4f5e3d9ec7d14a87bb21d025eca6407b6f3",
       "statements": 5,
@@ -96,7 +96,7 @@
     {
       "n": 7,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 747,
+      "line": 748,
       "lang": "text",
       "sha256": "86897d6cfb19dd8484f76be53ef6ba878f549ddff4020cccbda193be16d3432a",
       "run": "skip",
@@ -105,7 +105,7 @@
     {
       "n": 8,
       "heading": "Task 2: What Can This Kernel Provide?",
-      "line": 758,
+      "line": 759,
       "lang": "bash",
       "sha256": "8a76d5e5be84debfa1dd7337824af9245b54115b7db1548c176934662f18587b",
       "statements": 2,
@@ -123,10 +123,10 @@
     {
       "n": 9,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 772,
+      "line": 773,
       "lang": "bash",
-      "sha256": "49507fb2aaa081e2cd98fea5bec36204b909033e8e81510c3424439ae492b8b1",
-      "statements": 6,
+      "sha256": "f9ceab6c21f4dfdcc823ef43d8337df0a6e2f6a650f6c8911210fef1f960eb2c",
+      "statements": 1,
       "run": "required",
       "verify": [
         "test \"$(stat -c %s data.bin)\" = 32768",
@@ -136,7 +136,7 @@
     {
       "n": 10,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 793,
+      "line": 796,
       "lang": "bash",
       "sha256": "e7839a3c2f9c5a15e5f3e4e5661a0b3309a93ef38277c896e9df58c1d32a5ece",
       "statements": 1,
@@ -148,10 +148,10 @@
     {
       "n": 11,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 802,
+      "line": 805,
       "lang": "bash",
-      "sha256": "d9b108a60cb95e2728722965153779c6a0f6015975ee38a854248c20a2862862",
-      "statements": 2,
+      "sha256": "c014d112536778ddf45f3feff1680f1cb11e22aabfbbfe988320937fa7b69a07",
+      "statements": 1,
       "run": "required",
       "verify": [
         "./reader-fixed"
@@ -160,7 +160,7 @@
     {
       "n": 12,
       "heading": "Task 3: Same Result, Different Cost",
-      "line": 812,
+      "line": 817,
       "lang": "bash",
       "sha256": "4540f87740e350744729356dc2ffe72198100c41d95cc8e63f2a2dff54422f3f",
       "statements": 1,
@@ -172,10 +172,10 @@
     {
       "n": 13,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 827,
+      "line": 832,
       "lang": "bash",
-      "sha256": "9ce9e1a083f99effba330777429a187fbc0600222893701e318ca7b9f6f91029",
-      "statements": 7,
+      "sha256": "12cd5dda55577ba7e4b91cf9dec7bee8bd4961cd7f406d6e9050a9bc85f6b93c",
+      "statements": 1,
       "run": "required",
       "verify": [
         "for s in svc-a svc-b svc-c; do ! sudo -u nobody ./service.py $s || exit 1; done"
@@ -184,7 +184,7 @@
     {
       "n": 14,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 873,
+      "line": 880,
       "lang": "bash",
       "sha256": "7eeedf4c01f55e24c38472c2bcd1849e3cb8488e328f6fe2f9c9a4c13b3da30f",
       "statements": 1,
@@ -198,9 +198,9 @@
     {
       "n": 15,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 898,
+      "line": 905,
       "lang": "bash",
-      "sha256": "b71d2ea2f8d7df96a91cc6fd791cbb43816256f9a4fe8aea8155925a456ae63a",
+      "sha256": "f5c76a08061a37539bdb26bc97e4794847c44c16af5cb8f7a3ee665f8a85795a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -217,16 +217,16 @@
     {
       "n": 16,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 917,
+      "line": 925,
       "lang": "bash",
-      "sha256": "04f6a81dbe52d595fc18461388cc78d6494c79a3e5b187f79e918db80c12d15b",
+      "sha256": "55fd57274ed2cd6b6d1ad419686e776ec14038b7edfe693b9d711fe6252e49e0",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 17,
       "heading": "Task 4: Three Services That Do Not Start",
-      "line": 930,
+      "line": 939,
       "lang": "bash",
       "sha256": "a7f4e5beb66ed4465be467756b927958b0d54e900a958c82c36a2dcaa04515e4",
       "statements": 1,
@@ -240,7 +240,7 @@
     {
       "n": 18,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 949,
+      "line": 958,
       "lang": "bash",
       "sha256": "4a21ce5083f43fa97ec1cb62246d72752594f6950db44180f8ba8e752afa239e",
       "statements": 2,
@@ -256,7 +256,7 @@
     {
       "n": 19,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 956,
+      "line": 965,
       "lang": "bash",
       "sha256": "51d7d49cc509bfe34140b543d56d47c69a1cf55b6b2aafb25700702cb50fd721",
       "statements": 1,
@@ -273,7 +273,7 @@
     {
       "n": 20,
       "heading": "Task 5: What Belongs to a Container, and What to the Host?",
-      "line": 965,
+      "line": 974,
       "lang": "bash",
       "sha256": "8ac5332af4b4b8b564c3f034fe6f7a99ccbb55e14505532c31343636590a7bc0",
       "statements": 1,
@@ -285,7 +285,7 @@
     {
       "n": 21,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 973,
+      "line": 982,
       "lang": "text",
       "sha256": "57408cc79b9b486db16da001c0bee3cc5aa721991ab82864b031a17dae7f2568",
       "run": "skip",
@@ -294,16 +294,16 @@
     {
       "n": 22,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 994,
+      "line": 1003,
       "lang": "bash",
-      "sha256": "b1319e3e00d5fc8c240b5ba78b524bd3e9ebea8535f3052b1ecefcb36bf4e62b",
-      "statements": 2,
+      "sha256": "c04a41f8896b29aa3572c41e44fd09c0d03d5f9efd5d17de721ce83802c2d438",
+      "statements": 1,
       "run": "required"
     },
     {
       "n": 23,
       "heading": "Task 6: Decide Which Hosts May Join",
-      "line": 1026,
+      "line": 1037,
       "lang": "bash",
       "sha256": "7101ede9cbe8605b3077e38f87af881feb5e427d0d912fe4d5d83c9ff84e7f97",
       "statements": 1,
@@ -318,9 +318,9 @@
     {
       "n": 24,
       "heading": "Clean Up",
-      "line": 1038,
+      "line": 1049,
       "lang": "bash",
-      "sha256": "551817a8a5fbcb1a4fc6845f6f14b5b391a230444e9dc98de495be4c7a4c7b33",
+      "sha256": "35dee7bc782e07d1d5c9200ec3396d6c6745b2a8a424c264292c2a128cc8bb2d",
       "statements": 2,
       "run": "required",
       "verify": [
