@@ -253,7 +253,7 @@ kubectl describe database my-database
 kubectl get database my-database -o yaml
 
 # Delete a CR
-kubectl delete database my-database
+# kubectl delete database my-database
 ```
 
 Найпоширеніша помилка виявлення — це сплутування імені CRD з іменем ресурсу. `databases.example.com` — це ім'я об'єкта CRD, тоді як `databases`, `database` та, можливо, `db` — це імена для кінцевої точки кастомного ресурсу. Якщо `kubectl get database` не спрацьовує, не вгадуйте множину; виконайте `kubectl api-resources | grep example.com` або дослідіть `spec.names` у CRD.
@@ -266,9 +266,9 @@ kubectl get crd
 kubectl describe crd NAME
 
 # Work with custom resources
-kubectl get <resource>
-kubectl describe <resource> NAME
-kubectl delete <resource> NAME
+kubectl get RESOURCE
+kubectl describe RESOURCE NAME
+# kubectl delete RESOURCE NAME
 
 # Get API resources (includes CRDs)
 kubectl api-resources | grep example.com
@@ -420,10 +420,27 @@ RBAC — це теж частина узгодження. Контролер м�
 
 Цей практичний приклад зберігає CRD `Website` з оригінального модуля, бо він достатньо малий, щоб дослідити його за один раз. Сенс не в тому, щоб побудувати оператор для вебсайтів; контролера в цій вправі немає. Сенс у тому, щоб побачити, як API-сервер приймає новий тип ресурсу, зберігає кастомні ресурси, розкриває ресурс через виявлення, підтримує `kubectl explain` та забезпечує дотримання межі між збереженим наміром та автоматизованою дією.
 
+Для вправи візьміть одноразовий навчальний кластер, де працюєте лише ви. Виконуйте всі команди в одному терміналі Bash. Задайте в `KUBECONFIG` абсолютний шлях до одного файлу для цього кластера (`export KUBECONFIG=...`). Не змінюйте контекст і простір імен (`default`). Після помилки або переривання зупиніться. Для повторної спроби візьміть новий кластер.
+
+```bash
+ck46() {
+  [[ ${KUBECONFIG:-} == /* && $KUBECONFIG != *:* && -s $KUBECONFIG ]] || { echo "Check KUBECONFIG" >&2; return 1; }
+  command kubectl --kubeconfig "$KUBECONFIG" --namespace default "$@"
+}
+create46() {
+  local id
+  id=$(ck46 create -f - -o jsonpath='{.metadata.uid}') && [[ -n $id ]] && printf %s "$id"
+}
+delete46() {
+  [[ -n ${2:-} ]] && ck46 delete --raw "$1" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$2"'"}}'
+}
+```
+
 Спершу створіть CRD та зачекайте, доки кінцева точка API не буде встановлена. Команда очікування не є декоративною. Без неї швидкий термінал може подати перший кастомний ресурс, перш ніж виявлення наздожене, видаючи заплутану помилку "no matches for kind", навіть якщо CRD щойно успішно застосовано.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+site_ready= blog_uid= shop_uid=
+site_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -455,14 +472,16 @@ spec:
 EOF
 
 # Verify CRD created and API endpoint is established
-kubectl wait --for condition=established --timeout=60s crd/websites.example.com
-kubectl get crd websites.example.com
+) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com &&
+  ck46 get crd websites.example.com && site_ready=$site_uid
 ```
 
 Тепер створіть два кастомні ресурси. Вони будуть збережені API-сервером, бо CRD існує, а поля `spec` відповідають типам схеми. Жодного Деплойменту, Сервісу чи Інгресу не з'явиться, бо цей приклад навмисно не має контролера, що спостерігає за об'єктами `Website`. Ця відсутність корисна: вона змушує вас побачити, що CRD сам по собі робить, а чого — ні.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+blog_uid= shop_uid=
+if [[ -n ${site_ready:-} ]] && current=$(ck46 get crd websites.example.com -o jsonpath='{.metadata.uid}') && [[ $current == "$site_ready" ]]; then
+  blog_uid=$(create46 <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -470,7 +489,8 @@ metadata:
 spec:
   domain: blog.example.com
   replicas: 3
----
+EOF
+  ) && [[ -n $blog_uid ]] && shop_uid=$(create46 <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -479,6 +499,8 @@ spec:
   domain: shop.example.com
   replicas: 5
 EOF
+  )
+fi
 
 # List using different names
 kubectl get websites
@@ -497,7 +519,8 @@ kubectl get ws my-blog -o yaml
 
 # Edit (using patch for non-interactive automation)
 # Rationale: CRDs do not support strategic merge patch (the default), so we must explicitly use --type=merge
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
+[[ -n ${blog_uid:-} && -n ${shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge \
+  -p '{"metadata":{"uid":"'"$blog_uid"'"},"spec":{"replicas":2}}'
 ```
 
 Нарешті, підтвердьте виявлення та видимість схеми. `kubectl api-resources` показує групу нового ресурсу, ознаку належності до простору імен, kind та короткі імена. Найбезпечніша звичка виявлення — зачекати, доки CRD стане встановленим, а потім повторювати `kubectl explain`, доки виявлення не зможе розв'язати кастомний ресурс. `kubectl explain` читає опубліковану схему й допомагає вам навігувати полями кастомного об'єкта, не залишаючи термінал.
@@ -507,15 +530,16 @@ kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
 kubectl api-resources | grep example.com
 
 # Use explain
-until kubectl explain website >/dev/null 2>&1; do sleep 1; done
 kubectl explain website
 ```
 
-Приберіть кастомні ресурси перед видаленням CRD. Цей порядок віддзеркалює безпечну операційну практику: спершу видаліть екземпляри, перевірте, що залишилося, і лише потім видаліть визначення API, коли ви свідомо виводите цей тип ресурсу з експлуатації.
+Видаліть лише два об'єкти `Website`. Сервер перевіряє UID кожного об'єкта, отриманий під час створення. Інший об'єкт із тим самим іменем отримує інший UID. Перевірте, що список порожній, а CRD залишився.
 
 ```bash
-kubectl delete website my-blog my-shop
-kubectl delete crd websites.example.com
+if [[ -n ${blog_uid:-} ]]; then delete46 /apis/example.com/v1/namespaces/default/websites/my-blog "$blog_uid" && blog_uid=; fi &&
+if [[ -n ${shop_uid:-} ]]; then delete46 /apis/example.com/v1/namespaces/default/websites/my-shop "$shop_uid" && shop_uid=; fi &&
+ck46 get websites.example.com &&
+ck46 get crd websites.example.com
 ```
 
 Приклад завершується на прибиранні, бо він довів повну поведінку API: визначення, встановлення, створення кастомного ресурсу, перелік через множину та короткі імена, опис, отримання YAML, merge-патч, виявлення, пояснення та видалення. Реальний оператор додав би узгодження після того, як кастомні ресурси існують, але механіка API та сама.
@@ -652,7 +676,7 @@ CRD — це визначення API для кожного кастомного
 
 ## Практична вправа
 
-У цій лабораторній роботі ви створите CRD, створите кастомні ресурси, дослідите вивід виявлення, оновите кастомний ресурс патчем та перевірите схемну валідацію. Команди розраховані на одноразове середовище Kubernetes, як-от пов'язаний сценарій Killercoda, бо кроки прибирання видаляють кастомні визначення API після кожної вправи. Читайте кожен розв'язок лише після того, як ви спробували завдання чи передбачили вивід.
+Для цієї вправи візьміть окремий навчальний кластер і виконайте блок із функціями `ck46`, `create46`, `delete46` з прикладу `Website`. Після видалення CRD зникають усі об'єкти цього типу в усіх просторах імен.
 
 ### Підготовка
 
@@ -660,7 +684,7 @@ CRD — це визначення API для кожного кастомного
 
 ### Завдання 1: Створити та дослідити CRD Website
 
-- [ ] Застосуйте CRD `websites.example.com` та зачекайте, доки він не буде встановлений.
+- [ ] Створіть CRD `websites.example.com` та зачекайте, доки він не буде встановлений.
 - [ ] Підтвердьте, що `kubectl api-resources` перелічує `websites` у групі `example.com`.
 - [ ] Використайте `kubectl explain website.spec`, щоб дослідити опубліковану схему.
 
@@ -668,7 +692,8 @@ CRD — це визначення API для кожного кастомного
 <summary>Розв'язок</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+lab_ready=
+lab_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -699,10 +724,9 @@ spec:
     - ws
 EOF
 
-kubectl wait --for condition=established --timeout=60s crd/websites.example.com
-kubectl api-resources | grep example.com
-until kubectl explain website.spec >/dev/null 2>&1; do sleep 1; done
-kubectl explain website.spec
+) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com &&
+  ck46 api-resources --api-group=example.com &&
+  ck46 explain website.spec && lab_ready=$lab_uid
 ```
 </details>
 
@@ -716,7 +740,8 @@ kubectl explain website.spec
 <summary>Розв'язок</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+if [[ -n ${lab_ready:-} ]] && current=$(ck46 get crd websites.example.com -o jsonpath='{.metadata.uid}') && [[ $current == "$lab_ready" ]]; then
+  lab_blog_uid=$(create46 <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -724,7 +749,8 @@ metadata:
 spec:
   domain: blog.example.com
   replicas: 3
----
+EOF
+  ) && [[ -n $lab_blog_uid ]] && lab_shop_uid=$(create46 <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -733,12 +759,16 @@ spec:
   domain: shop.example.com
   replicas: 5
 EOF
+  ) && {
 
 kubectl get websites
 kubectl get website
 kubectl get ws
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
-kubectl get ws my-blog -o yaml
+[[ -n ${lab_blog_uid:-} && -n ${lab_shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge \
+  -p '{"metadata":{"uid":"'"$lab_blog_uid"'"},"spec":{"replicas":2}}'
+ck46 get ws my-blog -o yaml
+  }
+fi
 ```
 </details>
 
@@ -792,7 +822,7 @@ kubectl api-resources --api-group=example.com
 <summary>Розв'язок</summary>
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+drill_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -823,13 +853,15 @@ spec:
     - bk
 EOF
 
-kubectl get crd backups.drill.example.com
-kubectl delete crd backups.drill.example.com
+) && [[ -n $drill_uid ]] && {
+ck46 get crd backups.drill.example.com &&
+delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/backups.drill.example.com "$drill_uid"
+}
 ```
 
 ```bash
 # First create CRD
-cat << 'EOF' | kubectl apply -f -
+drill_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -857,10 +889,10 @@ spec:
 EOF
 
 # Verify CRD is established
-kubectl wait --for condition=established --timeout=60s crd/tasks.drill.example.com
+) && [[ -n $drill_uid ]] && ck46 wait --for condition=established --timeout=60s crd/tasks.drill.example.com && {
 
 # Create CR
-cat << 'EOF' | kubectl apply -f -
+task_uid=$(create46 <<'EOF'
 apiVersion: drill.example.com/v1
 kind: Task
 metadata:
@@ -870,18 +902,19 @@ spec:
 EOF
 
 # Query
-kubectl get tasks
-kubectl describe task important-task
-kubectl get task important-task -o yaml
+) && ck46 get tasks.drill.example.com &&
+ck46 describe task important-task &&
+ck46 get task important-task -o yaml &&
 
 # Cleanup
-kubectl delete task important-task
-kubectl delete crd tasks.drill.example.com
+delete46 /apis/drill.example.com/v1/namespaces/default/tasks/important-task "$task_uid" &&
+delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/tasks.drill.example.com "$drill_uid"
+}
 ```
 
 ```bash
 # Create a simple CRD
-cat << 'EOF' | kubectl apply -f -
+drill_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -911,16 +944,15 @@ spec:
 EOF
 
 # Verify CRD is established
-kubectl wait --for condition=established --timeout=60s crd/configs.drill.example.com
+) && [[ -n $drill_uid ]] && ck46 wait --for condition=established --timeout=60s crd/configs.drill.example.com && {
 
 # Use explain
-until kubectl explain config >/dev/null 2>&1; do sleep 1; done
-kubectl explain config
-until kubectl explain config.spec >/dev/null 2>&1; do sleep 1; done
-kubectl explain config.spec
+ck46 explain config &&
+ck46 explain config.spec &&
 
 # Cleanup
-kubectl delete crd configs.drill.example.com
+delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/configs.drill.example.com "$drill_uid"
+}
 ```
 </details>
 
@@ -935,7 +967,7 @@ kubectl delete crd configs.drill.example.com
 
 ```bash
 # 1. Create a CRD with validation
-cat << 'EOF' | kubectl apply -f -
+drill_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -966,10 +998,10 @@ spec:
 EOF
 
 # Verify CRD is established
-kubectl wait --for condition=established --timeout=60s crd/caches.drill.example.com
+) && [[ -n $drill_uid ]] && ck46 wait --for condition=established --timeout=60s crd/caches.drill.example.com && {
 
 # 2. Try to apply an invalid CR (memoryLimit is a string instead of an integer)
-cat << 'EOF' | kubectl apply -f -
+if validation=$(ck46 create --dry-run=server -f - 2>&1 <<'EOF'
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -978,11 +1010,12 @@ spec:
   memoryLimit: "64"
 EOF
 
-# Notice the validation error from the API server!
-# error: ValidationError(Cache.spec.memoryLimit): invalid type for drill.example.com/v1.Cache.spec.memoryLimit: got "string", expected "integer"
+); then echo 'Unexpected success'; false
+else printf '%s\n' "$validation"; [[ $validation == *memoryLimit*integer* ]]
+fi &&
 
 # 3. Fix the CR by providing a valid integer >= 128
-cat << 'EOF' | kubectl apply -f -
+cache_uid=$(create46 <<'EOF'
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata:
@@ -992,10 +1025,12 @@ spec:
 EOF
 
 # 4. Verify it was created successfully
-kubectl get cache good-cache
+) && ck46 get caches.drill.example.com good-cache &&
+delete46 /apis/drill.example.com/v1/namespaces/default/caches/good-cache "$cache_uid" &&
 
 # 5. Cleanup
-kubectl delete crd caches.drill.example.com
+delete46 /apis/apiextensions.k8s.io/v1/customresourcedefinitions/caches.drill.example.com "$drill_uid"
+}
 ```
 </details>
 
@@ -1015,6 +1050,7 @@ kubectl delete crd caches.drill.example.com
 
 ## Sources
 
+- [DeleteOptions.preconditions.uid](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go#L748-L752) · [kubectl delete --raw](https://github.com/kubernetes/kubernetes/blob/v1.35.0/staging/src/k8s.io/kubectl/pkg/rawhttp/raw.go#L45-L78) <!-- exam-version-literal: example 1.35 -->
 - https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/
 - https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/
 - https://kubernetes.io/docs/reference/kubernetes-api/extend-resources/custom-resource-definition-v1/

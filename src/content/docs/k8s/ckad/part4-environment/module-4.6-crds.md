@@ -312,7 +312,7 @@ kubectl describe database my-database
 kubectl get database my-database -o yaml
 
 # Delete a CR
-kubectl delete database my-database
+# kubectl delete database my-database
 ```
 
 The most common discovery mistake is mixing the CRD name with the resource name. `databases.example.com` is the CRD object name, while `databases`, `database`, and possibly `db` are names for the custom resource endpoint. If `kubectl get database` fails, do not guess the plural; run `kubectl api-resources --api-group=example.com` or inspect `spec.names` in the CRD.
@@ -327,7 +327,7 @@ kubectl describe crd NAME
 # Work with custom resources (RESOURCE is the plural, singular or short name)
 kubectl get RESOURCE
 kubectl describe RESOURCE NAME
-kubectl delete RESOURCE NAME
+# kubectl delete RESOURCE NAME
 
 # Get API resources of one group (includes CRD-backed types)
 kubectl api-resources --api-group=example.com
@@ -356,13 +356,13 @@ Nothing changes on the object. Use `--type=merge` for most custom resource edits
 
 ```bash
 # Default strategic merge patch: refused for a custom resource
-kubectl patch website my-blog -p '{"spec":{"replicas":4}}'
+# kubectl patch website my-blog -p '{"spec":{"replicas":4}}'
 
 # JSON merge patch: accepted
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
+# kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
 
 # JSON patch: one explicit operation
-kubectl patch website my-blog --type=json -p '[{"op":"replace","path":"/spec/replicas","value":3}]'
+# kubectl patch website my-blog --type=json -p '[{"op":"replace","path":"/spec/replicas","value":3}]'
 ```
 
 Remember the field-validation rule from the schema section: a merge patch that misspells a field is not refused but pruned, with a `Warning: unknown field` line, so read the object back after an important patch.
@@ -500,10 +500,27 @@ Exercise scenario: a teammate gives you a `KafkaTopic` manifest and says the ope
 
 This worked example uses a small `Website` CRD because it is small enough to inspect in one sitting. The point is not to build a website operator; there is no controller in this example. The point is to see the API server accept a new resource type, store custom resources, expose the resource through discovery, support `kubectl explain`, and enforce the boundary between stored intent and automated action. The hands-on exercise below runs the same steps, with checks, on a disposable cluster.
 
+Use one Bash session and a fresh disposable cluster that only you use. Export `KUBECONFIG` with the absolute path to its single kubeconfig file. Use the `default` namespace and keep the context fixed. Stop on any error or interruption and use a fresh cluster for another run. The later kind lab has its own setup.
+
+```bash
+ck46() {
+  [[ ${KUBECONFIG:-} == /* && $KUBECONFIG != *:* && -s $KUBECONFIG ]] || { echo "Check KUBECONFIG" >&2; return 1; }
+  command kubectl --kubeconfig "$KUBECONFIG" --namespace default "$@"
+}
+create46() {
+  local id
+  id=$(ck46 create -f - -o jsonpath='{.metadata.uid}') && [[ -n $id ]] && printf %s "$id"
+}
+delete46() {
+  [[ -n ${2:-} ]] && ck46 delete --raw "$1" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$2"'"}}'
+}
+```
+
 First create the CRD and wait until the API endpoint is established. The wait command is not decorative. Without it, a fast terminal can submit the first custom resource before discovery lists the new type, producing a confusing "no matches for kind" error even though the CRD was just applied successfully.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+site_ready= blog_uid= shop_uid=
+site_uid=$(create46 <<'EOF'
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
@@ -535,14 +552,16 @@ spec:
 EOF
 
 # Verify CRD created and API endpoint is established
-kubectl wait --for=condition=Established --timeout=60s crd/websites.example.com
-kubectl get crd websites.example.com
+) && ck46 wait --for=condition=Established --timeout=60s crd/websites.example.com &&
+  ck46 get crd websites.example.com && site_ready=$site_uid
 ```
 
 Now create two custom resources. They will be stored by the API server because the CRD exists and the `spec` fields match the schema types. No Deployment, Service, or Ingress appears, because this example deliberately has no controller watching `Website` objects. That absence is useful: it forces you to see what a CRD alone does and does not do.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+blog_uid= shop_uid=
+if [[ -n ${site_ready:-} ]] && current=$(ck46 get crd websites.example.com -o jsonpath='{.metadata.uid}') && [[ $current == "$site_ready" ]]; then
+  blog_uid=$(create46 <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -550,7 +569,8 @@ metadata:
 spec:
   domain: blog.example.com
   replicas: 3
----
+EOF
+  ) && [[ -n $blog_uid ]] && shop_uid=$(create46 <<'EOF'
 apiVersion: example.com/v1
 kind: Website
 metadata:
@@ -559,6 +579,8 @@ spec:
   domain: shop.example.com
   replicas: 5
 EOF
+  )
+fi
 
 # List using different names
 kubectl get websites
@@ -576,7 +598,8 @@ kubectl describe website my-blog
 kubectl get ws my-blog -o yaml
 
 # Edit with a JSON merge patch (the default strategic merge patch is refused for custom resources)
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
+[[ -n ${blog_uid:-} && -n ${shop_uid:-} ]] && ck46 patch websites.example.com my-blog --type=merge \
+  -p '{"metadata":{"uid":"'"$blog_uid"'"},"spec":{"replicas":2}}'
 ```
 
 Finally, confirm discovery and schema visibility. `kubectl api-resources` shows the new resource group, namespaced status, kind, and short names, and it always asks the server, so it also refreshes `kubectl`'s discovery cache. `kubectl explain` reads the published schema and helps you navigate the custom object fields without leaving the terminal; if it cannot find the resource right after the CRD was created, repeat it once discovery lists `websites`.
@@ -589,11 +612,13 @@ kubectl api-resources --api-group=example.com
 kubectl explain websites.spec
 ```
 
-Clean up the custom resources before removing the CRD. This order mirrors safe operational practice: remove instances first, verify what remains, and only then remove the API definition when you are intentionally decommissioning that resource type.
+Remove just the two Website objects. Each delete sends the UID from its create response as a precondition. A replacement with the same name has a different UID, so the server refuses that delete. Check for an empty list and a CRD that still exists. Deleting the CRD would erase Websites in every namespace.
 
 ```bash
-kubectl delete website my-blog my-shop
-kubectl delete crd websites.example.com
+if [[ -n ${blog_uid:-} ]]; then delete46 /apis/example.com/v1/namespaces/default/websites/my-blog "$blog_uid" && blog_uid=; fi &&
+if [[ -n ${shop_uid:-} ]]; then delete46 /apis/example.com/v1/namespaces/default/websites/my-shop "$shop_uid" && shop_uid=; fi &&
+ck46 get websites.example.com &&
+ck46 get crd websites.example.com
 ```
 
 The example ends at the cleanup because it has proven the full API behavior: definition, establishment, custom resource creation, listing through plural and short names, description, YAML retrieval, merge patch, discovery, explanation, and deletion. A real operator would add reconciliation after the custom resources exist, but the API mechanics are the same.
@@ -764,6 +789,7 @@ The block defines three functions. `cdlab` runs `kubectl` with this run's kubeco
 
 ```bash
 cdlab() {
+  [[ ${CDLAB_READY:-} == true || $1 == version ]] || { echo 'Complete Setup first.' >&2; return 1; }
   command kubectl --kubeconfig "${CDLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "$CDLAB_DIR/cache" --request-timeout=30s \
     --context "kind-${CDLAB_CLUSTER:?run the Setup block first}" --namespace crd-lab "$@"
@@ -808,6 +834,7 @@ elif ! CDLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $C
   unset CDLAB_DOCKER_ID
   false
 else
+  CDLAB_READY=false
   CDLAB_DIR=$(mktemp -d /tmp/ckad-crdlab.XXXXXXXX) &&
     CDLAB_CLUSTER=ckad-crdlab-$(printf %s "${CDLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf '%s\n' "$CDLAB_DOCKER_ID" > "$CDLAB_DIR/docker-id" &&
@@ -818,13 +845,13 @@ else
     CDLAB_CREATED=true &&
     command kubectl --kubeconfig "$CDLAB_DIR/kubeconfig" --cache-dir "$CDLAB_DIR/cache" --request-timeout=30s \
       --context "kind-$CDLAB_CLUSTER" create namespace crd-lab &&
-    cdlab version
+    cdlab version && CDLAB_READY=true
 fi
 ```
 
 Continue only when the block printed the `CDLAB_DIR=...`, `CDLAB_CLUSTER=...` and `CDLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/crd-lab created` appeared, and `cdlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `kept_id=$(<"$CDLAB_DIR/docker-id"); rm -f "$CDLAB_DIR/docker-id" && rmdir "$CDLAB_DIR" && unset CDLAB_DIR CDLAB_CLUSTER CDLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CDLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CDLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CDLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$CDLAB_DIR/cache"; rm -f "$CDLAB_DIR/kubeconfig"; kept_id=$(<"$CDLAB_DIR/docker-id"); rm -f "$CDLAB_DIR/docker-id" && rmdir "$CDLAB_DIR" && unset CDLAB_DIR CDLAB_CLUSTER CDLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CDLAB_DIR/docker-id"; false; }`.
 
-`cdlab` refuses to run when `CDLAB_DIR` or `CDLAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `CDLAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+`cdlab` allows only the version check until Setup succeeds. After an interruption, a task prints `Complete Setup first.` and stops. In a new terminal the function is absent. Even if you paste its definition again, missing run variables cannot redirect it to your usual cluster.
 
 Every command this exercise expects the API server or `kubectl` to refuse runs through `cdlab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. Each task block chains its steps with `&&`, so a failed step stops the block with a non-zero status before any later check can run. An `UNEXPECTED:` line, or a block that stops early, means something was accepted, refused for another reason, or did not answer: stop and explain the difference before going on.
 
@@ -1201,7 +1228,7 @@ cdlab_cleanup() {
   fi
   rm -f -- "$CDLAB_DIR/docker-id" && rmdir -- "$CDLAB_DIR" || { printf '%s\n' "$recorded" > "$CDLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $cluster and $CDLAB_DIR."
-  unset CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches cdlab_tries
+  unset CDLAB_READY CDLAB_CREATED CDLAB_CLUSTER CDLAB_DIR CDLAB_DOCKER_ID cdlab_minor cdlab_cgroup cdlab_caches cdlab_tries
   unset -f cdlab cdlab_wait_discovery cdlab_must_fail
 }
 cdlab_cleanup
@@ -1219,6 +1246,7 @@ Before moving on, explain why the CRD's Established condition and client-side di
 
 Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source and says so. kind behaviour was checked against the kind v0.33.0 release notes, and third-party CRDs against each project's releases and CRD manifests, on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
 
+- [DeleteOptions.preconditions.uid](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/apis/meta/v1/types.go#L815-L819) · [kubectl delete --raw](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/rawhttp/raw.go#L45-L78) <!-- exam-version-literal: example 1.37 -->
 - [CKAD Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum_v1.37.pdf) — "Discover and use resources that extend Kubernetes (CRD, Operators)" under Application Environment, Configuration and Security. <!-- exam-version-literal: example 1.37 -->
 - [Custom Resources](https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/) — custom resources as API extensions, and custom resources without a controller as storage only.
 - [Extend the Kubernetes API with CustomResourceDefinitions](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/) — the `<plural>.<group>` name, the `Established` condition and discovery as the reliable readiness check, deletion of all instances with the CRD, the structural schema rules, pruning with `--validate=false` and `x-kubernetes-preserve-unknown-fields`, validation rules (stable since 1.29), validation ratcheting (stable since 1.33), defaulting, publishing the schema for `kubectl explain`, printer columns, field selectors (stable since 1.32), and categories. <!-- exam-version-literal: historical 1.29 1.32 1.33 -->
