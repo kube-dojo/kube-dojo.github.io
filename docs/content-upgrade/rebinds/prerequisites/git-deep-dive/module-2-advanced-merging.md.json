@@ -1,0 +1,73 @@
+{
+  "schema": "kubedojo.acceptance_rebind.v1",
+  "path": "prerequisites/git-deep-dive/module-2-advanced-merging.md",
+  "old": {
+    "page": "0966e9139bf805c644048388c05095afe8588637841c7ca2ae900592f5aa6883",
+    "seed": "637522f5b5c4e24cab67c724eda50d21db606eea954757c46d5d484474e35c36",
+    "ledger_row": "93f943640aeb276ea85c97b70ebfe95850fc0dadbea19d2a2e2a9d37df6d85cc"
+  },
+  "new": {
+    "page": "b1895e3904acbe4ec1d253279b4c63be95e0fe2d411a6bcc5720da9c614ddb4a",
+    "seed": "d76c5f05108d5ef719bf11037710f595b90116420193c9fd4ea79a10ecd443ae",
+    "ledger_row": "051d89c625cac2c6e8fcb375e5651227eaa20be918dfd7d83562fda23b66c658"
+  },
+  "review": {
+    "identity": "gpt-6.2-sol",
+    "family": "openai",
+    "reference": "dispatch:kd-l49-5207-read-rebind1 (nonce e2ffafa70457417780ef635a9819c672)",
+    "verdict": "APPROVE",
+    "receipt_sha256": "5b0f728e3e501a88775701816759f57e2b1e84ab1d601b5df3511f797dfb0a52"
+  },
+  "pending_deployment": {
+    "pull_request": 5207,
+    "lead": "KubeDojo stream driver for epic:13636",
+    "deadline": "2027-01-04T20:00:00Z",
+    "expect": [
+      "The directory this block needs is gone.",
+      "Before you run setup again, run cleanup in this terminal to remove the previous practice directory.",
+      "The commit runs only if every command before it succeeds:",
+      "Give each independent change its own branch, so that reviewers can assess it separately."
+    ],
+    "links": [
+      "changelog/",
+      "prerequisites/",
+      "prerequisites/git-deep-dive/",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#1-gitflow-release-and-development-branches",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#2-github-flow-branch-review-and-merge",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#3-trunk-based-development-frequent-integration",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#alternatives-to-a-merge-commit",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#branching-strategies--platform-configurations",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#cleanup",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#common-mistakes",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#conflict-resolution-in-infrastructure-as-code-multi-file-complexity",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#core-content",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#decision-framework",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#did-you-know",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#hands-on-exercise",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#merge-bases-strategies-and-gits-internal-engines",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#next-module",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#patterns--anti-patterns",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#platform-merge-methods",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#quiz",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#setup",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#sources",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#success-criteria",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#task-1-solution-fast-forward",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#task-2-solution-two-diverging-branches",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#task-3-solution-merge-and-diagnose",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#task-4-solution-resolve-validate-and-commit",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#task-5-solution-audit-the-merge-and-test-the-boundary",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#task-6-solution-octopus-failure-states",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#tasks",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#the-fast-forward-merge",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#the-geometry-of-integration-fast-forward-vs-three-way-merges",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#the-octopus-merge-taming-multiple-branches",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#the-resolution-process",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#the-three-way-merge",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#what-youll-be-able-to-do",
+      "prerequisites/git-deep-dive/module-2-advanced-merging/#why-this-module-matters",
+      "progress/",
+      "status/"
+    ]
+  }
+}
