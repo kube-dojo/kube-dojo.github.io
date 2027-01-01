@@ -11,6 +11,10 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
+:::caution[Use caution with commands]
+Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
+:::
+
 > **Complexity**: `[MEDIUM]` - The CKA curriculum asks you to use Helm to install cluster components.
 >
 > **Time to Complete**: The Part 1 index allocates 40–50 minutes to this module. The standalone kind exercise has no measured duration.
