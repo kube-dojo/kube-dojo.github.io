@@ -1,5 +1,5 @@
 {
-  "page_digest": "sha256:351583dd3113c41b7123f5cbf9f28661970197d985815d2227a196c0cf6e53d9",
+  "page_digest": "sha256:3f3d11ef6290fb4c37d0d1bf679209d2ac5315c00326ce5979111f6089481b61",
   "decisions": [
     {"line": 12, "reason": "Quote or separator line without text"},
     {"line": 14, "reason": "Quote or separator line without text"},
