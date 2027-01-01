@@ -5,10 +5,6 @@ slug: k8s/ckad/part4-environment/module-4.7-auth-and-admission
 sidebar:
   order: 7
 ---
-:::caution[Use caution with commands]
-Some commands on this page may delete resources or files you already have. We are fixing them. Until then, run the commands only in an environment you can afford to lose.
-:::
-
 
 > **Complexity**: `[MEDIUM]` - Core CKAD Domain 4 competency (25% exam weight)
 >
@@ -119,7 +115,7 @@ Notice the asymmetry across the three gates:
   - **`CONNECT` has its own branch:** Proxy/connect requests (`exec`, `attach`, `port-forward`, `proxy`) decode connect options, invoke applicable admission hooks (`Admit` / `Validate`), and then serve the connection directly—they do not pass through storage resource validation or write to etcd.
   - **`NamespaceLifecycle` runs in `Admit` (`*`):** Although `NamespaceLifecycle` only rejects requests rather than modifying objects, it implements `Admit` and therefore runs during the mutating admission phase.
 
-**Pause and predict:** A developer runs `kubectl get secrets -n payments` and gets a `403 Forbidden` error, while another developer runs `kubectl apply -f pod.yaml -n payments` and gets a `Forbidden` error mentioning `violates PodSecurity "restricted:v1.37"`. Both responses carry HTTP 403 in `kubectl`, yet one failed at Authorization and the other failed at Validating Admission. Why could a `ValidatingAdmissionPolicy` never have blocked the `kubectl get secrets` call?
+**Pause and predict:** A developer runs `kubectl get secrets -n payments` and gets a `403 Forbidden` error, while another developer runs `kubectl apply --dry-run=server -f pod.yaml -n payments` and gets a `Forbidden` error mentioning `violates PodSecurity "restricted:v1.37"`. Both responses carry HTTP 403 in `kubectl`, yet one failed at Authorization and the other failed at Validating Admission. Why could a `ValidatingAdmissionPolicy` never have blocked the `kubectl get secrets` call?
 
 <details>
 <summary>Prediction answer</summary>
@@ -220,33 +216,32 @@ roleRef:
 
 Notice a subtle detail about `resourceNames`: you cannot restrict top-level `create` or `deletecollection` requests by `resourceNames`, and `list` or `watch` requests match a `resourceNames` rule only when the request specifies that exact name via a `metadata.name` field selector. Granting `verbs: ["get"]` with `resourceNames: ["status-webhook-key"]` ensures the ServiceAccount can fetch only that single named Secret and cannot list other Secrets in the namespace.
 
-Also remember that **`roleRef` is immutable** on both `RoleBinding` and `ClusterRoleBinding`. If you bind the wrong `Role` or `ClusterRole` name, editing `roleRef` in place fails with a validation error; you must delete and recreate the binding (or use `kubectl replace --force -f ...`). That immutability is a security control so a user granted `update` on a binding's `subjects` list cannot swap its `roleRef` to a more privileged role.
+Also remember that **`roleRef` is immutable** on both `RoleBinding` and `ClusterRoleBinding`. If you bind the wrong `Role` or `ClusterRole` name, editing `roleRef` in place fails with a validation error; you must delete and recreate the binding. That immutability is a security control so a user granted `update` on a binding's `subjects` list cannot swap its `roleRef` to a more privileged role.
 
 ### Fast Imperative Commands and `kubectl auth can-i`
 
 Imperative commands with `--dry-run=client -o yaml` help reduce YAML typos before applying, and `kubectl auth can-i` verifies your RBAC rules directly against the API server without deploying a test Pod or scraping logs. When resources need different verb sets—such as `get`, `list`, `watch` on `pods` and `deployments.apps` versus `get` only on `pods/log`—split them into separate rules in YAML or separate Roles:
 
 ```bash
-# Generate a namespaced Role manifest (note resource.group syntax) and apply it
-kubectl create role pod-inspector -n payments \
+# Preview two Roles and two bindings. These commands only print YAML.
+kubectl create role pod-inspector --dry-run=client -o yaml -n payments \
   --verb=get,list,watch \
-  --resource=pods,deployments.apps \
-  --dry-run=client -o yaml > pod-inspector.yaml
-kubectl apply -f pod-inspector.yaml
+  --resource=pods,deployments.apps
 
 # Keep pods/log least-privilege (get only) in a separate Role
-kubectl create role pod-log-reader -n payments \
+kubectl create role pod-log-reader --dry-run=client -o yaml -n payments \
   --verb=get \
   --resource=pods/log
 
 # Bind both Roles (or --clusterrole=...) to a ServiceAccount (<namespace>:<name>)
-kubectl create rolebinding pod-inspector-binding -n payments \
+kubectl create rolebinding pod-inspector-binding --dry-run=client -o yaml -n payments \
   --role=pod-inspector \
   --serviceaccount=payments:status-checker
-kubectl create rolebinding pod-log-reader-binding -n payments \
+kubectl create rolebinding pod-log-reader-binding --dry-run=client -o yaml -n payments \
   --role=pod-log-reader \
   --serviceaccount=payments:status-checker
 
+# The checks below query live permissions. Expected answers assume only the grants shown above are in place.
 # Inspect the impersonated username and resolved groups populated by kube-apiserver
 kubectl auth whoami --as=system:serviceaccount:payments:status-checker
 
@@ -285,7 +280,7 @@ Always run targeted **positive checks** (confirming each intended verb returns `
   - **Traditional (`impersonate` verb):** When you pass `--as=system:serviceaccount:<namespace>:<name>` **without** `--as-group`, `kube-apiserver` automatically populates the ServiceAccount's fixed groups (`system:serviceaccounts`, `system:serviceaccounts:<namespace>`) and appends `system:authenticated`. Passing explicit `--as-group=...` replaces those default ServiceAccount groups (or supplies custom groups for a normal user, where omitting `--as-group` includes only `system:authenticated`, not IdP/certificate groups), **but it does not produce *only* the supplied groups**: for any non-anonymous identity, the impersonation filter still appends `system:authenticated` unless your `--as-group` list already includes `system:authenticated` or `system:unauthenticated` (and for `system:anonymous`, it ensures `system:unauthenticated`).
   - **Constrained impersonation (`impersonate:serviceaccount` / `impersonate:user-info`):** Constrained ServiceAccount mode accepts **only** the ServiceAccount username—`kube-apiserver` assigns the ServiceAccount's fixed groups (`system:serviceaccounts`, `system:serviceaccounts:<namespace>`, `system:authenticated`) and does not accept custom `--as-group` headers in that mode (custom groups require constrained `user-info` mode for non-ServiceAccount/non-node users, or traditional `impersonate`). Crucially, constrained impersonation authorizes **each actual API request** via `impersonate-on:<mode>:<verb>`: `kubectl auth whoami` sends `create` on `selfsubjectreviews.authentication.k8s.io`, targeted `kubectl auth can-i` sends `create` on `selfsubjectaccessreviews.authorization.k8s.io`, and `kubectl auth can-i --list` sends `create` on `selfsubjectrulesreviews.authorization.k8s.io`. A caller granted constrained impersonation only to list Pods can run that Pod request while `whoami` or `can-i` returns `Forbidden` unless the caller is also authorized to `create` those review resources under that mode; conversely, a `yes` from `can-i` checks only the impersonated identity's permissions and does not prove the caller holds `impersonate-on:<mode>:<verb>` for the target operation.
   - **Verify resolved groups first (with matching flags):** Because a `yes` from `kubectl auth can-i` reflects **all effective permissions** of the impersonated user and its resolved groups (including auto-appended `system:authenticated`), it does not by itself identify which binding supplied the grant. Run `kubectl auth whoami --as=... [--as-group=...]` with the **exact same** `--as` and `--as-group` flags you pass to `kubectl auth can-i` (omitting `--as-group` from both under constrained ServiceAccount mode), and under constrained impersonation also verify the caller's `impersonate-on:<mode>:<verb>` grant for the actual target operation (and for the review APIs if running `whoami`/`can-i`).
-- **`--list` can be incomplete:** `kubectl auth can-i --list` calls `SelfSubjectRulesReview`, whose returned rule list may be incomplete depending on the server's authorization mode and any evaluation errors. Use it as a quick summary, not as a substitute for targeted `kubectl auth can-i <verb> <resource>` checks.
+- **`--list` can be incomplete:** `kubectl auth can-i --list` calls `SelfSubjectRulesReview`, whose returned rule list may be incomplete depending on the server's authorization mode and any evaluation errors. Use it as a quick summary, not as a substitute for targeted `kubectl auth can-i VERB RESOURCE` checks.
 - **Exact ServiceAccount username format:** Double-check `system:serviceaccount:<namespace>:<name>`. Missing the `system:serviceaccount:` prefix or swapping `<namespace>` and `<name>` silently tests a different username—so your ServiceAccount's bindings will not match (though the check can still return `yes` if another binding, authorizer, or group grant permits that username or its effective groups).
 
 > **Going deeper on cluster-wide RBAC:** For aggregated ClusterRoles, built-in user-facing roles, and privilege-escalation protections (`bind`, `escalate`, `impersonate`, and `ConstrainedImpersonation`—beta and enabled by default since Kubernetes v1.36 for scoping impersonation to specific actions and resources), see [CKA Module 1.6: RBAC](/k8s/cka/part1-cluster-architecture/module-1.6-rbac/). <!-- exam-version-literal: historical 1.36 -->
@@ -351,18 +346,13 @@ Before tightening an existing namespace from `baseline` to `restricted`, test th
 kubectl label --dry-run=server --overwrite namespace payments \
   pod-security.kubernetes.io/enforce=restricted \
   pod-security.kubernetes.io/enforce-version=v1.37
-
-# Apply once existing workloads are verified compliant
-kubectl label --overwrite namespace payments \
-  pod-security.kubernetes.io/enforce=restricted \
-  pod-security.kubernetes.io/enforce-version=v1.37
 ```
 
 ### The Critical Developer Trap: Deployments vs Pods Under PSA
 
 A key PSA subtlety when deploying workload controllers: **`warn` and `audit` evaluate workload resources (`Deployment`, `ReplicaSet`, `StatefulSet`, `DaemonSet`, `Job`, `CronJob`), but `enforce` applies ONLY to Pod objects** (both on Pod creation and on significant Pod updates such as changing a container image or adding an ephemeral container—never on the parent Deployment or CronJob write itself).
 
-Think about what happens when you run `kubectl apply -f deploy.yaml -n payments` in a namespace with `enforce: restricted` and `warn: restricted`, and your Deployment's Pod template omits `allowPrivilegeEscalation: false`:
+Think about what happens when you apply a Deployment to the `payments` namespace with `enforce: restricted` and `warn: restricted`, and your Deployment's Pod template omits `allowPrivilegeEscalation: false`:
 
 1. `kubectl apply` **succeeds** (`deployment.apps/checkout created`) and prints a `Warning: would violate PodSecurity "restricted:v1.37": ...`.
 2. Asynchronously, the **Deployment controller** creates a ReplicaSet, and the **ReplicaSet controller** tries to create Pods from that template.
@@ -374,7 +364,7 @@ Think about what happens when you run `kubectl apply -f deploy.yaml -n payments`
 <details>
 <summary>Prediction answer</summary>
 
-`kubectl apply` succeeded because `enforce` mode applies to Pod objects (at creation and on significant Pod updates), not when a CronJob or Job object is persisted, and setting `warn=privileged` explicitly suppressed workload-level warnings (had `warn` been omitted, standard PSA defaulting would have inherited `restricted` from `enforce` and emitted a warning on apply). Inspect the Job and namespace events (`kubectl describe job <name> -n <ns>` or `kubectl get events -n <ns> --sort-by=.lastTimestamp`) to see the `FailedCreate` event quoting the exact `PodSecurity "restricted"` violation when the Job controller attempts to create the Pod.
+`kubectl apply` succeeded because `enforce` mode applies to Pod objects (at creation and on significant Pod updates), not when a CronJob or Job object is persisted, and setting `warn=privileged` explicitly suppressed workload-level warnings (had `warn` been omitted, standard PSA defaulting would have inherited `restricted` from `enforce` and emitted a warning on apply). Inspect the Job and namespace events (`kubectl describe job NAME -n NS` or `kubectl get events -n NS --sort-by=.lastTimestamp`) to see the `FailedCreate` event quoting the exact `PodSecurity "restricted"` violation when the Job controller attempts to create the Pod.
 
 </details>
 
@@ -472,7 +462,7 @@ Alongside `ValidatingAdmissionPolicy`, **`MutatingAdmissionPolicy`** (`admission
 | Pattern (Prefer) | Anti-Pattern (Avoid) | Why It Matters |
 |---|---|---|
 | Bind a `Role` (or reusable `ClusterRole`) via a namespaced **`RoleBinding`** to a dedicated `ServiceAccount`. | Bind `cluster-admin` or use a `ClusterRoleBinding` for a single-namespace application. | A compromised Pod with cluster-wide permissions can read Secrets or run privileged Pods in every namespace, including `kube-system`. |
-| Verify RBAC with both positive and negative **`kubectl auth can-i --as=system:serviceaccount:<ns>:<sa>`** checks—after verifying resolved groups with matching `kubectl auth whoami --as=... [--as-group=...]` flags (traditional `--as-group` still appends `system:authenticated` unless `system:unauthenticated` is included; constrained ServiceAccount mode uses fixed groups, rejects custom `--as-group`, and authorizes each review API and target operation separately via `impersonate-on`). | Assume RBAC works because `kubectl apply` on the RoleBinding succeeded. | A `RoleBinding` succeeds even if the subject ServiceAccount name or namespace has a typo (or if an administrator binds a misspelled Role name); targeted `can-i` checks test the actual effective authorization result, and `whoami` shows which groups were in effect (under constrained impersonation, also verify the caller's `impersonate-on` grant for the target operation). |
+| Verify RBAC with both positive and negative **`kubectl auth can-i --as=system:serviceaccount:NS:SA`** checks—after verifying resolved groups with matching `kubectl auth whoami --as=... [--as-group=...]` flags (traditional `--as-group` still appends `system:authenticated` unless `system:unauthenticated` is included; constrained ServiceAccount mode uses fixed groups, rejects custom `--as-group`, and authorizes each review API and target operation separately via `impersonate-on`). | Assume RBAC works because `kubectl apply` on the RoleBinding succeeded. | A `RoleBinding` succeeds even if the subject ServiceAccount name or namespace has a typo (or if an administrator binds a misspelled Role name); targeted `can-i` checks test the actual effective authorization result, and `whoami` shows which groups were in effect (under constrained impersonation, also verify the caller's `impersonate-on` grant for the target operation). |
 | Roll out PSA with **`warn` + `audit`** and `kubectl label --dry-run=server` before flipping **`enforce`**. | Flip `pod-security.kubernetes.io/enforce=restricted` on a live namespace without testing. | Existing Deployments stop creating replacement Pods during rollouts or node drains, causing silent availability loss. |
 | Pin PSA versions (`pod-security.kubernetes.io/enforce-version: v1.37`) on application namespaces. | Leave `enforce-version` unset (`latest`) on production namespaces. | New controls added in a future Kubernetes minor version can unexpectedly reject later Pod admissions (including replacement Pods) for existing workloads after a cluster upgrade. |
 | Use **`ValidatingAdmissionPolicy`** (CEL) for straightforward declarative cluster guardrails. | Deploy a custom external webhook solely to check replica counts or required labels. | In-process CEL avoids network latency, webhook TLS management, and failure-mode outages on the API server write path. |
@@ -491,11 +481,11 @@ Request failed?
  │      Check: Did the client omit its bearer token/client cert, or is automountServiceAccountToken disabled?
  ├─ HTTP 403 Forbidden naming "<authenticated-user-or-sa> cannot <verb> resource ..."
  │   └─ Gate: Authorization (ordered authorizer chain, typically RBAC)
- │      Check: kubectl auth whoami --as=<subject> [--as-group=<g>] (confirm resolved groups, incl. auto-appended system:authenticated); then kubectl auth can-i <verb> <resource>[/<name>] --as=<subject> [--as-group=<g>] [-n <ns>] (use matching flags on both; omit --as-group on both in constrained SA mode, and note constrained impersonation separately authorizes review APIs and target ops via impersonate-on)
+ │      Check: kubectl auth whoami --as=SUBJECT [--as-group=G] (confirm resolved groups, incl. auto-appended system:authenticated); then kubectl auth can-i VERB RESOURCE[/NAME] --as=SUBJECT [--as-group=G] [-n NS] (use matching flags on both; omit --as-group on both in constrained SA mode, and note constrained impersonation separately authorizes review APIs and target ops via impersonate-on)
  │      Fix: Role/ClusterRole apiGroups, resources/subresources, verbs, RoleBinding namespace & subject
  ├─ Rejected naming "violates PodSecurity ..." (or Deployment 0/N with FailedCreate events)
  │   └─ Gate: Validating Admission (Pod Security Admission)
- │      Check: kubectl get ns <ns> --show-labels; kubectl describe rs -n <ns>
+ │      Check: kubectl get ns NS --show-labels; kubectl describe rs -n NS
  │      Fix: Pod/container securityContext (Linux-only controls when spec.os.name != windows: allowPrivilegeEscalation: false,
  │           drop ALL, seccompProfile; plus runAsNonRoot: true and unset/non-zero runAsUser for host-user-namespace Pods)
  └─ Rejected naming "ValidatingAdmissionPolicy '...' with binding '...'" or webhook name
@@ -524,10 +514,10 @@ Request failed?
 
 | Mistake | Symptom or Consequence | Fix |
 |---|---|---|
-| Testing `kubectl auth can-i` with `--as=my-sa` instead of `--as=system:serviceaccount:<ns>:my-sa` | Tests the wrong username (Kubernetes treats `my-sa` as a regular user rather than the ServiceAccount, without the ServiceAccount's default groups), so your ServiceAccount's bindings are never matched and any result reflects only grants matching `my-sa` or its effective groups. | Always pass the full ServiceAccount username `system:serviceaccount:<namespace>:<name>` and verify resolved groups with matching `kubectl auth whoami --as=... [--as-group=...]` flags (traditional `--as-group` still appends `system:authenticated` unless `system:unauthenticated` is passed; constrained ServiceAccount mode assigns fixed groups, refuses `--as-group` on both commands, and authorizes `SelfSubjectReview`/`SelfSubjectAccessReview`/`SelfSubjectRulesReview` separately from the target `impersonate-on` operation). |
+| Testing `kubectl auth can-i` with `--as=my-sa` instead of `--as=system:serviceaccount:NS:my-sa` | Tests the wrong username (Kubernetes treats `my-sa` as a regular user rather than the ServiceAccount, without the ServiceAccount's default groups), so your ServiceAccount's bindings are never matched and any result reflects only grants matching `my-sa` or its effective groups. | Always pass the full ServiceAccount username `system:serviceaccount:NAMESPACE:NAME` and verify resolved groups with matching `kubectl auth whoami --as=... [--as-group=...]` flags (traditional `--as-group` still appends `system:authenticated` unless `system:unauthenticated` is passed; constrained ServiceAccount mode assigns fixed groups, refuses `--as-group` on both commands, and authorizes `SelfSubjectReview`/`SelfSubjectAccessReview`/`SelfSubjectRulesReview` separately from the target `impersonate-on` operation). |
 | Putting `deployments` in `apiGroups: [""]` inside a `Role` | `403 Forbidden` when listing Deployments because `deployments` belong to the `apps` API group. | Run `kubectl api-resources` to confirm the exact group (`apps` for Deployments, `""` for Pods/ConfigMaps/Secrets). |
-| Expecting `kubectl apply` to fail when a Deployment violates `pod-security.kubernetes.io/enforce=restricted` | Deployment creates with `0/N` ready and zero Pods, making the failure look like a scheduler or image issue. | Wait for controller reconciliation and check `kubectl describe rs -n <ns>` or `kubectl get events -n <ns>` for `FailedCreate ... violates PodSecurity`. |
-| Trying to `kubectl edit` a `RoleBinding`'s `roleRef.name` to point at a different Role | API server rejects the update because `roleRef` is immutable. | Delete and recreate the `RoleBinding` (or run `kubectl replace --force -f binding.yaml`). |
+| Expecting `kubectl apply` to fail when a Deployment violates `pod-security.kubernetes.io/enforce=restricted` | Deployment creates with `0/N` ready and zero Pods, making the failure look like a scheduler or image issue. | Wait for controller reconciliation and check `kubectl describe rs -n NS` or `kubectl get events -n NS` for `FailedCreate ... violates PodSecurity`. |
+| Trying to `kubectl edit` a `RoleBinding`'s `roleRef.name` to point at a different Role | API server rejects the update because `roleRef` is immutable. | Delete and recreate the `RoleBinding`. |
 | Combining `validationActions: [Deny, Warn]` in a `ValidatingAdmissionPolicyBinding` | API server rejects the binding manifest as invalid. | Use `[Deny]`, `[Deny, Audit]`, or `[Warn, Audit]`—never `Deny` and `Warn` together. |
 | Omitting `capabilities.drop: ["ALL"]` or `allowPrivilegeEscalation: false` on an `initContainer` (or omitting `seccompProfile` when no allowed Pod-level profile is inherited) on a Linux Pod in a `restricted` namespace | PSA rejects the Pod even though the main application container is hardened. | On Linux Pods (`spec.os.name != windows`), apply per-container `restricted` fields (`capabilities.drop: ["ALL"]`, `allowPrivilegeEscalation: false`) to **all** containers (`containers`, `initContainers`, `ephemeralContainers`), and set `seccompProfile` at the Pod level or on every container. |
 
@@ -585,7 +575,7 @@ D) The Deployment's `default` ServiceAccount lacks RBAC permission to create Pod
 
 ### Question 4: Fixing an immutable binding
 
-While configuring RBAC for a service, you accidentally bind ServiceAccount `payments:metrics-sa` to `Role/old-reader` using `RoleBinding/metrics-binding` in namespace `payments`. You need it bound to `Role/metrics-reader` instead. Running `kubectl edit rolebinding metrics-binding -n payments` and changing `roleRef.name` fails. Why, and what is the fastest valid fix?
+While configuring RBAC for a service, you accidentally bind ServiceAccount `payments:metrics-sa` to `Role/old-reader` using `RoleBinding/metrics-binding` in namespace `payments`. You need it bound to `Role/metrics-reader` instead. Editing the binding to change `roleRef.name` fails. Why, and what is the fastest valid fix?
 
 A) `roleRef` is immutable on `RoleBinding` objects; delete and recreate `metrics-binding` pointing to `Role/metrics-reader`.
 B) `RoleBinding` objects cannot be modified once a ServiceAccount uses them; you must delete the ServiceAccount first.
@@ -595,7 +585,7 @@ D) You must restart `kube-apiserver` to clear the RBAC cache before editing `rol
 <details>
 <summary>Answer and reasoning</summary>
 
-**Correct: A.** Kubernetes intentionally makes `roleRef` immutable on both `RoleBinding` and `ClusterRoleBinding` so a principal permitted to manage a binding's `subjects` cannot swap in a more privileged role. Deleting and recreating the binding (or `kubectl replace --force -f ...`) is the required fix. B) is wrong because the ServiceAccount does not lock the binding. C) is wrong because deleting and recreating a `RoleBinding` with the same name is allowed. D) is wrong because RBAC is evaluated dynamically and the rejection is an API validation rule, not a cache issue.
+**Correct: A.** Kubernetes intentionally makes `roleRef` immutable on both `RoleBinding` and `ClusterRoleBinding` so a principal permitted to manage a binding's `subjects` cannot swap in a more privileged role. Deleting and recreating the binding is the required fix. B) is wrong because the ServiceAccount does not lock the binding. C) is wrong because deleting and recreating a `RoleBinding` with the same name is allowed. D) is wrong because RBAC is evaluated dynamically and the rejection is an API validation rule, not a cache issue.
 
 </details>
 
@@ -635,9 +625,13 @@ D) Yes, because `ResourceQuota` only checks Pods after they are scheduled onto a
 
 ## Hands-On Exercise
 
-Simulation: run this time-boxed 15-minute drill in a disposable practice cluster where you have administrative permissions to create namespaces, RBAC objects, and cluster-scoped `ValidatingAdmissionPolicy` resources. Expected outputs below are illustrative; exact timestamps and event wording vary by cluster.
+Simulation. Allow 15 minutes for the drill after Setup. The expected outputs are illustrative. Timestamps and event wording can vary.
 
-To use a kind cluster, run the optional block below first. It refuses to run while this shell still records an earlier run, so a second run cannot overwrite the first run's names. It records the ID of the Docker daemon that answered (`AUTHLAB_DOCKER_ID`), so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon, and stops if Docker reports none. It makes a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, and creates the cluster with kind's Docker provider (`KIND_EXPERIMENTAL_PROVIDER=docker`, whatever your shell sets) from the `kindest/node:v1.37.0` image pinned by the digest the kind v0.33.0 release notes publish (recorded in `docs/pins/kubernetes.yaml`), writing the kubeconfig into that directory. Only after creation succeeds does it export `KUBECONFIG` for that kubeconfig and `KUBECACHEDIR` for a cache directory beside it, so the drill's `kubectl` commands reach this cluster and keep their discovery and HTTP caches out of `~/.kube/cache`. It records the context as `AUTHLAB_CONTEXT`, and every `kubectl` command in the drill passes `--context "${AUTHLAB_CONTEXT:?}"`: in a terminal without that variable Bash refuses to run the command, and in one without this run's `KUBECONFIG` `kubectl` stops because the context does not exist, so no command can fall back to your default cluster. Run the whole drill in this terminal. If you use another disposable cluster, skip the block and set `AUTHLAB_CONTEXT` to that cluster's context. If `kind create cluster` fails, `AUTHLAB_CREATED` stays unset, but the cluster can survive the failure. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the directory with `rm -f "$AUTHLAB_DIR/kubeconfig"; kept_id=$(<"$AUTHLAB_DIR/docker-id"); rm -f "$AUTHLAB_DIR/docker-id" && rmdir "$AUTHLAB_DIR" && unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$AUTHLAB_DIR/docker-id"; false; }`, and run the block again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$AUTHLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name (`echo "$AUTHLAB_CLUSTER"`). When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `AUTHLAB_CREATED=true` and then the last block in Cleanup, which deletes it. If the listing succeeds and does not show the name, remove the directory and variables as for a name clash.
+### Setup
+
+Open a new Bash terminal for this exercise and close it after Cleanup. You need Docker, kind v0.33.0 and kubectl. Run this block first to create a disposable Kubernetes 1.37 cluster with its own kubeconfig and cache. Setup records the Docker daemon ID so Cleanup can detect a change of daemon. <!-- exam-version-literal: example 1.37 -->
+
+Use `authk` for every task. It passes the practice kubeconfig, context and cache directory to kubectl without changing your `KUBECONFIG` or `KUBECACHEDIR`. If Bash prints `authk: command not found`, return to the terminal where Setup succeeded.
 
 ```bash
 [[ -z ${AUTHLAB_CREATED:-} && -z ${AUTHLAB_DIR:-} ]] ||
@@ -647,26 +641,34 @@ To use a kind cluster, run the optional block below first. It refuses to run whi
       unset AUTHLAB_DOCKER_ID; false; }; } &&
   AUTHLAB_DIR=$(mktemp -d /tmp/ckad-authlab.XXXXXXXX) &&
   AUTHLAB_CLUSTER=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-  printf '%s\n' "$AUTHLAB_DOCKER_ID" > "$AUTHLAB_DIR/docker-id" &&
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$AUTHLAB_CLUSTER" \
-    --kubeconfig "$AUTHLAB_DIR/kubeconfig" \
+  : "${AUTHLAB_DIR:?run Setup first}" && printf '%s\n' "$AUTHLAB_DOCKER_ID" > "$AUTHLAB_DIR/docker-id" &&
+  printf 'AUTHLAB_DIR=%s\nAUTHLAB_CLUSTER=%s\nAUTHLAB_DOCKER_ID=%s\n' "$AUTHLAB_DIR" "$AUTHLAB_CLUSTER" "$AUTHLAB_DOCKER_ID" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${AUTHLAB_CLUSTER:?run Setup first}" \
+    --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
   AUTHLAB_CREATED=true &&
-  export KUBECONFIG="$AUTHLAB_DIR/kubeconfig" KUBECACHEDIR="$AUTHLAB_DIR/cache" &&
   AUTHLAB_CONTEXT=kind-$AUTHLAB_CLUSTER &&
-  printf 'AUTHLAB_DIR=%s\nAUTHLAB_CLUSTER=%s\nAUTHLAB_CONTEXT=%s\nAUTHLAB_DOCKER_ID=%s\n' "$AUTHLAB_DIR" "$AUTHLAB_CLUSTER" "$AUTHLAB_CONTEXT" "$AUTHLAB_DOCKER_ID"
+  authk() {
+    command kubectl --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" \
+      --cache-dir "$AUTHLAB_DIR/cache" --context "${AUTHLAB_CONTEXT:?run Setup first}" "$@"
+  } &&
+  authk version
 ```
+
+Continue only after `authk version` shows server version `v1.37.0`. Keep the three printed assignments for Cleanup. If kind reports existing nodes, leave that cluster alone. Remove only the new directory's `docker-id` file and the empty directory, then start again in a new terminal.
+
+If creation fails or you interrupt it, stop. Check that `docker info --format '{{.ID}}'` matches the recorded ID before running `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If the listing fails or ownership is uncertain, keep the files and investigate. A matching name alone cannot establish ownership. If the cluster is absent, remove only this run's kubeconfig and daemon record, then the empty directory. If you can confirm this run created the cluster, use the recovery instructions in Cleanup.
 
 ### Task 1: Check your identity and build least-privilege app RBAC
 
 Create namespace `auth-lab` and ServiceAccount `app-reader`. Create a Role `config-and-pod-reader` with split rules granting `get`, `list`, and `watch` on `pods` and `configmaps`, plus `get` only on `pods/log` (no Secrets, no write verbs), bind it to `app-reader` in `auth-lab`, inspect the impersonated identity/groups with `kubectl auth whoami`, and verify the lab fixture's effective permissions using `kubectl auth can-i`.
 
 ```bash
-kubectl --context "${AUTHLAB_CONTEXT:?}" auth whoami
-kubectl --context "${AUTHLAB_CONTEXT:?}" create namespace auth-lab
-kubectl --context "${AUTHLAB_CONTEXT:?}" create serviceaccount app-reader -n auth-lab
+authk auth whoami
+authk create namespace auth-lab
+authk create serviceaccount app-reader -n auth-lab
 
-cat << 'EOF' | kubectl --context "${AUTHLAB_CONTEXT:?}" apply -f -
+cat << 'EOF' | authk apply -f -
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -681,7 +683,7 @@ rules:
   verbs: ["get"]
 EOF
 
-kubectl --context "${AUTHLAB_CONTEXT:?}" create rolebinding app-reader-binding -n auth-lab \
+authk create rolebinding app-reader-binding -n auth-lab \
   --role=config-and-pod-reader \
   --serviceaccount=auth-lab:app-reader
 ```
@@ -700,13 +702,13 @@ authlab_must_fail() {  # usage: authlab_must_fail '<text the error must contain>
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-kubectl --context "${AUTHLAB_CONTEXT:?}" auth whoami --as=system:serviceaccount:auth-lab:app-reader
-kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list configmaps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i get pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i get secrets --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
-authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n default
+authk auth whoami --as=system:serviceaccount:auth-lab:app-reader
+authk auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authk auth can-i list configmaps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authk auth can-i get pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authlab_must_fail no authk auth can-i list pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authlab_must_fail no authk auth can-i get secrets --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authlab_must_fail no authk auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n default
 ```
 
 Expected results (in a clean disposable cluster with only these lab grants): `yes`, `yes`, `yes`, `no`, `no`, `no`. Each expected `no` (which `kubectl auth can-i` reports with exit status 1) sits in an `if`, so a denial is the normal path and does not end a shell that has `errexit` set; an `UNEXPECTED:` line means the API server granted something it should have refused, so stop and explain it.
@@ -730,18 +732,18 @@ authlab_must_fail() {  # usage: authlab_must_fail '<text the error must contain>
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-kubectl --context "${AUTHLAB_CONTEXT:?}" create clusterrole deploy-viewer \
+authk create clusterrole deploy-viewer \
   --verb=get,list \
   --resource=deployments.apps
 
-kubectl --context "${AUTHLAB_CONTEXT:?}" create rolebinding deploy-viewer-auth-lab -n auth-lab \
+authk create rolebinding deploy-viewer-auth-lab -n auth-lab \
   --clusterrole=deploy-viewer \
   --serviceaccount=auth-lab:app-reader
 
-kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
+authk auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 # Expected: yes (from this RoleBinding in auth-lab)
 # Expected: no (in a clean lab cluster without other grants; RoleBinding scopes ClusterRole to auth-lab)
-authlab_must_fail no kubectl --context "${AUTHLAB_CONTEXT:?}" auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default
+authlab_must_fail no authk auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default
 ```
 
 Because a `RoleBinding` scopes a `ClusterRole` to the binding's namespace, this binding grants `app-reader` Deployment read access in `auth-lab` and nowhere else.
@@ -754,14 +756,14 @@ Label `auth-lab` with `pod-security.kubernetes.io/enforce=restricted`, `enforce-
 
 ```bash
 # Preview before enforcing
-kubectl --context "${AUTHLAB_CONTEXT:?}" label --dry-run=server --overwrite namespace auth-lab \
+authk label --dry-run=server --overwrite namespace auth-lab \
   pod-security.kubernetes.io/enforce=restricted \
   pod-security.kubernetes.io/enforce-version=v1.37 \
   pod-security.kubernetes.io/warn=restricted \
   pod-security.kubernetes.io/warn-version=v1.37
 
 # Apply labels
-kubectl --context "${AUTHLAB_CONTEXT:?}" label --overwrite namespace auth-lab \
+authk label --overwrite namespace auth-lab \
   pod-security.kubernetes.io/enforce=restricted \
   pod-security.kubernetes.io/enforce-version=v1.37 \
   pod-security.kubernetes.io/warn=restricted \
@@ -770,7 +772,7 @@ kubectl --context "${AUTHLAB_CONTEXT:?}" label --overwrite namespace auth-lab \
 # Snapshot existing FailedCreate events, apply the non-compliant Deployment, and wait for a new/updated PSA denial
 (
   prior_rc=0
-  prior_events=$(kubectl --context "${AUTHLAB_CONTEXT:?}" get events -n auth-lab --request-timeout=10s \
+  prior_events=$(authk get events -n auth-lab --request-timeout=10s \
     --field-selector reason=FailedCreate \
     -o jsonpath='{range .items[*]}{.involvedObject.uid}{"|"}{.metadata.name}{"|"}{.metadata.resourceVersion}{"\n"}{end}') || prior_rc=$?
   if [ "$prior_rc" -ne 0 ]; then
@@ -780,7 +782,7 @@ kubectl --context "${AUTHLAB_CONTEXT:?}" label --overwrite namespace auth-lab \
 
   # Create a non-compliant Deployment
   apply_rc=0
-  kubectl --context "${AUTHLAB_CONTEXT:?}" apply --request-timeout=10s -f - << 'EOF' || apply_rc=$?
+  authk apply --request-timeout=10s -f - << 'EOF' || apply_rc=$?
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -812,19 +814,19 @@ EOF
   rs_name=""
   for i in 1 2 3 4 5 6 7 8 9 10; do
     dep_rc=0
-    dep_meta=$(kubectl --context "${AUTHLAB_CONTEXT:?}" get deploy web-check -n auth-lab --request-timeout=10s \
+    dep_meta=$(authk get deploy web-check -n auth-lab --request-timeout=10s \
       -o jsonpath='{.metadata.uid}{"|"}{.metadata.generation}{"|"}{.status.observedGeneration}{"|"}{.metadata.annotations.deployment\.kubernetes\.io/revision}' 2>/dev/null) || dep_rc=$?
     if [ "$dep_rc" -eq 0 ]; then
       IFS='|' read -r dep_uid dep_gen dep_obs dep_rev <<< "$dep_meta"
       if [ -n "$dep_uid" ] && [ -n "$dep_gen" ] && [ "$dep_gen" = "$dep_obs" ] && [ -n "$dep_rev" ]; then
         rs_rc=0
-        rs_lines=$(kubectl --context "${AUTHLAB_CONTEXT:?}" get rs -l app=web-check -n auth-lab --request-timeout=10s \
+        rs_lines=$(authk get rs -l app=web-check -n auth-lab --request-timeout=10s \
           -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.metadata.uid}{"|"}{.metadata.annotations.deployment\.kubernetes\.io/revision}{"|"}{.metadata.ownerReferences[?(@.controller==true)].uid}{"\n"}{end}' 2>/dev/null) || rs_rc=$?
         if [ "$rs_rc" -eq 0 ] && [ -n "$rs_lines" ]; then
           while IFS='|' read -r cand_name cand_uid cand_rev cand_owner; do
             if [ -n "$cand_uid" ] && [ "$cand_owner" = "$dep_uid" ] && [ "$cand_rev" = "$dep_rev" ]; then
               ev_rc=0
-              ev_lines=$(kubectl --context "${AUTHLAB_CONTEXT:?}" get events -n auth-lab --request-timeout=10s \
+              ev_lines=$(authk get events -n auth-lab --request-timeout=10s \
                 --field-selector "involvedObject.uid=${cand_uid},reason=FailedCreate" \
                 -o jsonpath='{range .items[*]}{.metadata.name}{"|"}{.metadata.resourceVersion}{"|"}{.message}{"\n"}{end}' 2>/dev/null) || ev_rc=$?
               if [ "$ev_rc" -eq 0 ] && [ -n "$ev_lines" ]; then
@@ -847,8 +849,8 @@ EOF
   done
 
   if [ "$failed_create" -eq 1 ]; then
-    kubectl --context "${AUTHLAB_CONTEXT:?}" get deploy,rs,pods -n auth-lab --request-timeout=10s
-    kubectl --context "${AUTHLAB_CONTEXT:?}" describe rs "$rs_name" -n auth-lab --request-timeout=10s
+    authk get deploy,rs,pods -n auth-lab --request-timeout=10s
+    authk describe rs "$rs_name" -n auth-lab --request-timeout=10s
   else
     printf '%s\n' "Timed out waiting for current web-check ReplicaSet FailedCreate PSA denial event after 10 attempts." >&2
     exit 1
@@ -864,7 +866,7 @@ Expected result: `kubectl apply` prints a `Warning: would violate PodSecurity "r
 Update the Deployment's Pod template with the required `restricted` controls for a Linux host-user-namespace Pod (an explicit non-zero `runAsUser` is optional for PSA as long as it is not `0`, and is set to `1000` here so kubelet's explicit-UID check succeeds before image metadata is consulted, allowing `busybox:1.36` to start under `runAsNonRoot: true`):
 
 ```bash
-cat << 'EOF' | kubectl --context "${AUTHLAB_CONTEXT:?}" apply -f -
+cat << 'EOF' | authk apply -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -896,8 +898,8 @@ spec:
             drop: ["ALL"]
 EOF
 
-kubectl --context "${AUTHLAB_CONTEXT:?}" rollout status deploy/web-check -n auth-lab --timeout=60s
-kubectl --context "${AUTHLAB_CONTEXT:?}" get pods -n auth-lab
+authk rollout status deploy/web-check -n auth-lab --timeout=60s
+authk get pods -n auth-lab
 ```
 
 Expected result: `deployment "web-check" successfully rolled out` and `1/1 Running`.
@@ -923,9 +925,9 @@ authlab_must_fail() {  # usage: authlab_must_fail '<text the error must contain>
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-kubectl --context "${AUTHLAB_CONTEXT:?}" label namespace auth-lab environment=staging
+authk label namespace auth-lab environment=staging
 
-cat << 'EOF' | kubectl --context "${AUTHLAB_CONTEXT:?}" apply -f -
+cat << 'EOF' | authk apply -f -
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -960,7 +962,7 @@ EOF
   active=0
   for i in 1 2 3 4 5 6 7 8 9 10; do
     rc=0
-    out=$(kubectl --context "${AUTHLAB_CONTEXT:?}" patch deploy/web-check -n auth-lab \
+    out=$(authk patch deploy/web-check -n auth-lab \
       --dry-run=server --request-timeout=10s --type=merge \
       -p '{"spec":{"replicas":4}}' 2>&1) || rc=$?
     if [ "$rc" -ne 0 ] \
@@ -975,11 +977,11 @@ EOF
   if [ "$active" -eq 1 ]; then
     # Expected to be denied by ValidatingAdmissionPolicy (live UPDATE on deployments)
     authlab_must_fail "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas." \
-      kubectl --context "${AUTHLAB_CONTEXT:?}" patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":4}}'
+      authk patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":4}}'
 
     # Expected to succeed
-    kubectl --context "${AUTHLAB_CONTEXT:?}" patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":2}}'
-    kubectl --context "${AUTHLAB_CONTEXT:?}" get deploy web-check -n auth-lab
+    authk patch deploy/web-check -n auth-lab --request-timeout=10s --type=merge -p '{"spec":{"replicas":2}}'
+    authk get deploy web-check -n auth-lab
   else
     printf '%s\n' "Policy probe did not observe the expected denial within 10 attempts; skipping live patches." >&2
     exit 1
@@ -996,13 +998,15 @@ Expected result: the bounded `--dry-run=server` probe (with `--request-timeout=1
 Remove cluster-scoped objects first, then delete the lab namespace:
 
 ```bash
-kubectl --context "${AUTHLAB_CONTEXT:?}" delete validatingadmissionpolicybinding max-three-replicas-staging.example.com
-kubectl --context "${AUTHLAB_CONTEXT:?}" delete validatingadmissionpolicy max-three-replicas.example.com
-kubectl --context "${AUTHLAB_CONTEXT:?}" delete clusterrole deploy-viewer
-kubectl --context "${AUTHLAB_CONTEXT:?}" delete namespace auth-lab
+authk delete validatingadmissionpolicybinding max-three-replicas-staging.example.com
+authk delete validatingadmissionpolicy max-three-replicas.example.com
+authk delete clusterrole deploy-viewer
+authk delete namespace auth-lab
 ```
 
-If the optional block created this run's kind cluster, remove it last. The block refuses to run unless this session created the cluster and `AUTHLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `AUTHLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. If it reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. The block deletes only that per-run cluster, with the same Docker provider, then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$AUTHLAB_DIR/kubeconfig" "$AUTHLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`. If you lose the Bash session, recover in a new one with the `AUTHLAB_DIR=...`, `AUTHLAB_CLUSTER=...` and `AUTHLAB_DOCKER_ID=...` lines the block printed (if you no longer have them, `ls -d /tmp/ckad-authlab.*` shows run directories, and each cluster name is `ckad-authlab-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `AUTHLAB_DOCKER_ID=$(<"$AUTHLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `AUTHLAB_CREATED=true` and the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
+Delete the practice cluster last. The block checks the directory, cluster name and Docker daemon together. If Docker has switched daemons, return to the recorded one before retrying. If kind cannot update the kubeconfig, stop other writers and inspect the run's kubeconfig and lock before retrying. Cleanup keeps the directory until kind confirms the cluster is gone.
+
+If you lose the Bash session, restore the assignments Setup printed and use only the last block below. If you lost the daemon ID, recover it from the trusted run directory with `AUTHLAB_DOCKER_ID=$(<"$AUTHLAB_DIR/docker-id")`. Check the daemon ID and cluster listing as in Setup. Set `AUTHLAB_CREATED=true` to enable Cleanup. Do this only for a cluster you know this run created.
 
 ```bash
 if [[ ${AUTHLAB_CREATED:-} == true && -n ${AUTHLAB_CLUSTER:-} && -d ${AUTHLAB_DIR:-} && -n ${AUTHLAB_DOCKER_ID:-} ]]; then
@@ -1013,14 +1017,22 @@ if [[ ${AUTHLAB_CREATED:-} == true && -n ${AUTHLAB_CLUSTER:-} && -d ${AUTHLAB_DI
     echo "The daemon record $AUTHLAB_DIR/docker-id is missing or differs from AUTHLAB_DOCKER_ID; nothing removed." >&2
   elif ! authlab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $authlab_daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run this block again." >&2
-  elif KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$AUTHLAB_CLUSTER" --kubeconfig "$AUTHLAB_DIR/kubeconfig" &&
+  elif ( authlab_target=$AUTHLAB_CLUSTER &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${authlab_target:?run the whole Cleanup block}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" ) &&
     authlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$AUTHLAB_CLUSTER" <<<"$authlab_clusters"; then
-    rm -rf -- "$AUTHLAB_DIR/cache" && rm -f -- "$AUTHLAB_DIR/kubeconfig" && if ! extra=$(find "$AUTHLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $AUTHLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$AUTHLAB_DIR/docker-id" && rmdir -- "$AUTHLAB_DIR"; then true; else printf '%s\n' "$recorded" > "$AUTHLAB_DIR/docker-id"; false; fi &&
-      unset KUBECONFIG KUBECACHEDIR AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_CREATED AUTHLAB_CONTEXT AUTHLAB_DOCKER_ID authlab_clusters authlab_daemon
+    rm -rf -- "${AUTHLAB_DIR:?run Setup first}/cache" && rm -f -- "${AUTHLAB_DIR:?run Setup first}/kubeconfig" &&
+      if ! extra=$(find "$AUTHLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $AUTHLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false
+      elif rm -f -- "${AUTHLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${AUTHLAB_DIR:?run Setup first}"; then true
+      else printf '%s\n' "$recorded" > "${AUTHLAB_DIR:?run Setup first}/docker-id"; false; fi &&
+      unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_CREATED AUTHLAB_CONTEXT AUTHLAB_DOCKER_ID authlab_clusters authlab_daemon &&
+      unset -f authk
   else
     echo "Could not confirm that kind deleted $AUTHLAB_CLUSTER; kept $AUTHLAB_DIR. Fix the error and run this block again." >&2
   fi
+else
+  echo 'No cluster created by Setup in this terminal. Nothing removed.' >&2
+  false
 fi
 ```
 
@@ -1100,6 +1112,8 @@ Before moving on, trace what happens when a developer submits a standard host-us
 - [Kubernetes v1.37.0 source: ReplicaSet FailedCreate event](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/controller_utils.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: Event selectable fields (`involvedObject.uid`, `reason`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/event/strategy.go) <!-- exam-version-literal: example 1.37 -->
 - [kind releases (`kindest/node:v1.37.0`)](https://github.com/kubernetes-sigs/kind/releases)
+- [kind Quick Start, cluster names and kubeconfig](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [kubectl options for kubeconfig, context and cache](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_options/)
 
 ## Next Module
 
