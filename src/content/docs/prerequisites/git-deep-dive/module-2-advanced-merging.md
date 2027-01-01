@@ -280,7 +280,7 @@ secretGenerator:
   - password=supersecret
 ```
 
-Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
+By default, Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. In the commands below, `pipefail` makes a failed rendering stop the chain before `git add`. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
 
 ```bash
 (set -o pipefail; kubectl kustomize . | kubeconform -strict -kubernetes-version 1.37.0 -summary -) &&
@@ -433,7 +433,7 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 
 If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
-A merge commit records its parents, so the history shows where lines of work were joined. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge keeps individual commits in a linear history, but the replayed commits get new SHAs. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
+A merge commit records its parents, so the history shows where lines of work were joined. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge adds the non-empty commits one by one in a linear history, with new SHAs. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
 **Lesson advice.** The table pairs common situations with a starting move and the validation to run on the result.
 
