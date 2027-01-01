@@ -166,9 +166,34 @@ kubectl describe node <node-name> | grep -A6 "Allocatable"
 
 Ви можете створити цей режим збою напряму, попросивши великий обсяг пам'яті. Под є валідним YAML, а образ контейнера — звичайний, але планувальник не зможе прив'язати його, якщо жоден вузол не має достатньо залишкової доступної для виділення пам'яті після врахування запитів. На іспиті найшвидший шлях — зазвичай `kubectl describe pod` та розділ Events, бо повідомлення FailedScheduling каже вам, чи проблема в нестачі CPU, нестачі пам'яті, taint-ах, affinity чи іншому обмеженні розміщення.
 
+Для вправ використовуйте Kubernetes {{exam-version cka}}. Працюйте в одному сеансі Bash 4+. Задайте в `CKA_CONTEXT` назву поточного контексту одноразового кластера, яким користуєтеся лише ви. Використовуйте простір імен `default`. Не змінюйте конфігурацію під час вправи. Кожен блок починайте лише після успіху попереднього. Якщо ім’я зайняте або сталася неочікувана помилка, зупиніться. Для повторної спроби візьміть новий кластер.
+
+Функція `qos_end` видаляє об’єкт лише за його початковим [UID](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/). Збережіть рядки `qos_ids[...]` з результатів створення. У новому терміналі задайте той самий `CKA_CONTEXT`, виконайте блок нижче, відновіть лише збережені рядки й повторіть команди прибирання. Без цих записів нічого не видаляйте за назвою. Після прикладу з квотою для `development` виконайте `qos_end development api/v1/namespaces`.
+
+```bash
+declare -A qos_ids
+qos() { kubectl --context "${CKA_CONTEXT:?Set CKA_CONTEXT first}" "$@"; }
+qos_make() {
+  local uid
+  uid=$(qos "${@:2}" -o jsonpath='{.metadata.uid}') && [[ -n $uid ]] && qos_ids[$1]=$uid &&
+    printf 'qos_ids[%s]=%s\n' "$1" "$uid"
+}
+qos_start() {
+  qos_make "$1" create namespace "$1" || return 1
+  qos wait -n "$1" --for=create serviceaccount/default --timeout=30s || { qos_end "$1" api/v1/namespaces; return 1; }
+}
+qos_end() {
+  local uid=${qos_ids[$1]:-}
+  [[ -n $uid ]] &&
+    qos delete --raw "/$2/$1" -f - <<< '{"apiVersion":"v1","kind":"DeleteOptions","preconditions":{"uid":"'"$uid"'"}}' &&
+    unset "qos_ids[$1]"
+}
+qos_pod() { qos_end "$1" api/v1/namespaces/default/pods; }
+```
+
 ```bash
 # Create pod with huge request
-cat << 'EOF' | kubectl apply -f -
+qos_make big-pod create -n default -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -190,6 +215,7 @@ kubectl get pod big-pod
 # Check why
 kubectl describe pod big-pod | grep -A5 "Events"
 # Warning  FailedScheduling  Insufficient memory
+qos_pod big-pod
 ```
 
 Тиск на вузол відрізняється від збою планування, бо він трапляється після того, як поди вже запущені. Вузол може ввійти у стан MemoryPressure, DiskPressure чи PIDPressure, коли kubelet бачить, що локальні ресурси падають нижче налаштованих порогів. У цей момент kubelet може виселяти поди, і клас QoS плюс фактичне використання відносно запитів стає важливим. Планування захищало початкове розміщення; виселення захищає вузол, коли умови виконання змінилися.
@@ -370,10 +396,11 @@ spec:
 
 ```bash
 # Apply LimitRange to namespace
-kubectl apply -f limitrange.yaml
+qos_start development &&
+qos create -n development -f limitrange.yaml &&
 
 # Now create pod without resources
-kubectl run test --image=nginx -n development
+qos run test --image=nginx -n development
 
 # Check - default resources were applied!
 kubectl get pod test -n development -o yaml | grep -A10 resources
@@ -425,7 +452,7 @@ kubectl describe resourcequota compute-quota -n development
 
 ```bash
 # If quota exceeded
-kubectl run new-pod --image=nginx -n development
+kubectl run new-pod --image=nginx -n development --dry-run=server
 # Error: exceeded quota: compute-quota, requested: pods=1, used: pods=10, limited: pods=10
 ```
 
@@ -461,7 +488,7 @@ kubectl run new-pod --image=nginx -n development
 
 ```bash
 # Create with resources using a manifest
-cat << 'EOF' | kubectl apply -f -
+qos_make nginx create -n default -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -481,8 +508,9 @@ EOF
 ```
 
 ```bash
-# Update existing deployment
-kubectl set resources deployment/nginx \
+# Preview the template locally. Drill 6 performs the live rollout.
+kubectl create deployment nginx --image=nginx --dry-run=client -o yaml |
+kubectl set resources --local -f - -o yaml \
   -c nginx \
   --requests="cpu=100m,memory=128Mi" \
   --limits="cpu=500m,memory=256Mi"
@@ -525,8 +553,8 @@ Kubernetes 1.35 робить зміну розміру ресурсів поду
 # Check current resources
 kubectl get pod nginx -o jsonpath='{.spec.containers[0].resources}'
 
-# Resize CPU and memory without replacing the Pod object
-kubectl patch pod nginx --subresource resize --patch '
+# Preview the resize without changing the Pod
+kubectl patch pod nginx --dry-run=server -o yaml --subresource resize --patch '
 {
   "spec": {
     "containers": [{
@@ -544,6 +572,7 @@ kubectl get pod nginx -o jsonpath='{.status.conditions[?(@.type=="PodResizePendi
 kubectl get pod nginx -o jsonpath='{.status.conditions[?(@.type=="PodResizeInProgress")].status}'
 # Empty output means the condition is not currently set.
 # If either condition is True, the resize is still pending or in progress.
+qos_pod nginx
 ```
 
 ```yaml
@@ -675,7 +704,7 @@ spec:
 Створіть под, де запити й ліміти відрізняються, потім перевірте клас QoS. Зверніть увагу, що под не є Guaranteed, навіть попри те, що має і значення CPU, і значення пам'яті, бо значення запиту й ліміту не рівні.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+qos_make resource-test create -n default -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -702,7 +731,7 @@ kubectl get pod resource-test -o jsonpath='{.status.qosClass}'
 Тепер створіть под, де запити CPU та пам'яті дорівнюють лімітам. Це суворий патерн, якого Kubernetes вимагає для QoS Guaranteed.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+qos_make guaranteed create -n default -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -729,7 +758,7 @@ kubectl get pod guaranteed -o jsonpath='{.status.qosClass}'
 Створіть под без налаштувань ресурсів і підтвердьте, що Kubernetes класифікує його як BestEffort. У спільному кластері це зазвичай сигнал про те, що бракує стандартних значень простору імен.
 
 ```bash
-kubectl run besteffort --image=nginx
+qos_make besteffort run besteffort --image=nginx -n default &&
 kubectl get pod besteffort -o jsonpath='{.status.qosClass}'
 # BestEffort
 ```
@@ -739,9 +768,9 @@ kubectl get pod besteffort -o jsonpath='{.status.qosClass}'
 Створіть простір імен, додайте LimitRange, а потім створіть под без явних ресурсів. Маніфест поду, який ви надіслали, не містив ресурсів, але допущений под має показати стандартні значення, надані політикою простору імен.
 
 ```bash
-kubectl create namespace limits-test
+qos_start limits-test &&
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF' &&
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -759,7 +788,7 @@ spec:
 EOF
 
 # Create pod without resources
-kubectl run test-defaults --image=nginx -n limits-test
+qos run test-defaults --image=nginx -n limits-test && defaults_uid=${qos_ids[limits-test]} &&
 
 # Check - defaults applied!
 kubectl get pod test-defaults -n limits-test -o yaml | grep -A8 resources
@@ -770,7 +799,8 @@ kubectl get pod test-defaults -n limits-test -o yaml | grep -A8 resources
 Додайте квоту на кількість подів і створюйте поди, доки бюджет простору імен не вичерпається. `test-defaults` із Завдання 4 уже займає один із двох дозволених слотів подів, тож `pod1` доводить простір імен до `2/2`, і другий новий под відхиляється.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+[[ -n ${defaults_uid:-} && $(qos get namespace limits-test -o jsonpath='{.metadata.uid}') == "$defaults_uid" ]] &&
+qos create -f - <<'EOF' &&
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -782,8 +812,9 @@ spec:
 EOF
 
 # Create pods until quota exceeded
-kubectl run pod1 --image=nginx -n limits-test
-kubectl run pod2 --image=nginx -n limits-test  # Should fail: test-defaults + pod1 already reach 2/2
+qos wait -n limits-test resourcequota/pod-quota --for=jsonpath='{.status.used.pods}'=1 --timeout=60s &&
+qos run pod1 --image=nginx -n limits-test &&
+qos run pod2 --image=nginx -n limits-test  # Expect Forbidden: exceeded quota
 
 kubectl describe resourcequota pod-quota -n limits-test
 ```
@@ -793,8 +824,8 @@ kubectl describe resourcequota pod-quota -n limits-test
 Видаліть окремі поди й тестовий простір імен, щоб лабораторія залишила кластер чистим для наступного модуля.
 
 ```bash
-kubectl delete pod resource-test guaranteed besteffort
-kubectl delete namespace limits-test
+for pod in resource-test guaranteed besteffort; do qos_pod "$pod"; done
+qos_end limits-test api/v1/namespaces
 ```
 
 ### Критерії успіху
@@ -811,7 +842,7 @@ kubectl delete namespace limits-test
 
 ```bash
 # Drill 1: Resource Creation
-cat << 'EOF' | kubectl apply -f -
+qos_make web create -n default -f - <<'EOF' && {
 apiVersion: v1
 kind: Pod
 metadata:
@@ -831,12 +862,13 @@ EOF
 
 kubectl get pod web -o jsonpath='{.spec.containers[0].resources}'
 kubectl get pod web -o jsonpath='{.status.qosClass}'
-kubectl delete pod web
+qos_pod web
+}
 ```
 
 ```bash
 # Drill 2: QoS Class Identification
-cat << 'EOF' | kubectl apply -f -
+qos_make qos-guaranteed create -n default -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -854,7 +886,7 @@ spec:
         memory: "100Mi"
 EOF
 
-cat << 'EOF' | kubectl apply -f -
+qos_make qos-burstable create -n default -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -868,20 +900,20 @@ spec:
         cpu: "100m"
 EOF
 
-kubectl run qos-besteffort --image=nginx
+qos_make qos-besteffort run qos-besteffort --image=nginx -n default &&
 
 for pod in qos-guaranteed qos-burstable qos-besteffort; do
   echo "$pod: $(kubectl get pod $pod -o jsonpath='{.status.qosClass}')"
 done
 
-kubectl delete pod qos-guaranteed qos-burstable qos-besteffort
+for pod in qos-guaranteed qos-burstable qos-besteffort; do qos_pod "$pod"; done
 ```
 
 ```bash
 # Drill 3: LimitRange
-kubectl create namespace lr-test
+qos_start lr-test &&
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF' &&
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -900,10 +932,10 @@ spec:
       memory: "1Gi"
 EOF
 
-kubectl run default-test --image=nginx -n lr-test
+qos run default-test --image=nginx -n lr-test && {
 kubectl get pod default-test -n lr-test -o jsonpath='{.spec.containers[0].resources}'
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -918,14 +950,15 @@ spec:
         memory: "2Gi"
 EOF
 
-kubectl delete namespace lr-test
+}
+qos_end lr-test api/v1/namespaces
 ```
 
 ```bash
 # Drill 4: ResourceQuota
-kubectl create namespace quota-test
+qos_start quota-test &&
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF' && {
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -942,7 +975,8 @@ EOF
 
 kubectl describe resourcequota compute-quota -n quota-test
 
-cat << 'EOF' | kubectl apply -f -
+qos wait -n quota-test resourcequota/compute-quota --for=jsonpath='{.status.hard.pods}'=3 --timeout=60s &&
+qos create -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -995,7 +1029,7 @@ spec:
         memory: "512Mi"
 EOF
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1015,12 +1049,13 @@ spec:
 EOF
 
 kubectl describe resourcequota compute-quota -n quota-test
-kubectl delete namespace quota-test
+}
+qos_end quota-test api/v1/namespaces
 ```
 
 ```bash
 # Drill 5: Resource Troubleshooting
-cat << 'EOF' | kubectl apply -f -
+qos_make pending-pod create -n default -f - <<'EOF' && {
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1038,8 +1073,8 @@ EOF
 kubectl get pod pending-pod
 kubectl describe pod pending-pod | grep -A5 "Events"
 
-kubectl delete pod pending-pod
-cat << 'EOF' | kubectl apply -f -
+qos_pod pending-pod && qos wait -n default --for=delete pod/pending-pod --timeout=60s &&
+qos_make pending-pod create -n default -f - <<'EOF' && {
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1055,32 +1090,34 @@ spec:
 EOF
 
 kubectl get pod pending-pod
-kubectl delete pod pending-pod
+qos_pod pending-pod
+}
+}
 ```
 
 ```bash
 # Drill 6: Update Resources
-kubectl create deployment resource-update --image=nginx --replicas=2
+qos_make resource-update create deployment resource-update -n default --image=nginx --replicas=2 && {
+qos rollout status -n default deployment/resource-update --timeout=120s &&
 
-kubectl set resources deployment/resource-update \
+qos set resources -n default deployment/resource-update \
   --requests="cpu=100m,memory=128Mi" \
   --limits="cpu=200m,memory=256Mi"
 
-kubectl get pods -l app=resource-update -w &
-sleep 10
-kill %1 2>/dev/null
+qos rollout status -n default deployment/resource-update --timeout=120s
 
 kubectl describe deployment resource-update | grep -A10 "Resources"
-kubectl delete deployment resource-update
+qos_end resource-update apis/apps/v1/namespaces/default/deployments
+}
 ```
 
 <details>
 <summary>Розв'язок Drill 7: повне налаштування ресурсів простору імен</summary>
 
 ```bash
-kubectl create namespace challenge
+qos_start challenge && {
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF' &&
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -1100,7 +1137,7 @@ spec:
       memory: "1Gi"
 EOF
 
-cat << 'EOF' | kubectl apply -f -
+qos create -f - <<'EOF' &&
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -1113,10 +1150,13 @@ spec:
     requests.memory: "4Gi"
 EOF
 
-kubectl create deployment app --image=nginx --replicas=2 -n challenge
+qos wait -n challenge resourcequota/quota --for=jsonpath='{.status.hard.pods}'=4 --timeout=60s &&
+qos create deployment app --image=nginx --replicas=2 -n challenge &&
+qos rollout status -n challenge deployment/app --timeout=120s
 kubectl get all -n challenge
 kubectl describe resourcequota quota -n challenge
-kubectl delete namespace challenge
+qos_end challenge api/v1/namespaces
+}
 ```
 
 </details>
