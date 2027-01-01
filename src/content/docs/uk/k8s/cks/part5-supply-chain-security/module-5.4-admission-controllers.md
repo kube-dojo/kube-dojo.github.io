@@ -20,10 +20,6 @@ calque_review:
   content_sha: "90169c5e0d87b55092b2047e6e46a05f5132e0af3a1ee1d5dad30c7f7d699ee7"
 ---
 
-:::caution[Обережно з командами]
-Деякі команди на цій сторінці можуть видалити те, що у вас уже є; ми їх виправляємо. Доки ми їх не виправимо, користуйтеся [англійською версією цього уроку](/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers/).
-:::
-
 > **Складність**: `[СКЛАДНИЙ]` — критична межа політик у CKS
 >
 > **Час на проходження**: 40-45 хвилин
@@ -440,31 +436,52 @@ Kyverno особливо привабливий, коли команда хоч�
 
 Виконайте цю лабораторну роботу в одноразовому кластері, де ви можете створювати простори імен і політики допуску. Мета — поспостерігати за поведінкою вбудованого допуску, створити нативне правило валідації CEL і відпрацювати шлях налагодження від повідомлення про відмову до джерела політики. Використовуйте сумісні з обмеженим (restricted) профілем маніфести Подів у кожному тесті VAP, щоб Pod Security Admission не відхилив робоче навантаження раніше, ніж буде оцінено прив'язку VAP.
 
+### Налаштування
+
+Відкрийте для вправи новий термінал Bash і закрийте його після прибирання. Вам знадобляться Docker, [kind](https://kind.sigs.k8s.io/docs/user/quick-start/) і `kubectl`. Цей блок створює окремий кластер Kubernetes {{exam-version cks}} і зберігає його налаштування в новому каталозі.
+
+Функція `cks54` викликає `kubectl` із файлом конфігурації та контекстом цього кластера. Повідомлення `cks54: command not found` означає, що в цьому терміналі налаштування не завершено.
+
+```bash
+[[ -z ${ADMLAB_DIR:-} && -z ${ADMLAB_CLUSTER:-} ]] ||
+  { echo "Clean up the previous run first." >&2; false; } &&
+  { ADMLAB_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $ADMLAB_DOCKER_ID ]] ||
+    { echo "Cannot identify the Docker daemon." >&2; false; }; } &&
+  ADMLAB_DIR=$(mktemp -d /tmp/cks-admlab.XXXXXXXX) &&
+  cks54_name=cks-admlab-$(printf %s "${ADMLAB_DIR##*.}" | LC_ALL=C tr A-Z a-z) &&
+  printf "%s %s %s\n" "$ADMLAB_DIR" "$cks54_name" "$ADMLAB_DOCKER_ID" &&
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${cks54_name:?}" \
+    --kubeconfig "${ADMLAB_DIR:?}/kubeconfig" \
+    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+  ADMLAB_CLUSTER=$cks54_name &&
+  cks54() {
+    kubectl --kubeconfig "${ADMLAB_DIR:?}/kubeconfig" --cache-dir "$ADMLAB_DIR/cache" \
+      --context "kind-${ADMLAB_CLUSTER:?}" "$@"
+  } && cks54 config current-context
+```
+
+Продовжуйте лише тоді, коли бачите назву контексту `kind-cks-admlab-…`. Якщо ім’я вже зайняте, залиште наявний кластер без змін і почніть у новому терміналі. Якщо створення перервано, звірте шлях, назву кластера й ідентифікатор сервера Docker з даними на екрані. Вручну видаляйте лише те, що створили під час цієї спроби.
+
 ### Завдання 1: Створіть лабораторний простір імен і мітки Pod Security
 
 Створіть простір імен `admission-lab`, позначте його для прив'язки VAP і прив'яжіть обмежене застосування Pod Security до версії кластера, який ви запускаєте.
 
 ```bash
-kubectl create namespace admission-lab
-
-kubectl label namespace admission-lab environment=production --overwrite
-
-kubectl label namespace admission-lab \
+cks54 create namespace admission-lab &&
+cks54 label namespace admission-lab environment=production \
   pod-security.kubernetes.io/enforce=restricted \
-  pod-security.kubernetes.io/enforce-version=v1.35 \
+  pod-security.kubernetes.io/enforce-version=v1.37 \
   pod-security.kubernetes.io/warn=restricted \
-  pod-security.kubernetes.io/warn-version=v1.35 \
-  --overwrite
-
-kubectl get namespace admission-lab --show-labels
+  pod-security.kubernetes.io/warn-version=v1.37 &&
+cks54 get namespace admission-lab --show-labels
 ```
 
 ### Завдання 2: Підтвердіть, що Pod Security блокує привілейовані Поди
 
-Застосуйте привілейований Под і зафіксуйте відмову PSA. Це доводить, що вбудований валідаційний допуск запускається перед вашим власним правилом VAP.
+Перевірте, чи відхилить сервер запит на створення привілейованого контейнера. Завдяки `--dry-run=server` сервер не збереже об’єкт, навіть якщо дозволить запит.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cks54 create --dry-run=server -n admission-lab -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -485,7 +502,7 @@ EOF
 Встановіть контролі бюджету простору імен, потім поспостерігайте, як типізація LimitRanger впливає на об'єкт, який оцінює ResourceQuota.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cks54 apply -f - <<'EOF' &&
 apiVersion: v1
 kind: ResourceQuota
 metadata:
@@ -508,8 +525,8 @@ spec:
       cpu: 100m
 EOF
 
-kubectl describe resourcequota admission-lab-quota -n admission-lab
-kubectl describe limitrange admission-lab-defaults -n admission-lab
+cks54 describe resourcequota admission-lab-quota -n admission-lab &&
+cks54 describe limitrange admission-lab-defaults -n admission-lab
 ```
 
 ### Завдання 4: Поспостерігайте за типізацією LimitRanger проти квоти
@@ -517,7 +534,7 @@ kubectl describe limitrange admission-lab-defaults -n admission-lab
 Створіть Деплоймент, шаблон Пода якого пропускає запити CPU. LimitRanger має типізувати кожен контейнер до `100m`, а ResourceQuota має зарахувати цю фінальну форму.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cks54 apply -n admission-lab -f - <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -547,9 +564,9 @@ spec:
             drop: ["ALL"]
 EOF
 
-kubectl rollout status deployment/quota-demo -n admission-lab
-kubectl get pod -n admission-lab -l app=quota-demo -o jsonpath='{range .items[*]}{.metadata.name}{" requests.cpu="}{.spec.containers[0].resources.requests.cpu}{"\n"}{end}'
-kubectl describe resourcequota admission-lab-quota -n admission-lab
+cks54 rollout status deployment/quota-demo -n admission-lab &&
+cks54 get pod -n admission-lab -l app=quota-demo -o jsonpath='{range .items[*]}{.metadata.name}{" requests.cpu="}{.spec.containers[0].resources.requests.cpu}{"\n"}{end}' &&
+cks54 describe resourcequota admission-lab-quota -n admission-lab
 ```
 
 ### Завдання 5: Застосуйте VAP і прив'язку, потім дочекайтеся реєстрації
@@ -557,7 +574,7 @@ kubectl describe resourcequota admission-lab-quota -n admission-lab
 Застосуйте об'єкти політики нижче, потім зробіть коротку паузу, щоб API-сервер зареєстрував політику перед першим тестовим Подом. На kind v1.35 негайне створення може один раз пройти успішно, доки прив'язка не стане активною.
 
 ```bash
-cat <<'EOF' | kubectl apply -f -
+cks54 apply -f - <<'EOF' &&
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -587,8 +604,8 @@ spec:
         environment: production
 EOF
 
-sleep 3
-kubectl get validatingadmissionpolicy,validatingadmissionpolicybinding
+sleep 3 &&
+cks54 get validatingadmissionpolicy,validatingadmissionpolicybinding
 ```
 
 ### Завдання 6: Протестуйте відмову та успіх VAP із сумісними з обмеженим профілем Подами
@@ -596,7 +613,7 @@ kubectl get validatingadmissionpolicy,validatingadmissionpolicybinding
 Створіть один Под без мітки `team` і один із нею. Обидві специфікації задовольняють обмежений PSA, тож повідомлення VAP є відмінністю.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cks54 apply -n admission-lab -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
@@ -621,7 +638,7 @@ EOF
 Створення має зазнати збою з повідомленням VAP про `metadata.labels.team`.
 
 ```bash
-cat <<'EOF' | kubectl apply -n admission-lab -f -
+cks54 apply -n admission-lab -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -644,7 +661,7 @@ spec:
         drop: ["ALL"]
 EOF
 
-kubectl get pod with-team-label -n admission-lab
+cks54 get pod with-team-label -n admission-lab
 ```
 
 ### Завдання 7: Необов'язкові шляхи аудиту Gatekeeper та Kyverno
@@ -654,12 +671,34 @@ kubectl get pod with-team-label -n admission-lab
 ### Завдання 8: Прибирання
 
 ```bash
-kubectl delete validatingadmissionpolicybinding require-team-label-production
-kubectl delete validatingadmissionpolicy require-team-label.example.com
-kubectl delete namespace admission-lab
+cks54 delete validatingadmissionpolicybinding require-team-label-production &&
+cks54 delete validatingadmissionpolicy require-team-label.example.com &&
+cks54 delete namespace admission-lab
 ```
 
 Видаліть необов'язкові ресурси Gatekeeper чи Kyverno, якщо ви створили їх у завданні 7.
+
+Видаліть кластер і каталог цієї вправи в тому самому терміналі. Якщо змінився сервер Docker, поверніться до попереднього сервера й повторіть цей блок.
+
+```bash
+(
+  cks54_dir=${ADMLAB_DIR:?Run Setup first} &&
+  daemon=$(docker info --format '{{.ID}}') &&
+  test -d "$cks54_dir" && [[ $cks54_dir =~ ^/tmp/cks-admlab\.[[:alnum:]]{8}$ &&
+     ${ADMLAB_CLUSTER:?Run Setup first} == "cks-admlab-$(printf %s "${cks54_dir##*.}" | LC_ALL=C tr A-Z a-z)" &&
+     $daemon == "${ADMLAB_DOCKER_ID:?}" ]] ||
+    { echo "Check the lab directory, cluster and Docker daemon." >&2; exit 1; }
+  cks54_target=$ADMLAB_CLUSTER &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cks54_target:?}" --kubeconfig "${cks54_dir:?}/kubeconfig" &&
+    cks54_remaining=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
+    { ! grep -Fxq -- "$cks54_target" <<<"$cks54_remaining" || { echo "Cluster still listed." >&2; false; }; } &&
+    for cks54_file in kubeconfig cache; do
+      test ! -e "$cks54_dir/$cks54_file" || rm -r -- "${cks54_dir:?}/${cks54_file:?}" || exit 1
+    done && rmdir -- "${cks54_dir:?}"
+) && unset ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_DOCKER_ID cks54_name
+```
+
+В [англійській версії уроку](/k8s/cks/part5-supply-chain-security/module-5.4-admission-controllers/#task-9-practice-task-wire-imagepolicywebhook-and-fail-closed) є додаткова вправа з редагування файлу. Якщо `vi` запускає Vim, команда `:q!` відкине незбережені зміни, але редактор завершить роботу успішно. Тому команда `docker cp` після `&&` скопіює файл назад. Щоб скасувати копіювання, вийдіть через `:cq`. Тоді редактор поверне код помилки.
 
 ### Критерії успіху
 
