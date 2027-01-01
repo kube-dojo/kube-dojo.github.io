@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/system-essentials/module-1.4-users-permissions.md",
-  "page_sha256": "bea4545449160f37241d33fe44d2d82330b0058283cb1649786fa589adc00d31",
+  "page_sha256": "81cdaa6979b91086547ebe9f6cf5ee941e391116bc36dbef9359462f344799c7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -333,7 +333,7 @@
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
       "line": 1071,
       "lang": "bash",
-      "sha256": "5eb4d6601b876729474b47e964e01cd30fc53e2346563ebec9781329db57e38c",
+      "sha256": "8f52dc9bc4239529c772cc415103faeedc7a70fb53089995412fd67e6cdb9476",
       "statements": 2,
       "run": "required",
       "preconditions": [
@@ -347,7 +347,7 @@
     {
       "n": 25,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1088,
+      "line": 1089,
       "lang": "bash",
       "sha256": "a25d3f65be00a715bffa21f00971cc94eff25c3a2b9ca0376236a79c5778431d",
       "statements": 1,
@@ -364,7 +364,7 @@
     {
       "n": 26,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1145,
+      "line": 1146,
       "lang": "bash",
       "sha256": "7b7d871e68fac71af15d22ad04980382cf8aaf08d2afa970145425f6f016e244",
       "statements": 1,
@@ -376,7 +376,7 @@
     {
       "n": 27,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1179,
+      "line": 1180,
       "lang": "bash",
       "sha256": "a4639957e604a310ab39507507f764f273cfa225a24a113b7f71799f9872bc3f",
       "statements": 2,
@@ -392,9 +392,9 @@
     {
       "n": 28,
       "heading": "Task 7 (Optional): A Pod That Wants Port 80",
-      "line": 1188,
+      "line": 1189,
       "lang": "bash",
-      "sha256": "10b129f5773704d6f0a8965ee8e074a79051a0a8fd80f31dfaf39921ddeb5301",
+      "sha256": "c4fa8e7f867746e89bef26ba0537e63de258c329d6cb400070885641c80af7e2",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -406,9 +406,9 @@
     {
       "n": 29,
       "heading": "Clean Up",
-      "line": 1201,
+      "line": 1202,
       "lang": "bash",
-      "sha256": "caa5fc91e58145a13030c4f4d4da79345025d6d9d33311ef68b33d7c24fcfb8e",
+      "sha256": "a599e98ba476ceb464dfd0b759215cf83172867d6439375f2953f5202b05d737",
       "statements": 1,
       "run": "required",
       "expect_output": [

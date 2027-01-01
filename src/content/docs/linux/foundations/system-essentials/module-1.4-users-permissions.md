@@ -1076,6 +1076,7 @@ elif ! clusters=$(kind get clusters); then
 elif grep -qx "kd-perms-$KD_RUN" <<< "$clusters"; then
   echo "STOP: a cluster kd-perms-$KD_RUN exists already, and this task does not touch it."
 else
+  KD_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n $KD_DOCKER_ID ]] &&
   kd_do install -d -m 700 -o "$(id -un)" -g "$(id -gn)" /srv/kd-lab/k8s &&
   { kd_do grep -qxF "cluster:kd-perms-$KD_RUN" /srv/kd-lab/.owned || echo "cluster:kd-perms-$KD_RUN" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; } &&
   kind create cluster --name "kd-perms-${KD_RUN:?Run setup first}" --kubeconfig /srv/kd-lab/k8s/kubeconfig --wait 120s &&
@@ -1186,8 +1187,8 @@ Remove the cluster of this task. Clean Up does the same if you stop before this 
 
 ```bash
 if kd_do true && kd_do grep -qxF "cluster:kd-perms-$KD_RUN" /srv/kd-lab/.owned 2>/dev/null; then
-  clusters=$(kind get clusters) && { ! grep -qx "kd-perms-$KD_RUN" <<< "$clusters" || kind delete cluster --name "kd-perms-${KD_RUN:?Run setup first}"; } &&
-  kd_do rm -f /srv/kd-lab/.cluster /srv/kd-lab/k8s/kubeconfig && kd_do sed -i "/^cluster:kd-perms-$KD_RUN$/d" /srv/kd-lab/.owned && unset -f kd_k8s
+  if [[ $(docker info --format '{{.ID}}' 2>/dev/null) != "$KD_DOCKER_ID" ]]; then echo "STOP: Docker points to another daemon." >&2; false
+  else clusters=$(kind get clusters) && { ! grep -qx "kd-perms-$KD_RUN" <<< "$clusters" || kind delete cluster --name "kd-perms-${KD_RUN:?Run setup first}" --kubeconfig /srv/kd-lab/k8s/kubeconfig; } && kd_do rm -f /srv/kd-lab/.cluster /srv/kd-lab/k8s/kubeconfig && kd_do sed -i "/^cluster:kd-perms-$KD_RUN$/d" /srv/kd-lab/.owned && unset -f kd_k8s && unset KD_DOCKER_ID; fi
 else
   echo "nothing to delete: this lab has no cluster"
 fi
@@ -1205,7 +1206,8 @@ else
   while IFS=: read -r kind name; do case $kind in
     file) if kd_do test -e "${name:?}" -o -L "${name:?}"; then kd_do rm -f -- "${name:?}" || still+=("$kind:$name"); fi ;;
     service) kd_do systemctl stop "${name:?}" 2>/dev/null || true; kd_do systemctl reset-failed "${name:?}" 2>/dev/null || true; if ! u=$(systemctl list-units --all --plain --no-legend "${name:?}" 2>/dev/null) || [ -n "$u" ]; then still+=("$kind:$name"); fi ;;
-    cluster) if clusters=$(kind get clusters 2>/dev/null); then if grep -qx "${name:?}" <<< "$clusters"; then kind delete cluster --name "${name:?}" || still+=("$kind:$name"); fi; else still+=("$kind:$name"); fi ;;
+    cluster) if [[ $(docker info --format '{{.ID}}' 2>/dev/null) != "$KD_DOCKER_ID" ]]; then still+=("$kind:$name")
+      elif clusters=$(kind get clusters 2>/dev/null); then if grep -qx "${name:?}" <<< "$clusters"; then kind delete cluster --name "${name:?}" --kubeconfig /srv/kd-lab/k8s/kubeconfig || still+=("$kind:$name"); fi; else still+=("$kind:$name"); fi ;;
   esac; done < /srv/kd-lab/.owned
   while IFS=: read -r kind name; do [ "$kind" = user ] && getent passwd "${name:?}" > /dev/null && { kd_do userdel "${name:?}" || still+=("user:$name"); }; done < /srv/kd-lab/.owned
   while IFS=: read -r kind name; do [[ $kind == group || $kind == user ]] && getent group "${name:?}" > /dev/null && { kd_do groupdel "${name:?}" || still+=("group:$name"); }; done < /srv/kd-lab/.owned
