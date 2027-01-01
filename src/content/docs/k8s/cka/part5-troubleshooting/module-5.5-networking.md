@@ -471,19 +471,23 @@ spec:
 Optional test with Bash 4+ and `jq`, only after Step 4a succeeds and before 4b. Save the exact deny policy in memory, then [conditionally](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/#updates-to-existing-resources) move its selector off the server for one request. Expect the nginx page. The exit trap attempts restoration even if the request fails. A successful request must be followed by Step 4a’s expected timeout after restoration. If interrupted or the test fails, stop and use Cleanup to discard this private cluster. Never overwrite a replacement.
 
 ```bash
-( deny=${policy_ids[web-deny-ingress]:?}
-[[ ${policy_test:-} == "${NETLAB_DIR:?}" ]] || exit 1
+[[ ${policy_test:-} == "${NETLAB_DIR:?}" ]] && unset policy_test && (
+# Save the policy.
+deny=${policy_ids[web-deny-ingress]:?}
 backup=$(netlab get networkpolicy web-deny-ingress -o json) &&
 test_policy=$(jq -e --arg id "$deny" 'select(.metadata.uid==$id and .metadata.namespace=="network-lab" and
   .metadata.name=="web-deny-ingress" and .kind=="NetworkPolicy" and .apiVersion=="networking.k8s.io/v1" and
   .spec=={podSelector:{matchLabels:{app:"web"}},policyTypes:["Ingress"]} and
   (.metadata.resourceVersion|length>0)) | .spec.podSelector.matchLabels.app="unused"' <<< "$backup") &&
 changed=$(netlab replace -f - -o json <<< "$test_policy") || exit 1
-trap 'rc=$?; restored=$(jq -e --argjson old "$backup" "select(.metadata.uid==\$old.metadata.uid and (.metadata.resourceVersion|length>0)) | .spec=\$old.spec" <<< "$changed") &&
-  netlab replace -f - <<< "$restored" && sleep 5 || exit 1; (( rc == 0 )) || exit "$rc"
-  netlab_must_fail "download timed out" exec client -- wget -qO- --timeout=2 http://web || exit 1' EXIT
+trap 'exit 130' INT
+trap 'restored=$(jq -e --argjson old "$backup" "select(.metadata.uid==\$old.metadata.uid and (.metadata.resourceVersion|length>0)) | .spec=\$old.spec" <<< "$changed") &&
+  netlab replace -f - <<< "$restored" || exit 1' EXIT
+
+# Test connectivity.
 sleep 5 && netlab exec client -- wget -qO- --timeout=2 http://web
-) || { unset policy_test; false; }
+) && sleep 5 &&
+netlab_must_fail "download timed out" exec client -- wget -qO- --timeout=2 http://web && policy_test=$NETLAB_DIR
 ```
 
 ### External Access
@@ -918,7 +922,7 @@ Expected: DaemonSets `kindnet` and `kube-proxy`, each with one ready Pod, and `N
 **Step 4a — isolate the server for ingress.** Use Bash 4+ for the policy UID records. This policy selects the `web` Pods and lists only `Ingress`, with no ingress rules:
 
 ```bash
-declare -A policy_ids
+declare -A policy_ids=()
 policy_create() {
   local uid; unset policy_test
   [[ ${NETLAB_CREATED:-} == true ]] && uid=$(netlab create -o jsonpath='{.metadata.uid}' -f -) &&
@@ -1224,10 +1228,13 @@ netlab_cleanup() {
     if ! extra=$(find "$NETLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $NETLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$NETLAB_DIR/docker-id" && rmdir -- "$NETLAB_DIR" || { printf '%s\n' "$recorded" > "$NETLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $NETLAB_CLUSTER and $NETLAB_DIR."
   unset NETLAB_CREATED NETLAB_CLUSTER NETLAB_DIR NETLAB_DOCKER_ID NETLAB_NODE netlab_minor netlab_rules
+  unset policy_ids policy_test
+  unset -f policy_create
   unset -f netlab netlab_must_fail
 }
 if ! netlab_cleanup; then
   echo "netlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
 fi
 ```
 

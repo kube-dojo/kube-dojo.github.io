@@ -757,7 +757,7 @@ The crash is involuntary, so the PDB could not prevent the first loss, but the u
 
 ## Hands-On Exercise
 
-Use Bash, Docker, `jq` and [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Preemption and drains can disrupt unrelated Pods. Give this run its own [two-worker cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) with spare capacity. Keep it private and use one terminal. Save the printed directory for Cleanup. Stop on any failure, including partial setup.
+Use Bash, Docker, `jq` and [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). Preemption and drains can disrupt unrelated Pods. Give this run its own [two-worker cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) with spare capacity. Keep it private and use one terminal. If Docker is down, start it and retry Step 1. Once you have a printed directory, save it and use Cleanup after any failure or interruption. Continue only after all three QoS Pods are created.
 
 <details>
 <summary>Step 1: Create pods with different QoS classes</summary>
@@ -769,15 +769,18 @@ scheduler_target() {
   live=$(kubectl get ns scheduler-lab -o jsonpath='{.metadata.uid}') && [[ $live == "$scheduler_id" ]]
 }
 if [[ -z ${SCHED_DIR:-} ]] && unset scheduler_id high_class low_class &&
+SCHED_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $SCHED_DOCKER_ID ]] &&
 SCHED_DIR=$(mktemp -d /tmp/scheduler.XXXXXXXX) && echo "SCHED_DIR=$SCHED_DIR" &&
-SCHED_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $SCHED_DOCKER_ID ]] && printf '%s\n' "$SCHED_DOCKER_ID" > "$SCHED_DIR/docker-id" &&
-cluster=sched-$(printf %s "${SCHED_DIR##*.}" | tr '[:upper:]' '[:lower:]') &&
+printf '%s\n' "$SCHED_DOCKER_ID" > "$SCHED_DIR/docker-id" &&
+cluster=sched-$(printf %s "${SCHED_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
 KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$cluster" --kubeconfig "$SCHED_DIR/config" --config - \
   <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' &&
 docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$cluster" > "$SCHED_DIR/nodes" &&
-[[ $(wc -l < "$SCHED_DIR/nodes") == 3 ]] &&
-created=$(kubectl --kubeconfig "$SCHED_DIR/config" create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $created ]] && scheduler_id=$created; then
-( scheduler_target && kubectl wait -n scheduler-lab --for=create serviceaccount/default --timeout=60s || exit 1
+[[ $(wc -l < "$SCHED_DIR/nodes") -eq 3 ]] &&
+# Create a namespace for this exercise
+created=$(kubectl --kubeconfig "$SCHED_DIR/config" create namespace scheduler-lab -o jsonpath='{.metadata.uid}') && [[ -n $created ]]; then
+( scheduler_id=$created
+scheduler_target && kubectl wait -n scheduler-lab --for=create serviceaccount/default --timeout=60s || exit 1
 
 # Guaranteed QoS pod
 cat <<'EOF' | kubectl create -f - || exit 1
@@ -831,8 +834,9 @@ spec:
   - name: app
     image: nginx:1.30.9
 EOF
-) || { unset scheduler_id; false; }
-else false
+) && scheduler_id=$created
+else
+  false
 fi
 ```
 
@@ -966,9 +970,8 @@ kubectl exec qos-burstable -n scheduler-lab -- cat /proc/1/oom_score_adj
 A [drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/) cordons the whole node. Limit eviction to the run's unique Pod label across namespaces. Check that the selected worker hosts one of our replicas and is schedulable. Earlier QoS and preemption Pods stay put.
 
 ```bash
-( scheduler_target || exit 1
+( set -o pipefail; scheduler_target || exit 1
 # Create a Deployment with multiple replicas.
-set -o pipefail
 worker() { kubectl get node "$NODE" -o json | jq -er --arg n "$NODE" 'select(.metadata.name==$n and .spec.unschedulable!=true) | .metadata.uid // empty'; }
 app=web-app-$scheduler_id
 web_uid=$(kubectl create deployment "$app" \
@@ -1022,16 +1025,16 @@ kubectl get pdb -n scheduler-lab
 <details>
 <summary>Cleanup</summary>
 
-The exit trap tries to uncordon even after a timeout. After interruption or failed recovery, retire this private cluster, including both PriorityClasses. If you lose the Bash session, restore the printed `SCHED_DIR` and read `SCHED_DOCKER_ID=$(<"$SCHED_DIR/docker-id")`. Do this only for your own directory. Cleanup checks that every remaining node belongs to this run. If creation failed before recording IDs, check the original daemon with `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and compare the nodes with the creation log. Never adopt a collision. If ownership is uncertain, leave the nodes alone. For a confirmed partial run, record only its verified full container IDs in the directory’s `nodes` file, one per line, then retry Cleanup. After confirming removal on that daemon, remove the printed directory’s `config`, `nodes` and `docker-id` files and the empty directory. Close this shell if you interrupted Cleanup after cluster removal.
+The exit trap tries to uncordon even after a timeout. Retire this private cluster, including both PriorityClasses, after the exercise or an interruption. If you lose the Bash session, restore the printed `SCHED_DIR` and read `SCHED_DOCKER_ID=$(<"$SCHED_DIR/docker-id")`. Do this only for your own directory. Retry interrupted Cleanup on the original daemon. If the node query succeeds and finds no nodes, Cleanup resets the shell even if creation failed or deletion already finished. If nodes remain without recorded IDs, check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on that daemon and compare the nodes with the creation log. Never adopt a collision. If ownership is uncertain, leave the nodes alone. For a confirmed partial run, record only its verified full container IDs in the directory’s `nodes` file, one per line, then retry Cleanup. After success, remove only the printed directory’s `config`, `nodes` and `docker-id` files and the empty directory before restarting Step 1.
 
 ```bash
-(
-nodes() { docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$cluster"; }
-[[ ${SCHED_DIR:-} =~ ^/tmp/scheduler\.[[:alnum:]]{8}$ && -s $SCHED_DIR/nodes ]] || exit 1
-cluster=sched-$(printf %s "${SCHED_DIR##*.}" | tr '[:upper:]' '[:lower:]')
+( nodes() { docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$cluster"; }
+[[ ${SCHED_DIR:-} =~ ^/tmp/scheduler\.[[:alnum:]]{8}$ ]] || exit 1
+cluster=sched-$(printf %s "${SCHED_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || exit 1
 if ! recorded=$(<"$SCHED_DIR/docker-id") || [[ -z $recorded || $recorded != "$SCHED_DOCKER_ID" ]]; then exit 1; fi
 if ! daemon=$(docker info --format '{{.ID}}') || [[ $daemon != "$recorded" ]]; then exit 1; fi
-live=$(nodes) && [[ -n $live ]] || exit 1
+live=$(nodes) || exit 1; [[ -n $live ]] || exit 0
+[[ -s $SCHED_DIR/nodes ]] || exit 1
 while read -r id; do grep -Fxq "$id" "$SCHED_DIR/nodes" || exit 1; done <<< "$live"
 KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$SCHED_DIR/config" &&
 live=$(nodes) && [[ -z $live ]]
