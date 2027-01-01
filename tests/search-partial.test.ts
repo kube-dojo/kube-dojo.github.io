@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as pagefind from 'pagefind';
 import { expect, it, vi } from 'vitest';
@@ -13,7 +13,13 @@ it('distinguishes a missing index chunk cached by preload from a genuine zero an
   try {
     const { index } = await pagefind.createIndex();
     await index!.addHTMLFile({ url: '/lesson/', content: '<html lang="en"><body>kubernetes</body></html>' });
-    await index!.writeFiles({ outputPath: join(root, 'pagefind') });
+    // Pagefind 1.5.2 resolves writeFiles() before its output is flushed, so a prompt read can
+    // be empty or cut short (Pagefind/pagefind#1271). getFiles() returns the same bytes in memory.
+    for (const { path, content } of (await index!.getFiles()).files) {
+      const file = join(root, 'pagefind', path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content);
+    }
     const hook = config.integrations.find((item) => item?.name === 'kubedojo-search');
     await hook?.hooks['astro:build:done']({ dir });
 
