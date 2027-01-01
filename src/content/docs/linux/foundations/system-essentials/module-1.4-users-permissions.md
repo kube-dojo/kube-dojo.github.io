@@ -572,9 +572,9 @@ The error is `EROFS` and not `EACCES`, so the refusal comes from the mount and n
 
 You look after a machine that a small team shares. Users report refusals, and a new shared directory is needed. In each task you first collect evidence and only then change something. A repair counts only if the right account gets in **and** a neighbour stays out.
 
-**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. A container is not enough, because Task 1 needs a running systemd. Do not use a machine that you need. If you can take a snapshot, take one now: going back to it is the complete reset.
+**Environment:** a disposable Ubuntu 24.04 virtual machine with `sudo`. A container is not enough, because Task 1 needs a running systemd. Do not use a machine that you need. Take a snapshot before you start: going back to it (or a fresh practice machine) is the complete reset.
 
-The setup installs three small packages and creates four accounts without a password, two groups, and the directory `/srv/kd-lab`. Two later tasks add one file each in `/etc/sudoers.d` and `/etc/pam.d`, both under a name of their own. Open a new terminal for this exercise and close it after Clean Up. Only a setup that succeeds defines `kd_do` for this terminal and pins it to a random run number in `/srv/kd-lab/.run`. If a later command prints `kd_do: command not found` or `kd_k8s: command not found`, start from this setup block in the same terminal. It stops without a change if any account, group, path, or `kd-report.service` unit (loaded or installed) is already in use:
+The setup installs three small packages and creates four accounts without a password, two groups, and the directory `/srv/kd-lab`. Two later tasks add one file each in `/etc/sudoers.d` and `/etc/pam.d`, both under a name of their own. Open a new terminal for this exercise and close it after Clean Up. Only a setup that succeeds defines `kd_do` for this terminal and pins it to a random run number in `/srv/kd-lab/.run`. If a command prints `kd_do: command not found` before Setup has run, run this setup block in the same terminal; if Setup was interrupted, you lost the terminal, or you rebooted, go back to your snapshot (or a fresh practice machine). If a Task 7 command prints `kd_k8s: command not found`, do not re-run this setup block: run Task 7's cluster creation block or jump to Clean Up. Never re-run this setup block while a run is active; run Clean Up first. It stops without a change if any account, group, path, or `kd-report.service` unit (loaded or installed) is already in use:
 
 ```bash
 unset -f kd_do kd_k8s try unlock 2>/dev/null || true; unset KD_RUN
@@ -595,16 +595,22 @@ kd_setup() {
   used=$(kd_in_use) && [ -z "$used" ] || { echo "STOP: these names are already in use. Restore from a snapshot or use another machine."; printf '%s\n' "$used"; return 1; }
   run=$(od -An -tx1 -N4 /dev/urandom | tr -d ' \n'); [[ $run =~ ^[0-9a-f]{8}$ ]] || { echo "STOP: could not create a run number."; return 1; }
   ( set -e; ok=0; _kd_s() { [[ ${run:-} =~ ^[0-9a-f]{8}$ ]] || return 1; sudo "$@"; }; _kd_rec() { printf '%s\n' "$1" | _kd_s tee -a /srv/kd-lab/.owned > /dev/null; }
-    _kd_rb() { if [ "$ok" -eq 1 ]; then return 0; fi; if [ ! -f /srv/kd-lab/.owned ] || [ "$(cat /srv/kd-lab/.run 2>/dev/null)" != "$run" ]; then return 0; fi
-      while IFS=: read -r k n; do if [ "$k" = user ]; then _kd_s userdel "$n" 2>/dev/null || true; fi; done < /srv/kd-lab/.owned
-      while IFS=: read -r k n; do if [[ $k == group || $k == user ]]; then _kd_s groupdel "$n" 2>/dev/null || true; fi; done < /srv/kd-lab/.owned
-      if grep -qxF dir:/srv/kd-lab /srv/kd-lab/.owned 2>/dev/null; then _kd_s rm -rf /srv/kd-lab 2>/dev/null || true; fi; }
+    _kd_rb() { set +e; local fail=0; if [ "$ok" -eq 1 ]; then return 0; fi; if [ ! -r /srv/kd-lab/.owned ] || [ "$(cat /srv/kd-lab/.run 2>/dev/null)" != "$run" ]; then return 0; fi
+      while IFS=: read -r k n; do if [ "$k" = user ] && getent passwd "$n" > /dev/null; then _kd_s userdel "$n" || fail=1; fi; done < /srv/kd-lab/.owned
+      while IFS=: read -r k n; do if [[ $k == group || $k == user ]] && getent group "$n" > /dev/null; then _kd_s groupdel "$n" || fail=1; fi; done < /srv/kd-lab/.owned
+      if [ "$fail" -eq 0 ] && grep -qxF dir:/srv/kd-lab /srv/kd-lab/.owned 2>/dev/null; then _kd_s rm -rf /srv/kd-lab || true; fi; }
     trap '_kd_rb' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
-    _kd_s install -d -m 755 /srv/kd-lab; printf '%s\n' "$run" | _kd_s tee /srv/kd-lab/.run > /dev/null; _kd_rec dir:/srv/kd-lab
+    _kd_s install -d -m 755 /srv/kd-lab
+    _kd_s sh -c 'umask 022 && printf "%s\n" "$1" > /srv/kd-lab/.run && printf "%s\n" "dir:/srv/kd-lab" > /srv/kd-lab/.owned' _ "$run"
+    [ -r /srv/kd-lab/.run ] && [ "$(cat /srv/kd-lab/.run)" = "$run" ] && [ -r /srv/kd-lab/.owned ] && grep -qxF dir:/srv/kd-lab /srv/kd-lab/.owned
     _kd_s groupadd kdteam; _kd_rec group:kdteam; _kd_s groupadd kdreports; _kd_rec group:kdreports
     for u in kdamy kdben kdsvc kdeve; do _kd_s useradd --no-create-home --shell /bin/bash "${u:?}"; _kd_rec "user:$u"; done
     _kd_s usermod -aG kdteam kdamy; _kd_s usermod -aG kdteam kdben; ok=1 )
-  if [ $? -ne 0 ]; then echo "STOP: setup failed and rolled back what it created."; return 1; fi
+  if [ $? -ne 0 ]; then
+    if used=$(kd_in_use) && [ -z "$used" ]; then echo "STOP: setup failed; rollback cleared the lab names."
+    else echo "STOP: setup failed or was interrupted; some names may remain. Go back to your snapshot or use a fresh practice machine."; fi; return 1
+  fi
+  [ -r /srv/kd-lab/.run ] && [ "$(cat /srv/kd-lab/.run 2>/dev/null)" = "$run" ] && [ -r /srv/kd-lab/.owned ] || { echo "STOP: cannot read lab records. Go back to your snapshot or use a fresh practice machine."; return 1; }
   KD_RUN=$run
   kd_do() { [[ ${KD_RUN:-} =~ ^[0-9a-f]{8}$ && -d /srv/kd-lab && ! -L /srv/kd-lab && -f /srv/kd-lab/.run && ! -L /srv/kd-lab/.run && $(cat /srv/kd-lab/.run 2>/dev/null) == "$KD_RUN" ]] || { echo "STOP: run the setup of the exercise first." >&2; return 1; }
     if [[ ${1:-} == systemctl || ( ${1:-} == journalctl && $* == *kd-report* ) ]] && ! grep -qxF "service:kd-report.service" /srv/kd-lab/.owned 2>/dev/null; then echo "STOP: kd-report was not created by this run." >&2; return 1; fi; sudo "$@"; }
@@ -619,7 +625,7 @@ kd_setup
 | `kdsvc` | A service account | None at first |
 | `kdeve` | A user who must not see anything | None |
 
-Run a command as one of them with `kd_do -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup in the current terminal. If you lose the terminal, restore the virtual machine from your snapshot before starting over; if this terminal still has an active run, run Clean Up before starting again. A task does not write anything if this setup did not run, or if its directory exists already.
+Run a command as one of them with `kd_do -u kdamy COMMAND`. Do the tasks in order, because later ones use what earlier ones created. All of them need this setup in the current terminal. If you lose the terminal or reboot, go back to your snapshot (or a fresh practice machine) before starting over; if this terminal still has an active run, run Clean Up before starting again. A task does not write anything if this setup did not run, or if its directory exists already.
 
 ### Task 1: The Service That Still Cannot Read
 
@@ -643,8 +649,9 @@ done
 EOF
   kd_do chmod 755 /srv/kd-lab/report/run.sh && { echo "the plan" | kd_do tee /srv/kd-lab/report/plan.txt > /dev/null; } &&
   kd_do chown root:kdreports /srv/kd-lab/report/plan.txt && kd_do chmod 640 /srv/kd-lab/report/plan.txt &&
-  kd_do systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh &&
-  { echo "service:kd-report.service" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; } && kd_do usermod -aG kdreports kdsvc
+  _kd_svc=0 && kd_do systemd-run --quiet --unit=kd-report --service-type=exec --uid=kdsvc /srv/kd-lab/report/run.sh && _kd_svc=1 &&
+  { { echo "service:kd-report.service" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; } || { [ "${_kd_svc:-0}" -eq 1 ] && { sudo systemctl stop kd-report.service; sudo systemctl reset-failed kd-report.service 2>/dev/null || true; }; unset _kd_svc; echo "STOP: could not record kd-report.service; if it still runs, go back to your snapshot." >&2; false; }; } &&
+  unset _kd_svc && kd_do usermod -aG kdreports kdsvc
 fi
 ```
 </details>
@@ -1080,7 +1087,7 @@ else
   kd_do install -d -m 700 -o "$(id -un)" -g "$(id -gn)" /srv/kd-lab/k8s &&
   { kd_do grep -qxF "cluster:kd-perms-$KD_RUN" /srv/kd-lab/.owned || echo "cluster:kd-perms-$KD_RUN" | kd_do tee -a /srv/kd-lab/.owned > /dev/null; } &&
   kind create cluster --name "kd-perms-${KD_RUN:?Run setup first}" --kubeconfig /srv/kd-lab/k8s/kubeconfig --wait 120s &&
-  { echo "kd-perms-$KD_RUN" | kd_do tee /srv/kd-lab/.cluster > /dev/null; } &&
+  kd_do sh -c 'umask 022 && printf "%s\n" "$1" > /srv/kd-lab/.cluster' _ "kd-perms-$KD_RUN" && [ "$(cat /srv/kd-lab/.cluster 2>/dev/null)" = "kd-perms-$KD_RUN" ] &&
   kd_k8s() { kd_do test -f /srv/kd-lab/.cluster && [[ $(cat /srv/kd-lab/.cluster 2>/dev/null) == "kd-perms-$KD_RUN" && -f /srv/kd-lab/k8s/kubeconfig ]] || { echo "STOP: this lab has no cluster of its own. Create it first." >&2; return 1; }; kubectl --kubeconfig /srv/kd-lab/k8s/kubeconfig --context "kind-kd-perms-$KD_RUN" "$@"; }
 fi
 ```
@@ -1199,25 +1206,28 @@ fi
 This removes only what this run recorded in `/srv/kd-lab/.owned`, and nothing else. It prints `clean-up complete` only after everything is gone, and you can run it again after a partial failure:
 
 ```bash
-if ! declare -F kd_do > /dev/null || ! kd_do test -f /srv/kd-lab/.owned 2>/dev/null; then
+if ! declare -F kd_do > /dev/null || [ ! -f /srv/kd-lab/.owned ]; then
   echo "nothing to clean: this terminal has no active lab"
-else
+elif [ ! -r /srv/kd-lab/.owned ]; then
+  echo "STOP: cannot read /srv/kd-lab/.owned. Go back to your snapshot or use a fresh practice machine." >&2; false
+elif kd_do true; then
   still=()
   while IFS=: read -r kind name; do case $kind in
-    file) if kd_do test -e "${name:?}" -o -L "${name:?}"; then kd_do rm -f -- "${name:?}" || still+=("$kind:$name"); fi ;;
-    service) kd_do systemctl stop "${name:?}" 2>/dev/null || true; kd_do systemctl reset-failed "${name:?}" 2>/dev/null || true; if ! u=$(systemctl list-units --all --plain --no-legend "${name:?}" 2>/dev/null) || [ -n "$u" ]; then still+=("$kind:$name"); fi ;;
+    file) kd_do rm -f -- "${name:?}" && kd_do test ! -e "${name:?}" -a ! -L "${name:?}" || still+=("$kind:$name") ;;
+    service) if ! u=$(systemctl list-units --all --plain --no-legend "${name:?}"); then still+=("$kind:$name")
+      elif [ -n "$u" ]; then kd_do systemctl stop "${name:?}" || true; kd_do systemctl reset-failed "${name:?}" 2>/dev/null || true; if ! u=$(systemctl list-units --all --plain --no-legend "${name:?}") || [ -n "$u" ]; then still+=("$kind:$name"); fi; fi ;;
     cluster) if [[ $(docker info --format '{{.ID}}' 2>/dev/null) != "$KD_DOCKER_ID" ]]; then still+=("$kind:$name")
-      elif clusters=$(kind get clusters 2>/dev/null); then if grep -qx "${name:?}" <<< "$clusters"; then kind delete cluster --name "${name:?}" --kubeconfig /srv/kd-lab/k8s/kubeconfig || still+=("$kind:$name"); fi; else still+=("$kind:$name"); fi ;;
+      elif clusters=$(kind get clusters); then if grep -qx "${name:?}" <<< "$clusters"; then { kind delete cluster --name "${name:?}" --kubeconfig /srv/kd-lab/k8s/kubeconfig && clusters=$(kind get clusters) && ! grep -qx "${name:?}" <<< "$clusters"; } || still+=("$kind:$name"); fi; else still+=("$kind:$name"); fi ;;
   esac; done < /srv/kd-lab/.owned
-  while IFS=: read -r kind name; do [ "$kind" = user ] && getent passwd "${name:?}" > /dev/null && { kd_do userdel "${name:?}" || still+=("user:$name"); }; done < /srv/kd-lab/.owned
-  while IFS=: read -r kind name; do [[ $kind == group || $kind == user ]] && getent group "${name:?}" > /dev/null && { kd_do groupdel "${name:?}" || still+=("group:$name"); }; done < /srv/kd-lab/.owned
+  while IFS=: read -r kind name; do if [ "$kind" = user ]; then _kd_rc=0; getent passwd "${name:?}" > /dev/null || _kd_rc=$?; if [ "$_kd_rc" -eq 0 ]; then { kd_do userdel "${name:?}" && ! getent passwd "${name:?}" > /dev/null; } || still+=("user:$name"); elif [ "$_kd_rc" -ne 2 ]; then still+=("user:$name"); fi; fi; done < /srv/kd-lab/.owned
+  while IFS=: read -r kind name; do if [[ $kind == group || $kind == user ]]; then _kd_rc=0; getent group "${name:?}" > /dev/null || _kd_rc=$?; if [ "$_kd_rc" -eq 0 ]; then { kd_do groupdel "${name:?}" && ! getent group "${name:?}" > /dev/null; } || still+=("group:$name"); elif [ "$_kd_rc" -ne 2 ]; then still+=("group:$name"); fi; fi; done < /srv/kd-lab/.owned
   if [ "${#still[@]}" -eq 0 ] && kd_do grep -qxF "dir:/srv/kd-lab" /srv/kd-lab/.owned && kd_do rm -rf /srv/kd-lab && [ ! -e /srv/kd-lab ] && [ ! -L /srv/kd-lab ]; then
-    unset -f kd_do kd_k8s try unlock 2>/dev/null || true; unset KD_RUN kd_password; echo "clean-up complete"
+    unset -f kd_do kd_k8s try unlock 2>/dev/null || true; unset KD_RUN kd_password _kd_rc; echo "clean-up complete"
   else printf 'still there:\n' >&2; printf '%s\n' "${still[@]:-/srv/kd-lab}" >&2; false; fi
-fi
+else false; fi
 ```
 
-If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user. End it and run the block again. If only the directory is still there, `kind` could not delete the cluster of Task 7: start Docker and run the block again. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
+If an account is still there, `userdel` has printed the reason, usually a process that still runs as this user (or `kd-report.service` if Task 1 was interrupted before it was recorded). End it and run the block again, or go back to your snapshot. If a `cluster:` line or only `/srv/kd-lab` is still there, `kind` could not delete the cluster of Task 7: start Docker and run the block again. The packages `acl`, `netcat-openbsd`, and `pamtester` stay installed. For a complete reset, go back to your snapshot or delete the virtual machine.
 
 ### Success Criteria
 
