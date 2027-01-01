@@ -516,6 +516,7 @@ const OFFICIAL_DAILY_DOC_PREFIXES: Readonly<Record<string, readonly string[]>> =
     '/reference/cli/docker/image/pull/',
     '/reference/cli/docker/inspect/',
     '/reference/cli/docker/version/',
+    '/reference/compose-file/services/',
     '/reference/compose-file/volumes/',
     '/reference/dockerfile/',
   ],

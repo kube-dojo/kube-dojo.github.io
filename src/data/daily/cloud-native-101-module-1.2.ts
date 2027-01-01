@@ -60,10 +60,6 @@ const DOCKER_LOGS = {
   title: 'Docker CLI reference: docker container logs',
   url: 'https://docs.docker.com/reference/cli/docker/container/logs/',
 };
-const DOCKER_INSPECT = {
-  title: 'Docker CLI reference: docker inspect',
-  url: 'https://docs.docker.com/reference/cli/docker/inspect/',
-};
 const DOCKER_CONTAINER_INSPECT = {
   title: 'Docker CLI reference: docker container inspect',
   url: 'https://docs.docker.com/reference/cli/docker/container/inspect/',
@@ -84,9 +80,9 @@ const DOCKER_RUN = {
   title: 'Docker CLI reference: docker container run',
   url: 'https://docs.docker.com/reference/cli/docker/container/run/',
 };
-const COMPOSE_MODEL = {
-  title: 'Docker documentation: How Compose works',
-  url: 'https://docs.docker.com/compose/intro/compose-application-model/',
+const COMPOSE_SERVICES = {
+  title: 'Docker documentation: Compose file services',
+  url: 'https://docs.docker.com/reference/compose-file/services/',
 };
 const COMPOSE_NETWORKING = {
   title: 'Docker documentation: Networking in Compose',
@@ -162,7 +158,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 4,
     reviewMinutes: 1,
     idea:
-      'The Dockerfile `USER` instruction sets the default user when the container runs. The lab image uses a non-root `USER`, so the app runs with fewer privileges. That choice has a consequence you will meet: when an app creates a new file, Linux checks whether the process has write access to the parent directory. A non-root process is subject to those permission checks, so an app that reads its code without trouble can still fail when it saves a report. Switching the app to root would get past the check, because a privileged process can bypass ordinary access checks, but the app would no longer run with fewer privileges. Instead, check the directory’s ownership and permissions, and give the app’s user access to the directory it needs.',
+      'The Dockerfile `USER` instruction sets the default user when the container runs. When you run an app as an assigned non-root user, Linux checks permissions for that process’s user and group. Creating a new file requires write access to its parent directory, so an app that reads its code without trouble can still fail when it saves a report. Switching the app to root would get past the check, because a privileged process can bypass ordinary access checks, instead of keeping the app under its assigned user. Check the directory’s ownership and permissions, and give the app’s user access to the directory it needs.',
     workedExample: {
       title: 'Reading works, saving fails',
       language: 'text',
@@ -185,7 +181,7 @@ const units: readonly DailyUnit[] = [
             label: 'Run the app as root again so the save succeeds.',
             correct: false,
             explanation:
-              'Root can bypass ordinary access checks, so the save might work, but the app would give up the reduced privileges. Fix the access to the directory instead.',
+              'A privileged process can bypass ordinary access checks, so the save might work, but the app would stop running under its assigned user. Adjust access to the directory instead.',
           },
           {
             id: 'b',
@@ -318,7 +314,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_RUN.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [DOCKER_PS, DOCKER_LOGS, DOCKER_INSPECT, DOCKER_CONTAINER_INSPECT, DOCKER_TOP, DOCKER_EXEC],
+    sources: [DOCKER_PS, DOCKER_LOGS, DOCKER_CONTAINER_INSPECT, DOCKER_TOP, DOCKER_EXEC],
   },
   {
     id: 'cn101-1-2-r1-volume-outlives-container',
@@ -380,7 +376,7 @@ const units: readonly DailyUnit[] = [
     estimatedMinutes: 5,
     reviewMinutes: 2,
     idea:
-      'Pick the tool by the question you need answered. To learn what state or settings one container got at startup, inspect that container with the Docker CLI. Compose declares the images, commands and connections for cooperating services in a YAML file. On the default Compose network, one service can call another by its service name, and the host reaches a service through its published port. When you need replicas on a pool of machines and recovery from a machine failure, that is a job for Kubernetes: a Deployment declares the desired number of replicas, Kubernetes can replace what is lost on available machines, and a Service gives clients a stable endpoint.',
+      'Pick the tool by the question you need answered. To learn what state or settings one container got at startup, inspect that container with the Docker CLI. Compose declares services with their images, commands, and ports in one Compose file and runs them on the project network. On that network, one service can call another by its service name and container port, while the host reaches a service through its published port. When you need replicas on a pool of machines and recovery from a machine failure, that is a job for Kubernetes: a Deployment declares the desired number of replicas, Kubernetes can replace what is lost on available machines, and a Service gives clients a stable endpoint.',
     workedExample: {
       title: 'One greeting, two addresses',
       language: 'text',
@@ -429,7 +425,7 @@ const units: readonly DailyUnit[] = [
             label: 'Compose, declaring three web services in one file.',
             correct: false,
             explanation:
-              'Compose declares cooperating services in one YAML file for a local project. Replicas on a pool of machines with recovery from a machine failure call for Kubernetes.',
+              'Compose declares services in one Compose file for a local project network. Replicas on a pool of machines with recovery from a machine failure call for Kubernetes.',
           },
           {
             id: 'b',
@@ -452,7 +448,7 @@ const units: readonly DailyUnit[] = [
     parentSectionTitle: SECTION_CHOOSE.title,
     labId: LAB_ID,
     labUrl: LAB_URL,
-    sources: [DOCKER_CONTAINER_INSPECT, COMPOSE_MODEL, COMPOSE_NETWORKING, K8S_DEPLOYMENT],
+    sources: [DOCKER_CONTAINER_INSPECT, COMPOSE_SERVICES, COMPOSE_NETWORKING, K8S_DEPLOYMENT],
   },
 ];
 
