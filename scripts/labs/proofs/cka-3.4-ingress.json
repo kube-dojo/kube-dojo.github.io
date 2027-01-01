@@ -17,7 +17,7 @@
       "verify": ["inglab get deployment/contour -n projectcontour -o jsonpath='{.spec.template.spec.containers[*].image}' | tr \" \" \"\\n\" | grep -Fx ghcr.io/projectcontour/contour:v1.33.8","inglab get daemonset/envoy -n projectcontour -o jsonpath='{.spec.template.spec.containers[*].image}' | tr \" \" \"\\n\" | grep -Fx docker.io/envoyproxy/envoy:distroless-v1.38.9"] },
     { "n": 3, "heading": "Task 1: Install Project Contour and Create Backend Services", "line": 952, "lang": "bash",
       "sha256": "4572cd1d81b7bb242d31f83b1dcbcc35d574fb63ff98d7471ee01fa35b1c57d4", "statements": 9, "run": "required",
-      "expect_output": ["namespace/ingress-lab created","pod/client condition met"], "verify": ["inglab exec client -n ingress-lab -- curl -s http://web | grep -F web-backend"] },
+      "expect_output": ["namespace/ingress-lab created","pod/client condition met"], "verify": ["for try in {1..15}; do (( try == 1 )) || sleep 2; body=$(inglab exec client -n ingress-lab -- curl -sS --max-time 5 http://web) && [[ $body == web-backend ]] && echo \"try $try: $body\" && exit 0; done; echo \"no web-backend after $try tries, last answer: '$body'\" >&2; exit 1"] },
     { "n": 4, "heading": "Test competing defaults, host misses and unsupported backends", "line": 979, "lang": "bash",
       "sha256": "526bb8b435bc0dd3d2b549b2ac61867dac9ed16f8fc24597b57b2eb67ce1c938", "statements": 3, "run": "required" },
     { "n": 5, "heading": "Test competing defaults, host misses and unsupported backends", "line": 998, "lang": "bash",
