@@ -518,7 +518,7 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 
 ### Setup
 
-Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity, the `diff3` conflict style, Git's default fast-forward rule and no hooks. Record the Git version it prints: Task 5 needs Git 2.36 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
+Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity, the `diff3` conflict style, Git's default fast-forward rule and no hooks. Record the Git version it prints: this exercise needs Git 2.38 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
 unset merge_repo &&
@@ -563,10 +563,9 @@ esac
 curl -fsSLo "$merge_root/kubeconform.tar.gz" "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-$kc_platform.tar.gz"
 kc_actual=$(shasum -a 256 "$merge_root/kubeconform.tar.gz" | awk '{ print $1 }')
 if test -n "$kc_expected" && test "$kc_actual" = "$kc_expected"; then
-  mkdir "$merge_root/bin" &&
+  mkdir -p "$merge_root/bin" &&
     tar -xzf "$merge_root/kubeconform.tar.gz" -C "$merge_root/bin" kubeconform &&
-    PATH="$merge_root/bin:$PATH" &&
-    kubeconform -v
+    "$merge_root/bin/kubeconform" -v
 else
   echo "kubeconform was not installed: the download failed or the archive does not match the release digest." >&2
   false
@@ -837,7 +836,7 @@ git diff AUTO_MERGE -- configmap.yaml
 ```bash
 cd "${merge_repo:?Run the setup block first}" && {
 git diff --check &&
-  kubeconform -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml &&
+  "$merge_root/bin/kubeconform" -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml &&
   grep -Hn 'name: api-settings$' configmap.yaml &&
   grep -Hn 'name: api-settings$' deployment.yaml &&
   git add configmap.yaml deployment.yaml &&
@@ -871,7 +870,7 @@ Now create, outside the repository, a copy of the Deployment that names a Config
 ```bash
 cd "${merge_repo:?Run the setup block first}" && {
 sed 's/name: api-settings/name: absent-settings/' deployment.yaml > "$merge_root/missing-reference.yaml"
-kubeconform -strict -kubernetes-version 1.37.0 -summary "$merge_root/missing-reference.yaml"
+"$merge_root/bin/kubeconform" -strict -kubernetes-version 1.37.0 -summary "$merge_root/missing-reference.yaml"
 grep -n 'name: absent-settings' "$merge_root/missing-reference.yaml"
 }
 ```
