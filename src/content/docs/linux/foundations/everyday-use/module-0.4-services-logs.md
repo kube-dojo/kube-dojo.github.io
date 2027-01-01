@@ -242,10 +242,13 @@ For a daemon, `Restart=always` covers clean and unclean exits. `Type=oneshot` re
 
 After editing a file by hand, run `systemd-analyze verify` to catch syntax and dependency mistakes, then `systemctl daemon-reload` to make the manager reread the files. Compare the drop-in on disk with the property the manager now reports. Reloading the manager alone does not restart the daemon. ([systemctl](https://www.freedesktop.org/software/systemd/man/255/systemctl.html), [systemd-analyze](https://www.freedesktop.org/software/systemd/man/255/systemd-analyze.html))
 
-Try a named drop-in on nginx on a disposable machine. Never run `systemctl revert` where other local overrides may exist, because `revert` deletes every local drop-in and replacement file for the unit. The first command opens an editor only if the practice drop-in is absent. Between the two comment markers, add `# KubeDojo 0.4 practice`, `[Service]`, and `Restart=on-failure`, then save and leave the editor:
+Try a named drop-in on nginx on a disposable machine instead of `systemctl revert`, which removes every local change to the unit. The first command opens an editor only if the practice drop-in is absent. Between the two comment markers, add `# KubeDojo 0.4 practice`, `[Service]`, and `Restart=on-failure`, then save and leave the editor:
 
 ```bash
-[ -e /etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf ] && echo 'STOP: drop-in exists' || sudo systemctl edit --drop-in=99-kubedojo-practice nginx.service
+dropin=/etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf
+if [ -e "$dropin" ] || [ -L "$dropin" ]; then echo 'STOP: drop-in exists'; else
+  sudo systemctl edit --drop-in=99-kubedojo-practice nginx.service
+fi
 ```
 
 Check that systemd uses your drop-in:
@@ -262,8 +265,9 @@ On Ubuntu 26.04, `verify` can also report that `CPUAccounting=` is ignored in pa
 Then remove it again:
 
 ```bash
-if [ -f /etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf ] && [ ! -L /etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf ] && grep -qxF '# KubeDojo 0.4 practice' /etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf; then
-  sudo rm -- /etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf && sudo rmdir --ignore-fail-on-non-empty /etc/systemd/system/nginx.service.d && sudo systemctl daemon-reload
+dropin=/etc/systemd/system/nginx.service.d/99-kubedojo-practice.conf
+if [ -f "$dropin" ] && [ ! -L "$dropin" ] && grep -qxF '# KubeDojo 0.4 practice' "$dropin"; then
+  sudo rm -- "$dropin" && sudo rmdir --ignore-fail-on-non-empty "${dropin%/*}" && sudo systemctl daemon-reload
 fi
 ```
 
@@ -357,11 +361,12 @@ On a new machine or one using volatile storage, expect no previous boot. If the 
 Do not treat vacuum commands as harmless cleanup during an investigation. They delete archived journal files beyond the requested boundary, which may be correct for disk pressure but wrong for evidence preservation. First export the relevant range with `journalctl -u <unit> --since ... --until ... -o json` or `journalctl --output=export` if another system needs native journal import. Then vacuum only the data you can afford to remove. ([journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), [journald.conf](https://www.freedesktop.org/software/systemd/man/latest/journald.conf.html))
 
 ```bash
-# Practice on an isolated directory; omit --directory only after exporting host evidence.
-( jdir=$(mktemp -d /var/tmp/journal-vacuum.XXXXXX) || exit 1
-  case "$jdir" in /var/tmp/journal-vacuum.??????) [ -d "$jdir" ] && [ ! -L "$jdir" ] || exit 1 ;; *) exit 1 ;; esac
-  trap 'rm -rf -- "$jdir"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
-  journalctl --directory="$jdir" --vacuum-time=14d && journalctl --directory="$jdir" --vacuum-size=2G )
+# Check how much disk space the journal uses (safe, read-only)
+journalctl --disk-usage
+
+# Throw-away machine only — uncomment after exporting any evidence you need:
+# sudo journalctl --vacuum-time=14d   # delete archived files older than 14 days
+# sudo journalctl --vacuum-size=2G    # delete oldest archived files until total <= 2 GB
 ```
 
 Start with the full interval. A stack trace can vanish when you add `-p warning` because stdout and stderr routed to the journal default to `info`. The unit can change `SyslogLevel=` and a line’s priority prefix can override it unless `SyslogLevelPrefix=no`. Compare fields such as `PRIORITY`, `_SYSTEMD_UNIT`, `_PID` and `_BOOT_ID` before filtering. The word “error” inside `MESSAGE` alone sets no priority. ([systemd.exec](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html), [journalctl](https://www.freedesktop.org/software/systemd/man/255/journalctl.html), [systemd.journal-fields](https://www.freedesktop.org/software/systemd/man/255/systemd.journal-fields.html))
@@ -460,9 +465,8 @@ Current state and boot policy are separate decisions. `systemctl start` and `sys
 ```bash
 systemctl is-active nginx.service
 systemctl is-enabled nginx.service
-if systemctl is-active --quiet nginx.service && systemctl is-enabled --quiet nginx.service; then
-  sudo systemctl disable --now nginx.service && sudo systemctl enable --now nginx.service
-fi
+sudo systemctl disable --now nginx.service
+sudo systemctl enable --now nginx.service
 ```
 
 Do not confuse `disabled`, `static`, and `masked`. A disabled unit has no enablement symlink but can still be started manually or pulled in by another dependency. A static unit has no install section for normal enablement and is usually activated by another unit. A masked unit is linked to `/dev/null`, so systemd refuses activation even when a user or dependency tries to start it. Mask only when the operating intent is "this must not start." ([systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html), [systemd.unit](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html))
@@ -470,9 +474,10 @@ Do not confuse `disabled`, `static`, and `masked`. A disabled unit has no enable
 ```bash
 systemctl list-unit-files --type=service | sed -n '1,25p'
 
-if [ "$(systemctl is-enabled nginx.service 2>/dev/null)" != masked ] && sudo systemctl mask nginx.service; then
-  systemctl is-active nginx.service; sudo systemctl restart nginx.service || true; sudo systemctl unmask nginx.service
-fi
+sudo systemctl mask nginx.service
+systemctl is-active nginx.service
+sudo systemctl restart nginx.service
+sudo systemctl unmask nginx.service
 ```
 
 Masking does not stop a running service: `is-active` still says `active`. The `restart` is refused with `Unit nginx.service is masked.` Add `--now` to the mask command when the service must also stop. A unit file that you placed in `/etc/systemd/system` yourself cannot be masked there, because the link needs the same path; stop and disable that unit instead.
@@ -600,6 +605,12 @@ Ubuntu and Debian call this unit `cron.service`; on RHEL it is `crond.service`. 
 Give a tiny web server a page to serve. This block first checks that nothing on the machine uses the names and the port of this exercise, and creates nothing if something does:
 
 ```bash
+mine() {
+  [ -f /etc/systemd/system/dojo-web.service ] &&
+  [ ! -L /etc/systemd/system/dojo-web.service ] &&
+  sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null
+}
+
 taken=$(find /srv/dojo-web /etc/systemd/system/dojo-{web,other}.service{,.d} -maxdepth 0 2>/dev/null
   for unit in dojo-web.service dojo-other.service; do
     state=$(systemctl show -p LoadState -p ActiveState --value "$unit" | xargs)
@@ -615,7 +626,7 @@ fi
 
 The loop asks systemd itself, because a unit can come from a directory that the file check does not list, such as `/run/systemd/system`. Only the answer `not-found inactive` means that the name is free: a service whose unit file was deleted while it ran is `not-found` and still `active`.
 
-If it prints `STOP`, do not go on. If the names are left over from an earlier run of this exercise, run the [Clean Up](#clean-up) block and start Task 2 again. Otherwise they belong to something else: use another machine. The empty file `.kubedojo-0.4` marks `/srv/dojo-web` as yours; the unit block below records the unit file's SHA-256 digest in `.kubedojo-0.4-unit` only after creating `dojo-web.service`, and later commands and Clean Up touch the unit only when that digest matches.
+If it prints `STOP`, do not go on. If the names are left over from an earlier run of this exercise, run the [Clean Up](#clean-up) block and start Task 2 again. Otherwise they belong to something else: use another machine. The `mine` helper is true only when `/etc/systemd/system/dojo-web.service` matches the digest recorded in `.kubedojo-0.4-unit` after Task 2 writes the unit; in a new terminal `mine` is undefined so guarded commands do nothing—re-run the `mine()` definition above before continuing (Clean Up defines it again).
 
 Now draft, in your home directory or on paper, a unit file `dojo-web.service` that runs this command:
 
@@ -674,14 +685,12 @@ fi
 Install the unit from the solution, so that the next tasks match, and check it:
 
 ```bash
-if [ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null; then
 systemd-analyze verify /etc/systemd/system/dojo-web.service
-sudo systemctl daemon-reload && sudo systemctl enable --now dojo-web.service
+mine && sudo systemctl daemon-reload && sudo systemctl enable --now dojo-web.service
 sleep 1
 systemctl is-active dojo-web.service
 systemctl is-enabled dojo-web.service
 curl -sS http://127.0.0.1:8088/
-fi
 ```
 
 `verify` should report no problem with `dojo-web.service`. It can still print the unrelated `CPUAccounting=` warnings described above. The last three lines must be `active`, `enabled`, and `hello from dojo-web`. Now read the same service as structured evidence:
@@ -704,7 +713,7 @@ Predict before you run this: what does `is-active` print after the `SIGKILL`, an
 
 ```bash
 systemctl show -p MainPID -p NRestarts dojo-web.service
-[ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null && sudo systemctl kill --kill-whom=main --signal=KILL dojo-web.service
+mine && sudo systemctl kill --kill-whom=main --signal=KILL dojo-web.service
 sleep 3
 systemctl is-active dojo-web.service
 systemctl show -p MainPID -p NRestarts dojo-web.service
@@ -713,10 +722,10 @@ systemctl show -p MainPID -p NRestarts dojo-web.service
 `systemctl kill` only sends the signal, here to the main process; it does not tell systemd to stop the service. Now stop it properly:
 
 ```bash
-[ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null && sudo systemctl stop dojo-web.service
+mine && sudo systemctl stop dojo-web.service
 sleep 3
 systemctl is-active dojo-web.service
-[ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null && sudo systemctl start dojo-web.service
+mine && sudo systemctl start dojo-web.service
 ```
 
 <details>
@@ -732,7 +741,7 @@ Every start in this task counts toward the start limit. If you repeat the task w
 **Exercise scenario:** a colleague worked on this machine, and `dojo-web.service` is down. Nobody wrote down what changed. The next block picks one of several faults at random, so reading it does not tell you which one you have.
 
 ```bash
-if [ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null && systemctl is-active --quiet dojo-web.service; then
+if mine && systemctl is-active --quiet dojo-web.service; then
   fault_time=$(date '+%Y-%m-%d %H:%M:%S')
   case $(shuf -n 1 -e 1 2 3) in
     1) sudo mv /srv/dojo-web/index.html /srv/dojo-web/index.html.old ;;
@@ -792,20 +801,19 @@ In every case the unit is `failed` after three starts, because `StartLimitBurst=
 Apply only the repair that your evidence supports. Then clear the start limit, start once, and check the service itself, not only the state:
 
 ```bash
-if [ ! -f /etc/systemd/system/dojo-web.service ] || [ -L /etc/systemd/system/dojo-web.service ] || ! sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null; then
+ov=/etc/systemd/system/dojo-web.service.d/override.conf
+if ! mine; then
   echo 'STOP: Task 2 did not create this service, nothing was changed'
 elif [ -e /srv/dojo-web/index.html.old ]; then
   sudo mv /srv/dojo-web/index.html.old /srv/dojo-web/index.html
 elif [ "$(systemctl show -p Description --value dojo-other.service)" = 'KubeDojo second web server' ]; then
   sudo systemctl stop dojo-other.service
-elif [ -f /etc/systemd/system/dojo-web.service.d/override.conf ] && [ ! -L /etc/systemd/system/dojo-web.service.d/override.conf ] && grep -qxF '# KubeDojo 0.4 fault' /etc/systemd/system/dojo-web.service.d/override.conf; then
-  sudo rm -- /etc/systemd/system/dojo-web.service.d/override.conf &&
-    sudo rmdir --ignore-fail-on-non-empty /etc/systemd/system/dojo-web.service.d &&
-    sudo systemctl daemon-reload
+elif [ -f "$ov" ] && [ ! -L "$ov" ] && grep -qxF '# KubeDojo 0.4 fault' "$ov"; then
+  sudo rm -- "$ov" && sudo rmdir --ignore-fail-on-non-empty "${ov%/*}" && sudo systemctl daemon-reload
 fi
 
-[ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null &&
-  sudo systemctl reset-failed dojo-web.service && sudo systemctl start dojo-web.service
+mine && sudo systemctl reset-failed dojo-web.service
+mine && sudo systemctl start dojo-web.service
 sleep 1
 systemctl is-active dojo-web.service
 curl -sS http://127.0.0.1:8088/
@@ -876,26 +884,31 @@ Use the examples above, with or without a cluster. A container in a Pod has rest
 Run this at the end, and also if you stop halfway: it undoes a fault from Task 4 that you did not repair. It removes only what this exercise created, and it stops `dojo-other.service` only if the unit has the description that Task 4 gave it.
 
 ```bash
-if [ -e /srv/dojo-web/.kubedojo-0.4 ]; then
-  ( [ "$(systemctl show -p Description --value dojo-other.service)" != 'KubeDojo second web server' ] || sudo systemctl stop dojo-other.service ) &&
-  ( [ ! -r /srv/dojo-web/.kubedojo-0.4-unit ] || {
-      if [ -e /etc/systemd/system/dojo-web.service ] || [ -L /etc/systemd/system/dojo-web.service ]; then
-        [ -f /etc/systemd/system/dojo-web.service ] && [ ! -L /etc/systemd/system/dojo-web.service ] && sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null &&
-          sudo systemctl disable --now dojo-web.service && sudo rm -- /etc/systemd/system/dojo-web.service
-      fi &&
-      if [ -e /etc/systemd/system/dojo-web.service.d/override.conf ] || [ -L /etc/systemd/system/dojo-web.service.d/override.conf ]; then
-        [ -f /etc/systemd/system/dojo-web.service.d/override.conf ] && [ ! -L /etc/systemd/system/dojo-web.service.d/override.conf ] && grep -qxF '# KubeDojo 0.4 fault' /etc/systemd/system/dojo-web.service.d/override.conf &&
-          sudo rm -- /etc/systemd/system/dojo-web.service.d/override.conf
-      fi &&
-      ( [ ! -d /etc/systemd/system/dojo-web.service.d ] || sudo rmdir --ignore-fail-on-non-empty /etc/systemd/system/dojo-web.service.d ) &&
-      sudo systemctl daemon-reload && ( sudo systemctl reset-failed dojo-web.service 2>/dev/null || true )
-    } ) &&
-  sudo rm -f -- /srv/dojo-web/index.html /srv/dojo-web/index.html.old &&
-  sudo rm -f -- /srv/dojo-web/.kubedojo-0.4-unit /srv/dojo-web/.kubedojo-0.4 &&
-  sudo rmdir /srv/dojo-web || echo 'Cleanup incomplete; markers kept for retry' >&2
-else
-  echo 'Nothing removed: /srv/dojo-web is missing or was not created by this exercise'
-fi
+mine() {
+  [ -f /etc/systemd/system/dojo-web.service ] &&
+  [ ! -L /etc/systemd/system/dojo-web.service ] &&
+  sha256sum -c --status /srv/dojo-web/.kubedojo-0.4-unit 2>/dev/null
+}
+cleanup_dojo() {
+  local unit=/etc/systemd/system/dojo-web.service ov=/etc/systemd/system/dojo-web.service.d/override.conf
+  [ -e /srv/dojo-web/.kubedojo-0.4 ] || { echo 'Nothing removed: /srv/dojo-web is not from this exercise'; return 0; }
+  [ "$(systemctl show -p Description --value dojo-other.service)" != 'KubeDojo second web server' ] ||
+    sudo systemctl stop dojo-other.service || return 1
+  if [ -e /srv/dojo-web/.kubedojo-0.4-unit ] || [ -L /srv/dojo-web/.kubedojo-0.4-unit ]; then
+    if [ -e "$unit" ] || [ -L "$unit" ]; then
+      mine && sudo systemctl disable --now dojo-web.service && sudo rm -- "$unit" || return 1
+    fi
+    if [ -e "$ov" ] || [ -L "$ov" ]; then
+      [ -f "$ov" ] && [ ! -L "$ov" ] && grep -qxF '# KubeDojo 0.4 fault' "$ov" && sudo rm -- "$ov" || return 1
+    fi
+    [ ! -d "${ov%/*}" ] || sudo rmdir --ignore-fail-on-non-empty "${ov%/*}" || return 1
+    sudo systemctl daemon-reload || return 1
+    sudo systemctl reset-failed dojo-web.service 2>/dev/null || true
+  fi
+  sudo rm -f -- /srv/dojo-web/index.html /srv/dojo-web/index.html.old || return 1
+  sudo rm -f -- /srv/dojo-web/.kubedojo-0.4-unit /srv/dojo-web/.kubedojo-0.4 && sudo rmdir /srv/dojo-web
+}
+cleanup_dojo || { echo 'Cleanup incomplete; markers kept for retry' >&2; false; }
 ```
 
 ### Success Criteria

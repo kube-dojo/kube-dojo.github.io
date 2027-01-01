@@ -314,8 +314,8 @@ if [ -b "$disk" ]; then
       --device-write-bps "$disk:10mb" \
       --device-read-iops "$disk:1000" \
       --device-write-iops "$disk:1000" nginx) &&
-      [[ $container =~ ^[0-9a-f]{12,64}$ ]] || exit 1
-    trap 'docker stop -- "$container"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+      [ -n "$container" ] || exit 1
+    trap 'docker stop -- "$container"' EXIT; trap 'exit 1' INT TERM
     docker stats --no-stream --format "{{.Name}}: BlockIO: {{.BlockIO}}" "$container"
 fi
 )
@@ -442,14 +442,14 @@ Benchmarking belongs after the first diagnosis, not before it. A benchmark gives
 ```bash
 # Use a disk-backed directory. On Ubuntu 26.04, /tmp may be a tmpfs.
 (
-io_lab=$(mktemp -d /var/tmp/io-lab.XXXXXX) || exit 1
-case "$io_lab" in /var/tmp/io-lab.??????) [ -d "$io_lab" ] && [ ! -L "$io_lab" ] || exit 1 ;; *) exit 1 ;; esac
-trap 'rm -rf -- "$io_lab"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
-findmnt -T "$io_lab" -o TARGET,FSTYPE &&
-dd if=/dev/zero of="$io_lab/testfile" bs=1M count=1024 conv=fdatasync &&
+set -e
+io_lab=$(mktemp -d /var/tmp/io-lab.XXXXXX)
+trap 'rm -rf -- "$io_lab"' EXIT; trap 'exit 1' INT TERM
+findmnt -T "$io_lab" -o TARGET,FSTYPE
+dd if=/dev/zero of="$io_lab/testfile" bs=1M count=1024 conv=fdatasync
 
 # Test sequential read
-dd if="$io_lab/testfile" of=/dev/null bs=1M &&
+dd if="$io_lab/testfile" of=/dev/null bs=1M
 
 # Better tool: fio
 fio --name=randread --ioengine=libaio --direct=1 \
@@ -652,15 +652,15 @@ iostat -x 1 10
 ```bash
 # 1. Create test file (adjust size for your system)
 (
-testfile=$(mktemp /var/tmp/iotest.XXXXXX) || exit 1
-case "$testfile" in /var/tmp/iotest.??????) [ -f "$testfile" ] && [ ! -L "$testfile" ] || exit 1 ;; *) exit 1 ;; esac
-trap 'rm -f -- "$testfile"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
-findmnt -T "$testfile" -o TARGET,FSTYPE &&
-dd if=/dev/zero of="$testfile" bs=1M count=500 2>&1 &&
+set -e
+testfile=$(mktemp /var/tmp/iotest.XXXXXX)
+trap 'rm -f -- "$testfile"' EXIT; trap 'exit 1' INT TERM
+findmnt -T "$testfile" -o TARGET,FSTYPE
+dd if=/dev/zero of="$testfile" bs=1M count=500 2>&1
 
 # 2. Test read
-sync &&
-echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null &&
+sync
+echo 3 | sudo tee /proc/sys/vm/drop_caches  # Clear cache
 dd if="$testfile" of=/dev/null bs=1M 2>&1
 )
 ```
@@ -727,12 +727,12 @@ Run a small container that writes repeatedly, watch container-level counters, an
 ```bash
 # 1. Run container generating I/O
 (
-cid=$(docker run -d alpine sh -c "while true; do dd if=/dev/zero of=/tmp/test bs=1M count=10 2>/dev/null; sleep 1; done") &&
-  [[ $cid =~ ^[0-9a-f]{12,64}$ ]] || exit 1
-trap 'docker rm -f -- "$cid"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
+set -e
+cid=$(docker run -d alpine sh -c "while true; do dd if=/dev/zero of=/tmp/test bs=1M count=10 2>/dev/null; sleep 1; done")
+trap 'docker rm -f -- "$cid"' EXIT; trap 'exit 1' INT TERM
 
 # 2. Monitor container I/O
-docker stats --no-stream "$cid" &&
+docker stats --no-stream "$cid"
 
 # 3. Check from host
 sudo iotop -o -b -n 3

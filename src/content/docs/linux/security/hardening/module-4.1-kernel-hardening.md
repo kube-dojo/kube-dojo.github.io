@@ -327,23 +327,35 @@ AIDE creates a database of file checksums, permissions, and timestamps, then com
 Run this AIDE walkthrough on a disposable VM that has no existing AIDE baseline. Each full scan can take several minutes, including the check and update.
 
 ```bash
-# Ubuntu, without the recommended mail server
+(
+set -e
 if sudo test -e /var/lib/aide/aide.db || sudo test -L /var/lib/aide/aide.db || sudo test -e /var/lib/aide/aide.db.new; then
-  echo 'STOP: /var/lib/aide already has a database; use a disposable VM without one' >&2
-elif sudo apt install --no-install-recommends aide aide-common && sudo aideinit &&
-  sudo test -s /var/lib/aide/aide.db.new && sudo ln -T -- /var/lib/aide/aide.db.new /var/lib/aide/aide.db &&
-  sudo rm -- /var/lib/aide/aide.db.new && sudo touch /var/lib/aide/.kubedojo-4.1-baseline; then
+  echo 'STOP: /var/lib/aide already has a database; use a disposable VM without one' >&2; exit 1
+fi
+
+# Ubuntu, without the recommended mail server
+sudo apt install --no-install-recommends aide aide-common
+
+# Initialize the database. A full scan can take several minutes.
+sudo aideinit
+
+# Move /var/lib/aide/aide.db.new into place as the reference baseline
+sudo test -s /var/lib/aide/aide.db.new
+sudo ln -T -- /var/lib/aide/aide.db.new /var/lib/aide/aide.db
+sudo rm -- /var/lib/aide/aide.db.new
+sudo touch /var/lib/aide/.kubedojo-4.1-baseline
+
 # Check system integrity against the baseline
 sudo aide --config /etc/aide/aide.conf --check
-fi
+)
 ```
 
 Read the report even if the exit status is nonzero. AIDE adds 1 for new files, 2 for removed files, and 4 for changed files. For example, 7 means the scan found all three kinds of difference. The same codes apply to `--update`.
 
 ```bash
 # After legitimate changes (patching, config updates), update the baseline
-if sudo test -e /var/lib/aide/.kubedojo-4.1-baseline && sudo test -f /var/lib/aide/aide.db; then
-  sudo rm -f -- /var/lib/aide/.kubedojo-4.1-update-ready && sudo aide --config /etc/aide/aide.conf --update
+if sudo test -e /var/lib/aide/.kubedojo-4.1-baseline && sudo rm -f -- /var/lib/aide/.kubedojo-4.1-update-ready; then
+  sudo aide --config /etc/aide/aide.conf --update
   [ "$?" -le 7 ] && sudo test -s /var/lib/aide/aide.db.new && sudo touch /var/lib/aide/.kubedojo-4.1-update-ready
 fi
 ```
@@ -688,7 +700,6 @@ Save all 17 original values before creating a boot policy. The temporary file be
 
 ```bash
 prepare_lab() {
-  [[ ${lab:-} =~ ^/var/tmp/kubedojo-sysctl\.[[:alnum:]]{8}$ && -d $lab && ! -L $lab ]] || return 1
   local -a keys
   mapfile -t keys < <(awk '/^[a-z]/ {print $1}' "$lab/hardening.conf")
   [[ ${#keys[@]} == 17 && ! -e $lab/original.conf ]] || return 1
@@ -718,7 +729,6 @@ prepare_lab || { echo 'Preparation failed. Stop here and keep the lab directory.
 **Pause and save both assignments now.** Only continue if preparation succeeded. Ubuntu reads `.conf` files in `/etc/sysctl.d/` at boot. The hard link gives the staged file its active name without replacing an existing entry. Both names should refer to the same device and inode recorded in `identity`. The checksums catch accidental changes to your recovery files. `sysctl -p` loads just the named file into the running kernel.
 
 ```bash
-[[ ${lab:-} =~ ^/var/tmp/kubedojo-sysctl\.[[:alnum:]]{8}$ && -d $lab && ! -L $lab ]] &&
 (cd "$lab" && sha256sum -c checksums) &&
   [[ -n ${config:-} && $config == "$(<"$lab/config")" ]] &&
   [[ $(stat -c '%d:%i' "${config%.conf}") == "$(<"$lab/identity")" ]] &&
