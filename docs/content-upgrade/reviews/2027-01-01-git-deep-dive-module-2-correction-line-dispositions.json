@@ -1,5 +1,5 @@
 {
-  "page_digest": "sha256:a6c90506f3e9b850ab3c8e2663390413c6a9027b520cf596f0b68128c5f23608",
+  "page_digest": "sha256:d37aea063d6a1f52e1207597c5eef9f86379bd113bfb5be49eb9c32a05b0e305",
   "decisions": [
     {"line": 12, "reason": "Quote or separator line without text"},
     {"line": 14, "reason": "Quote or separator line without text"},
@@ -57,12 +57,6 @@
     {"line": 152, "reason": "Disclosure markup, or the question or title it shows; the answer is claimed"},
     {"line": 160, "reason": "Heading"},
     {"line": 170, "reason": "Heading"},
-    {"line": 186, "reason": "Introduces a labelled sample fragment; the fragment is claimed"},
-    {"line": 198, "reason": "Introduces a labelled sample fragment; the fragment is claimed"},
-    {"line": 209, "reason": "Introduces a labelled sample fragment; the fragment is claimed"},
-    {"line": 227, "reason": "Introduces a labelled sample fragment; the fragment is claimed"},
-    {"line": 250, "reason": "Introduces a labelled sample fragment; the fragment is claimed"},
-    {"line": 268, "reason": "Introduces a labelled sample fragment; the fragment is claimed"},
     {"line": 299, "reason": "Heading"},
     {"line": 304, "reason": "Diagram of a sample history; the text beside it states and claims what it shows"},
     {"line": 305, "reason": "Diagram of a sample history; the text beside it states and claims what it shows"},
