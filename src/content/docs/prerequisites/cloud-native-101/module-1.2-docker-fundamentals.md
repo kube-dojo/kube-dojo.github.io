@@ -200,21 +200,33 @@ Build the app image, start it with a greeting, and make one request from the hos
 <details>
 <summary>Build and check the greeting app</summary>
 
-Create a fresh directory, check that the lesson's image tag is unused, and pull the base. If the check fails, stop and ask the lab owner for an unused environment.
+Check that the `dojo-cn12` image name and Compose project are unused, pull the base, and enter a fresh directory. Continue when the last line starts with `Setup ready`. If that line is missing, stop and ask the lab owner for an unused environment.
+
+The block records the directory and image tag after its checks pass. Later commands that create files or Docker objects need those values, so they stop with a message after a failed setup or in a new terminal.
 
 ```bash
-dojo_dir=$(mktemp -d)
-cd "$dojo_dir"
+dojo_dir=
+dojo_image=
 dojo_base=python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
-dojo_image=dojo-cn12:lab
-dojo_existing=$(docker --context "$dojo_context" image ls --quiet "$dojo_image")
-test -z "$dojo_existing"
-docker --context "$dojo_context" pull "$dojo_base"
+dojo_label=label=com.docker.compose.project=dojo-cn12
+dojo_existing=$(
+  docker --context "${dojo_context:?Run the terminal checks first}" image ls --quiet dojo-cn12 &&
+    docker --context "$dojo_context" ps --all --quiet --filter "$dojo_label" &&
+    docker --context "$dojo_context" network ls --quiet --filter "$dojo_label"
+) &&
+  test -z "$dojo_existing" &&
+  docker --context "$dojo_context" pull "$dojo_base" &&
+  dojo_new=$(mktemp -d) &&
+  cd "$dojo_new" &&
+  dojo_dir=$PWD &&
+  dojo_image=dojo-cn12:lab &&
+  printf 'Setup ready: %s\n' "$dojo_dir"
 ```
 
 The example reads `DOJO_GREETING` when it starts. A missing greeting makes the app exit with a message. The app imports a small greeting helper so you can change the app and see Docker reuse the step that copies the unchanged helper. In the Dockerfile, `COPY --chmod=0644` lets the non-root user read both files. The built-in Python server is for this local exercise.
 
 ```bash
+cd "${dojo_dir:?Finish the setup block first}" && {
 cat > greeting.py <<'PY'
 def render(greeting):
     return f"{greeting}\n".encode()
@@ -255,13 +267,14 @@ rebuild.log
 IGNORE
 
 docker --context "$dojo_context" build -t "$dojo_image" .
+}
 ```
 
 **Lesson advice.** If `docker create` fails, stop and leave the existing containers alone. After a successful create, save the ID printed by `printf` before starting the container.
 
 ```bash
 dojo_web=$(docker --context "$dojo_context" create --name dojo-cn12-web \
-  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello, Docker!' "$dojo_image")
+  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello, Docker!' "${dojo_image:?Finish the setup block first}")
 printf '%s\n' "$dojo_web"
 docker --context "$dojo_context" start "$dojo_web"
 docker --context "$dojo_context" port "$dojo_web" 8000/tcp
@@ -289,15 +302,15 @@ docker --context "$dojo_context" rm "${dojo_web:?Missing container ID}"
 Change the greeting passed to the helper. Build with plain progress output, which puts the build steps in the log. If the build stops, open `rebuild.log` to read the error.
 
 ```bash
+cd "${dojo_dir:?Finish the setup block first}" && {
 dojo_edit=dojo-cn12:edit
-dojo_existing=$(docker --context "$dojo_context" image ls --quiet "$dojo_edit")
-test -z "$dojo_existing"
 sed 's/render(greeting)/render(greeting + " (edited)")/' app.py > edited.py
 mv edited.py app.py
 docker --context "$dojo_context" build --progress=plain -t "$dojo_edit" . > rebuild.log 2>&1
 cat rebuild.log
 docker --context "$dojo_context" run --rm "$dojo_edit" grep -F 'render(greeting + " (edited)")' /app/app.py
 docker --context "$dojo_context" image rm "${dojo_edit:?Missing edited image tag}"
+}
 ```
 
 In the log, find the step number for `COPY --chmod=0644 greeting.py .` and check for a cache hit on that step. The helper is unchanged, so Docker can reuse its copy step. Check that the file in the rebuilt image contains the edited line. Which tag did you give that rebuild?
@@ -333,7 +346,7 @@ Use `docker logs` for the process message and `docker inspect` for Docker's reco
 <summary>Diagnose the failure and check the replacement</summary>
 
 ```bash
-dojo_failed=$(docker --context "$dojo_context" create "$dojo_image")
+dojo_failed=$(docker --context "$dojo_context" create "${dojo_image:?Finish the setup block first}")
 docker --context "$dojo_context" start "$dojo_failed"
 docker --context "$dojo_context" wait "$dojo_failed"
 docker --context "$dojo_context" inspect --format '{{.State.Status}}' "$dojo_failed"
@@ -345,7 +358,7 @@ Check the exit code for `1`, the state for `exited`, and the logs for `Set DOJO_
 ```bash
 docker --context "$dojo_context" rm "${dojo_failed:?Missing container ID}"
 dojo_fixed=$(docker --context "$dojo_context" create \
-  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello again!' "$dojo_image")
+  -p 127.0.0.1:18082:8000 -e DOJO_GREETING='Hello again!' "${dojo_image:?Finish the setup block first}")
 docker --context "$dojo_context" start "$dojo_fixed"
 curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/
 docker --context "$dojo_context" top "$dojo_fixed"
@@ -370,7 +383,8 @@ docker --context "$dojo_context" rm "${dojo_fixed:?Missing container ID}"
 Let Docker generate a volume name. Record it and use that name in both mounts.
 
 ```bash
-dojo_volume=$(docker --context "$dojo_context" volume create)
+cd "${dojo_dir:?Finish the setup block first}" &&
+  dojo_volume=$(docker --context "$dojo_context" volume create)
 printf '%s\n' "$dojo_volume"
 docker --context "$dojo_context" run --rm \
   --mount "type=volume,source=${dojo_volume:?Missing volume name},target=/data" \
@@ -398,6 +412,7 @@ The team wants a separate client to verify the greeting. Use the same image for 
 In the same exercise directory, create `compose.yaml`. The client service overrides the image's command to make one request and print the greeting.
 
 ```bash
+cd "${dojo_dir:?Finish the setup block first}" && {
 cat > compose.yaml <<'YAML'
 services:
   web:
@@ -429,13 +444,16 @@ docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 up -d web
 dojo_host_greeting=$(curl --noproxy '*' -fsS --max-time 5 --retry 5 --retry-all-errors http://127.0.0.1:18082/)
 printf 'Host saw: %s\n' "$dojo_host_greeting"
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 run --rm -T probe
+}
 ```
 
 Check the two results for `Host saw: Hello from Compose!` and `Probe saw: Hello from Compose!`. From the host, use `127.0.0.1:18082`. From the client container, use `web:8000` on the Compose network. For cleanup, run the commands below from the exercise directory with the same context and project name. Keep the directory if you want to inspect your files later.
 
 ```bash
+cd "${dojo_dir:?Finish the setup block first}" && {
 docker --context "$dojo_context" compose -f compose.yaml -p dojo-cn12 down
 docker --context "$dojo_context" image rm "${dojo_image:?Missing exercise image tag}"
+}
 ```
 
 </details>

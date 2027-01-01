@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
-  "page_sha256": "1be4b3eefcb5e64a3d41789f657b45420a62d056daf12ad0fcbe8f55e34285d1",
+  "page_sha256": "c9c9dafa0c67c1e36fe248141d3c18f75f328fcee75adcae8b0e41e80d547565",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -26,13 +26,16 @@
     {
       "n": 2,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 206,
+      "line": 208,
       "lang": "bash",
-      "sha256": "88049c5a76768bbf812fd03ff4ba6d48e58fff18e1ea80704e0c7053ecf53f40",
-      "statements": 7,
+      "sha256": "8279baf1c0794ec56a01598b10ee7e22b919e1066cf31df02a230ceb6df82202",
+      "statements": 5,
       "run": "required",
       "preconditions": [
         "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect 'python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016' >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "Setup ready: /"
       ],
       "verify": [
         "test -d \"$dojo_dir\" && test \"$PWD\" = \"$dojo_dir\"",
@@ -42,10 +45,10 @@
     {
       "n": 3,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 218,
+      "line": 229,
       "lang": "bash",
-      "sha256": "8e4edad2fb443b0fcc6c7a113e9ce8c0d5323d6e23034a4ddcda9f9d783ff3b9",
-      "statements": 5,
+      "sha256": "ec32e3204a31660c529fdfb005d9d1b132838464df66290e605cdf7948b110b5",
+      "statements": 1,
       "run": "required",
       "verify": [
         "docker --context \"$dojo_context\" image inspect --format '{{.Config.User}}' \"$dojo_image\" | grep -Fx '10001:10001'",
@@ -55,9 +58,9 @@
     {
       "n": 4,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 263,
+      "line": 276,
       "lang": "bash",
-      "sha256": "f7ac16bc3f7060495322a82549c4310b6c0477d3d315397257235d8cef8018e9",
+      "sha256": "2ca3cd5d98012be78089814d95072e0cad1166420ff6aa6c4d0e43d431ea0fcf",
       "statements": 7,
       "run": "required",
       "preconditions": [
@@ -79,7 +82,7 @@
     {
       "n": 5,
       "heading": "Level 1. Build the image, start the app, and verify a request",
-      "line": 276,
+      "line": 289,
       "lang": "bash",
       "sha256": "d18fa2db3218ee17249c1483c9e1f81e2f81c2055f4540e6a53b1deafd8b151c",
       "statements": 2,
@@ -91,10 +94,10 @@
     {
       "n": 6,
       "heading": "Rebuild after a source edit",
-      "line": 292,
+      "line": 305,
       "lang": "bash",
-      "sha256": "145a9bdb656ab5b1562b28c5b56910040924bb5b8595030f0a95e8d89c3fbe68",
-      "statements": 9,
+      "sha256": "b402000ed4fe740d2b9eb272e5912c33348a1eb291020bca42ca7f64c3365e4d",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "self.wfile.write(render(greeting + \" (edited)\"))"
@@ -107,9 +110,9 @@
     {
       "n": 7,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 336,
+      "line": 349,
       "lang": "bash",
-      "sha256": "56c87e40184df887ff1dd15b7b8bd9f2c2e311dce0dd2b4418420140899bcc13",
+      "sha256": "5692a1e83592b14bc0468b178796991da699dd92afbf1fc3c26ceff804b6389f",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -124,9 +127,9 @@
     {
       "n": 8,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 346,
+      "line": 359,
       "lang": "bash",
-      "sha256": "ec65858830732c89d9a0fd2841f29552cabefeb7dcb41a2a7f97cc3a71baf6b0",
+      "sha256": "3779fca82af8aa4fbe7cb0e7355b2ef9708f82aea5268aeb05ffa5d325086b0d",
       "statements": 7,
       "run": "required",
       "preconditions": [
@@ -146,7 +149,7 @@
     {
       "n": 9,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 361,
+      "line": 374,
       "lang": "bash",
       "sha256": "4c38f731d5a3a6b15c56f077b079c3af59c7b1330f6bb7ab6beb5992a8e4df88",
       "statements": 2,
@@ -158,9 +161,9 @@
     {
       "n": 10,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 373,
+      "line": 386,
       "lang": "bash",
-      "sha256": "928c36ea48321c5062a35c83b823612106fd9708ae498d2ddf0128da160314e0",
+      "sha256": "3504230f3c0639873aa8ef6e950abb4112e8d75d1a2e164f63efbd82d1f22005",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -173,7 +176,7 @@
     {
       "n": 11,
       "heading": "Level 2. Diagnose a failed start and keep a file through replacement",
-      "line": 386,
+      "line": 400,
       "lang": "bash",
       "sha256": "c4e442c5cb988a96d22dc43db331175fd6eb1414215979f3a1377660cc875bb3",
       "statements": 1,
@@ -185,10 +188,10 @@
     {
       "n": 12,
       "heading": "Level 3. Check a Compose service from a second container",
-      "line": 401,
+      "line": 415,
       "lang": "bash",
-      "sha256": "2a2b156a181830995e7a43a080b3d86be813764a8e1dd102d8a96b92c0c2ba8c",
-      "statements": 6,
+      "sha256": "9278dbd7cbebe5e2eb5ec8fa473bce715828e868595af710a6a103f76a3f1cc1",
+      "statements": 1,
       "run": "required",
       "preconditions": [
         "listeners=$(ss -H -ltn 'sport = :18082') && test -z \"$listeners\" ",
@@ -200,21 +203,23 @@
         "Probe saw: Hello from Compose!\n"
       ],
       "verify": [
+        "docker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 config --quiet",
         "docker --context \"$dojo_context\" compose -f compose.yaml -p dojo-cn12 ps --status running --quiet web | grep -Eq \"^[0-9a-f]{12,64}$\""
       ]
     },
     {
       "n": 13,
       "heading": "Level 3. Check a Compose service from a second container",
-      "line": 437,
+      "line": 453,
       "lang": "bash",
-      "sha256": "1ac486abbff7f5a45e22753f4c4318a14e2a9da4c16da5627a9b7e6cb3b11639",
-      "statements": 2,
+      "sha256": "64b038fe40dbb3d76cab7cb5b7cada5282feceaf9d74cf120852b7c754e4e0da",
+      "statements": 1,
       "run": "required",
       "verify": [
         "containers=$(docker --context \"$dojo_context\" ps --all --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$containers\"",
         "networks=$(docker --context \"$dojo_context\" network ls --quiet --filter label=com.docker.compose.project=dojo-cn12) && test -z \"$networks\"",
-        "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect \"$dojo_image\" >/dev/null 2>&1"
+        "docker --context \"$dojo_context\" image ls >/dev/null && ! docker --context \"$dojo_context\" image inspect \"$dojo_image\" >/dev/null 2>&1",
+        "set -eu\nprobe=$(mktemp -d)\nmkdir \"$probe/mine\"\ncd \"$probe/mine\"\nfor f in greeting.py app.py Dockerfile .dockerignore edited.py rebuild.log compose.yaml; do echo \"mine $f\" > \"$f\"; done\nd() { docker --context \"$dojo_context\" \"$@\"; }\nsnap() { d ps -aq --no-trunc; d image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}'; d volume ls -q; d network ls -q --no-trunc; find . -type f -exec sha256sum {} +; }\nrefuse() {\n  snap | sort > \"$probe/before\"\n  { echo 'curl() { :; }'; for b in $(seq \"$1\" 13); do cat \"$__lp_out/b$b\"s?.sh; done; } | bash --noprofile --norc -i > \"$probe/out\" 2>&1 || true\n  snap | sort > \"$probe/after\"\n  diff \"$probe/before\" \"$probe/after\"\n  test \"$(grep -c ': Finish the setup block first$' \"$probe/out\")\" -eq 8\n  echo \"refused, nothing changed: $2\"\n}\nTMPDIR=/nonexistent refuse 1 'no temporary directory'\nrefuse 3 'new terminal'\nd tag \"$dojo_base\" dojo-cn12:lab\nd tag \"$dojo_base\" dojo-cn12:edit\nrefuse 1 'image name in use'\nd image rm dojo-cn12:lab dojo-cn12:edit\nprintf 'services:\\n  web:\\n    image: %s\\n    command: [sleep, \"300\"]\\n' \"$dojo_base\" > \"$probe/own.yaml\"\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 up -d\nown=$(d ps -q --filter label=com.docker.compose.project=dojo-cn12)\ntest -n \"$own\"\nrefuse 1 'Compose project in use'\ntest \"$(d inspect --format '{{.State.Running}}' \"$own\")\" = true\nd compose -f \"$probe/own.yaml\" -p dojo-cn12 down -t 1"
       ]
     }
   ]
