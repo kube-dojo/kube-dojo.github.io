@@ -226,13 +226,13 @@ Each later block starts with the `${variable:?message}` form you met above. It r
 | --- | --- |
 | `Run the terminal checks first` | This terminal has no chosen context. Run the checks in "Prepare your terminal", then setup. |
 | `Run the setup block first` | Setup has not finished in this terminal, or you repeated the terminal checks after it. Run setup. |
-| `Stopped: a dojo-cn12 image or Compose project already exists` | If you saw `Setup ready` on this engine before, these are left from your own run. Start over with the steps below. Otherwise leave them alone and ask the lab owner for an unused environment. |
+| `Stopped: a dojo-cn12 image or Compose project already exists` | Start over with the steps below only if these are left from your own run: you saw `Setup ready` on this engine and did not finish the cleanup. Otherwise leave them alone and ask the lab owner for an unused environment. |
 | An error from Docker or `mktemp` | Fix the cause it names, then run setup again. |
 
-**Start over, for example in a new terminal.** Use these steps only on an engine where you saw `Setup ready`.
+**Start over, for example in a new terminal.** Use these steps only to remove your own unfinished run.
 
 1. Run the terminal checks again, then `docker compose -p dojo-cn12 down`.
-2. List your exercise containers with `docker ps -a --filter ancestor=dojo-cn12:lab`. Remove each one with `docker rm -f` and its ID.
+2. List the containers made from the exercise image with `docker ps -a --filter ancestor=dojo-cn12:lab`. Check that each one is yours, then remove it with `docker rm -f` and its ID.
 3. List your exercise tags with `docker image ls dojo-cn12`. Remove each one with `docker image rm` and its full name, such as `dojo-cn12:lab`.
 4. If you created the exercise volume, remove it with `docker volume rm` and the name you kept. Then run setup.
 
@@ -285,7 +285,7 @@ docker --context "$dojo_context" build -t "$dojo_image" .
 
 Before you run the next block, point to the `Dockerfile` line that sets the process user and predict which user ID the check will print.
 
-**Lesson advice.** If `docker create` fails, stop and leave the existing containers alone. After a successful create, save the ID printed by `printf` before starting the container.
+**Lesson advice.** If `docker create` reports an error, ignore the rest of the block's output and leave the existing containers alone. After a successful create, keep the ID printed by `printf`, so that you can find this container again.
 
 ```bash
 cd "${dojo_dir:?Run the setup block first}" && {
