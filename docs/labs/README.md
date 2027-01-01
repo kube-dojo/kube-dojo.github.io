@@ -70,6 +70,19 @@ A newer push to the pull request cancels the run of the older head. When you
 need the result of a head, such as a failing control, wait for its run to
 finish before you push again.
 
+## Try a block locally in the lesson box
+
+Run a lesson command inside `scripts/labs/lesson_box.py FOLDER -- COMMAND ...`,
+where `FOLDER` is an existing directory under `/tmp` or `/var/tmp` (bound read-write as `/work`).
+System paths stay read-only, `/home`, `/root`, `/run`, `/tmp`, `/var/tmp`, `/var/lib/machinery` and `/mnt` are empty,
+network, capabilities and host environment are dropped (only `PATH`, `HOME`, `LANG` and `TERM` remain), and `FOLDER/bin` comes first in `PATH` for stand-ins (`docker`, `kubectl`, etc.).
+Open any needed pseudo terminal inside the box (e.g. with Python's `pty` module); if `bwrap` is missing or cannot lock, the program exits with an error and runs nothing.
+
+```bash
+work=$(mktemp -d /tmp/lesson-box.XXXXXX)
+python3 -I scripts/labs/lesson_box.py "$work" -- bash -c 'pwd && touch ok'
+```
+
 ## Prove a lab
 
 Do not add a temporary workflow file to prove a lab. Add or update the page's
