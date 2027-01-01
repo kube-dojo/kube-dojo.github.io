@@ -573,7 +573,11 @@ kubectl get ingressclass nginx
 
 Продовжуйте лише тоді, коли Поди контролера запущені, а IngressClass `nginx` існує. Якщо будь-яка команда збоїть, спершу встановіть чи увімкніть ingress-nginx через ваше лабораторне середовище.
 
+Якщо хоча б один об'єкт із таким іменем уже існує, команди вправи нічого не створюють, не змінюють і не видаляють. Виконуйте всі частини в одному терміналі: очищення видаляє лише те, що створено в ньому.
+
 ```bash
+ingress_lab_made=false
+found=$(kubectl get deploy/web deploy/api svc/web svc/api ingress/simple-ingress ingress/path-ingress ingress/host-ingress --ignore-not-found -o name) && [[ -z $found ]] && ingress_lab_made=true && {
 # Create two deployments
 kubectl create deployment web --image=nginx
 kubectl create deployment api --image=nginx
@@ -584,6 +588,7 @@ kubectl expose deployment api --port=80
 
 # Wait for Deployments (avoids racing pod scheduling)
 kubectl wait --for=condition=Available deployment/web deployment/api --timeout=60s
+}
 ```
 
 ### Частина 1: Простий Ingress
@@ -591,7 +596,7 @@ kubectl wait --for=condition=Available deployment/web deployment/api --timeout=6
 Цей перший Ingress надсилає весь HTTP-трафік, що досягає контролера для цього простору імен і набору правил, до Сервісу `web`. Він навмисно мінімальний, тож корисний для доведення, що контролер може заявити права на Ingress і що бекенд-Сервіс здоровий, перед додаванням складності хоста чи шляху.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -626,7 +631,7 @@ kubectl describe ingress simple-ingress
 Другий Ingress розділяє одну точку входу за URL-префіксом. Запити під `/web` мають обирати Сервіс `web`, тоді як запити під `/api` мають обирати Сервіс `api`. Це лабораторна версія дизайну зі спільним іменем хоста, і саме тут поведінка префіксів стає видимою.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -667,7 +672,7 @@ kubectl describe ingress path-ingress
 Третій Ingress використовує імена хостів замість префіксів шляхів. У реальному кластері ви вказали б DNS чи локальні записи хостів на адресу контролера перед тестуванням. У лабораторії важливий крок огляду — підтвердити, що `web.local` та `api.local` з'являються як окремі правила хоста з окремими бекенд-Сервісами.
 
 ```bash
-cat << 'EOF' | kubectl apply -f -
+[[ ${ingress_lab_made:-} == true ]] && cat << 'EOF' | kubectl create -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -708,18 +713,21 @@ kubectl describe ingress host-ingress
 ### Очищення
 
 ```bash
-kubectl delete ingress simple-ingress path-ingress host-ingress
-kubectl delete deployment web api
-kubectl delete svc web api
+if [[ ${ingress_lab_made:-} == true ]]; then
+kubectl delete ingress simple-ingress path-ingress host-ingress --ignore-not-found &&
+kubectl delete deployment web api --ignore-not-found &&
+kubectl delete svc web api --ignore-not-found && ingress_lab_made=false
+else echo "Nothing deleted: the setup did not create these objects in this terminal."; fi
 ```
 
 ### Тренувальні завдання
 
-Наведені нижче тренувальні завдання зберігають оригінальні асети з таймером для практики з виправленими придатними до виконання командами. Розглядайте цільові часи як вправу під тиском після того, як зрозумієте модель маршрутизації, а не як перший прохід через матеріал. Якщо завдання збоїть, запишіть, який рівень збоїв, перш ніж пробувати знову: володіння контролером, зіставлення маршруту, порт Сервісу, ендпоінти чи TLS-матеріал.
+Наведені нижче тренувальні завдання зберігають оригінальні асети з таймером для практики з виправленими придатними до виконання командами. Розглядайте цільові часи як вправу під тиском після того, як зрозумієте модель маршрутизації, а не як перший прохід через матеріал. Якщо завдання збоїть, запишіть, який рівень збоїв, перш ніж пробувати знову: володіння контролером, зіставлення маршруту, порт Сервісу, ендпоінти чи TLS-матеріал. Якщо хоча б один об'єкт із таким іменем уже існує, завдання нічого не створює, не змінює й не видаляє.
 
 #### Завдання 1: Простий Ingress (Ціль: 2 хвилини)
 
 ```bash
+found=$(kubectl get deploy/drill1 svc/drill1 ingress/drill1 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create deployment drill1 --image=nginx
 kubectl expose deployment drill1 --port=80
 
@@ -746,11 +754,13 @@ kubectl get ingress drill1
 kubectl delete ingress drill1
 kubectl delete deployment drill1
 kubectl delete svc drill1
+}
 ```
 
 #### Завдання 2: Маршрутизація на основі хоста (Ціль: 3 хвилини)
 
 ```bash
+found=$(kubectl get deploy/app1 deploy/app2 svc/app1 svc/app2 ingress/drill2 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create deployment app1 --image=nginx
 kubectl create deployment app2 --image=nginx
 kubectl expose deployment app1 --port=80
@@ -790,11 +800,13 @@ kubectl describe ingress drill2
 kubectl delete ingress drill2
 kubectl delete deployment app1 app2
 kubectl delete svc app1 app2
+}
 ```
 
 #### Завдання 3: Маршрутизація на основі шляху (Ціль: 3 хвилини)
 
 ```bash
+found=$(kubectl get deploy/frontend deploy/backend svc/frontend svc/backend ingress/drill3 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create deployment frontend --image=nginx
 kubectl create deployment backend --image=nginx
 kubectl expose deployment frontend --port=80
@@ -831,11 +843,13 @@ kubectl get ingress drill3
 kubectl delete ingress drill3
 kubectl delete deployment frontend backend
 kubectl delete svc frontend backend
+}
 ```
 
 #### Завдання 4: Ingress із типовим бекендом (Ціль: 3 хвилини)
 
 ```bash
+found=$(kubectl get deploy/default-app deploy/api-app svc/default-app svc/api-app ingress/drill4 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create deployment default-app --image=nginx
 kubectl create deployment api-app --image=nginx
 kubectl expose deployment default-app --port=80
@@ -869,11 +883,13 @@ kubectl describe ingress drill4
 kubectl delete ingress drill4
 kubectl delete deployment default-app api-app
 kubectl delete svc default-app api-app
+}
 ```
 
 #### Завдання 5: Створення Ingress імперативно (Ціль: 2 хвилини)
 
 ```bash
+found=$(kubectl get deploy/drill5 svc/drill5 ingress/drill5 --ignore-not-found -o name) && [[ -z $found ]] && {
 kubectl create deployment drill5 --image=nginx
 kubectl expose deployment drill5 --port=80
 
@@ -886,18 +902,20 @@ kubectl describe ingress drill5
 kubectl delete ingress drill5
 kubectl delete deployment drill5
 kubectl delete svc drill5
+}
 ```
 
 #### Завдання 6: Ingress із TLS (Ціль: 4 хвилини)
 
 ```bash
+found=$(kubectl get deploy/drill6 svc/drill6 secret/drill6-tls ingress/drill6 --ignore-not-found -o name) && [[ -z $found ]] && drill_tls_dir=$(mktemp -d) && cd "$drill_tls_dir" && {
 # Create self-signed cert (for demo)
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout /tmp/tls.key -out /tmp/tls.crt \
+  -keyout tls.key -out tls.crt \
   -subj "/CN=secure.local" 2>/dev/null
 
 # Create TLS secret
-kubectl create secret tls drill6-tls --cert=/tmp/tls.crt --key=/tmp/tls.key
+kubectl create secret tls drill6-tls --cert=tls.crt --key=tls.key
 
 kubectl create deployment drill6 --image=nginx
 kubectl expose deployment drill6 --port=80
@@ -932,7 +950,8 @@ kubectl delete ingress drill6
 kubectl delete secret drill6-tls
 kubectl delete deployment drill6
 kubectl delete svc drill6
-rm /tmp/tls.key /tmp/tls.crt
+rm tls.key tls.crt
+}
 ```
 
 ### Критерії успіху

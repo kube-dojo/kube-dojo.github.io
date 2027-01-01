@@ -159,16 +159,16 @@ flowchart TB
     Start --> Step1 --> Step2 --> Step3 --> Step4
 ```
 
-Найзручніший для іспиту спосіб спостерігати механізм — оновити образ і стежити одночасно за статусом розгортання та за Подами. Використовуйте повну команду `kubectl` у скриптах і навчальних нотатках, бо аліаси оболонки не розгортаються надійно поза інтерактивною оболонкою. Команди нижче зберігають вихідний робочий процес, водночас роблячи його безпечним для копіювання у термінал, скрипт чи запускач лабораторій.
+Найзручніший для іспиту спосіб спостерігати механізм — оновити образ і стежити одночасно за статусом розгортання та за Подами. Використовуйте повну команду `kubectl` у скриптах і навчальних нотатках, бо аліаси оболонки не розгортаються надійно поза інтерактивною оболонкою. Команди нижче зберігають вихідний робочий процес, водночас роблячи його безпечним для копіювання у термінал, скрипт чи запускач лабораторій. `NAME` у командах — місце для назви вашого навчального об'єкта.
 
 Спостерігаючи за розгортанням, звертайте увагу не лише на кількості, а й на імена. Нові Поди зазвичай належать до новішого хешу ReplicaSet, тоді як старі Поди зберігають попередній хеш, доки їх не завершено. Якщо розгортання призупиняється, список Подів часто підказує, чи контролер чекає на готовність, планування, завантаження образу чи відновлення після збою. Вивід команди — це не просто підтвердження; це доказ для наступного рішення.
 
 ```bash
 # Update image
-kubectl set image deploy/web-app nginx=nginx:1.26
+kubectl set image deploy/NAME nginx=nginx:1.26
 
 # Watch rollout
-kubectl rollout status deploy/web-app
+kubectl rollout status deploy/NAME
 
 # Check pods transitioning
 kubectl get pods -l app=web
@@ -338,10 +338,10 @@ spec:
 
 ```bash
 # Switch service to green
-kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
+kubectl patch svc NAME -p '{"spec":{"selector":{"version":"green"}}}'
 
 # Instant rollback if needed
-kubectl patch svc myapp -p '{"spec":{"selector":{"version":"blue"}}}'
+kubectl patch svc NAME -p '{"spec":{"selector":{"version":"blue"}}}'
 ```
 
 Зверніть увагу, що патч вище змінює лише `version`, а не `app`. У реальному кластері ви часто зберігаєте стабільну мітку застосунку, як-от `app: myapp`, і використовуєте додаткову мітку релізу, як-от `version: blue` чи `version: green`, для перемикання трафіку. Якщо ви випадково запатчите селектор на мітку, якої не має жоден Под, Сервіс не матиме ендпоінтів, і найшвидший діагноз — це `kubectl get endpoints` або `kubectl describe svc`.
@@ -351,23 +351,24 @@ kubectl patch svc myapp -p '{"spec":{"selector":{"version":"blue"}}}'
 Blue/green також має поведінку з'єднань, що дивує нових операторів. Зміна селектора Сервісу змінює набір ендпоінтів, доступних для нових рішень балансування навантаження, але не обов'язково стирає кожне наявне клієнтське з'єднання тієї самої миті. Довготривалі з'єднання, повторні спроби клієнтів та сесії на рівні застосунку можуть зробити спостережуваний перехід менш чітким, ніж патч площини управління. Для іспитових завдань ключовою дією є відкат селектора; для реальних систем дренування з'єднань та поведінка сесій заслуговують на окрему перевірку.
 
 ```bash
+found=$(kubectl get deploy/app-blue deploy/app-green svc/myapp --ignore-not-found -o name) && [[ -z $found ]] && {
 # Deploy blue
-kubectl apply -f blue-deployment.yaml
+kubectl create -f blue-deployment.yaml
 
 # Create service pointing to blue
-kubectl apply -f service.yaml
+kubectl create -f service.yaml
 
 # Test blue
 kubectl run test --image=busybox --rm -i --restart=Never -- wget -qO- http://myapp
 
 # Deploy green (without traffic)
-kubectl apply -f green-deployment.yaml
+kubectl create -f green-deployment.yaml
 
 # Test green directly (port-forward or separate service)
 kubectl port-forward deploy/app-green 8080:80 &
 sleep 2
 curl 127.0.0.1:8080
-kill %1
+kill $!
 
 # Switch traffic to green
 kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
@@ -377,11 +378,16 @@ kubectl patch svc myapp -p '{"spec":{"selector":{"version":"blue"}}}'
 
 # Once confirmed, remove blue
 kubectl delete deploy app-blue
+
+# Remove the rest
+kubectl delete deploy/app-green svc/myapp
+}
 ```
 
 Сценарій вправи: у вас є blue, що обслуговує `nginx:1.25`, та green, що обслуговує `nginx:1.26`, обидва з трьома репліками. Перед перемиканням виконайте прямий тест проти green за допомогою port-forward або створивши тимчасовий Сервіс, що вибирає `version: green`. Якщо прямий тест зазнає невдачі, не патчте продакшн-трафік; виправте green-Деплоймент, поки blue продовжує обслуговування.
 
 ```bash
+found=$(kubectl get deploy/app-blue deploy/app-green svc/myapp --ignore-not-found -o name) && [[ -z $found ]] && {
 # Create blue deployment
 kubectl create deploy app-blue --image=nginx:1.25 --replicas=3
 
@@ -398,6 +404,7 @@ kubectl patch deploy app-green -p '{"spec":{"template":{"metadata":{"labels":{"v
 
 # Switch to green
 kubectl patch svc myapp -p '{"spec":{"selector":{"version":"green"}}}'
+}
 ```
 
 Послідовність команд навмисно компактна, бо завдання CKAD часто винагороджують вільне володіння мітками. Поширена пастка — позначити об'єкт Деплойменту, але не шаблон Пода; Сервіс вибирає Поди, а не сам об'єкт Деплойменту. У прикладі патчиться `spec.template.metadata.labels`, щоб новостворені Поди отримали мітку, потрібну Сервісу.
@@ -484,23 +491,23 @@ spec:
 
 ```bash
 # Start: 9 stable, 1 canary (10%)
-kubectl scale deploy app-canary --replicas=1
-kubectl scale deploy app-stable --replicas=9
+kubectl scale deploy NAME-canary --replicas=1
+kubectl scale deploy NAME-stable --replicas=9
 
 # Increase canary to 25%
-kubectl scale deploy app-canary --replicas=3
-kubectl scale deploy app-stable --replicas=9
+kubectl scale deploy NAME-canary --replicas=3
+kubectl scale deploy NAME-stable --replicas=9
 
 # Increase canary to 50%
-kubectl scale deploy app-canary --replicas=5
-kubectl scale deploy app-stable --replicas=5
+kubectl scale deploy NAME-canary --replicas=5
+kubectl scale deploy NAME-stable --replicas=5
 
 # Full rollout (update stable to new version)
-kubectl set image deploy/app-stable app=nginx:1.26
-kubectl rollout status deploy/app-stable
+kubectl set image deploy/NAME-stable app=nginx:1.26
+kubectl rollout status deploy/NAME-stable
 
 # Cleanup: remove canary
-kubectl delete deploy app-canary
+kubectl delete deploy NAME-canary
 ```
 
 У прогресії вище є тонкий арифметичний нюанс: три канаркові репліки та дев'ять стабільних реплік — це 25% канарки, бо загальна сума становить 12 ендпоінтів, а не тому, що сама кількість канарки дорівнює 25% від початкової кількості стабільних. На іспиті записуйте загальну кількість ендпоінтів, коли вас просять міркувати про відсоток. Ця звичка запобігає поширеній помилці масштабування канарки вгору, забуваючи, що стабільний набір лишився незмінним.
@@ -723,7 +730,7 @@ Blue/green пасує краще, коли строга швидкість ві�
 ---
 ## Практична вправа
 
-Сценарій вправи: ви впровадите плавне оновлення, blue/green, канарку, повне перестворення та перевірки розкочування з урахуванням готовності, використовуючи кластер Kubernetes 1.35+. У командах застосовуються образи `nginx`, тож фокус лишається на механіці Деплойментів і Сервісів, а не на коді застосунку. Працюйте в одноразовому просторі імен, якщо ваше лабораторне середовище це підтримує, і прибирайте за собою після кожної частини, перш ніж переходити до наступної, якщо ресурсів обмаль.
+Сценарій вправи: ви впровадите плавне оновлення, blue/green, канарку, повне перестворення та перевірки розкочування з урахуванням готовності, використовуючи кластер Kubernetes 1.35+. У командах застосовуються образи `nginx`, тож фокус лишається на механіці Деплойментів і Сервісів, а не на коді застосунку. Працюйте в одноразовому просторі імен, якщо ваше лабораторне середовище це підтримує, і прибирайте за собою після кожної частини, перш ніж переходити до наступної, якщо ресурсів обмаль. Якщо хоча б один об'єкт із таким іменем уже існує, блок завдання нічого не створює, не змінює й не видаляє.
 
 Перед початком вирішіть, як ви спостерігатимете за кожним завданням. Для плавного оновлення спостерігайте за кількістю Подів і статусом розкочування. Для blue/green спостерігайте за ендпоінтами Сервісу до й після патчів селектора. Для канарки спостерігайте за членством в ендпоінтах у міру зміни кількості реплік. Для готовності спостерігайте, чи Поди стають ендпоінтами лише після того, як можуть обслуговувати. Це перетворює вправу з повторення команд на контрольоване дослідження поведінки Kubernetes.
 
@@ -733,7 +740,7 @@ Blue/green пасує краще, коли строга швидкість ві�
 
 ```bash
 # Create deployment with custom rolling update
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && {
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -764,6 +771,7 @@ kubectl rollout status deploy/rolling-demo
 
 # Cleanup
 kubectl delete deploy rolling-demo
+}
 ```
 
 <details>
@@ -777,7 +785,7 @@ kubectl delete deploy rolling-demo
 
 ```bash
 # Create with specific rolling update settings
-kubectl create deploy drill1 --image=nginx:1.25 --replicas=4
+kubectl create deploy drill1 --image=nginx:1.25 --replicas=4 && {
 
 # Patch strategy
 kubectl patch deploy drill1 -p '{"spec":{"strategy":{"type":"RollingUpdate","rollingUpdate":{"maxSurge":1,"maxUnavailable":0}}}}'
@@ -788,6 +796,7 @@ kubectl rollout status deploy/drill1
 
 # Cleanup
 kubectl delete deploy drill1
+}
 ```
 
 ### Завдання 2: Blue/Green розгортання та відкат
@@ -795,6 +804,7 @@ kubectl delete deploy drill1
 Побудуйте blue- та green-Деплойменти з різними мітками `version`, спрямуйте Сервіс на blue, перемкніть на green, а потім перемкніть назад. Це завдання про контроль селектора, тож перевіряйте ендпоінти після кожного патча замість того, щоб припускати, що Сервіс перемістився. Імена Деплойментів зручні для людини, але Сервісу до цих імен байдуже; лише мітки на готових Подах вирішують, куди може текти трафік.
 
 ```bash
+found=$(kubectl get deploy/blue deploy/green svc/demo-svc --ignore-not-found -o name) && [[ -z $found ]] && {
 # Blue deployment
 cat << 'EOF' | kubectl apply -f -
 apiVersion: apps/v1
@@ -866,6 +876,7 @@ kubectl get endpoints demo-svc
 # Cleanup
 kubectl delete deploy blue green
 kubectl delete svc demo-svc
+}
 ```
 
 <details>
@@ -880,6 +891,7 @@ kubectl delete svc demo-svc
 Створіть стабільний і канарковий Деплойменти, що спільно використовують мітку Сервісу, потім масштабуйте канарку вгору. Мета навчання — не точне балансування навантаження; це розуміння того, що пул ендпоінтів Сервісу змінюється в міру зміни кількості готових Подів. Тримайте мітки `track`, бо вони дозволяють керувати кожним Деплойментом незалежно, навіть якщо Сервіс бачить їх як один пул застосунку.
 
 ```bash
+found=$(kubectl get deploy/stable deploy/canary svc/canary-svc --ignore-not-found -o name) && [[ -z $found ]] && {
 # Stable deployment (9 replicas)
 cat << 'EOF' | kubectl apply -f -
 apiVersion: apps/v1
@@ -952,6 +964,7 @@ kubectl scale deploy stable --replicas=0
 # Cleanup
 kubectl delete deploy stable canary
 kubectl delete svc canary-svc
+}
 ```
 
 <details>
@@ -967,7 +980,7 @@ kubectl delete svc canary-svc
 
 ```bash
 # Create with recreate strategy
-cat << 'EOF' | kubectl apply -f -
+cat << 'EOF' | kubectl create -f - && {
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -995,6 +1008,7 @@ kubectl rollout status deploy/drill2
 
 # Cleanup
 kubectl delete deploy drill2
+}
 ```
 
 <details>
@@ -1009,6 +1023,7 @@ kubectl delete deploy drill2
 Створіть Деплоймент із пробою готовності, надайте йому доступ та виконайте оновлення образу. Проба проста, бо `nginx` може відповісти на `/`, але принцип проєктування переноситься на реальні застосунки: готовність має відображати здатність обслуговувати трафік користувачів. Реалістичніший застосунок міг би відкривати `/ready` лише після завершення конфігурації, підключення до бази даних і прогріву, тоді як живучість лишається зосередженою на тому, чи потребує процес перезапуску.
 
 ```bash
+found=$(kubectl get deploy/drill5 svc/drill5 --ignore-not-found -o name) && [[ -z $found ]] && {
 # Create deployment with readiness probe
 cat << 'EOF' | kubectl apply -f -
 apiVersion: apps/v1
@@ -1047,6 +1062,7 @@ kubectl rollout status deploy/drill5
 # Cleanup
 kubectl delete deploy drill5
 kubectl delete svc drill5
+}
 ```
 
 <details>
@@ -1061,6 +1077,7 @@ kubectl delete svc drill5
 Завершіть компактним канарковим сценарієм у стилі продакшну. Ви розгортаєте stable, надаєте йому доступ, додаєте канарку, патчите обидва шаблони Подів спільною міткою релізу й переміщуєте селектор Сервісу на цю мітку. Ця вправа поєднує механіку міток із blue/green та механіку співвідношення реплік із канарки. Застереження: патчинг міток шаблону Пода після того, як Поди вже існують, може потребувати нових Подів, перш ніж членство в ендпоінтах відобразить нову мітку, тож перевірка є частиною завдання, а не необов'язковим прибиранням.
 
 ```bash
+found=$(kubectl get deploy/prod deploy/canary svc/production --ignore-not-found -o name) && [[ -z $found ]] && {
 # 1. Deploy stable version
 kubectl create deploy prod --image=nginx:1.25 --replicas=5
 
@@ -1089,6 +1106,7 @@ kubectl scale deploy prod --replicas=0
 # 8. Cleanup
 kubectl delete deploy prod canary
 kubectl delete svc production
+}
 ```
 
 <details>
