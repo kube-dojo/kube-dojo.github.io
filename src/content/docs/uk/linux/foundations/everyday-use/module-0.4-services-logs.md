@@ -92,9 +92,9 @@ en_commit: 107527e3a699d752e71f3eaaa6b9ff3efb3d9f87
 3. **Збір логів** з усіх сервісів в одне місце (journald).
 4. **Керування залежностями** — гарантування, що база даних запуститься раніше за додаток, який її потребує.
 
-Think of systemd as the **shift manager** at a restaurant. It does not cook or serve food, but it makes sure the cooks and servers show up on time, in the right order, and gets replacements if someone calls in sick.
-
 Уявіть, що systemd — це **менеджер зміни** в ресторані. Він сам не готує страв і не обслуговує гостей, але стежить, щоб кухарі й офіціанти виходили на роботу вчасно й у потрібній послідовності. Якщо хтось захворіє, менеджер знайде заміну.
+
+```
 ┌──────────────────────────────────────────────────────────┐
 │                    systemd (PID 1)                        │
 │                  "Менеджер зміни"                         │
