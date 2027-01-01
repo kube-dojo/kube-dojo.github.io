@@ -125,7 +125,7 @@ kubectl kustomize ./my-app/
 # kubectl delete -k ./my-app/
 ```
 
-Команди `apply` і `delete` тут вимкнено знаком `#`, щоб не змінити й не видалити наявних об'єктів. Ці команди показано в [англійській версії цього уроку](/k8s/ckad/part2-deployment/module-2.3-kustomize/).
+Команди `apply` і `delete` тут вимкнено знаком `#`, щоб не змінити й не видалити наявних об'єктів.
 
 Попередній перегляд і застосування — це різні звички. `kubectl kustomize ./my-app/` друкує відрендерений YAML і завершується, не змінюючи кластер. `kubectl apply -k ./my-app/` рендерить ту саму композицію й надсилає її API-серверу. `kubectl delete -k ./my-app/` рендерить той самий набір об'єктів і видаляє ці об'єкти за ідентичністю. Якщо шлях до каталогу неправильний, файл ресурсу відсутній або патч не збігається, попередній перегляд виявить це, перш ніж API-сервер щось побачить.
 
@@ -455,7 +455,7 @@ configMapGenerator:
 kubectl kustomize overlays/prod/
 ```
 
-Команди `apply` тут вимкнено знаком `#`, щоб не змінити наявних об'єктів. Ці команди показано в [англійській версії цього уроку](/k8s/ckad/part2-deployment/module-2.3-kustomize/).
+Команди `apply` тут вимкнено знаком `#`, щоб не змінити наявних об'єктів.
 
 Команди застосування мають вказувати на накладку, яку ви маєте намір розгорнути, а не на базу, коли потрібні специфічні для середовища зміни. Застосування бази напряму іноді корисне для локального димового тесту, але воно оминає рішення накладки. У кластері, де розробка та продакшен можуть співіснувати, префікси імен та простори імен роблять відрендерені ідентичності відмінними. У єдиному іспитному просторі імен ви можете опустити префікси, якщо завдання очікує точних імен, але тоді ви маєте уникати застосування кількох накладок в один простір імен.
 
@@ -481,7 +481,7 @@ kubectl kustomize ./
 kubectl kustomize overlays/prod/
 ```
 
-Команди `apply` і `delete` тут вимкнено знаком `#`, щоб не змінити й не видалити наявних об'єктів. Ці команди показано в [англійській версії цього уроку](/k8s/ckad/part2-deployment/module-2.3-kustomize/).
+Команди `apply` і `delete` тут вимкнено знаком `#`, щоб не змінити й не видалити наявних об'єктів.
 
 Ці чотири команди — іспитова швидка довідка, тому що вони охоплюють весь цикл. Попередній перегляд, застосування, видалення та рендеринг конкретної накладки. Використовуйте повні команди `kubectl` у скриптах і скопійованих прикладах. Багато інженерів використовують короткий аліас інтерактивно, але аліаси не є надійними в неінтерактивних оболонках і не повинні з'являтися в придатних для виконання прикладах. Безпека копіювання-вставлення має значення, коли працює таймер лабораторії.
 
@@ -697,10 +697,58 @@ Kustomize є кращим вибором, коли у команди вже є �
 
 Сценарій вправи: створіть повну конфігурацію Kustomize з базою та двома накладками. Ви відрендерите обидві накладки, застосуєте накладку розробки, перевірите живі об'єкти, потім очистите. Мета — не лише змусити команди працювати. Мета — прочитати відрендерений YAML і пояснити, як база, трансформації, генератори та патчі поєднуються у фінальні ресурси.
 
+### Підготовка
+
+Працюйте в Bash. Виконуйте всі частини та вправу 1 в одному терміналі й лише в навчальному кластері, яким більше ніхто не користується. Видалення простору імен видаляє все, що в ньому є, а створення й застосування — це два окремі запити, і між ними хтось інший міг би замінити об'єкт.
+
+Спершу вкажіть контекст цього кластера. Перелік показує `kubectl config get-contexts`.
+
+```bash
+# Replace the value with the context of your practice cluster
+kz_context='YOUR-PRACTICE-CONTEXT'
+```
+
+```bash
+# Preparation: run this in every new terminal, before the other blocks
+kz_kubectl() { command kubectl --kubeconfig "${kz_config:?run the preparation block first}" "$@"; }
+kz_delete_own() { # the API server refuses the delete if the UID differs from the recorded one
+  local api kind name uid ns uri now sent=false
+  read -r api kind name uid ns <<< "$1"
+  [[ -n $uid ]] || return 1
+  case $api in */*) uri=/apis/$api ;; *) uri=/api/$api ;; esac
+  uri=$uri${ns:+/namespaces/$ns}/$(tr A-Z a-z <<< "$kind")s/$name
+  kz_kubectl delete --raw "$uri" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}' > /dev/null && sent=true
+  # Done only when a successful lookup no longer shows this UID
+  while now=$(kz_kubectl get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1; [[ $now == "$uid" ]]; do
+    [[ $sent == true ]] || return 1
+    sleep 1
+  done
+}
+kz_clean_own() { # $1 is the status of the work before it; a failed clean-up never hides it
+  local code=${1:-0}
+  [[ -z ${kz_id:-} ]] || { kz_delete_own "$kz_id" && kz_id=; } || { echo 'Clean-up failed: the record stays, run the block again' >&2; [[ $code != 0 ]] || code=1; }
+  [[ $code == 0 ]] || echo "Stop: failed with status $code" >&2
+  return "$code"
+}
+kz_create_own() { # first removes what an earlier run left, then records the new object
+  kz_clean_own && kz_id=$(kz_kubectl create "$@" -o 'jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}')
+}
+if [[ -n ${kz_config:-} ]]; then
+  echo 'This terminal keeps the cluster chosen earlier' >&2
+elif [[ :${KUBECONFIG:-/} == *:[^/]* ]]; then
+  echo 'Stop: use only absolute paths in KUBECONFIG' >&2
+else # a private copy of this one context
+  kz_new=$(mktemp) && kubectl config view --raw --minify --flatten --context "${kz_context:-not set}" > "$kz_new" && kz_config=$kz_new || rm -f "$kz_new"
+fi
+kz_kubectl config view -o jsonpath='{.clusters[0].cluster.server}{"\n"}' && kz_kubectl get namespaces
+```
+
+Блок показує адресу сервера та простори імен. Якщо це не ваш навчальний кластер, зупиніться й почніть у новому терміналі. `kz_kubectl` — це `kubectl` із копією налаштувань лише цього кластера, тож ні зміна каталогу, ні пізніша зміна контексту не спрямує команди в інший кластер. На іспиті ви вводите звичайний `kubectl`. `kz_create_own` записує UID створеного об'єкта, а `kz_clean_own` видаляє цей об'єкт, лише якщо UID збігається.
+
 ### Частина 1: Створення бази
 
 ```bash
-kz_dir=$(mktemp -d) && cd "$kz_dir" && mkdir base && {
+: "${kz_config:?run the preparation block first}" && kz_dir=$(mktemp -d) && cd "$kz_dir" && mkdir base && {
 
 # Create deployment
 cat << 'EOF' > base/deployment.yaml
@@ -820,59 +868,33 @@ EOF
 
 ### Частина 4: Попередній перегляд і застосування
 
-Виконуйте вправу лише в навчальному кластері, яким більше ніхто не користується. Видалення простору імен видаляє все, що в ньому є, а перевірка UID і застосування — це два окремі запити, і між ними хтось інший міг би замінити об'єкт.
-
-Спершу виконайте цей блок у кожному новому терміналі: без нього вправа не створює об'єктів, які потім прибирає. `is_own` зупиняє вправу, якщо об'єкта немає або його UID інший. `delete_own` видаляє об'єкт лише тоді, коли його UID збігається із записаним під час створення.
-
 ```bash
-# Run this first in every new terminal
-own='jsonpath={.apiVersion} {.kind} {.metadata.name} {.metadata.uid} {.metadata.namespace}'
-is_own() { # true only while the object with this name still has the recorded UID
-  local api kind name uid ns now
-  read -r api kind name uid ns <<< "$1"
-  [[ -n $uid ]] && now=$(kubectl get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') && [[ $now == "$uid" ]] && return 0
-  echo "Stop: cannot confirm that ${kind:-object} $name is the one you created. Check the current context." >&2
-  return 1
-}
-delete_own() { # the API server refuses the delete if the UID differs from the recorded one
-  local api kind name uid ns uri now sent=false
-  read -r api kind name uid ns <<< "$1"
-  [[ -n $uid ]] || return 1
-  case $api in */*) uri=/apis/$api ;; *) uri=/api/$api ;; esac
-  uri=$uri${ns:+/namespaces/$ns}/$(tr A-Z a-z <<< "$kind")s/$name
-  kubectl delete --raw "$uri" -f - <<< '{"kind":"DeleteOptions","apiVersion":"v1","preconditions":{"uid":"'"$uid"'"}}' > /dev/null && sent=true
-  # Done only when a successful lookup no longer shows this UID
-  while now=$(kubectl get "$kind" "$name" -n "$ns" --ignore-not-found -o jsonpath='{.metadata.uid}') || return 1; [[ $now == "$uid" ]]; do
-    [[ $sent == true ]] || return 1
-    sleep 1
-  done
-}
-```
+cd "${kz_dir:?}" &&
 
-```bash
 # Preview dev
-kubectl kustomize overlays/dev/
+kubectl kustomize overlays/dev/ &&
 
 # Preview prod
-kubectl kustomize overlays/prod/
+kubectl kustomize overlays/prod/ &&
 
 # Apply dev (create namespace first)
-# A retry first removes the namespace that this terminal created, or stops
-cd "${kz_dir:?}" && { [[ ${kz_dev_made:-} != true ]] || { is_own "$kz_dev_id" && delete_own "$kz_dev_id" && kz_dev_made=false; }; } &&
-kz_dev_id=$(kubectl create ns development -o "${own:?}") && kz_dev_made=true && is_own "$kz_dev_id" && {
-kubectl apply -k overlays/dev/ &&
+kz_create_own ns development && {
+kz_kubectl apply -k overlays/dev/ &&
 
 # Verify
-kubectl get all -n development
+kz_kubectl rollout status deployment/dev-web-app -n development --timeout=180s &&
+kz_kubectl get all -n development
 
-# Cleanup
-is_own "$kz_dev_id" && delete_own "$kz_dev_id" && kz_dev_made=false
+# Cleanup runs after a failure too and returns the status of the failed step
+kz_clean_own $?
 }
 ```
 
-Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Якщо простір імен `development` уже існує, команди нічого в ньому не змінюють і не видаляють його. Виконуйте всі частини вправи в одному терміналі. Якщо блок перервався, виконайте його ще раз: він спершу прибере простір імен, створений у цьому терміналі, і лише потім створить новий. Якщо цього простору імен немає або його UID інший, блок зупиниться й нічого не застосує і не видалить. Тоді перевірте поточний контекст. Якщо контекст правильний, почніть вправу з частини 1 у новому терміналі.
+Застосовуйте лише після того, як обидва попередні перегляди стануть зрозумілими. Якщо простір імен `development` уже існує, блок зупиниться: він нічого в ньому не змінить і не видалить його. Якщо застосування чи перевірка не вдалися, блок прибере за собою й поверне код помилки. Якщо він перервався або не вдалося прибирання, виконайте його ще раз: спершу він видалить простір імен, створений у цьому терміналі, і лише потім створить новий.
 
-Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення видаляє простір імен за записаним UID разом з усім, що в ньому є. Натомість `kubectl delete -k` видаляє об'єкти за іменами з відрендереної накладки. Якщо ви зміните накладку після застосування й перед таким видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
+Буває, що сервер створив об'єкт, але відповідь не дійшла або ви перервали команду `create`. Тоді запису з UID немає, і наступна спроба зупиниться з помилкою `AlreadyExists`. Не видаляйте такий об'єкт за іменем, бо вже не можна довести, що він ваш. Створіть навчальний кластер заново й почніть із підготовки в новому терміналі. Те саме стосується об'єкта Deployment `nginx` у вправі 1.
+
+Застосування розробки створює імена з префіксом `dev-` у просторі імен `development`. Очищення видаляє простір імен за записаним UID разом з усім, що в ньому є. Натомість `kubectl delete -k` видаляє об'єкти за іменами, які зараз показує `kubectl kustomize`. Якщо ви зміните накладку після застосування й перед таким видаленням, спершу перегляньте ціль видалення, щоб не залишити позаду старі згенеровані об'єкти чи ресурси з префіксом.
 
 ### Критерії успіху
 
@@ -892,12 +914,12 @@ is_own "$kz_dev_id" && delete_own "$kz_dev_id" && kz_dev_made=false
 
 ### Тренувальні вправи
 
-Ці вправи зберігають ту саму механіку в менших таймованих відрізках. Використовуйте їх, коли хочете повторення без перебудови повного дерева бази та накладок. Команди очищення видаляють локальні чернеткові каталоги чи ресурси кластера, створені вправою, але все одно переглядайте перед застосуванням, коли вправа торкається кластера. Перед вправою 1 виконайте в тому самому терміналі наведений вище блок із `delete_own`.
+Ці вправи зберігають ту саму механіку в менших таймованих відрізках. Використовуйте їх, коли хочете повторення без перебудови повного дерева бази та накладок. Команди очищення видаляють локальні чернеткові каталоги чи ресурси кластера, створені вправою, але все одно переглядайте перед застосуванням, коли вправа торкається кластера. Перед вправою 1 виконайте в тому самому терміналі блок підготовки з практичної вправи.
 
 ### Вправа 1: Базова Kustomization (Ціль: 3 хвилини)
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+: "${kz_config:?run the preparation block first}" && drill_dir=$(mktemp -d) && cd "$drill_dir" && {
 
 # Create deployment
 cat << 'EOF' > deployment.yaml
@@ -935,18 +957,25 @@ labels:
 EOF
 
 # Preview
-kubectl kustomize ./
+kubectl kustomize ./ &&
 
 # Apply
-[[ ${kz_drill1_made:-} == true ]] || kz_drill1_id=$(kubectl create -k ./ -o "${own:?}") && kz_drill1_made=true && is_own "$kz_drill1_id" && {
+kz_create_own -k ./ && {
 
 # Verify
-kubectl get deployments,pods -l environment=test
+kz_kubectl rollout status deployment/nginx -n default --timeout=180s &&
+kz_kubectl get deployments,pods -n default -l environment=test
 
 # Cleanup
-delete_own "$kz_drill1_id" && kz_drill1_made=false
+kz_clean_own $?
 }
 }
+```
+
+Після вправи 1 видаліть копію налаштувань, бо в ній можуть бути дані для входу в кластер:
+
+```bash
+kz_clean_own && rm -f "${kz_config:?}" && unset kz_config
 ```
 
 ### Вправа 2: Перевизначення образу (Ціль: 2 хвилини)
@@ -1233,6 +1262,7 @@ cd /tmp && rm -rf "$drill_dir"; }
 - [Kustomize labels reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/labels/)
 - [Kustomize namePrefix reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/nameprefix/)
 - [Kustomize namespace reference](https://kubectl.docs.kubernetes.io/references/kustomize/kustomization/namespace/)
+- [Kubernetes documentation: organizing cluster access with kubeconfig files](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/)
 - [Kubernetes documentation: object names and UIDs](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/)
 - [Kubernetes documentation: DeleteOptions and preconditions](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/)
 - [Kubernetes documentation: deleting a namespace](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/namespaces/)
