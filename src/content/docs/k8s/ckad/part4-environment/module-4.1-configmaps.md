@@ -62,17 +62,16 @@ The preview places literal values under the `data` field, not under `spec`, beca
 Files become useful when the application already expects a configuration file format. A Java service might read `application.properties`, nginx might read a `.conf` file, and a small script might read a JSON document. When you create a ConfigMap from a file, the default key name is the base filename. You can keep that default, give the key a different name with `--from-file=<key>=<path>`, or add multiple files so the ConfigMap becomes a small bundle of named configuration documents. `kubectl` stores a file whose content is valid UTF-8 under `data` and any other file under `binaryData`, base64-encoded.
 
 ```bash
-cm_dir=$(mktemp -d) && ( set -e
-cd "$cm_dir"
+cm_dir=$(mktemp -d) && ( cd "$cm_dir" &&
 # Create config files
-printf '%s\n' 'database.host=db.example.com' 'database.port=5432' 'database.name=myapp' > app.properties
-printf '%s\n' 'log.level=debug' > logging.properties
+printf '%s\n' 'database.host=db.example.com' 'database.port=5432' 'database.name=myapp' > "${cm_dir:?}/app.properties" &&
+printf '%s\n' 'log.level=debug' > "${cm_dir:?}/logging.properties" &&
 
 # Create ConfigMap from file (key: app.properties)
-kubectl create configmap app-config-file --from-file=app.properties --dry-run=client -o yaml
+kubectl create configmap app-config-file --from-file=app.properties --dry-run=client -o yaml &&
 
 # Custom key name (key: config.properties)
-kubectl create configmap app-config-custom --from-file=config.properties=app.properties --dry-run=client -o yaml
+kubectl create configmap app-config-custom --from-file=config.properties=app.properties --dry-run=client -o yaml &&
 
 # Multiple files (keys: app.properties and logging.properties)
 kubectl create configmap app-config-multifile \
@@ -86,23 +85,21 @@ The custom key form is easy to overlook, but it is one of the cleanest ways to a
 Directories are a convenience layer over the same file behavior. Each regular file in the directory becomes one ConfigMap key, and the file content becomes the value; subdirectories, symlinks, devices, and pipes are ignored, and you cannot give a directory a custom key name. Directory input is useful for local practice and small bundles, but it can surprise teams when editor backup files, temporary files, or unrelated notes are present in the directory. In production workflows, generated manifests from Kustomize, Helm, or another packaging tool make the selected inputs more explicit.
 
 ```bash
-( set -e
-cd "${cm_dir:?run the file example above first}"
+( cd "${cm_dir:?run the file example above first}" &&
 # Create directory and files
-mkdir -p ./config-dir
-cp app.properties logging.properties ./config-dir/
+mkdir -p "${cm_dir:?}/config-dir" &&
+cp "${cm_dir:?}/app.properties" "${cm_dir:?}/logging.properties" "${cm_dir:?}/config-dir/" &&
 
 # All regular files in the directory become keys
-kubectl create configmap app-config-dir --from-file=./config-dir/ --dry-run=client -o yaml
+kubectl create configmap app-config-dir --from-file="${cm_dir:?}/config-dir/" --dry-run=client -o yaml
 )
 ```
 
 Env files are the fourth imperative source, and they behave differently from `--from-file`. With `--from-env-file`, each line becomes its own key rather than the whole file becoming one value. `kubectl` reads the file line by line: it strips leading whitespace, skips blank lines and lines that start with `#`, and splits each remaining line at the first `=`. Quotation marks get no special treatment, so `GREETING="hello world"` stores the value with its quotes. A line with no `=` takes its value from the environment of the shell that runs `kubectl`. Keys must be valid environment variable names (letters, digits, `_`, `-`, or `.`, not starting with a digit). You can pass `--from-env-file` more than once, but you cannot combine it with `--from-file` or `--from-literal` in the same command.
 
 ```bash
-env_dir=$(mktemp -d) && ( set -e
-cd "$env_dir"
-cat > app.env <<'EOF'
+env_dir=$(mktemp -d) && ( cd "$env_dir" &&
+cat > "${env_dir:?}/app.env" <<'EOF' &&
 # Lines that start with # and blank lines are skipped
 
 APP_MODE=production
@@ -218,7 +215,7 @@ Key names are where older material and current clusters disagree. From Kubernete
 
 **Kubernetes 1.38 upgrade** — Remove `RelaxedEnvironmentVariableValidation` from `--feature-gates` before upgrading. The [gate is gone](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md#L491), and relaxed validation stays on. `envFrom` still imports `app.properties` as written. <!-- exam-version-literal: example 1.38 -->
 
-`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config --dry-run=client -o yaml` previews one explicit `env` entry per `data` key, each with a `configMapKeyRef`, and it renames keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
+`kubectl set env` behaves differently, which makes it a useful exam shortcut when you mean it. `kubectl set env deployment/web --from=configmap/app-config --dry-run=client -o yaml` reads both `deployment/web` and `configmap/app-config` from the selected namespace without writing (both objects must already exist—in an empty cluster, run Task 2 in the Hands-On Exercise below for the complete example), and previews one explicit `env` entry per `data` key, each with a `configMapKeyRef`, renaming keys to conventional variable names: every character other than a letter, digit, or `_` becomes `_` and the name is upper-cased, with a warning such as `key app.properties transferred to APP_PROPERTIES`. `--prefix` and `--keys` narrow or rename the import further.
 
 Pause and predict: you update a ConfigMap that a Pod consumes via `envFrom`. Will the running container automatically pick up the new values, and would your answer change if the same ConfigMap were mounted as a volume instead of injected as environment variables?
 
@@ -440,10 +437,9 @@ For exam practice, build a short mental checklist before you type: namespace, ob
 Nginx shows why file-based configuration is a natural ConfigMap use case. Nginx already reads configuration files, so a ConfigMap can provide a file without building a custom image. The example below writes an `nginx.conf`, creates a ConfigMap from it, and mounts that one file over `/etc/nginx/conf.d/default.conf` with `subPath`. The point of `subPath` here is deliberate: nginx images already contain useful directory structure, and replacing the entire directory would be a different operational choice.
 
 ```bash
-nginx_dir=$(mktemp -d) && ( set -e
-cd "$nginx_dir"
+nginx_dir=$(mktemp -d) && ( cd "$nginx_dir" &&
 # nginx.conf
-cat << 'EOF' > nginx.conf
+cat << 'EOF' > "${nginx_dir:?}/nginx.conf" &&
 server {
     listen 80;
     server_name localhost;
@@ -453,7 +449,7 @@ server {
 }
 EOF
 
-kubectl create configmap nginx-config --from-file=nginx.conf --dry-run=client -o yaml
+kubectl create configmap nginx-config --from-file=nginx.conf --dry-run=client -o yaml &&
 
 # Mount in pod
 cat << 'EOF' | kubectl apply --dry-run=client -o yaml -f -
@@ -708,7 +704,7 @@ else
 fi
 ```
 
-Continue only when the block printed the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/cm-lab created` and then `serviceaccount/default condition met` appeared, and `cmlab version` shows a server version of `v1.37.0`. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CMLAB_DIR/kubeconfig"; kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`.
+Continue only when the block printed the `CMLAB_DIR=...`, `CMLAB_CLUSTER=...` and `CMLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/cm-lab created` and then `serviceaccount/default condition met` appeared, and `cmlab version` shows a server version of `v1.37.0`. Stop if cluster creation fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$CMLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `CMLAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$CMLAB_DIR/kubeconfig"; kept_id=$(<"$CMLAB_DIR/docker-id"); rm -f "$CMLAB_DIR/docker-id" && rmdir "$CMLAB_DIR" && unset CMLAB_DIR CMLAB_CLUSTER CMLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CMLAB_DIR/docker-id"; false; }`.
 
 Setup waits up to 30 seconds for the namespace's `default` ServiceAccount. A [controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) creates that account shortly after the namespace, and [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) rejects a Pod while the account is missing. If a wait fails, do not start Task 1. Run `cmlab get serviceaccount default --request-timeout=5s` to see whether the account is still missing or the API reports an access or connection problem. Then run [Cleanup](#cleanup) in this shell, resolve any access or connection problem, and run Setup again.
 
@@ -1107,7 +1103,7 @@ if ! cmlab_cleanup; then
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final line reads `Removed kind cluster ckad-cmlab-<suffix> and /tmp/ckad-cmlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory. Do not remove the run directory by hand, because the run's variables would stay set and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CMLAB_DIR/kubeconfig" "$CMLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CMLAB_DIR=...` and `CMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-cmlab.*` shows run directories; take the daemon ID from the run's own record with `CMLAB_DOCKER_ID=$(<"$CMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set `CMLAB_DIR` and `CMLAB_DOCKER_ID` to those values. The cluster name is `ckad-cmlab-` plus the directory's suffix in lower case; set `CMLAB_CLUSTER` to that name, run `CMLAB_CREATED=true`, and run the Cleanup block: it refuses a directory and a name that Setup did not make together, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$CMLAB_CLUSTER" --kubeconfig "$CMLAB_DIR/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
+Expected result: kind prints `Deleting cluster "ckad-cmlab-..."`, then the final line reads `Removed kind cluster ckad-cmlab-<suffix> and /tmp/ckad-cmlab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, kind treats deleting it again as a no-op, and the block re-checks the listing before it removes the record and the empty directory. Do not remove the run directory by hand, because the run's variables would stay set and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$CMLAB_DIR/kubeconfig" "$CMLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `CMLAB_DIR=...` and `CMLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-cmlab.*` shows run directories; take the daemon ID from the run's own record with `CMLAB_DOCKER_ID=$(<"$CMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set `CMLAB_DIR` and `CMLAB_DOCKER_ID` to those values. The cluster name is `ckad-cmlab-` plus the directory's suffix in lower case; set `CMLAB_CLUSTER` to that name, run `CMLAB_CREATED=true`, and run the Cleanup block: it refuses a directory and a name that Setup did not make together, deletes the cluster through the run's own kubeconfig with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${CMLAB_CLUSTER:?}" --kubeconfig "${CMLAB_DIR:?}/kubeconfig"`, so kind never touches your usual kubeconfig, and still finishes removing the directory when the cluster was already deleted before the session was lost. Do this only for a run directory you know this exercise created.
 
 ## Learner check
 
