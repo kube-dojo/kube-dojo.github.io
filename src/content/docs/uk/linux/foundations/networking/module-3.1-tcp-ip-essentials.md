@@ -224,7 +224,7 @@ server ip route get 10.244.1.10 from 10.244.2.37
 <details>
 <summary>Перевірте свій прогноз</summary>
 
-Адреса джерела відповіді — `198.51.100.5`, але без правила політики маршрутизації ядро дивиться лише на адресу призначення. Воно вибирає типовий маршрут і надсилає пакет через `eth0`. Там маршрутизатор може відкинути пакет із чужою адресою джерела, а фаєрвол, що відстежує стан з'єднань (stateful firewall), з того боку взагалі не бачив SYN. У виводі `ip route get <client> from 198.51.100.5` ви побачите хибно вибраний пристрій. Щоб виправити збій, додайте правило й таблицю для цієї адреси джерела.
+Адреса джерела відповіді — `198.51.100.5`, але без правила політики маршрутизації ядро дивиться лише на адресу призначення. Воно вибирає типовий маршрут і надсилає пакет через `eth0`. Там маршрутизатор може відкинути пакет із чужою адресою джерела, а фаєрвол, що відстежує стан з'єднань (stateful firewall), з того боку взагалі не бачив SYN. У виводі `ip route get CLIENT from 198.51.100.5` ви побачите хибно вибраний пристрій. Щоб виправити збій, додайте правило й таблицю для цієї адреси джерела.
 </details>
 
 ## 5. Сусіди. Від наступного вузла до MAC-адреси
@@ -568,11 +568,11 @@ MTU на шляху. Короткі відповіді вміщаються в �
 Захоплені пакети показують, що проходить через один пристрій у певний момент. Цінність цих відомостей залежить від місця. Спершу запитайте себе, які два пояснення ви маєте і де за ними побачите різні результати.
 
 ```bash
-node2 timeout 4 tcpdump -ni any host 10.244.2.37 and tcp > "$LAB/capture.txt" 2> /dev/null &
+(tcp_lab && node2 timeout 4 tcpdump -ni any host 10.244.2.37 and tcp > "$TCP_DIR/capture.txt" 2> /dev/null) &
 sleep 1
 client nc -vz -w 2 10.244.2.37 9999
 wait
-grep 9999 "$LAB/capture.txt"
+tcp_lab grep 9999 "$TCP_DIR/capture.txt"
 ```
 
 ```text
@@ -618,12 +618,12 @@ grep 9999 "$LAB/capture.txt"
 
 | Симптом у клієнта | Перше запитання | Команда | Якщо так | Якщо ні |
 |---|---|---|---|---|
-| Не вдається визначити адресу за іменем | Чи знає DNS-сервер повне ім'я? | `dig <full name>` | Порівняйте список пошуку й `ndots` | Перевірте запис або шлях до DNS-сервера |
+| Не вдається визначити адресу за іменем | Чи знає DNS-сервер повне ім'я? | `dig FULL_NAME` | Порівняйте список пошуку й `ndots` | Перевірте запис або шлях до DNS-сервера |
 | Негайна відмова | Чи слухає процес порт за адресою, до якої насправді доходить пакет? | `ss -tlnp` на боці адресата | Якесь правило відхиляє запит або Service спрямовує трафік в інше місце | Запустіть процес або прив'яжіть його до правильної адреси. Перевірте знову — правило теж може відхиляти запит |
 | За кілька секунд — повідомлення про недосяжність | Чи знає останній маршрутизатор MAC-адресу адресата? | `ip neigh show` | Шукайте маршрут або правило, за яким запит відхиляють | Адресат не працює або адреса хибна |
-| Сплив час очікування | Чи доходить SYN до адресата? | `tcpdump` на боці адресата | Простежте відповідь за допомогою `ip route get <client> from <target>` | Захопіть пакети на півдорозі й знайдіть машину, яка відкидає SYN |
+| Сплив час очікування | Чи доходить SYN до адресата? | `tcpdump` на боці адресата | Простежте відповідь за допомогою `ip route get CLIENT from TARGET` | Захопіть пакети на півдорозі й знайдіть машину, яка відкидає SYN |
 | З'єднання є, далі відповіді немає | Чи зростає `Recv-Q` для сокета, на якому процес слухає порт? | `ss -tln` на боці адресата | Програма не приймає з'єднань | Програма прийняла з'єднання й зависла. Перевірте журнали застосунку |
-| Мале проходить, велике зависає | Чи повертається повідомлення про помилку на великий запит ping з `-M do`? | `ping -M do -s <size>` | Ви отримали граничний розмір для шляху. Перевірте відправника | Щось відкидає ICMP або два пристрої мають різні значення MTU |
+| Мале проходить, велике зависає | Чи повертається повідомлення про помилку на великий запит ping з `-M do`? | `ping -M do -s SIZE` | Ви отримали граничний розмір для шляху. Перевірте відправника | Щось відкидає ICMP або два пристрої мають різні значення MTU |
 | Збій лише в нових з'єднаннях | Чи заповнена таблиця conntrack? | `sysctl net.netfilter.nf_conntrack_count` | З'ясуйте, що заповнює таблицю, а тоді визначте потрібний розмір | Перевірте чергу з'єднань на приймання |
 
 Тепер виберіть, як виправити помилку там, де вона виникла. Тимчасовий маршрут на одному вузлі зникне під час наступного перезавантаження. Якщо хибне значення задав плагін CNI чи засіб налаштування або якщо його записано в таблиці маршрутів у хмарі, виправте значення саме там.
@@ -641,7 +641,7 @@ grep 9999 "$LAB/capture.txt"
 | Вважати мережу справною після `ping` | Це перша команда, яку всі вивчають. | Перевірте справжній протокол і порт. Один раз перевірте й з великою відповіддю. |
 | Шукати `SYN-SENT` після невдалої спроби | Команди вводять одну за одною. | Запустіть спробу у фоновому режимі й перегляньте вивід `ss`, поки клієнт чекає. |
 | Тлумачити `No route to host` як відсутність маршруту | Так написано в повідомленні. | Перевірте також таблицю сусідів останнього маршрутизатора. |
-| Читати лише таблицю маршрутів `main` | З `ip route show` більше нічого не побачите. | Виконайте `ip route get <target> from <source>`. |
+| Читати лише таблицю маршрутів `main` | З `ip route show` більше нічого не побачите. | Виконайте `ip route get TARGET from SOURCE`. |
 | Перевірити за допомогою `dig` і вирішити, що програма теж визначить адресу за іменем | Обидві програми «працюють із DNS». | `dig` пропускає список пошуку й `/etc/hosts`. Скористайтеся `getent`. |
 | Фільтрувати захоплені пакети за адресою Service після NAT | У заявці вказано адресу Service. | Знайдіть у conntrack адресу бекенду й фільтруйте за нею. |
 | Вважати `TIME-WAIT` ознакою витоку | Список довгий, а назва звучить тривожно. | Натомість перевірте, чи зростає кількість записів `CLOSE-WAIT`. |
@@ -657,13 +657,13 @@ grep 9999 "$LAB/capture.txt"
 <details>
 <summary>Віртуальна IP-адреса переходить від балансувальника навантаження A до балансувальника B. Більшість клієнтів у тій самій мережі й далі працюють. У трьох клієнтів спливає час очікування, але лише коли вони під'єднуються до цієї адреси. За десять хвилин усе так само. Маршрути цих клієнтів такі самі, як у решти. Які відомості дадуть змогу визначити причину і що ви виправите?</summary>
 
-За допомогою `ip neigh show` порівняйте запис у таблиці сусідів для віртуальної IP-адреси на клієнті зі збоєм і на справному клієнті. Якщо на клієнті зі збоєм записано MAC-адресу A, це пояснює, чому спливає час очікування, але не пояснює, чому запис досі хибний. Якби ядро саме отримало запис, а ці клієнти й далі ним користувалися, запис відновився б задовго до того, як минули б десять хвилин. Щоб з'ясувати, чому він зберігається, потрібні дві перевірки. Виконайте обидві, бо обидві причини можуть діяти одночасно. По-перше, чи досі A має цю адресу? Перевірте на A за допомогою `ip address`. Якщо має, видаліть адресу там. По-друге, який стан запису на клієнті? `PERMANENT` означає, що запис статичний. Приберіть налаштування, за яким створюють цей запис, і видаліть лише цей запис (`ip neigh del <address> dev <device>`). Дотримуйтеся цього порядку. Поки відповідають і A, і B, видалений запис може знову з'явитися з MAC-адресою A. Очищення всієї таблиці лише приховало б, скільки записів були хибними.
+За допомогою `ip neigh show` порівняйте запис у таблиці сусідів для віртуальної IP-адреси на клієнті зі збоєм і на справному клієнті. Якщо на клієнті зі збоєм записано MAC-адресу A, це пояснює, чому спливає час очікування, але не пояснює, чому запис досі хибний. Якби ядро саме отримало запис, а ці клієнти й далі ним користувалися, запис відновився б задовго до того, як минули б десять хвилин. Щоб з'ясувати, чому він зберігається, потрібні дві перевірки. Виконайте обидві, бо обидві причини можуть діяти одночасно. По-перше, чи досі A має цю адресу? Перевірте на A за допомогою `ip address`. Якщо має, видаліть адресу там. По-друге, який стан запису на клієнті? `PERMANENT` означає, що запис статичний. Приберіть налаштування, за яким створюють цей запис, і видаліть лише цей запис (`ip neigh del ADDRESS dev DEVICE`). Дотримуйтеся цього порядку. Поки відповідають і A, і B, видалений запис може знову з'явитися з MAC-адресою A. Очищення всієї таблиці лише приховало б, скільки записів були хибними.
 </details>
 
 <details>
 <summary>Клієнти одразу отримують від ClusterIP повідомлення <code>connection refused</code>. Колега озвучує висновок, що з мережею все гаразд, а застосунок не працює. Назвіть дві різні причини, які це пояснюють, і відомості, за якими їх можна розрізнити.</summary>
 
-В одному колега має рацію. Хтось відповів, отже, пакет не загубився. Сам цей симптом ще не доводить, що на шляху мережею немає перешкод, бо за правилом відхилення на вузлі чи фаєрволі можна надіслати таку саму відмову. Симптом пояснюють дві причини. Перша — для Service немає придатного бекенду. Або для цього Service не опубліковано жодної адреси бекенду (наприклад, жоден Pod не відповідає селектору Service або робоче навантаження масштабували до нуля), або жодна з кінцевих точок Service не придатна для приймання трафіку. Тоді kube-proxy відхиляє з'єднання на вузлі, і жоден пакет не доходить до Pod'а. Друга причина — Service має адресу придатної кінцевої точки, але за IP-адресою цього Pod'а жоден процес не слухає цільовий порт, зіставлений із портом Service. Значення `targetPort` у Service може не відповідати порту застосунку, або програма може слухати порт лише за адресою `127.0.0.1` або взагалі не слухати. Щоб розрізнити ці причини, перегляньте в просторі імен конкретний Service і його [об'єкти EndpointSlice](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) замість того, щоб виводити список без фільтра. Виконайте `kubectl -n <namespace> get service <service> -o yaml` (щоб перевірити зіставлення `port` із `targetPort`, поля `selector` і `spec.publishNotReadyAddresses`) і `kubectl -n <namespace> get endpointslices -l kubernetes.io/service-name=<service> -o yaml`. Не обмежуйтеся підрахунком об'єктів EndpointSlice. Команда без фільтра виводить усі об'єкти Service у просторі імен. Навіть для одного Service контролер може зберегти об'єкт EndpointSlice без записів у `endpoints` (у табличному виводі це `<unset>`), коли Pod'и цього Service зникнуть. У кожному об'єкті EndpointSlice для цього Service перевірте `endpoints[].addresses`, визначені порти `ports` і [`conditions`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions) (`ready`, `serving`, `terminating`). Зазвичай проксі спрямовують трафік до кінцевих точок із `ready: true` (`serving: true` і без ознаки `terminating`). Є два винятки. Значення `ready` завжди `true`, коли задано `spec.publishNotReadyAddresses: true`. Якщо всі доступні кінцеві точки завершують роботу, проксі можуть спрямовувати трафік до точок, у яких одночасно задано `serving: true` і `terminating: true`. Якщо жоден об'єкт EndpointSlice не містить адреси придатної кінцевої точки, це вказує на першу причину. Перевірте селектор Service, Pod'и та їхню готовність. Якщо є придатна адреса й визначено цільовий порт, під'єднайтеся безпосередньо до цієї IP-адреси Pod'а й цільового порту та перегляньте вивід `ss -tln` у Pod'і. Якщо пряме з'єднання працює, а через ClusterIP ви отримуєте відмову, перевірте, чи клієнт використовує порт Service, зіставлений із цільовим портом у `spec.ports[]`, і перевірте на вузлі kube-proxy або правила фаєрволу. Якщо й у прямому з'єднанні відмовлено, а за виводом `ss -tln` жоден процес не слухає цільовий порт за цією IP-адресою Pod'а (наприклад, програма слухає інший порт або слухає лише за адресою `127.0.0.1`), це підтверджує другу причину. Якщо ж процес слухає саме цей порт за цією адресою, це вказує на правило відхилення на шляху або на вузлі Pod'а.
+В одному колега має рацію. Хтось відповів, отже, пакет не загубився. Сам цей симптом ще не доводить, що на шляху мережею немає перешкод, бо за правилом відхилення на вузлі чи фаєрволі можна надіслати таку саму відмову. Симптом пояснюють дві причини. Перша — для Service немає придатного бекенду. Або для цього Service не опубліковано жодної адреси бекенду (наприклад, жоден Pod не відповідає селектору Service або робоче навантаження масштабували до нуля), або жодна з кінцевих точок Service не придатна для приймання трафіку. Тоді kube-proxy відхиляє з'єднання на вузлі, і жоден пакет не доходить до Pod'а. Друга причина — Service має адресу придатної кінцевої точки, але за IP-адресою цього Pod'а жоден процес не слухає цільовий порт, зіставлений із портом Service. Значення `targetPort` у Service може не відповідати порту застосунку, або програма може слухати порт лише за адресою `127.0.0.1` або взагалі не слухати. Щоб розрізнити ці причини, перегляньте в просторі імен конкретний Service і його [об'єкти EndpointSlice](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) замість того, щоб виводити список без фільтра. Виконайте `kubectl -n NAMESPACE get service SERVICE -o yaml` (щоб перевірити зіставлення `port` із `targetPort`, поля `selector` і `spec.publishNotReadyAddresses`) і `kubectl -n NAMESPACE get endpointslices -l kubernetes.io/service-name=SERVICE -o yaml`. Не обмежуйтеся підрахунком об'єктів EndpointSlice. Команда без фільтра виводить усі об'єкти Service у просторі імен. Навіть для одного Service контролер може зберегти об'єкт EndpointSlice без записів у `endpoints` (у табличному виводі це `<unset>`), коли Pod'и цього Service зникнуть. У кожному об'єкті EndpointSlice для цього Service перевірте `endpoints[].addresses`, визначені порти `ports` і [`conditions`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions) (`ready`, `serving`, `terminating`). Зазвичай проксі спрямовують трафік до кінцевих точок із `ready: true` (`serving: true` і без ознаки `terminating`). Є два винятки. Значення `ready` завжди `true`, коли задано `spec.publishNotReadyAddresses: true`. Якщо всі доступні кінцеві точки завершують роботу, проксі можуть спрямовувати трафік до точок, у яких одночасно задано `serving: true` і `terminating: true`. Якщо жоден об'єкт EndpointSlice не містить адреси придатної кінцевої точки, це вказує на першу причину. Перевірте селектор Service, Pod'и та їхню готовність. Якщо є придатна адреса й визначено цільовий порт, під'єднайтеся безпосередньо до цієї IP-адреси Pod'а й цільового порту та перегляньте вивід `ss -tln` у Pod'і. Якщо пряме з'єднання працює, а через ClusterIP ви отримуєте відмову, перевірте, чи клієнт використовує порт Service, зіставлений із цільовим портом у `spec.ports[]`, і перевірте на вузлі kube-proxy або правила фаєрволу. Якщо й у прямому з'єднанні відмовлено, а за виводом `ss -tln` жоден процес не слухає цільовий порт за цією IP-адресою Pod'а (наприклад, програма слухає інший порт або слухає лише за адресою `127.0.0.1`), це підтверджує другу причину. Якщо ж процес слухає саме цей порт за цією адресою, це вказує на правило відхилення на шляху або на вузлі Pod'а.
 </details>
 
 <details>
@@ -702,68 +702,100 @@ HTTP/3 використовує QUIC, а QUIC — порт UDP 443. Фаєрво
 
 Спробуйте виконати кожне завдання, перш ніж відкривати підказку. Для кожного висновку запишіть, якою командою ви його довели і чого цією командою *не* доведете.
 
-**Середовище:** одноразова віртуальна машина з Ubuntu 24.04 і правами `sudo`. Навчальна мережа не має зв'язку з вашою справжньою мережею. Власні адреси, маршрути й правила фаєрволу вашої машини залишаються без змін. Працюйте в одному терміналі. У деяких блоках за допомогою `&` команду запускають у фоновому режимі. Якщо на вашій машині `sudo` запитує пароль, перед таким блоком виконайте `sudo -v`, бо у фоновому режимі команда не може запитати пароль.
+**Середовище:** одноразова віртуальна машина з Ubuntu 24.04 і правами `sudo`. Навчальна мережа не має зв'язку з вашою справжньою мережею. Власні адреси, маршрути й правила фаєрволу вашої машини залишаються без змін. Відкрийте новий термінал для вправи й закрийте його після прибирання. У деяких блоках за допомогою `&` команду запускають у фоновому режимі. Якщо на вашій машині `sudo` запитує пароль, перед таким блоком виконайте `sudo -v`, бо у фоновому режимі команда не може запитати пароль.
 
 ### Створіть навчальну мережу
 
-Вам не обов'язково розуміти скрипт. Він створює чотири машини, з'єднує їх і запускає на `server` вебсервер і DNS-сервер.
+Перевірте наявність пакетів на віртуальній машині. Параметр `-s` дає змогу побачити план установлення без змін у системі. Якщо бракує пакетів, виберіть образ, у якому вони вже є.
+
+```bash
+apt-get -s install bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump
+```
+
+Виконайте весь блок у Bash. Якщо бачите `command not found` для функції вправи, поверніться до цього блоку. Після успішного запуску `tcp_lab` перевіряє наявність каталогу перед кожним записом.
 
 ```bash frame="code"
-sudo apt-get update && sudo apt-get install -y bind9-dnsutils conntrack curl dnsmasq-base iproute2 iputils-ping netcat-openbsd nftables python3 tcpdump
-LAB=$(mktemp -d /var/tmp/tcpip-lab.XXXXXX)
-echo "Lab directory: $LAB"
-chmod 755 "$LAB"
-cat > "$LAB/netlab" <<'EOF'
-#!/usr/bin/env bash
-# Practice network of Module 3.1. Usage: netlab up | down | serve ADDRESS PORT
-command -v shopt > /dev/null || { echo "netlab needs bash: copy the whole block, with its first line" >&2; exit 1; }
-set -euo pipefail
-LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ID=${LAB##*/}
-on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
-
-down() {
-  local m
+tcp_setup() {
+  local dir m path
+  if [[ -v TCP_DIR || -v TCP_ID ]]; then echo "Use a new terminal" >&2; return 1; fi
+  sudo -v || return 1
+  dir=$(mktemp -d /tmp/tcpip-lab.XXXXXXXX) || return 1
+  [[ $dir == /tmp/tcpip-lab.???????? && -d $dir ]] || { echo "Invalid lab directory" >&2; return 1; }
   for m in client node1 node2 server; do
-    if [ -e "/run/netns/$ID-$m" ]; then
-      ip netns pids "$ID-$m" | xargs -r kill 2>/dev/null || true
-      ip netns delete "$ID-$m"
-    fi
-    rm -rf "/etc/netns/$ID-$m"
+    for path in "/run/netns/${dir##*/}-$m" "/etc/netns/${dir##*/}-$m"; do
+      if [[ -e $path || -L $path ]]; then echo "Name taken: $path" >&2; return 1; fi
+    done
   done
-  if [ -e "$LAB/made-etc-netns" ]; then rmdir /etc/netns 2>/dev/null || true; fi
+  readonly TCP_DIR="$dir" TCP_ID="${dir##*/}"
+  tcp_lab() {
+    [[ -d $TCP_DIR && ! -L $TCP_DIR ]] || { echo "Lab directory missing" >&2; return 1; }
+    if (( $# )); then "$@"; fi
+  }
+  echo "Lab directory: $TCP_DIR"
+  tcp_up
 }
 
-cable() { ip link add name "$2" netns "$ID-$1" type veth peer name "$4" netns "$ID-$3"; }
+tcp_on() {
+  local machine=${1:?Missing machine}
+  shift
+  tcp_lab || return 1
+  [[ -f $TCP_DIR/ns-$machine ]] || { echo "Run tcp_up first" >&2; return 1; }
+  tcp_lab sudo ip netns exec "$TCP_ID-$machine" "$@"
+}
+client() { tcp_on client "$@"; }
+node1() { tcp_on node1 "$@"; }
+node2() { tcp_on node2 "$@"; }
+server() { tcp_on server "$@"; }
+
+tcp_down() (
+  set -euo pipefail
+  tcp_lab
+  for m in client node1 node2 server; do
+    if [[ -e $TCP_DIR/ns-$m && -e /run/netns/$TCP_ID-$m ]]; then
+      tcp_lab sudo ip netns pids "$TCP_ID-$m" | tcp_lab xargs -r sudo kill
+      tcp_lab sudo ip netns delete "$TCP_ID-$m"
+      tcp_lab rm -- "$TCP_DIR/ns-$m"
+    fi
+  done
+  for m in client server; do
+    if [[ -e $TCP_DIR/etc-$m ]]; then
+      tcp_lab sudo rm -r -- "/etc/netns/$TCP_ID-${m:?Missing machine}"
+      tcp_lab rm -- "$TCP_DIR/etc-$m"
+    fi
+  done
+)
+
+cable() { tcp_lab sudo ip link add name "$2" netns "$TCP_ID-$1" type veth peer name "$4" netns "$TCP_ID-$3"; }
 
 address() {
   local machine=$1 device=$2 a; shift 2
-  on "$machine" ip link set "$device" up
+  tcp_on "$machine" ip link set "$device" up
   for a in "$@"; do
     case $a in
-      *:*) on "$machine" ip address add "$a" dev "$device" nodad ;;
-      *) on "$machine" ip address add "$a" dev "$device" ;;
+      *:*) tcp_on "$machine" ip address add "$a" dev "$device" nodad ;;
+      *) tcp_on "$machine" ip address add "$a" dev "$device" ;;
     esac
   done
 }
 
-serve() {
-  on server setsid python3 -m http.server --bind "$1" --directory "$LAB/www" "$2" >> "$LAB/web.log" 2>&1 < /dev/null &
+tcp_serve() {
+  (tcp_lab && tcp_on server setsid python3 -m http.server --bind "$1" --directory "$TCP_DIR/www" "$2" >> "$TCP_DIR/web.log" 2>&1 < /dev/null) &
   for _ in $(seq 100); do
-    if on server ss -Htln "src $1 and sport = :$2" | grep -q .; then return; fi
+    if tcp_on server ss -Htln "src $1 and sport = :$2" | grep -q .; then return; fi
     sleep 0.1
   done
-  echo "no listener on $1:$2 after 10 seconds; the end of $LAB/web.log:" >&2
-  tail -n 5 "$LAB/web.log" >&2
+  echo "no listener on $1:$2 after 10 seconds; the end of $TCP_DIR/web.log:" >&2
+  tail -n 5 "$TCP_DIR/web.log" >&2
   return 1
 }
 
-up() {
-  local m
-  down
+tcp_up() (
+  set -euo pipefail
+  tcp_down
   for m in client node1 node2 server; do
-    ip netns add "$ID-$m"
-    on "$m" ip link set lo up
+    tcp_lab sudo ip netns add "$TCP_ID-$m"
+    tcp_lab touch "$TCP_DIR/ns-$m"
+    tcp_on "$m" ip link set lo up
   done
   cable client eth0 node1 pod0
   cable node1 eth0 node2 eth0
@@ -775,24 +807,24 @@ up() {
   address node2 pod0 10.244.2.1/24 fd00:10:244:2::1/64
   address server eth0 10.244.2.37/24 10.244.2.10/24 fd00:10:244:2::37/64
 
-  on node1 ip link add vxlan0 type vxlan id 42 local 192.168.10.1 remote 192.168.10.2 dstport 4789 dev eth0
-  on node2 ip link add vxlan0 type vxlan id 42 local 192.168.10.2 remote 192.168.10.1 dstport 4789 dev eth0
+  tcp_on node1 ip link add vxlan0 type vxlan id 42 local 192.168.10.1 remote 192.168.10.2 dstport 4789 dev eth0
+  tcp_on node2 ip link add vxlan0 type vxlan id 42 local 192.168.10.2 remote 192.168.10.1 dstport 4789 dev eth0
   address node1 vxlan0 172.16.42.1/30 fd00:42::1/126
   address node2 vxlan0 172.16.42.2/30 fd00:42::2/126
 
-  on client ip route add default via 10.244.1.1
-  on client ip -6 route add default via fd00:10:244:1::1
-  on server ip route add default via 10.244.2.1
-  on server ip -6 route add default via fd00:10:244:2::1
-  on node1 ip route add 10.244.2.0/24 via 172.16.42.2
-  on node1 ip -6 route add fd00:10:244:2::/64 via fd00:42::2
-  on node2 ip route add 10.244.1.0/24 via 172.16.42.1
-  on node2 ip -6 route add fd00:10:244:1::/64 via fd00:42::1
+  tcp_on client ip route add default via 10.244.1.1
+  tcp_on client ip -6 route add default via fd00:10:244:1::1
+  tcp_on server ip route add default via 10.244.2.1
+  tcp_on server ip -6 route add default via fd00:10:244:2::1
+  tcp_on node1 ip route add 10.244.2.0/24 via 172.16.42.2
+  tcp_on node1 ip -6 route add fd00:10:244:2::/64 via fd00:42::2
+  tcp_on node2 ip route add 10.244.1.0/24 via 172.16.42.1
+  tcp_on node2 ip -6 route add fd00:10:244:1::/64 via fd00:42::1
   for m in node1 node2; do
-    on "$m" sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1
+    tcp_on "$m" sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1
   done
 
-  on node1 nft -f - <<'RULES'
+  tcp_on node1 nft -f - <<'RULES'
 table ip services {
   chain prerouting {
     type nat hook prerouting priority dstnat; policy accept;
@@ -801,7 +833,7 @@ table ip services {
   }
 }
 RULES
-  on node2 nft -f - <<'RULES'
+  tcp_on node2 nft -f - <<'RULES'
 table ip filter {
   chain forward {
     type filter hook forward priority filter; policy accept;
@@ -810,41 +842,27 @@ table ip filter {
 }
 RULES
 
-  [ -d /etc/netns ] || touch "$LAB/made-etc-netns"
-  mkdir -p "/etc/netns/$ID-client" "/etc/netns/$ID-server" "$LAB/www"
+  tcp_lab sudo mkdir -p /etc/netns
+  for m in client server; do
+    tcp_lab sudo mkdir "/etc/netns/$TCP_ID-$m"
+    tcp_lab touch "$TCP_DIR/etc-$m"
+  done
+  tcp_lab mkdir -p "$TCP_DIR/www"
   printf '%s\n' 'nameserver 10.96.0.10' 'search shop.svc.cluster.local svc.cluster.local cluster.local' \
-    'options ndots:5' > "/etc/netns/$ID-client/resolv.conf"
-  echo 'hosts: files dns' > "/etc/netns/$ID-client/nsswitch.conf"
-  # The web server looks up its own address before it listens. Without this it would ask an unreachable DNS server.
-  echo 'hosts: files' > "/etc/netns/$ID-server/nsswitch.conf"
-  head -c 64 /dev/zero | tr '\0' a > "$LAB/www/small"
-  head -c 200000 /dev/zero | tr '\0' b > "$LAB/www/large"
-  on server dnsmasq --conf-file=/dev/null --user=root --pid-file="$LAB/dns.pid" --no-hosts --no-resolv \
+    'options ndots:5' | tcp_lab sudo tee "/etc/netns/$TCP_ID-client/resolv.conf" >/dev/null
+  echo 'hosts: files dns' | tcp_lab sudo tee "/etc/netns/$TCP_ID-client/nsswitch.conf" >/dev/null
+  echo 'hosts: files' | tcp_lab sudo tee "/etc/netns/$TCP_ID-server/nsswitch.conf" >/dev/null
+  head -c 64 /dev/zero | tr '\0' a | tcp_lab tee "$TCP_DIR/www/small" >/dev/null
+  head -c 200000 /dev/zero | tr '\0' b | tcp_lab tee "$TCP_DIR/www/large" >/dev/null
+  tcp_on server dnsmasq --conf-file=/dev/null --user=root --pid-file --no-hosts --no-resolv \
     --bind-interfaces --listen-address=10.244.2.10 --local=/cluster.local/ --local=/example.com/ \
     --host-record=web.shop.svc.cluster.local,10.96.12.34 --host-record=api.example.com,203.0.113.10 \
     --host-record=svc-a.shop.svc.cluster.local,10.96.20.1 --host-record=svc-b.shop.svc.cluster.local,10.96.20.2 \
     --host-record=svc-c.shop.svc.cluster.local,10.96.20.3 --host-record=svc-d.shop.svc.cluster.local,10.96.20.4
-  serve 10.244.2.37 8080
-}
-
-case ${1:-} in
-  up) up ;;
-  down) down ;;
-  serve) serve "$2" "$3" ;;
-  *) echo "usage: netlab up | down | serve ADDRESS PORT" >&2; exit 2 ;;
-esac
-EOF
-chmod 755 "$LAB/netlab"
-cat > "$LAB/env" <<EOF
-LAB=$LAB
-client() { sudo ip netns exec ${LAB##*/}-client "\$@"; }
-node1() { sudo ip netns exec ${LAB##*/}-node1 "\$@"; }
-node2() { sudo ip netns exec ${LAB##*/}-node2 "\$@"; }
-server() { sudo ip netns exec ${LAB##*/}-server "\$@"; }
-EOF
-. "$LAB/env"
-sudo "$LAB/netlab" up
-echo "The practice network is up. In a new terminal, run this first: . $LAB/env"
+  tcp_serve 10.244.2.37 8080
+  echo "The practice network is up."
+)
+tcp_setup
 ```
 
 **Перевірка:** мають надійти обидві відповіді.
@@ -854,7 +872,7 @@ client curl -sS -m 5 -o /dev/null -w 'direct: %{http_code}\n' http://10.244.2.37
 client curl -sS -m 5 -o /dev/null -w 'by name: %{http_code}\n' http://web/small
 ```
 
-Ви маєте побачити `direct: 200` і `by name: 200`. Якщо ні, пошукайте у виводі попереднього блоку першу помилку. У такому разі або якщо будь-коли захочете створити мережу заново, ще раз виконайте `sudo "$LAB/netlab" up`. Скрипт спочатку видаляє мережу цього запуску, а тоді створює її заново. Після перезавантаження мережа зникає. Завантажте файл `env` і виконайте ту саму команду. У новому терміналі, після створення мережі заново чи після перезавантаження налаштування окремого завдання втрачаються. Тож почніть поточне завдання знову з першого блоку. Під час підготовки до завдання 3 і завдання 5 мережу щоразу створюють заново, тому ви можете повторити ці завдання будь-коли. Якщо ви прийшли сюди з розділу 1, зараз поверніться туди.
+Ви маєте побачити `direct: 200` і `by name: 200`. Якщо ні, пошукайте у виводі попереднього блоку першу помилку. Щоб створити мережу заново в тому самому терміналі, виконайте `tcp_up`. Після перезавантаження почніть із підготовки мережі. Під час підготовки до завдання 3 і завдання 5 мережу щоразу створюють заново, тому ви можете повторити ці завдання будь-коли. Якщо ви прийшли сюди з розділу 1, зараз поверніться туди.
 
 ### Завдання 1. Передбачте шлях
 
@@ -913,21 +931,21 @@ client nc -vz -w 3 10.96.12.34 80
 <details>
 <summary>Підказка</summary>
 
-Захоплюйте пакети на `eth0` машини `client` із фільтром для порту UDP 53. Поки триває захоплення, виконайте пошуки за допомогою `getent ahosts <name>`. Бібліотека щоразу запитує адресу IPv4 (`A`) і адресу IPv6 (`AAAA`).
+Захоплюйте пакети на `eth0` машини `client` із фільтром для порту UDP 53. Поки триває захоплення, виконайте пошуки за допомогою `getent ahosts NAME`. Бібліотека щоразу запитує адресу IPv4 (`A`) і адресу IPv6 (`AAAA`).
 </details>
 
 <details>
 <summary>Розв'язання</summary>
 
 ```bash
-client timeout 5 tcpdump -ni eth0 -l udp dst port 53 > "$LAB/dns.txt" 2> /dev/null &
+(tcp_lab && client timeout 5 tcpdump -ni eth0 -l udp dst port 53 > "$TCP_DIR/dns.txt" 2> /dev/null) &
 sleep 1
 for name in web api.example.com api.example.com.; do
   client getent ahosts "$name" > /dev/null
   sleep 0.5
 done
 wait
-grep -oE '(A|AAAA)\? [^ ]+' "$LAB/dns.txt"
+tcp_lab grep -oE '(A|AAAA)\? [^ ]+' "$TCP_DIR/dns.txt"
 ```
 
 ```text
@@ -954,7 +972,7 @@ AAAA? api.example.com.
 Серед захоплених пакетів має бути дванадцять запитів:
 
 ```bash
-grep -cE '(A|AAAA)\? ' "$LAB/dns.txt"
+tcp_lab grep -cE '(A|AAAA)\? ' "$TCP_DIR/dns.txt"
 ```
 
 Більше число зазвичай означає, що ви двічі виконали пошук або що відповідь загубилася й запит повторили. Якщо отримали 0, захоплення ще не почалося. Повторіть блок із розв'язанням.
@@ -968,7 +986,10 @@ grep -cE '(A|AAAA)\? ' "$LAB/dns.txt"
 <summary>Підготовка. Скопіюйте блок, не вивчаючи його, бо в ньому задано несправності</summary>
 
 ```bash
-cat > "$LAB/app.py" <<'EOF'
+(
+set -euo pipefail
+tcp_lab
+tcp_lab tee "$TCP_DIR/app.py" >/dev/null <<'EOF'
 import socket
 import sys
 import time
@@ -984,12 +1005,12 @@ while True:
     connection.recv(4096)
     clients.append(connection)
 EOF
-sudo "$LAB/netlab" up
+tcp_up
 set -- $(shuf -e 1 2)
-(server setsid python3 "$LAB/app.py" "$1" 9001 > "$LAB/app-1.log" 2>&1 < /dev/null &)
-(server setsid python3 "$LAB/app.py" "$2" 9002 > "$LAB/app-2.log" 2>&1 < /dev/null &)
-set --
+(tcp_lab && server setsid python3 "$TCP_DIR/app.py" "$1" 9001 > /dev/null 2>&1 < /dev/null &)
+(tcp_lab && server setsid python3 "$TCP_DIR/app.py" "$2" 9002 > /dev/null 2>&1 < /dev/null &)
 sleep 1
+)
 ```
 </details>
 
@@ -1081,12 +1102,12 @@ server ss -Htln '( sport = :9001 or sport = :9002 )' | awk '$2 > 0 { print $4 }'
 <summary>Розв'язання</summary>
 
 ```bash
-node2 timeout 3 tcpdump -ni eth0 udp port 4789 > "$LAB/cable.txt" 2> /dev/null &
+(tcp_lab && node2 timeout 3 tcpdump -ni eth0 udp port 4789 > "$TCP_DIR/cable.txt" 2> /dev/null) &
 sleep 1
 client curl -s -o /dev/null http://web/small
 wait
 node1 conntrack -L -d 10.96.12.34 2> /dev/null | tail -n 1
-grep -B 1 -m 1 '10.244.2.37.8080' "$LAB/cable.txt"
+tcp_lab grep -B 1 -m 1 '10.244.2.37.8080' "$TCP_DIR/cable.txt"
 ```
 
 ```text
@@ -1105,7 +1126,7 @@ IP 10.244.1.10.49308 > 10.244.2.37.8080: Flags [S], seq 642708945, win 64240, ..
 
 ```bash
 node1 conntrack -L -d 10.96.12.34 2> /dev/null | grep -c 'src=10.244.2.37 dst=10.244.1.10 sport=8080'
-grep -c '192.168.10.1.* > 192.168.10.2.4789: VXLAN' "$LAB/cable.txt"
+tcp_lab grep -c '192.168.10.1.* > 192.168.10.2.4789: VXLAN' "$TCP_DIR/cable.txt"
 ```
 
 Обидва числа мають дорівнювати 1 або бути більшими. Записи закритих з'єднань зникають приблизно через дві хвилини, тож якщо перше число — 0, повторіть запит.
@@ -1118,27 +1139,22 @@ grep -c '192.168.10.1.* > 192.168.10.2.4789: VXLAN' "$LAB/cable.txt"
 <summary>Підготовка. Скопіюйте блок, не вивчаючи його, бо в ньому задано несправності</summary>
 
 ```bash
-cat > "$LAB/break-services" <<'EOF'
-#!/usr/bin/env bash
-# Builds a fresh network, then gives each of the four Services one of four faults, in random order.
+break_services() (
 set -euo pipefail
-LAB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-ID=${LAB##*/}
-on() { local machine=$1; shift; ip netns exec "$ID-$machine" "$@"; }
-"$LAB/netlab" up
+tcp_up
 n=0
 for role in $(shuf -e 1 2 3 4); do
   n=$((n + 1))
   a=10.244.2.4$n
   gateway=10.244.2.1
   listen=$a
-  on server ip address replace "$a/24" dev eth0
-  on node1 nft add rule ip services prerouting ip daddr "10.96.20.$n" tcp dport 80 dnat to "$a:8080"
+  tcp_on server ip address replace "$a/24" dev eth0
+  tcp_on node1 nft add rule ip services prerouting ip daddr "10.96.20.$n" tcp dport 80 dnat to "$a:8080"
   case $role in
     1) listen=127.0.0.1 ;;
-    2) on node2 nft add rule ip filter forward ip daddr "$a" tcp dport 8080 drop ;;
+    2) tcp_on node2 nft add rule ip filter forward ip daddr "$a" tcp dport 8080 drop ;;
     3) gateway=10.244.2.254 ;;
-    4) on server nft -f - <<RULES
+    4) tcp_on server nft -f - <<RULES
 table ip filter {
   chain input {
     type filter hook input priority filter; policy accept;
@@ -1148,13 +1164,12 @@ table ip filter {
 RULES
     ;;
   esac
-  on server ip route replace default via "$gateway" dev eth0 src "$a" table "$((140 + n))"
-  on server ip rule add from "$a" lookup "$((140 + n))" priority "$((140 + n))"
-  "$LAB/netlab" serve "$listen" 8080
+  tcp_on server ip route replace default via "$gateway" dev eth0 src "$a" table "$((140 + n))"
+  tcp_on server ip rule add from "$a" lookup "$((140 + n))" priority "$((140 + n))"
+  tcp_serve "$listen" 8080
 done
-EOF
-chmod 755 "$LAB/break-services"
-sudo "$LAB/break-services"
+)
+break_services
 ```
 
 Якщо скрипт зупиняється з повідомленням `no listener on ...`, один із вебсерверів не встиг запуститися. Виконайте останній рядок ще раз. Скрипт починає зі створення нової мережі.
@@ -1174,7 +1189,7 @@ check_services() {
 check_services
 ```
 
-**Мета:** для кожного Service назвіть машину й рішення, через яке з'єднання переривається, і наведіть докази. Потім виправте всі чотири несправності. Змінюйте лише те, на що вказують докази. Імена, адреси й правила Service правильні, тож не змінюйте їх. Не читайте `break-services`.
+**Мета:** для кожного Service назвіть машину й рішення, через яке з'єднання переривається, і наведіть докази. Потім виправте всі чотири несправності. Змінюйте лише те, на що вказують докази. Імена, адреси й правила Service правильні, тож не змінюйте їх. Не читайте `break_services`.
 
 Ведіть нотатки за цим зразком, бо з боку клієнта дві несправності мають однаковий вигляд:
 
@@ -1184,13 +1199,13 @@ check_services
 <details>
 <summary>Підказка 1. План</summary>
 
-Дізнайтеся адреси бекендів із виводу `node1 nft list table ip services`. Потім згрупуйте об'єкти Service за симптомами. Для цього виконайте `client nc -vz -w 3 <service> 80` і перевірте передавання малого й великого файлів. Працюйте з одним Service за раз і в кожному фільтрі використовуйте адресу його бекенду.
+Дізнайтеся адреси бекендів із виводу `node1 nft list table ip services`. Потім згрупуйте об'єкти Service за симптомами. Для цього виконайте `client nc -vz -w 3 SERVICE 80` і перевірте передавання малого й великого файлів. Працюйте з одним Service за раз і в кожному фільтрі використовуйте адресу його бекенду.
 </details>
 
 <details>
 <summary>Підказка 2. Коли у відповідь клієнт чує лише тишу</summary>
 
-Досить одного захоплення пакетів на `node2` з фільтром `host <backend>` і пристроєм `any`, щоб побачити, куди йдуть пакети. Чи виходить SYN через `pod0`? Якщо так, далі перевіряйте `server`. Чи отримав сервер SYN і куди надсилає відповідь? У розділі 4 показано, як це з'ясувати для однієї адреси джерела.
+Досить одного захоплення пакетів на `node2` з фільтром `host BACKEND` і пристроєм `any`, щоб побачити, куди йдуть пакети. Чи виходить SYN через `pod0`? Якщо так, далі перевіряйте `server`. Чи отримав сервер SYN і куди надсилає відповідь? У розділі 4 показано, як це з'ясувати для однієї адреси джерела.
 </details>
 
 <details>
@@ -1204,7 +1219,7 @@ check_services
 
 ```bash
 for n in 1 2 3 4; do
-  node2 timeout 5 tcpdump -ni any host "10.244.2.4$n" > "$LAB/path-$n.txt" 2> /dev/null &
+  (tcp_lab && node2 timeout 5 tcpdump -ni any host "10.244.2.4$n" > "$TCP_DIR/path-$n.txt" 2> /dev/null) &
 done
 sleep 1
 for s in svc-a svc-b svc-c svc-d; do client curl -s -m 2 -o /dev/null "http://$s/large" & done
@@ -1214,8 +1229,8 @@ wait
 for n in 1 2 3 4; do
   echo "== backend 10.244.2.4$n"
   client nc -vz -w 2 "10.244.2.4$n" 8080
-  grep -oE '(In|Out|B) +(IP|ARP).*' "$LAB/path-$n.txt" | cut -c 1-100 | head -n 4
-  grep -oE -m 1 'Out +IP .* ICMP .*' "$LAB/path-$n.txt"
+  tcp_lab grep -oE '(In|Out|B) +(IP|ARP).*' "$TCP_DIR/path-$n.txt" | cut -c 1-100 | head -n 4
+  tcp_lab grep -oE -m 1 'Out +IP .* ICMP .*' "$TCP_DIR/path-$n.txt"
   server ip route get 10.244.1.10 from "10.244.2.4$n" | head -n 1
 done
 server ss -tlnp 'sport = :8080'
@@ -1243,26 +1258,27 @@ server nft list table ip filter
 Оскільки порядок випадковий, за допомогою команд ви автоматично знаходите адресу, за якою виникає збій. Якби ви робили це вручну, то скопіювали б адресу з виводу:
 
 ```bash
-# 1. The backend address without a listener. Stop the wrong program, start it on the right address.
+(
+# 1. The backend address without a listener. Add a listener on the right address.
+missing=
 for n in 1 2 3 4; do
   if ! server ss -Htln "src 10.244.2.4$n and sport = :8080" | grep -q .; then missing=10.244.2.4$n; fi
 done
-pid=$(server ss -Htlnp 'src 127.0.0.1 and sport = :8080' | sed -E 's/.*pid=([0-9]+).*/\1/')
-sudo kill "$pid"
-sudo "$LAB/netlab" serve "$missing" 8080
+tcp_serve "${missing:?Check the listeners first}" 8080
 
 # 2. The rule on node2 for port 8080. The rule for port 9999 stays.
 handle=$(node2 nft -a list chain ip filter forward | awk '/dport 8080 drop/ { print $NF }')
-node2 nft delete rule ip filter forward handle "$handle"
+tcp_lab node2 nft delete rule ip filter forward handle "$handle"
 
 # 3. The table with the wrong gateway.
 table=$(server ip route show table all | awk '/via 10.244.2.254/ { for (i = 1; i < NF; i++) if ($i == "table") print $(i + 1) }')
 source=$(server ip rule show | awk -v t="$table" '$NF == t { print $3 }')
-server ip route replace default via 10.244.2.1 dev eth0 src "$source" table "$table"
+tcp_lab server ip route replace default via 10.244.2.1 dev eth0 src "$source" table "$table"
 
 # 4. The rule on server that drops ICMP.
 handle=$(server nft -a list chain ip filter input | awk '/icmp drop/ { print $NF }')
-server nft delete rule ip filter input handle "$handle"
+tcp_lab server nft delete rule ip filter input handle "$handle"
+)
 ```
 
 За четвертої несправності передавання запрацювало б і з меншим MTU на `server`. Так ви усунули б один симптом, але машина й далі не отримувала б жодних інших повідомлень ICMP про помилки. Спершу усуньте причину.
@@ -1278,7 +1294,7 @@ check_services
 
 ### Завдання 6. Розробіть власний засіб первинної діагностики
 
-**Мета:** напишіть функцію оболонки `triage <name or address> <port>`, яка працює на `client` і виводить одне слово для першої невдалої перевірки: `name`, `refused`, `unreachable`, `timeout`, `large` або `healthy`. Спершу визначте порядок перевірок і обґрунтуйте його. Потім дайте відповідь, які несправності із завдання 5 ваша функція не може розрізнити.
+**Мета:** напишіть функцію оболонки `triage NAME_OR_ADDRESS PORT`, яка працює на `client` і виводить одне слово для першої невдалої перевірки: `name`, `refused`, `unreachable`, `timeout`, `large` або `healthy`. Спершу визначте порядок перевірок і обґрунтуйте його. Потім дайте відповідь, які несправності із завдання 5 ваша функція не може розрізнити.
 
 <details>
 <summary>Підказка</summary>
@@ -1331,7 +1347,7 @@ triage 10.244.2.37 9999
 **Перевірка на новому прикладі:** знову запустіть скрипт із несправностями із завдання 5. Він створює нову мережу й повертає несправності в новому випадковому порядку. Передбачте, що виведе ваша функція для чотирьох об'єктів Service, а тоді запустіть її:
 
 ```bash
-sudo "$LAB/break-services"
+break_services
 for s in svc-a svc-b svc-c svc-d; do triage "$s" 80; done
 ```
 
@@ -1339,17 +1355,17 @@ for s in svc-a svc-b svc-c svc-d; do triage "$s" 80; done
 
 ### Прибирання
 
-Цим блоком ви зупините програми цього запуску й видалите чотири машини та каталог цього запуску. Більше нічого не зачепите. Якщо виконання перервалося, можете запустити блок знову:
+Зупиніть програми й видаліть мережу та каталог цього запуску. Потім закрийте термінал.
 
 ```bash
-cd ~
-if [ -x "${LAB:?}/netlab" ]; then sudo "$LAB/netlab" down; fi
-sudo rm -rf -- "${LAB:?}"
+(
+set -euo pipefail
+tcp_down
+tcp_lab rm -r -- "$TCP_DIR"
+)
 ```
 
-Якщо ви закрили термінал, за допомогою `ls -d /var/tmp/tcpip-lab.*` перегляньте каталоги, які залишилися. Для кожного з них завантажте налаштування командою `. /var/tmp/tcpip-lab.<suffix>/env` і виконайте блок.
-
-Установлені пакети залишаються на машині. Модулі ядра, які завантажили команди, теж залишаються до наступного перезавантаження. Щоб повністю повернутися до початкового стану, відновіть машину зі знімка або видаліть віртуальну машину.
+Якщо ви вже закрили термінал або перервали створення мережі, відновіть одноразову віртуальну машину зі знімка.
 
 ### Критерії успіху
 
