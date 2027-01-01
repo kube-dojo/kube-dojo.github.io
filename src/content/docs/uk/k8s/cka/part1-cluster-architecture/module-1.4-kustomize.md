@@ -109,14 +109,80 @@ Kustomize не є менеджером пакетів і не є рушієм ш
 
 Поширена угода в інтерактивних оболонках — скорочувати `kubectl`, але ця звичка ризикована в навчальних матеріалах і скопійованих скриптах, бо аліаси часто не розкриваються під час неінтерактивного виконання. Середовище CKA також може стартувати з чистої оболонки, тож цей модуль скрізь використовує повну команду `kubectl`. Перед початком завдання з обмеженням за часом безпечнішою перевіркою готовності є підтвердження, що справжній бінарний файл доступний і що його клієнтська версія друкується очікувано.
 
+Для роботи з файлами запустіть окрему оболонку `bash --noprofile --norc`. Виконайте блок `Session` один раз. Якщо ви задали `KUBECONFIG`, укажіть у ньому лише абсолютні шляхи. Для `TMPDIR` підійде й відносний шлях до наявного каталогу. Потрібна команда `realpath -e`.
+
+Зберігайте в тимчасовому каталозі лише файли вправи. Перед виходом виконайте `clean_own`, якщо вже працювали з кластером. Команда `exit` завершує роботу цієї оболонки й видаляє тимчасові файли разом із копією налаштувань кластера.
+
+Команда `set +m` дає змогу оболонці отримати сигнал від `Ctrl+C`, навіть коли працює `kubectl`. Якщо оболонка отримає сигнал `INT`, `TERM` або `HUP` чи якщо ви закриєте вікно термінала, вона прибере тимчасові файли й завершить роботу. Якщо в цю мить працює команда, прибирання почнеться після її завершення. Натиснувши `Ctrl+C` у порожньому рядку, ви теж завершите сеанс і видалите файли вправи. Якщо ж оболонка лишилася відкритою, наприклад після `Ctrl+C` під час `kubectl get -w`, завершіть сеанс командою `exit`. Якщо ви не встигли виконати `clean_own`, створіть одноразовий кластер заново.
+
+Після `kill -9` або раптового вимкнення комп'ютера оболонка нічого не прибирає. Тоді самостійно видаліть каталог `cka-kz.*` з `/tmp` або з вашого `TMPDIR`: у ньому може лишитися копія налаштувань кластера.
+
 ```bash
+# Session: run once in a fresh Bash before the examples, exercise or drills
 kubectl version --client
+if ! declare -F kz_space >/dev/null; then
+  unset kz_root kz_dir drill_dir lab_config
+  owned=() kz_items=()
+fi
+kz_paths() {
+  [[ ${KUBECONFIG:-} != *$'\n'* && :${KUBECONFIG:-} != *:[!/:]* ]] || {
+    echo 'Use absolute paths in KUBECONFIG' >&2; return 1;
+  }
+}
+kz_space() {
+  local tmp
+  kz_paths || return 1
+  if [[ -n ${kz_root:-} ]]; then
+    [[ -d $kz_root && ! -L $kz_root ]]
+    return
+  fi
+  kz_start=$(pwd -P) && tmp=$(realpath -e -- "${TMPDIR:-/tmp}") &&
+    [[ -d $tmp ]] || return 1
+  export TMPDIR="$tmp"
+  kz_root=$(mktemp -d "$TMPDIR/cka-kz.XXXXXXXXXX") || return 1
+  readonly kz_root kz_start
+  set +m
+  trap 'kz_stop $?' EXIT
+  trap 'kz_stop 130' INT
+  trap 'kz_stop 129' HUP
+  trap 'kz_stop 143' TERM
+}
+kz_work() {
+  local work
+  case $1 in webapp|drill-preview|drill-patch|drill-generator) ;; *) return 1 ;; esac
+  kz_space && work=$(mktemp -d "$kz_root/work.XXXXXXXXXX") || return 1
+  kz_items+=("$work/$1")
+  cd -- "$work" || return 1
+}
+kz_remove() {
+  local i item
+  [[ ! -L ${kz_root:?} && ! -L $1 ]] || return 1
+  for i in "${!kz_items[@]}"; do
+    item=${kz_items[i]}
+    [[ ${item%/*} == "$1" ]] || continue
+    [[ ! -e $item ]] || rm -r -- "$item" || return 1
+    rmdir -- "$1" && unset 'kz_items[i]'
+    return
+  done
+}
+kz_finish() {
+  local path
+  [[ -z ${lab_config:-} ]] || drop_config
+  for path in "${kz_items[@]}"; do kz_remove "${path%/*}"; done
+  rmdir -- "${kz_root:?}"
+}
+kz_stop() { # cleans up here: Bash may skip the EXIT trap when a signal ends an idle prompt
+  trap '' INT HUP TERM
+  trap - EXIT
+  kz_finish
+  exit "$1"
+}
 ```
 
 Наведена нижче база визначає невеликий вебзастосунок. Вона навмисно тримає простір імен поза базою, бо простори імен зазвичай відрізняються залежно від середовища. Вона також використовує стабільні мітки для селекторів і зіставлення подів. Пізніші розділи пояснять, чому необережна зміна міток селектора — один із найлегших способів зламати інакше валідний оверлей.
 
 ```bash
-kz_dir=$(mktemp -d) && cd "$kz_dir" &&
+kz_work webapp && kz_dir=$PWD &&
 mkdir -p webapp/base
 ```
 
@@ -194,7 +260,7 @@ kubectl kustomize webapp/base/
 Виконуйте команди для кластера лише в навчальному кластері, який вам не шкода втратити й у якому більше ніхто не працює. Видалення простору імен видаляє все, що в ньому є, зокрема об'єкти, які створив там хтось інший. Перевірка UID не дає видалити інший простір імен із такою самою назвою, але вмісту вашого простору імен не захищає.
 :::
 
-Працюйте в Bash, в одному терміналі. Вкажіть контекст цього кластера (перелік показує `kubectl config get-contexts`), а потім виконайте блок підготовки.
+Виконайте блок `Session` на початку цієї частини, якщо ще цього не зробили. Вкажіть контекст цього кластера (перелік показує `kubectl config get-contexts`), а потім виконайте блок підготовки. Після помилки зупиніться.
 
 ```bash
 # Replace the value with the context of your disposable lab cluster
@@ -229,17 +295,28 @@ clean_own() { # safe to repeat: deletes recorded objects and never applies anyth
   local id left=()
   for id in "${owned[@]}"; do delete_own "$id" || left+=("$id"); done
   owned=("${left[@]}")
-  nothing_owned && { rm -f "${lab_config:-}"; unset lab_config; }
+  nothing_owned && drop_config
 }
-if nothing_owned; then
-  rm -f "${lab_config:-}"; unset lab_config
-  new_config=$(mktemp) &&
-  kubectl config view --raw --minify --flatten --context "${lab_context:?set lab_context first}" > "$new_config" &&
-  lab_config=$new_config && kzlab get namespaces
-fi
+drop_config() {
+  [[ -n ${lab_config:-} ]] || return 0
+  [[ ${lab_config%/*} == "${kz_root:?}" && ${lab_config##*/} == config.* && ! -L $kz_root ]] &&
+    rm -- "$lab_config" && unset lab_config
+}
+prepare_lab() {
+  declare -F kz_space >/dev/null || { echo 'Run Session first' >&2; return 1; }
+  nothing_owned && drop_config && kz_paths || return 1
+  [[ -n ${lab_context:-} && $lab_context != YOUR-LAB-CONTEXT ]] || {
+    echo 'Set lab_context first' >&2; return 1;
+  }
+  kubectl config view --minify --context "$lab_context" >/dev/null &&
+    kz_space && lab_config=$(mktemp "$kz_root/config.XXXXXXXXXX") || return 1
+  kubectl config view --raw --minify --flatten --context "$lab_context" > "$lab_config" &&
+    kzlab get namespaces || { drop_config; return 1; }
+}
+prepare_lab
 ```
 
-У порожньому кластері видно лише `default`, простори імен `kube-*` та службові простори імен самого інструмента, наприклад `local-path-storage` у kind. Якщо є щось інше, зупиніться й виберіть інший кластер.
+У порожньому кластері видно лише `default`, простори імен `kube-*` та службові простори імен самого інструмента, наприклад `local-path-storage` у kind. Якщо є щось інше, виконайте `clean_own` і виберіть інший кластер.
 
 `kzlab` — це `kubectl` із копією налаштувань саме цього кластера, тож пізніша зміна контексту не спрямує команди в інший кластер. На іспиті ви вводите звичайний `kubectl`. `create_own` записує щойно створений об'єкт, `nothing_owned` зупиняє нове застосування, доки є старі записи, а `clean_own` видаляє записані об'єкти. Її можна повторювати. Після успішного прибирання вона видаляє й копію налаштувань, тому перед наступними командами для кластера знову виконайте блок підготовки.
 
@@ -262,7 +339,7 @@ kubectl kustomize webapp/base/ | kzlab apply --dry-run=client -f -
 Наведений нижче оверлей для розробки додає простір імен, префікс назви та мітку середовища. Префікс запобігає колізіям назв, коли кілька відрендерених варіантів спільно використовують один кластер. Простір імен тримає об'єкти в правильній адміністративній межі. Мітка полегшує запит, фільтрацію та операції з усіма ресурсами середовища розробки.
 
 ```bash
-mkdir -p webapp/overlays/dev webapp/overlays/prod
+cd "${kz_dir:?}" && mkdir -p webapp/overlays/dev webapp/overlays/prod
 ```
 
 ```yaml
@@ -548,7 +625,7 @@ patches:
 Найважливіша поведінка генератора — суфікс хешу. За замовчуванням Kustomize додає хеш вмісту до назв згенерованих ConfigMap і Secret. Коли вміст змінюється, назва згенерованого об'єкта змінюється. Якщо Deployment посилається на цей згенерований об'єкт через посилання на назву, керовані Kustomize, шаблон пода теж змінюється, що запускає розгортання.
 
 ```bash
-mkdir -p webapp/overlays/prod/config
+cd "${kz_dir:?}" && mkdir -p webapp/overlays/prod/config
 ```
 
 ```bash
@@ -913,7 +990,8 @@ kubectl kustomize webapp/overlays/prod/ | grep -A 8 "kind: Deployment"
 ### Крок 1: створіть структуру каталогів
 
 ```bash
-kz_dir=$(mktemp -d) && cd "$kz_dir" && {
+kzlab config current-context >/dev/null &&
+kz_work webapp && kz_dir=$PWD && {
 mkdir -p webapp/base
 mkdir -p webapp/overlays/dev
 mkdir -p webapp/overlays/prod
@@ -1158,7 +1236,7 @@ kzlab apply -n development -k webapp/overlays/dev/ &&
 kzlab apply -n production -k webapp/overlays/prod/
 ```
 
-Якщо простір імен уже існує або серверна перевірка повідомила про помилку, блок зупиняється й нічого не застосовує. Щоб повторити крок після збою чи переривання, спершу виконайте `clean_own` і блок підготовки. Якщо й тоді простір імен уже існує, створіть одноразовий кластер заново.
+Якщо простір імен уже існує або серверна перевірка повідомила про помилку, блок зупиняється й нічого не застосовує. Щоб повторити крок після збою в тій самій оболонці, спершу виконайте `clean_own` і блок підготовки. Якщо й тоді простір імен уже існує, створіть одноразовий кластер заново. Якщо оболонка закрилася після `Ctrl+C`, записи й файли вправи видалено. Тоді створіть кластер заново, запустіть нову оболонку й почніть із блока `Session`.
 
 ### Крок 14: перевірте стан кластера
 
@@ -1196,7 +1274,7 @@ kubectl kustomize webapp/overlays/prod/
 ### Прибирання
 
 ```bash
-clean_own && rm -rf "${kz_dir:?}/webapp"
+clean_own && cd -- "$kz_start" && kz_remove "${kz_dir:?}"
 ```
 
 Якщо блок повідомив про помилку, повторіть лише його: він видаляє записане й нічого не застосовує.
@@ -1205,12 +1283,15 @@ clean_own && rm -rf "${kz_dir:?}/webapp"
 
 ## Тренувальні вправи
 
+Після останньої вправи вийдіть з оболонки командою `exit`.
+
 ### Вправа 1: попередній перегляд перед застосуванням
 
 Створіть крихітну базу Kustomize й доведіть собі, що попередній перегляд не змінює кластер. Ця вправа тренує найбезпечніший перший хід для будь-якого іспитового завдання, що передбачає `-k`. Спершу знову виконайте блок підготовки з частини 2.
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+kzlab config current-context >/dev/null &&
+kz_work drill-preview && drill_dir=$PWD && {
 mkdir -p drill-preview
 cat > drill-preview/deployment.yaml << 'EOF'
 apiVersion: apps/v1
@@ -1246,7 +1327,7 @@ nothing_owned && create_own -k drill-preview/ && {
 kzlab get deploy preview-demo
 clean_own
 }
-rm -rf drill-preview
+cd -- "$kz_start" && kz_remove "$drill_dir"
 }
 ```
 
@@ -1255,7 +1336,7 @@ rm -rf drill-preview
 Ця вправа створює патч, який цілить у неправильну назву. Ваше завдання — відрендерити, помітити, що зміни бракує, виправити ціль патча й відрендерити знову.
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+kz_work drill-patch && drill_dir=$PWD && {
 mkdir -p drill-patch/base drill-patch/overlay
 cat > drill-patch/base/deployment.yaml << 'EOF'
 apiVersion: apps/v1
@@ -1314,7 +1395,7 @@ kubectl kustomize drill-patch/overlay/
 Виправте `patch-replicas.yaml` так, щоб назва цілі була `api`, потім відрендеріть знову й підтвердіть, що фінальний Deployment `prod-api` має три репліки.
 
 ```bash
-rm -rf "${drill_dir:?}/drill-patch"
+cd -- "$kz_start" && kz_remove "${drill_dir:?}"
 ```
 
 ### Вправа 3: спостереження за хешем генератора
@@ -1322,7 +1403,7 @@ rm -rf "${drill_dir:?}/drill-patch"
 Ця вправа показує, чому назви згенерованих ConfigMap змінюються, коли змінюється вміст. Відрендеріть один раз, змініть літерал і відрендеріть знову.
 
 ```bash
-drill_dir=$(mktemp -d) && cd "$drill_dir" && {
+kz_work drill-generator && drill_dir=$PWD && {
 mkdir -p drill-generator
 cat > drill-generator/kustomization.yaml << 'EOF'
 apiVersion: kustomize.config.k8s.io/v1beta1
@@ -1347,7 +1428,7 @@ configMapGenerator:
 EOF
 
 kubectl kustomize drill-generator/
-rm -rf drill-generator
+cd -- "$kz_start" && kz_remove "$drill_dir"
 }
 ```
 
