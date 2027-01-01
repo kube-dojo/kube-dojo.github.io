@@ -613,6 +613,9 @@ The block refuses to run while this shell still records an earlier run, so a sec
     --kubeconfig "$ADMLAB_DIR/kubeconfig" \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
   ADMLAB_CREATED=true &&
+  ADMLAB_OLD_KC_SET=${KUBECONFIG+1} ADMLAB_OLD_KC=${KUBECONFIG-} \
+  ADMLAB_OLD_KD_SET=${KUBECACHEDIR+1} ADMLAB_OLD_KD=${KUBECACHEDIR-} \
+  ADMLAB_ENV_SAVED=1 &&
   export KUBECONFIG="$ADMLAB_DIR/kubeconfig" KUBECACHEDIR="$ADMLAB_DIR/cache" &&
   ADMLAB_CONTEXT=kind-$ADMLAB_CLUSTER ADMLAB_NODE=$ADMLAB_CLUSTER-control-plane &&
   printf 'ADMLAB_NODE=%s\nADMLAB_CONTEXT=%s\nADMLAB_DOCKER_ID=%s\n' "$ADMLAB_NODE" "$ADMLAB_CONTEXT" "$ADMLAB_DOCKER_ID"
@@ -625,18 +628,17 @@ Continue only when the block printed the `ADMLAB_NODE=...`, `ADMLAB_CONTEXT=...`
 Create namespace `admission-lab`, label it for the VAP binding, and pin restricted Pod Security enforcement to the cluster version you are running.
 
 ```bash
-kubectl --context "${ADMLAB_CONTEXT:?}" create namespace admission-lab
-
-kubectl --context "${ADMLAB_CONTEXT:?}" label namespace admission-lab environment=production --overwrite
-
-kubectl --context "${ADMLAB_CONTEXT:?}" label namespace admission-lab \
-  pod-security.kubernetes.io/enforce=restricted \
-  pod-security.kubernetes.io/enforce-version=v1.37 \
-  pod-security.kubernetes.io/warn=restricted \
-  pod-security.kubernetes.io/warn-version=v1.37 \
-  --overwrite
-
-kubectl --context "${ADMLAB_CONTEXT:?}" get namespace admission-lab --show-labels
+admlab_uid=$(kubectl --context "${ADMLAB_CONTEXT:?}" create namespace admission-lab -o jsonpath='{.metadata.uid}') &&
+  [[ -n $admlab_uid ]] &&
+  ADMLAB_NS_UID=$admlab_uid &&
+  kubectl --context "$ADMLAB_CONTEXT" label namespace admission-lab \
+    environment=production \
+    pod-security.kubernetes.io/enforce=restricted \
+    pod-security.kubernetes.io/enforce-version=v1.37 \
+    pod-security.kubernetes.io/warn=restricted \
+    pod-security.kubernetes.io/warn-version=v1.37 \
+    --overwrite &&
+  kubectl --context "$ADMLAB_CONTEXT" get namespace admission-lab --show-labels
 ```
 
 ### Task 2: Confirm Pod Security blocks privileged Pods
@@ -644,6 +646,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" get namespace admission-lab --show-label
 Apply a privileged Pod and record the PSA denial. This proves built-in validating admission runs before your custom VAP rule.
 
 ```bash
+: "${ADMLAB_NS_UID:?run Task 1 first}" &&
 if out=$(cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f - 2>&1
 apiVersion: v1
 kind: Pod
@@ -672,6 +675,7 @@ The request should fail with a PodSecurity violation. Each expected refusal in t
 Install namespace budget controls, then observe how LimitRanger defaulting affects the object ResourceQuota evaluates.
 
 ```bash
+: "${ADMLAB_NS_UID:?run Task 1 first}" && {
 cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -f -
 apiVersion: v1
 kind: ResourceQuota
@@ -697,6 +701,7 @@ EOF
 
 kubectl --context "${ADMLAB_CONTEXT:?}" describe resourcequota admission-lab-quota -n admission-lab
 kubectl --context "${ADMLAB_CONTEXT:?}" describe limitrange admission-lab-defaults -n admission-lab
+}
 ```
 
 ### Task 4: Observe LimitRanger defaulting against quota
@@ -704,6 +709,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" describe limitrange admission-lab-defaul
 Create a Deployment whose Pod template omits CPU requests. LimitRanger should default each container to `100m`, and ResourceQuota should count that final shape.
 
 ```bash
+: "${ADMLAB_NS_UID:?run Task 1 first}" && {
 cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: apps/v1
 kind: Deployment
@@ -737,6 +743,7 @@ EOF
 kubectl --context "${ADMLAB_CONTEXT:?}" rollout status deployment/quota-demo -n admission-lab
 kubectl --context "${ADMLAB_CONTEXT:?}" get pod -n admission-lab -l app=quota-demo -o jsonpath='{range .items[*]}{.metadata.name}{" requests.cpu="}{.spec.containers[0].resources.requests.cpu}{"\n"}{end}'
 kubectl --context "${ADMLAB_CONTEXT:?}" describe resourcequota admission-lab-quota -n admission-lab
+}
 ```
 
 ### Task 5: Apply the VAP and binding, then wait for registration
@@ -744,7 +751,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" describe resourcequota admission-lab-quo
 Apply the policy objects below, then pause briefly before the first test Pod. The API server picks up new policies and bindings asynchronously from a watch, so a create sent immediately after the apply can be admitted before the binding takes effect. If `no-team-label` is admitted in task 6, delete it, wait a few seconds, and create it again.
 
 ```bash
-cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -f -
+admlab_uid=$(cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" create -f - -o jsonpath='{.metadata.uid}'
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -760,7 +767,9 @@ spec:
   validations:
     - expression: "'team' in object.metadata.?labels.orValue({})"
       message: "pods in production namespaces must include metadata.labels.team"
----
+EOF
+) && [[ -n $admlab_uid ]] && ADMLAB_VAP_UID=$admlab_uid &&
+admlab_uid=$(cat <<'EOF' | kubectl --context "$ADMLAB_CONTEXT" create -f - -o jsonpath='{.metadata.uid}'
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
 metadata:
@@ -773,9 +782,9 @@ spec:
       matchLabels:
         environment: production
 EOF
-
-sleep 3
-kubectl --context "${ADMLAB_CONTEXT:?}" get validatingadmissionpolicy,validatingadmissionpolicybinding
+) && [[ -n $admlab_uid ]] && ADMLAB_VAPB_UID=$admlab_uid &&
+sleep 3 &&
+kubectl --context "$ADMLAB_CONTEXT" get validatingadmissionpolicy,validatingadmissionpolicybinding
 ```
 
 ### Task 6: Test VAP denial and success with restricted-compliant Pods
@@ -783,6 +792,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" get validatingadmissionpolicy,validating
 Create one Pod without the `team` label and one with it. Both specs satisfy restricted PSA so the VAP message is the differentiator.
 
 ```bash
+: "${ADMLAB_NS_UID:?run Task 1 first}" &&
 if out=$(cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f - 2>&1
 apiVersion: v1
 kind: Pod
@@ -815,6 +825,7 @@ fi
 The create should fail with the VAP message about `metadata.labels.team`; an `UNEXPECTED:` line means the binding did not deny it.
 
 ```bash
+: "${ADMLAB_NS_UID:?run Task 1 first}" && {
 cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
@@ -839,6 +850,7 @@ spec:
 EOF
 
 kubectl --context "${ADMLAB_CONTEXT:?}" get pod with-team-label -n admission-lab
+}
 ```
 
 ### Task 7: Add a MutatingAdmissionPolicy default and watch it run before the VAP
@@ -846,7 +858,7 @@ kubectl --context "${ADMLAB_CONTEXT:?}" get pod with-team-label -n admission-lab
 Apply the MAP from the MutatingAdmissionPolicy section. It adds `team: unassigned` to new Pods in `environment=production` namespaces that have no `team` label.
 
 ```bash
-cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -f -
+admlab_uid=$(cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" create -f - -o jsonpath='{.metadata.uid}'
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicy
 metadata:
@@ -872,7 +884,9 @@ spec:
               labels: {"team": "unassigned"}
             }
           }
----
+EOF
+) && [[ -n $admlab_uid ]] && ADMLAB_MAP_UID=$admlab_uid &&
+admlab_uid=$(cat <<'EOF' | kubectl --context "$ADMLAB_CONTEXT" create -f - -o jsonpath='{.metadata.uid}'
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicyBinding
 metadata:
@@ -884,14 +898,15 @@ spec:
       matchLabels:
         environment: production
 EOF
-
-sleep 3
-kubectl --context "${ADMLAB_CONTEXT:?}" get mutatingadmissionpolicy,mutatingadmissionpolicybinding
+) && [[ -n $admlab_uid ]] && ADMLAB_MAPB_UID=$admlab_uid &&
+sleep 3 &&
+kubectl --context "$ADMLAB_CONTEXT" get mutatingadmissionpolicy,mutatingadmissionpolicybinding
 ```
 
 Now create the same unlabeled Pod shape that the VAP denied in task 6, under a new name:
 
 ```bash
+: "${ADMLAB_NS_UID:?run Task 1 first}" && {
 cat <<'EOF' | kubectl --context "${ADMLAB_CONTEXT:?}" apply -n admission-lab -f -
 apiVersion: v1
 kind: Pod
@@ -914,6 +929,7 @@ spec:
 EOF
 
 kubectl --context "${ADMLAB_CONTEXT:?}" get pod defaulted-team-label -n admission-lab --show-labels
+}
 ```
 
 The Pod should be admitted with `team=unassigned`: the mutation ran first, so the VAP saw a Pod that already had the label.
@@ -947,9 +963,11 @@ The wait fails on an incomplete installation, and a `ClusterPolicy` on v1.20 or 
 Create the test Pod in a separate namespace without the `environment=production` label. Do not use `admission-lab`: there, the task 7 MAP adds `team: unassigned` during mutation, before any validating check runs. Kyverno validates in the validating phase, so it would see a labeled Pod and record no violation.
 
 ```bash
-kubectl --context "${ADMLAB_CONTEXT:?}" create namespace policy-audit-lab
-kubectl --context "${ADMLAB_CONTEXT:?}" run no-team-audit -n policy-audit-lab --image=busybox:1.36 -- sleep 3600
-kubectl --context "${ADMLAB_CONTEXT:?}" get pod no-team-audit -n policy-audit-lab --show-labels
+admlab_uid=$(kubectl --context "${ADMLAB_CONTEXT:?}" create namespace policy-audit-lab -o jsonpath='{.metadata.uid}') &&
+  [[ -n $admlab_uid ]] &&
+  ADMLAB_AUDIT_NS_UID=$admlab_uid &&
+  kubectl --context "$ADMLAB_CONTEXT" run no-team-audit -n policy-audit-lab --image=busybox:1.36 -- sleep 3600 &&
+  kubectl --context "$ADMLAB_CONTEXT" get pod no-team-audit -n policy-audit-lab --show-labels
 ```
 
 The Pod should be admitted with no `team` label. Then inspect the generated policy report or event for the violation.
@@ -1018,24 +1036,36 @@ EOF
 3. Back up the API server manifest outside the static Pod directory, and record the ID of the API server container that is running now:
 
 ```bash
-if cp /etc/kubernetes/manifests/kube-apiserver.yaml /root/kube-apiserver.yaml.orig &&
-   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
-   [ -n "$OLD_ID" ]; then
+if [ -e /root/kube-apiserver.yaml.orig ]; then
+  echo "STOP: /root/kube-apiserver.yaml.orig already exists; keeping it so a repeat run cannot overwrite the original backup" >&2; OLD_ID=
+elif tmp=$(mktemp /root/.kube-apiserver.orig.XXXXXXXX) &&
+   cp -p /etc/kubernetes/manifests/kube-apiserver.yaml "$tmp" &&
+   ln "$tmp" /root/kube-apiserver.yaml.orig && rm -f "$tmp" &&
+   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) && [ -n "$OLD_ID" ]; then
   echo "backup saved; kube-apiserver container before the edit: $OLD_ID"
 else
-  echo "STOP: the backup failed or no running kube-apiserver container was found" >&2
-  OLD_ID=
+  rm -f "${tmp:-}"; echo "STOP: the backup failed or no running kube-apiserver container was found" >&2; OLD_ID=
 fi
 ```
 
-Edit the manifest only after this prints a container ID. On `STOP`, fix the cause first: an empty ID would let any later container pass the replacement check in step 4.
+Edit the manifest only after this prints a container ID. On `STOP`, fix the cause first: an empty ID would let any later container pass the replacement check in step 4, and an existing `/root/kube-apiserver.yaml.orig` must not be overwritten with an edited manifest (restore from it with step 6, or remove it only after confirming the manifest matches the original).
 
-Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml` with an editor on the node. The kind node image installs no text editor, so in kind keep the node shell open and, from the workstation terminal, copy the file out, edit it, and copy it back:
+Then edit `/etc/kubernetes/manifests/kube-apiserver.yaml` with an editor on the node. The kind node image installs no text editor, so in kind keep the node shell open and, from the workstation terminal, copy the file into a private temporary directory, edit it, and copy it back only if the download and edit both succeed:
 
 ```bash
-docker cp "${ADMLAB_NODE:?set by the Setup block}":/etc/kubernetes/manifests/kube-apiserver.yaml ./kube-apiserver.yaml
-"${EDITOR:-vi}" ./kube-apiserver.yaml
-docker cp ./kube-apiserver.yaml "$ADMLAB_NODE":/etc/kubernetes/manifests/kube-apiserver.yaml
+(
+  set -e
+  : "${ADMLAB_NODE:?set by the Setup block}"
+  [[ -z ${ADMLAB_DOCKER_ID:-} || $(docker info --format '{{.ID}}' 2>/dev/null) == "$ADMLAB_DOCKER_ID" ]] ||
+    { echo "Docker is not answering from the daemon Setup used ($ADMLAB_DOCKER_ID)." >&2; exit 1; }
+  edit_dir=$(mktemp -d /tmp/cks-admlab-edit.XXXXXXXX)
+  trap 'rm -rf -- "$edit_dir"' EXIT; trap 'exit 130' INT; trap 'exit 143' TERM; trap 'exit 129' HUP
+  manifest="$edit_dir/kube-apiserver.yaml"
+  docker cp "$ADMLAB_NODE:/etc/kubernetes/manifests/kube-apiserver.yaml" "$manifest"
+  [ -s "$manifest" ]
+  "${EDITOR:-vi}" "$manifest"
+  docker cp "$manifest" "$ADMLAB_NODE:/etc/kubernetes/manifests/kube-apiserver.yaml"
+)
 ```
 
 Make three changes and keep every existing flag, mount, and volume:
@@ -1117,7 +1147,8 @@ This kind cluster has one control plane node, and you confirmed that its old API
 
 ```bash
 NEW_ID=
-if OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
+if [ -s /root/kube-apiserver.yaml.orig ] &&
+   OLD_ID=$(crictl ps --name '^kube-apiserver$' --state running -q) &&
    cp /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml; then
   for i in $(seq 1 90); do
     IDS=$(crictl ps --name '^kube-apiserver$' --state running -q) || IDS=
@@ -1161,17 +1192,30 @@ The create should succeed. That proves the restored API server no longer runs `I
 
 ### Task 10: Clean up
 
+Delete only the policies, bindings, and namespaces whose UID this session recorded when creating them; objects that already existed before the lab (or were recreated with a different UID) are left untouched.
+
 ```bash
-kubectl --context "${ADMLAB_CONTEXT:?}" delete mutatingadmissionpolicybinding default-team-label-production
-kubectl --context "${ADMLAB_CONTEXT:?}" delete mutatingadmissionpolicy default-team-label.example.com
-kubectl --context "${ADMLAB_CONTEXT:?}" delete validatingadmissionpolicybinding require-team-label-production
-kubectl --context "${ADMLAB_CONTEXT:?}" delete validatingadmissionpolicy require-team-label.example.com
-kubectl --context "${ADMLAB_CONTEXT:?}" delete namespace admission-lab
+: "${ADMLAB_CONTEXT:?}" && {
+admlab_delete_owned() {
+  local path=$1 var=$2 uid=${!2:-}
+  [[ -n $uid ]] || { printf 'Skipped %s: not created by this session.\n' "$path" >&2; return 0; }
+  [[ $uid =~ ^[0-9a-fA-F-]+$ ]] || { printf 'Skipped %s: invalid UID.\n' "$path" >&2; return 1; }
+  kubectl --context "$ADMLAB_CONTEXT" delete --raw "$path" -f - \
+    <<< "{\"apiVersion\":\"v1\",\"kind\":\"DeleteOptions\",\"preconditions\":{\"uid\":\"$uid\"}}" && printf -v "$var" ''
+}
+admlab_delete_owned /apis/admissionregistration.k8s.io/v1/mutatingadmissionpolicybindings/default-team-label-production ADMLAB_MAPB_UID
+admlab_delete_owned /apis/admissionregistration.k8s.io/v1/mutatingadmissionpolicies/default-team-label.example.com ADMLAB_MAP_UID
+admlab_delete_owned /apis/admissionregistration.k8s.io/v1/validatingadmissionpolicybindings/require-team-label-production ADMLAB_VAPB_UID
+admlab_delete_owned /apis/admissionregistration.k8s.io/v1/validatingadmissionpolicies/require-team-label.example.com ADMLAB_VAP_UID
+admlab_delete_owned /api/v1/namespaces/admission-lab ADMLAB_NS_UID
+[[ -z ${ADMLAB_AUDIT_NS_UID:-} ]] || admlab_delete_owned /api/v1/namespaces/policy-audit-lab ADMLAB_AUDIT_NS_UID
+unset -f admlab_delete_owned
+}
 ```
 
-Delete optional Gatekeeper or Kyverno resources and the `policy-audit-lab` namespace if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in the node shell; it should print nothing. Then leave the node shell with `exit`.
+Delete optional Gatekeeper or Kyverno resources if you created them in task 8. If you did task 9, run `diff /root/kube-apiserver.yaml.orig /etc/kubernetes/manifests/kube-apiserver.yaml` in the node shell; it should print nothing. Then leave the node shell with `exit`.
 
-If the Setup block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider. It refuses to run unless this session created the cluster and `ADMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `ADMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it unsets `KUBECONFIG` and `KUBECACHEDIR`, so this shell falls back to `~/.kube/config`. If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. If you lose the Bash session, recover in a new one: `ls -d /tmp/cks-admlab.*` shows run directories, and each cluster name is `cks-admlab-` plus its directory's suffix in lower case. Set `ADMLAB_DIR` and `ADMLAB_CLUSTER` to those values and `ADMLAB_DOCKER_ID` to the `ADMLAB_DOCKER_ID=...` value Setup printed (if you no longer have that line, take the daemon ID from the run's own record with `ADMLAB_DOCKER_ID=$(<"$ADMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `ADMLAB_CREATED=true` and the block: it refuses a directory and a name that Setup did not make together. Do this only for a run directory and cluster you know this exercise created.
+If the Setup block created this run's kind cluster, remove it last. The block deletes only that per-run cluster, with the same Docker provider. It refuses to run unless this session created the cluster and `ADMLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `ADMLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It then stores the output of `kind get clusters` and removes the run's directory (kubeconfig and `kubectl` cache) only when kind can list clusters and no longer lists the name; otherwise it stops and keeps the directory so you can run it again. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way: remove that file and its lock with `rm -f "$ADMLAB_DIR/kubeconfig" "$ADMLAB_DIR/kubeconfig.lock"` and run the block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. On success it restores any `KUBECONFIG` and `KUBECACHEDIR` values this shell had before Setup (or unsets them if they were unset). If the block reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the block again. If you lose the Bash session, recover in a new one: `ls -d /tmp/cks-admlab.*` shows run directories, and each cluster name is `cks-admlab-` plus its directory's suffix in lower case. Set `ADMLAB_DIR` and `ADMLAB_CLUSTER` to those values and `ADMLAB_DOCKER_ID` to the `ADMLAB_DOCKER_ID=...` value Setup printed (if you no longer have that line, take the daemon ID from the run's own record with `ADMLAB_DOCKER_ID=$(<"$ADMLAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `ADMLAB_CREATED=true` and the block: it refuses a directory and a name that Setup did not make together. Do this only for a run directory and cluster you know this exercise created.
 
 ```bash
 if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-} && -n ${ADMLAB_DOCKER_ID:-} ]]; then
@@ -1186,7 +1230,11 @@ if [[ ${ADMLAB_CREATED:-} == true && -n ${ADMLAB_CLUSTER:-} && -d ${ADMLAB_DIR:-
     admlab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) &&
     ! grep -qx -- "$ADMLAB_CLUSTER" <<<"$admlab_clusters"; then
     rm -rf -- "$ADMLAB_DIR/cache" && rm -f -- "$ADMLAB_DIR/kubeconfig" && if ! extra=$(find "$ADMLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $ADMLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; false; elif rm -f -- "$ADMLAB_DIR/docker-id" && rmdir -- "$ADMLAB_DIR"; then true; else printf '%s\n' "$recorded" > "$ADMLAB_DIR/docker-id"; false; fi &&
-      unset KUBECONFIG KUBECACHEDIR ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_CREATED ADMLAB_CONTEXT ADMLAB_NODE ADMLAB_DOCKER_ID admlab_clusters admlab_daemon
+      { if [[ -n ${ADMLAB_ENV_SAVED:-} ]]; then
+          if [[ -n ${ADMLAB_OLD_KC_SET:-} ]]; then export KUBECONFIG="$ADMLAB_OLD_KC"; else unset KUBECONFIG; fi
+          if [[ -n ${ADMLAB_OLD_KD_SET:-} ]]; then export KUBECACHEDIR="$ADMLAB_OLD_KD"; else unset KUBECACHEDIR; fi
+        fi
+        unset ADMLAB_DIR ADMLAB_CLUSTER ADMLAB_CREATED ADMLAB_CONTEXT ADMLAB_NODE ADMLAB_DOCKER_ID ADMLAB_ENV_SAVED ADMLAB_OLD_KC_SET ADMLAB_OLD_KC ADMLAB_OLD_KD_SET ADMLAB_OLD_KD ADMLAB_NS_UID ADMLAB_VAP_UID ADMLAB_VAPB_UID ADMLAB_MAP_UID ADMLAB_MAPB_UID ADMLAB_AUDIT_NS_UID admlab_clusters admlab_daemon recorded extra admlab_uid; }
   else
     echo "Could not confirm that kind deleted $ADMLAB_CLUSTER; kept $ADMLAB_DIR. Fix the error and run this block again." >&2
   fi
@@ -1228,6 +1276,7 @@ Before moving on, explain why a mutating webhook that adds a sidecar can cause a
 - [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kind README, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/README.md) - document the default cluster name, the `kind-kind` context, the `kind-control-plane` node container, and that kind bootstraps nodes with kubeadm.
 - [kubeadm implementation details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) - documents `/etc/kubernetes/manifests` as the kubelet's static Pod path on kubeadm nodes.
 - [kubectl wait](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) - documents `--for=condition=...`, `--for=jsonpath=...`, and `--timeout`.
+- [kubectl create](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/), [kubectl delete](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/), and [DeleteOptions API](https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/delete-options/) - document creating objects without overwriting existing ones and raw deletion with `preconditions.uid`.
 - [Amazon EKS platform versions](https://docs.aws.amazon.com/eks/latest/userguide/platform-versions.html) - an example of a managed service that sets the API server flags and lists the admission plugins it enables.
 - [docker container cp](https://docs.docker.com/reference/cli/docker/container/cp/) - documents copying a file out of a container and overwriting a file inside it.
 - [Kubernetes MutatingAdmissionPolicy](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/) - documents CEL mutation with apply configurations and JSON Patch, bindings, parameters, and exempt kinds.
