@@ -1,0 +1,381 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md",
+  "page_sha256": "97b50fe609cb2e14d1f9d21bff0953fff06f86e2fb77e6b5f7ded6a4cb3829f8",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 645,
+      "lang": "bash",
+      "sha256": "f9997254b6679df283270da8f4832d52df4ac0b9103ebbad4cf1511433ba97f6",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]",
+        "out=$(bash --noprofile --norc -c '. \"$1\"; . \"$2\"' _ \"$__lp_out/b24s1.sh\" \"$__lp_out/b24s2.sh\" 2>&1) && grep -Fx 'Nothing to clean up in this shell.' <<<\"$out\"",
+        "tmpbin=$(mktemp -d) && trap 'rm -rf \"$tmpbin\"' EXIT && for t in docker kubectl grep sed tr mktemp find sort; do ln -s \"$(command -v \"$t\")\" \"$tmpbin/$t\"; done && before=$(ls -d /tmp/cka-netlab.* 2>/dev/null || true) && out=$(PATH=\"$tmpbin\" bash --noprofile --norc -c 'for s in 1 2 3 4 5 6 7; do . \"$1/b1s${s}.sh\" || exit $?; done' _ \"$__lp_out\" 2>&1; echo \"RC=$?\") && grep -Fq 'Missing required tool: kind' <<<\"$out\" && grep -Fq 'RC=1' <<<\"$out\" && after=$(ls -d /tmp/cka-netlab.* 2>/dev/null || true) && [[ $before == \"$after\" ]]",
+        "tmpbin=$(mktemp -d) && trap 'rm -rf \"$tmpbin\"' EXIT && for t in docker kind grep sed tr mktemp find sort; do ln -s \"$(command -v \"$t\")\" \"$tmpbin/$t\"; done && printf '#!/usr/bin/env bash\\necho \"Client Version: v1.35.0\"\\n' > \"$tmpbin/kubectl\" && chmod +x \"$tmpbin/kubectl\" && before=$(ls -d /tmp/cka-netlab.* 2>/dev/null || true) && out=$(PATH=\"$tmpbin\" bash --noprofile --norc -c 'for s in 1 2 3 4 5 6 7; do . \"$1/b1s${s}.sh\" || exit $?; done' _ \"$__lp_out\" 2>&1; echo \"RC=$?\") && grep -Fq 'outside 1.36-1.38' <<<\"$out\" && grep -Fq 'RC=1' <<<\"$out\" && after=$(ls -d /tmp/cka-netlab.* 2>/dev/null || true) && [[ $before == \"$after\" ]]"
+      ],
+      "expect_output": [
+        "NETLAB_DIR=/tmp/cka-netlab.",
+        "NETLAB_CLUSTER=cka-netlab-",
+        "Server Version: v1.37.0",
+        "namespace/network-lab created",
+        "Setup ready: cka-netlab-"
+      ],
+      "verify": [
+        "[[ $NETLAB_CREATED == true && $NETLAB_READY == true && -s $NETLAB_DIR/kubeconfig && $(<\"$NETLAB_DIR/docker-id\") == \"$NETLAB_DOCKER_ID\" && $NETLAB_NODE == \"$NETLAB_CLUSTER-control-plane\" ]]",
+        "out=$(unset NETLAB_READY; netlab get pods 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'Setup did not finish' <<<\"$out\"",
+        "out=$(. \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: web-ip.txt or web-pods.txt is missing or empty.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Establish the Baseline and Prove DNS vs Resolver Behavior",
+      "line": 799,
+      "lang": "bash",
+      "sha256": "13654f3f79e21f249d6bada0eace1cca12937f2616bdfa4d285fc9fa2db85a09",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "nameserver 10.96.0.10",
+        "<title>Welcome to nginx!</title>",
+        "Failed as expected:",
+        "NXDOMAIN"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Establish the Baseline and Prove DNS vs Resolver Behavior",
+      "line": 815,
+      "lang": "bash",
+      "sha256": "1a15e99b2b3cdf4228ca000c795e1c246cd460ee989c652b2af185db1a3d9ae9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Task 1: baseline verified"
+      ],
+      "verify": [
+        "tmp=$(mktemp -d) && trap 'rm -rf \"$tmp\"' EXIT && cp -a \"$NETLAB_DIR/.\" \"$tmp/\" && printf '10.96.0.10\\n' > \"$tmp/web-ip.txt\" && out=$(NETLAB_DIR=\"$tmp\" . \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq \"FAIL: web-ip.txt has '10.96.0.10'\" <<<\"$out\"",
+        "tmp=$(mktemp -d) && trap 'rm -rf \"$tmp\"' EXIT && cp -a \"$NETLAB_DIR/.\" \"$tmp/\" && head -n 1 \"$NETLAB_DIR/web-pods.txt\" > \"$tmp/web-pods.txt\" && out=$(NETLAB_DIR=\"$tmp\" . \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: web-pods.txt does not match the 2 web Pod IPs.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
+      "line": 840,
+      "lang": "bash",
+      "sha256": "25c5a9dfc31c30fc8ddc1890266c544bc5da4b08875ac0a85c751cf2738f2088",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/web patched",
+        "Failed as expected:",
+        "Connection refused",
+        "network-lab/web has no endpoints"
+      ],
+      "verify": [
+        "out=$(. \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: selector is' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
+      "line": 870,
+      "lang": "bash",
+      "sha256": "80e7750ce7e67d3a6af9af17aca29dc1415475959bce17c80637093666de2e25",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/web patched",
+        "app=web"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "3303c4c99deca4a271e6932764059333b26207b9967550c2dffa096364441eeb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Task 2: selector, targetPort, 2 ready endpoints, HTTP, and iptables verified."
+      ],
+      "verify": [
+        "trap 'netlab patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null && netlab_wait_until 60 \"restore port 80\" bash -c \"command kubectl --kubeconfig \\\"\\${1:?}/kubeconfig\\\" --cache-dir \\\"\\${1:?}/cache\\\" --context \\\"kind-\\${2:?}\\\" --namespace network-lab exec client -- wget -qO- --timeout=2 http://web | grep -q Welcome\" _ \"$NETLAB_DIR\" \"$NETLAB_CLUSTER\" >/dev/null' EXIT && netlab patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":8080}]' >/dev/null && out=$(. \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq \"FAIL: targetPort is '8080'\" <<<\"$out\"",
+        "trap 'netlab patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/selector\\\",\\\"value\\\":{\\\"app\\\":\\\"web\\\"}}]\" >/dev/null && netlab_wait_until 60 \"restore selector\" bash -c \"command kubectl --kubeconfig \\\"\\${1:?}/kubeconfig\\\" --cache-dir \\\"\\${1:?}/cache\\\" --context \\\"kind-\\${2:?}\\\" --namespace network-lab exec client -- wget -qO- --timeout=2 http://web | grep -q Welcome\" _ \"$NETLAB_DIR\" \"$NETLAB_CLUSTER\" >/dev/null' EXIT && netlab patch svc web -p '{\"spec\":{\"selector\":{\"app.kubernetes.io/name\":\"wrong\"}}}' >/dev/null && out=$(. \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: selector is' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Isolate Ingress, Prove Enforcement, and Allow Only `client`",
+      "line": 916,
+      "lang": "bash",
+      "sha256": "dfb3fbaa0a5a442542deda0ea74fcad96757993793198958940966881662784c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/web-deny-ingress",
+        "Failed as expected:",
+        "download timed out",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "out=$(. \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: web-allow-client is missing.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Isolate Ingress, Prove Enforcement, and Allow Only `client`",
+      "line": 950,
+      "lang": "bash",
+      "sha256": "4aee55b73c1158c604f8c824319e3a65fccf296c6370069e8bc1638ee522cc1e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/web-allow-client"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Isolate Ingress, Prove Enforcement, and Allow Only `client`",
+      "line": 981,
+      "lang": "bash",
+      "sha256": "9f56ccf31e5fd47d9adc672a10a5fa9e5f939ff9cbd886cc42a381cdbdfd9323",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Task 3: ingress isolation enforced (client allowed, probe timed out)."
+      ],
+      "verify": [
+        "trap 'netlab patch networkpolicy web-allow-client --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ingress\\\",\\\"value\\\":[{\\\"from\\\":[{\\\"podSelector\\\":{\\\"matchLabels\\\":{\\\"run\\\":\\\"client\\\"}}}],\\\"ports\\\":[{\\\"protocol\\\":\\\"TCP\\\",\\\"port\\\":80}]}]}]\" >/dev/null && netlab_wait_fail 60 \"download timed out\" exec probe -- wget -qO- --timeout=2 http://web >/dev/null' EXIT && netlab patch networkpolicy web-allow-client --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ingress\",\"value\":[{}]}]' >/dev/null && netlab_wait_until 60 'probe allowed by overly broad policy' bash -c 'command kubectl --kubeconfig \"${1:?}/kubeconfig\" --cache-dir \"${1:?}/cache\" --context \"kind-${2:?}\" --namespace network-lab exec probe -- wget -qO- --timeout=2 http://web | grep -q Welcome' _ \"$NETLAB_DIR\" \"$NETLAB_CLUSTER\" >/dev/null && out=$(. \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: probe was not denied by ingress policy.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
+      "line": 998,
+      "lang": "bash",
+      "sha256": "f68a280fdbc72d0f3d05f0d3f4df5d399c33abebf00a75bd51b117063b80a942",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/client-deny-egress",
+        "Failed as expected:",
+        "no servers could be reached",
+        "bad address 'web'"
+      ],
+      "verify": [
+        "out=$(. \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: client-allow-dns-web is missing.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
+      "line": 1031,
+      "lang": "bash",
+      "sha256": "80c65476cf1b6b2b03cdd619060d78a888f7a3ed9ec591f21c22c2f5be28e952",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/client-allow-dns-web"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
+      "line": 1075,
+      "lang": "bash",
+      "sha256": "283b438464033e4e528d1f025e288afd0e6a961d3be411ce4720e20fce71734e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Task 4: egress DNS + web rules verified (combined selector, client works, probe denied)."
+      ],
+      "verify": [
+        "saved=$(netlab get networkpolicy client-allow-dns-web -o json | jq -c '.spec.egress') && trap 'netlab patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/egress\\\",\\\"value\\\":$saved}]\" >/dev/null' EXIT && netlab patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/egress/0/to\",\"value\":[{\"namespaceSelector\":{\"matchLabels\":{\"kubernetes.io/metadata.name\":\"kube-system\"}}},{\"podSelector\":{\"matchLabels\":{\"k8s-app\":\"kube-dns\"}}}]}]' >/dev/null && out=$(. \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: DNS egress rule must combine' <<<\"$out\"",
+        "saved=$(netlab get networkpolicy client-allow-dns-web -o json | jq -c '.spec.egress') && trap 'netlab patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/egress\\\",\\\"value\\\":$saved}]\" >/dev/null && netlab_wait_until 60 \"restore client web egress\" bash -c \"command kubectl --kubeconfig \\\"\\${1:?}/kubeconfig\\\" --cache-dir \\\"\\${1:?}/cache\\\" --context \\\"kind-\\${2:?}\\\" --namespace network-lab exec client -- wget -qO- --timeout=2 http://web | grep -q Welcome\" _ \"$NETLAB_DIR\" \"$NETLAB_CLUSTER\" >/dev/null' EXIT && netlab patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/egress/1\"}]' >/dev/null && netlab_wait_fail 60 'download timed out' exec client -- wget -qO- --timeout=2 http://web >/dev/null && out=$(. \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: client HTTP request failed.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
+      "line": 1097,
+      "lang": "bash",
+      "sha256": "cbfb931420487fed017587cb20ee699fa6a697b6e5376269abea1abafad53447",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "web-deny-ingress",
+        "client-allow-dns-web",
+        "deleted"
+      ],
+      "verify": [
+        "[[ -z $(netlab get networkpolicy -o name) ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Trace Node Plumbing and Capture Live Packets with an Ephemeral Container",
+      "line": 1120,
+      "lang": "bash",
+      "sha256": "f8b0c2e1ac132ee44e3135d010b5f0cad67523645b81df5409a455465cb48853",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "10-kindnet.conflist",
+        "clusterDNS=10.96.0.10",
+        "kubeDnsIP=10.96.0.10",
+        "proxyMode=iptables"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Trace Node Plumbing and Capture Live Packets with an Ephemeral Container",
+      "line": 1139,
+      "lang": "bash",
+      "sha256": "3f4107a01eb21cb5d59004fe4c817a823618749ba119ea29100f934e926edcce",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS Task 5: node plumbing (10.96.0.10, mode=iptables) and live port 80 tcpdump verified."
+      ],
+      "verify": [
+        "tmp=$(mktemp -d) && trap 'rm -rf \"$tmp\"' EXIT && cp -a \"$NETLAB_DIR/.\" \"$tmp/\" && sed -i 's/proxyMode=iptables/proxyMode=nftables/' \"$tmp/plumbing.txt\" && out=$(NETLAB_DIR=\"$tmp\" . \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq \"FAIL: proxyMode='nftables'\" <<<\"$out\"",
+        "tmp=$(mktemp -d) && trap 'rm -rf \"$tmp\"' EXIT && cp -a \"$NETLAB_DIR/.\" \"$tmp/\" && : > \"$tmp/capture.txt\" && out=$(NETLAB_DIR=\"$tmp\" . \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'FAIL: plumbing.txt or capture.txt is missing or empty.' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Practice Drills",
+      "line": 1171,
+      "lang": "bash",
+      "sha256": "39f3940181fc0b841e6bedb195996204d21edb8dafaca6e196f5a7a34dca62dd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kubernetes.default.svc.cluster.local"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Practice Drills",
+      "line": 1176,
+      "lang": "bash",
+      "sha256": "180567ac55591a56dae617c180a3eb1b5eb922b90e6e3d9cc5f59ab6e05f74e8",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "ready: true",
+        "serving: true",
+        "terminating: false"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 1182,
+      "lang": "bash",
+      "sha256": "0b000f6addcf4a6bcd833ca1b1e21e018dd1cb338c0d202ff3db8d6e3c12af3c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Practice Drills",
+      "line": 1187,
+      "lang": "bash",
+      "sha256": "ab6fbdfe5add14bd57806f69d9a21d5ad7610eba2f97720bec2b59c766e9c600",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "coredns-"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Practice Drills",
+      "line": 1193,
+      "lang": "bash",
+      "sha256": "27247ac02290f383d19d0639eac045db5f143386ae7764ff755f4903831f1375",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "nameserver 10.96.0.10",
+        "ndots:5"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Practice Drills",
+      "line": 1198,
+      "lang": "bash",
+      "sha256": "f6ed025943743c09f31a74e5b195b79e552550ad98393cb124184eb105ddc5e6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "No resources found in network-lab namespace."
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Practice Drills",
+      "line": 1203,
+      "lang": "bash",
+      "sha256": "d6179a7b1c6fac1e4af14e8e884e2f771ec37ae26e79a7003395ab43d120e6f9",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kindnet",
+        "kube-proxy"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Practice Drills",
+      "line": 1209,
+      "lang": "bash",
+      "sha256": "4963733c1b1041d4f074cb15e17090a47f2834f6efe22d09d7e25a6550edca39",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "web.network-lab.svc.cluster.local",
+        "web-"
+      ],
+      "verify": [
+        "netlab run debug-preview --image=nicolaka/netshoot:v0.17 --rm -it --restart=Never --dry-run=client -o yaml -- bash | grep -Fq 'nicolaka/netshoot:v0.17'",
+        "netlab run debug-preview --image=busybox:1.36 --rm -it --restart=Never --dry-run=client -o yaml -- sh | grep -Fq 'busybox:1.36'",
+        "netlab -n kube-system scale deployment coredns --replicas=2 --dry-run=client -o yaml | grep -Fq 'replicas: 2'",
+        "netlab patch svc web --type=json --dry-run=client -o yaml -p '[{\"op\":\"replace\",\"path\":\"/spec/selector\",\"value\":{\"app.kubernetes.io/name\":\"web\"}}]' | grep -Fq 'app.kubernetes.io/name: web'",
+        "netlab patch svc web --dry-run=client -o yaml -p '{\"spec\":{\"selector\":{\"app\":null,\"app.kubernetes.io/name\":\"web\"}}}' | grep -Fq 'app.kubernetes.io/name: web'",
+        "netlab patch svc web --dry-run=client -o yaml -p '{\"spec\":{\"ports\":[{\"port\":80,\"protocol\":\"TCP\",\"targetPort\":80}]}}' | grep -Fq 'targetPort: 80'",
+        "netlab -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -n forward | grep -Fq 'forward . /etc/resolv.conf'"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Cleanup",
+      "line": 1266,
+      "lang": "bash",
+      "sha256": "6164a2e1e5934326f23bf688cb5f8f5a22fd1d748d7d91d2179305c5c5869db4",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-netlab-"
+      ],
+      "verify": [
+        "[[ -z ${NETLAB_CREATED+x} && -z ${NETLAB_READY+x} && -z ${NETLAB_DIR+x} && -z ${NETLAB_CLUSTER+x} && -z ${NETLAB_DOCKER_ID+x} ]] && ! declare -F netlab >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-netlab-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-netlab.*' >/dev/null",
+        "out=$(. \"$__lp_out/b24s1.sh\"; . \"$__lp_out/b24s2.sh\" 2>&1) && grep -Fx 'Nothing to clean up in this shell.' <<<\"$out\"",
+        "fake=$(mktemp -d /tmp/cka-netlab.XXXXXXXX) && trap 'rm -rf \"$fake\"' EXIT && out=$(NETLAB_CREATED=true NETLAB_DIR=\"$fake\" NETLAB_CLUSTER=cka-netlab-wrong000 NETLAB_DOCKER_ID=fake . \"$__lp_out/b24s1.sh\" && NETLAB_CREATED=true NETLAB_DIR=\"$fake\" NETLAB_CLUSTER=cka-netlab-wrong000 NETLAB_DOCKER_ID=fake . \"$__lp_out/b24s2.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] && grep -Fq 'not a run directory and cluster name Setup made together' <<<\"$out\""
+      ]
+    }
+  ]
+}
