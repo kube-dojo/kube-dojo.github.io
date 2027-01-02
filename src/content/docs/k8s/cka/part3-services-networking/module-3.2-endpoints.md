@@ -1299,10 +1299,11 @@ drained=$(eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath
 
 </details>
 
-**Check:** Confirm `publishNotReadyAddresses` is `false` and all three endpoints are `ready=true` and `serving=true`:
+**Check:** Confirm `publishNotReadyAddresses` is disabled (omitted or `false`) and all three endpoints are `ready=true` and `serving=true`:
 
 ```bash
-[[ $(eplab get svc web -o jsonpath='{.spec.publishNotReadyAddresses}') == 'false' ]] &&
+pnra=$(eplab get svc web -o jsonpath='{.spec.publishNotReadyAddresses}') &&
+  [[ -z $pnra || $pnra == 'false' ]] &&
   eplab_wait 'true true true' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' &&
   eplab_wait 'true true true' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.serving}' &&
   echo "PASS: Task 2C verified"
@@ -1423,7 +1424,8 @@ EOF
 **Check:** Confirm `external-web` has no selector, `external-web-1` is managed by `staff` with matching port name `http`, HTTP traffic succeeds through `external-web`, and no legacy `Endpoints` object exists for it (`NotFound`):
 
 ```bash
-[[ -z $(eplab get svc external-web -o jsonpath='{.spec.selector}') ]] &&
+ext_sel=$(eplab get svc external-web -o jsonpath='{.spec.selector}') &&
+  [[ -z $ext_sel ]] &&
   [[ $(eplab get svc external-web -o jsonpath='{.spec.ports[0].name}/{.spec.ports[0].port}') == 'http/80' ]] &&
   [[ $(eplab get endpointslice external-web-1 -o jsonpath='{.metadata.labels.kubernetes\.io/service-name}/{.metadata.labels.endpointslice\.kubernetes\.io/managed-by}/{.ports[0].name}/{.ports[0].port}') == 'external-web/staff/http/80' ]] &&
   eplab_wait '<title>Welcome to nginx!</title>' eplab_title external-web &&
@@ -1476,7 +1478,8 @@ EOF
 **Check:** Confirm the mirroring controller created an EndpointSlice managed by `endpointslicemirroring-controller.k8s.io` and that HTTP traffic reaches nginx through `legacy-web`:
 
 ```bash
-[[ -z $(eplab get svc legacy-web -o jsonpath='{.spec.selector}') ]] &&
+leg_sel=$(eplab get svc legacy-web -o jsonpath='{.spec.selector}') &&
+  [[ -z $leg_sel ]] &&
   eplab_wait endpointslicemirroring-controller.k8s.io eplab get endpointslices -l kubernetes.io/service-name=legacy-web -o jsonpath='{.items[*].metadata.labels.endpointslice\.kubernetes\.io/managed-by}' &&
   eplab_wait '<title>Welcome to nginx!</title>' eplab_title legacy-web &&
   echo "PASS: Task 5 verified"
@@ -1617,9 +1620,11 @@ eplab patch service web --type=merge -p '{"spec":{"trafficDistribution":"PreferS
 [[ $(eplab get svc web -o jsonpath='{.spec.trafficDistribution}') == 'PreferSameNode' ]] &&
   node_name=$(eplab get nodes -o jsonpath='{.items[0].metadata.name}') &&
   [[ -n $node_name ]] &&
-  [[ -z $(eplab get node "$node_name" -o jsonpath='{.metadata.labels.topology\.kubernetes\.io/zone}') ]] &&
+  node_zone=$(eplab get node "$node_name" -o jsonpath='{.metadata.labels.topology\.kubernetes\.io/zone}') &&
+  [[ -z $node_zone ]] &&
   eplab_wait "$node_name $node_name $node_name" eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forNodes[*].name}' &&
-  [[ -z $(eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forZones[*].name}') ]] &&
+  zone_hints=$(eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forZones[*].name}') &&
+  [[ -z $zone_hints ]] &&
   echo "PASS: Task 7A verified"
 ```
 
@@ -1646,7 +1651,8 @@ eplab patch service web --type=merge -p '{"spec":{"trafficDistribution":null}}'
 **Check:** Confirm `spec.trafficDistribution` is unset and all `hints.forNodes` entries are cleared:
 
 ```bash
-[[ -z $(eplab get svc web -o jsonpath='{.spec.trafficDistribution}') ]] &&
+td=$(eplab get svc web -o jsonpath='{.spec.trafficDistribution}') &&
+  [[ -z $td ]] &&
   eplab_wait '' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forNodes[*].name}' &&
   echo "PASS: Task 7B verified"
 ```
@@ -1705,7 +1711,8 @@ EOF
 **Check:** Confirm `payments-db` is selectorless with port `postgres/5432`, `payments-db-1` is managed by `staff` with matching port, `192.0.2.10` has `ready=true`, and `192.0.2.11` has **explicit** `ready=false` (not empty/omitted):
 
 ```bash
-[[ -z $(eplab get svc payments-db -o jsonpath='{.spec.selector}') ]] &&
+pay_sel=$(eplab get svc payments-db -o jsonpath='{.spec.selector}') &&
+  [[ -z $pay_sel ]] &&
   [[ $(eplab get svc payments-db -o jsonpath='{.spec.ports[0].name}/{.spec.ports[0].port}') == 'postgres/5432' ]] &&
   [[ $(eplab get endpointslice payments-db-1 -o jsonpath='{.metadata.labels.kubernetes\.io/service-name}/{.metadata.labels.endpointslice\.kubernetes\.io/managed-by}/{.ports[0].name}/{.ports[0].port}/{.addressType}') == 'payments-db/staff/postgres/5432/IPv4' ]] &&
   [[ $(eplab get endpointslice payments-db-1 -o jsonpath='{.endpoints[?(@.addresses[0]=="192.0.2.10")].conditions.ready}') == 'true' ]] &&
@@ -1798,7 +1805,7 @@ eplab_cleanup() {
     rm -f -- "$EPLAB_DIR/docker-id" &&
     rmdir -- "$EPLAB_DIR" || { printf '%s\n' "$recorded" > "$EPLAB_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $EPLAB_CLUSTER and $EPLAB_DIR."
-  unset EPLAB_CREATED EPLAB_READY EPLAB_CLUSTER EPLAB_DIR EPLAB_DOCKER_ID eplab_pod eplab_ip drained broken_table ep_out web_vip web_dns node_name
+  unset EPLAB_CREATED EPLAB_READY EPLAB_CLUSTER EPLAB_DIR EPLAB_DOCKER_ID eplab_pod eplab_ip drained broken_table ep_out web_vip web_dns node_name pnra ext_sel leg_sel node_zone zone_hints td pay_sel
   unset -f eplab eplab_must_fail eplab_wait eplab_sorted eplab_title eplab_count eplab_dns eplab_setup eplab_reset_failed_setup eplab_cleanup
 }
 eplab_cleanup
