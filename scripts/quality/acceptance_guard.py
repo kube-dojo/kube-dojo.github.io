@@ -46,6 +46,7 @@ SEEDS = "docs/citation-seeds"
 LEDGER = "docs/content-upgrade/page-reviews.json"
 REBINDS = "docs/content-upgrade/rebinds"
 REBIND_SCHEMA = "kubedojo.acceptance_rebind.v1"
+SAME_COMPANY_RULE = "owner-2027-01-02"
 PILOT_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 PILOT_PR = 4315
 PILOT_PAGE = "prerequisites/cloud-native-101/index.md"
@@ -418,6 +419,36 @@ def load_rebind(repo: Path, base_sha: str, path: str) -> dict:
     return record
 
 
+def _known_id(value: Any) -> str | None:
+    text = value.strip() if isinstance(value, str) else ""
+    return text if text and text.lower() != "unknown" else None
+
+
+def _is_lesson_page(path: Any) -> bool:
+    if not isinstance(path, str) or "\\" in path or path.startswith("/"):
+        return False
+    parts = path.split("/")
+    parts = parts[1:] if parts and parts[0] == "uk" else parts
+    return len(parts) >= 2 and all(p not in ("", ".", "..") for p in parts) and Path(parts[-1]).suffix in {".md", ".mdx"}
+
+
+def _same_company_writers(record: dict, path: Any) -> set[str] | None:
+    if "same_company_rule" not in record and "writer_tasks" not in record:
+        return None
+    writers = record.get("writer_tasks")
+    if record.get("same_company_rule") != SAME_COMPANY_RULE or not _is_lesson_page(path) or not isinstance(writers, list) or not writers:
+        raise ValueError("rebind_reviewer_not_independent")
+    blocked: set[str] = set()
+    for entry in writers:
+        if not isinstance(entry, dict) or set(entry) != {"task", "run_nonce"}:
+            raise ValueError("rebind_reviewer_not_independent")
+        task, nonce = _known_id(entry["task"]), _known_id(entry["run_nonce"])
+        if task is None or nonce is None or task == nonce:
+            raise ValueError("rebind_reviewer_not_independent")
+        blocked.update((task, nonce))
+    return blocked
+
+
 def validate_rebind(
     record: dict, before: dict[str, str | None], after: dict[str, str | None], receipt: Any
 ) -> None:
@@ -452,11 +483,18 @@ def validate_rebind(
         else None
     )
     reviewer_family = FAMILY_ALIASES.get(review["family"].strip().lower())
-    if (
-        author_family is None
-        or reviewer_family is None
-        or author_family == reviewer_family
-    ):
+    blocked = _same_company_writers(record, record.get("path"))
+    receipt_blocked = _same_company_writers(receipt, record.get("path"))
+    if blocked is not None and receipt_blocked is not None:
+        blocked = blocked | receipt_blocked
+    named_family = FAMILY_ALIASES.get(re.split(r"[/:]", review["identity"])[-1].split("-")[0].lower())
+    if author_family is None or reviewer_family is None or (blocked is not None and named_family not in (None, reviewer_family)):
+        raise ValueError("rebind_reviewer_not_independent")
+    task, nonce = _known_id(review.get("task")), _known_id(review.get("run_nonce"))
+    if author_family == reviewer_family:
+        if blocked is None or task is None or nonce is None or task == nonce or task in blocked or nonce in blocked:
+            raise ValueError("rebind_reviewer_not_independent")
+    elif blocked is not None and ((task is not None and task in blocked) or (nonce is not None and nonce in blocked)):
         raise ValueError("rebind_reviewer_not_independent")
 
 

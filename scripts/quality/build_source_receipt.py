@@ -47,6 +47,7 @@ from scripts.quality.source_acceptance import (
     LAB_SHA,
     LAB_WORKFLOW,
     MIXED_ROUND,
+    SAME_COMPANY_RULE,
     SCHEMA,
     GuidanceRefusal,
     LabRunRefusal,
@@ -61,12 +62,15 @@ from scripts.quality.source_acceptance import (
     guidance_bindings,
     is_lab_reference,
     is_mixed_round,
+    judge_independent,
     lab_bindings,
     lab_judgment,
     lab_sources,
     marker,
     require_lab,
     require_round,
+    same_company_policy,
+    single_verifier_independent,
     unredacted_stretches,
     validate_guidance_judgment,
     validate_lab_index,
@@ -686,6 +690,7 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         check_correction_diff(base["page_raw"], raw, allowed_ranges)
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
+    same_company = same_company_policy(proposals, page)
     claims, sources, captured_sources, kept_sources = [], {}, {}, {}
     lab_runs, lab_archives = {}, {}
     api = cache(lab_api)
@@ -789,6 +794,9 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     }
     if dispositions is not None:
         result["line_dispositions"] = {"file": dispositions.name, "digest": digest(committed_review(root, dispositions))}
+    if same_company is not None:
+        result["same_company_rule"] = SAME_COMPANY_RULE
+        result["writer_tasks"] = [{"task": e["task"].strip(), "run_nonce": e["run_nonce"].strip()} for e in proposals["writer_tasks"]]
     if policy:
         result["guidance_policy"] = GUIDANCE_POLICY
     if lab_runs:
@@ -801,6 +809,9 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         result["parent"] = {"seed_digest": base["seed_digest"], "page_digest": base["page_digest"]}
         if "guidance_policy" in base["seed"]:
             result["parent_guidance_policy"] = base["seed"]["guidance_policy"]
+        if same_company is not None and "writer_tasks" in base["seed"]:
+            require(same_company_policy(base["seed"], page) <= same_company,
+                    "writer_tasks must keep every prior writer task and nonce")
         result["correction"] = {"allowed_lines": allowed_ranges}
     elif parent_seed is not None:
         parent_raw = parent_seed.read_bytes()
@@ -809,6 +820,9 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         result["parent"] = {"seed_digest": digest(parent_raw), "page_digest": "sha256:" + parent["page_sha256"]}
         if "guidance_policy" in parent:
             result["parent_guidance_policy"] = parent["guidance_policy"]
+        if same_company is not None and "writer_tasks" in parent:
+            require(same_company_policy(parent, page) <= same_company,
+                    "writer_tasks must keep every prior writer task and nonce")
     return result
 
 
@@ -889,6 +903,9 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     }
     if "coverage_waivers" in data:
         current["coverage_waivers"] = coverage_waivers(data["coverage_waivers"], set(ids))
+    if same_company_policy(data, data["module_path"]) is not None:
+        current["same_company_rule"] = data["same_company_rule"]
+        current["writer_tasks"] = data["writer_tasks"]
     if policy:
         current["guidance_policy"] = policy
         current["instructions"] += GUIDANCE_INSTRUCTIONS + GUIDANCE_CENSUS
@@ -1569,7 +1586,7 @@ def accepted_base(root: Path, page: str, base_ref: str) -> dict:
 def _verdicts_match_base_receipt(verdicts: dict, base_receipt: dict) -> bool:
     """Confirm a committed prior verdict set matches the accepted base receipt."""
     if any(verdicts.get(k) != base_receipt.get(k)
-           for k in ("page_digest", "seed_digest", "claims", "run", "guidance_policy")):
+           for k in ("page_digest", "seed_digest", "claims", "run", "guidance_policy", "same_company_rule", "writer_tasks")):
         return False
     if is_mixed_round(base_receipt):
         if not is_mixed_round(verdicts) or "verifier" in verdicts:
@@ -1597,6 +1614,7 @@ def _receipt_as_verdicts(base_receipt: dict) -> tuple[bytes, dict]:
         "claims": base_receipt["claims"],
         **({"verifier": base_receipt["verifier"]} if "verifier" in base_receipt else {}),
         **({"guidance_policy": base_receipt["guidance_policy"]} if "guidance_policy" in base_receipt else {}),
+        **({k: base_receipt[k] for k in ("same_company_rule", "writer_tasks") if k in base_receipt}),
         **({"lineage": {k: v for k, v in base_receipt["lineage"].items() if k != "guidance"}}
            if "lineage" in base_receipt else {}),
     }
@@ -1880,10 +1898,17 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
             "prior guidance policy and claim classes disagree")
     run = verdicts.get("run")
     require(isinstance(run, dict) and run.get("status") == "complete" and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "prior verifier run incomplete")
+    prior_sc = same_company_policy(verdicts, prior.get("module_path"))
     if is_mixed_round(verdicts):
-        check_mixed_round(verdicts, prior["author"])
+        check_mixed_round(verdicts, prior["author"], page_path=prior.get("module_path"))
     else:
-        require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
+        prior_verifier = identity(verdicts["verifier"])
+        if prior_sc is None:
+            require(judge_independent(prior_verifier, prior["author"]), "prior verifier family equals its author family")
+        else:
+            require(single_verifier_independent(verdicts, prior_verifier, prior["author"], prior_sc),
+                    "prior verifier is not independent of its author")
+    current_sc = same_company_policy(data, data["module_path"])
     author = family(data["author"]["family"])
     censused = not census_families(root, verdicts, revision=census_revision) & {author, ""}
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
@@ -1915,7 +1940,7 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
             reason = "source_changed"
         elif old["claim_digest"] != binding["claim_digest"]:
             reason = "touched"
-        elif by["family"] == author:
+        elif not judge_independent(by, data["author"], policy=current_sc):
             reason = "prior_not_independent"
         else:
             result["prior_rows"][cid] = {"claim_digest": binding["claim_digest"], "row": row, "judged_by": by}
@@ -1979,7 +2004,7 @@ def _subpacket(current: dict, packet_digest: str, parent_task: str, selected: li
     refs = {ref for claim in selected for ref in claim["candidate_source_refs"]}
     # Prior judgments and the author's coverage waivers never reach a verifier: its judgment stays blind to them.
     return {
-        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers", "line_coverage")},
+        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers", "line_coverage", "same_company_rule", "writer_tasks")},
         "packet_digest": packet_digest, "parent_task": parent_task,
         "claims": [{key: value for key, value in claim.items() if key != "stating_lines"} for claim in selected],
         "sources": {key: source for key, source in current["sources"].items() if key in refs},
@@ -2156,7 +2181,7 @@ def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, r
 
 
 def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author_family: str,
-                   resume: dict | None = None):
+                   resume: dict | None = None, *, policy: frozenset[str] | None = None):
     """Validate one settled dispatch and its reply; refusal codes separate route failures from evidence."""
     record = attempt.get("dispatch")
     if not isinstance(record, dict):
@@ -2234,8 +2259,9 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
         verifier = identity({"identity": record["model"], "family": attempt["family"]})
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise BatchRefusal("invalid_dispatch_binding", f"{label}: {exc}") from exc
-    if verifier["family"] == author_family:
-        raise BatchRefusal("invalid_dispatch_binding", f"{label} verifier matches the author's family")
+    if not judge_independent(verifier, {"family": author_family}, policy=policy, task=task, run_nonce=nonce):
+        detail = f"{label} verifier matches a writer task" if policy is not None else f"{label} verifier matches the author's family"
+        raise BatchRefusal("invalid_dispatch_binding", detail)
     _prove_verifier(record, label, raw_result, verifier["family"])
     task_ids.add(task)
     provenance = {"task": task, "run_nonce": nonce, "timing": timing}
@@ -2259,6 +2285,10 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
     current = json.loads(raw)
     packet_digest = digest(raw)
     first = _batch_packet(current, packet_digest, parent_task, 1)
+    try:
+        same_company = same_company_policy(current, current.get("page"))
+    except ValueError as exc:
+        raise BatchRefusal("invalid_dispatch_binding", str(exc), retryable=False) from exc
     author = first["author"]["family"]
     lineage = current.get("lineage")
     replies, decisions, task_ids = {}, {}, set()
@@ -2271,13 +2301,13 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
                 expected = _adjudication_packet(current, packet_digest, parent_task, cid)
             except ValueError as exc:
                 raise BatchRefusal("invalid_adjudication", f"adjudication {cid}: {exc}", retryable=False) from exc
-            decisions[cid] = _settled_reply(attempt, f"adjudication {cid}", expected, task_ids, author)
+            decisions[cid] = _settled_reply(attempt, f"adjudication {cid}", expected, task_ids, author, policy=same_company)
             continue
         batch = attempt.get("batch") if isinstance(attempt, dict) else None
         if type(batch) is not int or not 1 <= batch <= first["batch_count"] or batch in replies:
             raise BatchRefusal("invalid_batch", f"unexpected or duplicate batch {batch}")
         expected = _batch_packet(current, packet_digest, parent_task, batch)
-        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author, resume)
+        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author, resume, policy=same_company)
     missing = sorted(set(range(1, first["batch_count"] + 1)) - replies.keys())
     if missing:
         raise BatchRefusal("missing_batches", f"missing batches: {missing}")
@@ -2300,6 +2330,9 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
     }
     if "guidance_policy" in first:
         merged["guidance_policy"] = first["guidance_policy"]
+    if same_company is not None:
+        merged["same_company_rule"] = current["same_company_rule"]
+        merged["writer_tasks"] = current["writer_tasks"]
     if lineage is None:
         return merged
     judged = {}
@@ -2312,9 +2345,11 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
         row, flipped_by = judged[cid]
         if not _is_flip(prior["row"]["verdict"], row["verdict"]):
             raise BatchRefusal("invalid_adjudication", f"claim {cid} has no verdict flip to adjudicate", retryable=False)
-        if decider["family"] in (author, flipped_by["family"]):
-            raise BatchRefusal("invalid_adjudication", f"adjudication {cid} must come from a family other than the author and the flipping verifier", retryable=False)
         by = {**decider, "run": parent_task, "task": provenance["task"], "run_nonce": provenance["run_nonce"], "timing": provenance["timing"]}
+        exclude = (prior["judged_by"], flipped_by) if same_company is not None else ()
+        if (not judge_independent(by, {"family": author}, policy=same_company, exclude=exclude)
+                or not judge_independent(by, flipped_by, policy=same_company, exclude=exclude)):
+            raise BatchRefusal("invalid_adjudication", f"adjudication {cid} must come from an independent verifier other than the author and disagreeing verifiers", retryable=False)
         adjudications.append({
             "claim_id": cid, "claim_digest": prior["claim_digest"],
             "prior": {"verdict": prior["row"]["verdict"], "judged_by": prior["judged_by"]},
@@ -2343,7 +2378,7 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
     for proof in lineage["carried"]:
         require(rows.get(proof["claim_id"]) == lineage["prior_rows"][proof["claim_id"]]["row"], f"carried claim {proof['claim_id']} differs from its prior verdict")
     reverified = {entry["claim_id"] for entry in lineage["reverified"]}
-    author = current["author"]["family"]
+    same_company = same_company_policy(current, current.get("page"))
     adjudicated = set()
     for record in recorded["adjudications"]:
         try:
@@ -2352,8 +2387,13 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
             require(cid in reverified and cid not in adjudicated, "adjudication names a claim that was not re-verified, or twice")
             require(record["claim_digest"] == prior["claim_digest"] and record["prior"] == {"verdict": prior["row"]["verdict"], "judged_by": prior["judged_by"]}, "adjudication does not match the prior verdict")
             require(_is_flip(prior["row"]["verdict"], record["flipped"]["verdict"]), "adjudication has no verdict flip")
-            decider = family(record["decision"]["judged_by"]["family"])
-            require(decider not in (author, family(record["flipped"]["judged_by"]["family"])), "adjudicator family equals the author or the flipping verifier")
+            decider_by, flipped_by, prior_by = record["decision"]["judged_by"], record["flipped"]["judged_by"], record["prior"]["judged_by"]
+            exclude = (prior_by, flipped_by) if same_company is not None else ()
+            require(
+                judge_independent(decider_by, current["author"], policy=same_company, exclude=exclude)
+                and judge_independent(decider_by, flipped_by, policy=same_company, exclude=exclude),
+                "adjudicator is not independent of the author or disagreeing verifiers",
+            )
             require(rows[cid]["verdict"] == record["decision"]["verdict"], "claim verdict differs from its adjudication")
         except (KeyError, TypeError, AttributeError) as exc:
             raise ValueError(f"malformed adjudication record: {exc}") from exc
@@ -2366,12 +2406,20 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
 
 def check_verifiers(record: dict, current: dict) -> dict:
     """Require independent judges; return the receipt's summary verifier, which a mixed round does not have."""
+    same_company = same_company_policy(current, current.get("page"))
+    require(record.get("same_company_rule") == current.get("same_company_rule")
+            and record.get("writer_tasks") == current.get("writer_tasks"),
+            "verdicts same_company_rule or writer_tasks differs from packet")
     if not is_mixed_round(record):
         verifier = identity(record["verifier"])
-        require(verifier["family"] != current["author"]["family"], "verifier family equals author family")
+        if same_company is None:
+            require(judge_independent(verifier, current["author"]), "verifier family equals author family")
+        else:
+            require(single_verifier_independent(record, verifier, current["author"], same_company),
+                    "verifier is not independent of author")
         return {"verifier": verifier}
     try:
-        check_mixed_round(record, current["author"])
+        check_mixed_round(record, current["author"], page_path=current.get("page"))
         plan = [sorted(claim["claim_id"] for claim in batch)
                 for batch in _batch_plan({**current, "lineage": record.get("lineage")})]
     except (KeyError, TypeError, AttributeError) as exc:
@@ -2460,8 +2508,9 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     else:
         require("lineage" not in verdicts, "verdicts carry a lineage record but the packet has none")
     validate_judgments(current, judgments)
+    same_company = same_company_policy(current, current.get("page"))
     bindings = guidance_bindings(current, judgments, editorial, page_digest=current["page_digest"],
-                                 page_text=current["page_text"])
+                                 page_text=current["page_text"], same_company=same_company, page_path=current.get("page"))
     if "correction" in current.get("lineage", {}):
         base = accepted_base(root, current["page"], accepted_base_ref)
         _, reread_sources = correction_sources(current, base["seed"], judgments)
@@ -2474,6 +2523,9 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
         "coverage": {"material_claim_ids": list(wanted), "reviewed_claim_ids": ids, "uncovered_claim_ids": []},
         "claims": judgments, "author": current["author"], **summary, "run": run,
     }
+    if same_company is not None:
+        result["same_company_rule"] = current["same_company_rule"]
+        result["writer_tasks"] = current["writer_tasks"]
     if "lineage" in current:
         result["lineage"] = recorded_lineage
     if "guidance_policy" in current:

@@ -508,7 +508,8 @@ run at the same time. Everything else stays: one parent task, one packet and one
 successful reply per batch.
 
 1. Choose verifiers the catalog admits for review, none from the author's
-   family. For an `openai` author that can be `gemini-4-neon-high` and
+   family (unless the lesson openly uses the 2 January 2027 same-company rule
+   below). For an `openai` author that can be `gemini-4-neon-high` and
    `claude-opus-5-6`.
 2. Create all batch packets from the same `$packet`. Give each batch to one
    verifier. Batch 1's verifier also takes the page's omission census.
@@ -618,7 +619,17 @@ is a nonempty array with exactly one entry per seed claim ID. Verdict is one of
 be one of that claim's captured candidates, with matching digest and a literal
 quote within one unredacted stretch. Supported canonical families are `openai`, `anthropic`, `google`, `xai`,
 `meta`, `deepseek`; known harness aliases normalize to their family. Unknown or
-equal author/verifier families block. The run must be complete and its identity
+equal author/verifier families block, except on lesson pages under
+`src/content/docs/` when the record openly sets
+`"same_company_rule": "owner-2027-01-02"` and lists every task that wrote or
+repaired the page in `writer_tasks` (each with `task` and `run_nonce`), per the
+2 January 2027 owner decision relayed by `claude-cto`. Under that field, a fresh
+worker of the author's company (different task ID and run nonce from every
+writer task) may verify sources, give editorial approval (recording `task` and
+`run_nonce` on `reviewer`), or adjudicate a flip (also different from both
+disagreeing verifiers); dispatcher model verification stays unchanged, and
+non-lesson paths, missing/unknown writer tasks, or the writer itself are
+refused. The run must be complete and its identity
 must refer to the retained verifier run; a family label alone is not attestation.
 For claims requiring several sources, an optional `additional_sources` array
 uses the same shape and binding checks as `source`.
@@ -670,7 +681,10 @@ the outcome of the label and premise review. The editor decides whether to
 teach the advice.
 
 Supply `--editorial "$editorial_record"` to `receipt` for verifier-confirmed
-guidance. The reviewer must be from a different family than the page author.
+guidance. The reviewer must be from a different family than the page author
+(or, on a lesson page under `"same_company_rule": "owner-2027-01-02"`, a fresh
+same-company worker recording `task` and `run_nonce` distinct from every task in
+`writer_tasks`).
 The lead confirms the reviewer against the retained evidence. List the exact
 claim IDs the reviewer approved for the exact page digest.
 
@@ -814,7 +828,10 @@ whose verdict changed between `SUPPORTED` and `UNSUPPORTED` or `CONTRADICTED`
 in either direction. The receipt refuses it with `verdict_flip`
 (non-retryable) until an adjudication decides that claim. The adjudicator must
 come from a family other than the author's and the flipping verifier's; in a
-mixed round that is the verifier of the batch that judged the claim. It
+mixed round that is the verifier of the batch that judged the claim (or, on a
+lesson page under `"same_company_rule": "owner-2027-01-02"`, a fresh worker of
+the same company whose task ID and run nonce differ from every writer task and
+from both disagreeing verifiers). It
 judges the claim without seeing either earlier verdict, and its verdict replaces
 the batch verdict. A negative decision still fails the page.
 

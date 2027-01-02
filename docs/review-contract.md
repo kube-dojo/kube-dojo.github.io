@@ -23,6 +23,19 @@ This exception does not satisfy the gate for security, privacy, permission,
 admission or destructive-operation changes. Optional nits do not justify another
 round after valid approval.
 
+**Lesson-page same-company rule (owner decision, 2 January 2027, relayed by
+`claude-cto`):** on KubeDojo lesson pages under `src/content/docs/` only (never
+code, tools, workflows, lab programs or site utility pages), a fresh worker of
+the author's company may verify sources, give editorial approval, adjudicate a
+verdict flip, or review a rebind record ("on KubeDojo lesson pages Neon may
+check and red-team what another Neon wrote"). This applies only when the record
+openly sets `"same_company_rule": "owner-2027-01-02"` and lists every task that
+wrote or repaired the page in `writer_tasks` (each with its `task` and
+`run_nonce`), and the reviewer is a different worker (different task ID and run
+nonce from every writer task, and for an adjudication also from both disagreeing
+verifiers). Without that field, or with an unknown/missing writer task, a
+non-lesson path, or a mismatched model record, same-company review is refused.
+
 The lead may exclude a model from a review role after documented material
 misses, unsupported findings or evidence-integrity failures. Record the model,
 role/scope, evidence, reason and reassessment condition. Substantiate a critical

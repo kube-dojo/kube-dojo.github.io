@@ -228,3 +228,113 @@ def test_readiness_source_accepted_section_track_isolation(tmp_path: Path) -> No
     assert k8s["cleared"] == 2 and k8s["source_accepted"] == 1
     assert cka["cleared"] == 1 and cka["source_accepted"] == 1
     assert ckad["cleared"] == 1 and ckad["source_accepted"] == 0
+
+
+LESSON_PATH = "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.1-pods.md"
+WRITERS = [{"task": "kd-write-1", "run_nonce": "nonce-write-1"}]
+
+
+def _same_company_receipt(**changes: object) -> dict[str, object]:
+    batch = {
+        "batch": 1, "task": "kd-verify-1", "run_nonce": "nonce-verify-1",
+        "claim_ids": ["C001"], "verifier": {"identity": "gemini-4-neon-high", "family": "google"},
+    }
+    receipt = _valid(
+        same_company_rule="owner-2027-01-02",
+        writer_tasks=WRITERS,
+        author={"identity": "gemini-4-neon-high", "family": "google"},
+        verifier={"identity": "gemini-4-neon-high", "family": "google"},
+        run={"status": "complete", "identity": "verify-lesson", "batches": [batch]},
+    )
+    receipt.update(changes)
+    return receipt
+
+
+def test_same_company_lesson_rule_accepts_fresh_worker_and_adjudication() -> None:
+    """Same company and another fresh worker with the field is accepted on a lesson page."""
+    assert _eval(_same_company_receipt(), page_path=LESSON_PATH)["accepted"] is True
+    # Adjudication by a third fresh worker of the same company that gave neither answer passes.
+    prior_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v1", "run_nonce": "nonce-v1"}
+    flipped_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v2", "run_nonce": "nonce-v2"}
+    decider_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v3", "run_nonce": "nonce-v3"}
+    lineage = {
+        "carried": [],
+        "reverified": [{"claim_id": "C001", "reason": "affected"}],
+        "adjudications": [{
+            "claim_id": "C001",
+            "prior": {"verdict": "UNSUPPORTED", "judged_by": prior_by},
+            "flipped": {"verdict": "SUPPORTED", "judged_by": flipped_by},
+            "decision": {"verdict": "SUPPORTED", "judged_by": decider_by},
+        }],
+    }
+    assert _eval(_same_company_receipt(lineage=lineage), page_path=LESSON_PATH)["accepted"] is True
+    # Refused if the adjudicator is the writer, prior verifier, or flipping verifier.
+    for reused in (
+        {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-write-1", "run_nonce": "nonce-fresh"},
+        prior_by,
+        flipped_by,
+    ):
+        bad = {**lineage, "adjudications": [{**lineage["adjudications"][0], "decision": {"verdict": "SUPPORTED", "judged_by": reused}}]}
+        assert _eval(_same_company_receipt(lineage=bad), page_path=LESSON_PATH)["reasons"] == ["reviewer_not_independent"]
+
+
+@pytest.mark.parametrize(("fault", "changes", "page_path"), [
+    ("without_field", {"same_company_rule": None}, LESSON_PATH),
+    ("writer_same_task", {"run": {"status": "complete", "identity": "r", "batches": [
+        {"batch": 1, "task": "kd-write-1", "run_nonce": "nonce-fresh", "claim_ids": ["C001"],
+         "verifier": {"identity": "gemini-4-neon-high", "family": "google"}},
+    ]}}, LESSON_PATH),
+    ("writer_same_nonce", {"run": {"status": "complete", "identity": "r", "batches": [
+        {"batch": 1, "task": "kd-fresh", "run_nonce": "nonce-write-1", "claim_ids": ["C001"],
+         "verifier": {"identity": "gemini-4-neon-high", "family": "google"}},
+    ]}}, LESSON_PATH),
+    ("path_code", {}, "scripts/quality/source_acceptance.py"),
+    ("path_workflow", {}, ".github/workflows/python-tests.yml"),
+    ("path_lab_proof", {}, "scripts/labs/proofs/pilot.json"),
+    ("path_site_page", {}, "src/content/docs/status.mdx"),
+    ("path_missing", {}, None),
+    ("writer_unknown_task", {"writer_tasks": [{"task": "unknown", "run_nonce": "nonce-write-1"}]}, LESSON_PATH),
+    ("writer_unknown_nonce", {"writer_tasks": [{"task": "kd-write-1", "run_nonce": "unknown"}]}, LESSON_PATH),
+    ("writer_empty", {"writer_tasks": []}, LESSON_PATH),
+    ("writer_missing", {"writer_tasks": None}, LESSON_PATH),
+    ("false_model_name", {"verifier": {"identity": "claude-opus-5-6", "family": "google"},
+                          "run": {"status": "complete", "identity": "r", "batches": [
+                              {"batch": 1, "task": "kd-verify-1", "run_nonce": "nonce-verify-1", "claim_ids": ["C001"],
+                               "verifier": {"identity": "claude-opus-5-6", "family": "google"}}]}}, LESSON_PATH),
+    ("unrecognized_model_name", {"verifier": {"identity": "mystery-model", "family": "google"},
+                                 "run": {"status": "complete", "identity": "r", "batches": [
+                                     {"batch": 1, "task": "kd-verify-1", "run_nonce": "nonce-verify-1", "claim_ids": ["C001"],
+                                      "verifier": {"identity": "mystery-model", "family": "google"}}]}}, LESSON_PATH),
+])
+def test_same_company_lesson_rule_refuses_faults(fault: str, changes: dict[str, object], page_path: str | None) -> None:
+    """Every rule boundary (missing field, writer itself, non-lesson path, unknown writer, false model) fails closed."""
+    receipt = _same_company_receipt()
+    for key, value in changes.items():
+        if value is None:
+            receipt.pop(key, None)
+        else:
+            receipt[key] = value
+    if fault == "without_field":
+        receipt.pop("writer_tasks", None)
+    result = _eval(receipt, page_path=page_path)
+    assert result["accepted"] is False
+    assert result["reasons"] == ["reviewer_not_independent"], fault
+
+
+def test_every_receipt_on_main_still_passes() -> None:
+    """Existing receipts on main stay valid byte for byte."""
+    from scripts.quality.source_acceptance import bind_page
+
+    repo = Path(__file__).resolve().parent.parent
+    ledger = json.loads((repo / "docs/content-upgrade/page-reviews.json").read_text(encoding="utf-8"))
+    pages = ledger["pages"]
+    rows = [dict(v, path=k) for k, v in pages.items()] if isinstance(pages, dict) else pages
+    checked = 0
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("source_acceptance"):
+            continue
+        page_file = repo / "src/content/docs" / row["path"]
+        result = bind_page(repo, row["path"], page_file.read_bytes())
+        assert result["accepted"] is True, f"{row['path']}: {result['reasons']}"
+        checked += 1
+    assert checked > 0

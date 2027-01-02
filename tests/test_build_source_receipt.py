@@ -2306,3 +2306,131 @@ def test_fix_round_refuses_only_claims_bound_for_a_verifier_batch(tmp_path):
     current["lineage"]["reverified"].append({"claim_id": "L1", "reason": "source_changed"})
     with pytest.raises(builder.BatchRefusal, match="claim L1"):
         builder.refuse_coverage_gaps(current)
+
+
+def test_same_company_lesson_round_from_seed_to_receipt_editorial_and_adjudication(tmp_path, monkeypatch):
+    """Same-company Gemini workers can verify, adjudicate and editorially approve a Gemini lesson under owner-2027-01-02."""
+    monkeypatch.setattr(builder, "MAX_BATCH_CLAIMS", 2)
+    builder.git(tmp_path, "init", "-q")
+    page_text = "---\ntitle: Same Company Lesson\n---\nLesson advice: Alpha record 001.\nAlpha record 002.\nAlpha record 003.\n"
+    facts_text = "Alpha record 001.\nAlpha record 002.\nAlpha record 003.\n"
+    ledger = {"pages": [{"path": PAGE.removeprefix("src/content/docs/"), "page_digest": builder.digest(page_text.encode())}]}
+    _commit(tmp_path, {PAGE: page_text, FACTS["A"]: facts_text, "docs/content-upgrade/page-reviews.json": json.dumps(ledger)})
+    (tmp_path / builder.REVIEW_DIR).mkdir(parents=True, exist_ok=True)
+    writers = [{"task": "writer-task-1", "run_nonce": "writer-nonce-1"}]
+    proposals = {
+        "same_company_rule": acceptance.SAME_COMPANY_RULE,
+        "writer_tasks": writers,
+        "author": {"identity": "gemini-4-neon-high", "family": "google", "evidence_ref": "work-record/same-company"},
+        "claims": [
+            {"claim_id": "G1", "claim_class": "author_guidance", "claim_text": "Lesson advice: Alpha record 001.",
+             "line_start": 4, "line_end": 4, "kind": "internal", "candidate_sources": [{"path": FACTS["A"]}],
+             "premises": {"P1": "Alpha record 001."}},
+            {"claim_id": "A2", "claim_text": "Alpha record 002.", "line_start": 5, "line_end": 5,
+             "kind": "internal", "candidate_sources": [{"path": FACTS["A"]}]},
+            {"claim_id": "A3", "claim_text": "Alpha record 003.", "line_start": 6, "line_end": 6,
+             "kind": "internal", "candidate_sources": [{"path": FACTS["A"]}]},
+        ],
+    }
+    seed_path, packet_path = tmp_path / "sc-seed.json", tmp_path / "sc-packet.json"
+    builder.write_json(seed_path, _reviewed_seed(tmp_path, PAGE, proposals))
+    pkt = builder.packet(tmp_path, seed_path)
+    builder.write_json(packet_path, pkt)
+
+    # Fresh Gemini workers verify batch 1 (with guidance) and batch 2.
+    src_a = next(iter(pkt["sources"].values()))
+    g1_row = {
+        "claim_id": "G1", "verdict": "SUPPORTED", "verifier_class": "author_guidance",
+        "advice_label": {"text": "Lesson advice:", "line": 4}, "rationale": "Labelled advice.",
+        "premises": [{"premise_id": "P1", "premise_text": "Alpha record 001.", "verdict": "SUPPORTED",
+                      "source": {"retrieval_uri": src_a["retrieval_uri"], "snapshot_digest": src_a["snapshot_digest"],
+                                 "quote": "Alpha record 001.", "locator": "line 1"}, "rationale": "Supported."}],
+    }
+    b1_a2 = _row(pkt, pkt["claims"][1], "SUPPORTED")
+    b1_a2["verifier_class"] = "factual"
+    b2_a3 = _row(pkt, pkt["claims"][2], "SUPPORTED")
+    b2_a3["verifier_class"] = "factual"
+    a1 = _attempt(packet_path, {}, family="google", model="gemini-verifier", batch=1, claims=[g1_row, b1_a2])
+    a2 = _attempt(packet_path, {}, family="google", model="gemini-verifier", batch=2, claims=[b2_a3])
+    merged = builder.merge_batches(packet_path, PARENT, [a1, a2])
+    editorial = {
+        "schema": EDITORIAL_SCHEMA, "page_digest": pkt["page_digest"], "approved_claim_ids": ["G1"],
+        "reviewer": {"identity": "gemini-4-neon-high", "family": "google", "evidence_ref": "dispatch:ed-1",
+                     "task": "ed-task-1", "run_nonce": "ed-nonce-1"},
+    }
+    rec = builder.receipt(tmp_path, seed_path, packet_path, merged, editorial=editorial)
+    assert builder.check(tmp_path, seed_path, rec)["accepted"] is True
+
+    # Writer itself (same task or same nonce) is refused for both source batch and editorial review.
+    for bad_task, bad_nonce in (("writer-task-1", "fresh-nonce"), ("fresh-task", "writer-nonce-1")):
+        self_a = copy.deepcopy(a2)
+        self_a["dispatch"].update(task_id=bad_task, run_nonce=bad_nonce)
+        settle(self_a["dispatch"])
+        with pytest.raises(builder.BatchRefusal) as exc:
+            builder.merge_batches(packet_path, PARENT, [a1, self_a])
+        assert exc.value.code == "invalid_dispatch_binding"
+        bad_ed = copy.deepcopy(editorial)
+        bad_ed["reviewer"].update(task=bad_task, run_nonce=bad_nonce)
+        with pytest.raises(builder.GuidanceRefusal) as gexc:
+            builder.receipt(tmp_path, seed_path, packet_path, merged, editorial=bad_ed)
+        assert gexc.value.code == "guidance_editorial_not_independent"
+
+    # False model name (differs from dispatcher record, or wrong family in catalog) is refused as today.
+    bad_model = copy.deepcopy(a2)
+    bad_model["dispatch"]["model"] = "claude-verifier"
+    with pytest.raises(builder.BatchRefusal) as mexc:
+        builder.merge_batches(packet_path, PARENT, [a1, bad_model])
+    assert mexc.value.code == "provenance_refused"
+
+    # Without the field, same-company is refused as today.
+    no_field = copy.deepcopy(pkt)
+    del no_field["same_company_rule"], no_field["writer_tasks"]
+    no_field_path = tmp_path / "no-field-packet.json"
+    builder.write_json(no_field_path, no_field)
+    nf_a1 = _attempt(no_field_path, {}, family="google", model="gemini-verifier", batch=1, claims=[g1_row, b1_a2])
+    nf_a2 = _attempt(no_field_path, {}, family="google", model="gemini-verifier", batch=2, claims=[b2_a3])
+    with pytest.raises(builder.BatchRefusal) as nfexc:
+        builder.merge_batches(no_field_path, PARENT, [nf_a1, nf_a2])
+    assert nfexc.value.code == "invalid_dispatch_binding"
+
+    # Unknown writer task or non-lesson path is refused at seed.
+    for bad_proposals, bad_page in (
+        ({**proposals, "writer_tasks": [{"task": "unknown", "run_nonce": "writer-nonce-1"}]}, PAGE),
+        ({**proposals, "writer_tasks": []}, PAGE),
+        (proposals, "src/content/docs/status.mdx"),
+    ):
+        if bad_page != PAGE:
+            _commit(tmp_path, {bad_page: page_text})
+        with pytest.raises(ValueError):
+            builder.seed(tmp_path, bad_page, bad_proposals)
+
+    # Fix round: verdict flip adjudicated by a fresh third Gemini worker passes; prior/flipped/writer refused.
+    prior_path = tmp_path / builder.REVIEW_DIR / "sc-prior.json"
+    _commit(tmp_path, {str(prior_path.relative_to(tmp_path)): json.dumps(merged),
+                       PAGE: page_text.replace("title: Same Company Lesson", "title: Same Company Lesson v2")})
+    fix_props = copy.deepcopy(proposals)
+    fix_props["writer_tasks"] = [*writers, {"task": "writer-task-2", "run_nonce": "writer-nonce-2"}]
+    fix_seed, fix_packet = tmp_path / "sc-fix-seed.json", tmp_path / "sc-fix-packet.json"
+    builder.write_json(fix_seed, _reviewed_seed(tmp_path, PAGE, fix_props, parent_seed=seed_path))
+    fix_pkt = builder.packet(tmp_path, fix_seed, seed_path, prior_path)
+    builder.write_json(fix_packet, fix_pkt)
+    flip_a1 = _attempt(fix_packet, {}, family="google", model="gemini-verifier", batch=1, claims=[g1_row, b1_a2])
+    flip_a2 = _attempt(fix_packet, {"A3": "UNSUPPORTED"}, family="google", model="gemini-verifier", batch=2,
+                       claims=[{**b2_a3, "verdict": "UNSUPPORTED"}])
+    adj_ok = _attempt(fix_packet, {}, family="google", model="gemini-judge", adjudicate="A3", claims=[b2_a3])
+    adj_merged = builder.merge_batches(fix_packet, PARENT, [flip_a1, flip_a2, adj_ok])
+    fix_ed = {**editorial, "page_digest": fix_pkt["page_digest"]}
+    fix_rec = builder.receipt(tmp_path, fix_seed, fix_packet, adj_merged, None, seed_path, prior_path, editorial=fix_ed)
+    assert builder.check(tmp_path, fix_seed, fix_rec)["accepted"] is True
+
+    # Reusing the prior verifier or flipping verifier as adjudicator is refused.
+    for reused_task, reused_nonce in (
+        (a2["dispatch"]["task_id"], a2["dispatch"]["run_nonce"]),
+        (flip_a2["dispatch"]["task_id"], "fresh-adj-nonce"),
+    ):
+        bad_adj = copy.deepcopy(adj_ok)
+        bad_adj["dispatch"].update(task_id=reused_task, run_nonce=reused_nonce)
+        settle(bad_adj["dispatch"])
+        with pytest.raises(builder.BatchRefusal) as aexc:
+            builder.merge_batches(fix_packet, PARENT, [flip_a1, flip_a2, bad_adj])
+        assert aexc.value.code in ("invalid_adjudication", "invalid_dispatch_binding")

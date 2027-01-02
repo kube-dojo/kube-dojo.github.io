@@ -477,3 +477,62 @@ def test_new_or_wholly_rewritten_lesson_uses_unchanged_full_check(accepted_repo)
     # Passing --accepted-base to check on a non-correction seed is refused.
     with pytest.raises(ValueError, match="require a correction seed"):
         builder.check(root, full_seed, full_receipt, full_caps, accepted_base_ref=base_sha)
+
+
+def test_small_correction_accepts_same_company_lesson_and_preserves_writer_tasks(tmp_path, monkeypatch):
+    """Small correction of a same-company lesson keeps prior writer tasks and accepts a fresh same-company verifier."""
+    builder.git(tmp_path, "init", "-q")
+    captures = {
+        URL_ALPHA: _capture(tmp_path, monkeypatch, URL_ALPHA, "kubectl get pods inspects state on port 80.", "alpha"),
+        URL_SHARED: _capture(tmp_path, monkeypatch, URL_SHARED, "Shared command and umask documentation.", "shared"),
+        URL_BETA: _capture(tmp_path, monkeypatch, URL_BETA, "umask 077 inside subshell preserves caller mask.", "beta"),
+        URL_GAMMA: _capture(tmp_path, monkeypatch, URL_GAMMA, "Gamma uses the workspace from lab_setup.", "gamma"),
+    }
+    base_tests._commit(tmp_path, {PAGE: BASE_PAGE})
+    base_caps = tmp_path / "base-captures"
+    base_writers = [{"task": "kd-write-base", "run_nonce": "nonce-write-base"}]
+    base_props = {
+        **_proposals(BASE_PAGE, captures),
+        "same_company_rule": "owner-2027-01-02",
+        "writer_tasks": base_writers,
+        "author": {"identity": "gemini-4-neon-high", "family": "google", "evidence_ref": "work-record/pilot"},
+    }
+    disp = _dispositions(tmp_path, BASE_PAGE, base_props, "sc-base-disp.json")
+    seed_path = tmp_path / SEED_REL
+    seed_path.parent.mkdir(parents=True, exist_ok=True)
+    builder.write_json(seed_path, builder.seed(tmp_path, PAGE, base_props, base_caps, dispositions=disp))
+    pkt_path = tmp_path / "base-packet.json"
+    builder.write_json(pkt_path, builder.packet(tmp_path, seed_path))
+    verdicts = builder.merge_batches(pkt_path, PARENT_TASK, [_attempt(pkt_path, family="google", model="gemini-verifier")])
+    base_rec = builder.receipt(tmp_path, seed_path, pkt_path, verdicts, base_caps)
+    ledger = {"pages": [{"path": PAGE_REL, "page_digest": builder.digest(BASE_PAGE.encode()), "source_acceptance": base_rec}]}
+    base_tests._commit(tmp_path, {SEED_REL: seed_path.read_text(), LEDGER_REL: json.dumps(ledger)})
+    base_sha = builder.git(tmp_path, "rev-parse", "HEAD").decode().strip()
+
+    new_page = BASE_PAGE.replace("umask 077", "(umask 077)")
+    base_tests._commit(tmp_path, {PAGE: new_page})
+    corr_props = {
+        **_proposals(new_page, captures, kept_uris={URL_ALPHA, URL_GAMMA}, beta_line="(umask 077)"),
+        "same_company_rule": "owner-2027-01-02",
+        "writer_tasks": [*base_writers, {"task": "kd-repair-1", "run_nonce": "nonce-repair-1"}],
+        "author": {"identity": "gemini-4-neon-high", "family": "google", "evidence_ref": "work-record/pilot-fix"},
+    }
+    corr_disp = _dispositions(tmp_path, new_page, corr_props, "sc-corr-disp.json")
+
+    # Dropping the prior writer task during repair is refused.
+    dropped = {**corr_props, "writer_tasks": [{"task": "kd-repair-1", "run_nonce": "nonce-repair-1"}]}
+    with pytest.raises(ValueError, match="prior writer task"):
+        builder.seed(tmp_path, PAGE, dropped, tmp_path / "drop-caps", dispositions=corr_disp,
+                     accepted_base_ref=base_sha, allowed_lines=["11"])
+
+    corr_caps = tmp_path / "corr-caps"
+    corr_seed = tmp_path / "corr-seed.json"
+    builder.write_json(corr_seed, builder.seed(
+        tmp_path, PAGE, corr_props, corr_caps, dispositions=corr_disp,
+        accepted_base_ref=base_sha, allowed_lines=["11"],
+    ))
+    corr_pkt = tmp_path / "corr-packet.json"
+    builder.write_json(corr_pkt, builder.packet(tmp_path, corr_seed, accepted_base_ref=base_sha))
+    corr_merged = builder.merge_batches(corr_pkt, PARENT_TASK, [_attempt(corr_pkt, family="google", model="gemini-judge")])
+    corr_rec = builder.receipt(tmp_path, corr_seed, corr_pkt, corr_merged, corr_caps, accepted_base_ref=base_sha)
+    assert builder.check(tmp_path, corr_seed, corr_rec, corr_caps, accepted_base_ref=base_sha)["accepted"] is True

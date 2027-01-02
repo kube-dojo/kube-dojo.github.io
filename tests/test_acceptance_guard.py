@@ -1532,3 +1532,47 @@ def test_source_acceptance_refuses_lab_run_receipt_without_bindings(tmp_path, pr
     assert code == 1
     assert report["result"]["head_accepted"] == 0
     assert [row["path"] for row in report["result"]["losses"]] == [rel]
+
+
+def test_rebind_same_company_lesson_rule_accepts_fresh_worker_and_refuses_faults(tmp_path):
+    """Lesson rebind accepts a fresh same-company reviewer under owner-2027-01-02 and refuses every boundary fault."""
+    site, _, record = rebind_fixture(tmp_path)
+    writers = [{"task": "kd-write-1", "run_nonce": "nonce-write-1"}]
+    record.update(same_company_rule="owner-2027-01-02", writer_tasks=writers)
+    record["review"].update(
+        identity="gpt-6.2-sol", family="openai", task="kd-rebind-review-1", run_nonce="nonce-rebind-review-1",
+    )
+    base = commit_rebind(site, record)
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("same-company rebind")))
+    assert code == 0 and [r["path"] for r in report["result"]["rebound"]] == ["hub/index.md"]
+
+    # Direct validate_rebind checks for every fault class.
+    row = site.rows["hub/index.md"]
+    receipt = row["source_acceptance"]
+    before, after = record["old"], record["new"]
+    for fault, edit in (
+        ("without_field", lambda r: (r.pop("same_company_rule"), r.pop("writer_tasks"))),
+        ("writer_same_task", lambda r: r["review"].update(task="kd-write-1")),
+        ("writer_same_nonce", lambda r: r["review"].update(run_nonce="nonce-write-1")),
+        ("reviewer_missing_task", lambda r: r["review"].pop("task")),
+        ("unknown_writer_task", lambda r: r.update(writer_tasks=[{"task": "unknown", "run_nonce": "nonce-write-1"}])),
+        ("empty_writer_tasks", lambda r: r.update(writer_tasks=[])),
+        ("non_lesson_path", lambda r: r.update(path="status.mdx")),
+        ("false_model_name", lambda r: r["review"].update(identity="claude-opus-5-6")),
+    ):
+        bad = json.loads(json.dumps(record))
+        edit(bad)
+        with pytest.raises(ValueError, match="rebind_reviewer_not_independent"):
+            acceptance_guard.validate_rebind(bad, before, after, receipt)
+        assert fault  # keep parametrized case name for failure diagnosis
+
+    # A writer task recorded on the receipt still blocks even if omitted from the rebind record's writer_tasks.
+    receipt_with_extra = json.loads(json.dumps(receipt))
+    receipt_with_extra.update(
+        same_company_rule="owner-2027-01-02",
+        writer_tasks=[*writers, {"task": "kd-rebind-review-1", "run_nonce": "nonce-other"}],
+    )
+    rebind_for_extra = json.loads(json.dumps(record))
+    rebind_for_extra["review"]["receipt_sha256"] = json_sha(receipt_with_extra)
+    with pytest.raises(ValueError, match="rebind_reviewer_not_independent"):
+        acceptance_guard.validate_rebind(rebind_for_extra, before, after, receipt_with_extra)
