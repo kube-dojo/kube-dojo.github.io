@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 import { isStatusPage } from '../src/scripts/public-status.ts';
+import { checkBuiltPageNotices } from './page-notice-e2e.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
@@ -51,3 +52,5 @@ for (const [page, links] of [
   const breadcrumb = main.match(/<nav class="kd-bc"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? '';
   assert.deepEqual([...breadcrumb.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href), links, `${page}: wrong breadcrumb links`);
 }
+
+checkBuiltPageNotices(`${root}dist`);
