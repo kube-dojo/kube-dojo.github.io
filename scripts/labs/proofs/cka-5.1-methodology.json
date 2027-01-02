@@ -125,7 +125,7 @@
         "PASS: Task 3 verified"
       ],
       "verify": [
-        "set -eo pipefail\nif out=$(source ./chk2.sh 2>&1); then exit 1; fi\nif grep -F 'PASS: Task 2 verified' <<< \"$out\"; then exit 1; fi\nif out=$(source ./chk1.sh 2>&1); then exit 1; fi\nif grep -F 'PASS: Task 1 verified' <<< \"$out\"; then exit 1; fi"
+        "set -eo pipefail\nnew_pod=$(lab get pods -l app=broken-app --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')\n[[ -n $new_pod ]]\nif out=$(POD_NAME=\"$new_pod\" source ./chk2.sh 2>&1); then exit 1; fi\nif grep -F 'PASS: Task 2 verified' <<< \"$out\"; then exit 1; fi\nif out=$(source ./chk1.sh 2>&1); then exit 1; fi\nif grep -F 'PASS: Task 1 verified' <<< \"$out\"; then exit 1; fi"
       ]
     },
     {
