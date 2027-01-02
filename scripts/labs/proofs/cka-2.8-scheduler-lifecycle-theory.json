@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md",
-  "page_sha256": "8a8eff4d895cbbf7ff53c016c15a7f268eecb6874627b1b88014bc7cf60710da",
+  "page_sha256": "d9948df7a779c80744bdf907d7669dc3c0fbe33f73f5cac52689a3c9c2988796",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -224,7 +224,7 @@
       "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
       "line": 1412,
       "lang": "bash",
-      "sha256": "219151286ad375232797459e58e5ab44d07870b02a3c015b842b458199c453d3",
+      "sha256": "3a6da5cc80af01c61185a3b93c68dc85b1c8b01ad1b34e7b92ebaec50c36c6d4",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -241,7 +241,7 @@
     {
       "n": 17,
       "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1447,
+      "line": 1446,
       "lang": "bash",
       "sha256": "fd8f6d976b2a912645c029f13f45c8a32c2fa362887e604c387e20f77d2b8625",
       "statements": 1,
@@ -253,7 +253,7 @@
     {
       "n": 18,
       "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1509,
+      "line": 1508,
       "lang": "bash",
       "sha256": "f57fb8cc79138ba4fa60a03eac517ff7c1077d140fbd7d1b80d68445199cf4c5",
       "statements": 1,
@@ -265,7 +265,7 @@
     {
       "n": 19,
       "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1521,
+      "line": 1520,
       "lang": "bash",
       "sha256": "92cf9939aa0e5a8ab3826a7a25abb1b27c5127c1c495c175ba9e4cba2e84db73",
       "statements": 1,
@@ -281,7 +281,7 @@
     {
       "n": 20,
       "heading": "Extra CKA Drills",
-      "line": 1540,
+      "line": 1539,
       "lang": "bash",
       "sha256": "af8be83b4a6819711ffaf402b8526250cd38f355cda99651f4254216f5d21d5e",
       "statements": 1,
@@ -297,7 +297,7 @@
     {
       "n": 21,
       "heading": "Extra CKA Drills",
-      "line": 1555,
+      "line": 1554,
       "lang": "bash",
       "sha256": "228d99bf7a03f2ad94d1432bc82a9f983e9e5e07886090f6f40f7beb8fe762b5",
       "statements": 1,
@@ -312,7 +312,7 @@
     {
       "n": 22,
       "heading": "Extra CKA Drills",
-      "line": 1576,
+      "line": 1575,
       "lang": "bash",
       "sha256": "4aa0ee635e75dbb3f0a78255686ad91d554760cfca91ecf310bbc3e4c70d654b",
       "statements": 1,
@@ -325,7 +325,7 @@
     {
       "n": 23,
       "heading": "Extra CKA Drills",
-      "line": 1584,
+      "line": 1583,
       "lang": "bash",
       "sha256": "a8cf78b8c031ae45f62cca7596c4c3756c227e69eacde1e07044f31d10478597",
       "statements": 1,
@@ -337,7 +337,7 @@
     {
       "n": 24,
       "heading": "Extra CKA Drills",
-      "line": 1612,
+      "line": 1611,
       "lang": "bash",
       "sha256": "f4971d76ec6800c3b333dccc8740fef7e5e1ed1905ed75aa9202f179759914cf",
       "statements": 1,
@@ -350,7 +350,7 @@
     {
       "n": 25,
       "heading": "Extra CKA Drills",
-      "line": 1633,
+      "line": 1632,
       "lang": "bash",
       "sha256": "724c68484c340768d05959e4d0eeebd9844695aa457238d54c6bbea397ab4870",
       "statements": 1,
@@ -363,7 +363,7 @@
     {
       "n": 26,
       "heading": "Cleanup",
-      "line": 1645,
+      "line": 1644,
       "lang": "bash",
       "sha256": "709c2909add6956f90ceefcecf7884f947c36466be962526066fc7420ca5ca30",
       "statements": 2,

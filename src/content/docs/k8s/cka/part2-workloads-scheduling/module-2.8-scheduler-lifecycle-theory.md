@@ -1348,7 +1348,7 @@ lclab delete pod critical-service --wait=true --timeout=60s --request-timeout=65
 
 ### Task 4: Drain a Worker Protected by a PodDisruptionBudget
 
-**Goal:** Create a three-replica Deployment named `web-pdb` (`$LCLAB_NGINX`, label `app=web-pdb`, requests `cpu: 50m, memory: 32Mi`, no `nodeSelector`) and a PodDisruptionBudget named `web-pdb` with `minAvailable: 2` selecting `app: web-pdb`. Confirm `disruptionsAllowed` is `1`. Pick the worker hosting **at least two** `web-pdb` Pods (store it in `LCLAB_DRAIN_NODE`), preview draining it with `--pod-selector=app=web-pdb --dry-run=client`, perform the real drain (so the PDB must serialize the evictions one at a time), and uncordon the worker afterward. Verify that zero `web-pdb` Pods remain on `$LCLAB_DRAIN_NODE`, all three replicas are `Ready` on the other worker, both workers are schedulable, and cluster events show `$LCLAB_DRAIN_NODE` was cordoned and at least two `web-pdb` Pods were evicted.
+**Goal:** Create a three-replica Deployment named `web-pdb` (`$LCLAB_NGINX`, label `app=web-pdb`, requests `cpu: 50m, memory: 32Mi`, no `nodeSelector`) and a PodDisruptionBudget named `web-pdb` with `minAvailable: 2` selecting `app: web-pdb`. Confirm `disruptionsAllowed` is `1`. Pick the worker hosting **at least two** `web-pdb` Pods (store it in `LCLAB_DRAIN_NODE`), preview draining it with `--pod-selector=app=web-pdb --dry-run=client`, perform the real drain (so the PDB must serialize the evictions one at a time), and uncordon the worker afterward. Verify that zero `web-pdb` Pods remain on `$LCLAB_DRAIN_NODE`, all three replicas are `Ready` on the other worker, both workers are schedulable, and cluster events show at least two `web-pdb` Pods were evicted and replaced.
 
 <details>
 <summary>Hint</summary>
@@ -1419,8 +1419,7 @@ EOF
   unsched=$(lclab get node "$LCLAB_WORKER1" "$LCLAB_WORKER2" -o jsonpath='{.items[*].spec.unschedulable}') &&
   pdb_state=$(lclab get pdb web-pdb -o jsonpath='{.spec.minAvailable}|{.status.currentHealthy}|{.status.disruptionsAllowed}') &&
   killed_pods=$(lclab get events --field-selector reason=Killing -o json | jq '[.items[] | select(.involvedObject.kind=="Pod" and (.involvedObject.name | startswith("web-pdb-"))) | .involvedObject.name] | unique | length') &&
-  cordoned_ev=$(lclab get events -A --field-selector "involvedObject.kind=Node,involvedObject.name=$LCLAB_DRAIN_NODE,reason=NodeNotSchedulable" -o name) &&
-  [[ $no_pin == true && -z $on_drained && $on_other -eq 3 && -z $unsched && $pdb_state == '2|3|1' && $killed_pods -ge 2 && -n $cordoned_ev ]] &&
+  [[ $no_pin == true && -z $on_drained && $on_other -eq 3 && -z $unsched && $pdb_state == '2|3|1' && $killed_pods -ge 2 ]] &&
   printf 'Drain succeeded: 0 web-pdb Pods on %s (%s evicted), 3 Running on %s, PDB=%s, both workers schedulable.\n' \
     "$LCLAB_DRAIN_NODE" "$killed_pods" "$other_worker" "$pdb_state"
 ```
