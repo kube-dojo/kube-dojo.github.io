@@ -362,7 +362,7 @@ kubectl describe job JOB_NAME -n NAMESPACE
 
 Controllers separate single-pod churn from a workload-wide failure. If one pod crashed while the ReplicaSet already brought a healthy replacement to `Ready`, the workload is recovering. If the Deployment reports `ProgressDeadlineExceeded`, the desired revision is not converging.
 
-> **Pause and predict:** Suppose a ClusterIP Service named `checkout` exists in a namespace, DNS resolves its name to its ClusterIP, and backend pods show `Running`, yet requests hang and `kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=checkout` shows `<unset>` under `ENDPOINTS`. Why is that empty EndpointSlice stronger evidence than checking CoreDNS logs?
+> **Pause and predict:** Suppose a ClusterIP Service named `checkout` exists in a namespace, DNS resolves its name to its ClusterIP, and backend pods show `Running`, yet requests hang and `kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` (general syntax) shows `<unset>` under `ENDPOINTS`. Why is that empty EndpointSlice stronger evidence than checking CoreDNS logs?
 
 <details>
 <summary>Answer</summary>
@@ -1048,12 +1048,12 @@ Inspect the Service's EndpointSlices with `kubectl describe endpointslices -n NA
 
 ### Q3: The Pod That Never Had Logs
 
-A pod stays `Pending` for several minutes, and `kubectl logs POD_NAME -n NAMESPACE` returns an error. Why are logs the wrong first check, and what command should you run?
+A pod stays `Pending` for several minutes, and `kubectl logs POD_NAME -n NAMESPACE` prints nothing (or returns a waiting-to-start error if already scheduled to a node). Why are logs the wrong first check, and what command should you run?
 
 <details>
 <summary>Answer</summary>
 
-A `Pending` pod may not have been scheduled or may not have started any container process, so there are no container logs to read. Run `kubectl describe pod POD_NAME -n NAMESPACE` (general syntax) and inspect the Events section for `FailedScheduling`, resource requests, taints, node affinity, quotas, or unbound PVCs.
+A `Pending` pod has not started a container process yet. When `spec.nodeName` is still empty (unscheduled), `kube-apiserver` returns an empty log location so `kubectl logs` exits `0` with blank output (verified in `v1.37.0` `pkg/registry/core/pod/strategy.go`); when scheduled and stuck in `ContainerCreating`, `kubectl logs` returns a waiting-to-start error. In either case, container logs cannot explain why the pod is `Pending`. Run `kubectl describe pod POD_NAME -n NAMESPACE` (general syntax) and inspect the Events section for `FailedScheduling`, resource requests, taints, node affinity, quotas, volume mounts, or unbound PVCs.
 
 </details>
 
@@ -1350,7 +1350,7 @@ lab describe pod "$POD_NAME"
 )
 ```
 
-Distinguish the two configured startup defects from the symptoms you observe. A missing ConfigMap blocks volume setup before image-pull failure is reported, because the kubelet mounts volumes before starting container image pulls. On Kubernetes 1.37 kind clusters, `describe pod` typically shows `FailedMount` referencing `configmap "nginx-config" not found` while the pod stays in `ContainerCreating`, without emitting `ErrImagePull` or `ImagePullBackOff` yet. <!-- exam-version-literal: example 1.37 --> Identify the image typo (`nginx:latestt`) from the manifest or pod spec; do not invent an image Event. If no `FailedMount` Event has appeared yet, wait a few seconds and rerun the read-only `describe`.
+Distinguish the two configured startup defects from the symptoms you observe. A missing ConfigMap blocks volume setup before image-pull failure is reported, because the kubelet mounts volumes before starting container image pulls. On a Kubernetes 1.37 kind cluster, `describe pod` reports `Warning  FailedMount  ...  kubelet  MountVolume.SetUp failed for volume "config" : configmap "nginx-config" not found` while the pod stays in `ContainerCreating`, with no `ErrImagePull` or `ImagePullBackOff` Event yet. <!-- exam-version-literal: example 1.37 --> Identify the image typo (`nginx:latestt`) from the manifest or pod spec; do not invent an image Event. If no `FailedMount` Event has appeared yet, wait a few seconds and rerun the read-only `describe`.
 
 - [ ] Identified the image typo from the manifest or pod spec, separately recording any observed image Events.
 - [ ] Recorded the observed mount symptom and its relation to the missing `nginx-config`, or noted that the observation is still pending.
@@ -1631,20 +1631,21 @@ lab get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" allocatable cpu="
 
 </details>
 
-**Check:** Confirm `pending-pod` is unscheduled (`Pending`, `PodScheduled=False`, `Reason=Unschedulable`), has a `FailedScheduling` Event, and produces no container logs:
+**Check:** Confirm `pending-pod` is unscheduled (`Pending`, `spec.nodeName` empty, `PodScheduled=False`, `Reason=Unschedulable`), has a `FailedScheduling` Event, and produces empty log output (`kubectl logs` returns empty output with exit `0` when `spec.nodeName` is empty):
 
 ```bash
 (
   [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  state=$(lab get pod pending-pod -o jsonpath='{.status.phase}|{.status.conditions[?(@.type=="PodScheduled")].status}|{.status.conditions[?(@.type=="PodScheduled")].reason}') || { echo 'FAIL: pod pending-pod not found.' >&2; exit 1; }
-  [[ $state == 'Pending|False|Unschedulable' ]] || { echo "FAIL: expected Pending|False|Unschedulable, got '$state'." >&2; exit 1; }
+  state=$(lab get pod pending-pod -o jsonpath='{.spec.nodeName}|{.status.phase}|{.status.conditions[?(@.type=="PodScheduled")].status}|{.status.conditions[?(@.type=="PodScheduled")].reason}') || { echo 'FAIL: pod pending-pod not found.' >&2; exit 1; }
+  [[ $state == '|Pending|False|Unschedulable' ]] || { echo "FAIL: expected empty nodeName and Pending|False|Unschedulable, got '$state'." >&2; exit 1; }
   lab events --for pod/pending-pod | grep -q 'FailedScheduling' || { echo 'FAIL: FailedScheduling event not found for pending-pod.' >&2; exit 1; }
-  if lab logs pending-pod >/dev/null 2>&1; then echo 'FAIL: expected logs to fail for unscheduled pending-pod.' >&2; exit 1; fi
+  logs_out=$(lab logs pending-pod 2>&1) || { echo "FAIL: unexpected error from lab logs pending-pod: $logs_out" >&2; exit 1; }
+  [[ -z $logs_out ]] || { echo "FAIL: expected empty logs for unscheduled pending-pod, got: $logs_out" >&2; exit 1; }
   echo 'PASS: Task 6 verified'
 )
 ```
 
-Connect the observed `FailedScheduling` message (`Insufficient cpu`, `Insufficient memory`) to the node's allocatable resources and propose a repair (adjusting requests or adding capacity) rather than restarting the pod.
+On the single-node kind cluster, `describe pod` reports a `FailedScheduling` Event such as `0/1 nodes are available: 1 Insufficient cpu, 1 Insufficient memory.` while the node allocatable line shows far less capacity (for example `allocatable cpu=4 memory=16367500Ki`). Connect the observed `FailedScheduling` message to the node's allocatable resources and propose a repair (adjusting requests or adding capacity) rather than restarting the pod.
 
 - [ ] Recorded whether the Pod remained unscheduled on this cluster.
 - [ ] Captured the actual `FailedScheduling` message, or documented that the intended failure was not reproduced.
@@ -1776,7 +1777,7 @@ All Kubernetes documentation links below are pinned to Kubernetes 1.37 (`v1-37.d
 - [kubeadm Implementation Details](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) — Control-plane static pods under `/etc/kubernetes/manifests` and host `kubelet` service.
 - [Configure Access to Multiple Clusters](https://v1-37.docs.kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/) — Kubeconfig contexts and namespaces.
 - [Troubleshooting Clusters](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/) — Official node and control-plane troubleshooting guide.
-- [`kubectl describe`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/), [`kubectl logs`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [`kubectl wait`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples), [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and [`kubectl rollout status`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/) — Verified in `v1.37.0` source: `staging/src/k8s.io/kubectl/pkg/describe/describe.go` (Pod `Conditions:` prints `Type` and `Status` only), `pkg/cmd/describe/describe.go` (`--show-events` single vs. multi/prefix), `pkg/polymorphichelpers/logsforobject.go` and `pkg/cmd/util/podcmd/podcmd.go` (default container annotation vs. `spec.containers[0]` fallback and multi-pod Deployment selection), `pkg/cmd/events/events.go` (`eventTime()` ordering), and `pkg/cmd/debug/debug.go` (default `general` profile).
+- [`kubectl describe`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/), [`kubectl logs`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [`kubectl wait`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples), [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and [`kubectl rollout status`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/) — Verified in `v1.37.0` source: `staging/src/k8s.io/kubectl/pkg/describe/describe.go` (Pod `Conditions:` prints `Type` and `Status` only), `pkg/cmd/describe/describe.go` (`--show-events` single vs. multi/prefix), `pkg/polymorphichelpers/logsforobject.go` and `pkg/cmd/util/podcmd/podcmd.go` (default container annotation vs. `spec.containers[0]` fallback and multi-pod Deployment selection), `pkg/registry/core/pod/strategy.go` (`LogLocation` returns empty location with exit `0` when `spec.nodeName` is empty), `pkg/cmd/events/events.go` (`eventTime()` ordering), and `pkg/cmd/debug/debug.go` (default `general` profile).
 - [CHANGELOG-1.33](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.33.md) (`#130098` v1 Endpoints deprecation), [CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) (`#137145`, `#136411`, `#136973`, `#135874`, `#134660`, `#137544`), and [CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) (`#140488`, `#135300`, kubelet log endpoint HTTP method restrictions).
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — Pinned `kindest/node:v1.37.0` digest also recorded in `docs/pins/kubernetes.yaml`.
 
