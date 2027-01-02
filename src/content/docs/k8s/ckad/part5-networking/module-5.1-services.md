@@ -73,20 +73,7 @@ spec:
 
 On clusters configured for **dual-stack** networking (both IPv4 and IPv6), a Service's `.spec.ipFamilyPolicy` controls whether it receives one IP family (`SingleStack`, the default), prefers two families (`PreferDualStack`), or requires both (`RequireDualStack`), while `.spec.ipFamilies` orders `.spec.clusterIPs` (with the first family assigned to the single-address `.spec.clusterIP` field) ([IPv4/IPv6 dual-stack](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dual-stack/)). Lesson advice. Configure clients with the Service DNS name rather than a literal IP address so your application stays portable across single-stack and dual-stack clusters.
 
-You can preview an imperative Service manifest with `--dry-run=client -o yaml` before creating anything ([kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/)). `kubectl expose deployment` copies the Deployment's selector automatically, but **only when the Deployment selector contains `matchLabels` and no `matchExpressions`** ([kubectl expose Synopsis](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/#synopsis)). If a Deployment uses `matchExpressions`, `kubectl expose` refuses to convert it and you must write the Service selector explicitly.
-
-```bash
-# Preview a ClusterIP Service from a Deployment whose selector uses matchLabels only
-kubectl expose deployment DEPLOYMENT_NAME \
-  --name=SERVICE_NAME \
-  --port=80 \
-  --target-port=8080 \
-  --dry-run=client -o yaml
-
-# Call a ClusterIP Service from inside a Pod (replace placeholders)
-curl http://SERVICE_NAME:80
-curl http://SERVICE_NAME.NAMESPACE.svc.cluster.local:80
-```
+You can preview an imperative Service manifest with `--dry-run=client -o yaml` before creating anything ([kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/)). `kubectl expose deployment` copies the Deployment's selector automatically, but **only when the Deployment selector contains `matchLabels` and no `matchExpressions`** ([kubectl expose Synopsis](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/#synopsis)). If a Deployment uses `matchExpressions`, `kubectl expose` refuses to convert it and you must write the Service selector explicitly. From inside a Pod, call `http://SERVICE_NAME:80` (same namespace) or `http://SERVICE_NAME.NAMESPACE.svc.cluster.local:80`.
 
 ### NodePort
 
@@ -109,22 +96,7 @@ spec:
 
 Each node listens on the assigned `nodePort` across its configured `nodePortAddresses` — all local IP addresses by default in `iptables` mode, or only the node's primary IPv4/IPv6 addresses by default in `nftables` mode — even when no matching Pod runs on that node, subject to host firewalls and security groups ([NodePort](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#type-nodeport), [Migrating from iptables to nftables](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#migrating-from-iptables-mode-to-nftables)). With the default `externalTrafficPolicy: Cluster`, a receiving node can forward traffic across the cluster network (the **CNI**, or Container Network Interface plugin) to a ready Pod on another node, applying source **NAT** (Network Address Translation) so the reply returns through the receiving node ([Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/)).
 
-Setting `externalTrafficPolicy: Local` preserves the client's original source IP by forwarding external traffic only to endpoints on the receiving node: ready endpoints first, or local terminating endpoints (Pods shutting down that are still serving) whenever no local endpoint is ready ([Virtual IPs and Service Proxies: external traffic policy](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy), [Traffic to terminating endpoints](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-to-terminating-endpoints), [kube-proxy `topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L96-L123)). In `iptables` and `nftables` modes, when the receiving node has neither and the Service still has a usable endpoint on another node, kube-proxy drops the external packets so clients time out; when the Service has no usable endpoints anywhere in the cluster, kube-proxy rejects the packets instead ([Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/), [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1419-L1442)).
-
-```bash
-# Preview a NodePort Service with an explicit nodePort via --overrides
-kubectl expose deployment DEPLOYMENT_NAME \
-  --name=SERVICE_NAME \
-  --type=NodePort \
-  --port=80 \
-  --target-port=8080 \
-  --override-type=json \
-  --overrides='[{"op":"add","path":"/spec/ports/0/nodePort","value":30080}]' \
-  --dry-run=client -o yaml
-
-# Reach a NodePort from a host or Pod that can route to NODE_IP
-curl http://NODE_IP:NODE_PORT
-```
+Setting `externalTrafficPolicy: Local` preserves the client's original source IP by forwarding external traffic only to endpoints on the receiving node: ready endpoints first, or local terminating endpoints (Pods shutting down that are still serving) whenever no local endpoint is ready ([Virtual IPs and Service Proxies: external traffic policy](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy), [Traffic to terminating endpoints](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-to-terminating-endpoints), [kube-proxy `topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L96-L123)). In `iptables` and `nftables` modes, when the receiving node has neither and the Service still has a usable endpoint on another node, kube-proxy drops the external packets so clients time out; when the Service has no usable endpoints anywhere in the cluster, kube-proxy rejects the packets instead ([Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/), [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1419-L1442)). Reach a NodePort from a host or Pod that can route to the node with `curl http://NODE_IP:NODE_PORT`.
 
 ### LoadBalancer
 
@@ -316,16 +288,14 @@ All creation commands in the first block use `--dry-run=client -o yaml` previews
 ```bash
 # Preview Service manifests from a matchLabels-only Deployment
 kubectl expose deployment DEPLOYMENT_NAME --port=80 --target-port=8080 --dry-run=client -o yaml
-kubectl expose deployment DEPLOYMENT_NAME --type=NodePort --port=80 --dry-run=client -o yaml
+kubectl expose deployment DEPLOYMENT_NAME --type=NodePort --port=80 --override-type=json --overrides='[{"op":"add","path":"/spec/ports/0/nodePort","value":30080}]' --dry-run=client -o yaml
 kubectl expose deployment DEPLOYMENT_NAME --type=LoadBalancer --port=80 --dry-run=client -o yaml
 kubectl expose deployment DEPLOYMENT_NAME --cluster-ip=None --port=80 --dry-run=client -o yaml
 
-# Inspect Services and EndpointSlices (read-only syntax)
+# Inspect Services, EndpointSlices, DNS, and HTTP (read-only syntax)
 kubectl --context=CONTEXT_NAME get svc -n NAMESPACE
 kubectl --context=CONTEXT_NAME describe svc SERVICE_NAME -n NAMESPACE
 kubectl --context=CONTEXT_NAME get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME
-
-# Test DNS and HTTP from an existing client Pod in the same namespace
 kubectl --context=CONTEXT_NAME exec CLIENT_POD -n NAMESPACE -- nslookup SERVICE_NAME.NAMESPACE.svc.cluster.local
 kubectl --context=CONTEXT_NAME exec CLIENT_POD -n NAMESPACE -- wget -qO- --timeout=3 http://SERVICE_NAME:80
 ```
@@ -523,77 +493,56 @@ svclab() {
 svclab_cluster() {
   KUBERC=off command kubectl --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${SVCLAB_DIR:?run Setup first}/cache" --context "kind-${SVCLAB_CLUSTER:?run Setup first}" "$@"
 }
-svclab_check_port() {  # usage: svclab_check_port <service> <type/port/targetPort/protocol>
-  local got; got=$(svclab get svc "$1" -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}')
-  [[ $got == "$2" ]] || { echo "FAIL: $1 expected $2, got $got" >&2; return 1; }
-}
-svclab_check_sel() {  # usage: svclab_check_sel <service> <app label>
-  local got; got=$(svclab get svc "$1" -o jsonpath='{.spec.selector.app}')
-  [[ $got == "$2" ]] || { echo "FAIL: $1 expected selector app=$2, got app=${got:-<empty>}" >&2; return 1; }
-}
-svclab_wait_ready() {  # usage: svclab_wait_ready <service> <ready count> [max attempts]
-  local out rc=none count=none attempt max=${3:-60}
+svclab_check_port() { local g; g=$(svclab get svc "$1" -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}') || return 1; [[ $g == "$2" ]] || { echo "FAIL: $1 expected $2, got $g" >&2; return 1; }; }
+svclab_check_sel() { local g; g=$(svclab get svc "$1" -o jsonpath='{.spec.selector.app}') || return 1; [[ $g == "$2" ]] || { echo "FAIL: $1 expected selector app=$2, got app=${g:-<empty>}" >&2; return 1; }; }
+svclab_wait_ready() {
+  local out rc=none count=none i max=${3:-60}
   svclab get service "$1" -o name >/dev/null || return 1
-  for ((attempt = 1; attempt <= max; attempt++)); do
-    rc=0
-    out=$(svclab get endpointslices -l "kubernetes.io/service-name=$1" \
-      -o jsonpath='{range .items[*]}{"slice="}{.metadata.name}{"\n"}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}') || rc=$?
+  for ((i = 1; i <= max; i++)); do
+    rc=0; out=$(svclab get endpointslices -l "kubernetes.io/service-name=$1" -o jsonpath='{range .items[*]}{"slice="}{.metadata.name}{"\n"}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}') || rc=$?
     if [[ $rc -eq 0 && -n $out ]]; then
       count=$(grep -cx true <<<"$out") || true
       if [[ $count -eq $2 ]]; then echo "PASS: $1 has $2 ready endpoints"; return 0; fi
     fi
-    if (( attempt < max )); then sleep 1; fi
+    if (( i < max )); then sleep 1; fi
   done
   echo "FAIL: $1 did not reach $2 ready endpoints (last kubectl exit $rc, last ready count $count)" >&2; return 1
 }
-svclab_wait_dns() {  # usage: svclab_wait_dns <fqdn> <grep flag> <pattern> [max attempts]
-  local attempt out max=${4:-5}
-  for ((attempt = 1; attempt <= max; attempt++)); do
-    if out=$(svclab exec client -- nslookup "$1" 2>&1) && grep "$2" -- "$3" <<<"$out" >/dev/null; then
-      printf '%s\n' "$out"; return 0
-    fi
-    if (( attempt < max )); then sleep 1; fi
+svclab_wait_dns() {
+  local i out max=${4:-5}
+  for ((i = 1; i <= max; i++)); do
+    if out=$(svclab exec client -- nslookup "$1" 2>&1) && grep "$2" -- "$3" <<<"$out" >/dev/null; then printf '%s\n' "$out"; return 0; fi
+    if (( i < max )); then sleep 1; fi
   done
   printf 'FAIL: DNS %s did not match "%s"; last output:\n%s\n' "$1" "$3" "$out" >&2; return 1
 }
-svclab_wait_http() {  # usage: svclab_wait_http <url> [max attempts]
-  local attempt out max=${2:-10}
-  for ((attempt = 1; attempt <= max; attempt++)); do
-    if out=$(svclab exec client -- wget -qO- --timeout=3 "$1" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then
-      grep -o '<title>Welcome to nginx!</title>' <<<"$out"; return 0
-    fi
-    if (( attempt < max )); then sleep 1; fi
+svclab_wait_http() {
+  local i out max=${2:-10}
+  for ((i = 1; i <= max; i++)); do
+    if out=$(svclab exec client -- wget -qO- --timeout=3 "$1" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then grep -o '<title>Welcome to nginx!</title>' <<<"$out"; return 0; fi
+    if (( i < max )); then sleep 1; fi
   done
   printf 'FAIL: %s did not return nginx page; last output:\n%s\n' "$1" "$out" >&2; return 1
 }
-svclab_must_fail() {  # usage: svclab_must_fail '<expected substring>' <command...>
+svclab_must_fail() {
   local out
   if out=$("${@:2}" 2>&1); then printf 'UNEXPECTED: command succeeded:\n%s\n' "$out" >&2; return 1
   elif [[ $out != *"$1"* ]]; then printf 'UNEXPECTED: command failed without "%s":\n%s\n' "$1" "$out" >&2; return 1
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-svclab_reset_setup() {  # usage: svclab_reset_setup [--keep-cluster]
+svclab_reset_setup() {
   local clusters daemon recorded extra keep=false
   [[ ${1:-} == --keep-cluster && $# -eq 1 ]] && keep=true || [[ $# -eq 0 ]] || { echo 'Usage: svclab_reset_setup [--keep-cluster]' >&2; return 1; }
   [[ ${SVCLAB_CREATED:-} != true ]] || { echo "Cluster '${SVCLAB_CLUSTER:-unknown}' was already created; run the Cleanup block below before retrying Setup." >&2; return 1; }
-  [[ ${SVCLAB_DIR:-} =~ ^/tmp/ckad-svc\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR &&
-    ${SVCLAB_CLUSTER:-} == "ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]] || {
-    echo 'No failed Setup directory recorded in this shell; nothing removed.' >&2; return 1
-  }
-  recorded=$(<"${SVCLAB_DIR:?run Setup first}/docker-id") && [[ -n $recorded && $recorded == "${SVCLAB_DOCKER_ID:-}" ]] || {
-    echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1
-  }
+  [[ ${SVCLAB_DIR:-} =~ ^/tmp/ckad-svc\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR && ${SVCLAB_CLUSTER:-} == "ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]] || { echo 'No failed Setup directory recorded in this shell; nothing removed.' >&2; return 1; }
+  recorded=$(<"${SVCLAB_DIR:?run Setup first}/docker-id") && [[ -n $recorded && $recorded == "${SVCLAB_DOCKER_ID:-}" ]] || { echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1; }
   if [[ $keep == false ]]; then
     daemon=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ $daemon == "$recorded" ]] || { echo "Docker is not answering from the daemon Setup used ($recorded); nothing removed." >&2; return 1; }
     clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list kind clusters; kept $SVCLAB_DIR." >&2; return 1; }
-    ! grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters" || {
-      echo "Cluster $SVCLAB_CLUSTER exists. If it already existed before Setup, run: svclab_reset_setup --keep-cluster; if Setup created it, set SVCLAB_CREATED=true and run the Cleanup block." >&2; return 1
-    }
+    ! grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters" || { echo "Cluster $SVCLAB_CLUSTER exists. If it already existed before Setup, run: svclab_reset_setup --keep-cluster; if Setup created it, set SVCLAB_CREATED=true and run the Cleanup block." >&2; return 1; }
   fi
-  extra=$(find "${SVCLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name kubeconfig ! -name cache -print -quit) && [[ -z $extra ]] || {
-    echo "$SVCLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and retry." >&2; return 1
-  }
+  extra=$(find "${SVCLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name kubeconfig ! -name cache -print -quit) && [[ -z $extra ]] || { echo "$SVCLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and retry." >&2; return 1; }
   rm -rf -- "${SVCLAB_DIR:?run Setup first}/cache" &&
     rm -f -- "${SVCLAB_DIR:?run Setup first}/kubeconfig" "${SVCLAB_DIR:?run Setup first}/docker-id" &&
     rmdir -- "${SVCLAB_DIR:?run Setup first}" || { printf '%s\n' "${recorded:?}" > "${SVCLAB_DIR:?run Setup first}/docker-id"; return 1; }
@@ -610,25 +559,20 @@ elif ! command -v kind >/dev/null 2>&1; then
 elif ! docker info >/dev/null 2>&1; then
   echo 'This lab needs a running Docker daemon; start it first.' >&2; false
 elif ! SVCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SVCLAB_DOCKER_ID ]]; then
-  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
-  unset SVCLAB_DOCKER_ID; false
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2; unset SVCLAB_DOCKER_ID; false
 else
   SVCLAB_TMP=$(mktemp -d /tmp/ckad-svc.XXXXXXXX) &&
     { : "${SVCLAB_TMP:?run Setup first}" && printf '%s\n' "$SVCLAB_DOCKER_ID" > "$SVCLAB_TMP/docker-id" || { rm -f -- "${SVCLAB_TMP:?run Setup first}/docker-id"; rmdir -- "${SVCLAB_TMP:?run Setup first}"; unset SVCLAB_TMP; false; }; } &&
     SVCLAB_DIR=$SVCLAB_TMP && unset SVCLAB_TMP &&
     SVCLAB_CLUSTER=ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf 'SVCLAB_DIR=%s\nSVCLAB_CLUSTER=%s\nSVCLAB_DOCKER_ID=%s\n' "$SVCLAB_DIR" "$SVCLAB_CLUSTER" "$SVCLAB_DOCKER_ID" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SVCLAB_CLUSTER:?run Setup first}" \
-      --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" \
-      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    SVCLAB_CREATED=true &&
-    SVCLAB_NODE=$SVCLAB_CLUSTER-control-plane &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SVCLAB_CLUSTER:?run Setup first}" --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    SVCLAB_CREATED=true && SVCLAB_NODE=$SVCLAB_CLUSTER-control-plane &&
     svclab_cluster wait --for=condition=Ready "node/$SVCLAB_NODE" --timeout=180s &&
     svclab_cluster -n kube-system rollout status deployment/coredns --timeout=120s &&
     svclab_cluster create namespace ckad-svc-lab &&
     svclab_cluster -n ckad-svc-lab wait --for=create serviceaccount/default --timeout=30s &&
-    svclab_cluster version &&
-    SVCLAB_CLUSTER_READY=true
+    svclab_cluster version && SVCLAB_CLUSTER_READY=true
 fi
 ```
 
@@ -689,14 +633,7 @@ Expected: `deployment.apps/web created`, `pod/client created`, `deployment "web"
 
 ### Part 1: ClusterIP Service and DNS
 
-**Goal**: Expose `deployment/web` as a ClusterIP Service named `web` on Service port `80` forwarding to the container's named port `http`, then verify its EndpointSlice, DNS name in `ckad-svc-lab`, and HTTP response.
-
-<details>
-<summary>Hint for Part 1</summary>
-
-Use `svclab expose deployment web --port=80 --target-port=http`, wait for 3 ready endpoints with `svclab_wait_ready web 3`, and resolve `web.ckad-svc-lab.svc.cluster.local` from `pod/client`.
-
-</details>
+**Goal**: Expose `deployment/web` as a ClusterIP Service named `web` on Service port `80` forwarding to the container's named port `http`, then verify its EndpointSlice, DNS name `web.ckad-svc-lab.svc.cluster.local`, and HTTP response.
 
 <details>
 <summary>Solution for Part 1</summary>
@@ -715,12 +652,11 @@ Use `svclab expose deployment web --port=80 --target-port=http`, wait for 3 read
 
 </details>
 
-**Check Part 1** (run this block after your attempt; it exits non-zero if `web` is missing, wrong type/port/targetPort/protocol, missing ready endpoints, or fails DNS/HTTP):
+**Check Part 1**:
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_port web ClusterIP/80/http/TCP
   vip=$(svclab get svc web -o jsonpath='{.spec.clusterIP}')
   svclab_wait_ready web 3 5 >/dev/null
@@ -732,14 +668,7 @@ Use `svclab expose deployment web --port=80 --target-port=http`, wait for 3 read
 
 ### Part 2: NodePort Service
 
-**Goal**: Create a NodePort Service named `web-np` exposing `deployment/web` on Service port `80` and `targetPort: http`, read the node IP and assigned NodePort (`30000-32767`), and reach nginx through `http://<node-ip>:<nodePort>` from `pod/client`.
-
-<details>
-<summary>Hint for Part 2</summary>
-
-Use `svclab expose deployment web --name=web-np --type=NodePort --port=80 --target-port=http`. Read the node IP from `svclab_cluster get node "$SVCLAB_NODE"` and the assigned port from `.spec.ports[0].nodePort`.
-
-</details>
+**Goal**: Create a NodePort Service named `web-np` exposing `deployment/web` on port `80` -> `http`, read the node `InternalIP` (`$SVCLAB_NODE`) and assigned NodePort (`30000-32767`), and reach nginx via `http://<node-ip>:<nodePort>` from `pod/client`.
 
 <details>
 <summary>Solution for Part 2</summary>
@@ -758,12 +687,11 @@ Use `svclab expose deployment web --name=web-np --type=NodePort --port=80 --targ
 
 </details>
 
-**Check Part 2** (verifies `web-np` is a TCP NodePort Service on port `80` -> `http` with a NodePort in `30000-32767`, 3 ready endpoints, and serves nginx via the node IP):
+**Check Part 2**:
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_port web-np NodePort/80/http/TCP
   np=$(svclab get svc web-np -o jsonpath='{.spec.ports[0].nodePort}')
   [[ $np -ge 30000 && $np -le 32767 ]] || { echo "FAIL: nodePort $np outside 30000-32767" >&2; exit 1; }
@@ -776,14 +704,7 @@ Use `svclab expose deployment web --name=web-np --type=NodePort --port=80 --targ
 
 ### Part 3: Debug No Endpoints
 
-**Goal**: First create a broken Service named `broken-svc` with selector `app: wrong-label` and verify it has 0 ready endpoints and refuses connections. Then patch its selector to `app: web` and verify it serves traffic from all 3 Pods.
-
-<details>
-<summary>Hint for Part 3</summary>
-
-Apply `broken-svc` with `selector: {app: wrong-label}`, run **Check Part 3a** to confirm 0 ready endpoints and `Connection refused`, then run `svclab patch svc broken-svc -p '{"spec":{"selector":{"app":"web"}}}'` and run **Check Part 3b**.
-
-</details>
+**Goal**: First create a broken Service named `broken-svc` with selector `app: wrong-label` and run **Check Part 3a** to confirm 0 ready endpoints and `Connection refused`. Then patch its selector to `app: web` and run **Check Part 3b** to confirm traffic from all 3 Pods.
 
 <details>
 <summary>Solution for Part 3 (Step 1: create and observe broken Service)</summary>
@@ -811,12 +732,11 @@ EOF
 
 </details>
 
-**Check Part 3a** (run before patching; verifies `broken-svc` has the mismatched selector, 0 ready endpoints, and refuses connections):
+**Check Part 3a** (before patching):
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_sel broken-svc wrong-label
   svclab_wait_ready broken-svc 0 5 >/dev/null
   svclab_must_fail "Connection refused" svclab exec client -- wget -qO- --timeout=3 http://broken-svc:80 >/dev/null
@@ -838,12 +758,11 @@ EOF
 
 </details>
 
-**Check Part 3b** (fails if `broken-svc` still has the wrong selector, fewer than 3 ready endpoints, or fails HTTP):
+**Check Part 3b** (after patching):
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_sel broken-svc web
   svclab_wait_ready broken-svc 3 5 >/dev/null
   svclab_wait_http http://broken-svc:80 5 >/dev/null
@@ -853,18 +772,11 @@ EOF
 
 ### Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer
 
-**Goal**: Create four Services targeting `web`:
-1. `web-multi`: multi-port TCP (`http` on 80 -> `http`, `metrics` on 9090 -> `9090`) with `sessionAffinity: ClientIP` and `timeoutSeconds: 10800`.
+**Goal**: Create four Services targeting `web`, run **Check Part 4a** while `web-lb` is `<pending>`, then delete `web-lb` in Step 2:
+1. `web-multi`: multi-port TCP (`http` 80 -> `http`, `metrics` 9090 -> `9090`) with `sessionAffinity: ClientIP` (`timeoutSeconds: 10800`).
 2. `web-headless`: headless Service (`clusterIP: None`) returning all 3 Pod IPs in DNS.
-3. `web-alias`: `ExternalName` aliasing `web.ckad-svc-lab.svc.cluster.local` (using an in-cluster target keeps this lab independent of internet DNS).
-4. `web-lb`: `LoadBalancer` Service — observe that `EXTERNAL-IP` stays `<pending>` in kind (no cloud controller) and run **Check Part 4a**, then delete `web-lb` and run **Check Part 4b**.
-
-<details>
-<summary>Hint for Part 4</summary>
-
-Apply `web-multi`, `web-headless`, and `web-alias` with YAML, expose `web-lb` with `--type=LoadBalancer`, run **Check Part 4a** while `web-lb` is `<pending>`, then delete `web-lb` and run **Check Part 4b**.
-
-</details>
+3. `web-alias`: `ExternalName` aliasing `web.ckad-svc-lab.svc.cluster.local` (in-cluster target avoids internet DNS).
+4. `web-lb`: `LoadBalancer` Service (`80 -> http`) — observe `<pending>` in kind, then remove it.
 
 <details>
 <summary>Solution for Part 4 (Step 1: create all four Services and observe pending LoadBalancer)</summary>
@@ -925,12 +837,11 @@ EOF
 
 </details>
 
-**Check Part 4a** (run before deleting `web-lb`; verifies `web-multi` TCP ports and `ClientIP` timeout, 3 ready endpoints, headless DNS returning all 3 Pod IPs, ExternalName CNAME + HTTP, and `web-lb` pending):
+**Check Part 4a** (before deleting `web-lb`):
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   aff=$(svclab get svc web-multi -o jsonpath='{.spec.sessionAffinity}/{.spec.sessionAffinityConfig.clientIP.timeoutSeconds}')
   [[ $aff == "ClientIP/10800" ]] || { echo "FAIL: web-multi affinity mismatch: $aff" >&2; exit 1; }
   mports=$(svclab get svc web-multi -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
@@ -952,7 +863,7 @@ EOF
 )
 ```
 
-Delete the pending `web-lb` Service and confirm it is gone (**Step 2 / Check Part 4b**):
+Delete the pending `web-lb` Service and confirm removal (**Step 2 / Check Part 4b**):
 
 ```bash
 (
@@ -965,18 +876,11 @@ Delete the pending `web-lb` Service and confirm it is gone (**Step 2 / Check Par
 
 ### Practice Drills
 
-Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash session. Each drill runs inside Setup's isolated cluster, has a read-only check that fails if the state is wrong, and cleans up its own objects in a separate step afterward.
+Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash session. Each drill has a read-only check that fails if the state is wrong; clean up Drills 1–5 together after Drill 5 passes.
 
 ### Drill 1: Create ClusterIP Service (Target: 1 minute)
 
-**Goal**: Create Deployment `drill1` (`nginx:1.30`), expose it as TCP ClusterIP Service `drill1` on port `80` -> `80`, and wait for 1 ready endpoint.
-
-<details>
-<summary>Hint for Drill 1</summary>
-
-Use `svclab create deployment drill1 --image=nginx:1.30`, `svclab rollout status deployment/drill1 --timeout=120s`, and `svclab expose deployment drill1 --port=80`.
-
-</details>
+**Goal**: Create Deployment `drill1` (`nginx:1.30`), expose it as TCP ClusterIP Service `drill1` (`80 -> 80`), and wait for 1 ready endpoint.
 
 <details>
 <summary>Solution for Drill 1</summary>
@@ -998,29 +902,15 @@ Use `svclab create deployment drill1 --image=nginx:1.30`, `svclab rollout status
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_port drill1 ClusterIP/80/80/TCP
   svclab_wait_ready drill1 1 5 >/dev/null
   echo "PASS: Drill 1 verified"
 )
 ```
 
-Clean up Drill 1 after the check passes:
-
-```bash
-svclab delete deployment/drill1 svc/drill1
-```
-
 ### Drill 2: Create NodePort Service (Target: 2 minutes)
 
-**Goal**: Create Deployment `drill2` (`nginx:1.30`), expose it as a TCP NodePort Service `drill2` on port `80` -> `80`, and print the assigned NodePort.
-
-<details>
-<summary>Hint for Drill 2</summary>
-
-Use `svclab expose deployment drill2 --type=NodePort --port=80 --target-port=80` after the Deployment rolls out.
-
-</details>
+**Goal**: Create Deployment `drill2` (`nginx:1.30`), expose it as TCP NodePort Service `drill2` (`80 -> 80`), and print the assigned NodePort.
 
 <details>
 <summary>Solution for Drill 2</summary>
@@ -1043,7 +933,6 @@ Use `svclab expose deployment drill2 --type=NodePort --port=80 --target-port=80`
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_port drill2 NodePort/80/80/TCP
   np=$(svclab get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}')
   [[ $np -ge 30000 && $np -le 32767 ]] || { echo "FAIL: nodePort $np outside 30000-32767" >&2; exit 1; }
@@ -1052,22 +941,9 @@ Use `svclab expose deployment drill2 --type=NodePort --port=80 --target-port=80`
 )
 ```
 
-Clean up Drill 2 after the check passes:
-
-```bash
-svclab delete deployment/drill2 svc/drill2
-```
-
 ### Drill 3: Test DNS Resolution (Target: 2 minutes)
 
-**Goal**: Create Deployment `drill3` (`nginx:1.30`), expose it as TCP ClusterIP Service `drill3` (`80 -> 80`), and verify DNS resolution of `drill3.ckad-svc-lab.svc.cluster.local` from `pod/client`.
-
-<details>
-<summary>Hint for Drill 3</summary>
-
-Query `drill3.ckad-svc-lab.svc.cluster.local` with `svclab exec client -- nslookup ...` and compare the address with `svclab get svc drill3 -o jsonpath='{.spec.clusterIP}'`.
-
-</details>
+**Goal**: Create Deployment `drill3` (`nginx:1.30`), expose it as TCP ClusterIP Service `drill3` (`80 -> 80`), and verify `nslookup drill3.ckad-svc-lab.svc.cluster.local` from `pod/client`.
 
 <details>
 <summary>Solution for Drill 3</summary>
@@ -1090,7 +966,6 @@ Query `drill3.ckad-svc-lab.svc.cluster.local` with `svclab exec client -- nslook
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_port drill3 ClusterIP/80/80/TCP
   svclab_wait_ready drill3 1 5 >/dev/null
   vip=$(svclab get svc drill3 -o jsonpath='{.spec.clusterIP}')
@@ -1099,22 +974,9 @@ Query `drill3.ckad-svc-lab.svc.cluster.local` with `svclab exec client -- nslook
 )
 ```
 
-Clean up Drill 3 after the check passes:
-
-```bash
-svclab delete deployment/drill3 svc/drill3
-```
-
 ### Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)
 
-**Goal**: Create a 2-replica `drill4` Deployment (`nginx:1.30`) and a multi-port TCP Service `drill4` exposing named ports `http` (`80 -> 80`) and `metrics` (`9090 -> 9090`), and confirm the EndpointSlice publishes both ports once the Pods are Ready. Notice that nginx listens on port `80` only: EndpointSlices list every port declared on the Service even when no process listens on `9090`.
-
-<details>
-<summary>Hint for Drill 4</summary>
-
-Apply both the Service and Deployment, wait for `svclab rollout status deployment/drill4 --timeout=120s` and `svclab_wait_ready drill4 2`, then inspect `svclab get endpointslices -l kubernetes.io/service-name=drill4`.
-
-</details>
+**Goal**: Create a 2-replica `drill4` Deployment (`nginx:1.30`) and multi-port TCP Service `drill4` (`http` `80 -> 80`, `metrics` `9090 -> 9090`), and confirm the EndpointSlice publishes both ports once Ready (nginx listens on `80` only; EndpointSlices list every declared Service port).
 
 <details>
 <summary>Solution for Drill 4</summary>
@@ -1170,7 +1032,6 @@ EOF
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svc_ports=$(svclab get svc drill4 -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
   [[ $svc_ports == "http:80:80:TCP,metrics:9090:9090:TCP" ]] || { echo "FAIL: expected Service ports http:80:80:TCP,metrics:9090:9090:TCP, got $svc_ports" >&2; exit 1; }
   svclab_wait_ready drill4 2 5 >/dev/null
@@ -1180,22 +1041,9 @@ EOF
 )
 ```
 
-Clean up Drill 4 after the check passes:
-
-```bash
-svclab delete deployment/drill4 svc/drill4
-```
-
 ### Drill 5: Debug Service Connectivity (Target: 3 minutes)
 
-**Goal**: Create Deployment `drill5` (`nginx:1.30`) and a broken Service `drill5` with selector `app: wrong`, verify it has 0 ready endpoints (**Check Drill 5a**), compare Pod labels and the Service selector, then patch the selector to `app: drill5` and verify ready endpoints and HTTP connectivity (**Check Drill 5b**).
-
-<details>
-<summary>Hint for Drill 5</summary>
-
-Create `deployment/drill5` and the broken `svc/drill5`, run **Check Drill 5a** to confirm 0 ready endpoints, inspect `svclab get pods -l app=drill5 --show-labels` and `svclab describe svc drill5`, then patch `.spec.selector.app` to `drill5` and run **Check Drill 5b**.
-
-</details>
+**Goal**: Create Deployment `drill5` (`nginx:1.30`) and broken Service `drill5` (`app: wrong`), verify 0 ready endpoints (**Check Drill 5a**), compare Pod labels and Service selector, then patch to `app: drill5` and verify HTTP (**Check Drill 5b**).
 
 <details>
 <summary>Solution for Drill 5 (Step 1: create and observe broken Service)</summary>
@@ -1225,12 +1073,11 @@ EOF
 
 </details>
 
-**Check Drill 5a** (run before patching; verifies `deployment/drill5` is Ready while `svc/drill5` has the mismatched selector and 0 ready endpoints):
+**Check Drill 5a** (before patching):
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   [[ $(svclab get deploy drill5 -o jsonpath='{.status.readyReplicas}') == 1 ]] || { echo "FAIL: deployment/drill5 not ready" >&2; exit 1; }
   svclab_check_sel drill5 wrong
   svclab_wait_ready drill5 0 5 >/dev/null
@@ -1252,12 +1099,11 @@ EOF
 
 </details>
 
-**Check Drill 5b**:
+**Check Drill 5b** (after patching):
 
 ```bash
 (
   set -eu
-  : "${SVCLAB_READY:?finish Setup first}"
   svclab_check_sel drill5 drill5
   svclab_wait_ready drill5 1 5 >/dev/null
   svclab_wait_http http://drill5:80 5 >/dev/null
@@ -1265,22 +1111,15 @@ EOF
 )
 ```
 
-Clean up Drill 5 after the check passes:
+Clean up Drills 1–5 after all five checks pass:
 
 ```bash
-svclab delete deployment/drill5 svc/drill5
+svclab delete deployment/drill1 svc/drill1 deployment/drill2 svc/drill2 deployment/drill3 svc/drill3 deployment/drill4 svc/drill4 deployment/drill5 svc/drill5
 ```
 
 ### Drill 6: Cross-Namespace Service Access (Target: 3 minutes)
 
-**Goal**: Create two fresh namespaces (`<run>-server` and `<run>-client`) inside Setup's isolated kind cluster, expose `drill6-app` in the server namespace, prove that a short name (`http://drill6-app:80`) fails from the client namespace while `http://drill6-app.<server-namespace>:80` succeeds, and delete only the two namespaces created by this run. Verification is built into the self-contained block below.
-
-<details>
-<summary>Hint for Drill 6</summary>
-
-Use unique names (`drill6-$RANDOM-$RANDOM-server` and `-client`) inside a fresh `bash -eu` process targeting Setup's cluster so `AlreadyExists` stops before touching any existing namespace, wait for the Deployment rollout and ServiceAccount, verify that the short name fails and `http://drill6-app.<server>:80` succeeds with retries, and delete both namespaces only after the check passes.
-
-</details>
+**Goal**: In a fresh `bash -eu` process targeting Setup's cluster, create two randomized namespaces (`<run>-server` and `<run>-client`) so `AlreadyExists` stops before touching any existing namespace, expose `drill6-app` in `<run>-server`, prove short name `http://drill6-app:80` fails from `<run>-client` while `http://drill6-app.<run>-server:80` succeeds, and delete only those two namespaces. Verification is built into the block below.
 
 <details>
 <summary>Solution and Check for Drill 6</summary>
