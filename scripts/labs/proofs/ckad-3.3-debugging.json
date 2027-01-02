@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md",
-  "page_sha256": "38f1700da6a19d587b7e7cf6ee2fed9259144e98764ccf2900aa128b8ad4ae57",
+  "page_sha256": "0430def5283031977f9e68fe7e7c0831525e9ba1e3866d1f30387663f23a1ad7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 379,
+      "line": 361,
       "lang": "bash",
       "sha256": "d75c4c1a61ffc700b63a456a6218c9398b6bc5c0482f4ba62b5056e2da82845e",
       "statements": 4,
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1: Diagnose and fix `Pending` and `ImagePullBackOff` pods",
-      "line": 390,
+      "line": 372,
       "lang": "bash",
       "sha256": "6d1fad747eec4776375948dc80c98a8eb9003ab2d36212503779367ef219ce25",
       "statements": 3,
@@ -50,7 +50,7 @@
     {
       "n": 3,
       "heading": "Task 1: Diagnose and fix `Pending` and `ImagePullBackOff` pods",
-      "line": 418,
+      "line": 400,
       "lang": "bash",
       "sha256": "f3dbae90786f4ac03b1d58f9f0db2348a15d637a0f5ad189af59ddaa602380e5",
       "statements": 6,
@@ -71,7 +71,7 @@
     {
       "n": 4,
       "heading": "Task 1: Diagnose and fix `Pending` and `ImagePullBackOff` pods",
-      "line": 436,
+      "line": 418,
       "lang": "bash",
       "sha256": "d2d93393b1d9f07466e71d6a770619b120ca06edb47b31a8f571759c140d0255",
       "statements": 2,
@@ -89,7 +89,7 @@
     {
       "n": 5,
       "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
-      "line": 447,
+      "line": 429,
       "lang": "bash",
       "sha256": "68f6542815a67a32afe6c8bdf0b16585d22fb895ece542cac8469ccd1b94fbd3",
       "statements": 1,
@@ -104,10 +104,10 @@
     {
       "n": 6,
       "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
-      "line": 470,
+      "line": 454,
       "lang": "bash",
-      "sha256": "652f1fb10078a4325c03e25235bb15c1f84bc7421deabb872a7a2fb8035d60a3",
-      "statements": 6,
+      "sha256": "f913bb9e252519bce4ae4f27b70565858837cb03e40b044423064523310b8c67",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "FATAL: missing /etc/app/config.yaml",
@@ -124,24 +124,25 @@
     {
       "n": 7,
       "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
-      "line": 491,
+      "line": 476,
       "lang": "bash",
-      "sha256": "473f194f8e2792500787cea9111cc2cd84d104d481c82ca1f4b71c51488c99ba",
-      "statements": 2,
+      "sha256": "8644841b4fef57da2dd6504081057dc68e9d8f98ceb8e5bdd1f1050f0ca27fc8",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "1/1",
         "Running",
-        "Config loaded"
+        "mode=prod",
+        "app-cfg"
       ],
       "verify": [
-        "[[ $(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}:{.status.phase}') == 0:Running ]]"
+        "[[ $(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}:{.status.phase}:{.spec.volumes[0].configMap.name}') == 0:Running:app-cfg ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Inspect with `kubectl exec` and attach an ephemeral `kubectl debug` container",
-      "line": 512,
+      "line": 498,
       "lang": "bash",
       "sha256": "a5b6461c9118d4f138352fe2a9873a6d581327f52edb019a6bbb52ac6f39025c",
       "statements": 4,
@@ -158,7 +159,7 @@
     {
       "n": 9,
       "heading": "Task 3: Inspect with `kubectl exec` and attach an ephemeral `kubectl debug` container",
-      "line": 523,
+      "line": 509,
       "lang": "bash",
       "sha256": "40ea9ce7881f88e21fa08c77f30c419e3163cd1f279e12bbe49abf9e43e7cab3",
       "statements": 2,
@@ -176,7 +177,7 @@
     {
       "n": 10,
       "heading": "Task 4: Fix a Service selector mismatch with `EndpointSlices` and DNS",
-      "line": 534,
+      "line": 520,
       "lang": "bash",
       "sha256": "1df68c026f7fbfab2866883f3c1dda6a37a42ee5135f49e7c7493efad99b53cb",
       "statements": 2,
@@ -193,7 +194,7 @@
     {
       "n": 11,
       "heading": "Task 4: Fix a Service selector mismatch with `EndpointSlices` and DNS",
-      "line": 561,
+      "line": 547,
       "lang": "bash",
       "sha256": "7be859b8be518bb520fc33bca1d6667fe4f4858da27627480af9e08400befa70",
       "statements": 4,
@@ -211,7 +212,7 @@
     {
       "n": 12,
       "heading": "Task 4: Fix a Service selector mismatch with `EndpointSlices` and DNS",
-      "line": 572,
+      "line": 558,
       "lang": "bash",
       "sha256": "e03bf1b050a92894a09c0b594f3790c57c663b9be2d56fe8ec89fa8d0343e8d8",
       "statements": 3,
@@ -228,7 +229,7 @@
     {
       "n": 13,
       "heading": "Task 5: Fix a `Running` but `NotReady` Deployment",
-      "line": 584,
+      "line": 570,
       "lang": "bash",
       "sha256": "f29b61146efc9aee15a1d50189a6453de4640ae29873b2af76be83d56a8e7df6",
       "statements": 1,
@@ -244,7 +245,7 @@
     {
       "n": 14,
       "heading": "Task 5: Fix a `Running` but `NotReady` Deployment",
-      "line": 615,
+      "line": 601,
       "lang": "bash",
       "sha256": "d4054819a4c20cdeefb95b2dfd1b07134e2a316c81c2601d6509204d2ff096c5",
       "statements": 5,
@@ -263,15 +264,16 @@
     {
       "n": 15,
       "heading": "Task 5: Fix a `Running` but `NotReady` Deployment",
-      "line": 627,
+      "line": 613,
       "lang": "bash",
-      "sha256": "9543060023eb3be146acbee24b442008542827aa26e7556d7b764cea1e95086f",
+      "sha256": "cc2ef0f178c6f4f93cc1e9da2725b45c01f8ae61cb845bc787a0a2910dee6f5e",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "1/1",
-        "Running",
-        "web-app-svc"
+        "/",
+        "web-app-svc",
+        "Ready:",
+        "true"
       ],
       "verify": [
         "[[ $(kubectl get deploy web-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}:{.spec.template.spec.containers[0].readinessProbe.httpGet.path}') == '2:2:/' ]]",
@@ -281,7 +283,7 @@
     {
       "n": 16,
       "heading": "Challenge: Triage an unreachable Deployment with two layered faults",
-      "line": 638,
+      "line": 624,
       "lang": "bash",
       "sha256": "ba5722f899e98b2211d36cc628ae10170a0bb00a73a591369be32a674f23e0d7",
       "statements": 1,
@@ -297,15 +299,17 @@
     {
       "n": 17,
       "heading": "Challenge: Triage an unreachable Deployment with two layered faults",
-      "line": 669,
+      "line": 655,
       "lang": "bash",
-      "sha256": "949da10b77d5a8ceed585fc87d57c31415c4b63208ba17c7e4b202d53bf440a8",
+      "sha256": "10fa5219e9bd4aa41b488784efe4f411f6cd3653e73d2118b8de049f5ec41835",
       "statements": 6,
       "run": "required",
       "expect_output": [
         "CreateContainerConfigError",
         "configmap/checkout-cfg created",
         "successfully rolled out",
+        "TargetPort:",
+        "8080/TCP",
         "service/checkout-svc patched"
       ],
       "verify": [
@@ -315,7 +319,7 @@
     {
       "n": 18,
       "heading": "Challenge: Triage an unreachable Deployment with two layered faults",
-      "line": 682,
+      "line": 668,
       "lang": "bash",
       "sha256": "fd4d312dd4af76e8a69cd5873f096f968fc59a6818ad768b077036e972d17240",
       "statements": 2,
@@ -332,7 +336,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 693,
+      "line": 679,
       "lang": "bash",
       "sha256": "80b5d52f977021b19bf8b2cd83faab7e81edf9cd026cd79b3e08d95f0b51ae84",
       "statements": 2,
