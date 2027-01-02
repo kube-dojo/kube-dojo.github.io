@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md",
-  "page_sha256": "da178c784066b1adb3bcae1a5f62c225f87a9c9dafb757500f403d69826cbd1d",
+  "page_sha256": "2c76090b9517725087ddb89c8290215098b17af7f175e32d5ca93411399f8850",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
@@ -27,7 +27,7 @@
         "[[ $QOSLAB_CREATED == true && $QOSLAB_READY == true && -d $QOSLAB_DIR && -d $QOSLAB_DIR/outputs && -f $QOSLAB_DIR/kubeconfig && $(<\"$QOSLAB_DIR/docker-id\") == \"$QOSLAB_DOCKER_ID\" ]]",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$QOSLAB_CLUSTER\" <<<\"$clusters\"",
         "if out=$(qoslab_setup 2>&1); then exit 1; fi; [[ $out == *'already records'* ]]",
-        "(unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; before=$(compgen -G '/tmp/cka-qoslab.*' || true); fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; for t in docker kubectl mktemp awk cut grep sed sort tr; do ln -s \"$(command -v \"$t\")\" \"$fakebin/$t\"; done; PATH=\"$fakebin\"; if out=$(qoslab_setup 2>&1); then exit 1; fi; after=$(compgen -G '/tmp/cka-qoslab.*' || true); [[ $out == *\"Missing required tool 'kind'\"* && -z ${QOSLAB_DIR:-} && $before == \"$after\" ]])",
+        "(unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; before=$(compgen -G '/tmp/cka-qoslab.*' || true); fakebin=$(mktemp -d); trap '/bin/rm -rf -- \"$fakebin\"' EXIT; for t in docker kubectl mktemp awk cut grep sed sort tr; do ln -s \"$(command -v \"$t\")\" \"$fakebin/$t\"; done; PATH=\"$fakebin\"; if out=$(qoslab_setup 2>&1); then exit 1; fi; after=$(compgen -G '/tmp/cka-qoslab.*' || true); [[ $out == *\"Missing required tool 'kind'\"* && -z ${QOSLAB_DIR:-} && $before == \"$after\" ]])",
         "(QOSLAB_READY=false; if out=$(qoslab get pods 2>&1); then exit 1; fi; [[ $out == *'Lab cluster is not ready'* ]])",
         "preview=$(command kubectl create deployment nginx --image=nginx:1.30.8 --dry-run=client -o yaml | command kubectl set resources --local -f - -o yaml -c nginx --requests=cpu=100m,memory=128Mi --limits=cpu=500m,memory=256Mi) && [[ $preview == *'cpu: 100m'* && $preview == *'memory: 128Mi'* && $preview == *'cpu: 500m'* && $preview == *'memory: 256Mi'* ]]"
       ]
@@ -234,7 +234,7 @@
       "heading": "Task 7: Enforce Namespace Policy With LimitRange and ResourceQuota",
       "line": 1281,
       "lang": "bash",
-      "sha256": "58ddd4d7a80b4a91d3998270598190b268e06374e6feb625ccc84fe991eb478e",
+      "sha256": "2ee2f363cde7cfaf721ce7c291ab3ee3296fe92718ce43342e91413900afe3a5",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -249,7 +249,7 @@
       "heading": "Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota",
       "line": 1337,
       "lang": "bash",
-      "sha256": "052304f0ffc0fc73f5d21fc08dc4b09b5313a98a70715e8e3d4e5b0a1361d465",
+      "sha256": "6502a83a24523e7f9ea8371930590fe1d1fdcb7bc1bd3b2e96258966a87cc35e",
       "statements": 1,
       "run": "required"
     },
@@ -258,7 +258,7 @@
       "heading": "Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota",
       "line": 1391,
       "lang": "bash",
-      "sha256": "21b7ff1e6250623e6028df7e43d94ce1f51ec2ceff31abccd07b529f95491d78",
+      "sha256": "5fd69aafe5e111ce93dbd7c02bc396a6403d847f4207ab4a053a289bd0d15d35",
       "statements": 2,
       "run": "required",
       "expect_output": [

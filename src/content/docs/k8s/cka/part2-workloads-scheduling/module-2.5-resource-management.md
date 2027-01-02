@@ -1286,7 +1286,7 @@ qoslab_check_t7() {
   lr_out=$(<"$lr_file") && q_out=$(<"$q_file") || return 1
   def=$(qoslab get pod defaulted -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.spec.containers[0].resources.limits.cpu}|{.spec.containers[0].resources.limits.memory}|{.status.qosClass}') || return 1
   note=$(qoslab get pod defaulted -o jsonpath='{.metadata.annotations.kubernetes\.io/limit-ranger}') || return 1
-  used=$(qoslab get resourcequota compute-quota -o "jsonpath={.status.used.pods}|{.status.used['requests.memory']}") || return 1
+  used=$(qoslab get resourcequota compute-quota -o jsonpath='{.status.used.pods}|{.status.used.requests\.memory}') || return 1
   names=$(qoslab get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || return 1
   if [[ $def != 'True|100m|32Mi|200m|64Mi|Burstable' ]]; then
     echo "FAIL: defaulted reads '$def', expected 'True|100m|32Mi|200m|64Mi|Burstable'." >&2
@@ -1321,12 +1321,12 @@ Expect `PASS: LimitRanger defaulted pod defaulted, recorded the annotation, and 
 1. Create ResourceQuota `pod-count-quota` tracking both `pods: "2"` (non-terminal pods) and `count/pods: "2"` (all stored Pod objects), and wait for its `status.hard.pods` to equal `2`.
 2. Create pod `pod-level-guaranteed` with **no** container-level `resources` block, setting pod-level `spec.resources` with matching `requests` and `limits` (`cpu: 100m, memory: 64Mi`), and wait for it to be Ready.
 3. Run a one-shot pod `done-once` (`restartPolicy: Never`, `command: ['true']`) and wait until its phase becomes `Succeeded`.
-4. Confirm that `pod-level-guaranteed` has `status.qosClass == Guaranteed`, and that `pod-count-quota` reports `used.pods == 1` (non-terminal only) while `used['count/pods'] == 2` (all stored pods).
+4. Confirm that `pod-level-guaranteed` has `status.qosClass == Guaranteed`, and that `pod-count-quota` reports `used.pods == 1` (non-terminal only) while `used.count/pods == 2` (all stored pods).
 
 <details>
 <summary>Hint</summary>
 
-Set `QOSLAB_NS=podlevel-lab` per command so `qoslab` targets `podlevel-lab` without touching `qos-lab`. Create the namespace and wait for `serviceaccount/default` first, then create the quota and pods. Wait for `done-once` to reach `Succeeded` with `QOSLAB_NS=podlevel-lab qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s`, and wait for `pod-count-quota` to reflect `used.pods=1` and `used['count/pods']=2`.
+Set `QOSLAB_NS=podlevel-lab` per command so `qoslab` targets `podlevel-lab` without touching `qos-lab`. Create the namespace and wait for `serviceaccount/default` first, then create the quota and pods. Wait for `done-once` to reach `Succeeded` with `QOSLAB_NS=podlevel-lab qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s`, and wait for `pod-count-quota` to reflect `used.pods=1` and `used.count/pods=2`.
 
 </details>
 
@@ -1380,7 +1380,7 @@ EOF
   QOSLAB_NS=podlevel-lab qoslab wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s &&
   QOSLAB_NS=podlevel-lab qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s &&
   QOSLAB_NS=podlevel-lab qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.used.pods}'=1 --timeout=60s &&
-  QOSLAB_NS=podlevel-lab qoslab wait resourcequota/pod-count-quota --for="jsonpath={.status.used['count/pods']}"=2 --timeout=60s
+  QOSLAB_NS=podlevel-lab qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.used.count/pods}'=2 --timeout=60s
 ```
 
 </details>
@@ -1393,7 +1393,7 @@ qoslab_check_t8() {
   ns="${QOSLAB_NS:-podlevel-lab}"
   pl=$(QOSLAB_NS=$ns qoslab get pod pod-level-guaranteed -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.status.qosClass}|{.spec.resources.requests.cpu}|{.spec.resources.requests.memory}|{.spec.resources.limits.cpu}|{.spec.resources.limits.memory}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.limits.memory}') || return 1
   done_phase=$(QOSLAB_NS=$ns qoslab get pod done-once -o jsonpath='{.status.phase}') || return 1
-  q_used=$(QOSLAB_NS=$ns qoslab get resourcequota pod-count-quota -o "jsonpath={.status.used.pods}|{.status.used['count/pods']}") || return 1
+  q_used=$(QOSLAB_NS=$ns qoslab get resourcequota pod-count-quota -o jsonpath='{.status.used.pods}|{.status.used.count/pods}') || return 1
   if [[ $pl != 'True|Guaranteed|100m|64Mi|100m|64Mi||' ]]; then
     echo "FAIL: pod-level-guaranteed reads '$pl', expected 'True|Guaranteed|100m|64Mi|100m|64Mi||'." >&2
     return 1
