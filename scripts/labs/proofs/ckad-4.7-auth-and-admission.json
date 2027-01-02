@@ -1,0 +1,338 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
+  "page_sha256": "7a83fb5012b2d2b0114519099a3034f21a0ddf33348d834fa439b70e079b177e",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 540,
+      "lang": "bash",
+      "sha256": "d64dec4d586ab3cca6812f209f8d5c2db31c029a327a929910924fd81989f457",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "clusters=$(kind get clusters 2>/dev/null || true) && ! grep -qx 'kubedojo-ckad47' <<<\"$clusters\" && [[ ! -e $HOME/kubedojo-ckad47.yaml ]]"
+      ],
+      "expect_output": [
+        "kubedojo-ckad47-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ ${KUBECONFIG:-} == \"$HOME/kubedojo-ckad47.yaml\" && -f $KUBECONFIG ]]",
+        "kubectl wait --for=condition=Ready nodes --all --timeout=60s",
+        "kubectl version | grep -Fq 'Server Version: v1.37.0'",
+        "out=$(kubectl auth whoami) && grep -Fq 'kubernetes-admin' <<<\"$out\" && grep -Fq 'kubeadm:cluster-admins' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Build Least-Privilege App RBAC and Verify with `whoami` and `can-i`",
+      "line": 565,
+      "lang": "bash",
+      "sha256": "4991e75c0eb1eb0754daa3327f8747745234a25a221158f594ceb427227f2fd0",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get namespace auth-lab >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "namespace/auth-lab created",
+        "serviceaccount/app-reader created",
+        "role.rbac.authorization.k8s.io/config-and-pod-reader created",
+        "rolebinding.rbac.authorization.k8s.io/app-reader-binding created"
+      ],
+      "verify": [
+        "kubectl wait --for=create serviceaccount/default -n auth-lab --timeout=60s",
+        "rules=$(kubectl get role config-and-pod-reader -n auth-lab -o jsonpath='{.rules}') && [[ $rules == '[{\"apiGroups\":[\"\"],\"resources\":[\"pods\",\"configmaps\"],\"verbs\":[\"get\",\"list\",\"watch\"]},{\"apiGroups\":[\"\"],\"resources\":[\"pods/log\"],\"verbs\":[\"get\"]}]' ]]",
+        "rb=$(kubectl get rolebinding app-reader-binding -n auth-lab -o jsonpath='{.roleRef.kind}/{.roleRef.name}|{.subjects}') && [[ $rb == 'Role/config-and-pod-reader|[{\"kind\":\"ServiceAccount\",\"name\":\"app-reader\",\"namespace\":\"auth-lab\"}]' ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Build Least-Privilege App RBAC and Verify with `whoami` and `can-i`",
+      "line": 589,
+      "lang": "bash",
+      "sha256": "ae9f2e4043c9068b49a3f742011337c74ff98892386b743a0d56b74149c1a252",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "no"
+          ]
+        }
+      ],
+      "expect_output": [
+        "system:serviceaccount:auth-lab:app-reader",
+        "system:serviceaccounts:auth-lab",
+        "configmaps",
+        "pods/log",
+        "[get list watch]",
+        "[get]",
+        "yes"
+      ],
+      "verify": [
+        "for q in '-n auth-lab get pods' '-n auth-lab list pods' '-n auth-lab watch pods' '-n auth-lab get configmaps' '-n auth-lab list configmaps' '-n auth-lab watch configmaps' '-n auth-lab get pods --subresource=log'; do res=$(kubectl auth can-i --as=system:serviceaccount:auth-lab:app-reader $q) && [[ $res == yes ]]; done",
+        "for q in '-n auth-lab list pods --subresource=log' '-n auth-lab watch pods --subresource=log' '-n auth-lab create pods --subresource=exec' '-n auth-lab create pods' '-n auth-lab update configmaps' '-n auth-lab get secrets' '-n auth-lab delete pods' '-n default list pods'; do rc=0; res=$(kubectl auth can-i --as=system:serviceaccount:auth-lab:app-reader $q) || rc=$?; [[ $rc -ne 0 && $res == no ]]; done",
+        "out=$(kubectl auth whoami --as=app-reader) && ! grep -Fq 'system:serviceaccounts:auth-lab' <<<\"$out\" && rc=0 && { res=$(kubectl auth can-i get pods --subresource=log --as=app-reader -n auth-lab) || rc=$?; } && [[ $rc -ne 0 && $res == no ]]",
+        "set -e\ntrap 'kubectl delete namespace auth-lab-nm1 --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nkubectl create namespace auth-lab-nm1 >/dev/null\nkubectl apply -f - <<'EOF' >/dev/null\napiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: app-reader\n  namespace: auth-lab-nm1\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: Role\nmetadata:\n  name: config-and-pod-reader\n  namespace: auth-lab-nm1\nrules:\n- apiGroups: [\"\"]\n  resources: [\"pods\"]\n  verbs: [\"get\", \"list\"]\n- apiGroups: [\"\"]\n  resources: [\"configmaps\"]\n  verbs: [\"get\", \"list\", \"watch\", \"update\"]\n- apiGroups: [\"\"]\n  resources: [\"pods/log\"]\n  verbs: [\"get\", \"list\"]\n---\napiVersion: rbac.authorization.k8s.io/v1\nkind: RoleBinding\nmetadata:\n  name: app-reader-binding\n  namespace: auth-lab-nm1\nsubjects:\n- kind: ServiceAccount\n  name: app-reader\n  namespace: auth-lab-nm1\nroleRef:\n  apiGroup: rbac.authorization.k8s.io\n  kind: Role\n  name: config-and-pod-reader\nEOF\nrc=0; res=$(kubectl auth can-i watch pods --as=system:serviceaccount:auth-lab-nm1:app-reader -n auth-lab-nm1) || rc=$?; [[ $rc -ne 0 && $res == no ]]\n[[ $(kubectl auth can-i update configmaps --as=system:serviceaccount:auth-lab-nm1:app-reader -n auth-lab-nm1) == yes ]]\n[[ $(kubectl auth can-i list pods --subresource=log --as=system:serviceaccount:auth-lab-nm1:app-reader -n auth-lab-nm1) == yes ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Test `roleRef` Immutability",
+      "line": 614,
+      "lang": "bash",
+      "sha256": "b534a4348d491d018a61bdc918f3af646cebe0a7302af5685c4f1e58c1831779",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get clusterrole deploy-viewer >/dev/null 2>&1",
+        "set -e\ntrap 'kubectl delete clusterrolebinding deploy-viewer-too-wide --ignore-not-found >/dev/null 2>&1; kubectl delete clusterrole deploy-viewer --ignore-not-found >/dev/null 2>&1' EXIT\nkubectl create clusterrole deploy-viewer --verb=get,list --resource=deployments.apps >/dev/null\nkubectl create clusterrolebinding deploy-viewer-too-wide --clusterrole=deploy-viewer --serviceaccount=auth-lab:app-reader >/dev/null\n[[ $(kubectl auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default) == yes ]]"
+      ],
+      "expect_output": [
+        "clusterrole.rbac.authorization.k8s.io/deploy-viewer created",
+        "rolebinding.rbac.authorization.k8s.io/deploy-viewer-auth-lab created"
+      ],
+      "verify": [
+        "rules=$(kubectl get clusterrole deploy-viewer -o jsonpath='{.rules}') && [[ $rules == '[{\"apiGroups\":[\"apps\"],\"resources\":[\"deployments\"],\"verbs\":[\"get\",\"list\"]}]' ]]",
+        "rb=$(kubectl get rolebinding deploy-viewer-auth-lab -n auth-lab -o jsonpath='{.roleRef.kind}/{.roleRef.name}|{.subjects}') && [[ $rb == 'ClusterRole/deploy-viewer|[{\"kind\":\"ServiceAccount\",\"name\":\"app-reader\",\"namespace\":\"auth-lab\"}]' ]]",
+        "crbs=$(kubectl get clusterrolebinding -o jsonpath='{range .items[?(@.roleRef.name==\"deploy-viewer\")]}{.metadata.name}{end}') && [[ -z $crbs ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Test `roleRef` Immutability",
+      "line": 623,
+      "lang": "bash",
+      "sha256": "4b90f1375375dbf9d3274a61e488096b09197d56a61416f9a7d963ef648cbc88",
+      "statements": 5,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "no"
+          ]
+        },
+        {
+          "statement": 5,
+          "output": [
+            "field is immutable"
+          ]
+        }
+      ],
+      "expect_output": [
+        "ClusterRole/deploy-viewer",
+        "deployments.apps",
+        "[get list]",
+        "yes",
+        "field is immutable"
+      ],
+      "verify": [
+        "for q in '-n auth-lab get deployments.apps' '-n auth-lab list deployments.apps'; do [[ $(kubectl auth can-i --as=system:serviceaccount:auth-lab:app-reader $q) == yes ]]; done",
+        "for q in '-n auth-lab patch deployments.apps' '-n auth-lab delete deployments.apps' '-n default list deployments.apps'; do rc=0; res=$(kubectl auth can-i --as=system:serviceaccount:auth-lab:app-reader $q) || rc=$?; [[ $rc -ne 0 && $res == no ]]; done"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Enforce PSA `restricted:v1.37` and Catch a Blocked Deployment",
+      "line": 649,
+      "lang": "bash",
+      "sha256": "27aae0dc486e2cbf5d7c714209a18f036849b08031576d7191cb8ff89e3ba790",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get deploy web-check -n auth-lab >/dev/null 2>&1",
+        "set -e\ntrap 'kubectl delete deploy web-check -n auth-lab --cascade=foreground --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1; kubectl delete pods -l app=web-check -n auth-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1; kubectl label namespace auth-lab pod-security.kubernetes.io/enforce- pod-security.kubernetes.io/enforce-version- pod-security.kubernetes.io/warn- pod-security.kubernetes.io/warn-version- >/dev/null 2>&1' EXIT\nkubectl label --overwrite namespace auth-lab pod-security.kubernetes.io/enforce=baseline pod-security.kubernetes.io/enforce-version=v1.37 pod-security.kubernetes.io/warn=restricted pod-security.kubernetes.io/warn-version=v1.37 >/dev/null\nkubectl apply -f - <<'EOF' >/dev/null\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web-check\n  namespace: auth-lab\nspec:\n  replicas: 1\n  selector:\n    matchLabels: { app: web-check }\n  template:\n    metadata:\n      labels: { app: web-check }\n    spec:\n      serviceAccountName: app-reader\n      terminationGracePeriodSeconds: 5\n      containers:\n      - name: app\n        image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec\n        command: ['sh', '-c', 'sleep 3600']\nEOF\nkubectl rollout status deploy/web-check -n auth-lab --timeout=180s >/dev/null\n[[ $(kubectl get deploy web-check -n auth-lab -o jsonpath='{.status.readyReplicas}') == 1 ]]"
+      ],
+      "expect_output": [
+        "namespace/auth-lab labeled",
+        "deployment.apps/web-check created",
+        "would violate PodSecurity \"restricted:v1.37\""
+      ],
+      "verify": [
+        "deadline=$((SECONDS + 60)); while (( SECONDS < deadline )); do dep_meta=$(kubectl get deploy web-check -n auth-lab -o jsonpath='{.metadata.uid}|{.spec.replicas}|{.metadata.generation}|{.status.observedGeneration}|{.metadata.annotations.deployment\\.kubernetes\\.io/revision}' 2>/dev/null || true); IFS='|' read -r uid spec gen obs rev <<<\"$dep_meta\"; if [[ -n $uid && $spec == 1 && -n $gen && $gen == \"$obs\" && -n $rev ]]; then rs_line=$(kubectl get rs -l app=web-check -n auth-lab -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.uid}|{.metadata.annotations.deployment\\.kubernetes\\.io/revision}|{.metadata.ownerReferences[?(@.controller==true)].uid}|{.spec.replicas}|{.status.replicas}{\"\\n\"}{end}' 2>/dev/null | grep \"|${rev}|${uid}|\" || true); IFS='|' read -r rs_name rs_uid _ _ rs_des rs_cur <<<\"$rs_line\"; if [[ -n $rs_uid && $rs_des == 1 && ${rs_cur:-0} == 0 ]]; then ev=$(kubectl get events -n auth-lab --field-selector \"involvedObject.uid=${rs_uid},reason=FailedCreate\" -o jsonpath='{range .items[*]}{.message}{\"\\n\"}{end}' 2>/dev/null || true); if grep -Fq 'violates PodSecurity \"restricted:v1.37\"' <<<\"$ev\"; then exit 0; fi; fi; fi; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Enforce PSA `restricted:v1.37` and Catch a Blocked Deployment",
+      "line": 682,
+      "lang": "bash",
+      "sha256": "7cda99f6b95db2e56a4aac19c453746667cc64776317153e5c52b907a10f7dd7",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "pod-security.kubernetes.io/enforce=restricted",
+        "pod-security.kubernetes.io/enforce-version=v1.37",
+        "pod-security.kubernetes.io/warn=restricted",
+        "pod-security.kubernetes.io/warn-version=v1.37",
+        "web-check",
+        "0/1",
+        "FailedCreate",
+        "violates PodSecurity \"restricted:v1.37\""
+      ],
+      "verify": [
+        "! grep -q '^pod/web-check' \"$__lp_out/b7s2.stdout\"",
+        "dep_meta=$(kubectl get deploy web-check -n auth-lab -o jsonpath='{.metadata.uid}|{.spec.replicas}|{.metadata.generation}|{.status.observedGeneration}|{.metadata.annotations.deployment\\.kubernetes\\.io/revision}') && IFS='|' read -r uid spec gen obs rev <<<\"$dep_meta\" && [[ -n $uid && $spec == 1 && -n $gen && $gen == \"$obs\" && -n $rev ]] && rs_line=$(kubectl get rs -l app=web-check -n auth-lab -o jsonpath='{range .items[*]}{.metadata.name}|{.metadata.uid}|{.metadata.annotations.deployment\\.kubernetes\\.io/revision}|{.metadata.ownerReferences[?(@.controller==true)].uid}|{.spec.replicas}|{.status.replicas}{\"\\n\"}{end}' | grep \"|${rev}|${uid}|\") && IFS='|' read -r rs_name rs_uid _ _ rs_des rs_cur <<<\"$rs_line\" && [[ -n $rs_uid && $rs_des == 1 && ${rs_cur:-0} == 0 ]] && grep -Fq \"$rs_name\" \"$__lp_out/b7s3.stdout\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Harden the Deployment to Pass `restricted` and Run Non-Root",
+      "line": 706,
+      "lang": "bash",
+      "sha256": "d6d2e53216949fa36412f171d4bc425cf234ab0a301a2bdd3c23e11275e7a4b6",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl exec deploy/web-check -n auth-lab -- id -u >/dev/null 2>&1",
+        "set -e\ntrap 'kubectl delete pod psa-nm-pod -n auth-lab --ignore-not-found >/dev/null 2>&1 || true' EXIT\nrc=0; out=$(kubectl apply --dry-run=server -f - <<'EOF' 2>&1\napiVersion: v1\nkind: Pod\nmetadata:\n  name: psa-nm-pod\n  namespace: auth-lab\nspec:\n  serviceAccountName: app-reader\n  securityContext:\n    runAsUser: 1000\n    seccompProfile: { type: RuntimeDefault }\n  containers:\n  - name: app\n    image: busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\n    securityContext:\n      allowPrivilegeEscalation: false\n      capabilities: { drop: [\"ALL\"] }\nEOF\n) || rc=$?; [[ $rc -ne 0 && $out == *'violates PodSecurity \"restricted:v1.37\"'* ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/web-check configured",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "labels=$(kubectl get ns auth-lab -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/enforce}:{.metadata.labels.pod-security\\.kubernetes\\.io/enforce-version}') && [[ $labels == 'restricted:v1.37' ]]",
+        "spec=$(kubectl get deploy web-check -n auth-lab -o jsonpath='{.status.readyReplicas}/{.spec.replicas}|{.spec.template.spec.serviceAccountName}|{.spec.template.spec.securityContext.runAsNonRoot}|{.spec.template.spec.securityContext.seccompProfile.type}|{.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation}|{.spec.template.spec.containers[0].securityContext.capabilities.drop}|{.spec.template.spec.containers[0].image}') && [[ $spec == '1/1|app-reader|true|RuntimeDefault|false|[\"ALL\"]|busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec' ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Harden the Deployment to Pass `restricted` and Run Non-Root",
+      "line": 741,
+      "lang": "bash",
+      "sha256": "9a531412f476b2d248d2c3f7b9e8590269163a837c8dd1180877e7e851dd746b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "1/1",
+        "Running",
+        "1000"
+      ],
+      "verify": [
+        "uid=$(tr -d '[:space:]' <\"$__lp_out/b9s2.stdout\") && [[ $uid =~ ^[1-9][0-9]*$ ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
+      "line": 764,
+      "lang": "bash",
+      "sha256": "3ff6f474378b6316a36c52eb1060cd228dc8e2a8b0deebdd311ba9a16baf6e3c",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get validatingadmissionpolicy max-three-replicas.example.com >/dev/null 2>&1",
+        "set -e\ntrap 'kubectl delete validatingadmissionpolicybinding max-three-replicas-staging.example.com --ignore-not-found >/dev/null 2>&1; kubectl delete validatingadmissionpolicy max-three-replicas.example.com --ignore-not-found >/dev/null 2>&1; kubectl label namespace auth-lab environment- >/dev/null 2>&1' EXIT\nkubectl label namespace auth-lab environment=staging --overwrite >/dev/null\n# Near-miss 1: validationActions: [Warn] allows 4-replica dry-run\nkubectl apply -f - <<'EOF' >/dev/null\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: max-three-replicas.example.com\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    resourceRules:\n    - apiGroups: [\"apps\"]\n      apiVersions: [\"v1\"]\n      operations: [\"CREATE\", \"UPDATE\"]\n      resources: [\"deployments\"]\n  validations:\n  - expression: \"object.spec.replicas <= 3\"\n    message: \"Deployments in staging may not exceed 3 replicas.\"\n---\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: max-three-replicas-staging.example.com\nspec:\n  policyName: max-three-replicas.example.com\n  validationActions: [Warn]\n  matchResources:\n    namespaceSelector:\n      matchLabels: { environment: staging }\nEOF\ndeadline=$((SECONDS + 60)); until kubectl patch deploy/web-check -n auth-lab --dry-run=server --type=merge -p '{\"spec\":{\"replicas\":4}}' 2>&1 | grep -Fq 'Warning:'; do (( SECONDS < deadline )) || exit 1; sleep 2; done\n# Near-miss 2: off-by-one CEL (< 3) denies 3-replica dry-run\nkubectl apply -f - <<'EOF' >/dev/null\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: max-three-replicas.example.com\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    resourceRules:\n    - apiGroups: [\"apps\"]\n      apiVersions: [\"v1\"]\n      operations: [\"CREATE\", \"UPDATE\"]\n      resources: [\"deployments\"]\n  validations:\n  - expression: \"object.spec.replicas < 3\"\n    message: \"Deployments in staging may not exceed 3 replicas.\"\n---\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: max-three-replicas-staging.example.com\nspec:\n  policyName: max-three-replicas.example.com\n  validationActions: [Deny]\n  matchResources:\n    namespaceSelector:\n      matchLabels: { environment: staging }\nEOF\ndeadline=$((SECONDS + 60)); until ! kubectl patch deploy/web-check -n auth-lab --dry-run=server --type=merge -p '{\"spec\":{\"replicas\":3}}' >/dev/null 2>&1; do (( SECONDS < deadline )) || exit 1; sleep 2; done\n# Near-miss 3: UPDATE only omits CREATE\nkubectl apply -f - <<'EOF' >/dev/null\napiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: max-three-replicas.example.com\nspec:\n  failurePolicy: Fail\n  matchConstraints:\n    resourceRules:\n    - apiGroups: [\"apps\"]\n      apiVersions: [\"v1\"]\n      operations: [\"UPDATE\"]\n      resources: [\"deployments\"]\n  validations:\n  - expression: \"object.spec.replicas <= 3\"\n    message: \"Deployments in staging may not exceed 3 replicas.\"\nEOF\ndeadline=$((SECONDS + 60)); until kubectl patch deploy/web-check -n auth-lab --dry-run=server --type=merge -p '{\"spec\":{\"replicas\":3}}' >/dev/null 2>&1; do (( SECONDS < deadline )) || exit 1; sleep 2; done\nkubectl create deployment dry-check --image=busybox:1.37.0 --replicas=4 -n auth-lab --dry-run=server >/dev/null"
+      ],
+      "expect_output": [
+        "namespace/auth-lab labeled",
+        "validatingadmissionpolicy.admissionregistration.k8s.io/max-three-replicas.example.com created",
+        "validatingadmissionpolicybinding.admissionregistration.k8s.io/max-three-replicas-staging.example.com created"
+      ],
+      "verify": [
+        "expected=\"ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas.\"; deadline=$((SECONDS + 60)); while (( SECONDS < deadline )); do rc=0; out=$(kubectl patch deploy/web-check -n auth-lab --dry-run=server --type=merge -p '{\"spec\":{\"replicas\":4}}' 2>&1) || rc=$?; if (( rc != 0 )) && grep -Fq \"$expected\" <<<\"$out\"; then exit 0; fi; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
+      "line": 800,
+      "lang": "bash",
+      "sha256": "4ce4a45df5a9657e225cf61560d2fa526bc377faf6c0c98d1fdb824a39c8b140",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas."
+          ]
+        }
+      ],
+      "expect_output": [
+        "CREATE",
+        "UPDATE",
+        "deployments",
+        "staging",
+        "Deny",
+        "deployment.apps/web-check patched",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "pol=$(kubectl get validatingadmissionpolicy max-three-replicas.example.com -o jsonpath='{.spec.failurePolicy}|{.spec.matchConstraints.resourceRules[0].operations}|{.spec.matchConstraints.resourceRules[0].resources}|{.spec.validations[0].expression}') && [[ $pol == 'Fail|[\"CREATE\",\"UPDATE\"]|[\"deployments\"]|object.spec.replicas <= 3' ]]",
+        "bnd=$(kubectl get validatingadmissionpolicybinding max-three-replicas-staging.example.com -o jsonpath='{.spec.policyName}|{.spec.validationActions}|{.spec.matchResources.namespaceSelector.matchLabels}') && [[ $bnd == 'max-three-replicas.example.com|[\"Deny\"]|{\"environment\":\"staging\"}' ]]",
+        "kubectl patch deploy/web-check -n auth-lab --dry-run=server --type=merge -p '{\"spec\":{\"replicas\":3}}' >/dev/null",
+        "rc=0; out=$(kubectl create deployment dry-check --image=busybox:1.37.0 --replicas=4 -n auth-lab --dry-run=server 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas.\"* ]]",
+        "kubectl create deployment dry-check --image=busybox:1.37.0 --replicas=4 -n default --dry-run=server >/dev/null",
+        "[[ $(kubectl get deploy web-check -n auth-lab -o jsonpath='{.spec.replicas}/{.status.readyReplicas}') == '2/2' ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge: Close the `deployments/scale` Gap",
+      "line": 825,
+      "lang": "bash",
+      "sha256": "8b9112758c3235bb831e7cc34bcea0a0054116f4ebe2c363a012a20db6d9cbcb",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "kubectl scale deploy/web-check -n auth-lab --replicas=4 --dry-run=server >/dev/null"
+      ],
+      "expect_output": [
+        "validatingadmissionpolicy.admissionregistration.k8s.io/max-three-replicas.example.com patched"
+      ],
+      "verify": [
+        "res=$(kubectl get validatingadmissionpolicy max-three-replicas.example.com -o jsonpath='{.spec.matchConstraints.resourceRules[0].resources}') && [[ $res == '[\"deployments\",\"deployments/scale\"]' ]]",
+        "expected=\"ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas.\"; deadline=$((SECONDS + 60)); while (( SECONDS < deadline )); do rc=0; out=$(kubectl scale deploy/web-check -n auth-lab --replicas=4 --dry-run=server 2>&1) || rc=$?; if (( rc != 0 )) && grep -Fq \"$expected\" <<<\"$out\"; then exit 0; fi; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge: Close the `deployments/scale` Gap",
+      "line": 834,
+      "lang": "bash",
+      "sha256": "824d3bc1e70e609503f87bafc9f5f36df07cb379cfa9970ce98c9b61be53dc5b",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas."
+          ]
+        }
+      ],
+      "expect_output": [
+        "deployment.apps/web-check scaled",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy web-check -n auth-lab -o jsonpath='{.spec.replicas}/{.status.readyReplicas}') == '3/3' ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 848,
+      "lang": "bash",
+      "sha256": "243e7d3d9deee4ae94d06e3514953ddacec471eb115ea59a11907b0a39e7b8bd",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-ckad47\""
+      ],
+      "verify": [
+        "clusters=$(kind get clusters 2>/dev/null || true) && ! grep -qx 'kubedojo-ckad47' <<<\"$clusters\"",
+        "[[ ! -e $HOME/kubedojo-ckad47.yaml ]]"
+      ]
+    }
+  ]
+}
