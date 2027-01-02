@@ -1,58 +1,447 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "7505893878a0fb9b50684308650a37c61f0b7d6a41c712f6faff184107cdb47e",
+  "page_sha256": "94a7cf2259f3aee2027875b92166ed379a58be1c37507179c4b94225bf03b606",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
-    { "n": 1, "heading": "Setup", "line": 517, "lang": "bash",
-      "sha256": "8500b45c7bd8a8abb35f03964bfd4e43429d69098c87ef96b9348e01d8329945", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 2, "heading": "Part 1: ClusterIP Service", "line": 532, "lang": "bash",
-      "sha256": "7ce4d96bcdec88ad9b95949560e9f1d8bd243fe341ad42a4ab1d5430bbe3e5ed", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 3, "heading": "Part 2: NodePort Service", "line": 555, "lang": "bash",
-      "sha256": "b3f8e847448e98332691fe0b5f628b7220d367f52639bf30c46c6b0f0c4f487e", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 4, "heading": "Part 3: Debug No Endpoints", "line": 579, "lang": "bash",
-      "sha256": "38a5fbf01f2d38be142203a2bd3bdf80c119efef6078a1f18dfe4e8578f4d234", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 5, "heading": "Cleanup", "line": 612, "lang": "bash",
-      "sha256": "92ee8a9ea15dde5f3f7f57636ce1cecbd014c2ba16888417fd87f46a15f02358", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 6, "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)", "line": 625, "lang": "bash",
-      "sha256": "f453426e127896315f103a5f970e21a89ef810d1bd4bb290c2cc9c8b874bcffc", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 7, "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)", "line": 635, "lang": "bash",
-      "sha256": "2e3a63cac610c4e635e4ce3b1a2668397f624dd302d34a54788919df02af73e0", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 8, "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)", "line": 648, "lang": "bash",
-      "sha256": "e7fb9d2982ae4c7df980688a4b1f60d928216aad82cf406044c9cdfef68b6f05", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 9, "heading": "Drill 4: Service with Named Port (Target: 2 minutes)", "line": 660, "lang": "bash",
-      "sha256": "68b259d45ca20ce48b2e9ca9a4b1688e55e3161f3ac6a82d34cbe7ea81456cbb", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 10, "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)", "line": 704, "lang": "bash",
-      "sha256": "17b577d690820db40f74e4c980726543bc68d5c6ca34e34e812d2208bbd32f5d", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 11, "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)", "line": 735, "lang": "bash",
-      "sha256": "69d346fa97be894081f9f1158bb55aeacea37111dccd73027b465f182cfa1b93", "statements": 1, "run": "required",
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 563,
+      "lang": "bash",
+      "sha256": "64ec0f73fa5437a341072c3b4d5531a6670230dcd17ccd7608344139065ff388",
+      "statements": 7,
+      "run": "required",
       "preconditions": [
-        "[[ $GITHUB_ACTIONS == true && -n $RUNNER_TEMP && $PWD == \"$RUNNER_TEMP/proof-ckad-5.1-services/cwd\" && -z $KUBECONFIG ]]",
-        "kind create cluster --name ckad-services-proof --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s && [[ $(kubectl config current-context) == kind-ckad-services-proof ]]",
-        "kubectl version | grep -Fx 'Server Version: v1.37.0' && kubectl -n kube-system rollout status deployment/coredns --timeout=120s",
-        "kubectl create ns drill6 && kubectl -n drill6 create configmap sentinel --from-literal=value=keep && kubectl get ns -o custom-columns=NAME:.metadata.name,UID:.metadata.uid > before && kubectl -n drill6 get cm sentinel -o json > original"
+        "[[ -z ${SVCLAB_CREATED:-} && -z ${SVCLAB_DIR:-} ]]"
       ],
       "expect_output": [
-        "deployment \"drill6-app\" successfully rolled out",
+        "SVCLAB_DIR=/tmp/ckad-svc.",
+        "SVCLAB_CLUSTER=ckad-svc-",
+        "deployment \"coredns\" successfully rolled out",
+        "namespace/ckad-svc-lab created",
+        "serviceaccount/default condition met",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $SVCLAB_CREATED == true && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]",
+        "out=$( ( unset SVCLAB_DIR SVCLAB_CLUSTER; source \"$__lp_out/b4s1.sh\" ) 2>&1 ); rc=$?; printf 'guard rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'run the Setup block first'* ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 651,
+      "lang": "bash",
+      "sha256": "fd6bb125a7100d3fa97a6d6fb14ae2e496933a94abb79fb8ddd8557c1a820109",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web created",
+        "pod/client created",
+        "deployment \"web\" successfully rolled out",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "[[ $(svclab get deploy web -o jsonpath='{.status.readyReplicas}') == 3 ]]",
+        "set -euo pipefail\nsvclab expose deployment web --name=preview-svc --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'targetPort: 8080'\nsvclab expose deployment web --name=preview-np --type=NodePort --port=80 --target-port=8080 --override-type=json --overrides='[{\"op\":\"add\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]' --dry-run=client -o yaml | grep -q 'nodePort: 30080'\nsvclab expose deployment web --name=preview-lb --type=LoadBalancer --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'type: LoadBalancer'\nsvclab expose deployment web --name=preview-hl --cluster-ip=None --port=80 --dry-run=client -o yaml | grep -q 'clusterIP: None'\nsvclab create service externalname preview-ext --external-name=database.example.com --dry-run=client -o yaml | grep -q 'externalName: database.example.com'\nsvclab create service clusterip myservice --tcp=80:80 --dry-run=client -o yaml | grep -q 'app: myservice'\nsvclab exec client -- env | grep -q 'KUBERNETES_SERVICE_HOST='\necho 'All theory and quiz preview commands verified against v1.37.0'",
+        "set -euo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md\"\npython3 -I - \"$page\" <<'PY' | svclab apply --dry-run=server -f -\nimport re, sys, pathlib\ntext = pathlib.Path(sys.argv[1]).read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nblocks = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nmanifests = [b for b in blocks if 'apiVersion:' in b]\nassert len(manifests) == 7, f'expected 7 theory YAML manifests, got {len(manifests)}'\nprint('\\n---\\n'.join(manifests))\nPY\necho 'All 7 theory YAML manifests accepted by v1.37.0 API server dry-run'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Part 1: ClusterIP Service and DNS",
+      "line": 705,
+      "lang": "bash",
+      "sha256": "7bd0a31579f9e8257eb11cac9b9a8395342b08181d48102a115d994b3ae5acd8",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b4s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Part 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/web exposed",
+        "PASS: web has 3 ready endpoints",
+        "web.ckad-svc-lab.svc.cluster.local",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Part 1: ClusterIP Service and DNS",
+      "line": 718,
+      "lang": "bash",
+      "sha256": "2faab038c767e1d2ab6f2d9d5eb9f72701b297a83898e140a90a0382e70026ea",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Part 1 verified (web ClusterIP "
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo 'ClusterIP/80/8080'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b4s1.sh\" 2>&1); rc=$?; printf 'wrong-targetPort Part 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected ClusterIP/80/http'* ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Part 2: NodePort Service",
+      "line": 749,
+      "lang": "bash",
+      "sha256": "501d1e632f7c80eb4c1f8073b4d7bb284a63cd372dcc031526ddaa2fb1603617",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Part 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/web-np exposed",
+        "PASS: web-np has 3 ready endpoints",
+        "nodePort=",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Part 2: NodePort Service",
+      "line": 762,
+      "lang": "bash",
+      "sha256": "915bd63ce1fdb3aceb76382d0b33cf87bd733d5e626d54c7fd38327e53ebe489",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Part 2 verified (web-np NodePort "
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.type}'* ]]; then echo 'ClusterIP'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; printf 'wrong-type Part 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected NodePort in 30000-32767'* ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Part 3: Debug No Endpoints",
+      "line": 794,
+      "lang": "bash",
+      "sha256": "1354274037b90206ffa544de6e5f44ea5142b2ed53b8a0e133dfab6f10f46fa4",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Part 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/broken-svc created",
+        "PASS: broken-svc has 0 ready endpoints",
+        "<unset>",
+        "Connection refused",
+        "service/broken-svc patched",
+        "PASS: broken-svc has 3 ready endpoints",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Part 3: Debug No Endpoints",
+      "line": 819,
+      "lang": "bash",
+      "sha256": "a357f9bc276a0e6f68d3c13cf81e38538b5eba366f13577e94ab3afcb12b45ce",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Part 3 verified (broken-svc selector repaired, 3 ready endpoints, HTTP OK)"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.selector.app}'* ]]; then echo 'wrong-label'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'wrong-selector Part 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected selector app=web, got app=wrong-label'* ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
+      "line": 851,
+      "lang": "bash",
+      "sha256": "35ba5eab66df5bc2b2450b651d9e0ae4d01c05cd7db6a838ea242cde35236ce3",
+      "statements": 10,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/web-multi created",
+        "service/web-headless created",
+        "service/web-alias created",
+        "PASS: web-multi has 3 ready endpoints",
+        "PASS: web-headless has 3 ready endpoints",
+        "web-headless.ckad-svc-lab.svc.cluster.local",
+        "web.ckad-svc-lab.svc.cluster.local",
         "<title>Welcome to nginx!</title>",
+        "<pending>",
+        "services \"web-lb\" not found"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
+      "line": 908,
+      "lang": "bash",
+      "sha256": "183e3902f380721c6d038a9c39cfef9dea65e2227d533e2907bd6b4138ed43df",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Part 4 verified (multi-port+ClientIP, headless DNS, ExternalName, LoadBalancer deleted)"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'sessionAffinity'* ]]; then echo 'None//http:80/metrics:9090'; else command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" --namespace ckad-svc-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b10s1.sh\" 2>&1); rc=$?; printf 'wrong-affinity Part 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-multi spec mismatch'* ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
+      "line": 947,
+      "lang": "bash",
+      "sha256": "a0d3ccdc3d64132484b22c715b2f3d593d99a89a54a0fe3ccd42b01e276a2202",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Drill 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/drill1 created",
+        "deployment \"drill1\" successfully rolled out",
+        "service/drill1 exposed",
+        "PASS: drill1 has 1 ready endpoints"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
+      "line": 958,
+      "lang": "bash",
+      "sha256": "622e899e40c89a5434a0243a75539c5544e5b63853beb570a03453b597b967f9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Drill 1 verified"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
+      "line": 973,
+      "lang": "bash",
+      "sha256": "bc3ae3dde21638042b1502c09ee69cd21384bcc59a7ff9ec2127bcdeddf059e4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps \"drill1\" deleted",
+        "service \"drill1\" deleted"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
+      "line": 991,
+      "lang": "bash",
+      "sha256": "17cce19cf41e3a3a64e5adc17e83c32e9a0222aea50b0ca6a04a5a0140ba6460",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Drill 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/drill2 created",
+        "deployment \"drill2\" successfully rolled out",
+        "service/drill2 exposed",
+        "PASS: drill2 has 1 ready endpoints"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
+      "line": 1003,
+      "lang": "bash",
+      "sha256": "6a9e9a05267478a624d958aa67c4740655260d92188bc1082ffb5cf70d152f8e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Drill 2 verified (NodePort "
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
+      "line": 1021,
+      "lang": "bash",
+      "sha256": "b40535de4ba60c72fe05dc56bd357d6e7eefa0b947a618eb00626487657f9fbd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps \"drill2\" deleted",
+        "service \"drill2\" deleted"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
+      "line": 1039,
+      "lang": "bash",
+      "sha256": "f4735d48773a7015991762dd6d7bfc6921e038adb94c0a49fc8a497aeca82ada",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b18s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/drill3 created",
+        "deployment \"drill3\" successfully rolled out",
+        "service/drill3 exposed",
+        "PASS: drill3 has 1 ready endpoints",
+        "drill3.ckad-svc-lab.svc.cluster.local"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
+      "line": 1051,
+      "lang": "bash",
+      "sha256": "b896d9b7055e5d607e5998977662dc269fd6ad8d5f8cf94814f047d78aa4e211",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Drill 3 verified (DNS returned "
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
+      "line": 1064,
+      "lang": "bash",
+      "sha256": "3936c96c44ac82bd605c0a6dc566f5804813b40ef5125ad30eb4111ed0184170",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps \"drill3\" deleted",
+        "service \"drill3\" deleted"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
+      "line": 1082,
+      "lang": "bash",
+      "sha256": "bf28944dfd70c0019cb05a09785cfc976f2c3b21ae7188177ac3719ebcd56711",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Drill 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/drill4 created",
+        "deployment.apps/drill4 created",
+        "deployment \"drill4\" successfully rolled out",
+        "PASS: drill4 has 2 ready endpoints"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
+      "line": 1127,
+      "lang": "bash",
+      "sha256": "fa9ace0ad46e3f507070685f8d0475978347c8bec7bd4ab168fcc3ac830cd837",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Drill 4 verified (EndpointSlice ports http:80,metrics:9090, 2 ready endpoints)"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
+      "line": 1143,
+      "lang": "bash",
+      "sha256": "1a3fd11e425bcf6948c2560beb2581c032535bd98abbf78fbcadbb59e0dcc3f8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps \"drill4\" deleted",
+        "service \"drill4\" deleted"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
+      "line": 1161,
+      "lang": "bash",
+      "sha256": "e9c228b1f88b5289679c13189dca5c04f0594bf2397c1df2067f4c5ffe408b8b",
+      "statements": 9,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b24s1.sh\" 2>&1); rc=$?; printf 'wrong-answer check Drill 5 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/drill5 created",
+        "service/drill5 created",
+        "PASS: drill5 has 0 ready endpoints",
+        "Selector:",
+        "service/drill5 patched",
+        "PASS: drill5 has 1 ready endpoints",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
+      "line": 1188,
+      "lang": "bash",
+      "sha256": "276bc8e89dc1cd19fae25bf1a665199ed3efb256df68c7c448abeef0dcdb72ed",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Drill 5 verified (drill5 repaired and serving HTTP)"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
+      "line": 1204,
+      "lang": "bash",
+      "sha256": "f00b6e73409b0c17faf21e3ef9472e09ea65f9a454fde1436c50209148272762",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps \"drill5\" deleted",
+        "service \"drill5\" deleted"
+      ]
+    },
+    {
+      "n": 26,
+      "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)",
+      "line": 1222,
+      "lang": "bash",
+      "sha256": "e226d7ac735b6e629ecbf101be3ff7d50cd5e01e42ae80a7a5a3c29ea73e786f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Drill 6 verified cross-namespace access to drill6-",
         "-client\" deleted",
         "-server\" deleted"
       ],
       "verify": [
-        "set -eo pipefail; kubectl get ns -o custom-columns=NAME:.metadata.name,UID:.metadata.uid | diff -u before -; kubectl -n drill6 get cm sentinel -o json | diff -u original -; echo 'Clean run preserved all previous namespace UIDs and sentinel'",
-        "set -eo pipefail\nkubectl() {\n  echo \"$*\" >> calls\n  if [[ ${3:-} == create && $4 == namespace && $5 == drill6-*-server && ! -e occupied ]]; then\n    echo \"$5\" > occupied\n    command kubectl create namespace \"$5\" || return 1\n    command kubectl -n \"$5\" create configmap sentinel --from-literal=value=keep || return 1\n    command kubectl get namespace \"$5\" -o jsonpath='{.metadata.uid}' > uid || return 1\n    command kubectl -n \"$5\" get cm sentinel -o json > sentinel || return 1\n  fi\n  command kubectl \"$@\"\n}\nexport -f kubectl\nrc=0\nbash \"$__lp_out/b11s1.sh\" > collision 2>&1 || rc=$?\nunset -f kubectl\ncat calls collision\necho \"collision exit=$rc\"\nns=$(<occupied)\n[[ $rc -ne 0 && $(wc -l < calls) == 2 && $(tail -1 calls) == \"--context kind-ckad-services-proof create namespace $ns\" ]]\ngrep -F \"(AlreadyExists): namespaces \\\"$ns\\\" already exists\" collision\nkubectl get namespace \"$ns\" -o jsonpath='{.metadata.uid}' | diff -u uid -\nkubectl -n \"$ns\" get cm sentinel -o json | diff -u sentinel -\necho \"Preserved $ns UID and sentinel, no calls after collision\"",
-        "kind delete cluster --name ckad-services-proof && clusters=$(kind get clusters) && ! grep -Fxq ckad-services-proof <<< \"$clusters\""
-      ] }
+        "set -eo pipefail\n: > calls\nsvclab_cluster() {\n  echo \"$*\" >> calls\n  if [[ $1 == create && $2 == namespace && $3 == drill6-*-server ]]; then\n    echo \"Error from server (AlreadyExists): namespaces \\\"$3\\\" already exists\" >&2\n    return 1\n  fi\n  command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" \"$@\"\n}\nrc=0\nout=$(source \"$__lp_out/b26s1.sh\" 2>&1) || rc=$?\nprintf 'collision rc=%s\\n%s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $(wc -l < calls) -eq 1 && $out == *'AlreadyExists'* ]]\n! grep -q '^delete ' calls\necho 'Drill 6 stopped immediately on AlreadyExists without deleting any namespace'"
+      ]
+    },
+    {
+      "n": 27,
+      "heading": "Cleanup",
+      "line": 1268,
+      "lang": "bash",
+      "sha256": "193840968bfdf5b05f11a639d5f3d49574396cd225d3abae585d542fbc8d277b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster ckad-svc-"
+      ],
+      "verify": [
+        "[[ -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_CLUSTER+x} && -z ${SVCLAB_DIR+x} ]] && ! declare -F svclab >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^ckad-svc-' <<<\"$clusters\" && ! compgen -G '/tmp/ckad-svc.*' >/dev/null",
+        "out=$(svclab_cleanup 2>&1); rc=$?; printf 'repeat cleanup rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 1 && $out == *'This session did not create a lab cluster; nothing removed.'* ]]"
+      ]
+    }
   ]
 }
