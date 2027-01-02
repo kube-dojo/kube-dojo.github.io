@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
-  "page_sha256": "b92457b923901a5f1479c6d6c46ff2a7a39cb4e458a449aced5f5390781faeee",
+  "page_sha256": "1f5d10349a00371caae450a91bdbdd0adde55add05e71fd34d7917e9abd4d1db",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 477,
+      "line": 470,
       "lang": "bash",
       "sha256": "dd500844ab4f1c6e622f9ce0971c38cd53a83a1690d3feee825f11dec03e0556",
       "statements": 4,
@@ -31,7 +31,7 @@
     {
       "n": 2,
       "heading": "Task 1: Deploy a Baseline Workload and Read Node Health",
-      "line": 508,
+      "line": 501,
       "lang": "bash",
       "sha256": "a258993a3dd46620afca99186741c705f2a0cd84683f34eaafeff9616ef2cfd1",
       "statements": 4,
@@ -49,7 +49,7 @@
     {
       "n": 3,
       "heading": "Task 1: Deploy a Baseline Workload and Read Node Health",
-      "line": 519,
+      "line": 512,
       "lang": "bash",
       "sha256": "6eb72f4c3c2954e0340fc7bb849adeb351966c3b09637e76af5a58c5ad28e66d",
       "statements": 2,
@@ -68,7 +68,7 @@
     {
       "n": 4,
       "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
-      "line": 542,
+      "line": 535,
       "lang": "bash",
       "sha256": "749e48cb00ad10b428445c250cb73b8f6a959eea7f93cbe7af97ca5683bfc4df",
       "statements": 4,
@@ -92,7 +92,7 @@
     {
       "n": 5,
       "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
-      "line": 555,
+      "line": 548,
       "lang": "bash",
       "sha256": "1033bca78706b1d3e42e075fe679daa646f4d28bebdd3588ade23120318cd952",
       "statements": 3,
@@ -115,7 +115,7 @@
     {
       "n": 6,
       "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
-      "line": 577,
+      "line": 570,
       "lang": "bash",
       "sha256": "a784e1f0e289afa267116eb286c5435afcd98452286f0d471d80483ddcbdf896",
       "statements": 2,
@@ -130,7 +130,7 @@
     {
       "n": 7,
       "heading": "Task 2: Stop the kubelet and Watch Heartbeats Expire",
-      "line": 588,
+      "line": 581,
       "lang": "bash",
       "sha256": "abd44f1a53d9d49996b7ad72b747a3d69ddb93870471f84f39cb763a623af94c",
       "statements": 2,
@@ -144,36 +144,38 @@
         "kubedojo-cka54-worker"
       ],
       "verify": [
-        "set -euo pipefail\n[[ -z $(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.taints}') ]]\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\ndiff -u \"$__lp_out/baseline-pods.txt\" - <<<\"$pods\" >/dev/null\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]"
+        "set -euo pipefail\n[[ -z $(kubectl get node kubedojo-cka54-worker -o jsonpath='{.spec.taints}') ]]\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\ndiff -u \"$__lp_out/baseline-pods.txt\" - <<<\"$pods\" >/dev/null\n[[ $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]",
+        "set -euo pipefail\ncids=$(docker exec kubedojo-cka54-worker crictl ps --state running --label io.kubernetes.pod.namespace=default -q | sort)\n[[ $(wc -l <<<\"$cids\") -eq 2 ]]\nprintf '%s\\n' \"$cids\" > \"$__lp_out/baseline-cids.txt\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
-      "line": 611,
+      "line": 604,
       "lang": "bash",
-      "sha256": "3939af9fffdef7725c943d456adc6a54f6779270747da08362a4f6c5d37ce1ae",
-      "statements": 3,
+      "sha256": "31ee160c3149aefa4a763150cd9dc1c3ff5629f7a44561943ad3d1d8e9862dcc",
+      "statements": 4,
       "run": "required",
       "preconditions": [
         "out=$(bash \"$__lp_out/b9s1.sh\" 2>&1); [[ $out == *\"True KubeletReady\"* && $out != *\"container runtime is down\"* ]]"
       ],
       "expect_failures": [
         {
-          "statement": 2,
+          "statement": 3,
           "output": [
             "/run/containerd/containerd.sock"
           ]
         }
       ],
       "expect_output": [
+        "busybox",
         "condition met"
       ]
     },
     {
       "n": 9,
       "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
-      "line": 623,
+      "line": 617,
       "lang": "bash",
       "sha256": "3e4e32da5141ed33c52be540c69aa33fae1a849665d2f9b01de4ea9d4ef0816f",
       "statements": 3,
@@ -196,7 +198,7 @@
     {
       "n": 10,
       "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
-      "line": 645,
+      "line": 639,
       "lang": "bash",
       "sha256": "2c6dd909b1efcac634f3828f96f2924fdda1ed82950e6a24dc8427097aa4650b",
       "statements": 2,
@@ -211,7 +213,7 @@
     {
       "n": 11,
       "heading": "Task 3: Stop the Container Runtime and Contrast the Fingerprint",
-      "line": 656,
+      "line": 650,
       "lang": "bash",
       "sha256": "56efa48c83cffc89a7ea2fc4a485e55c4c15499f502084a8e5ad580ad2d4b15f",
       "statements": 2,
@@ -226,34 +228,33 @@
       ],
       "verify": [
         "[[ $(docker exec kubedojo-cka54-worker systemctl is-active containerd) == active ]]",
-        "[[ $(kubectl get deployment web -o jsonpath='{.status.readyReplicas}') == 2 && $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]"
+        "[[ $(kubectl get deployment web -o jsonpath='{.status.readyReplicas}') == 2 && $(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}') == $'True\\nTrue' ]]",
+        "set -euo pipefail\npods=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d' | sort)\ndiff -u \"$__lp_out/baseline-pods.txt\" - <<<\"$pods\" >/dev/null\ncids=$(docker exec kubedojo-cka54-worker crictl ps --state running --label io.kubernetes.pod.namespace=default -q | sort)\ndiff -u \"$__lp_out/baseline-cids.txt\" - <<<\"$cids\" >/dev/null"
       ]
     },
     {
       "n": 12,
       "heading": "Task 4: Inspect Effective kubelet Config and Host Headroom",
-      "line": 677,
+      "line": 671,
       "lang": "bash",
-      "sha256": "1ff21256accbebf955ab815d6d0a7bc1dcab248f1017dbb586b63e4bbe5cc3fc",
-      "statements": 4,
+      "sha256": "9e68ff2d7903ed8498963022275e6ea0284b33f5ba99391cafc0f4542977ea07",
+      "statements": 5,
       "run": "required",
       "expect_output": [
         "unix:///run/containerd/containerd.sock",
         "\"nodeLeaseDurationSeconds\": 40",
         "Filesystem",
         "Inodes",
-        "pid_max=",
-        "threads-max=",
-        "tasks="
+        "active_tasks="
       ]
     },
     {
       "n": 13,
       "heading": "Task 4: Inspect Effective kubelet Config and Host Headroom",
-      "line": 689,
+      "line": 684,
       "lang": "bash",
-      "sha256": "14a4793751a164d0c813eca01e521f244fbaade609c0018588e4086ef696bbd3",
-      "statements": 2,
+      "sha256": "87355922c625facc6784b0a934e4519f88bd025e012174c08c2d4889f8720951",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "\"imagefs.available\": \"0%\"",
@@ -261,17 +262,22 @@
         "\"nodefs.inodesFree\": \"0%\"",
         "\"mergeDefaultEvictionSettings\": false",
         "\"shutdownGracePeriod\": \"0s\"",
-        "Non-terminated Pods:",
-        "Allocated resources:"
+        "Mounted on",
+        "Avail",
+        "Use%",
+        "IFree",
+        "IUse%",
+        "active_tasks="
       ],
       "verify": [
-        "kubectl get --raw /api/v1/nodes/kubedojo-cka54-worker/proxy/configz | jq -e '\n  .kubeletconfig.containerRuntimeEndpoint == \"unix:///run/containerd/containerd.sock\" and\n  .kubeletconfig.failSwapOn == false and\n  .kubeletconfig.failCgroupV1 == true and\n  .kubeletconfig.mergeDefaultEvictionSettings == false and\n  .kubeletconfig.evictionHard == {\"imagefs.available\":\"0%\",\"nodefs.available\":\"0%\",\"nodefs.inodesFree\":\"0%\"} and\n  (.kubeletconfig.shutdownGracePeriod == \"0s\" or .kubeletconfig.shutdownGracePeriod == null) and\n  (.kubeletconfig.shutdownGracePeriodByPodPriority == null or (.kubeletconfig.shutdownGracePeriodByPodPriority | length) == 0) and\n  .kubeletconfig.nodeLeaseDurationSeconds == 40\n' >/dev/null"
+        "kubectl get --raw /api/v1/nodes/kubedojo-cka54-worker/proxy/configz | jq -e '\n  .kubeletconfig.containerRuntimeEndpoint == \"unix:///run/containerd/containerd.sock\" and\n  .kubeletconfig.failSwapOn == false and\n  .kubeletconfig.failCgroupV1 == true and\n  .kubeletconfig.mergeDefaultEvictionSettings == false and\n  .kubeletconfig.evictionHard == {\"imagefs.available\":\"0%\",\"nodefs.available\":\"0%\",\"nodefs.inodesFree\":\"0%\"} and\n  (.kubeletconfig.shutdownGracePeriod == \"0s\" or .kubeletconfig.shutdownGracePeriod == null) and\n  (.kubeletconfig.shutdownGracePeriodByPodPriority == null or (.kubeletconfig.shutdownGracePeriodByPodPriority | length) == 0) and\n  .kubeletconfig.nodeLeaseDurationSeconds == 40\n' >/dev/null",
+        "set -euo pipefail\nread -r avail_k use_p iavail iuse_p < <(docker exec kubedojo-cka54-worker df --output=avail,pcent,iavail,ipcent /var/lib/containerd | awk 'NR==2{gsub(/%/,\"\"); print $1, $2, $3, $4}')\n(( avail_k > 0 && use_p < 95 && iavail > 0 && iuse_p < 95 ))\npid_max=$(docker exec kubedojo-cka54-worker cat /proc/sys/kernel/pid_max)\nthreads_max=$(docker exec kubedojo-cka54-worker cat /proc/sys/kernel/threads-max)\ntasks=$(docker exec kubedojo-cka54-worker awk '{split($4,a,\"/\"); print a[2]}' /proc/loadavg)\nceiling=$(( pid_max < threads_max ? pid_max : threads_max ))\n(( tasks > 0 && tasks < ceiling ))"
       ]
     },
     {
       "n": 14,
       "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
-      "line": 711,
+      "line": 707,
       "lang": "bash",
       "sha256": "25655571af4451b221463207fd7166a8d09b6eda497956f6945e20a2ecbf95fc",
       "statements": 9,
@@ -294,7 +300,7 @@
     {
       "n": 15,
       "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
-      "line": 727,
+      "line": 723,
       "lang": "bash",
       "sha256": "f5f2dd145b2d89e92dad3902f3be5cfe002f9a3ddc52b9e73f75302b74a2eb53",
       "statements": 2,
@@ -315,15 +321,17 @@
     {
       "n": 16,
       "heading": "Challenge: Clear a Drain Blocked by `emptyDir` and a PodDisruptionBudget",
-      "line": 738,
+      "line": 734,
       "lang": "bash",
-      "sha256": "5eb39052b197aa8c506f64455a88201363e4421554ff967e8bdffc7019699dcb",
-      "statements": 3,
+      "sha256": "f0befe0405cca50386506e1fac85342b9f963097271d88d7ed8aa3ef5be8d1e8",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "deployment.apps/cache created",
         "poddisruptionbudget.policy/cache-pdb created",
-        "successfully rolled out"
+        "successfully rolled out",
+        "cache-",
+        "Running"
       ],
       "verify": [
         "set -euo pipefail\ncpod=$(kubectl get pods -l app=cache -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' | sed '/^$/d')\n[[ -n $cpod && $(wc -l <<<\"$cpod\") -eq 1 ]]\nprintf '%s\\n' \"$cpod\" > \"$__lp_out/cache-baseline-pod.txt\"\ndeadline=$((SECONDS + 30))\nwhile (( SECONDS < deadline )); do\n  state=$(kubectl get pdb cache-pdb -o jsonpath='{.status.currentHealthy}/{.status.disruptionsAllowed}' 2>/dev/null || true)\n  [[ $state == 1/0 ]] && exit 0\n  sleep 1\ndone\necho \"Timed out waiting for cache-pdb status 1/0 (got ${state:-empty})\" >&2; exit 1"
@@ -332,10 +340,10 @@
     {
       "n": 17,
       "heading": "Challenge: Clear a Drain Blocked by `emptyDir` and a PodDisruptionBudget",
-      "line": 777,
+      "line": 774,
       "lang": "bash",
-      "sha256": "faec0fb5a13c15c2a92fb69bb76ba510b9ba3b82468ff46fff2863df466a2cb6",
-      "statements": 7,
+      "sha256": "0f86f8993e7db21e377deed2e635b0aa206d2d6cf3d7efdd32cd2f1e53641d00",
+      "statements": 8,
       "run": "required",
       "expect_failures": [
         {
@@ -356,13 +364,14 @@
         "poddisruptionbudget.policy/cache-pdb patched",
         "drained",
         "uncordoned",
-        "successfully rolled out"
+        "deployment \"cache\" successfully rolled out",
+        "deployment \"web\" successfully rolled out"
       ]
     },
     {
       "n": 18,
       "heading": "Challenge: Clear a Drain Blocked by `emptyDir` and a PodDisruptionBudget",
-      "line": 791,
+      "line": 789,
       "lang": "bash",
       "sha256": "041ff249f8be9c9c444f285d6bef34ca0e50a2b5537e2b58cd4ad1c330e743ed",
       "statements": 2,
@@ -385,7 +394,7 @@
     {
       "n": 19,
       "heading": "Cleanup",
-      "line": 800,
+      "line": 798,
       "lang": "bash",
       "sha256": "72b872b35518b798fc2c3f2496beda9443764aff80d47e1ead0b40450d2733b5",
       "statements": 2,

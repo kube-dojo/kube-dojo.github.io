@@ -32,7 +32,7 @@ lab:
 
 ## Why This Module Matters
 
-Picture a monitoring DaemonSet (a controller that runs one copy of a Pod on every eligible node) that starts leaking memory after a routine rollout. At first only one worker runs low on RAM, but because the agent runs everywhere, the same pattern spreads across the pool. Each worker's **kubelet** (the node agent that runs containers and reports host status) raises `MemoryPressure=True`, the control plane taints the node so new Pods stay away, and the kubelet evicts local Pods to keep Linux alive. Those evicted Pods reschedule onto the remaining healthy workers, pushing their memory up too. The outage starts at the node layer, not inside a single application.
+Picture a monitoring DaemonSet (a controller that runs one copy of a Pod on every eligible node) that starts leaking memory after a routine rollout. At first only one worker runs low on RAM, but because the agent runs everywhere, the same pattern spreads across the pool. Each worker's **kubelet** (the node agent that runs containers and reports host status) raises `MemoryPressure=True`, the control plane taints the node so new Pods stay away, and the kubelet evicts local Pods to keep Linux alive. Controllers replace evicted application Pods on the remaining healthy workers, pushing their memory up too while the leaking DaemonSet stays on every node. The outage starts at the node layer, not inside a single application.
 
 Worker nodes are the machines that actually run your containers. The control plane schedules Pods and stores cluster state, while each worker supplies finite memory, disk space, filesystem **inodes** (metadata slots, one per file or directory), Linux process IDs, network routes, client certificates, and local daemons. The kubelet receives Pod assignments and asks the **container runtime** (such as `containerd` or `CRI-O`) to start and stop containers. When the kubelet stops reporting, the runtime stops answering, or a host resource runs out, workloads suffer until the node is repaired or drained.
 
@@ -45,7 +45,7 @@ The control plane does not log into workers to check their health. Instead, the 
 1. **Lease heartbeat**: every 10 seconds by default, the kubelet renews a lightweight `Lease` object named after the node in the `kube-node-lease` namespace with a 40-second duration (`nodeLeaseDurationSeconds`), independently of full Node status updates ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/), [KubeletConfiguration v1beta1](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)).
 2. **Full Node status**: the kubelet computes `.status` every 10 seconds (`nodeStatusUpdateFrequency`) and posts it to the API server whenever something changes or every 5 minutes (`nodeStatusReportFrequency`, which defaults to `nodeStatusUpdateFrequency` if you set that field explicitly) ([kubelet defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go#L136-L150)).
 
-Inside `kube-controller-manager`, the **node lifecycle controller** watches those heartbeats. If it hears nothing for `--node-monitor-grace-period` (50 seconds by default), it sets the node's conditions to `Unknown` itself ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/), [kube-controller-manager](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)).
+Inside `kube-controller-manager`, the **node lifecycle controller** watches those heartbeats. If it hears nothing for `--node-monitor-grace-period` (50 seconds by default), it sets the node's `Ready` and pressure conditions (`MemoryPressure`, `DiskPressure`, `PIDPressure`) to `Unknown` itself while leaving `NetworkUnavailable` unchanged ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/), [kube-controller-manager](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)).
 
 Because the API server only shows what was reported to it, the control plane's view can lag behind host reality. Containers can keep running on a worker while the API server marks the node `Unknown`, and a host can answer SSH while its kubelet is stopped or failing TLS authentication. Always separate the API server's view (`kubectl get nodes`, `kubectl describe node`) from the host's local view (`systemctl`, `journalctl`, `df`, `free`, `crictl`).
 
@@ -68,7 +68,7 @@ graph TD
 A Node's `.status.conditions` list reports structured health checks ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/)). `Ready` has three distinct states:
 
 - `True` (`KubeletReady`): the kubelet is healthy and posting ready status.
-- `False` (`KubeletNotReady`): the kubelet is alive and reporting a local problem, such as a stopped container runtime, an unready pod network, or an imminent shutdown; read the condition's `message` field to see which one ([kubelet node status setters](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodestatus/setters.go)).
+- `False` (`KubeletNotReady`): the kubelet last reported a local problem, such as a stopped container runtime, an unready pod network, or an imminent shutdown; read the condition's `message` field and Lease freshness ([kubelet node status setters](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodestatus/setters.go)).
 - `Unknown` (`NodeStatusUnknown` or `NodeStatusNeverUpdated`): the node lifecycle controller has not received a heartbeat within 50 seconds, or the kubelet has never posted status for that Node object ([node lifecycle controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go)).
 
 Pressure conditions (`MemoryPressure`, `DiskPressure`, `PIDPressure`) run alongside `Ready` without flipping `Ready` to `False` ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/)). Separately, `NetworkUnavailable=True` is set by some cloud route controllers or network plugins and is absent on many clusters.
@@ -78,7 +78,7 @@ Pressure conditions (`MemoryPressure`, `DiskPressure`, `PIDPressure`) run alongs
 | `STATUS` column | `Ready` condition | What it tells you | Common causes |
 |---|---|---|---|
 | `Ready` | `True` (`KubeletReady`) | The kubelet is posting ready status | Normal operation (still check pressure conditions) |
-| `NotReady` | `False` (`KubeletNotReady`) | The kubelet is alive and reporting a fault; read `message` | Container runtime down, pod network not ready, node shutting down |
+| `NotReady` | `False` (`KubeletNotReady`) | The kubelet last reported a fault; read `message` | Container runtime down, pod network not ready, node shutting down |
 | `NotReady` | `Unknown` (`NodeStatusUnknown`) | No heartbeat within the 50-second grace period | kubelet stopped or crashed, host down, network path to API broken |
 | `NotReady` | `Unknown` (`NodeStatusNeverUpdated`) | Node object exists, kubelet never posted status | Manually created Node or broken initial registration |
 | `Unknown` | absent | No `Ready` condition exists yet | Manually created Node before controller pass |
@@ -105,7 +105,7 @@ kubectl get lease PRACTICE_NODE -n kube-node-lease -o jsonpath='{.spec.renewTime
 <details>
 <summary>Answer</summary>
 
-Usually no. Existing containers keep running while the host and container runtime remain alive, even after the control plane loses heartbeats. The node lifecycle controller marks the node's Pods not ready (so Services stop routing traffic to them) and adds taints so no new Pods land there, while eviction waits for each Pod's toleration window to expire. Meanwhile, `kubectl logs` fails because the API server fetches logs from the kubelet over TCP port `10250` ([Ports and Protocols](https://v1-37.docs.kubernetes.io/docs/reference/networking/ports-and-protocols/)), even though the container log files are still on disk.
+Usually no. Existing containers keep running while the host and container runtime remain alive, even after the control plane loses heartbeats. The node lifecycle controller marks the node's Pods not ready (so Services stop routing traffic to them) and adds taints so no new Pods land there, while eviction waits for each Pod's toleration window to expire. Meanwhile, `kubectl logs` fails if the kubelet has stopped or the API server cannot reach it over TCP port `10250` ([Ports and Protocols](https://v1-37.docs.kubernetes.io/docs/reference/networking/ports-and-protocols/)), even though the container log files are still on disk.
 
 </details>
 
@@ -116,16 +116,11 @@ When a node's `Ready` condition becomes `False` or `Unknown`, the node lifecycle
 - `Ready=False` → `node.kubernetes.io/not-ready` (`NoSchedule` and `NoExecute`)
 - `Ready=Unknown` → `node.kubernetes.io/unreachable` (`NoSchedule` and `NoExecute`)
 
-`NoSchedule` blocks new untolerating Pods; `NoExecute` evicts existing untolerating Pods. By default, the `DefaultTolerationSeconds` admission plugin adds `NoExecute` tolerations for both `not-ready` and `unreachable` with `tolerationSeconds: 300` to ordinary Pods that do not define their own ([Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#defaulttolerationseconds)). Ordinary Pods therefore stay bound for **5 minutes** after `NoExecute` appears, on top of the 50-second grace period—delayed replacement is intentional protection against brief network blips, not a stuck scheduler. DaemonSet Pods receive both tolerations with no time limit, so they are not evicted for node-health taints.
+`NoSchedule` blocks new untolerating Pods; `NoExecute` evicts existing untolerating Pods. By default, the `DefaultTolerationSeconds` admission plugin adds `NoExecute` tolerations for both `not-ready` and `unreachable` with `tolerationSeconds: 300` to ordinary Pods that do not define their own ([Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#defaulttolerationseconds)). Ordinary Pods therefore stay bound for **5 minutes** after the `NoExecute` taint appears (plus the 50-second heartbeat grace period when a node stops reporting)—delayed replacement is intentional protection against brief network blips, not a stuck scheduler. DaemonSet Pods receive both tolerations with no time limit, so they are not evicted for node-health taints.
 
-Since Kubernetes v1.29, a separate `taint-eviction-controller` inside `kube-controller-manager` performs taint-based eviction (its `SeparateTaintEvictionController` feature gate is GA and locked on in 1.37, and retired in 1.38) ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [v1.37 feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), [v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L230)). To disable it, replace any explicit `taint-eviction-controller` entry in `--controllers` with `-taint-eviction-controller` (or add `-taint-eviction-controller` if not listed) while preserving the rest of the list—including `*` if already present—because the controller helper returns at the first explicit match ([controller helper](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/controller-manager/app/helper.go#L59-L79)). With kubeadm's default list, that yields `--controllers=*,bootstrapsigner,tokencleaner,-taint-eviction-controller` ([kubeadm manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go)). <!-- exam-version-literal: historical 1.29 1.37 1.38 -->
+Inside `kube-controller-manager`, a separate `taint-eviction-controller` performs taint-based eviction after the node lifecycle controller applies those taints ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)).
 
-During large outages, the node lifecycle controller throttles `NoExecute` tainting so evictions do not crush healthy workers ([kube-controller-manager](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/), [node lifecycle controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go#L1049-L1107)):
-
-- **Normal zone**: adds `NoExecute` taints at `--node-eviction-rate` (`0.1` nodes/second by default).
-- **Partial disruption** (some Ready nodes remain, more than 2 nodes are not Ready, and at least `--unhealthy-zone-threshold` = `0.55` of the zone is not Ready): drops to `--secondary-node-eviction-rate` (`0.01` nodes/second), or `0` when that zone (or a single-zone cluster) has `--large-cluster-size-threshold` (`50`) nodes or fewer.
-- **Full disruption in one zone** (zero Ready nodes in that zone while another zone still has Ready nodes): restores `0.1` nodes/second so workloads evacuate the dead zone.
-- **Full disruption in all monitored zones** (zero Ready nodes in every monitored zone; nodes labeled `node.kubernetes.io/exclude-disruption` are excluded from the calculation): enters master disruption mode, stops adding `node.kubernetes.io/not-ready:NoExecute` and `node.kubernetes.io/unreachable:NoExecute`, and attempts to remove those two `NoExecute` taints so a control-plane partition does not empty the cluster. Other `NoExecute` taints and local kubelet evictions are unaffected.
+During widespread outages, the node lifecycle controller slows down or suspends `NoExecute` tainting so mass evictions do not overwhelm healthy workers or empty a partitioned cluster (see the eviction-rate flags in [kube-controller-manager](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)).
 
 ## Debugging kubelet and the Container Runtime
 
@@ -148,7 +143,7 @@ systemctl cat kubelet
 sudo journalctl -u kubelet --no-pager --since "10 minutes ago" | grep -i error
 ```
 
-When SSH is unavailable, the **node log query** API (stable since Kubernetes 1.36) can read systemd journals through the API server with `kubectl get --raw "/api/v1/nodes/PRACTICE_NODE/proxy/logs/?query=kubelet"`, provided **both** `enableSystemLogHandler: true` (default `true`) and `enableSystemLogQuery: true` (default `false`) are set in kubelet config and the caller has `nodes/proxy` permission ([System Logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query), [KubeletConfiguration v1beta1](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)). <!-- exam-version-literal: historical 1.36 -->
+When SSH is unavailable, the **node log query** API can read systemd journals through the API server with `kubectl get --raw "/api/v1/nodes/PRACTICE_NODE/proxy/logs/?query=kubelet"`, provided **both** `enableSystemLogHandler: true` (default `true`) and `enableSystemLogQuery: true` (default `false`) are set in kubelet config and the caller has `nodes/proxy` permission ([System Logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query), [KubeletConfiguration v1beta1](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)).
 
 | Failure | Symptom | Diagnosis | Fix |
 |---|---|---|---|
@@ -164,7 +159,7 @@ Three startup refusals are deliberate defaults in Kubernetes {{exam-version cka}
 
 ### Where kubelet Configuration Lives
 
-On a kubeadm worker, kubelet configuration merges several inputs ([Configuring each kubelet using kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/), [`cmd/kubeadm/app/phases/kubelet/config.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go)): kubeadm downloads the cluster `kubelet-config` ConfigMap, applies local patches including `/var/lib/kubelet/instance-config.yaml` (which carries the node's `containerRuntimeEndpoint`, beta in 1.34 / GA in 1.36), and writes the merged file to `/var/lib/kubelet/config.yaml`. `/var/lib/kubelet/kubeadm-flags.env` supplies remaining kubeadm flags, and the systemd drop-in `10-kubeadm.conf` assembles the command line. Remember to reload systemd unit files (see [`systemctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html)) after editing any systemd unit or drop-in before restarting kubelet. <!-- exam-version-literal: historical 1.34 1.36 -->
+On a kubeadm worker, kubelet configuration merges several inputs ([Configuring each kubelet using kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/), [`cmd/kubeadm/app/phases/kubelet/config.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go)): kubeadm downloads the cluster `kubelet-config` ConfigMap, applies local patches including `/var/lib/kubelet/instance-config.yaml` (which carries the node's `containerRuntimeEndpoint`), and writes the merged file to `/var/lib/kubelet/config.yaml`. `/var/lib/kubelet/kubeadm-flags.env` supplies remaining kubeadm flags, and the systemd drop-in `10-kubeadm.conf` assembles the command line. Remember to reload systemd unit files (see [`systemctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html)) after editing any systemd unit or drop-in before restarting kubelet.
 
 The kubelet also reads `*.conf` files in lexical order from `--config-dir`. Precedence is strict: CLI `--feature-gates` has the **lowest** precedence (files and drop-ins override it), while all other CLI flags have the **highest** precedence ([Set Kubelet Parameters Via A Configuration File](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/)). Rather than guessing which file won, read the running kubelet's effective configuration from `/proxy/configz`:
 
@@ -184,11 +179,11 @@ kubeadm enables automatic kubelet client certificate rotation so `/etc/kubernete
 1. Back up and remove `/etc/kubernetes/kubelet.conf` and `/var/lib/kubelet/pki/kubelet-client*` on the worker.
 2. On a control-plane node, generate a fresh `kubelet.conf` with `kubeadm kubeconfig user --org system:nodes --client-name system:node:PRACTICE_NODE` (passing `--config` or cluster flags to match your cluster) and copy it to `/etc/kubernetes/kubelet.conf` on the worker.
 3. Restart the kubelet service on the worker and wait for `/var/lib/kubelet/pki/kubelet-client-current.pem` to be recreated.
-4. Edit `/etc/kubernetes/kubelet.conf` so `client-certificate` and `client-key` both point to `/var/lib/kubelet/pki/kubelet-client-current.pem`, then restart kubelet a second time and verify `Ready=True`.
+4. Replace `client-certificate-data` and `client-key-data` in `/etc/kubernetes/kubelet.conf` with `client-certificate` and `client-key` both pointing to `/var/lib/kubelet/pki/kubelet-client-current.pem`, then restart kubelet a second time and verify `Ready=True`.
 
 ### Container Runtime and `crictl`
 
-When the container runtime stops answering for 30 seconds (`baseRuntimeSyncThreshold`), the kubelet stays alive and reports `Ready=False` (`KubeletNotReady`) with `container runtime is down` ([`runtime.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/runtime.go), [`kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go)). That `Ready=False` fingerprint tells you immediately to inspect `containerd` instead of restarting kubelet.
+When the container runtime stops answering for 30 seconds (`baseRuntimeSyncThreshold`), the kubelet stays alive and reports `Ready=False` (`KubeletNotReady`) with `container runtime is down` ([`runtime.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/runtime.go), [`kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go)). That `Ready=False` condition with a runtime message tells you to inspect `containerd` instead of restarting kubelet.
 
 Use `crictl` (the CRI CLI matching your Kubernetes minor version) to inspect containers and read logs directly over `/run/containerd/containerd.sock` when `kubectl logs` cannot reach the kubelet ([Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/)). If `/etc/crictl.yaml` is not configured, pass `--runtime-endpoint unix:///run/containerd/containerd.sock` right after `crictl`.
 
@@ -227,7 +222,7 @@ mindmap
 Because node-pressure eviction is emergency host protection—not a voluntary `kubectl drain`—the kubelet **ignores PodDisruptionBudgets (PDBs)** ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). Grace periods depend on threshold type:
 
 - **Soft threshold**: waits for `evictionSoftGracePeriod`, then terminates Pods using the smaller of `evictionMaxPodGracePeriod` and the Pod's `terminationGracePeriodSeconds` (when set) ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go#L428-L447)).
-- **Hard threshold**: starts immediately with no waiting period and ignores the Pod's `terminationGracePeriodSeconds`. The docs summarize hard eviction as immediate (0s grace); in Kubernetes {{exam-version cka}} source, the eviction manager passes a 1-second override (`immediateEvictionGracePeriodSeconds = 1`) and the runtime enforces a 2-second minimum container stop timeout ([`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go)).
+- **Hard threshold**: starts immediately with no waiting period and ignores the Pod's `terminationGracePeriodSeconds`, so applications cannot rely on graceful shutdown.
 
 ### Default Hard Thresholds and the Partial-Override Trap
 
@@ -239,26 +234,26 @@ On Linux, the kubelet's five default hard eviction thresholds are ([`defaults_li
 - `imagefs.available<15%`
 - `imagefs.inodesFree<5%`
 
-Those defaults apply **only** when you specify no `evictionHard` signal at all ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). If you specify even one `evictionHard` signal, every unlisted default drops to zero (disabled) unless you list all five or set `mergeDefaultEvictionSettings: true` (added in Kubernetes 1.33, default `false`) ([v1.33 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.33.md), [`kubelet/config/v1beta1/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go)). <!-- exam-version-literal: historical 1.33 -->
+Those defaults apply **only** when you specify no `evictionHard` signal at all ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). If you specify even one `evictionHard` signal, every unlisted default drops to zero (disabled) unless you list all five or set `mergeDefaultEvictionSettings: true` (default `false`) ([`kubelet/config/v1beta1/types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go)).
 
 You will see that trap live in Task 4: `kind` sets `evictionHard` to `0%` for `nodefs.available`, `nodefs.inodesFree`, and `imagefs.available` while leaving `mergeDefaultEvictionSettings: false` ([kind kubeadm config](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeadm/config.go)). Because `memory.available` and `imagefs.inodesFree` are omitted, both are disabled too. Never copy a `kind` `evictionHard` snippet into production.
 
 ### Pressure Taints, Admission, Reclaim Order, and Pod Ranking
 
-When a pressure condition turns `True`, the control plane adds a matching `NoSchedule` taint (`node.kubernetes.io/memory-pressure`, `disk-pressure`, or `pid-pressure`) ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). DaemonSet Pods receive those tolerations automatically regardless of QoS class ([`daemonset_util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/daemon/util/daemonset_util.go#L69-L86)). For ordinary non-`BestEffort` Pods, a `memory-pressure:NoSchedule` toleration is injected only if the optional alpha `PodTolerationRestriction` admission plugin is enabled—it is off by default in Kubernetes {{exam-version cka}} and kubeadm ([`podtolerationrestriction/admission.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podtolerationrestriction/admission.go#L102-L108), [default plugins](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go#L164-L194)). At the kubelet's own admission check, **critical Pods** (`system-node-critical`, `system-cluster-critical`, or static Pods) always pass; under memory pressure alone, non-`BestEffort` Pods and `BestEffort` Pods tolerating `memory-pressure:NoSchedule` also pass; under disk or PID pressure, every non-critical Pod is rejected ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go)).
+When a pressure condition turns `True`, the control plane adds a matching `NoSchedule` taint (`node.kubernetes.io/memory-pressure`, `disk-pressure`, or `pid-pressure`) ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). DaemonSet Pods receive those tolerations automatically regardless of QoS class ([`daemonset_util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/daemon/util/daemonset_util.go#L69-L86)). For ordinary Pods, compare the node's taint against the Pod's tolerations to see why the scheduler skipped it. At the kubelet's own local admission check, **critical Pods** (`system-node-critical`, `system-cluster-critical`, or static Pods) always pass; under memory pressure alone, non-`BestEffort` Pods and `BestEffort` Pods tolerating `memory-pressure:NoSchedule` also pass; under disk or PID pressure, every non-critical Pod is rejected ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go)).
 
 Before evicting Pods for disk pressure, the kubelet runs node-level garbage collection according to the host's filesystem layout ([`eviction/helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go)):
 
 - **Shared filesystem** (no separate `imagefs`): `nodefs` pressure removes dead Pods and unused containers first, then unused images.
 - **Separate combined `imagefs`**: `nodefs` pressure moves straight to Pod eviction; `imagefs` pressure removes unused containers first, then unused images.
-- **Split `imagefs` and `containerfs`** (`KubeletSeparateDiskGC`, Beta and enabled by default since 1.31): `imagefs` runs image GC alone and `containerfs` runs container GC alone; `containerfs` inherits thresholds automatically rather than being configured separately ([feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go)). <!-- exam-version-literal: historical 1.31 -->
+- **Split `imagefs` and `containerfs`** (when the runtime separates container writable layers from `imagefs`): `imagefs` runs image GC alone and `containerfs` runs container GC alone; `containerfs` inherits thresholds automatically rather than being configured separately.
 
 If reclaim is not enough, the kubelet ranks Pods for eviction—and it does **not** rank by QoS class ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), [`eviction/helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go)):
 
 - **Memory and disk space (`nodefs.available`, `imagefs.available`)**: Pods exceeding their request for the pressured resource rank first, ordered by lower **Pod Priority** first, then larger `usage - request`.
 - **Inodes and PIDs**: lower **Pod Priority** first (implementation breaks ties by usage).
 
-For reference, Pod **Quality of Service (QoS)** classes (including Pod-level resources, Beta and on by default since 1.34) are ([Pod QoS Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/)): `Guaranteed` (positive CPU and memory requests equal limits at Pod level or on every container), `BestEffort` (no CPU or memory requests or limits), and `Burstable` (everything else with at least one CPU or memory request or limit). Because any positive memory use puts a `BestEffort` Pod above its zero request, it shares the above-request group with exceeding `Burstable` Pods—so a lower-priority `Burstable` Pod is evicted before a higher-priority `BestEffort` Pod. <!-- exam-version-literal: historical 1.34 -->
+For reference, Pod **Quality of Service (QoS)** classes are ([Pod QoS Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/)): `Guaranteed` (positive CPU and memory requests equal limits at Pod level or on every container), `BestEffort` (no CPU or memory requests or limits), and `Burstable` (everything else with at least one CPU or memory request or limit). Because any positive memory use puts a `BestEffort` Pod above its zero request, it shares the above-request group with exceeding `Burstable` Pods—so a lower-priority `Burstable` Pod is evicted before a higher-priority `BestEffort` Pod.
 
 **Pause and predict:** if a Pod with an `emptyDir` volume is evicted under memory or disk pressure, what happens to the data in that volume?
 
@@ -271,7 +266,7 @@ The data in `emptyDir` is lost. `emptyDir` lives only for that Pod instance on t
 
 ### Diagnosing Memory, Disk, and PID Pressure
 
-- **Memory**: `free -m` shows host RAM, whereas the kubelet computes `memory.available` from cgroupfs as `capacity - workingSet` (excluding `inactive_file`), so the two numbers can diverge during `MemoryPressure` ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#eviction-signals)). Two features aid memory diagnostics in Kubernetes {{exam-version cka}}: **Pressure Stall Information (PSI)** metrics (stable in 1.36; requires Linux 4.20+ and cgroup v2) expose CPU, memory, and I/O contention ([Node Metrics](https://v1-37.docs.kubernetes.io/docs/reference/instrumentation/node-metrics/)), and `HugepageAwareEviction` (Beta, on by default in 1.37) subtracts hugepage-reserved memory from `memory.available` ([v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). <!-- exam-version-literal: historical 1.36 1.37 -->
+- **Memory**: `free -m` shows host RAM, whereas the kubelet computes `memory.available` from cgroupfs as `capacity - workingSet` (excluding `inactive_file`), so the two numbers can diverge during `MemoryPressure` ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#eviction-signals)).
 - **Disk**: check both bytes (`df -h`) and inodes (`df -i`); exhausted inodes block writes with gigabytes free. Measure systemd journal size with `sudo journalctl --disk-usage` ([`journalctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)). Leave container and image cleanup to kubelet garbage collection instead of deleting files inside `/var/lib/containerd` by hand ([Garbage Collection](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/garbage-collection/)).
 - **PID**: Linux threads consume PIDs alongside processes ([PID Limiting](https://v1-37.docs.kubernetes.io/docs/concepts/policy/pid-limiting/), [`pidlimit_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/stats/pidlimit/pidlimit_linux.go)). The kubelet's effective PID ceiling is `min(/proc/sys/kernel/pid_max, /proc/sys/kernel/threads-max)`, and it reads active tasks from the denominator of field 4 of `/proc/loadavg` (counting processes with `ps -e | wc -l` misses threads). Modern 64-bit systemd hosts set `kernel.pid_max = 4194304` ([`50-pid-max.conf`](https://github.com/systemd/systemd/blob/main/sysctl.d/50-pid-max.conf)), so never write a smaller number like `65536` into `pid_max`.
 
@@ -315,11 +310,9 @@ ip addr && ip route
 
 ### Graceful and Non-Graceful Node Shutdown
 
-**Graceful node shutdown** lets the kubelet detect an OS shutdown via systemd inhibitor locks and terminate Pods cleanly ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)). Although `GracefulNodeShutdown` (since v1.21) and priority-based shutdown `GracefulNodeShutdownBasedOnPodPriority` (since v1.24) are Beta and enabled by default on Linux (`WindowsGracefulNodeShutdown` on Windows since v1.34), **enabled does not mean active**: graceful shutdown stays inactive when both `shutdownGracePeriodByPodPriority` is empty and `shutdownGracePeriod` is `0s` ([`nodeshutdown_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodeshutdown/nodeshutdown_manager.go)). When active, kubelet sets `Ready=False` (`"node is shutting down"`) and terminates regular Pods before critical Pods. <!-- exam-version-literal: historical 1.21 1.24 1.34 -->
+**Graceful node shutdown** lets the kubelet detect an OS shutdown via systemd inhibitor locks and terminate Pods cleanly ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)). Graceful shutdown is enabled by default in Kubernetes {{exam-version cka}}, but **enabled does not mean active**: it stays inactive when both `shutdownGracePeriodByPodPriority` is empty and `shutdownGracePeriod` is `0s` ([`nodeshutdown_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodeshutdown/nodeshutdown_manager.go)). When active, kubelet sets `Ready=False` (`"node is shutting down"`) and terminates regular Pods before critical Pods.
 
-**Non-graceful node shutdown** happens when a host powers off without kubelet detecting it, leaving StatefulSet Pods stuck `Terminating` with volumes still attached ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)). The `node.kubernetes.io/out-of-service` taint (Stable since v1.28) resolves this: `NoExecute` triggers taint eviction on running untolerating Pods, and with either `NoExecute` or `NoSchedule`, once the node is not `Ready`, Pod garbage collection force-deletes `Terminating` Pods (without testing tolerations) so the attach/detach controller can detach their volumes ([`gc_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podgc/gc_controller.go#L148-L184)). Remove the taint once Pods have moved and the node returns. <!-- exam-version-literal: historical 1.28 -->
-
-Kubernetes 1.37 adds alpha `NodeLifecycleConditions` (`GracefulNodeShutdownInProgress`, `DrainInProgress`, `MaintenanceInProgress`), off by default ([v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). **Kubernetes 1.38 difference:** `kubectl` 1.38 can write `DrainInProgress` and `Drained` during `drain` and `uncordon` only when `KUBECTL_DRAIN_NODE_CONDITIONS=true` is set; it is off by default ([v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L431), [`drain.go` v1.38.0](https://github.com/kubernetes/kubernetes/blob/v1.38.0/staging/src/k8s.io/kubectl/pkg/cmd/drain/drain.go#L294-L297)). <!-- exam-version-literal: historical 1.37 1.38 -->
+**Non-graceful node shutdown** happens when a host powers off without kubelet detecting it, leaving StatefulSet Pods stuck `Terminating` with volumes still attached ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/#non-graceful-node-shutdown)). The `node.kubernetes.io/out-of-service` taint resolves this: `NoExecute` triggers taint eviction on running untolerating Pods, and with either `NoExecute` or `NoSchedule`, once the node is not `Ready`, Pod garbage collection force-deletes `Terminating` Pods (without testing tolerations) so the attach/detach controller can detach their volumes ([`gc_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podgc/gc_controller.go#L148-L184)). Remove the taint once replacement Pods are running and the node returns.
 
 ### Cordon, Drain, Reset, Rejoin, and Delete
 
@@ -350,12 +343,12 @@ flowchart TD
 
 When a kubeadm worker cannot be repaired in place, rebuild it in six steps:
 
-1. **Record metadata and drain (control plane).** Save the node's labels and taints (`kubectl get node PRACTICE_NODE -o yaml`), then drain with `--ignore-daemonsets` (add `--delete-emptydir-data` only after backing up needed ephemeral data). If a stopped kubelet leaves evicted Pods `Terminating`, StatefulSet Pods wait until the old Pod object is cleared—deleting the Node in step 4 clears them through orphan Pod garbage collection (if you are not rebuilding the node, they clear once kubelet recovers or, for a confirmed powered-off node, through `node.kubernetes.io/out-of-service` above).
-2. **Generate a join command (control plane).** Run `kubeadm token create --print-join-command` when ready to rejoin.
-3. **Reset the worker.** Preserve any custom static Pod manifests outside `/etc/kubernetes`, then run `kubeadm reset` (passing `--cri-socket` if your host has multiple CRI sockets) ([`kubeadm reset`](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-reset/)).
+1. **Record metadata and drain (control plane).** Save the node's labels and taints (`kubectl get node PRACTICE_NODE -o yaml`), then drain with `--ignore-daemonsets` and a finite `--timeout` (the default timeout is infinite; add `--delete-emptydir-data` only after backing up needed ephemeral data). If drain times out, distinguish unresolved PDB or local-storage blockers from Pods stuck `Terminating` on a confirmed failed kubelet; for StatefulSet Pods waiting on a stopped kubelet, deleting the Node in step 4 clears them through orphan Pod garbage collection (if you are not rebuilding and the host is confirmed powered off and fenced, use the `node.kubernetes.io/out-of-service` taint above).
+2. **Generate a join token (control plane).** Run `kubeadm token create --print-join-command` when ready to rejoin.
+3. **Reset the worker.** Preserve any custom static Pod manifests outside `/etc/kubernetes` and any needed local data from DaemonSet or static Pods (drain skips both before checking local storage, and `kubeadm reset` clears `/var/lib/kubelet`), then run `kubeadm reset` (passing `--cri-socket` if your host has multiple CRI sockets) ([`kubeadm reset`](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-reset/)).
 4. **Delete the old Node and wait for bound Pods to clear (control plane).** `kubeadm join` rejects a same-name join while the existing Node is still `Ready` ([`join/kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/phases/join/kubelet.go#L171-L185)). Deleting the Node clears any prior cordon and triggers orphan Pod garbage collection (after 40 seconds by default) ([`gc_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podgc/gc_controller.go#L49-L51)). Wait until `kubectl get pods -A --field-selector spec.nodeName=PRACTICE_NODE` returns empty before reusing the name.
-5. **Rejoin the worker.** Run the `kubeadm join` command from step 2 and restore any saved static Pod manifests.
-6. **Verify more than `Ready=True`.** Restore labels and taints, then compare container runtime version, CNI configuration, kubelet `/proxy/configz`, and allocatable resources against the rest of the worker pool; confirm DaemonSet Pods and storage plugins (such as CSI node daemons) are healthy before scheduling volume-backed workloads; and run a small test Pod that schedules onto the worker and resolves cluster DNS.
+5. **Rejoin the worker tainted.** Rejoin with the token from step 2 using a `JoinConfiguration` whose `nodeRegistration.taints` applies the worker's required taints plus a temporary `NoSchedule` maintenance taint ([kubeadm v1beta4](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubeadm-config.v1beta4/)), and restore any saved static Pod manifests.
+6. **Verify more than `Ready=True`, then open scheduling.** Restore labels, compare container runtime version, CNI configuration, kubelet `/proxy/configz`, and allocatable resources against the rest of the worker pool, confirm DaemonSet Pods and storage plugins (such as CSI node daemons) are healthy, verify a test Pod resolves cluster DNS, and then remove the temporary maintenance taint.
 
 ## Quick Decision Table
 
@@ -391,7 +384,7 @@ When a kubeadm worker cannot be repaired in place, rebuild it in six steps:
 3. Assume the image tag is wrong because `Pending` always means an image pull error.
 4. Restart `kube-apiserver` because etcd computes node pressure.
 
-**Answer:** Option 1. `MemoryPressure=True` adds `node.kubernetes.io/memory-pressure:NoSchedule`. DaemonSet Pods receive that toleration from the DaemonSet controller regardless of QoS class, whereas ordinary non-`BestEffort` Pods receive it only if the optional default-off `PodTolerationRestriction` admission plugin is enabled—ordinary `BestEffort` Pods never receive QoS-based admission defaulting. Because the scheduler aggregates filter failures as `node(s) had untolerated taint(s)` without naming the taint—and `Pending` also covers image pull time—inspect `PodScheduled` and compare taints with tolerations.
+**Answer:** Option 1. `MemoryPressure=True` adds `node.kubernetes.io/memory-pressure:NoSchedule`. DaemonSet Pods receive that toleration automatically, while ordinary Pods without a matching toleration are filtered out by the scheduler. Because the scheduler aggregates filter failures as `node(s) had untolerated taint(s)` without naming the taint—and `Pending` also covers image pull time—inspect `PodScheduled` and compare the node's taints with the Pod's tolerations.
 
 </details>
 
@@ -403,7 +396,7 @@ When a kubeadm worker cannot be repaired in place, rebuild it in six steps:
 3. Delete every Pod on the node from the API server.
 4. Raise `pid_max`.
 
-**Answer:** Option 2. `Ready=False` proves kubelet is alive and reporting a dead CRI runtime. Inspect and repair `containerd` rather than restarting the messenger.
+**Answer:** Option 2. `Ready=False` is the kubelet's last reported assessment, and the `container runtime is down` message plus the socket errors point directly to `containerd`. Inspect and repair `containerd` rather than restarting kubelet.
 
 </details>
 
@@ -580,7 +573,7 @@ kubectl wait --for=condition=Ready node/kubedojo-cka54-worker --timeout=3m
 
 </details>
 
-Wait a few seconds for the node lifecycle controller to clear the `unreachable` taints and mark both Pods `Ready=True`, then run the Check.
+Wait a few seconds for the node lifecycle controller to clear the `unreachable` taints and the restarted kubelet to report both Pods `Ready=True`, then run the Check.
 
 **Check (Part B):**
 
@@ -595,12 +588,12 @@ Expect `READY` `True`, `TAINTS` `<none>`, and the same two Task 1 `web-*` Pod na
 
 #### Part A: Stop `containerd` and observe `Ready=False`
 
-**Goal:** Leave `kubelet` running, stop `containerd` inside `kubedojo-cka54-worker`, confirm `crictl info` fails naming `/run/containerd/containerd.sock`, and observe `Ready=False` (`container runtime is down`) with `not-ready` taints while `kubelet` stays `active`.
+**Goal:** Record the two `busybox` container IDs from `crictl ps` before stopping `containerd`, leave `kubelet` running, stop `containerd` inside `kubedojo-cka54-worker`, confirm `crictl info` fails naming `/run/containerd/containerd.sock`, and observe `Ready=False` (`container runtime is down`) with `not-ready` taints while `kubelet` stays `active`. Finish Part B within five minutes so the 300-second default toleration does not evict the Pods.
 
 <details>
 <summary>Hint</summary>
 
-Stop `containerd` via `docker exec`, run `crictl info` to see the socket error, and wait with `kubectl wait --for=condition=Ready=False`.
+List the running containers with `crictl ps`, stop `containerd` via `docker exec`, run `crictl info` to see the socket error, and wait with `kubectl wait --for=condition=Ready=False`.
 
 </details>
 
@@ -608,6 +601,7 @@ Stop `containerd` via `docker exec`, run `crictl info` to see the socket error, 
 <summary>Solution</summary>
 
 ```bash
+docker exec kubedojo-cka54-worker crictl ps --label io.kubernetes.pod.namespace=default
 docker exec kubedojo-cka54-worker systemctl stop containerd
 docker exec kubedojo-cka54-worker crictl info
 kubectl wait --for=condition=Ready=False node/kubedojo-cka54-worker --timeout=3m
@@ -657,7 +651,7 @@ kubectl get node kubedojo-cka54-worker -o custom-columns='NAME:.metadata.name,RE
 docker exec kubedojo-cka54-worker crictl ps --label io.kubernetes.pod.namespace=default
 ```
 
-Expect `READY` `True`, `TAINTS` `<none>`, and both `busybox` containers `Running` in `crictl ps`. If `TAINTS` still lists `not-ready` or `crictl ps` fails, check `docker exec kubedojo-cka54-worker systemctl status containerd`.
+Expect `READY` `True`, `TAINTS` `<none>`, and the **same** two `busybox` container IDs from Part A still `Running` in `crictl ps`. If `TAINTS` still lists `not-ready`, `crictl ps` fails, or the container IDs changed, check `docker exec kubedojo-cka54-worker systemctl status containerd` and whether the 300-second toleration elapsed.
 
 ### Task 4: Inspect Effective kubelet Config and Host Headroom
 
@@ -678,7 +672,8 @@ kubectl get --raw /api/v1/nodes/kubedojo-cka54-worker/proxy/configz \
   | jq '.kubeletconfig | {containerRuntimeEndpoint, failSwapOn, failCgroupV1, evictionHard, mergeDefaultEvictionSettings, shutdownGracePeriod, shutdownGracePeriodByPodPriority, nodeLeaseDurationSeconds}'
 docker exec kubedojo-cka54-worker df -h /var/lib/containerd
 docker exec kubedojo-cka54-worker df -i /var/lib/containerd
-docker exec kubedojo-cka54-worker sh -c 'printf "pid_max=%s threads-max=%s tasks=%s\n" "$(cat /proc/sys/kernel/pid_max)" "$(cat /proc/sys/kernel/threads-max)" "$(awk '\''{split($4,a,"/"); print a[2]}'\'' /proc/loadavg)"'
+docker exec kubedojo-cka54-worker cat /proc/sys/kernel/pid_max /proc/sys/kernel/threads-max
+docker exec kubedojo-cka54-worker awk '{split($4,a,"/"); print "active_tasks=" a[2]}' /proc/loadavg
 ```
 
 </details>
@@ -688,10 +683,11 @@ docker exec kubedojo-cka54-worker sh -c 'printf "pid_max=%s threads-max=%s tasks
 ```bash
 kubectl get --raw /api/v1/nodes/kubedojo-cka54-worker/proxy/configz \
   | jq '.kubeletconfig | {evictionHard, mergeDefaultEvictionSettings, shutdownGracePeriod}'
-kubectl describe node kubedojo-cka54-worker | sed -n '/^Non-terminated Pods:/,/^Events:/p'
+docker exec kubedojo-cka54-worker df -h --output=target,avail,pcent,iavail,ipcent /var/lib/containerd
+docker exec kubedojo-cka54-worker awk '{split($4,a,"/"); print "active_tasks=" a[2]}' /proc/loadavg
 ```
 
-Expect `evictionHard` with only `imagefs.available`, `nodefs.available`, and `nodefs.inodesFree` at `"0%"`, `mergeDefaultEvictionSettings: false` (so `memory.available` is disabled), and `shutdownGracePeriod: "0s"`, followed by per-Pod requests and total `Allocated resources`. If `jq` prints `null` or `describe` omits `Non-terminated Pods:`, check that `KUBECONFIG` still points to `$HOME/kubedojo-cka54.yaml`.
+Expect `evictionHard` with only `imagefs.available`, `nodefs.available`, and `nodefs.inodesFree` at `"0%"`, `mergeDefaultEvictionSettings: false` (so `memory.available` is disabled), and `shutdownGracePeriod: "0s"`; free bytes (`Avail`, `Use%`) and free inodes (`IFree`, `IUse%`) well below exhaustion on `/var/lib/containerd`; and `active_tasks` far below the smaller of `pid_max` and `threads-max` printed above. If `jq` prints `null`, `Use%` or `IUse%` is near `100%`, or `active_tasks` approaches the smaller PID ceiling, check `KUBECONFIG` or the host resource before continuing.
 
 ### Task 5: Cordon, Drain, and Uncordon Safely
 
@@ -759,14 +755,15 @@ spec:
 EOF
 kubectl create poddisruptionbudget cache-pdb --selector=app=cache --min-available=1
 kubectl rollout status deployment/cache --timeout=2m
+kubectl get pods -l app=cache
 ```
 
-**Goal:** Observe both real-world `kubectl drain` blockers on `kubedojo-cka54-worker`—first why `--dry-run=client` rejects `cache` for local `emptyDir` storage, then why a live drain with `--delete-emptydir-data` still fails because `cache-pdb` allows `0` disruptions—then relax `cache-pdb` (`minAvailable: 0`), complete the drain cleanly without `--force`, and uncordon `kubedojo-cka54-worker` so `cache` and `web` come back `Ready`.
+**Goal:** Note the original `cache-*` Pod name above, observe both real-world `kubectl drain` blockers on `kubedojo-cka54-worker`—first why `--dry-run=client` rejects `cache` for local `emptyDir` storage, then why a live drain with `--delete-emptydir-data` still fails because `cache-pdb` allows `0` disruptions—then relax `cache-pdb` (`minAvailable: 0`), confirm the second drain succeeds cleanly without `--force`, and uncordon `kubedojo-cka54-worker` so a new `cache-*` Pod and both `web-*` Pods come back `Ready`.
 
 <details>
 <summary>Hint</summary>
 
-Inspect `kubectl get pdb cache-pdb`, test `--dry-run=client` then `--delete-emptydir-data --timeout=15s`, patch `cache-pdb` with `kubectl patch pdb cache-pdb --type=merge -p '{"spec":{"minAvailable":0}}'`, re-run `kubectl drain`, and `kubectl uncordon`.
+Inspect `kubectl get pdb cache-pdb`, test `--dry-run=client` then `--delete-emptydir-data --timeout=15s`, patch `cache-pdb` with `kubectl patch pdb cache-pdb --type=merge -p '{"spec":{"minAvailable":0}}'`, confirm `kubectl drain` succeeds before running `kubectl uncordon`, and wait for both `deployment/cache` and `deployment/web`.
 
 </details>
 
@@ -781,6 +778,7 @@ kubectl patch pdb cache-pdb --type=merge -p '{"spec":{"minAvailable":0}}'
 kubectl drain kubedojo-cka54-worker --ignore-daemonsets --delete-emptydir-data --timeout=2m
 kubectl uncordon kubedojo-cka54-worker
 kubectl rollout status deployment/cache --timeout=2m
+kubectl rollout status deployment/web --timeout=2m
 ```
 
 </details>
@@ -792,7 +790,7 @@ kubectl get node kubedojo-cka54-worker
 kubectl get pods -l 'app in (web,cache)' -o wide
 ```
 
-Expect `kubedojo-cka54-worker` in `Ready` state (uncordoned) with two `web-*` Pods and one new `cache-*` Pod `1/1 Running` on `kubedojo-cka54-worker`. If `SchedulingDisabled` remains or `cache` failed to reschedule, check `kubectl get pdb cache-pdb` and `kubectl uncordon kubedojo-cka54-worker`.
+Expect `kubedojo-cka54-worker` in `Ready` state (uncordoned) with two `web-*` Pods and one **new** `cache-*` Pod (a different name from before the drain) `1/1 Running` on `kubedojo-cka54-worker`. If `SchedulingDisabled` remains, the original `cache-*` Pod name is still running, or a replacement Pod is not `1/1 Running`, check `kubectl get pdb cache-pdb` and confirm the second drain succeeded before uncordoning.
 
 ### Cleanup
 
