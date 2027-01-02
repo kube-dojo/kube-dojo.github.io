@@ -26,18 +26,20 @@ lab:
 
 After this module, you will be able to:
 
-- **Create** ConfigMaps from literals, files, directories, env files, and YAML manifests, and predict the exact keys produced.
-- **Consume** ConfigMaps in Pods through `env`, `envFrom`, volume mounts, `items`, `subPath`, and `projected` volumes.
+- **Create** ConfigMaps from literals, files, env files, and YAML manifests, and predict the exact keys produced.
+- **Consume** ConfigMaps in Pods through `env`, `envFrom`, volume mounts, `items`, and `subPath`.
 - **Predict** which consumers pick up a live ConfigMap edit automatically and which require new containers or a Deployment rollout.
-- **Diagnose** missing ConfigMaps, missing keys, directory masking, and `immutable: true` rejections from Pod status and events.
+- **Diagnose** missing ConfigMaps, missing keys, and directory masking from Pod status and events, and recognize API rejections on `immutable: true` ConfigMaps.
 
 ---
 
 ## Why This Module Matters
 
-Suppose your team deploys one web application image across development, staging, and production. During a rushed release, someone bakes the staging database hostname into the image. Production starts pointing at staging, rolling back the image breaks staging, and every configuration tweak now forces a rebuild.
+Suppose one running container reads the same ConfigMap key `message` in three ways: as an environment variable `MESSAGE`, as a file in a mounted ConfigMap directory (`/etc/live/message`), and as a single file mounted with `subPath` (`/etc/pinned/message`). You change `message` from `v1` to `v2`. After the node refreshes its volume, the directory file reads `v2`, while both the environment variable and the `subPath` file inside the very same container still read `v1`.
 
-A **ConfigMap** separates non-confidential runtime settings from the container image ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/)). You build one image and let each namespace supply its own settings—log levels, feature flags, or `.conf` files—when the Pod starts.
+**Pause and predict before reading on:** why did only one of the three views change, and what would it take for all three—and an application that reads its config file once at startup—to use `v2`?
+
+A **ConfigMap** keeps non-confidential runtime settings separate from your container image ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/)). You build one image and let each namespace supply its own log levels, feature flags, or config files—so knowing *how* those values enter a container and *when* they update is essential for both day-to-day operations and the CKAD exam.
 
 **Security warning:** ConfigMaps are not for passwords, API tokens, or private keys. Anyone with permission to read ConfigMaps in the namespace sees their values in plain text; put confidential data in [Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/) or an external secret store instead.
 
@@ -45,7 +47,7 @@ A **ConfigMap** separates non-confidential runtime settings from the container i
 
 ## 1. What a ConfigMap Is and How to Create One
 
-A ConfigMap is a namespaced `v1` API object that stores key-value pairs. Unlike Deployments or Services, it has no `spec` and no `status`—only `data` (UTF-8 strings) and `binaryData` (base64-encoded bytes):
+A ConfigMap is a namespaced `v1` API object with no `spec` or `status`. Alongside `metadata` and an optional `immutable` field, its values live in `data` (UTF-8 strings) and `binaryData` (base64-encoded bytes):
 
 ```yaml
 apiVersion: v1
@@ -65,40 +67,24 @@ Four API rules govern every ConfigMap ([Core API validation, v1.37.0](https://gi
 - **Size limit:** all values across `data` and `binaryData` combined cannot exceed **1 MiB**. Large datasets or static assets belong in images, object storage, or PersistentVolumes.
 - **Key names:** letters, digits, `-`, `_`, and `.`, up to 253 characters, and never `.`, `..`, or starting with `..`.
 - **No duplicate keys:** a key cannot appear in both `data` and `binaryData`, and passing duplicate keys to `kubectl create configmap` fails without creating the object.
-- **Namespace boundary:** a Pod can only reference ConfigMaps in its **own** namespace. You can safely reuse the name `app-config` in both `staging` and `production`.
+- **Namespace boundary for Pod references:** a Pod can only reference ConfigMaps in its **own** namespace (an authorized API client can still read ConfigMaps in other namespaces with `-n`). You can safely reuse the name `app-config` in both `staging` and `production`.
 
-### Four Imperative Ways to Create ConfigMaps
+### How `kubectl create configmap` Maps Inputs to Keys
 
-On the CKAD exam, `kubectl create configmap` is the fastest way to create a ConfigMap or print starter YAML with `--dry-run=client -o yaml` (which prints the manifest without creating the object). Each input flag maps keys differently ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)):
+You can create ConfigMaps declaratively from YAML or imperatively with `kubectl create configmap` (adding `--dry-run=client -o yaml` prints starter YAML without creating the object). Each input flag maps keys differently ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/), [create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go), and [env_file.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/env_file.go)):
 
-```bash
-# 1. Literals: splits each argument at the first '='
-kubectl create configmap app-literals \
-  --from-literal=APP_MODE=production \
-  --from-literal=CALLBACK_URL=https://example.com/?a=b
-
-# 2. Single file (key = filename) or renamed key (KEY=FILE)
-kubectl create configmap app-file --from-file=app.properties
-kubectl create configmap app-renamed --from-file=config.properties=app.properties
-
-# 3. Directory: every regular file becomes one key (subdirectories and symlinks are skipped)
-kubectl create configmap app-dir --from-file=./config-dir/
-
-# 4. Env file: each KEY=VALUE line becomes its own key
-kubectl create configmap app-env --from-env-file=app.env
-```
-
-Watch three subtle behaviors in `kubectl` ([create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go) and [env_file.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/env_file.go)):
-
-- **`--from-file` vs `--from-env-file`:** `--from-file=app.env` stores the entire file under one key named `app.env`. `--from-env-file=app.env` parses each line into a separate key, skips blank lines and `#` comments, **keeps quotation marks literally** (`GREETING="hello"` stores `"hello"` with quotes), and reads the local shell environment if a line has no `=`.
-- **No mixing `--from-env-file`:** you can repeat `--from-env-file` multiple times, but you cannot combine it with `--from-file` or `--from-literal` in the same command.
-- **Directories and non-UTF-8 files:** a directory cannot take a custom key name (`KEY=DIR` is rejected), and any file whose bytes are not valid UTF-8 is automatically placed under `binaryData` instead of `data`.
+| Input Flag | How Keys and Values Map | Watch Out For |
+| --- | --- | --- |
+| `--from-literal=KEY=VAL` | Splits at the first `=` (`URL=https://x/?a=b` keeps `a=b` in the value). Repeatable. | All values are stored as strings. |
+| `--from-file=PATH` or `KEY=PATH` | Whole file becomes one key (default = filename, or custom `KEY`). | Non-UTF-8 files are automatically placed under `binaryData`. |
+| `--from-file=DIR/` | Every regular file directly inside `DIR/` becomes one key (reference only; not practiced below). | Subdirectories and symlinks are ignored; custom key `KEY=DIR/` is rejected; avoid directories with stray files. |
+| `--from-env-file=PATH` | Each `KEY=VAL` line becomes its own key; skips blank lines and `#` comments. Repeatable. | **Keeps quotes literally** (`GREETING="hi"` stores `"hi"`). A line without `=` reads the local shell environment. Cannot be combined with `--from-file` or `--from-literal`. |
 
 ---
 
 ## 2. Passing ConfigMaps Into Pods
 
-Creating a ConfigMap only stores it in etcd. A Pod consumes it either as **environment variables** or as **read-only mounted files**.
+Authorized applications can also read ConfigMaps directly over the Kubernetes API, but in this module we practise the two Pod consumption methods: **environment variables** and **read-only mounted files**.
 
 ```mermaid
 flowchart LR
@@ -112,7 +98,7 @@ flowchart LR
 
 ### 2.1 Environment Variables (`env`, `envFrom`, and `kubectl set env`)
 
-Use `valueFrom.configMapKeyRef` to inject one key under a chosen variable name, or `envFrom` to import every key in `data` at once (with an optional `prefix` to avoid collisions). When both define the same name, explicit `env` entries override `envFrom` ([kubelet_pods.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)). <!-- exam-version-literal: example 1.37 --> Note that `env` and `envFrom` read **only `data`**, never `binaryData`.
+Use `valueFrom.configMapKeyRef` to inject one key under a chosen variable name, or `envFrom` to import every key in `data` at once (with an optional `prefix` to avoid collisions). When both define the same name, explicit `env` entries override `envFrom` ([kubelet_pods.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)). <!-- exam-version-literal: example 1.37 --> Both `env` and `envFrom` read **only `data`**, never `binaryData`.
 
 ```yaml
 apiVersion: v1
@@ -141,9 +127,9 @@ spec:
           key: LOG_LEVEL
 ```
 
-**Kubernetes {{exam-version ckad}} key-name behavior:** older tutorials claim `envFrom` skips keys containing dots such as `app.properties` with an `InvalidEnvironmentVariableNames` event. That stopped in Kubernetes 1.30, and `RelaxedEnvironmentVariableValidation` has been GA and always on since Kubernetes 1.34 ([kube_features.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go)). <!-- exam-version-literal: historical 1.30 1.34 --> <!-- exam-version-literal: example 1.37 --> On Kubernetes {{exam-version ckad}}, `envFrom` imports every `data` key verbatim—including `app.properties`. A POSIX shell cannot expand `$app.properties`, so inspect such variables with `printenv app.properties`.
+On Kubernetes {{exam-version ckad}}, `envFrom` imports every `data` key verbatim—including dotted keys such as `app.properties`. In a POSIX shell, `$app.properties` expands `$app` followed by the literal `.properties`, so inspect such variables directly with `printenv app.properties`.
 
-By contrast, `kubectl set env deployment/web --from=configmap/app-config` writes explicit `configMapKeyRef` entries into the Deployment and renames keys to uppercase with `_` replacing non-alphanumeric characters (printing a warning such as `key app.properties transferred to APP_PROPERTIES`) ([kubectl set env](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/)).
+By contrast, `kubectl set env deployment/NAME --from=configmap/CM` writes explicit `configMapKeyRef` entries into the Deployment and renames keys to uppercase with `_` replacing non-alphanumeric characters (printing a warning such as `key app.properties transferred to APP_PROPERTIES`) ([kubectl set env](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/) and [set_env.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_env.go#L203-L215)). <!-- exam-version-literal: example 1.37 -->
 
 ### 2.2 Volume Files, `items`, `subPath`, and `projected` Volumes
 
@@ -153,8 +139,8 @@ Mount a ConfigMap as a volume when an application reads configuration files or n
 
 Two fields control exactly what appears on disk:
 
-- **`items`:** picks a subset of keys and optionally renames them (for example, projecting key `app.properties` as `application.properties`).
-- **`subPath`:** mounts a single key at a file path without hiding sibling files in that directory ([Using subPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#using-subpath))—at the cost of losing live updates.
+- **`items`:** picks a subset of keys and optionally maps them to new paths inside the volume (for example, projecting key `extra-server.conf` to path `custom.conf`).
+- **`subPath`:** selects a **path inside the volume** and mounts that single file without hiding sibling files in the target directory ([Using subPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#using-subpath))—at the cost of losing live updates. If `items` renamed a key inside the volume, `subPath` must match the renamed `path`, not the original ConfigMap key.
 
 ```yaml
 apiVersion: v1
@@ -167,10 +153,10 @@ spec:
     image: nginx:1.30
     volumeMounts:
     - name: all-config
-      mountPath: /etc/app-config           # Full mount: live updates, hides existing dir files
+      mountPath: /etc/app-config              # Full mount: live updates, hides existing dir files
     - name: nginx-extra
       mountPath: /etc/nginx/conf.d/custom.conf
-      subPath: custom.conf                 # Single file: keeps default.conf, no live updates
+      subPath: custom.conf                    # Matches items[].path below; keeps default.conf, no live updates
   volumes:
   - name: all-config
     configMap:
@@ -182,55 +168,30 @@ spec:
   - name: nginx-extra
     configMap:
       name: nginx-config
+      items:
+      - key: extra-server.conf
+        path: custom.conf
 ```
 
-When a container expects files from a ConfigMap and a Secret in the **same** directory, combine them in a single [`projected` volume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/) instead of mounting two volumes over the same path:
-
-```yaml
-volumes:
-- name: app-inputs
-  projected:
-    sources:
-    - configMap:
-        name: app-config
-        items:
-        - key: app.properties
-          path: application.properties
-    - secret:
-        name: app-credentials
-```
+For reference (not practiced in the lab below), when a container needs files from a ConfigMap and a Secret in the **same** directory, combine them in a single [`projected` volume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/) using `projected.sources` instead of mounting two volumes over one path.
 
 ---
 
 ## 3. Updates, Rollouts, and Immutable ConfigMaps
 
-**Pause and predict:** a Deployment reads key `message` from `live-config` in three places inside the same container: as an environment variable `MESSAGE`, in a full volume at `/etc/live/message`, and as a `subPath` mount at `/etc/pinned/message`. You patch `message` from `v1` to `v2`. Two minutes later, what value does the running container see in each of the three places?
-
-<details>
-<summary>Check your prediction</summary>
-
-`MESSAGE` is still `v1`, `/etc/pinned/message` (`subPath`) is still `v1`, and `/etc/live/message` (full volume) is now `v2`. Environment variables are resolved only at container creation, and `subPath` binds to the file present when the container started. Only full ConfigMap volumes and non-`subPath` projected volumes follow updates in place.
-
-</details>
+Now return to the three-readings puzzle from the top of the page. Once the kubelet refreshes the mounted volume in that same running container, here is what each view sees:
 
 | Consumption Method | Follows Live ConfigMap Edits? | How to Apply New Values |
 | --- | --- | --- |
-| `env` / `envFrom` | No | Restart container or roll Deployment (`kubectl rollout restart`) |
-| Full or `projected` volume | Yes, automatically | Wait for kubelet sync (and ensure the app rereads the file) |
-| Volume with `subPath` | No | Restart container or roll Deployment (`kubectl rollout restart`) |
+| `env` / `envFrom` | No | New container or Deployment rollout (`kubectl rollout restart`) |
+| Full or non-`subPath` `projected` volume | Yes, automatically | Wait for kubelet sync + cache propagation (and ensure the app rereads the file) |
+| Volume with `subPath` | No | New container or Deployment rollout (`kubectl rollout restart`) |
 
 ### How Volume Updates Work
 
-On every periodic Pod sync (`syncFrequency`, **1 minute** by default), kubelet checks mounted ConfigMaps through its local cache (`configMapAndSecretChangeDetectionStrategy`, defaulting to `Watch`) ([Kubelet defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go)). <!-- exam-version-literal: example 1.37 --> When data changes, kubelet writes the new files into a hidden timestamped directory and atomically flips a `..data` symlink to point to it ([atomic_writer.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go)). <!-- exam-version-literal: example 1.37 --> Readers never see a half-written file, and that symlink swap is why a `subPath` bind mount stays pinned to the old file.
+On every periodic Pod sync (`syncFrequency`, **1 minute** by default), kubelet checks mounted ConfigMaps through its local cache (`configMapAndSecretChangeDetectionStrategy`, defaulting to `Watch`) ([Kubelet defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go#L76-L78)). <!-- exam-version-literal: example 1.37 --> Total propagation delay is therefore the sync period plus cache/watch delay, not a fixed guarantee ([Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). When data changes, kubelet writes the new files into a hidden timestamped directory and atomically flips a `..data` symlink to point to it ([atomic_writer.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go)). <!-- exam-version-literal: example 1.37 --> Readers never see a half-written file, and that symlink swap is why a `subPath` bind mount stays pinned to the starting file.
 
-Even when the file changes on disk, Kubernetes cannot force a process to reload it. If your app reads config only once at startup—or uses `env`, `envFrom`, or `subPath`—roll the Deployment:
-
-```bash
-kubectl rollout restart deployment/NAME
-kubectl rollout status deployment/NAME
-```
-
-`kubectl rollout restart` writes the `kubectl.kubernetes.io/restartedAt` annotation on the Pod template, triggering a normal rolling update ([kubectl rollout restart](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/)). It refuses if the Deployment is paused.
+Even after `/etc/live/message` changes on disk, Kubernetes cannot force a process to reload it. If the application reads its config only once at startup—or uses `env`, `envFrom`, or `subPath`—trigger a rollout with `kubectl rollout restart deployment/NAME` (practised in Task 3). That command writes `kubectl.kubernetes.io/restartedAt` on the Pod template, triggering the Deployment's configured [update strategy](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy) (note: a `Recreate` strategy causes downtime; `rollout restart` also refuses if the Deployment is paused).
 
 ### Immutable ConfigMaps
 
@@ -246,42 +207,25 @@ data:
   FEATURE_X: "off"
 ```
 
-Immutability prevents accidental live edits from rippling into running Pods and lets kubelet close its watches on those ConfigMaps, reducing API server load. To release new settings, create a new object (`release-config-v2`) and update the Deployment to reference it—which also gives you clean rollout history and instant rollback.
+Immutability prevents accidental live edits from rippling into running Pods and lets kubelet close its watches on those ConfigMaps, reducing API server load. To release new settings, create a new object (`release-config-v2`) and update the Deployment to reference it. To roll back cleanly later, keep the old ConfigMap (`release-config-v1`) and a usable Deployment revision, wait for Pod replacement, and verify the restored value.
 
 ---
 
 ## 4. Diagnosing ConfigMap Failures
 
-When a Pod fails to start or sees the wrong setting, separate **missing object/key errors** from **stale or masked reads**:
+When a Pod fails to start or sees the wrong setting, inspect the exact waiting reason or event before concluding:
 
-| Reference Type | What Is Missing | Observed Symptom |
+| Reference Type | What Is Missing | Observed Evidence |
 | --- | --- | --- |
 | `env` (`configMapKeyRef`) or `envFrom` | The ConfigMap | Container waiting in `CreateContainerConfigError`: `configmap "<name>" not found` |
 | `env` (`configMapKeyRef`) | The key | Container waiting in `CreateContainerConfigError`: `couldn't find key <key> in ConfigMap <ns>/<name>` |
-| ConfigMap volume | The ConfigMap | Pod stays `Pending` (`ContainerCreating`); `FailedMount` event names the missing ConfigMap |
-| ConfigMap volume with `items` | A listed key | Pod stays `Pending` (`ContainerCreating`); `FailedMount` event says `configmap references non-existent config key: <key>` |
-| Any of the above with `optional: true` | Object or key | Container starts; variable is absent, volume is empty, or missing `items` key is omitted |
+| ConfigMap volume | The ConfigMap | Pod stays `Pending` (`ContainerCreating`); confirm a `FailedMount` event naming the missing ConfigMap |
+| ConfigMap volume with `items` | A listed key | Pod stays `Pending` (`ContainerCreating`); confirm a `FailedMount` event saying `configmap references non-existent config key: <key>` |
+| Any of the above with `optional: true` | Object or key | Removes this startup failure cause; variable is absent, volume is empty, or missing `items` key is omitted |
 
-Only mark a reference `optional: true` when your application genuinely has a safe default. Putting `optional: true` on a required setting hides typos until runtime.
+Only mark a reference `optional: true` when your application genuinely has a safe default; otherwise you hide typos until runtime. Note that `ContainerCreating` alone never proves a bad ConfigMap (image pulls or other volumes can produce it too)—always read `kubectl describe pod` or `FailedMount` events naming the missing object or key. When you inspect a running container's environment, query the specific variable name with `printenv VAR_NAME` rather than dumping all variables with bare `printenv`, which can expose unrelated credentials in your terminal.
 
-Inspect failures in four plain commands:
-
-```bash
-# 1. Check Pod status (CreateContainerConfigError vs ContainerCreating vs Running)
-kubectl get pods
-
-# 2. Read the exact waiting message or FailedMount event
-kubectl describe pod POD_NAME
-
-# 3. Verify the ConfigMap exists in the SAME namespace with the exact key names
-kubectl get configmap CM_NAME -o yaml
-
-# 4. Verify what the running container actually received
-kubectl exec POD_NAME -- printenv
-kubectl exec POD_NAME -- ls -la /etc/config
-```
-
-Note that if a Pod is stuck waiting on a missing ConfigMap, creating that ConfigMap in the Pod's namespace lets kubelet recover and start the container on its next retry—you do not need to recreate the Pod.
+If a Pod is stuck waiting on a missing ConfigMap, creating that ConfigMap in the Pod's namespace lets kubelet recover and start the container on its next retry—you do not need to recreate the Pod.
 
 ---
 
@@ -289,20 +233,20 @@ Note that if a Pod is stuck waiting on a missing ConfigMap, creating that Config
 
 | Situation | Use | Watch Out For |
 | --- | --- | --- |
-| Simple scalar settings read at startup | `env` or `envFrom` | Needs a container restart or Deployment rollout to pick up edits; `binaryData` is ignored |
+| Simple scalar settings read at startup | `env` or `envFrom` | Needs a new container or rollout to pick up edits; `binaryData` is ignored |
 | Application reads a config directory and reloads files | Full ConfigMap volume mount | Hides existing image files at `mountPath`; files are read-only (`0644` default) |
-| Inject one file into an existing image directory | Volume mount with `subPath` | Never updates live; plan a Deployment rollout for changes |
+| Inject one file into an existing image directory | Volume mount with `subPath` | Never updates live; if `items` renamed a key, `subPath` matches `items[].path` |
 | Config file and Secret file needed in the same directory | `projected` volume | Follows the same update rules (live unless `subPath`) |
-| Production releases with rollback and lower API watch load | `immutable: true` with versioned names (`app-config-v2`) | Edits to `data` are rejected; update the Deployment reference to roll out |
+| Production releases with rollback and lower API watch load | `immutable: true` with versioned names (`release-config-v2`) | API server rejects `data` edits directly; keep older ConfigMaps for rollback |
 
 ---
 
 ## Quiz
 
 <details>
-<summary>1. A Deployment reads <code>LOG_LEVEL</code> from ConfigMap <code>app-config</code> via <code>envFrom</code>. You patch <code>LOG_LEVEL</code> to <code>debug</code> and wait five minutes, but running Pods still log at <code>info</code>. Why, and what fixes it?</summary>
+<summary>1. A Deployment reads <code>LOG_LEVEL</code> from ConfigMap <code>app-config</code> via <code>envFrom</code>. You patch <code>LOG_LEVEL</code> to <code>debug</code>, but running Pods still log at <code>info</code>. Why, and what fixes it?</summary>
 
-`envFrom` resolves environment variables only when a container starts; kubelet never mutates the environment of a running process. Run `kubectl rollout restart deployment/NAME` so new Pods start with the updated value.
+`envFrom` resolves environment variables only when a container starts; kubelet never mutates the environment of a running process. Run `kubectl rollout restart deployment/NAME` (checking the Deployment's update strategy and that it is not paused) so new Pods start with the updated value.
 
 </details>
 
@@ -314,23 +258,23 @@ Note that if a Pod is stuck waiting on a missing ConfigMap, creating that Config
 </details>
 
 <details>
-<summary>3. An Nginx container needs one extra file at <code>/etc/nginx/conf.d/custom.conf</code> without losing the image's built-in <code>default.conf</code>. What happens if you mount the ConfigMap at <code>/etc/nginx/conf.d</code> directly, and how should you mount it instead?</summary>
+<summary>3. You mount a ConfigMap as a full directory volume at <code>/etc/app</code>, edit a key, and verify inside the running container that <code>/etc/app/settings.conf</code> now shows the new value—yet the application still behaves as if the old value were active. Why, and would switching to <code>subPath</code> help?</summary>
 
-Mounting the volume directly at `/etc/nginx/conf.d` hides `default.conf` and every other file from the image in that directory. Mount it at `/etc/nginx/conf.d/custom.conf` with `subPath: custom.conf` instead, and remember that changes to the ConfigMap will require a Pod restart to take effect.
+The file reached the container, so Kubernetes already finished its part. The application likely read `/etc/app/settings.conf` once at startup and kept it in memory. Use the application's reload mechanism or roll the Deployment. Switching to `subPath` would not help—it would actually stop the file on disk from updating at all.
 
 </details>
 
 <details>
-<summary>4. Pod <code>api</code> is stuck in <code>CreateContainerConfigError</code> while Pod <code>worker</code> stays in <code>ContainerCreating</code>. Both reference a ConfigMap that does not exist yet. Why do their statuses differ?</summary>
+<summary>4. Pod <code>api</code> is stuck in <code>CreateContainerConfigError</code> while Pod <code>worker</code> stays in <code>ContainerCreating</code>. Both reference a ConfigMap that does not exist yet. How do you confirm the difference?</summary>
 
-`api` references the missing ConfigMap in `env` or `envFrom`, which fails when kubelet builds the container environment (`CreateContainerConfigError`). `worker` mounts the missing ConfigMap as a volume, which fails during volume setup and records `FailedMount` events while the Pod remains `Pending` / `ContainerCreating`.
+`api` references the missing ConfigMap in `env` or `envFrom`, so kubelet fails while building the container environment and records `configmap "..." not found` on `CreateContainerConfigError`. `worker` mounts the missing ConfigMap as a volume; `ContainerCreating` alone is not enough, so inspect `kubectl describe pod worker` or `FailedMount` events to confirm the mount failed because the ConfigMap is missing.
 
 </details>
 
 <details>
 <summary>5. You set <code>immutable: true</code> on <code>release-config-v1</code> and later need to fix a typo in one value. Can you patch <code>immutable</code> back to <code>false</code>, edit the key, and re-lock it?</summary>
 
-No. Once `immutable: true` is set, the API server rejects changes to `data`, `binaryData`, and `immutable` itself. Create a new ConfigMap (`release-config-v2`) with the fixed value and update the workload to reference it.
+No. Once `immutable: true` is set, the API server directly rejects changes to `data`, `binaryData`, and `immutable` itself. Create a new ConfigMap (`release-config-v2`) with the fixed value and update the workload to reference it.
 
 </details>
 
@@ -342,29 +286,31 @@ Practice creating, injecting, updating, debugging, and locking ConfigMaps in a d
 
 ### Setup
 
-You need Docker, `kind`, and `kubectl` installed locally. Run Setup in one terminal:
+You need local Docker, `kind`, and `kubectl`. Run Setup in one dedicated Bash terminal and keep that terminal and Docker connection unchanged for the whole exercise.
+
+**Before running Setup:** stop if `kind get clusters` already lists `kubedojo-ckad41` or if `$HOME/kubedojo-ckad41` already exists (`mkdir` below will refuse to continue if that folder exists, protecting any earlier files). Stop immediately if any Setup command fails, and leave any existing cluster untouched.
 
 ```bash
 kind get clusters
-mkdir -p "$HOME/kubedojo-ckad41"
-export KUBECONFIG="$HOME/kubedojo-ckad41.yaml"
+mkdir "$HOME/kubedojo-ckad41"
+export KUBECONFIG="$HOME/kubedojo-ckad41/kubeconfig"
 kind create cluster --name kubedojo-ckad41 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
 ```
 
-Stop if `kind get clusters` already lists `kubedojo-ckad41`; run [Cleanup](#cleanup) only to discard a previous run of this lesson. In any other terminal, run the `export KUBECONFIG=...` line first.
+Confirm the node is `Ready` before continuing. In any other terminal, run the `export KUBECONFIG="$HOME/kubedojo-ckad41/kubeconfig"` line first.
 
 ### Task 1: Create ConfigMaps From Literals, a File, and an Env File
 
 **Goal:** Create three ConfigMaps:
 1. `literal-config` with `APP_COLOR=blue` and `APP_MODE=staging`.
-2. `file-config` from `$HOME/kubedojo-ckad41/app.properties` containing `database.host=db.internal` and `database.port=5432`.
-3. `env-config` using `--from-env-file` on `$HOME/kubedojo-ckad41/app.env` containing a `# comment`, `ENV_NAME=lab`, and `GREETING="hello world"`.
+2. `file-config` from a file inside `$HOME/kubedojo-ckad41` containing `database.host=db.internal` and `database.port=5432`, stored under key `app.properties`.
+3. `env-config` using `--from-env-file` on a file inside `$HOME/kubedojo-ckad41` containing a `# comment`, `ENV_NAME=lab`, and `GREETING="hello world"`.
 
 <details>
 <summary>Hint</summary>
 
-Write the two small input files inside `$HOME/kubedojo-ckad41/` first, then run `kubectl create configmap` with `--from-literal`, `--from-file`, and `--from-env-file`.
+Which flag stores a whole file under one key, and which parses each `KEY=VALUE` line into its own key? Write your files inside `$HOME/kubedojo-ckad41` (not your current working directory).
 
 </details>
 
@@ -372,17 +318,17 @@ Write the two small input files inside `$HOME/kubedojo-ckad41/` first, then run 
 <summary>Solution</summary>
 
 ```bash
-cat <<'EOF' > "$HOME/kubedojo-ckad41/app-solution.properties"
+(set -C && cat <<'EOF' > "$HOME/kubedojo-ckad41/app-solution.properties"
 database.host=db.internal
 database.port=5432
 EOF
-
-cat <<'EOF' > "$HOME/kubedojo-ckad41/app-solution.env"
+)
+(set -C && cat <<'EOF' > "$HOME/kubedojo-ckad41/app-solution.env"
 # Comment lines are skipped
 ENV_NAME=lab
 GREETING="hello world"
 EOF
-
+)
 kubectl create configmap literal-config --from-literal=APP_COLOR=blue --from-literal=APP_MODE=staging
 kubectl create configmap file-config --from-file=app.properties="$HOME/kubedojo-ckad41/app-solution.properties"
 kubectl create configmap env-config --from-env-file="$HOME/kubedojo-ckad41/app-solution.env"
@@ -396,7 +342,7 @@ kubectl create configmap env-config --from-env-file="$HOME/kubedojo-ckad41/app-s
 kubectl get configmap literal-config file-config env-config -o yaml
 ```
 
-Expected output: `literal-config` has keys `APP_COLOR: blue` and `APP_MODE: staging`; `file-config` has one key `app.properties` holding both `database.*` lines; `env-config` has keys `ENV_NAME: lab` and `GREETING: '"hello world"'` (quotes preserved) with no comment key. A wrong result has a single key `app.env` on `env-config` (used `--from-file` instead of `--from-env-file`) or strips quotes from `GREETING`.
+Expected output: `literal-config` has keys `APP_COLOR: blue` and `APP_MODE: staging`; `file-config` has one key `app.properties` holding both `database.*` lines; `env-config` has keys `ENV_NAME: lab` and `GREETING: '"hello world"'` (quotes preserved) with no comment key. A wrong result has a single key `app-solution.env` on `env-config` (used `--from-file` instead of `--from-env-file`) or strips quotes from `GREETING`.
 
 ### Task 2: Inject Environment Variables and Compare `envFrom` With `kubectl set env`
 
@@ -405,7 +351,7 @@ Expected output: `literal-config` has keys `APP_COLOR: blue` and `APP_MODE: stag
 <details>
 <summary>Hint</summary>
 
-Put `envFrom` and `env` on the `env-pod` container spec, then run `kubectl create deployment setenv-demo ...` and `kubectl set env deployment/setenv-demo --from=configmap/file-config`.
+When both `envFrom` and `env` set `APP_MODE`, which wins? Compare what happens to the dotted key `app.properties` in `envFrom` versus `kubectl set env`.
 
 </details>
 
@@ -445,7 +391,7 @@ kubectl set env deployment/setenv-demo --from=configmap/file-config
 
 </details>
 
-**Check:** Compare the process environment inside `env-pod` with the `env` entries `kubectl set env` wrote on `setenv-demo`:
+**Check:** Compare the named environment variables inside `env-pod` with the `env` entries `kubectl set env` wrote on `setenv-demo`:
 
 ```bash
 kubectl exec env-pod -- printenv APP_COLOR APP_MODE COLOR
@@ -453,16 +399,16 @@ kubectl exec env-pod -- printenv CFG_app.properties
 kubectl get deployment setenv-demo -o jsonpath='{range .spec.template.spec.containers[0].env[*]}{.name}{" <- "}{.valueFrom.configMapKeyRef.key}{"\n"}{end}'
 ```
 
-Expected output: the first `printenv` prints `blue`, `override`, `blue` (explicit `env` won over `envFrom`); the second prints both `database.*` lines (Kubernetes {{exam-version ckad}} kept `CFG_app.properties` verbatim); the last line prints `APP_PROPERTIES <- app.properties` (showing `kubectl set env` renamed the key). A wrong result prints `staging` for `APP_MODE` or fails to find `CFG_app.properties`.
+Expected output: the first `printenv` prints `blue`, `override`, `blue` (explicit `env` won over `envFrom`); the second prints both `database.*` lines (`envFrom` kept `CFG_app.properties` verbatim); the last line prints `APP_PROPERTIES <- app.properties` (`kubectl set env` renamed the key). A wrong result prints `staging` for `APP_MODE` or fails to find `CFG_app.properties`.
 
 ### Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`
 
-**Goal:** Create ConfigMap `live-config` with `message=v1`, and a 1-replica `busybox:1.36` Deployment named `live` that reads `message` three ways: as env var `MESSAGE`, mounted as a full volume at `/etc/live` with `defaultMode: 0440`, and mounted with `subPath: message` at `/etc/pinned/message`. Patch `message` to `v2`, observe which view updates automatically, then restart the Deployment so all three match.
+**Goal:** Create ConfigMap `live-config` with `message=v1`, and a 1-replica `busybox:1.36` Deployment named `live` that reads `message` three ways: as env var `MESSAGE`, mounted as a full volume at `/etc/live` with `defaultMode: 0440`, and mounted with `subPath: message` at `/etc/pinned/message`. Patch `message` to `v2`, observe which view updates automatically in the running Pod, then roll the Deployment so all three match.
 
 <details>
 <summary>Hint</summary>
 
-Mount the same `live` volume twice on the container—once at `/etc/live` and once at `/etc/pinned/message` with `subPath: message`. After patching, wait up to ~90 seconds for `/etc/live/message` to change, then run `kubectl rollout restart deployment/live`.
+Can one `volumes` entry feed two `volumeMounts` on the same container—one directory mount and one `subPath` mount? After patching, check which view changes while the Pod name stays the same, and think about what forces a new container.
 
 </details>
 
@@ -536,13 +482,13 @@ kubectl patch configmap live-config --type merge -p '{"data":{"message":"v2"}}'
 
 </details>
 
-**Check:** Wait up to about 90 seconds (one kubelet sync period) until `/etc/live/message` shows `v2`, then read all three views:
+**Check:** Wait until `/etc/live/message` changes to `v2` (propagation depends on kubelet's periodic sync—1 minute by default—plus cache delay), then read all three views in the same running Pod:
 
 ```bash
 kubectl exec deploy/live -- sh -c 'echo "env=$MESSAGE volume=$(cat /etc/live/message) subPath=$(cat /etc/pinned/message)"'
 ```
 
-Expected output: `env=v1 volume=v2 subPath=v1`—only the full volume followed the edit. A wrong result still shows `volume=v1` (wait a little longer for kubelet sync, or verify `kubectl get cm live-config -o yaml` actually holds `v2`).
+Expected output: `env=v1 volume=v2 subPath=v1`—only the full volume followed the edit. Even now, an application that read `/etc/live/message` once at startup would still hold `v1` in memory until reloaded or restarted. If `volume` never changes to `v2`, inspect `kubectl get cm live-config -o yaml`, the Deployment's volume reference, and the mount path.
 
 #### Step C: Roll the Deployment so all three match `v2`
 
@@ -556,13 +502,13 @@ kubectl rollout status deployment/live --timeout=120s
 
 </details>
 
-**Check:** Read all three views from the new Pod (if `exec` briefly hits a terminating Pod, run once more after the old Pod disappears):
+**Check:** Read all three views from the replacement Pod:
 
 ```bash
 kubectl exec deploy/live -- sh -c 'echo "env=$MESSAGE volume=$(cat /etc/live/message) subPath=$(cat /etc/pinned/message)"'
 ```
 
-Expected output: `env=v2 volume=v2 subPath=v2`. A wrong result still prints `env=v1` or `subPath=v1` because the old Pod has not been replaced yet.
+Expected output: `env=v2 volume=v2 subPath=v2`. A wrong result still prints `env=v1` or `subPath=v1` because the old Pod has not finished being replaced yet.
 
 ### Task 4: Diagnose Missing References and Recover Without Recreating the Pod
 
@@ -572,12 +518,12 @@ Expected output: `env=v2 volume=v2 subPath=v2`. A wrong result still prints `env
 - `missing-item`: ConfigMap volume for `literal-config` with `items` naming nonexistent key `nope` at path `nope.conf`.
 - `optional-refs`: same missing `absent-config` and `NOPE` references, both with `optional: true`.
 
-Inspect their statuses, then create `absent-config` (`NOW=present`) and watch `missing-cm` become Ready.
+Inspect their statuses and events, then create `absent-config` (`NOW=present`) and watch `missing-cm` become Ready.
 
 <details>
 <summary>Hint</summary>
 
-Apply all four Pods in one manifest, inspect `get pods` and `describe pod`, then run `kubectl create configmap absent-config --from-literal=NOW=present`.
+Which failures show up in the container's waiting reason (`CreateContainerConfigError`), and which show up only in Pod `FailedMount` events?
 
 </details>
 
@@ -663,7 +609,7 @@ kubectl wait --for=condition=Ready pod/optional-refs --timeout=120s
 
 </details>
 
-**Check:** Wait a few seconds for kubelet to report statuses, then inspect all four Pods and `missing-item`'s mount event:
+**Check:** Inspect all four Pods, `missing-key`'s waiting message, and `missing-item`'s `FailedMount` event:
 
 ```bash
 kubectl get pods missing-cm missing-key missing-item optional-refs
@@ -671,7 +617,7 @@ kubectl describe pod missing-key
 kubectl get events --field-selector involvedObject.name=missing-item,reason=FailedMount
 ```
 
-Expected output: `missing-cm` and `missing-key` show `CreateContainerConfigError`, `missing-item` stays `ContainerCreating` with a `FailedMount` event mentioning `non-existent config key: nope`, and `optional-refs` is `1/1 Running`. A wrong result shows `missing-cm` or `missing-key` as `Running` (likely marked `optional: true` by mistake).
+Expected output: `missing-cm` and `missing-key` show `CreateContainerConfigError` (`describe` on `missing-key` names `couldn't find key NOPE`), `missing-item` stays `ContainerCreating` and its `FailedMount` event confirms `configmap references non-existent config key: nope`, and `optional-refs` is `1/1 Running`. A wrong result shows `missing-cm` or `missing-key` as `Running` (marked `optional: true` by mistake).
 
 #### Step B: Fix `missing-cm` by creating `absent-config`
 
@@ -696,12 +642,12 @@ Expected output: `missing-cm` shows `1/1 Running` and `printenv NOW` prints `pre
 
 ### Task 5: Lock Configuration With `immutable: true`
 
-**Goal:** Create an immutable ConfigMap `release-config-v1` with `FEATURE_X: "off"`, confirm that patching its `data` is rejected while adding label `release=v1` succeeds, then create `release-config-v2` with `FEATURE_X: "on"`.
+**Goal:** Create an immutable ConfigMap `release-config-v1` with `FEATURE_X: "off"`, confirm that the API server rejects a `data` patch while accepting label `release=v1`, then create `release-config-v2` with `FEATURE_X: "on"`.
 
 <details>
 <summary>Hint</summary>
 
-Set `immutable: true` at the top level of the ConfigMap YAML (beside `metadata` and `data`), then test `kubectl patch` and `kubectl label`.
+Where does `immutable: true` sit in a ConfigMap manifest, and which parts of an immutable ConfigMap can still change?
 
 </details>
 
@@ -732,23 +678,23 @@ EOF
 
 </details>
 
-**Check:** Confirm the API server refuses a `data` patch on `release-config-v1` and inspect both objects:
+**Check:** Confirm the API server directly refuses a `data` patch on `release-config-v1` and inspect both objects:
 
 ```bash
 kubectl patch configmap release-config-v1 --type merge -p '{"data":{"FEATURE_X":"on"}}'
 kubectl get configmap release-config-v1 release-config-v2 --show-labels
 ```
 
-Expected output: `kubectl patch` fails with `Forbidden: field is immutable when \`immutable\` is set`; `get configmap` lists `release-config-v1` with label `release=v1` and `release-config-v2`. A wrong result lets the `patch` succeed (forgot `immutable: true`).
+Expected output: `kubectl patch` fails directly with ``Forbidden: field is immutable when `immutable` is set``; `get configmap` lists `release-config-v1` with label `release=v1` and `release-config-v2`. A wrong result lets the `patch` succeed (forgot `immutable: true`).
 
-### Challenge: Add One Nginx Config File Without Hiding `default.conf`
+### Challenge: Map a Renamed Key Into `/etc/nginx/conf.d` Without Hiding `default.conf`
 
-**Goal:** Create ConfigMap `nginx-custom` with key `custom.conf` holding `# custom nginx config`, then start an `nginx:1.30` Pod named `nginx-subpath` that mounts `custom.conf` at `/etc/nginx/conf.d/custom.conf` without hiding the image's existing `/etc/nginx/conf.d/default.conf`.
+**Goal:** Create ConfigMap `nginx-custom` with key `extra-server.conf` holding `# custom nginx config`. Start an `nginx:1.30` Pod named `nginx-subpath` that maps key `extra-server.conf` to path `custom.conf` via `items` and mounts it at `/etc/nginx/conf.d/custom.conf` without hiding the image's existing `/etc/nginx/conf.d/default.conf`.
 
 <details>
 <summary>Hint</summary>
 
-Use `subPath: custom.conf` on the `volumeMounts` entry so only that single file is mounted into `/etc/nginx/conf.d/`.
+When `items` renames `extra-server.conf` to `custom.conf` inside the volume, which name must `subPath` reference?
 
 </details>
 
@@ -756,7 +702,7 @@ Use `subPath: custom.conf` on the `volumeMounts` entry so only that single file 
 <summary>Solution</summary>
 
 ```bash
-kubectl create configmap nginx-custom --from-literal=custom.conf='# custom nginx config'
+kubectl create configmap nginx-custom --from-literal=extra-server.conf='# custom nginx config'
 kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -774,26 +720,33 @@ spec:
   - name: cfg
     configMap:
       name: nginx-custom
+      items:
+      - key: extra-server.conf
+        path: custom.conf
 EOF
 kubectl wait --for=condition=Ready pod/nginx-subpath --timeout=120s
 ```
 
 </details>
 
-**Check:** Confirm both `default.conf` and `custom.conf` exist inside `/etc/nginx/conf.d`:
+**Check:** Confirm both `default.conf` and `custom.conf` exist inside `/etc/nginx/conf.d` and verify the contents of both:
 
 ```bash
 kubectl exec nginx-subpath -- ls /etc/nginx/conf.d
 kubectl exec nginx-subpath -- cat /etc/nginx/conf.d/custom.conf
+kubectl exec nginx-subpath -- head -n 3 /etc/nginx/conf.d/default.conf
 ```
 
-Expected output: `ls` lists both `custom.conf` and `default.conf`, and `cat` prints `# custom nginx config`. A wrong result lists only `custom.conf` (mounted the directory without `subPath`, masking `default.conf`).
+Expected output: `ls` lists both `custom.conf` and `default.conf`, `cat` prints `# custom nginx config`, and `head` prints the start of Nginx's built-in `server {` block from `default.conf`. A wrong result lists only `custom.conf` (omitted `subPath`, masking `default.conf`) or fails to mount (set `subPath` to the original key `extra-server.conf` instead of the `items` path `custom.conf`).
 
 ### Cleanup
 
+Confirm you are still using the same Docker connection and that `kubectl config current-context` prints `kind-kubedojo-ckad41`, then delete only this practice cluster and its kubeconfig file:
+
 ```bash
+kubectl config current-context
 kind delete cluster --name kubedojo-ckad41
-rm -f "$HOME/kubedojo-ckad41.yaml"
+rm -f "$HOME/kubedojo-ckad41/kubeconfig"
 ```
 
 Your files in `$HOME/kubedojo-ckad41` stay untouched so none of your own notes or drafts are lost; remove that folder yourself once you no longer need it. Close this terminal.
@@ -806,6 +759,7 @@ Your files in `$HOME/kubedojo-ckad41` stay untouched so none of your own notes o
 - [Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/)
 - [Volumes: configMap and subPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/)
 - [Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/)
+- [Deployments: Strategy](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy)
 - [Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)
 - [kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)
 - [kubectl set env](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/)
@@ -813,9 +767,10 @@ Your files in `$HOME/kubedojo-ckad41` stay untouched so none of your own notes o
 - [Kubernetes v1.37.0 source: create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: env_file.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/env_file.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: kubelet_pods.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: set_env.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_env.go#L203-L215) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go) <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37.0 source: kubelet defaults.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: kubelet defaults.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go#L76-L78) <!-- exam-version-literal: example 1.37 -->
 
 ## Next Module
 

@@ -1,36 +1,36 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part4-environment/module-4.1-configmaps.md",
-  "page_sha256": "d75d5c11f058858f432116620304d878f5b61edb4ece3e4f8ae1f583ec20ab6f",
+  "page_sha256": "4f3ad670a1b517829d38a12468fe3512a76a40954052568ce2ae73a0082c758d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 348,
+      "line": 294,
       "lang": "bash",
-      "sha256": "6e9dd070a5026e0b8330a8e8e3188e24f24a2f76e996d06795d84544e1859630",
+      "sha256": "83fbdcb2d12cbd4aa431d5b7b3b2df39bd7198d2ff8564596f591644616ecc09",
       "statements": 5,
       "run": "required",
       "preconditions": [
-        "! kind get clusters | grep -qx kubedojo-ckad41 && [[ ! -e $HOME/kubedojo-ckad41.yaml ]]"
+        "! kind get clusters | grep -qx kubedojo-ckad41 && [[ ! -e $HOME/kubedojo-ckad41 ]]"
       ],
       "expect_output": [
         "kubedojo-ckad41-control-plane",
         "Ready"
       ],
       "verify": [
-        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad41.yaml\" && -f $KUBECONFIG ]]",
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad41/kubeconfig\" && -f $KUBECONFIG ]]",
         "kubectl version | grep -Fq 'Server Version: v1.37.0'"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Create ConfigMaps From Literals, a File, and an Env File",
-      "line": 375,
+      "line": 321,
       "lang": "bash",
-      "sha256": "25c8a936a25dfc3956b94ba103f65db273b099b3e35ef10b032f9ac1f4448899",
+      "sha256": "6b722be3e955ee6910ad4a66330ecf5172f5310cff1849d2bf5083e136eefc3c",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -45,7 +45,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create ConfigMaps From Literals, a File, and an Env File",
-      "line": 396,
+      "line": 342,
       "lang": "bash",
       "sha256": "b4ba85df9686653b94ea80fb2249f81d7f1d176acbdd5851e72e29605fe860fd",
       "statements": 1,
@@ -62,7 +62,7 @@
     {
       "n": 4,
       "heading": "Task 2: Inject Environment Variables and Compare `envFrom` With `kubectl set env`",
-      "line": 416,
+      "line": 362,
       "lang": "bash",
       "sha256": "02a589a0be6ad5fe1a31ef03edab5c1c2fdae6fa02921c82c109a1d6d8990b10",
       "statements": 4,
@@ -77,7 +77,7 @@
     {
       "n": 5,
       "heading": "Task 2: Inject Environment Variables and Compare `envFrom` With `kubectl set env`",
-      "line": 451,
+      "line": 397,
       "lang": "bash",
       "sha256": "c0bb24272ed0672555ad3e3055481c5e3c8d1a42f897faef3bc581bbddd0b426",
       "statements": 3,
@@ -92,7 +92,7 @@
     {
       "n": 6,
       "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
-      "line": 475,
+      "line": 421,
       "lang": "bash",
       "sha256": "ef3b2014917d33e482dc3be802969df4e1e6dbdc0118530bb392d483e46ddf03",
       "statements": 3,
@@ -106,7 +106,7 @@
     {
       "n": 7,
       "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
-      "line": 521,
+      "line": 467,
       "lang": "bash",
       "sha256": "fd1826560b90169aeff336645cfb40dac0660c45c42f0e89749964e4f0686f6e",
       "statements": 3,
@@ -120,7 +120,7 @@
     {
       "n": 8,
       "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
-      "line": 534,
+      "line": 480,
       "lang": "bash",
       "sha256": "b70fe95e09c574eecce781d1acb633cef95a0b7f87dbd1e1b42c29ee1600f09d",
       "statements": 1,
@@ -135,7 +135,7 @@
     {
       "n": 9,
       "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
-      "line": 542,
+      "line": 488,
       "lang": "bash",
       "sha256": "88f3bc516ef7b486ebfa13dcc4060ce908555a41da595cc72ce64a02cd914f22",
       "statements": 1,
@@ -147,7 +147,7 @@
     {
       "n": 10,
       "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
-      "line": 553,
+      "line": 499,
       "lang": "bash",
       "sha256": "e871bd34d51a0b3312c331db30a4b3d6923eae034994e1a034ab40d1cc897703",
       "statements": 2,
@@ -163,7 +163,7 @@
     {
       "n": 11,
       "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
-      "line": 562,
+      "line": 508,
       "lang": "bash",
       "sha256": "88f3bc516ef7b486ebfa13dcc4060ce908555a41da595cc72ce64a02cd914f22",
       "statements": 1,
@@ -175,7 +175,7 @@
     {
       "n": 12,
       "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
-      "line": 590,
+      "line": 536,
       "lang": "bash",
       "sha256": "9276a2f743b17007a388dbea211cc44094499172bda20143c8f9e7633a0a0731",
       "statements": 2,
@@ -195,7 +195,7 @@
     {
       "n": 13,
       "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
-      "line": 669,
+      "line": 615,
       "lang": "bash",
       "sha256": "726cbf70b452e1f4cc5ef9bdcbd4e7c27250b9e17d6ca4048c4bd190cd48d42c",
       "statements": 3,
@@ -211,7 +211,7 @@
     {
       "n": 14,
       "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
-      "line": 682,
+      "line": 628,
       "lang": "bash",
       "sha256": "eb52ea174d8db8d15e4d090c49c58e0156c081fff35d7da749aee12388d7d640",
       "statements": 2,
@@ -224,7 +224,7 @@
     {
       "n": 15,
       "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
-      "line": 691,
+      "line": 637,
       "lang": "bash",
       "sha256": "c9c756ba2736459c9d9f736b6bcdf7f3096e5d563eeecb07379c04fb54c41441",
       "statements": 2,
@@ -237,7 +237,7 @@
     {
       "n": 16,
       "heading": "Task 5: Lock Configuration With `immutable: true`",
-      "line": 712,
+      "line": 658,
       "lang": "bash",
       "sha256": "a84b69b8b32bec15d2be0e8ab31dd39c96f9d81ed61781c764d53718d75725be",
       "statements": 3,
@@ -251,7 +251,7 @@
     {
       "n": 17,
       "heading": "Task 5: Lock Configuration With `immutable: true`",
-      "line": 738,
+      "line": 684,
       "lang": "bash",
       "sha256": "a6d345b6fcdad325c56ac66c6cc489842be64776dac5ac77806c78a25dd590fc",
       "statements": 2,
@@ -271,10 +271,10 @@
     },
     {
       "n": 18,
-      "heading": "Challenge: Add One Nginx Config File Without Hiding `default.conf`",
-      "line": 759,
+      "heading": "Challenge: Map a Renamed Key Into `/etc/nginx/conf.d` Without Hiding `default.conf`",
+      "line": 705,
       "lang": "bash",
-      "sha256": "d1ffeebd72934587ac9cb7c10b0f348c749298fab906656934b0733daa943bcc",
+      "sha256": "4afae892a3f160b50a163d0c96cbc9c69caba8b4d62b00c5447e58f6c46e3bf7",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -285,30 +285,34 @@
     },
     {
       "n": 19,
-      "heading": "Challenge: Add One Nginx Config File Without Hiding `default.conf`",
-      "line": 786,
+      "heading": "Challenge: Map a Renamed Key Into `/etc/nginx/conf.d` Without Hiding `default.conf`",
+      "line": 735,
       "lang": "bash",
-      "sha256": "ce4312ea786e6a0aa474ae4dd2d48a0afebf35cb33d24131e53508eaac8fee3d",
-      "statements": 2,
+      "sha256": "9cd888c0db0876b5b728f2299b2a0a2fe8d2f468be368d2760a967cad9d44048",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "custom.conf",
         "default.conf",
-        "# custom nginx config"
+        "# custom nginx config",
+        "server {"
       ]
     },
     {
       "n": 20,
       "heading": "Cleanup",
-      "line": 795,
+      "line": 747,
       "lang": "bash",
-      "sha256": "5a679582f89785e74b27641d35110995279b1657153f02e1c6ddf228f574d492",
-      "statements": 2,
+      "sha256": "da60b28e0ce82275a24e3a8e1d9bcbfddee8780775388e4f3b5c43f1b6c0abc7",
+      "statements": 3,
       "run": "required",
       "verify": [
         "! kind get clusters | grep -qx kubedojo-ckad41",
-        "[[ ! -e $HOME/kubedojo-ckad41.yaml ]]",
+        "[[ ! -e $HOME/kubedojo-ckad41/kubeconfig ]]",
         "[[ -d $HOME/kubedojo-ckad41 ]]"
+      ],
+      "expect_output": [
+        "kind-kubedojo-ckad41"
       ]
     }
   ]
