@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.1-volumes.md",
-  "page_sha256": "c61003b0e46e9ee27bbc37c285f76d0804dee64faabb6c5511805ee0bf02a611",
+  "page_sha256": "28db964440d91dc4e5065475ca80837921e249bca4db2f050056bbff5109beb4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -316,7 +316,7 @@
       "heading": "Cleanup",
       "line": 1481,
       "lang": "bash",
-      "sha256": "ef607feba415d1a480078ea000cf99e033435a19123e5ecd8a3f0c655fb88e1f",
+      "sha256": "26acb7a05cf6fda768ea1cb46273ff1b8f73f2fb55ae76419dd63281e2d68e85",
       "statements": 2,
       "run": "required",
       "expect_output": [

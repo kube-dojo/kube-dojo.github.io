@@ -1497,6 +1497,7 @@ vollab_cleanup() {
     echo "Docker is not answering from the daemon Setup used ($recorded); switch Docker back to it and run vollab_cleanup again." >&2
     return 1
   fi
+  rm -f -- "${VOLLAB_DIR:?run Setup first}/kubeconfig.lock" &&
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster \
     --name "${cluster:?run Cleanup from Setup shell}" \
     --kubeconfig "${VOLLAB_DIR:?run Setup first}/kubeconfig" || return
