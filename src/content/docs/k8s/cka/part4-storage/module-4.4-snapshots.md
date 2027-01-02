@@ -610,7 +610,7 @@ You need Bash, Docker with a running daemon, `kind` (`v0.33.0`), a `kubectl` cli
 
 The Setup block checks every required tool, verifies the `kubectl` client minor and Docker daemon, and stops cleanly before creating any directory or variable if a prerequisite is missing. It creates a private `/tmp/cka-snaplab.XXXXXXXX` folder, writes the Docker daemon ID to `docker-id` before calling `kind create cluster`, spins up a pinned `kindest/node:v1.37.0` cluster using a private kubeconfig and cache inside that folder, records the created node container ID(s) in `cluster-node-id`, installs the `external-snapshotter` `v8.7.1` CRDs and controller plus `csi-driver-host-path` `v1.19.0` (`hostpath.csi.k8s.io` and `csi-hostpath-sc`), and creates the `snapshot-lab` namespace.
 
-Setup sets two separate flags: `SNAPLAB_CREATED=true` as soon as the cluster is created and `cluster-node-id` is recorded (so Cleanup can tear down only what this run created if a later install step fails), and `SNAPLAB_READY=true` only after the final readiness check passes. The helper functions `snaplab` (scoped to namespace `snapshot-lab`) and `snaplab_cluster` (cluster-scoped) pass `KUBERC=off KUBECTL_KUBERC=false` so personal `kuberc` defaults or aliases never alter lab calls, and refuse to run until `SNAPLAB_READY=true`. Pods use `busybox:1.38.0` (a BusyBox release tag, not a Kubernetes version).
+Setup sets two separate state variables: `SNAPLAB_CREATED=$SNAPLAB_CLUSTER` only **after** `kind create cluster` succeeds and `cluster-node-id` is recorded (so Cleanup's delete command can never delete a cluster unless this run created it), and `SNAPLAB_READY=true` only after the final readiness check passes. The helper functions `snaplab` (scoped to namespace `snapshot-lab`) and `snaplab_cluster` (cluster-scoped) pass `KUBERC=off KUBECTL_KUBERC=false` so personal `kuberc` defaults or aliases never alter lab calls, and refuse to run until `SNAPLAB_READY=true`. Pods use `busybox:1.38.0` (a BusyBox release tag, not a Kubernetes version).
 
 ```bash
 snaplab_raw() {
@@ -669,7 +669,7 @@ snaplab_drop_incomplete() {
 snaplab_setup() {
   local minor tool
   if [[ -n ${SNAPLAB_CREATED:-} ]]; then
-    echo "This shell already records lab cluster '${SNAPLAB_CLUSTER:-unknown}'; run Cleanup first." >&2
+    echo "This shell already records lab cluster '$SNAPLAB_CREATED'; run Cleanup first." >&2
     return 1
   fi
   if [[ -n ${SNAPLAB_DIR:-} ]]; then
@@ -713,7 +713,7 @@ snaplab_setup() {
   SNAPLAB_NODE_ID=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CLUSTER:?run the Setup block first}" | LC_ALL=C sort) &&
   [[ -n $SNAPLAB_NODE_ID ]] &&
   printf '%s\n' "$SNAPLAB_NODE_ID" > "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id" || return 1
-  SNAPLAB_CREATED=true
+  SNAPLAB_CREATED=$SNAPLAB_CLUSTER
 
   local snap_base=https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/v8.7.1
   local hp_base=https://raw.githubusercontent.com/kubernetes-csi/csi-driver-host-path/v1.19.0
@@ -755,7 +755,7 @@ snaplab_setup
 
 - **Preflight refusal (before `SNAPLAB_DIR` is printed):** No directory or cluster was created. Fix the missing tool, `kubectl` version, or stopped Docker daemon and run `snaplab_setup` again.
 - **Name collision or failed `kind create cluster` (no cluster created):** `cluster-node-id` was not written and `SNAPLAB_CREATED` is unset. Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` succeeds and does not list `$SNAPLAB_CLUSTER` (or leave any pre-existing colliding cluster untouched), run `snaplab_drop_incomplete`, and run `snaplab_setup` again for a new random name.
-- **Failure after `kind create cluster` succeeded (`cluster-node-id` and `SNAPLAB_CREATED=true` were recorded before manifest apply or rollout failed):** Run [Cleanup](#cleanup) and then run `snaplab_setup` again.
+- **Failure after `kind create cluster` succeeded (`cluster-node-id` and `SNAPLAB_CREATED` were recorded before manifest apply or rollout failed):** Run [Cleanup](#cleanup) and then run `snaplab_setup` again.
 - **Partial failure inside `kind create cluster` (`cluster-node-id` is absent, yet `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SNAPLAB_CLUSTER`):** Do **not** run Cleanup against it; verify container ownership separately (for example, by container creation time) before removing any cluster, then run `snaplab_drop_incomplete` and run `snaplab_setup` again.
 
 ---
@@ -806,7 +806,7 @@ Expected output:
 
 ```text
 CONTROLLER            AVAILABLE
-snapshot-controller   1
+snapshot-controller   2
 PLUGIN               READY
 csi-hostpathplugin   1
 NAME                     DRIVER                POLICY   DEFAULT
@@ -894,7 +894,7 @@ Expected output:
 SNAPSHOT          SOURCE_PVC    CLASS                    READY   RESTORESIZE   CONTENT
 source-snapshot   source-data   csi-hostpath-snapclass   true    1Gi           snapcontent-<uid>
 POD           STATUS    CLAIM         MOUNT
-data-writer   Running   source-data   /data
+data-writer   Running   source-data   /data,/var/run/secrets/kubernetes.io/serviceaccount
 original-v1
 ```
 
@@ -1013,7 +1013,7 @@ PVC             STATUS   DATASOURCE       SOURCE
 restored-data   Bound    VolumeSnapshot   source-snapshot
 source-data     Bound    <none>           <none>
 POD           CLAIM           MOUNT
-data-reader   restored-data   /data
+data-reader   restored-data   /data,/var/run/secrets/kubernetes.io/serviceaccount
 corrupted-v2
 original-v1
 ```
@@ -1099,7 +1099,7 @@ PVC           STATUS   DATASOURCE              SOURCE
 cloned-data   Bound    PersistentVolumeClaim   restored-data
 source-data   Bound    <none>                  <none>
 POD            CLAIM         MOUNT
-clone-reader   cloned-data   /data
+clone-reader   cloned-data   /data,/var/run/secrets/kubernetes.io/serviceaccount
 original-v1
 ```
 
@@ -1169,8 +1169,8 @@ Expected output:
 NAME                  DRIVER                POLICY   DEFAULT
 csi-hostpath-retain   hostpath.csi.k8s.io   Retain   <none>
 No resources found in snapshot-lab namespace.
-NAME                CLASS                 POLICY   READY
-snapcontent-<uid>   csi-hostpath-retain   Retain   true
+NAME                                               CLASS                 POLICY   READY
+snapcontent-<uid>                                  csi-hostpath-retain   Retain   true
 ```
 
 A wrong answer shows `DEFAULT` as `true` on `csi-hostpath-retain`, still lists `source-snapshot` or `retained-snapshot`, still shows a `Delete`-policy `VolumeSnapshotContent`, or shows no surviving `Retain`-policy content.
@@ -1222,18 +1222,18 @@ echo "Observed: spec.dataSourceRef was stripped to empty by DropDisabledFields (
 
 ### Cleanup
 
-Remove only what Setup created: this run's `kind` cluster (which removes every cluster resource, including any retained `VolumeSnapshotContent`) and the private `/tmp/cka-snaplab.*` directory. Cleanup refuses unless this session created the cluster, `$SNAPLAB_CLUSTER` matches `$SNAPLAB_DIR`, Docker still answers from the daemon ID in `$SNAPLAB_DIR/docker-id`, and the cluster's node container ID(s) match `$SNAPLAB_DIR/cluster-node-id`. Copied alone into a new terminal, this block refuses to run and touches nothing.
+Remove only what Setup created: this run's `kind` cluster (which removes every cluster resource, including any retained `VolumeSnapshotContent`) and the private `/tmp/cka-snaplab.*` directory. Cleanup deletes only `$SNAPLAB_CREATED` (set only after `kind create cluster` succeeded), after checking that it matches `$SNAPLAB_DIR`, Docker still answers from `$SNAPLAB_DIR/docker-id`, and the cluster's node container ID(s) match `$SNAPLAB_DIR/cluster-node-id`. Copied alone into a new terminal or after a refused Setup, even the delete line alone refuses to run and deletes nothing.
 
 ```bash
 snaplab_cleanup() {
   local clusters daemon recorded nodes live_nodes extra
-  [[ ${SNAPLAB_CREATED:-} == true && -n ${SNAPLAB_CLUSTER:-} && -d ${SNAPLAB_DIR:-} && -n ${SNAPLAB_DOCKER_ID:-} ]] || {
+  [[ -n ${SNAPLAB_CREATED:-} && -d ${SNAPLAB_DIR:-} && -n ${SNAPLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2
     return 1
   }
   if [[ ! $SNAPLAB_DIR =~ ^/tmp/cka-snaplab\.[[:alnum:]]{8}$ ||
-    $SNAPLAB_CLUSTER != "cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$SNAPLAB_DIR and $SNAPLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
+    $SNAPLAB_CREATED != "cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$SNAPLAB_DIR and $SNAPLAB_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2
     return 1
   fi
   if ! recorded=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$SNAPLAB_DOCKER_ID" ]]; then
@@ -1241,33 +1241,29 @@ snaplab_cleanup() {
     return 1
   fi
   if ! nodes=$(<"${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id") || [[ -z $nodes ]]; then
-    echo "Missing creation record $SNAPLAB_DIR/cluster-node-id; refusing to delete $SNAPLAB_CLUSTER. Remove only the private directory if this run did not create the cluster." >&2
+    echo "Missing creation record $SNAPLAB_DIR/cluster-node-id; refusing to delete $SNAPLAB_CREATED." >&2
     return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run snaplab_cleanup again." >&2
     return 1
   fi
-  if ! live_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CLUSTER:?run the Setup block first}"); then
-    echo "Cannot inspect Docker containers for $SNAPLAB_CLUSTER; nothing removed." >&2
+  if ! live_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CREATED:?this lesson created no cluster}"); then
+    echo "Cannot inspect Docker containers for $SNAPLAB_CREATED; nothing removed." >&2
     return 1
   fi
   live_nodes=$(printf '%s\n' "$live_nodes" | LC_ALL=C sort)
   if [[ -n $live_nodes && $live_nodes != "$nodes" ]]; then
-    echo "Containers for $SNAPLAB_CLUSTER ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2
+    echo "Containers for $SNAPLAB_CREATED ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SNAPLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" || return 1
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $SNAPLAB_DIR until deletion of $SNAPLAB_CLUSTER is confirmed." >&2
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SNAPLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" || return 1
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$SNAPLAB_CREATED" <<<"$clusters"; then
+    echo "Could not confirm deletion of $SNAPLAB_CREATED; kept $SNAPLAB_DIR." >&2
     return 1
   fi
-  if grep -qx -- "$SNAPLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $SNAPLAB_CLUSTER; run snaplab_cleanup again." >&2
-    return 1
-  fi
-  rm -rf -- "${SNAPLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig.lock" && if ! extra=$(find "${SNAPLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SNAPLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run Cleanup again." >&2; return 1; fi && rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/docker-id" "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id" && rmdir -- "${SNAPLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SNAPLAB_DIR:?run the Setup block first}/docker-id"; printf '%s\n' "$nodes" > "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id"; false; } || return 1
-  echo "Removed kind cluster $SNAPLAB_CLUSTER and $SNAPLAB_DIR."
+  rm -rf -- "${SNAPLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig.lock" && if ! extra=$(find "${SNAPLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SNAPLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and run Cleanup again." >&2; return 1; fi && rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/docker-id" "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id" && rmdir -- "${SNAPLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SNAPLAB_DIR:?run the Setup block first}/docker-id"; printf '%s\n' "$nodes" > "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id"; false; } || return 1
+  echo "Removed kind cluster $SNAPLAB_CREATED and $SNAPLAB_DIR."
   unset SNAPLAB_CREATED SNAPLAB_READY SNAPLAB_CLUSTER SNAPLAB_DIR SNAPLAB_DOCKER_ID SNAPLAB_NODE_ID RESTORE_SIZE DELETE_VSC RETAIN_VSC DROPPED_REF
 }
 if ! snaplab_cleanup; then
@@ -1276,10 +1272,10 @@ if ! snaplab_cleanup; then
 fi
 ```
 
-Expected result: `kind` prints `Deleting cluster "cka-snaplab-..."` and the final line prints `Removed kind cluster cka-snaplab-<suffix> and /tmp/cka-snaplab.<suffix>.` If `kind` reports `failed to update kubeconfig`, remove the stale kubeconfig and lock with `rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run Cleanup again. If you lose the Bash session before running Cleanup, recover in a new shell by setting `SNAPLAB_DIR` to the folder Setup printed (without a trailing slash; or list `/tmp/cka-snaplab.*`), reading the daemon ID from Setup's own file with `SNAPLAB_DOCKER_ID=$(<"$SNAPLAB_DIR/docker-id")`—never from whatever daemon Docker selects now—and deriving `SNAPLAB_CLUSTER=cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`. Check whether `$SNAPLAB_DIR/cluster-node-id` exists:
+Expected result: `kind` prints `Deleting cluster "cka-snaplab-..."` and the final line prints `Removed kind cluster cka-snaplab-<suffix> and /tmp/cka-snaplab.<suffix>.` If `kind` reports `failed to update kubeconfig`, remove the stale kubeconfig and lock with `rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run Cleanup again. If you lose the Bash session before running Cleanup, recover in a new shell by setting `SNAPLAB_DIR` to the folder Setup printed (without a trailing slash; or list `/tmp/cka-snaplab.*`) and reading the daemon ID from Setup's own file with `SNAPLAB_DOCKER_ID=$(<"$SNAPLAB_DIR/docker-id")`—never from whatever daemon Docker selects now. Check whether `$SNAPLAB_DIR/cluster-node-id` exists:
 
-- **If `$SNAPLAB_DIR/cluster-node-id` is present** (Setup recorded the node container ID(s) it created), set `SNAPLAB_CREATED=true` and run the Cleanup block above; `snaplab_cleanup` verifies both `$SNAPLAB_DIR/docker-id` and `$SNAPLAB_DIR/cluster-node-id` against Docker before deleting `$SNAPLAB_CLUSTER`.
-- **If `$SNAPLAB_DIR/cluster-node-id` is absent** (Setup failed before confirming creation, such as on a name collision), do **not** run `kind delete cluster` from this recovery path because any listed `$SNAPLAB_CLUSTER` may be a pre-existing cluster. Verify cluster ownership separately and remove only the incomplete private directory on the recorded daemon.
+- **If `$SNAPLAB_DIR/cluster-node-id` is present** (Setup recorded the node container ID(s) it created), set `SNAPLAB_CREATED=cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')` and run the Cleanup block above; `snaplab_cleanup` verifies both `$SNAPLAB_DIR/docker-id` and `$SNAPLAB_DIR/cluster-node-id` against Docker before deleting `$SNAPLAB_CREATED`.
+- **If `$SNAPLAB_DIR/cluster-node-id` is absent** (Setup failed before confirming creation, such as on a name collision), do **not** set `SNAPLAB_CREATED` or run `kind delete cluster` because any listed cluster may already have existed. Verify cluster ownership separately and remove only the incomplete private directory on the recorded daemon.
 
 ---
 
