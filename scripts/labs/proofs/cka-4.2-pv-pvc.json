@@ -1,183 +1,186 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "772f1a5acf0dd6d92ede750b3b29328d29de8bc1e8fd5de5391d0bbf20fbb8a6",
+  "page_sha256": "e1ee723e99675e32852d6e9bd609d1047c0078d8c7efa9fc6430e82043d27dc9",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 1200,
+  "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 651,
+      "line": 509,
       "lang": "bash",
-      "sha256": "652713e5690f5f51a03afb5bf210030a93f922b6f84f642b5d1d7632d36d332e",
-      "statements": 9,
+      "sha256": "aeb7a40d4580e02fcf8fafe415e1536f4224321495dfbfb970eeaca79a84cdf4",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "[[ -z ${PVL_DIR:-} && -z ${PVL_CREATED:-} && -z ${PVL_READY:-} ]]",
-        "rc=0; out=$(PATH=/nonexistent \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s8.sh\" \"$__lp_out/b1s9.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"Missing required tool\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
-        "fakebin=$(mktemp -d /tmp/pvl-fakebin.XXXXXXXX) && trap 'rm -rf -- \"$fakebin\"' EXIT && { printf '#!/bin/sh\\necho \"kind v0.29.0 go1.24 linux/amd64\"\\n' > \"$fakebin/kind\" && chmod +x \"$fakebin/kind\" && { rc=0; out=$(PATH=\"$fakebin:$PATH\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s8.sh\" \"$__lp_out/b1s9.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"older than v0.33.0\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null; }; } && rm -rf -- \"$fakebin\" && trap - EXIT",
-        "fakebin=$(mktemp -d /tmp/pvl-fakebin.XXXXXXXX) && trap 'rm -rf -- \"$fakebin\"' EXIT && { printf '#!/bin/sh\\ncase \"$1\" in\\n  info) echo \"fake-daemon-id\" ;;\\n  network) printf \"bridge\\\\nkind\\\\nkind\\\\ndup-net\\\\ndup-net\\\\n\" ;;\\n  *) exit 1 ;;\\nesac\\n' > \"$fakebin/docker\" && chmod +x \"$fakebin/docker\" && { rc=0; out=$(unset KIND_EXPERIMENTAL_DOCKER_NETWORK; PATH=\"$fakebin:$PATH\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s8.sh\" \"$__lp_out/b1s9.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"More than one Docker network is named 'kind'\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null; } && { rc=0; out=$(KIND_EXPERIMENTAL_DOCKER_NETWORK=dup-net PATH=\"$fakebin:$PATH\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s8.sh\" \"$__lp_out/b1s9.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"More than one Docker network is named 'dup-net'\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null; }; } && rm -rf -- \"$fakebin\" && trap - EXIT"
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka42",
+        "[[ ! -e $HOME/kubedojo-cka42.yaml ]]"
       ],
       "expect_output": [
-        "namespace/pv-lab created",
-        "namespace/pv-other created",
-        "Server Version: v1.37.0",
-        "Practice cluster ready ("
+        "kubedojo-cka42-control-plane",
+        "Ready"
       ],
       "verify": [
-        "[[ $PVL_CREATED == cka-pvl-* && $PVL_READY == true && -f $PVL_DIR/kubeconfig && $(<\"$PVL_DIR/docker-id\") == \"$PVL_DOCKER_ID\" ]]",
-        "fk=$(mktemp /tmp/pvl-kuberc.XXXXXXXX) && trap 'rm -f -- \"$fk\"' EXIT && { printf 'apiVersion: kubectl.config.k8s.io/v1beta1\\nkind: Preference\\ndefaults:\\n- command: version\\n  options:\\n  - name: output\\n    default: json\\n' > \"$fk\" && out=$(KUBERC=\"$fk\" pvl version 2>&1) && [[ $out == *\"Server Version: v1.37.0\"* && $out != *'\"serverVersion\"'* ]]; } && rm -f -- \"$fk\" && trap - EXIT",
-        "{ out=$(unset PVL_READY; pvl get nodes 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Setup did not finish\"* ]]; } && { out=$(PVL_READY=false pvl get nodes 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Setup did not finish\"* ]]; } && { out=$(unset PVL_READY; pvl_wait_pv_phase lab-pv Available 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Setup did not finish\"* ]]; }",
-        "out=$(pvl_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab state\"* ]]",
-        "out=$(pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"PVL_CREATED is set\"* && -f $PVL_DIR/kubeconfig ]]",
-        "out=$(unset PVL_CREATED PVL_READY; pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"kind lists $PVL_CREATED\"* && -f $PVL_DIR/docker-id ]]",
-        "out=$(exec 2>&1; unset PVL_CREATED PVL_READY PVL_DIR PVL_DOCKER_ID; PATH=/nonexistent pvl_setup >/dev/null || true; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
-        "out=$(exec 2>&1; unset PVL_CREATED PVL_READY; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
-        "fake=$(mktemp -d /tmp/cka-pvl.XXXXXXXX) && trap 'rm -rf -- \"$fake\"' EXIT && printf '%s\\n' \"$PVL_DOCKER_ID\" > \"$fake/docker-id\" && printf 'kind: Cluster\\n' > \"$fake/kind-config.yaml\" && { out=$(unset PVL_CREATED PVL_READY; PVL_DIR=$fake; pvl_reset_failed_setup 2>&1 && [[ -z ${PVL_DIR:-} && -z ${PVL_DOCKER_ID:-} ]]) && [[ $out == *\"Reset incomplete Setup directory.\"* && ! -e $fake ]]; } && trap - EXIT"
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka42.yaml\" && -f $KUBECONFIG ]]",
+        "kubectl version | grep -qx 'Server Version: v1\\.37\\.0'",
+        "kubectl -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=180s",
+        "[[ $(kubectl get storageclass standard -o jsonpath='{.volumeBindingMode}/{.reclaimPolicy}') == WaitForFirstConsumer/Delete ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Create a Node-Pinned Static PersistentVolume",
-      "line": 784,
+      "line": 534,
       "lang": "bash",
-      "sha256": "add9fb7698818fb07b5e985f5fb91bd3c3a5ccbb9b8b2ce9ccb5be93e1ce957d",
-      "statements": 1,
+      "sha256": "7c345ec4acd5478aa483a3901f3cb29e1052707ad2e1a688721ba2c5af5f32ad",
+      "statements": 2,
       "run": "required",
       "preconditions": [
-        "pvl_must_fail 'persistentvolumes \"lab-pv\" not found' pvl get pv lab-pv",
-        "out=$(sleep() { :; }; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"lab-pv phase=Available\"* ]]"
+        "{ rc=0; out=$(kubectl get pv lab-pv 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumes \"lab-pv\" not found'* ]]; }",
+        "{ rc=0; out=$(source \"$__lp_out/b3s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out != *\"lab-pv phase=Available\"* ]]; }"
       ],
       "expect_output": [
-        "persistentvolume/lab-pv created",
-        "pv/lab-pv phase=Available"
+        "namespace/pv-lab created",
+        "persistentvolume/lab-pv created"
+      ],
+      "verify": [
+        "kubectl wait --for=jsonpath='{.status.phase}'=Available pv/lab-pv --timeout=60s"
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Create a Node-Pinned Static PersistentVolume",
-      "line": 808,
+      "line": 557,
       "lang": "bash",
-      "sha256": "192670b10306a2f929bb1531d49680215dd60546cc84ae55d7fb2ab083edbd5e",
+      "sha256": "fbda72282ed4af71dd04417c9d8b01aa964f9f185c9dd4134a361f02018eb16f",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "pv/lab-pv phase=Available",
-        "lab-pv phase=Available cap=1Gi modes=ReadWriteOnce reclaim=Retain class=manual label=storage path=/tmp/lab-pv-data/DirectoryOrCreate affinity={\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\""
+        "lab-pv phase=Available cap=1Gi modes=ReadWriteOnce reclaim=Retain class=manual label=storage path=/tmp/lab-pv-data/DirectoryOrCreate affinity={\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"kubedojo-cka42-control-plane\"]}]}]}"
       ],
       "verify": [
-        "[[ $(pvl get pv lab-pv -o jsonpath='{.spec.nodeAffinity.required}') == \"{\\\"nodeSelectorTerms\\\":[{\\\"matchExpressions\\\":[{\\\"key\\\":\\\"kubernetes.io/hostname\\\",\\\"operator\\\":\\\"In\\\",\\\"values\\\":[\\\"$PVL_WORKER\\\"]}]}]}\" ]]",
-        "trap 'pvl patch pv lab-pv --type=merge -p '\"'\"'{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'\"'\"' >/dev/null 2>&1 || true' EXIT && pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Delete\"}}' >/dev/null && { out=$(sleep() { :; }; source \"$__lp_out/b3s1.sh\" 2>&1) && [[ $out != *\"reclaim=Retain\"* && $out == *\"reclaim=Delete\"* ]]; } && pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}' >/dev/null && trap - EXIT",
-        "trap 'pvl label pv lab-pv lab=storage --overwrite >/dev/null 2>&1 || true' EXIT && pvl label pv lab-pv lab=other --overwrite >/dev/null && { out=$(sleep() { :; }; source \"$__lp_out/b3s1.sh\" 2>&1) && [[ $out != *\"label=storage\"* && $out == *\"label=other\"* ]]; } && pvl label pv lab-pv lab=storage --overwrite >/dev/null && trap - EXIT",
-        "trap 'pvl delete pv lab-pv --ignore-not-found >/dev/null 2>&1 || true; source \"$__lp_out/b2s1.sh\" >/dev/null 2>&1 || true' EXIT && pvl delete pv lab-pv --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: lab-pv' '  labels:' '    lab: storage' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: manual' '  hostPath:' '    path: /tmp/lab-pv-data' '    type: DirectoryOrCreate' '  nodeAffinity:' '    required:' '      nodeSelectorTerms:' '      - matchExpressions:' '        - key: kubernetes.io/hostname' '          operator: In' '          values:' \"          - $PVL_WORKER\" '        - key: kubernetes.io/os' '          operator: NotIn' '          values:' '          - linux' | pvl apply -f - >/dev/null && { exp=\"affinity={\\\"nodeSelectorTerms\\\":[{\\\"matchExpressions\\\":[{\\\"key\\\":\\\"kubernetes.io/hostname\\\",\\\"operator\\\":\\\"In\\\",\\\"values\\\":[\\\"$PVL_WORKER\\\"]}]}]}\"; out=$(source \"$__lp_out/b3s1.sh\" 2>&1) && [[ $out != *\"$exp\"* && $out == *'\"key\":\"kubernetes.io/os\"'* ]]; } && pvl delete pv lab-pv --wait=true >/dev/null && source \"$__lp_out/b2s1.sh\" >/dev/null && trap - EXIT",
-        "pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"claimRef\":{\"name\":\"RECOVERY_PVC\",\"namespace\":\"NAMESPACE_NAME\",\"uid\":null,\"resourceVersion\":null}}}' --dry-run=client -o yaml | grep -q 'name: RECOVERY_PVC' && pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}' --dry-run=client -o yaml | grep -q 'persistentVolumeReclaimPolicy: Retain'"
+        "[[ $(kubectl get pv lab-pv -o jsonpath='{.spec.nodeAffinity.required}') == '{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"kubedojo-cka42-control-plane\"]}]}]}' ]]",
+        "trap 'kubectl patch pv lab-pv --type=merge -p '\"'\"'{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'\"'\"' >/dev/null 2>&1 || true' EXIT && kubectl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Delete\"}}' >/dev/null && { out=$(source \"$__lp_out/b3s1.sh\" 2>&1) && [[ $out != *\"reclaim=Retain\"* && $out == *\"reclaim=Delete\"* ]]; } && kubectl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}' >/dev/null && trap - EXIT",
+        "trap 'kubectl label pv lab-pv lab=storage --overwrite >/dev/null 2>&1 || true' EXIT && kubectl label pv lab-pv lab=other --overwrite >/dev/null && { out=$(source \"$__lp_out/b3s1.sh\" 2>&1) && [[ $out != *\"label=storage\"* && $out == *\"label=other\"* ]]; } && kubectl label pv lab-pv lab=storage --overwrite >/dev/null && trap - EXIT",
+        "trap 'kubectl delete pv lab-pv --ignore-not-found >/dev/null 2>&1 || true; source \"$__lp_out/b2s2.sh\" >/dev/null 2>&1 || true; kubectl wait --for=jsonpath='\"'\"'{.status.phase}'\"'\"'=Available pv/lab-pv --timeout=60s >/dev/null 2>&1 || true' EXIT && kubectl delete pv lab-pv --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: lab-pv' '  labels:' '    lab: storage' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: manual' '  hostPath:' '    path: /tmp/lab-pv-data' '    type: DirectoryOrCreate' '  nodeAffinity:' '    required:' '      nodeSelectorTerms:' '      - matchExpressions:' '        - key: kubernetes.io/hostname' '          operator: In' '          values: [kubedojo-cka42-control-plane]' '        - key: kubernetes.io/os' '          operator: NotIn' '          values: [linux]' | kubectl apply -f - >/dev/null && kubectl wait --for=jsonpath='{.status.phase}'=Available pv/lab-pv --timeout=60s >/dev/null && { exp='affinity={\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"kubedojo-cka42-control-plane\"]}]}]}'; out=$(source \"$__lp_out/b3s1.sh\" 2>&1) && [[ $out != *\"$exp\"* && $out == *'\"key\":\"kubernetes.io/os\"'* ]]; } && kubectl delete pv lab-pv --wait=true >/dev/null && source \"$__lp_out/b2s2.sh\" >/dev/null && kubectl wait --for=jsonpath='{.status.phase}'=Available pv/lab-pv --timeout=60s >/dev/null && trap - EXIT",
+        "kubectl patch pv lab-pv --type=merge -p '{\"spec\":{\"claimRef\":{\"name\":\"RECOVERY_PVC\",\"namespace\":\"NAMESPACE_NAME\",\"uid\":null,\"resourceVersion\":null}}}' --dry-run=client -o yaml | grep -q 'name: RECOVERY_PVC' && kubectl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}' --dry-run=client -o yaml | grep -q 'persistentVolumeReclaimPolicy: Retain'"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Bind a Smaller PVC via Label Selector",
-      "line": 833,
+      "line": 581,
       "lang": "bash",
-      "sha256": "5daa6c6f68950a0095370a22d2b861843d741470563ecfaf276491da18116066",
+      "sha256": "044e442f64e9828f0fb771dd268f620a4d71aefa20c028e49bd668bbf9ffc80b",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "pvl_must_fail 'persistentvolumeclaims \"lab-pvc\" not found' pvl get pvc lab-pvc",
-        "out=$(sleep() { :; }; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"pv-lab/lab-pvc phase=Bound\"* ]]"
+        "{ rc=0; out=$(kubectl -n pv-lab get pvc lab-pvc 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumeclaims \"lab-pvc\" not found'* ]]; }",
+        "{ rc=0; out=$(source \"$__lp_out/b5s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out != *\"pv-lab/lab-pvc phase=Bound\"* ]]; }"
       ],
       "expect_output": [
-        "persistentvolumeclaim/lab-pvc created",
-        "pvc/pv-lab/lab-pvc phase=Bound",
-        "pv-lab/lab-pvc"
+        "persistentvolumeclaim/lab-pvc created"
+      ],
+      "verify": [
+        "kubectl -n pv-lab wait --for=jsonpath='{.status.phase}'=Bound pvc/lab-pvc --timeout=60s && kubectl wait --for=jsonpath='{.status.phase}'=Bound pv/lab-pv --timeout=60s"
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Bind a Smaller PVC via Label Selector",
-      "line": 851,
+      "line": 598,
       "lang": "bash",
-      "sha256": "53a987c0db3a02bbfed8f2e5538fccd3c4713633934f63e3aeec26e51a81cf88",
-      "statements": 1,
+      "sha256": "2491031f876257de81e1b6413c25e0ec25716111ac71da50dcb50bf23f30e0ee",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "pvc/pv-lab/lab-pvc phase=Bound",
         "pv-lab/lab-pvc phase=Bound req=500Mi cap=1Gi vol=lab-pv selector=storage",
         "lab-pv phase=Bound claim=pv-lab/lab-pvc"
       ],
       "verify": [
-        "trap 'pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: lab-pvc' '  namespace: pv-other' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 200Mi' '  storageClassName: manual' | pvl -n pv-other apply -f - >/dev/null && { out=$(sleep() { :; }; pvl() { local a=(); while [[ $# -gt 0 ]]; do if [[ $1 == -n ]]; then shift 2; continue; fi; a+=(\"$1\"); shift; done; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$PVL_DIR/kubeconfig\" --cache-dir \"$PVL_DIR/cache\" --context \"kind-$PVL_CREATED\" --namespace pv-other \"${a[@]}\"; }; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"phase is 'Pending'\"* && $out != *\"pv-lab/lab-pvc phase=Bound\"* ]]; } && pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null && trap - EXIT"
+        "trap 'kubectl delete namespace pv-neg --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT && kubectl create namespace pv-neg >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: lab-pvc' '  namespace: pv-neg' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 200Mi' '  storageClassName: manual' | kubectl apply -f - >/dev/null && { out=$(kubectl() { local a=(); while [[ $# -gt 0 ]]; do if [[ $1 == -n && ${2:-} == pv-lab ]]; then a+=(-n pv-neg); shift 2; continue; fi; a+=(\"$1\"); shift; done; command kubectl \"${a[@]}\"; }; source \"$__lp_out/b5s1.sh\" 2>&1) && [[ $out == *\"pv-neg/lab-pvc phase=Pending\"* && $out != *\"pv-lab/lab-pvc phase=Bound\"* ]]; } && kubectl delete namespace pv-neg --wait=true >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 6,
-      "heading": "Task 3: Persist Data Across Pod Replacement and Inspect `Unused` Tracking",
-      "line": 881,
+      "heading": "Task 3: Persist Data Across Pod Replacement",
+      "line": 623,
       "lang": "bash",
-      "sha256": "9b85da6bc3f79dafe7cf249328bd7c6412cb9016bb0ad500deb55688ed70a538",
-      "statements": 1,
+      "sha256": "2c83c20219574efbc7ff3e64979ce55a26e0a9b37f38f708aed1a94b5d1d7633",
+      "statements": 6,
       "run": "required",
       "preconditions": [
-        "pvl_must_fail 'pods \"storage-pod-v2\" not found' pvl get pod storage-pod-v2",
-        "out=$(source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"written-by-storage-pod:\"* ]]"
+        "{ rc=0; out=$(kubectl -n pv-lab get pod storage-pod-v2 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'pods \"storage-pod-v2\" not found'* ]]; }",
+        "{ rc=0; out=$(source \"$__lp_out/b7s3.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out != *\"written-by-storage-pod:\"* ]]; }"
       ],
       "expect_output": [
         "pod/storage-pod created",
-        "pod/storage-pod-v2 created",
+        "pod/storage-pod condition met",
         "written-by-storage-pod:",
-        "Unused=False reason=PodUsingPVC"
+        "pod/storage-pod-v2 created",
+        "pod/storage-pod-v2 condition met"
+      ],
+      "verify": [
+        "[[ $TS =~ ^written-by-storage-pod:\\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]",
+        "for i in {1..30}; do [[ $(kubectl -n pv-lab get pvc lab-pvc -o jsonpath='{.status.conditions[?(@.type==\"Unused\")].status}/{.status.conditions[?(@.type==\"Unused\")].reason}' 2>/dev/null || true) == False/PodUsingPVC && $(kubectl -n pv-lab logs storage-pod-v2 2>/dev/null || true) == \"$TS\" ]] && exit 0; sleep 1; done; exit 1"
       ]
     },
     {
       "n": 7,
-      "heading": "Task 3: Persist Data Across Pod Replacement and Inspect `Unused` Tracking",
-      "line": 924,
+      "heading": "Task 3: Persist Data Across Pod Replacement",
+      "line": 651,
       "lang": "bash",
-      "sha256": "e00af034e938697fc4acd96c54bca6cd8b33a6e8229f8a6df5bc34e2fbeaf285",
-      "statements": 1,
+      "sha256": "bc9d8440b258583362b72051f234b71824ead4caf3a245f366a312da2935f6e0",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "storage-pod-v2",
         "Running",
+        "kubedojo-cka42-control-plane",
         "lab-pvc",
         "cat /data/timestamp.txt",
         "pvc=lab-pvc Unused=False/PodUsingPVC",
         "original: written-by-storage-pod:"
       ],
       "verify": [
-        "pvl_must_fail 'pods \"storage-pod\" not found' pvl get pod storage-pod >/dev/null && [[ $(pvl get pod storage-pod-v2 -o jsonpath='{.spec.nodeName}') == \"$PVL_WORKER\" ]] && [[ $(pvl get pod storage-pod-v2 -o jsonpath='{.spec.containers[0].command[*]}') != *written-by-storage-pod:* ]] && t3_f=$(pvl exec storage-pod-v2 -- cat /data/timestamp.txt) && [[ -n ${PVL_T3_LINE:-} && $t3_f == \"$PVL_T3_LINE\" && $(pvl logs storage-pod-v2) == \"$PVL_T3_LINE\" ]]",
-        "trap 'pvl exec storage-pod-v2 -- sh -c \"[ -f /data/timestamp.bak ] && mv /data/timestamp.bak /data/timestamp.txt || true\" >/dev/null 2>&1 || true' EXIT && pvl exec storage-pod-v2 -- mv /data/timestamp.txt /data/timestamp.bak && { out=$(source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]]; } && pvl exec storage-pod-v2 -- mv /data/timestamp.bak /data/timestamp.txt && trap - EXIT",
-        "trap 'pvl delete pod storage-pod --force --grace-period=0 --ignore-not-found >/dev/null 2>&1 || true; pvl wait --for=delete pod/storage-pod --timeout=30s >/dev/null 2>&1 || true' EXIT && pvl run storage-pod --image=busybox:1.36 --restart=Never --command -- sleep 60 >/dev/null && { out=$(source \"$__lp_out/b7s1.sh\" 2>&1) && grep -q '^storage-pod ' <<<\"$out\"; } && pvl delete pod storage-pod --force --grace-period=0 --ignore-not-found >/dev/null && pvl wait --for=delete pod/storage-pod --timeout=30s >/dev/null && trap - EXIT",
-        "{ rc=0; out=$(unset PVL_T3_LINE; source \"$__lp_out/b7s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"PVL_T3_LINE\"* ]]; } && { out=$(PVL_T3_LINE='written-by-storage-pod: 2000-01-01T00:00:00Z'; source \"$__lp_out/b7s1.sh\" 2>&1) && [[ $out == *\"original: written-by-storage-pod: 2000-01-01T00:00:00Z\"* && $out != *\"original: $PVL_T3_LINE\"* ]] && grep -Fxq -- \"$PVL_T3_LINE\" <<<\"$out\"; }"
+        "{ rc=0; out=$(kubectl -n pv-lab get pod storage-pod 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'pods \"storage-pod\" not found'* ]]; } && [[ $(kubectl -n pv-lab get pod storage-pod-v2 -o jsonpath='{.spec.nodeName}') == kubedojo-cka42-control-plane ]] && [[ $(kubectl -n pv-lab get pod storage-pod-v2 -o jsonpath='{.spec.containers[0].command[*]}') != *written-by-storage-pod:* ]] && t3_f=$(kubectl -n pv-lab exec storage-pod-v2 -- cat /data/timestamp.txt) && [[ -n ${TS:-} && $t3_f == \"$TS\" && $(kubectl -n pv-lab logs storage-pod-v2) == \"$TS\" ]]",
+        "trap 'kubectl -n pv-lab exec storage-pod-v2 -- sh -c \"[ -f /data/timestamp.bak ] && mv /data/timestamp.bak /data/timestamp.txt || true\" >/dev/null 2>&1 || true' EXIT && kubectl -n pv-lab exec storage-pod-v2 -- mv /data/timestamp.txt /data/timestamp.bak && { rc=0; out=$(source \"$__lp_out/b7s3.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 ]]; } && kubectl -n pv-lab exec storage-pod-v2 -- mv /data/timestamp.bak /data/timestamp.txt && trap - EXIT",
+        "trap 'kubectl -n pv-lab delete pod storage-pod --force --grace-period=0 --ignore-not-found >/dev/null 2>&1 || true; kubectl -n pv-lab wait --for=delete pod/storage-pod --timeout=30s >/dev/null 2>&1 || true' EXIT && kubectl -n pv-lab run storage-pod --image=busybox:1.36 --restart=Never --command -- sleep 60 >/dev/null && { out=$(source \"$__lp_out/b7s1.sh\" 2>&1) && grep -q '^storage-pod ' <<<\"$out\"; } && kubectl -n pv-lab delete pod storage-pod --force --grace-period=0 --ignore-not-found >/dev/null && kubectl -n pv-lab wait --for=delete pod/storage-pod --timeout=30s >/dev/null && trap - EXIT",
+        "{ out=$(unset TS; source \"$__lp_out/b7s3.sh\" 2>&1) && grep -Fxq 'original: ' <<<\"$out\"; } && { out=$(TS='written-by-storage-pod: 2000-01-01T00:00:00Z'; source \"$__lp_out/b7s3.sh\" 2>&1) && [[ $out == *\"original: written-by-storage-pod: 2000-01-01T00:00:00Z\"* && $out != *\"original: $TS\"* ]] && grep -Fxq -- \"$TS\" <<<\"$out\"; }"
       ]
     },
     {
       "n": 8,
-      "heading": "Task 4: Observe PVC Protection, `Released` Phase, and Safe Recovery",
-      "line": 954,
+      "heading": "Task 4: Observe PVC Protection and Safely Recover a `Retain` Volume",
+      "line": 677,
       "lang": "bash",
-      "sha256": "84825081c14a2b49fdca99fc69c4bd1bd3883f10142b071734b89e0d0ad1a436",
-      "statements": 1,
+      "sha256": "c1e9e8294c06bd5bfc7e21cce0e30174ee0a415f6c7691fc34eb938001beacd1",
+      "statements": 9,
       "run": "required",
       "preconditions": [
-        "pvl_must_fail 'persistentvolumeclaims \"lab-pvc-recovered\" not found' pvl get pvc lab-pvc-recovered",
-        "out=$(source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"lab-pvc-recovered\"* ]]"
+        "{ rc=0; out=$(kubectl -n pv-lab get pvc lab-pvc-recovered 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumeclaims \"lab-pvc-recovered\" not found'* ]]; }",
+        "{ rc=0; out=$(source \"$__lp_out/b9s3.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out != *\"written-by-storage-pod:\"* ]]; }"
       ],
       "expect_output": [
-        "Protected PVC: finalizers=[\"kubernetes.io/pvc-protection\"]",
-        "pv/lab-pv phase=Released",
-        "pv/lab-pv phase=Available",
-        "pvc/pv-lab/lab-pvc-recovered phase=Bound",
-        "written-by-storage-pod:"
+        "finalizers=[\"kubernetes.io/pvc-protection\"] deletionTimestamp=20",
+        "persistentvolume/lab-pv condition met",
+        "persistentvolume/lab-pv patched",
+        "persistentvolumeclaim/lab-pvc-recovered created",
+        "pod/verify-recovery created",
+        "pod/verify-recovery condition met"
+      ],
+      "verify": [
+        "kubectl -n pv-lab wait --for=jsonpath='{.status.phase}'=Bound pvc/lab-pvc-recovered --timeout=60s && for i in {1..20}; do [[ $(kubectl -n pv-lab logs verify-recovery 2>/dev/null || true) == \"$TS\" ]] && exit 0; sleep 1; done; exit 1"
       ]
     },
     {
       "n": 9,
-      "heading": "Task 4: Observe PVC Protection, `Released` Phase, and Safe Recovery",
-      "line": 993,
+      "heading": "Task 4: Observe PVC Protection and Safely Recover a `Retain` Volume",
+      "line": 705,
       "lang": "bash",
-      "sha256": "1ec6d2e5009b1e6861097f2b9fb4e4052fb72d910aca2ca333bd5a6ad0b867cd",
-      "statements": 1,
+      "sha256": "47bd7378bc35b6e249f6f2735d51dc585f99e8deef8d9eafa42b6332b28d81e6",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "lab-pvc-recovered",
@@ -186,82 +189,124 @@
         "original: written-by-storage-pod:"
       ],
       "verify": [
-        "pvl_must_fail 'persistentvolumeclaims \"lab-pvc\" not found' pvl get pvc lab-pvc >/dev/null && pvl_must_fail 'pods \"storage-pod-v2\" not found' pvl get pod storage-pod-v2 >/dev/null && [[ $(pvl get pod verify-recovery -o jsonpath='{.spec.volumes[0].persistentVolumeClaim.claimName}') == lab-pvc-recovered ]] && [[ $(pvl get pod verify-recovery -o jsonpath='{.spec.containers[0].command[*]}') != *written-by-storage-pod:* ]] && t4_f=$(pvl exec verify-recovery -- cat /data/timestamp.txt) && [[ -n ${PVL_T3_LINE:-} && $t4_f == \"$PVL_T3_LINE\" && $(pvl logs verify-recovery) == \"$PVL_T3_LINE\" ]]",
-        "trap 'pvl exec verify-recovery -- sh -c \"[ -f /data/timestamp.bak ] && mv /data/timestamp.bak /data/timestamp.txt || true\" >/dev/null 2>&1 || true' EXIT && pvl exec verify-recovery -- mv /data/timestamp.txt /data/timestamp.bak && { out=$(source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]]; } && pvl exec verify-recovery -- mv /data/timestamp.bak /data/timestamp.txt && trap - EXIT",
-        "trap 'pvl delete pod verify-recovery --force --grace-period=0 --ignore-not-found >/dev/null 2>&1 || true; pvl wait --for=delete pod/verify-recovery --timeout=30s >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata:\" \"  name: verify-recovery\" \"spec:\" \"  containers:\" \"  - name: reader\" \"    image: busybox:1.36\" \"    command: [sh, -c, '\"'\"'cat /data/timestamp.txt && sleep 3600'\"'\"']\" \"    volumeMounts:\" \"    - name: storage\" \"      mountPath: /data\" \"  volumes:\" \"  - name: storage\" \"    persistentVolumeClaim:\" \"      claimName: lab-pvc-recovered\" | pvl apply -f - >/dev/null 2>&1 || true; pvl wait --for=condition=Ready pod/verify-recovery --timeout=60s >/dev/null 2>&1 || true' EXIT && pvl delete pod verify-recovery --force --grace-period=0 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: verify-recovery' 'spec:' '  nodeSelector:' \"    kubernetes.io/hostname: $PVL_WORKER\" '  containers:' '  - name: reader' '    image: busybox:1.36' '    command: [sh, -c, \"cat /data/timestamp.txt && sleep 3600\"]' '    volumeMounts:' '    - name: storage' '      mountPath: /data' '  volumes:' '  - name: storage' '    hostPath:' '      path: /tmp/lab-pv-data' | pvl apply -f - >/dev/null && pvl wait --for=condition=Ready pod/verify-recovery --timeout=60s >/dev/null && { out=$(source \"$__lp_out/b9s1.sh\" 2>&1) && grep -Eq '^Pod[[:space:]]+verify-recovery[[:space:]]+.*<none>[[:space:]]+<none>$' <<<\"$out\"; } && pvl delete pod verify-recovery --force --grace-period=0 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: verify-recovery' 'spec:' '  containers:' '  - name: reader' '    image: busybox:1.36' '    command: [sh, -c, \"cat /data/timestamp.txt && sleep 3600\"]' '    volumeMounts:' '    - name: storage' '      mountPath: /data' '  volumes:' '  - name: storage' '    persistentVolumeClaim:' '      claimName: lab-pvc-recovered' | pvl apply -f - >/dev/null && pvl wait --for=condition=Ready pod/verify-recovery --timeout=60s >/dev/null && trap - EXIT",
-        "{ rc=0; out=$(unset PVL_T3_LINE; source \"$__lp_out/b9s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"PVL_T3_LINE\"* ]]; } && { out=$(PVL_T3_LINE='written-by-storage-pod: 2000-01-01T00:00:00Z'; source \"$__lp_out/b9s1.sh\" 2>&1) && [[ $out == *\"original: written-by-storage-pod: 2000-01-01T00:00:00Z\"* && $out != *\"original: $PVL_T3_LINE\"* ]] && grep -Fxq -- \"$PVL_T3_LINE\" <<<\"$out\"; }"
+        "{ rc=0; out=$(kubectl -n pv-lab get pvc lab-pvc 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumeclaims \"lab-pvc\" not found'* ]]; } && { rc=0; out=$(kubectl -n pv-lab get pod storage-pod-v2 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'pods \"storage-pod-v2\" not found'* ]]; } && [[ $(kubectl -n pv-lab get pod verify-recovery -o jsonpath='{.spec.volumes[0].persistentVolumeClaim.claimName}') == lab-pvc-recovered ]] && [[ $(kubectl -n pv-lab get pod verify-recovery -o jsonpath='{.spec.containers[0].command[*]}') != *written-by-storage-pod:* ]] && t4_f=$(kubectl -n pv-lab exec verify-recovery -- cat /data/timestamp.txt) && [[ -n ${TS:-} && $t4_f == \"$TS\" && $(kubectl -n pv-lab logs verify-recovery) == \"$TS\" ]]",
+        "trap 'kubectl -n pv-lab exec verify-recovery -- sh -c \"[ -f /data/timestamp.bak ] && mv /data/timestamp.bak /data/timestamp.txt || true\" >/dev/null 2>&1 || true' EXIT && kubectl -n pv-lab exec verify-recovery -- mv /data/timestamp.txt /data/timestamp.bak && { rc=0; out=$(source \"$__lp_out/b9s3.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 ]]; } && kubectl -n pv-lab exec verify-recovery -- mv /data/timestamp.bak /data/timestamp.txt && trap - EXIT",
+        "trap 'kubectl -n pv-lab delete pod verify-recovery --force --grace-period=0 --ignore-not-found >/dev/null 2>&1 || true; kubectl -n pv-lab wait --for=delete pod/verify-recovery --timeout=30s >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata:\" \"  name: verify-recovery\" \"spec:\" \"  containers:\" \"  - name: reader\" \"    image: busybox:1.36\" \"    command: [sh, -c, '\"'\"'cat /data/timestamp.txt && sleep 3600'\"'\"']\" \"    volumeMounts:\" \"    - name: storage\" \"      mountPath: /data\" \"  volumes:\" \"  - name: storage\" \"    persistentVolumeClaim:\" \"      claimName: lab-pvc-recovered\" | kubectl -n pv-lab apply -f - >/dev/null 2>&1 || true; kubectl -n pv-lab wait --for=condition=Ready pod/verify-recovery --timeout=60s >/dev/null 2>&1 || true' EXIT && kubectl -n pv-lab delete pod verify-recovery --force --grace-period=0 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: verify-recovery' 'spec:' '  containers:' '  - name: reader' '    image: busybox:1.36' '    command: [sh, -c, \"cat /data/timestamp.txt && sleep 3600\"]' '    volumeMounts:' '    - name: storage' '      mountPath: /data' '  volumes:' '  - name: storage' '    hostPath:' '      path: /tmp/lab-pv-data' | kubectl -n pv-lab apply -f - >/dev/null && kubectl -n pv-lab wait --for=condition=Ready pod/verify-recovery --timeout=60s >/dev/null && { out=$(source \"$__lp_out/b9s1.sh\" 2>&1) && grep -Eq '^Pod[[:space:]]+verify-recovery[[:space:]]+.*<none>[[:space:]]+<none>$' <<<\"$out\"; } && kubectl -n pv-lab delete pod verify-recovery --force --grace-period=0 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: verify-recovery' 'spec:' '  containers:' '  - name: reader' '    image: busybox:1.36' '    command: [sh, -c, \"cat /data/timestamp.txt && sleep 3600\"]' '    volumeMounts:' '    - name: storage' '      mountPath: /data' '  volumes:' '  - name: storage' '    persistentVolumeClaim:' '      claimName: lab-pvc-recovered' | kubectl -n pv-lab apply -f - >/dev/null && kubectl -n pv-lab wait --for=condition=Ready pod/verify-recovery --timeout=60s >/dev/null && trap - EXIT",
+        "{ out=$(unset TS; source \"$__lp_out/b9s3.sh\" 2>&1) && grep -Fxq 'original: ' <<<\"$out\"; } && { out=$(TS='written-by-storage-pod: 2000-01-01T00:00:00Z'; source \"$__lp_out/b9s3.sh\" 2>&1) && [[ $out == *\"original: written-by-storage-pod: 2000-01-01T00:00:00Z\"* && $out != *\"original: $TS\"* ]] && grep -Fxq -- \"$TS\" <<<\"$out\"; }"
       ]
     },
     {
       "n": 10,
       "heading": "Task 5: Dynamic Provisioning with `WaitForFirstConsumer`",
-      "line": 1023,
+      "line": 731,
       "lang": "bash",
-      "sha256": "81e4740238d128ad16b294d501727b5c0234681aafb7182e71c44a958045949d",
-      "statements": 1,
+      "sha256": "f8c76a2284e4fd1113e25ca22fc26dc2924e98624ecea5be49686eeb13584237",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "pvl_must_fail 'persistentvolumeclaims \"dyn-pvc\" not found' pvl get pvc dyn-pvc",
-        "out=$(sleep() { :; }; source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"dynamic-ok\"* ]]"
+        "{ rc=0; out=$(kubectl -n pv-lab get pvc dyn-pvc 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumeclaims \"dyn-pvc\" not found'* ]]; }",
+        "{ rc=0; out=$(source \"$__lp_out/b11s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out != *\"dynamic-ok\"* ]]; }"
       ],
       "expect_output": [
-        "standard",
+        "standard (default)",
         "WaitForFirstConsumer",
-        "pvc/pv-lab/dyn-pvc phase=Bound",
-        "dynamic-ok"
+        "persistentvolumeclaim/dyn-pvc created",
+        "Pending",
+        "pod/dyn-pod created",
+        "pod/dyn-pod condition met"
+      ],
+      "verify": [
+        "kubectl -n pv-lab wait --for=jsonpath='{.status.phase}'=Bound pvc/dyn-pvc --timeout=60s && for i in {1..15}; do [[ $(kubectl -n pv-lab exec dyn-pod -- cat /work/check.txt 2>/dev/null || true) == dynamic-ok ]] && exit 0; sleep 1; done; exit 1"
       ]
     },
     {
       "n": 11,
       "heading": "Task 5: Dynamic Provisioning with `WaitForFirstConsumer`",
-      "line": 1058,
+      "line": 755,
       "lang": "bash",
-      "sha256": "b10453053254f8f5aa9a72f47b6b3fc96668d218cb66ceabed3b37057696c6e9",
-      "statements": 1,
+      "sha256": "f8aa9b3ac8a6fddee440f22723dbe788773041a5d1bc30c6fb7f145c6307d7dd",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "pvc/pv-lab/dyn-pvc phase=Bound",
         "pvc=pv-lab/dyn-pvc phase=Bound req=100Mi modes=ReadWriteOnce class=standard vol=pvc-",
         "cap=100Mi class=standard reclaim=Delete claim=pv-lab/dyn-pvc phase=Bound",
         "pod=dyn-pod mount=work:/work vol=work:dyn-pvc",
         "dynamic-ok"
       ],
       "verify": [
-        "trap 'pvl exec dyn-pod -- sh -c \"echo dynamic-ok > /work/check.txt\" >/dev/null 2>&1 || true' EXIT && pvl exec dyn-pod -- sh -c 'echo wrong-value > /work/check.txt' && { out=$(source \"$__lp_out/b11s1.sh\" 2>&1) && [[ $out != *\"dynamic-ok\"* && $out == *\"wrong-value\"* ]]; } && pvl exec dyn-pod -- sh -c 'echo dynamic-ok > /work/check.txt' && trap - EXIT",
-        "trap 'pvl -n pv-other delete pod dyn-pod --force --grace-period=0 --ignore-not-found --wait=true >/dev/null 2>&1 || true; pvl -n pv-other delete pvc dyn-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: dyn-pvc' '  namespace: pv-other' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 500Mi' '---' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: dyn-pod' '  namespace: pv-other' 'spec:' '  containers:' '  - name: app' '    image: busybox:1.36' '    command: [sh, -c, \"echo dynamic-ok > /work/check.txt && sleep 3600\"]' '    volumeMounts:' '    - name: work' '      mountPath: /work' '  volumes:' '  - name: work' '    persistentVolumeClaim:' '      claimName: dyn-pvc' | pvl -n pv-other apply -f - >/dev/null && pvl_wait_pvc_phase dyn-pvc Bound pv-other >/dev/null && pvl -n pv-other wait --for=condition=Ready pod/dyn-pod --timeout=120s >/dev/null && pvl -n pv-other exec dyn-pod -- sh -c 'for i in $(seq 1 15); do [ -s /work/check.txt ] && exit 0; sleep 1; done; exit 1' && { out=$(pvl() { local a=(); while [[ $# -gt 0 ]]; do if [[ $1 == -n ]]; then shift 2; continue; fi; a+=(\"$1\"); shift; done; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$PVL_DIR/kubeconfig\" --cache-dir \"$PVL_DIR/cache\" --context \"kind-$PVL_CREATED\" --namespace pv-other \"${a[@]}\"; }; source \"$__lp_out/b11s1.sh\" 2>&1) && [[ $out == *\"req=500Mi\"* && $out == *\"cap=500Mi\"* && $out != *\"req=100Mi\"* ]]; } && pvl -n pv-other delete pod dyn-pod --force --grace-period=0 --wait=true >/dev/null && pvl -n pv-other delete pvc dyn-pvc --wait=true >/dev/null && trap - EXIT"
+        "trap 'kubectl -n pv-lab exec dyn-pod -- sh -c \"echo dynamic-ok > /work/check.txt\" >/dev/null 2>&1 || true' EXIT && kubectl -n pv-lab exec dyn-pod -- sh -c 'echo wrong-value > /work/check.txt' && { out=$(source \"$__lp_out/b11s3.sh\" 2>&1) && [[ $out != *\"dynamic-ok\"* && $out == *\"wrong-value\"* ]]; } && kubectl -n pv-lab exec dyn-pod -- sh -c 'echo dynamic-ok > /work/check.txt' && trap - EXIT",
+        "trap 'kubectl delete namespace pv-neg5 --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT && kubectl create namespace pv-neg5 >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: dyn-pvc' '  namespace: pv-neg5' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 500Mi' '---' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: dyn-pod' '  namespace: pv-neg5' 'spec:' '  containers:' '  - name: app' '    image: busybox:1.36' '    command: [sh, -c, \"echo dynamic-ok > /work/check.txt && sleep 3600\"]' '    volumeMounts:' '    - name: work' '      mountPath: /work' '  volumes:' '  - name: work' '    persistentVolumeClaim:' '      claimName: dyn-pvc' | kubectl apply -f - >/dev/null && kubectl -n pv-neg5 wait --for=jsonpath='{.status.phase}'=Bound pvc/dyn-pvc --timeout=60s >/dev/null && kubectl -n pv-neg5 wait --for=condition=Ready pod/dyn-pod --timeout=120s >/dev/null && for i in {1..15}; do [[ $(kubectl -n pv-neg5 exec dyn-pod -- cat /work/check.txt 2>/dev/null || true) == dynamic-ok ]] && break; sleep 1; done && { out=$(kubectl() { local a=(); while [[ $# -gt 0 ]]; do if [[ $1 == -n && ${2:-} == pv-lab ]]; then a+=(-n pv-neg5); shift 2; continue; fi; a+=(\"$1\"); shift; done; command kubectl \"${a[@]}\"; }; source \"$__lp_out/b11s1.sh\" && source \"$__lp_out/b11s2.sh\") && [[ $out == *\"req=500Mi\"* && $out == *\"cap=500Mi\"* && $out != *\"req=100Mi\"* ]]; } && kubectl delete namespace pv-neg5 --wait=true >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 12,
-      "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
-      "line": 1089,
+      "heading": "Challenge: Prove Four CKA Storage Edge Cases Live",
+      "line": 787,
       "lang": "bash",
-      "sha256": "e0619d0dfc2769c3f971aee1f18ccafe035e3f19b660861bc34f791b9b389de5",
+      "sha256": "932e3a84e17ebc8f13326e1af9b6b6c3f754fad8ad71a7d5f2db2c215fb5a5b2",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "pvl_must_fail 'persistentvolumes \"local-pv-drill\" not found' pvl get pv local-pv-drill",
-        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"/tmp/local-drill\"* ]]"
+        "{ rc=0; out=$(kubectl get pv local-pv-drill 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumes \"local-pv-drill\" not found'* ]]; }",
+        "{ rc=0; out=$(source \"$__lp_out/b15s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 && $out != *\"/tmp/local-drill\"* ]]; }"
       ],
-      "expect_output": [
-        "Failed as expected:",
-        "Local volume requires node affinity",
-        "pv/local-pv-drill phase=Available",
-        "pv/mode-pv phase=Available",
-        "pvc/pv-lab/named-pvc phase=Bound",
-        "persistentvolumeclaim \"dyn-pvc\" not found"
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Local volume requires node affinity"
+          ]
+        }
+      ],
+      "verify": [
+        "{ rc=0; out=$(kubectl get pv local-pv-invalid 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *'persistentvolumes \"local-pv-invalid\" not found'* ]]; }"
       ]
     },
     {
       "n": 13,
-      "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
-      "line": 1148,
+      "heading": "Challenge: Prove Four CKA Storage Edge Cases Live",
+      "line": 798,
       "lang": "bash",
-      "sha256": "e1020166518aa5a55d8f39bc287d03fe28b54db61760291e74b554ae627051a4",
+      "sha256": "00af71f2ea4d7b5f45f5b4a3f933e1ef148fd28604fe7d9ed010cfa87d6ed8f3",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "local-pv-drill phase=Available cap=1Gi modes=ReadWriteOnce class=local-storage drill= tier= local=/tmp/local-drill affinity={\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"",
+        "persistentvolume/local-pv-drill created",
+        "persistentvolume/mode-pv created",
+        "persistentvolumeclaim/rwo-mismatch-pvc created",
+        "persistentvolume/named-pv created",
+        "persistentvolumeclaim/named-pvc created"
+      ],
+      "verify": [
+        "kubectl wait --for=jsonpath='{.status.phase}'=Available pv/local-pv-drill pv/mode-pv --timeout=60s && kubectl -n pv-lab wait --for=jsonpath='{.status.phase}'=Bound pvc/named-pvc --timeout=60s"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: Prove Four CKA Storage Edge Cases Live",
+      "line": 829,
+      "lang": "bash",
+      "sha256": "2c457fb1884e6afee869729009cb15bd32d6308643b05a1a188cbf291a2b887f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "namespace/pv-other created",
+        "pod/cross-ns-pod created"
+      ],
+      "verify": [
+        "xuid=$(kubectl -n pv-other get pod cross-ns-pod -o jsonpath='{.metadata.uid}') && [[ -n $xuid ]] && for i in {1..30}; do kubectl -n pv-other get events --field-selector \"involvedObject.uid=$xuid,reason=FailedScheduling\" -o custom-columns='MSG:.message' | grep -q 'persistentvolumeclaim \"dyn-pvc\" not found' && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: Prove Four CKA Storage Edge Cases Live",
+      "line": 843,
+      "lang": "bash",
+      "sha256": "6ebdd1b9f1c4bd5d2c08671a598cca1c94169e45ced0bfcad725cfd22ab4477c",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "local-pv-drill phase=Available cap=1Gi modes=ReadWriteOnce class=local-storage drill= tier= local=/tmp/local-drill affinity={\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"kubedojo-cka42-control-plane\"]}]}]}",
         "mode-pv phase=Available cap=2Gi modes=ReadWriteMany class= drill=mode-mismatch tier= local= affinity=",
         "named-pv phase=Bound cap=2Gi modes=ReadWriteOnce class= drill= tier=silver local= affinity=",
         "rwo-mismatch-pvc",
@@ -272,30 +317,27 @@
         "persistentvolumeclaim \"dyn-pvc\" not found"
       ],
       "verify": [
-        "pvl_must_fail 'persistentvolumes \"local-pv-invalid\" not found' pvl get pv local-pv-invalid >/dev/null && [[ $(pvl get pv local-pv-drill -o jsonpath='{.spec.local.path}:{.spec.nodeAffinity.required}') == \"/tmp/local-drill:{\\\"nodeSelectorTerms\\\":[{\\\"matchExpressions\\\":[{\\\"key\\\":\\\"kubernetes.io/hostname\\\",\\\"operator\\\":\\\"In\\\",\\\"values\\\":[\\\"$PVL_WORKER\\\"]}]}]}\" ]] && [[ $(pvl get pv mode-pv -o jsonpath='{.metadata.labels.drill}/{.spec.storageClassName}/{.spec.accessModes[*]}/{.spec.capacity.storage}') == \"mode-mismatch//ReadWriteMany/2Gi\" ]] && [[ $(pvl get pvc rwo-mismatch-pvc -o jsonpath='{.spec.selector.matchLabels.drill}/{.spec.storageClassName}/{.spec.accessModes[*]}/{.spec.resources.requests.storage}/{.status.phase}') == \"mode-mismatch//ReadWriteOnce/1Gi/Pending\" ]] && pvl get pvc named-pvc -o json | grep -q '\"storageClassName\": \"\"' && [[ $(pvl -n pv-other get pod cross-ns-pod -o jsonpath='{.status.phase}/{.spec.volumes[0].persistentVolumeClaim.claimName}') == Pending/dyn-pvc ]] && xuid=$(pvl -n pv-other get pod cross-ns-pod -o jsonpath='{.metadata.uid}') && [[ -n $xuid ]] && pvl -n pv-other get events --field-selector \"involvedObject.uid=$xuid,reason=FailedScheduling\" -o custom-columns='UID:.involvedObject.uid,MSG:.message' | grep -q \"^$xuid[[:space:]].*persistentvolumeclaim \\\"dyn-pvc\\\" not found\"",
-        "trap 'pvl label pv named-pv tier=silver --overwrite >/dev/null 2>&1 || true' EXIT && pvl label pv named-pv tier=gold --overwrite >/dev/null && { out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && [[ $out != *\"tier=silver\"* && $out == *\"tier=gold\"* ]]; } && pvl label pv named-pv tier=silver --overwrite >/dev/null && trap - EXIT",
-        "trap 'pvl label pv mode-pv drill=mode-mismatch --overwrite >/dev/null 2>&1 || true' EXIT && pvl label pv mode-pv drill=wrong --overwrite >/dev/null && { out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && [[ $out != *\"mode-pv phase=Available cap=2Gi modes=ReadWriteMany class= drill=mode-mismatch\"* && $out == *\"drill=wrong\"* ]]; } && pvl label pv mode-pv drill=mode-mismatch --overwrite >/dev/null && trap - EXIT",
-        "trap 'pvl delete pvc rwo-mismatch-pvc --ignore-not-found >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: PersistentVolumeClaim\" \"metadata:\" \"  name: rwo-mismatch-pvc\" \"spec:\" \"  accessModes: [ReadWriteOnce]\" \"  resources:\" \"    requests:\" \"      storage: 1Gi\" \"  storageClassName: \\\"\\\"\" \"  selector:\" \"    matchLabels:\" \"      drill: mode-mismatch\" | pvl apply -f - >/dev/null 2>&1 || true' EXIT && pvl delete pvc rwo-mismatch-pvc --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: rwo-mismatch-pvc' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 1Gi' '  storageClassName: wrong-class' '  selector:' '    matchLabels:' '      drill: mode-mismatch' | pvl apply -f - >/dev/null && { out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && [[ $out == *\"wrong-class\"* ]]; } && pvl delete pvc rwo-mismatch-pvc --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: rwo-mismatch-pvc' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 1Gi' '  storageClassName: \"\"' '  selector:' '    matchLabels:' '      drill: mode-mismatch' | pvl apply -f - >/dev/null && trap - EXIT",
-        "trap 'pvl delete pv local-pv-drill --ignore-not-found >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: PersistentVolume\" \"metadata:\" \"  name: local-pv-drill\" \"spec:\" \"  capacity:\" \"    storage: 1Gi\" \"  accessModes: [ReadWriteOnce]\" \"  persistentVolumeReclaimPolicy: Retain\" \"  storageClassName: local-storage\" \"  local:\" \"    path: /tmp/local-drill\" \"  nodeAffinity:\" \"    required:\" \"      nodeSelectorTerms:\" \"      - matchExpressions:\" \"        - key: kubernetes.io/hostname\" \"          operator: In\" \"          values: [$PVL_WORKER]\" | pvl apply -f - >/dev/null 2>&1 || true' EXIT && pvl delete pv local-pv-drill --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: local-pv-drill' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: local-storage' '  hostPath:' '    path: /tmp/local-drill' | pvl apply -f - >/dev/null && { out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && [[ $out != *\"/tmp/local-drill\"* ]]; } && pvl delete pv local-pv-drill --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: local-pv-drill' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: local-storage' '  local:' '    path: /tmp/local-drill' '  nodeAffinity:' '    required:' '      nodeSelectorTerms:' '      - matchExpressions:' '        - key: kubernetes.io/hostname' '          operator: In' '          values:' \"          - $PVL_WORKER\" '        - key: kubernetes.io/os' '          operator: NotIn' '          values:' '          - linux' | pvl apply -f - >/dev/null && { exp=\"affinity={\\\"nodeSelectorTerms\\\":[{\\\"matchExpressions\\\":[{\\\"key\\\":\\\"kubernetes.io/hostname\\\",\\\"operator\\\":\\\"In\\\",\\\"values\\\":[\\\"$PVL_WORKER\\\"]}]}]}\"; out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && [[ $out != *\"$exp\"* && $out == *'\"key\":\"kubernetes.io/os\"'* ]]; } && pvl delete pv local-pv-drill --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: local-pv-drill' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: local-storage' '  local:' '    path: /tmp/local-drill' '  nodeAffinity:' '    required:' '      nodeSelectorTerms:' '      - matchExpressions:' '        - key: kubernetes.io/hostname' '          operator: In' '          values:' \"          - $PVL_WORKER\" | pvl apply -f - >/dev/null && trap - EXIT",
-        "trap 'pvl -n pv-other delete pod cross-ns-pod --force --grace-period=0 --ignore-not-found --wait=true >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata:\" \"  name: cross-ns-pod\" \"  namespace: pv-other\" \"spec:\" \"  containers: [{name: app, image: busybox:1.36, command: [sleep, \\\"3600\\\"], volumeMounts: [{name: data, mountPath: /data}]}]\" \"  volumes: [{name: data, persistentVolumeClaim: {claimName: dyn-pvc}}]\" | pvl -n pv-other apply -f - >/dev/null 2>&1 || true' EXIT && pvl -n pv-other delete pod cross-ns-pod --force --grace-period=0 --wait=true >/dev/null && { rc=0; out=$(source \"$__lp_out/b13s1.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 ]]; } && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: cross-ns-pod' '  namespace: pv-other' 'spec:' '  containers: [{name: app, image: busybox:1.36, command: [sleep, \"3600\"], volumeMounts: [{name: data, mountPath: /data}]}]' '  volumes: [{name: data, persistentVolumeClaim: {claimName: wrong-pvc}}]' | pvl -n pv-other apply -f - >/dev/null && { out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && [[ $out == *\"claim=wrong-pvc\"* && $out != *'persistentvolumeclaim \"dyn-pvc\" not found'* ]]; } && pvl -n pv-other delete pod cross-ns-pod --force --grace-period=0 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: cross-ns-pod' '  namespace: pv-other' 'spec:' '  containers: [{name: app, image: busybox:1.36, command: [sleep, \"3600\"], volumeMounts: [{name: data, mountPath: /data}]}]' '  volumes: [{name: data, persistentVolumeClaim: {claimName: dyn-pvc}}]' | pvl -n pv-other apply -f - >/dev/null && new_uid=$(pvl -n pv-other get pod cross-ns-pod -o jsonpath='{.metadata.uid}') && for attempt in {1..20}; do pvl -n pv-other get events --field-selector \"involvedObject.uid=$new_uid,reason=FailedScheduling\" -o custom-columns='MSG:.message' | grep -q 'persistentvolumeclaim \"dyn-pvc\" not found' && break; sleep 1; done && pvl -n pv-other get events --field-selector \"involvedObject.uid=$new_uid,reason=FailedScheduling\" -o custom-columns='MSG:.message' | grep -q 'persistentvolumeclaim \"dyn-pvc\" not found' && trap - EXIT"
+        "[[ $(kubectl get pv local-pv-drill -o jsonpath='{.spec.local.path}:{.spec.nodeAffinity.required}') == '/tmp/local-drill:{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"kubedojo-cka42-control-plane\"]}]}]}' ]] && [[ $(kubectl get pv mode-pv -o jsonpath='{.metadata.labels.drill}/{.spec.storageClassName}/{.spec.accessModes[*]}/{.spec.capacity.storage}') == 'mode-mismatch//ReadWriteMany/2Gi' ]] && [[ $(kubectl -n pv-lab get pvc rwo-mismatch-pvc -o jsonpath='{.spec.selector.matchLabels.drill}/{.spec.storageClassName}/{.spec.accessModes[*]}/{.spec.resources.requests.storage}/{.status.phase}') == 'mode-mismatch//ReadWriteOnce/1Gi/Pending' ]] && kubectl -n pv-lab get pvc named-pvc -o json | grep -q '\"storageClassName\": \"\"' && [[ $(kubectl -n pv-other get pod cross-ns-pod -o jsonpath='{.status.phase}/{.spec.volumes[0].persistentVolumeClaim.claimName}') == Pending/dyn-pvc ]] && xuid=$(kubectl -n pv-other get pod cross-ns-pod -o jsonpath='{.metadata.uid}') && [[ -n $xuid ]] && kubectl -n pv-other get events --field-selector \"involvedObject.uid=$xuid,reason=FailedScheduling\" -o custom-columns='UID:.involvedObject.uid,MSG:.message' | grep -q \"^$xuid[[:space:]].*persistentvolumeclaim \\\"dyn-pvc\\\" not found\"",
+        "trap 'kubectl label pv named-pv tier=silver --overwrite >/dev/null 2>&1 || true' EXIT && kubectl label pv named-pv tier=gold --overwrite >/dev/null && { out=$(source \"$__lp_out/b15s1.sh\" 2>&1) && [[ $out != *\"tier=silver\"* && $out == *\"tier=gold\"* ]]; } && kubectl label pv named-pv tier=silver --overwrite >/dev/null && trap - EXIT",
+        "trap 'kubectl label pv mode-pv drill=mode-mismatch --overwrite >/dev/null 2>&1 || true' EXIT && kubectl label pv mode-pv drill=wrong --overwrite >/dev/null && { out=$(source \"$__lp_out/b15s1.sh\" 2>&1) && [[ $out != *\"mode-pv phase=Available cap=2Gi modes=ReadWriteMany class= drill=mode-mismatch\"* && $out == *\"drill=wrong\"* ]]; } && kubectl label pv mode-pv drill=mode-mismatch --overwrite >/dev/null && trap - EXIT",
+        "trap 'kubectl -n pv-lab delete pvc rwo-mismatch-pvc --ignore-not-found >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: PersistentVolumeClaim\" \"metadata:\" \"  name: rwo-mismatch-pvc\" \"  namespace: pv-lab\" \"spec:\" \"  accessModes: [ReadWriteOnce]\" \"  resources:\" \"    requests:\" \"      storage: 1Gi\" \"  storageClassName: \\\"\\\"\" \"  selector:\" \"    matchLabels:\" \"      drill: mode-mismatch\" | kubectl apply -f - >/dev/null 2>&1 || true' EXIT && kubectl -n pv-lab delete pvc rwo-mismatch-pvc --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: rwo-mismatch-pvc' '  namespace: pv-lab' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 1Gi' '  storageClassName: wrong-class' '  selector:' '    matchLabels:' '      drill: mode-mismatch' | kubectl apply -f - >/dev/null && { out=$(source \"$__lp_out/b15s2.sh\" 2>&1) && [[ $out == *\"wrong-class\"* ]]; } && kubectl -n pv-lab delete pvc rwo-mismatch-pvc --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: rwo-mismatch-pvc' '  namespace: pv-lab' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 1Gi' '  storageClassName: \"\"' '  selector:' '    matchLabels:' '      drill: mode-mismatch' | kubectl apply -f - >/dev/null && trap - EXIT",
+        "trap 'kubectl delete pv local-pv-drill --ignore-not-found >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: PersistentVolume\" \"metadata:\" \"  name: local-pv-drill\" \"spec:\" \"  capacity:\" \"    storage: 1Gi\" \"  accessModes: [ReadWriteOnce]\" \"  persistentVolumeReclaimPolicy: Retain\" \"  storageClassName: local-storage\" \"  local:\" \"    path: /tmp/local-drill\" \"  nodeAffinity:\" \"    required:\" \"      nodeSelectorTerms:\" \"      - matchExpressions:\" \"        - key: kubernetes.io/hostname\" \"          operator: In\" \"          values: [kubedojo-cka42-control-plane]\" | kubectl apply -f - >/dev/null 2>&1 || true' EXIT && kubectl delete pv local-pv-drill --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: local-pv-drill' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: local-storage' '  hostPath:' '    path: /tmp/local-drill' | kubectl apply -f - >/dev/null && { out=$(source \"$__lp_out/b15s1.sh\" 2>&1) && [[ $out != *\"/tmp/local-drill\"* ]]; } && kubectl delete pv local-pv-drill --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: local-pv-drill' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: local-storage' '  local:' '    path: /tmp/local-drill' '  nodeAffinity:' '    required:' '      nodeSelectorTerms:' '      - matchExpressions:' '        - key: kubernetes.io/hostname' '          operator: In' '          values: [kubedojo-cka42-control-plane]' '        - key: kubernetes.io/os' '          operator: NotIn' '          values: [linux]' | kubectl apply -f - >/dev/null && { exp='affinity={\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"In\",\"values\":[\"kubedojo-cka42-control-plane\"]}]}]}'; out=$(source \"$__lp_out/b15s1.sh\" 2>&1) && [[ $out != *\"$exp\"* && $out == *'\"key\":\"kubernetes.io/os\"'* ]]; } && kubectl delete pv local-pv-drill --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolume' 'metadata:' '  name: local-pv-drill' 'spec:' '  capacity:' '    storage: 1Gi' '  accessModes: [ReadWriteOnce]' '  persistentVolumeReclaimPolicy: Retain' '  storageClassName: local-storage' '  local:' '    path: /tmp/local-drill' '  nodeAffinity:' '    required:' '      nodeSelectorTerms:' '      - matchExpressions:' '        - key: kubernetes.io/hostname' '          operator: In' '          values: [kubedojo-cka42-control-plane]' | kubectl apply -f - >/dev/null && trap - EXIT",
+        "trap 'kubectl -n pv-other delete pod cross-ns-pod --force --grace-period=0 --ignore-not-found --wait=true >/dev/null 2>&1 || true; printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata:\" \"  name: cross-ns-pod\" \"  namespace: pv-other\" \"spec:\" \"  containers: [{name: app, image: busybox:1.36, command: [sleep, \\\"3600\\\"], volumeMounts: [{name: data, mountPath: /data}]}]\" \"  volumes: [{name: data, persistentVolumeClaim: {claimName: dyn-pvc}}]\" | kubectl apply -f - >/dev/null 2>&1 || true' EXIT && kubectl -n pv-other delete pod cross-ns-pod --force --grace-period=0 --wait=true >/dev/null && { rc=0; out=$(source \"$__lp_out/b15s3.sh\" 2>&1) || rc=$?; [[ $rc -ne 0 ]]; } && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: cross-ns-pod' '  namespace: pv-other' 'spec:' '  containers: [{name: app, image: busybox:1.36, command: [sleep, \"3600\"], volumeMounts: [{name: data, mountPath: /data}]}]' '  volumes: [{name: data, persistentVolumeClaim: {claimName: wrong-pvc}}]' | kubectl apply -f - >/dev/null && { out=$(source \"$__lp_out/b15s3.sh\" 2>&1) && [[ $out == *\"claim=wrong-pvc\"* && $out != *'persistentvolumeclaim \"dyn-pvc\" not found'* ]]; } && kubectl -n pv-other delete pod cross-ns-pod --force --grace-period=0 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: cross-ns-pod' '  namespace: pv-other' 'spec:' '  containers: [{name: app, image: busybox:1.36, command: [sleep, \"3600\"], volumeMounts: [{name: data, mountPath: /data}]}]' '  volumes: [{name: data, persistentVolumeClaim: {claimName: dyn-pvc}}]' | kubectl apply -f - >/dev/null && new_uid=$(kubectl -n pv-other get pod cross-ns-pod -o jsonpath='{.metadata.uid}') && for i in {1..30}; do kubectl -n pv-other get events --field-selector \"involvedObject.uid=$new_uid,reason=FailedScheduling\" -o custom-columns='MSG:.message' | grep -q 'persistentvolumeclaim \"dyn-pvc\" not found' && break; sleep 1; done && kubectl -n pv-other get events --field-selector \"involvedObject.uid=$new_uid,reason=FailedScheduling\" -o custom-columns='MSG:.message' | grep -q 'persistentvolumeclaim \"dyn-pvc\" not found' && trap - EXIT"
       ]
     },
     {
-      "n": 14,
+      "n": 16,
       "heading": "Cleanup",
-      "line": 1176,
+      "line": 859,
       "lang": "bash",
-      "sha256": "c6b747c91028804757822258ae14f590fbb1694ce227b21f3fa39daf88c765dd",
+      "sha256": "c768f9d49b963d53f54a5cbad9ab25038fabbb8ec461577750725b2351c66410",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "Removed kind cluster cka-pvl-"
+        "Deleting cluster \"kubedojo-cka42\""
       ],
       "verify": [
-        "[[ -z ${PVL_CREATED+x} && -z ${PVL_READY+x} && -z ${PVL_DIR+x} && -z ${PVL_DOCKER_ID+x} && -z ${PVL_T3_LINE+x} && -z ${PVL_T4_OLD_UID+x} ]] && ! declare -F pvl >/dev/null && ! declare -F pvl_cleanup >/dev/null",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-pvl-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
-        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b14s1.sh\" \"$__lp_out/b14s2.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]",
-        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run Setup first}/kubeconfig\"' 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]]"
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka42 && [[ ! -e $HOME/kubedojo-cka42.yaml ]]"
       ]
     }
   ]
