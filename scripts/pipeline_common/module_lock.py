@@ -3,7 +3,7 @@
 Purpose
 -------
 Prevent two processes from concurrently rewriting the same module's
-files. Citation-residuals resolve + pipeline_v4 batch + future workers
+files. Citation-residuals resolve and future workers
 all mutate `src/content/docs/<module_key>.md` plus per-module queue
 state under `.pipeline/v3/human-review/<module_key>.json`. A last-write-
 wins race on either file silently loses work.
@@ -45,12 +45,6 @@ acquirer evicts and takes it. TTL should therefore be *generously*
 longer than the real work, not a tight deadline. 1800 s (30 min) is
 the default to cover large citation_residuals runs including LLM +
 network stalls without forcing risky steals on a slow-but-alive run.
-
-Why a new table instead of `v4_batch_leases`. `pipeline_v4_batch.py`
-defines `v4_batch_leases` locally; that table name is v4-specific.
-The citation_residuals resolver is a v3 consumer and should not pick
-up a v4-named table. A future refactor can migrate v4 batch onto this
-primitive; for now they coexist.
 """
 
 from __future__ import annotations
