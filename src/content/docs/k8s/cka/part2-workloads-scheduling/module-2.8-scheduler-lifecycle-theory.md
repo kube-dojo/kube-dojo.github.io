@@ -1274,6 +1274,7 @@ metadata:
   name: critical-service
 spec:
   priorityClassName: high-preempt-$SCHEDLAB_CLUSTER
+  terminationGracePeriodSeconds: 5
   nodeSelector:
     kubernetes.io/hostname: $SCHEDLAB_WORKER2
   containers:
@@ -1306,7 +1307,7 @@ Remove the preemption workloads and PriorityClasses so both workers have full ca
 
 ```bash
 schedlab delete pod critical-service --wait=true --timeout=60s &&
-  schedlab delete deployment low-batch --wait=true --timeout=60s &&
+  schedlab delete deployment low-batch --cascade=foreground --wait=true --timeout=60s &&
   schedlab delete priorityclass "low-batch-$SCHEDLAB_CLUSTER" "high-nopreempt-$SCHEDLAB_CLUSTER" "high-preempt-$SCHEDLAB_CLUSTER"
 ```
 
@@ -1425,7 +1426,7 @@ spec:
   containers:
   - name: app
     image: $SCHEDLAB_BUSYBOX
-    command: ["sh", "-c", "sleep 3600"]
+    command: ["sh", "-c", "trap 'exit 0' TERM; sleep 3600 & wait"]
     lifecycle:
       preStop:
         exec:
@@ -1538,14 +1539,13 @@ schedlab run img-pending --image=registry.invalid/nginx:never-published --restar
 
 ```bash
 schedlab wait --for=condition=PodScheduled pod/img-pending --timeout=30s &&
-  timeout 60s bash -c '
-    until r=$(kubectl --kubeconfig "'"$SCHEDLAB_DIR"'/kubeconfig" --cache-dir "'"$SCHEDLAB_DIR"'/cache" \
-      --context "kind-'"$SCHEDLAB_CLUSTER"'" --namespace scheduler-lab \
-      get pod img-pending -o jsonpath="{.status.containerStatuses[0].state.waiting.reason}" 2>/dev/null) &&
-      [[ $r == ErrImagePull || $r == ImagePullBackOff ]]; do sleep 2; done' &&
+  for _ in $(seq 1 30); do
+    wait_reason=$(schedlab get pod img-pending -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}')
+    [[ $wait_reason == ErrImagePull || $wait_reason == ImagePullBackOff ]] && break
+    sleep 2
+  done &&
   phase=$(schedlab get pod img-pending -o jsonpath='{.status.phase}') &&
   node=$(schedlab get pod img-pending -o jsonpath='{.spec.nodeName}') &&
-  wait_reason=$(schedlab get pod img-pending -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') &&
   [[ $phase == Pending && -n $node && ( $wait_reason == ErrImagePull || $wait_reason == ImagePullBackOff ) ]] &&
   printf 'Drill 2 verified: phase=%s, PodScheduled=True on %s, waiting=%s.\n' "$phase" "$node" "$wait_reason"
 ```

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md",
-  "page_sha256": "2547bbe78430862e1772c3375af66c05d0c09909b81648db3a71aad0a5a9b9e0",
+  "page_sha256": "468640afd3d7610291ee53520dd660cbdf284ba53683fdebc124ceb7f9f242d7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -157,7 +157,7 @@
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
       "line": 1269,
       "lang": "bash",
-      "sha256": "3baf45139deaebc75a967244dd72bd6cb28a7239866cc6132e57a94d22e75dd6",
+      "sha256": "3ed169450cb3d274359d9b4d528f00cebb8e128b0a43f7bcc136a832f9e7f62f",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -167,7 +167,7 @@
     {
       "n": 13,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1295,
+      "line": 1296,
       "lang": "bash",
       "sha256": "3015888de1e4e127e28eac84f0fbe2dff45f68ace28ed475ba31cf68500aee43",
       "statements": 1,
@@ -181,9 +181,9 @@
     {
       "n": 14,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1308,
+      "line": 1309,
       "lang": "bash",
-      "sha256": "aece9833c36e78770a373e318a131f0b3040a1a607f8b4b42ed61f2d4f23be03",
+      "sha256": "2651cb6fd1ecdaa3b588fea1354915d61834bc14e1a39063c94d16b0e64a4c08",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -193,7 +193,7 @@
     {
       "n": 15,
       "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
-      "line": 1328,
+      "line": 1329,
       "lang": "bash",
       "sha256": "7c65ea923e5356b23d96cc316bd784bd8b107591032e67b365a7db76491d216a",
       "statements": 1,
@@ -205,7 +205,7 @@
     {
       "n": 16,
       "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
-      "line": 1376,
+      "line": 1377,
       "lang": "bash",
       "sha256": "65565ced3b1c8a30df44f312d6237669267562096c07e91ebe146f512001abe0",
       "statements": 1,
@@ -219,9 +219,9 @@
     {
       "n": 17,
       "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1407,
+      "line": 1408,
       "lang": "bash",
-      "sha256": "70d5d2a9dbeea3ed2f217e2c6471767588b3933da1449e9f90dedd7175edc1f3",
+      "sha256": "48e87614b22e920a3c93b3d9e5849b5de711b82de2c47577abf9e3836e728a1e",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -231,7 +231,7 @@
     {
       "n": 18,
       "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1469,
+      "line": 1470,
       "lang": "bash",
       "sha256": "dc0c927c676fe841f3a062a466aa9ff5f2738857c71a59fb5c21efd654339fdb",
       "statements": 1,
@@ -243,7 +243,7 @@
     {
       "n": 19,
       "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1478,
+      "line": 1479,
       "lang": "bash",
       "sha256": "6e75f91749d54dbc08550f77afed5e7e6fffc208494d72f39d66afde3929ee63",
       "statements": 1,
@@ -255,7 +255,7 @@
     {
       "n": 20,
       "heading": "Extra CKA Drills",
-      "line": 1497,
+      "line": 1498,
       "lang": "bash",
       "sha256": "decca287887ccb039be7721ec7c1fcbe1d41922a38a7802dcf30e07033024b61",
       "statements": 1,
@@ -271,7 +271,7 @@
     {
       "n": 21,
       "heading": "Extra CKA Drills",
-      "line": 1512,
+      "line": 1513,
       "lang": "bash",
       "sha256": "63d8116a6cb0e5838a2f5fcf2e9d926ed6acbe3f5688c8dda3acbdff495a16b2",
       "statements": 1,
@@ -283,7 +283,7 @@
     {
       "n": 22,
       "heading": "Extra CKA Drills",
-      "line": 1532,
+      "line": 1533,
       "lang": "bash",
       "sha256": "ab2e38d19fb61e1e93bea44613c4f75958df471500b8d6e1df8a7fcb6844caec",
       "statements": 1,
@@ -295,9 +295,9 @@
     {
       "n": 23,
       "heading": "Extra CKA Drills",
-      "line": 1540,
+      "line": 1541,
       "lang": "bash",
-      "sha256": "e433a465fc0e6343c56aacd5c93d9bdb823fc742e33463526d7fd95e621b16a8",
+      "sha256": "ad1ad9faa671ce4803f13eadadda3d4ff60b0c8009741c8dbed8087e711c2ccd",
       "statements": 1,
       "run": "required",
       "expect_output": [
