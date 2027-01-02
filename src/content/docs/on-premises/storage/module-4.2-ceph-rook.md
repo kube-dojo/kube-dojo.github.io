@@ -922,7 +922,7 @@ kubectl get pvc test-pvc
 
 ### Complete Script Reference
 
-If you prefer to run the entire sequence non-interactively, run it in Bash inside the subshell below (`set -euo pipefail` stops immediately on any failure before running `helm` or `kubectl`, without closing your shell). If cluster creation fails partway after printing `Practice cluster: <name> (<kubeconfig>)`, confirm you are on the same Docker daemon and delete only that printed cluster with `kind delete cluster --name <name> --kubeconfig <kubeconfig>`; otherwise cleanup at the end deletes this lesson's practice cluster and everything in it:
+If you prefer to run the entire sequence non-interactively, run it in Bash inside the subshell below: `set -euo pipefail` stops the subshell at the first error (and exits before running `helm` or `kubectl` if setup fails) without closing your parent shell. Cleanup at the end runs only if execution reaches it, deleting this lesson's practice cluster and everything in it. Any error after the script prints `Practice cluster: <name> (<kubeconfig>)`—whether during cluster creation or a later Helm, `kubectl`, or rollout failure—stops the subshell before cleanup and can leave that cluster running. When that happens, confirm you are on the same Docker daemon and delete only that printed cluster and everything in it with `kind delete cluster --name <name> --kubeconfig <kubeconfig>`; if no `Practice cluster:` line was printed, do not delete any cluster.
 
 ```bash
 (
