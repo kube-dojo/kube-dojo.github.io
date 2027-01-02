@@ -61,7 +61,7 @@
       ],
       "verify": [
         "lab() { if [[ $1 == get && $2 == deploy ]]; then echo 2/2/2/nginx:1.30.9-alpine/1; else command true; fi; }; ! check_task1",
-        "dep_dir=/nonexistent ! check_task1",
+        "dep_dir=/nonexistent; ! check_task1",
         "if missing=$(read_history absent-webapp); then exit 1; fi; [[ -z $missing ]] && ! compare_history \"$missing\" \"$missing\"",
         "lab() { printf \"1  <none>\\n\"; return 1; }; ! partial=$(read_history webapp) && [[ -z $partial ]]",
         "lab() { echo REVISION; }; ! empty=$(read_history webapp) && [[ -z $empty ]]"
@@ -153,7 +153,7 @@
         "Batch 1.31.11-alpine and 128Mi limit"
       ],
       "verify": [
-        "[[ $before == \"$paused\" && $(awk \"/^[0-9]+ / {print \\$1}\" <<<\"$paused\" | paste -sd,) == 3,4,5 ]]"
+        "[[ $before == \"$paused\" && $(awk '/^[0-9]+[[:space:]]/ {print $1}' <<<\"$paused\" | paste -sd,) == 3,4,5 ]]"
       ]
     },
     {
