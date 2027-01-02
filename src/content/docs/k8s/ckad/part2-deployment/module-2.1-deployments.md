@@ -528,6 +528,7 @@ Run this block once to create your isolated cluster and define the lab helpers. 
 - `start_lab` / `cleanup_lab` — create or remove this shell's private kind cluster and temporary directory.
 
 ```bash
+fail() { echo "FAIL: $*" >&2; return 1; }
 _lab_kubectl() {
   [[ -n ${dep_dir:-} && -n ${dep_name:-} && -n ${dep_node:-} && -f $dep_dir/config ]] || { echo "Run Setup first." >&2; return 1; }
   command kubectl --kubeconfig "${dep_dir:?Run Setup first.}/config" --cache-dir "${dep_dir:?Run Setup first.}/cache" \
@@ -536,11 +537,13 @@ _lab_kubectl() {
 lab_ready() {
   [[ ${dep_ready:-0} == 1 && ${dep_dir:-} =~ ^/tmp/ckad-dep\.[[:alnum:]]{8}$ && -n ${dep_name:-} && -n ${dep_node:-} && -f $dep_dir/config ]] || { echo "Run Setup first." >&2; return 1; }
 }
-lab() {
-  lab_ready || return 1
-  _lab_kubectl "$@"
-}
+lab() { lab_ready || return 1; _lab_kubectl "$@"; }
 ready() { lab rollout status "deployment/$1" --timeout=120s; }
+dep_uid() { lab get deploy "$1" -o jsonpath='{.metadata.uid}'; }
+dep_state() { lab get deploy "$1" -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}'; }
+dep_revs() { local r; r=$(lab rollout history "deployment/$1") || return 1; awk '/^[0-9]+[[:space:]]/ {print $1}' <<<"$r" | paste -sd,; }
+dep_img() { lab rollout history "deployment/$1" --revision="$2" -o jsonpath='{.spec.template.spec.containers[0].image}'; }
+need_mark() { local u; u=$(dep_uid "$1") || return 1; [[ -n $u && ${dep_marks[$2]:-} == "$u" ]] || fail "run checkpoint $2 first" || return 1; }
 read_history() {
   local rows
   if ! rows=$(lab rollout history "deployment/$1") || ! grep -Eq '^[0-9]+[[:space:]]' <<<"$rows"; then
@@ -550,81 +553,55 @@ read_history() {
   printf '%s\n' "$rows"
 }
 compare_history() {
-  if [[ -z $1 || -z $2 ]]; then
-    echo "Missing history. Comparison skipped." >&2
-    return 1
-  fi
+  [[ -n $1 && -n $2 ]] || { echo "Missing history. Comparison skipped." >&2; return 1; }
   printf '%s\n' "$1" "$2"
-  if [[ $1 != "$2" ]]; then
-    echo "History changed. Inspect the revisions." >&2
-    return 1
-  fi
+  [[ $1 == "$2" ]] || { echo "History changed. Inspect the revisions." >&2; return 1; }
   echo "History unchanged."
 }
 checkpoint() {
   lab_ready || return 1
   local uid got hist ru cm rs cond
   case "${1:-}" in
-    task1-api)
-      uid=$(lab get deploy api -o jsonpath='{.metadata.uid}') || return 1
-      got=$(lab get deploy api -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-      [[ -n $uid && $got == "1/1/1/nginx:1.30.9-alpine/1" ]] || { echo "FAIL: checkpoint task1-api expected 1/1/1/nginx:1.30.9-alpine/1, got $got" >&2; return 1; }
-      dep_marks[task1-api]=$uid
-      ;;
-    task1-webapp2)
-      uid=$(lab get deploy webapp -o jsonpath='{.metadata.uid}') || return 1
-      got=$(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-      [[ -n $uid && $got == "2/2/2/nginx:1.30.9-alpine/1" ]] || { echo "FAIL: checkpoint task1-webapp2 expected 2/2/2/nginx:1.30.9-alpine/1, got $got" >&2; return 1; }
-      dep_marks[task1-webapp2]=$uid
+    task1-api|task1-webapp2|drill1-3)
+      local d=${1%-*} n=1
+      [[ $1 == task1-api ]] && d=api
+      [[ $1 == task1-webapp2 ]] && d=webapp n=2
+      [[ $1 == drill1-3 ]] && n=3
+      uid=$(dep_uid "$d") && got=$(dep_state "$d") || return 1
+      [[ -n $uid && $got == "$n/$n/$n/nginx:1.30.9-alpine/1" ]] || fail "checkpoint $1 expected $n/$n/$n/nginx:1.30.9-alpine/1, got $got" || return 1
       ;;
     task4-paused)
-      uid=$(lab get deploy webapp -o jsonpath='{.metadata.uid}') || return 1
+      uid=$(dep_uid webapp) && hist=$(dep_revs webapp) &&
       got=$(lab get deploy webapp -o jsonpath='{.spec.paused}/{.spec.template.spec.containers[0].image}/{.spec.template.spec.containers[0].resources.limits.memory}/{.metadata.annotations.kubernetes\.io/change-cause}') || return 1
-      hist=$(lab rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-      [[ -n $uid && $got == "true/nginx:1.31.11-alpine/128Mi/Batch 1.31.11-alpine and 128Mi limit" && $hist == "3,4,5" ]] || { echo "FAIL: checkpoint task4-paused got $got (history $hist)" >&2; return 1; }
-      dep_marks[task4-paused]=$uid
-      ;;
-    drill1-3)
-      uid=$(lab get deploy drill1 -o jsonpath='{.metadata.uid}') || return 1
-      got=$(lab get deploy drill1 -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-      [[ -n $uid && $got == "3/3/3/nginx:1.30.9-alpine/1" ]] || { echo "FAIL: checkpoint drill1-3 expected 3/3/3/nginx:1.30.9-alpine/1, got $got" >&2; return 1; }
-      dep_marks[drill1-3]=$uid
+      [[ -n $uid && $got == "true/nginx:1.31.11-alpine/128Mi/Batch 1.31.11-alpine and 128Mi limit" && $hist == "3,4,5" ]] || fail "checkpoint $1 got $got (history $hist)" || return 1
       ;;
     drill2-recreate)
-      uid=$(lab get deploy drill2 -o jsonpath='{.metadata.uid}') || return 1
+      uid=$(dep_uid drill2) && ru=$(lab get deploy drill2 -o jsonpath='{.spec.strategy.rollingUpdate}') &&
       got=$(lab get deploy drill2 -o jsonpath='{.spec.strategy.type}/{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-      ru=$(lab get deploy drill2 -o jsonpath='{.spec.strategy.rollingUpdate}') || return 1
-      [[ -n $uid && $got == "Recreate/1/1/1/nginx:1.30.9-alpine/1" && -z $ru ]] || { echo "FAIL: checkpoint drill2-recreate expected Recreate/1/1/1/nginx:1.30.9-alpine/1 with no rollingUpdate, got $got (rollingUpdate=$ru)" >&2; return 1; }
-      dep_marks[drill2-recreate]=$uid
+      [[ -n $uid && $got == "Recreate/1/1/1/nginx:1.30.9-alpine/1" && -z $ru ]] || fail "checkpoint $1 expected Recreate/1/1/1/nginx:1.30.9-alpine/1 with no rollingUpdate, got $got (rollingUpdate=$ru)" || return 1
       ;;
     drill4-surge)
-      uid=$(lab get deploy drill4 -o jsonpath='{.metadata.uid}') || return 1
-      cm=$(lab get configmap drill4 --ignore-not-found -o name) || return 1
-      [[ -z $cm ]] || { echo "FAIL: checkpoint drill4-surge requires configmap drill4 to be absent first" >&2; return 1; }
-      got=$(lab get deploy drill4 -o jsonpath='{.spec.strategy.rollingUpdate.maxSurge}/{.spec.strategy.rollingUpdate.maxUnavailable}/{.spec.minReadySeconds}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-      [[ -n $uid && $got == "1/0/5/nginx:1.31.11-alpine/2" ]] || { echo "FAIL: checkpoint drill4-surge got $got" >&2; return 1; }
+      uid=$(dep_uid drill4) && cm=$(lab get configmap drill4 --ignore-not-found -o name) || return 1
+      [[ -z $cm ]] || fail "checkpoint $1 requires configmap drill4 to be absent first" || return 1
+      got=$(lab get deploy drill4 -o jsonpath='{.spec.strategy.rollingUpdate.maxSurge}/{.spec.strategy.rollingUpdate.maxUnavailable}/{.spec.minReadySeconds}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') &&
       rs=$(lab get rs -l app=drill4 -o 'custom-columns=SET:.metadata.name,DESIRED:.spec.replicas,AVAILABLE:.status.availableReplicas,IMAGE:.spec.template.spec.containers[0].image') || return 1
-      awk '$4 == "nginx:1.30.9-alpine" && $2 == 4 && $3 == 4 {old++} $4 == "nginx:1.31.11-alpine" && $2 == 1 && ($3 == "<none>" || $3 == 0) {new++} END {exit !(NR == 3 && old == 1 && new == 1)}' <<<"$rs" || { echo "FAIL: checkpoint drill4-surge expected 4 old available and 1 new unavailable:" >&2; printf '%s\n' "$rs" >&2; return 1; }
-      dep_marks[drill4-surge]=$uid
+      [[ -n $uid && $got == "1/0/5/nginx:1.31.11-alpine/2" ]] || fail "checkpoint $1 got $got" || return 1
+      awk '$4 == "nginx:1.30.9-alpine" && $2 == 4 && $3 == 4 {old++} $4 == "nginx:1.31.11-alpine" && $2 == 1 && ($3 == "<none>" || $3 == 0) {new++} END {exit !(NR == 3 && old == 1 && new == 1)}' <<<"$rs" || { fail "checkpoint $1 expected 4 old available and 1 new unavailable:"; printf '%s\n' "$rs" >&2; return 1; }
       ;;
     drill5-paused)
-      uid=$(lab get deploy drill5 -o jsonpath='{.metadata.uid}') || return 1
+      uid=$(dep_uid drill5) && hist=$(dep_revs drill5) &&
       got=$(lab get deploy drill5 -o jsonpath='{.spec.paused}/{.spec.template.spec.containers[0].image}/{.spec.template.spec.containers[0].resources.requests.cpu}') || return 1
-      hist=$(lab rollout history deployment/drill5 | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-      [[ -n $uid && $got == "true/nginx:1.31.11-alpine/100m" && $hist == "1" ]] || { echo "FAIL: checkpoint drill5-paused got $got (history $hist)" >&2; return 1; }
-      dep_marks[drill5-paused]=$uid
+      [[ -n $uid && $got == "true/nginx:1.31.11-alpine/100m" && $hist == "1" ]] || fail "checkpoint $1 got $got (history $hist)" || return 1
       ;;
     drill6-deadline)
-      uid=$(lab get deploy production -o jsonpath='{.metadata.uid}') || return 1
-      got=$(lab get deploy production -o jsonpath='{.spec.progressDeadlineSeconds}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
+      uid=$(dep_uid production) &&
+      got=$(lab get deploy production -o jsonpath='{.spec.progressDeadlineSeconds}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') &&
       cond=$(lab get deploy production -o jsonpath='{.status.conditions[?(@.type=="Progressing")].status}/{.status.conditions[?(@.type=="Progressing")].reason}') || return 1
-      [[ -n $uid && $got == "25/registry.invalid/nginx:broken/2" && $cond == "False/ProgressDeadlineExceeded" ]] || { echo "FAIL: checkpoint drill6-deadline got $got ($cond)" >&2; return 1; }
-      dep_marks[drill6-deadline]=$uid
+      [[ -n $uid && $got == "25/registry.invalid/nginx:broken/2" && $cond == "False/ProgressDeadlineExceeded" ]] || fail "checkpoint $1 got $got ($cond)" || return 1
       ;;
-    *)
-      echo "FAIL: unknown checkpoint '${1:-}'" >&2; return 1
-      ;;
+    *) fail "unknown checkpoint '${1:-}'" || return 1 ;;
   esac
+  dep_marks[$1]=$uid
   echo "CHECKPOINT OK: $1"
 }
 wait_http() {
@@ -743,20 +720,18 @@ compare_history "$before" "$after"
 
 ```bash
 check_task1() {
-  local spec deps uid got hist
+  local spec deps got hist
   lab_ready || return 1
-  [[ -s $dep_dir/api.yaml ]] || { echo "FAIL: missing $dep_dir/api.yaml" >&2; return 1; }
-  spec=$(lab create --dry-run=client -f "$dep_dir/api.yaml" -o jsonpath='{.kind}/{.metadata.name}/{.spec.replicas}/{.spec.template.spec.containers[0].image}') || { echo "FAIL: cannot parse $dep_dir/api.yaml" >&2; return 1; }
-  [[ $spec == "Deployment/api/1/nginx:1.30.9-alpine" ]] || { echo "FAIL: expected api.yaml Deployment/api/1/nginx:1.30.9-alpine, got $spec" >&2; return 1; }
-  [[ -n ${dep_marks[task1-api]:-} ]] || { echo "FAIL: run checkpoint task1-api after api is Ready and before deleting it" >&2; return 1; }
+  [[ -s $dep_dir/api.yaml ]] || fail "missing $dep_dir/api.yaml" || return 1
+  spec=$(lab create --dry-run=client -f "$dep_dir/api.yaml" -o jsonpath='{.kind}/{.metadata.name}/{.spec.replicas}/{.spec.template.spec.containers[0].image}') || fail "cannot parse $dep_dir/api.yaml" || return 1
+  [[ $spec == "Deployment/api/1/nginx:1.30.9-alpine" ]] || fail "expected api.yaml Deployment/api/1/nginx:1.30.9-alpine, got $spec" || return 1
+  [[ -n ${dep_marks[task1-api]:-} ]] || fail "run checkpoint task1-api before deleting api" || return 1
   deps=$(lab get deployment -o name | sort) || return 1
-  [[ $deps == "deployment.apps/webapp" ]] || { echo "FAIL: expected only deployment.apps/webapp, got '${deps:-none}'" >&2; return 1; }
-  uid=$(lab get deploy webapp -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[task1-webapp2]:-} == "$uid" ]] || { echo "FAIL: run checkpoint task1-webapp2 when webapp has 2 Ready replicas before scaling" >&2; return 1; }
-  got=$(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "5/5/5/nginx:1.30.9-alpine/1" ]] || { echo "FAIL: expected 5/5/5/nginx:1.30.9-alpine/1, got $got" >&2; return 1; }
-  hist=$(lab rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $hist == "1" ]] || { echo "FAIL: expected history 1, got $hist" >&2; return 1; }
+  [[ $deps == "deployment.apps/webapp" ]] || fail "expected only deployment.apps/webapp, got '${deps:-none}'" || return 1
+  need_mark webapp task1-webapp2 || return 1
+  got=$(dep_state webapp) && hist=$(dep_revs webapp) || return 1
+  [[ $got == "5/5/5/nginx:1.30.9-alpine/1" ]] || fail "expected 5/5/5/nginx:1.30.9-alpine/1, got $got" || return 1
+  [[ $hist == "1" ]] || fail "expected history 1, got $hist" || return 1
   echo "PASS: Task 1 ($got; history $hist)"
 }
 check_task1
@@ -797,18 +772,15 @@ lab rollout history deployment/webapp --revision=3
 ```bash
 check_task2() {
   local got hist cause2 cause3 r1 r2 r3
-  got=$(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "5/5/5/nginx:1.31.11/3" ]] || { echo "FAIL: expected 5/5/5/nginx:1.31.11/3, got $got" >&2; return 1; }
-  hist=$(lab rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $hist == "1,2,3" ]] || { echo "FAIL: expected history 1,2,3, got $hist" >&2; return 1; }
-  r1=$(lab rollout history deployment/webapp --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  r2=$(lab rollout history deployment/webapp --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  r3=$(lab rollout history deployment/webapp --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  cause2=$(lab rollout history deployment/webapp --revision=2 -o jsonpath='{.metadata.annotations.kubernetes\.io/change-cause}') || return 1
+  got=$(dep_state webapp) && hist=$(dep_revs webapp) || return 1
+  [[ $got == "5/5/5/nginx:1.31.11/3" ]] || fail "expected 5/5/5/nginx:1.31.11/3, got $got" || return 1
+  [[ $hist == "1,2,3" ]] || fail "expected history 1,2,3, got $hist" || return 1
+  r1=$(dep_img webapp 1) && r2=$(dep_img webapp 2) && r3=$(dep_img webapp 3) || return 1
+  cause2=$(lab rollout history deployment/webapp --revision=2 -o jsonpath='{.metadata.annotations.kubernetes\.io/change-cause}') &&
   cause3=$(lab rollout history deployment/webapp --revision=3 -o jsonpath='{.metadata.annotations.kubernetes\.io/change-cause}') || return 1
-  [[ $r1 == "nginx:1.30.9-alpine" && $r2 == "nginx:1.31.11-alpine" && $r3 == "nginx:1.31.11" ]] || { echo "FAIL: unexpected revision images ($r1, $r2, $r3)" >&2; return 1; }
-  [[ $cause2 == "Update nginx to 1.31.11-alpine" ]] || { echo "FAIL: expected revision 2 change-cause 'Update nginx to 1.31.11-alpine', got '$cause2'" >&2; return 1; }
-  [[ $cause3 == "Update nginx to 1.31.11" ]] || { echo "FAIL: expected revision 3 change-cause 'Update nginx to 1.31.11', got '$cause3'" >&2; return 1; }
+  [[ $r1 == "nginx:1.30.9-alpine" && $r2 == "nginx:1.31.11-alpine" && $r3 == "nginx:1.31.11" ]] || fail "unexpected revision images ($r1, $r2, $r3)" || return 1
+  [[ $cause2 == "Update nginx to 1.31.11-alpine" ]] || fail "expected revision 2 change-cause 'Update nginx to 1.31.11-alpine', got '$cause2'" || return 1
+  [[ $cause3 == "Update nginx to 1.31.11" ]] || fail "expected revision 3 change-cause 'Update nginx to 1.31.11', got '$cause3'" || return 1
   echo "PASS: Task 2 ($got; cause: $cause3)"
 }
 check_task2
@@ -847,13 +819,11 @@ lab rollout history deployment/webapp
 ```bash
 check_task3() {
   local got hist r4 r5
-  got=$(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "5/5/5/nginx:1.30.9-alpine/5" ]] || { echo "FAIL: expected 5/5/5/nginx:1.30.9-alpine/5, got $got" >&2; return 1; }
-  hist=$(lab rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $hist == "3,4,5" ]] || { echo "FAIL: expected history 3,4,5, got $hist" >&2; return 1; }
-  r4=$(lab rollout history deployment/webapp --revision=4 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  r5=$(lab rollout history deployment/webapp --revision=5 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  [[ $r4 == "nginx:1.31.11-alpine" && $r5 == "nginx:1.30.9-alpine" ]] || { echo "FAIL: unexpected images r4=$r4 r5=$r5" >&2; return 1; }
+  got=$(dep_state webapp) && hist=$(dep_revs webapp) || return 1
+  [[ $got == "5/5/5/nginx:1.30.9-alpine/5" ]] || fail "expected 5/5/5/nginx:1.30.9-alpine/5, got $got" || return 1
+  [[ $hist == "3,4,5" ]] || fail "expected history 3,4,5, got $hist" || return 1
+  r4=$(dep_img webapp 4) && r5=$(dep_img webapp 5) || return 1
+  [[ $r4 == "nginx:1.31.11-alpine" && $r5 == "nginx:1.30.9-alpine" ]] || fail "unexpected images r4=$r4 r5=$r5" || return 1
   echo "PASS: Task 3 ($got; history $hist)"
 }
 check_task3
@@ -894,19 +864,17 @@ lab rollout history deployment/webapp --revision=6
 
 ```bash
 check_task4() {
-  local uid got hist mem cause is_paused
-  uid=$(lab get deploy webapp -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[task4-paused]:-} == "$uid" ]] || { echo "FAIL: run checkpoint task4-paused while webapp is paused with all batched edits before resuming" >&2; return 1; }
+  local got hist mem cause is_paused
+  need_mark webapp task4-paused || return 1
   is_paused=$(lab get deploy webapp -o jsonpath='{.spec.paused}') || return 1
-  [[ -z $is_paused || $is_paused == "false" ]] || { echo "FAIL: webapp is still paused" >&2; return 1; }
-  got=$(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "5/5/5/nginx:1.31.11-alpine/6" ]] || { echo "FAIL: expected 5/5/5/nginx:1.31.11-alpine/6, got $got" >&2; return 1; }
-  hist=$(lab rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $hist == "3,4,5,6" ]] || { echo "FAIL: expected history 3,4,5,6, got $hist" >&2; return 1; }
-  mem=$(lab rollout history deployment/webapp --revision=6 -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}') || return 1
+  [[ -z $is_paused || $is_paused == "false" ]] || fail "webapp is still paused" || return 1
+  got=$(dep_state webapp) && hist=$(dep_revs webapp) || return 1
+  [[ $got == "5/5/5/nginx:1.31.11-alpine/6" ]] || fail "expected 5/5/5/nginx:1.31.11-alpine/6, got $got" || return 1
+  [[ $hist == "3,4,5,6" ]] || fail "expected history 3,4,5,6, got $hist" || return 1
+  mem=$(lab rollout history deployment/webapp --revision=6 -o jsonpath='{.spec.template.spec.containers[0].resources.limits.memory}') &&
   cause=$(lab rollout history deployment/webapp --revision=6 -o jsonpath='{.metadata.annotations.kubernetes\.io/change-cause}') || return 1
-  [[ $mem == "128Mi" ]] || { echo "FAIL: expected memory limit 128Mi, got $mem" >&2; return 1; }
-  [[ $cause == "Batch 1.31.11-alpine and 128Mi limit" ]] || { echo "FAIL: expected updated change-cause on revision 6, got '$cause'" >&2; return 1; }
+  [[ $mem == "128Mi" ]] || fail "expected memory limit 128Mi, got $mem" || return 1
+  [[ $cause == "Batch 1.31.11-alpine and 128Mi limit" ]] || fail "expected updated change-cause on revision 6, got '$cause'" || return 1
   echo "PASS: Task 4 ($got; mem=$mem; cause: $cause)"
 }
 check_task4
@@ -952,18 +920,17 @@ lab rollout history deployment/webapp --revision=8
 check_task5() {
   local got hist dlabel env_pods active_rel active_ready restarted
   dlabel=$(lab get deploy webapp -o jsonpath='{.metadata.labels.environment}') || return 1
-  [[ $dlabel == "practice" ]] || { echo "FAIL: Deployment metadata label environment=practice missing" >&2; return 1; }
+  [[ $dlabel == "practice" ]] || fail "Deployment metadata label environment=practice missing" || return 1
   env_pods=$(lab get pods -l environment=practice -o name) || return 1
-  [[ -z $env_pods ]] || { echo "FAIL: metadata-only label should not appear on Pods" >&2; return 1; }
-  active_rel=$(lab get rs -l app=webapp -o jsonpath='{.items[?(@.spec.replicas==5)].spec.template.metadata.labels.release}') || return 1
+  [[ -z $env_pods ]] || fail "metadata-only label should not appear on Pods" || return 1
+  active_rel=$(lab get rs -l app=webapp -o jsonpath='{.items[?(@.spec.replicas==5)].spec.template.metadata.labels.release}') &&
   active_ready=$(lab get rs -l app=webapp -o jsonpath='{.items[?(@.spec.replicas==5)].status.readyReplicas}') || return 1
-  [[ $active_rel == "r7" && $active_ready == "5" ]] || { echo "FAIL: expected active RS with release=r7 and 5 ready Pods, got release=$active_rel ready=$active_ready" >&2; return 1; }
-  got=$(lab get deploy webapp -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "5/5/5/nginx:1.31.11-alpine/8" ]] || { echo "FAIL: expected 5/5/5/nginx:1.31.11-alpine/8, got $got" >&2; return 1; }
-  hist=$(lab rollout history deployment/webapp | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $hist == "3,4,5,6,7,8" ]] || { echo "FAIL: expected history 3,4,5,6,7,8, got $hist" >&2; return 1; }
+  [[ $active_rel == "r7" && $active_ready == "5" ]] || fail "expected active RS with release=r7 and 5 ready Pods, got release=$active_rel ready=$active_ready" || return 1
+  got=$(dep_state webapp) && hist=$(dep_revs webapp) || return 1
+  [[ $got == "5/5/5/nginx:1.31.11-alpine/8" ]] || fail "expected 5/5/5/nginx:1.31.11-alpine/8, got $got" || return 1
+  [[ $hist == "3,4,5,6,7,8" ]] || fail "expected history 3,4,5,6,7,8, got $hist" || return 1
   restarted=$(lab get deploy webapp -o jsonpath='{.spec.template.metadata.annotations.kubectl\.kubernetes\.io/restartedAt}') || return 1
-  [[ -n $restarted ]] || { echo "FAIL: missing kubectl.kubernetes.io/restartedAt annotation" >&2; return 1; }
+  [[ -n $restarted ]] || fail "missing kubectl.kubernetes.io/restartedAt annotation" || return 1
   echo "PASS: Task 5 ($got; history $hist; release=$active_rel; restartedAt=$restarted)"
 }
 check_task5
@@ -996,9 +963,9 @@ lab get deployments,rs,pods -l app=webapp
 check_task6() {
   local left ns
   left=$(lab get deployments,rs,pods -l app=webapp -o name) || return 1
-  [[ -z $left ]] || { echo "FAIL: resources still exist: $left" >&2; return 1; }
+  [[ -z $left ]] || fail "resources still exist: $left" || return 1
   ns=$(lab get ns ckad-deployments -o jsonpath='{.status.phase}') || return 1
-  [[ $ns == "Active" ]] || { echo "FAIL: namespace phase is $ns" >&2; return 1; }
+  [[ $ns == "Active" ]] || fail "namespace phase is $ns" || return 1
   echo "PASS: Task 6 (webapp removed, namespace Active)"
 }
 check_task6
@@ -1038,11 +1005,10 @@ lab get deployment drill1
 
 ```bash
 check_drill1() {
-  local uid got
-  uid=$(lab get deploy drill1 -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[drill1-3]:-} == "$uid" ]] || { echo "FAIL: run checkpoint drill1-3 when drill1 has 3 Ready replicas before scaling" >&2; return 1; }
-  got=$(lab get deploy drill1 -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "5/5/5/nginx:1.30.9-alpine/1" ]] || { echo "FAIL: expected 5/5/5/nginx:1.30.9-alpine/1, got $got" >&2; return 1; }
+  local got
+  need_mark drill1 drill1-3 || return 1
+  got=$(dep_state drill1) || return 1
+  [[ $got == "5/5/5/nginx:1.30.9-alpine/1" ]] || fail "expected 5/5/5/nginx:1.30.9-alpine/1, got $got" || return 1
   echo "PASS: Drill 1 ($got)"
 }
 check_drill1 && lab delete deployment drill1 --cascade=foreground && unset 'dep_marks[drill1-3]'
@@ -1078,14 +1044,13 @@ lab get deployment drill2 -o jsonpath='{.spec.strategy.type}{" "}{.spec.template
 
 ```bash
 check_drill2() {
-  local uid r1 got ru
-  uid=$(lab get deploy drill2 -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[drill2-recreate]:-} == "$uid" ]] || { echo "FAIL: run checkpoint drill2-recreate after switching to Recreate and before updating the image" >&2; return 1; }
-  r1=$(lab rollout history deployment/drill2 --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  [[ $r1 == "nginx:1.30.9-alpine" ]] || { echo "FAIL: expected revision 1 image nginx:1.30.9-alpine, got $r1" >&2; return 1; }
-  got=$(lab get deploy drill2 -o jsonpath='{.spec.strategy.type}/{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
+  local r1 got ru
+  need_mark drill2 drill2-recreate || return 1
+  r1=$(dep_img drill2 1) || return 1
+  [[ $r1 == "nginx:1.30.9-alpine" ]] || fail "expected revision 1 image nginx:1.30.9-alpine, got $r1" || return 1
+  got=$(lab get deploy drill2 -o jsonpath='{.spec.strategy.type}/{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') &&
   ru=$(lab get deploy drill2 -o jsonpath='{.spec.strategy.rollingUpdate}') || return 1
-  [[ $got == "Recreate/1/1/1/nginx:1.31.11-alpine/2" && -z $ru ]] || { echo "FAIL: expected Recreate/1/1/1/nginx:1.31.11-alpine/2 with no rollingUpdate, got $got (rollingUpdate=$ru)" >&2; return 1; }
+  [[ $got == "Recreate/1/1/1/nginx:1.31.11-alpine/2" && -z $ru ]] || fail "expected Recreate/1/1/1/nginx:1.31.11-alpine/2 with no rollingUpdate, got $got (rollingUpdate=$ru)" || return 1
   echo "PASS: Drill 2 ($got)"
 }
 check_drill2 && lab delete deployment drill2 --cascade=foreground && unset 'dep_marks[drill2-recreate]'
@@ -1126,14 +1091,11 @@ lab describe deployment drill3 | grep Image
 ```bash
 check_drill3() {
   local got hist r2 r3 r4
-  got=$(lab get deploy drill3 -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "1/1/1/nginx:1.30.9-alpine/4" ]] || { echo "FAIL: expected 1/1/1/nginx:1.30.9-alpine/4, got $got" >&2; return 1; }
-  hist=$(lab rollout history deployment/drill3 | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $hist == "2,3,4" ]] || { echo "FAIL: expected history 2,3,4, got $hist" >&2; return 1; }
-  r2=$(lab rollout history deployment/drill3 --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  r3=$(lab rollout history deployment/drill3 --revision=3 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  r4=$(lab rollout history deployment/drill3 --revision=4 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  [[ $r2 == "nginx:1.31.11-alpine" && $r3 == "nginx:1.31.11" && $r4 == "nginx:1.30.9-alpine" ]] || { echo "FAIL: unexpected revision images ($r2, $r3, $r4)" >&2; return 1; }
+  got=$(dep_state drill3) && hist=$(dep_revs drill3) || return 1
+  [[ $got == "1/1/1/nginx:1.30.9-alpine/4" ]] || fail "expected 1/1/1/nginx:1.30.9-alpine/4, got $got" || return 1
+  [[ $hist == "2,3,4" ]] || fail "expected history 2,3,4, got $hist" || return 1
+  r2=$(dep_img drill3 2) && r3=$(dep_img drill3 3) && r4=$(dep_img drill3 4) || return 1
+  [[ $r2 == "nginx:1.31.11-alpine" && $r3 == "nginx:1.31.11" && $r4 == "nginx:1.30.9-alpine" ]] || fail "unexpected revision images ($r2, $r3, $r4)" || return 1
   echo "PASS: Drill 3 ($got)"
 }
 check_drill3 && lab delete deployment drill3 --cascade=foreground
@@ -1208,16 +1170,15 @@ lab get deployment drill4
 
 ```bash
 check_drill4() {
-  local uid r1 got cm_ref
-  uid=$(lab get deploy drill4 -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[drill4-surge]:-} == "$uid" ]] || { echo "FAIL: run checkpoint drill4-surge before creating configmap drill4" >&2; return 1; }
-  r1=$(lab rollout history deployment/drill4 --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  [[ $r1 == "nginx:1.30.9-alpine" ]] || { echo "FAIL: expected revision 1 image nginx:1.30.9-alpine, got $r1" >&2; return 1; }
+  local r1 got cm_ref
+  need_mark drill4 drill4-surge || return 1
+  r1=$(dep_img drill4 1) || return 1
+  [[ $r1 == "nginx:1.30.9-alpine" ]] || fail "expected revision 1 image nginx:1.30.9-alpine, got $r1" || return 1
   got=$(lab get deploy drill4 -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.strategy.rollingUpdate.maxSurge}/{.spec.strategy.rollingUpdate.maxUnavailable}/{.spec.minReadySeconds}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "4/4/4/1/0/5/nginx:1.31.11-alpine/2" ]] || { echo "FAIL: expected 4/4/4/1/0/5/nginx:1.31.11-alpine/2, got $got" >&2; return 1; }
+  [[ $got == "4/4/4/1/0/5/nginx:1.31.11-alpine/2" ]] || fail "expected 4/4/4/1/0/5/nginx:1.31.11-alpine/2, got $got" || return 1
   cm_ref=$(lab get deploy drill4 -o jsonpath='{.spec.template.spec.containers[0].envFrom[*].configMapRef.name}') || return 1
-  [[ " $cm_ref " == *" drill4 "* ]] || { echo "FAIL: deployment drill4 does not reference configmap drill4 (envFrom=$cm_ref)" >&2; return 1; }
-  lab get configmap drill4 -o name >/dev/null || { echo "FAIL: configmap drill4 missing" >&2; return 1; }
+  [[ " $cm_ref " == *" drill4 "* ]] || fail "deployment drill4 does not reference configmap drill4 (envFrom=$cm_ref)" || return 1
+  lab get configmap drill4 -o name >/dev/null || fail "configmap drill4 missing" || return 1
   echo "PASS: Drill 4 ($got; cm=$cm_ref)"
 }
 check_drill4 && lab delete deployment/drill4 configmap/drill4 --cascade=foreground && unset 'dep_marks[drill4-surge]'
@@ -1260,17 +1221,15 @@ lab rollout history deployment/drill5 --revision=2
 
 ```bash
 check_drill5() {
-  local uid r1 got hist cpu is_paused
-  uid=$(lab get deploy drill5 -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[drill5-paused]:-} == "$uid" ]] || { echo "FAIL: run checkpoint drill5-paused while drill5 is paused with both edits before resuming" >&2; return 1; }
+  local r1 got hist cpu is_paused
+  need_mark drill5 drill5-paused || return 1
   is_paused=$(lab get deploy drill5 -o jsonpath='{.spec.paused}') || return 1
-  [[ -z $is_paused || $is_paused == "false" ]] || { echo "FAIL: drill5 is still paused" >&2; return 1; }
-  r1=$(lab rollout history deployment/drill5 --revision=1 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  [[ $r1 == "nginx:1.30.9-alpine" ]] || { echo "FAIL: expected revision 1 image nginx:1.30.9-alpine, got $r1" >&2; return 1; }
-  got=$(lab get deploy drill5 -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
+  [[ -z $is_paused || $is_paused == "false" ]] || fail "drill5 is still paused" || return 1
+  r1=$(dep_img drill5 1) || return 1
+  [[ $r1 == "nginx:1.30.9-alpine" ]] || fail "expected revision 1 image nginx:1.30.9-alpine, got $r1" || return 1
+  got=$(dep_state drill5) && hist=$(dep_revs drill5) &&
   cpu=$(lab rollout history deployment/drill5 --revision=2 -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}') || return 1
-  hist=$(lab rollout history deployment/drill5 | awk '/^[0-9]+[[:space:]]/ {print $1}' | paste -sd,) || return 1
-  [[ $got == "1/1/1/nginx:1.31.11-alpine/2" && $cpu == "100m" && $hist == "1,2" ]] || { echo "FAIL: got $got cpu=$cpu hist=$hist" >&2; return 1; }
+  [[ $got == "1/1/1/nginx:1.31.11-alpine/2" && $cpu == "100m" && $hist == "1,2" ]] || fail "got $got cpu=$cpu hist=$hist" || return 1
   echo "PASS: Drill 5 ($got; cpu=$cpu)"
 }
 check_drill5 && lab delete deployment drill5 --cascade=foreground && unset 'dep_marks[drill5-paused]'
@@ -1325,15 +1284,14 @@ wait_http client production 'Welcome to nginx!'
 
 ```bash
 check_drill6() {
-  local uid got cond rev2
-  uid=$(lab get deploy production -o jsonpath='{.metadata.uid}') || return 1
-  [[ -n $uid && ${dep_marks[drill6-deadline]:-} == "$uid" ]] || { echo "FAIL: run checkpoint drill6-deadline after observing ProgressDeadlineExceeded and before rolling back" >&2; return 1; }
+  local got cond rev2
+  need_mark production drill6-deadline || return 1
   got=$(lab get deploy production -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.availableReplicas}/{.spec.template.spec.containers[0].image}/{.spec.progressDeadlineSeconds}/{.metadata.annotations.deployment\.kubernetes\.io/revision}') || return 1
-  [[ $got == "3/3/3/nginx:1.30.9-alpine/25/3" ]] || { echo "FAIL: expected 3/3/3/nginx:1.30.9-alpine/25/3, got $got" >&2; return 1; }
-  rev2=$(lab rollout history deployment/production --revision=2 -o jsonpath='{.spec.template.spec.containers[0].image}') || return 1
-  [[ $rev2 == "registry.invalid/nginx:broken" ]] || { echo "FAIL: expected revision 2 image registry.invalid/nginx:broken, got $rev2" >&2; return 1; }
+  [[ $got == "3/3/3/nginx:1.30.9-alpine/25/3" ]] || fail "expected 3/3/3/nginx:1.30.9-alpine/25/3, got $got" || return 1
+  rev2=$(dep_img production 2) || return 1
+  [[ $rev2 == "registry.invalid/nginx:broken" ]] || fail "expected revision 2 image registry.invalid/nginx:broken, got $rev2" || return 1
   cond=$(lab get deploy production -o jsonpath='{.status.conditions[?(@.type=="Progressing")].reason}') || return 1
-  [[ $cond == "NewReplicaSetAvailable" ]] || { echo "FAIL: expected Progressing reason NewReplicaSetAvailable, got $cond" >&2; return 1; }
+  [[ $cond == "NewReplicaSetAvailable" ]] || fail "expected Progressing reason NewReplicaSetAvailable, got $cond" || return 1
   wait_http client production 'Welcome to nginx!' >/dev/null || return 1
   echo "PASS: Drill 6 ($got; $cond; HTTP ok)"
 }
