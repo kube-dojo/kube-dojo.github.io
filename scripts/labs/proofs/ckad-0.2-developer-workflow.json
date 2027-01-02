@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part0-environment/module-0.2-developer-workflow.md",
-  "page_sha256": "513704b98ca7b2a1d7b3057fee97192eda33df034f255105a018e6056a8752ee",
+  "page_sha256": "21391ff364f57620a205bfe6478b44a4b48196fc39d4f3cfe6a27b804c28692b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -102,7 +102,7 @@
         "busybox:1.36"
       ],
       "verify": [
-        "out=$(kubectl logs webapp 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"a container name must be specified\"* ]]"
+        "out=$(kubectl logs webapp 2>&1) && [[ $out == *'Defaulted container \"web\" out of: web, content'* && $out != *\"content ready\"* ]]"
       ]
     },
     {
@@ -215,7 +215,7 @@
       ],
       "verify": [
         "kubectl wait --for=delete pod/check-repair --timeout=30s",
-        "trap 'kubectl delete pod check-broken --ignore-not-found >/dev/null 2>&1 || true; kubectl patch service api -p \"{\\\"spec\\\":{\\\"selector\\\":{\\\"app\\\":\\\"api\\\"}}}\" >/dev/null 2>&1 || true' EXIT; kubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"wrong\"}}}' >/dev/null && ok=0 && for _ in $(seq 1 30); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints}'); [[ -z $ep ]] && ok=1 && break; sleep 1; done && [[ $ok == 1 ]] && ! kubectl run check-broken --image=busybox:1.36 --rm -i --restart=Never -- wget -T 3 -qO- http://api >/dev/null 2>&1 && kubectl wait --for=delete pod/check-broken --timeout=30s && kubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"api\"}}}' >/dev/null && for _ in $(seq 1 30); do ready=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints[*].conditions.ready}'); [[ $ready == \"true true\" ]] && exit 0; sleep 1; done; exit 1"
+        "trap 'kubectl delete pod check-broken --ignore-not-found >/dev/null 2>&1 || true; kubectl patch service api -p \"{\\\"spec\\\":{\\\"selector\\\":{\\\"app\\\":\\\"api\\\"}}}\" >/dev/null 2>&1 || true' EXIT; kubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"wrong\"}}}' >/dev/null && ok=0 && for _ in $(seq 1 30); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints}'); [[ -z $ep ]] && ok=1 && break; sleep 1; done && [[ $ok == 1 ]] && sleep 2 && ! kubectl run check-broken --image=busybox:1.36 --rm -i --restart=Never -- wget -T 3 -qO- http://api >/dev/null 2>&1 && kubectl wait --for=delete pod/check-broken --timeout=30s && kubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"api\"}}}' >/dev/null && for _ in $(seq 1 30); do ready=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints[*].conditions.ready}'); [[ $ready == \"true true\" ]] && exit 0; sleep 1; done; exit 1"
       ]
     },
     {

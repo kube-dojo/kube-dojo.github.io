@@ -388,12 +388,12 @@ In a multi-container Pod, prefer the name filter `[?(@.name=='content')]` over a
 
    </details>
 
-2. **You generated a Pod manifest for `api` with `--dry-run=client -o yaml`, then edited it to add a `busybox:1.36` sidecar named `sidecar`. The Pod is `Running`, but `kubectl logs api` returns an error asking you to choose a container. How do you inspect the sidecar logs and prove both containers are present?**
+2. **You generated a Pod manifest for `api` with `--dry-run=client -o yaml`, then edited it to add a `busybox:1.36` sidecar named `sidecar`. The Pod is `Running`, but `kubectl logs api` prints `Defaulted container "api" out of: api, sidecar` and shows only the first container's output. How do you inspect the sidecar logs and prove both containers are present?**
 
    <details>
    <summary>Answer</summary>
 
-   Multi-container Pods require `-c <container>` for `kubectl logs` unless a default-container annotation is set. Confirm container names with `kubectl get pod api -o jsonpath='{.spec.containers[*].name}{"\n"}'`, then read the sidecar logs with `kubectl logs api -c sidecar --tail=20` (or `--previous` if the sidecar restarted after crashing).
+   Without `-c <container>` (or a `kubectl.kubernetes.io/default-container` Pod annotation), `kubectl logs` defaults to the first container in `spec.containers`. Confirm every container name with `kubectl get pod api -o jsonpath='{.spec.containers[*].name}{"\n"}'`, then read the sidecar logs with `kubectl logs api -c sidecar --tail=20` (or `--previous` if the sidecar restarted after crashing).
 
    </details>
 
