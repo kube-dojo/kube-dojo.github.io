@@ -1,0 +1,273 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part3-observability/module-3.2-logging.md",
+  "page_sha256": "f6f4c50ac2b168067090bab01404aef218e529c0608d7ca519849ea54543e6ae",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 313,
+      "lang": "bash",
+      "sha256": "10c006c2d1cb25a3f6a9bebadda3490f2e4c4d87b5410300d6e3dbae3748f78a",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad32"
+      ],
+      "expect_output": [
+        "kubedojo-ckad32-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad32.yaml\" && -f $KUBECONFIG ]]",
+        "[[ $PWD == \"$HOME/kubedojo-ckad32\" ]]",
+        "[[ $(kubectl config current-context) == \"kind-kubedojo-ckad32\" ]]",
+        "kubectl version -o json | grep -Eq '\"gitVersion\": *\"v1\\.37\\.0\"'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Read, tail, and timestamp a single-container Pod",
+      "line": 331,
+      "lang": "bash",
+      "sha256": "a36959d82c33ee73e8dd96d89b7f5c63f75ca12553da47acc9cfbb3915d96732",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod log-demo --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/log-demo created"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Read, tail, and timestamp a single-container Pod",
+      "line": 339,
+      "lang": "bash",
+      "sha256": "95217c8e8e6dbbc9e52cfd874f0a7d5582f710f16dceb6980545c100c1ea38c6",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kubectl wait --for=condition=Ready pod/log-demo --timeout=120s",
+        "for i in $(seq 1 30); do [ \"$(kubectl logs log-demo | wc -l)\" -ge 4 ] && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "entry-"
+      ],
+      "verify": [
+        "out=$(kubectl logs log-demo --tail=3) && [ \"$(printf '%s\\n' \"$out\" | wc -l)\" -eq 3 ] && ! printf '%s\\n' \"$out\" | grep -Evq '^entry-[0-9]+$'",
+        "out=$(kubectl logs log-demo --timestamps --tail=3) && [ \"$(printf '%s\\n' \"$out\" | wc -l)\" -eq 3 ] && ! printf '%s\\n' \"$out\" | grep -Evq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9]{2}:[0-9]{2}) entry-[0-9]+$'",
+        "rc=0; out=$(kubectl logs log-demo --since=5m --since-time=2026-08-30T10:00:00Z 2>&1) || rc=$?; [ \"$rc\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -Fq 'sinceTime'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Inspect a multi-container Pod and its init container",
+      "line": 354,
+      "lang": "bash",
+      "sha256": "7c8a6e35db10483c10426944e1e265043546e025da8b18603bf073fe681ca6ca",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod multi-log --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/multi-log created"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Inspect a multi-container Pod and its init container",
+      "line": 379,
+      "lang": "bash",
+      "sha256": "af79f2ada48e8843ed7e6499a9ffa998466922b8e0378dc700b95a83863b2a54",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "kubectl wait --for=condition=Ready pod/multi-log --timeout=120s",
+        "for i in $(seq 1 30); do [ \"$(kubectl logs multi-log -c sidecar | wc -l)\" -ge 2 ] && kubectl logs multi-log -c app | grep -Fq 'app: listening on 8080' && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "init: config loaded",
+        "sidecar: heartbeat",
+        "[pod/multi-log/init-config] init: config loaded",
+        "[pod/multi-log/app] app: listening on 8080",
+        "[pod/multi-log/sidecar] sidecar: heartbeat"
+      ],
+      "verify": [
+        "out=$(kubectl logs multi-log 2>&1) && printf '%s\\n' \"$out\" | grep -Fq 'Defaulted container \"app\" out of:' && printf '%s\\n' \"$out\" | grep -Fq 'app: listening on 8080'",
+        "out=$(kubectl logs multi-log -c init-config -f) && [[ $out == \"init: config loaded\" ]]",
+        "rc=0; out=$(kubectl logs multi-log -c nonexistent 2>&1) || rc=$?; [ \"$rc\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -Fq 'is not valid for pod multi-log'",
+        "rc=0; out=$(kubectl logs multi-log --all-containers=true -c app 2>&1) || rc=$?; [ \"$rc\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -Fq -- '--all-containers=true'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Capture logs from a crashed container with `--previous`",
+      "line": 395,
+      "lang": "bash",
+      "sha256": "2099cab3fc3ca2ee576debc98f57dc524ff65fb4e4ac796d71c934c8ffe46596",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod crasher --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/crasher created"
+      ],
+      "verify": [
+        "kubectl wait --for=condition=Ready pod/crasher --timeout=60s && [ \"$(kubectl get pod crasher -o jsonpath='{.status.containerStatuses[0].restartCount}')\" -eq 0 ] && { rc=0; out=$(kubectl logs crasher --previous 2>&1) || rc=$?; [ \"$rc\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -Fq 'previous terminated container \"crasher\" in pod \"crasher\" not found'; }"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Capture logs from a crashed container with `--previous`",
+      "line": 403,
+      "lang": "bash",
+      "sha256": "78252614e77c08ff6cb20327fe629e0269b1d6f5a6aa84b47e15a2994104a432",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "for i in $(seq 1 90); do rc=$(kubectl get pod crasher -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || echo 0); run=$(kubectl get pod crasher -o jsonpath='{.status.containerStatuses[0].state.running.startedAt}' 2>/dev/null || true); if [ \"${rc:-0}\" -ge 1 ] && [ -n \"$run\" ] && kubectl logs crasher 2>/dev/null | grep -Fq 'ERROR: payment config missing' && kubectl logs crasher --previous 2>/dev/null | grep -Fq 'ERROR: payment config missing'; then exit 0; fi; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "Running",
+        "starting checkout",
+        "ERROR: payment config missing"
+      ],
+      "verify": [
+        "rc=$(kubectl get pod crasher -o jsonpath='{.status.containerStatuses[0].restartCount}') && [ \"${rc:-0}\" -ge 1 ]",
+        "prev_ts=$(kubectl logs crasher --previous --timestamps | awk 'NR==1{print $1}') && curr_ts=$(kubectl logs crasher --timestamps | awk 'NR==1{print $1}') && [[ -n $prev_ts && -n $curr_ts && $prev_ts < $curr_ts ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Read logs across Deployment replicas with selectors and `--all-pods`",
+      "line": 419,
+      "lang": "bash",
+      "sha256": "b730aeb37e450b92137c55b1469aef2997676f63a71dc74dd0b8c745947409b0",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get deploy web-log --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/web-log created"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Read logs across Deployment replicas with selectors and `--all-pods`",
+      "line": 446,
+      "lang": "bash",
+      "sha256": "d163973f265a59e5313929b491891f4baa51f80d6636842014125c4e6b53b54d",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kubectl rollout status deployment/web-log --timeout=120s",
+        "for i in $(seq 1 30); do [ \"$(kubectl logs -l app=web-log --tail=-1 2>/dev/null | grep -Fc 'line=15')\" -eq 2 ] && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "line=1",
+        "line=14",
+        "line=15",
+        "[pod/web-log-"
+      ],
+      "verify": [
+        "[ \"$(kubectl logs -l app=web-log | wc -l)\" -eq 20 ] && [ \"$(kubectl logs -l app=web-log --tail=-1 | wc -l)\" -eq 30 ]",
+        "[ \"$(kubectl logs deploy/web-log | awk '{print $1}' | sort -u | wc -l)\" -eq 1 ] && [ \"$(kubectl logs deploy/web-log --all-pods=true | awk '{print $2}' | sort -u | wc -l)\" -eq 2 ]",
+        "rc=0; out=$(kubectl logs -l app=web-log -f --max-log-requests=1 2>&1) || rc=$?; [ \"$rc\" -ne 0 ] && printf '%s\\n' \"$out\" | grep -Fq 'maximum allowed concurrency is 1'"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Bridge a file-only legacy app with a streaming sidecar",
+      "line": 461,
+      "lang": "bash",
+      "sha256": "83fdad5b64d7c97a3246de394c45b0481e5728d88ea1fa2ff8c3a7bff96b923b",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod legacy-app --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/legacy-app created"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Bridge a file-only legacy app with a streaming sidecar",
+      "line": 493,
+      "lang": "bash",
+      "sha256": "1c65898220ff8c00bf5a3ff4a574ccb58c0c9139f92397aec0bd6a7ced187f35",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kubectl wait --for=condition=Ready pod/legacy-app --timeout=120s",
+        "for i in $(seq 1 30); do [ \"$(kubectl logs legacy-app -c log-streamer 2>/dev/null | grep -Fc 'order processed')\" -ge 3 ] && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "order processed"
+      ],
+      "verify": [
+        "[[ -z $(kubectl logs legacy-app -c app) ]]",
+        "[[ $(kubectl get pod legacy-app -o jsonpath='{.spec.initContainers[?(@.name==\"log-streamer\")].restartPolicy}') == \"Always\" ]]",
+        "[ \"$(kubectl logs legacy-app -c log-streamer --tail=3 | grep -Fc 'order processed')\" -eq 3 ]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge: Triage a broken two-replica checkout rollout",
+      "line": 508,
+      "lang": "bash",
+      "sha256": "72ec1037b27300e5fddca13dd11647cdea51e87c5dc5593c87bcc7099e09f61b",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get deploy checkout --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/checkout created"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge: Triage a broken two-replica checkout rollout",
+      "line": 539,
+      "lang": "bash",
+      "sha256": "7af69795b90354712a83bde8af5a685fe25aa3a14c7c6ee2796150e9b5f39e42",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "for i in $(seq 1 120); do pods=$(kubectl get pods -l app=checkout -o jsonpath='{.items[*].metadata.name}' 2>/dev/null || true); set -- $pods; if [ \"$#\" -eq 2 ]; then ok=1; for p in \"$@\"; do rc=$(kubectl get pod \"$p\" -o jsonpath='{.status.containerStatuses[?(@.name==\"api\")].restartCount}' 2>/dev/null || echo 0); run=$(kubectl get pod \"$p\" -o jsonpath='{.status.containerStatuses[?(@.name==\"api\")].state.running.startedAt}' 2>/dev/null || true); if [ \"${rc:-0}\" -lt 1 ] || [ -z \"$run\" ] || ! kubectl logs \"$p\" -c api 2>/dev/null | grep -Fq '\"level\":\"error\"' || ! kubectl logs \"$p\" -c api --previous 2>/dev/null | grep -Fq '\"level\":\"error\"'; then ok=0; fi; done; if [ \"$ok\" -eq 1 ]; then exit 0; fi; fi; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "[pod/checkout-",
+        "db reachable",
+        "\"level\":\"error\"",
+        "\"service\":\"checkout\"",
+        "\"msg\":\"timeout\""
+      ],
+      "verify": [
+        "[[ -n $capture && $capture == \"$HOME/kubedojo-ckad32/\"* && -s $capture ]] && grep -Fq '{\"level\":\"error\",\"service\":\"checkout\",\"msg\":\"timeout\"}' \"$capture\"",
+        "prev_ts=$(awk 'NR==1{print $1}' \"$capture\") && curr_ts=$(kubectl logs \"$pod\" -c api --timestamps | awk 'NR==1{print $1}') && [[ -n $prev_ts && -n $curr_ts && $prev_ts < $curr_ts ]]",
+        "[ \"$(kubectl logs -l app=checkout -c init-db --prefix | grep -Fc 'db reachable')\" -eq 2 ]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 552,
+      "lang": "bash",
+      "sha256": "cf937782e0b5ebeaaf422d16672afe15aeccd61ffceb6cd66e18dccd80305de1",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad32 && [[ ! -e \"$HOME/kubedojo-ckad32\" && ! -e \"$HOME/kubedojo-ckad32.yaml\" ]]"
+      ]
+    }
+  ]
+}
