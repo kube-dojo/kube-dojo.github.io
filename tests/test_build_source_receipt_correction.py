@@ -992,9 +992,9 @@ def test_kept_answer_naming_uncommitted_packet_is_refused(accepted_repo):
     del non_corr_rec["lineage"]["correction"]
     assert builder.check(root, non_corr_seed, non_corr_rec)["accepted"] is True
     # Remove the committed packet blob for r1 while leaving r1's verdicts committed -> check() MUST refuse!
-    (root / builder.REVIEW_DIR / "packet-uc1.json").unlink()
     builder.git(root, "rm", "-q", f"{builder.REVIEW_DIR.as_posix()}/packet-uc1.json")
-    builder.git(root, "commit", "-q", "-m", "remove r1 packet blob")
+    builder.git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "-q", "-m", "remove r1 packet blob")
     with pytest.raises(ValueError, match="names a packet that is not committed"):
         builder.check(root, non_corr_seed, non_corr_rec)
 
