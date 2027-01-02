@@ -125,9 +125,9 @@ spec:
     emptyDir: {}
 ```
 
-By default, an `emptyDir` uses the node's backing disk and counts against node **ephemeral storage** (shared with container logs and writable layers) ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). A positive `emptyDir.sizeLimit` on disk acts as a kubelet eviction threshold checked against measured usage rather than a hard mount cap, so writes can briefly pass the threshold before kubelet evicts the Pod.
+By default, an `emptyDir` uses the node's backing storage and counts against node **ephemeral storage** (shared with container logs and writable layers) ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). A positive `emptyDir.sizeLimit` on the default medium acts as a kubelet eviction threshold checked against measured usage rather than a hard mount cap, so writes can briefly pass the threshold before kubelet evicts the Pod.
 
-Setting `emptyDir.medium: Memory` mounts a **`tmpfs`** (RAM-backed filesystem) instead of disk ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Kubelet sizes the `tmpfs` mount to the smallest applicable positive limit among node allocatable memory, any effective Pod memory limit, and `emptyDir.sizeLimit`, and every byte written counts against the writing container's memory limit ([Resource management](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)). Size `sizeLimit` and `resources.limits.memory` together so cache writes do not trigger an out-of-memory (**OOM**) kill:
+Setting `emptyDir.medium: Memory` mounts a **`tmpfs`** (RAM-backed filesystem) instead of the default node storage ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Kubelet sizes the `tmpfs` mount to the smallest applicable positive limit among node allocatable memory, any effective Pod memory limit, and `emptyDir.sizeLimit`, and every byte written counts against the writing container's memory limit ([Resource management](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)). Size `sizeLimit` and `resources.limits.memory` together so cache writes do not trigger an out-of-memory (**OOM**) kill:
 
 ```yaml
 # Pattern manifest: memory-cache-demo.yaml
@@ -238,16 +238,16 @@ spec:
 Three Linux permission details explain most Secret mount failures:
 
 - **Default permissions:** ConfigMap and Secret files default to POSIX mode `0644` ([Set POSIX permissions for Secret keys](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#set-posix-permissions-for-secret-keys)). Tighten them with `defaultMode` (YAML octal `0400` appears as decimal `256` in JSON) or per-key `mode` under `items`.
-- **Symlinks on directory mounts:** For top-level keys in non-`subPath` ConfigMap and Secret volumes (such as `/secrets/username`), kubelet exposes each key as a symbolic link pointing into a hidden `..data` directory so updates swap atomically (nested `items` paths place the symlink at the first path component). Plain `ls -l` shows the symlink itself (`lrwxrwxrwx`), so use `ls -lL` to follow the symlink and inspect the real target file's owner, group, and mode.
+- **Symlinks on directory mounts:** In non-`subPath` ConfigMap and Secret directory mounts (such as `/secrets/username`), kubelet exposes keys through a hidden `..data` symlink so updates swap atomically. Plain `ls -l` shows the symlink itself (`lrwxrwxrwx`), so use `ls -lL` to follow the symlink and inspect the real target file's owner, group, and mode.
 - **`fsGroup` and `fsGroupChangePolicy`:** Pod-level `spec.securityContext.fsGroup` grants group ownership on supported volumes ([Security Context](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod)). On Linux, combining `defaultMode: 0400` with `fsGroup` on a read-only Secret adds group read, producing `-r--r-----` (`0440`). Note that `fsGroupChangePolicy` has no effect on `secret`, `configMap`, or `emptyDir` volumes ([Volume permission and ownership change policy](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods)).
 
 ---
 
 ### 4. Combining Sources with Projected Volumes
 
-A **projected volume** maps several Kubernetes API sources into a single directory ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)). In Kubernetes {{exam-version ckad}}, a projected volume supports six source types: `secret`, `configMap`, `downwardAPI` (Pod metadata such as `metadata.labels`, [Downward API Volumes](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/)), `serviceAccountToken`, `clusterTrustBundle` (cluster-scoped CA trust bundles, [ClusterTrustBundle](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/)), and `podCertificate`.
+A **projected volume** maps several Kubernetes API sources—commonly `configMap`, `secret`, and `downwardAPI` (Pod metadata such as `metadata.labels`, [Downward API Volumes](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/))—into a single directory ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)).
 
-For `serviceAccountToken`, `expirationSeconds` defaults to `3600` seconds (minimum `600` seconds), and kubelet rotates the token after 80% of its TTL or 24 hours, so clients must reread the token file periodically ([`serviceAccountToken`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken), [ServiceAccount token projection](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#launch-a-pod-using-service-account-token-projection)). If a Pod never calls the Kubernetes API, set `spec.automountServiceAccountToken: false` ([Opt out of API credential automounting](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting)).
+Kubernetes also projects short-lived `serviceAccountToken` files that kubelet rotates automatically, so API clients must reread the token file periodically ([ServiceAccount token projection](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#launch-a-pod-using-service-account-token-projection)). If a Pod never calls the Kubernetes API, set `spec.automountServiceAccountToken: false` ([Opt out of API credential automounting](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting)).
 
 ```text
 +------------------------------------------------------------+
@@ -312,7 +312,7 @@ Four PVC lifecycle rules explain most day-to-day storage behavior:
 
 | Access Mode | Abbreviation | What It Allows | Developer Meaning |
 |---|---|---|---|
-| `ReadWriteOnce` | `RWO` | Read-write mount by one node (multiple Pods on that same node may still share it). | Default for a single writable replica; does not stop two Pods on the same node from writing together. |
+| `ReadWriteOnce` | `RWO` | Read-write mount by one node (multiple Pods on that same node may still share it). | Common choice for a single writable replica; does not stop two Pods on the same node from writing together. |
 | `ReadOnlyMany` | `ROX` | Read-only mount by many nodes. | Shared read-only reference data when backed by compatible storage. |
 | `ReadWriteMany` | `RWX` | Read-write mount by many nodes. | Multi-node shared writes when the storage backend supports it; the app still needs concurrency safety. |
 | `ReadWriteOncePod` | `RWOP` | Read-write mount by a single Pod cluster-wide. | Strict single-Pod exclusivity; supported only for Container Storage Interface (CSI) volumes with compatible CSI sidecars. |
@@ -323,7 +323,7 @@ Four PVC lifecycle rules explain most day-to-day storage behavior:
 
 A **`hostPath`** volume mounts a file or directory directly from the host node's filesystem ([`hostPath`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#hostpath)). It couples the Pod to one node's files, is forbidden by the `Baseline` Pod Security Standard ([Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#baseline)), bypasses Pod ephemeral-storage accounting, and can expose host credentials or runtime sockets. On Linux, `readOnly: true` on a directory mount is **not** recursively read-only by default, so nested submounts inside that directory can remain writable unless `recursiveReadOnly` is enabled ([Recursive read-only mounts](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#recursive-read-only-mounts)).
 
-When node-level tooling genuinely needs `hostPath`, mount read-only if possible and set `hostPath.type` explicitly so kubelet validates the path before mounting ([`hostPath` volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#hostpath-volume-types)): `File` or `Directory` requires the target to exist, `FileOrCreate` (`0644`) or `DirectoryOrCreate` (`0755`) creates it if absent, `Socket`/`CharDevice`/`BlockDevice` require the matching device type, and `""` (default) skips checks. Never use `hostPath` as a shortcut for durable application storage—use a PVC (or a `local` PV when node-local disks are required, [`local` volume](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#local)).
+When node-level tooling genuinely needs `hostPath`, mount read-only if possible and set `hostPath.type` to `File` or `Directory` so kubelet verifies the existing path instead of creating it or skipping checks ([`hostPath` volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#hostpath-volume-types)). Never use `hostPath` as a shortcut for durable application storage—use a PVC (or a `local` PV when node-local disks are required, [`local` volume](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#local)).
 
 ---
 
@@ -332,21 +332,21 @@ When node-level tooling genuinely needs `hostPath`, mount read-only if possible 
 Debug volume failures from the Kubernetes API inward toward the container process, stopping at the first broken layer:
 
 1. **Same-namespace API objects:** A Pod can mount only ConfigMaps, Secrets, and PVCs from its own namespace. Missing ConfigMaps or Secrets block startup unless the volume sets `optional: true` ([`ConfigMapVolumeSource`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/volume/#ConfigMapVolumeSource), [`SecretVolumeSource`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/volume/#SecretVolumeSource)).
-2. **Scheduling, events, and conditions:** Scheduling and mounting are asynchronous, so a single `kubectl describe` right after `kubectl apply` can miss warnings. Watch events with `kubectl events --for pod/POD_NAME --watch` ([`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/#examples)): `FailedScheduling` points to a missing or unbound PVC, while `FailedMount` points to a missing ConfigMap, Secret, or key. Check the `PodReadyToStartContainers` condition, which becomes `True` only after volume mounts succeed ([Pod conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions)).
+2. **Scheduling, events, and conditions:** Scheduling and mounting are asynchronous, so a single `kubectl describe` right after `kubectl apply` can miss warnings. Watch events with `kubectl events --for pod/POD_NAME --watch` ([`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/#examples)): `FailedScheduling` and `FailedMount` identify the failure stage—read the event message to see the actual cause (for example, a missing or unbound PVC during scheduling versus a missing ConfigMap, Secret, or key during mount). Check the `PodReadyToStartContainers` condition, which becomes `True` only after volume mounts succeed ([Pod conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions)).
 3. **Container filesystem view:** Once the container is running, inspect the mounted path with `kubectl exec POD_NAME -c CONTAINER_NAME -- ls -la PATH` (all `kubectl` flags go before `--`, [`kubectl exec`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/#synopsis)).
 4. **Permissions and user IDs:** If the file exists but access fails, inspect `id` and `ls -lL` inside the container, then compare with `defaultMode`, `runAsUser`, `runAsGroup`, and `fsGroup`.
 
 | Symptom | Most Likely Cause | Check First | Fix |
 |---|---|---|---|
 | Pod stays `Pending` with `FailedScheduling` mentioning a claim. | PVC is missing, unbound, or waiting on `WaitForFirstConsumer` / node affinity. | `kubectl get pvc PVC_NAME` and `kubectl describe pvc PVC_NAME`. | Check StorageClass `volumeBindingMode`; create the missing claim, fix `claimName`, or verify default StorageClass before recreating a claim with wrong immutable fields. |
-| Pod schedules, stays `ContainerCreating` or `PodInitializing`, emits `FailedMount`. | Missing ConfigMap, Secret, or `items` key in the Pod's namespace. | `kubectl events --for pod/POD_NAME` and `kubectl get cm,secret`. | Create the missing object in the Pod's namespace or fix `name`/`secretName`/`items`. |
+| Pod schedules, stays `ContainerCreating` or `PodInitializing`, emits `FailedMount` mentioning a ConfigMap or Secret. | Missing ConfigMap, Secret, or `items` key in the Pod's namespace. | `kubectl events --for pod/POD_NAME` and `kubectl get cm,secret`. | Create the missing object in the Pod's namespace or fix `name`/`secretName`/`items`. |
 | App reports file not found inside a running container. | Missing `volumeMounts`, wrong `mountPath`, or wrong key name. | `kubectl exec POD_NAME -c CONTAINER_NAME -- ls -la DIR`. | Align `volumeMounts[*].mountPath` and key names with what the app reads. |
 | Image default files vanished from a directory. | Full-directory mount hid the image files at that path. | `kubectl describe pod POD_NAME` (`Mounts`). | Mount to a dedicated directory or use `subPath` for one file. |
 | App gets permission denied on a mounted file. | File mode, owner, `runAsUser`, or group mismatch. | `kubectl exec POD_NAME -c CONTAINER_NAME -- id` and `ls -lL FILE`. | Adjust `defaultMode`, `runAsUser`, `runAsGroup`, or Pod-level `fsGroup`. |
 | ConfigMap edit does not change app behavior. | Kubelet sync delay, `subPath` mount (no live updates), or app cached the old file. | `kubectl exec POD_NAME -c CONTAINER_NAME -- cat FILE`. | Wait on directory mounts; replace the Pod for `subPath`; reload or restart the app if the file already updated. |
 | Files disappear after Pod replacement. | Stored in container filesystem or `emptyDir`. | Inspect `spec.volumes`. | Move durable data to a PVC. |
 
-> **Warning — `fsGroup` on existing storage:** Applying `fsGroup` to a populated, supported PVC can recursively change existing files' group ownership and broaden their permissions, breaking access restrictions expected by other workloads sharing that volume ([Volume permission and ownership change policy](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods)). Check existing access requirements first (and consider `fsGroupChangePolicy: OnRootMismatch` or CSI `VOLUME_MOUNT_GROUP` delegation on large volumes, [CSI delegation](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#delegating-volume-permission-and-ownership-change-to-csi-driver)).
+> **Warning — `fsGroup` on existing storage:** Applying `fsGroup` to a populated, supported PVC can recursively change existing files' group ownership and broaden their permissions, breaking access restrictions expected by other workloads sharing that volume ([Volume permission and ownership change policy](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/#configure-volume-permission-and-ownership-change-policy-for-pods)). Check existing access requirements first.
 
 On a **fresh** PVC, combine container `runAsUser`/`runAsGroup` with Pod-level `fsGroup` so a non-root container can write without touching existing application files (`test -w /data` checks writability without truncating anything):
 
@@ -374,21 +374,6 @@ spec:
     persistentVolumeClaim:
       claimName: data-pvc
 ```
-
----
-
-## Common Mistakes
-
-| Mistake | Why It Hurts | How to Fix It |
-|---|---|---|
-| Declaring a volume in `spec.volumes` with no matching `volumeMounts` entry. | The source exists at Pod scope, but no container sees it. | Add a matching `volumeMounts` entry (same `name`) to each container that needs it. |
-| Mounting a ConfigMap over a directory containing required image files. | Hides the original image files at that path. | Mount to a dedicated directory or use `subPath` for a single file. |
-| Storing durable user data in `emptyDir` or the container filesystem. | Data disappears permanently on Pod deletion, eviction, or rollout. | Use a PersistentVolumeClaim and verify it binds. |
-| Debugging a `Pending` PVC Pod by editing container `command` or `image`. | No container has started yet. | Inspect `kubectl events --for pod/POD_NAME` and `kubectl describe pvc PVC_NAME` first. |
-| Ignoring `ls -lL` when debugging Secret permissions for non-root containers. | Plain `ls -l` shows the `lrwxrwxrwx` symlink rather than target mode and group. | Check `id` and `ls -lL`, then align `defaultMode`, `runAsUser`, `runAsGroup`, or `fsGroup`. |
-| Expecting `subPath` ConfigMap edits to refresh inside a running container. | The mounted file stays stale until the Pod is replaced. | Replace the Pod (for example via rollout) or use a directory mount for live updates. |
-| Using `hostPath` as a shortcut for durable application storage. | Ties the Pod to one node, violates the `Baseline` Pod Security Standard, and skips ephemeral-storage accounting. | Use a PersistentVolumeClaim unless node filesystem access is explicitly required. |
-| Reusing the same `mountPath` twice in one container. | Rejected by the API server. | Use separate directories or combine compatible sources in a `projected` volume. |
 
 ---
 
@@ -467,9 +452,10 @@ You will practise every volume pattern from this lesson on a private Kubernetes 
 
 ### Setup
 
-Create a dedicated practice cluster with its own kubeconfig file. In another terminal, run the export line first.
+Create a dedicated practice folder (`$HOME/kubedojo-ckad14`), kubeconfig file, and cluster. In another terminal, run the `export` line first.
 
 ```bash
+mkdir -p "$HOME/kubedojo-ckad14" && cd "$HOME/kubedojo-ckad14"
 kind get clusters            # kubedojo-ckad14 must not be in the list, otherwise run Cleanup first
 export KUBECONFIG="$HOME/kubedojo-ckad14.yaml"    # this terminal talks only to the practice cluster
 kind create cluster --name kubedojo-ckad14 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
@@ -548,12 +534,18 @@ spec:
       ls -l /secret/token && ls -lL /secret/token
       printf 'mode=%s refresh=%ss bytes=%s\n' "$(cat /config/mode)" "$(cat /config/refresh_seconds)" "$(wc -c < /secret/token)" > /site/index.html
       echo "pod-uid=$POD_UID" >> /audit/runs.log
-    volumeMounts: [{ name: site, mountPath: /site }, { name: cfg, mountPath: /config, readOnly: true }, { name: secret, mountPath: /secret, readOnly: true }, { name: audit, mountPath: /audit }]
+    volumeMounts:
+    - { name: site, mountPath: /site }
+    - { name: cfg, mountPath: /config, readOnly: true }
+    - { name: secret, mountPath: /secret, readOnly: true }
+    - { name: audit, mountPath: /audit }
   containers:
   - name: web
     image: nginx:1.27-alpine
     readinessProbe: { httpGet: { path: /index.html, port: 80 }, periodSeconds: 2 }
-    volumeMounts: [{ name: site, mountPath: /usr/share/nginx/html }, { name: audit, mountPath: /audit }]
+    volumeMounts:
+    - { name: site, mountPath: /usr/share/nginx/html }
+    - { name: audit, mountPath: /audit }
   volumes:
   - { name: site, emptyDir: {} }
   - { name: cfg, configMap: { name: report-config } }
@@ -573,7 +565,7 @@ kubectl exec report-stack -c web -- wget -qO- http://127.0.0.1/index.html && kub
 kubectl get pod report-stack -o jsonpath='defaultMode={.spec.volumes[?(@.name=="secret")].secret.defaultMode} webMounts={.spec.containers[?(@.name=="web")].volumeMounts[*].name}{"\n"}'
 ```
 
-Expect `report-audit-pvc` to be `Bound`, `write-report` logs showing `/secret/token -> ..data/token` followed by `-r--r----- ... 1000 ... /secret/token` (never printing `lab-token-123`), HTTP output `mode=training refresh=60s bytes=13`, one `pod-uid=...` line in `/audit/runs.log`, and `defaultMode=256 webMounts=site audit`. A wrong result shows a missing/blank value in the HTTP report, `defaultMode` other than `256` (or GID other than `1000`), or `secret` appearing in `webMounts`.
+Expect `report-audit-pvc` to be `Bound`, `write-report` logs showing `/secret/token -> ..data/token` followed by `-r--r----- ... 1000 ... /secret/token` (never printing `lab-token-123`), HTTP output `mode=training refresh=60s bytes=13`, one `pod-uid=...` line in `/audit/runs.log`, and `defaultMode=256` with `webMounts` listing only `site` and `audit` (in either order). A wrong result shows a missing/blank value in the HTTP report, `defaultMode` other than `256` (or GID other than `1000`), or `secret` appearing in `webMounts`.
 
 ### Task 3: Compare directory overlay against `subPath`
 
@@ -623,7 +615,7 @@ kubectl exec subpath-demo -c nginx -- ls -1 /etc/nginx/conf.d && kubectl exec su
 kubectl get pod overlay-demo subpath-demo -o jsonpath='{range .items[*]}{.metadata.name}: {.spec.containers[0].volumeMounts[0].mountPath} subPath={.spec.containers[0].volumeMounts[0].subPath} cm={.spec.volumes[0].configMap.name}{"\n"}{end}'
 ```
 
-Expect `overlay-demo` to list only `custom.conf` with `# custom nginx include` (backed by `nginx-custom`), and `subpath-demo` to list both `custom.conf` and `default.conf` (starting with `server {`) with `subPath=custom.conf`. A wrong result hides `default.conf` on `subpath-demo` or shows an empty `subPath=`.
+Expect `overlay-demo` to list only `custom.conf` with `# custom nginx include` (`subPath=` empty, `cm=nginx-custom`), and `subpath-demo` to list both `custom.conf` and `default.conf` (starting with `server {`) with `subPath=custom.conf`. A wrong result hides `default.conf` or shows an empty `subPath=` on `subpath-demo`.
 
 ### Task 4: Combine sources in a `projected` volume and mount a read-only `hostPath`
 
@@ -673,12 +665,12 @@ kubectl wait --for=condition=Ready pod/projected-demo pod/hostpath-demo --timeou
 **Check:**
 
 ```bash
+kubectl get pod projected-demo -o jsonpath='mounts={.spec.containers[0].volumeMounts[*].mountPath} projected={.spec.volumes[*].projected.sources}{"\n"}'
 kubectl exec projected-demo -c app -- grep '' /projected/config/mode /projected/pod/labels && kubectl exec projected-demo -c app -- wc -c /projected/secret/token
-kubectl exec hostpath-demo -c inspector -- cat /node-hostname
-kubectl exec hostpath-demo -c inspector -- awk '$5=="/node-hostname"{print $5, $6}' /proc/self/mountinfo
+kubectl exec hostpath-demo -c inspector -- cat /node-hostname && kubectl exec hostpath-demo -c inspector -- awk '$5=="/node-hostname"{print $5, $6}' /proc/self/mountinfo
 ```
 
-Expect `/projected/config/mode:training`, `/projected/pod/labels:app="projected-demo"`, `13 /projected/secret/token`, `kubedojo-ckad14-control-plane`, and `/node-hostname ro,...` (field 6 of `/proc/self/mountinfo`). A wrong result misses a projected file, prints a different label key, or shows `rw,` in field 6 of `mountinfo`.
+Expect `mounts=/projected` backed by one `projected` volume listing `report-config`, `report-token`, and `metadata.labels`, file output `/projected/config/mode:training`, `/projected/pod/labels:app="projected-demo"`, and `13 /projected/secret/token`, plus `kubedojo-ckad14-control-plane` and `/node-hostname ro,...` (field 6 of `/proc/self/mountinfo`). A wrong result shows multiple mounts or missing projected sources, misses a projected file, prints a different label key, or shows `rw,` in field 6 of `mountinfo`.
 
 ### Task 5: Prove persistence across Pod replacement
 
@@ -696,7 +688,7 @@ Save the first Pod's UID in a shell variable before deleting `report-stack` so y
 
 ```bash
 uid1=$(kubectl get pod report-stack -o jsonpath='{.metadata.uid}')
-kubectl exec report-stack -c web -- sh -c "echo $uid1 > /usr/share/nginx/html/sentinel.txt && echo $uid1 > /audit/sentinel.txt"
+kubectl exec report-stack -c web -- sh -c "echo $uid1 > /usr/share/nginx/html/sentinel.txt && echo $uid1 > /audit/sentinel.txt && grep '' /usr/share/nginx/html/sentinel.txt /audit/sentinel.txt"
 kubectl delete pod report-stack
 kubectl apply -f report-stack.yaml
 kubectl wait --for=condition=Ready pod/report-stack --timeout=120s
@@ -712,11 +704,11 @@ kubectl exec report-stack -c web -- cat /audit/sentinel.txt
 kubectl exec report-stack -c web -- cat /audit/runs.log
 ```
 
-Expect `/usr/share/nginx/html` to hold only `index.html` (`sentinel.txt` vanished with the old `emptyDir`), `/audit/sentinel.txt` to print the first Pod's UID, and `/audit/runs.log` to contain two distinct `pod-uid=...` lines. A wrong result misses `/audit/sentinel.txt` or lists only one UID, meaning durable storage was not backed by the PVC.
+Expect `/usr/share/nginx/html` to hold only `index.html` (`sentinel.txt` vanished with the old `emptyDir`), `/audit/sentinel.txt` to print the first Pod's UID, and `/audit/runs.log` to contain two distinct `pod-uid=...` lines. A wrong result misses `/audit/sentinel.txt` or lists only one UID—check that both sentinel writes and the init-container log step succeeded and that `/audit` mounts `report-audit-pvc`.
 
 ### Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover
 
-**Goal:** Trigger two distinct failure layers—point `report-stack` at a missing ConfigMap (`report-config-missing`), and create Pod `uploads-api` referencing a missing PVC (`uploads-pvc`). Confirm `FailedMount` on `report-stack` and `FailedScheduling` on `uploads-api` using each Pod's UID, then repair both and bring both Pods to `Ready`.
+**Goal:** Trigger two distinct failure layers—in a copy of `report-stack.yaml`, change the `cfg` ConfigMap reference to `report-config-missing` (keeping `report-stack.yaml` for recovery) and recreate `report-stack`, and create Pod `uploads-api` referencing a missing PVC (`uploads-pvc`). Confirm `FailedMount` on `report-stack` and `FailedScheduling` on `uploads-api` using each Pod's UID, then repair both and bring both Pods to `Ready`.
 
 <details>
 <summary>Hint</summary>
@@ -728,11 +720,12 @@ Filter events with `--field-selector "involvedObject.uid=<UID>,reason=FailedMoun
 <details>
 <summary>Solution</summary>
 
-First, deploy both broken Pods:
+First, deploy both broken Pods (using a copy of `report-stack.yaml` so the working manifest stays intact):
 
 ```bash
 kubectl delete pod report-stack
-sed 's/name: report-config/name: report-config-missing/' report-stack.yaml | kubectl apply -f -
+sed 's/report-config/report-config-missing/' report-stack.yaml > report-stack-broken.yaml
+kubectl apply -f report-stack-broken.yaml
 kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
@@ -777,15 +770,16 @@ kubectl get pod report-stack uploads-api
 kubectl get pvc report-audit-pvc uploads-pvc
 ```
 
-Expect `FailedMount` mentioning `report-config-missing` and `FailedScheduling` mentioning `uploads-pvc` before recovery, and afterward both Pods `Running` (`1/1` ready) with both PVCs `Bound`. A wrong result leaves either Pod `Pending` (`0/1`), meaning its missing ConfigMap reference or PVC has not been repaired.
+Expect `FailedMount` mentioning `report-config-missing` and `FailedScheduling` mentioning `uploads-pvc` before recovery, and afterward both Pods `Running` (`1/1` ready) with both PVCs `Bound`. A wrong result leaves `report-stack` in `Init:0/1` or `uploads-api` in `Pending` (`0/1`); inspect `kubectl events --for pod/POD_NAME` to check whether the original `FailedMount` or `FailedScheduling` warning still persists.
 
 ### Cleanup
 
-Delete the practice cluster and its kubeconfig file:
+Delete the practice cluster, its kubeconfig file, and its folder:
 
 ```bash
 kind delete cluster --name kubedojo-ckad14
 rm -f "$HOME/kubedojo-ckad14.yaml"
+cd "$HOME" && rm -rf "$HOME/kubedojo-ckad14"
 ```
 
 ---
@@ -820,7 +814,6 @@ Continue to the [Part 1 Cumulative Quiz](../part1-cumulative-quiz/) to practice 
 - [Downward API Volumes](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/)
 - [Object Names and IDs](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/)
 - [Field Selectors](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/)
-- [ClusterTrustBundle API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/)
 - [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)
 - [kubectl Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl/) ([events](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [exec](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/))
 - [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)

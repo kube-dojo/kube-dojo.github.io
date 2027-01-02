@@ -1,20 +1,20 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "4fb138f46c3371968466af6dd97b3883de01a3688bfb71c538b8c994be974ab1",
+  "page_sha256": "f289b28b1030bf64d0f1a8e084e4da2deee06275c25134940f0fc310b29be4d2",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 473,
+      "line": 458,
       "lang": "bash",
-      "sha256": "1c3b43904bb8d1622722955dcb22895cbd40ee8358716a11573887a76a3a6748",
-      "statements": 4,
+      "sha256": "5df9e224516958c122b5aaf0e3a525dee84a7aa152e44941e3912b7bab1831c8",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "! kind get clusters | grep -qx kubedojo-ckad14 && [[ ! -e $HOME/kubedojo-ckad14.yaml ]]",
+        "! kind get clusters | grep -qx kubedojo-ckad14 && [[ ! -e $HOME/kubedojo-ckad14.yaml && ! -e $HOME/kubedojo-ckad14 ]]",
         "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-ckad14.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-ckad14 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-ckad14.yaml\" && [[ ! -e \"$HOME/kubedojo-ckad14.yaml\" ]] && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
       ],
       "expect_output": [
@@ -23,13 +23,13 @@
       ],
       "verify": [
         "for _ in $(seq 1 30); do ready=$(kubectl get --raw=/readyz 2>/dev/null || true); sc=$(kubectl get storageclass standard -o jsonpath=\"{.metadata.name}\" 2>/dev/null || true); sa=$(kubectl get serviceaccount default -n default -o name 2>/dev/null || true); [[ $ready == ok && $sc == standard && $sa == serviceaccount/default ]] && break; sleep 2; done && [[ $ready == ok && $sc == standard && $sa == serviceaccount/default ]]",
-        "[[ $(kubectl config current-context) == \"kind-kubedojo-ckad14\" && -f $HOME/kubedojo-ckad14.yaml ]] && kubectl version | grep -Fq \"Server Version: v1.37.0\""
+        "[[ $PWD == \"$HOME/kubedojo-ckad14\" && $(kubectl config current-context) == \"kind-kubedojo-ckad14\" && -f $HOME/kubedojo-ckad14.yaml ]] && kubectl version | grep -Fq \"Server Version: v1.37.0\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Create inputs and observe `WaitForFirstConsumer`",
-      "line": 494,
+      "line": 480,
       "lang": "bash",
       "sha256": "72fc8dc311add4ac65a2d6faf4f14680ffc66d9c54d79ed08f659458da6fe8c4",
       "statements": 5,
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create inputs and observe `WaitForFirstConsumer`",
-      "line": 513,
+      "line": 499,
       "lang": "bash",
       "sha256": "9445dc85f6ec331749bb56cae432c05ba7cdd8298bb43578140eef444e5542cc",
       "statements": 2,
@@ -70,9 +70,9 @@
     {
       "n": 4,
       "heading": "Task 2: Deploy a four-source Pod and check permissions and isolation",
-      "line": 534,
+      "line": 520,
       "lang": "bash",
-      "sha256": "377c64f0ae182b7a06141d118886b20c748dddbe907d379a4f1c5c8d5438fd90",
+      "sha256": "4bd2286aed11db40fa7fd7a4d44d1251ccc8191090ec9cece23e67e3b1c5e1a6",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -80,13 +80,13 @@
         "pod/report-stack condition met"
       ],
       "verify": [
-        "[[ $(kubectl get pvc report-audit-pvc -o jsonpath=\"{.status.phase}\") == Bound ]] && [[ $(kubectl get pod report-stack -o jsonpath=\"{.status.conditions[?(@.type==\\\"PodReadyToStartContainers\\\")].status}\") == True ]]"
+        "[[ -f \"$HOME/kubedojo-ckad14/report-stack.yaml\" ]] && [[ $(kubectl get pvc report-audit-pvc -o jsonpath=\"{.status.phase}\") == Bound ]] && [[ $(kubectl get pod report-stack -o jsonpath=\"{.status.conditions[?(@.type==\\\"PodReadyToStartContainers\\\")].status}\") == True ]]"
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Deploy a four-source Pod and check permissions and isolation",
-      "line": 571,
+      "line": 563,
       "lang": "bash",
       "sha256": "e248704f5389f49a0e9588c077d6f388d6e22aa7feedec62d5eb5aab48ed8666",
       "statements": 3,
@@ -109,7 +109,7 @@
     {
       "n": 6,
       "heading": "Task 3: Compare directory overlay against `subPath`",
-      "line": 593,
+      "line": 585,
       "lang": "bash",
       "sha256": "01e2eaa55c82a293b71ef1cac68cfbd7874efe05a01d5c6ca1d1d66d42ffa7e9",
       "statements": 3,
@@ -125,7 +125,7 @@
     {
       "n": 7,
       "heading": "Task 3: Compare directory overlay against `subPath`",
-      "line": 621,
+      "line": 613,
       "lang": "bash",
       "sha256": "c6a72fc2abde2784d4edf42ef2d29752d7a74ad05346c4dea5a1127ee29f55a1",
       "statements": 3,
@@ -146,7 +146,7 @@
     {
       "n": 8,
       "heading": "Task 4: Combine sources in a `projected` volume and mount a read-only `hostPath`",
-      "line": 643,
+      "line": 635,
       "lang": "bash",
       "sha256": "d2586da8bd9142642be4f8541ef8f25df03152c39ce32c2bacb1fbba981dc873",
       "statements": 2,
@@ -161,12 +161,16 @@
     {
       "n": 9,
       "heading": "Task 4: Combine sources in a `projected` volume and mount a read-only `hostPath`",
-      "line": 676,
+      "line": 668,
       "lang": "bash",
-      "sha256": "4bdc17b662ab2bc48819a2378f7a8f781c7b7dc8731f259fcbfe1bc9e9cb4950",
+      "sha256": "750aa2b23a8f21c2108faba634efeaed5a4f6f2f5ee5ccd8b85d6ee33eeaa935",
       "statements": 3,
       "run": "required",
       "expect_output": [
+        "mounts=/projected projected=[",
+        "report-config",
+        "report-token",
+        "metadata.labels",
         "/projected/config/mode:training",
         "/projected/pod/labels:app=\"projected-demo\"",
         "13 /projected/secret/token",
@@ -182,12 +186,14 @@
     {
       "n": 10,
       "heading": "Task 5: Prove persistence across Pod replacement",
-      "line": 698,
+      "line": 690,
       "lang": "bash",
-      "sha256": "4796888b9ea296dc1b48ab86a3f359217ffc76912009a322a3ecb51c97f9de40",
+      "sha256": "d8e717ef1ea3da59c693f2835bda9cc8ba4838c4e81d454792523ccf10268aad",
       "statements": 5,
       "run": "required",
       "expect_output": [
+        "/usr/share/nginx/html/sentinel.txt:",
+        "/audit/sentinel.txt:",
         "pod \"report-stack\" deleted",
         "pod/report-stack created",
         "pod/report-stack condition met"
@@ -199,7 +205,7 @@
     {
       "n": 11,
       "heading": "Task 5: Prove persistence across Pod replacement",
-      "line": 710,
+      "line": 702,
       "lang": "bash",
       "sha256": "cccc9f677e5fea73fcd2c3d7315409f86ca4b02c2100c4e1e984ee2b62d3afb0",
       "statements": 3,
@@ -218,21 +224,24 @@
     {
       "n": 12,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 734,
+      "line": 726,
       "lang": "bash",
-      "sha256": "403bbfc316be9751ce22e1d06cb91866a09e861226e1edbfb1c95cec92872753",
-      "statements": 3,
+      "sha256": "bad88e8853f1836764468affbdee86690761215299366be3621b00dad8d24b1e",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "pod \"report-stack\" deleted",
         "pod/report-stack created",
         "pod/uploads-api created"
+      ],
+      "verify": [
+        "grep -q report-config-missing report-stack-broken.yaml && ! grep -q report-config-missing report-stack.yaml"
       ]
     },
     {
       "n": 13,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 751,
+      "line": 744,
       "lang": "bash",
       "sha256": "e9d465867ed3dc5347f12fe6872ad762ff20ee0fed7872837daf950288bfa64a",
       "statements": 2,
@@ -254,7 +263,7 @@
     {
       "n": 14,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 758,
+      "line": 751,
       "lang": "bash",
       "sha256": "d2f74187ec7919f5debd967e39a1849ee15b43ca721bfde66e45620606414d52",
       "statements": 4,
@@ -270,7 +279,7 @@
     {
       "n": 15,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 776,
+      "line": 769,
       "lang": "bash",
       "sha256": "ed77f4e1093f69fe473a1236982afa4720cdbc70c2eaaa2ba85f3c0b3cdaa899",
       "statements": 2,
@@ -291,13 +300,13 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 787,
+      "line": 780,
       "lang": "bash",
-      "sha256": "93694f6a49e66f7f20cead58c58fea3d7eaa7c5f725162443cb7b44370dcfacb",
-      "statements": 2,
+      "sha256": "54f48becc38bb08b3c7ceefe2ab3b00dab58b1d2f12b0a38984f7ecee95d69b3",
+      "statements": 3,
       "run": "required",
       "verify": [
-        "! kind get clusters | grep -qx kubedojo-ckad14 && [[ ! -e $HOME/kubedojo-ckad14.yaml ]]"
+        "! kind get clusters | grep -qx kubedojo-ckad14 && [[ ! -e $HOME/kubedojo-ckad14.yaml && ! -e $HOME/kubedojo-ckad14 ]]"
       ]
     }
   ]
