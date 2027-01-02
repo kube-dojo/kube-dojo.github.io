@@ -1,0 +1,87 @@
+{
+  "schema": "kubedojo.short_lesson_findings.v1",
+  "path": "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
+  "page_digest": "sha256:b15803bca45aec24bbdcfa10f533fc5c73f0fb8e1fed35a4a9d2cbb04e61253b",
+  "pull_request": 5295,
+  "merge_commit": "4f986818d81a52532e2cc161c19f42fe991ab26c",
+  "judged_at": "2027-01-02T09:45:00Z",
+  "old_reading": {
+    "source": "kd-l12-cka32-read.result (2026-12-31T07:16Z, OpenAI, on revision b20beadbe63a503121a0a4a28e4cff3fa54a22c2)",
+    "previously_resolved": [
+      {
+        "id": "OLD-1",
+        "priority": "P1",
+        "old_lines": "505-547",
+        "summary": "Manual external-db.yaml example with bare kubectl apply could overwrite an existing Service in the learner's current context.",
+        "verdict": "repaired",
+        "evidence": "Previously repaired in #5172 (counted in repaired.P1=1). In merged #5295 (lines 242-275), external-db is a read-only YAML example with no bare kubectl apply command; runnable manual EndpointSlice exercises (Task 4 and Challenge) run only inside the isolated kind cluster kubedojo-cka32."
+      }
+    ]
+  },
+  "old_findings": [
+    {
+      "id": "OLD-2",
+      "priority": "P2",
+      "old_lines": "584-614",
+      "summary": "In-cluster HTTPS alias via ExternalName or selectorless Service + manual EndpointSlice can fail TLS certificate verification because the Service hostname is sent in TLS SNI.",
+      "verdict": "repaired",
+      "evidence": "Lines 279-280 explicitly warn that both ExternalName and manual EndpointSlices send the Kubernetes Service name in HTTP Host headers and TLS SNI, causing HTTPS verification failure unless the certificate covers that name or the client overrides it; Choosing the Right Pattern (lines 343-344) repeats the caveat."
+    },
+    {
+      "id": "OLD-3",
+      "priority": "P2",
+      "old_lines": "690, 897-899",
+      "summary": "StatefulSet headless Service quiz and text omitted the Service spec.selector needed for controller-created EndpointSlices and per-Pod DNS.",
+      "verdict": "repaired",
+      "evidence": "Line 300 states per-Pod DNS requires that the headless Service define a matching selector; Quiz Q5 (lines 379-383) and Choosing the Right Pattern (line 345) require a matching spec.selector alongside clusterIP: None and spec.serviceName."
+    },
+    {
+      "id": "OLD-4",
+      "priority": "P2",
+      "old_lines": "233",
+      "summary": "Claimed that with all three replicas failing readiness the client can connect over TCP and only the request fails, whereas kube-proxy rejects traffic before TCP establishes.",
+      "verdict": "repaired",
+      "evidence": "Line 192 states DNS can still resolve the virtual IP while kube-proxy rejects connections (Connection refused in iptables mode, or drops packets under internalTrafficPolicy: Local); the old misleading answer is gone and Task 3A (lines 558-565) checks Connection refused."
+    },
+    {
+      "id": "OLD-5",
+      "priority": "P2",
+      "old_lines": "482, 861, 906, 1319",
+      "summary": "Claimed ready: false alone rules out new traffic, omitting kube-proxy terminating fallback (serving: true and terminating: true when zero ready endpoints remain) and omitted serving defaulting to true.",
+      "verdict": "repaired",
+      "evidence": "Lines 179-185 explain terminating fallback and omitted condition defaults (ready=true, serving=true, terminating=false) and instruct setting serving: false when terminating: true is set on a manual standby; Quiz Q6-Q7 (lines 386-399) test both rules; old Card A was removed."
+    },
+    {
+      "id": "OLD-6",
+      "priority": "P2",
+      "old_lines": "422, 1337, 1430",
+      "summary": "Missing-slices diagnostic failed to distinguish ExternalName Services, which normally have no EndpointSlices.",
+      "verdict": "repaired",
+      "evidence": "Line 198, troubleshooting table row 1 (line 202), and debugging sequence step 1 (lines 213-214) check Service type first and state that having no slices is normal for type: ExternalName."
+    },
+    {
+      "id": "OLD-7",
+      "priority": "P2",
+      "old_lines": "298, 351, 384, 426, 845",
+      "summary": "Slice-count rules overstated 'one slice per address family', missing distinct resolved port mappings, reconciler avoiding aggressive repacking, and per-family empty placeholders on dual-stack Services.",
+      "verdict": "repaired",
+      "evidence": "Lines 85-89 explain all three reasons a Service can have multiple slices under 100 Pods (one addressType per slice, one ports list per slice, and less watch churn over tight packing); line 196 states the controller creates one empty placeholder slice per configured IP family."
+    },
+    {
+      "id": "OLD-8",
+      "priority": "P2",
+      "old_lines": "1070",
+      "summary": "Lab explanation claimed missing zone labels rule out all topology hints, whereas PreferSameNode still populates hints.forNodes from nodeName.",
+      "verdict": "repaired",
+      "evidence": "Line 324 states PreferSameNode populates hints.forNodes from nodeName even when nodes have no zone label; line 337 confines the zone-label disable rule to topology-mode: Auto; the old Part 6 lab passage was removed."
+    }
+  ],
+  "unfound_old_findings": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "note": "All 7 unjudged P2 findings (and the previously repaired P1 finding #1) from kd-l12-cka32-read.result were located and judged against merged #5295."
+  },
+  "closing_review_findings": [],
+  "astra_reading_check": "All 19 reported findings (20 entries: 8 wrong, 6 check, 6 cut) from kd-l51-cka32-astra2.result against pre-shortening #5283 (aa3b3ac31) were verified repaired or removed with their passages in merged #5295 (4f986818d)."
+}

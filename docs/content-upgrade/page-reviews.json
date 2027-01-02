@@ -242962,6 +242962,60 @@
           ]
         }
       }
+    },
+    {
+      "path": "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
+      "page_digest": "sha256:b15803bca45aec24bbdcfa10f533fc5c73f0fb8e1fed35a4a9d2cbb04e61253b",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5295#issuecomment-8302927850",
+        "Closing review kd-l51-cka32s-final2 by gemini-4-neon-high (google, red_team) at d2493df1f44fd27bc4eb7df30c17ae4f4d677951: APPROVED, GOOD TO LEARN FROM (exact merged page bytes).",
+        "GPT-6.3 Astra (OpenAI) read pre-shortening #5283 in kd-l51-cka32-astra2; its wrong facts and cuts were repaired in #5295."
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/4f986818d81a52532e2cc161c19f42fe991ab26c/src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5295",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53269432536/job/164966505298 (scripts/labs/proofs/cka-3.2-endpoints.json, 18 required blocks passed at d2493df1f44fd27bc4eb7df30c17ae4f4d677951)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53273492589",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303037270 (opened on 2027-01-02 at 1440 and 390 px after deploy run 53273492589)",
+        "docs/content-upgrade/reviews/2027-01-02-cka-module-3.2-findings.json",
+        "technical_source is unknown: no kubedojo.source_acceptance.v1 receipt exists for this text; no final acceptance is recorded."
+      ],
+      "independent_statuses": {
+        "page_presence": "pass",
+        "structural_checks": "pass",
+        "technical_source": "unknown",
+        "editorial_review": "pass",
+        "lab_execution": "pass",
+        "deployed_smoke": "pass"
+      }
+    },
+    {
+      "path": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
+      "page_digest": "sha256:a2dfd5a265d23eed9766e7e27500436eaa1c1081f5197a94993a479aea6cfef0",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5300#issuecomment-8302364596",
+        "Closing review kd-l51-cka11s-final by gemini-4-neon-high (google, red_team) at 4f620eb03f20a0f7512fd4acea1be9326fe0f454: APPROVED, GOOD TO LEARN FROM (exact merged page bytes).",
+        "GPT-6.3 Astra (OpenAI) read pre-shortening #5274 in kd-l51-cka11-astra2; its wrong facts and cuts were repaired in #5300."
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/181674a56a8fcb378ebb4ccc9456411902a776b8/src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5300",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53267389282/job/164959989467 (scripts/labs/proofs/cka-1.1-control-plane.json, 20 required blocks passed at 4f620eb03f20a0f7512fd4acea1be9326fe0f454)",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53270179650",
+        "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8302704615 (opened on 2027-01-02 at 1440 and 390 px after deploy run 53270179650)",
+        "docs/content-upgrade/reviews/2027-01-02-cka-module-1.1-findings.json",
+        "technical_source is unknown: no kubedojo.source_acceptance.v1 receipt exists for this text; no final acceptance is recorded."
+      ],
+      "independent_statuses": {
+        "page_presence": "pass",
+        "structural_checks": "pass",
+        "technical_source": "unknown",
+        "editorial_review": "pass",
+        "lab_execution": "pass",
+        "deployed_smoke": "pass"
+      }
     }
   ],
   "work": [
