@@ -1,50 +1,59 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md",
-  "page_sha256": "f90f17b167a51ca2b2b06019e91bf55de580fc65795df158913d41ae7b04a886",
+  "page_sha256": "e4802dc00d77eedabf2114ab564cead3445d784ee850d2b4cf3d29ab2fd8acde",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 487,
+      "line": 480,
       "lang": "bash",
-      "sha256": "73d53b0de3651c621c1ed981f298220a2081a759b86cfa2187f8c4e7b660ded1",
-      "statements": 9,
+      "sha256": "6973a24a059d660a1d9ef9baa97b1212d2121525ca805d667f0aabf448ae70af",
+      "statements": 8,
       "run": "required",
       "preconditions": [
-        "set -e\n# Simulate failed cluster creation: KUBECONFIG points to the non-existent lesson file.\n# kubectl must fail without touching any other cluster, and Cleanup must succeed harmlessly.\nexport KUBECONFIG=\"$HOME/kubedojo-cka57.yaml\"\nrm -rf \"$HOME/kubedojo-cka57.yaml\" \"$HOME/kubedojo-cka57\"\nif out=$(kubectl get nodes 2>&1); then\n  echo \"kubectl unexpectedly succeeded before Setup created the cluster: $out\" >&2\n  exit 1\nfi\nsource \"$__lp_out/b28s1.sh\"\nsource \"$__lp_out/b28s2.sh\"\n[[ ! -e \"$HOME/kubedojo-cka57.yaml\" && ! -e \"$HOME/kubedojo-cka57\" ]]\necho \"Failed-Setup isolation and harmless Cleanup verified.\"\n"
+        "[[ -z ${LOGLAB_READY:-} && -z ${LOGLAB_CREATED:-} && -z ${LOGLAB_DIR:-} ]]",
+        "set -e\nrun_setup() {\n  source \"$__lp_out/b1s1.sh\" &&\n    source \"$__lp_out/b1s2.sh\" &&\n    source \"$__lp_out/b1s3.sh\" &&\n    source \"$__lp_out/b1s4.sh\" &&\n    source \"$__lp_out/b1s5.sh\" &&\n    source \"$__lp_out/b1s6.sh\" &&\n    source \"$__lp_out/b1s7.sh\" &&\n    source \"$__lp_out/b1s8.sh\"\n}\nfakebin=$(mktemp -d)\nfakebin_k=$(mktemp -d)\nfakebin_post=$(mktemp -d)\ndelete_called=$(mktemp)\ncleanup_out=$(mktemp)\nrm -f -- \"$delete_called\"\nleaked_dir=\ntrap 'rm -rf -- \"$fakebin\" \"$fakebin_k\" \"$fakebin_post\" \"$delete_called\" \"$cleanup_out\" \"${leaked_dir:-}\"' EXIT\n\ndelete_line=$(sed -n 's/^[[:space:]]*if ! //; s/; then$//p' \"$__lp_out/b28s1.sh\" | grep 'kind delete cluster')\n[[ -n $delete_line ]]\n\n# 1. Missing kind\nfor cmd in sed kubectl docker timeout curl sha256sum; do\n  ln -s \"$(command -v \"$cmd\")\" \"$fakebin/$cmd\"\ndone\nbefore=$(ls -d /tmp/cka-loglab.* 2>/dev/null | sort || true)\nif out=$(PATH=\"$fakebin\" run_setup 2>&1); then echo \"missing kind passed\" >&2; exit 1; fi\n[[ $out == *\"install kind first\"* ]]\nafter=$(ls -d /tmp/cka-loglab.* 2>/dev/null | sort || true)\n[[ $before == \"$after\" ]]\nif out=$( (kind() { echo \"CALLED:$*\" > \"$delete_called\"; return 0; }; eval \"$delete_line\") 2>&1 ); then\n  echo \"lone delete line passed: $out\" >&2; exit 1\nfi\n[[ $out == *\"this lesson created no cluster\"* && ! -e $delete_called ]]\n\n# 2. Wrong kind version\nif out=$(kind() { echo \"kind v0.29.0 go1.24\"; }; run_setup 2>&1); then echo \"old kind passed\" >&2; exit 1; fi\n[[ $out == *\"is not 0.33.0\"* ]]\n\n# 3. Unsupported kubectl 1.36 (lacks kubectl top pod --field-selector)\nprintf '#!/bin/sh\\necho \"Client Version: v1.36.0\"\\n' > \"$fakebin_k/kubectl\"\nchmod +x \"$fakebin_k/kubectl\"\nif out=$(PATH=\"$fakebin_k:$PATH\" run_setup 2>&1); then echo \"kubectl 1.36 passed\" >&2; exit 1; fi\n[[ $out == *\"outside 1.37-1.38\"* ]]\nafter=$(ls -d /tmp/cka-loglab.* 2>/dev/null | sort || true)\n[[ $before == \"$after\" ]]\n\n# 4. Stopped Docker daemon and cgroup v1 daemon\nif out=$(docker() { return 1; }; run_setup 2>&1); then echo \"stopped docker passed\" >&2; exit 1; fi\n[[ $out == *\"running Docker daemon\"* ]]\nif out=$(docker() { case \"$*\" in *CgroupVersion*) echo 1;; esac; return 0; }; run_setup 2>&1); then echo \"cgroup v1 passed\" >&2; exit 1; fi\n[[ $out == *\"cgroup v2\"* ]]\n\n# 5. Failed kind create cluster -> incomplete directory recovery via loglab_drop_incomplete\nsource \"$__lp_out/b1s1.sh\" && source \"$__lp_out/b1s2.sh\" && source \"$__lp_out/b1s3.sh\" && source \"$__lp_out/b1s4.sh\" && source \"$__lp_out/b1s5.sh\"\nif out=$((unset LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_CREATED; loglab_drop_incomplete) 2>&1); then\n  echo \"empty-shell drop passed\" >&2; exit 1\nfi\n[[ $out == *\"run Setup first\"* || $out == *\"Refusing to remove\"* ]]\nkind() {\n  if [[ $1 == version ]]; then command kind version; return; fi\n  if [[ $1 == get && $2 == clusters ]]; then command kind get clusters; return; fi\n  mkdir -p \"$LOGLAB_DIR/cache\" && : > \"$LOGLAB_DIR/kubeconfig\"\n  echo \"simulated kind create failure\" >&2\n  return 1\n}\nif run_setup >/dev/null 2>&1; then echo \"failed kind create passed\" >&2; exit 1; fi\nleaked_dir=$LOGLAB_DIR\n[[ -d $leaked_dir && -z ${LOGLAB_CREATED:-} && -z ${LOGLAB_READY:-} && ! -e $leaked_dir/cluster-node-id ]]\nif out=$(loglab get pods 2>&1); then echo \"loglab ran on incomplete setup\" >&2; exit 1; fi\n[[ $out == *\"Run Setup successfully first.\"* ]]\nif out=$(source \"$__lp_out/b28s1.sh\" && loglab_cleanup 2>&1); then echo \"cleanup ran without cluster-node-id\" >&2; exit 1; fi\n[[ $out == *\"did not record a created lab cluster\"* ]]\nif out=$(run_setup 2>&1); then echo \"second setup ran before drop\" >&2; exit 1; fi\n[[ $out == *\"Run loglab_drop_incomplete\"* ]]\n: > \"$LOGLAB_DIR/keep.txt\"\nif out=$(loglab_drop_incomplete 2>&1); then echo \"drop removed unexpected file\" >&2; exit 1; fi\n[[ $out == *\"unexpected files\"* && -s $LOGLAB_DIR/docker-id ]]\nrm -f -- \"$LOGLAB_DIR/keep.txt\"\nloglab_drop_incomplete\n[[ ! -e $leaked_dir && -z ${LOGLAB_DIR:-} && -z ${LOGLAB_CLUSTER:-} && -z ${LOGLAB_DOCKER_ID:-} && -z ${LOGLAB_READY:-} ]]\nleaked_dir=\nunset -f kind\n\n# 6. Post-cluster failure (Metrics Server download fails after cluster-node-id is recorded) -> Cleanup recovers -> ready for retry\nreal_docker_id=$(docker info --format '{{.ID}}')\nprintf '#!/bin/sh\\nif [ \"$1\" = info ]; then case \"$*\" in *CgroupVersion*) echo 2;; *) echo \"%s\";; esac; exit 0; fi\\nif [ \"$1\" = ps ]; then echo \"fake-node-id-0001\"; exit 0; fi\\nexit 0\\n' \"$real_docker_id\" > \"$fakebin_post/docker\"\nprintf '#!/bin/sh\\nif [ \"$1\" = version ]; then echo \"kind v0.33.0 go1.25.0 linux/amd64\"; exit 0; fi\\nif [ \"$1\" = get ] && [ \"$2\" = nodes ]; then echo \"${4}-control-plane\"; exit 0; fi\\nif [ \"$1\" = get ] && [ \"$2\" = clusters ]; then exit 0; fi\\nexit 0\\n' > \"$fakebin_post/kind\"\nprintf '#!/bin/sh\\nif [ \"$1\" = version ] && [ \"$2\" = --client ]; then echo \"Client Version: v1.37.0\"; exit 0; fi\\nexit 0\\n' > \"$fakebin_post/kubectl\"\nprintf '#!/bin/sh\\necho \"simulated metrics-server download failure\" >&2\\nexit 1\\n' > \"$fakebin_post/curl\"\nchmod +x \"$fakebin_post/docker\" \"$fakebin_post/kind\" \"$fakebin_post/kubectl\" \"$fakebin_post/curl\"\nsaved_path=$PATH\nPATH=\"$fakebin_post:$PATH\"\nif run_setup >\"$cleanup_out\" 2>&1; then PATH=$saved_path; echo \"failed metrics download setup passed\" >&2; exit 1; fi\nleaked_dir=$LOGLAB_DIR\n[[ $LOGLAB_CREATED == \"$LOGLAB_CLUSTER\" && -z ${LOGLAB_READY:-} && -s $leaked_dir/cluster-node-id ]]\nif out=$(loglab get pods 2>&1); then PATH=$saved_path; echo \"loglab ran when LOGLAB_READY unset\" >&2; exit 1; fi\n[[ $out == *\"Run Setup successfully first.\"* ]]\nsource \"$__lp_out/b28s1.sh\" && source \"$__lp_out/b28s2.sh\" >\"$cleanup_out\" 2>&1\nPATH=$saved_path\nout=$(<\"$cleanup_out\")\n[[ $out == *\"Removed kind cluster\"* && $out == *\"Already clean.\"* && ! -e $leaked_dir && -z ${LOGLAB_CREATED:-} && -z ${LOGLAB_DIR:-} ]]\nleaked_dir=\necho \"All failed-Setup and recovery paths verified.\"\n"
       ],
       "expect_output": [
-        "kubedojo-cka57-control-plane",
-        "Ready",
-        "namespace/logging-lab created",
-        "successfully rolled out"
+        "Server Version: v1.37.0",
+        "CPU(cores)",
+        "Practice place ready: cka-loglab-"
       ],
       "verify": [
-        "set -e\n[[ $KUBECONFIG == \"$HOME/kubedojo-cka57.yaml\" && -s \"$KUBECONFIG\" ]]\nkind get clusters | grep -Fxq \"kubedojo-cka57\"\nkubectl get ns logging-lab -o name | grep -Fxq \"namespace/logging-lab\"\nkubectl -n logging-lab wait --for=create serviceaccount/default --timeout=60s >/dev/null\nfor _ in $(seq 1 60); do\n  kubectl top nodes >/dev/null 2>&1 && kubectl top pods -n kube-system >/dev/null 2>&1 && break\n  sleep 2\ndone\nkubectl top nodes >/dev/null\nkubectl top pods -n kube-system >/dev/null\necho \"Cluster kubedojo-cka57, logging-lab SA, and live Metrics API verified.\"\n"
+        "[[ ${LOGLAB_READY:-} == true && ${LOGLAB_CREATED:-} == \"$LOGLAB_CLUSTER\" && -d $LOGLAB_DIR && -s $LOGLAB_DIR/kubeconfig && -s $LOGLAB_DIR/docker-id && -s $LOGLAB_DIR/cluster-node-id && $(<\"$LOGLAB_DIR/docker-id\") == \"$LOGLAB_DOCKER_ID\" && $(<\"$LOGLAB_DIR/cluster-node-id\") == \"$LOGLAB_NODE_ID\" ]]",
+        "[[ $LOGLAB_NODE == \"$LOGLAB_CLUSTER-control-plane\" ]]",
+        "loglab get ns logging-lab -o name | grep -Fxq \"namespace/logging-lab\"",
+        "loglab get apiservice v1beta1.metrics.k8s.io -o jsonpath='{.status.conditions[?(@.type==\"Available\")].status}' | grep -Fxq \"True\"",
+        "out=$( (unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE LOGLAB_NODE_ID; loglab get pods) 2>&1 ); rc=$?; [[ $rc -ne 0 && $out == *\"Run Setup successfully first.\"* ]]",
+        "set -e\nbad_rc=$(mktemp)\ntrap 'rm -f -- \"$bad_rc\"' EXIT\ncat > \"$bad_rc\" <<'YAML'\napiVersion: kubectl.config.k8s.io/v1beta1\nkind: Kuberc\ndefaults:\n- command: get\n  options:\n  - name: output\n    default: yaml\nYAML\nout=$(KUBERC=\"$bad_rc\" loglab get ns logging-lab -o name)\n[[ $out == \"namespace/logging-lab\" ]]\n",
+        "set -e\nout=$( (unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE LOGLAB_NODE_ID; source \"$__lp_out/b28s1.sh\" && source \"$__lp_out/b28s2.sh\") 2>&1 )\n[[ $out == *\"Already clean.\"* ]]\nKIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$LOGLAB_CLUSTER\"\n",
+        "set -e\nfake_dir=$(mktemp -d /tmp/cka-loglab.XXXXXXXX)\ntrap 'rm -rf -- \"$fake_dir\"' EXIT\nfake_cluster=cka-loglab-$(printf %s \"${fake_dir##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nprintf '%s\\n' \"$LOGLAB_DOCKER_ID\" > \"$fake_dir/docker-id\"\nif out=$( (LOGLAB_DIR=$fake_dir LOGLAB_CLUSTER=$fake_cluster LOGLAB_CREATED=$fake_cluster LOGLAB_DOCKER_ID=$LOGLAB_DOCKER_ID; source \"$__lp_out/b28s1.sh\" && loglab_cleanup) 2>&1 ); then\n  echo \"cleanup passed without cluster-node-id\" >&2; exit 1\nfi\n[[ $out == *\"Missing creation record\"* ]]\nKIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$LOGLAB_CLUSTER\"\n"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 524,
+      "line": 656,
       "lang": "bash",
-      "sha256": "7bfa0c7efb61cfcdbafe2059b6bf2f27b8c7aa21a3b5c3076142c1e1fbad8f6a",
-      "statements": 4,
+      "sha256": "fd5d02c9c738dcf7c0dea601caac4aa1e0fb652eb53f12f0a498b23d9402f550",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/log-generator created",
-        "pod/log-generator condition met"
+        "pod/log-generator condition met",
+        "INFO: Log message",
+        "ERROR: Something went wrong"
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 549,
+      "line": 699,
       "lang": "bash",
-      "sha256": "6a043f004773b45fbb34b23e74ffd4eeea12dcc5c1dbee89d1cbbe5a83cc99fa",
+      "sha256": "4c93a4e9edec90935f35403fcb9ebd14f8f400dbd6e237bcea1f2b4a0d548e13",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -60,14 +69,11 @@
     {
       "n": 4,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 557,
+      "line": 707,
       "lang": "bash",
-      "sha256": "83662354f90c2b0067c736385d526287e7aab075b751b895adac840b93b7d682",
-      "statements": 3,
+      "sha256": "8ffd42de60f6136bd56b577cc3e33eb6ff67462da2e9f7db9db72b4f4131d4c3",
+      "statements": 1,
       "run": "required",
-      "preconditions": [
-        "set -e\nfor _ in $(seq 1 30); do\n  logs=$(kubectl -n logging-lab logs log-generator 2>/dev/null || true)\n  if [[ $logs == *\"INFO: Log message 0\"* && $logs == *\"ERROR: Something went wrong\"* ]]; then\n    exit 0\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for log-generator INFO and ERROR lines.\" >&2\nexit 1\n"
-      ],
       "expect_output": [
         "NAME",
         "log-generator",
@@ -78,13 +84,13 @@
         "ERROR: Something went wrong"
       ],
       "verify": [
-        "set -e\ngrep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' \"$__lp_out/b4s3.stdout\"\ndocker exec kubedojo-cka57-control-plane sh -c 'grep -h \" stdout \" /var/log/pods/logging-lab_log-generator_*/logger/*.log | grep -q \"INFO: Log message\" && grep -h \" stderr \" /var/log/pods/logging-lab_log-generator_*/logger/*.log | grep -q \"ERROR: Something went wrong\"'\nns=loglab-nm1\ntrap 'command kubectl delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create ns \"$ns\" >/dev/null\ncommand kubectl -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\ncommand kubectl -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: log-generator\n  labels:\n    app: wrong\nspec:\n  containers:\n  - name: wrong-ctr\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo '2027-01-02 00:00:00 INFO: Log message 0'; exec sleep 300\"]\nEOF\ncommand kubectl -n \"$ns\" wait --for=condition=Ready pod/log-generator --timeout=60s >/dev/null\nkubectl() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  command kubectl \"${args[@]}\"\n}\nout=$(source \"$__lp_out/b4s1.sh\"; source \"$__lp_out/b4s2.sh\"; source \"$__lp_out/b4s3.sh\")\n[[ $out == *\"wrong\"* && $out == *\"wrong-ctr\"* && $out != *\"ERROR: Something went wrong\"* ]]\necho \"Task 1 Check CRI stdout/stderr and near-miss verified.\"\n"
+        "set -e\ngrep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' \"$__lp_out/b4s1.stdout\"\ndocker exec \"$LOGLAB_NODE\" sh -c 'grep -h \" stdout \" /var/log/pods/logging-lab_log-generator_*/logger/*.log | grep -q \"INFO: Log message\" && grep -h \" stderr \" /var/log/pods/logging-lab_log-generator_*/logger/*.log | grep -q \"ERROR: Something went wrong\"'\nns=loglab-nm1\n_rk() { KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LOGLAB_DIR/kubeconfig\" --cache-dir \"$LOGLAB_DIR/cache\" --context \"kind-$LOGLAB_CLUSTER\" \"$@\"; }\ntrap '_rk delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n_rk create ns \"$ns\" >/dev/null\n_rk -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\n_rk -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: log-generator\n  labels:\n    app: wrong\nspec:\n  containers:\n  - name: wrong-ctr\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo '2027-01-02 00:00:00 INFO: Log message 0'; exec sleep 300\"]\nEOF\n_rk -n \"$ns\" wait --for=condition=Ready pod/log-generator --timeout=60s >/dev/null\nloglab() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  _rk \"${args[@]}\"\n}\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1)\n[[ $out == *\"wrong\"* && $out == *\"wrong-ctr\"* && $out != *\"ERROR: Something went wrong\"* ]]\necho \"Task 1 Check near-miss verified.\"\n"
       ]
     },
     {
       "n": 5,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 565,
+      "line": 715,
       "lang": "text",
       "sha256": "5c6f77e2b082bc7358884d524d53bab636ae56b54df0e1794bb716aee54c9dd2",
       "run": "skip",
@@ -93,10 +99,10 @@
     {
       "n": 6,
       "heading": "Task 2: Filter, Count, and Time-Window Log Output",
-      "line": 590,
+      "line": 740,
       "lang": "bash",
-      "sha256": "0bf11b15d2baec230618e9b531d38d642522c4c879e095e13c645fe5d3595522",
-      "statements": 4,
+      "sha256": "33b0d23f45bf1a38e17e68db8f7b8ff4f46e76ea040e27e4faea3c723d8d0534",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "ERROR: Something went wrong"
@@ -105,22 +111,22 @@
     {
       "n": 7,
       "heading": "Task 2: Filter, Count, and Time-Window Log Output",
-      "line": 601,
+      "line": 751,
       "lang": "bash",
-      "sha256": "d0b70cc8b30e8ff1000d896d550d2395ac3b3385cf263a0cb6811856032a132d",
-      "statements": 3,
+      "sha256": "f095c532b6a5de8eb5467d8fb7b7c32c4ac18cd6dc1b178bffab8ac4ad0df5d6",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "ERROR: Something went wrong"
       ],
       "verify": [
-        "set -e\nhead -n 1 \"$__lp_out/b7s1.stdout\" | grep -Eq '^[1-9][0-9]*$'\n! command kubectl -n logging-lab logs log-generator | grep -v INFO | grep -qv 'ERROR:'\nns=loglab-nm2\ntrap 'command kubectl delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create ns \"$ns\" >/dev/null\ncommand kubectl -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\ncommand kubectl -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: log-generator\nspec:\n  containers:\n  - name: logger\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo '2027-01-02 00:00:00 INFO: Log message 0'; exec sleep 300\"]\nEOF\ncommand kubectl -n \"$ns\" wait --for=condition=Ready pod/log-generator --timeout=60s >/dev/null\nkubectl() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  command kubectl \"${args[@]}\"\n}\nif out=$(source \"$__lp_out/b7s1.sh\" 2>&1); then echo \"Task 2 near-miss passed: $out\" >&2; exit 1; fi\n[[ $out == \"0\" ]]\necho \"Task 2 Check near-miss verified.\"\n"
+        "set -e\nhead -n 1 \"$__lp_out/b7s1.stdout\" | grep -Eq '^[1-9][0-9]*$'\n! printf '%s\\n' \"$task2_logs\" | grep -v INFO | grep -qv 'ERROR:'\nns=loglab-nm2\n_rk() { KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LOGLAB_DIR/kubeconfig\" --cache-dir \"$LOGLAB_DIR/cache\" --context \"kind-$LOGLAB_CLUSTER\" \"$@\"; }\ntrap '_rk delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n_rk create ns \"$ns\" >/dev/null\n_rk -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\n_rk -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: log-generator\nspec:\n  containers:\n  - name: logger\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo '2027-01-02 00:00:00 INFO: Log message 0'; exec sleep 300\"]\nEOF\n_rk -n \"$ns\" wait --for=condition=Ready pod/log-generator --timeout=60s >/dev/null\nloglab() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  _rk \"${args[@]}\"\n}\nif out=$(source \"$__lp_out/b7s1.sh\" 2>&1); then echo \"Task 2 Check near-miss unexpectedly passed: $out\" >&2; exit 1; fi\n[[ $out == \"0\" ]]\necho \"Task 2 Check near-miss verified.\"\n"
       ]
     },
     {
       "n": 8,
       "heading": "Task 2: Filter, Count, and Time-Window Log Output",
-      "line": 609,
+      "line": 761,
       "lang": "text",
       "sha256": "6770d00730fab94437e38d9bde5c23a8afd63601456bfe61d80a96a0b3fd5582",
       "run": "skip",
@@ -129,26 +135,31 @@
     {
       "n": 9,
       "heading": "Task 3: Diagnose a Crashing Container with `--previous` and `Last State`",
-      "line": 632,
+      "line": 784,
       "lang": "bash",
-      "sha256": "e9b737a213f4bbc10d6b37efdc465c2085df448b8f0add0d30c5a8c1d97d9d8c",
-      "statements": 4,
+      "sha256": "5f233fc32a51450aab2e818c8813047b3d7451dda753b88f036906c7f590f192",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/crashy-pod created",
+        "phase=Running",
+        "lastReason=Error",
+        "exitCode=1",
         "pod/crashy-pod condition met",
-        "crashy-pod",
         "Attempt 2: starting up...",
         "FATAL: missing configuration (attempt 2)"
+      ],
+      "verify": [
+        "grep -Eq \"crashy-pod[[:space:]]+0/1[[:space:]]+(Error|CrashLoopBackOff)\" \"$__lp_out/b9s1.stdout\""
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: Diagnose a Crashing Container with `--previous` and `Last State`",
-      "line": 666,
+      "line": 839,
       "lang": "bash",
-      "sha256": "cab57ca71800ad1a9bef173685d0f1fc3a5d04271d96a4cb0f28ba6d7da6a944",
-      "statements": 2,
+      "sha256": "c193135569004631125e031e86fb4bb80d79ce815b4798f1d2204fe4daefbe21",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "crashy-pod",
@@ -160,13 +171,13 @@
         "FATAL: missing configuration (attempt 2)"
       ],
       "verify": [
-        "set -e\nns=loglab-nm3\ntrap 'command kubectl delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create ns \"$ns\" >/dev/null\ncommand kubectl -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\ncommand kubectl -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: crashy-pod\n  labels:\n    app: wrong\nspec:\n  containers:\n  - name: crasher\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo 'never crashes'; exec sleep 300\"]\nEOF\ncommand kubectl -n \"$ns\" wait --for=condition=Ready pod/crashy-pod --timeout=60s >/dev/null\nkubectl() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  command kubectl \"${args[@]}\"\n}\nout1=$(source \"$__lp_out/b10s1.sh\" 2>&1)\nif out2=$(source \"$__lp_out/b10s2.sh\" 2>&1); then echo \"Task 3 near-miss passed: $out2\" >&2; exit 1; fi\n[[ $out1 == *\"wrong\"* && $out2 == *\"not found\"* ]]\necho \"Task 3 Check near-miss verified.\"\n"
+        "set -e\nns=loglab-nm3\n_rk() { KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LOGLAB_DIR/kubeconfig\" --cache-dir \"$LOGLAB_DIR/cache\" --context \"kind-$LOGLAB_CLUSTER\" \"$@\"; }\ntrap '_rk delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n_rk create ns \"$ns\" >/dev/null\n_rk -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\n_rk -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: crashy-pod\n  labels:\n    app: wrong\nspec:\n  containers:\n  - name: crasher\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo 'never crashes'; exec sleep 300\"]\nEOF\n_rk -n \"$ns\" wait --for=condition=Ready pod/crashy-pod --timeout=60s >/dev/null\nloglab() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  _rk \"${args[@]}\"\n}\nif out=$(source \"$__lp_out/b10s1.sh\" 2>&1); then echo \"Task 3 Check near-miss unexpectedly passed: $out\" >&2; exit 1; fi\n[[ $out == *\"wrong\"* && $out == *\"not found\"* ]]\necho \"Task 3 Check near-miss verified.\"\n"
       ]
     },
     {
       "n": 11,
       "heading": "Task 3: Diagnose a Crashing Container with `--previous` and `Last State`",
-      "line": 673,
+      "line": 846,
       "lang": "text",
       "sha256": "ad5a8526ee06e105ebe7d23259957f26b05abe62c1f74936cbf6ef7dd9034870",
       "run": "skip",
@@ -175,10 +186,10 @@
     {
       "n": 12,
       "heading": "Task 4: Read Chronological Events with `kubectl events` and Inspect Pod Conditions",
-      "line": 696,
+      "line": 869,
       "lang": "bash",
-      "sha256": "0c80682ff909b670b5542775ec4e91688da6097dafdb7c994e4f7230e09a0d1a",
-      "statements": 4,
+      "sha256": "8f299c46cc115dbe227ae44dc9c1aa91bda1ad1b5082a807663a1ab63e3c3083",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "BackOff",
@@ -188,10 +199,10 @@
     {
       "n": 13,
       "heading": "Task 4: Read Chronological Events with `kubectl events` and Inspect Pod Conditions",
-      "line": 707,
+      "line": 882,
       "lang": "bash",
-      "sha256": "64352ddef652085dd343ad6dbde6afc77297998af95c295c006aa2c421a0a6be",
-      "statements": 2,
+      "sha256": "651556672048de650a55362725db521a931ce08d947532af5b073b774a4e22e6",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "BackOff",
@@ -199,29 +210,26 @@
         "\"status\":\"True\""
       ],
       "verify": [
-        "set -e\nns=loglab-nm4\ntrap 'command kubectl delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create ns \"$ns\" >/dev/null\ncommand kubectl -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\ncommand kubectl -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: crashy-pod\nspec:\n  containers:\n  - name: crasher\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"exec sleep 300\"]\nEOF\ncommand kubectl -n \"$ns\" wait --for=condition=Ready pod/crashy-pod --timeout=60s >/dev/null\nkubectl() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  command kubectl \"${args[@]}\"\n}\nout=$(source \"$__lp_out/b13s1.sh\" 2>&1)\n[[ $out != *\"BackOff\"* && $out != *\"Warning\"* ]] || { echo \"unexpected Task 4 near-miss output: $out\" >&2; exit 1; }\necho \"Task 4 Check near-miss verified.\"\n"
+        "set -e\nns=loglab-nm4\n_rk() { KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LOGLAB_DIR/kubeconfig\" --cache-dir \"$LOGLAB_DIR/cache\" --context \"kind-$LOGLAB_CLUSTER\" \"$@\"; }\ntrap '_rk delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n_rk create ns \"$ns\" >/dev/null\n_rk -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\n_rk -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: crashy-pod\nspec:\n  containers:\n  - name: crasher\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"exec sleep 300\"]\nEOF\n_rk -n \"$ns\" wait --for=condition=Ready pod/crashy-pod --timeout=60s >/dev/null\nloglab() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  _rk \"${args[@]}\"\n}\nout=$(source \"$__lp_out/b13s1.sh\" 2>&1)\n[[ $out != *\"BackOff\"* && $out != *\"Warning\"* ]] || { echo \"unexpected Task 4 near-miss output: $out\" >&2; exit 1; }\necho \"Task 4 Check near-miss verified.\"\n"
       ]
     },
     {
       "n": 14,
       "heading": "Task 4: Read Chronological Events with `kubectl events` and Inspect Pod Conditions",
-      "line": 714,
+      "line": 890,
       "lang": "text",
-      "sha256": "0b5e58f4c170f205d4fa2f13665d03b57a45a5fa204073fa7e3224fe4547e331",
+      "sha256": "af1695ec6153e0e32e55333bff39a19980be249013fbd90d3c6a0210dec3b166",
       "run": "skip",
       "reason": "Sample output for Task 4 Check, not a command; block 13 asserts the same live output."
     },
     {
       "n": 15,
       "heading": "Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests",
-      "line": 736,
+      "line": 912,
       "lang": "bash",
-      "sha256": "cc65cc44211bbebb86723dfea2b5df531ce9283e6798859b283cbdc4908b4f5f",
-      "statements": 5,
+      "sha256": "d5986348e27f8e3604f66c78b7ba2e166fe3dc59252b682c930e6279b24c2a56",
+      "statements": 1,
       "run": "required",
-      "preconditions": [
-        "set -e\nfor _ in $(seq 1 45); do\n  kubectl top pod -n logging-lab log-generator --containers 2>/dev/null | grep -q \"logger\" && exit 0\n  sleep 2\ndone\necho \"Timed out waiting for log-generator metrics.\" >&2\nexit 1\n"
-      ],
       "expect_output": [
         "v1beta1.metrics.k8s.io",
         "CPU(cores)",
@@ -232,10 +240,10 @@
     {
       "n": 16,
       "heading": "Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests",
-      "line": 748,
+      "line": 925,
       "lang": "bash",
-      "sha256": "0775a57a1e43624f2906ec835a94cbe1f25fdc71852b053643890a9b1b6a499d",
-      "statements": 3,
+      "sha256": "268b7fb22294f0d42512848aeffea1161baed225f69f6a82e3c847bdd9626989",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "v1beta1.metrics.k8s.io",
@@ -244,37 +252,40 @@
         "log-generator"
       ],
       "verify": [
-        "set -e\nout=$(kubectl top pods -A --field-selector \"spec.nodeName=nonexistent-node\" --sort-by=memory 2>&1)\n[[ $out == *\"No resources found\"* ]]\necho \"Task 5 Check near-miss verified.\"\n"
+        "set -e\nout=$( (LOGLAB_NODE=nonexistent-node; source \"$__lp_out/b16s1.sh\") 2>&1 || true)\n[[ $out == *\"No resources found\"* ]]\nif out=$( (unset LOGLAB_NODE; source \"$__lp_out/b16s1.sh\") 2>&1); then\n  echo \"Task 5 Check passed with empty LOGLAB_NODE\" >&2; exit 1\nfi\n[[ $out == *\"run Setup first\"* ]]\necho \"Task 5 Check near-miss and empty-node guard verified.\"\n"
       ]
     },
     {
       "n": 17,
       "heading": "Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests",
-      "line": 756,
+      "line": 933,
       "lang": "text",
-      "sha256": "4c00ec1828e5fae856a0876909beee5e5bf97ff5729316bb7995634f0327ed42",
+      "sha256": "a31de7c6d868acd6ebf7bde9303333377bff86345ce2251930b959724f6a219a",
       "run": "skip",
       "reason": "Sample output for Task 5 Check, not a command; block 16 asserts the same live output."
     },
     {
       "n": 18,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 782,
+      "line": 959,
       "lang": "bash",
-      "sha256": "85c7edd4364a39abcf0d0126743a8eadca4556d6d7235f05dd4b0b2bc1be2248",
-      "statements": 4,
+      "sha256": "b9e327593af1ee7f8f538fd43258a663958ab2c7ed31254052700292ded5b2aa",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/file-logger created",
-        "pod/file-logger condition met"
+        "pod/file-logger condition met",
+        "initRestartPolicy=Always",
+        "file log",
+        "[pod/file-logger/log-tailer]"
       ]
     },
     {
       "n": 19,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 814,
+      "line": 1006,
       "lang": "bash",
-      "sha256": "e203516a0be486ed0623afcf8fdec1d0ac649ed12a5504d60b534cead97aaccb",
+      "sha256": "c10b4be5b6d95847b5f9a3becf4ac8a81787deede14e233023486dbc3ca31300",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -291,14 +302,11 @@
     {
       "n": 20,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 822,
+      "line": 1014,
       "lang": "bash",
-      "sha256": "519d7409e88be6f74954435513469d0a551857acf4d7e9fbffe97fea86d0c58b",
-      "statements": 3,
+      "sha256": "29cc628d278e6bbe5630bb4100209952d4c971e71d0bc9b12895860081e1f2bc",
+      "statements": 1,
       "run": "required",
-      "preconditions": [
-        "set -e\nfor _ in $(seq 1 30); do\n  kubectl -n logging-lab logs file-logger -c log-tailer 2>/dev/null | grep -q \"file log 0\" && exit 0\n  sleep 1\ndone\necho \"Timed out waiting for file-logger sidecar output.\" >&2\nexit 1\n"
-      ],
       "expect_output": [
         "file-logger",
         "log-demo",
@@ -306,28 +314,29 @@
         "main-app",
         "log-tailer",
         "Always",
+        "main-app lines=0",
         "file log"
       ],
       "verify": [
-        "set -e\nns=loglab-nm6\ntrap 'command kubectl delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create ns \"$ns\" >/dev/null\ncommand kubectl -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\ncommand kubectl -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: file-logger\n  labels:\n    app: log-demo\nspec:\n  containers:\n  - name: main-app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo 'leaked to stdout'; exec sleep 300\"]\n  - name: log-tailer\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"exec sleep 300\"]\nEOF\ncommand kubectl -n \"$ns\" wait --for=condition=Ready pod/file-logger --timeout=60s >/dev/null\nfor _ in $(seq 1 20); do\n  command kubectl -n \"$ns\" logs file-logger -c main-app 2>/dev/null | grep -q \"leaked\" && break\n  sleep 0.5\ndone\nkubectl() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  command kubectl \"${args[@]}\"\n}\nout1=$(source \"$__lp_out/b20s1.sh\" 2>&1)\nout2=$(source \"$__lp_out/b20s2.sh\" 2>&1)\nout3=$(source \"$__lp_out/b20s3.sh\" 2>&1)\n[[ $out1 == *\"<none>\"* && $out2 == *\"1\"* && $out3 != *\"file log\"* ]]\necho \"Task 6 Check near-miss verified.\"\n"
+        "set -e\nns=loglab-nm6\n_rk() { KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LOGLAB_DIR/kubeconfig\" --cache-dir \"$LOGLAB_DIR/cache\" --context \"kind-$LOGLAB_CLUSTER\" \"$@\"; }\ntrap '_rk delete ns \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n_rk create ns \"$ns\" >/dev/null\n_rk -n \"$ns\" wait --for=create serviceaccount/default --timeout=30s >/dev/null\n_rk -n \"$ns\" apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: file-logger\n  labels:\n    app: log-demo\nspec:\n  containers:\n  - name: main-app\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"echo 'leaked to stdout'; exec sleep 300\"]\n  - name: log-tailer\n    image: busybox:1.36\n    command: [\"sh\", \"-c\", \"exec sleep 300\"]\nEOF\n_rk -n \"$ns\" wait --for=condition=Ready pod/file-logger --timeout=60s >/dev/null\nfor _ in $(seq 1 20); do\n  _rk -n \"$ns\" logs file-logger -c main-app 2>/dev/null | grep -q \"leaked\" && break\n  sleep 0.5\ndone\nloglab() {\n  local args=() a\n  for a in \"$@\"; do [[ $a == logging-lab ]] && args+=(\"$ns\") || args+=(\"$a\"); done\n  _rk \"${args[@]}\"\n}\nout=$(source \"$__lp_out/b20s1.sh\" 2>&1)\n[[ $out == *\"<none>\"* && $out == *\"main-app lines=1\"* && $out != *\"file log\"* ]]\necho \"Task 6 Check near-miss verified.\"\n"
       ]
     },
     {
       "n": 21,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 830,
+      "line": 1022,
       "lang": "text",
-      "sha256": "875fefd1d248c7a9c8cfd91306c438b89030c590f89939b656c26fcce101ac60",
+      "sha256": "e3ad8a7d23a7ad322cb19bc0a0907c4a319e8ec9ab82553490126ecc1935a6f0",
       "run": "skip",
       "reason": "Sample output for Task 6 Check, not a command; block 20 asserts the same live output."
     },
     {
       "n": 22,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 853,
+      "line": 1045,
       "lang": "bash",
-      "sha256": "d55b98504c4db0773ec84b02e796987923a368d089dcb7715df308dd6ceeb697",
-      "statements": 3,
+      "sha256": "ad9c0e094f8fb3110fe0b9982a3bec04b404252fac8ec9ebd481cf7a78fbd3e9",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "kubelet[",
@@ -337,9 +346,9 @@
     {
       "n": 23,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 861,
+      "line": 1053,
       "lang": "bash",
-      "sha256": "e6578c2cf5264a48c5204f5cdd56002aa858a5b31061f8489c972be2fe6291fd",
+      "sha256": "f15d603a67d19b28e5f4252d7ffc9a7e8b091cb7de6ae5247914d061a88b6f3a",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -355,10 +364,10 @@
     {
       "n": 24,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 869,
+      "line": 1061,
       "lang": "bash",
-      "sha256": "ce247b2d81bcafa650fdde3f2dff2757b1c6b5826e6b90fef54e170a2ebb74c1",
-      "statements": 3,
+      "sha256": "623fe5d28c9169208dba605922079a5549783fb7f44c5af64ca2a7b6ceb52626",
+      "statements": 2,
       "run": "required",
       "expect_output": [
         "kubelet[",
@@ -366,7 +375,7 @@
       ],
       "expect_failures": [
         {
-          "statement": 3,
+          "statement": 2,
           "output": [
             "NotAcceptable",
             "cannot specify file with options"
@@ -374,27 +383,28 @@
         }
       ],
       "verify": [
-        "set -e\ns1=$(<\"$__lp_out/b24s1.stdout\")\ns2=$(<\"$__lp_out/b24s2.stdout\")\n[[ $s1 == *\"kubelet[\"* && $s2 == *\"containerd[\"* && $s1 != *\"<pre>\"* && $s1 != *\"try without specifying options\"* && $s2 != *\"try without specifying options\"* && $s1 != *\"log not found\"* && $s2 != *\"log not found\"* ]]\nnm_out=$(kubectl get --raw \"/api/v1/nodes/kubedojo-cka57-control-plane/proxy/logs/?query=nonexistent-svc&tailLines=3\")\n[[ $nm_out == *\"try without specifying options\"* && $nm_out != *\"kubelet[\"* && $nm_out != *\"containerd[\"* ]]\necho \"Task 7 Check real journal markers and fallback near-miss verified.\"\n"
+        "set -e\ns1=$(<\"$__lp_out/b24s1.stdout\")\n[[ $s1 == *\"kubelet[\"* && $s1 == *\"containerd[\"* && $s1 != *\"<pre>\"* && $s1 != *\"try without specifying options\"* && $s1 != *\"log not found\"* ]]\nnm_out=$(loglab get --raw \"/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=nonexistent-svc&tailLines=3\")\n[[ $nm_out == *\"try without specifying options\"* && $nm_out != *\"kubelet[\"* && $nm_out != *\"containerd[\"* ]]\necho \"Task 7 Check real journal markers and fallback near-miss verified.\"\n"
       ]
     },
     {
       "n": 25,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 877,
+      "line": 1069,
       "lang": "text",
-      "sha256": "2ef39e8eda1213caa326b4d68c12d5c522585a671d651b35888023d4250dc628",
+      "sha256": "c57df57839442192267591e7abef58934457cdaf801819ba3bf5489f3dd147a3",
       "run": "skip",
       "reason": "Sample output for Task 7 Check, not a command; block 24 asserts the same live output."
     },
     {
       "n": 26,
       "heading": "Practice Drills",
-      "line": 891,
+      "line": 1083,
       "lang": "bash",
-      "sha256": "fbc28a046a6b3f5cd8b0cfe69eaa45c58114e43e5de76331153b9a67b9d7700d",
-      "statements": 2,
+      "sha256": "968dd83bacc48d63046bdd99b62752f79a5e7d48106ea4f2391055a1205dd3fa",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "pod/crashy-pod condition met",
         "Attempt 3: configuration loaded, running normally",
         "FATAL: missing configuration (attempt 2)"
       ]
@@ -402,9 +412,9 @@
     {
       "n": 27,
       "heading": "Practice Drills",
-      "line": 900,
+      "line": 1093,
       "lang": "bash",
-      "sha256": "21017c60d02dbac68ab7fc1c9c36ddf9868eb9e65a1ab1cd71e38bc4284f2576",
+      "sha256": "4e4e9617e0afee643a468f9f8f67ff7ac2745fb3d694b4123b6e8d50e4fcc768",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -416,13 +426,18 @@
     {
       "n": 28,
       "heading": "Cleanup",
-      "line": 974,
+      "line": 1169,
       "lang": "bash",
-      "sha256": "b12369426a1d9348d8c83de3a9920ec459f300aeab363d2183e9a951dca790d6",
+      "sha256": "a214ea81c51deae812db707b4b09ca15cc42c0460eec282d02410bc9c083c6be",
       "statements": 2,
       "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-loglab-",
+        "Already clean."
+      ],
       "verify": [
-        "set -e\n! kind get clusters | grep -Fxq \"kubedojo-cka57\"\n[[ ! -e \"$HOME/kubedojo-cka57.yaml\" && ! -e \"$HOME/kubedojo-cka57\" ]]\n# Running Cleanup a second time must stay safe and exit 0.\nsource \"$__lp_out/b28s1.sh\"\nsource \"$__lp_out/b28s2.sh\"\necho \"Cleanup removal and idempotent second run verified.\"\n"
+        "[[ -z ${LOGLAB_READY:-} && -z ${LOGLAB_CREATED:-} && -z ${LOGLAB_DIR:-} && -z ${LOGLAB_CLUSTER:-} && -z ${LOGLAB_NODE_ID:-} ]] && ! declare -F _loglab_k >/dev/null && ! declare -F loglab >/dev/null && ! declare -F loglab_drop_incomplete >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-loglab-\" <<<\"$clusters\" && ! compgen -G \"/tmp/cka-loglab.*\" >/dev/null"
       ]
     }
   ]
