@@ -1,21 +1,22 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
-  "page_sha256": "4201dbab2cad92e41c53ab1fe0a7ff65db576a8a658f3c9fb4b52c22fc407935",
+  "page_sha256": "b1e8fe0fda2f6426ef0e27f4c3661fa5c56300fa96fc7a9c5555a96dfe5a27f4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 525,
+      "line": 531,
       "lang": "bash",
-      "sha256": "3ad1485482c9bceb6c358ba0f999025b3e92f4ec494a1d00815df73de86d1f99",
-      "statements": 3,
+      "sha256": "cf8c257a7dc971754838101c7926b820cb305e4ebd9d1118e5f6ae56f502a810",
+      "statements": 5,
       "run": "required",
       "preconditions": [
         "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]",
-        "[[ -z ${SCLAB_DIR:-} && -z ${SCLAB_CREATED:-} ]]"
+        "[[ -z ${SCLAB_DIR:-} && -z ${SCLAB_CREATED:-} ]]",
+        "set -e\nrun_setup() {\n  source \"$__lp_out/b1s1.sh\" && source \"$__lp_out/b1s2.sh\" && source \"$__lp_out/b1s3.sh\" && source \"$__lp_out/b1s4.sh\" && source \"$__lp_out/b1s5.sh\"\n}\nfakebin=$(mktemp -d)\nfakebin2=$(mktemp -d)\nleaked_dir=\ntrap 'rm -rf -- \"$fakebin\" \"$fakebin2\" \"${leaked_dir:-}\"' EXIT\nfor cmd in sed kubectl docker; do ln -s \"$(command -v \"$cmd\")\" \"$fakebin/$cmd\"; done\nout=$(PATH=\"$fakebin\" run_setup 2>&1) && { echo 'missing kind passed'; exit 1; } || [[ $out == *'install kind first'* ]]\nout=$(kind() { echo 'kind v0.29.0 go1.24'; }; run_setup 2>&1) && { echo 'old kind passed'; exit 1; } || [[ $out == *'is not 0.33.0'* ]]\nout=$(kubectl() { echo 'Client Version: v1.35.0'; }; run_setup 2>&1) && { echo 'old kubectl passed'; exit 1; } || [[ $out == *'outside 1.36-1.38'* ]]\nout=$(docker() { return 1; }; run_setup 2>&1) && { echo 'stopped docker passed'; exit 1; } || [[ $out == *'running Docker daemon'* ]]\nsource \"$__lp_out/b1s1.sh\" && source \"$__lp_out/b1s2.sh\"\nout=$((unset SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID; sclab_drop_incomplete) 2>&1) && { echo 'empty-shell drop passed'; exit 1; } || [[ $out == *'Refusing to remove'* ]]\nkind() {\n  if [[ $1 == version ]]; then command kind version; return; fi\n  mkdir -p \"$SCLAB_DIR/cache\" && : > \"$SCLAB_DIR/kubeconfig\"\n  echo 'simulated kind create failure' >&2\n  return 1\n}\nif run_setup >/dev/null 2>&1; then echo 'failed kind create passed'; exit 1; fi\nleaked_dir=$SCLAB_DIR\n[[ -d $leaked_dir && -z ${SCLAB_CREATED:-} ]]\nout=$(sclab get storageclass 2>&1) && { echo 'sclab ran on incomplete setup'; exit 1; } || [[ $out == *'run the Setup block first'* ]]\nout=$(run_setup 2>&1) && { echo 'second setup ran before recovery'; exit 1; } || [[ $out == *'run sclab_drop_incomplete'* ]]\n: > \"$SCLAB_DIR/keep.txt\"\nout=$(sclab_drop_incomplete 2>&1) && { echo 'drop removed unexpected file'; exit 1; } || [[ $out == *'unexpected files'* && -s $SCLAB_DIR/docker-id ]]\nrm -f -- \"$SCLAB_DIR/keep.txt\"\nsclab_drop_incomplete\n[[ ! -e $leaked_dir && -z ${SCLAB_DIR:-} && -z ${SCLAB_CLUSTER:-} && -z ${SCLAB_DOCKER_ID:-} ]]\nleaked_dir=\nunset -f kind\nprintf '#!/bin/sh\\nif [ \"$1\" = version ]; then echo \"kind v0.33.0 go1.25.0 linux/amd64\"; fi\\nexit 0\\n' > \"$fakebin2/kind\"\nprintf '#!/bin/sh\\nif [ \"$1\" = version ] && [ \"$2\" = --client ]; then echo \"Client Version: v1.37.0\"; else echo \"Server Version: v1.37.0\"; fi\\nexit 0\\n' > \"$fakebin2/kubectl\"\nchmod +x \"$fakebin2/kind\" \"$fakebin2/kubectl\"\nPATH=\"$fakebin2:$PATH\" run_setup >/dev/null\nleaked_dir=$SCLAB_DIR\n[[ $SCLAB_CREATED == true && -d $leaked_dir ]]\necho 'Failed-Setup recovery and second-try proof passed'"
       ],
       "expect_output": [
         "SCLAB_DIR=/tmp/cka-sclab.",
@@ -27,20 +28,22 @@
         "[[ $SCLAB_CREATED == true && -s $SCLAB_DIR/kubeconfig && -n $SCLAB_DOCKER_ID && $(<\"$SCLAB_DIR/docker-id\") == \"$SCLAB_DOCKER_ID\" ]]",
         "sclab version -o json | jq -e '.serverVersion.gitVersion == \"v1.37.0\"'",
         "sclab get storageclass standard -o jsonpath='{.provisioner}|{.volumeBindingMode}|{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}' | grep -Fx 'rancher.io/local-path|WaitForFirstConsumer|true'",
-        "out=$( (unset SCLAB_DIR; sclab get storageclass) 2>&1 ) && { echo 'guard failed to stop'; exit 1; } || [[ $out == *'run the Setup block first'* ]]"
+        "out=$( (unset SCLAB_CREATED; sclab get storageclass) 2>&1 ) && { echo 'guard failed to stop on unset SCLAB_CREATED'; exit 1; } || [[ $out == *'run the Setup block first'* ]]",
+        "out=$( (unset SCLAB_DIR; sclab get storageclass) 2>&1 ) && { echo 'guard failed to stop on unset SCLAB_DIR'; exit 1; } || [[ $out == *'run the Setup block first'* ]]",
+        "out=$(sclab_drop_incomplete 2>&1) && { echo 'drop ran on created cluster'; exit 1; } || [[ $out == *'Use Cleanup for a created cluster'* ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Exercise 1: Inspect StorageClasses and Create `fast-local`",
-      "line": 581,
+      "line": 617,
       "lang": "bash",
       "sha256": "432e2501213b387efad9cc7ee1b66d749cd6ea4f248146eb584767b94ffebafb",
       "statements": 4,
       "run": "required",
       "preconditions": [
         "! sclab get storageclass fast-local >/dev/null 2>&1",
-        "set -e; trap 'sclab delete storageclass fast-local --ignore-not-found >/dev/null 2>&1 || true' EXIT; sclab create -f - <<'EOF'\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: fast-local\nprovisioner: rancher.io/local-path\nreclaimPolicy: Retain\nvolumeBindingMode: WaitForFirstConsumer\nallowVolumeExpansion: true\nEOF\ngot=$(sclab get storageclass fast-local -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}'); if [[ $got == 'rancher.io/local-path|Delete|WaitForFirstConsumer|true' ]]; then echo 'UNEXPECTED_PASS'; exit 1; fi; echo \"Wrong-answer check 1 failed as expected: got $got\""
+        "set -e\ntrap 'sclab delete storageclass fast-local --ignore-not-found >/dev/null 2>&1 || true' EXIT\nsclab create -f - <<'EOF'\napiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: fast-local\nprovisioner: rancher.io/local-path\nreclaimPolicy: Retain\nvolumeBindingMode: WaitForFirstConsumer\nallowVolumeExpansion: true\nEOF\nout=$(source \"$__lp_out/b3s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS'; exit 1; } || [[ $out == *'FAIL Exercise 1'* ]]\necho \"Wrong-answer check 1 failed as expected: $out\""
       ],
       "expect_output": [
         "standard (default)",
@@ -52,7 +55,7 @@
     {
       "n": 3,
       "heading": "Exercise 1: Inspect StorageClasses and Create `fast-local`",
-      "line": 602,
+      "line": 638,
       "lang": "bash",
       "sha256": "df68ce77bf33b9f422a416ae4bc38207e33525a8171df6b09553143ba90855eb",
       "statements": 1,
@@ -64,13 +67,13 @@
     {
       "n": 4,
       "heading": "Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
-      "line": 620,
+      "line": 656,
       "lang": "bash",
       "sha256": "43f13af76c96aaa96da11e34a6775a263e22640567eb956da83b887e28545b00",
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -e; trap 'sclab delete pvc dynamic-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT; sclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: nonexistent-sc\nEOF\nphase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}'); sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}'); ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[*].reason}'); if [[ $phase == Pending && $sc == fast-local && $ev == *WaitForFirstConsumer* ]]; then exit 1; fi; echo \"Wrong-answer check 2 failed as expected: phase=$phase sc=$sc ev=${ev:-none}\""
+        "set -e\ntrap 'sclab delete pvc dynamic-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nfor case in 'nonexistent-sc|1Gi|ReadWriteOnce' 'fast-local|500Mi|ReadWriteOnce' 'fast-local|1Gi|ReadWriteMany'; do\n  IFS='|' read -r sc sz mode <<<\"$case\"\n  sclab create -f - <<EOF\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [$mode]\n  resources:\n    requests:\n      storage: $sz\n  storageClassName: $sc\nEOF\n  if [[ $sc == fast-local ]]; then\n    for _ in $(seq 1 15); do sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break; sleep 1; done\n  fi\n  out=$(source \"$__lp_out/b5s1.sh\" 2>&1) && { echo \"UNEXPECTED_PASS for $case\"; exit 1; } || [[ $out == *'FAIL Exercise 2'* ]]\n  echo \"Wrong-answer check 2 failed as expected ($case): $out\"\n  sclab delete pvc dynamic-pvc --wait=true >/dev/null\ndone"
       ],
       "expect_output": [
         "persistentvolumeclaim/dynamic-pvc created",
@@ -81,25 +84,25 @@
     {
       "n": 5,
       "heading": "Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
-      "line": 647,
+      "line": 683,
       "lang": "bash",
-      "sha256": "21c4110a8d46eab9edeb8e9f654f2fbfdc5b0600c2d974fad7e51d47b8afd52c",
+      "sha256": "02e0378edafe55da2aa2e7599807c3ffe6c5f0e6d783214d6c52bb987dc45d81",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS Exercise 2: dynamic-pvc Pending with WaitForFirstConsumer"
+        "PASS Exercise 2: dynamic-pvc Pending (1Gi, ReadWriteOnce, WaitForFirstConsumer)"
       ]
     },
     {
       "n": 6,
       "heading": "Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning",
-      "line": 668,
+      "line": 706,
       "lang": "bash",
-      "sha256": "f0f40ef65e9dc70937dd8d72977b911c797b405bc223444627e396b99243a524",
-      "statements": 6,
+      "sha256": "c9c83d3eee7d06e8ba27782139dcd5daba96f17c3aab42b18f42784e303fbf9d",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}'); pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}'); if [[ $phase == Bound && -n $pv ]]; then exit 1; fi; echo \"Wrong-answer check 3 failed as expected before Pod: phase=$phase pv=${pv:-empty}\""
+        "out=$(source \"$__lp_out/b7s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS before Pod'; exit 1; } || [[ $out == *'FAIL Exercise 3'* ]]; echo \"Wrong-answer check 3 failed as expected before Pod: $out\""
       ],
       "expect_output": [
         "pod/dynamic-pod created",
@@ -111,21 +114,25 @@
     {
       "n": 7,
       "heading": "Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning",
-      "line": 699,
+      "line": 738,
       "lang": "bash",
-      "sha256": "ee25f26f265e6d86cc4fd9586ca95257a3cc173b51973cfe4039146a99aec1a3",
+      "sha256": "1e86a27db7551c0f3b96c5b7c3d0c01ee39e14c21c00451062e7e546b6748447",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS Exercise 3: PV=pvc-",
         "fast-local|Delete",
+        "Ready=True",
         "message=Dynamically provisioned!"
+      ],
+      "verify": [
+        "set -e\nns=sc-lab-neg-ex3\ntrap 'command kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" create namespace \"$ns\" >/dev/null\nsclab() { command kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" --namespace \"$ns\" \"$@\"; }\nsclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: fast-local\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: dynamic-pod\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36.1\n    command: ['sh', '-c', 'echo \"Dynamically provisioned!\" > /data/message && sleep 3600']\n    readinessProbe:\n      exec:\n        command: ['false']\n      periodSeconds: 1\n      failureThreshold: 1\n    volumeMounts:\n    - name: storage\n      mountPath: /data\n  volumes:\n  - name: storage\n    persistentVolumeClaim:\n      claimName: dynamic-pvc\nEOF\nfor _ in $(seq 1 40); do\n  phase=$(sclab get pod dynamic-pod -o jsonpath='{.status.phase}' 2>/dev/null || true)\n  ready=$(sclab get pod dynamic-pod -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}' 2>/dev/null || true)\n  msg=$(sclab exec dynamic-pod -- cat /data/message 2>/dev/null || true)\n  [[ $phase == Running && $ready == False && $msg == 'Dynamically provisioned!' ]] && break\n  sleep 1\ndone\n[[ $phase == Running && $ready == False && $msg == 'Dynamically provisioned!' ]]\nout=$(source \"$__lp_out/b7s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS for Ready=False pod'; exit 1; } || [[ $out == *'FAIL Exercise 3'* ]]\necho \"Wrong-answer check 3 failed as expected for Ready=False pod: $out\""
       ]
     },
     {
       "n": 8,
       "heading": "Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out",
-      "line": 726,
+      "line": 766,
       "lang": "bash",
       "sha256": "4a542fe8d1ac977a0cded42c4f4a2e379f6c44763d466b048bbca8c974cd34ac",
       "statements": 8,
@@ -144,7 +151,7 @@
     {
       "n": 9,
       "heading": "Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out",
-      "line": 769,
+      "line": 809,
       "lang": "bash",
       "sha256": "0f2ff6c438f8363c3cd4cb0a35095bdd7cc03416897453b02c8ff93838bef4c2",
       "statements": 1,
@@ -153,13 +160,13 @@
         "PASS Exercise 4: default-pvc=fast-local, optout='', single default=standard"
       ],
       "verify": [
-        "set -e; trap 'sclab patch storageclass fast-local -p '''{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"false\"}}}''' >/dev/null 2>&1 || true' EXIT; sclab patch storageclass fast-local -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}' >/dev/null; defaults=$(sclab get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\\.kubernetes\\.io/is-default-class}:{.metadata.annotations.storageclass\\.beta\\.kubernetes\\.io/is-default-class}{\"\\n\"}{end}' | grep ':true' | cut -d: -f1); if [[ $defaults == standard ]]; then exit 1; fi; echo \"Wrong-answer check 4 failed as expected with duplicate defaults: $(echo $defaults)\""
+        "set -e\ntrap 'sclab patch storageclass fast-local -p '''{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"false\"}}}''' >/dev/null 2>&1 || true' EXIT\nsclab patch storageclass fast-local -p '{\"metadata\":{\"annotations\":{\"storageclass.kubernetes.io/is-default-class\":\"true\"}}}' >/dev/null\nout=$(source \"$__lp_out/b9s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS with duplicate defaults'; exit 1; } || [[ $out == *'FAIL Exercise 4'* ]]\necho \"Wrong-answer check 4 failed as expected with duplicate defaults: $out\""
       ]
     },
     {
       "n": 10,
       "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
-      "line": 795,
+      "line": 835,
       "lang": "bash",
       "sha256": "ed038ac23f8366990919f7fb27db041c0a780121d7293ee65c322a494180a4bf",
       "statements": 6,
@@ -177,7 +184,7 @@
     {
       "n": 11,
       "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
-      "line": 830,
+      "line": 870,
       "lang": "bash",
       "sha256": "25ef9c95f42cf54f54c8ed934950eef376518ed2496a0ca5e7dfb50981c8f720",
       "statements": 1,
@@ -194,13 +201,13 @@
     {
       "n": 12,
       "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
-      "line": 836,
+      "line": 876,
       "lang": "bash",
-      "sha256": "af8d642b2b07d23c15afe8cfffe1283881eaba1c0d928ae9a35bd2af0572a613",
-      "statements": 5,
+      "sha256": "5343d3918b4dedc1e287516f2c48e52b7a2fa3f7e113a5aa62cea448898731c2",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}'); pv_state=$(sclab get pv \"$pv\" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}'); if [[ $pv_state == 'Retain|Released' ]]; then exit 1; fi; echo \"Wrong-answer check 5 failed as expected before Retain/delete: $pv_state\""
+        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS before Retain/delete'; exit 1; } || [[ $out == *'FAIL Exercise 5'* ]]; echo \"Wrong-answer check 5 failed as expected before Retain/delete: $out\""
       ],
       "expect_output": [
         "patched",
@@ -212,20 +219,23 @@
     {
       "n": 13,
       "heading": "Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV",
-      "line": 850,
+      "line": 891,
       "lang": "bash",
-      "sha256": "5cb7ef392cfc23b4237cb23b99a0ce8bdf3e4bc3c300378d7fe7902f6b9f1bc8",
+      "sha256": "663db430081204df133b34cf8936448e9b11c936d1f29ac50f1d8d72e029b8dd",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS Exercise 5: mode=Immediate, ProvisioningFailed verified, PV pvc-",
         "Retain|Released"
+      ],
+      "verify": [
+        "out=$( (unset pv SCLAB_RETAINED_PV; source \"$__lp_out/b13s1.sh\") 2>&1 ) && [[ $out == *'PASS Exercise 5:'* ]] && echo \"Independent Exercise 5 check passed without solution shell vars: $out\""
       ]
     },
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 875,
+      "line": 919,
       "lang": "bash",
       "sha256": "f9b9abccb7e32a28c0862961f81a82bcaa4b53ce2822981fd59b2eba7d3d9c06",
       "statements": 1,
@@ -240,7 +250,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 890,
+      "line": 934,
       "lang": "bash",
       "sha256": "5e78db5353cb8b7731a0fd3e40eb6bc580d69ee54d46442803925cd9238c3191",
       "statements": 1,
@@ -252,13 +262,14 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 908,
+      "line": 952,
       "lang": "bash",
       "sha256": "d70fa9093209c6b2eeb5f1d3a6c34d2c7bd6e07ae3833765c3933e8597fa329a",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "! sclab get pvc drill-data-pvc >/dev/null 2>&1"
+        "! sclab get pvc drill-data-pvc >/dev/null 2>&1",
+        "set -e\ntrap 'sclab delete pvc drill-data-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nsclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: drill-data-pvc\nspec:\n  accessModes: [ReadWriteMany]\n  resources:\n    requests:\n      storage: 2Gi\n  storageClassName: archive-retain\nEOF\nfor _ in $(seq 1 15); do sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break; sleep 1; done\nout=$(source \"$__lp_out/b17s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS for ReadWriteMany'; exit 1; } || [[ $out == *'FAIL Drill 2'* ]]\necho \"Wrong-answer drill 2 failed as expected (ReadWriteMany): $out\""
       ],
       "expect_output": [
         "persistentvolumeclaim/drill-data-pvc created"
@@ -267,19 +278,19 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 930,
+      "line": 974,
       "lang": "bash",
-      "sha256": "c317329e09bfff3ee4365b5602537c2121a78db128b59b41e4ffc0c6a47d93e4",
+      "sha256": "d5fdd86f43caaf0cffe25c6158b37b0764fcb1c34ed23d11f1b570125fd34666",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS Drill 2: Pending|archive-retain|2Gi (WaitForFirstConsumer)"
+        "PASS Drill 2: Pending|archive-retain|2Gi|ReadWriteOnce (WaitForFirstConsumer)"
       ]
     },
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 949,
+      "line": 993,
       "lang": "bash",
       "sha256": "21f1dbe1f154ed0addb0004694c8b6f368346aa0188782fa75ec7e8de6f3f042",
       "statements": 2,
@@ -295,7 +306,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 966,
+      "line": 1010,
       "lang": "bash",
       "sha256": "2f74af87e67cf58e14b4d85dd9d61a0280c4cf3baf89903fe21b8ed2fbdc3982",
       "statements": 1,
@@ -310,24 +321,26 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 984,
+      "line": 1028,
       "lang": "bash",
-      "sha256": "e846ec300bb2558eb37852a942bc788b92df65da45bcf8cb12072e11d5cf548f",
+      "sha256": "be47826935455e103f3036f4b937051929947efbdb0de6edba8a4c078e2139fc",
       "statements": 3,
       "run": "required",
       "preconditions": [
-        "! sclab get pvc selector-pvc >/dev/null 2>&1"
+        "! sclab get pvc selector-pvc >/dev/null 2>&1",
+        "out=$(source \"$__lp_out/b21s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS before selector-pvc'; exit 1; } || [[ $out == *'FAIL Drill 4'* ]]; echo \"Wrong-answer drill 4 failed as expected before selector-pvc: $out\""
       ],
       "expect_output": [
-        "persistentvolumeclaim/selector-pvc created"
+        "persistentvolumeclaim/selector-pvc created",
+        "Selector is not supported"
       ]
     },
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1011,
+      "line": 1055,
       "lang": "bash",
-      "sha256": "6a03c1f2723db64ef60825a68aa260fced436142e58583c3d1cd1921cd296ac3",
+      "sha256": "2bc236203f31855e77722a57ee40c1535fefa9e82a67ca5448f79bc287d8e564",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -337,16 +350,18 @@
     {
       "n": 22,
       "heading": "Cleanup",
-      "line": 1073,
+      "line": 1119,
       "lang": "bash",
-      "sha256": "0ff325cc0436934556d01fa267663a53201ab9bf96ed0ba8f24ff38e9caf38a0",
+      "sha256": "872abb57ad496c54184f7c5a492ee58dac5a0055eefbe5f43623fda30cdd3186",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "Removed kind cluster cka-sclab-"
       ],
       "verify": [
-        "[[ ! -v SCLAB_CREATED && ! -v SCLAB_CLUSTER && ! -v SCLAB_DIR && ! -v SCLAB_DOCKER_ID && ! -v SCLAB_DYNAMIC_PV && ! -v SCLAB_RETAINED_PV ]] && ! declare -F sclab"
+        "[[ ! -v SCLAB_CREATED && ! -v SCLAB_CLUSTER && ! -v SCLAB_DIR && ! -v SCLAB_DOCKER_ID && ! -v sclab_minor && ! -v sclab_kind_ver ]] && ! declare -F sclab && ! declare -F sclab_drop_incomplete",
+        "out=$(source \"$__lp_out/b22s2.sh\" 2>&1) && { echo 'Cleanup exited 0 on failure'; exit 1; } || [[ $out == *'sclab_cleanup stopped before it finished'* ]]",
+        "set -e\nsource \"$__lp_out/b1s1.sh\" && source \"$__lp_out/b1s2.sh\"\nSCLAB_DIR=$(mktemp -d /tmp/cka-sclab.XXXXXXXX)\nproof_dir=$SCLAB_DIR\nsecond_dir=\nfakebin=\ntrap 'rm -rf -- \"$proof_dir\" \"${second_dir:-}\" \"${fakebin:-}\"' EXIT\nSCLAB_CLUSTER=cka-sclab-$(printf %s \"${SCLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nSCLAB_DOCKER_ID=$(docker info --format '{{.ID}}')\nprintf '%s\\n' \"$SCLAB_DOCKER_ID\" > \"$SCLAB_DIR/docker-id\"\nmkdir -p \"$SCLAB_DIR/cache\" && : > \"$SCLAB_DIR/kubeconfig\"\nSCLAB_CREATED=true\nout=$(sclab_drop_incomplete 2>&1) && { echo 'drop ran on created cluster'; exit 1; } || [[ $out == *'Use Cleanup for a created cluster'* ]]\nsclab_cleanup\n[[ ! -e $proof_dir && ! -v SCLAB_CREATED && ! -v SCLAB_DIR ]]\nfakebin=$(mktemp -d)\nprintf '#!/bin/sh\\nif [ \"$1\" = version ]; then echo \"kind v0.33.0 go1.25.0 linux/amd64\"; fi\\nexit 0\\n' > \"$fakebin/kind\"\nprintf '#!/bin/sh\\nif [ \"$1\" = version ] && [ \"$2\" = --client ]; then echo \"Client Version: v1.37.0\"; else echo \"Server Version: v1.37.0\"; fi\\nexit 0\\n' > \"$fakebin/kubectl\"\nchmod +x \"$fakebin/kind\" \"$fakebin/kubectl\"\nPATH=\"$fakebin:$PATH\"\nsource \"$__lp_out/b1s1.sh\" && source \"$__lp_out/b1s2.sh\" && source \"$__lp_out/b1s3.sh\" && source \"$__lp_out/b1s4.sh\" && source \"$__lp_out/b1s5.sh\" >/dev/null\nsecond_dir=$SCLAB_DIR\n[[ $SCLAB_CREATED == true && -d $second_dir ]]\necho 'Post-create Setup recovery via Cleanup and second try passed'"
       ]
     }
   ]
