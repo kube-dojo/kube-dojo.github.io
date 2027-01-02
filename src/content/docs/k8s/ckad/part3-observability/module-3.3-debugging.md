@@ -122,7 +122,7 @@ kubectl logs -f POD --tail=50
 Two rules keep log reading fast and accurate:
 
 1. **Always pass `-c CONTAINER` on multi-container Pods** (including Pods with init containers or sidecars) so you inspect the failing container instead of the first container by default.
-2. **Use `--previous` for restarted containers.** Current logs show only the newest container instance, which may not have hit the crash yet. If the container has not restarted yet (`RESTARTS: 0`) or failed before starting (`ErrImagePull`, `CreateContainerConfigError`), `--previous` returns `previous terminated container ... not found`. In that case, read `State`, `Last State`, and `Events` in `kubectl describe pod`.
+2. **Use `--previous` for restarted containers.** Current logs show only the newest container instance, which may not have hit the crash yet. If the container has not restarted yet (`RESTARTS: 0`) or failed before starting (`ErrImagePull`, `CreateContainerConfigError`), `--previous` returns `previous terminated container ... not found`. On `containerd`-backed clusters, querying `--previous` while the container is paused in `Waiting` (`CrashLoopBackOff`) can also print `unable to retrieve container logs` while exiting `0`; read `Last State` in `kubectl describe pod` or re-run `--previous` while the restarted container is `Running`.
 
 Kubernetes also captures a short **termination message** from each container when it exits ([Determine the Reason for Pod Failure](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/determine-reason-pod-failure/)). By default (`terminationMessagePolicy: File`), the kubelet reads `/dev/termination-log` (`terminationMessagePath`). If you set `terminationMessagePolicy: FallbackToLogsOnError` in the container spec and `/dev/termination-log` is empty on a non-zero exit, Kubernetes automatically copies the final chunk of container logs — up to **2048 bytes or 80 lines**, whichever is smaller — into `.status.containerStatuses[].lastState.terminated.message`, where `kubectl describe pod` displays it directly under `Last State`.
 
@@ -441,7 +441,7 @@ Expect both Pods `1/1 Running` with a node and IP assigned, `broken-img image=ng
 
 ### Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`
 
-Deploy a Pod that exits immediately with a missing-configuration error and records its final log lines as its termination message:
+Deploy a Pod that runs for 15 seconds before exiting with a missing-configuration error and recording its final log lines as its termination message:
 
 ```bash
 kubectl apply -f - <<'EOF'
@@ -450,7 +450,7 @@ kind: Pod
 metadata: { name: crash-app }
 spec:
   containers:
-  - { name: app, image: busybox:1.36, terminationMessagePolicy: FallbackToLogsOnError, command: [sh, -c, 'echo "FATAL: missing /etc/app/config.yaml"; exit 1'] }
+  - { name: app, image: busybox:1.36, terminationMessagePolicy: FallbackToLogsOnError, command: [sh, -c, 'echo "Starting app..."; sleep 15; echo "FATAL: missing /etc/app/config.yaml"; exit 1'] }
 EOF
 ```
 

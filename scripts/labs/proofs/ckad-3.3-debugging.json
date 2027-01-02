@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md",
-  "page_sha256": "943143b6d7b7dc11b4ecd87dba1942cd1bcec93aa37044b7bcec0f3d2528d9ad",
+  "page_sha256": "78d5495b646fa970c4ce67ead060a1b2998dd9a7349487625fbe5308b6869001",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -91,14 +91,14 @@
       "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
       "line": 447,
       "lang": "bash",
-      "sha256": "0781d411dc9729d6bf3a64469c4761bfb0984358cb241eb8dfd1c48ed90abe25",
+      "sha256": "68f6542815a67a32afe6c8bdf0b16585d22fb895ece542cac8469ccd1b94fbd3",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/crash-app created"
       ],
       "verify": [
-        "for ((i=0; i<90; i++)); do rc=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || true); ec=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}' 2>/dev/null || true); msg=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.message}' 2>/dev/null || true); prev=$(kubectl logs crash-app --previous 2>/dev/null || true); if [[ ${rc:-0} -ge 1 && $ec == 1 && $msg == *'FATAL: missing /etc/app/config.yaml'* && $prev == *'FATAL: missing /etc/app/config.yaml'* ]]; then break; fi; sleep 1; done; [[ ${rc:-0} -ge 1 && $ec == 1 && $msg == *'FATAL: missing /etc/app/config.yaml'* && $prev == *'FATAL: missing /etc/app/config.yaml'* ]]"
+        "for ((i=0; i<90; i++)); do rc=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || true); running=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.running.startedAt}' 2>/dev/null || true); ec=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}' 2>/dev/null || true); msg=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.message}' 2>/dev/null || true); prev=$(kubectl logs crash-app --previous 2>/dev/null || true); if [[ ${rc:-0} -ge 1 && -n $running && $ec == 1 && $msg == *'FATAL: missing /etc/app/config.yaml'* && $prev == *'FATAL: missing /etc/app/config.yaml'* ]]; then break; fi; sleep 1; done; [[ ${rc:-0} -ge 1 && -n $running && $ec == 1 && $msg == *'FATAL: missing /etc/app/config.yaml'* && $prev == *'FATAL: missing /etc/app/config.yaml'* ]]"
       ]
     },
     {
