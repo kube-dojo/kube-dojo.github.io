@@ -1,52 +1,74 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "9a456d7f8e1c24a5a8fb5bdeb7df78905aebb48e54e7467a867ccf1554075dba",
+  "page_sha256": "faac58e1ff83b594edabaf8482b1084893edde376fa835f81b774e7e64fa9b61",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 863,
+      "line": 859,
       "lang": "bash",
-      "sha256": "915e7d0c3f62e17b9fff7260cf6393a8e50ab654b74d0ebd7041c1647eb93d01",
-      "statements": 3,
+      "sha256": "e0507987d8083b1d9b35f84466950ed7ab6e75a0d7a090155e7a32a8596ffa9a",
+      "statements": 5,
       "run": "required",
       "expect_output": [
-        "Server Version: v1.37.0"
+        "Server Version: v1.37.0",
+        "Lab ready: vol-"
       ],
       "verify": [
-        "[[ -f $KUBECONFIG && -n $vol_node ]]",
+        "[[ -f $KUBECONFIG && -n $vol_node && $(vk config current-context) == \"kind-$vol_cluster\" ]]",
         "! start_volumes && node=$(docker inspect --format \"{{.Id}}\" \"$vol_cluster-control-plane\") && [[ $node == \"$vol_node\" ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Step 1: Prepare the namespace, inputs, and claim",
-      "line": 913,
+      "line": 938,
       "lang": "bash",
-      "sha256": "a0a324c0c00c2c3a582a3703cb7e30aae644b8730e454a5737b6501863fef390",
-      "statements": 8,
+      "sha256": "1d33afb444fdfc3ad78c354b3d637745a2fa8900aa37e01db53fec28717d145d",
+      "statements": 10,
       "run": "required",
+      "preconditions": [
+        "absent=$(vk get ns volumes-lab --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
       "expect_output": [
         "namespace/volumes-lab created",
+        "serviceaccount/default",
         "configmap/report-config created",
         "secret/report-token created",
         "persistentvolumeclaim/report-audit-pvc created",
         "binding=WaitForFirstConsumer",
         "phase=Pending"
-      ],
-      "preconditions": [
-        "absent=$(kubectl get ns volumes-lab --ignore-not-found -o name) && [[ -z $absent ]]"
       ]
     },
     {
       "n": 3,
-      "heading": "Step 2: Deploy the four-source Pod and inspect mounts",
-      "line": 940,
+      "heading": "Step 1: Prepare the namespace, inputs, and claim",
+      "line": 969,
       "lang": "bash",
-      "sha256": "cbf638b8faf27cbe2a42764e720e302b0a1e4d7f8086b14834ea169b96921486",
+      "sha256": "6574834e2436f0e0d2f476fa17eeafbe3b15e77f078162c8052cf9796d30cc2d",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "FAIL: expected training,60 + token + WaitForFirstConsumer + Pending,ReadWriteOnce for missing-pvc"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: namespace inputs and Pending PVC report-audit-pvc verified"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Step 2: Deploy the four-source Pod and verify mount isolation and permissions",
+      "line": 1001,
+      "lang": "bash",
+      "sha256": "7f9d76fffaa8a73653a2f492d06fa4120fa8fc2843e8b303bdf5a7af940b9f6e",
       "statements": 9,
       "run": "required",
       "expect_output": [
@@ -61,18 +83,87 @@
         "<p>Refresh: 60s</p>",
         "<p>Token length: 13</p>",
         "pod-uid=",
-        "web has no config or secret mounts"
+        "webMounts=generated-site audit"
       ],
       "verify": [
-        "logs=$(kubectl logs report-stack -c write-report) && [[ -n $logs && $logs != *lab-token-123* ]]"
+        "logs=$(vk logs report-stack -c write-report) && [[ -n $logs && $logs != *lab-token-123* ]]"
       ]
     },
     {
-      "n": 4,
-      "heading": "Step 3: Test persistence across Pod replacement",
-      "line": 1008,
+      "n": 5,
+      "heading": "Step 2: Deploy the four-source Pod and verify mount isolation and permissions",
+      "line": 1079,
       "lang": "bash",
-      "sha256": "26e58a9472a4e290d53ab3ce16c6cf2e677f005a68d86b75b4aa327179d3ee0b",
+      "sha256": "6964a3faaa359399301b059fef75a5b5629cc9d33caa9b722568900fb48bb93c",
+      "statements": 6,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "FAIL: report-stack-leak web mounts are 'generated-site report-token audit'"
+          ]
+        }
+      ],
+      "expect_output": [
+        "pod/report-stack-leak created",
+        "pod/report-stack-leak condition met",
+        "pod \"report-stack-leak\" deleted",
+        "PASS: report-stack serves generated HTTP report with isolated mounts and 0440 target permissions"
+      ],
+      "verify": [
+        "absent=$(vk get pod report-stack-leak --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Step 3: Compare `subPath`, directory overlay, `projected`, and read-only `hostPath`",
+      "line": 1131,
+      "lang": "bash",
+      "sha256": "b225fbb784370fc5c7d05f346ab30864b5434be6241baa986785d6c65eea8d92",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "configmap/nginx-custom created",
+        "pod/overlay-demo created",
+        "pod/subpath-demo created",
+        "pod/projected-demo created",
+        "pod/hostpath-demo created",
+        "custom.conf",
+        "default.conf"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Step 3: Compare `subPath`, directory overlay, `projected`, and read-only `hostPath`",
+      "line": 1241,
+      "lang": "bash",
+      "sha256": "46c76ff450ecf9c0d5236b9cfa27474126e8e115f8db59ea9e03e7b5780c54be",
+      "statements": 7,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "FAIL: overlay-demo hid default.conf or missed custom.conf"
+          ]
+        }
+      ],
+      "expect_output": [
+        "PASS: subpath-demo keeps both default.conf and custom.conf",
+        "PASS: projected sources present and hostPath matches node",
+        "configmap \"nginx-custom\" deleted"
+      ],
+      "verify": [
+        "left=$(vk get pod overlay-demo subpath-demo projected-demo hostpath-demo --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Step 4: Test persistence across Pod replacement",
+      "line": 1287,
+      "lang": "bash",
+      "sha256": "3c630e88f7816fb8b492fa5dd1061df5a6285a54a6e349ff18daee43d1cb8fba",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -80,15 +171,15 @@
         "PASS: scratch cleared and audit sentinel survived on report-stack"
       ],
       "verify": [
-        "[[ -n $uid1 && -n $uid2 && $uid1 != \"$uid2\" ]] && runs=$(kubectl exec report-stack -c web -- cat /audit/runs.log) && grep -Fxq \"pod-uid=$uid1\" <<<\"$runs\" && grep -Fxq \"pod-uid=$uid2\" <<<\"$runs\""
+        "[[ -n $uid1 && -n $uid2 && $uid1 != \"$uid2\" ]] && runs=$(vk exec report-stack -c web -- cat /audit/runs.log) && grep -Fxq \"pod-uid=$uid1\" <<<\"$runs\" && grep -Fxq \"pod-uid=$uid2\" <<<\"$runs\""
       ]
     },
     {
-      "n": 5,
-      "heading": "Step 3: Test persistence across Pod replacement",
-      "line": 1054,
+      "n": 9,
+      "heading": "Step 4: Test persistence across Pod replacement",
+      "line": 1333,
       "lang": "bash",
-      "sha256": "fed30d6e5b5cda810d690b5d7d1fc8713061c99487d9075c2bef0aad7555b33e",
+      "sha256": "8cff4e3004a33119b4484d5bd2495809baf5b2bc04d94b392486c20c1e8dba27",
       "statements": 1,
       "run": "required",
       "expect_failures": [
@@ -105,33 +196,69 @@
         "pod \"report-stack-ephemeral\" deleted"
       ],
       "verify": [
-        "absent=$(kubectl get pod report-stack-ephemeral --ignore-not-found -o name) && [[ -z $absent ]]"
+        "absent=$(vk get pod report-stack-ephemeral --ignore-not-found -o name) && [[ -z $absent ]]"
       ]
     },
     {
-      "n": 6,
-      "heading": "Step 4: Investigate a missing ConfigMap reference",
-      "line": 1079,
+      "n": 10,
+      "heading": "Step 5: Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover",
+      "line": 1369,
       "lang": "bash",
-      "sha256": "7c12abfda1d1e7c198e3d618833c8a460660b86b1d50c137e64a28383b7fd6e7",
-      "statements": 2,
+      "sha256": "178aecfa2fc452e9b2da4783be42804df3d463cd6c5cb6d090ea7318c1dbfe46",
+      "statements": 5,
       "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "FAIL: report-stack is not ready"
+          ]
+        }
+      ],
       "expect_output": [
         "FailedMount:",
         "report-config-missing",
-        "phase=Pending",
-        "initWaiting=PodInitializing",
-        "appWaiting=PodInitializing",
-        "pod/report-stack condition met"
+        "phase=Pending initWaiting=PodInitializing appWaiting=PodInitializing",
+        "pod/report-stack condition met",
+        "PASS: report-stack is Running and Ready"
       ],
       "verify": [
-        "phase=$(kubectl get pod report-stack -o jsonpath='{.status.phase}') && [[ $phase == Running ]]"
+        "phase=$(vk get pod report-stack -o jsonpath='{.status.phase}') && [[ $phase == Running ]]"
       ]
     },
     {
-      "n": 7,
+      "n": 11,
+      "heading": "Step 5: Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover",
+      "line": 1408,
+      "lang": "bash",
+      "sha256": "61bb66790e2157123231a477a089ecc6be1737c9b4a68bf7317ea519ddd287e4",
+      "statements": 7,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 5,
+          "output": [
+            "FAIL: uploads-api is not ready"
+          ]
+        }
+      ],
+      "expect_output": [
+        "FailedScheduling:",
+        "uploads-pvc",
+        "pod/uploads-api condition met",
+        "uploadsPvcPhase=Bound",
+        "PASS: uploads-api is Running and Ready",
+        "pod \"uploads-api\" deleted",
+        "persistentvolumeclaim \"uploads-pvc\" deleted"
+      ],
+      "verify": [
+        "left=$(vk get pod/uploads-api pvc/uploads-pvc --ignore-not-found -o name) && [[ -z $left ]]"
+      ]
+    },
+    {
+      "n": 12,
       "heading": "Cleanup",
-      "line": 1121,
+      "line": 1478,
       "lang": "bash",
       "sha256": "9717b14ebbd6a9643ca99f69cfa1a0dfb79a5ccfbf4f67f164ac0c62057f60de",
       "statements": 1,
