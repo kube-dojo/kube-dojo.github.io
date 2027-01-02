@@ -1,0 +1,365 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
+  "page_sha256": "f49ff5d26991e97d8d5cc95d4225dcc762dce14befcffea7d023e40b0e865bbb",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 766,
+      "lang": "bash",
+      "sha256": "be4224f2a703f84544d86350f00de190bcc996e53ffc7f7d3bfea62dae5335e1",
+      "statements": 10,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${LAB_CREATED:-} && -z ${LAB_DIR:-} ]]"
+      ],
+      "expect_output": [
+        "LAB_DIR=/tmp/cka-nodes.",
+        "LAB_WORKER=cka-nodes-",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $LAB_CREATED == true && -s \"$LAB_DIR/kubeconfig\" && $(<\"$LAB_DIR/docker-id\") == \"$LAB_DOCKER_ID\" ]]",
+        "lab get nodes --no-headers | awk '$2==\"Ready\"{c++} END{exit(c==2?0:1)}'",
+        "( unset LAB_CREATED; ! lab get nodes >/dev/null 2>&1 )"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Record a Healthy Baseline",
+      "line": 874,
+      "lang": "bash",
+      "sha256": "0a13d388366cf070e8db5e0a6075de3bc343efa8a95e1b862bd4d209c72f0bfa",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '889,898p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 3 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 3 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 3 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "KubeletReady",
+        "deployment.apps/web created",
+        "successfully rolled out"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Record a Healthy Baseline",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "092cc12513bba7a3f367321850af8225bf065a3b5e1c93ba3f76a33f857da73d",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 1 baseline recorded on "
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
+      "line": 923,
+      "lang": "bash",
+      "sha256": "1ae0f8298abb8e073eb609348cd889f1561cab606dc3b08ec9812a02cc992c01",
+      "statements": 10,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '940,951p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 5 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 5 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 5 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "NotReady",
+        "NodeStatusUnknown",
+        "node.kubernetes.io/unreachable:NoSchedule",
+        "node.kubernetes.io/unreachable:NoExecute",
+        "Failed as expected:",
+        "10250",
+        "inactive"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
+      "line": 940,
+      "lang": "bash",
+      "sha256": "e2ff0a747e85d4370efbf7a887833c841f57c4247ff8cb4b150d0c4b84c7b8f7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2a confirmed Ready=Unknown while containers kept running."
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
+      "line": 970,
+      "lang": "bash",
+      "sha256": "edc35127a3b44df3831c70149188999f3e0611ed033fcd16d72f68f7c1f2b47d",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '987,998p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 7 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 7 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 7 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "condition met"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
+      "line": 987,
+      "lang": "bash",
+      "sha256": "fd7cb4fa16b3a1b7689b2338a0048f4f125b5bdc2c7f90f382aeaa564ba3d19a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2b confirmed kubelet and original web pods recovered."
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
+      "line": 1021,
+      "lang": "bash",
+      "sha256": "99d120759ff9c329660c0f6392a3399482c3fa2dbcc0b6bcbfa80e103f9a641a",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1035,1047p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 9 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 9 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 9 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "Failed as expected:",
+        "/run/containerd/containerd.sock",
+        "False KubeletNotReady:",
+        "container runtime is down",
+        "active",
+        "sanity check failed",
+        "node.kubernetes.io/not-ready:NoSchedule",
+        "node.kubernetes.io/not-ready:NoExecute"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
+      "line": 1035,
+      "lang": "bash",
+      "sha256": "58b4eab3e978e4553044c36b5447b170336c94ef20bb6bb86d96d364d8ce156b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3a confirmed Ready=False with active kubelet and stopped containerd."
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
+      "line": 1066,
+      "lang": "bash",
+      "sha256": "5cc432dfba4af3bd76d1fafcebf9f7de69cadbe7a7dfd5882f955d92da783316",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1084,1094p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 11 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 11 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 11 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "condition met",
+        "Running"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
+      "line": 1084,
+      "lang": "bash",
+      "sha256": "20351d911375894c7711dba23fee6638893d7acc789c64c30884eef57d607ee8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3b confirmed containerd and node recovered."
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Read the Effective kubelet Configuration and Resource Evidence",
+      "line": 1117,
+      "lang": "bash",
+      "sha256": "156749b4a22887deae49ce85c45a2c946c2ca3d4ab51b25248fe65cc6ab8f8de",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1130,1142p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 13 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 13 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 13 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "unix:///run/containerd/containerd.sock",
+        "pid_max=",
+        "threads-max=",
+        "tasks=",
+        "Non-terminated Pods:",
+        "Allocated resources:"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Read the Effective kubelet Configuration and Resource Evidence",
+      "line": 1130,
+      "lang": "bash",
+      "sha256": "9d25b2f2f7a346c55f9b3309fee3a6f8442f7cc4fb5d03529feb6991b135e9e0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4 verified effective kubelet configz."
+      ],
+      "verify": [
+        "set -eo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\nprintf '{\"containerRuntimeEndpoint\":\"wrong\"}\\n' > \"$tmp/configz.json\"\nscript=$(sed -n '1130,1142p' \"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\")\nif out=$(LAB_DIR=\"$tmp\" eval \"$script\" 2>&1); then echo \"UNEXPECTED: bad configz passed\" >&2; exit 1; fi\ngrep -Fq \"FAIL:\" <<<\"$out\""
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
+      "line": 1165,
+      "lang": "bash",
+      "sha256": "7e4f96651a5319986e10dbe8d760297298bcbe20a44905d3f3927b4808244c7e",
+      "statements": 16,
+      "run": "required",
+      "preconditions": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1197,1212p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 15 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL: web still runs an original baseline pod\" <<<\"$out\" || { printf \"Check block 15 failed without FAIL: web still runs an original baseline pod:\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 15 fails on wrong state: $out\""
+      ],
+      "expect_output": [
+        "SchedulingDisabled",
+        "FailedScheduling",
+        "drained",
+        "uncordoned",
+        "deleted"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
+      "line": 1197,
+      "lang": "bash",
+      "sha256": "e95e63f4f347e0c44a008f2efe31ba87a9ead397296a2688332ad0d5bb8504d6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 5 confirmed drain replaced both web pods, worker is uncordoned, and probe is deleted."
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Practice Drills",
+      "line": 1236,
+      "lang": "bash",
+      "sha256": "cb960b34a0197d034c4131d9f68d99bf69f314ea6c2947b95b237ef6d09ed382",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Ready"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Practice Drills",
+      "line": 1243,
+      "lang": "bash",
+      "sha256": "68cbdae059ba056a6ff8f3881e826ba8954a8e0407ed64824caac9fcc74eba60",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "KubeletReady"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 1250,
+      "lang": "bash",
+      "sha256": "5fc8a3fcbfa6d49ee12464bb70d03eafbe15134ac478f0e89f9fde9d095f5756",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "active (running)"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Practice Drills",
+      "line": 1257,
+      "lang": "bash",
+      "sha256": "e24d8bddd4bb6578426b5e7b56ebfc3d98dd5e840d9feb2ec5496f9fbbc280af",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kubelet"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Practice Drills",
+      "line": 1264,
+      "lang": "bash",
+      "sha256": "0e00e09d5e8b328ce8b1f15c3eacd054c4b7eb8a1e0826d05e4374d05abbcd4e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "active (running)",
+        "busybox"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Practice Drills",
+      "line": 1272,
+      "lang": "bash",
+      "sha256": "ca69a9412541b092163b0a9606d8ee12dad1891c3fde0ba2e25a8b52abd7bff7",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Non-terminated Pods:",
+        "Allocated resources:"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Practice Drills",
+      "line": 1280,
+      "lang": "bash",
+      "sha256": "7e3089cc3c670b0f872b2d57df210b618d931800a544619ecd82b73e3499f3cc",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "evicting pod default/web-",
+        "(dry run)"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Practice Drills",
+      "line": 1288,
+      "lang": "bash",
+      "sha256": "828736b3c6890628c1b9004adfdf74c3205c0b4e0998a690f25ca8ff616d89dd",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Filesystem",
+        "Inodes"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Cleanup",
+      "line": 1298,
+      "lang": "bash",
+      "sha256": "a7da76aa89fecbf3d72d3315f993bf58dfbad307748fb88fc4d9a61bfe76ab4d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-nodes-"
+      ],
+      "verify": [
+        "[[ -z ${LAB_CREATED+x} && -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_WORKER+x} && -z ${LAB_DOCKER_ID+x} ]] && ! declare -F lab >/dev/null && ! declare -F lab_node >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $clusters != *cka-nodes-* ]] && ! compgen -G \"/tmp/cka-nodes.*\" >/dev/null",
+        "! lab_cleanup >/dev/null 2>&1"
+      ]
+    }
+  ]
+}
