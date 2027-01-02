@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
-  "page_sha256": "22313b4bf03f7711df7464141496859ed01b8d2e3e38daaef6679c5b927fa42f",
+  "page_sha256": "0701d4864f17129a1a9fd2b2444aa294c4c41b10cc07a1464a4527ff3ca31f27",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -38,24 +38,24 @@
       "heading": "Scenario 1: CrashLoopBackOff",
       "line": 716,
       "lang": "bash",
-      "sha256": "c34f6a66459dc42d61b672637d2a8ffcbfa2da72cc0740c2e00a8e4b0938fcea",
-      "statements": 5,
+      "sha256": "d4f70d991acf57219b3224ebb1a9a318a2ac44864b3ffa02a2775c2eafbb527c",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "pod/crash-app created",
-        "crash-app",
-        "CrashLoopBackOff"
+        "pod/crash-app condition met",
+        "crash-app"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '779,784p' \"$page\" > neg_scenario1.sh\nsha256sum -c <<< '6b0081a06cb169f6f629fed0713096a159f70747ed78996dc5bcedf32e5168f6  neg_scenario1.sh'\nstatus=0\nout=$(source ./neg_scenario1.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario1 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario1 check fails on the unfixed state (exit $status).\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '776,781p' \"$page\" > neg_scenario1.sh\nsha256sum -c <<< '6b0081a06cb169f6f629fed0713096a159f70747ed78996dc5bcedf32e5168f6  neg_scenario1.sh'\nstatus=0\nout=$(source ./neg_scenario1.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario1 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario1 check fails on the unfixed state (exit $status).\""
       ]
     },
     {
       "n": 3,
       "heading": "Scenario 1: CrashLoopBackOff",
-      "line": 749,
+      "line": 744,
       "lang": "bash",
-      "sha256": "321fa27c2e811138301de79ce950cd2ecd1475f8e0899fe8505a93677b154fe4",
+      "sha256": "6d978a757da5be0f807f4b2712ad542f17860a6cf87eace5ce80e1f43ccd42a0",
       "statements": 6,
       "run": "required",
       "expect_output": [
@@ -67,7 +67,7 @@
     {
       "n": 4,
       "heading": "Scenario 1: CrashLoopBackOff",
-      "line": 779,
+      "line": 776,
       "lang": "bash",
       "sha256": "6b0081a06cb169f6f629fed0713096a159f70747ed78996dc5bcedf32e5168f6",
       "statements": 1,
@@ -79,7 +79,7 @@
     {
       "n": 5,
       "heading": "Scenario 2: Missing ConfigMap",
-      "line": 792,
+      "line": 789,
       "lang": "bash",
       "sha256": "27e4f24c0c60bde6c7ac818c6fb3c6b279cd1102a5b54ad5c06eca2bd9a7c86d",
       "statements": 5,
@@ -89,13 +89,13 @@
         "config-app"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '847,852p' \"$page\" > neg_scenario2.sh\nsha256sum -c <<< '05c88c3c3d1c49acebf011366fd0d843725925b1b60f794e02165cb527718244  neg_scenario2.sh'\nstatus=0\nout=$(source ./neg_scenario2.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario2 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario2 check fails on the unfixed state (exit $status).\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '844,849p' \"$page\" > neg_scenario2.sh\nsha256sum -c <<< '05c88c3c3d1c49acebf011366fd0d843725925b1b60f794e02165cb527718244  neg_scenario2.sh'\nstatus=0\nout=$(source ./neg_scenario2.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario2 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario2 check fails on the unfixed state (exit $status).\""
       ]
     },
     {
       "n": 6,
       "heading": "Scenario 2: Missing ConfigMap",
-      "line": 831,
+      "line": 828,
       "lang": "bash",
       "sha256": "228989870e682ed927bdee9206a9c715abbd04e0cdab4123fce734775bc972c6",
       "statements": 4,
@@ -109,7 +109,7 @@
     {
       "n": 7,
       "heading": "Scenario 2: Missing ConfigMap",
-      "line": 847,
+      "line": 844,
       "lang": "bash",
       "sha256": "05c88c3c3d1c49acebf011366fd0d843725925b1b60f794e02165cb527718244",
       "statements": 1,
@@ -121,7 +121,7 @@
     {
       "n": 8,
       "heading": "Scenario 3: Failed Deployment Rollout",
-      "line": 860,
+      "line": 857,
       "lang": "bash",
       "sha256": "4dbe12b9af3a05b1c0893f8bd049069c0fbe347e40ef1565fb42ef0ac9b908a8",
       "statements": 5,
@@ -134,13 +134,13 @@
         "exceeded its progress deadline"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '924,932p' \"$page\" > neg_scenario3.sh\nsha256sum -c <<< '5ca6e2c0743dbdb692ccd2a508ac5c15415c46e81b35d600933674daa1434d6c  neg_scenario3.sh'\nstatus=0\nout=$(source ./neg_scenario3.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario3 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario3 check fails on the unfixed state (exit $status).\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '921,929p' \"$page\" > neg_scenario3.sh\nsha256sum -c <<< '5ca6e2c0743dbdb692ccd2a508ac5c15415c46e81b35d600933674daa1434d6c  neg_scenario3.sh'\nstatus=0\nout=$(source ./neg_scenario3.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario3 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario3 check fails on the unfixed state (exit $status).\""
       ]
     },
     {
       "n": 9,
       "heading": "Scenario 3: Failed Deployment Rollout",
-      "line": 901,
+      "line": 898,
       "lang": "bash",
       "sha256": "b69366ccc5c45fc555517b886a14a453b370fb44f8c5575cafc07d74794e93f2",
       "statements": 10,
@@ -156,7 +156,7 @@
     {
       "n": 10,
       "heading": "Scenario 3: Failed Deployment Rollout",
-      "line": 924,
+      "line": 921,
       "lang": "bash",
       "sha256": "5ca6e2c0743dbdb692ccd2a508ac5c15415c46e81b35d600933674daa1434d6c",
       "statements": 1,
@@ -168,7 +168,7 @@
     {
       "n": 11,
       "heading": "Scenario 4: Resource Constraint (`OOMKilled`)",
-      "line": 940,
+      "line": 937,
       "lang": "bash",
       "sha256": "359fab3422abdda6ed8c3c6117e42cc196f939a4f999f7c841b2118c75555cbe",
       "statements": 5,
@@ -178,13 +178,13 @@
         "oom-app"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1022,1035p' \"$page\" > neg_scenario4.sh\nsha256sum -c <<< 'b616d7774396c1ea75e6bb1f7b33206fca430cedf8f9a1ae64e41692b2220734  neg_scenario4.sh'\nstatus=0\nout=$(source ./neg_scenario4.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario4 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario4 check fails on the unfixed state (exit $status).\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1019,1032p' \"$page\" > neg_scenario4.sh\nsha256sum -c <<< 'b616d7774396c1ea75e6bb1f7b33206fca430cedf8f9a1ae64e41692b2220734  neg_scenario4.sh'\nstatus=0\nout=$(source ./neg_scenario4.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario4 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario4 check fails on the unfixed state (exit $status).\""
       ]
     },
     {
       "n": 12,
       "heading": "Scenario 4: Resource Constraint (`OOMKilled`)",
-      "line": 986,
+      "line": 983,
       "lang": "bash",
       "sha256": "f7a8d82bf3f440d90a762458aa78c66559d0f14900e1b3685f61b1ded29e00dd",
       "statements": 3,
@@ -198,7 +198,7 @@
     {
       "n": 13,
       "heading": "Scenario 4: Resource Constraint (`OOMKilled`)",
-      "line": 1022,
+      "line": 1019,
       "lang": "bash",
       "sha256": "b616d7774396c1ea75e6bb1f7b33206fca430cedf8f9a1ae64e41692b2220734",
       "statements": 1,
@@ -210,7 +210,7 @@
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1045,
+      "line": 1042,
       "lang": "bash",
       "sha256": "08c2aab645d285ae03442de05ce46d83ea32b754629174963f16484fbab4d93d",
       "statements": 1,
@@ -223,9 +223,9 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1051,
+      "line": 1050,
       "lang": "bash",
-      "sha256": "9cee67afbb83707da86fa44ed37bb3607c39939fa8aabb003685391b820fdf5b",
+      "sha256": "b9142bf30c15211cb3b8627482871b5e5464b1b16f4850a66e6f8182f68ddcd6",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -236,7 +236,7 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1062,
+      "line": 1061,
       "lang": "bash",
       "sha256": "4cc7a657d1a715ece1a26e1985441f92a1dffb5a8450dd35ce5ef5e3c2a4191e",
       "statements": 2,
@@ -249,7 +249,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1069,
+      "line": 1068,
       "lang": "bash",
       "sha256": "948c75db90a6b161d3ab9ab7b60354125db9f0fc0687019187820f169b6cb55e",
       "statements": 2,
@@ -263,7 +263,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1076,
+      "line": 1075,
       "lang": "bash",
       "sha256": "ba31b65ebfab373b82532e1c790b76c833bb05968cd335ecbb773474ad9a914d",
       "statements": 1,
@@ -275,7 +275,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1082,
+      "line": 1081,
       "lang": "bash",
       "sha256": "7707c0cf88fe928f012b0ac43e9d051234191dd97b2712c7bd8d22d100cd0c33",
       "statements": 5,
@@ -293,7 +293,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1122,
+      "line": 1121,
       "lang": "bash",
       "sha256": "9b4afc509b5ac14a749cd484bfe2226a58f6c00fe82e9489fdeced6b2c6adb02",
       "statements": 2,
@@ -309,7 +309,7 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1180,
+      "line": 1179,
       "lang": "bash",
       "sha256": "6c1688af8aabd38a9638610e8a444ccc11abc4527c5f675da055c2f310d97701",
       "statements": 2,

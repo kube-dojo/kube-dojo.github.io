@@ -710,7 +710,7 @@ cka52_setup
 
 ### Scenario 1: CrashLoopBackOff
 
-Start the broken workload. This command creates `crash-app` in `app-debug-lab` and waits until the container enters `CrashLoopBackOff` (the 1-second sleep lets the container runtime flush `Starting...` to the log file before `exit 1`).
+Start the broken workload. This command creates `crash-app` in `app-debug-lab` and waits until the first container instance exits with code `1` and Kubernetes records that exit in `lastState.terminated.exitCode` (the 5-second pause lets the runtime flush `Starting...` and gives you a window to inspect `--previous` logs while the restarted container is running).
 
 ```bash
 cat <<'EOF' | cka52 apply -f -
@@ -722,14 +722,9 @@ spec:
   containers:
   - name: app
     image: busybox:1.36
-    command: ['sh', '-c', 'echo "Starting..."; sleep 1; exit 1']
+    command: ['sh', '-c', 'echo "Starting..."; sleep 5; exit 1']
 EOF
-deadline=$((SECONDS + 90))
-while (( SECONDS < deadline )); do
-  cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null | grep -qx 'CrashLoopBackOff' && break
-  sleep 2
-done
-cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' | grep -qx 'CrashLoopBackOff'
+cka52 wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=1 pod/crash-app --timeout=90s
 cka52 get pod crash-app
 ```
 
@@ -746,13 +741,15 @@ Check both `state.terminated` and `lastState.terminated` on `crash-app`, because
 <summary>Solution</summary>
 
 ```bash
-# Inspect Events, current/last termination state, and available logs
+# Inspect Events, current/last termination state, and logs from the crashed container
+# If state.terminated is active (STATUS=Error), plain logs reads the just-exited container;
+# while Running or in CrashLoopBackOff, --previous reads lastState.terminated.
 cka52 describe pod crash-app --show-events=true | grep -A 8 -E 'State:|Last State:|Events:'
 cka52 get pod crash-app -o jsonpath='restarts={.status.containerStatuses[0].restartCount} state={.status.containerStatuses[0].state.terminated.exitCode} last={.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
-if (( $(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}') >= 1 )); then
-  cka52 logs crash-app -c app --previous
-else
+if [[ -n $(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.terminated.reason}') ]]; then
   cka52 logs crash-app -c app
+else
+  cka52 logs crash-app -c app --previous
 fi
 
 # Create the separate corrected Pod while keeping crash-app for comparison
@@ -1047,12 +1044,14 @@ cka52 get pods -A -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadat
 
 #### Drill 2: Read Previous Logs and Both Terminated States
 
+If `crash-app` is currently `Running` or waiting in `CrashLoopBackOff`, `--previous` reads the last terminated container; if `STATUS` is `Error` (`state.terminated` is active), plain `logs` reads that just-exited container (whereas `--previous` can report `unable to retrieve container logs` once the runtime removes the older container).
+
 ```bash
 cka52 get pod crash-app -o jsonpath='state={.status.containerStatuses[0].state.terminated.reason}:{.status.containerStatuses[0].state.terminated.exitCode} last={.status.containerStatuses[0].lastState.terminated.reason}:{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
-if (( $(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}') >= 1 )); then
-  cka52 logs crash-app -c app --previous --tail=20
-else
+if [[ -n $(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.terminated.reason}') ]]; then
   cka52 logs crash-app -c app --tail=20
+else
+  cka52 logs crash-app -c app --previous --tail=20
 fi
 ```
 
