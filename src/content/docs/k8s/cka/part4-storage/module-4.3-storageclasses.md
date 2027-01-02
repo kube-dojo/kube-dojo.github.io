@@ -824,7 +824,7 @@ EOF
 ```bash
 sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
   sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName' &&
-  sclab create --dry-run=server -o custom-columns='PROBE_PVC:.metadata.name,ASSIGNED_CLASS:.spec.storageClassName' -f - <<'EOF'
+  sclab create --dry-run=server -o jsonpath='{.metadata.name} -> {.spec.storageClassName}{"\n"}' -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -845,12 +845,11 @@ fast-local   true      <none>
 standard     true      <none>
 NAME                STATUS    STORAGECLASS
 default-pvc         Pending   fast-local
-static-optout-pvc   Pending   <none>
-PROBE_PVC           ASSIGNED_CLASS
-default-probe-pvc   fast-local
+static-optout-pvc   Pending
+default-probe-pvc -> fast-local
 ```
 
-A wrong answer shows only one StorageClass with `true`, `ASSIGNED_CLASS` as `standard` instead of `fast-local`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty class.
+A wrong answer shows only one StorageClass with `true`, `default-probe-pvc -> standard` instead of `fast-local`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty class.
 
 <details>
 <summary>Show solution (Step 2: restore single default)</summary>
@@ -867,7 +866,7 @@ sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclas
 ```bash
 sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
   sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName' &&
-  sclab create --dry-run=server -o custom-columns='PROBE_PVC:.metadata.name,ASSIGNED_CLASS:.spec.storageClassName' -f - <<'EOF'
+  sclab create --dry-run=server -o jsonpath='{.metadata.name} -> {.spec.storageClassName}{"\n"}' -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -888,12 +887,11 @@ fast-local   false     false
 standard     true      <none>
 NAME                STATUS    STORAGECLASS
 default-pvc         Pending   fast-local
-static-optout-pvc   Pending   <none>
-PROBE_PVC           ASSIGNED_CLASS
-default-probe-pvc   standard
+static-optout-pvc   Pending
+default-probe-pvc -> standard
 ```
 
-A wrong answer still shows `true` on `fast-local` under `DEFAULT` or `BETA_DEFAULT`, assigns `fast-local` instead of `standard` to `default-probe-pvc`, or drops `fast-local` from `default-pvc`.
+A wrong answer still shows `true` on `fast-local` under `DEFAULT` or `BETA_DEFAULT`, prints `default-probe-pvc -> fast-local` instead of `standard`, or drops `fast-local` from `default-pvc`.
 
 ### Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV
 
