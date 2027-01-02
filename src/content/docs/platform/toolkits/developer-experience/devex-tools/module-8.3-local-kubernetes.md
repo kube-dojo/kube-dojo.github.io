@@ -96,12 +96,23 @@ minikube can run in CI, and it supports a `--driver=none` mode on Linux that run
 
 ## Worked Example: A Multi-Node kind Cluster
 
-The following example creates a multi-node kind cluster, loads a local image, deploys a workload, exposes it via ingress, and then tears down the cluster. This is the core development loop. The example uses kind as the running tool; the equivalent commands for minikube and k3d are noted alongside each step.
+The following example creates a multi-node kind cluster, loads a local image, deploys a workload, exposes it via ingress, and then tears down the cluster. This is the core development loop. The example uses kind as the running tool; the equivalent commands for minikube and k3d are noted alongside each step. Run the kind commands in a dedicated Bash shell (run `bash` first on macOS or non-Bash shells): Cluster Creation creates a private folder under `/tmp`, assigns a lesson-specific cluster name (`devex83-ex-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. Proceed only after Cluster Creation prints `Ready: ...`. If setup fails, stop and fix the error before continuing (running Teardown removes any partial `devex83-ex-...` cluster from this shell; a name collision stops before setting `cluster`, so re-run setup for a fresh name).
 
 ### Cluster Creation
 
 ```bash
-kind create cluster --name dev --config - <<EOF
+unset cluster lab_dir daemon_id
+export KUBECONFIG=/dev/null
+lab_dir=$(mktemp -d /tmp/devex83-ex.XXXXXX) &&
+  export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
+  candidate="devex83-ex-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  clusters=$(kind get clusters) &&
+  ! grep -Fxq "$candidate" <<< "$clusters" &&
+  cluster="$candidate" &&
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -122,6 +133,7 @@ nodes:
 - role: worker
 - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 This creates a three-node cluster with one control-plane and two workers. The `extraPortMappings` forward host ports 8080 and 8443 to the control-plane node's ports 80 and 443, which is where the ingress controller will listen. The `ingress-ready=true` label marks the control-plane node as the target for the ingress controller pod -- without it, the ingress controller might land on a worker node and not be reachable through the port mapping.
@@ -148,10 +160,10 @@ FROM nginx:alpine
 RUN echo '<h1>Hello from local Kubernetes</h1>' > /usr/share/nginx/html/index.html
 EOF
 
-kind load docker-image demo-app:v1 --name dev
+kind load docker-image demo-app:v1 --name "${cluster:?Run Cluster Creation in this shell first}"
 ```
 
-The `kind load` command copies the image from the host Docker daemon into every node's containerd. Verify it landed with `docker exec dev-control-plane crictl images | grep demo-app`.
+The `kind load` command copies the image from the host Docker daemon into every node's containerd. Verify it landed with `docker exec "${cluster:?}-control-plane" crictl images | grep demo-app`.
 
 ### Deploying the Workload
 
@@ -224,8 +236,12 @@ The `imagePullPolicy: Never` tells the kubelet to use the image already present 
 
 ### Teardown
 
+Run this in the same Bash shell. It deletes this lesson's practice cluster and everything in it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
+
 ```bash
-kind delete cluster --name dev
+[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
+  kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 Two seconds, and the cluster is gone. No lingering containers, no leftover iptables rules, no cloud resources to audit. This is the disposability promise: every development session starts from a clean slate, and there is no cleanup burden to carry between sessions.
@@ -248,7 +264,7 @@ Local clusters fail in patterns that are predictable once you understand where t
 
 The first category is the CPU and memory resource boundary. A local cluster shares the host machine with your editor, browser, Docker daemon, and other processes. A kind or k3d cluster with three nodes each requesting 512 MB of memory consumes 1.5 GB just for the kubelets and control-plane components, and that is before any application pods are scheduled. If the host runs low on memory, the OOM killer may terminate a node container, and the symptoms are confusing: `kubectl` commands time out with `connection refused` because the API server container has been killed and not restarted. The fix is to allocate explicit resource limits in the cluster config -- kind supports `kubeadmConfigPatches` that set `systemReserved` and `kubeReserved` for the kubelet, and all the container-based tools respect Docker's `--memory` and `--cpus` resource constraints on the node containers. Before creating a cluster, check available memory with `docker system df` or the host's resource monitor, and keep at least 2 GB free for the host OS and your development tools.
 
-The second category is the port conflict boundary. kind's `extraPortMappings` and k3d's `-p` flag bind ports on the host. If port 8080 is already in use by another process -- a local development server, another kind cluster, a leftover k3d cluster -- the cluster creation silently succeeds but the port mapping fails, and `curl localhost:8080` returns either connection refused (the cluster's container is not listening on that host port) or unexpected content from the process that actually owns the port. The diagnostic is `docker port <container-name>` or `lsof -i :8080` to check which process holds the port. The fix is to use a non-conflicting host port range (many teams standardize on ports in the 8000-8999 range for local K8s services to avoid collisions with common development-server ports like 3000, 4000, 5000, and 8080) and to always `kind delete cluster` before creating a new one with the same name.
+The second category is the port conflict boundary. kind's `extraPortMappings` and k3d's `-p` flag bind ports on the host. If port 8080 is already in use by another process -- a local development server, another kind cluster, a leftover k3d cluster -- the cluster creation silently succeeds but the port mapping fails, and `curl localhost:8080` returns either connection refused (the cluster's container is not listening on that host port) or unexpected content from the process that actually owns the port. The diagnostic is `docker port <container-name>` or `lsof -i :8080` to check which process holds the port. The fix is to use a non-conflicting host port range (many teams standardize on ports in the 8000-8999 range for local K8s services to avoid collisions with common development-server ports like 3000, 4000, 5000, and 8080) and to delete only the named cluster you created with `kind delete cluster --name <cluster> --kubeconfig <kubeconfig>` (after confirming it is yours) before creating a replacement, rather than running a bare `kind delete cluster`.
 
 The third category is the Docker resource exhaustion boundary. On macOS, Docker Desktop runs inside a Linux VM with a fixed resource allocation (configurable in Docker Desktop Preferences). A multi-node kind cluster plus the Docker daemon itself plus any other containers on the system can exhaust the VM's allocated CPUs or memory, at which point Docker commands hang, container creation fails, and the cluster becomes unresponsive. The symptom is `kubectl` commands timing out with no error message, and `docker ps` either hanging or returning empty. The fix is to increase the Docker Desktop VM's resource allocation (at least 4 CPUs and 8 GB RAM for a three-node kind cluster plus application pods) and to be disciplined about deleting unused clusters. The `docker system prune` command is also a useful periodic cleanup to reclaim disk space consumed by dangling images and stopped containers that accumulate over weeks of local development.
 
@@ -425,13 +441,24 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 
 **Objective:** Create a multi-node kind cluster with ingress, deploy a sample application, and verify the full request path from host to pod.
 
-**Prerequisites:** Docker installed and running, kind installed (`brew install kind` or equivalent), kubectl installed.
+**Prerequisites:** Docker installed and running, kind installed (`brew install kind` or equivalent), kubectl installed. Run all tasks in one dedicated Bash shell (run `bash` first on macOS or non-Bash shells). Task 1 creates a private folder under `/tmp` (`$lab_dir`), assigns a lesson-specific cluster name (`devex83-lab-...`), and exports a private `KUBECONFIG` so your existing files, usual `~/.kube/config`, and other clusters stay untouched. Proceed to Task 2 only after Task 1 prints `Ready: ...`. If setup fails, stop and fix the error before continuing (running Task 6 removes any partial `devex83-lab-...` cluster from this shell; a name collision stops before setting `cluster`, so re-run Task 1 for a fresh name).
 
 ### Tasks
 
 1. **Create a multi-node cluster with ingress support:**
    ```bash
-   kind create cluster --name lab --config - <<EOF
+   unset cluster lab_dir daemon_id
+   export KUBECONFIG=/dev/null
+   lab_dir=$(mktemp -d /tmp/devex83-lab.XXXXXX) &&
+     export KUBECONFIG="$lab_dir/kubeconfig" &&
+     daemon_id=$(docker info --format '{{.ID}}') &&
+     [[ -n "$daemon_id" ]] &&
+     candidate="devex83-lab-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+     clusters=$(kind get clusters) &&
+     ! grep -Fxq "$candidate" <<< "$clusters" &&
+     cluster="$candidate" &&
+     printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+     kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF &&
    kind: Cluster
    apiVersion: kind.x-k8s.io/v1alpha4
    nodes:
@@ -449,6 +476,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    - role: worker
    - role: worker
    EOF
+     printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
    ```
 
 2. **Deploy the ingress controller:**
@@ -457,13 +485,14 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    kubectl wait --namespace ingress-nginx --for=condition=ready pod --selector=app.kubernetes.io/component=controller --timeout=120s
    ```
 
-3. **Build and load a custom image:**
+3. **Build and load a custom image** (writing the build files inside `$lab_dir/app` so existing files in your working directory stay untouched):
    ```bash
-   echo '<h1>Local K8s Lab</h1><p>Pod: '"$(hostname)"'</p>' > index.html
-   echo 'FROM nginx:alpine' > Dockerfile
-   echo 'COPY index.html /usr/share/nginx/html/index.html' >> Dockerfile
-   docker build -t lab-app:v1 .
-   kind load docker-image lab-app:v1 --name lab
+   mkdir -p "${lab_dir:?Run Task 1 in this shell first}/app"
+   echo '<h1>Local K8s Lab</h1><p>Pod: '"$(hostname)"'</p>' > "$lab_dir/app/index.html"
+   echo 'FROM nginx:alpine' > "$lab_dir/app/Dockerfile"
+   echo 'COPY index.html /usr/share/nginx/html/index.html' >> "$lab_dir/app/Dockerfile"
+   docker build -t lab-app:v1 "$lab_dir/app"
+   kind load docker-image lab-app:v1 --name "${cluster:?Run Task 1 in this shell first}"
    ```
 
 4. **Deploy the application with multi-replica topology spread:**
@@ -542,10 +571,11 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    done
    ```
 
-6. **Tear down cleanly:**
+6. **Tear down cleanly** (run in the same Bash shell; deletes this lesson's practice cluster and everything in it while leaving your existing files, usual `~/.kube/config`, and other clusters untouched; close the shell afterward to clear `KUBECONFIG` and keep or remove `$lab_dir` separately):
    ```bash
-   kind delete cluster --name lab
-   rm -f Dockerfile index.html
+   [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+     if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
+     kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
    ```
 
 ### Success Criteria
@@ -556,7 +586,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 - [ ] Three replicas running, distributed across nodes (verify with `kubectl get pods -o wide`)
 - [ ] `curl -H "Host: lab.localhost" http://localhost:8080` returns the HTML page
 - [ ] Multiple curl requests show different pod hostnames (ingress load-balancing verified)
-- [ ] Cluster deleted cleanly with no leftover Docker containers (`docker ps --filter name=lab`)
+- [ ] Cluster deleted cleanly with no leftover Docker containers (`docker ps --filter "name=${cluster:?}"`)
 
 ## Sources
 

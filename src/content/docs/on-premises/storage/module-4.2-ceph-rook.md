@@ -780,12 +780,23 @@ This exercise walks you through creating a local test environment and deploying 
 
 ### Step-by-Step Progressive Tasks
 
-Work through each task in sequence, typing the commands into your terminal. Explanations follow each code block to help you understand what each command accomplishes and why it is necessary for the deployment.
+Work through each task in sequence in a dedicated Bash shell (run `bash` first on macOS or non-Bash shells). Task 1 creates a private folder under `/tmp`, assigns a lesson-specific cluster name (`ceph42-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. Proceed to Task 2 only after Task 1 prints `Ready: ...`. If setup fails, stop and fix the error before running later tasks; if cluster creation failed partway through after printing `Practice cluster: ...`, run Task 6 to remove any partial `ceph42-...` cluster from this shell (a name collision stops before setting `cluster`, so re-run Task 1 for a fresh name).
 
 **Task 1: Bootstrap the Kind Cluster.** Create a local Kubernetes cluster using Kind with one control-plane node and three worker nodes. The three workers simulate the multi-node topology that a production Ceph deployment requires for host-level failure domain separation, even though this test cluster runs on a single machine.
 
 ```bash
-cat <<EOF | kind create cluster --config=-
+unset cluster lab_dir daemon_id
+export KUBECONFIG=/dev/null
+lab_dir=$(mktemp -d /tmp/ceph42.XXXXXX) &&
+  export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
+  candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  clusters=$(kind get clusters) &&
+  ! grep -Fxq "$candidate" <<< "$clusters" &&
+  cluster="$candidate" &&
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -794,6 +805,7 @@ nodes:
   - role: worker
   - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 **Task 2: Install the Rook Operator and Ceph-CSI Drivers.** Add the Rook and ceph-csi-operator Helm repositories, install the Rook operator into the `rook-ceph` namespace, wait for both the Rook operator and ceph-csi operator controller to become available, then install the Ceph-CSI driver chart. The Rook Helm docs also provide the `rook-ceph-cluster` chart for managing the CephCluster and storage classes through Helm; this exercise keeps the CephCluster manifest explicit so you can see exactly which test-only settings are being used.
@@ -900,13 +912,35 @@ EOF
 kubectl get pvc test-pvc
 ```
 
-### Complete Script Reference
-
-If you prefer to run the entire sequence non-interactively, here is the complete reference script:
+**Task 6: Clean Up the Practice Cluster.** Run this in the same Bash shell when you finish (or after a partial cluster-creation failure). It deletes this lesson's practice cluster and everything inside it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
 
 ```bash
-# Create a kind cluster with 3 worker nodes
-cat <<EOF | kind create cluster --config=-
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
+  kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
+```
+
+### Complete Script Reference
+
+If you prefer to run the entire sequence non-interactively, run it in Bash inside the subshell below (`set -euo pipefail` stops immediately on any failure before running `helm` or `kubectl`, without closing your shell). If cluster creation fails partway after printing `Practice cluster: <name> (<kubeconfig>)`, confirm you are on the same Docker daemon and delete only that printed cluster with `kind delete cluster --name <name> --kubeconfig <kubeconfig>`; otherwise cleanup at the end deletes this lesson's practice cluster and everything in it:
+
+```bash
+(
+set -euo pipefail
+# Create a dedicated kind cluster with 3 worker nodes and a private kubeconfig
+{
+unset cluster lab_dir daemon_id
+export KUBECONFIG=/dev/null
+lab_dir=$(mktemp -d /tmp/ceph42.XXXXXX) &&
+  export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
+  candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  clusters=$(kind get clusters) &&
+  ! grep -Fxq "$candidate" <<< "$clusters" &&
+  cluster="$candidate" &&
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -915,6 +949,8 @@ nodes:
   - role: worker
   - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
+} || exit 1
 
 # Install Rook operator
 helm repo add rook-release https://charts.rook.io/release
@@ -1025,9 +1061,11 @@ kubectl get pvc test-pvc
 # NAME       STATUS   VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS
 # test-pvc   Bound    pvc-...  1Gi        RWO            rook-ceph-block
 
-# Cleanup
-kubectl delete pvc test-pvc
-kind delete cluster
+# Cleanup (deletes this lesson's practice cluster and everything in it)
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
+  kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
+)
 ```
 
 ### Success Criteria
