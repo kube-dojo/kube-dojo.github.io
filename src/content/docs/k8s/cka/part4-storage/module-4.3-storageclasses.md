@@ -552,7 +552,7 @@ sclab_drop_incomplete() {
   if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
     echo "Kept $SCLAB_DIR because it holds unexpected files (${extra:-unreadable})." >&2; return 1
   fi
-  rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" && unset SCLAB_READY SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID SCLAB_NODE_ID SCLAB_DRILL3_UID sclab_minor sclab_kind_ver || { printf '%s\n' "$kept_id" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; return 1; }
+  rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" && unset SCLAB_READY SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID SCLAB_NODE_ID sclab_minor sclab_kind_ver || { printf '%s\n' "$kept_id" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; return 1; }
   echo 'Removed incomplete Setup directory; you can run Setup again.' >&2
 }
 sclab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
@@ -751,29 +751,26 @@ EOF
 
 </details>
 
-**Check Exercise 3:** This check fails unless `dynamic-pod` is Ready, a container in `dynamic-pod` mounts `dynamic-pvc` at `/data`, `dynamic-pvc` is `Bound`, the dynamically created PV belongs to `fast-local` with `Delete` reclaim policy, and `/data/message` in that container holds `Dynamically provisioned!`.
+**Check Exercise 3:** Inspect the PVC, its dynamically created PV, and the Pod's readiness and `/data` mount:
 
 ```bash
-ready=$(sclab get pod dynamic-pod -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') &&
-  vols=$(sclab get pod dynamic-pod -o jsonpath='{range .spec.volumes[?(@.persistentVolumeClaim.claimName=="dynamic-pvc")]}{.name}{"\n"}{end}') &&
-  mounts=$(sclab get pod dynamic-pod -o jsonpath='{range .spec.containers[*]}{.name}:{range .volumeMounts[?(@.mountPath=="/data")]}{.name}{end}{"\n"}{end}') &&
-  c_name='' &&
-  while IFS=: read -r cname mvol; do
-    if [[ -n $cname && -n $mvol && -n $vols ]] && grep -Fxq -- "$mvol" <<<"$vols"; then
-      c_name=$cname; break
-    fi
-  done <<<"$mounts" &&
-  phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}') &&
-  pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
-  [[ $ready == True && -n $c_name && $phase == Bound && -n $pv ]] &&
-  pv_info=$(sclab get pv "$pv" -o jsonpath='{.spec.storageClassName}|{.spec.persistentVolumeReclaimPolicy}') &&
-  msg=$(sclab exec dynamic-pod -c "$c_name" -- cat /data/message) &&
-  [[ $pv_info == "fast-local|Delete" && $msg == "Dynamically provisioned!" ]] &&
-  echo "PASS Exercise 3: PV=$pv ($pv_info), $c_name:/data->dynamic-pvc, Ready=$ready, message=$msg" || {
-    echo "FAIL Exercise 3: ready=${ready:-?} container=${c_name:-none} phase=${phase:-?} pv=${pv:-none} pv_info=${pv_info:-?} msg=${msg:-?}" >&2
-    false
-  }
+sclab get pvc dynamic-pvc &&
+  sclab get pv "$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')" -o custom-columns='PV:.metadata.name,CLASS:.spec.storageClassName,RECLAIM:.spec.persistentVolumeReclaimPolicy,STATUS:.status.phase' &&
+  sclab get pod dynamic-pod -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="dynamic-pvc")].name,DATA_MOUNTS:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name'
 ```
+
+Expected output (with your generated PV name and age):
+
+```text
+NAME          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+dynamic-pvc   Bound    pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            fast-local     <unset>                 7s
+PV                                         CLASS        RECLAIM   STATUS
+pvc-f61dfb57-aba7-4922-b018-331212f45876   fast-local   Delete    Bound
+POD           READY   PVC_VOL   DATA_MOUNTS
+dynamic-pod   True    storage   storage
+```
+
+A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `PVC_VOL` and `DATA_MOUNTS` without a matching volume name (meaning `/data` does not mount `dynamic-pvc`), or a PV without `fast-local` and `Delete`; confirm your container also reads back `Dynamically provisioned!` from `/data/message`.
 
 ### Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out
 
@@ -822,32 +819,38 @@ EOF
 
 </details>
 
-**Check Exercise 4 (during duplicate defaults):** This check fails unless both `fast-local` and `standard` are currently marked default, a fresh omitted-class PVC receives `fast-local` from admission, `default-pvc` has `fast-local`, and `static-optout-pvc` stayed classless (`""`) and `Pending`.
+**Check Exercise 4 (during duplicate defaults):** Show both default annotations on every StorageClass, the two PVCs, and which class server-side admission assigns to a fresh omitted-class PVC:
 
 ```bash
-def_sc=$(sclab get pvc default-pvc -o jsonpath='{.spec.storageClassName}') &&
-  opt_sc=$(sclab get pvc static-optout-pvc -o jsonpath='{.spec.storageClassName}') &&
-  opt_phase=$(sclab get pvc static-optout-pvc -o jsonpath='{.status.phase}') &&
-  defaults=$(sclab get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}:{.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class}{"\n"}{end}' | grep ':true' | cut -d: -f1 | LC_ALL=C sort) &&
-  assigned=$(sclab create --dry-run=server -o jsonpath='{.spec.storageClassName}' -f - <<'EOF'
+sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
+  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName' &&
+  sclab create --dry-run=server -o custom-columns='PROBE_PVC:.metadata.name,ASSIGNED_CLASS:.spec.storageClassName' -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: default-probe-pvc
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   resources:
     requests:
       storage: 500Mi
 EOF
-) &&
-  [[ $defaults == $'fast-local\nstandard' && $assigned == fast-local && $def_sc == fast-local && -z $opt_sc && $opt_phase == Pending ]] &&
-  echo "PASS Exercise 4 (duplicate defaults): defaults=fast-local,standard, fresh omitted-class PVC=$assigned, default-pvc=$def_sc, optout=''" || {
-    echo "FAIL Exercise 4 (duplicate defaults): defaults=$(printf '%s' "${defaults:-none}" | tr '\n' ',') assigned=${assigned:-?} def_sc=${def_sc:-?} opt_sc=${opt_sc:-empty} opt_phase=${opt_phase:-?}" >&2
-    false
-  }
 ```
+
+Expected output:
+
+```text
+NAME         DEFAULT   BETA_DEFAULT
+fast-local   true      <none>
+standard     true      <none>
+NAME                STATUS    STORAGECLASS
+default-pvc         Pending   fast-local
+static-optout-pvc   Pending   <none>
+PROBE_PVC           ASSIGNED_CLASS
+default-probe-pvc   fast-local
+```
+
+A wrong answer shows only one StorageClass with `true`, `ASSIGNED_CLASS` as `standard` instead of `fast-local`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty class.
 
 <details>
 <summary>Show solution (Step 2: restore single default)</summary>
@@ -859,32 +862,38 @@ sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclas
 
 </details>
 
-**Check Exercise 4 (after restore):** This check fails if `default-pvc` did not keep `fast-local`, if `static-optout-pvc` got a class instead of `""`, if any default annotation other than `standard` remains `"true"`, or if a fresh omitted-class PVC does not receive `standard`.
+**Check Exercise 4 (after restore):** Re-run the same inspection to confirm only `standard` remains default and a fresh omitted-class PVC now receives `standard`:
 
 ```bash
-def_sc=$(sclab get pvc default-pvc -o jsonpath='{.spec.storageClassName}') &&
-  opt_sc=$(sclab get pvc static-optout-pvc -o jsonpath='{.spec.storageClassName}') &&
-  opt_phase=$(sclab get pvc static-optout-pvc -o jsonpath='{.status.phase}') &&
-  defaults=$(sclab get storageclass -o jsonpath='{range .items[*]}{.metadata.name}:{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}:{.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class}{"\n"}{end}' | grep ':true' | cut -d: -f1 | LC_ALL=C sort) &&
-  assigned=$(sclab create --dry-run=server -o jsonpath='{.spec.storageClassName}' -f - <<'EOF'
+sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
+  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName' &&
+  sclab create --dry-run=server -o custom-columns='PROBE_PVC:.metadata.name,ASSIGNED_CLASS:.spec.storageClassName' -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: default-probe-pvc
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   resources:
     requests:
       storage: 500Mi
 EOF
-) &&
-  [[ $def_sc == fast-local && -z $opt_sc && $opt_phase == Pending && $defaults == standard && $assigned == standard ]] &&
-  echo "PASS Exercise 4 (restore): default-pvc=$def_sc, optout='', single default=$defaults, fresh omitted-class PVC=$assigned" || {
-    echo "FAIL Exercise 4 (restore): def_sc=${def_sc:-?} opt_sc=${opt_sc:-empty} opt_phase=${opt_phase:-?} defaults=$(printf '%s' "${defaults:-none}" | tr '\n' ',') assigned=${assigned:-?}" >&2
-    false
-  }
 ```
+
+Expected output:
+
+```text
+NAME         DEFAULT   BETA_DEFAULT
+fast-local   false     false
+standard     true      <none>
+NAME                STATUS    STORAGECLASS
+default-pvc         Pending   fast-local
+static-optout-pvc   Pending   <none>
+PROBE_PVC           ASSIGNED_CLASS
+default-probe-pvc   standard
+```
+
+A wrong answer still shows `true` on `fast-local` under `DEFAULT` or `BETA_DEFAULT`, assigns `fast-local` instead of `standard` to `default-probe-pvc`, or drops `fast-local` from `default-pvc`.
 
 ### Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV
 
@@ -1081,19 +1090,20 @@ EOF
 
 </details>
 
-**Check Drill 3 (before patch):** Confirms `expand-toggle` exists with `allowVolumeExpansion: false` and records its `.metadata.uid` so the after-patch check proves the same StorageClass object was mutated in place.
+**Check Drill 3 (before patch):** Show `expand-toggle`, its `UID`, and its policy fields before patching:
 
 ```bash
-uid=$(sclab get storageclass expand-toggle -o jsonpath='{.metadata.uid}') &&
-  got=$(sclab get storageclass expand-toggle -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
-  [[ -n $uid && $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|false" ]] &&
-  SCLAB_DRILL3_UID=$uid &&
-  echo "PASS Drill 3 (before): expand-toggle = $got (uid=$uid)" || {
-    unset SCLAB_DRILL3_UID
-    echo "FAIL Drill 3 (before): expected rancher.io/local-path|Delete|WaitForFirstConsumer|false, got '${got:-missing}' (uid=${uid:-none})" >&2
-    false
-  }
+sclab get storageclass expand-toggle -o custom-columns='NAME:.metadata.name,UID:.metadata.uid,PROVISIONER:.provisioner,RECLAIM:.reclaimPolicy,BINDING:.volumeBindingMode,EXPANSION:.allowVolumeExpansion'
 ```
+
+Expected output (note the `UID` printed for your cluster):
+
+```text
+NAME            UID                                    PROVISIONER             RECLAIM   BINDING                EXPANSION
+expand-toggle   <same-uid-before-and-after>            rancher.io/local-path   Delete    WaitForFirstConsumer   false
+```
+
+A wrong answer is missing `expand-toggle`, differs in any policy column, or already shows `true` under `EXPANSION`.
 
 <details>
 <summary>Show solution (Step 2: patch expansion to true in place)</summary>
@@ -1104,17 +1114,20 @@ sclab patch storageclass expand-toggle -p '{"allowVolumeExpansion":true}'
 
 </details>
 
-**Check Drill 3 (after patch):** Confirms `expand-toggle` now reports `allowVolumeExpansion: true` with the same `.metadata.uid` recorded by the before-patch check (deleting and recreating the class fails).
+**Check Drill 3 (after patch):** Re-run the query and compare both `EXPANSION` and `UID` with the before-patch output:
 
 ```bash
-uid=$(sclab get storageclass expand-toggle -o jsonpath='{.metadata.uid}') &&
-  got=$(sclab get storageclass expand-toggle -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
-  [[ -n ${SCLAB_DRILL3_UID:-} && $uid == "$SCLAB_DRILL3_UID" && $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|true" ]] &&
-  echo "PASS Drill 3 (after): expand-toggle = $got (same uid=$uid)" || {
-    echo "FAIL Drill 3 (after): expected rancher.io/local-path|Delete|WaitForFirstConsumer|true with uid=${SCLAB_DRILL3_UID:-run-before-check-first}, got '${got:-missing}' (uid=${uid:-none})" >&2
-    false
-  }
+sclab get storageclass expand-toggle -o custom-columns='NAME:.metadata.name,UID:.metadata.uid,PROVISIONER:.provisioner,RECLAIM:.reclaimPolicy,BINDING:.volumeBindingMode,EXPANSION:.allowVolumeExpansion'
 ```
+
+Expected output (same `UID` as before, with `EXPANSION` now `true`):
+
+```text
+NAME            UID                                    PROVISIONER             RECLAIM   BINDING                EXPANSION
+expand-toggle   <same-uid-before-and-after>            rancher.io/local-path   Delete    WaitForFirstConsumer   true
+```
+
+A wrong answer still shows `false` under `EXPANSION`, or shows a different `UID` than before (meaning the class was deleted and recreated instead of patched in place).
 
 #### Drill 4: Verify a PVC with `spec.selector` Does Not Dynamically Provision
 
@@ -1257,7 +1270,7 @@ sclab_cleanup() {
     rm -f -- "${SCLAB_DIR:?run the Setup block first}/kubeconfig" &&
     if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" "${SCLAB_DIR:?run the Setup block first}/cluster-node-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; printf '%s\n' "$nodes" > "${SCLAB_DIR:?run the Setup block first}/cluster-node-id"; false; } || return
   echo "Removed kind cluster $SCLAB_CLUSTER and $SCLAB_DIR."
-  unset SCLAB_READY SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID SCLAB_NODE_ID SCLAB_DRILL3_UID sclab_minor sclab_kind_ver
+  unset SCLAB_READY SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID SCLAB_NODE_ID sclab_minor sclab_kind_ver
   unset -f sclab sclab_drop_incomplete
 }
 if ! sclab_cleanup; then
