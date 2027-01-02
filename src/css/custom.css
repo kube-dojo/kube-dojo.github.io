@@ -92,21 +92,11 @@ th, td { text-align: left; }
 pre code { white-space: pre; word-wrap: normal; overflow-x: auto; }
 pre { border-radius: var(--kube-radius) !important; }
 
-/* Defer offscreen lesson block style/layout on fresh top-of-page loads; never in print. */
-@media screen {
-  .kd-defer-layout .sl-markdown-content > :nth-child(n+6) {
+/* Reserve space for offscreen examples until the lesson has loaded. */
+@media screen and (max-width: 50rem) {
+  .kd-parsing .sl-markdown-content .expressive-code {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto 5rem;
-    overflow-clip-margin: 1rem;
-  }
-  .kd-defer-layout .sl-markdown-content > .expressive-code:nth-child(n+6) {
-    contain-intrinsic-block-size: auto 18rem;
-  }
-  .kd-defer-layout .sl-markdown-content > details:nth-child(n+6) {
-    contain-intrinsic-block-size: auto 3.5rem;
-  }
-  .kd-defer-layout .sl-markdown-content > :is(.sl-heading-wrapper, h2, h3, h4, hr):nth-child(n+6) {
-    contain-intrinsic-block-size: auto 2.5rem;
+    contain-intrinsic-block-size: auto 24rem;
   }
 }
 

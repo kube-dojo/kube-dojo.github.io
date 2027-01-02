@@ -45,7 +45,7 @@ export const previewEntries = {
 export const counterparts = {
   'src/design-preview/Head.astro': {
     live: 'src/components/Head.astro',
-    sha256: '920f1c1fb03983836e42635a02d9d0ec343c19201c942c8e3ffad963d907cb02',
+    sha256: 'e3e55b18840eeb5f9f2116f3c558847ee45af9dc68539e402626f744678fc82b',
   },
   'src/design-preview/Header.astro': {
     live: 'src/components/Header.astro',
@@ -77,7 +77,7 @@ export const counterparts = {
   },
   'src/design-preview/custom.css': {
     live: 'src/css/custom.css',
-    sha256: '10358b8a84e72ec207d3d9dd43db0e170e9b79e26e63a3dc4a4ac8e62174f289',
+    sha256: '3a069ea415f623edd61087265667691f2b57ca1fa5a29460f8c74d6b3267438d',
   },
 };
 

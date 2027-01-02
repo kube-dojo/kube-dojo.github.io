@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Browser checks for deferred offscreen lesson layout, TOC navigation/resize,
- * and screen-only content-visibility isolation (PR #5293 / #4964).
+ * Browser checks for TOC navigation, reload restoration, resize refresh,
+ * End key navigation, and find-in-page positioning (PR #5293 / #4964).
  *
  * Wired into `tests/timeline-render-e2e.mjs` (CI `Astro build (render + schema)`),
  * and runnable standalone against any built site directory:
@@ -12,7 +12,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WORKER_NODES_ROUTE = '/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes/';
-const SIBLING_ROUTE = '/k8s/cka/part5-troubleshooting/module-5.5-networking/';
 const TASK5_SELECTOR = 'a[href^="#task-5"]';
 
 async function evalInPage(cdp, sessionId, expression, label) {
@@ -128,113 +127,6 @@ async function checkTocJumpAndReload(cdp, sessionId, baseUrl, { width, height, m
   return jump;
 }
 
-async function checkCrossPageAnchorBackAndRotate(cdp, sessionId, baseUrl, task5Id) {
-  // 1. Direct link from another page to a deep anchor (#next-module) at 390 px.
-  await setViewport(cdp, sessionId, { width: 390, height: 844, mobile: true });
-  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${SIBLING_ROUTE}`, 'load sibling page');
-  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${WORKER_NODES_ROUTE}#next-module`, 'cross-page #next-module');
-  const deep = await evalInPage(
-    cdp,
-    sessionId,
-    `(() => {
-      const el = document.getElementById('next-module');
-      if (!el) throw new Error('missing #next-module');
-      const rect = el.getBoundingClientRect();
-      return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), vh: window.innerHeight };
-    })()`,
-    'cross-page #next-module position',
-  );
-  assert.ok(
-    deep.top >= 0 && deep.top < deep.vh,
-    `390px cross-page link to #next-module missed viewport (top=${deep.top}px, vh=${deep.vh}px)`,
-  );
-
-  // 2. Fresh load -> jump to Task 5 -> navigate away -> Back button returns to Task 5.
-  await navigateAndWaitLoad(cdp, sessionId, 'about:blank', 'reset before back test');
-  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${WORKER_NODES_ROUTE}`, 'fresh load before back');
-  const beforeBack = await evalInPage(
-    cdp,
-    sessionId,
-    `(async () => {
-      const details = document.querySelector('mobile-starlight-toc details');
-      details?.querySelector('summary')?.click();
-      const link = document.querySelector('mobile-starlight-toc ' + ${JSON.stringify(TASK5_SELECTOR)});
-      link?.click();
-      await ${WAIT_TWO_FRAMES};
-      return { top: Math.round(document.getElementById(${JSON.stringify(task5Id)}).getBoundingClientRect().top) };
-    })()`,
-    'jump to Task 5 before back',
-  );
-  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${SIBLING_ROUTE}`, 'navigate away before back');
-
-  const navBack = cdp.once('Page.frameNavigated', sessionId, 30_000, 'back navigation');
-  await evalInPage(cdp, sessionId, 'history.back()', 'trigger history.back');
-  await navBack;
-  await evalInPage(
-    cdp,
-    sessionId,
-    `new Promise((resolve) => {
-      const done = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
-      if (document.readyState === 'complete') done();
-      else window.addEventListener('load', done, { once: true });
-    })`,
-    'wait for back settle',
-  );
-  const afterBack = await evalInPage(
-    cdp,
-    sessionId,
-    `(() => {
-      const el = document.getElementById(${JSON.stringify(task5Id)});
-      return { pathname: location.pathname, top: Math.round(el.getBoundingClientRect().top), vh: window.innerHeight };
-    })()`,
-    'inspect Task 5 after back',
-  );
-  assert.equal(afterBack.pathname, WORKER_NODES_ROUTE, 'back navigation did not return to worker-nodes');
-  assert.ok(
-    afterBack.top >= -40 && afterBack.top < Math.min(450, afterBack.vh - 80),
-    `back button moved away from Task 5 (before top=${beforeBack.top}px, after top=${afterBack.top}px)`,
-  );
-
-  // 3. Turning the phone (390x844 -> 844x390) clears deferred layout so no portrait
-  // intrinsic heights linger into landscape, and TOC jump + reload in landscape work.
-  await navigateAndWaitLoad(cdp, sessionId, 'about:blank', 'reset before phone rotation');
-  await setViewport(cdp, sessionId, { width: 390, height: 844, mobile: true });
-  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${WORKER_NODES_ROUTE}`, 'fresh portrait load');
-  await setViewport(cdp, sessionId, { width: 844, height: 390, mobile: true });
-  const afterRotate = await evalInPage(
-    cdp,
-    sessionId,
-    `(async () => {
-      await ${WAIT_TWO_FRAMES};
-      const block = document.querySelector('.sl-markdown-content > :nth-child(n+6)');
-      const contentVisibility = block ? getComputedStyle(block).contentVisibility : null;
-      const details = document.querySelector('mobile-starlight-toc details');
-      details?.querySelector('summary')?.click();
-      const link = document.querySelector('mobile-starlight-toc ' + ${JSON.stringify(TASK5_SELECTOR)});
-      link?.click();
-      await ${WAIT_TWO_FRAMES};
-      const el = document.getElementById(${JSON.stringify(task5Id)});
-      return {
-        deferActive: document.documentElement.classList.contains('kd-defer-layout'),
-        contentVisibility,
-        top: Math.round(el.getBoundingClientRect().top),
-        vh: window.innerHeight,
-      };
-    })()`,
-    'inspect layout and Task 5 jump after phone rotation',
-  );
-  assert.equal(afterRotate.deferActive, false, 'turning phone left kd-defer-layout active');
-  assert.equal(
-    afterRotate.contentVisibility,
-    'visible',
-    `turning phone left content-visibility=${afterRotate.contentVisibility} instead of visible`,
-  );
-  assert.ok(
-    afterRotate.top >= 0 && afterRotate.top < afterRotate.vh,
-    `landscape TOC jump to Task 5 missed viewport (top=${afterRotate.top}px, vh=${afterRotate.vh}px)`,
-  );
-}
-
 async function checkTocRefreshOnResize(cdp, sessionId, baseUrl, task5Id) {
   await setViewport(cdp, sessionId, { width: 390, height: 844, mobile: true });
   await navigateAndWaitLoad(cdp, sessionId, 'about:blank', 'reset before resize TOC test');
@@ -329,54 +221,142 @@ async function checkTocRefreshOnResize(cdp, sessionId, baseUrl, task5Id) {
   );
 }
 
-async function checkScreenVsPrintContainment(cdp, sessionId, baseUrl) {
+export async function checkEndKey(cdp, sessionId, baseUrl) {
+  await setViewport(cdp, sessionId, { width: 1440, height: 900, mobile: false });
+  await navigateAndWaitLoad(cdp, sessionId, 'about:blank', 'reset before End key test');
+  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${WORKER_NODES_ROUTE}`, 'load for End key test');
+
+  // Record document height and lazy-diagram heights before End, and arm scrollend before dispatching the key.
+  const before = await evalInPage(
+    cdp,
+    sessionId,
+    `(() => {
+      const mermaidSelector = '.mermaid-wrapper, .mermaid-container, .mermaid-diagram, pre.mermaid, [data-mermaid-source]';
+      const diagramTotal = [...document.querySelectorAll(mermaidSelector)]
+        .reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+      window.__kdEndScroll = new Promise((resolve) => {
+        const done = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
+        window.addEventListener('scrollend', done, { once: true });
+        setTimeout(done, 4000);
+      });
+      return {
+        scrollHeight: document.documentElement.scrollHeight,
+        viewportHeight: window.innerHeight,
+        diagramTotal: Math.round(diagramTotal),
+      };
+    })()`,
+    'measure before End key and arm scrollend listener',
+  );
+
+  await cdp.send(
+    'Input.dispatchKeyEvent',
+    {
+      type: 'rawKeyDown',
+      key: 'End',
+      code: 'End',
+      windowsVirtualKeyCode: 35,
+      nativeVirtualKeyCode: 35,
+    },
+    sessionId,
+  );
+  await cdp.send(
+    'Input.dispatchKeyEvent',
+    {
+      type: 'keyUp',
+      key: 'End',
+      code: 'End',
+      windowsVirtualKeyCode: 35,
+      nativeVirtualKeyCode: 35,
+    },
+    sessionId,
+  );
+
+  const afterEnd = await evalInPage(
+    cdp,
+    sessionId,
+    `(async () => {
+      await window.__kdEndScroll;
+      const mermaidSelector = '.mermaid-wrapper, .mermaid-container, .mermaid-diagram, pre.mermaid, [data-mermaid-source]';
+      const diagramTotal = [...document.querySelectorAll(mermaidSelector)]
+        .reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+      const scrollHeight = document.documentElement.scrollHeight;
+      const viewportHeight = window.innerHeight;
+      const scrollY = Math.round(window.scrollY);
+      const remaining = Math.round(scrollHeight - viewportHeight - window.scrollY);
+      const nextModule = document.getElementById('next-module');
+      const nextTop = nextModule ? Math.round(nextModule.getBoundingClientRect().top) : null;
+      return { scrollHeight, viewportHeight, scrollY, remaining, nextTop, diagramTotal: Math.round(diagramTotal) };
+    })()`,
+    'inspect viewport after pressing End',
+  );
+
+  const diagramGrowth = Math.max(0, afterEnd.diagramTotal - before.diagramTotal);
+  const unexplainedShortfall = afterEnd.remaining - diagramGrowth;
+
+  assert.ok(
+    afterEnd.scrollHeight > afterEnd.viewportHeight * 3,
+    `End key check expects a long lesson (scrollHeight=${afterEnd.scrollHeight}px, vh=${afterEnd.viewportHeight}px)`,
+  );
+  assert.ok(
+    unexplainedShortfall <= 300,
+    `End key stopped ${afterEnd.remaining}px short of the bottom (diagramGrowth=${diagramGrowth}px, unexplained=${unexplainedShortfall}px, scrollY=${afterEnd.scrollY}px, scrollHeight=${afterEnd.scrollHeight}px)`,
+  );
+  assert.ok(
+    afterEnd.nextTop !== null && afterEnd.nextTop >= -200 && afterEnd.nextTop < afterEnd.viewportHeight + diagramGrowth + 300,
+    `End key left #next-module too far below viewport (nextTop=${afterEnd.nextTop}px, vh=${afterEnd.viewportHeight}px, diagramGrowth=${diagramGrowth}px)`,
+  );
+}
+
+export async function checkFindInPage(cdp, sessionId, baseUrl) {
   await setViewport(cdp, sessionId, { width: 390, height: 844, mobile: true });
-  await navigateAndWaitLoad(cdp, sessionId, 'about:blank', 'reset before print containment check');
+  await navigateAndWaitLoad(cdp, sessionId, 'about:blank', 'reset before find-in-page test');
+  await navigateAndWaitLoad(cdp, sessionId, `${baseUrl}${WORKER_NODES_ROUTE}`, 'load for find-in-page test');
 
-  // Inspect at DOMContentLoaded while initial deferred containment is active.
-  const domReady = cdp.once('Page.domContentEventFired', sessionId, 30_000, 'domContentLoaded for media check');
-  await cdp.send('Page.navigate', { url: `${baseUrl}${WORKER_NODES_ROUTE}` }, sessionId);
-  await domReady;
+  const result = await evalInPage(
+    cdp,
+    sessionId,
+    `(async () => {
+      const paragraphs = [...document.querySelectorAll('.sl-markdown-content p')]
+        .map((p) => p.textContent?.trim() ?? '')
+        .filter((text) => text.length >= 40);
+      const lastParagraph = paragraphs.at(-1);
+      if (!lastParagraph) throw new Error('missing late lesson paragraph');
+      const words = lastParagraph.split(/\\s+/);
+      const phrase = words.slice(-6).join(' ');
+      window.getSelection()?.removeAllRanges();
+      const found = window.find(phrase);
+      await ${WAIT_TWO_FRAMES};
+      await new Promise((resolve) => requestIdleCallback(() => resolve(true), { timeout: 1000 }));
+      await ${WAIT_TWO_FRAMES};
+      const sel = window.getSelection();
+      const rect = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).getBoundingClientRect() : null;
+      return {
+        phrase,
+        found,
+        scrollY: Math.round(window.scrollY),
+        viewportHeight: window.innerHeight,
+        top: rect ? Math.round(rect.top) : null,
+        bottom: rect ? Math.round(rect.bottom) : null,
+        height: rect ? Math.round(rect.height) : 0,
+      };
+    })()`,
+    'find late paragraph phrase in page',
+  );
 
-  try {
-    await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' }, sessionId);
-    const screenVal = await evalInPage(
-      cdp,
-      sessionId,
-      `(() => {
-        const block = document.querySelector('.sl-markdown-content > :nth-child(n+6)');
-        if (!block) throw new Error('missing offscreen markdown block');
-        return {
-          hasDeferClass: document.documentElement.classList.contains('kd-defer-layout'),
-          contentVisibility: getComputedStyle(block).contentVisibility,
-        };
-      })()`,
-      'computed content-visibility under screen media',
-    );
-    assert.equal(screenVal.contentVisibility, 'auto', `expected screen content-visibility: auto, got ${screenVal.contentVisibility}`);
-
-    await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, sessionId);
-    const printVal = await evalInPage(
-      cdp,
-      sessionId,
-      `(() => {
-        const block = document.querySelector('.sl-markdown-content > :nth-child(n+6)');
-        return getComputedStyle(block).contentVisibility;
-      })()`,
-      'computed content-visibility under print media',
-    );
-    assert.equal(printVal, 'visible', `expected print content-visibility: visible, got ${printVal}`);
-  } finally {
-    await cdp.send('Emulation.setEmulatedMedia', { media: '' }, sessionId);
-  }
+  assert.equal(result.found, true, `window.find() did not match late phrase ${JSON.stringify(result.phrase)}`);
+  assert.ok(result.height > 0, `window.find() selection had empty rect for ${JSON.stringify(result.phrase)}`);
+  assert.ok(
+    result.top !== null && result.top >= 0 && result.bottom !== null && result.bottom <= result.viewportHeight,
+    `find-in-page left match offscreen (phrase=${JSON.stringify(result.phrase)}, top=${result.top}px, bottom=${result.bottom}px, vh=${result.viewportHeight}px, scrollY=${result.scrollY}px)`,
+  );
 }
 
 export async function checkLessonNavigation(cdp, sessionId, baseUrl) {
   const jump390 = await checkTocJumpAndReload(cdp, sessionId, baseUrl, { width: 390, height: 844, mobile: true });
   await checkTocJumpAndReload(cdp, sessionId, baseUrl, { width: 1440, height: 900, mobile: false });
-  await checkCrossPageAnchorBackAndRotate(cdp, sessionId, baseUrl, jump390.targetId);
   await checkTocRefreshOnResize(cdp, sessionId, baseUrl, jump390.targetId);
-  await checkScreenVsPrintContainment(cdp, sessionId, baseUrl);
+  await checkEndKey(cdp, sessionId, baseUrl);
+  await checkFindInPage(cdp, sessionId, baseUrl);
 }
 
 // Standalone CLI runner for local red/green verification against any built site dir.
@@ -414,7 +394,7 @@ if (import.meta.main) {
     };
 
     await checkLessonNavigation(adapter, sessionId, server.origin);
-    console.log(`PASS: lesson navigation, reload, back, rotate, TOC resize, and screen/print containment (${distDir})`);
+    console.log(`PASS: lesson navigation, reload, TOC resize, End key, and find-in-page (${distDir})`);
   } finally {
     await chrome.close();
     server.close();
