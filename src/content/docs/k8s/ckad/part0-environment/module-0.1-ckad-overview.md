@@ -71,28 +71,6 @@ One habit pays off immediately: organize your study notes by **developer task** 
 
 The [official CNCF CKAD curriculum](https://github.com/cncf/curriculum/blob/main/ckad/README.md) ([PDF](https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf)) divides the exam into five weighted domains. Use those weights to budget your study hours so familiar topics do not crowd out the largest section.
 
-```text
-┌──────────────────────────────────────────────────────────────────┐
-│                    CKAD Exam Breakdown                           │
-├──────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Application Environment, Configuration & Security   25%  │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                  │
-│  ┌────────────────────────────┐ ┌───────────────────────────┐   │
-│  │ Application Design & Build │ │ Application Deployment    │   │
-│  │            20%             │ │           20%             │   │
-│  └────────────────────────────┘ └───────────────────────────┘   │
-│                                                                  │
-│  ┌────────────────────────────┐ ┌───────────────────────────┐   │
-│  │ Services & Networking      │ │ Observability/Maintenance │   │
-│  │            20%             │ │           15%             │   │
-│  └────────────────────────────┘ └───────────────────────────┘   │
-│                                                                  │
-└──────────────────────────────────────────────────────────────────┘
-```
-
 | Domain | Weight | Official Competencies | Evidence You Are Ready |
 |--------|--------|-----------------------|------------------------|
 | **Application Environment, Configuration and Security** | 25% | CRDs/Operators, authentication/authorization/admission control, requests/limits/quotas, ConfigMaps, Secrets, ServiceAccounts, SecurityContexts and capabilities | You can inject configuration, assign least-privilege identity and security settings, constrain resources, and discover custom resources without cluster-admin assumptions. |
@@ -131,7 +109,7 @@ In Firefox inside the exam desktop, use only the [allowed CKAD resources](https:
 
 The CKAD exam currently runs Kubernetes v{{exam-version ckad}}, as published on the [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/). Recheck the FAQ before your exam date.
 
-For local practice, install a [kind container provider](https://kind.sigs.k8s.io/docs/user/quick-start/) such as Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and a `kubectl` client matching Kubernetes v1.37. <!-- exam-version-literal: example 1.37 --> The [Hands-On Exercise Setup](#setup) below creates a single-node `kubedojo-ckad01` cluster pinned to the kind v0.33.0 Kubernetes v1.37 node image and points `KUBECONFIG` at its own file so your default `~/.kube/config` is never modified. <!-- exam-version-literal: example 1.37 -->
+For local practice, install a [kind container provider](https://kind.sigs.k8s.io/docs/user/quick-start/) such as Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and a `kubectl` client matching Kubernetes v1.37. <!-- exam-version-literal: example 1.37 --> The [Hands-On Exercise Setup](#setup) below creates a single-node `kubedojo-ckad01` cluster pinned to the kind v0.33.0 Kubernetes v1.37 node image, points `KUBECONFIG` at its own file so your default `~/.kube/config` is never modified, and keeps exercise manifests inside `$HOME/kubedojo-ckad01`. <!-- exam-version-literal: example 1.37 -->
 
 ### Developer command habits
 
@@ -139,15 +117,15 @@ Speed on CKAD comes from matching the creation method to the shape of the task, 
 
 - **Imperative creation** fits simple Pods, Deployments, Services, Jobs, CronJobs, ConfigMaps, and Secrets when every required field is a standard flag.
 - **Dry-run generation (`--dry-run=client -o yaml`)** fits tasks that add probes, volumes, environment references, SecurityContexts, or extra containers. Generate the valid skeleton, inspect it, edit only the fields the prompt adds, and apply.
-- **Direct YAML** is only for resources that `kubectl create` does not scaffold cleanly, such as NetworkPolicies or custom resources.
+- **Direct YAML** fits resources that `kubectl create` does not scaffold cleanly (such as NetworkPolicies or custom resources), or any manifest that is simpler to write directly than to edit from a skeleton.
 
-Predict what a generated manifest contains before you open it. `kubectl run app --image=nginx:1.30 --dry-run=client -o yaml` gives you `apiVersion`, `kind`, `metadata`, and one container—nothing else. It will not add probes, volumes, labels beyond `run=app`, or security settings unless you write them.
+Predict what a generated manifest contains before you open it. `kubectl run app --image=nginx:1.30 --dry-run=client -o yaml` gives you a Pod skeleton with the `run=app` label, one container, `dnsPolicy: ClusterFirst`, and `restartPolicy: Always`—no probes, volumes, or security settings.
 
 Four Kubernetes building blocks show up repeatedly across CKAD tasks:
 
 1. **Match workload kind to lifecycle.** Use a [Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) for long-running replicated services, a [Job](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/) for work that runs to completion, and a [CronJob](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) for recurring finite work. When creating a Job or CronJob imperatively, place `--` between `kubectl` flags and the container command.
 2. **Choose the right multi-container pattern.** Use an [init container](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/) for setup that must finish before the main container starts (downloading config, waiting for a dependency, rendering files into a shared volume). Use a native [sidecar container](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)—an entry in `initContainers` with `restartPolicy: Always`, stable since Kubernetes 1.33—for helper processes such as log shippers or local proxies that must start before the main container, run beside it, and shut down after it. <!-- exam-version-literal: historical 1.33 -->
-3. **Connect each probe type to its failure mode.** In Kubernetes [probe configuration](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/), a **startupProbe** protects a slow-starting process so liveness checks do not restart it during boot; a **readinessProbe** removes the Pod from Service endpoints while it cannot serve traffic; a **livenessProbe** restarts a container whose process has wedged. Memorize one minimal HTTP probe block:
+3. **Connect each probe type to its failure mode.** In Kubernetes [probe configuration](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/), a **startupProbe** protects a slow-starting process so liveness checks do not restart it during boot; a **readinessProbe** excludes the Pod from Service traffic while it cannot serve requests (its EndpointSlice address can stay listed with `conditions.ready: false`); a **livenessProbe** restarts a container whose process has wedged. Memorize one minimal HTTP probe block:
 
 ```yaml
 readinessProbe:
@@ -158,7 +136,7 @@ readinessProbe:
   periodSeconds: 10
 ```
 
-4. **Verify the full Service traffic path.** A [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) object existing does not prove traffic reaches your app. Compare `spec.selector` with Pod labels in the same namespace, inspect the Service's [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) (`kubectl get endpointslices -l kubernetes.io/service-name=<name> -o yaml`), and test from an in-cluster Pod (for example, `kubectl run test --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- http://<service>` in an interactive terminal). Watch for a subtle trap in Kubernetes v1.37: when a Service specifies a [numeric `targetPort`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L404-L405), the EndpointSlice controller records that number without probing whether the container listens there, and it [computes `conditions.ready` from Pod readiness](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L48) separately. <!-- exam-version-literal: example 1.37 --> A wrong numeric `targetPort` therefore leaves endpoints `Ready: true` while connections fail with `Connection refused`.
+4. **Verify the full Service traffic path.** A [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) object existing does not prove traffic reaches your app. Compare `spec.selector` with Pod labels in the same namespace, inspect the Service's [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) (`kubectl get endpointslices -l kubernetes.io/service-name=<name> -o yaml`), and test from an in-cluster Pod (for example, `kubectl run test --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- http://<service>` in an interactive terminal).
 
 ## Three-Pass Exam Strategy
 
@@ -169,7 +147,7 @@ CKAD is a time-allocation test as much as a Kubernetes test. Every task carries 
 │                    CKAD Three-Pass Method                       │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
-│  Pass 1: Quick Wins (40-50 min)                                │
+│  Pass 1: Quick Wins (~45 min)                                  │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ • Create Pod, Deployment, Service (imperative)          │   │
 │  │ • Add labels or annotations                             │   │
@@ -177,7 +155,7 @@ CKAD is a time-allocation test as much as a Kubernetes test. Every task carries 
 │  │ • Simple ConfigMap or Secret creation                   │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
-│  Pass 2: Medium Tasks (40-50 min)                              │
+│  Pass 2: Medium Tasks (~45 min)                                │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ • Add probes to Pods or Deployments                     │   │
 │  │ • Create multi-container Pods                           │   │
@@ -185,7 +163,7 @@ CKAD is a time-allocation test as much as a Kubernetes test. Every task carries 
 │  │ • NetworkPolicies                                       │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
-│  Pass 3: Complex Tasks (20-30 min)                             │
+│  Pass 3: Complex Tasks (remaining ~30 min)                     │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ • Debugging failing applications                        │   │
 │  │ • Complex multi-container patterns                      │   │
@@ -196,9 +174,7 @@ CKAD is a time-allocation test as much as a Kubernetes test. Every task carries 
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-- **Pass 1** harvests low-risk points and warms you up on the exam desktop (copy-paste, SSH workflow, documentation search) while the tasks are straightforward.
-- **Pass 2** handles familiar tasks that require YAML editing and exact field names (probes, Jobs, CronJobs, init/sidecar containers, NetworkPolicies).
-- **Pass 3** reserves remaining time for ambiguous debugging, multi-object troubleshooting, or unfamiliar chart/overlay tasks. Flagging a slow task in Pass 1 is not giving up; it is preventing one hard question from costing three easy ones.
+Flagging a slow task in Pass 1 is not giving up; it keeps one hard question from costing three easy ones.
 
 > **Stop and think**: Classify these five tasks before continuing: creating a NetworkPolicy, running an `nginx` Pod, adding an init container with a shared volume, exposing a Deployment, and diagnosing why a multi-container Pod fails readiness. Which belong in Pass 1, Pass 2, and Pass 3?
 
@@ -221,7 +197,7 @@ Treat every task as a short checklist of claims you must prove against live clus
 | Stopping after `kubectl apply` succeeds | A valid API response does not prove Pods are Ready, ConfigMaps are consumed, or traffic flows | Always follow creation with live state checks (`get`, `describe`, `logs`, EndpointSlices, or an in-cluster request). |
 | Confusing probe responsibilities | Setting a long liveness delay looks easier than separating startup, readiness, and liveness | Use `startupProbe` for slow boot, `readinessProbe` to gate traffic, and `livenessProbe` only to restart wedged containers. |
 | Using a Deployment for finite or scheduled work | Deployments are the most familiar workload kind | Reach for a `Job` for one-off work and a `CronJob` for scheduled work, keeping the command after `--`. |
-| Treating a Service as working because it exists | A Service with a mismatched selector has no endpoints, and a wrong numeric `targetPort` still shows ready endpoints | Inspect `spec.selector`, Pod labels, EndpointSlices (`ports` and `conditions.ready`), and test from an in-cluster Pod. |
+| Treating a Service as working because it exists | A Service with a mismatched selector has no endpoints, and a wrong numeric `targetPort` can still show `conditions.ready: true` when the Pod is ready | Inspect `spec.selector`, Pod labels, EndpointSlices (`ports` and `conditions.ready`), and test from an in-cluster Pod. |
 | Practicing objects in isolation | Standalone notes hide how labels, selectors, ConfigMaps, probes, and DNS interact | Run mixed scenarios that link at least two objects together and verify the connection between them. |
 
 ## Quiz
@@ -247,13 +223,13 @@ First compare the Service `spec.selector` with Pod labels in the same namespace 
 <details>
 <summary>Question 4: A task asks for a cleanup command to run every hour and print the current date. Why is a Deployment the wrong choice?</summary>
 
-A Deployment maintains long-running replicated Pods, whereas the requirement describes scheduled finite work. Use a `CronJob`, which creates a `Job` on each schedule tick and runs each container to completion. Choosing the right workload primitive for the lifecycle is directly tested in Application Design and Build.
+A Deployment maintains long-running replicated Pods, whereas the requirement describes scheduled finite work. Use a `CronJob`, which schedules finite `Job` objects on the requested interval (approximately once per schedule tick, so Jobs should be idempotent). Choosing the right workload primitive for the lifecycle is directly tested in Application Design and Build.
 </details>
 
 <details>
 <summary>Question 5: You apply a manifest and receive <code>pod/api created</code>, yet <code>kubectl get pods -n billing</code> shows nothing. What caused this, and how do you prevent it?</summary>
 
-The Pod was created in whichever namespace the current context pointed to (often `default`) instead of `billing`. A successful `kubectl apply` only proves the API server accepted the object somewhere. Prevent this by checking your host, context, and namespace before creating resources—either passing `-n billing` explicitly or setting the context namespace deliberately—and verifying in `billing` immediately afterward.
+The Pod landed in another namespace—either the current context's namespace (often `default`) or a `metadata.namespace` set inside the manifest. A successful `kubectl apply` only proves the API server accepted the object somewhere. Prevent this by checking your host, context, current namespace, and any `metadata.namespace` field before applying, then verifying in `billing` immediately afterward.
 </details>
 
 <details>
@@ -277,13 +253,14 @@ Practice the full CKAD baseline loop—context isolation, imperative creation, `
 > **Warning:** Always export the dedicated `KUBECONFIG` path below before creating or touching resources so this terminal talks only to the disposable practice cluster and never modifies your default `~/.kube/config` or any real cluster. Never put real credentials in practice Secrets.
 
 ```bash
-kind get clusters
-export KUBECONFIG="$HOME/kubedojo-ckad01.yaml"   # this terminal talks only to the practice cluster
+kind get clusters            # kubedojo-ckad01 must not be in the list, otherwise run Cleanup first
+export KUBECONFIG="$HOME/kubedojo-ckad01.yaml"    # this terminal talks only to the practice cluster
+mkdir -p "$HOME/kubedojo-ckad01" && cd "$HOME/kubedojo-ckad01"
 kind create cluster --name kubedojo-ckad01 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
 ```
 
-If `kind get clusters` already lists `kubedojo-ckad01`, run [Cleanup](#cleanup) first. In another terminal, run the `export` line first.
+In another terminal, run the `export` line first.
 
 ### Task 1: Isolate a Namespace and Deploy a Baseline App
 
@@ -312,24 +289,24 @@ kubectl rollout status deployment/orders --timeout=120s
 
 </details>
 
-**Check:** Confirm the active context and namespace, list the four created objects, and inspect `orders`'s EndpointSlice:
+**Check:** Confirm the active context and namespace, list the workload and EndpointSlice, and inspect `MODE` plus the training Secret's `API_KEY` key:
 
 ```bash
 kubectl config view --minify --output 'jsonpath={.current-context}/{.contexts[0].context.namespace}{"\n"}'
-kubectl get deploy,svc,cm,secret
-kubectl get endpointslices -l kubernetes.io/service-name=orders
+kubectl get deploy,svc,endpointslices
+kubectl get cm orders-config -o jsonpath='MODE={.data.MODE}{"\n"}' && kubectl get secret orders-secret -o jsonpath='API_KEY={.data.API_KEY}{"\n"}'
 ```
 
-Expected output: the first command prints `kind-kubedojo-ckad01/ckad-lab`; `get` lists `deployment.apps/orders` (`2/2`), `service/orders`, `configmap/orders-config`, and `secret/orders-secret`; `get endpointslices` shows an `IPv4` slice on port `80` with two `10.244.x.y` Pod IPs. A wrong result prints a blank namespace (resources landed in `default`), shows `0/2` ready replicas, or shows `<unset>` under `ENDPOINTS`.
+Expected output: the first command prints `kind-kubedojo-ckad01/ckad-lab`; `get` lists `deployment.apps/orders` (`2/2`), `service/orders`, and an `IPv4` EndpointSlice on port `80` with two `10.244.x.y` Pod IPs; the targeted checks print `MODE=practice` and `API_KEY=ZGVtby1rZXktMDE=` (the base64-encoded training placeholder `demo-key-01`). A wrong result prints a blank namespace (resources landed in `default`), shows `0/2` ready replicas or `<unset>` under `ENDPOINTS`, or prints a missing or mismatched `MODE` or `API_KEY`.
 
 ### Task 2: Generate a Pod With `--dry-run=client` and Add Probes
 
-**Goal:** Scaffold `probed-app.yaml` with `kubectl run --dry-run=client -o yaml`, inspect the generated manifest, then add HTTP `startupProbe`, `readinessProbe`, and `livenessProbe` checks on path `/` port `80` for an `nginx:1.30` Pod named `probed-app` and apply it.
+**Goal:** Scaffold `probed-app.yaml` in `$HOME/kubedojo-ckad01` with `kubectl run --dry-run=client -o yaml`, inspect the generated manifest, then add HTTP `startupProbe`, `readinessProbe`, and `livenessProbe` checks on path `/` port `80` under its existing `probed-app` container and apply it.
 
 <details>
 <summary>Hint</summary>
 
-Run `kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app.yaml`, read the top lines, add all three probe blocks under `spec.containers[0]`, apply, and wait with `kubectl wait --for=condition=Ready`.
+Run `kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app.yaml`, read it, insert the three probe blocks under `spec.containers[0]` (`name: probed-app`) in your editor or with `kubectl patch --local`, apply, and wait with `kubectl wait --for=condition=Ready`.
 
 </details>
 
@@ -338,18 +315,11 @@ Run `kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yam
 
 ```bash
 kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app.yaml
-head -n 12 probed-app.yaml
-cat <<'EOF' > probed-app.yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: probed-app
+cat probed-app.yaml
+kubectl patch --local -f probed-app.yaml -o yaml --patch '
 spec:
   containers:
-  - name: app
-    image: nginx:1.30
-    ports:
-    - containerPort: 80
+  - name: probed-app
     startupProbe:
       httpGet: { path: /, port: 80 }
       failureThreshold: 12
@@ -360,8 +330,8 @@ spec:
     livenessProbe:
       httpGet: { path: /, port: 80 }
       periodSeconds: 10
-EOF
-kubectl apply -f probed-app.yaml
+' > probed-app-probes.yaml
+kubectl apply -f probed-app-probes.yaml
 kubectl wait --for=condition=Ready pod/probed-app --timeout=120s
 ```
 
@@ -398,15 +368,15 @@ kubectl wait --for=condition=Complete job/backup --timeout=120s
 
 </details>
 
-**Check:** Verify Job completion, inspect its log output, and confirm the CronJob schedule:
+**Check:** Verify Job completion, inspect its log output, and confirm the CronJob schedule and template:
 
 ```bash
 kubectl get job backup
 kubectl logs job/backup
-kubectl get cronjob hourly-check
+kubectl get cronjob hourly-check -o yaml
 ```
 
-Expected output: `backup` shows `Complete` (`1/1`), `kubectl logs job/backup` prints `backup-complete`, and `hourly-check` shows schedule `0 * * * *` with `SUSPEND: False`. A wrong result leaves `backup` at `0/1` or `Failed`, or prints an unexpected command error because `--` was placed incorrectly.
+Expected output: `backup` shows `Complete` (`1/1`), `kubectl logs job/backup` prints `backup-complete`, and the CronJob YAML shows `schedule: 0 * * * *`, `suspend: false`, `image: busybox:1.36`, and `command: [date]` (or `- date`). A wrong result leaves `backup` at `0/1` or `Failed`, or shows a wrong image, schedule, or command in the CronJob template.
 
 ### Task 4: Build a Multi-Container Pod With an Init Container
 
@@ -460,7 +430,7 @@ kubectl exec multi-app -c web -- cat /usr/share/nginx/html/index.html
 kubectl get pod multi-app
 ```
 
-Expected output: `prep-page` logs print `init-done`, `web` prints `Prepared by init`, and `multi-app` is `1/1 Running`. A wrong result stalls at `Init:0/1` or `Init:Error` (the init command failed, blocking `web` from starting) or reports `No such file or directory` because the two containers mounted different volumes.
+Expected output: `prep-page` logs print `init-done`, `web` prints `Prepared by init`, and `multi-app` is `1/1 Running`. A wrong result stalls in `Init:0/1` or shows `Init:Error` (inspect `kubectl describe pod multi-app` and `kubectl logs multi-app -c prep-page` to find why initialization failed) or reports `No such file or directory` because the two containers mounted different volumes.
 
 ### Task 5: Diagnose a Wrong Service Target Port From Inside the Cluster
 
@@ -486,14 +456,14 @@ kubectl patch service orders --type=json -p '[{"op":"replace","path":"/spec/port
 
 </details>
 
-**Check:** Inspect `orders`'s EndpointSlice and try fetching `http://orders` from `client` (expect `wget` to fail):
+**Check:** Inspect `orders`'s EndpointSlice YAML (`conditions.ready` and `ports[].port`) and try fetching `http://orders` from `client` (expect `wget` to fail):
 
 ```bash
-kubectl get endpointslices -l kubernetes.io/service-name=orders
+kubectl get endpointslices -l kubernetes.io/service-name=orders -o yaml
 kubectl exec client -- wget -qO- -T 2 http://orders
 ```
 
-Expected output: `get endpointslices` still lists two Pod IPs—now on port `8080`—while `wget` fails with `Connection refused` because nginx listens on port `80`. A wrong result returns HTML (the patch did not take effect) or shows `<unset>` endpoints (selectors broke instead of `targetPort`).
+Expected output: the EndpointSlice YAML lists two Pod addresses with `conditions.ready: true` and `port: 8080`, while `wget` fails with `Connection refused`. The [EndpointSlice controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L404-L405) records a numeric `targetPort` without checking whether a container listens there and [computes `conditions.ready` from Pod readiness](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L48) separately, so healthy nginx Pods stay ready even though nothing listens on `8080`. EndpointSlice and proxy updates are asynchronous—if you still see port `80` or HTML right after the patch, retry after a few seconds; persistent HTML means the patch did not take effect, and empty endpoints mean selectors broke.
 
 #### Step B: Repair `targetPort` and verify recovery
 
@@ -513,7 +483,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=orders
 kubectl exec client -- wget -qO- -T 2 http://orders
 ```
 
-Expected output: `get endpointslices` shows port `80` with two Pod IPs and `wget` prints the nginx HTML page containing `<title>Welcome to nginx!</title>`. A wrong result still shows port `8080` or `Connection refused`.
+Expected output: `get endpointslices` shows port `80` with two Pod IPs and `wget` prints the nginx HTML page containing `<title>Welcome to nginx!</title>`. If port `8080` or `Connection refused` persists after waiting a few seconds for EndpointSlice and proxy updates, re-check the patch.
 
 ### Challenge: Deliver a Configured, Probed App in a Separate Namespace
 
@@ -558,23 +528,23 @@ kubectl rollout status deployment/checkout-api -n checkout --timeout=120s
 
 </details>
 
-**Check:** Prove `checkout-api` received `APP_ENV`, verify its EndpointSlice in `checkout`, and reach it across namespaces from `client`:
+**Check:** Inspect the Deployment template for `checkout-cfg` and the readiness probe, prove `checkout-api` received `APP_ENV`, and reach it across namespaces from `client`:
 
 ```bash
+kubectl describe deployment checkout-api -n checkout
 kubectl exec -n checkout deploy/checkout-api -- printenv APP_ENV
-kubectl get endpointslices -n checkout -l kubernetes.io/service-name=checkout-api
 kubectl exec client -- wget -qO- -T 2 http://checkout-api.checkout.svc.cluster.local
 ```
 
-Expected output: `printenv APP_ENV` prints `staging`; `get endpointslices` shows an `IPv4` slice on port `80` with two Pod IPs; `wget` prints the nginx page containing `<title>Welcome to nginx!</title>`. A wrong result prints nothing for `APP_ENV` (ConfigMap not wired into `envFrom`), fails with `bad address` (using the short name `http://checkout-api` from another namespace instead of the FQDN), or creates the resources in `ckad-lab` because `-n checkout` was omitted.
+Expected output: `describe deployment` shows `2 available` replicas, `Environment Variables from:` referencing `checkout-cfg` (`ConfigMap`), and `Readiness: http-get http://:80/`; `printenv APP_ENV` prints `staging`; `wget` prints the nginx page containing `<title>Welcome to nginx!</title>`. A wrong result omits `checkout-cfg` or the readiness probe in `describe`, prints nothing for `APP_ENV`, fails with `bad address` (using the short name `http://checkout-api` from another namespace instead of the FQDN), or creates the resources in `ckad-lab` because `-n checkout` was omitted.
 
 ### Cleanup
 
-Delete the disposable practice cluster, its dedicated kubeconfig, and the local manifest files:
+Delete the disposable practice cluster, its exercise directory, and its dedicated kubeconfig:
 
 ```bash
 kind delete cluster --name kubedojo-ckad01
-rm -f "$HOME/kubedojo-ckad01.yaml" probed-app.yaml multi-app.yaml
+cd "$HOME" && rm -rf "$HOME/kubedojo-ckad01" "$HOME/kubedojo-ckad01.yaml"
 ```
 
 ## Sources
