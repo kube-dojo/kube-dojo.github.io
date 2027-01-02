@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "b645bd6506fea230d7ddd325a77f9ad30e15f84e735897d4bdd78471c17cae84",
+  "page_sha256": "13bf87fe67f2250992ad3f4cbf4f68d2c1f54b1e53f88f7cae42cfa418de7c1b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -207,7 +207,7 @@
       "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
       "line": 1273,
       "lang": "bash",
-      "sha256": "29aaaa51c47745f417812d7a558d83cff66568f03382eb091d0f238a7b2aad41",
+      "sha256": "141c6efeec5dc712162f395bcec691e4195a9921c98f05d9ed5337591143f531",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -226,7 +226,7 @@
     {
       "n": 13,
       "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
-      "line": 1404,
+      "line": 1405,
       "lang": "bash",
       "sha256": "17ad264a655497f334cc804e8447b4e2bdf163b816047adf14c866f702f73e3f",
       "statements": 1,
@@ -241,7 +241,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 1435,
+      "line": 1436,
       "lang": "bash",
       "sha256": "c4a5359d1c5028b577535aad0ff4918eb1df6550b2210492e4266fb4263439fe",
       "statements": 2,

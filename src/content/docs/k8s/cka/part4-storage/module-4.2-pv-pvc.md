@@ -98,7 +98,7 @@ Keep the four objects in order when reading a storage setup: a `StorageClass` de
 <details>
 <summary>Reveal the prediction</summary>
 
-With the default `kube-scheduler`, the `VolumeBinding` scheduler plugin looks up `reports` inside the Pod's own namespace (`backend`) during `PreFilter` and rejects scheduling with `persistentvolumeclaim "reports" not found` ([`volume_binding.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/volume_binding.go#L304-L359)). The Pod stays `Pending` before a kubelet ever tries to mount it. (Only if a Pod bypasses the scheduler by setting `spec.nodeName` directly does the kubelet encounter the missing PVC during volume setup.) A Pod cannot reference a PV directly; its PVC must live in the same namespace as the Pod ([Claims As Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#claims-as-volumes)).
+With the default `kube-scheduler`, the `VolumeBinding` scheduler plugin looks up `reports` inside the Pod's own namespace (`backend`) during `PreFilter` and rejects scheduling with `persistentvolumeclaim "reports" not found` ([`volume_binding.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/volume_binding.go#L304-L359)). The Pod stays `Pending` before a kubelet ever tries to mount it. (If a Pod bypasses `kube-scheduler` by setting `spec.nodeName` directly, or uses a custom scheduler without `VolumeBinding`, the kubelet encounters the missing PVC during volume setup instead.) A Pod cannot reference a PV directly; its PVC must live in the same namespace as the Pod ([Claims As Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#claims-as-volumes)).
 
 </details>
 
@@ -402,7 +402,7 @@ On `kind` v0.33.0 with Kubernetes 1.37, the preinstalled default StorageClass is
 
 - Filesystem resizing is supported for **XFS, Ext3, and Ext4**, and finishes only while a Pod uses the PVC in ReadWrite mode (either on Pod startup or online while the Pod is running, [Resizing a volume containing a file system](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#resizing-a-volume-containing-a-file-system)).
 - **Do not edit the PV's `spec.capacity.storage` directly** before resizing the PVC: if both sizes already match, Kubernetes assumes the backing storage was resized externally and skips resizing the volume.
-- **No shrinking:** Kubernetes does not allow reducing a PVC below its current `.status.capacity`. However, if an expansion fails (for example, requesting more space than the backend allows), Kubernetes {{exam-version cka}} supports [recovering from failed expansion](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes) (`RecoverVolumeExpansionFailure`, stable since v1.34) by editing `.spec.resources.requests.storage` down to a smaller value that is still greater than `.status.capacity`. <!-- exam-version-literal: historical 1.34 -->
+- **No shrinking:** Kubernetes does not support reducing a PVC below its current `.status.capacity`. However, if an expansion fails (for example, requesting more space than the backend allows), Kubernetes {{exam-version cka}} supports [recovering from failed expansion](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes) (stable since v1.34) by editing `.spec.resources.requests.storage` down to a smaller value that is still greater than `.status.capacity`. <!-- exam-version-literal: historical 1.34 -->
 
 ### Snapshots, cloning, and volume populators
 
@@ -517,14 +517,14 @@ flowchart TD
     C -->|Delete| E[Backing storage and PV deleted<br>after finalizers complete.]
 ```
 
-### Protection finalizers and Kubernetes {{exam-version cka}} `Unused` PVC tracking
+### Protection finalizers and `Unused` PVC tracking
 
-Kubernetes guards active storage with three mechanisms:
+Kubernetes {{exam-version cka}} guards active storage with three mechanisms:
 
 1. **[Storage Object in Use Protection](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#storage-object-in-use-protection):**
    - Finalizer `kubernetes.io/pvc-protection` postpones removing a deleted PVC (leaving it `Terminating`) while any scheduled Pod references it ([`podUsesPVCForDeletion`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/pvcprotection/pvc_protection_controller.go#L457-L471)).
    - Finalizer `kubernetes.io/pv-protection` postpones removing a deleted PV while it is still `Bound` to a PVC.
-2. **[PersistentVolume deletion protection finalizers](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolume-deletion-protection-finalizer)** (stable since v1.33): `external-provisioner.volume.kubernetes.io/finalizer` (for CSI volumes) and `kubernetes.io/pv-controller` (for dynamically provisioned in-tree volumes) ensure a PV with reclaim policy `Delete` is removed only after backend storage cleanup finishes, regardless of whether the PV or PVC is deleted first. <!-- exam-version-literal: historical 1.33 -->
+2. **[PersistentVolume deletion protection finalizers](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolume-deletion-protection-finalizer)** (stable since v1.33): `external-provisioner.volume.kubernetes.io/finalizer` (for CSI volumes) and `kubernetes.io/pv-controller` (for dynamically provisioned in-tree volumes; skipped for statically provisioned in-tree volumes) ensure a PV with reclaim policy `Delete` is removed only after backend storage cleanup finishes, regardless of whether the PV or PVC is deleted first. <!-- exam-version-literal: historical 1.33 -->
 3. **[`Unused` PVC tracking](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#unused-pvc-tracking)** (beta and **enabled by default** in Kubernetes v1.37): the PVC protection controller sets an `Unused` condition on each PVC — `status: "True"` (`reason: NoPodsUsingPVC`) when no non-terminal Pod references it, and `status: "False"` (`reason: PodUsingPVC`) when at least one non-terminal Pod (including a `Pending` Pod, excluding `Succeeded` and `Failed` Pods) references it. Administrators can query `lastTransitionTime` to find long-unused PVCs safely. <!-- exam-version-literal: historical 1.37 -->
 
 Lesson advice. Do not strip finalizers from a `Terminating` PV or PVC just to make it disappear; find the Pod or storage controller that is still holding the finalizer first, or you can orphan backend disks or corrupt live writes.
@@ -589,8 +589,8 @@ Lesson advice. Answer four questions before writing storage YAML: should Kuberne
 ## Did You Know?
 
 - **Fact 1:** In-tree `awsElasticBlockStore` and `azureDisk` volume plugins were deprecated in Kubernetes v1.19 and removed in v1.27 (`gcePersistentDisk` was removed in v1.28; `portworxVolume` in v1.36); Kubernetes redirects their operations to CSI drivers ([Types of Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#types-of-persistent-volumes)). <!-- exam-version-literal: historical 1.19 1.27 1.28 1.36 -->
-- **Fact 2:** Online/in-use PVC expansion has been stable since Kubernetes v1.24 for supported CSI drivers and XFS/Ext3/Ext4 filesystems, and recovering from a failed expansion by lowering the request above `.status.capacity` reached stable in v1.34 (`RecoverVolumeExpansionFailure`); shrinking below `.status.capacity` remains unsupported ([Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)). <!-- exam-version-literal: historical 1.24 1.34 -->
-- **Fact 3:** PersistentVolume deletion-protection finalizers reached stable status in Kubernetes v1.33, ensuring `Delete` reclaim PVs are removed only after backend storage deletion completes ([PV deletion protection finalizer](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolume-deletion-protection-finalizer)). <!-- exam-version-literal: historical 1.33 -->
+- **Fact 2:** Online/in-use PVC expansion has been stable since Kubernetes v1.24 for supported CSI drivers and XFS/Ext3/Ext4 filesystems, and recovering from a failed expansion by lowering the request above `.status.capacity` reached stable in v1.34; shrinking below `.status.capacity` remains unsupported ([Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)). <!-- exam-version-literal: historical 1.24 1.34 -->
+- **Fact 3:** PersistentVolume deletion-protection finalizers reached stable status in Kubernetes v1.33, ensuring `Delete` reclaim PVs (CSI volumes and dynamically provisioned in-tree volumes) are removed only after backend storage deletion completes ([PV deletion protection finalizer](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolume-deletion-protection-finalizer)). <!-- exam-version-literal: historical 1.33 -->
 - **Fact 4:** In Kubernetes v1.37, `Unused` PVC tracking is Beta and enabled by default, automatically recording when no non-terminal Pod references a PVC ([Unused PVC tracking](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#unused-pvc-tracking)). <!-- exam-version-literal: historical 1.37 -->
 
 ## Common Mistakes
@@ -697,7 +697,7 @@ Omitting `storageClassName` (`nil`) lets the `DefaultStorageClass` admission plu
 <details>
 <summary>Question 6: You submit a <code>local</code> PV for <code>/mnt/disks/ssd1</code> without <code>spec.nodeAffinity</code>. When does it fail, how do you target <code>worker-node-1</code>, and why can NFS work without it?</summary>
 
-The API server rejects the create request immediately with `Local volume requires node affinity` (`validation.go`). An NFS export is reachable over the network from multiple nodes, whereas a `local` disk exists on one specific node. Verify that `worker-node-1` carries the hostname label and add `spec.nodeAffinity` before creating the PV:
+The API server rejects the create request during validation with `Local volume requires node affinity` (`validation.go`). An NFS export is reachable over the network from multiple nodes, whereas a `local` disk exists on one specific node. Verify that `worker-node-1` carries the hostname label and add `spec.nodeAffinity` before creating the PV:
 
 ```yaml
 # Snippet under spec of a local PersistentVolume
@@ -725,7 +725,7 @@ Verify whether the StorageClass uses a **CSI driver** that supports snapshots an
 <details>
 <summary>Question 8: An administrator tries to shrink a 500Gi bound PVC to 100Gi to save cost. Why does Kubernetes refuse, and when is reducing <code>spec.resources.requests.storage</code> allowed?</summary>
 
-Kubernetes never allows shrinking a PVC below its current `.status.capacity` because contracting a live filesystem risks data corruption. To reduce size, provision a smaller PVC, migrate and verify the data, and retire the old volume. The only case where lowering `.spec.resources.requests.storage` is allowed in Kubernetes {{exam-version cka}} is recovering from a **failed expansion** (`RecoverVolumeExpansionFailure`), where you may lower the requested size to a smaller value that is still **above** `.status.capacity`.
+Kubernetes does not support shrinking a PVC below its current `.status.capacity` because contracting a live filesystem risks data corruption. To reduce size, provision a smaller PVC, migrate and verify the data, and retire the old volume. The only case where lowering `.spec.resources.requests.storage` is supported in Kubernetes {{exam-version cka}} is recovering from a **failed expansion**, where you may lower the requested size to a smaller value that is still **above** `.status.capacity`.
 
 </details>
 
@@ -733,7 +733,7 @@ Kubernetes never allows shrinking a PVC below its current `.status.capacity` bec
 
 Exercise scenario: create a private two-node `kind` cluster (`control-plane` + `worker`) running Kubernetes 1.37, then prove static PV/PVC binding, multi-node-safe data persistence across Pod replacement, Kubernetes 1.37 `Unused` PVC tracking, Storage Object in Use Protection, `Retain` recovery from `Released`, dynamic provisioning with `WaitForFirstConsumer`, and four CKA exam edge cases (`local` PV validation, cross-namespace scheduling failure, exact access-mode matching, and `volumeName` selector bypass). <!-- exam-version-literal: example 1.37 -->
 
-Every command in this exercise runs against your private cluster via the `pvl` helper and never modifies your existing kubeconfig, other `kind` clusters, or files outside a `mktemp -d` folder under `/tmp`. All workloads use `busybox:1.36`.
+Every cluster command in Tasks 1–6 runs against your private cluster via the `pvl` helper, and Setup and Cleanup use `--kubeconfig "$PVL_DIR/kubeconfig"` so they never modify your existing kubeconfig, other `kind` clusters, or files outside a `mktemp -d` folder under `/tmp`. All workloads use `busybox:1.36`.
 
 ### Setup
 
@@ -1308,24 +1308,6 @@ spec:
           - ${PVL_WORKER:?run the Setup block first}
 ---
 apiVersion: v1
-kind: Pod
-metadata:
-  name: cross-ns-pod
-  namespace: pv-other
-spec:
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ['sleep', '3600']
-    volumeMounts:
-    - name: data
-      mountPath: /data
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: dyn-pvc
----
-apiVersion: v1
 kind: PersistentVolume
 metadata:
   name: mode-pv
@@ -1384,6 +1366,25 @@ spec:
   selector:
     matchLabels:
       tier: gold
+EOF
+pvl -n pv-other apply -f - <<'EOF' &&
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cross-ns-pod
+  namespace: pv-other
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ['sleep', '3600']
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: dyn-pvc
 EOF
 pvl_wait_pv_phase local-pv-drill Available &&
 pvl_wait_pv_phase mode-pv Available &&
