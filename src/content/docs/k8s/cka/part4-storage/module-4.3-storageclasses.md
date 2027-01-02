@@ -575,7 +575,7 @@ elif ! SCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $S
 else
   SCLAB_DIR=$(mktemp -d /tmp/cka-sclab.XXXXXXXX) &&
     SCLAB_CLUSTER=cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf '%s\n' "$SCLAB_DOCKER_ID" > "${SCLAB_DIR:?run the Setup block first}/docker-id" &&
+    test -d "${SCLAB_DIR:?run the Setup block first}" && printf '%s\n' "$SCLAB_DOCKER_ID" > "$SCLAB_DIR/docker-id" &&
     printf 'SCLAB_DIR=%s\nSCLAB_CLUSTER=%s\nSCLAB_DOCKER_ID=%s\n' "$SCLAB_DIR" "$SCLAB_CLUSTER" "$SCLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SCLAB_CLUSTER:?run the Setup block first}" \
       --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --wait 120s \

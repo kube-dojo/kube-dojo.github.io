@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
-  "page_sha256": "52b35c1651c5b5fa9b736be20ea41f350ef455794073b001b517521bdf077c90",
+  "page_sha256": "401bca2f2d73e7e743d86158c5143ea9302f695ee85cac88a74d80de0cd01cce",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 535,
       "lang": "bash",
-      "sha256": "bb1f30244acc40db025776a5c23852762c35159ce1eaee4f1f4a6f06cd9bfde9",
+      "sha256": "a659015c8d908e8a77a406a6c3b337d908f8f03b3fa1a8db5b14458c6d4947be",
       "statements": 5,
       "run": "required",
       "preconditions": [
