@@ -256,12 +256,6 @@ files:
     - {literal: "1.35", context: "nd examples assume Kubernetes 1.35 or newer behavior where relev", kind: claim}
     - {literal: "1.35", context: "op-level page. For Kubernetes 1.35 and newer, pay particular att", kind: claim}
 
-  "src/content/docs/k8s/cks/part1-cluster-setup/module-1.1-network-policies.md":
-    - {literal: "v1.35", context: "microservices in a Kubernetes v1.35+ cluster.", kind: claim}
-    - {literal: "v1.35", context: "In a Kubernetes v1.35+ cluster, the native NetworkP", kind: claim}
-    - {literal: "v1.35", context: "In Kubernetes v1.35+, namespaces have the stable", kind: claim}
-    - {literal: "v1.35", context: "es are additive in Kubernetes v1.35+. Native NetworkPolicy still", kind: claim}
-
   "src/content/docs/k8s/cks/part1-cluster-setup/module-1.2-cis-benchmarks.md":
     - {literal: "v1.35", context: "rity Tools), basic Kubernetes v1.35 administration", kind: claim}
     - {literal: "v1.35", context: "Audit a modern Kubernetes v1.35 cluster against industry-stan", kind: claim}
