@@ -1,0 +1,259 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
+  "page_sha256": "b645bd6506fea230d7ddd325a77f9ad30e15f84e735897d4bdd78471c17cae84",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 745,
+      "lang": "bash",
+      "sha256": "d43b3d9d74f2002d3e12e35f1a6d6fe22c8ce5c1b17bc325658c6d3b185ba65d",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${PVL_DIR:-} && -z ${PVL_CREATED:-} && -z ${PVL_READY:-} ]]",
+        "out=$(PATH=/nonexistent \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s6.sh\" \"$__lp_out/b1s7.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Missing required tool\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null"
+      ],
+      "expect_output": [
+        "namespace/pv-lab created",
+        "namespace/pv-other created",
+        "Server Version: v1.37.0",
+        "PASS: Practice cluster ready ("
+      ],
+      "verify": [
+        "[[ $PVL_CREATED == true && $PVL_READY == true && -f $PVL_DIR/kubeconfig && $(<\"$PVL_DIR/docker-id\") == \"$PVL_DOCKER_ID\" ]]",
+        "out=$(unset PVL_READY; pvl get nodes 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Setup did not finish\"* ]]",
+        "out=$(pvl_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab cluster\"* ]]",
+        "out=$(pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"PVL_CREATED=true\"* && -f $PVL_DIR/kubeconfig ]]",
+        "fake=$(mktemp -d /tmp/cka-pvl.XXXXXXXX) && trap 'rm -rf -- \"$fake\"' EXIT && printf 'test-id\\n' > \"$fake/docker-id\" && printf 'kind: Cluster\\n' > \"$fake/kind-config.yaml\" && out=$(unset PVL_CREATED PVL_READY; PVL_DIR=$fake PVL_CLUSTER=cka-pvl-fake PVL_DOCKER_ID=test-id; pvl_reset_failed_setup 2>&1) && [[ $out == *\"Reset incomplete Setup directory.\"* && ! -e $fake ]] && trap - EXIT"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create a Node-Pinned Static PersistentVolume",
+      "line": 907,
+      "lang": "bash",
+      "sha256": "ab8607468e172688dc190cf08c12a1e90fffbc9b413303375e6d28ced9dd1aaa",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "pvl_must_fail 'persistentvolumes \"lab-pv\" not found' pvl get pv lab-pv",
+        "out=$(sleep() { :; }; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 1 verified\"* ]]"
+      ],
+      "expect_output": [
+        "persistentvolume/lab-pv created",
+        "PASS: pv/lab-pv reached phase Available"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Create a Node-Pinned Static PersistentVolume",
+      "line": 942,
+      "lang": "bash",
+      "sha256": "f908ac52715948fc7baf72b73c6a50acef3b25567de583d166fdfab5d0d3c5d7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 1 verified"
+      ],
+      "verify": [
+        "trap 'pvl patch pv lab-pv --type=merge -p '\"'\"'{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'\"'\"' >/dev/null 2>&1 || true' EXIT && pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Delete\"}}' >/dev/null && out=$(sleep() { :; }; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 1 verified\"* ]] && pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}' >/dev/null && trap - EXIT",
+        "trap 'pvl label pv lab-pv lab=storage --overwrite >/dev/null 2>&1 || true' EXIT && pvl label pv lab-pv lab=other --overwrite >/dev/null && out=$(sleep() { :; }; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 1 verified\"* ]] && pvl label pv lab-pv lab=storage --overwrite >/dev/null && trap - EXIT",
+        "pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"claimRef\":null}}' --dry-run=client -o yaml | grep -q 'name: lab-pv' && pvl patch pv lab-pv --type=merge -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}' --dry-run=client -o yaml | grep -q 'persistentVolumeReclaimPolicy: Retain'"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Bind a Smaller PVC via Label Selector",
+      "line": 970,
+      "lang": "bash",
+      "sha256": "f6eb0f1a4a69bccf7e0ea9e3702922c592d41b324929a031c9d5cfc5442945ff",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "pvl_must_fail 'persistentvolumeclaims \"lab-pvc\" not found' pvl get pvc lab-pvc",
+        "out=$(sleep() { :; }; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2 verified\"* ]]"
+      ],
+      "expect_output": [
+        "persistentvolumeclaim/lab-pvc created",
+        "PASS: pvc/pv-lab/lab-pvc reached phase Bound",
+        "pv-lab/lab-pvc"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Bind a Smaller PVC via Label Selector",
+      "line": 996,
+      "lang": "bash",
+      "sha256": "be7b503bfcb575b1789588723de459cce7b2b3c06b77db8562f5af7beca0349c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2 verified"
+      ],
+      "verify": [
+        "trap 'pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: lab-pvc' '  namespace: pv-other' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 200Mi' '  storageClassName: manual' | pvl apply -f - >/dev/null && out=$(sleep() { :; }; pvl() { command kubectl --kubeconfig \"$PVL_DIR/kubeconfig\" --cache-dir \"$PVL_DIR/cache\" --context \"kind-$PVL_CLUSTER\" --namespace pv-other \"$@\"; }; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2 verified\"* ]] && pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Persist Data Across Pod Replacement and Inspect `Unused` Tracking",
+      "line": 1027,
+      "lang": "bash",
+      "sha256": "69321dab888d012d651a237a22bb2d7166c083835c152439db80f5fa9dff0859",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "pvl_must_fail 'pods \"storage-pod-v2\" not found' pvl get pod storage-pod-v2",
+        "out=$(source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 3 verified\"* ]]"
+      ],
+      "expect_output": [
+        "pod/storage-pod created",
+        "pod/storage-pod-v2 created",
+        "written-by-storage-pod:",
+        "Unused=False reason=PodUsingPVC"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Persist Data Across Pod Replacement and Inspect `Unused` Tracking",
+      "line": 1076,
+      "lang": "bash",
+      "sha256": "0721de7ae24278071746da4d9353d0586cd38fb348fff9693bae5567969ff96d",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3 verified"
+      ],
+      "verify": [
+        "trap 'pvl exec storage-pod-v2 -- sh -c \"[ -f /data/timestamp.bak ] && mv /data/timestamp.bak /data/timestamp.txt || true\" >/dev/null 2>&1 || true' EXIT && pvl exec storage-pod-v2 -- mv /data/timestamp.txt /data/timestamp.bak && out=$(source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 3 verified\"* ]] && pvl exec storage-pod-v2 -- mv /data/timestamp.bak /data/timestamp.txt && trap - EXIT",
+        "trap 'pvl delete pod storage-pod --force --grace-period=0 --ignore-not-found >/dev/null 2>&1 || true; pvl wait --for=delete pod/storage-pod --timeout=30s >/dev/null 2>&1 || true' EXIT && pvl run storage-pod --image=busybox:1.36 --restart=Never --command -- sleep 60 >/dev/null && out=$(source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 3 verified\"* ]] && pvl delete pod storage-pod --force --grace-period=0 --ignore-not-found >/dev/null && pvl wait --for=delete pod/storage-pod --timeout=30s >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Observe PVC Protection, `Released` Phase, and Safe Recovery",
+      "line": 1108,
+      "lang": "bash",
+      "sha256": "f8c2b5f88fcac1c7d78da4318b3196874a689880abed4183b55cb95fd9dba5c5",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "pvl_must_fail 'persistentvolumeclaims \"lab-pvc-recovered\" not found' pvl get pvc lab-pvc-recovered",
+        "out=$(sleep() { :; }; source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 4 verified\"* ]]"
+      ],
+      "expect_output": [
+        "Protected PVC: finalizers=[\"kubernetes.io/pvc-protection\"]",
+        "PASS: pv/lab-pv reached phase Released",
+        "PASS: pv/lab-pv reached phase Available",
+        "PASS: pvc/pv-lab/lab-pvc-recovered reached phase Bound",
+        "written-by-storage-pod:"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Observe PVC Protection, `Released` Phase, and Safe Recovery",
+      "line": 1162,
+      "lang": "bash",
+      "sha256": "7ae4edc1f6c36528dc0ed63464f9a579361147a5c709e8623e111091026c878f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4 verified"
+      ],
+      "verify": [
+        "trap 'pvl exec verify-recovery -- sh -c \"[ -f /data/timestamp.bak ] && mv /data/timestamp.bak /data/timestamp.txt || true\" >/dev/null 2>&1 || true' EXIT && pvl exec verify-recovery -- mv /data/timestamp.txt /data/timestamp.bak && out=$(source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 4 verified\"* ]] && pvl exec verify-recovery -- mv /data/timestamp.bak /data/timestamp.txt && trap - EXIT"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Dynamic Provisioning with `WaitForFirstConsumer`",
+      "line": 1194,
+      "lang": "bash",
+      "sha256": "eaa15a6d305657d787cad34ac334b5cd4c3d2e9114fa40d374810d4ab31a9795",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "pvl_must_fail 'persistentvolumeclaims \"dyn-pvc\" not found' pvl get pvc dyn-pvc",
+        "out=$(sleep() { :; }; source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 5 verified\"* ]]"
+      ],
+      "expect_output": [
+        "standard",
+        "WaitForFirstConsumer",
+        "PASS: pvc/pv-lab/dyn-pvc reached phase Bound",
+        "dynamic-ok"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Dynamic Provisioning with `WaitForFirstConsumer`",
+      "line": 1242,
+      "lang": "bash",
+      "sha256": "99de53dec51f9ead2cff6db78a18c4695515bcd8b52a86cc48758b8ad0784212",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 5 verified"
+      ],
+      "verify": [
+        "trap 'pvl exec dyn-pod -- sh -c \"echo dynamic-ok > /work/check.txt\" >/dev/null 2>&1 || true' EXIT && pvl exec dyn-pod -- sh -c 'echo wrong-value > /work/check.txt' && out=$(source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 5 verified\"* ]] && pvl exec dyn-pod -- sh -c 'echo dynamic-ok > /work/check.txt' && trap - EXIT"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
+      "line": 1273,
+      "lang": "bash",
+      "sha256": "29aaaa51c47745f417812d7a558d83cff66568f03382eb091d0f238a7b2aad41",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "pvl_must_fail 'persistentvolumes \"local-pv-drill\" not found' pvl get pv local-pv-drill",
+        "out=$(sleep() { :; }; source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 6 verified\"* ]]"
+      ],
+      "expect_output": [
+        "Failed as expected:",
+        "Local volume requires node affinity",
+        "PASS: pv/local-pv-drill reached phase Available",
+        "PASS: pv/mode-pv reached phase Available",
+        "PASS: pvc/pv-lab/named-pvc reached phase Bound",
+        "persistentvolumeclaim \"dyn-pvc\" not found"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
+      "line": 1404,
+      "lang": "bash",
+      "sha256": "17ad264a655497f334cc804e8447b4e2bdf163b816047adf14c866f702f73e3f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 6 verified"
+      ],
+      "verify": [
+        "trap 'pvl label pv named-pv tier=silver --overwrite >/dev/null 2>&1 || true' EXIT && pvl label pv named-pv tier=gold --overwrite >/dev/null && out=$(sleep() { :; }; source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 6 verified\"* ]] && pvl label pv named-pv tier=silver --overwrite >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 1435,
+      "lang": "bash",
+      "sha256": "c4a5359d1c5028b577535aad0ff4918eb1df6550b2210492e4266fb4263439fe",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-pvl-"
+      ],
+      "verify": [
+        "[[ -z ${PVL_CREATED+x} && -z ${PVL_READY+x} && -z ${PVL_CLUSTER+x} && -z ${PVL_DIR+x} && -z ${PVL_DOCKER_ID+x} ]] && ! declare -F pvl >/dev/null && ! declare -F pvl_cleanup >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-pvl-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
+        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b14s1.sh\" \"$__lp_out/b14s2.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]"
+      ]
+    }
+  ]
+}
