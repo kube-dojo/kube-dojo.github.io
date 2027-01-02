@@ -1,0 +1,104 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/security/hardening/module-4.2-apparmor.md",
+  "page_sha256": "f04d552a691938d9f4af67955cacf635218e9efa74f4bb15543c4e9d7ff4d490",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 180,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Part 1: Establish the Baseline",
+      "line": 686,
+      "lang": "bash",
+      "sha256": "cfad9e02a02f6b272cc21c92ddd4342b81aef1664fd37c175d7b9b9065f81085",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "test \"$(id -u)\" = 1000 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD42 && test ! -e /etc/apparmor.d/tmp.test-app.sh && test ! -e /tmp/test-app.sh"
+      ],
+      "expect_output": [
+        "apparmor module is loaded.",
+        "profiles are loaded."
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Part 2: Construct the Vulnerable Target",
+      "line": 701,
+      "lang": "bash",
+      "sha256": "7d224d2c91b4238779820a734b795a99b2d8bd40cac2808802c2421f0bcb4dae",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Reading /etc/hostname:",
+        "Reading /etc/shadow:",
+        "Read succeeded",
+        "Writing to /tmp:",
+        "Done"
+      ],
+      "verify": [
+        "test -x /tmp/test-app.sh && test \"$(cat /tmp/test-output.txt)\" = test"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Part 3: Apply the Kernel Cage",
+      "line": 723,
+      "lang": "bash",
+      "sha256": "b63fb42b37e8c4b132e815c8abe39d491e98c1336064ce30e91a55888417bcf2",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Reading /etc/hostname:",
+        "Reading /etc/shadow:",
+        "apparmor=\"DENIED\"",
+        "name=\"/etc/shadow\""
+      ],
+      "verify": [
+        "sudo aa-status | grep -Fq test-app"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Part 4: The Debugging Workflow (Complain Mode)",
+      "line": 761,
+      "lang": "bash",
+      "sha256": "b2be69c5850737ef88eed980115951637d306b309efee8a111f9ea4fa426a725",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "Read succeeded",
+        "ALLOWED"
+      ],
+      "verify": [
+        "sudo aa-status | awk '/profiles are in enforce mode/,/profiles are in complain mode/' | grep -Fq test-app"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Part 5: Container Validation (Docker Default)",
+      "line": 780,
+      "lang": "bash",
+      "sha256": "ee34fef20acace86c3fa0f4266aa8c99634e886c17ee4b4c894c0d7015b64a40",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "docker-default (enforce)",
+        "unconfined",
+        "root:"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Cleanup",
+      "line": 817,
+      "lang": "bash",
+      "sha256": "9d5d51656538928cb1652ab17b59d008f9a1644f078d5d8d1ddd8d712835e93b",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "test ! -e /etc/apparmor.d/tmp.test-app.sh && test ! -e /tmp/test-app.sh && test ! -e /tmp/test-output.txt && test ! -e /var/log/test-app.log && ! sudo aa-status | grep -Fq test-app"
+      ]
+    }
+  ]
+}

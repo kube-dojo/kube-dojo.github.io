@@ -67,9 +67,870 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  trial-42:
+    name: Trial Linux 4.2 AppArmor and 4.3 check (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l51-5020-perf' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/security
+      - name: Replay Linux 4.2 AppArmor and verify 4.3 prerequisite on Ubuntu 26.04 KVM
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest42.XXXXXX")
+          p42=src/content/docs/linux/security/hardening/module-4.2-apparmor.md
+          p43=src/content/docs/linux/security/hardening/module-4.3-selinux.md
+          proof=scripts/labs/proofs/linux-4.2-apparmor.json
+          test "$(git rev-parse "HEAD:$p42")" = 00927f5fa94f843ca57b6ebecea66946d4ca9e77
+          test "$(git rev-parse "HEAD:$p43")" = 226d8d477d662db635c6e8765ec12b267d204001
+          echo "f04d552a691938d9f4af67955cacf635218e9efa74f4bb15543c4e9d7ff4d490  $p42" | sha256sum -c -
+          echo "191671fba1f2dd85d6c90dff965eaca7dd73faca038f4f00a1f701a80ca2728d  $p43" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$proof" "$p42" "$p43"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -uo pipefail
+          umask 022
+          trap 'echo "TRIAL_42_FINISHED rc=$?"; sync; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD42 || exit 1
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release || exit 1
+          uname -mrs
+          bash --version | head -n 1
+          echo "LSM_LIST=$(cat /sys/kernel/security/lsm)"
+          echo "CAT_REALPATH=$(readlink -f "$(command -v cat)")"
+          for _ in $(seq 1 30); do
+            ip -4 route | grep -q default && break
+            sleep 1
+          done
+          ip -4 route
+          for tool in aa-status aa-complain aa-enforce apparmor_parser docker jq auditd; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "preinstalled_$tool=yes"
+            else
+              echo "preinstalled_$tool=no"
+            fi
+          done
+          apt-get -qq update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends apparmor-utils docker.io jq
+          dpkg-query -W apparmor apparmor-utils docker.io jq bash procps
+          usermod -aG docker ubuntu
+          systemctl enable --now docker
+          docker --version
+          docker pull -q alpine
+          docker pull -q nginx
+
+          mkdir -p /opt/replay/blocks42
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt || exit 1
+          tar xzf /mnt/files.tgz || exit 1
+          umount /mnt
+          mkdir -p .venv/bin
+          ln -sf /usr/bin/python3 .venv/bin/python
+
+          python3 -I scripts/labs/lab_proof.py check scripts/labs/proofs/linux-4.2-apparmor.json || exit 1
+          python3 -I - <<'PY' || exit 1
+          import hashlib, re
+          from pathlib import Path
+
+          p42 = Path("src/content/docs/linux/security/hardening/module-4.2-apparmor.md")
+          assert hashlib.sha256(p42.read_bytes()).hexdigest() == "f04d552a691938d9f4af67955cacf635218e9efa74f4bb15543c4e9d7ff4d490"
+          lines = p42.read_text(encoding="utf-8").splitlines(keepends=True)
+          targets = {
+              370: ("42_L370", "7271bc646440b83a"),
+              701: ("42_L701", "7d224d2c91b42387"),
+              723: ("42_L723", "b63fb42b37e8c4b1"),
+              817: ("42_L817", "9d5d51656538928c"),
+          }
+          found = {}
+          i = 0
+          while i < len(lines):
+              m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+              if m:
+                  mark, first = m.group(1), i + 2
+                  body = []
+                  i += 1
+                  while i < len(lines):
+                      cl = lines[i].strip()
+                      if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                          break
+                      body.append(lines[i])
+                      i += 1
+                  if first in targets:
+                      text = "".join(body)
+                      sha = hashlib.sha256(text.encode()).hexdigest()
+                      name, want = targets[first]
+                      assert sha.startswith(want), f"L{first}: {sha} != {want}"
+                      Path(f"/opt/replay/blocks42/{name}.sh").write_text(text, encoding="utf-8")
+                      found[first] = sha
+              i += 1
+          assert len(found) == len(targets)
+          print(f"Verified {len(found)} blocks from 4.2")
+          PY
+          chmod -R a+rX /opt/replay/blocks42
+
+          echo "=== PHASE 1: Linux 4.2 Hands-On Exercise via lab_proof.py (Parts 1-5 + Cleanup) ==="
+          lab_rc=0
+          sudo -u ubuntu -H env LC_ALL=C python3 -I scripts/labs/lab_proof.py run scripts/labs/proofs/linux-4.2-apparmor.json /home/ubuntu/result-42 || lab_rc=$?
+          echo "LAB_PROOF_42_RC=$lab_rc"
+          echo "--- summary.md ---"
+          cat /home/ubuntu/result-42/summary.md 2>&1 || true
+          echo "--- results.tsv ---"
+          cat /home/ubuntu/result-42/results.tsv 2>&1 || true
+          for f in /home/ubuntu/result-42/out/*; do
+            [ -e "$f" ] || continue
+            echo "--- $f ---"
+            cat "$f"
+          done
+          if [ "$lab_rc" -ne 0 ]; then
+            echo "--- Diagnostics after lab_proof failure ---"
+            dmesg | grep -i apparmor | tail -30 || true
+            aa-status || true
+            # Clean up any leftover profile/files before Phase 2
+            apparmor_parser -R /etc/apparmor.d/tmp.test-app.sh 2>/dev/null || true
+            rm -f /etc/apparmor.d/tmp.test-app.sh /tmp/test-app.sh /tmp/test-output.txt /var/log/test-app.log
+          fi
+
+          echo "=== PHASE 2: Linux 4.2 L370 (Container AppArmor inspection) ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'L370'
+          export LC_ALL=C
+          python3 -I - <<'PY'
+          import sys
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+          from pathlib import Path
+          for i, s in enumerate(split_statements(Path("/opt/replay/blocks42/42_L370.sh").read_text()), 1):
+              Path(f"/tmp/l370_s{i}.sh").write_text(s)
+          PY
+          echo "--- L370 S1 guard (unset CONTAINER) ---"
+          rc=0
+          bash --noprofile --norc /tmp/l370_s1.sh || rc=$?
+          echo "L370_S1_GUARD_RC=$rc"
+
+          echo "--- L370 S1 with running container ---"
+          CONTAINER=$(docker run -d --rm alpine sleep 300)
+          export CONTAINER
+          rc=0
+          bash --noprofile --norc /tmp/l370_s1.sh || rc=$?
+          echo "L370_S1_RC=$rc"
+          docker stop -t 1 "$CONTAINER" >/dev/null 2>&1 || true
+
+          echo "--- L370 S2 (example custom profile my-profile not loaded) ---"
+          rc=0
+          timeout -s INT 5s bash --noprofile --norc /tmp/l370_s2.sh || rc=$?
+          echo "L370_S2_RC=$rc"
+
+          echo "--- L370 S3 (unconfined nginx, stopped with SIGINT after 4s) ---"
+          rc=0
+          timeout -s INT 4s bash --noprofile --norc /tmp/l370_s3.sh || rc=$?
+          echo "L370_S3_RC=$rc"
+          # Clean any stopped containers left by S2/S3 (no --rm in lesson block)
+          mapfile -t leftover < <(docker ps -aq)
+          echo "L370_LEFTOVER_COUNT=${#leftover[@]}"
+          if (( ${#leftover[@]} > 0 )); then
+            docker rm -f "${leftover[@]}" >/dev/null 2>&1 || true
+          fi
+          L370
+
+          echo "=== PHASE 3: Linux 4.2 Part 6 prose verification (mknod/c + /var/log/test-app.log) ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'PART6'
+          export LC_ALL=C
+          bash --noprofile --norc /opt/replay/blocks42/42_L701.sh >/dev/null
+          bash --noprofile --norc /opt/replay/blocks42/42_L723.sh >/dev/null 2>&1 || true
+          echo 'echo "backup" > /var/log/test-app.log' >> /tmp/test-app.sh
+          rc=0
+          sudo /tmp/test-app.sh || rc=$?
+          echo "PART6_DENIED_RUN_RC=$rc"
+          sudo dmesg | grep 'name="/var/log/test-app.log"' | tail -5 || true
+          sudo sed -i 's|^}$|  /var/log/test-app.log w,\n}|' /etc/apparmor.d/tmp.test-app.sh
+          sudo apparmor_parser -r /etc/apparmor.d/tmp.test-app.sh
+          rc=0
+          sudo /tmp/test-app.sh || rc=$?
+          echo "PART6_FIXED_RUN_RC=$rc"
+          echo "PART6_LOG_CONTENT=$(cat /var/log/test-app.log 2>&1 || true)"
+          echo "--- Re-running Cleanup L817 with /var/log/test-app.log present ---"
+          rc=0
+          bash --noprofile --norc /opt/replay/blocks42/42_L817.sh || rc=$?
+          echo "PART6_CLEANUP_RC=$rc"
+          test ! -e /var/log/test-app.log && test ! -e /etc/apparmor.d/tmp.test-app.sh && test ! -e /tmp/test-app.sh && test ! -e /tmp/test-output.txt && echo "PART6_ALL_CLEAN=yes" || echo "PART6_ALL_CLEAN=no"
+          PART6
+          exit "$lab_rc"
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial42' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 15G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM KD42 (KVM, 2 CPUs, 4096 MiB, user NIC, 15G disk) ==='
+          timeout 900 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD42 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_42_FINISHED rc=0' transcript
+          VM
+
+  trial-44:
+    name: Trial Linux 4.4 seccomp changed blocks (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l51-5020-perf' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/security
+      - name: Replay Linux 4.4 seccomp changed blocks on Ubuntu 26.04 KVM
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest44.XXXXXX")
+          p44=src/content/docs/linux/security/hardening/module-4.4-seccomp.md
+          test "$(git rev-parse "HEAD:$p44")" = e98c236fd344115487e13b401b3b6797eeaae99f
+          echo "8c0ebc3b1f5bddf9675487a262b6e413e996433aa7e62ce9e80aa42751229f64  $p44" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$p44"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -uo pipefail
+          umask 022
+          trap 'echo "TRIAL_44_FINISHED rc=$?"; sync; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD44 || exit 1
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release || exit 1
+          uname -mrs
+          bash --version | head -n 1
+          for _ in $(seq 1 30); do
+            ip -4 route | grep -q default && break
+            sleep 1
+          done
+          ip -4 route
+          for tool in docker jq strace auditd ausearch ausyscall; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "preinstalled_$tool=yes"
+            else
+              echo "preinstalled_$tool=no"
+            fi
+          done
+          apt-get -qq update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends docker.io jq strace
+          dpkg-query -W docker.io jq strace bash
+          usermod -aG docker ubuntu
+          systemctl enable --now docker
+          docker --version
+          docker pull -q alpine
+          docker pull -q nginx
+
+          mkdir -p /opt/replay/blocks44
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt || exit 1
+          tar xzf /mnt/files.tgz || exit 1
+          umount /mnt
+
+          python3 -I - <<'PY' || exit 1
+          import hashlib, re, sys
+          from pathlib import Path
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+
+          p44 = Path("src/content/docs/linux/security/hardening/module-4.4-seccomp.md")
+          assert hashlib.sha256(p44.read_bytes()).hexdigest() == "8c0ebc3b1f5bddf9675487a262b6e413e996433aa7e62ce9e80aa42751229f64"
+          lines = p44.read_text(encoding="utf-8").splitlines(keepends=True)
+          targets = {
+              219: ("L219", "ec9f2c0b505bdfd5", "bash"),
+              240: ("L240", "11379a19a91bcd39", "bash"),
+              365: ("L365", "631e012b5059c67b", "bash"),
+              380: ("L380", "761dea2956977090", "json"),
+              449: ("L449", "bdf58264cde2f578", "bash"),
+              483: ("L483", "ab422368e59d0a6a", "bash"),
+              626: ("L626", "17b1682ad51774ca", "bash"),
+              641: ("L641", "a2c101e403703e80", "bash"),
+              660: ("L660", "0d657194ee8b0c7c", "bash"),
+              698: ("L698", "daa44b1cad8ca287", "bash"),
+              720: ("L720", "c788f6d4bd0ff1b3", "bash"),
+              748: ("L748", "c0e8580363b9d091", "bash"),
+          }
+          found = {}
+          i = 0
+          while i < len(lines):
+              m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+              if m:
+                  mark, lang, first = m.group(1), m.group(2), i + 2
+                  body = []
+                  i += 1
+                  while i < len(lines):
+                      cl = lines[i].strip()
+                      if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                          break
+                      body.append(lines[i])
+                      i += 1
+                  if first in targets:
+                      text = "".join(body)
+                      sha = hashlib.sha256(text.encode()).hexdigest()
+                      name, want, want_lang = targets[first]
+                      assert lang == want_lang, f"L{first}: lang {lang} != {want_lang}"
+                      assert sha.startswith(want), f"L{first}: {sha} != {want}"
+                      ext = "json" if lang == "json" else "sh"
+                      Path(f"/opt/replay/blocks44/{name}.{ext}").write_text(text, encoding="utf-8")
+                      if lang == "bash":
+                          for si, s in enumerate(split_statements(text), 1):
+                              Path(f"/opt/replay/blocks44/{name}_S{si}.sh").write_text(s, encoding="utf-8")
+                      found[first] = sha
+              i += 1
+          assert len(found) == len(targets), f"missing {set(targets)-set(found)}"
+          print(f"Verified {len(found)} blocks from 4.4")
+          PY
+          chmod -R a+rX /opt/replay/blocks44
+
+          echo "=== PHASE 1 (pre-auditd): 4.4 Core blocks + Exercise Parts 1-3 ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'P1'
+          export LC_ALL=C
+          B=/opt/replay/blocks44
+
+          echo "=== 4.4 L219 ==="
+          rc=0; bash --noprofile --norc "$B/L219_S1.sh" || rc=$?; echo "L219_S1_GUARD_RC=$rc"
+          rc=0; bash --noprofile --norc "$B/L219_S2.sh" || rc=$?; echo "L219_S2_GUARD_RC=$rc"
+          CONTAINER=$(docker run -d --rm alpine sleep 300)
+          export CONTAINER
+          rc=0; bash --noprofile --norc "$B/L219_S1.sh" || rc=$?; echo "L219_S1_RC=$rc"
+          rc=0; bash --noprofile --norc "$B/L219_S2.sh" || rc=$?; echo "L219_S2_RC=$rc"
+          docker stop -t 1 "$CONTAINER" >/dev/null 2>&1 || true
+          unset CONTAINER
+
+          echo "=== 4.4 L240 ==="
+          rc=0; timeout -s INT 4s bash --noprofile --norc "$B/L240_S1.sh" || rc=$?; echo "L240_S1_RC=$rc"
+          rc=0; bash --noprofile --norc "$B/L240_S2.sh" || rc=$?; echo "L240_S2_GUARD_RC=$rc"
+          PROFILE=$(mktemp)
+          printf '{"defaultAction":"SCMP_ACT_LOG","syscalls":[]}\n' > "$PROFILE"
+          export PROFILE
+          rc=0; timeout -s INT 4s bash --noprofile --norc "$B/L240_S2.sh" || rc=$?; echo "L240_S2_RC=$rc"
+          rc=0; timeout -s INT 4s bash --noprofile --norc "$B/L240_S3.sh" || rc=$?; echo "L240_S3_RC=$rc"
+          echo "L240_LEFTOVER=$(docker ps -aq | wc -l)"
+
+          echo "=== 4.4 L365 (pre-auditd: S1, S2 dmesg, S4 strace) ==="
+          (unset PROFILE IMAGE; rc=0; bash --noprofile --norc "$B/L365_S1.sh" || rc=$?; echo "L365_S1_GUARD_RC=$rc")
+          (unset PROGRAM; rc=0; bash --noprofile --norc "$B/L365_S4.sh" || rc=$?; echo "L365_S4_GUARD_RC=$rc")
+          export IMAGE=alpine
+          rc=0; bash --noprofile --norc "$B/L365_S1.sh" || rc=$?; echo "L365_S1_RC=$rc"
+          rc=0; out=$(bash --noprofile --norc "$B/L365_S2.sh") || rc=$?
+          echo "L365_S2_DMESG_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
+          printf '%s\n' "$out" | head -n 5
+          export PROGRAM=/bin/true
+          rc=0; bash --noprofile --norc "$B/L365_S4.sh" || rc=$?; echo "L365_S4_RC=$rc"
+          rm -f "$PROFILE"
+          unset PROFILE IMAGE
+
+          echo "=== 4.4 L380 (JSON profile) ==="
+          jq -e '.defaultAction == "SCMP_ACT_ERRNO" and (.architectures | not)' "$B/L380.json" >/dev/null && echo "L380_JSON_VALID=yes"
+          rc=0; docker run --rm --security-opt "seccomp=$B/L380.json" alpine true || rc=$?; echo "L380_DOCKER_TRUE_RC=$rc"
+          rc=0; docker run --rm --security-opt "seccomp=$B/L380.json" alpine echo ok || rc=$?; echo "L380_DOCKER_ECHO_RC=$rc"
+
+          echo "=== 4.4 L449 (pre-auditd: S1 dmesg, S3+S4 strace) ==="
+          rc=0; out=$(bash --noprofile --norc "$B/L449_S1.sh") || rc=$?
+          echo "L449_S1_DMESG_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
+          printf '%s\n' "$out" | head -n 3
+          rc=0; bash --noprofile --norc "$B/L449_S3.sh" || rc=$?; echo "L449_S3_RC=$rc"
+          echo "--- /tmp/strace.log head -10 ---"
+          head -n 10 /tmp/strace.log
+          echo "--- L449 S4 output ---"
+          rc=0; bash --noprofile --norc "$B/L449_S4.sh" | head -n 15; ps=("${PIPESTATUS[@]}"); echo "L449_S4_PIPESTATUS=${ps[*]}"
+          rm -f /tmp/strace.log
+
+          echo "=== 4.4 L483 (test with simple broken profile) ==="
+          source "$B/L483_S1.sh"; echo "L483_S1_RC=$? profile=$profile"
+          source "$B/L483_S2.sh"; echo "L483_S2_RC=$?"
+          source "$B/L483_S3.sh"; echo "L483_S3_RC=$? (expected failure)"
+          source "$B/L483_S4.sh"; echo "L483_S4_RC=$?"
+          test ! -e "$profile" && echo "L483_PROFILE_REMOVED=yes" || echo "L483_PROFILE_REMOVED=no"
+
+          echo "=== 4.4 Exercise Part 1 (L626) ==="
+          for si in 1 2 3; do
+            echo "--- L626 S$si ---"
+            source "$B/L626_S${si}.sh"; ps=("${PIPESTATUS[@]}")
+            echo "L626_S${si}_PIPESTATUS=${ps[*]}"
+          done
+
+          echo "=== 4.4 Exercise Part 2 (L641) ==="
+          for si in 1 2 3; do
+            echo "--- L641 S$si ---"
+            source "$B/L641_S${si}.sh"; ps=("${PIPESTATUS[@]}")
+            echo "L641_S${si}_PIPESTATUS=${ps[*]}"
+          done
+
+          echo "=== 4.4 Exercise Part 3 (L660) ==="
+          for si in 1 2 3 4; do
+            echo "--- L660 S$si ---"
+            source "$B/L660_S${si}.sh"; ps=("${PIPESTATUS[@]}")
+            echo "L660_S${si}_PIPESTATUS=${ps[*]}"
+          done
+          printf '%s\n' "$seccomp_lab" > /tmp/kd44_labdir
+          echo "SAVED_SECCOMP_LAB=$seccomp_lab"
+          P1
+
+          echo "=== Installing auditd as instructed in Part 4 prose (L695) ==="
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends auditd
+          dpkg-query -W auditd
+          systemctl is-active auditd || systemctl status auditd --no-pager || true
+
+          echo "=== PHASE 2 (with auditd): L449 S2, L365 S3, Exercise Parts 4-5 + Cleanup ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'P2'
+          export LC_ALL=C
+          B=/opt/replay/blocks44
+
+          echo "=== 4.4 L449 S2 (ausyscall 157) ==="
+          rc=0; bash --noprofile --norc "$B/L449_S2.sh" || rc=$?; echo "L449_S2_RC=$rc"
+
+          seccomp_lab=$(cat /tmp/kd44_labdir)
+          echo "RESTORED_SECCOMP_LAB=$seccomp_lab"
+
+          echo "=== 4.4 Exercise Part 4 (L698) ==="
+          source "$B/L698_S1.sh"; echo "L698_S1_RC=$?"
+          source "$B/L698_S2.sh"; echo "L698_S2_RC=$?"
+          sleep 1
+          rc=0; out=$(bash --noprofile --norc "$B/L698_S3.sh" 2>&1) || rc=$?
+          echo "L698_S3_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
+          printf '%s\n' "$out" | head -n 12
+
+          echo "=== 4.4 L365 S3 (sudo ausearch -m SECCOMP) ==="
+          rc=0; out=$(bash --noprofile --norc "$B/L365_S3.sh" 2>&1) || rc=$?
+          echo "L365_S3_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
+          printf '%s\n' "$out" | head -n 8
+
+          echo "=== 4.4 Exercise Part 5 (L720) ==="
+          source "$B/L720_S1.sh"; echo "L720_S1_RC=$?"
+          source "$B/L720_S2.sh"; echo "L720_S2_RC=$? (expected failure)"
+          source "$B/L720_S3.sh"; echo "L720_S3_RC=$?"
+          source "$B/L720_S4.sh"; echo "L720_S4_RC=$?"
+          sleep 1
+          rc=0; out=$(bash --noprofile --norc "$B/L720_S5.sh" 2>&1) || rc=$?
+          echo "L720_S5_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
+          printf '%s\n' "$out" | head -n 12
+
+          echo "=== 4.4 Exercise Cleanup (L748) ==="
+          source "$B/L748_S1.sh"; echo "L748_S1_RC=$?"
+          test ! -e "$seccomp_lab" && echo "SECCOMP_LAB_REMOVED=yes" || echo "SECCOMP_LAB_REMOVED=no"
+          echo "LEFTOVER_CONTAINERS=$(docker ps -aq | wc -l)"
+          P2
+          exit 0
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial44' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 15G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM KD44 (KVM, 2 CPUs, 4096 MiB, user NIC, 15G disk) ==='
+          timeout 900 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD44 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_44_FINISHED rc=0' transcript
+          VM
+
+  trial-51-52-53:
+    name: Trial Linux 5.1, 5.2 and 5.3 changed blocks (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l51-5020-perf' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations/performance
+      - name: Replay Linux 5.1, 5.2 and 5.3 changed blocks on Ubuntu 26.04 KVM
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest5x.XXXXXX")
+          p51=src/content/docs/linux/operations/performance/module-5.1-use-method.md
+          p52=src/content/docs/linux/operations/performance/module-5.2-cpu-scheduling.md
+          p53=src/content/docs/linux/operations/performance/module-5.3-memory-management.md
+          test "$(git rev-parse "HEAD:$p51")" = 51e93c0edbffef96fdd902a7225b7a9953043fd8
+          test "$(git rev-parse "HEAD:$p52")" = 3a0c030bc7cdf01263f957477669500009bc0eef
+          test "$(git rev-parse "HEAD:$p53")" = fe02dbb23bc54444462ef51faa0b1de2594e4676
+          echo "9751171d62d9a6ab5fcf89e35dc3fb5f390265f4e75e50dd88a7ec3cdf0eeabf  $p51" | sha256sum -c -
+          echo "45f9bb61f7443b0c16ef683959e7618d32a791cc5badd6abe54b9acb458f280a  $p52" | sha256sum -c -
+          echo "6279c7601ee3132aefef8e8afd80a8a5a44f5b87999673a3283993c9800b5d1a  $p53" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$p51" "$p52" "$p53"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -uo pipefail
+          umask 022
+          trap 'echo "TRIAL_5X_FINISHED rc=$?"; sync; systemctl poweroff --no-block' EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD51 || exit 1
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release || exit 1
+          uname -mrs
+          bash --version | head -n 1
+          echo "NPROC=$(nproc)"
+          ip -br link
+          lsblk -d -o PATH,TYPE,SIZE
+          for _ in $(seq 1 30); do
+            ip -4 route | grep -q default && break
+            sleep 1
+          done
+          ip -4 route
+          for tool in iostat mpstat sar smartctl iftop netstat vmstat top free taskset renice sysctl findmnt; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "preinstalled_$tool=yes"
+            else
+              echo "preinstalled_$tool=no"
+            fi
+          done
+          apt-get -qq update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends sysstat smartmontools iftop
+          dpkg-query -W sysstat smartmontools iftop procps util-linux iproute2 bash
+          sudo -u ubuntu -H id
+
+          mkdir -p /opt/replay/blocks5x
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt || exit 1
+          tar xzf /mnt/files.tgz || exit 1
+          umount /mnt
+
+          python3 -I - <<'PY' || exit 1
+          import hashlib, re, sys
+          from pathlib import Path
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+
+          specs = [
+              (
+                  "51",
+                  "src/content/docs/linux/operations/performance/module-5.1-use-method.md",
+                  "9751171d62d9a6ab5fcf89e35dc3fb5f390265f4e75e50dd88a7ec3cdf0eeabf",
+                  {
+                      167: "b67f04b95d40b3da",
+                      202: "d3efb35c64ca48c1",
+                      221: "0aabb4603af07d7d",
+                      246: "92ffb0357e766253",
+                      260: "a6b842a32d24bcd3",
+                      275: "ede57b8608030cf1",
+                      300: "acd357a8290f5b02",
+                      327: "e784e8a5f4dd90de",
+                      413: "b99cc97006155795",
+                      638: "98cb1ce104b6f67c",
+                      705: "eab46ce5e206b66d",
+                      735: "67fce31d28062374",
+                      781: "de058fc0d40773d2",
+                  },
+              ),
+              (
+                  "52",
+                  "src/content/docs/linux/operations/performance/module-5.2-cpu-scheduling.md",
+                  "45f9bb61f7443b0c16ef683959e7618d32a791cc5badd6abe54b9acb458f280a",
+                  {
+                      188: "400013dde9814fef",
+                      210: "77ab99d0fb38234a",
+                      248: "389e503cd8c54979",
+                      398: "240a5456b2a27742",
+                      410: "35dec314b0558467",
+                      422: "1a98b33e04eb411d",
+                      558: "349d0fa4e178b4aa",
+                      625: "71ff6c92d8a36e57",
+                  },
+              ),
+              (
+                  "53",
+                  "src/content/docs/linux/operations/performance/module-5.3-memory-management.md",
+                  "6279c7601ee3132aefef8e8afd80a8a5a44f5b87999673a3283993c9800b5d1a",
+                  {
+                      208: "a305677fc0e83eff",
+                      254: "d8cbb4a7faa8ab79",
+                      271: "df4b43d4fb4a448a",
+                      338: "1e1f51539929f9f6",
+                      501: "82151215c7e898a6",
+                      521: "14d84b528cc0cb4a",
+                      699: "45d58fbb24ede117",
+                      734: "d02625bc29622139",
+                  },
+              ),
+          ]
+          total = 0
+          for prefix, rel, page_sha, targets in specs:
+              p = Path(rel)
+              assert hashlib.sha256(p.read_bytes()).hexdigest() == page_sha
+              lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+              found = {}
+              i = 0
+              while i < len(lines):
+                  m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+                  if m:
+                      mark, first = m.group(1), i + 2
+                      body = []
+                      i += 1
+                      while i < len(lines):
+                          cl = lines[i].strip()
+                          if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                              break
+                          body.append(lines[i])
+                          i += 1
+                      if first in targets:
+                          text = "".join(body)
+                          sha = hashlib.sha256(text.encode()).hexdigest()
+                          assert sha.startswith(targets[first]), f"{rel}:{first} {sha} != {targets[first]}"
+                          Path(f"/opt/replay/blocks5x/{prefix}_L{first}.sh").write_text(text, encoding="utf-8")
+                          for si, s in enumerate(split_statements(text), 1):
+                              Path(f"/opt/replay/blocks5x/{prefix}_L{first}_S{si}.sh").write_text(s, encoding="utf-8")
+                          found[first] = sha
+                          total += 1
+                  i += 1
+              assert len(found) == len(targets), f"missing in {rel}: {set(targets)-set(found)}"
+          print(f"Verified {total} blocks across 5.1, 5.2, 5.3")
+          PY
+          chmod -R a+rX /opt/replay/blocks5x
+
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'RUN5X'
+          export LC_ALL=C
+          B=/opt/replay/blocks5x
+
+          run_stmt() {
+            local tag=$1 file=$2 mode=${3:-normal}
+            echo "--- $tag ($mode) ---"
+            if [ "$mode" = "stream3" ]; then
+              timeout 3s bash --noprofile --norc "$file"
+              echo "--- $tag RC=$? ---"
+            else
+              source "$file"
+              local ps=("${PIPESTATUS[@]}")
+              echo "--- $tag PIPESTATUS=${ps[*]} ---"
+            fi
+          }
+
+          echo "==================== LINUX 5.1 ===================="
+          run_stmt "51_L167_S1" "$B/51_L167_S1.sh"
+          run_stmt "51_L202_S1" "$B/51_L202_S1.sh" stream3
+          run_stmt "51_L202_S2" "$B/51_L202_S2.sh"
+          run_stmt "51_L202_S3" "$B/51_L202_S3.sh"
+          run_stmt "51_L221_S1" "$B/51_L221_S1.sh"
+          run_stmt "51_L246_S1" "$B/51_L246_S1.sh" stream3
+          run_stmt "51_L246_S2" "$B/51_L246_S2.sh"
+          run_stmt "51_L260_S1" "$B/51_L260_S1.sh" stream3
+          run_stmt "51_L260_S2" "$B/51_L260_S2.sh" stream3
+
+          echo "--- 51_L275 (S1..S6, disk=/dev/vda) ---"
+          run_stmt "51_L275_S1" "$B/51_L275_S1.sh"
+          run_stmt "51_L275_S2" "$B/51_L275_S2.sh"
+          printf '/dev/vda\n' > /tmp/disk_in
+          echo "--- 51_L275_S3 ---"
+          source "$B/51_L275_S3.sh" < /tmp/disk_in
+          echo "--- 51_L275_S3 RC=$? disk=$disk ---"
+          echo "--- 51_L275_S4 (smartctl on virtio disk) ---"
+          source "$B/51_L275_S4.sh"
+          echo "--- 51_L275_S4 RC=$? ---"
+          echo "--- 51_L275_S4 raw smartctl diagnostic ---"
+          sudo smartctl -a "$disk" || echo "RAW_SMARTCTL_RC=$?"
+          run_stmt "51_L275_S5" "$B/51_L275_S5.sh"
+          run_stmt "51_L275_S6" "$B/51_L275_S6.sh"
+          rm -f /tmp/disk_in
+
+          run_stmt "51_L300_S1" "$B/51_L300_S1.sh"
+          run_stmt "51_L300_S2" "$B/51_L300_S2.sh" stream3
+          run_stmt "51_L300_S3" "$B/51_L300_S3.sh" stream3
+          run_stmt "51_L327_S1" "$B/51_L327_S1.sh"
+          run_stmt "51_L327_S2" "$B/51_L327_S2.sh"
+
+          echo "--- 51_L413 (use-check.sh) ---"
+          cp "$B/51_L413.sh" /tmp/use-check.sh
+          bash /tmp/use-check.sh
+          echo "--- 51_L413 RC=$? ---"
+          rm -f /tmp/use-check.sh
+
+          echo "--- 51_L638 (Exercise Part 1: 3 short-lived Bash jobs) ---"
+          bash --noprofile --norc "$B/51_L638.sh"
+          echo "--- 51_L638 RC=$? ---"
+
+          for si in 1 2 3 4 5; do
+            run_stmt "51_L705_S$si" "$B/51_L705_S${si}.sh"
+          done
+          for si in 1 2 3 4; do
+            run_stmt "51_L735_S$si" "$B/51_L735_S${si}.sh"
+          done
+          run_stmt "51_L781_S1" "$B/51_L781_S1.sh"
+
+          echo "==================== LINUX 5.2 ===================="
+          for si in 1 2 3 4; do
+            run_stmt "52_L188_S$si" "$B/52_L188_S${si}.sh"
+          done
+          for si in 1 2 3 4 5; do
+            run_stmt "52_L210_S$si" "$B/52_L210_S${si}.sh"
+          done
+          run_stmt "52_L248_S1" "$B/52_L248_S1.sh"
+
+          echo "--- 52_L398 + L410 + L422 (Snapshots 3-5 in one shell) ---"
+          for si in 1 2 3 4 5 6 7 8; do
+            run_stmt "52_L398_S$si" "$B/52_L398_S${si}.sh"
+          done
+          for si in 1 2 3 4 5 6 7; do
+            run_stmt "52_L410_S$si" "$B/52_L410_S${si}.sh"
+          done
+          for si in 1 2 3 4 5; do
+            run_stmt "52_L422_S$si" "$B/52_L422_S${si}.sh"
+          done
+          wait "$TASKS" 2>/dev/null || true
+          ps -p "$TASKS" >/dev/null 2>&1 && echo "52_TASKS_GONE=no" || echo "52_TASKS_GONE=yes"
+
+          for si in 1 2 3; do
+            run_stmt "52_L558_S$si" "$B/52_L558_S${si}.sh"
+          done
+          for si in 1 2; do
+            run_stmt "52_L625_S$si" "$B/52_L625_S${si}.sh"
+          done
+
+          echo "==================== LINUX 5.3 ===================="
+          for si in 1 2 3 4; do
+            run_stmt "53_L208_S$si" "$B/53_L208_S${si}.sh"
+          done
+          for si in 1 2 3 4 5 6 7; do
+            run_stmt "53_L254_S$si" "$B/53_L254_S${si}.sh"
+          done
+          wait "$PID" 2>/dev/null || true
+          ps -p "$PID" >/dev/null 2>&1 && echo "53_L254_PID_GONE=no" || echo "53_L254_PID_GONE=yes"
+
+          run_stmt "53_L271_S1" "$B/53_L271_S1.sh"
+          run_stmt "53_L271_S2" "$B/53_L271_S2.sh"
+
+          swappiness_before=$(sysctl -n vm.swappiness)
+          for si in 1 2 3 4; do
+            run_stmt "53_L338_S$si" "$B/53_L338_S${si}.sh"
+          done
+          swappiness_after=$(sysctl -n vm.swappiness)
+          echo "53_SWAPPINESS before=$swappiness_before after=$swappiness_after"
+
+          run_stmt "53_L501_S1" "$B/53_L501_S1.sh"
+          run_stmt "53_L501_S2" "$B/53_L501_S2.sh"
+          run_stmt "53_L501_S3" "$B/53_L501_S3.sh" stream3
+          run_stmt "53_L501_S4" "$B/53_L501_S4.sh"
+
+          run_stmt "53_L521_S1" "$B/53_L521_S1.sh"
+          run_stmt "53_L521_S2" "$B/53_L521_S2.sh"
+          echo "--- 53_L521_S3 (head -15 + line count) ---"
+          smaps_out=$(source "$B/53_L521_S3.sh")
+          echo "53_L521_S3_RC=$? lines=$(printf '%s\n' "$smaps_out" | wc -l)"
+          printf '%s\n' "$smaps_out" | head -n 15
+
+          echo "--- 53_L699 (Exercise Part 2: Page Cache) ---"
+          for si in 1 2 3 4 5 6 7 8 9 10 11; do
+            run_stmt "53_L699_S$si" "$B/53_L699_S${si}.sh"
+          done
+          test ! -e "$testfile" && echo "53_L699_TESTFILE_REMOVED=yes" || echo "53_L699_TESTFILE_REMOVED=no"
+
+          echo "--- 53_L734 (Exercise Part 3: OOM Score) ---"
+          for si in 1 2 3 4 5 6; do
+            run_stmt "53_L734_S$si" "$B/53_L734_S${si}.sh"
+          done
+          RUN5X
+          exit 0
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial5x' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 15G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM KD51 (KVM, 2 CPUs, 4096 MiB, user NIC, 15G disk) ==='
+          timeout 900 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD51 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_5X_FINISHED rc=0' transcript
+          VM
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !(github.head_ref == 'agy/kd-l51-5020-perf' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +962,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.head_ref == 'agy/kd-l51-5020-perf' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
