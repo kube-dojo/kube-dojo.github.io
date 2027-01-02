@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "ea0faa6a31d6f62f818b0ebab6977851fd077960dee04d85b40657f5b3929ea3",
+  "page_sha256": "9627490e9765a4cb3819d069581919ed053d81eb59be2ee785b72bca04f332e5",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -222,7 +222,7 @@
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
       "line": 752,
       "lang": "bash",
-      "sha256": "e599bcefce02f619f7b90b536e6c71c6da267dc47f8f9855a348cf90189f858a",
+      "sha256": "32068d0050b85c3dda3dc68ea8da524c93bf4e2123749af51d3a9ffb890e3c75",
       "statements": 1,
       "run": "required",
       "expect_output": [

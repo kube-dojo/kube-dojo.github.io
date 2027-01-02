@@ -760,8 +760,8 @@ EOF
   pod_ips=$(svclab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | sort); [[ $(grep -c . <<<"$pod_ips") -eq 3 ]] || { echo "FAIL: expected 3 web Pod IPs" >&2; exit 1; }
   for ip in $pod_ips; do svclab_wait_dns web-headless.ckad-svc-lab.svc.cluster.local -Fx "Address: $ip" 5 >/dev/null; done
   alias_spec=$(svclab get svc web-alias -o jsonpath='{.spec.type}/{.spec.externalName}'); [[ ${alias_spec%.} == "ExternalName/web.ckad-svc-lab.svc.cluster.local" ]] || { echo "FAIL: web-alias mismatch: $alias_spec" >&2; exit 1; }
-  svclab_wait_dns web-alias.ckad-svc-lab.svc.cluster.local -Fq "canonical name = web.ckad-svc-lab.svc.cluster.local" 5 >/dev/null && svclab_wait_http http://web-alias:80 5 >/dev/null
-  svclab_check_port web-lb LoadBalancer/80/http/TCP && svclab_wait_ready web-lb 3 5 web >/dev/null
+  svclab_wait_dns web-alias.ckad-svc-lab.svc.cluster.local -Fq "canonical name = web.ckad-svc-lab.svc.cluster.local" 5 >/dev/null; svclab_wait_http http://web-alias:80 5 >/dev/null
+  svclab_check_port web-lb LoadBalancer/80/http/TCP; svclab_wait_ready web-lb 3 5 web >/dev/null
   lb_ing=$(svclab get svc web-lb -o jsonpath='{.status.loadBalancer.ingress}'); [[ -z $lb_ing ]] || { echo "FAIL: expected pending web-lb, got ingress=$lb_ing" >&2; exit 1; }
   echo "PASS: Part 4a verified (multi-port+ClientIP, headless DNS, ExternalName CNAME, web-lb pending)" )
 ```
