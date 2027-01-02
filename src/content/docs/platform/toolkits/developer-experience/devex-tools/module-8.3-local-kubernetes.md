@@ -96,20 +96,21 @@ minikube can run in CI, and it supports a `--driver=none` mode on Linux that run
 
 ## Worked Example: A Multi-Node kind Cluster
 
-The following example creates a multi-node kind cluster, loads a local image, deploys a workload, exposes it via ingress, and then tears down the cluster. This is the core development loop. The example uses kind as the running tool; the equivalent commands for minikube and k3d are noted alongside each step. Run the kind commands in a dedicated practice shell: Cluster Creation creates a private folder, assigns a lesson-specific cluster name (`devex83-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. If setup fails, stop and fix the error before continuing (running Teardown removes any partial `devex83-...` cluster from this shell; a name collision stops before setting `cluster`, so re-run setup for a fresh name).
+The following example creates a multi-node kind cluster, loads a local image, deploys a workload, exposes it via ingress, and then tears down the cluster. This is the core development loop. The example uses kind as the running tool; the equivalent commands for minikube and k3d are noted alongside each step. Run the kind commands in a dedicated Bash shell (run `bash` first on macOS or non-Bash shells): Cluster Creation creates a private folder under `/tmp`, assigns a lesson-specific cluster name (`devex83-ex-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. Proceed only after Cluster Creation prints `Ready: ...`. If setup fails, stop and fix the error before continuing (running Teardown removes any partial `devex83-ex-...` cluster from this shell; a name collision stops before setting `cluster`, so re-run setup for a fresh name).
 
 ### Cluster Creation
 
 ```bash
 unset cluster lab_dir
 export KUBECONFIG=/dev/null
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/devex83.XXXXXX") &&
+lab_dir=$(mktemp -d /tmp/devex83-ex.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
-  candidate="devex83-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  candidate="devex83-ex-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
   cluster="$candidate" &&
-  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -130,6 +131,7 @@ nodes:
 - role: worker
 - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 This creates a three-node cluster with one control-plane and two workers. The `extraPortMappings` forward host ports 8080 and 8443 to the control-plane node's ports 80 and 443, which is where the ingress controller will listen. The `ingress-ready=true` label marks the control-plane node as the target for the ingress controller pod -- without it, the ingress controller might land on a worker node and not be reachable through the port mapping.
@@ -232,10 +234,10 @@ The `imagePullPolicy: Never` tells the kubelet to use the image already present 
 
 ### Teardown
 
-Run this in the same practice shell. It deletes this lesson's practice cluster and everything in it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
+Run this in the same Bash shell. It deletes this lesson's practice cluster and everything in it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
@@ -436,7 +438,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 
 **Objective:** Create a multi-node kind cluster with ingress, deploy a sample application, and verify the full request path from host to pod.
 
-**Prerequisites:** Docker installed and running, kind installed (`brew install kind` or equivalent), kubectl installed. Run all tasks in one dedicated practice shell. Task 1 creates a private folder (`$lab_dir`), assigns a lesson-specific cluster name (`devex83-lab-...`), and exports a private `KUBECONFIG` so your existing files, usual `~/.kube/config`, and other clusters stay untouched. If setup fails, stop and fix the error before continuing (running Task 6 removes any partial `devex83-lab-...` cluster from this shell; a name collision stops before setting `cluster`, so re-run Task 1 for a fresh name).
+**Prerequisites:** Docker installed and running, kind installed (`brew install kind` or equivalent), kubectl installed. Run all tasks in one dedicated Bash shell (run `bash` first on macOS or non-Bash shells). Task 1 creates a private folder under `/tmp` (`$lab_dir`), assigns a lesson-specific cluster name (`devex83-lab-...`), and exports a private `KUBECONFIG` so your existing files, usual `~/.kube/config`, and other clusters stay untouched. Proceed to Task 2 only after Task 1 prints `Ready: ...`. If setup fails, stop and fix the error before continuing (running Task 6 removes any partial `devex83-lab-...` cluster from this shell; a name collision stops before setting `cluster`, so re-run Task 1 for a fresh name).
 
 ### Tasks
 
@@ -444,13 +446,14 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    ```bash
    unset cluster lab_dir
    export KUBECONFIG=/dev/null
-   lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/devex83-lab.XXXXXX") &&
+   lab_dir=$(mktemp -d /tmp/devex83-lab.XXXXXX) &&
      export KUBECONFIG="$lab_dir/kubeconfig" &&
      candidate="devex83-lab-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
      clusters=$(kind get clusters) &&
      ! grep -Fxq "$candidate" <<< "$clusters" &&
      cluster="$candidate" &&
-     kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF
+     printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+     kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF &&
    kind: Cluster
    apiVersion: kind.x-k8s.io/v1alpha4
    nodes:
@@ -468,6 +471,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    - role: worker
    - role: worker
    EOF
+     printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
    ```
 
 2. **Deploy the ingress controller:**
@@ -562,7 +566,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    done
    ```
 
-6. **Tear down cleanly** (run in the same practice shell; deletes this lesson's practice cluster and everything in it while leaving your existing files, usual `~/.kube/config`, and other clusters untouched; close the shell afterward to clear `KUBECONFIG` and keep or remove `$lab_dir` separately):
+6. **Tear down cleanly** (run in the same Bash shell; deletes this lesson's practice cluster and everything in it while leaving your existing files, usual `~/.kube/config`, and other clusters untouched; close the shell afterward to clear `KUBECONFIG` and keep or remove `$lab_dir` separately):
    ```bash
    [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
      kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"

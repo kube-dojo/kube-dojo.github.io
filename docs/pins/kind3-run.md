@@ -14,7 +14,7 @@ printf 'FROM scratch\n# user sentinel Dockerfile\n' > Dockerfile
 printf '<h1>user sentinel index</h1>\n' > index.html
 sentinel_df_sha=$(sha256sum Dockerfile | awk '{print $1}')
 sentinel_idx_sha=$(sha256sum index.html | awk '{print $1}')
-bystander_dir=$(mktemp -d "${TMPDIR:-/tmp}/bystander.XXXXXX")
+bystander_dir=$(mktemp -d /tmp/bystander.XXXXXX)
 bystander_cluster="bystander-$(printf '%s' "${bystander_dir##*.}" | tr '[:upper:]' '[:lower:]')"
 kind create cluster --name "$bystander_cluster" --kubeconfig "$bystander_dir/kubeconfig" --wait 120s
 kind get clusters
@@ -25,13 +25,14 @@ kind get clusters
 ```bash
 unset cluster lab_dir
 export KUBECONFIG=/dev/null
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/ceph42.XXXXXX") &&
+lab_dir=$(mktemp -d /tmp/ceph42.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
   candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
   cluster="$candidate" &&
-  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -40,6 +41,7 @@ nodes:
   - role: worker
   - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 ### Ceph 4.2 Cleanup (Task 6 and Complete Script Reference)
@@ -54,13 +56,14 @@ EOF
 ```bash
 unset cluster lab_dir
 export KUBECONFIG=/dev/null
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/storage43.XXXXXX") &&
+lab_dir=$(mktemp -d /tmp/storage43.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
   candidate="storage43-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
   cluster="$candidate" &&
-  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -69,6 +72,7 @@ nodes:
   - role: worker
   - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 ### Local Storage 4.3 Cleanup
@@ -83,13 +87,14 @@ EOF
 ```bash
 unset cluster lab_dir
 export KUBECONFIG=/dev/null
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/devex83.XXXXXX") &&
+lab_dir=$(mktemp -d /tmp/devex83-ex.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
-  candidate="devex83-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  candidate="devex83-ex-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
   cluster="$candidate" &&
-  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -110,6 +115,7 @@ nodes:
 - role: worker
 - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 ### DevEx 8.3 Worked Example Build and Load
@@ -126,7 +132,7 @@ kind load docker-image demo-app:v1 --name "${cluster:?Run Cluster Creation in th
 ### DevEx 8.3 Worked Example Teardown
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
@@ -135,13 +141,14 @@ kind load docker-image demo-app:v1 --name "${cluster:?Run Cluster Creation in th
 ```bash
 unset cluster lab_dir
 export KUBECONFIG=/dev/null
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/devex83-lab.XXXXXX") &&
+lab_dir=$(mktemp -d /tmp/devex83-lab.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
   candidate="devex83-lab-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
   cluster="$candidate" &&
-  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config - <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -159,6 +166,7 @@ nodes:
 - role: worker
 - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
 ```
 
 ### DevEx 8.3 Hands-On Task 3 Build and Load
@@ -183,7 +191,8 @@ kind load docker-image lab-app:v1 --name "${cluster:?Run Task 1 in this shell fi
 
 ```bash
 ! ( unset cluster lab_dir KUBECONFIG; [[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
-! ( unset cluster lab_dir; export KUBECONFIG=/dev/null; lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/bystander-col.XXXXXX"); export KUBECONFIG="$lab_dir/kubeconfig"; candidate="$bystander_cluster"; clusters=$(kind get clusters) && ! grep -Fxq "$candidate" <<< "$clusters" && cluster="$candidate"; [[ -n "${lab_dir:-}" && "${cluster:-}" == bystander-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
+! ( unset cluster lab_dir; export KUBECONFIG=/dev/null; lab_dir=$(mktemp -d /tmp/bystander-col.XXXXXX); export KUBECONFIG="$lab_dir/kubeconfig"; candidate="$bystander_cluster"; clusters=$(kind get clusters) && ! grep -Fxq "$candidate" <<< "$clusters" && cluster="$candidate"; [[ -n "${lab_dir:-}" && "${cluster:-}" == bystander-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
+! ( lab_dir=/tmp/devex83-lab.fake; cluster=devex83-lab-fake; KUBECONFIG="$lab_dir/kubeconfig"; [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] )
 [[ -z $(KUBECONFIG=/dev/null kubectl config current-context 2>/dev/null) ]]
 kind get clusters | grep -Fxq "$bystander_cluster"
 kind delete cluster --name "$bystander_cluster" --kubeconfig "$bystander_dir/kubeconfig"

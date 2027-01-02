@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "docs/pins/kind3-run.md",
-  "page_sha256": "662892d374f11ee58820d02c14cefc2ebf00e0352da4cd295cd47cd03c84f66c",
+  "page_sha256": "424baebe5d877cfe941d796fa0a137a3eabe81e8cdb8eff78c7b7e2f59115d50",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Harness Setup: Sentinel Config, User Files, and Bystander Cluster",
       "line": 10,
       "lang": "bash",
-      "sha256": "b5e6a0a57196e28e91e613359d6335dc942dea8487419bf402552d81a82aab9b",
+      "sha256": "b4d06b6e4c1d4db83d3176d066676599aebbab2eb4ec42554311ab965922c890",
       "statements": 11,
       "run": "required",
       "verify": [
@@ -24,7 +24,7 @@
       "heading": "Ceph 4.2 Setup (Task 1 and Complete Script Reference)",
       "line": 26,
       "lang": "bash",
-      "sha256": "8d1ff5cd9104a217f4f55a6c8476ce60a2d2c48da37c04b403970612ed606a76",
+      "sha256": "004c3d28d39b8c5a34600003cdd871d9c45cadd46242dd970aa78fca0c5f79ef",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -39,7 +39,7 @@
     {
       "n": 3,
       "heading": "Ceph 4.2 Cleanup (Task 6 and Complete Script Reference)",
-      "line": 48,
+      "line": 50,
       "lang": "bash",
       "sha256": "79072802b1f368b40f5649b6b4b1e8b457021922a9ba8cfb77ad3fca59c37d9a",
       "statements": 1,
@@ -55,9 +55,9 @@
     {
       "n": 4,
       "heading": "Local Storage 4.3 Setup",
-      "line": 55,
+      "line": 57,
       "lang": "bash",
-      "sha256": "573e5b0c5a06cbb03d235f513c18bbd11eae6596058dd5d3bb86739f90726468",
+      "sha256": "fbeefd09ab2be0dc4001d1f090f7a8186afa390422307a5f750e54f145e05175",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -72,7 +72,7 @@
     {
       "n": 5,
       "heading": "Local Storage 4.3 Cleanup",
-      "line": 77,
+      "line": 81,
       "lang": "bash",
       "sha256": "ec7f67e3c7f4273d2e8039bb5e89c373d872c284286c71a45eca07b5e74255f6",
       "statements": 1,
@@ -88,13 +88,13 @@
     {
       "n": 6,
       "heading": "DevEx 8.3 Worked Example Setup",
-      "line": 84,
+      "line": 88,
       "lang": "bash",
-      "sha256": "dc48149aeec865da2cb04af118637edebbbe05f51ec2dbb8253c076b4d788f7a",
+      "sha256": "c37516f9082adb1c8f8029965f0f9fd8254766620b3e02b6f1f63baa06b59104",
       "statements": 3,
       "run": "required",
       "verify": [
-        "[[ $cluster == devex83-?* && $KUBECONFIG == \"$lab_dir/kubeconfig\" && -f $KUBECONFIG ]]",
+        "[[ $cluster == devex83-ex-?* && $KUBECONFIG == \"$lab_dir/kubeconfig\" && -f $KUBECONFIG ]]",
         "[[ $(kubectl config current-context) == \"kind-$cluster\" ]]",
         "kind get clusters | grep -Fxq \"$cluster\" && kind get clusters | grep -Fxq \"$bystander_cluster\"",
         "kubectl wait --for=condition=Ready node --all --timeout=120s && kubectl get nodes --show-labels -o wide && [[ $(kubectl get nodes --no-headers | wc -l) -eq 3 ]]",
@@ -105,7 +105,7 @@
     {
       "n": 7,
       "heading": "DevEx 8.3 Worked Example Build and Load",
-      "line": 118,
+      "line": 124,
       "lang": "bash",
       "sha256": "65fc1bd419098be46610f8b51730ac6b1f3303dfe1f812a6644d899ee98bef0d",
       "statements": 2,
@@ -118,9 +118,9 @@
     {
       "n": 8,
       "heading": "DevEx 8.3 Worked Example Teardown",
-      "line": 129,
+      "line": 135,
       "lang": "bash",
-      "sha256": "20746e489bf975704204b53116dbebe063ba408d24b7d36eee43575adc0acf03",
+      "sha256": "1e95143a88382bab65c3081cd774bee604e14a0e617627b2f77f803bf311acfa",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -134,9 +134,9 @@
     {
       "n": 9,
       "heading": "DevEx 8.3 Hands-On Task 1 Setup",
-      "line": 136,
+      "line": 142,
       "lang": "bash",
-      "sha256": "7d30db8410be74e3fa32df9c6e5b0cd52b62c0d6fa64ccd37e277b6bd1b3e0bd",
+      "sha256": "f0a15a30c78d1e760a5f7f7717a9953ee075e45c145dea640f421ec0578ba456",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -151,7 +151,7 @@
     {
       "n": 10,
       "heading": "DevEx 8.3 Hands-On Task 3 Build and Load",
-      "line": 167,
+      "line": 175,
       "lang": "bash",
       "sha256": "fe5aef0910e37f71bb3200b34142952aa33cbe8d5e5a279560652ca3f7cf5828",
       "statements": 6,
@@ -165,7 +165,7 @@
     {
       "n": 11,
       "heading": "DevEx 8.3 Hands-On Task 6 Teardown",
-      "line": 178,
+      "line": 186,
       "lang": "bash",
       "sha256": "d4c409a71384b046265a9111345b19522e87fc436b65700c8cf2ea4693660af4",
       "statements": 1,
@@ -181,10 +181,10 @@
     {
       "n": 12,
       "heading": "Harness Safety Guards and Bystander Teardown",
-      "line": 185,
+      "line": 193,
       "lang": "bash",
-      "sha256": "0338c9021632461497bbfdee4f8d7d32ebd831115f795681c08fcf2a26f4d4e2",
-      "statements": 5,
+      "sha256": "9d7d57693093903a0d33113926e68a80c74a9df3fff76868c9425c0a461764af",
+      "statements": 6,
       "run": "required",
       "verify": [
         "! kind get clusters | grep -Fxq \"$bystander_cluster\"",

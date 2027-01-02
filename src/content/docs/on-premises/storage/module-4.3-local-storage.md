@@ -845,19 +845,20 @@ Your team operates a four-node cluster with Longhorn, and a junior engineer asks
 
 This exercise walks all three classes of local storage end-to-end on a single kind cluster, so you experience the operational shape of each engine rather than just reading about it. Plan on roughly 30 minutes including the Longhorn install. The goal is to internalize the three behaviors that matter most: pod-to-node pinning, capacity enforcement, and cross-node replica placement.
 
-Run these commands in a dedicated practice shell. Setup creates a private folder, assigns a lesson-specific cluster name (`storage43-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. If setup fails, stop and fix the error before running later commands; if cluster creation failed partway through, run the cleanup block to remove any partial `storage43-...` cluster from this shell (a name collision stops before setting `cluster`, so re-run setup for a fresh name). Cleanup deletes this lesson's practice cluster and everything in it; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
+Run these blocks in a dedicated Bash shell (run `bash` first on macOS or non-Bash shells). Setup creates a private folder under `/tmp`, assigns a lesson-specific cluster name (`storage43-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. Proceed to Steps 1–6 only after Setup prints `Ready: ...`. If setup fails, stop and fix the error before running later commands; if cluster creation failed partway through after printing `Practice cluster: ...`, run Cleanup to remove any partial `storage43-...` cluster from this shell (a name collision stops before setting `cluster`, so re-run Setup for a fresh name).
 
 ```bash
-# Create a dedicated kind cluster with three worker nodes and a private kubeconfig
+# Setup: create a dedicated kind cluster with three worker nodes and a private kubeconfig
 unset cluster lab_dir
 export KUBECONFIG=/dev/null
-lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/storage43.XXXXXX") &&
+lab_dir=$(mktemp -d /tmp/storage43.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
   candidate="storage43-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
   cluster="$candidate" &&
-  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF
+  printf 'Practice cluster: %s (%s)\n' "$cluster" "$KUBECONFIG" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF &&
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -866,7 +867,12 @@ nodes:
   - role: worker
   - role: worker
 EOF
+  printf 'Ready: %s (%s)\n' "$cluster" "$KUBECONFIG"
+```
 
+After Setup prints `Ready: ...`, run Steps 1–6 in the same Bash shell:
+
+```bash
 # Step 1: local-path is already included in kind
 kubectl get sc standard
 
@@ -933,8 +939,11 @@ kubectl -n longhorn-system get replicas.longhorn.io \
 # Try the OpenEBS LocalPV-LVM walkthrough from earlier in the module
 # against a sparse loopback device, take a snapshot, simulate corruption,
 # and restore. This is the highest-value step in the exercise.
+```
 
-# Cleanup (deletes this lesson's practice cluster and everything in it)
+**Cleanup.** Run this in the same Bash shell when you finish (or after a partial cluster-creation failure). It deletes this lesson's practice cluster and everything in it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
+
+```bash
 [[ -n "${lab_dir:-}" && "${cluster:-}" == storage43-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
