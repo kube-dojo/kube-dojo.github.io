@@ -28,9 +28,9 @@ After this module, you will be able to:
 
 - **Design** a configuration strategy that separates container images from environment-specific settings and chooses correctly between ConfigMaps and Secrets.
 - **Implement** ConfigMaps and Secrets from literals, files, directories, env files, and manifests, then deliver selected keys as environment variables or mounted files.
-- **Compare** environment-variable injection, full volume mounts, projected volumes, and `subPath` mounts by update behavior, security exposure, and application expectations.
+- **Compare** environment-variable injection, full volume mounts, projected volumes, and `subPath` (single-file or subdirectory) mounts by update behavior, security exposure, and application expectations.
 - **Debug** Pods that fail or misbehave because of missing keys, wrong mount paths, stale values, invalid Secret encoding, trailing newlines, or file permissions.
-- **Evaluate** when immutable configuration objects, versioned object names, least-privilege RBAC, encryption at rest, and external secret stores belong in production systems.
+- **Evaluate** when immutable configuration objects, versioned object names, least-privilege RBAC (Role-Based Access Control), encryption at rest, and external secret stores belong in production systems.
 
 ## Why This Module Matters
 
@@ -40,14 +40,14 @@ Kubernetes provides two API objects for this split. A **ConfigMap** stores non-c
 
 Configuration has a runtime lifecycle that goes beyond creating YAML. You create the object in the Kubernetes API, **kubelet** (the node agent that runs containers) delivers the values to a Pod, the application process reads them, and later an operator updates or rotates them. Each handoff can fail in a distinct way:
 
-- A missing required object or key prevents the container from starting and surfaces in Pod events ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#optional-secrets)).
-- [An environment variable is copied into the process at container startup and never updates automatically when the underlying ConfigMap or Secret changes.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)
-- [A full ConfigMap or Secret volume mount eventually updates on disk after kubelet syncs the change, whereas a `subPath` volume mount does not receive automatic updates.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)
+- A missing required object or key prevents the container from starting ([Optional Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-secret-must-exist)) and surfaces in Pod events ([Using a Secret](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-a-secret)).
+- An environment variable is copied into the process at container startup and never updates automatically when the underlying [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) or [Secret](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#define-container-environment-variables-using-secret-data) changes.
+- A full [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) or [Secret](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod) volume mount eventually updates on disk after kubelet syncs the change, whereas a `subPath` volume mount does not receive automatic updates.
 - A Secret value encoded with an accidental trailing newline passes API validation and silently breaks authentication.
 
 **Lesson advice.** Keep one rule in mind throughout this lesson: Kubernetes can deliver configuration to a Pod, but it cannot force an application process to reread values it already cached in memory. Every manifest choice should pair the delivery mechanism with a clear reload, restart, and verification step.
 
-The CKA exam runs Kubernetes {{exam-version cka}} ([Linux Foundation CKA FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment)). Commands in the theory and quiz sections below are safe previews (`--dry-run=client`) or carry uppercase placeholders (`<NAMESPACE>`, `<POD_NAME>`) so they do not alter an existing cluster. The [Hands-On Exercise](#hands-on-exercise) creates a private `kind` cluster and runs every pattern end to end.
+The CKA exam runs Kubernetes {{exam-version cka}} ([Linux Foundation CKA FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment)). Commands in the theory and quiz sections below are safe previews (`--dry-run=client`) or carry uppercase placeholders (`<CONTEXT>`, `<NAMESPACE>`, `<POD_NAME>`) so they do not alter an existing cluster. The [Hands-On Exercise](#hands-on-exercise) creates a private `kind` cluster and runs every pattern end to end.
 
 ## Core Content
 
@@ -55,9 +55,9 @@ The CKA exam runs Kubernetes {{exam-version cka}} ([Linux Foundation CKA FAQ](ht
 
 [A ConfigMap is a Kubernetes API object for non-confidential data in key-value pairs.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/) Unlike workload objects that have a `spec` field, a ConfigMap uses `data` for UTF-8 strings and optional `binaryData` for base64-encoded binary bytes ([ConfigMap object](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-object)). Keys in `data` and `binaryData` must consist of alphanumeric characters, `-`, `_`, or `.`, and keys cannot overlap between `data` and `binaryData` ([ConfigMap object](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-object)).
 
-[A ConfigMap cannot exceed 1 MiB of data.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#motivation) [Individual Secrets are also limited to 1 MiB.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-size-limit) For larger files or datasets, use a volume backed by persistent storage or a dedicated service instead of packing large payloads into **etcd** (the cluster's backing key-value store).
+[A ConfigMap cannot exceed 1 MiB of data.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#motivation) [Individual Secrets are also limited to 1 MiB.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-data-size) For larger files or datasets, use a volume backed by persistent storage or a dedicated service instead of packing large payloads into **etcd** (the cluster's backing key-value store).
 
-[A Pod and any ConfigMap or Secret it references in its spec must live in the same namespace.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods) [Static Pods (Pods managed directly by kubelet from local node files) cannot reference ConfigMaps or Secrets.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-with-static-pods)
+A Pod and any [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods) or [Secret](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction) it references in its spec (including [`imagePullSecrets`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-imagepullsecrets-1)) must live in the same namespace. [Static Pods (Pods managed directly by kubelet from local node files) cannot reference ConfigMaps or Secrets.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-static-pod)
 
 [A Pod can consume a ConfigMap in four ways:](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods)
 
@@ -71,7 +71,7 @@ The CKA exam runs Kubernetes {{exam-version cka}} ([Linux Foundation CKA FAQ](ht
 | Container Image      |        | Kubernetes Object    |        | Runtime View in Pod     |
 |----------------------|        |----------------------|        |-------------------------|
 | app binary           |        | ConfigMap            |        | env vars, args, or files|
-| libraries            |        | Secret               |        | env vars or tmpfs files |
+| libraries            |        | Secret               |        | env vars or RAM (tmpfs) |
 | default config       |        | projected volume     |        | merged read-only tree   |
 +----------------------+        +----------------------+        +-------------------------+
           |                              |                              |
@@ -127,6 +127,20 @@ kubectl create configmap app-file-config \
   --dry-run=client -o yaml
 ```
 
+For a file named `config.properties` containing three `key=value` lines, the resulting manifest keeps the whole file under one key:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-file-config
+data:
+  config.properties: |
+    database.host=orders-db.default.svc.cluster.local
+    database.port=5432
+    cache.enabled=true
+```
+
 To assign a custom key name instead of the local filename, pass `--from-file=KEY=PATH` ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)). That key name becomes the filename inside a mounted volume unless the Pod remaps it with `items`:
 
 ```bash
@@ -145,9 +159,22 @@ kubectl create configmap app-env-config \
   --dry-run=client -o yaml
 ```
 
+Unlike `--from-file`, the resulting manifest splits each parsed line into its own key:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-env-config
+data:
+  CACHE_TTL_SECONDS: "120"
+  FEATURE_CHECKOUT_V2: "false"
+  LOG_LEVEL: debug
+```
+
 #### From a directory (`--from-file=DIR/`)
 
-[When you pass a directory to `--from-file`, `kubectl` packages every regular file in that directory into the ConfigMap using its basename as the key.](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/) Non-regular entries (subdirectories, symlinks, devices, and pipes) are ignored ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)). Because `.` is a valid ConfigMap key character (`[-._a-zA-Z0-9]+`), **regular dotfiles such as `.env` are included**, while a regular file with an invalid key name such as `notes.txt~` causes `kubectl` to fail with an error ([create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L369)).
+[When you pass a directory to `--from-file`, `kubectl` packages every regular file in that directory into the ConfigMap using its basename as the key.](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/) Non-regular entries (subdirectories, symlinks, devices, and pipes) are ignored ([kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)). Because `.` is a valid ConfigMap key character (`[-._a-zA-Z0-9]+`), **regular dotfiles such as `.env` are included**, while a regular file with an invalid key name such as `notes.txt~` causes `kubectl` to fail with an error ([create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L405-L420)).
 
 ```bash
 kubectl create configmap app-directory-config \
@@ -279,11 +306,11 @@ spec:
       name: orders-config
 ```
 
-Mounting a volume at an existing container directory hides the original files that the container image had in that directory ([Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/)). **Lesson advice.** Mount ConfigMaps into a dedicated directory (such as `/etc/app`) unless you intentionally want to replace the entire directory, or use `subPath` when you must replace only one file inside an existing directory.
+Mounting a volume at an existing container directory hides the original files that the container image had in that directory ([Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#populate-a-volume-with-data-stored-in-a-configmap)). **Lesson advice.** Mount ConfigMaps into a dedicated directory (such as `/etc/app`) unless you intentionally want to replace the entire directory, or use `subPath` when you must replace only one file inside an existing directory.
 
 #### Selecting and renaming files with `items`
 
-[Add `items` to a ConfigMap volume when you want only specific keys projected or want different relative paths inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods) Unlisted keys are not created as files. [If an `items` entry names a key that does not exist in the ConfigMap, volume setup fails and blocks the Pod from starting unless the volume sets `optional: true`.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/volume/#ConfigMapVolumeSource)
+[Add `items` to a ConfigMap volume when you want only specific keys projected or want different relative paths inside `mountPath`.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods) Unlisted keys are not created as files. [If an `items` entry names a key that does not exist in the ConfigMap, volume setup fails and blocks the Pod from starting unless the volume sets `optional: true`.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/#ConfigMapVolumeSource)
 
 ```yaml
 apiVersion: v1
@@ -323,7 +350,7 @@ spec:
 
 [`volumeMounts[*].subPath` mounts a single file or directory from inside a volume instead of mounting the volume's root.](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#using-subpath) For a ConfigMap, a common use is replacing `/etc/nginx/conf.d/default.conf` without hiding sibling files in `/etc/nginx/conf.d/`.
 
-[The trade-off is critical: a container using a ConfigMap, Secret, or projected volume as a `subPath` mount never receives automatic updates when the object changes.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)
+The trade-off is critical: a container using a [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [Secret](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod), or [projected volume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken) as a `subPath` mount never receives automatic updates when the object changes.
 
 ```yaml
 apiVersion: v1
@@ -367,9 +394,9 @@ spec:
 
 #### How full volume updates reach a Pod
 
-[When a ConfigMap mounted as a full volume is updated, kubelet updates the projected files on its periodic sync loop using its local cache.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) The cache mode is set by `configMapAndSecretChangeDetectionStrategy` in `KubeletConfiguration` (`Watch` by default, TTL-based, or direct polling), so total propagation delay can be up to the kubelet sync period plus the cache propagation delay ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
+[When a ConfigMap mounted as a full volume is updated, kubelet updates the projected files on its periodic sync loop using its local cache.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) The cache mode is set by `configMapAndSecretChangeDetectionStrategy` in `KubeletConfiguration` (`Watch` by default, TTL-based (Time-To-Live), or direct polling), so total propagation delay can be up to the kubelet sync period plus the cache propagation delay ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
 
-Internally, kubelet's `AtomicWriter` writes the real files into a hidden timestamped directory, points a `..data` symlink at that directory, and exposes each key as a symlink to `..data/<key>` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L47-L51)). When the ConfigMap changes, kubelet swaps `..data` atomically so readers see either the old set of files or the new set. Even after kubelet updates the files, the application must reread or reload them to apply the change.
+Internally, kubelet's `AtomicWriter` writes the real files into a hidden timestamped directory, points a `..data` symlink at that directory, and exposes each key as a symlink to `..data/<key>` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56)). When the ConfigMap changes, kubelet swaps `..data` atomically so readers see either the old set of files or the new set. Even after kubelet updates the files, the application must reread or reload them to apply the change.
 
 > **Active learning prompt:** An NGINX image already contains files in `/etc/nginx/conf.d/`, and you want to override only `default.conf`. Which mount option preserves the other files in that directory, and what operational cost do you accept?
 
@@ -382,11 +409,11 @@ Use `subPath: nginx.conf` with `mountPath: /etc/nginx/conf.d/default.conf`. That
 
 ### 4. Creating and Using Secrets Without Confusing Encoding With Security
 
-[A Secret stores small amounts of confidential data such as passwords, tokens, or keys.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/) **Base64 encoding in a Secret's `data` field is not encryption.** [Kubernetes encodes `data` values in standard base64 (RFC 4648 Section 4) so JSON and YAML manifests can carry arbitrary bytes safely.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/#Secret) [By default, Secrets are stored unencrypted in etcd, and anyone with API access to read the Secret can decode it.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)
+[A Secret stores small amounts of confidential data such as passwords, tokens, or keys.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/) **Base64 encoding in a Secret's `data` field is not encryption.** [Kubernetes encodes `data` values in standard base64 (RFC 4648 Section 4) so JSON and YAML manifests can carry arbitrary bytes safely.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/#Secret) [By default, Secrets are stored unencrypted in etcd, and anyone with API access to read the Secret can decode it.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)
 
 #### Creating Secrets imperatively
 
-[`kubectl create secret generic` encodes plain-text literals or files into base64 for you.](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#create-a-secret-directly-with-kubectl) [Wrap values containing shell metacharacters (`$`, `\`, `*`, `=`, `!`) in single quotes, or pass them from files with `--from-file` where no shell escaping is needed.](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#example-provide-prod-test-credentials-to-pods-using-secrets)
+[`kubectl create secret generic` encodes plain-text literals or files into base64 for you.](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#create-a-secret-directly-with-kubectl) [Wrap values containing shell metacharacters (`$`, `\`, `*`, `=`, `!`) in single quotes, or pass them from files with `--from-file` where no shell escaping is needed.](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#provide-prod-test-creds)
 
 ```bash
 kubectl create secret generic db-creds \
@@ -447,14 +474,14 @@ data:
 | [`kubernetes.io/dockerconfigjson`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#docker-config-secrets) | `.dockerconfigjson` | Private image registry auth | Checks `.dockerconfigjson` exists and parses as valid JSON |
 | [`kubernetes.io/basic-auth`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#basic-authentication-secret) | `username`, `password` | HTTP basic authentication | Checks at least `username` or `password` exists |
 | [`kubernetes.io/ssh-auth`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#ssh-authentication-secrets) | `ssh-privatekey` | SSH private key material | Checks `ssh-privatekey` exists |
-| [`kubernetes.io/service-account-token`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#service-account-token-secrets) | `token` (controller-populated) | Legacy long-lived ServiceAccount token | Requires `kubernetes.io/service-account.name` annotation; prefer `TokenRequest` API / projected tokens |
+| [`kubernetes.io/service-account-token`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#serviceaccount-token-secrets) | `token` (controller-populated) | Legacy long-lived ServiceAccount token | Requires `kubernetes.io/service-account.name` annotation; prefer `TokenRequest` API / projected tokens |
 | [`bootstrap.kubernetes.io/token`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#bootstrap-token-secrets) | `token-id`, `token-secret`, optional fields | Node bootstrap flows | Used by control-plane bootstrap controllers |
 
 #### Delivering Secrets to Pods
 
 Secrets can be injected as environment variables (`env[].valueFrom.secretKeyRef` or `envFrom[].secretRef`), mounted as files in a volume, or referenced by `imagePullSecrets` so kubelet can authenticate to a private container registry ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#uses-for-secrets)).
 
-[Secret volumes are backed by `tmpfs` (a RAM-backed filesystem) so confidential data is not written to non-volatile node disks, are always mounted `readOnly`, and are deleted by kubelet when the Pod is deleted.](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)
+[Secret volumes are backed by `tmpfs` (a RAM-backed filesystem) so confidential data is not written to non-volatile node disks and are always mounted `readOnly`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret), and [kubelet deletes its local copy of the confidential data when the Pod is deleted](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#information-security-for-secrets).
 
 ```yaml
 apiVersion: v1
@@ -510,9 +537,9 @@ spec:
 +-----------------------------+          +----------------------------------+
 ```
 
-**Important permission check:** Because kubelet exposes Secret files as symlinks into `..data/`, `ls -l /etc/db-creds` prints symlink modes (`lrwxrwxrwx`) regardless of `defaultMode` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L47-L51)). Use `ls -lL /etc/db-creds` to dereference the symlinks and inspect the real target file mode (`-r--------` for `0400`). Also check which UID runs your application process: a root-owned `0400` file is readable by root, whereas a non-root container process needs matching group ownership (`fsGroup` with `0440`) or matching file ownership.
+**Important permission check:** Because kubelet exposes Secret files as symlinks into `..data/`, `ls -l /etc/db-creds` prints symlink modes (`lrwxrwxrwx`) regardless of `defaultMode` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56)). Use `ls -lL /etc/db-creds` to dereference the symlinks and inspect the real target file mode (`-r--------` for `0400`). Also check which UID (user ID) runs your application process: a root-owned `0400` file is readable by root, whereas a non-root container process needs matching group ownership (`fsGroup`, the Pod filesystem group ID, with `0440`) or matching file ownership.
 
-For TLS certificates, `kubectl create secret tls` requires an existing PEM-encoded certificate and matching private key ([kubectl create secret tls](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/)):
+For TLS certificates, `kubectl create secret tls` requires an existing PEM-encoded (Privacy-Enhanced Mail text format) certificate and matching private key ([kubectl create secret tls](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/)):
 
 ```bash
 kubectl create secret tls web-tls \
@@ -552,10 +579,10 @@ spec:
 
 [To protect Secrets beyond base64 encoding, Kubernetes recommends four layered controls:](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/)
 
-1. **Encryption at rest in etcd:** Configure `--encryption-provider-config` with an `EncryptionConfiguration` on every `kube-apiserver`, placing an encrypting provider (such as `kms` v2 or `secretbox`; never `identity`, which stores plaintext) first for `secrets` ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)). Configuring a provider only encrypts *future* writes—you must rewrite existing Secrets (`kubectl get secrets --all-namespaces -o json | kubectl replace -f -`) and verify the ciphertext in etcd ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
-2. **Least-privilege RBAC (Role-Based Access Control):** Restrict `get`, `list`, and `watch` on Secrets—`list` and `watch` return full Secret payloads just like `get` ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#listing-secrets)). Also restrict workload creation, because anyone who can create a Pod or Deployment in a namespace can mount and read any Secret in that namespace ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#workload-creation)), and any `privileged: true` container on a node can access all Secrets mounted on that node ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#configure-least-privilege-access-to-secrets)).
+1. **Encryption at rest in etcd:** Configure `--encryption-provider-config` with an `EncryptionConfiguration` on every `kube-apiserver`, placing an encrypting provider (such as `kms` v2, a Key Management Service provider, or `secretbox`; never `identity`, which stores plaintext) first for `secrets` ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)). Configuring a provider only encrypts *future* writes—you must rewrite every existing Secret across all namespaces (`kubectl --context <CONTEXT> get secrets --all-namespaces -o json | kubectl --context <CONTEXT> replace -f -`, which mutates every Secret cluster-wide on `<CONTEXT>`) and verify the ciphertext in etcd ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
+2. **Least-privilege RBAC:** Restrict `get`, `list`, and `watch` on Secrets—`list` and `watch` return full Secret payloads just like `get` ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#listing-secrets)). Also restrict workload creation, because anyone who can create a Pod or Deployment in a namespace can mount and read any Secret in that namespace ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#workload-creation)), and any `privileged: true` container on a node can access all Secrets mounted on that node ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#configure-least-privilege-access-to-secrets)).
 3. **Container-level scoping:** In a multi-container Pod, mount a Secret only into the specific container that needs it ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#restrict-secret-access-to-specific-containers)).
-4. **External secret stores:** Keep long-lived source-of-truth credentials outside etcd using external providers such as the Secrets Store CSI Driver ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#configure-access-to-external-secrets)).
+4. **External secret stores:** Keep long-lived source-of-truth credentials outside etcd using external providers such as the Secrets Store CSI (Container Storage Interface) Driver ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#configure-access-to-external-secrets)).
 
 > **Active learning prompt:** A security review requires that a database password must not appear in `kubectl exec <POD_NAME> -- env`. The application can read either an environment variable or a file. Which delivery method satisfies the requirement, and how do you verify the file mode inside the container?
 
@@ -590,7 +617,7 @@ kubectl patch configmap <CONFIGMAP_NAME> -n <NAMESPACE> \
 
 #### Immutable ConfigMaps and Secrets
 
-[Since Kubernetes v1.21, you can set `immutable: true` on any ConfigMap or Secret.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable) <!-- exam-version-literal: historical 1.21 --> Once `immutable: true` is set, Kubernetes rejects changes to `data`, `binaryData`, and `immutable` (you cannot switch it back to mutable), while **object metadata such as labels and annotations can still be modified** ([ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/#ConfigMap), [Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/#Secret)).
+[Since Kubernetes v1.21, you can set `immutable: true` on any ConfigMap or Secret.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable) <!-- exam-version-literal: historical 1.21 --> Once `immutable: true` is set, Kubernetes rejects changes to `data`, `binaryData`, and `immutable` (you cannot switch it back to mutable), while **object metadata such as labels and annotations can still be modified** ([ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/config-map-v1/#ConfigMap), [Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/#Secret)).
 
 Immutability provides two production benefits: it prevents accidental in-place mutations that break running Pods, and it reduces load on `kube-apiserver` in large clusters because kubelet closes watches on immutable objects ([Immutable ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-immutable)). To roll out a change, create a new versioned object (such as `app-config-v2`) and update the Deployment's Pod template so Kubernetes performs a tracked rolling update:
 
@@ -716,10 +743,10 @@ kubectl get secret <SECRET_NAME> -n <NAMESPACE> \
 
 - **Lesson advice.** Treat production configuration as a versioned release artifact. Pairing `immutable: true` with versioned object names (such as `orders-api-config-v2`) forces every configuration change through a tracked Deployment rollout and keeps the previous object intact for instant rollback.
 - **Lesson advice.** Match the injection method to the application's reload contract before writing YAML. Use env vars only for non-sensitive startup settings, full volume mounts for reloadable files, and `subPath` only when preserving sibling files matters more than live refresh.
-- **Lesson advice.** Prefer read-only Secret volume mounts over environment variables when an application can read credential files. Environment variables are often captured by crash dumps, startup diagnostics, and `kubectl exec <POD_NAME> -- env`, while file mounts require an explicit file read and stay in `tmpfs` memory ([Secrets](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)).
+- **Lesson advice.** Prefer read-only Secret volume mounts over environment variables when an application can read credential files. Environment variables are often captured by crash dumps, startup diagnostics, and `kubectl exec <POD_NAME> -- env`, while file mounts require an explicit file read and stay in [`tmpfs` memory](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret).
 - **Lesson advice.** Use a projected volume when an application expects one configuration directory but your platform separates ConfigMaps, Secrets, and Pod metadata into distinct sources ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/)).
 - **Lesson advice.** Avoid using `envFrom` indiscriminately in production. Explicit `env[].valueFrom` entries make the Pod spec self-documenting, prevent unexpected name collisions, and avoid exposing unrelated keys.
-- **Lesson advice.** Never mount a ConfigMap over an existing container directory without first checking what files the image ships there, because the mount hides the original directory contents ([Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/)).
+- **Lesson advice.** Never mount a ConfigMap over an existing container directory without first checking what files the image ships there, because the mount hides the original directory contents ([Configure a Pod to Use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#populate-a-volume-with-data-stored-in-a-configmap)).
 - **Lesson advice.** Never treat Kubernetes Secrets alone as a complete secret-management solution. Combine them with encryption at rest (including rewriting pre-existing Secrets), least-privilege RBAC, audit logging, and—where needed—an external secret store ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/)).
 
 | Pattern or Anti-Pattern | When It Happens | Operational Consequence |
@@ -756,8 +783,8 @@ The three existing Pods keep the environment copied at process startup, while th
 ## Did You Know?
 
 - [**Secrets are base64-encoded by default, not encrypted.** Encryption at rest requires an `EncryptionConfiguration` on every API server with an encrypting provider listed first, plus rewriting pre-existing Secrets.](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
-- [**ConfigMap and Secret volumes are always mounted read-only**, and Secret volumes are stored in memory (`tmpfs`) rather than non-volatile disk.](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)
-- [**Setting `immutable: true` locks `data`, `binaryData`, and the `immutable` flag, while object metadata (labels and annotations) can still be modified.**](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/#ConfigMap)
+- **[`ConfigMap`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap) and [`Secret`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret) volumes are always mounted read-only**, and [Secret volumes are stored in memory (`tmpfs`) rather than non-volatile disk](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret).
+- [**Setting `immutable: true` locks `data`, `binaryData`, and the `immutable` flag, while object metadata (labels and annotations) can still be modified.**](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/config-map-v1/#ConfigMap)
 - [**In Kubernetes {{exam-version cka}}, projected volumes support six source types**: `configMap`, `secret`, `downwardAPI`, `serviceAccountToken`, `clusterTrustBundle`, and `podCertificate`.](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/)
 
 ## Common Mistakes
@@ -791,7 +818,7 @@ Test four common configuration pitfalls before starting the lab.
 <details>
 <summary>Check your prediction</summary>
 
-**False.** Base64 is encoding, not encryption ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). To encrypt existing Secrets in etcd, place an encrypting provider (such as `kms` v2 or `secretbox`, never `identity`) first for `secrets` in `EncryptionConfiguration` on **every** `kube-apiserver`, rewrite all existing Secrets (`kubectl get secrets --all-namespaces -o json | kubectl replace -f -`), and verify the stored records in etcd ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
+**False.** Base64 is encoding, not encryption ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). To encrypt existing Secrets in etcd, place an encrypting provider (such as `kms` v2 or `secretbox`, never `identity`) first for `secrets` in `EncryptionConfiguration` on **every** `kube-apiserver`, rewrite all existing Secrets (`kubectl --context <CONTEXT> get secrets --all-namespaces -o json | kubectl --context <CONTEXT> replace -f -`, which mutates every Secret cluster-wide on `<CONTEXT>`), and verify the stored records in etcd ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
 
 </details>
 
@@ -855,7 +882,7 @@ A developer writes a Secret manifest containing `data.password: example-db-passw
 <details>
 <summary>Show Answer</summary>
 
-Values under Secret `data` must be valid standard base64 (RFC 4648 Section 4) ([Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/#Secret)). Hyphens (`-`) are not in the standard base64 alphabet, so the API server rejects the write. Move the plain-text value to `stringData.password: example-db-password`, or encode it with `printf '%s' 'example-db-password' | base64` and place the encoded output under `data.password`.
+Values under Secret `data` must be valid standard base64 (RFC 4648 Section 4) ([Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/#Secret)). Hyphens (`-`) are not in the standard base64 alphabet, so the API server rejects the write. Move the plain-text value to `stringData.password: example-db-password`, or encode it with `printf '%s' 'example-db-password' | base64` and place the encoded output under `data.password`.
 
 </details>
 
@@ -877,7 +904,7 @@ Your team sets `immutable: true` on `app-config`. During an incident, a teammate
 <details>
 <summary>Show Answer</summary>
 
-On an immutable ConfigMap, `data`, `binaryData`, and `immutable` are locked, while object metadata (such as labels and annotations) can still be modified ([ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/#ConfigMap)). To roll out `LOG_LEVEL=debug`, create a new versioned ConfigMap (such as `app-config-v2`) with the updated data and update the Deployment's Pod template to reference `app-config-v2`, triggering a tracked rolling update.
+On an immutable ConfigMap, `data`, `binaryData`, and `immutable` are locked, while object metadata (such as labels and annotations) can still be modified ([ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/config-map-v1/#ConfigMap)). To roll out `LOG_LEVEL=debug`, create a new versioned ConfigMap (such as `app-config-v2`) with the updated data and update the Deployment's Pod template to reference `app-config-v2`, triggering a tracked rolling update.
 
 </details>
 
@@ -898,7 +925,7 @@ The repository's lab-proof job runs every Bash block below, in page order, on th
 
 ### Setup
 
-You need a running Docker daemon on a cgroup v2 host, `kind` v0.33.0, `openssl`, and a `kubectl` client from 1.36 to 1.38. This is the one-minor skew range for the Kubernetes 1.37 node image. Setup checks the client and Docker before creating anything. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+You need a running Docker daemon on a cgroup v2 host, `kind` v0.33.0, `openssl`, and a `kubectl` client from 1.36 to 1.38. This is the one-minor skew range for the Kubernetes 1.37 node image. Setup checks the client, `kind`, `openssl`, and Docker before creating anything. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 Setup refuses to overwrite an earlier run in the same shell. It creates a private directory under `/tmp` with a random suffix, derives the cluster name from that suffix, and writes the Docker daemon ID to `$CLAB_DIR/docker-id` before creating the cluster. The kubeconfig and kubectl cache stay inside `$CLAB_DIR`, leaving your default kubeconfig untouched.
 
@@ -928,6 +955,9 @@ elif ! clab_client=$(command kubectl version --client) ||
      ! [[ $clab_client =~ ^Client\ Version:\ v1\.(36|37|38)\.[0-9]+ ]]; then
   echo 'Install a kubectl client from 1.36 to 1.38 before running Setup.' >&2
   false
+elif ! command -v kind >/dev/null; then
+  echo 'Install kind v0.33.0 before running Setup.' >&2
+  false
 elif ! command -v openssl >/dev/null; then
   echo 'Install openssl before running Setup.' >&2
   false
@@ -948,7 +978,7 @@ else
       printf '%s\n' "$clab_create_output"
       CLAB_CREATED=true
       CLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
-      CLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+      CLAB_BUSYBOX=busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
       clab create namespace config-demo &&
         clab wait --for=create serviceaccount/default --timeout=60s &&
         clab version
@@ -976,12 +1006,14 @@ else
 fi
 ```
 
-Continue when Setup prints `namespace/config-demo created`, `serviceaccount/default condition met`, and `Server Version: v1.37.0`. If `kind` fails:
+Continue when Setup prints `namespace/config-demo created`, `serviceaccount/default condition met`, and `Server Version: v1.37.0`. If Setup fails:
 
-- A name clash leaves the existing cluster alone.
-- If Setup could not confirm the cluster list, keep `$CLAB_DIR` and follow the recovery steps in Cleanup once the Setup daemon is reachable.
-- If `kind` succeeded but namespace creation or version inspection failed, run Cleanup before retrying Setup.
-- If Setup's own removal of an empty run directory fails (`rmdir` prints an error), Setup restores `$CLAB_DIR/docker-id` and keeps `CLAB_DIR`, `CLAB_CLUSTER`, and `CLAB_DOCKER_ID` set. Move out whatever the error names, finish directory removal with `kept_id=$(<"$CLAB_DIR/docker-id"); rm -f -- "$CLAB_DIR/kubeconfig" "$CLAB_DIR/kubeconfig.lock" "$CLAB_DIR/docker-id" && rmdir -- "$CLAB_DIR" && unset CLAB_DIR CLAB_CLUSTER CLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CLAB_DIR/docker-id"; false; }`, and run Setup again.
+- If a prerequisite check (`kubectl`, `kind`, `openssl`, Docker, or already-active session) fails, Setup creates nothing; fix the reported tool or run Cleanup for an active session, then run Setup again.
+- A name clash leaves the existing cluster alone and clears the run variables so you can run Setup again.
+- If `kind create cluster` fails without leaving a cluster, Setup clears `$CLAB_DIR` and its variables so you can run Setup again.
+- If Setup could not confirm the cluster list, keep `$CLAB_DIR` and follow the recovery steps in Cleanup once the Setup daemon is reachable, then run Setup again.
+- If `kind` left a cluster or namespace creation / version inspection failed, run Cleanup before retrying Setup.
+- If Setup's own removal of an empty run directory fails (`rmdir` prints an error), Setup restores `$CLAB_DIR/docker-id` and keeps `CLAB_DIR`, `CLAB_CLUSTER`, and `CLAB_DOCKER_ID` set. Move out whatever the error names, finish directory removal with `[[ ${CLAB_DIR:-} =~ ^/tmp/cka-cfglab\.[[:alnum:]]{8}$ && ! -L $CLAB_DIR ]] && kept_id=$(<"$CLAB_DIR/docker-id") && [[ -n $kept_id ]] && { rm -f -- "$CLAB_DIR/kubeconfig" "$CLAB_DIR/kubeconfig.lock" "$CLAB_DIR/docker-id" && rmdir -- "$CLAB_DIR" && unset CLAB_DIR CLAB_CLUSTER CLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CLAB_DIR/docker-id"; false; }; }`, and run Setup again.
 
 ### How to work each task
 
@@ -999,7 +1031,7 @@ Each task states a goal. Try solving it with `clab` before opening the hint or r
 <details>
 <summary>Hint</summary>
 
-Use `clab create configmap` with `--from-literal`, `--from-file=nginx.conf=...`, `--from-env-file=...`, and `--from-file="$CLAB_DIR/import-dir/"`. Keep all temporary files inside `$CLAB_DIR` so your current working directory stays clean.
+Use `clab create configmap` with `--from-literal`, `--from-file=nginx.conf=...`, `--from-env-file=...`, and `--from-file="${CLAB_DIR:?run the Setup block first}/import-dir/"`. Keep all temporary files inside `$CLAB_DIR` so your current working directory stays clean.
 
 </details>
 
@@ -1145,7 +1177,7 @@ metadata:
 spec:
   containers:
   - name: nginx
-    image: $CLAB_NGINX
+    image: ${CLAB_NGINX:?run the Setup block first}
     ports:
     - containerPort: 80
     readinessProbe:
@@ -1190,20 +1222,37 @@ EOF
 env_out=$(clab exec webapp -- env | grep '^APP_' | sort) &&
   printf '%s\n' "$env_out" &&
   [[ $env_out == $'APP_CACHE_TTL_SECONDS=300\nAPP_FEATURE_CHECKOUT_V2=true\nAPP_LOG_LEVEL=info' ]] &&
+  probe_spec=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].readinessProbe.httpGet.path}{"|"}{.spec.containers[0].readinessProbe.httpGet.port}') &&
+  nginx_mount=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].subPath}{"|"}{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].readOnly}') &&
+  [[ $probe_spec == '/health|80' && $nginx_mount == 'nginx.conf|true' ]] &&
   webapp_ip=$(clab get pod webapp -o jsonpath='{.status.podIP}') &&
   [[ -n $webapp_ip ]] &&
-  clab run http-check --image="$CLAB_BUSYBOX" --restart=Never -- \
+  clab delete pod http-check --ignore-not-found --wait=true --timeout=30s &&
+  clab run http-check --image="${CLAB_BUSYBOX:?run the Setup block first}" --restart=Never -- \
     sh -c "wget -qO- -T 10 http://$webapp_ip/ && wget -qO- -T 10 http://$webapp_ip/health" &&
-  clab wait --for=jsonpath='{.status.phase}'=Succeeded pod/http-check --timeout=90s &&
-  http_body=$(clab logs http-check) &&
+  {
+    http_phase=''
+    for ((i=1; i<=30; i++)); do
+      http_phase=$(clab get pod http-check -o jsonpath='{.status.phase}') || break
+      [[ $http_phase == Succeeded || $http_phase == Failed ]] && break
+      sleep 2
+    done
+    http_body=$(clab logs http-check 2>&1 || true)
+    clab delete pod http-check --ignore-not-found --wait=true --timeout=30s >/dev/null &&
+      [[ $http_phase == Succeeded ]] || {
+        printf 'http-check ended in phase=%s:\n%s\n' "${http_phase:-unknown}" "$http_body" >&2
+        false
+      }
+  } &&
   printf '%s\n' "$http_body" &&
-  clab delete pod http-check --wait=true --timeout=30s &&
   [[ $http_body == $'KubeDojo config demo\nOK' ]] &&
   symlink_ls=$(clab exec webapp -- ls -l /etc/db-creds) &&
   deref_ls=$(clab exec webapp -- ls -lL /etc/db-creds) &&
+  pass_ls=$(clab exec webapp -- ls -lL /etc/db-creds/password) &&
+  user_ls=$(clab exec webapp -- ls -lL /etc/db-creds/username) &&
   printf 'ls -l (symlinks):\n%s\nls -lL (target modes):\n%s\n' "$symlink_ls" "$deref_ls" &&
   [[ $symlink_ls == *'lrwxrwxrwx'*'password -> ..data/password'* ]] &&
-  [[ $deref_ls == *'-r--------'*'password'* && $deref_ls == *'-r--------'*'username'* ]] &&
+  [[ $pass_ls == '-r--------'* && $user_ls == '-r--------'* ]] &&
   mount_line=$(clab exec webapp -- awk '$5 == "/etc/db-creds" { print $0 }' /proc/self/mountinfo) &&
   printf 'mountinfo: %s\n' "$mount_line" &&
   [[ $mount_line == *' ro,'* && $mount_line == *' - tmpfs '* ]] &&
@@ -1217,7 +1266,7 @@ Expect `APP_LOG_LEVEL=info`, HTTP responses `KubeDojo config demo` and `OK`, `lr
 **Goal:** Prove all three update behaviors live:
 
 1. Patch `app-settings` to `LOG_LEVEL=debug` and confirm `webapp` still has `APP_LOG_LEVEL=info` in its process environment.
-2. Create a BusyBox Pod named `vol-watcher` that mounts `app-settings` twice: as a full volume at `/etc/app-full` and via `subPath: LOG_LEVEL` at `/etc/app-subpath/LOG_LEVEL`. Record its Pod UID.
+2. Create a BusyBox Pod named `vol-watcher` that mounts `app-settings` twice: as a full volume at `/etc/app-full` and via `subPath: LOG_LEVEL` at `/etc/app-subpath/LOG_LEVEL`. Save its Pod UID in `WATCHER_UID` (`WATCHER_UID=$(clab get pod vol-watcher -o jsonpath='{.metadata.uid}')`).
 3. Patch `app-settings` to `LOG_LEVEL=trace`. Poll until `/etc/app-full/LOG_LEVEL` updates to `trace` inside the same Pod (same UID), and verify `/etc/app-subpath/LOG_LEVEL` stayed stale at `debug`.
 4. Recreate `webapp` from `$CLAB_DIR/webapp.yaml`, wait until `Ready`, and verify `APP_LOG_LEVEL=trace`.
 
@@ -1233,6 +1282,8 @@ Use `clab patch configmap app-settings --type merge -p '{"data":{"LOG_LEVEL":"..
 
 ```bash
 : "${CLAB_DIR:?run the Setup block first}" &&
+  before_env=$(clab exec webapp -- printenv APP_LOG_LEVEL) &&
+  [[ $before_env == info ]] &&
   clab patch configmap app-settings --type merge -p '{"data":{"LOG_LEVEL":"debug"}}' &&
   stale_env=$(clab exec webapp -- printenv APP_LOG_LEVEL) &&
   printf 'webapp APP_LOG_LEVEL after patch (before restart): %s\n' "$stale_env" &&
@@ -1246,7 +1297,7 @@ spec:
   terminationGracePeriodSeconds: 1
   containers:
   - name: watcher
-    image: $CLAB_BUSYBOX
+    image: ${CLAB_BUSYBOX:?run the Setup block first}
     command: ['sleep', '3600']
     volumeMounts:
     - name: full-cfg
@@ -1281,7 +1332,7 @@ clab_wait_vol_update() {
   for ((attempt=1; attempt<=40; attempt++)); do
     value=$(clab exec vol-watcher -- cat /etc/app-full/LOG_LEVEL) || return 1
     uid=$(clab get pod vol-watcher -o jsonpath='{.metadata.uid}') || return 1
-    [[ $uid == "${WATCHER_UID:?run Task 4 reference commands first}" ]] || { echo 'vol-watcher UID changed.' >&2; return 1; }
+    [[ $uid == "${WATCHER_UID:?save vol-watcher Pod UID in WATCHER_UID first}" ]] || { echo 'vol-watcher UID changed.' >&2; return 1; }
     printf 'Poll %s: /etc/app-full/LOG_LEVEL=%s\n' "$attempt" "$value"
     [[ $value == trace ]] && return 0
     sleep 5 || return 1
@@ -1328,7 +1379,7 @@ spec:
   terminationGracePeriodSeconds: 1
   containers:
   - name: app
-    image: $CLAB_BUSYBOX
+    image: ${CLAB_BUSYBOX:?run the Setup block first}
     command: ['sleep', '3600']
     volumeMounts:
     - name: combined-config
@@ -1363,7 +1414,14 @@ EOF
 **Check:**
 
 ```bash
-p_log=$(clab exec projected-demo -- cat /etc/runtime/config/log-level) &&
+mount_ro=$(clab get pod projected-demo -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/runtime")].readOnly}') &&
+  vol_name=$(clab get pod projected-demo -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/runtime")].name}') &&
+  [[ $mount_ro == true && -n $vol_name ]] &&
+  proj_cm=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].configMap.name}") &&
+  proj_sec=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].secret.name}") &&
+  proj_dapi=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].downwardAPI.items[*].fieldRef.fieldPath}") &&
+  [[ $proj_cm == app-settings && $proj_sec == db-creds && $proj_dapi == metadata.name ]] &&
+  p_log=$(clab exec projected-demo -- cat /etc/runtime/config/log-level) &&
   p_user=$(clab exec projected-demo -- cat /etc/runtime/secrets/db-username) &&
   p_pod=$(clab exec projected-demo -- cat /etc/runtime/pod/name) &&
   p_mode=$(clab exec projected-demo -- ls -lL /etc/runtime/secrets/db-username) &&
@@ -1376,7 +1434,7 @@ Expect `log=trace | user=orders_user | pod=projected-demo` and `-r--------` for 
 
 ### Task 6: Lock a ConfigMap with `immutable: true` and test data vs metadata patches
 
-**Goal:** Create an immutable ConfigMap named `app-config-v1` (`immutable: true`, `LOG_LEVEL: info`). Prove that patching `.data.LOG_LEVEL` is rejected by the API server, prove that patching `.metadata.labels` still succeeds, and create versioned `app-config-v2` (`immutable: true`, `LOG_LEVEL: debug`).
+**Goal:** Create an immutable ConfigMap named `app-config-v1` (`immutable: true`, `LOG_LEVEL: info`). Prove that patching `.data.LOG_LEVEL` is rejected by the API server, prove that adding label `tier=backend` to `.metadata.labels` still succeeds, and create versioned `app-config-v2` (`immutable: true`, `LOG_LEVEL: debug`).
 
 <details>
 <summary>Hint</summary>
@@ -1449,7 +1507,7 @@ spec:
   terminationGracePeriodSeconds: 1
   containers:
   - name: app
-    image: $CLAB_BUSYBOX
+    image: ${CLAB_BUSYBOX:?run the Setup block first}
     command: ['sleep', '3600']
     env:
     - name: APP_REQUIRED_SETTING
@@ -1473,9 +1531,11 @@ EOF
 **Check:**
 
 ```bash
-recovered=$(clab exec broken-webapp -- printenv APP_REQUIRED_SETTING) &&
+cm_key=$(clab get configmap app-settings -o jsonpath='{.data.DOES_NOT_EXIST}') &&
+  pod_ref=$(clab get pod broken-webapp -o 'jsonpath={.spec.containers[0].env[?(@.name=="APP_REQUIRED_SETTING")].valueFrom.configMapKeyRef.name}{"|"}{.spec.containers[0].env[?(@.name=="APP_REQUIRED_SETTING")].valueFrom.configMapKeyRef.key}') &&
+  recovered=$(clab exec broken-webapp -- printenv APP_REQUIRED_SETTING) &&
   printf 'APP_REQUIRED_SETTING=%s\n' "$recovered" &&
-  [[ $recovered == 'now-present' ]] &&
+  [[ $cm_key == 'now-present' && $pod_ref == 'app-settings|DOES_NOT_EXIST' && $recovered == 'now-present' ]] &&
   printf 'Task 7 verified: observed CreateContainerConfigError and recovered Pod after adding key.\n'
 ```
 
@@ -1548,7 +1608,7 @@ Expect `bad  cat -e: bad-password$ | hex: 62 61 64 2d 70 61 73 73 77 6f 72 64 0a
 <details>
 <summary>Hint</summary>
 
-Use `openssl req -x509 -newkey rsa:2048 -nodes -keyout "$CLAB_DIR/tls.key" -out "$CLAB_DIR/tls.crt" -days 1 -subj "/CN=demo.local"` and `clab create secret tls web-tls --cert=... --key=...`. Use `clab_must_fail` with `username` or `password` to verify `kubernetes.io/basic-auth` validation.
+Use `openssl req -x509 -newkey rsa:2048 -nodes -keyout "${CLAB_DIR:?run the Setup block first}/tls.key" -out "${CLAB_DIR:?run the Setup block first}/tls.crt" -days 1 -subj "/CN=demo.local"` and `clab create secret tls web-tls --cert=... --key=...`. Use `clab_must_fail` with `username` or `password` to verify `kubernetes.io/basic-auth` validation.
 
 </details>
 
@@ -1581,7 +1641,7 @@ tls_type=$(clab get secret web-tls -o jsonpath='{.type}') &&
   tls_crt=$(clab get secret web-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d) &&
   tls_key=$(clab get secret web-tls -o 'jsonpath={.data.tls\.key}' | base64 -d) &&
   [[ $tls_type == 'kubernetes.io/tls' ]] &&
-  [[ $tls_crt == *'BEGIN CERTIFICATE'* && $tls_key == *'BEGIN PRIVATE KEY'* ]] &&
+  [[ $tls_crt == *'BEGIN CERTIFICATE'* && ( $tls_key == *'BEGIN PRIVATE KEY'* || $tls_key == *'BEGIN RSA PRIVATE KEY'* || $tls_key == *'BEGIN EC PRIVATE KEY'* ) ]] &&
   ! clab get secret invalid-basic-auth >/dev/null 2>&1 &&
   printf 'Extra CKA Drill verified: kubernetes.io/tls Secret created and invalid basic-auth Secret rejected.\n'
 ```
@@ -1675,11 +1735,11 @@ All Kubernetes statements below were checked against the Kubernetes {{exam-versi
 - [Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/) — All six projected sources (`configMap`, `secret`, `downwardAPI`, `serviceAccountToken`, `clusterTrustBundle`, `podCertificate`), `name` vs `secretName`, and `defaultMode`/`mode`.
 - [Downward API](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/downward-api/) — Exposing Pod metadata such as `metadata.name` into projected files.
 - [Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/) and [Volume Types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/) — `subPath` (file or directory), `configMap` and `secret` always-read-only mounts, and `tmpfs`-backed Secret delivery.
-- [ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/config-map-v1/), [Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/), and [Volume API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/volume/) — Immutability metadata-edit rules, RFC 4648 Section 4 base64 requirement, and missing `items.key` volume setup error.
+- [ConfigMap API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/config-map-v1/), [Secret API v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/secret-v1/), and [Pod API v1 (Volume)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/#Volume) — Immutability metadata-edit rules, RFC 4648 Section 4 base64 requirement, and missing `items.key` volume setup error.
 - [kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/), [kubectl create secret generic](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_generic/), [kubectl create secret tls](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/), and [kubectl wait](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/) — CLI creation flags and `--for=jsonpath=...` wait syntax.
-- Kubernetes `v1.37.0` source: [create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L369), [kubelet_pods.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L795-L944), and [atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L47-L51) — Directory import dotfile/invalid-key rules, `envFrom` key handling, missing-key error strings, and `..data/` symlink projection.
+- Kubernetes `v1.37.0` source: [create_configmap.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_configmap.go#L296-L371), [validation.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L405-L420), [kubelet_pods.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L795-L944), and [atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56) — Directory import dotfile/invalid-key rules, `envFrom` key handling, missing-key error strings, and `..data/` symlink projection.
 - Tool and image pins: [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [`nginx:1.30.8`](https://hub.docker.com/v2/repositories/library/nginx/tags/1.30.8), and [`busybox:1.38.0`](https://hub.docker.com/v2/repositories/library/busybox/tags/1.38.0).
 
 ## Next Module
 
-You have completed Part 2: Workloads & Scheduling. Continue with [Part 2 Cumulative Quiz](../part2-cumulative-quiz/) to verify the workload patterns together before moving into Services & Networking.
+Continue with [Module 2.8: Scheduler & Pod Lifecycle Theory](../module-2.8-scheduler-lifecycle-theory/) to study how the scheduler places Pods and how kubelet drives Pod lifecycle states before moving on to [Module 2.9: Workload Autoscaling](../module-2.9-autoscaling/) and the [Part 2 Cumulative Quiz](../part2-cumulative-quiz/).
