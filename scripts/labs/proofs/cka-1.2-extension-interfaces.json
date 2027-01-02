@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "66833801b27bfe16fb2948a332d3591b94eeb2eb3a6acf1509229374c8279499",
+  "page_sha256": "fb44221cf9134d6556682e7297cb7f8ed186033cfcc82b8bb5821348cf518ab9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 605,
       "lang": "bash",
-      "sha256": "d454a184122962d4d7c6fabf20da2d70e909c9106d52c34286d5558dec29efe7",
+      "sha256": "a88deedf3a3ee20d5853cb1fad0b71820ad671d985cfefe046616668b25cefd6",
       "statements": 3,
       "run": "required",
       "preconditions": [
@@ -19,7 +19,7 @@
         "out=$( ( set +e; DOCKER_HOST=unix:///nonexistent; export DOCKER_HOST; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ -z ${EXTLAB_DIR:-} && -z ${EXTLAB_DOCKER_ID:-} && -z ${EXTLAB_READY:-} ]] || exit 99; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 99 ]] && grep -q 'Docker reported no daemon ID' <<<\"$out\"",
         "out=$( ( set +e; mktemp() { command mkdir -p /tmp/cka-extlab.NetTest1 && echo /tmp/cka-extlab.NetTest1; }; docker() { [[ $1 == info ]] && { echo fake-daemon-id; return 0; }; [[ $1 == network && $2 == ls ]] && { echo cka-extlab-nettest1; return 0; }; echo DOCKER_MUTATOR >&2; return 99; }; kind() { echo KIND_MUTATOR >&2; return 99; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ -z ${EXTLAB_DIR:-} && ! -e /tmp/cka-extlab.NetTest1 ]] || exit 99; exit \"$rc\" ) 2>&1 ); rc=$?; rmdir /tmp/cka-extlab.NetTest1 2>/dev/null || true; [[ $rc -ne 0 && $rc -ne 99 ]] && grep -q 'already exists' <<<\"$out\" && ! grep -qE 'KIND_MUTATOR|DOCKER_MUTATOR' <<<\"$out\"",
         "out=$( ( set +e; kind() { [[ $1 == create ]] && return 0; [[ $1 == get ]] && return 1; return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ $rc -ne 0 && ${EXTLAB_CREATED:-} == true && -z ${EXTLAB_READY:-} && -z ${EXTLAB_NODE:-} ]] || exit 99; call_out=$(extlab get nodes 2>&1); call_rc=$?; rm -rf -- \"${EXTLAB_DIR:?}/answers\" && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\"; [[ $call_rc -ne 0 ]] && grep -q 'Setup did not finish' <<<\"$call_out\" || exit 98; exit 0 ) 2>&1 ); [[ $? -eq 0 ]]",
-        "set +e; kind() { : > \"$EXTLAB_DIR/kubeconfig\"; : > \"$EXTLAB_DIR/kubeconfig.lock\"; return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ $rc -ne 0 && -d ${EXTLAB_DIR:-} && -f $EXTLAB_DIR/docker-id && -z ${EXTLAB_CREATED:-} && -z ${EXTLAB_READY:-} ]] || exit 1; d=$EXTLAB_DIR; retry_out=$( ( . \"$__lp_out/b1s3.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'already has Setup state' <<<\"$retry_out\" || exit 1; ( unset EXTLAB_DIR; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] ) && exit 1; : > \"$d/stray\"; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && kept_id=$(<\"$EXTLAB_DIR/docker-id\") && rm -f -- \"${EXTLAB_DIR:?}/kubeconfig\" \"${EXTLAB_DIR:?}/kubeconfig.lock\" && { [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -d $EXTLAB_DIR && -n ${kept_id:-} ]] && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID EXTLAB_READY extlab_nets extlab_node || { [[ -d ${EXTLAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\\n' \"$kept_id\" > \"$EXTLAB_DIR/docker-id\"; false; }; } && exit 1; [[ -s $d/docker-id ]] || exit 1; rm -f -- \"$d/stray\"; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && kept_id=$(<\"$EXTLAB_DIR/docker-id\") && rm -f -- \"${EXTLAB_DIR:?}/kubeconfig\" \"${EXTLAB_DIR:?}/kubeconfig.lock\" && { [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -d $EXTLAB_DIR && -n ${kept_id:-} ]] && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID EXTLAB_READY extlab_nets extlab_node || { [[ -d ${EXTLAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\\n' \"$kept_id\" > \"$EXTLAB_DIR/docker-id\"; false; }; } || exit 1; [[ ! -e $d && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CLUSTER:-} && -z ${EXTLAB_DOCKER_ID:-} ]]",
+        "set +e; kind() { : > \"$EXTLAB_DIR/kubeconfig\"; : > \"$EXTLAB_DIR/kubeconfig.lock\"; return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ $rc -ne 0 && -d ${EXTLAB_DIR:-} && -f $EXTLAB_DIR/docker-id && -z ${EXTLAB_CREATED:-} && -z ${EXTLAB_READY:-} ]] || exit 1; d=$EXTLAB_DIR; retry_out=$( ( . \"$__lp_out/b1s3.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'already has Setup state' <<<\"$retry_out\" || exit 1; ( unset EXTLAB_DIR; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] ) && exit 1; : > \"$d/stray\"; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && extlab_kept_id=$(<\"$EXTLAB_DIR/docker-id\") && rm -f -- \"${EXTLAB_DIR:?}/kubeconfig\" \"${EXTLAB_DIR:?}/kubeconfig.lock\" && { [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -d $EXTLAB_DIR && -n ${extlab_kept_id:-} ]] && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID EXTLAB_READY extlab_minor extlab_nets extlab_node extlab_kept_id || { [[ -d ${EXTLAB_DIR:-} && -n ${extlab_kept_id:-} ]] && printf '%s\\n' \"$extlab_kept_id\" > \"$EXTLAB_DIR/docker-id\"; false; }; } && exit 1; [[ -s $d/docker-id ]] || exit 1; rm -f -- \"$d/stray\"; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && extlab_kept_id=$(<\"$EXTLAB_DIR/docker-id\") && rm -f -- \"${EXTLAB_DIR:?}/kubeconfig\" \"${EXTLAB_DIR:?}/kubeconfig.lock\" && { [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -d $EXTLAB_DIR && -n ${extlab_kept_id:-} ]] && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID EXTLAB_READY extlab_minor extlab_nets extlab_node extlab_kept_id || { [[ -d ${EXTLAB_DIR:-} && -n ${extlab_kept_id:-} ]] && printf '%s\\n' \"$extlab_kept_id\" > \"$EXTLAB_DIR/docker-id\"; false; }; } || exit 1; [[ ! -e $d && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CLUSTER:-} && -z ${EXTLAB_DOCKER_ID:-} ]]",
         "line=$(grep '> \"\\$EXTLAB_DIR/docker-id\"' \"$__lp_out/b1s3.sh\" | sed 's/ *&& *$//') && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; printf() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -qE 'MUTATOR_CALLED|/docker-id' <<<\"$out\"",
         "line=$(grep 'kind create cluster' \"$__lp_out/b1s3.sh\" | sed 's/ *\\\\$//') && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\""
       ],
@@ -37,7 +37,8 @@
         "[[ -d $EXTLAB_DIR/answers && $EXTLAB_NODE == \"$EXTLAB_CLUSTER-control-plane\" ]]",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$EXTLAB_CLUSTER\" <<<\"$clusters\"",
         "nets=$(docker network ls --format '{{.Name}}') && grep -qx -- \"$EXTLAB_CLUSTER\" <<<\"$nets\" && [[ $(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \"$EXTLAB_NODE\") == \"$EXTLAB_CLUSTER\" ]]",
-        "extlab get node \"$EXTLAB_NODE\" -o jsonpath=\"{.status.conditions[?(@.type==\\\"Ready\\\")].status}\" | grep -qx True"
+        "st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == True ]]",
+        "kf=$(mktemp) && printf 'invalid: [yaml\\n' > \"$kf\" && KUBERC=\"$kf\" extlab get node \"$EXTLAB_NODE\" -o name >/dev/null && rm -f -- \"$kf\""
       ]
     },
     {
@@ -45,13 +46,13 @@
       "heading": "Task 1: Identify the Container Runtime from the API",
       "line": 672,
       "lang": "bash",
-      "sha256": "58206b75b21c078db4f84202aa47ae1450b552ab1572d660b99e5c1c6238836c",
+      "sha256": "c41a1d120e35ebe58ee8576c88fb750a3d3981f1db895c510c9edfe80a06b57a",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "! test -s \"$EXTLAB_DIR/answers/task1-runtime.txt\"",
-        "out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b3s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 1 failed:' <<<\"$out\" && ! grep -q 'Task 1 passed:' <<<\"$out\"",
-        "printf 'containerd://2.3.3\\n' > \"$EXTLAB_DIR/answers/task1-runtime.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b3s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task1-runtime.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 1 failed:' <<<\"$out\" && ! grep -q 'Task 1 passed:' <<<\"$out\""
+        "out=$( ( set +e; . \"$__lp_out/b3s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 1 failed:' <<<\"$out\" && ! grep -q 'Task 1 passed:' <<<\"$out\"",
+        "printf 'containerd://2.3.3\\n' > \"$EXTLAB_DIR/answers/task1-runtime.txt\"; out=$( ( set +e; . \"$__lp_out/b3s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task1-runtime.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 1 failed:' <<<\"$out\" && ! grep -q 'Task 1 passed:' <<<\"$out\""
       ],
       "expect_output": [
         "containerd://2.3.4",
@@ -61,10 +62,10 @@
     {
       "n": 3,
       "heading": "Task 1: Identify the Container Runtime from the API",
-      "line": 686,
+      "line": 688,
       "lang": "bash",
-      "sha256": "5be930f6c78b5d7e7f7ffb6fd4d7f3131a662715aae27e999973be635abcfd3c",
-      "statements": 3,
+      "sha256": "c97495fcb1a9327fc701f735009494409e706ab1c7f8263e015c45197cd2684a",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 1 passed: containerd://2.3.4"
@@ -73,15 +74,15 @@
     {
       "n": 4,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 714,
+      "line": 717,
       "lang": "bash",
-      "sha256": "de0a7c2fb18625590699ce3a6c5160266266f849672f7c9512b665b98ef732c5",
+      "sha256": "28db26540b242ea8c8a1eebdf3a11af8da11a0f395120d962911466089707544",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "! test -s \"$EXTLAB_DIR/answers/task2-cri.txt\"",
-        "out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b5s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 2 failed:' <<<\"$out\" && ! grep -q 'Task 2 passed:' <<<\"$out\"",
-        "printf 'api=v1 cgroup=cgroup2fs driver=cgroupfs\\n' > \"$EXTLAB_DIR/answers/task2-cri.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b5s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task2-cri.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 2 failed:' <<<\"$out\" && ! grep -q 'Task 2 passed:' <<<\"$out\""
+        "out=$( ( set +e; . \"$__lp_out/b5s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 2 failed:' <<<\"$out\" && ! grep -q 'Task 2 passed:' <<<\"$out\"",
+        "printf 'api=v1 cgroup=cgroup2fs driver=cgroupfs\\n' > \"$EXTLAB_DIR/answers/task2-cri.txt\"; out=$( ( set +e; . \"$__lp_out/b5s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task2-cri.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 2 failed:' <<<\"$out\" && ! grep -q 'Task 2 passed:' <<<\"$out\""
       ],
       "expect_output": [
         "runtime-endpoint: unix:///run/containerd/containerd.sock",
@@ -99,17 +100,16 @@
         "api=v1 cgroup=cgroup2fs driver=systemd"
       ],
       "verify": [
-        "docker exec \"$EXTLAB_NODE\" crictl version | grep -Eq '^RuntimeName:[[:space:]]+containerd$'",
-        "docker exec \"$EXTLAB_NODE\" crictl version | grep -Eq '^RuntimeApiVersion:[[:space:]]+v1$'"
+        "v=$(docker exec \"$EXTLAB_NODE\" crictl version) && grep -Eq '^RuntimeName:[[:space:]]+containerd$' <<<\"$v\" && grep -Eq '^RuntimeApiVersion:[[:space:]]+v1$' <<<\"$v\""
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 737,
+      "line": 745,
       "lang": "bash",
-      "sha256": "2c28d03d83582307b77552d0682bc1b97e51f4056402a3897d1a0d275a4417ec",
-      "statements": 3,
+      "sha256": "226821dd62f6971f4f7ad4d45babf60bfc2a5f96ff9d3fd1bd04a1ee9643ab02",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 2 passed: api=v1 cgroup=cgroup2fs driver=systemd"
@@ -118,15 +118,15 @@
     {
       "n": 6,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 765,
+      "line": 776,
       "lang": "bash",
-      "sha256": "1b1648690362119200a37df44f64db6f97ff9945a0569735247968f105b01680",
+      "sha256": "cba6251f8b7a60baf3fad8664349816258aebb289ac421af027ea447b51d3861",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "! test -s \"$EXTLAB_DIR/answers/task3-cni.txt\"",
-        "out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b7s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 3 failed:' <<<\"$out\" && ! grep -q 'Task 3 passed:' <<<\"$out\"",
-        "printf '10-kindnet.conflist 0.4.0\\n' > \"$EXTLAB_DIR/answers/task3-cni.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b7s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task3-cni.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 3 failed:' <<<\"$out\" && ! grep -q 'Task 3 passed:' <<<\"$out\""
+        "out=$( ( set +e; . \"$__lp_out/b7s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 3 failed:' <<<\"$out\" && ! grep -q 'Task 3 passed:' <<<\"$out\"",
+        "printf '10-kindnet.conflist 0.4.0\\n' > \"$EXTLAB_DIR/answers/task3-cni.txt\"; out=$( ( set +e; . \"$__lp_out/b7s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task3-cni.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 3 failed:' <<<\"$out\" && ! grep -q 'Task 3 passed:' <<<\"$out\""
       ],
       "expect_output": [
         "kindnet",
@@ -145,10 +145,10 @@
     {
       "n": 7,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 784,
+      "line": 798,
       "lang": "bash",
-      "sha256": "82d2931498f8a9e0b77cf0460557673e6ff16f3586ec969936f78b09ab3fca3e",
-      "statements": 3,
+      "sha256": "91360b9047b426c562d84e6b4944b8351f3a6f91c9eb491f510008387312270b",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 3 passed: 10-kindnet.conflist 0.3.1"
@@ -157,16 +157,16 @@
     {
       "n": 8,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 813,
+      "line": 829,
       "lang": "bash",
-      "sha256": "a1c044a1e9369f18262df72b5ba25eaef8172dc598f30f989d68d2647394e20a",
+      "sha256": "a1ea80a4accb5e41da93870e75bb3813bd0823040df1e2292c9df93f24cc0cd4",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "! extlab get pod test1 >/dev/null 2>&1",
         "! extlab get pod test2 >/dev/null 2>&1",
         "! test -s \"$EXTLAB_DIR/answers/task4-podnet.txt\"",
-        "printf '<title>Welcome to nginx!</title>\\n' > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b9s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\""
+        "printf '<title>Welcome to nginx!</title>\\n' > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; out=$( ( set +e; . \"$__lp_out/b9s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\""
       ],
       "expect_output": [
         "pod/test1 created",
@@ -178,10 +178,10 @@
     {
       "n": 9,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 831,
+      "line": 850,
       "lang": "bash",
-      "sha256": "cc90d30c9de2fc7852b6f8eabe9f37b050452cd59faccf823653f414dfbf2cc4",
-      "statements": 3,
+      "sha256": "603933cca6adda2e200c306acc9fa74a65cdde8dce5356ea26eec9a47a011e18",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 4 passed:",
@@ -189,23 +189,25 @@
       ],
       "verify": [
         "ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}') && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') && [[ $ip1 == 10.244.0.* && $ip2 == 10.244.0.* && $ip1 != \"$ip2\" ]]",
-        "saved=$(<\"$EXTLAB_DIR/answers/task4-podnet.txt\"); printf 'Welcome to nginx!\\n' > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b9s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\"",
-        "saved=$(<\"$EXTLAB_DIR/answers/task4-podnet.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task4-podnet.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b9s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\""
+        "saved=$(<\"$EXTLAB_DIR/answers/task4-podnet.txt\"); printf 'Welcome to nginx!\\n' > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; out=$( ( set +e; . \"$__lp_out/b9s1.sh\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\"",
+        "saved=$(<\"$EXTLAB_DIR/answers/task4-podnet.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task4-podnet.txt\"; out=$( ( set +e; . \"$__lp_out/b9s1.sh\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod test1\"* && \"$*\" == *\"hostNetwork\"* ]] && { printf 'true'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b9s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b9s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 4 failed:' <<<\"$out\" && ! grep -q 'Task 4 passed:' <<<\"$out\""
       ]
     },
     {
       "n": 10,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 862,
+      "line": 885,
       "lang": "bash",
-      "sha256": "856b49be5066058fc6e038a35b4d4a892e062f1b718332a3c1fae6f4b3c6d3d7",
+      "sha256": "06eaea33a126b1c78c112d2c23aa7ff834f5409f58b446525275ae840b3bd609",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "! extlab get pvc data >/dev/null 2>&1",
         "! extlab get pod writer >/dev/null 2>&1",
         "! test -s \"$EXTLAB_DIR/answers/task5-storage.txt\"",
-        "printf 'rancher.io/local-path csi=[]\\n' > \"$EXTLAB_DIR/answers/task5-storage.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b11s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\""
+        "printf 'rancher.io/local-path csi=[]\\n' > \"$EXTLAB_DIR/answers/task5-storage.txt\"; out=$( ( set +e; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\""
       ],
       "expect_output": [
         "No resources found",
@@ -220,46 +222,47 @@
       ],
       "verify": [
         "sc=$(extlab get storageclass standard -o jsonpath=\"{.provisioner} {.reclaimPolicy} {.volumeBindingMode}\") && [[ $sc == \"rancher.io/local-path Delete WaitForFirstConsumer\" ]]",
-        "[[ -z $(extlab get csidrivers -o name) ]]",
-        "[[ $(extlab get pvc data -o jsonpath='{.status.phase}') == Bound ]]",
-        "[[ $(extlab get pv \"$PV\" -o jsonpath='{.metadata.annotations.pv\\.kubernetes\\.io/provisioned-by}') == rancher.io/local-path ]]",
-        "[[ -z $(extlab get pv \"$PV\" -o jsonpath='{.spec.csi.driver}') ]]"
+        "drivers=$(extlab get csidrivers -o name) && [[ -z $drivers ]]",
+        "phase=$(extlab get pvc data -o jsonpath='{.status.phase}') && pv=$(extlab get pvc data -o jsonpath='{.spec.volumeName}') && [[ $phase == Bound && -n $pv ]] && prov=$(extlab get pv \"$pv\" -o jsonpath='{.metadata.annotations.pv\\.kubernetes\\.io/provisioned-by}') && csidrv=$(extlab get pv \"$pv\" -o jsonpath='{.spec.csi.driver}') && [[ $prov == rancher.io/local-path && -z $csidrv ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 914,
+      "line": 940,
       "lang": "bash",
-      "sha256": "a64ec52f59a8d803e050b85b80b7e388792d4dd2d2435bdcd9098c7e7ae671a5",
-      "statements": 3,
+      "sha256": "890a08cb90aa8f953ba28f4bf25030d7b5236ca2eb9731daa9c4731468e26dc0",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 5 passed: rancher.io/local-path csi=[]"
       ],
       "verify": [
-        "saved=$(<\"$EXTLAB_DIR/answers/task5-storage.txt\"); printf 'rancher.io/local-path csi=[rancher.io/local-path]\\n' > \"$EXTLAB_DIR/answers/task5-storage.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b11s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
-        "saved=$(<\"$EXTLAB_DIR/answers/task5-storage.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task5-storage.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b11s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"volumeMounts\"* ]] && { printf 'scratch'; return 0; }; [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"claimName\"* ]] && return 0; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2 3; do . \"$__lp_out/b11s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get csidrivers\"* ]] && return 1; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2 3; do . \"$__lp_out/b11s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\""
+        "saved=$(<\"$EXTLAB_DIR/answers/task5-storage.txt\"); printf 'rancher.io/local-path csi=[rancher.io/local-path]\\n' > \"$EXTLAB_DIR/answers/task5-storage.txt\"; out=$( ( set +e; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
+        "saved=$(<\"$EXTLAB_DIR/answers/task5-storage.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task5-storage.txt\"; out=$( ( set +e; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"volumeMounts\"* ]] && { printf 'app scratch\\n'; return 0; }; [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"claimName\"* ]] && return 0; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"volumeMounts\"* ]] && { printf 'app \\nsidecar data\\n'; return 0; }; [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"claimName\"* ]] && { printf 'data'; return 0; }; [[ \"$*\" == *\"exec writer\"* ]] && { [[ \"$*\" == *\"-c sidecar\"* ]] && return 1; printf 'extension-interfaces\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod writer\"* && \"$*\" == *\"volumeMounts\"* ]] && { printf 'app data\\nhelper data\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && grep -q 'Task 5 passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get csidrivers\"* ]] && return 1; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 5 failed:' <<<\"$out\" && ! grep -q 'Task 5 passed:' <<<\"$out\""
       ]
     },
     {
       "n": 12,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 953,
+      "line": 984,
       "lang": "bash",
-      "sha256": "ca9a60bcd40b57c464c74e8598415b8900dfe553d8239ace74d857821a16c71c",
+      "sha256": "2919c7228c5dc1fd12909cdddee4fe86bc50e2f4da78c212cd474c78fa6ea992",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "extlab get node \"$EXTLAB_NODE\" -o jsonpath=\"{.status.conditions[?(@.type==\\\"Ready\\\")].status}\" | grep -qx True",
+        "st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == True ]]",
         "! extlab get pod plain >/dev/null 2>&1",
         "! extlab get pod tolerant >/dev/null 2>&1",
         "! test -s \"$EXTLAB_DIR/answers/task6-break.txt\"",
-        "printf 'plain=Pending tolerant=ContainerCreating\\n' > \"$EXTLAB_DIR/answers/task6-break.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
-        "out=$( ( set +e; docker() { :; }; seq() { echo 1; }; sleep() { :; }; extlab() { case \"$1\" in run|apply) echo POD_MUTATION_CALLED >&2; return 99;; wait|get) return 0;; *) return 1;; esac; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for node.kubernetes.io/not-ready:NoSchedule taint' <<<\"$out\" && ! grep -q POD_MUTATION_CALLED <<<\"$out\"",
-        "out=$( ( set +e; docker() { :; }; seq() { echo 1; }; sleep() { :; }; extlab() { [[ \"$*\" == *\".spec.taints\"* ]] && { echo 'node.kubernetes.io/not-ready:NoSchedule'; return 0; }; [[ $1 == get && $2 == events ]] && return 0; [[ $1 == run || $1 == apply || $1 == wait || $1 == get ]] && return 0; return 1; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for FailedScheduling and NetworkNotReady events' <<<\"$out\""
+        "printf 'plain=Pending tolerant=ContainerCreating\\n' > \"$EXTLAB_DIR/answers/task6-break.txt\"; out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { case \"$1\" in run|apply) echo POD_MUTATION_CALLED >&2; return 99;; wait|get) return 0;; *) return 1;; esac; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for node.kubernetes.io/not-ready:NoSchedule taint' <<<\"$out\" && ! grep -q POD_MUTATION_CALLED <<<\"$out\"",
+        "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { [[ \"$*\" == *\".spec.taints\"* ]] && { echo 'node.kubernetes.io/not-ready:NoSchedule'; return 0; }; [[ $1 == get && $2 == events ]] && return 0; [[ $1 == run || $1 == apply || $1 == wait || $1 == get ]] && return 0; return 1; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for FailedScheduling and NetworkNotReady events' <<<\"$out\"",
+        "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { [[ \"$*\" == *\".spec.taints\"* ]] && { echo 'node.kubernetes.io/not-ready:NoSchedule'; return 0; }; [[ $1 == get && $2 == events ]] && { echo 'event/mock'; return 0; }; [[ \"$*\" == *\"get pod test2\"* ]] && { echo '10.244.0.9'; return 0; }; [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; [[ $1 == run || $1 == apply || $1 == wait || $1 == get ]] && return 0; return 1; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]]"
       ],
       "expect_output": [
         "condition met",
@@ -274,42 +277,44 @@
         "plain=Pending tolerant=ContainerCreating"
       ],
       "verify": [
-        "[[ -n ${TEST2_IP:-} && $TEST2_IP == \"$(extlab get pod test2 -o jsonpath='{.status.podIP}')\" ]]"
+        "[[ -z ${TEST2_IP:-} ]] && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') && [[ $ip2 == 10.244.0.* ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 1022,
+      "line": 1055,
       "lang": "bash",
-      "sha256": "f1edc972fc444b80355f122a3bcc78c197f039d1d07e10e46509224882cf6a4a",
-      "statements": 3,
+      "sha256": "3ffc377074c032fe94f2729c1b8a2c2aeb425014d9aea9b445bbfcf853bf1633",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Step 6a passed: plain=Pending tolerant=ContainerCreating"
       ],
       "verify": [
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod plain\"* ]] && return 1; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod tolerant\"* && \"$*\" == *\"waiting.reason\"* ]] && return 0; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && return 1; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"reason=NetworkNotReady\"* ]] && return 0; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
-        "saved=$(<\"$EXTLAB_DIR/answers/task6-break.txt\"); printf 'plain=Pending tolerant=ImagePullBackOff\\n' > \"$EXTLAB_DIR/answers/task6-break.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
-        "saved=$(<\"$EXTLAB_DIR/answers/task6-break.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task6-break.txt\"; out=$( ( set +e; for i in 1 2 3; do . \"$__lp_out/b13s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\""
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod plain\"* ]] && return 1; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod tolerant\"* && \"$*\" == *\"waiting.reason\"* ]] && return 0; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && return 1; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod test1\"* && \"$*\" == *\"hostNetwork\"* ]] && { printf 'true'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"reason=NetworkNotReady\"* ]] && return 0; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "saved=$(<\"$EXTLAB_DIR/answers/task6-break.txt\"); printf 'plain=Pending tolerant=ImagePullBackOff\\n' > \"$EXTLAB_DIR/answers/task6-break.txt\"; out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\"",
+        "saved=$(<\"$EXTLAB_DIR/answers/task6-break.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task6-break.txt\"; out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]] && grep -q 'Step 6a failed:' <<<\"$out\" && ! grep -q 'Step 6a passed:' <<<\"$out\""
       ]
     },
     {
       "n": 14,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 1062,
+      "line": 1099,
       "lang": "bash",
-      "sha256": "5bdfc6c025e20cfb5ff419382928015231281599f34d18dd78e27d90829c8ae6",
+      "sha256": "e336c2078fb19e280426971a165e32684c342c3bb1f41269b84ea4d94c99e7e8",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "extlab get node \"$EXTLAB_NODE\" -o jsonpath=\"{.status.conditions[?(@.type==\\\"Ready\\\")].status}\" | grep -qx False",
+        "st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == False ]]",
         "docker exec \"$EXTLAB_NODE\" test -s /root/cni-backup/10-kindnet.conflist",
-        "! extlab get pod plain -o jsonpath=\"{.status.conditions[?(@.type==\\\"Ready\\\")].status}\" | grep -qx True",
-        "out=$( ( set +e; for i in 1 2; do . \"$__lp_out/b15s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6b failed:' <<<\"$out\" && ! grep -q 'Step 6b passed:' <<<\"$out\""
+        "st=$(extlab get pod plain -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st != True ]]",
+        "out=$( ( set +e; . \"$__lp_out/b15s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6b failed:' <<<\"$out\" && ! grep -q 'Step 6b passed:' <<<\"$out\""
       ],
       "expect_output": [
         "10-kindnet.conflist",
@@ -324,22 +329,22 @@
     {
       "n": 15,
       "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 1077,
+      "line": 1117,
       "lang": "bash",
-      "sha256": "75c7cee4e7850dee70500fff4431fd02ee0e8a3a75042c31577d712c425032d9",
-      "statements": 2,
+      "sha256": "120545baa471ab51810d6e960b56236dc9725ef39d4035a714e77bf672f5f633",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Step 6b passed: node and pods recovered"
       ],
       "verify": [
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod plain\"* ]] && { printf 'False'; return 0; }; command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; for i in 1 2; do . \"$__lp_out/b15s$i.sh\"; rc=$?; done; exit \"$rc\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6b failed:' <<<\"$out\" && ! grep -q 'Step 6b passed:' <<<\"$out\""
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod plain\"* ]] && { printf 'False'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b15s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6b failed:' <<<\"$out\" && ! grep -q 'Step 6b passed:' <<<\"$out\""
       ]
     },
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1120,
+      "line": 1161,
       "lang": "bash",
       "sha256": "b8237a26d72deba974d9ede10b16f1c457d9e10279fc3b78298b2b0d61f70efe",
       "statements": 3,
@@ -354,9 +359,9 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1127,
+      "line": 1168,
       "lang": "bash",
-      "sha256": "4cbee4ee71887d5f013d6e2ac56988ef8e9b2b1bef8bc1eadce7fa88d1c85c79",
+      "sha256": "dfd0f25158db010f733b29075929a407cdb7ebf796b682270292fd74d7dc3116",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -368,7 +373,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1138,
+      "line": 1179,
       "lang": "bash",
       "sha256": "d4c8441cf7bf8e91dc713eeb0a2d1b943d7c9473d5ddfcd6c122fb43a29e3949",
       "statements": 2,
@@ -382,7 +387,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1144,
+      "line": 1185,
       "lang": "bash",
       "sha256": "e0786755a9955b1533a6adddf8d477e40cd60daa2ed1a9d5425cd5ffb0b3d8b8",
       "statements": 4,
@@ -395,7 +400,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1152,
+      "line": 1193,
       "lang": "bash",
       "sha256": "1fefe57839d1ef78ee607821ac43d2df674a54da779088aeb31f3a43021332a3",
       "statements": 3,
@@ -410,14 +415,15 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1212,
+      "line": 1253,
       "lang": "bash",
-      "sha256": "b1633733a1319fa195fe9487013bd0b02dab1c5764926eb33956952beaf83e64",
+      "sha256": "7d7a17714a165736cc7c0f213021cc510d16e8a3ea36338ea2013045e6e4532e",
       "statements": 2,
       "run": "required",
       "preconditions": [
         "out=$( ( set +e; EXTLAB_CREATED=''; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; exit \"$?\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'This session did not create a lab cluster' <<<\"$out\"",
         "out=$( ( set +e; DOCKER_HOST=unix:///nonexistent; export DOCKER_HOST; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; exit \"$?\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Docker is not answering from the daemon Setup used' <<<\"$out\"",
+        "out=$( ( set +e; d=$(mktemp -d /tmp/cka-extlab.XXXXXXXX); EXTLAB_DIR=$d; EXTLAB_CLUSTER=cka-extlab-$(printf %s \"${d##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]'); EXTLAB_DOCKER_ID=fake-daemon; EXTLAB_CREATED=true; EXTLAB_READY=true; EXTLAB_NODE=$EXTLAB_CLUSTER-control-plane; printf '%s\\n' \"$EXTLAB_DOCKER_ID\" > \"$d/docker-id\"; title=keep-title; rt=keep-rt; PV=keep-pv; TEST2_IP=keep-ip; CONT_ID=keep-cid; kind() { return 0; }; docker() { [[ $1 == info ]] && { echo fake-daemon; return 0; }; return 0; }; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; rc=$?; rm -rf -- \"$d\" 2>/dev/null || true; [[ $rc -eq 0 && $title == keep-title && $rt == keep-rt && $PV == keep-pv && $TEST2_IP == keep-ip && $CONT_ID == keep-cid && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CREATED:-} ]] ) 2>&1 ); [[ $? -eq 0 ]]",
         "line=$(grep 'kind delete cluster' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\"",
         "line=$(grep 'kind delete cluster' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" EXTLAB_CLUSTER=kind LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\"",
         "line=$(grep 'docker network rm' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; docker() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\"",
@@ -429,10 +435,11 @@
         ", Docker network cka-extlab-"
       ],
       "verify": [
-        "[[ -z ${EXTLAB_CREATED:-} && -z ${EXTLAB_READY:-} && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CLUSTER:-} && -z ${EXTLAB_NODE:-} ]]",
+        "[[ -z ${EXTLAB_CREATED:-} && -z ${EXTLAB_READY:-} && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CLUSTER:-} && -z ${EXTLAB_NODE:-} && -z ${EXTLAB_CONT_ID:-} ]]",
         "! declare -F extlab >/dev/null && ! declare -F extlab_step6a >/dev/null && ! declare -F extlab_cleanup >/dev/null",
-        "! docker network ls --format '{{.Name}}' | grep -Eq '^cka-extlab-'",
-        "out=$( ( set +e; kind() { return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; d=$EXTLAB_DIR; [[ $rc -ne 0 && -d $d && -f $d/docker-id ]] || exit 99; kept_id=$(<\"$d/docker-id\"); rm -f -- \"$d/docker-id\" && rmdir -- \"$d\" || { printf '%s\\n' \"$kept_id\" > \"$d/docker-id\"; exit 98; }; exit 0 ) 2>&1 ); rc=$?; [[ $rc -eq 0 ]] && ! grep -q 'already has Setup state' <<<\"$out\""
+        "nets=$(docker network ls --format '{{.Name}}') && ! grep -Eq '^cka-extlab-' <<<\"$nets\"",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Eq '^cka-extlab-' <<<\"$clusters\"",
+        "out=$( ( set +e; kind() { return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; d=$EXTLAB_DIR; [[ $rc -ne 0 && -d $d && -f $d/docker-id ]] || exit 99; extlab_kept_id=$(<\"$d/docker-id\"); rm -f -- \"$d/docker-id\" && rmdir -- \"$d\" || { printf '%s\\n' \"$extlab_kept_id\" > \"$d/docker-id\"; exit 98; }; exit 0 ) 2>&1 ); rc=$?; [[ $rc -eq 0 ]] && ! grep -q 'already has Setup state' <<<\"$out\""
       ]
     }
   ]
