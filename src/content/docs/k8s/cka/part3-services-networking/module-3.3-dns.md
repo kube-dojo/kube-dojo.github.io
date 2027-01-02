@@ -390,7 +390,7 @@ In Task 6 and Task 7 of the Hands-On Exercise, you will save `Corefile.before`, 
 
 ### NodeLocal DNSCache
 
-Large clusters can add **NodeLocal DNSCache**, a caching agent running as a DaemonSet on every node ([Using NodeLocal DNSCache](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#motivation)). Pods query the local node agent instead of traversing `iptables` DNAT for UDP DNS, reducing `conntrack` table pressure and races, and the agent can upgrade connections to CoreDNS to TCP. It complements CoreDNS rather than replacing it, and adds one more hop to check during DNS incidents.
+Large clusters can add **NodeLocal DNSCache**, a caching agent running as a DaemonSet on cluster nodes ([Using NodeLocal DNSCache](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#motivation)). Pods query the local node agent instead of traversing `iptables` DNAT for UDP DNS, reducing `conntrack` table pressure and races, and the agent can upgrade connections to CoreDNS to TCP. It complements CoreDNS rather than replacing it, and adds one more hop to check during DNS incidents.
 
 ---
 
@@ -431,7 +431,7 @@ DNS Issue?
 
 Why Step 1 checks the affected Pod before trusting a fresh debug Pod: a fresh debug Pod in the same namespace gets `ClusterFirst`, default labels, and no custom `dnsConfig`. If the affected Pod sets `dnsPolicy: None`, runs with `hostNetwork: true` without `ClusterFirstWithHostNet`, or matches a label-selected egress `NetworkPolicy` that omits port 53, the fresh debug Pod will resolve names cleanly while the affected Pod still fails ([Pod's DNS Policy](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy), [The NetworkPolicy resource](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#networkpolicy-resource)).
 
-Why Step 2 checks `conditions.ready` on `kube-dns` EndpointSlices: CoreDNS's `/ready` probe returns ready only after `k.APIConn.HasSynced()` is true ([CoreDNS `ready.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/ready.go)). If CoreDNS loses `list`/`watch` RBAC permissions at startup (for example on `services`, `endpointslices.discovery.k8s.io`, or `namespaces`), its Pod stays unready, so its IP can appear in a `kube-dns` EndpointSlice with `conditions.ready: false` while `kube-proxy` routes no Service traffic to it (causing timeouts through `kube-dns`). Querying that unsynced CoreDNS Pod IP directly — or hitting a Pod that synced earlier and lost permissions — returns `SERVFAIL` ([CoreDNS `handler.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/handler.go), [Does CoreDNS have sufficient permissions?](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#does-coredns-have-sufficient-permissions)).
+Why Step 2 checks `conditions.ready` on `kube-dns` EndpointSlices: CoreDNS's `/ready` probe returns ready only after `k.APIConn.HasSynced()` is true ([CoreDNS `ready.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/ready.go)). If CoreDNS loses `list`/`watch` RBAC permissions at startup (for example on `services`, `endpointslices.discovery.k8s.io`, or `namespaces`), its Pod stays unready, so its IP can appear in a `kube-dns` EndpointSlice with `conditions.ready: false` while `kube-proxy` routes no Service traffic to it (causing timeouts through `kube-dns`). Querying that unsynced CoreDNS Pod IP directly returns `SERVFAIL` ([CoreDNS `handler.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/handler.go)). If RBAC permissions are revoked **after** initial sync has already completed, `HasSynced()` stays true on running Pods, so CoreDNS continues serving from its local cache — returning stale answers for existing Services and `NXDOMAIN` for newly created Services while logging RBAC watch errors ([Does CoreDNS have sufficient permissions?](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#does-coredns-have-sufficient-permissions)); `SERVFAIL` recurs only on CoreDNS Pods that start or restart without completing sync.
 
 ### Lookup Tools: `dig`, `nslookup`, and BusyBox Caveats
 
@@ -448,6 +448,8 @@ kubectl exec -n NAMESPACE POD_NAME -- cat /etc/resolv.conf
 kubectl exec -n NAMESPACE POD_NAME -- dig +search SERVICE_NAME
 kubectl exec -n NAMESPACE POD_NAME -- dig SERVICE_NAME.NAMESPACE.svc.cluster.local
 kubectl exec -n NAMESPACE POD_NAME -- nslookup kubernetes.default.svc.cluster.local
+# Query a CoreDNS Pod IP directly (bypasses /etc/resolv.conf and kube-dns):
+kubectl exec -n NAMESPACE POD_NAME -- dig @COREDNS_POD_IP kubernetes.default.svc.cluster.local
 
 # General syntax: preview deleting a temporary debug Pod (dry-run only).
 kubectl delete pod DNS_TEST -n NAMESPACE --dry-run=client
@@ -462,22 +464,22 @@ kubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns
 
 To verify whether queries reach CoreDNS at all, the [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#are-dns-queries-being-received-processed) guide temporarily adds the `log` plugin inside `.:53 { ... }` in the `coredns` ConfigMap. Remember to remove `log` afterward because it logs every DNS query.
 
-Note that `kubeadm`'s `system:coredns` ClusterRole grants `list` and `watch` on `endpoints`, `services`, `pods`, `namespaces`, and `endpointslices.discovery.k8s.io` ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)). Under the default `pods insecure`, CoreDNS does not start a Pod informer, so missing `pods` RBAC alone does not cause `SERVFAIL` unless you switch to `pods verified` ([CoreDNS kubernetes controller](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go)).
+Note that `kubeadm`'s `system:coredns` ClusterRole grants `list` and `watch` on `endpoints`, `services`, `pods`, `namespaces`, and `endpointslices.discovery.k8s.io` ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)). Under the default `pods insecure`, CoreDNS does not start a Pod informer, so missing `pods` RBAC alone does not prevent initial sync or cause `SERVFAIL` unless you switch to `pods verified` ([CoreDNS kubernetes controller](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go)).
 
 ### Documented Known Issues
 
 Two host/container pitfalls in Kubernetes {{exam-version cka}} are documented in [Debugging DNS Resolution: Known issues](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#known-issues):
 
 - **`systemd-resolved` forwarding loops:** On Linux nodes running `systemd-resolved`, `/etc/resolv.conf` can point at a local stub (`127.0.0.53`), triggering CoreDNS's `loop` plugin to halt the Pod (`CrashLoopBackOff`). On real nodes, operators configure kubelet's `--resolv-conf` flag to point at the upstream resolver file (such as `/run/systemd/resolve/resolv.conf`, which `kubeadm` detects automatically).
-- **Old Alpine base images (`<= 3.17`):** Before musl `1.24` (Alpine `3.18+`), musl's stub resolver lacked TCP fallback for DNS responses larger than 512 bytes. Upgrade affected container images to Alpine `3.18` or newer.
+- **Old Alpine base images (`<= 3.17`):** Before musl `1.2.4` (Alpine `3.18+`), musl's stub resolver lacked TCP fallback for DNS responses larger than 512 bytes. Upgrade affected container images to Alpine `3.18` or newer.
 
 ### Symptom-to-Cause Diagnostic Table
 
 | Symptom | Likely Cause | How to Confirm | Next Step |
 |---------|--------------|----------------|-----------|
-| `NXDOMAIN` | Wrong Service name, wrong namespace, search-domain mismatch, unready headless Pod, or BusyBox `nslookup` dot limit | Query the full FQDN with `dig` and list Services and EndpointSlices in the target namespace | Fix the name, qualify with namespace, check readiness, or retest with `agnhost:2.39` |
+| `NXDOMAIN` | Wrong Service name, wrong namespace, search-domain mismatch, unready headless Pod, BusyBox `nslookup` dot limit, or post-sync CoreDNS RBAC revocation for a newly created Service | Query the full FQDN with `dig`, list Services and EndpointSlices in the target namespace, and check CoreDNS logs for RBAC watch errors | Fix the name, qualify with namespace, check readiness, fix `system:coredns` RBAC, or retest with `agnhost:2.39` |
 | Timeout | CoreDNS unreachable, unready `kube-dns` endpoints (`conditions.ready: false`), NetworkPolicy blocking port 53, or CNI failure | Check CoreDNS Pod `READY`, `kube-dns` EndpointSlice `conditions.ready`, and query a ready CoreDNS Pod IP directly | Repair CoreDNS readiness/RBAC, add UDP+TCP port 53 egress rule, or inspect CNI |
-| `SERVFAIL` | Missing `fallthrough` in custom `hosts`, unsynced CoreDNS queried directly, API RBAC failure after sync, or failing upstream resolver | Read CoreDNS logs, inspect the Corefile, and compare `kubernetes.default.svc.cluster.local` against an external name | Restore `fallthrough`, fix `system:coredns` RBAC, or fix upstream forwarders |
+| `SERVFAIL` | Missing `fallthrough` in custom `hosts`, unsynced CoreDNS queried directly, or failing upstream resolver | Read CoreDNS logs, inspect the Corefile, and compare `kubernetes.default.svc.cluster.local` against an external name | Restore `fallthrough`, fix `system:coredns` RBAC on unsynced Pods, or fix upstream forwarders |
 | Wrong IP returned | Same-name Service shadowing in caller namespace, headless multi-IP answer, or stale client cache | Compare resolved IP against `kubectl get svc` and `kubectl get endpointslices` | Qualify the Service with its namespace or account for client TTL/connection pooling |
 | External domains fail while cluster names work | Broken `forward` plugin, node `/etc/resolv.conf`, or blocked upstream egress | Confirm `kubernetes.default.svc.cluster.local` works while `example.com` fails; check CoreDNS logs | Inspect CoreDNS `forward`, node resolvers, and egress firewall/NetworkPolicy |
 
@@ -627,7 +629,7 @@ Start with the failing name in the affected Pod
 | Trusting a fresh debug Pod as proof the affected Pod's DNS works | The affected Pod may have custom `dnsPolicy`/`dnsConfig`, `hostNetwork: true`, or a label-selected egress NetworkPolicy | Inspect the affected Pod's `/etc/resolv.conf`, spec, and matching NetworkPolicies |
 | Setting `dnsPolicy: Default` on ordinary Pods | `Default` is not the default; it inherits node DNS, which normally cannot resolve cluster Services | Use `ClusterFirst` unless host-like DNS is intended |
 | Patching `spec.dnsPolicy` on a running Pod | `spec.dnsPolicy` is immutable on an existing Pod | Update the controller's Pod template (or recreate a standalone Pod) and check the replacement Pod |
-| Omitting `fallthrough` in a CoreDNS `hosts` block | `hosts` runs before `kubernetes` and returns `SERVFAIL` for unmatched A/AAAA lookups (including cluster Services) | Keep `fallthrough` inside `hosts { ... }` and test a cluster Service immediately |
+| Omitting `fallthrough` in a CoreDNS `hosts` block | `hosts` runs before `kubernetes` and returns `SERVFAIL` for unmatched A/AAAA lookups (including cluster Services) | Keep `fallthrough` inside `hosts { ... }` and test a cluster Service right after the reload completes |
 | Restarting CoreDNS right after a broken Corefile edit | New Pods crash at startup and stall the rollout, leaving fewer healthy replicas (or none if single-replica) | Fix or revert the ConfigMap, wait up to 2 minutes for reload logs, and verify before restarting |
 | Assuming dashed-IP service records work for StatefulSet Pods | CoreDNS registers `<hostname>.<svc>.<ns>.svc.<domain>` when an endpoint has a `hostname`, and unready Pods need `publishNotReadyAddresses: true` | Query `<pod-hostname>.<headless-svc>.<ns>.svc.cluster.local` and check readiness |
 | Trusting BusyBox `nslookup` `NXDOMAIN` for `service.namespace` | BusyBox `nslookup` skips the search list for any name containing a dot | Retest with the full FQDN or `agnhost:2.39` |
@@ -696,25 +698,27 @@ Do not restart. The `reload` plugin failed to parse the new Corefile, logged `Co
 
 ## Hands-On Exercise
 
-In this exercise you create an isolated kind cluster pinned to Kubernetes `v1.37.0` (CoreDNS `v1.14.6`), inspect the cluster DNS baseline, test short-name, namespace-qualified, FQDN, headless, SRV, Pod, and ExternalName lookups, override a Pod's resolver with `dnsPolicy: None`, and perform a safe Corefile edit with full rollback verification. Every Pod runs `registry.k8s.io/e2e-test-images/agnhost:2.39` — the image documented in [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#create-a-simple-pod-to-use-as-a-test-environment) — which includes BIND `dig`, `nslookup`, `curl`, and the `netexec` HTTP server. First-time image pulls require internet access.
+In this exercise you create an isolated kind cluster pinned to Kubernetes `v1.37.0` (CoreDNS `v1.14.6`), inspect the cluster DNS baseline, test short-name, namespace-qualified, FQDN, headless, SRV, Pod, and ExternalName lookups, override a Pod's resolver with `dnsPolicy: None`, and perform a safe Corefile edit with full rollback verification. Every workload Pod you create in this exercise runs `registry.k8s.io/e2e-test-images/agnhost:2.39` — the image documented in [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#create-a-simple-pod-to-use-as-a-test-environment) — which includes BIND `dig`, `nslookup`, `curl`, and the `netexec` HTTP server. First-time image pulls require internet access.
 
-Every exercise block below is verified in CI by **Lab proofs on kind** (`scripts/labs/proofs/cka-3.3-dns.json`). Try each task from its **Goal** and **Hint** before opening **Solution**, then run the **Check** block to verify your work.
+Every exercise block below is verified in CI by **Lab proofs on kind** (`scripts/labs/proofs/cka-3.3-dns.json`). Try each task from its **Goal** and **Hint** before opening **Solution**, then run the **Check** block to inspect the live state and compare it with the expected output.
 
 ### Setup
 
-You need a fresh Bash session with `docker` (running daemon), `kind` (`v0.33.0`), `kubectl` (client minor `1.36` to `1.38`, within the one-minor [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes `1.37`), `mktemp`, `awk`, `diff`, `grep`, `sed`, and `tr`.
+You need a fresh Bash session with `docker` (running daemon), `kind` (`v0.33.0`), `kubectl` (client minor `1.36` to `1.38`, within the one-minor [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes `1.37`), `env`, `mktemp`, `awk`, `cat`, `diff`, `find`, `grep`, `mv`, `sed`, `sort`, and `tr`.
 
-Setup checks every tool and prerequisite **before** creating a directory or setting any `DNSLAB_*` variable. Once prerequisites pass, it creates a private folder under `/tmp/cka-dnslab.*`, derives a unique kind cluster name from that folder's suffix, writes the Docker daemon ID to `docker-id` before creating the cluster, and sets `DNSLAB_CLEANUP` so the Cleanup block can remove a partial cluster if anything fails partway. Setup sets `DNSLAB_READY` and unlocks `dnslab` **only** after the cluster reports server version `v1.37.0`, CoreDNS rolls out, and `kube-dns` exposes 2 ready endpoints. Your default kubeconfig and `kubectl` cache are never touched.
+Setup checks every tool and prerequisite **before** creating a directory or setting any `DNSLAB_*` variable. The `dnslab` wrapper and Setup's own `kubectl` calls set `KUBERC=off` and `KUBECTL_KUBERC=false` so personal `kuberc` defaults and aliases cannot redirect or alter lab commands ([kubectl User Preferences (kuberc)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/)). Setup creates a private folder under `/tmp/cka-dnslab.*`, derives a unique kind cluster name from that folder's suffix, checks that no cluster with that name already exists, writes the Docker daemon ID to `docker-id`, and creates the cluster with `--kubeconfig "$DNSLAB_DIR/kubeconfig"`. It sets `DNSLAB_CREATED` **only** after `kind create cluster` succeeds, and sets `DNSLAB_READY` (unlocking `dnslab`) **only** after the cluster reports server version `v1.37.0`, CoreDNS rolls out, and `kube-dns` exposes 2 ready endpoints. Your default kubeconfig and `kubectl` cache are never touched.
 
 ```bash
 dnslab() {
   [[ -n ${DNSLAB_READY:-} && $DNSLAB_READY == "${DNSLAB_CLUSTER:-}" && -d ${DNSLAB_DIR:-} ]] || {
     echo "Run Setup and wait for DNSLAB_READY first." >&2; return 1;
   }
-  command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" \
+  KUBERC=off KUBECTL_KUBERC=false command kubectl \
+    --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" \
     --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
     --context "kind-${DNSLAB_CLUSTER:?run Setup first}" "$@"
 }
+dnslab_count() { local out; out=$("$@") || return; grep -c . <<<"$out" || true; }
 dnslab_until() {  # usage: dnslab_until <seconds> is|not|contains <value> <command...>
   local limit=$1 mode=$2 want=$3 out rc waited=0
   shift 3
@@ -744,20 +748,33 @@ dnslab_must_fail() {  # usage: dnslab_must_fail '<text the error must contain>' 
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
+dnslab_corefile() {  # usage: dnslab_corefile <Corefile path>
+  dnslab --namespace kube-system create configmap coredns --from-file=Corefile="$1" \
+    --dry-run=client -o yaml > "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" &&
+    dnslab --namespace kube-system replace -f "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml"
+}
+dnslab_coredns_wait() {  # usage: dnslab_coredns_wait is|not <value> <name>
+  local mode=$1 val=$2 name=$3 want pods ip
+  want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') && [[ $want =~ ^[1-9][0-9]*$ ]] || return 1
+  pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}') || return 1
+  set -f -- $pods
+  [[ $# -eq $want ]] || { echo "Expected $want CoreDNS Pod IPs, found $#" >&2; return 1; }
+  for ip; do dnslab_until 180 "$mode" "$val" dnslab --namespace dns-lab exec client -- dig +short "@$ip" "$name" || return 1; done
+}
 _dnslab_setup() {
-  local tool missing="" minor dir cluster
-  if [[ -n ${DNSLAB_CLEANUP:-} || -n ${DNSLAB_READY:-} || -n ${DNSLAB_DIR:-} ]]; then
+  local tool missing="" minor clusters dir cluster
+  if [[ -n ${DNSLAB_CREATED:-} || -n ${DNSLAB_READY:-} || -n ${DNSLAB_DIR:-} ]]; then
     echo "This shell already records lab cluster '${DNSLAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2
     return 1
   fi
-  for tool in docker kind kubectl mktemp awk diff grep sed tr; do
+  for tool in docker kind kubectl env mktemp awk cat diff find grep mv sed sort tr; do
     command -v "$tool" >/dev/null 2>&1 || missing+="$tool "
   done
   if [[ -n $missing ]]; then
     echo "Missing required tool(s): ${missing% }; install them and re-run Setup." >&2
     return 1
   fi
-  minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+  minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
   if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
     echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client and re-run Setup." >&2
     return 1
@@ -771,32 +788,53 @@ _dnslab_setup() {
     echo 'Docker reported no daemon ID; check your Docker context and re-run Setup.' >&2
     return 1
   fi
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null); then
+    unset DNSLAB_DOCKER_ID
+    echo 'Cannot list kind clusters; check Docker access and re-run Setup.' >&2
+    return 1
+  fi
   if ! dir=$(mktemp -d /tmp/cka-dnslab.XXXXXXXX); then
     unset DNSLAB_DOCKER_ID
     return 1
   fi
   cluster="cka-dnslab-$(printf %s "${dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
-  DNSLAB_DIR=$dir
-  DNSLAB_CLUSTER=$cluster
-  DNSLAB_CLEANUP=$cluster
-  unset DNSLAB_READY
-  : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id" || {
-    echo "Failed to write docker-id; run the Cleanup block, then re-run Setup." >&2
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    rmdir -- "$dir" 2>/dev/null || true
+    unset DNSLAB_DOCKER_ID
+    echo "Cluster name $cluster already exists; re-run Setup for a new name." >&2
     return 1
-  }
+  fi
+  DNSLAB_DIR=$dir
+  if ! { [[ ${DNSLAB_DIR:-} =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ && -d $DNSLAB_DIR && -n ${DNSLAB_DOCKER_ID:-} ]] && printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id"; }; then
+    rmdir -- "${DNSLAB_DIR:?run Setup first}" 2>/dev/null || true
+    unset DNSLAB_DIR DNSLAB_DOCKER_ID
+    echo "Failed to write docker-id in $dir; free space or permissions in /tmp and re-run Setup." >&2
+    return 1
+  fi
+  DNSLAB_CLUSTER=$cluster
+  unset DNSLAB_CREATED DNSLAB_READY
   printf 'DNSLAB_DIR=%s\nDNSLAB_CLUSTER=%s\nDNSLAB_DOCKER_ID=%s\n' "$DNSLAB_DIR" "$DNSLAB_CLUSTER" "$DNSLAB_DOCKER_ID"
   if ! KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster \
       --name "${DNSLAB_CLUSTER:?run Setup first}" \
       --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
-    echo "Cluster creation failed; run the Cleanup block, then re-run Setup." >&2
+    if clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null) && ! grep -qx -- "$DNSLAB_CLUSTER" <<<"$clusters"; then
+      [[ ${DNSLAB_DIR:-} =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ && -d $DNSLAB_DIR && -n ${DNSLAB_DOCKER_ID:-} ]] &&
+        rm -f -- "${DNSLAB_DIR:?run Setup first}/kubeconfig" "${DNSLAB_DIR:?run Setup first}/kubeconfig.lock" &&
+        { rm -f -- "$DNSLAB_DIR/docker-id" && rmdir -- "$DNSLAB_DIR" && unset DNSLAB_DIR DNSLAB_CLUSTER DNSLAB_DOCKER_ID || { printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id"; false; }; }
+      echo "Cluster creation failed and no cluster was left; fix the cause above and re-run Setup." >&2
+    else
+      echo "Cluster creation failed; confirm '$DNSLAB_CLUSTER' in 'KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters', then set DNSLAB_CREATED=$DNSLAB_CLUSTER and run the Cleanup block before re-running Setup." >&2
+    fi
     return 1
   fi
-  if ! command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
+  DNSLAB_CREATED=$DNSLAB_CLUSTER
+  if ! KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
       --context "kind-${DNSLAB_CLUSTER:?run Setup first}" version | grep -Fx 'Server Version: v1.37.0' >/dev/null ||
-     ! command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
+     ! KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
       --context "kind-${DNSLAB_CLUSTER:?run Setup first}" -n kube-system rollout status deployment/coredns --timeout=180s ||
-     ! dnslab_until 120 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}"; then
+     ! dnslab_until 120 is 2 dnslab_count env KUBERC=off KUBECTL_KUBERC=false kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
+      --context "kind-${DNSLAB_CLUSTER:?run Setup first}" -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}'; then
     echo "Cluster DNS did not become ready; run the Cleanup block, then re-run Setup." >&2
     return 1
   fi
@@ -808,8 +846,9 @@ _dnslab_setup
 
 Continue only when you see `DNSLAB_READY=cka-dnslab-...`. Save the `DNSLAB_DIR`, `DNSLAB_CLUSTER`, and `DNSLAB_DOCKER_ID` lines for Cleanup.
 
-- **If Setup stops before printing `DNSLAB_DIR=...`:** fix the missing tool, `kubectl` version, or Docker daemon, then re-run Setup directly (nothing was created).
-- **If Setup stops after printing `DNSLAB_DIR=...`:** run the [Cleanup](#cleanup) block to remove the partial cluster and folder, then re-run Setup.
+- **If Setup stops before creating a cluster** (missing tool, unsupported `kubectl` minor, Docker down, `/tmp` error, or `kind create cluster` failed with no cluster left): Setup leaves no lab state behind; fix the reported cause and re-run Setup directly.
+- **If `kind create cluster` stopped partway and left `$DNSLAB_CLUSTER` listed** in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`: confirm that listing shows `$DNSLAB_CLUSTER`, run `DNSLAB_CREATED=$DNSLAB_CLUSTER` and the [Cleanup](#cleanup) block, then re-run Setup.
+- **If Setup stops after `kind create cluster` succeeded** (`DNSLAB_CREATED` is set, `DNSLAB_READY` is not): run the [Cleanup](#cleanup) block to remove the cluster and folder, then re-run Setup.
 
 ---
 
@@ -841,40 +880,27 @@ dnslab --namespace dns-lab exec client -- cat /etc/resolv.conf
 
 </details>
 
-**Check:** Verify the `kube-dns` Service ports, 2 ready CoreDNS endpoints, `coredns` Deployment baseline, Ready `client` Pod, and `/etc/resolv.conf` contents.
+**Check:** Inspect `kube-dns`, `coredns`, the `kube-dns` EndpointSlices, and `client`'s readiness and `/etc/resolv.conf`:
 
 ```bash
-( set -o pipefail
-  dns_ip=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read kube-dns Service" >&2; exit 1; }
-  [[ -n $dns_ip ]] || { echo "FAIL: empty kube-dns ClusterIP" >&2; exit 1; }
-  ports=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{range .spec.ports[*]}{.port}/{.protocol}{" "}{end}') || { echo "FAIL: cannot read kube-dns ports" >&2; exit 1; }
-  [[ $ports == *"53/UDP"* && $ports == *"53/TCP"* && $ports == *"9153/TCP"* ]] || { echo "FAIL: unexpected kube-dns ports: $ports" >&2; exit 1; }
-  ready_eps=$(dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns \
-    -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .) || { echo "FAIL: cannot count ready kube-dns endpoints" >&2; exit 1; }
-  [[ $ready_eps -eq 2 ]] || { echo "FAIL: expected 2 ready kube-dns endpoints, got $ready_eps" >&2; exit 1; }
-  deploy=$(dnslab --namespace kube-system get deployment coredns \
-    -o jsonpath='{.spec.replicas} {.spec.template.spec.containers[0].image} {.spec.template.spec.dnsPolicy}') || { echo "FAIL: cannot read coredns Deployment" >&2; exit 1; }
-  [[ $deploy == "2 registry.k8s.io/coredns/coredns:v1.14.6 Default" ]] || { echo "FAIL: unexpected coredns Deployment: $deploy" >&2; exit 1; }
-  ready=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: client Pod missing in dns-lab" >&2; exit 1; }
-  [[ $ready == "True" ]] || { echo "FAIL: client Pod is not Ready (status=${ready:-empty})" >&2; exit 1; }
-  resolv=$(dnslab --namespace dns-lab exec client -- cat /etc/resolv.conf) || { echo "FAIL: cannot read client /etc/resolv.conf" >&2; exit 1; }
-  grep -Eq "^nameserver[[:space:]]+${dns_ip//./\\.}$" <<<"$resolv" || { echo "FAIL: nameserver $dns_ip missing from resolv.conf" >&2; exit 1; }
-  grep -Eq '^search[[:space:]].*dns-lab\.svc\.cluster\.local' <<<"$resolv" || { echo "FAIL: dns-lab search domain missing from resolv.conf" >&2; exit 1; }
-  grep -Eq '^options[[:space:]].*ndots:5' <<<"$resolv" || { echo "FAIL: ndots:5 missing from resolv.conf" >&2; exit 1; }
-  echo "PASS: Task 1 baseline and client Pod verified (kube-dns=$dns_ip)"
-)
+dnslab --namespace kube-system get service kube-dns -o custom-columns='NAME:.metadata.name,CLUSTER-IP:.spec.clusterIP,PORTS:.spec.ports[*].port' && dnslab --namespace kube-system get deployment coredns -o custom-columns='REPLICAS:.spec.replicas,IMAGE:.spec.template.spec.containers[0].image,DNSPOLICY:.spec.template.spec.dnsPolicy'
+dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o custom-columns='READY:.endpoints[*].conditions.ready,ADDRS:.endpoints[*].addresses[*]'
+dnslab --namespace dns-lab get pod client -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status' && dnslab --namespace dns-lab exec client -- cat /etc/resolv.conf
 ```
+
+Expected output: `kube-dns` shows ClusterIP `10.96.0.10` and ports `53,53,9153`; `coredns` shows `2`, `registry.k8s.io/coredns/coredns:v1.14.6`, and `Default`; `kube-dns` EndpointSlices show `READY` `true,true` with two `10.244.0.x` addresses; `client` shows `READY` `True`; and `/etc/resolv.conf` contains `search dns-lab.svc.cluster.local svc.cluster.local cluster.local`, `nameserver 10.96.0.10`, and `options ndots:5`.
+If `client` is missing or not `True`, `kube-dns` lacks two `true` endpoints, or `/etc/resolv.conf` does not show the `dns-lab` search domain, the `kube-dns` IP, and `options ndots:5`, Task 1 is incomplete.
 
 ---
 
 ### Task 2: Resolve a Service by Short, Namespace-Qualified, and Full Names
 
-**Goal:** In namespace `dns-lab`, create a 2-replica Deployment named `web` (label `app: web`) running `registry.k8s.io/e2e-test-images/agnhost:2.39` with args `["netexec", "--http-port=8080"]`, container port `http` on `8080`, and an HTTP readiness probe on `/` port `http`. Expose it with a ClusterIP Service named `web` mapping named port `http` from `80` to `targetPort: http`. Verify that from `client`, `web`, `web.dns-lab`, and `web.dns-lab.svc.cluster.local` all resolve to `web`'s ClusterIP, `dig +short web` without `+search` returns nothing, and `curl -sS --max-time 3 http://web.dns-lab/hostname` returns a `web-` Pod name.
+**Goal:** In namespace `dns-lab`, save a manifest to `"$DNSLAB_DIR/web.yaml"` (so you can reuse it in Task 3) and apply it to create a 2-replica Deployment named `web` (label `app: web`) running `registry.k8s.io/e2e-test-images/agnhost:2.39` with args `["netexec", "--http-port=8080"]`, container port `http` on `8080`, and an HTTP readiness probe on `/` port `http`, exposed by a ClusterIP Service named `web` mapping named port `http` from `80` to `targetPort: http`. Verify that from `client`, `web`, `web.dns-lab`, and `web.dns-lab.svc.cluster.local` all resolve to `web`'s ClusterIP, `dig +short web` without `+search` returns nothing, and `curl -sS --max-time 3 http://web.dns-lab/hostname` returns a `web-` Pod name.
 
 <details>
 <summary>Hint</summary>
 
-Save the Deployment and Service YAML under `"${DNSLAB_DIR:?run Setup first}/web.yaml"` so you can reuse the exact manifest in Task 3. Wait for `rollout status deployment/web`, then test lookups from `client` with `dig +short +search` and `curl`.
+Write the Deployment and Service YAML into `"${DNSLAB_DIR:?run Setup first}/web.yaml"`, apply it into `dns-lab`, wait for `rollout status deployment/web` and 2 ready `web` endpoints, then test lookups from `client` with `dig +short +search` and `curl`.
 
 </details>
 
@@ -923,7 +949,7 @@ spec:
 EOF
 dnslab --namespace dns-lab apply -f "${DNSLAB_DIR:?run Setup first}/web.yaml" &&
 dnslab --namespace dns-lab rollout status deployment/web --timeout=180s &&
-dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
+dnslab_until 60 is 2 dnslab_count dnslab --namespace dns-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' &&
 dnslab_web_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') &&
 echo "dns-lab web ClusterIP: $dnslab_web_ip" &&
 dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web &&
@@ -935,26 +961,16 @@ dnslab_until 60 contains web- dnslab --namespace dns-lab exec client -- curl -sS
 
 </details>
 
-**Check:** Verify `web` has 2 ready endpoints, all three search/FQDN lookups return `web`'s ClusterIP, `dig +short web` without `+search` returns empty, and HTTP to `http://web.dns-lab/hostname` reaches a `web-` Pod.
+**Check:** Compare `web`'s ClusterIP and ready endpoints against the three DNS lookups, the bare `dig` result, the HTTP hostname reply, and `"$DNSLAB_DIR/web.yaml"`:
 
 ```bash
-( set -o pipefail
-  web_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: Service web missing in dns-lab" >&2; exit 1; }
-  [[ $web_ip =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "FAIL: web is not a ClusterIP Service (got '${web_ip:-empty}')" >&2; exit 1; }
-  eps=$(dnslab --namespace dns-lab get endpointslices -l kubernetes.io/service-name=web \
-    -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .) || { echo "FAIL: cannot count ready endpoints for web" >&2; exit 1; }
-  [[ $eps -eq 2 ]] || { echo "FAIL: expected 2 ready endpoints for dns-lab/web, got $eps" >&2; exit 1; }
-  for q in "+search web" "+search web.dns-lab" "web.dns-lab.svc.cluster.local"; do
-    ans=$(dnslab --namespace dns-lab exec client -- dig +short $q) || { echo "FAIL: dig $q failed" >&2; exit 1; }
-    [[ $ans == "$web_ip" ]] || { echo "FAIL: dig $q returned '${ans:-empty}', expected '$web_ip'" >&2; exit 1; }
-  done
-  bare=$(dnslab --namespace dns-lab exec client -- dig +short web) || { echo "FAIL: bare dig web failed" >&2; exit 1; }
-  [[ -z $bare ]] || { echo "FAIL: expected empty answer for dig +short web without +search, got '$bare'" >&2; exit 1; }
-  host=$(dnslab --namespace dns-lab exec client -- curl -sS --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 http://web.dns-lab/hostname) || { echo "FAIL: curl http://web.dns-lab/hostname failed" >&2; exit 1; }
-  [[ $host == web-* ]] || { echo "FAIL: expected hostname starting with 'web-', got '${host:-empty}'" >&2; exit 1; }
-  echo "PASS: Task 2 verified (web=$web_ip, hostname=$host)"
-)
+dnslab --namespace dns-lab get service web -o custom-columns='NAME:.metadata.name,CLUSTER-IP:.spec.clusterIP' && dnslab --namespace dns-lab get endpointslices -l kubernetes.io/service-name=web -o custom-columns='READY:.endpoints[*].conditions.ready,ADDRS:.endpoints[*].addresses[*]'
+dnslab --namespace dns-lab exec client -- sh -c 'printf "short=%s\nns=%s\nfqdn=%s\nbare=[%s]\n" "$(dig +short +search web)" "$(dig +short +search web.dns-lab)" "$(dig +short web.dns-lab.svc.cluster.local)" "$(dig +short web)"'
+dnslab --namespace dns-lab exec client -- curl -fsS --max-time 5 http://web.dns-lab/hostname && echo && test -s "${DNSLAB_DIR:?run Setup first}/web.yaml"
 ```
+
+Expected output: `web` shows a `10.96.x.y` ClusterIP and `READY` `true,true` with two Pod IPs; `short=`, `ns=`, and `fqdn=` all equal `web`'s ClusterIP while `bare=[]` is empty; `curl` prints a `web-...` Pod name; and `"$DNSLAB_DIR/web.yaml"` exists and is non-empty.
+If `web` lacks two `true` endpoints, any of `short`/`ns`/`fqdn` differs from `web`'s ClusterIP, `bare` is non-empty, `curl` fails or returns another hostname, or `web.yaml` is missing, Task 2 is incomplete.
 
 ---
 
@@ -965,7 +981,7 @@ dnslab_until 60 contains web- dnslab --namespace dns-lab exec client -- curl -sS
 <details>
 <summary>Hint</summary>
 
-Apply `"$DNSLAB_DIR/web.yaml"` into `dns-other`, wait for `deployment/web` to roll out, read `dns-other`'s ClusterIP, and compare `dig +short +search web` against `dig +short +search web.dns-other` from `dns-lab/client`.
+Apply `"$DNSLAB_DIR/web.yaml"` into `dns-other` (recreate the manifest from Task 2 if you applied it inline), wait for `deployment/web` to roll out, read both `web` ClusterIPs, and compare `dig +short +search web` against `dig +short +search web.dns-other` from `dns-lab/client`.
 
 </details>
 
@@ -976,7 +992,8 @@ Apply `"$DNSLAB_DIR/web.yaml"` into `dns-other`, wait for `deployment/web` to ro
 dnslab create namespace dns-other &&
 dnslab --namespace dns-other apply -f "${DNSLAB_DIR:?run Setup first}/web.yaml" &&
 dnslab --namespace dns-other rollout status deployment/web --timeout=180s &&
-dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-other get endpointslices -l kubernetes.io/service-name=web -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
+dnslab_until 60 is 2 dnslab_count dnslab --namespace dns-other get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' &&
+dnslab_web_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') &&
 dnslab_other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') &&
 echo "dns-other web ClusterIP: $dnslab_other_ip" &&
 dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web &&
@@ -986,24 +1003,16 @@ dnslab_until 60 is "$dnslab_other_ip" dnslab --namespace dns-lab exec client -- 
 
 </details>
 
-**Check:** Verify `dns-lab/web` and `dns-other/web` have distinct ClusterIPs, `dns-other/web` has 2 ready endpoints, `web` resolves to `dns-lab`'s IP, and `web.dns-other` plus the FQDN resolve to `dns-other`'s IP.
+**Check:** Compare the ClusterIPs in `dns-lab` and `dns-other`, `dns-other/web` endpoint readiness, and the DNS answers from `dns-lab/client`:
 
 ```bash
-( set -o pipefail
-  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: dns-lab/web missing" >&2; exit 1; }
-  other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: dns-other/web missing" >&2; exit 1; }
-  [[ -n $lab_ip && -n $other_ip && $lab_ip != "$other_ip" ]] || { echo "FAIL: expected distinct ClusterIPs (lab='${lab_ip:-empty}', other='${other_ip:-empty}')" >&2; exit 1; }
-  eps=$(dnslab --namespace dns-other get endpointslices -l kubernetes.io/service-name=web \
-    -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .) || { echo "FAIL: cannot count dns-other/web endpoints" >&2; exit 1; }
-  [[ $eps -eq 2 ]] || { echo "FAIL: expected 2 ready endpoints for dns-other/web, got $eps" >&2; exit 1; }
-  got_short=$(dnslab --namespace dns-lab exec client -- dig +short +search web) || { echo "FAIL: dig web failed" >&2; exit 1; }
-  got_ns=$(dnslab --namespace dns-lab exec client -- dig +short +search web.dns-other) || { echo "FAIL: dig web.dns-other failed" >&2; exit 1; }
-  got_fqdn=$(dnslab --namespace dns-lab exec client -- dig +short web.dns-other.svc.cluster.local) || { echo "FAIL: dig web.dns-other FQDN failed" >&2; exit 1; }
-  [[ $got_short == "$lab_ip" ]] || { echo "FAIL: short name web resolved to '${got_short:-empty}', expected dns-lab IP '$lab_ip'" >&2; exit 1; }
-  [[ $got_ns == "$other_ip" && $got_fqdn == "$other_ip" ]] || { echo "FAIL: dns-other lookups returned ns='${got_ns:-empty}', fqdn='${got_fqdn:-empty}', expected '$other_ip'" >&2; exit 1; }
-  echo "PASS: Task 3 shadowing verified (web=$lab_ip, web.dns-other=$other_ip)"
-)
+dnslab --namespace dns-lab get service web -o jsonpath='dns-lab/web={.spec.clusterIP}{"\n"}' && dnslab --namespace dns-other get service web -o jsonpath='dns-other/web={.spec.clusterIP}{"\n"}'
+dnslab --namespace dns-other get endpointslices -l kubernetes.io/service-name=web -o custom-columns='READY:.endpoints[*].conditions.ready,ADDRS:.endpoints[*].addresses[*]'
+dnslab --namespace dns-lab exec client -- sh -c 'printf "web=%s\nweb.dns-other=%s\nfqdn=%s\n" "$(dig +short +search web)" "$(dig +short +search web.dns-other)" "$(dig +short web.dns-other.svc.cluster.local)"'
 ```
+
+Expected output: `dns-lab/web=` and `dns-other/web=` print two distinct `10.96.x.y` IPs; `dns-other/web` shows `READY` `true,true`; and `web=` matches `dns-lab/web` while `web.dns-other=` and `fqdn=` both match `dns-other/web`.
+If `dns-other/web` is missing or lacks two `true` endpoints, `web=` does not match `dns-lab/web`, or `web.dns-other=`/`fqdn=` do not match `dns-other/web`'s distinct IP, Task 3 is incomplete.
 
 ---
 
@@ -1020,7 +1029,7 @@ dnslab_until 60 is "$dnslab_other_ip" dnslab --namespace dns-lab exec client -- 
 <details>
 <summary>Hint</summary>
 
-Because the EndpointSlice controller reconciles asynchronously after Service creation, wait with `dnslab_until` for 2 ready endpoints on `web-headless` and for CoreDNS to serve `web-headless` before running the SRV and A assertions.
+Because the EndpointSlice controller reconciles asynchronously after Service creation, wait with `dnslab_until` and `dnslab_count` for 2 ready endpoints on `web-headless` and for CoreDNS to serve `web-headless` before running the SRV and A assertions.
 
 </details>
 
@@ -1044,11 +1053,11 @@ spec:
 EOF
 dnslab --namespace dns-lab create service externalname api-alias \
   --external-name kubernetes.default.svc.cluster.local &&
-dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
-dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
+dnslab_until 60 is 2 dnslab_count dnslab --namespace dns-lab get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' &&
+dnslab_until 60 is 2 dnslab_count dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local &&
 dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local &&
 dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local &&
-dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
+dnslab_until 60 is 2 dnslab_count dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local &&
 dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local &&
 dnslab_until 60 contains kubernetes.default.svc.cluster.local. dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local &&
 dnslab_pod_ip=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.podIP}') &&
@@ -1059,31 +1068,16 @@ dnslab --namespace dns-lab exec client -- dig +short 10-0-0-99.dns-lab.pod.clust
 
 </details>
 
-**Check:** Verify `web-headless` has `clusterIP: None` and returns the exact sorted set of `web` Pod IPs, verify ClusterIP and headless SRV answers, verify `api-alias` CNAME and resolved `kubernetes` IP, and verify Pod A records under `pods insecure`.
+**Check:** Inspect `web-headless`, `api-alias`, the `web` Pod IPs, and the live headless, SRV, ExternalName, and Pod DNS replies:
 
 ```bash
-( set -o pipefail
-  hl_ip=$(dnslab --namespace dns-lab get service web-headless -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: web-headless Service missing" >&2; exit 1; }
-  [[ $hl_ip == "None" ]] || { echo "FAIL: web-headless clusterIP is '${hl_ip:-empty}', expected 'None'" >&2; exit 1; }
-  want_ips=$(dnslab --namespace dns-lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | sort) || { echo "FAIL: cannot read web Pod IPs" >&2; exit 1; }
-  [[ $(grep -c . <<<"$want_ips") -eq 2 ]] || { echo "FAIL: expected 2 web Pod IPs" >&2; exit 1; }
-  got_ips=$(dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local | sort) || { echo "FAIL: dig web-headless failed" >&2; exit 1; }
-  [[ $got_ips == "$want_ips" ]] || { echo "FAIL: headless IPs '$got_ips' do not match Pod IPs '$want_ips'" >&2; exit 1; }
-  srv_cip=$(dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local) || { echo "FAIL: ClusterIP SRV lookup failed" >&2; exit 1; }
-  [[ $srv_cip == "0 100 80 web.dns-lab.svc.cluster.local." ]] || { echo "FAIL: unexpected ClusterIP SRV: '${srv_cip:-empty}'" >&2; exit 1; }
-  srv_hl=$(dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local) || { echo "FAIL: headless SRV lookup failed" >&2; exit 1; }
-  srv_hl_count=$(grep -Ec '^0 [0-9]+ 8080 [0-9]+-[0-9]+-[0-9]+-[0-9]+\.web-headless\.dns-lab\.svc\.cluster\.local\.$' <<<"$srv_hl" || true)
-  [[ $srv_hl_count -eq 2 ]] || { echo "FAIL: expected 2 headless SRV records on port 8080, got: '${srv_hl:-empty}'" >&2; exit 1; }
-  k8s_ip=$(dnslab --namespace default get service kubernetes -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read default/kubernetes ClusterIP" >&2; exit 1; }
-  ext=$(dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local) || { echo "FAIL: api-alias lookup failed" >&2; exit 1; }
-  grep -Fxq 'kubernetes.default.svc.cluster.local.' <<<"$ext" && grep -Fxq "$k8s_ip" <<<"$ext" || { echo "FAIL: unexpected api-alias answer: '${ext:-empty}'" >&2; exit 1; }
-  client_ip=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.podIP}') || { echo "FAIL: cannot read client Pod IP" >&2; exit 1; }
-  got_pod=$(dnslab --namespace dns-lab exec client -- dig +short "${client_ip//./-}.dns-lab.pod.cluster.local") || { echo "FAIL: client Pod DNS lookup failed" >&2; exit 1; }
-  got_fake=$(dnslab --namespace dns-lab exec client -- dig +short 10-0-0-99.dns-lab.pod.cluster.local) || { echo "FAIL: synthetic Pod DNS lookup failed" >&2; exit 1; }
-  [[ $got_pod == "$client_ip" && $got_fake == "10.0.0.99" ]] || { echo "FAIL: Pod DNS returned pod='${got_pod:-empty}', fake='${got_fake:-empty}'" >&2; exit 1; }
-  echo "PASS: Task 4 headless, SRV, ExternalName, and Pod records verified"
-)
+dnslab --namespace dns-lab get service web-headless api-alias -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,CLUSTER-IP:.spec.clusterIP,EXTERNAL-NAME:.spec.externalName' && dnslab --namespace dns-lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | sort
+dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local | sort && dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local && dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local
+dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local && dnslab --namespace dns-lab exec client -- dig +short "$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.podIP}' | tr . -).dns-lab.pod.cluster.local" 10-0-0-99.dns-lab.pod.cluster.local
 ```
+
+Expected output: `web-headless` shows `CLUSTER-IP` `None` and `api-alias` shows `ExternalName` `kubernetes.default.svc.cluster.local`; the two sorted `web-headless` A records match the two sorted `web` Pod IPs; the ClusterIP SRV line is `0 100 80 web.dns-lab.svc.cluster.local.` and the two headless SRV lines use port `8080` with `<dashed-ip>.web-headless.dns-lab.svc.cluster.local.` targets; `api-alias` prints `kubernetes.default.svc.cluster.local.` plus `10.96.0.1`; and the two Pod lookups print `client`'s Pod IP and `10.0.0.99`.
+If `web-headless` has a numeric ClusterIP or does not return both `web` Pod IPs, the headless SRV lines omit port `8080`, `api-alias` lacks the `kubernetes.default.svc.cluster.local.` CNAME, or either Pod A record is empty, Task 4 is incomplete.
 
 ---
 
@@ -1137,27 +1131,16 @@ dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster
 
 </details>
 
-**Check:** Verify `custom-dns` uses `dnsPolicy: None`, its `/etc/resolv.conf` has the exact custom search domain, nameserver, and `ndots:2` without any default `dns-lab` search entry, `web` resolves to `dns-other/web`, and the FQDN resolves to `dns-lab/web`.
+**Check:** Inspect `custom-dns`'s `dnsPolicy`, `/etc/resolv.conf`, and short-name vs FQDN resolution:
 
 ```bash
-( set -o pipefail
-  pol=$(dnslab --namespace dns-lab get pod custom-dns -o jsonpath='{.spec.dnsPolicy}') || { echo "FAIL: Pod custom-dns missing in dns-lab" >&2; exit 1; }
-  [[ $pol == "None" ]] || { echo "FAIL: expected dnsPolicy None, got '${pol:-empty}'" >&2; exit 1; }
-  dns_ip=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read kube-dns IP" >&2; exit 1; }
-  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-lab/web IP" >&2; exit 1; }
-  other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-other/web IP" >&2; exit 1; }
-  resolv=$(dnslab --namespace dns-lab exec custom-dns -- cat /etc/resolv.conf) || { echo "FAIL: cannot read custom-dns /etc/resolv.conf" >&2; exit 1; }
-  grep -Fxq "search dns-other.svc.cluster.local" <<<"$resolv" || { echo "FAIL: expected exact search line 'search dns-other.svc.cluster.local'" >&2; exit 1; }
-  grep -Fxq "nameserver $dns_ip" <<<"$resolv" || { echo "FAIL: expected nameserver $dns_ip" >&2; exit 1; }
-  grep -Fxq "options ndots:2" <<<"$resolv" || { echo "FAIL: expected exact options line 'options ndots:2'" >&2; exit 1; }
-  ! grep -q 'dns-lab\.svc\.cluster\.local' <<<"$resolv" || { echo "FAIL: unexpected default dns-lab search domain present" >&2; exit 1; }
-  got_web=$(dnslab --namespace dns-lab exec custom-dns -- dig +short +search web) || { echo "FAIL: dig +search web failed" >&2; exit 1; }
-  got_fqdn=$(dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster.local) || { echo "FAIL: dig FQDN failed" >&2; exit 1; }
-  [[ $got_web == "$other_ip" ]] || { echo "FAIL: short name web returned '${got_web:-empty}', expected dns-other IP '$other_ip'" >&2; exit 1; }
-  [[ $got_fqdn == "$lab_ip" ]] || { echo "FAIL: FQDN returned '${got_fqdn:-empty}', expected dns-lab IP '$lab_ip'" >&2; exit 1; }
-  echo "PASS: Task 5 dnsPolicy None verified (web->$other_ip, FQDN->$lab_ip)"
-)
+dnslab --namespace dns-lab get pod custom-dns -o custom-columns='NAME:.metadata.name,DNSPOLICY:.spec.dnsPolicy,READY:.status.conditions[?(@.type=="Ready")].status'
+dnslab --namespace dns-lab exec custom-dns -- cat /etc/resolv.conf
+dnslab --namespace dns-lab exec custom-dns -- sh -c 'printf "web=%s\nfqdn=%s\n" "$(dig +short +search web)" "$(dig +short web.dns-lab.svc.cluster.local)"'
 ```
+
+Expected output: `custom-dns` shows `DNSPOLICY` `None` and `READY` `True`; `/etc/resolv.conf` contains only `search dns-other.svc.cluster.local`, `nameserver 10.96.0.10`, and `options ndots:2` (no `dns-lab.svc.cluster.local`); and `web=` matches `dns-other/web`'s ClusterIP while `fqdn=` matches `dns-lab/web`'s ClusterIP.
+If `DNSPOLICY` is not `None`, `/etc/resolv.conf` still lists `dns-lab.svc.cluster.local` or `ndots:5`, or `web=` does not resolve to `dns-other/web`, Task 5 is incomplete.
 
 ---
 
@@ -1165,12 +1148,12 @@ dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster
 
 **Goal:** Save the original `coredns` Corefile into `"$DNSLAB_DIR/Corefile.before"` without ever overwriting an existing backup on retry. Insert a `hosts` block with `10.0.5.100 legacy-api.internal` and `fallthrough` directly after the `ready` line, verify the diff contains `legacy-api.internal`, update the `coredns` ConfigMap, and prove that **every** CoreDNS replica (queried directly by its Pod IP) returns `10.0.5.100` for `legacy-api.internal` while `web.dns-lab.svc.cluster.local` still resolves to `dns-lab`'s ClusterIP.
 
-In the exam, general syntax `kubectl edit configmap CONFIGMAP_NAME -n kube-system` edits the ConfigMap interactively; here a helper replaces the ConfigMap from a file so the diff is repeatable.
+In the exam, general syntax `kubectl edit configmap CONFIGMAP_NAME -n kube-system` edits the ConfigMap interactively (in this lab, use `dnslab --namespace kube-system ...` instead of bare `kubectl`); here the `dnslab_corefile` helper from Setup replaces the ConfigMap from a file so the diff is repeatable.
 
 <details>
 <summary>Hint</summary>
 
-Protect the original backup by reading into `Corefile.live`, checking `grep -qx ' *ready'`, and moving it with `mv -n` into `Corefile.before` only when `Corefile.before` does not exist yet. Generate `Corefile.new` from `Corefile.before` (never from the live ConfigMap), check the diff with `dnslab_must_fail 'legacy-api.internal' diff ...`, replace the ConfigMap, and poll every CoreDNS Pod IP with `dnslab_until 180 is 10.0.5.100 ...`.
+Protect the original backup by reading into `Corefile.live`, checking `grep -qx ' *ready'`, and moving it with `mv -n` into `Corefile.before` only when `Corefile.before` does not exist yet. Generate `Corefile.new` from `Corefile.before` (never from the live ConfigMap), check the diff with `dnslab_must_fail 'legacy-api.internal' diff ...`, replace the ConfigMap with `dnslab_corefile "${DNSLAB_DIR:?run Setup first}/Corefile.new"`, and wait for every CoreDNS Pod IP with `dnslab_coredns_wait is 10.0.5.100 legacy-api.internal`.
 
 </details>
 
@@ -1178,11 +1161,6 @@ Protect the original backup by reading into `Corefile.live`, checking `grep -qx 
 <summary>Solution</summary>
 
 ```bash
-dnslab_corefile() {  # usage: dnslab_corefile <Corefile path>
-  dnslab --namespace kube-system create configmap coredns --from-file=Corefile="$1" \
-    --dry-run=client -o yaml > "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" &&
-    dnslab --namespace kube-system replace -f "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml"
-}
 if [[ ! -e "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]]; then
   dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
   grep -qx ' *ready' "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
@@ -1193,35 +1171,22 @@ awk '{ print } /^ *ready$/ { print "    hosts {"; print "       10.0.5.100 legac
   "${DNSLAB_DIR:?run Setup first}/Corefile.before" > "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
 dnslab_must_fail 'legacy-api.internal' diff "${DNSLAB_DIR:?run Setup first}/Corefile.before" "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
 dnslab_corefile "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
-dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
+dnslab_coredns_wait is 10.0.5.100 legacy-api.internal &&
 dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 ```
 
 </details>
 
-**Check:** Wait until every CoreDNS replica (matching the Deployment's `spec.replicas`) directly returns `10.0.5.100` for `legacy-api.internal`, confirm `fallthrough` is present in the live Corefile and `Corefile.before` exists without `legacy-api.internal`, and confirm `web.dns-lab.svc.cluster.local` still resolves.
+**Check:** Verify `Corefile.before` is untouched, inspect the live `hosts` block, and query every CoreDNS Pod IP directly for both `legacy-api.internal` and `web.dns-lab.svc.cluster.local`:
 
 ```bash
-( set -o pipefail
-  [[ -s "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]] || { echo "FAIL: Corefile.before backup missing" >&2; exit 1; }
-  ! grep -q 'legacy-api\.internal' "$DNSLAB_DIR/Corefile.before" || { echo "FAIL: Corefile.before already contains legacy-api.internal (backup corrupted)" >&2; exit 1; }
-  live=$(dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}') || { echo "FAIL: cannot read coredns ConfigMap" >&2; exit 1; }
-  grep -q '10\.0\.5\.100 legacy-api\.internal' <<<"$live" && grep -qE '^[[:space:]]*fallthrough$' <<<"$live" || { echo "FAIL: live Corefile missing hosts entry or fallthrough" >&2; exit 1; }
-  want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') || { echo "FAIL: cannot read coredns replica count" >&2; exit 1; }
-  [[ $want =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: invalid coredns replica count '${want:-empty}'" >&2; exit 1; }
-  pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') || { echo "FAIL: cannot list CoreDNS Pods" >&2; exit 1; }
-  set -f -- $pods
-  [[ $# -eq $want ]] || { echo "FAIL: expected $want CoreDNS Pods, found $#" >&2; exit 1; }
-  for pod; do
-    ip=${pod#*=}
-    [[ -n $ip ]] || { echo "FAIL: ${pod%=*} has no Pod IP" >&2; exit 1; }
-    dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@$ip" legacy-api.internal || exit 1
-  done
-  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-lab/web IP" >&2; exit 1; }
-  dnslab_until 30 is "$lab_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local || exit 1
-  echo "PASS: Task 6 verified across all $want CoreDNS replicas"
-)
+test -s "${DNSLAB_DIR:?run Setup first}/Corefile.before" && ! grep -q 'legacy-api\.internal' "${DNSLAB_DIR:?run Setup first}/Corefile.before" && echo "Corefile.before: clean backup"
+dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -n -A 3 'hosts {'
+for ip in $(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do printf '%s legacy=%s web=%s\n' "$ip" "$(dnslab --namespace dns-lab exec client -- dig +short "@$ip" legacy-api.internal)" "$(dnslab --namespace dns-lab exec client -- dig +short "@$ip" web.dns-lab.svc.cluster.local)"; done
 ```
+
+Expected output: `Corefile.before: clean backup`; the live Corefile prints the `hosts {` block containing both `10.0.5.100 legacy-api.internal` and `fallthrough`; and two lines (one per CoreDNS Pod IP) each show `legacy=10.0.5.100` and `web=<dns-lab/web ClusterIP>`.
+If `Corefile.before` is missing or contains `legacy-api.internal`, `fallthrough` is missing inside `hosts {`, fewer than two CoreDNS replicas answer, or any replica fails to return both `10.0.5.100` and `dns-lab/web`'s ClusterIP, Task 6 is incomplete.
 
 ---
 
@@ -1232,7 +1197,7 @@ dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 <details>
 <summary>Hint</summary>
 
-Call `dnslab_corefile "$DNSLAB_DIR/Corefile.before"`, dump the live Corefile to `Corefile.live`, confirm `diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live"` exits 0, and wait for every CoreDNS Pod IP to stop returning `10.0.5.100`.
+Call `dnslab_corefile "$DNSLAB_DIR/Corefile.before"`, dump the live Corefile to `Corefile.live`, confirm `diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live"` exits 0, and wait for every CoreDNS Pod IP with `dnslab_coredns_wait not 10.0.5.100 legacy-api.internal`.
 
 </details>
 
@@ -1245,33 +1210,20 @@ dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefil
   > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
 diff "${DNSLAB_DIR:?run Setup first}/Corefile.before" "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
 echo 'coredns ConfigMap matches the saved Corefile' &&
-dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal
+dnslab_coredns_wait not 10.0.5.100 legacy-api.internal
 ```
 
 </details>
 
-**Check:** Verify `Corefile.before` matches the live `coredns` ConfigMap byte for byte, every CoreDNS replica stops answering `10.0.5.100` for `legacy-api.internal`, and `web.dns-lab.svc.cluster.local` still resolves. (If your Docker host has no upstream DNS, `dig` can time out with exit 9; in that offline case verify the ConfigMap diff and run the Service lookup line on its own.)
+**Check:** Diff the live Corefile against `Corefile.before` and query every CoreDNS Pod IP directly. (If your Docker host has no upstream DNS, `dig` on `legacy-api.internal` can time out with exit 9; in that offline case verify the first line and the `web.dns-lab.svc.cluster.local` lookup.)
 
 ```bash
-( set -o pipefail
-  [[ -s "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]] || { echo "FAIL: Corefile.before missing" >&2; exit 1; }
-  dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${DNSLAB_DIR:?run Setup first}/Corefile.live" || { echo "FAIL: cannot read live Corefile" >&2; exit 1; }
-  diff -q "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" >/dev/null || { echo "FAIL: live Corefile differs from Corefile.before" >&2; exit 1; }
-  want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') || { echo "FAIL: cannot read coredns replica count" >&2; exit 1; }
-  [[ $want =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: invalid coredns replica count '${want:-empty}'" >&2; exit 1; }
-  pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') || { echo "FAIL: cannot list CoreDNS Pods" >&2; exit 1; }
-  set -f -- $pods
-  [[ $# -eq $want ]] || { echo "FAIL: expected $want CoreDNS Pods, found $#" >&2; exit 1; }
-  for pod; do
-    ip=${pod#*=}
-    [[ -n $ip ]] || { echo "FAIL: ${pod%=*} has no Pod IP" >&2; exit 1; }
-    dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@$ip" legacy-api.internal || exit 1
-  done
-  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-lab/web IP" >&2; exit 1; }
-  dnslab_until 30 is "$lab_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local || exit 1
-  echo "PASS: Task 7 restore verified across all $want CoreDNS replicas"
-)
+test -s "${DNSLAB_DIR:?run Setup first}/Corefile.before" && dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | diff -u "${DNSLAB_DIR:?run Setup first}/Corefile.before" - && echo "Corefile matches Corefile.before"
+for ip in $(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); do printf '%s legacy=[%s] web=%s\n' "$ip" "$(dnslab --namespace dns-lab exec client -- dig +short "@$ip" legacy-api.internal)" "$(dnslab --namespace dns-lab exec client -- dig +short "@$ip" web.dns-lab.svc.cluster.local)"; done
 ```
+
+Expected output: `Corefile matches Corefile.before` with no diff lines, and two lines (one per CoreDNS Pod IP) each showing `legacy=[]` and `web=<dns-lab/web ClusterIP>`.
+If `diff` prints any mismatch, `Corefile.before` is missing, either CoreDNS replica still prints `legacy=[10.0.5.100]`, or `web=` does not match `dns-lab/web`'s ClusterIP, Task 7 is incomplete.
 
 ---
 
@@ -1343,26 +1295,31 @@ dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefil
 
 ```bash
 # Drill 3: Throwaway lookup Pod from dns-other comparing local vs cross-namespace web.
-dnslab --namespace dns-other run probe --rm -i --restart=Never \
+dnslab --namespace dns-other run probe --restart=Never \
   --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- \
-  sh -c 'cat /etc/resolv.conf; dig +short +search web; dig +short +search web.dns-lab'
+  sh -c 'cat /etc/resolv.conf && printf "web=%s\n" "$(dig +short +search web)" && printf "web.dns-lab=%s\n" "$(dig +short +search web.dns-lab)"' &&
+dnslab --namespace dns-other wait --for=jsonpath='{.status.phase}'=Succeeded pod/probe --timeout=120s &&
+dnslab --namespace dns-other logs probe &&
+dnslab --namespace dns-other delete pod probe
 ```
+
+Expected: `search dns-other.svc.cluster.local ...`, `web=` matches `dns-other/web`'s ClusterIP, and `web.dns-lab=` matches `dns-lab/web`'s ClusterIP.
 
 ---
 
 ### Cleanup
 
-Cleanup removes only this run's kind cluster and private `/tmp/cka-dnslab.*` directory. Copied alone into a new terminal with no session variables set, it prints a refusal and touches nothing. It verifies that `DNSLAB_DIR` matches `/tmp/cka-dnslab.<8 chars>`, that `DNSLAB_CLUSTER` matches the lowercase suffix of `DNSLAB_DIR`, and that Docker is still answering from the exact daemon ID Setup wrote to `docker-id`. It deletes the cluster through the run's `--kubeconfig`, confirms `kind get clusters` no longer lists it, and only then removes the run files (writing `docker-id` back if `rmdir` fails due to extra files).
+Cleanup removes only this run's kind cluster and private `/tmp/cka-dnslab.*` directory. Copied alone into a new terminal with no session variables set — or after a refused Setup — it prints a refusal and touches nothing. It checks `DNSLAB_CREATED` (set only after `kind create cluster` succeeded), verifies that `DNSLAB_DIR` matches `/tmp/cka-dnslab.<8 chars>`, that `DNSLAB_CREATED` matches the lowercase suffix of `DNSLAB_DIR`, and that Docker is still answering from the exact daemon ID Setup wrote to `docker-id`. It deletes the cluster through the run's `--kubeconfig`, confirms `kind get clusters` no longer lists it, and only then removes the run files (writing `docker-id` back if `rmdir` fails due to extra files).
 
 ```bash
 dnslab_cleanup() {
   local clusters daemon recorded extra
-  [[ ${DNSLAB_CLEANUP:-} == "${DNSLAB_CLUSTER:-}" && -n ${DNSLAB_CLUSTER:-} && -d ${DNSLAB_DIR:-} && -n ${DNSLAB_DOCKER_ID:-} ]] || {
+  [[ -n ${DNSLAB_CREATED:-} && $DNSLAB_CREATED == "${DNSLAB_CLUSTER:-}" && -d ${DNSLAB_DIR:-} && -n ${DNSLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
   if [[ ! $DNSLAB_DIR =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ ||
-    $DNSLAB_CLUSTER != "cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$DNSLAB_DIR and $DNSLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+    $DNSLAB_CREATED != "cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$DNSLAB_DIR and $DNSLAB_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
   if ! recorded=$(<"${DNSLAB_DIR:?run Setup first}/docker-id") || [[ -z $recorded || $recorded != "$DNSLAB_DOCKER_ID" ]]; then
     echo "The daemon record $DNSLAB_DIR/docker-id is missing or differs from DNSLAB_DOCKER_ID; nothing removed." >&2; return 1
@@ -1370,29 +1327,30 @@ dnslab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run dnslab_cleanup again." >&2; return 1
   fi
-  : "${DNSLAB_CLEANUP:?run Setup first}" && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster \
-    --name "${DNSLAB_CLUSTER:?run Setup first}" \
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster \
+    --name "${DNSLAB_CREATED:?this lesson created no cluster}" \
     --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $DNSLAB_DIR until deletion of $DNSLAB_CLUSTER is confirmed." >&2; return 1
+    echo "Cannot list kind clusters; kept $DNSLAB_DIR until deletion of $DNSLAB_CREATED is confirmed." >&2; return 1
   fi
-  if grep -qx -- "$DNSLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $DNSLAB_CLUSTER; run dnslab_cleanup again." >&2; return 1
+  if grep -qx -- "$DNSLAB_CREATED" <<<"$clusters"; then
+    echo "kind still lists $DNSLAB_CREATED; run dnslab_cleanup again." >&2; return 1
   fi
   rm -rf -- "${DNSLAB_DIR:?run Setup first}/cache" &&
-    rm -f -- "${DNSLAB_DIR:?run Setup first}/kubeconfig" "${DNSLAB_DIR:?run Setup first}/web.yaml" "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" \
+    rm -f -- "${DNSLAB_DIR:?run Setup first}/kubeconfig" "${DNSLAB_DIR:?run Setup first}/kubeconfig.lock" "${DNSLAB_DIR:?run Setup first}/web.yaml" "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" \
       "${DNSLAB_DIR:?run Setup first}/Corefile.before" "${DNSLAB_DIR:?run Setup first}/Corefile.new" "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
-    if ! extra=$(find "${DNSLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $DNSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${DNSLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${DNSLAB_DIR:?run Setup first}" || { : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$recorded" > "$DNSLAB_DIR/docker-id"; false; } || return
-  echo "Removed kind cluster $DNSLAB_CLUSTER and $DNSLAB_DIR."
-  unset DNSLAB_CLEANUP DNSLAB_READY DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
-  unset -f dnslab dnslab_must_fail dnslab_until dnslab_corefile _dnslab_setup
+    if ! extra=$(find "${DNSLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $DNSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${DNSLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${DNSLAB_DIR:?run Setup first}" || { [[ ${DNSLAB_DIR:-} =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ && -d $DNSLAB_DIR && -n ${recorded:-} ]] && printf '%s\n' "$recorded" > "$DNSLAB_DIR/docker-id"; false; } || return
+  echo "Removed kind cluster $DNSLAB_CREATED and $DNSLAB_DIR."
+  unset DNSLAB_CREATED DNSLAB_READY DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
+  unset -f dnslab dnslab_count dnslab_must_fail dnslab_until dnslab_corefile dnslab_coredns_wait _dnslab_setup
 }
 if ! dnslab_cleanup; then
   echo "dnslab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
 fi
 ```
 
-If you lose the Bash session, paste the `DNSLAB_DIR=...` and `DNSLAB_CLUSTER=...` lines Setup printed into a fresh Bash terminal. Read the daemon ID Setup recorded in this run's `docker-id` file with `DNSLAB_DOCKER_ID=$(<"$DNSLAB_DIR/docker-id")`. If the file is missing, unreadable, or empty, stop. If you saved the `DNSLAB_DOCKER_ID=...` line, compare its value with `printf '%s\n' "$DNSLAB_DOCKER_ID"` and stop if they differ. Run `DNSLAB_CLEANUP=$DNSLAB_CLUSTER` and then the Cleanup block. `dnslab_cleanup` compares the recorded ID with the ID Docker reports now and stops without removing anything if they differ. Move any extra files out of the directory and retry Cleanup.
+If you lose the Bash session, paste the `DNSLAB_DIR=...` and `DNSLAB_CLUSTER=...` lines Setup printed into a fresh Bash terminal. Read the daemon ID Setup recorded in this run's `docker-id` file with `DNSLAB_DOCKER_ID=$(<"$DNSLAB_DIR/docker-id")`. If the file is missing, unreadable, or empty, stop. If you saved the `DNSLAB_DOCKER_ID=...` line, compare its value with `printf '%s\n' "$DNSLAB_DOCKER_ID"` and stop if they differ. Run `DNSLAB_CREATED=$DNSLAB_CLUSTER` and then the Cleanup block. `dnslab_cleanup` compares the recorded ID with the ID Docker reports now and stops without removing anything if they differ. Move any extra files out of the directory and retry Cleanup.
 
 ---
 
@@ -1417,6 +1375,7 @@ Kubernetes behavior was checked against the `v1-37.docs.kubernetes.io` documenta
 - [agnhost Dockerfile (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/images/agnhost/Dockerfile) — `bind-tools`, `curl`, `ENTRYPOINT ["/agnhost"]`, `CMD ["pause"]`, and `netexec`.
 - [BusyBox `nslookup.c` (`1.36.1`)](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — `add_query_with_search` skipping search domains when a name contains `.`.
 - [Version Skew Policy: kubectl (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — `kubectl` ±1 minor version skew (`1.36` to `1.38` for `1.37`). <!-- exam-version-literal: example 1.37 -->
+- [kubectl User Preferences (kuberc) (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) — disabling user `kuberc` defaults and aliases with `KUBERC=off` / `KUBECTL_KUBERC=false`. <!-- exam-version-literal: example 1.37 -->
 - [kind `v0.33.0` release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kind cluster defaults (`v0.33.0`)](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/internal/apis/config/default.go) — pinned `kindest/node:v1.37.0` digest and default `10.244.0.0/16` Pod / `10.96.0.0/16` Service subnets.
 
 ---
