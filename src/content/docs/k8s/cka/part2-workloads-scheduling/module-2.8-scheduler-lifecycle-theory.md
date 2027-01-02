@@ -111,7 +111,7 @@ The default scheduler profile enables the following Filter plugins ([Scheduling 
 | `NodeResourcesFit` | Does the node have enough free allocatable CPU, memory, and other requested resources to satisfy the Pod's requests? |
 | `NodeAffinity` | Does the node match `spec.nodeSelector` and `requiredDuringSchedulingIgnoredDuringExecution` node affinity? |
 | `TaintToleration` | Does the Pod tolerate every `NoSchedule` and `NoExecute` taint on the node? |
-| `NodeUnschedulable` | Is `spec.unschedulable` false on the node (not cordoned)? |
+| `NodeUnschedulable` | Is `spec.unschedulable` false on the node, or does the Pod tolerate `node.kubernetes.io/unschedulable:NoSchedule` (as DaemonSet Pods do automatically) ([`node_unschedulable.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeunschedulable/node_unschedulable.go#L141-L161))? |
 | `NodePorts` | Are the Pod's requested `hostPort` values available on the node? |
 | `VolumeBinding` | Can the node satisfy required PersistentVolume topology and binding rules? |
 | `PodTopologySpread` | Does placing the Pod keep `maxSkew` valid for constraints with `whenUnsatisfiable: DoNotSchedule`? |
@@ -262,7 +262,7 @@ sequenceDiagram
     Note over S: High-priority Pod P (priority=1000000) fails Filter
     S->>N: 1. Test: "If all Pods with priority < P left this node, would P fit?"
     S->>N: 2. Minimize victims on each viable node and count PDB violations
-    S->>N: 3. Pick node: fewest PDB violations -> lowest max victim priority<br/>-> lowest priority sum -> fewest victims -> latest start time
+    S->>N: 3. Pick node: fewest PDB violations -> lowest max victim priority<br/>-> lowest adjusted priority sum -> fewest victims -> latest start time
     S->>A: 4. Set P.status.nominatedNodeName, mark victims DisruptionTarget=PreemptionByScheduler,<br/>emit Preempted events, and delete victims (graceful termination)
     S->>A: 5. Next scheduling cycle after victims exit: schedule P (tries nominated node first)
 ```
@@ -288,7 +288,7 @@ sequenceDiagram
 │  3. Choose one node using the ordered tie-breakers:                  │
 │     (a) fewest PDB violations                                        │
 │     (b) lowest highest-priority victim                               │
-│     (c) lowest sum of victim priorities                              │
+│     (c) lowest adjusted sum of victim priorities (+2147483648 each)  │
 │     (d) fewest victim Pods                                           │
 │     (e) most recently started victims                                │
 │       │                                                              │
@@ -305,11 +305,11 @@ sequenceDiagram
 ```
 </details>
 
-When multiple nodes could host the pending Pod after preemption, `DefaultPreemption` ranks candidate nodes in this exact order ([`pickOneNodeForPreemption`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go)):
+When multiple nodes could host the pending Pod after preemption, `DefaultPreemption` ranks candidate nodes in this exact order ([`pickOneNodeForPreemption`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go#L337-L389)):
 
-1. Fewest violated PodDisruptionBudgets.
+1. Fewest PDB violations (total count of victim-to-PDB violations on the node).
 2. Lowest highest-priority victim on the node.
-3. Lowest sum of victim priorities.
+3. Lowest **adjusted** sum of victim priorities (`priority + 2147483648` per victim, shifting negative priorities to non-negative values — so when highest victim priorities tie, victim count dominates the adjusted sum before step 4).
 4. Fewest victim Pods.
 5. Most recently started victims (latest earliest start time).
 
@@ -335,15 +335,15 @@ Remember five operational rules about preemption:
 
 Kubernetes assigns every Pod an immutable **Quality of Service (QoS)** class when the Pod is created ([Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#quality-of-service-classes)). You never set `status.qosClass` directly; the API server and kubelet compute it from the Pod's CPU and memory requests and limits. Once created, a Pod's QoS class never changes, and an in-place resource resize that would change its QoS class is rejected by admission ([Class-independent behavior](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#class-independent-behavior)).
 
-| QoS Class | Container-Level Criteria (when `spec.resources` is unset) | Pod-Level Criteria (when `spec.resources` is set) |
+| QoS Class | Container-Level Criteria (no admitted CPU/memory in `spec.resources`) | Pod-Level Criteria (admitted CPU or memory in `spec.resources`) |
 |---|---|---|
-| **Guaranteed** | Every regular and init container sets positive CPU and memory requests and limits with `request == limit` for both | `spec.resources` sets positive CPU and memory requests and limits with `request == limit` for both |
-| **Burstable** | Not Guaranteed, and at least one container sets a CPU or memory request or limit | Not Guaranteed, and `spec.resources` or at least one container sets a CPU or memory request or limit |
-| **BestEffort** | No container sets any CPU or memory request or limit | Neither `spec.resources` nor any container sets a CPU or memory request or limit |
+| **Guaranteed** | Every regular and init container sets positive CPU and memory requests and limits with `request == limit` for both | `spec.resources` sets positive CPU and memory requests and limits with `request == limit` for both (after limit-to-request defaulting) |
+| **Burstable** | Not Guaranteed, and at least one container sets a CPU or memory request or limit | Not Guaranteed, and `spec.resources` sets at least one CPU or memory request or limit |
+| **BestEffort** | No container sets any CPU or memory request or limit | Does not apply once `spec.resources` sets CPU or memory (an empty `spec.resources: {}` falls back to the container-level column) |
 
 Two details in Kubernetes {{exam-version cka}} frequently catch CKA candidates off guard:
 
-1. **Pod-level resources (`spec.resources`):** Pod-level resource specification graduated to beta and enabled by default in Kubernetes 1.34 ([Pod-level resource specification](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification), [Guaranteed criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed), [`ComputePodQOS`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go)). When a Pod sets equal positive CPU and memory requests and limits in `spec.resources`, Kubernetes assigns `Guaranteed` even if an individual sidecar or app container omits resource fields. When `spec.resources` is omitted, every container—including every init container—must meet the equality rule, or the Pod drops to `Burstable`. <!-- exam-version-literal: historical 1.34 -->
+1. **Pod-level resources (`spec.resources`):** Pod-level resource specification graduated to beta and enabled by default in Kubernetes 1.34 ([Pod-level resource specification](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification), [Guaranteed criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed), [`ComputePodQOS`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go#L38-L78), [`IsPodLevelResourcesSet`](https://github.com/kubernetes/component-helpers/blob/v0.37.0/resource/helpers.go#L83-L104)). When a Pod has admitted CPU or memory requests or limits in `spec.resources` (after limit-to-request defaulting), Kubernetes computes QoS from `spec.resources` — so equal positive Pod-level CPU and memory requests and limits yield `Guaranteed` even if individual containers omit resource fields. When `spec.resources` is unset or empty (`spec.resources: {}` with no admitted CPU/memory), Kubernetes {{exam-version cka}} falls back to container-level QoS (so a Pod with `spec.resources: {}` and equal positive container CPU/memory requests and limits is still `Guaranteed`, while omitting equality on any container—including init containers—drops it to `Burstable`). <!-- exam-version-literal: historical 1.34 -->
 2. **Limit-to-request defaulting and non-QoS resources:** If a container specifies a CPU or memory limit without a request (and no `LimitRange` overrides it), Kubernetes copies the limit value as the default request for that resource ([Requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits)). Requests or limits for `ephemeral-storage` or extended resources do not determine QoS class; a Pod that requests only `ephemeral-storage` is still `BestEffort` ([BestEffort criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#besteffort)).
 
 The three manifest shapes below show container-level `Guaranteed`, `Burstable`, and `BestEffort`, followed by Pod-level `Guaranteed`:
@@ -455,9 +455,9 @@ Notice an important configuration trap: by default (when `mergeDefaultEvictionSe
 
 ### Soft vs. Hard Thresholds and Grace Periods
 
-- **Hard eviction thresholds** (`evictionHard`) have no grace period. When the kubelet observes a hard threshold crossed on its housekeeping check, it terminates chosen Pods immediately with a `0s` grace period ([Hard eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#hard-eviction-thresholds)).
-- **Soft eviction thresholds** (`evictionSoft`) require an `evictionSoftGracePeriod` specifying how long pressure must stay below the threshold before eviction begins ([Soft eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#soft-eviction-thresholds)).
-- **No guaranteed shutdown window on soft eviction:** Once a soft threshold's duration expires and eviction starts, the kubelet caps Pod termination at the lesser of `evictionMaxPodGracePeriod` and the Pod's `terminationGracePeriodSeconds` ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go)). If `evictionMaxPodGracePeriod` is not configured, the kubelet kills the Pod immediately (`0s`).
+- **Hard eviction thresholds** (`evictionHard`) have no threshold grace period. Once the kubelet observes a hard threshold crossed on its housekeeping check, it begins evicting chosen Pods without waiting for a threshold duration and bypasses the Pod's normal `terminationGracePeriodSeconds` (the concept docs summarize this as a `0s` grace period, while the `v1.37.0` kubelet pod worker and container runtime still apply small internal floors — `1s` in pod workers and at least `2s` on `StopContainer` — rather than an instantaneous zero-second kill) ([Hard eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#hard-eviction-thresholds), [`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [`pod_workers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod_workers.go#L1009-L1039), [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L892-L915)).
+- **Soft eviction thresholds** (`evictionSoft`) require an `evictionSoftGracePeriod` specifying how long the kubelet must observe pressure staying below the threshold before eviction begins ([Soft eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#soft-eviction-thresholds)).
+- **No guaranteed shutdown window on soft eviction:** Once a soft threshold's observed duration expires and eviction starts, the kubelet caps Pod termination at the lesser of `evictionMaxPodGracePeriod` and the Pod's `terminationGracePeriodSeconds` ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go)). If `evictionMaxPodGracePeriod` is not configured, the kubelet grants no normal Pod shutdown budget (only the runtime's minimal stop floor applies).
 - **PDBs are never honored during node-pressure eviction:** Neither soft nor hard kubelet eviction respects a `PodDisruptionBudget` ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)).
 
 ### How the Kubelet Ranks Pods for Eviction
@@ -478,10 +478,10 @@ That ranking produces a critical exam consequence: **under memory pressure, a lo
 ```mermaid
 flowchart TD
     Detect["Kubelet observes signal below threshold"] --> Kind{"Hard or soft threshold?"}
-    Kind -- "Hard" --> Zero["0s grace period (immediate kill)<br/>PDB ignored"]
-    Kind -- "Soft" --> Hold{"Held for evictionSoftGracePeriod?"}
+    Kind -- "Hard" --> Zero["No threshold wait; Pod grace bypassed<br/>(minimal runtime stop floor); PDB ignored"]
+    Kind -- "Soft" --> Hold{"Observed for evictionSoftGracePeriod?"}
     Hold -- "No" --> Wait["Wait (node condition still reported)"]
-    Hold -- "Yes" --> SoftGrace["Grace = min(evictionMaxPodGracePeriod,<br/>pod terminationGracePeriodSeconds)<br/>0s if evictionMaxPodGracePeriod unset; PDB ignored"]
+    Hold -- "Yes" --> SoftGrace["Grace = min(evictionMaxPodGracePeriod,<br/>pod terminationGracePeriodSeconds)<br/>No Pod grace if unset (minimal runtime floor); PDB ignored"]
     Zero --> Reclaim["For DiskPressure: reclaim dead containers & unused images first"]
     SoftGrace --> Reclaim
     Reclaim --> Rank["Rank Pods for eviction<br/>Memory/Disk: 1. Usage > request  2. Lowest Priority  3. Largest (usage - request) bytes<br/>PID/Inodes: 1. Lowest Priority  2. Highest usage"]
@@ -499,10 +499,11 @@ flowchart TD
 │       │                                                              │
 │       ▼                                                              │
 │  Hard or soft threshold?                                             │
-│    Hard ──► 0s grace period (immediate), PDB ignored                 │
-│    Soft ──► Must hold for evictionSoftGracePeriod; then grace =      │
-│             min(evictionMaxPodGracePeriod, pod grace) [0s if unset], │
-│             PDB ignored                                              │
+│    Hard ──► No threshold wait; Pod grace bypassed (minimal runtime   │
+│             stop floor), PDB ignored                                 │
+│    Soft ──► Must be observed for evictionSoftGracePeriod; then       │
+│             grace = min(evictionMaxPodGracePeriod, pod grace)        │
+│             [no Pod grace if unset; minimal runtime floor], PDB ign. │
 │       │                                                              │
 │       ▼                                                              │
 │  (DiskPressure only) Reclaim dead containers and unused images first │
@@ -533,7 +534,7 @@ If memory runs out faster than the kubelet's polling loop can evict Pods, the Li
 | Pod QoS Class | Container `oom_score_adj` | Notes |
 |---|---|---|
 | **Guaranteed** (or `system-node-critical`) | `-997` | Least likely to be OOM-killed |
-| **Burstable** | Between `2` and `999` (`1000 - (1000 * memoryRequestBytes) / machineMemoryCapacityBytes`, clamped to `[3, 999]` in `v1.37.0` kubelet code) | Higher memory request yields a lower score |
+| **Burstable** | Between `3` and `999` (`1000 - (1000 * effectiveMemoryRequestBytes) / machineMemoryCapacityBytes`, clamped to `[3, 999]` in `v1.37.0` kubelet code; docs describe the nominal `2..999` range) | Higher effective memory request yields a lower score |
 | **BestEffort** | `1000` | Most likely to be OOM-killed |
 
 When a container is OOM-killed, the kubelet may restart that container in place according to `spec.restartPolicy` (for example `OOMKilled`, exit code 137). When a Pod is **evicted** by the kubelet, the entire Pod moves to phase `Failed` with reason `Evicted` and condition `DisruptionTarget` (`TerminationByKubelet`); a controller such as a Deployment creates a brand-new replacement Pod, whereas a standalone Pod has no controller to recreate it ([Pod disruption conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-conditions)).
@@ -572,7 +573,7 @@ sequenceDiagram
 
     A->>A: 1. Pod marked Terminating (deletionTimestamp + grace period set; default 30s)
     par Concurrent control-plane traffic update
-        A->>E: Update EndpointSlice: terminating=true, ready=false (serving tracks Ready)
+        A->>E: Update EndpointSlice: terminating=true, ready=false (normal Services; serving tracks Ready)
         Note over E: Proxies drop terminating endpoints unless ALL endpoints are terminating
     and Concurrent node-local shutdown (grace countdown already running)
         A->>K: Kubelet starts local Pod shutdown immediately
@@ -598,8 +599,8 @@ sequenceDiagram
 │       ▼ (concurrent)                             ▼ (concurrent)      │
 │  Control plane / EndpointSlice:           Kubelet on node:           │
 │  - Marks endpoint terminating=true,       2. Runs PreStop hook       │
-│    ready=false (serving tracks Ready)        synchronously (if set   │
-│  - Endpoint is NOT removed immediately       and grace > 0; one 2s   │
+│    ready=false (normal Services;             synchronously (if set   │
+│    serving tracks Ready)                     and grace > 0; one 2s   │
 │  - Proxies ignore terminating endpoints      extension if PreStop    │
 │    unless ALL endpoints are terminating      outlives grace)         │
 │  - ReplicaSet stops counting Pod as       3. Sends TERM (or image    │
@@ -616,7 +617,7 @@ sequenceDiagram
 
 Four mechanics in that sequence directly prevent dropped production traffic:
 
-1. **EndpointSlice updates do not gate container shutdown:** As soon as `deletionTimestamp` is set, the kubelet begins `PreStop` and `TERM` in parallel with EndpointSlice updates ([Pod Termination Flow](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). During termination, the Pod's endpoint remains in the `EndpointSlice` with `terminating: true` and `ready: false`, while `serving` still mirrors Pod readiness ([EndpointSlice conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#terminating)). Service proxies normally stop sending new connections to terminating endpoints, **except** when all available endpoints are terminating, in which case proxies may continue routing to `serving` + `terminating` endpoints. Because proxy updates propagate asynchronously across nodes, an application that closes its listening socket the instant `TERM` arrives can reject in-flight requests.
+1. **EndpointSlice updates do not gate container shutdown:** As soon as `deletionTimestamp` is set, the kubelet begins `PreStop` and `TERM` in parallel with EndpointSlice updates ([Pod Termination Flow](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). During termination, for normal Services (`publishNotReadyAddresses: false`, the default), the Pod's endpoint remains in the `EndpointSlice` with `terminating: true` and `ready: false`, while `serving` still mirrors Pod readiness ([EndpointSlice conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#terminating), [EndpointSlice `ready`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#ready)); Services with `publishNotReadyAddresses: true` (such as headless StatefulSet discovery Services) keep `ready: true` even while terminating. Service proxies normally stop sending new connections to terminating endpoints, **except** when all available endpoints are terminating, in which case proxies may continue routing to `serving` + `terminating` endpoints. Because proxy updates propagate asynchronously across nodes, an application that closes its listening socket the instant `TERM` arrives can reject in-flight requests.
 2. **PreStop shares the grace period:** A `preStop` hook (`exec`, `httpGet`, or `sleep`) runs synchronously before `TERM` is sent, and its execution time comes out of `terminationGracePeriodSeconds` ([Container hooks](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks), [Hook handler execution](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#hook-handler-execution)). If `terminationGracePeriodSeconds` is `30` and `preStop` sleeps `25` seconds, the container gets only about `5` seconds after `TERM` before `SIGKILL`. If `preStop` is still running when the grace period expires, the kubelet requests a one-off **2-second** extension before sending `SIGKILL` ([Pod Termination Flow](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-flow)). Setting `terminationGracePeriodSeconds: 0` skips `preStop`.
 3. **Sidecar shutdown order:** Native sidecar containers (`initContainers` with `restartPolicy: Always`) normally receive `TERM` only after all regular containers have exited (provided grace time remains), in the reverse order they appear in the Pod spec ([Pod shutdown and sidecar containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#termination-with-sidecars)).
 4. **Forced deletion risk:** Passing `--force --grace-period=0` to `kubectl delete pod` requests immediate removal of the Pod object from the API server (unless finalizers remain) without waiting for kubelet confirmation that processes on the node have stopped ([Forced Pod termination](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-forced)).
@@ -709,9 +710,9 @@ Hypothetical scenario: a five-replica Deployment rollout leaves two Pods `Runnin
 2. **Check per-node feasibility, not cluster totals:** The scheduler must place a Pod on one node. Three nodes with 500m free CPU each give 1500m total free CPU, yet a Pod requesting 1 CPU cannot fit on any of them. Also compare requests, not live CPU graphs.
 3. **Treat each `FailedScheduling` clause independently:** If the event lists `2 Insufficient cpu, 1 node(s) had untolerated taint`, lowering CPU helps only the two capacity-bound nodes, while adding a toleration opens only the tainted node. Decide whether the workload *belongs* on the tainted node before adding a toleration, and add a `nodeSelector` or required `nodeAffinity` if it must stay exclusively on dedicated nodes.
 4. **Check whether preemption can help:** Preemption in `PostFilter` helps only if removing lower-priority Pods on *one* node makes every Filter check pass. Preemption cannot bypass an untolerated taint, an unmatched required `nodeAffinity`, or a zone-wide anti-affinity violation on another node. While victims terminate gracefully, inspect `status.nominatedNodeName` as a tentative hint, not proof of binding.
-5. **Switch to kubelet diagnostics for `Evicted` Pods:** If a Pod shows phase `Failed` with reason `Evicted` (and `DisruptionTarget` reason `TerminationByKubelet`), the Pod was already running and the kubelet evicted it under node pressure. Inspect `kubectl describe node NODE_NAME` for `MemoryPressure`, `DiskPressure`, or `PIDPressure`, then compare the Pod's resource usage against its requests and check its `priority`. Remember that under memory pressure, a lower-priority Burstable Pod over its request can be evicted before a higher-priority BestEffort Pod.
+5. **Switch to kubelet diagnostics for `Evicted` Pods:** If a Pod shows phase `Failed` with reason `Evicted` (and `DisruptionTarget` reason `TerminationByKubelet`), the Pod was already running and the kubelet evicted it under node pressure. Inspect `kubectl describe node NODE_NAME` for `MemoryPressure`, `DiskPressure`, or `PIDPressure`, then compare the Pod's resource usage against its requests and check its `priority`. Remember that under memory pressure, a lower-priority Burstable Pod over its request can be evicted before a higher-priority BestEffort Pod. For `DiskPressure`, inspect container logs, temporary files, `emptyDir` usage, and image churn; for `PIDPressure`, check for runaway forking, probe or sidecar process leaks, or low node PID capacity.
 6. **Check PDB status when a drain hangs:** Run `kubectl get pdb` and check `ALLOWED DISRUPTIONS`. Zero allowed disruptions means the PDB is blocking eviction—either because `minAvailable` equals the replica count, because another replica is already unavailable (from a crash or rolling update), or because `IfHealthyBudget` is holding an unhealthy Pod. Confirm the PDB `selector` matches the intended Pods and that no second PDB overlaps the same Pods.
-7. **Trace rollout drops through EndpointSlices and `PreStop`:** If requests fail during rollouts or drains even with a valid PDB, check whether the container exits immediately on `TERM` before EndpointSlice updates (`terminating: true`, `ready: false`) reach every proxy, or whether a long `preStop` hook is eating the `terminationGracePeriodSeconds` budget and forcing `SIGKILL`.
+7. **Trace rollout drops through EndpointSlices and `PreStop`:** If requests fail during rollouts or drains even with a valid PDB, check whether the container exits immediately on `TERM` before EndpointSlice updates (`terminating: true`, and `ready: false` on normal Services) reach every proxy, or whether a long `preStop` hook is eating the `terminationGracePeriodSeconds` budget and forcing `SIGKILL`.
 
 ## Patterns & Anti-Patterns
 
@@ -761,7 +762,7 @@ Start from the observable Pod state, identify the owning component, and inspect 
 | Adding only a toleration to target a dedicated node | A toleration sounds like an attraction rule, but it only permits scheduling | Combine taint + toleration with `nodeSelector` or required `nodeAffinity` |
 | Assuming QoS class alone sets kubelet eviction order | QoS correlates with memory risk, so people ignore Pod priority | Remember the kubelet order: exceeds request, then Pod priority, then byte excess |
 | Expecting a PDB to protect against kubelet eviction or Deployment rollouts | "Disruption budget" sounds universal | Know that PDBs govern Eviction API calls; Deployment rollouts use `strategy.rollingUpdate.maxUnavailable` and kubelet eviction ignores PDBs |
-| Relying on `evictionSoftGracePeriod` as a container shutdown window | Both settings contain "grace period" | `evictionSoftGracePeriod` delays eviction start; shutdown uses `min(evictionMaxPodGracePeriod, pod grace)` and is `0s` if `evictionMaxPodGracePeriod` is unset |
+| Relying on `evictionSoftGracePeriod` as a container shutdown window | Both settings contain "grace period" | `evictionSoftGracePeriod` delays eviction start; shutdown uses `min(evictionMaxPodGracePeriod, pod grace)` and grants no normal Pod shutdown budget if `evictionMaxPodGracePeriod` is unset |
 | Assuming a Pod without container-level resources on a sidecar is always `Burstable` | Older per-container rules did not include Pod-level `spec.resources` | Check `spec.resources` first; equal positive Pod-level CPU and memory requests and limits yield `Guaranteed` |
 | Setting `terminationGracePeriodSeconds: 0` or ignoring `preStop` time | Teams optimize for fast deletes or forget that `preStop` shares the grace clock | Keep a positive grace period that covers both `preStop` execution and graceful `TERM` handling |
 
@@ -807,14 +808,14 @@ The kubelet ranks the Burstable Pod (priority `100`) for eviction **first**. Und
 <details>
 <summary>6. A Pod has <code>terminationGracePeriodSeconds: 30</code> and a <code>preStop</code> hook that sleeps 25 seconds. What happens after deletion starts, and why might requests still drop even if the app catches <code>SIGTERM</code>?</summary>
 
-The 30-second countdown begins when `deletionTimestamp` is set, so `preStop` uses 25 seconds and leaves the container only about 5 seconds after `TERM` before `SIGKILL`. In addition, EndpointSlice updates (`terminating: true`, `ready: false`) run concurrently with kubelet shutdown rather than blocking it, so if the application stops listening before proxies finish updating (or before `preStop` finishes draining), in-flight requests can be dropped.
+The 30-second countdown begins when `deletionTimestamp` is set, so `preStop` uses 25 seconds and leaves the container only about 5 seconds after `TERM` before `SIGKILL`. In addition, EndpointSlice updates (`terminating: true`, and `ready: false` on normal Services) run concurrently with kubelet shutdown rather than blocking it, so if the application stops listening before proxies finish updating (or before `preStop` finishes draining), in-flight requests can be dropped.
 
 </details>
 
 <details>
-<summary>7. A node is configured with a soft memory eviction threshold (<code>evictionSoftGracePeriod: {"memory.available": "90s"}</code>) and no <code>evictionMaxPodGracePeriod</code>. A Pod on that node has <code>terminationGracePeriodSeconds: 60</code> and a PDB with <code>minAvailable: 2</code>. What happens if memory stays below the threshold for 95 seconds?</summary>
+<summary>7. A node is configured with a soft memory eviction threshold (<code>evictionSoftGracePeriod: {"memory.available": "90s"}</code>) and no <code>evictionMaxPodGracePeriod</code>. A Pod on that node has <code>terminationGracePeriodSeconds: 60</code> and a PDB with <code>minAvailable: 2</code>. What happens once the kubelet observes memory staying below the threshold for more than 90 continuous seconds?</summary>
 
-Once pressure holds past the 90-second soft threshold grace period, the kubelet evicts the Pod **immediately (`0s`)** and **ignores the PDB**. The 90-second setting only delays the start of eviction; without `evictionMaxPodGracePeriod` configured, the kubelet gives the evicted Pod zero shutdown grace.
+Once the kubelet observes pressure holding past the 90-second soft threshold grace period, it starts evicting the Pod **without granting the Pod's normal 60-second shutdown budget** (only the kubelet/runtime's minimal stop floor applies) and **ignores the PDB**. The 90-second `evictionSoftGracePeriod` only delays when eviction begins; without `evictionMaxPodGracePeriod` configured, the Pod does not receive its `terminationGracePeriodSeconds`.
 
 </details>
 
@@ -826,7 +827,7 @@ The repository's hosted **Lab proofs on kind** job runs every Bash block below, 
 
 You need Docker with a running daemon on a cgroup v2 host (at least 2 vCPUs allocated so Task 3 preemption has headroom for system Pods), [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) or newer, `jq`, and a `kubectl` client from 1.36 to 1.38 (within one minor of the Kubernetes 1.37 node image). Setup checks every tool, `kind` version, `kubectl` minor version, Docker cgroup v2, CPU count, and daemon ID before it creates a directory or sets any run variable. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup creates a private directory under `/tmp` with `mktemp -d` (`/tmp/cka-lclab.XXXXXXXX`), derives a unique cluster name (`cka-lclab-<suffix>`) from that directory's suffix so it never collides with other modules' clusters, writes the Docker daemon ID to `docker-id`, and boots a [two-worker kind cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) (`control-plane`, `worker`, `worker`) using the digest-pinned `kindest/node:v1.37.0` image. It sets `LCLAB_CREATED=true` as soon as the cluster exists (opening Cleanup) and sets `LCLAB_READY=true` (opening `lclab` for tasks) only after every node reports `Ready`, the `scheduler-lab` namespace and its `default` ServiceAccount exist, and `kubectl version` succeeds.
+Setup creates a private directory under `/tmp` with `mktemp -d` (`/tmp/cka-lclab.XXXXXXXX`), derives a unique cluster name (`cka-lclab-<suffix>`) from that directory's suffix so it never collides with other modules' clusters, writes the Docker daemon ID to `docker-id`, and boots a [two-worker kind cluster](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) (`control-plane`, `worker`, `worker`) using the digest-pinned `kindest/node:v1.37.0` image. Only after `kind create` succeeds and Setup records all three 64-character Docker container IDs in `nodes` does it set `LCLAB_CREATED=true` (opening Cleanup); it sets `LCLAB_READY=true` (opening `lclab` for tasks) only after every node reports `Ready`, the `scheduler-lab` namespace and its `default` ServiceAccount exist, and `kubectl version` succeeds. If Setup is pasted again while an earlier run is recorded, it immediately clears `LCLAB_READY=false` (blocking task writes against the older cluster) while keeping the earlier run variables so you can run Cleanup.
 
 `lclab` sets `KUBERC=off` on every call (so personal `kuberc` defaults or aliases never alter lab commands) and targets only this run's kubeconfig, context, namespace (`scheduler-lab`), and cache directory, with a 30-second default per-request timeout (overridden with longer `--request-timeout` flags on long `wait`, `rollout status`, `delete`, and `drain` commands). Copying any task block alone into a fresh terminal stops immediately because `lclab` is undefined (or `LCLAB_READY` / `LCLAB_DIR` is unset), touching nothing on your default cluster. `lclab_must_fail` passes only when `lclab` exits non-zero and prints the expected error substring.
 
@@ -848,7 +849,7 @@ lclab_must_fail() {  # usage: lclab_must_fail '<text the error must contain>' <l
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-if [[ -n ${LCLAB_CREATED:-} || -n ${LCLAB_DIR:-} ]]; then
+LCLAB_READY=false && if [[ -n ${LCLAB_CREATED:-} || -n ${LCLAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${LCLAB_CLUSTER:-unknown}'; run Cleanup first." >&2
   false
 elif ! command -v kind >/dev/null 2>&1; then
@@ -883,7 +884,6 @@ elif ! LCLAB_DOCKER_ID=$(docker info --format '{{.ID}}') || [[ -z $LCLAB_DOCKER_
   echo 'Docker reported no daemon ID; Cleanup needs it to identify this daemon.' >&2
   false
 else
-  LCLAB_READY=false
   LCLAB_DIR=$(mktemp -d /tmp/cka-lclab.XXXXXXXX) &&
     LCLAB_CLUSTER=$(printf 'cka-lclab-%s' "${LCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf '%s\n' "$LCLAB_DOCKER_ID" > "$LCLAB_DIR/docker-id" &&
@@ -894,14 +894,18 @@ else
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 \
       --config - <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}' 2>&1); then
       printf '%s\n' "$lclab_create_output"
-      LCLAB_CREATED=true
-      LCLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
-      LCLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
-      LCLAB_WORKER1="$LCLAB_CLUSTER-worker"
-      LCLAB_WORKER2="$LCLAB_CLUSTER-worker2"
-      KUBERC=off command kubectl --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" \
-        --cache-dir "$LCLAB_DIR/cache" --request-timeout=130s \
-        --context "kind-${LCLAB_CLUSTER:?run the Setup block first}" wait --for=condition=Ready nodes --all --timeout=120s &&
+      lclab_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER") &&
+        [[ $(wc -l <<<"$lclab_nodes") -eq 3 ]] &&
+        ! grep -Evq '^[0-9a-f]{64}$' <<<"$lclab_nodes" &&
+        printf '%s\n' "$lclab_nodes" > "${LCLAB_DIR:?run the Setup block first}/nodes" &&
+        LCLAB_CREATED=true &&
+        LCLAB_NGINX=nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9 &&
+        LCLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4 &&
+        LCLAB_WORKER1="$LCLAB_CLUSTER-worker" &&
+        LCLAB_WORKER2="$LCLAB_CLUSTER-worker2" &&
+        KUBERC=off command kubectl --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" \
+          --cache-dir "$LCLAB_DIR/cache" --request-timeout=130s \
+          --context "kind-${LCLAB_CLUSTER:?run the Setup block first}" wait --for=condition=Ready nodes --all --timeout=120s &&
         KUBERC=off command kubectl --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" \
           --cache-dir "$LCLAB_DIR/cache" --request-timeout=30s \
           --context "kind-${LCLAB_CLUSTER:?run the Setup block first}" create namespace scheduler-lab &&
@@ -920,11 +924,11 @@ else
           unset LCLAB_DIR LCLAB_CLUSTER LCLAB_READY LCLAB_DOCKER_ID ||
           { printf '%s\n' "$LCLAB_DOCKER_ID" > "${LCLAB_DIR:?run the Setup block first}/docker-id"; false; }
       elif ! lclab_check_daemon=$(docker info --format '{{.ID}}') || [[ $lclab_check_daemon != "$LCLAB_DOCKER_ID" ]] ||
+           ! lclab_live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER") ||
            ! lclab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
         echo "Cannot confirm the cluster list on the Setup daemon. Kept $LCLAB_DIR." >&2
-      elif grep -qx -- "$LCLAB_CLUSTER" <<<"$lclab_clusters"; then
-        LCLAB_CREATED=true
-        echo 'The failed create left a cluster. Run Cleanup.' >&2
+      elif [[ -n $lclab_live ]] || grep -qx -- "$LCLAB_CLUSTER" <<<"$lclab_clusters"; then
+        echo "The failed create left containers for $LCLAB_CLUSTER without a recorded nodes list. Confirm ownership in Docker before writing $LCLAB_DIR/nodes and running Cleanup." >&2
       else
         rm -rf -- "${LCLAB_DIR:?run the Setup block first}/cache" &&
           rm -f -- "${LCLAB_DIR:?run the Setup block first}/kubeconfig" "${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock" "${LCLAB_DIR:?run the Setup block first}/docker-id" &&
@@ -938,16 +942,18 @@ fi
 
 Continue only when Setup prints `LCLAB_DIR=...`, `namespace/scheduler-lab created`, `serviceaccount/default condition met`, and `Server Version: v1.37.0` (setting `LCLAB_READY=true`). If Setup fails, follow the single matching recovery path and retry Setup:
 
+- **Previous run already recorded in this shell:** Setup cleared `LCLAB_READY=false` to block task writes while preserving the earlier run variables; run **Cleanup** first, then run Setup again.
 - **Missing tool, wrong `kind`/`kubectl` version, fewer than 2 Docker vCPUs, or Docker not ready:** Setup created nothing; fix the reported requirement and run Setup again.
 - **Name clash (`node(s) already exist for a cluster with the name`):** Setup left the existing cluster alone and removed its empty directory; run Setup again to pick a new suffix.
-- **Failed `kind create` with no leftover cluster:** Setup removed its temporary directory and unset its variables; fix the reported error and run Setup again.
-- **Partial cluster left behind, or namespace/node-ready/version check failed:** `LCLAB_CREATED=true` is set while `LCLAB_READY=false` keeps tasks blocked; run the **Cleanup** block below, then run Setup again.
+- **Failed `kind create` with no leftover containers:** Setup removed its temporary directory and unset its variables; fix the reported error and run Setup again.
+- **Partial cluster left behind by a failed `kind create`:** Setup kept `$LCLAB_DIR` without writing `nodes` or setting `LCLAB_CREATED`. Never adopt a collision; inspect the containers on the Setup daemon, compare them with the creation log, and only for a confirmed partial run write their verified full 64-character container IDs into `$LCLAB_DIR/nodes` (one per line), set `LCLAB_CREATED=true`, and run **Cleanup**.
+- **Namespace, node-ready, or version check failed after `kind create` succeeded:** `nodes` and `LCLAB_CREATED=true` are recorded while `LCLAB_READY=false` keeps tasks blocked; run **Cleanup**, then run Setup again.
 - **Docker stopped mid-failure so Setup could not confirm the cluster list:** Setup kept `$LCLAB_DIR`; restore Docker and follow the lost-session recovery steps in **Cleanup**.
-- **Setup's own directory removal failed:** Move out whatever file `rmdir` reported, finish removal with `[[ ${LCLAB_DIR:?run the Setup block first} =~ ^/tmp/cka-lclab\.[[:alnum:]]{8}$ && -d $LCLAB_DIR && ! -L $LCLAB_DIR ]] && kept_id=$(<"$LCLAB_DIR/docker-id") && [[ -n $kept_id ]] && { rm -rf -- "$LCLAB_DIR/cache" && rm -f -- "$LCLAB_DIR/kubeconfig" "$LCLAB_DIR/kubeconfig.lock" "$LCLAB_DIR/docker-id" && rmdir -- "$LCLAB_DIR" && unset LCLAB_DIR LCLAB_CLUSTER LCLAB_CREATED LCLAB_READY LCLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LCLAB_DIR/docker-id"; false; }; }`, and run Setup again.
+- **Setup's own directory removal failed:** Move out whatever file `rmdir` reported, finish removal with `[[ ${LCLAB_DIR:?run the Setup block first} =~ ^/tmp/cka-lclab\.[[:alnum:]]{8}$ && -d $LCLAB_DIR && ! -L $LCLAB_DIR ]] && kept_id=$(<"${LCLAB_DIR:?run the Setup block first}/docker-id") && [[ -n $kept_id ]] && { rm -rf -- "${LCLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LCLAB_DIR:?run the Setup block first}/kubeconfig" "${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock" "${LCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${LCLAB_DIR:?run the Setup block first}" && unset LCLAB_DIR LCLAB_CLUSTER LCLAB_CREATED LCLAB_READY LCLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "${LCLAB_DIR:?run the Setup block first}/docker-id"; false; }; }`, and run Setup again.
 
 ### How to Work Each Task
 
-Each task states a **Goal**. Try solving it with `lclab` before opening the **Hint** or **Reference commands**. Then run the **Check** block, which tests the live cluster state and fails if the goal is not met. All check blocks are read-only, so you can fix mistakes and re-run a check as many times as needed.
+Each task states a **Goal**. Try solving it with `lclab` before opening the **Hint** or **Reference commands**. Then run the **Check** block, which runs one to four read-only commands showing the live cluster state, and compare your output with the expected output right below it.
 
 ### Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node
 
@@ -986,20 +992,13 @@ EOF
 
 ```bash
 lclab wait --for=jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}'=False pod/filter-demo --timeout=30s --request-timeout=40s &&
-  node_ok=$(lclab get node "$LCLAB_WORKER1" -o json | jq -r '(.metadata.labels.dedicated == "special") and any(.spec.taints[]?; .key == "dedicated" and .value == "special" and .effect == "NoSchedule")') &&
-  pod_ok=$(lclab get pod filter-demo -o json | jq -r '
-    ((.spec.nodeSelector.dedicated // "") == "special" or
-     any(.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?.matchExpressions[]?;
-         .key == "dedicated" and .operator == "In" and ((.values // []) | index("special") != null))) and
-    (any(.spec.tolerations[]?; .key == "dedicated") | not)
-  ') &&
-  reason=$(lclab get pod filter-demo -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].reason}') &&
-  msg=$(lclab get pod filter-demo -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}') &&
-  [[ $node_ok == true && $pod_ok == true && $reason == Unschedulable && $msg == *'2 node(s) had untolerated taint(s)'* ]] &&
-  printf 'PodScheduled=False (%s): %s\n' "$reason" "$msg"
+  lclab get node "$LCLAB_WORKER1" -o jsonpath='worker1: dedicated={.metadata.labels.dedicated} taints={.spec.taints[*].key}:{.spec.taints[*].effect}{"\n"}' &&
+  lclab get pod filter-demo -o jsonpath='selector={.spec.nodeSelector} affinity={.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms} tolerations={.spec.tolerations} reason={.status.conditions[?(@.type=="PodScheduled")].reason} msg={.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}'
 ```
 
-**Goal (Part B — add toleration while keeping node selection):** Keep the `dedicated=special` label and `NoSchedule` taint on `$LCLAB_WORKER1`, and update `filter-demo` (by appending a matching `NoSchedule` toleration in place, or by deleting and recreating it) while keeping the `dedicated=special` node selector (or required affinity) so it binds specifically to `$LCLAB_WORKER1` and reaches `Ready`.
+Expected output: `pod/filter-demo condition met`, `worker1: dedicated=special taints=dedicated:NoSchedule`, `selector={"dedicated":"special"}` (or `affinity=[...]` where every OR-ed term requires `dedicated=special`), no `dedicated` toleration in `tolerations`, `reason=Unschedulable`, and `msg` reporting `2 node(s) had untolerated taint(s)`. A wrong solution omits the label or taint on `$LCLAB_WORKER1` (dropping the taint count to `1`), allows another worker through an extra OR-ed `nodeSelectorTerms` entry, or adds a matching toleration too early so the Pod schedules instead of staying `PodScheduled=False`.
+
+**Goal (Part B — add toleration while keeping node selection):** Keep the `dedicated=special` label and `NoSchedule` taint on `$LCLAB_WORKER1`, and update `filter-demo` (by appending a matching `NoSchedule` toleration in place, or by deleting and recreating it) while keeping `dedicated=special` required in `nodeSelector` (or in every term of required `nodeAffinity`) so it binds specifically to `$LCLAB_WORKER1` and reaches `Ready`.
 
 <details>
 <summary>Hint</summary>
@@ -1022,19 +1021,11 @@ lclab patch pod filter-demo --type=json \
 
 ```bash
 lclab wait --for=condition=Ready pod/filter-demo --timeout=120s --request-timeout=130s &&
-  node_ok=$(lclab get node "$LCLAB_WORKER1" -o json | jq -r '(.metadata.labels.dedicated == "special") and any(.spec.taints[]?; .key == "dedicated" and .value == "special" and .effect == "NoSchedule")') &&
-  pod_ok=$(lclab get pod filter-demo -o json | jq -r --arg w "$LCLAB_WORKER1" '
-    (.spec.nodeName == $w) and (.status.phase == "Running") and
-    ((.spec.nodeSelector.dedicated // "") == "special" or
-     any(.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[]?.matchExpressions[]?;
-         .key == "dedicated" and .operator == "In" and ((.values // []) | index("special") != null))) and
-    any(.spec.tolerations[]?;
-        .key == "dedicated" and ((.effect // "") == "" or .effect == "NoSchedule") and
-        (.operator == "Exists" or ((.operator // "Equal") == "Equal" and .value == "special")))
-  ') &&
-  [[ $node_ok == true && $pod_ok == true ]] &&
-  printf 'filter-demo is Running and Ready on dedicated worker %s.\n' "$LCLAB_WORKER1"
+  lclab get node "$LCLAB_WORKER1" -o jsonpath='worker1: dedicated={.metadata.labels.dedicated} taints={.spec.taints[*].key}:{.spec.taints[*].effect}{"\n"}' &&
+  lclab get pod filter-demo -o jsonpath='node={.spec.nodeName} phase={.status.phase} selector={.spec.nodeSelector} affinity={.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms} tolerations={.spec.tolerations}{"\n"}'
 ```
+
+Expected output: `pod/filter-demo condition met`, `worker1: dedicated=special taints=dedicated:NoSchedule`, `node=<worker1> phase=Running`, `selector={"dedicated":"special"}` (or `affinity` where every term requires `dedicated=special`), and `tolerations` containing a matching toleration (such as `Equal` for `dedicated=special:NoSchedule`, `Exists` for `dedicated`, or a keyless `Exists` toleration). A wrong solution clears the taint on `$LCLAB_WORKER1`, leaves both `selector` and `affinity` empty (for example by hardcoding `spec.nodeName`), adds a second permissive affinity term, or lands on `$LCLAB_WORKER2`.
 
 Reset `$LCLAB_WORKER1` and remove `filter-demo` before Task 2:
 
@@ -1135,31 +1126,17 @@ EOF
 
 ```bash
 lclab wait --for=condition=Ready pod/qos-guaranteed pod/qos-burstable pod/qos-besteffort pod/qos-pod-level --timeout=120s --request-timeout=130s &&
-  g=$(lclab get pod qos-guaranteed -o jsonpath='{.status.qosClass}') &&
-  b=$(lclab get pod qos-burstable -o jsonpath='{.status.qosClass}') &&
-  be=$(lclab get pod qos-besteffort -o jsonpath='{.status.qosClass}') &&
-  pl=$(lclab get pod qos-pod-level -o jsonpath='{.status.qosClass}') &&
-  pl_spec_ok=$(lclab get pod qos-pod-level -o json | jq -r '
-    ((.spec.resources.requests.cpu // "") != "") and
-    (.spec.resources.requests.cpu == .spec.resources.limits.cpu) and
-    ((.spec.resources.requests.memory // "") != "") and
-    (.spec.resources.requests.memory == .spec.resources.limits.memory) and
-    ((.spec.containers | length) >= 2) and
-    all(.spec.containers[];
-        (.resources.requests.cpu // "") == "" and (.resources.requests.memory // "") == "" and
-        (.resources.limits.cpu // "") == "" and (.resources.limits.memory // "") == "")
-  ') &&
-  [[ $g == Guaranteed && $b == Burstable && $be == BestEffort && $pl == Guaranteed && $pl_spec_ok == true ]] &&
-  oom_g=$(lclab exec qos-guaranteed -- cat /proc/1/oom_score_adj) &&
-  oom_b=$(lclab exec qos-burstable -- cat /proc/1/oom_score_adj) &&
-  oom_be=$(lclab exec qos-besteffort -- cat /proc/1/oom_score_adj) &&
-  oom_pl=$(lclab exec qos-pod-level -c sidecar -- cat /proc/1/oom_score_adj) &&
-  [[ $oom_g == -997 && $oom_pl == -997 && $oom_be == 1000 && $oom_b =~ ^[0-9]+$ && oom_b -ge 2 && oom_b -le 999 ]] &&
-  pressures=$(lclab get nodes -o json | jq -r '.items[].status.conditions[] | select(.type=="MemoryPressure" or .type=="DiskPressure" or .type=="PIDPressure") | .status' | sort -u) &&
-  [[ $pressures == False ]] &&
-  printf 'QoS verified: guaranteed=%s (oom=%s), pod-level=%s (sidecar oom=%s), burstable=%s (oom=%s), besteffort=%s (oom=%s); node pressures=%s.\n' \
-    "$g" "$oom_g" "$pl" "$oom_pl" "$b" "$oom_b" "$be" "$oom_be" "$pressures"
+  lclab get pod qos-guaranteed qos-burstable qos-besteffort qos-pod-level \
+    -o custom-columns='NAME:.metadata.name,QOS:.status.qosClass,POD_REQ:.spec.resources.requests,POD_LIM:.spec.resources.limits,CONT_RES:.spec.containers[*].resources' &&
+  printf 'oom_score_adj: guaranteed=%s pod-level/sidecar=%s burstable=%s besteffort=%s\n' \
+    "$(lclab exec qos-guaranteed -- cat /proc/1/oom_score_adj)" \
+    "$(lclab exec qos-pod-level -c sidecar -- cat /proc/1/oom_score_adj)" \
+    "$(lclab exec qos-burstable -- cat /proc/1/oom_score_adj)" \
+    "$(lclab exec qos-besteffort -- cat /proc/1/oom_score_adj)" &&
+  lclab get nodes -o custom-columns='NODE:.metadata.name,MEM_PRESS:.status.conditions[?(@.type=="MemoryPressure")].status,DISK_PRESS:.status.conditions[?(@.type=="DiskPressure")].status,PID_PRESS:.status.conditions[?(@.type=="PIDPressure")].status'
 ```
+
+Expected output: `qos-guaranteed` (`Guaranteed`), `qos-burstable` (`Burstable`), `qos-besteffort` (`BestEffort`), and `qos-pod-level` (`Guaranteed` with `POD_REQ` and `POD_LIM` both `map[cpu:150m memory:96Mi]` and empty `CONT_RES` `{},{}`), followed by `oom_score_adj: guaranteed=-997 pod-level/sidecar=-997 burstable=<3..999> besteffort=1000` and all node pressure columns `False`. A wrong solution shows `<none>` in `POD_REQ`/`POD_LIM` on `qos-pod-level` (container-level resources used instead of `spec.resources`), drops a Guaranteed Pod to `Burstable`, or reports unexpected `oom_score_adj` values.
 
 Remove the four standalone QoS Pods before Task 3. Because they have default priority `0` (lower than Task 3's priority `100` batch Pods), leaving them on the cluster would make them eligible preemption victims before any batch Pod.
 
@@ -1276,20 +1253,18 @@ EOF
 
 ```bash
 lclab wait --for=jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}'=False pod/hold-nopreempt --timeout=30s --request-timeout=40s &&
-  hold_spec=$(lclab get pod hold-nopreempt -o jsonpath='{.spec.priority}|{.spec.preemptionPolicy}|{.spec.priorityClassName}|{.spec.nodeSelector.kubernetes\.io/hostname}') &&
-  msg=$(lclab get pod hold-nopreempt -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}') &&
-  batch_pc=$(lclab get deployment low-batch -o jsonpath='{.spec.template.spec.priorityClassName}') &&
-  ready=$(lclab get deployment low-batch -o jsonpath='{.status.readyReplicas}') &&
-  [[ $hold_spec == "10000|Never|high-nopreempt-$LCLAB_CLUSTER|$LCLAB_WORKER2" && $batch_pc == "low-batch-$LCLAB_CLUSTER" && $msg == *'Insufficient cpu'* && $msg == *'preemptionPolicy=Never'* && $ready == 2 ]] &&
-  printf 'hold-nopreempt stayed Pending (%s) while low-batch kept %s Ready replicas.\n' "$msg" "$ready"
+  lclab get node "$LCLAB_WORKER2" -o jsonpath='worker2 allocatable cpu={.status.allocatable.cpu}{"\n"}' &&
+  lclab get pods -o custom-columns='POD:.metadata.name,PHASE:.status.phase,PRIO:.spec.priority,POLICY:.spec.preemptionPolicy,NODE_SEL:.spec.nodeSelector.kubernetes\.io/hostname,CPU:.spec.containers[0].resources.requests.cpu,SCHED_MSG:.status.conditions[?(@.type=="PodScheduled")].message'
 ```
+
+Expected output: `worker2 allocatable cpu=<N>`, two `low-batch-*` Pods `Running` (`PRIO=100`, `NODE_SEL=<worker2>`, `CPU=<35% of N>`), and `hold-nopreempt` `Pending` (`PRIO=10000`, `POLICY=Never`, `NODE_SEL=<worker2>`, `CPU=<50% of N>`, and `SCHED_MSG` naming `Insufficient cpu` and `preemptionPolicy=Never`). A wrong solution gives `hold-nopreempt` priority `0` or `PreemptLowerPriority`, drops `low-batch` below two `Running` replicas, or sets `hold-nopreempt`'s `CPU` so high (for example `999`) that it could not fit on `$LCLAB_WORKER2` even after one `low-batch` replica left.
 
 **Goal (Part B — trigger live preemption):** Delete `hold-nopreempt` and create a Pod named `critical-service` pinned to `$LCLAB_WORKER2` using `high-preempt-$LCLAB_CLUSTER` and the same `50%` CPU request of `$LCLAB_WORKER2`'s allocatable CPU. Confirm that `kube-scheduler` records a `Preempted` event, `critical-service` reaches `Ready` on `$LCLAB_WORKER2` with priority `10000`, and `low-batch` (still desiring `2` replicas) drops to `1` ready replica with a `Pending` replacement Pod.
 
 <details>
 <summary>Hint</summary>
 
-Wait for `pod/critical-service` to become `Ready`, then inspect `lclab get events --field-selector reason=Preempted` and `deployment/low-batch`'s `.status.readyReplicas` alongside its `Pending` replacement Pod.
+Wait for `pod/critical-service` to become `Ready`, then inspect `lclab get events --field-selector reason=Preempted` and `lclab get pods` to see `critical-service` running beside one `Running` and one `Pending` `low-batch` replica.
 
 </details>
 
@@ -1328,15 +1303,11 @@ EOF
 
 ```bash
 lclab wait --for=condition=Ready pod/critical-service --timeout=120s --request-timeout=130s &&
-  crit_meta=$(lclab get pod critical-service -o jsonpath='{.spec.nodeName}|{.spec.priority}|{.spec.preemptionPolicy}|{.spec.priorityClassName}') &&
-  preempt_ev=$(lclab get events --field-selector reason=Preempted -o json | jq -r '[.items[] | select((.involvedObject.name | startswith("low-batch-")) and (.message | contains("Preempted")))] | .[0].message // ""') &&
-  batch_desired=$(lclab get deployment low-batch -o jsonpath='{.spec.replicas}') &&
-  batch_ready=$(lclab get deployment low-batch -o jsonpath='{.status.readyReplicas}') &&
-  batch_pending=$(lclab get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l) &&
-  [[ $crit_meta == "$LCLAB_WORKER2|10000|PreemptLowerPriority|high-preempt-$LCLAB_CLUSTER" && -n $preempt_ev && $batch_desired == 2 && $batch_ready == 1 && $batch_pending -ge 1 ]] &&
-  printf 'Preemption confirmed (%s): critical-service (priority 10000) is Ready on %s; low-batch desired=%s ready=%s pending=%s.\n' \
-    "$preempt_ev" "$LCLAB_WORKER2" "$batch_desired" "$batch_ready" "$batch_pending"
+  lclab get pods -o custom-columns='POD:.metadata.name,PHASE:.status.phase,NODE:.spec.nodeName,PRIO:.spec.priority,POLICY:.spec.preemptionPolicy,CPU:.spec.containers[0].resources.requests.cpu' &&
+  lclab get events --field-selector reason=Preempted -o custom-columns='OBJECT:.involvedObject.name,REASON:.reason,MESSAGE:.message'
 ```
+
+Expected output: `critical-service` `Running` on `$LCLAB_WORKER2` (`PRIO=10000`, `POLICY=PreemptLowerPriority`, `CPU=<50% of N>`), one `low-batch-*` Pod `Running` on `$LCLAB_WORKER2` and one `low-batch-*` Pod `Pending` (`NODE=<none>`), and a `Preempted` event for `low-batch-...` (`Preempted by pod ...`). A wrong solution shows no `Preempted` event, places `critical-service` on the wrong worker or priority, or leaves no `Pending` `low-batch` replacement (for example if `low-batch` was scaled down to 1).
 
 Remove the preemption workloads and PriorityClasses so both workers have full capacity for Task 4:
 
@@ -1348,12 +1319,12 @@ lclab delete pod critical-service --wait=true --timeout=60s --request-timeout=65
 
 ### Task 4: Drain a Worker Protected by a PodDisruptionBudget
 
-**Goal:** Create a three-replica Deployment named `web-pdb` (`$LCLAB_NGINX`, label `app=web-pdb`, requests `cpu: 50m, memory: 32Mi`, no `nodeSelector`) and a PodDisruptionBudget named `web-pdb` with `minAvailable: 2` selecting `app: web-pdb`. Confirm `disruptionsAllowed` is `1`. Pick the worker hosting **at least two** `web-pdb` Pods (store it in `LCLAB_DRAIN_NODE`), preview draining it with `--pod-selector=app=web-pdb --dry-run=client`, perform the real drain (so the PDB must serialize the evictions one at a time), and uncordon the worker afterward. Verify that zero `web-pdb` Pods remain on `$LCLAB_DRAIN_NODE`, all three replicas are `Ready` on the other worker, both workers are schedulable, and cluster events show at least two `web-pdb` Pods were evicted and replaced.
+**Goal:** Create a three-replica Deployment named `web-pdb` (`$LCLAB_NGINX`, label `app=web-pdb`, requests `cpu: 50m, memory: 32Mi`, no `nodeSelector`) and a PodDisruptionBudget named `web-pdb` with `minAvailable: 2` selecting `app: web-pdb`. Confirm `disruptionsAllowed` is `1`. Pick the worker hosting **at least two** `web-pdb` Pods (store it in `LCLAB_DRAIN_NODE`), preview draining it with `--pod-selector=app=web-pdb --dry-run=client`, perform the real drain without `--disable-eviction` while saving its output to `$LCLAB_DIR/cache/task4-drain.log`, wait for all three replacement Pods to become `Ready` on the other worker **before** uncordoning `$LCLAB_DRAIN_NODE`, and then uncordon it. Verify that zero `web-pdb` Pods remain on `$LCLAB_DRAIN_NODE`, all three replicas are `Running` on the other worker, `pdb/web-pdb` selects `app: web-pdb` with `disruptionsAllowed=1`, both workers are schedulable, and the saved drain output shows at least two `pod/web-pdb-... evicted` lines.
 
 <details>
 <summary>Hint</summary>
 
-Wait for `pdb/web-pdb` using `--for=jsonpath='{.status.disruptionsAllowed}'=1`. With 3 replicas across 2 workers, one worker always hosts at least 2 Pods; pick that worker so `drain` triggers PDB serialization rather than a single eviction. Scope `drain` with `--pod-selector=app=web-pdb` so you evict only this exercise's Pods, and use an `EXIT` trap inside a subshell (or uncordon right after `drain`) so the worker is never left cordoned on error.
+Wait for `pdb/web-pdb` using `--for=jsonpath='{.status.disruptionsAllowed}'=1`. With 3 replicas across 2 workers, one worker always hosts at least 2 Pods; pick that worker so `drain` triggers PDB serialization rather than a single eviction. Scope `drain` with `--pod-selector=app=web-pdb`, pipe through `tee "${LCLAB_DIR:?run the Setup block first}/cache/task4-drain.log"` under `set -o pipefail`, and wait for `lclab rollout status deployment/web-pdb` inside the cordoned subshell before the `EXIT` trap uncordons `$LCLAB_DRAIN_NODE` (otherwise the final replacement Pod can schedule right back onto the just-uncordoned worker).
 
 </details>
 
@@ -1399,8 +1370,11 @@ EOF
   LCLAB_DRAIN_NODE=$(lclab get pods -l app=web-pdb -o json | jq -r '[.items[].spec.nodeName] | group_by(.) | max_by(length) | if length >= 2 then .[0] else empty end') &&
   [[ $LCLAB_DRAIN_NODE == "$LCLAB_WORKER1" || $LCLAB_DRAIN_NODE == "$LCLAB_WORKER2" ]] &&
   lclab drain "$LCLAB_DRAIN_NODE" --pod-selector=app=web-pdb --dry-run=client &&
-  ( trap 'rc=$?; lclab uncordon "$LCLAB_DRAIN_NODE" >/dev/null 2>&1 || true; exit "$rc"' EXIT
-    lclab drain "$LCLAB_DRAIN_NODE" --pod-selector=app=web-pdb --timeout=120s --request-timeout=130s
+  ( set -o pipefail
+    trap 'rc=$?; lclab uncordon "$LCLAB_DRAIN_NODE" >/dev/null 2>&1 || true; exit "$rc"' EXIT
+    lclab drain "$LCLAB_DRAIN_NODE" --pod-selector=app=web-pdb --timeout=120s --request-timeout=130s | tee "${LCLAB_DIR:?run the Setup block first}/cache/task4-drain.log" &&
+      lclab rollout status deployment/web-pdb --timeout=120s --request-timeout=130s &&
+      lclab wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s --request-timeout=65s
   )
 ```
 
@@ -1409,20 +1383,13 @@ EOF
 **Check:**
 
 ```bash
-[[ ${LCLAB_DRAIN_NODE:-} == "$LCLAB_WORKER1" || ${LCLAB_DRAIN_NODE:-} == "$LCLAB_WORKER2" ]] &&
-  lclab rollout status deployment/web-pdb --timeout=120s --request-timeout=130s &&
-  lclab wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s --request-timeout=65s &&
-  if [[ $LCLAB_DRAIN_NODE == "$LCLAB_WORKER1" ]]; then other_worker=$LCLAB_WORKER2; else other_worker=$LCLAB_WORKER1; fi &&
-  no_pin=$(lclab get deployment web-pdb -o json | jq -r '(.spec.template.spec.nodeSelector // {} | length == 0) and (.spec.template.spec.nodeName // "") == ""') &&
-  on_drained=$(lclab get pods -l app=web-pdb --field-selector "spec.nodeName=$LCLAB_DRAIN_NODE" -o name) &&
-  on_other=$(lclab get pods -l app=web-pdb --field-selector "spec.nodeName=$other_worker,status.phase=Running" -o name | wc -l) &&
-  unsched=$(lclab get node "$LCLAB_WORKER1" "$LCLAB_WORKER2" -o jsonpath='{.items[*].spec.unschedulable}') &&
-  pdb_state=$(lclab get pdb web-pdb -o jsonpath='{.spec.minAvailable}|{.status.currentHealthy}|{.status.disruptionsAllowed}') &&
-  killed_pods=$(lclab get events --field-selector reason=Killing -o json | jq '[.items[] | select(.involvedObject.kind=="Pod" and (.involvedObject.name | startswith("web-pdb-"))) | .involvedObject.name] | unique | length') &&
-  [[ $no_pin == true && -z $on_drained && $on_other -eq 3 && -z $unsched && $pdb_state == '2|3|1' && $killed_pods -ge 2 ]] &&
-  printf 'Drain succeeded: 0 web-pdb Pods on %s (%s evicted), 3 Running on %s, PDB=%s, both workers schedulable.\n' \
-    "$LCLAB_DRAIN_NODE" "$killed_pods" "$other_worker" "$pdb_state"
+lclab get pods -l app=web-pdb -o custom-columns='POD:.metadata.name,PHASE:.status.phase,NODE:.spec.nodeName' &&
+  lclab get pdb web-pdb -o jsonpath='pdb: minAvailable={.spec.minAvailable} selector={.spec.selector} healthy={.status.currentHealthy} allowed={.status.disruptionsAllowed}{"\n"}' &&
+  lclab get node "$LCLAB_WORKER1" "$LCLAB_WORKER2" -o custom-columns='NODE:.metadata.name,UNSCHEDULABLE:.spec.unschedulable' &&
+  grep -E '^pod/web-pdb-[^ ]+ evicted$' "${LCLAB_DIR:?run the Setup block first}/cache/task4-drain.log"
 ```
+
+Expected output: all three `web-pdb-*` Pods `Running` on the non-drained worker (none on `$LCLAB_DRAIN_NODE`), `pdb: minAvailable=2 selector={"matchLabels":{"app":"web-pdb"}} healthy=3 allowed=1`, both workers showing `<none>` for `UNSCHEDULABLE`, and at least two `pod/web-pdb-... evicted` lines from the drain log. A wrong solution leaves a Pod on `$LCLAB_DRAIN_NODE` (for example from uncordoning before replacements became Ready), shows `selector={}` instead of `matchLabels`, leaves a worker `UNSCHEDULABLE=true`, or fails `grep` because `--disable-eviction` printed `deleted` instead of `evicted`.
 
 Keep `deployment/web-pdb` and `pdb/web-pdb` running; Extra CKA Drill 1 reuses them to test a blocked drain.
 
@@ -1430,12 +1397,12 @@ Keep `deployment/web-pdb` and `pdb/web-pdb` running; Extra CKA Drill 1 reuses th
 
 Writing a `preStop` marker inside the container filesystem or an `emptyDir` volume destroys the evidence as soon as the Pod terminates (`kubectl delete` waits for deletion by default) ([`kubectl delete --wait`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/#options)). Writing the marker to a `PersistentVolumeClaim` preserves the proof after the Pod exits.
 
-**Goal:** Create a `10Mi` `ReadWriteOnce` PersistentVolumeClaim named `prestop-log`. Create a Pod named `graceful-app` (`$LCLAB_BUSYBOX`, `terminationGracePeriodSeconds: 30`, with a shell entrypoint that traps `TERM` so PID 1 exits cleanly instead of blocking until `SIGKILL`, such as `sh -c "trap 'exit 0' TERM; sleep 3600 & wait"`) that mounts `prestop-log` at `/var/log/shutdown` and defines a `preStop` `exec` hook writing `prestop-ran` to `/var/log/shutdown/hook.log` and sleeping `2` seconds. Wait until `graceful-app` is `Ready`, delete it with `--grace-period=30 --wait=true`, then run a Pod named `log-reader` (`$LCLAB_BUSYBOX`, `restartPolicy: Never`) mounting `prestop-log` to print `/var/log/shutdown/hook.log`.
+**Goal:** Create a `10Mi` `ReadWriteOnce` PersistentVolumeClaim named `prestop-log`. Create a Pod named `graceful-app` (`$LCLAB_BUSYBOX`, `terminationGracePeriodSeconds: 30`) that mounts `prestop-log` at `/var/log/shutdown`, injects `POD_UID` from `metadata.uid`, truncates `/var/log/shutdown/hook.log` at startup so retries never inherit stale evidence, traps `TERM` in PID 1 to append `$POD_UID:term-handled` and exit `0`, and defines a `preStop` `exec` hook appending `$POD_UID:prestop-ran` and sleeping `2` seconds. Wait until `graceful-app` is `Ready`, record its UID in `LCLAB_GRACEFUL_UID`, delete it with `--grace-period=30 --wait=true`, then run a Pod named `log-reader` (`$LCLAB_BUSYBOX`, `restartPolicy: Never`) mounting `prestop-log` to print `/var/log/shutdown/hook.log`.
 
 <details>
 <summary>Hint</summary>
 
-In Linux containers, PID 1 ignores unhandled `SIGTERM`, so bare `sleep 3600` would hang for the full 30-second grace period until `SIGKILL`. Using `command: ["sh", "-c", "trap 'exit 0' TERM; sleep 3600 & wait"]` lets `graceful-app` exit promptly right after `preStop` finishes. Kind's default `standard` StorageClass uses `WaitForFirstConsumer`, so `prestop-log` binds to the node where `graceful-app` runs, and `VolumeBinding` automatically places `log-reader` on that same node after `graceful-app` finishes terminating.
+In Linux containers, PID 1 ignores unhandled `SIGTERM`, so bare `sleep 3600` would hang for the full 30-second grace period until `SIGKILL` without writing `term-handled`. Expose `POD_UID` through the downward API (`fieldRef.fieldPath: metadata.uid`) so both the `preStop` hook and the PID 1 `TERM` trap tag their lines with this Pod's UID, and start the shell with `: > /var/log/shutdown/hook.log` to clear any earlier attempt. Kind's default `standard` StorageClass uses `WaitForFirstConsumer`, so `prestop-log` binds to the node where `graceful-app` runs, and `VolumeBinding` automatically places `log-reader` on that same node after `graceful-app` finishes terminating.
 
 </details>
 
@@ -1464,11 +1431,25 @@ spec:
   containers:
   - name: app
     image: $LCLAB_BUSYBOX
-    command: ["sh", "-c", "trap 'exit 0' TERM; sleep 3600 & wait"]
+    env:
+    - name: POD_UID
+      valueFrom:
+        fieldRef:
+          fieldPath: metadata.uid
+    command:
+    - /bin/sh
+    - -c
+    - |
+      : > /var/log/shutdown/hook.log
+      trap 'printf "%s:term-handled\n" "\$POD_UID" >> /var/log/shutdown/hook.log; exit 0' TERM
+      sleep 3600 & wait
     lifecycle:
       preStop:
         exec:
-          command: ["/bin/sh", "-c", "printf 'prestop-ran\n' >> /var/log/shutdown/hook.log && sleep 2"]
+          command:
+          - /bin/sh
+          - -c
+          - 'printf "%s:prestop-ran\n" "\$POD_UID" >> /var/log/shutdown/hook.log && sleep 2'
     volumeMounts:
     - name: shutdown-log
       mountPath: /var/log/shutdown
@@ -1478,6 +1459,8 @@ spec:
       claimName: prestop-log
 EOF
   lclab wait --for=condition=Ready pod/graceful-app --timeout=120s --request-timeout=130s &&
+  LCLAB_GRACEFUL_UID=$(lclab get pod graceful-app -o jsonpath='{.metadata.uid}') &&
+  [[ -n $LCLAB_GRACEFUL_UID ]] &&
   lclab delete pod graceful-app --grace-period=30 --wait=true --timeout=60s --request-timeout=65s &&
   lclab apply -f - <<EOF
 apiVersion: v1
@@ -1506,13 +1489,12 @@ EOF
 
 ```bash
 lclab wait --for=jsonpath='{.status.phase}'=Succeeded pod/log-reader --timeout=120s --request-timeout=130s &&
-  graceful_gone=$(lclab get pod graceful-app --ignore-not-found -o name) &&
-  pvc_phase=$(lclab get pvc prestop-log -o jsonpath='{.status.phase}') &&
-  mounts_pvc=$(lclab get pod log-reader -o json | jq -r 'any(.spec.volumes[]?; .persistentVolumeClaim.claimName == "prestop-log")') &&
-  out=$(lclab logs log-reader) &&
-  [[ -z $graceful_gone && $pvc_phase == Bound && $mounts_pvc == true && $out == *prestop-ran* ]] &&
-  printf 'PreStop evidence survived Pod deletion: %s\n' "$out"
+  lclab get pod graceful-app --ignore-not-found -o name &&
+  lclab get pod log-reader -o jsonpath='expected_uid='"${LCLAB_GRACEFUL_UID:?run Task 5 first}"' pvc={.spec.volumes[*].persistentVolumeClaim.claimName}{"\n"}' &&
+  lclab logs log-reader
 ```
+
+Expected output: no `pod/graceful-app` line (confirming deletion), `expected_uid=<uid> pvc=prestop-log`, and `log-reader` printing `<uid>:prestop-ran` followed by `<uid>:term-handled` for that exact UID. A wrong solution still lists `pod/graceful-app`, leaves `pvc=` empty, omits `:term-handled` (PID 1 ignored `TERM` and hit `SIGKILL`), or prints an older UID left on the PVC from a prior run.
 
 Remove `log-reader` and `pvc/prestop-log`:
 
@@ -1552,12 +1534,11 @@ target=$(lclab get pods -l app=web-pdb -o jsonpath='{.items[0].spec.nodeName}') 
 
 ```bash
 lclab wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s --request-timeout=65s &&
-  min_avail=$(lclab get pdb web-pdb -o jsonpath='{.spec.minAvailable}') &&
-  state=$(lclab get pdb web-pdb -o jsonpath='{.spec.maxUnavailable}|{.status.disruptionsAllowed}') &&
-  unsched=$(lclab get node "$LCLAB_WORKER1" "$LCLAB_WORKER2" -o jsonpath='{.items[*].spec.unschedulable}') &&
-  [[ -z $min_avail && $state == '1|1' && -z $unsched ]] &&
-  printf 'Drill 1 verified: maxUnavailable|disruptionsAllowed=%s and both workers schedulable.\n' "$state"
+  lclab get pdb web-pdb -o jsonpath='pdb: minAvailable={.spec.minAvailable} maxUnavailable={.spec.maxUnavailable} allowed={.status.disruptionsAllowed}{"\n"}' &&
+  lclab get node "$LCLAB_WORKER1" "$LCLAB_WORKER2" -o custom-columns='NODE:.metadata.name,UNSCHEDULABLE:.spec.unschedulable'
 ```
+
+Expected output: `pdb: minAvailable= maxUnavailable=1 allowed=1` and both workers showing `<none>` for `UNSCHEDULABLE` (this Check verifies the final PDB and uncordoned workers; the refusal itself is proved by the `Failed as expected:` output during the `minAvailable: 3` drain above). A wrong solution still shows `minAvailable=3`, `allowed=0`, or a cordoned worker (`UNSCHEDULABLE=true`).
 
 **Drill 2 — Separate scheduling failure from image pull failure (both `Pending`). Goal:** Create a Pod named `img-pending` using the reserved non-existent domain `registry.invalid/nginx:never-published`. Confirm that its phase is `Pending`, yet `PodScheduled` is `True` and `spec.nodeName` is set while its container `waiting.reason` is `ErrImagePull` or `ImagePullBackOff`.
 
@@ -1581,21 +1562,17 @@ lclab run img-pending --image=registry.invalid/nginx:never-published --restart=N
 
 ```bash
 lclab wait --for=condition=PodScheduled pod/img-pending --timeout=30s --request-timeout=40s &&
-  wait_reason='' &&
-  phase='' &&
   for _ in $(seq 1 30); do
-    phase=$(lclab get pod img-pending -o jsonpath='{.status.phase}') || break
-    [[ $phase != Pending ]] && break
-    wait_reason=$(lclab get pod img-pending -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') || break
-    [[ $wait_reason == ErrImagePull || $wait_reason == ImagePullBackOff ]] && break
+    r=$(lclab get pod img-pending -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') &&
+      [[ $r == ErrImagePull || $r == ImagePullBackOff || $(lclab get pod img-pending -o jsonpath='{.status.phase}') != Pending ]] && break
     sleep 2
   done &&
-  node=$(lclab get pod img-pending -o jsonpath='{.spec.nodeName}') &&
-  [[ $phase == Pending && -n $node && ( $wait_reason == ErrImagePull || $wait_reason == ImagePullBackOff ) ]] &&
-  printf 'Drill 2 verified: phase=%s, PodScheduled=True on %s, waiting=%s.\n' "$phase" "$node" "$wait_reason"
+  lclab get pod img-pending -o jsonpath='phase={.status.phase} scheduled={.status.conditions[?(@.type=="PodScheduled")].status} node={.spec.nodeName} waiting={.status.containerStatuses[0].state.waiting.reason}{"\n"}'
 ```
 
-**Drill 3 — Diagnose an oversized single-node CPU request. Goal:** Create a Pod named `too-big` (`$LCLAB_BUSYBOX`, `sleep 3600`) requesting `cpu: 999` (more than any single worker has allocatable). Confirm `PodScheduled=False` (`Unschedulable`) with `Insufficient cpu` in its condition message.
+Expected output: `phase=Pending scheduled=True node=<worker> waiting=ErrImagePull` (or `waiting=ImagePullBackOff`). A wrong solution shows `phase=Running` with blank `waiting=` (valid image pulled) or `scheduled=False` with blank `node=` (scheduler rejected the Pod before image pull).
+
+**Drill 3 — Diagnose an oversized single-node CPU request. Goal:** Create a Pod named `too-big` (`$LCLAB_BUSYBOX`, `sleep 3600`) requesting `cpu: 999` (more than any single worker has allocatable). Confirm `PodScheduled=False` (`Unschedulable`) with `Insufficient cpu` in its condition message and `req_cpu=999` exceeding every worker's `ALLOC_CPU`.
 
 <details>
 <summary>Hint</summary>
@@ -1630,19 +1607,19 @@ EOF
 
 ```bash
 lclab wait --for=jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}'=False pod/too-big --timeout=30s --request-timeout=40s &&
-  reason=$(lclab get pod too-big -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].reason}') &&
-  msg=$(lclab get pod too-big -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}') &&
-  [[ $reason == Unschedulable && $msg == *'Insufficient cpu'* ]] &&
-  printf 'Drill 3 verified: PodScheduled=False (%s): %s\n' "$reason" "$msg"
+  lclab get nodes -o custom-columns='NODE:.metadata.name,ALLOC_CPU:.status.allocatable.cpu' &&
+  lclab get pod too-big -o jsonpath='req_cpu={.spec.containers[*].resources.requests.cpu} pod_req_cpu={.spec.resources.requests.cpu} reason={.status.conditions[?(@.type=="PodScheduled")].reason} msg={.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}'
 ```
+
+Expected output: each node's `ALLOC_CPU` (for example `2` or `4`), `req_cpu=999`, `reason=Unschedulable`, and `msg` containing `Insufficient cpu`. A wrong solution omits `Insufficient cpu` (for example a bad `nodeSelector`) or sets `req_cpu` at or below a worker's `ALLOC_CPU` (which only demonstrates a live shortage from existing DaemonSets rather than a request above single-node capacity).
 
 ### Cleanup
 
-Remove this run's kind cluster and private directory. Cleanup verifies the directory path shape, derives the expected cluster name from the directory suffix, confirms Docker still points at the daemon recorded in `docker-id`, deletes the cluster through the run's kubeconfig, and confirms the cluster is absent before removing run files. Copied alone into a fresh terminal, Cleanup refuses immediately and touches nothing.
+Remove this run's kind cluster and private directory. Cleanup verifies the directory path shape, derives the expected cluster name from the directory suffix, confirms Docker still points at the daemon recorded in `docker-id`, checks that every live Docker container matching `io.x-k8s.kind.cluster=$LCLAB_CLUSTER` is recorded by its full 64-character container ID in `nodes` (refusing deletion if `nodes` is missing or any live container ID is unexpected), deletes the cluster through the run's kubeconfig, and confirms both Docker and `kind` show zero containers before removing run files. Copied alone into a fresh terminal, Cleanup refuses immediately and touches nothing.
 
 ```bash
 lclab_cleanup() {
-  local clusters daemon recorded extra expected_cluster
+  local clusters daemon recorded extra expected_cluster live id
   [[ ${LCLAB_CREATED:-} == true && ${LCLAB_DIR:-} =~ ^/tmp/cka-lclab\.[[:alnum:]]{8}$ &&
      -d $LCLAB_DIR && ! -L $LCLAB_DIR && -n ${LCLAB_DOCKER_ID:-} ]] || {
     echo 'This session has no confirmed run cluster. Recover the run before retrying Cleanup.' >&2
@@ -1661,7 +1638,27 @@ lclab_cleanup() {
     echo "Switch Docker back to the Setup daemon ($recorded) and run Cleanup again." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" || return
+  if ! live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER"); then
+    echo "Cannot list Docker containers for $LCLAB_CLUSTER. Kept $LCLAB_DIR." >&2
+    return 1
+  fi
+  if [[ -n $live ]]; then
+    if [[ ! -s ${LCLAB_DIR:?run the Setup block first}/nodes ]]; then
+      echo "Missing container ID record $LCLAB_DIR/nodes while containers exist for $LCLAB_CLUSTER. Refusing to delete." >&2
+      return 1
+    fi
+    while IFS= read -r id; do
+      if ! [[ $id =~ ^[0-9a-f]{64}$ ]] || ! grep -Fxq -- "$id" "$LCLAB_DIR/nodes"; then
+        echo "Live container $id for $LCLAB_CLUSTER is not recorded in $LCLAB_DIR/nodes. Refusing to delete." >&2
+        return 1
+      fi
+    done <<<"$live"
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LCLAB_DIR:?run the Setup block first}/kubeconfig" || return
+  fi
+  if ! live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER") || [[ -n $live ]]; then
+    echo "Docker still lists containers for $LCLAB_CLUSTER. Run Cleanup again." >&2
+    return 1
+  fi
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters. Kept $LCLAB_DIR until deletion of $LCLAB_CLUSTER is confirmed." >&2
     return 1
@@ -1670,7 +1667,7 @@ lclab_cleanup() {
     echo "kind still lists $LCLAB_CLUSTER. Run Cleanup again." >&2
     return 1
   fi
-  rm -rf -- "${LCLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LCLAB_DIR:?run the Setup block first}/kubeconfig" "${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock" || return
+  rm -rf -- "${LCLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LCLAB_DIR:?run the Setup block first}/kubeconfig" "${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock" "${LCLAB_DIR:?run the Setup block first}/nodes" || return
   if ! extra=$(find "$LCLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
     echo "The cluster is gone. Move any unrelated files out of $LCLAB_DIR and run Cleanup again." >&2
     return 1
@@ -1679,7 +1676,7 @@ lclab_cleanup() {
   printf 'Removed kind cluster %s and %s.\n' "$LCLAB_CLUSTER" "$LCLAB_DIR"
   unset LCLAB_DIR LCLAB_CLUSTER LCLAB_CREATED LCLAB_READY LCLAB_DOCKER_ID \
     LCLAB_NGINX LCLAB_BUSYBOX LCLAB_WORKER1 LCLAB_WORKER2 \
-    LCLAB_BATCH_CPU LCLAB_CRIT_CPU LCLAB_DRAIN_NODE
+    LCLAB_BATCH_CPU LCLAB_CRIT_CPU LCLAB_DRAIN_NODE LCLAB_GRACEFUL_UID
   unset -f lclab lclab_must_fail lclab_cleanup
 }
 lclab_cleanup
@@ -1687,7 +1684,7 @@ lclab_cleanup
 
 Expect kind to report deleting `cka-lclab-<suffix>`, followed by `Removed kind cluster ...`. If Cleanup stops, fix the reported cause and run Cleanup again. If kind reports `failed to update kubeconfig`, remove only `$LCLAB_DIR/kubeconfig` and `$LCLAB_DIR/kubeconfig.lock` and rerun Cleanup.
 
-If you lose the Bash session, recover `LCLAB_DIR` and `LCLAB_CLUSTER` from the lines Setup printed (or list `/tmp/cka-lclab.*` and derive `cka-lclab-` plus the lowercase suffix). Read the recorded daemon ID with `LCLAB_DOCKER_ID=$(<"$LCLAB_DIR/docker-id")`—never from whatever daemon Docker points to now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without `docker-id` alone. Confirm `docker info --format '{{.ID}}'` matches `$LCLAB_DOCKER_ID`, run `lclab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)`, and if the listing succeeds (whether the cluster is still present or already absent after a failed create), set `LCLAB_CREATED=true` and run the Cleanup block above.
+If you lose the Bash session, recover `LCLAB_DIR` and `LCLAB_CLUSTER` from the lines Setup printed (or list `/tmp/cka-lclab.*` and derive `cka-lclab-` plus the lowercase suffix). Read the recorded daemon ID with `LCLAB_DOCKER_ID=$(<"$LCLAB_DIR/docker-id")`—never from whatever daemon Docker points to now. Do this only for a directory and cluster you recognize from this run, and leave any name clash or directory without `docker-id` alone. Confirm `docker info --format '{{.ID}}'` matches `$LCLAB_DOCKER_ID` and inspect `docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER"`. If `$LCLAB_DIR/nodes` already records those container IDs (or zero containers remain and `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` confirms `$LCLAB_CLUSTER` is absent), set `LCLAB_CREATED=true` and run the Cleanup block above. If containers remain without `$LCLAB_DIR/nodes`, compare them with the creation log, never adopt a collision, and only for a confirmed partial run write their verified full 64-character container IDs into `$LCLAB_DIR/nodes` (one per line) before setting `LCLAB_CREATED=true` and running Cleanup.
 
 ### Frozen Diagnostic Cards
 
@@ -1744,10 +1741,10 @@ For each statement, commit to true or false before opening its explanation, then
 - [Scheduler Configuration](https://v1-37.docs.kubernetes.io/docs/reference/scheduling/config/), [KubeSchedulerConfiguration API (`v1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-scheduler-config.v1/), and [`KubeSchedulerProfile` source (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kube-scheduler/config/v1/types.go) — default plugins, `NodeResourcesFitArgs` (`scoringStrategy.type`), `VolumeBindingArgs.shape`, and `profiles[].pluginConfig`.
 - [Scheduler Performance Tuning](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/) — `percentageOfNodesToScore` linear formula, 5% floor, and 100-node minimum.
 - [Assigning Pods to Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/) — `nodeSelector`, `nodeAffinity`, inter-Pod affinity, `spec.nodeName`, and `nominatedNodeName`.
-- [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) and [`TaintToleration` plugin (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go) — dedicated nodes pattern, taint-based evictions, condition taints, and `PreferNoSchedule` scoring.
-- [Pod Priority and Preemption](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/), [Guaranteed Scheduling For Critical Add-On Pods](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods/), [PriorityClass API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/priority-class-v1/), [kubeadm proxy manifest (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go), [`preemption.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go), and [`executor.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/executor.go) — PriorityClass limits, built-in system classes, `preemptionPolicy`, candidate tie-break order, `Preempted` events, and PDB/QoS interactions.
-- [Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/), [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), and [`qos.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go) — container-level and Pod-level (`spec.resources`) QoS computation, limit-to-request defaulting, and cgroup v2 Memory QoS.
-- [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), [KubeletConfiguration API (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), [`helpers.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go), [`eviction_manager.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), and [`policy.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/qos/policy.go) — signals, default hard thresholds, `mergeDefaultEvictionSettings`, `evictionSoftGracePeriod`, `evictionPressureTransitionPeriod`, soft grace behavior (`evictionMaxPodGracePeriod`), priority-aware eviction ranking, and `oom_score_adj`.
+- [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [`TaintToleration` plugin (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go), and [`NodeUnschedulable` plugin (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeunschedulable/node_unschedulable.go#L141-L161) — dedicated nodes pattern, taint-based evictions, condition taints, `unschedulable` toleration exception, and `PreferNoSchedule` scoring.
+- [Pod Priority and Preemption](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/), [Guaranteed Scheduling For Critical Add-On Pods](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods/), [PriorityClass API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/priority-class-v1/), [kubeadm proxy manifest (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go), [`preemption.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go#L337-L389), and [`executor.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/executor.go) — PriorityClass limits, built-in system classes, `preemptionPolicy`, candidate tie-break order (PDB violations and adjusted priority sum), `Preempted` events, and PDB/QoS interactions.
+- [Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/), [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [`qos.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go#L38-L78), and [`IsPodLevelResourcesSet` (`v0.37.0`)](https://github.com/kubernetes/component-helpers/blob/v0.37.0/resource/helpers.go#L83-L104) — container-level and Pod-level (`spec.resources`) QoS computation, empty `spec.resources` fallback, limit-to-request defaulting, and cgroup v2 Memory QoS.
+- [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), [KubeletConfiguration API (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), [`helpers.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go), [`eviction_manager.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [`pod_workers.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod_workers.go#L1009-L1039), [`kuberuntime_container.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L892-L915), and [`policy.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/qos/policy.go) — signals, default hard thresholds, `mergeDefaultEvictionSettings`, `evictionSoftGracePeriod`, `evictionPressureTransitionPeriod`, soft/hard grace floors, priority-aware eviction ranking, and `oom_score_adj`.
 - [Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement), [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Termination of Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/), [Container Lifecycle Hooks](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/), and [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — in-place `spec.tolerations` additions, `Pending` phase vs. `PodScheduled`, concurrent EndpointSlice `terminating`/`serving`/`ready` updates, `preStop` 2-second extension, and sidecar shutdown order.
 - [Disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/), [Specifying a Disruption Budget for your Application](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/configure-pdb/), [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/nodes/#manual-node-administration), [`kubectl drain`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/), [`kubectl delete`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/), and [`eviction.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/pod/storage/eviction.go) — voluntary vs. involuntary disruptions, PDB vs. Deployment rollouts, `unhealthyPodEvictionPolicy`, `DisruptionTarget` conditions, and Eviction API refusal text.
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kind configuration — Nodes](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) — pinned `kindest/node:v1.37.0` digest and two-worker cluster configuration.
