@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "94a7cf2259f3aee2027875b92166ed379a58be1c37507179c4b94225bf03b606",
+  "page_sha256": "a106ad336ce08b75f1da7bd2263ff5b6d438b65c210f090d2d14f38ab68d9784",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -414,7 +414,7 @@
       "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)",
       "line": 1222,
       "lang": "bash",
-      "sha256": "e226d7ac735b6e629ecbf101be3ff7d50cd5e01e42ae80a7a5a3c29ea73e786f",
+      "sha256": "dca7e1343057601c6fce7882d097cd6448b932ab2802abed9769838820295783",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -423,13 +423,13 @@
         "-server\" deleted"
       ],
       "verify": [
-        "set -eo pipefail\n: > calls\nsvclab_cluster() {\n  echo \"$*\" >> calls\n  if [[ $1 == create && $2 == namespace && $3 == drill6-*-server ]]; then\n    echo \"Error from server (AlreadyExists): namespaces \\\"$3\\\" already exists\" >&2\n    return 1\n  fi\n  command kubectl --kubeconfig \"$SVCLAB_DIR/kubeconfig\" --cache-dir \"$SVCLAB_DIR/cache\" --context \"kind-$SVCLAB_CLUSTER\" \"$@\"\n}\nrc=0\nout=$(source \"$__lp_out/b26s1.sh\" 2>&1) || rc=$?\nprintf 'collision rc=%s\\n%s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $(wc -l < calls) -eq 1 && $out == *'AlreadyExists'* ]]\n! grep -q '^delete ' calls\necho 'Drill 6 stopped immediately on AlreadyExists without deleting any namespace'"
+        "set -eo pipefail\n: > calls\nkubectl() {\n  echo \"$*\" >> calls\n  if [[ $* == *' create namespace drill6-'*-server ]]; then\n    echo \"Error from server (AlreadyExists): namespaces \\\"${@: -1}\\\" already exists\" >&2\n    return 1\n  fi\n  command kubectl \"$@\"\n}\nexport -f kubectl\nrc=0\nout=$(source \"$__lp_out/b26s1.sh\" 2>&1) || rc=$?\nunset -f kubectl\nprintf 'collision rc=%s\\n%s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $(wc -l < calls) -eq 1 && $out == *'AlreadyExists'* ]]\n! grep -q ' delete ' calls\necho 'Drill 6 stopped immediately on AlreadyExists without deleting any namespace'"
       ]
     },
     {
       "n": 27,
       "heading": "Cleanup",
-      "line": 1268,
+      "line": 1273,
       "lang": "bash",
       "sha256": "193840968bfdf5b05f11a639d5f3d49574396cd225d3abae585d542fbc8d277b",
       "statements": 2,

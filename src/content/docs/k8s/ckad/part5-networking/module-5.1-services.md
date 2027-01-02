@@ -1211,7 +1211,7 @@ svclab delete deployment/drill5 svc/drill5
 <details>
 <summary>Hint for Drill 6</summary>
 
-Use unique names (`drill6-$RANDOM-$RANDOM-server` and `-client`) inside a `set -eu` subshell targeting Setup's cluster so `AlreadyExists` stops before touching any existing namespace, wait for the Deployment rollout and ServiceAccount, verify that the short name fails and `http://drill6-app.<server>:80` succeeds with retries, and delete both namespaces only after the check passes.
+Use unique names (`drill6-$RANDOM-$RANDOM-server` and `-client`) inside a fresh `bash -eu` process targeting Setup's cluster so `AlreadyExists` stops before touching any existing namespace, wait for the Deployment rollout and ServiceAccount, verify that the short name fails and `http://drill6-app.<server>:80` succeeds with retries, and delete both namespaces only after the check passes.
 
 </details>
 
@@ -1219,46 +1219,51 @@ Use unique names (`drill6-$RANDOM-$RANDOM-server` and `-client`) inside a `set -
 <summary>Solution and Check for Drill 6</summary>
 
 ```bash
-(
-  set -eu
-  : "${SVCLAB_DIR:?run the Setup block first}" "${SVCLAB_CLUSTER:?run the Setup block first}"
-  run="drill6-$RANDOM-$RANDOM"
-  server="$run-server"
-  client="$run-client"
+SVCLAB_DIR="${SVCLAB_DIR:?run the Setup block first}" \
+SVCLAB_CLUSTER="${SVCLAB_CLUSTER:?run the Setup block first}" \
+bash -eu <<'DRILL'
+lab() {
+  kubectl --kubeconfig "$SVCLAB_DIR/kubeconfig" \
+    --cache-dir "$SVCLAB_DIR/cache" \
+    --context "kind-$SVCLAB_CLUSTER" "$@"
+}
+run="drill6-$RANDOM-$RANDOM"
+server="$run-server"
+client="$run-client"
 
-  # Both creates must succeed before putting anything in either namespace.
-  svclab_cluster create namespace "$server"
-  svclab_cluster create namespace "$client"
-  svclab_cluster -n "$server" wait --for=create serviceaccount/default --timeout=30s
-  svclab_cluster -n "$client" wait --for=create serviceaccount/default --timeout=30s
+# Both creates must succeed before putting anything in either namespace.
+lab create namespace "$server"
+lab create namespace "$client"
+lab -n "$server" wait --for=create serviceaccount/default --timeout=30s
+lab -n "$client" wait --for=create serviceaccount/default --timeout=30s
 
-  svclab_cluster -n "$server" create deployment drill6-app --image=nginx:1.30
-  svclab_cluster -n "$server" expose deployment drill6-app --port=80
-  svclab_cluster -n "$server" rollout status deployment/drill6-app --timeout=120s
+lab -n "$server" create deployment drill6-app --image=nginx:1.30
+lab -n "$server" expose deployment drill6-app --port=80
+lab -n "$server" rollout status deployment/drill6-app --timeout=120s
 
-  # Prove the short name fails in the client namespace, then retry the cross-namespace URL.
-  svclab_cluster -n "$client" run test-xns --image=busybox:1.36 --restart=Never \
-    --command -- sh -c '
-      out=$(wget -qO- --timeout=3 http://drill6-app:80 2>&1) && { echo "FAIL: short name resolved" >&2; exit 1; }
-      case "$out" in *"bad address"*) ;; *) echo "FAIL: unexpected short-name error: $out" >&2; exit 1 ;; esac
-      for i in 1 2 3 4 5 6 7 8 9 10; do
-        wget -qO- --timeout=3 "$1" && exit 0
-        sleep 1
-      done
-      exit 1
-    ' _ "http://drill6-app.${server}:80"
-  svclab_cluster -n "$client" wait --for=jsonpath='{.status.phase}'=Succeeded pod/test-xns --timeout=120s
-  body=$(svclab_cluster -n "$client" logs test-xns)
-  grep -q '<title>Welcome to nginx!</title>' <<<"$body" || { echo "FAIL: missing nginx title" >&2; exit 1; }
-  echo "PASS: Drill 6 verified cross-namespace access to drill6-app.${server}"
+# Prove the short name fails in the client namespace, then retry the cross-namespace URL.
+lab -n "$client" run test-xns --image=busybox:1.36 --restart=Never \
+  --command -- sh -c '
+    out=$(wget -qO- --timeout=3 http://drill6-app:80 2>&1) && { echo "FAIL: short name resolved" >&2; exit 1; }
+    case "$out" in *"bad address"*) ;; *) echo "FAIL: unexpected short-name error: $out" >&2; exit 1 ;; esac
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      wget -qO- --timeout=3 "$1" && exit 0
+      sleep 1
+    done
+    exit 1
+  ' _ "http://drill6-app.${server}:80"
+lab -n "$client" wait --for=jsonpath='{.status.phase}'=Succeeded pod/test-xns --timeout=120s
+body=$(lab -n "$client" logs test-xns)
+grep -q '<title>Welcome to nginx!</title>' <<<"$body" || { echo "FAIL: missing nginx title" >&2; exit 1; }
+echo "PASS: Drill 6 verified cross-namespace access to drill6-app.${server}"
 
-  svclab_cluster delete namespace "$client" "$server"
-)
+lab delete namespace "$client" "$server"
+DRILL
 ```
 
 </details>
 
-Because the subshell runs with `set -eu`, it stops on the first failure (including `AlreadyExists`), so neither namespace is deleted unless this run created both of them and both DNS checks passed. Never run the deletion line on its own.
+Because `bash -eu` runs in its own shell process, it stops on the first failure (including `AlreadyExists`), so neither namespace is deleted unless this run created both of them and both DNS checks passed. Never run the deletion line on its own.
 
 ### Cleanup
 
