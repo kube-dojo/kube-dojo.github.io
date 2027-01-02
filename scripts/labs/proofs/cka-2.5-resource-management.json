@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md",
-  "page_sha256": "09cd235361e9707e0c2c4432e416281644fe83fbf0d80c9e9532f976d28f72a8",
+  "page_sha256": "25a2da225eb091f3c4c02417796c6c0c64f2a3299b3eb81b7f4d012844285e60",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 566,
+      "line": 551,
       "lang": "bash",
       "sha256": "f3189d18da1577c95a4c34e9b66042ea587f2099be2959ba35221bdd8b6e8236",
       "statements": 4,
@@ -32,7 +32,7 @@
     {
       "n": 2,
       "heading": "Task 1: Create One Pod in Each QoS Class and Read Its Cgroup v2 Limits",
-      "line": 595,
+      "line": 580,
       "lang": "bash",
       "sha256": "bf4798794b8cb3d1b65dab6bc6c565f8621083768639995f24f827449193976c",
       "statements": 2,
@@ -44,7 +44,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create One Pod in Each QoS Class and Read Its Cgroup v2 Limits",
-      "line": 629,
+      "line": 614,
       "lang": "bash",
       "sha256": "40152f71a40dcf04eef5d11c77fa5d1c3403e509892d899efd7d7437e11e6c30",
       "statements": 3,
@@ -70,7 +70,7 @@
     {
       "n": 4,
       "heading": "Task 2: Resize a Running Pod In Place and Test QoS Immutability",
-      "line": 656,
+      "line": 641,
       "lang": "bash",
       "sha256": "15375308a9e34350f5692cab0d42726829adba90924ffaa2101b1ad8f664d0b6",
       "statements": 2,
@@ -91,25 +91,25 @@
     {
       "n": 5,
       "heading": "Task 2: Resize a Running Pod In Place and Test QoS Immutability",
-      "line": 667,
+      "line": 652,
       "lang": "bash",
-      "sha256": "7fbdd977ddcb7064cc5e884cb7435cd8cdc4170399174f7e22139c7615711c59",
+      "sha256": "75d784a4989c371af7e39b5e2289d98bac6145f56dc5d9f5c2d7710dc5c9aede",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "qos=Burstable restarts=0 applied=100m/200m",
+        "qos=Burstable restarts=0 cpu=100m/200m mem=32Mi/64Mi",
         "20000 100000",
         "67108864"
       ],
       "verify": [
-        "[[ $(<\"$__lp_out/b5s1.stdout\") == 'qos=Burstable restarts=0 applied=100m/200m' && $(<\"$__lp_out/b5s2.stdout\") == $'20000 100000\\n67108864' ]] && [[ $(kubectl get pod burstable -o jsonpath='{.status.containerStatuses[0].allocatedResources.cpu}') == 100m ]]",
-        "set -u\nneg_ns=neg-t2\ntmpkc=$(mktemp)\ntrap 'rm -f -- \"$tmpkc\"; kubectl delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmpkc\" &&\n  kubectl create namespace \"$neg_ns\" >/dev/null &&\n  kubectl -n \"$neg_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  KUBECONFIG=\"$tmpkc\" kubectl config set-context --current --namespace=\"$neg_ns\" >/dev/null &&\n  KUBECONFIG=\"$tmpkc\" kubectl apply -f - >/dev/null <<'EOF' &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: burstable\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: busybox:1.38.0\n    command: [\"sleep\", \"3600\"]\n    resources:\n      requests: {cpu: 50m, memory: 32Mi}\n      limits: {cpu: 100m, memory: 64Mi}\nEOF\n  KUBECONFIG=\"$tmpkc\" kubectl wait pod/burstable --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout1=$( export KUBECONFIG=\"$tmpkc\"; . \"$__lp_out/b5s1.sh\" ) && out2=$( export KUBECONFIG=\"$tmpkc\"; . \"$__lp_out/b5s2.sh\" ) || exit 1\n[[ $out1 != *'applied=100m/200m'* && $out2 == $'10000 100000\\n67108864' ]]"
+        "[[ $(<\"$__lp_out/b5s1.stdout\") == 'qos=Burstable restarts=0 cpu=100m/200m mem=32Mi/64Mi' && $(<\"$__lp_out/b5s2.stdout\") == $'20000 100000\\n67108864' ]] && [[ $(kubectl get pod burstable -o jsonpath='{.status.containerStatuses[0].allocatedResources.cpu}/{.status.containerStatuses[0].allocatedResources.memory}') == 100m/32Mi ]]",
+        "set -u\nneg_ns=neg-t2\ntmpkc=$(mktemp)\ntrap 'rm -f -- \"$tmpkc\"; kubectl delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncp \"$KUBECONFIG\" \"$tmpkc\" &&\n  kubectl create namespace \"$neg_ns\" >/dev/null &&\n  kubectl -n \"$neg_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  KUBECONFIG=\"$tmpkc\" kubectl config set-context --current --namespace=\"$neg_ns\" >/dev/null &&\n  KUBECONFIG=\"$tmpkc\" kubectl apply -f - >/dev/null <<'EOF' &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: burstable\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: busybox:1.38.0\n    command: [\"sleep\", \"3600\"]\n    resources:\n      requests: {cpu: 50m, memory: 16Mi}\n      limits: {cpu: 100m, memory: 64Mi}\nEOF\n  KUBECONFIG=\"$tmpkc\" kubectl wait pod/burstable --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout1=$( export KUBECONFIG=\"$tmpkc\"; . \"$__lp_out/b5s1.sh\" ) && out2=$( export KUBECONFIG=\"$tmpkc\"; . \"$__lp_out/b5s2.sh\" ) || exit 1\n[[ $out1 != *'cpu=100m/200m'* && $out1 != *'mem=32Mi/64Mi'* && $out2 == $'10000 100000\\n67108864' ]]"
       ]
     },
     {
       "n": 6,
       "heading": "Task 3: Reproduce an OOM Kill and a Pending Unschedulable Pod",
-      "line": 693,
+      "line": 678,
       "lang": "bash",
       "sha256": "96cb7bdd3dd01c61013b5977590f4962ecd31bacfe1a2a169cd5ce7ba13849f0",
       "statements": 1,
@@ -123,7 +123,7 @@
     {
       "n": 7,
       "heading": "Task 3: Reproduce an OOM Kill and a Pending Unschedulable Pod",
-      "line": 725,
+      "line": 710,
       "lang": "bash",
       "sha256": "08bb2219cfe99706ff5fea81143ff6638aa35240910c65bb689dcf973a6c84f3",
       "statements": 2,
@@ -141,7 +141,7 @@
     {
       "n": 8,
       "heading": "Task 3: Reproduce an OOM Kill and a Pending Unschedulable Pod",
-      "line": 735,
+      "line": 720,
       "lang": "bash",
       "sha256": "3069eacfcf8e0612acb47d22683d00d0041c269de4b5e17108909b154b61e693",
       "statements": 1,
@@ -153,7 +153,7 @@
     {
       "n": 9,
       "heading": "Task 4: Update a Deployment's Resources With `kubectl set resources`",
-      "line": 753,
+      "line": 738,
       "lang": "bash",
       "sha256": "234582cb15926def1904e00a0338102d75a85065746b09461b0335ba53724dc1",
       "statements": 4,
@@ -170,7 +170,7 @@
     {
       "n": 10,
       "heading": "Task 4: Update a Deployment's Resources With `kubectl set resources`",
-      "line": 765,
+      "line": 750,
       "lang": "bash",
       "sha256": "d7a033f5c90e16d34f47aab85a66635d76d68f3ad863f99d1e4e3ff4ca067b54",
       "statements": 2,
@@ -191,9 +191,9 @@
     {
       "n": 11,
       "heading": "Task 5: Enforce Namespace Policy With LimitRange and ResourceQuota",
-      "line": 793,
+      "line": 778,
       "lang": "bash",
-      "sha256": "445f3418b2b7070a02d87f01e806f2ac2cbde93dc5e90ebefd379d10b0fafb0b",
+      "sha256": "310a3d2479ff0908c7043dd21e2bfd337afbabdbadadd5ec2f30613f2ab33495",
       "statements": 7,
       "run": "required",
       "expect_failures": [
@@ -217,7 +217,7 @@
     {
       "n": 12,
       "heading": "Task 5: Enforce Namespace Policy With LimitRange and ResourceQuota",
-      "line": 827,
+      "line": 824,
       "lang": "bash",
       "sha256": "c6b7b60f2df9983f224057ee611ea383d779dddbd4228dc785d1cf5cb58e4312",
       "statements": 2,
@@ -226,17 +226,17 @@
         "compute-quota",
         "pods: 1/5",
         "requests.memory: 32Mi/48Mi",
-        "req=100m/32Mi lim=200m/64Mi qos=Burstable note=LimitRanger plugin set:"
+        "req=100m/32Mi lim=200m/64Mi qos=Burstable note=LimitRanger plugin set: cpu, memory request for container defaulted; cpu, memory limit for container defaulted"
       ],
       "verify": [
-        "grep -Fq 'pods: 1/5, requests.memory: 32Mi/48Mi' \"$__lp_out/b12s1.stdout\" && grep -Fq 'req=100m/32Mi lim=200m/64Mi qos=Burstable note=LimitRanger plugin set:' \"$__lp_out/b12s2.stdout\" && [[ $(kubectl -n team-quota get limitrange container-defaults -o jsonpath='{.spec.limits[0].max.memory}') == 128Mi ]]",
+        "grep -Fq 'pods: 1/5, requests.memory: 32Mi/48Mi' \"$__lp_out/b12s1.stdout\" && grep -Fxq 'req=100m/32Mi lim=200m/64Mi qos=Burstable note=LimitRanger plugin set: cpu, memory request for container defaulted; cpu, memory limit for container defaulted' \"$__lp_out/b12s2.stdout\" && [[ $(kubectl -n team-quota get limitrange container-defaults -o jsonpath='{.spec.limits[0].max.memory}') == 128Mi ]]",
         "set -u\nneg_ns=neg-t5\ntrap 'kubectl delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nkubectl create namespace \"$neg_ns\" >/dev/null &&\n  kubectl -n \"$neg_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  kubectl -n \"$neg_ns\" apply -f - >/dev/null <<'EOF' &&\napiVersion: v1\nkind: ResourceQuota\nmetadata:\n  name: compute-quota\nspec:\n  hard:\n    requests.memory: 480Mi\n    pods: \"1\"\nEOF\n  kubectl -n \"$neg_ns\" wait resourcequota/compute-quota --for=jsonpath='{.status.hard.pods}'=1 --timeout=60s >/dev/null &&\n  kubectl -n \"$neg_ns\" apply -f - >/dev/null <<'EOF' &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: defaulted\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: defaulted\n    image: busybox:1.38.0\n    command: [\"sleep\", \"3600\"]\n    resources:\n      requests: {cpu: 100m, memory: 32Mi}\n      limits: {cpu: 200m, memory: 64Mi}\nEOF\n  kubectl -n \"$neg_ns\" wait pod/defaulted --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout1=$(kubectl -n \"$neg_ns\" get resourcequota compute-quota) && out2=$(kubectl -n \"$neg_ns\" get pod defaulted -o jsonpath='req={.spec.containers[0].resources.requests.cpu}/{.spec.containers[0].resources.requests.memory} lim={.spec.containers[0].resources.limits.cpu}/{.spec.containers[0].resources.limits.memory} qos={.status.qosClass} note={.metadata.annotations.kubernetes\\.io/limit-ranger}{\"\\n\"}') || exit 1\n[[ $out1 == *'pods: 1/1'* && $out1 != *'pods: 1/5'* && $out2 == *'note=' && $out2 != *'LimitRanger plugin set:'* ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Challenge: Pod-Level Resources Guaranteed QoS and Terminal Pods Under Quota",
-      "line": 855,
+      "line": 852,
       "lang": "bash",
       "sha256": "3375e8dc021bb542d72c4e39baa6760aeee6a4e3385d23dcbe0cb1a8fb8b2b62",
       "statements": 6,
@@ -251,26 +251,26 @@
     {
       "n": 14,
       "heading": "Challenge: Pod-Level Resources Guaranteed QoS and Terminal Pods Under Quota",
-      "line": 890,
+      "line": 887,
       "lang": "bash",
-      "sha256": "1e0fe8c5033dfef15a3cabc514f02779e23126a35135ad8a17313502482d4a85",
+      "sha256": "c7927c95739ecef26683dfb74cc411015580bbfe8ec8470ffc7c2074ca3be0b1",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "pod-level-guaranteed phase=Running qos=Guaranteed ctrRes={}",
-        "done-once phase=Succeeded qos=BestEffort ctrRes={}",
+        "pod-level-guaranteed phase=Running qos=Guaranteed podRes={\"limits\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}} ctrRes={}",
+        "done-once phase=Succeeded qos=BestEffort podRes= ctrRes={}",
         "count/pods: 2/2",
         "pods: 1/2"
       ],
       "verify": [
-        "grep -Fxq 'pod-level-guaranteed phase=Running qos=Guaranteed ctrRes={}' \"$__lp_out/b14s1.stdout\" && grep -Fxq 'done-once phase=Succeeded qos=BestEffort ctrRes={}' \"$__lp_out/b14s1.stdout\" && grep -Fq 'count/pods: 2/2, pods: 1/2' \"$__lp_out/b14s2.stdout\" && podres=$(kubectl -n podlevel-lab get pod pod-level-guaranteed -o jsonpath='{.spec.resources}') && [[ $podres == *'\"cpu\":\"100m\"'* && $podres == *'\"memory\":\"64Mi\"'* ]]",
-        "set -u\nneg_ns=neg-ch\ntrap 'kubectl delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nkubectl create namespace \"$neg_ns\" >/dev/null &&\n  kubectl -n \"$neg_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  kubectl -n \"$neg_ns\" apply -f - >/dev/null <<'EOF' &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: pod-level-guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: busybox:1.38.0\n    command: [\"sleep\", \"3600\"]\n    resources:\n      requests: {cpu: 100m, memory: 64Mi}\n      limits: {cpu: 100m, memory: 64Mi}\nEOF\n  kubectl -n \"$neg_ns\" wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout=$(kubectl -n \"$neg_ns\" get pod pod-level-guaranteed -o jsonpath='{.metadata.name} phase={.status.phase} qos={.status.qosClass} ctrRes={.spec.containers[0].resources}{\"\\n\"}') || exit 1\n[[ $out == *'qos=Guaranteed'* && $out != *'ctrRes={}'* ]]"
+        "grep -Fxq 'pod-level-guaranteed phase=Running qos=Guaranteed podRes={\"limits\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"},\"requests\":{\"cpu\":\"100m\",\"memory\":\"64Mi\"}} ctrRes={}' \"$__lp_out/b14s1.stdout\" && grep -Fxq 'done-once phase=Succeeded qos=BestEffort podRes= ctrRes={}' \"$__lp_out/b14s1.stdout\" && grep -Fq 'count/pods: 2/2, pods: 1/2' \"$__lp_out/b14s2.stdout\"",
+        "set -u\nneg_ns=neg-ch\ntrap 'kubectl delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nkubectl create namespace \"$neg_ns\" >/dev/null &&\n  kubectl -n \"$neg_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  kubectl -n \"$neg_ns\" apply -f - >/dev/null <<'EOF' &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: pod-level-guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: busybox:1.38.0\n    command: [\"sleep\", \"3600\"]\n    resources:\n      requests: {cpu: 100m, memory: 64Mi}\n      limits: {cpu: 100m, memory: 64Mi}\nEOF\n  kubectl -n \"$neg_ns\" wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout=$(kubectl -n \"$neg_ns\" get pod pod-level-guaranteed -o jsonpath='{.metadata.name} phase={.status.phase} qos={.status.qosClass} podRes={.spec.resources} ctrRes={.spec.containers[0].resources}{\"\\n\"}') || exit 1\n[[ $out == *'qos=Guaranteed'* && $out == *'podRes= '* && $out != *'ctrRes={}'* ]]"
       ]
     },
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 903,
+      "line": 900,
       "lang": "bash",
       "sha256": "a207d35aeacab885935df2cba80e8ae35e3cde833b94efa70347db5eba11229c",
       "statements": 2,
