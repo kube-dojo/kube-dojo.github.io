@@ -660,9 +660,8 @@ hpalab -n hpa-lab autoscale deployment web --min=2 --max=10 --cpu=80% &&
 **Check:** confirms `hpa/web` targets `Deployment/web` on `cpu` with bounds `2/10`, target `80%`, `AbleToScale=True`, `ScalingActive=True`, a numeric current CPU percentage, `v1beta1` PodMetrics samples for `web` in `hpa-lab`, and `top pods` rows for `web`.
 
 ```bash
-hpa_spec=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  hpa_conds=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
-  hpa_cpu=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+hpa_out=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}|{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}|{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  IFS='|' read -r hpa_spec hpa_conds hpa_cpu <<<"$hpa_out" &&
   pod_v1b1=$(hpalab get --raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods) &&
   pod_top=$(hpalab -n hpa-lab top pods -l app=web) &&
   [[ $hpa_spec == "web/cpu/2/10/80" && $hpa_conds == "True/True" && $hpa_cpu =~ ^[0-9]+$ && $pod_v1b1 == *'"web-'* && $pod_v1b1 == *'"usage"'* && $pod_top == *"web-"* ]] &&
@@ -735,10 +734,8 @@ YAML
 
 ```bash
 hpa_names=$(hpalab -n hpa-lab get hpa -o name) &&
-  w_spec=$(hpalab -n hpa-lab get hpa web-hpa -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[?(@.resource.name=="cpu")].resource.target.averageUtilization}/{.spec.metrics[?(@.resource.name=="memory")].resource.target.averageUtilization}/{.spec.metrics[?(@.type=="Pods")].pods.metric.name}/{.spec.metrics[?(@.type=="Pods")].pods.target.averageValue}') &&
-  res_vals=$(hpalab -n hpa-lab get hpa web-hpa -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}/{.status.currentMetrics[?(@.resource.name=="memory")].resource.current.averageUtilization}') &&
-  tol=$(hpalab -n hpa-lab get hpa web-hpa -o jsonpath='{.spec.behavior.scaleUp.tolerance}') &&
-  stab=$(hpalab -n hpa-lab get hpa web-hpa -o jsonpath='{.spec.behavior.scaleDown.stabilizationWindowSeconds}') &&
+  w_out=$(hpalab -n hpa-lab get hpa web-hpa -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[?(@.resource.name=="cpu")].resource.target.averageUtilization}/{.spec.metrics[?(@.resource.name=="memory")].resource.target.averageUtilization}/{.spec.metrics[?(@.type=="Pods")].pods.metric.name}/{.spec.metrics[?(@.type=="Pods")].pods.target.averageValue}|{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}/{.status.currentMetrics[?(@.resource.name=="memory")].resource.current.averageUtilization}|{.spec.behavior.scaleUp.tolerance}|{.spec.behavior.scaleDown.stabilizationWindowSeconds}') &&
+  IFS='|' read -r w_spec res_vals tol stab <<<"$w_out" &&
   desc=$(hpalab -n hpa-lab describe hpa web-hpa) &&
   [[ $hpa_names == "horizontalpodautoscaler.autoscaling/web-hpa" && $w_spec == "web/2/10/80/85/packets-per-second/1k" && $res_vals =~ ^[0-9]+/[0-9]+$ && ($tol == "50m" || $tol == "0.05") && $stab == "120" && $desc == *"FailedGetPodsMetric"* && $desc == *"packets-per-second"* ]] &&
   printf 'Task 3 check passed: web-hpa bounds 2/10, targets 80%%/85%%/1k, numeric CPU/memory (%s), tolerance=%s, stabilization=%ss, and expected FailedGetPodsMetric.\n' "$res_vals" "$tol" "$stab"
@@ -756,9 +753,9 @@ Using a fresh HPA name (`web-load`) keeps earlier recommendations out of this te
 </details>
 
 <details>
-<summary>Reference commands (part 1: start load and observe scale-up)</summary>
+<summary>Reference commands (part 1: load test and observe stabilization)</summary>
 
-First replace `web-hpa` with `web-load`, verify `http://web`, start `load-generator`, watch for 45 seconds (expect timeout exit 124), wait up to 60 seconds more if needed for scale-up above 1 replica, and inspect `SuccessfulRescale` events:
+Replace `web-hpa` with `web-load`, verify `http://web`, start `load-generator`, watch 45 seconds under load (expect timeout exit 124), wait up to 60 seconds more if needed for scale-up above 1 replica, inspect `SuccessfulRescale`, stop `load-generator`, watch 45 seconds after load stops (expect timeout exit 124), and wait until fresh post-load samples trigger `ScaleDownStabilized`:
 
 ```bash
 hpalab -n hpa-lab delete hpa web-hpa &&
@@ -783,36 +780,8 @@ for _i in $(seq 1 12); do
 done &&
   [[ ${t4_d:-} =~ ^[0-9]+$ && ${t4_r:-} =~ ^[0-9]+$ && $t4_d -gt 1 && $t4_r -gt 1 ]] &&
   t4_uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}') &&
-  hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale"
-```
-
-</details>
-
-**Check (scale-up under load):** confirms `web-load` is the sole HPA (`web/cpu/1/5/50`, `AbleToScale=True`, `ScalingActive=True`, numeric CPU), Service `web` exists, `probe` succeeded, `load-generator` is `Running`, both HPA `desiredReplicas` and Deployment `readyReplicas` scaled above the 1-replica baseline, and a `SuccessfulRescale` event (`above target`) exists for `web-load`'s UID.
-
-```bash
-t4_hpas=$(hpalab -n hpa-lab get hpa -o name) &&
-  t4_spec=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  t4_conds=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
-  t4_cpu=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
-  t4_desired=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') &&
-  t4_ready=$(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}') &&
-  t4_uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}') &&
-  t4_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
-  t4_probe=$(hpalab -n hpa-lab get pod probe -o jsonpath='{.status.phase}') &&
-  t4_load=$(hpalab -n hpa-lab get pod load-generator -o jsonpath='{.status.phase}') &&
-  hpalab -n hpa-lab get svc web >/dev/null &&
-  [[ $t4_hpas == "horizontalpodautoscaler.autoscaling/web-load" && $t4_spec == "web/cpu/1/5/50" && $t4_conds == "True/True" && $t4_cpu =~ ^[0-9]+$ && $t4_desired =~ ^[0-9]+$ && $t4_ready =~ ^[0-9]+$ && $t4_desired -gt 1 && $t4_ready -gt 1 && $t4_rescale == *"above target"* && $t4_probe == "Succeeded" && $t4_load == "Running" ]] &&
-  printf 'Task 4 load check passed: web-load scaled above baseline (desired=%s, ready=%s, cpu=%s%%) with SuccessfulRescale.\n' "$t4_desired" "$t4_ready" "$t4_cpu"
-```
-
-<details>
-<summary>Reference commands (part 2: stop load and observe stabilization)</summary>
-
-Next delete `load-generator`, watch 45 seconds after load stops (expect timeout exit 124), and wait until fresh post-load samples trigger `ScaleDownStabilized`:
-
-```bash
-hpalab -n hpa-lab delete pod load-generator --wait=true --timeout=60s
+  hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale" &&
+  hpalab -n hpa-lab delete pod load-generator --wait=true --timeout=60s
 hpalab_watch 45s -n hpa-lab get hpa web-load -w
 hpalab -n hpa-lab wait --for='jsonpath={.status.conditions[?(@.type=="AbleToScale")].reason}=ScaleDownStabilized' hpa/web-load --timeout=90s &&
   hpalab -n hpa-lab get hpa web-load
@@ -820,23 +789,23 @@ hpalab -n hpa-lab wait --for='jsonpath={.status.conditions[?(@.type=="AbleToScal
 
 </details>
 
-**Check (post-load stabilization):** confirms `load-generator` is gone, fresh CPU fell below the `50%` target, `AbleToScale` reports `True/ScaleDownStabilized`, and `web-load` still holds more than 1 desired and ready replica after its `SuccessfulRescale`.
+**Check (scale-up and stabilization):** confirms `web-load` is the sole HPA (`web/cpu/1/5/50`), Service `web` exists, `probe` succeeded, `load-generator` is removed, a `SuccessfulRescale` (`above target`) event exists for `web-load`'s UID, fresh CPU fell below `50%`, and `ScaleDownStabilized` holds more than 1 desired and ready replica.
 
 ```bash
-t4_left=$(hpalab -n hpa-lab get pod load-generator --ignore-not-found -o name) &&
-  t4_spec=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  t4_conds=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="AbleToScale")].reason}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
-  t4_cpu=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
-  t4_desired=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') &&
+t4_hpas=$(hpalab -n hpa-lab get hpa -o name) &&
+  t4_hpa=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}|{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}|{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="AbleToScale")].reason}/{.status.conditions[?(@.type=="ScalingActive")].status}|{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}|{.status.desiredReplicas}') &&
+  IFS='|' read -r t4_uid t4_spec t4_conds t4_cpu t4_desired <<<"$t4_hpa" &&
   t4_ready=$(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}') &&
-  t4_uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}') &&
   t4_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
-  [[ -z $t4_left && $t4_spec == "web/cpu/1/5/50" && $t4_conds == "True/ScaleDownStabilized/True" && $t4_cpu =~ ^[0-9]+$ && $t4_cpu -lt 50 && $t4_desired =~ ^[0-9]+$ && $t4_ready =~ ^[0-9]+$ && $t4_desired -gt 1 && $t4_ready -gt 1 && $t4_rescale == *"above target"* ]] &&
-  printf 'Task 4 stabilization check passed: CPU fell below target (%s%%) while ScaleDownStabilized held %s ready replicas.\n' "$t4_cpu" "$t4_ready"
+  t4_probe=$(hpalab -n hpa-lab get pod probe -o jsonpath='{.status.phase}') &&
+  t4_left=$(hpalab -n hpa-lab get pod load-generator --ignore-not-found -o name) &&
+  hpalab -n hpa-lab get svc web >/dev/null &&
+  [[ $t4_hpas == "horizontalpodautoscaler.autoscaling/web-load" && $t4_spec == "web/cpu/1/5/50" && $t4_conds == "True/ScaleDownStabilized/True" && $t4_cpu =~ ^[0-9]+$ && $t4_cpu -lt 50 && $t4_desired =~ ^[0-9]+$ && $t4_ready =~ ^[0-9]+$ && $t4_desired -gt 1 && $t4_ready -gt 1 && $t4_rescale == *"above target"* && $t4_probe == "Succeeded" && -z $t4_left ]] &&
+  printf 'Task 4 stabilization check passed: web-load scaled up (SuccessfulRescale), then CPU fell (%s%%) while ScaleDownStabilized held %s ready replicas.\n' "$t4_cpu" "$t4_ready"
 ```
 
 <details>
-<summary>Reference commands (part 3: clean up web resources)</summary>
+<summary>Reference commands (part 2: clean up web resources)</summary>
 
 Clean up the `web` workload before Task 5:
 
@@ -902,11 +871,9 @@ YAML
 **Check (baseline, before resize):** read-only check confirming `resize-demo` is running with actuated `100m` CPU, `64Mi` memory, `Guaranteed` QoS, `0` restarts, and the expected `resizePolicy`, and recording its live UID in `HPALAB_RESIZE_UID` so the post-resize check can verify the same Pod changed in place.
 
 ```bash
-resize_base=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.metadata.uid}|{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}') &&
-  resize_pol=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.spec.containers[0].resizePolicy[?(@.resourceName=="cpu")].restartPolicy}|{.spec.containers[0].resizePolicy[?(@.resourceName=="memory")].restartPolicy}') &&
+resize_base=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.metadata.uid}|{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}|{.spec.containers[0].resizePolicy[?(@.resourceName=="cpu")].restartPolicy}|{.spec.containers[0].resizePolicy[?(@.resourceName=="memory")].restartPolicy}') &&
   resize_uid=${resize_base%%|*} &&
-  resize_rest=${resize_base#*|} &&
-  [[ -n $resize_uid && $resize_rest == "Guaranteed|100m|100m|64Mi|64Mi|0" && $resize_pol == "NotRequired|RestartContainer" ]] &&
+  [[ -n $resize_uid && ${resize_base#*|} == "Guaranteed|100m|100m|64Mi|64Mi|0|NotRequired|RestartContainer" ]] &&
   HPALAB_RESIZE_UID=$resize_uid &&
   printf 'Task 5 baseline check passed: resize-demo (%s) running at 100m CPU (64Mi memory, Guaranteed, 0 restarts).\n' "$HPALAB_RESIZE_UID"
 ```
@@ -926,9 +893,8 @@ hpalab -n hpa-lab patch pod resize-demo --subresource=resize \
 **Check (after resize):** read-only check confirming the **same** Pod UID captured in `HPALAB_RESIZE_UID` now reports actuated `150m` CPU and `64Mi` memory requests and limits with `restartCount=0`, `Guaranteed` QoS, and the expected `resizePolicy` (`resize-demo` stays available for inspection until Cleanup).
 
 ```bash
-resize_state=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.metadata.uid}|{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}') &&
-  resize_pol=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.spec.containers[0].resizePolicy[?(@.resourceName=="cpu")].restartPolicy}|{.spec.containers[0].resizePolicy[?(@.resourceName=="memory")].restartPolicy}') &&
-  [[ -n ${HPALAB_RESIZE_UID:-} && $resize_state == "${HPALAB_RESIZE_UID}|Guaranteed|150m|150m|64Mi|64Mi|0" && $resize_pol == "NotRequired|RestartContainer" ]] &&
+resize_state=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.metadata.uid}|{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}|{.spec.containers[0].resizePolicy[?(@.resourceName=="cpu")].restartPolicy}|{.spec.containers[0].resizePolicy[?(@.resourceName=="memory")].restartPolicy}') &&
+  [[ -n ${HPALAB_RESIZE_UID:-} && $resize_state == "${HPALAB_RESIZE_UID}|Guaranteed|150m|150m|64Mi|64Mi|0|NotRequired|RestartContainer" ]] &&
   printf 'Task 5 check passed: same Pod %s resized in-place from 100m to 150m CPU (64Mi memory, Guaranteed, 0 restarts).\n' "$HPALAB_RESIZE_UID"
 ```
 
@@ -969,9 +935,8 @@ hpalab -n hpa-lab create deployment challenge-web --image=nginx:alpine --replica
 
 ```bash
 c_base=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}|{.spec.template.spec.containers[0].resources.requests.cpu}|{.spec.template.spec.containers[0].resources.requests.memory}|{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}') &&
-  c_spec=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  c_conds=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
-  c_cpu=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  c_hpa=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}|{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}|{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  IFS='|' read -r c_spec c_conds c_cpu <<<"$c_hpa" &&
   c_probe=$(hpalab -n hpa-lab get pod challenge-probe -o jsonpath='{.status.phase}') &&
   hpalab -n hpa-lab get svc challenge-web >/dev/null &&
   [[ $c_base == "2|50m|64Mi|100m|128Mi" && $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/True" && $c_cpu =~ ^[0-9]+$ && $c_probe == "Succeeded" ]] &&
@@ -979,9 +944,9 @@ c_base=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.re
 ```
 
 <details>
-<summary>Reference commands (part 2: generate load, watch scale-up, and inspect describe)</summary>
+<summary>Reference commands (part 2: generate load, observe scale-up, stop load, and observe stabilization)</summary>
 
-Generate load, verify connectivity, watch for 45 seconds (expect timeout exit 124), wait up to 60 seconds more if needed for scale-up above the 2-replica baseline, and inspect `describe`:
+Generate load, verify connectivity, watch 45 seconds under load (expect timeout exit 124), wait up to 60 seconds more if needed for scale-up above 2 replicas, inspect `describe`, delete `load`, watch 45 seconds after load stops (expect timeout exit 124), wait until fresh post-load samples trigger `ScaleDownStabilized`, and inspect `describe` again:
 
 ```bash
 hpalab -n hpa-lab run load --image=busybox:1.36.1 --restart=Never --command -- \
@@ -996,33 +961,8 @@ for _i in $(seq 1 12); do
   sleep 5
 done &&
   [[ ${c_d:-} =~ ^[0-9]+$ && ${c_r:-} =~ ^[0-9]+$ && $c_d -gt 2 && $c_r -gt 2 ]] &&
-  hpalab -n hpa-lab describe hpa challenge-web
-```
-
-</details>
-
-**Check (scale-up under load):** confirms `load` is `Running`, `hpa/challenge-web` remains active with `challenge-web/cpu/2/8/50` and numeric CPU, both HPA `desiredReplicas` and Deployment `readyReplicas` grew above the 2-replica baseline, and a `SuccessfulRescale` event (`above target`) exists for `challenge-web`'s UID.
-
-```bash
-c_load=$(hpalab -n hpa-lab get pod load -o jsonpath='{.status.phase}') &&
-  c_spec=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  c_conds=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
-  c_cpu=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
-  c_desired=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') &&
-  c_ready=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') &&
-  c_uid=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.metadata.uid}') &&
-  c_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${c_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
-  [[ $c_load == "Running" && $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/True" && $c_cpu =~ ^[0-9]+$ && $c_desired =~ ^[0-9]+$ && $c_ready =~ ^[0-9]+$ && $c_desired -gt 2 && $c_ready -gt 2 && $c_rescale == *"above target"* ]] &&
-  printf 'Task 6 load check passed: challenge-web scaled above baseline (desired=%s, ready=%s, cpu=%s%%) with SuccessfulRescale.\n' "$c_desired" "$c_ready" "$c_cpu"
-```
-
-<details>
-<summary>Reference commands (part 3: stop load and watch stabilization)</summary>
-
-Stop `load`, watch 45 seconds of stabilization (expect timeout exit 124), wait until fresh post-load samples trigger `ScaleDownStabilized`, and inspect `describe`:
-
-```bash
-hpalab -n hpa-lab delete pod load --wait=true --timeout=60s
+  hpalab -n hpa-lab describe hpa challenge-web &&
+  hpalab -n hpa-lab delete pod load --wait=true --timeout=60s
 hpalab_watch 45s -n hpa-lab get hpa challenge-web -w
 hpalab -n hpa-lab wait --for='jsonpath={.status.conditions[?(@.type=="AbleToScale")].reason}=ScaleDownStabilized' hpa/challenge-web --timeout=90s &&
   hpalab -n hpa-lab describe hpa challenge-web
@@ -1030,21 +970,18 @@ hpalab -n hpa-lab wait --for='jsonpath={.status.conditions[?(@.type=="AbleToScal
 
 </details>
 
-**Check (post-load stabilization):** confirms `load` is removed, `challenge-probe` succeeded, Service `challenge-web` exists, `hpa/challenge-web` (`challenge-web/cpu/2/8/50`) reports `ScalingActive=True` and `AbleToScale` `True/ScaleDownStabilized`, fresh CPU fell below the `50%` target, and the higher replica count (`> 2` desired and ready) is still held after its `SuccessfulRescale`.
+**Check (scale-up and stabilization):** confirms `load` is removed, `challenge-probe` succeeded, Service `challenge-web` exists, `hpa/challenge-web` (`challenge-web/cpu/2/8/50`) scaled above the 2-replica baseline (`SuccessfulRescale` with `above target`), fresh CPU fell below `50%`, and `ScaleDownStabilized` still holds more than 2 desired and ready replicas.
 
 ```bash
-c_spec=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  c_conds=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="AbleToScale")].reason}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
-  c_cpu=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
-  c_desired=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') &&
+c_hpa=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.metadata.uid}|{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}|{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="AbleToScale")].reason}/{.status.conditions[?(@.type=="ScalingActive")].status}|{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}|{.status.desiredReplicas}') &&
+  IFS='|' read -r c_uid c_spec c_conds c_cpu c_desired <<<"$c_hpa" &&
   c_ready=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') &&
-  c_uid=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.metadata.uid}') &&
   c_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${c_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
   c_probe=$(hpalab -n hpa-lab get pod challenge-probe -o jsonpath='{.status.phase}') &&
   c_load=$(hpalab -n hpa-lab get pod load --ignore-not-found -o name) &&
   hpalab -n hpa-lab get svc challenge-web >/dev/null &&
   [[ $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/ScaleDownStabilized/True" && $c_cpu =~ ^[0-9]+$ && $c_cpu -lt 50 && $c_desired =~ ^[0-9]+$ && $c_ready =~ ^[0-9]+$ && $c_desired -gt 2 && $c_ready -gt 2 && $c_rescale == *"above target"* && $c_probe == "Succeeded" && -z $c_load ]] &&
-  printf 'Task 6 post-load check passed: CPU fell below target (%s%%) while ScaleDownStabilized held %s ready replicas.\n' "$c_cpu" "$c_ready"
+  printf 'Task 6 check passed: challenge-web scaled up (SuccessfulRescale), then CPU fell (%s%%) while ScaleDownStabilized held %s ready replicas.\n' "$c_cpu" "$c_ready"
 ```
 
 ### Prediction and transfer cards
@@ -1169,22 +1106,14 @@ If you lose the Bash session before Cleanup finishes, open a fresh Bash shell, r
 
 ## Sources
 
-- [Certified Kubernetes Administrator (CKA)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) — CKA exam overview and environment.
-- [Horizontal Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) — HPA algorithm, `ContainerResource`, configurable tolerance (stable in 1.37), `HPAScaleToZero` (beta in 1.37), default behavior, implicit deactivation, and `spec.replicas` migration. <!-- exam-version-literal: example 1.37 -->
-- [HorizontalPodAutoscaler v2 API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/) — `autoscaling/v2` metrics, `behavior`, and `tolerance` Quantity schema.
-- [kubectl autoscale Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/) and [kuberc User Preferences](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/#disable-kuberc) — `--cpu` and `--memory` utilization/quantity flags, `--dry-run=client`, and `KUBERC=off`.
-- [kube-controller-manager Reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/) — default HPA sync period (`15s`), tolerance (`0.1`), downscale stabilization (`5m0s`), CPU initialization period (`5m0s`), and initial readiness delay (`30s`).
-- [Vertical Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/) — VPA CRD, Recommender/Updater/Admission Controller architecture, update modes (`Off`, `Initial`, `Recreate`, `InPlaceOrRecreate`, alpha `InPlace`, deprecated `Auto`), and `resourcePolicy`.
-- [Resize CPU and Memory Resources assigned to Containers](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/) — stable in-place Pod resize (`/resize` subresource, `resizePolicy`, `PodResizeInProgress`, `PodResizePending`, and QoS immutability).
-- [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/) — CPU throttling vs. memory OOM kill vs. eviction and Pod-level resource specification.
-- [Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) — cAdvisor, kubelet `/metrics/resource`, Metrics Server, sample-window CPU averaging, and `metrics.k8s.io/v1` graduation to stable in 1.37. <!-- exam-version-literal: example 1.37 -->
-- [Node Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/) — Node provisioning, consolidation, Cluster Autoscaler vs. Karpenter, and VPA/DaemonSet caution.
-- [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) and [Metrics Server README](https://github.com/kubernetes-sigs/metrics-server/blob/v0.8.1/README.md) — release manifest and testing-only `--kubelet-insecure-tls` flag.
-- [kind v0.33.0 Release Notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — pinned `kindest/node:v1.37.0` digest.
-- [Prometheus Adapter for Kubernetes Metrics APIs](https://github.com/kubernetes-sigs/prometheus-adapter) — example custom/external metrics adapter.
-- [Kubernetes v1.37.0 HPA Controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go), [Replica Calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go), and [Behavior Defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/autoscaling/v2/defaults.go) — tolerance-before-stabilization order, `AmbiguousSelector`, `FailedRescale`, `FailedUpdateScale`, `ScalingDisabled`, `ScaleDownStabilized`, omitted-behavior legacy cap vs. defaulted velocity policies, missing-sample fallbacks, and Pod-level vs. container request selection. <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37.0 HPA Resource Client](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go), [kubectl autoscale](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/autoscale/autoscale.go), [kubectl describe](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [kubectl top](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_node.go), and [Table Printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go) — `metrics.k8s.io/v1beta1` client, `--cpu-percent` deprecation, conditional `Behavior:` output (omitting `tolerance`), and `cpu:` table formatting. <!-- exam-version-literal: example 1.37 -->
-- [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Pod Disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/), and [Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/) — `25%` default `maxSurge`, PDB eviction scope, and admission-time quota rejections.
+- [Certified Kubernetes Administrator (CKA)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/)
+- [Horizontal Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) and [HorizontalPodAutoscaler v2 API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/)
+- [kubectl autoscale Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/), [kuberc User Preferences](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/#disable-kuberc), and [kube-controller-manager Reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)
+- [Vertical Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/) and [Resize CPU and Memory Resources assigned to Containers](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)
+- [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/), and [Node Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
+- [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1), [Metrics Server README](https://github.com/kubernetes-sigs/metrics-server/blob/v0.8.1/README.md), [kind v0.33.0 Release Notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and [Prometheus Adapter](https://github.com/kubernetes-sigs/prometheus-adapter)
+- [HPA Controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go), [Replica Calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go), [Behavior Defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/autoscaling/v2/defaults.go), [HPA Resource Client](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go), [kubectl autoscale](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/autoscale/autoscale.go), [kubectl describe](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [kubectl top](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_node.go), and [Table Printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)
+- [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Pod Disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/), and [Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/)
 
 ## Next Module
 
