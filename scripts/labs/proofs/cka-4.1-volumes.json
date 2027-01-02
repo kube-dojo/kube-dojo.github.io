@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.1-volumes.md",
-  "page_sha256": "6011197c4e18ac64ff85d01da7ae6d0355fa5964b3206df3a21da9375ed8385c",
+  "page_sha256": "c61003b0e46e9ee27bbc37c285f76d0804dee64faabb6c5511805ee0bf02a611",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -160,7 +160,7 @@
       "heading": "Task 4: Read-Only `hostPath` Log Access and `FileOrCreate` Parent-Directory Check",
       "line": 1147,
       "lang": "bash",
-      "sha256": "92a4bbc3e679ae95af886f80867898938ba11c52d4e3c92f121b44cbd969c9cf",
+      "sha256": "1e59f96955d0f2c2fe9d520d95189e3588bcecc6eea90e49bdf40f97adfd27fd",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -200,17 +200,17 @@
       "heading": "Task 5: Fix a Missing Required Secret Key Without Replacing the Pod, and Contrast `optional: true`",
       "line": 1240,
       "lang": "bash",
-      "sha256": "1ad96bba038fe551512d269b14e032bcb323de14855d1dca669a77b4396e40ce",
+      "sha256": "24f52684ddb2c88933067e9c540488795b0648c48ccaef5e6c8a1bfae2b53dd1",
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "ready=True pw=repaired-lab-pass db_pass_b64=aW5pdGlhbC1wbGFjZWhvbGRlcg==",
+        "ready=True db_pass_b64=aW5pdGlhbC1wbGFjZWhvbGRlcg== pw=repaired-lab-pass",
         "FailedMount:",
         "password",
-        "cm=not-created-yet optional=true ready=True exists= keys=0"
+        "cm=not-created-yet optional=true ready=True keys=0"
       ],
       "verify": [
-        "set -eu\nnm_ns=vollab-nm-t5\nKUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" create namespace \"$nm_ns\" >/dev/null\ntrap 'KUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" delete namespace \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\nKUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" --namespace \"$nm_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null\nvollab() { KUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" --namespace \"$nm_ns\" \"$@\"; }\n\n# Near miss: secret-check created AFTER db-creds already has wrong password (no FailedMount on UID), and optional-cm-demo mounts a real populated ConfigMap\nvollab create secret generic db-creds --from-literal=db_pass=initial-placeholder --from-literal=password=wrong-value >/dev/null\nvollab create configmap real-cm --from-literal=k=v >/dev/null\nvollab apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: secret-check }\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'sleep 3600']\n    volumeMounts: [{ name: db, mountPath: /etc/secret, readOnly: true }]\n  volumes:\n  - name: db\n    secret:\n      secretName: db-creds\n      items: [{ key: password, path: pw }]\n---\napiVersion: v1\nkind: Pod\nmetadata: { name: optional-cm-demo }\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'sleep 3600']\n    volumeMounts: [{ name: opt, mountPath: /etc/opt-config, readOnly: true }]\n  volumes:\n  - name: opt\n    configMap: { name: real-cm, optional: true }\nEOF\nvollab wait --for=condition=Ready pod/secret-check pod/optional-cm-demo --timeout=120s >/dev/null\ns1=$(source \"$__lp_out/b11s1.sh\" 2>&1)\ns2=$(source \"$__lp_out/b11s2.sh\" 2>&1)\ns3=$(source \"$__lp_out/b11s3.sh\" 2>&1)\n[[ $s1 == *'pw=wrong-value'* && $s1 != *'pw=repaired-lab-pass'* ]]\n[[ -z $s2 ]]\n[[ $s3 == 'cm=real-cm optional=true ready=True exists= keys=1' && $s3 != *'keys=0'* ]]\n"
+        "set -eu\nnm_ns=vollab-nm-t5\nKUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" create namespace \"$nm_ns\" >/dev/null\ntrap 'KUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" delete namespace \"$nm_ns\" --wait=false >/dev/null 2>&1 || true' EXIT\nKUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" --namespace \"$nm_ns\" wait --for=create serviceaccount/default --timeout=60s >/dev/null\nvollab() { KUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"$VOLLAB_DIR/kubeconfig\" KUBECACHEDIR=\"$VOLLAB_DIR/cache\" command kubectl --context \"kind-$VOLLAB_CLUSTER\" --namespace \"$nm_ns\" \"$@\"; }\n\n# Near miss: secret-check created AFTER db-creds already has wrong password (no FailedMount on UID), and optional-cm-demo mounts a real populated ConfigMap\nvollab create secret generic db-creds --from-literal=db_pass=initial-placeholder --from-literal=password=wrong-value >/dev/null\nvollab create configmap real-cm --from-literal=k=v >/dev/null\nvollab apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: secret-check }\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'sleep 3600']\n    volumeMounts: [{ name: db, mountPath: /etc/secret, readOnly: true }]\n  volumes:\n  - name: db\n    secret:\n      secretName: db-creds\n      items: [{ key: password, path: pw }]\n---\napiVersion: v1\nkind: Pod\nmetadata: { name: optional-cm-demo }\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'sleep 3600']\n    volumeMounts: [{ name: opt, mountPath: /etc/opt-config, readOnly: true }]\n  volumes:\n  - name: opt\n    configMap: { name: real-cm, optional: true }\nEOF\nvollab wait --for=condition=Ready pod/secret-check pod/optional-cm-demo --timeout=120s >/dev/null\ns1=$(source \"$__lp_out/b11s1.sh\" 2>&1)\ns2=$(source \"$__lp_out/b11s2.sh\" 2>&1)\ns3=$(source \"$__lp_out/b11s3.sh\" 2>&1)\n[[ $s1 == *'pw=wrong-value'* && $s1 != *'pw=repaired-lab-pass'* ]]\n[[ -z $s2 ]]\n[[ $s3 == 'cm=real-cm optional=true ready=True keys=1' && $s3 != *'keys=0'* ]]\n"
       ]
     },
     {
@@ -269,7 +269,7 @@
       "heading": "Practice Drills",
       "line": 1421,
       "lang": "bash",
-      "sha256": "5b93161a9de5729c350bc71050829dd92b5f9eb16b3aec55a6bf8576dcc4bfac",
+      "sha256": "f691e0fd5e050db7602e776d70f0eedcae94a2fda8b5a6136ec70b6b909393f8",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -298,7 +298,7 @@
       "heading": "Practice Drills",
       "line": 1455,
       "lang": "bash",
-      "sha256": "05d454c27f2d1b048c299c31e981cc24da828c9c9bda347262c6b815cfc38532",
+      "sha256": "062c4959a55c25b6b10b8c9318eaeb3e3a0506602336dc5d45156928f97a886f",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -316,7 +316,7 @@
       "heading": "Cleanup",
       "line": 1481,
       "lang": "bash",
-      "sha256": "2bb9d58862bdded92ab58ca342ca0d5496db040b90e7f7afc23ff9a0bd0d11ec",
+      "sha256": "ef607feba415d1a480078ea000cf99e033435a19123e5ecd8a3f0c655fb88e1f",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -324,7 +324,7 @@
         "Removed kind cluster cka-vollab-"
       ],
       "verify": [
-        "[[ -z ${VOLLAB_CREATED:-} && -z ${VOLLAB_READY:-} && -z ${VOLLAB_DIR:-} && -z ${VOLLAB_CLUSTER:-} && -z ${VOLLAB_DOCKER_ID:-} && -z ${i:-} && -z ${ev:-} && -z ${restarted:-} ]]",
+        "[[ -z ${VOLLAB_CREATED:-} && -z ${VOLLAB_READY:-} && -z ${VOLLAB_DIR:-} && -z ${VOLLAB_CLUSTER:-} && -z ${VOLLAB_DOCKER_ID:-} && -z ${i:-} && -z ${ev:-} && -z ${restarted:-} && -z ${uid:-} && -z ${live:-} ]]",
         "! declare -F vollab >/dev/null 2>&1",
         "set -eu\nbefore_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | sort)\nbefore_dirs=$(ls -1d /tmp/cka-vollab.* 2>/dev/null | sort || true)\nif out=$(bash --noprofile --norc -c 'source \"$1\"; source \"$2\"' _ \"$__lp_out/b18s1.sh\" \"$__lp_out/b18s2.sh\" 2>&1); then\n  echo \"expected Cleanup alone in fresh shell to refuse\"; exit 1\nfi\n[[ $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]\nfor b in $(seq 2 17); do\n  if bash --noprofile --norc -c 'cat \"$1\"/b'\"$b\"'s*.sh | bash --noprofile --norc' _ \"$__lp_out\" >/dev/null 2>&1; then\n    echo \"block $b succeeded without Setup!\"; exit 1\n  fi\ndone\n# Individual dangerous lines copied alone into a fresh shell must abort via :?\nfor single_line in \\\n  'KUBERC=off KUBECTL_KUBERC=false KUBECONFIG=\"${VOLLAB_DIR:?run Setup first}/kubeconfig\" KUBECACHEDIR=\"${VOLLAB_DIR:?run Setup first}/cache\" command kubectl --context \"kind-${VOLLAB_CLUSTER:?run Setup first}\" create namespace volume-lab' \\\n  ': \"${VOLLAB_DIR:?run Setup first}\" && printf \"%s\\n\" \"$VOLLAB_DOCKER_ID\" > \"$VOLLAB_DIR/docker-id\"' \\\n  ': \"${VOLLAB_DIR:?run Setup first}\" && rm -f -- \"$VOLLAB_DIR/docker-id\"' \\\n  ': \"${VOLLAB_DIR:?run Setup first}\" && rmdir -- \"$VOLLAB_DIR\" || { : \"${VOLLAB_DIR:?run Setup first}\" && printf \"%s\\n\" \"$recorded\" > \"$VOLLAB_DIR/docker-id\"; false; }'; do\n  if out=$(bash --noprofile --norc -c \"$single_line\" 2>&1); then\n    echo \"standalone line succeeded unexpectedly: $single_line\"; exit 1\n  fi\n  [[ $out == *'run Setup first'* ]]\ndone\nafter_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | sort)\nafter_dirs=$(ls -1d /tmp/cka-vollab.* 2>/dev/null | sort || true)\n[[ $before_clusters == \"$after_clusters\" && $before_dirs == \"$after_dirs\" ]]\necho \"Verified standalone Cleanup, all task/drill blocks, and individual dangerous lines touch nothing in a fresh shell.\"\n",
         "set -eu\nbash_bin=$(command -v bash)\nbefore_dirs=$(ls -1d /tmp/cka-vollab.* 2>/dev/null | sort || true)\nfakebin=$(mktemp -d)\ntrap 'rm -rf -- \"$fakebin\"' EXIT\nfor bin in kubectl docker mktemp sed grep tr awk rmdir mkdir rm cat find basename dirname; do\n  binpath=$(command -v \"$bin\") && ln -s \"$binpath\" \"$fakebin/$bin\"\ndone\nout=$(PATH=\"$fakebin\" \"$bash_bin\" --noprofile --norc -c '\n  source \"$1\"; source \"$2\"; source \"$3\"\n  if vollab_setup 2>&1; then exit 99; fi\n  test -z \"${VOLLAB_DIR:-}${VOLLAB_CLUSTER:-}${VOLLAB_DOCKER_ID:-}${VOLLAB_CREATED:-}${VOLLAB_READY:-}\"\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\")\n[[ $out == *\"Missing required tool: kind\"* ]]\nrm -f \"$fakebin/kubectl\"\nln -s \"$(command -v kind)\" \"$fakebin/kind\"\nprintf '#!/bin/sh\necho \"Client Version: v1.34.0\"\n' > \"$fakebin/kubectl\"\nchmod +x \"$fakebin/kubectl\"\nout=$(PATH=\"$fakebin\" \"$bash_bin\" --noprofile --norc -c '\n  source \"$1\"; source \"$2\"; source \"$3\"\n  if vollab_setup 2>&1; then exit 99; fi\n  test -z \"${VOLLAB_DIR:-}${VOLLAB_CLUSTER:-}${VOLLAB_DOCKER_ID:-}${VOLLAB_CREATED:-}${VOLLAB_READY:-}\"\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\")\n[[ $out == *\"outside 1.36-1.38\"* ]]\nafter_dirs=$(ls -1d /tmp/cka-vollab.* 2>/dev/null | sort || true)\n[[ $before_dirs == \"$after_dirs\" ]]\necho \"Verified Setup tool checks create no folder and set no variable on failure.\"\n",

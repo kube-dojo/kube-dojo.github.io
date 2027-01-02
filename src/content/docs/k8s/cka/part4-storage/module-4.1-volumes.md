@@ -1144,16 +1144,16 @@ done &&
 **Check Task 4:**
 
 ```bash
-vollab get pod host-logs bad-hostpath -o jsonpath='{range .items[*]}{.metadata.name} vols={range .spec.volumes[*]}{.hostPath.path}:{.hostPath.type},{end} ro={range .spec.containers[0].volumeMounts[*]}{.mountPath}:{.readOnly},{end}{"\n"}{end}'
+vollab get pod host-logs bad-hostpath -o jsonpath='{range .items[*]}{.metadata.name} vols={range .spec.volumes[?(@.hostPath)]}{.hostPath.path}:{.hostPath.type},{end} ro={range .spec.containers[0].volumeMounts[?(@.mountPath!="/var/run/secrets/kubernetes.io/serviceaccount")]}{.mountPath}:{.readOnly},{end}{"\n"}{end}'
 vollab exec host-logs -- sh -ec 'link=$(find /var/log/containers -maxdepth 1 -type l -name "*.log" | head -n 1); target=$(readlink "$link"); printf "prefix=%s readable=%s\n" "${target%/*/*/*}" "$(test -r "$link" && echo yes || echo no)"' && vollab_must_fail "Read-only file system" vollab exec host-logs -- touch /var/log/pods/should-fail
-vollab get events --field-selector "involvedObject.uid=$(vollab get pod bad-hostpath -o jsonpath='{.metadata.uid}'),reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' | head -n 1
+uid=$(vollab get pod bad-hostpath -o jsonpath='{.metadata.uid}') && vollab get events --field-selector "involvedObject.uid=$uid,reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}'
 ```
 
 > **Expected output:**
 > `host-logs vols=/var/log/pods:Directory,/var/log/containers:Directory, ro=/var/log/pods:true,/var/log/containers:true,`
 > `bad-hostpath vols=/tmp/nonexistent-cka41/state.txt:FileOrCreate, ro=/state.txt:,`
 > `prefix=/var/log/pods readable=yes` and `Failed as expected: touch: /var/log/pods/should-fail: Read-only file system`
-> `FailedMount: MountVolume.SetUp failed for volume "missing-parent" : hostPath type check failed: /tmp/nonexistent-cka41/state.txt is not a file`
+> `FailedMount: MountVolume.SetUp failed for volume "missing-parent" : open /tmp/nonexistent-cka41/state.txt: no such file or directory`
 >
 > **Wrong answer:** `host-logs` is missing `/var/log/pods:Directory` or `true` in `ro=`, prints `readable=no` (dangling symlinks when `/var/log/pods` is not mounted), allows writing to `/var/log/pods`, or `bad-hostpath` shows no `FailedMount` event mentioning `/tmp/nonexistent-cka41/state.txt`.
 
@@ -1237,17 +1237,17 @@ vollab wait --for=condition=Ready pod/secret-check --timeout=180s
 **Check Task 5:**
 
 ```bash
-printf 'ready=%s pw=%s db_pass_b64=%s\n' "$(vollab get pod secret-check -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" "$(vollab exec secret-check -- cat /etc/secret/pw)" "$(vollab get secret db-creds -o jsonpath='{.data.db_pass}')"
-vollab get events --field-selector "involvedObject.uid=$(vollab get pod secret-check -o jsonpath='{.metadata.uid}'),reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' | head -n 1
-printf 'cm=%s optional=%s ready=%s exists=%s keys=%s\n' "$(vollab get pod optional-cm-demo -o jsonpath='{.spec.volumes[0].configMap.name}')" "$(vollab get pod optional-cm-demo -o jsonpath='{.spec.volumes[0].configMap.optional}')" "$(vollab get pod optional-cm-demo -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" "$(vollab get configmap not-created-yet --ignore-not-found -o name)" "$(vollab exec optional-cm-demo -- ls -A /etc/opt-config/..data | wc -l | tr -d ' ')"
+vollab get pod secret-check -o jsonpath='ready={.status.conditions[?(@.type=="Ready")].status} ' && vollab get secret db-creds -o jsonpath='db_pass_b64={.data.db_pass} ' && vollab exec secret-check -- sh -ec 'printf "pw=%s\n" "$(cat /etc/secret/pw)"'
+uid=$(vollab get pod secret-check -o jsonpath='{.metadata.uid}') && vollab get events --field-selector "involvedObject.uid=$uid,reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}'
+vollab get pod optional-cm-demo -o jsonpath='cm={.spec.volumes[0].configMap.name} optional={.spec.volumes[0].configMap.optional} ready={.status.conditions[?(@.type=="Ready")].status} ' && vollab exec optional-cm-demo -- sh -ec 'printf "keys=%s\n" "$(ls -A /etc/opt-config/..data | wc -l | tr -d " ")"' && vollab get configmap not-created-yet --ignore-not-found -o name
 ```
 
 > **Expected output:**
-> `ready=True pw=repaired-lab-pass db_pass_b64=aW5pdGlhbC1wbGFjZWhvbGRlcg==`
+> `ready=True db_pass_b64=aW5pdGlhbC1wbGFjZWhvbGRlcg== pw=repaired-lab-pass`
 > `FailedMount: MountVolume.SetUp failed for volume "db" : references non-existent secret key: password`
-> `cm=not-created-yet optional=true ready=True exists= keys=0`
+> `cm=not-created-yet optional=true ready=True keys=0` (and no `configmap/not-created-yet` line after it)
 >
-> **Wrong answer:** `pw=` differs from `repaired-lab-pass`, the `FailedMount` event line is empty (meaning `secret-check` was replaced instead of unblocked in place, or never failed to mount), or `optional-cm-demo` shows a different `cm=`, `optional=`, non-empty `exists=`, or `keys=` greater than `0`.
+> **Wrong answer:** `pw=` differs from `repaired-lab-pass`, the `FailedMount` event line is empty (meaning `secret-check` was replaced instead of unblocked in place, or never failed to mount), or `optional-cm-demo` shows a different `cm=`, `optional=`, `keys=` greater than `0`, or a `configmap/not-created-yet` line.
 
 ### Quick-Check Cards
 
@@ -1350,7 +1350,7 @@ vollab exec ram-cache -- awk '$2 == "/cache" { print $3, $4 }' /proc/mounts
 
 > **Expected output:**
 > `medium=Memory sizeLimit=64Mi memLimit=128Mi`
-> `tmpfs rw,relatime,size=65536k,inode64` (mount flags beyond `tmpfs` and `size=65536k` vary by kernel)
+> `tmpfs rw,relatime,size=65536k,inode64,noswap` (mount flags beyond `tmpfs` and `size=65536k` vary by kernel)
 >
 > **Wrong answer:** `medium=` or `memLimit=` is empty (missing `medium: Memory` or the `128Mi` container memory limit), or `/proc/mounts` shows a disk filesystem instead of `tmpfs` with `size=65536k`.
 
@@ -1418,7 +1418,7 @@ vollab wait --for=condition=Ready pod/persist-demo --timeout=180s
 **Check Drill 2:**
 
 ```bash
-vollab get pvc drill-pvc -o jsonpath='pvc={.status.phase} ' && vollab get pod persist-demo -o jsonpath='mounts={range .spec.containers[0].volumeMounts[*]}{.mountPath}:{.name},{end} claim={.spec.volumes[*].persistentVolumeClaim.claimName} emptyDir={.spec.volumes[*].emptyDir} uid={.metadata.uid}{"\n"}'
+vollab get pvc drill-pvc -o jsonpath='pvc={.status.phase} ' && vollab get pod persist-demo -o jsonpath='mounts={range .spec.containers[0].volumeMounts[?(@.mountPath!="/var/run/secrets/kubernetes.io/serviceaccount")]}{.mountPath}:{.name},{end} claim={.spec.volumes[*].persistentVolumeClaim.claimName} emptyDir={.spec.volumes[*].emptyDir} uid={.metadata.uid}{"\n"}'
 vollab exec persist-demo -- sh -ec 'printf "scratch_exists=%s data_marker=%s\n" "$(test -e /scratch/marker && echo yes || echo no)" "$(cat /data/marker)"'
 ```
 
@@ -1453,7 +1453,7 @@ vollab run cache-preview --image=busybox:1.36 --dry-run=client -o yaml -- sh -c 
 
 ```bash
 grep -E '^(kind:|  name:|    image:|  - image:)' "${VOLLAB_DIR:?run Setup first}/files/drill3-preview.yaml"
-printf 'live_pod=%s\n' "$(vollab get pod cache-preview --ignore-not-found -o name)"
+live=$(vollab get pod cache-preview --ignore-not-found -o name) && printf 'live_pod=%s\n' "$live"
 ```
 
 > **Expected output:**
@@ -1517,7 +1517,7 @@ vollab_cleanup() {
     : "${VOLLAB_DIR:?run Setup first}" && rm -f -- "$VOLLAB_DIR/docker-id" &&
     : "${VOLLAB_DIR:?run Setup first}" && rmdir -- "$VOLLAB_DIR" || { : "${VOLLAB_DIR:?run Setup first}" && printf '%s\n' "$recorded" > "$VOLLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $cluster and $VOLLAB_DIR."
-  unset VOLLAB_CREATED VOLLAB_READY VOLLAB_CLUSTER VOLLAB_DIR VOLLAB_DOCKER_ID i ev bad_uid saw_event sec_uid_before saw_missing drill2_uid1 synced reloaded restarted
+  unset VOLLAB_CREATED VOLLAB_READY VOLLAB_CLUSTER VOLLAB_DIR VOLLAB_DOCKER_ID i ev uid live bad_uid saw_event sec_uid_before saw_missing drill2_uid1 synced reloaded restarted
   unset -f vollab vollab_must_fail vollab_setup
 }
 vollab_cleanup
