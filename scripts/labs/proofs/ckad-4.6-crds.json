@@ -1,0 +1,353 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part4-environment/module-4.6-crds.md",
+  "page_sha256": "9955ba61c0f29833f09694b77b9eecd42ccd8aa12f121a621a45f4e238a37f13",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 454,
+      "lang": "bash",
+      "sha256": "af52c79df1e1915798a212fe9319c1d1956ff47673aaf7aa72f759a6ef40190d",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-ckad46"
+      ],
+      "expect_output": [
+        "kubedojo-ckad46-control-plane",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad46.yaml\" && -s $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-kubedojo-ckad46\" ]]",
+        "kubectl version -o json | grep -q '\"gitVersion\": *\"v1.37.0\"'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install the Website CRD and Discover Its API",
+      "line": 472,
+      "lang": "bash",
+      "sha256": "ad43cd3f05441000aa4841ef01af58f359c605efefe55d6906d34a783277f14f",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get crd 2>&1) && [[ $out == *\"No resources found\"* ]]",
+        "out=$(kubectl get websites 2>&1) && exit 1 || [[ $out == *'the server doesn'\\''t have a resource type \"websites\"'* ]]",
+        "out=$(kubectl apply -f - <<<'{\"apiVersion\":\"example.com/v1\",\"kind\":\"Website\",\"metadata\":{\"name\":\"pre-blog\"},\"spec\":{\"domain\":\"blog.example.com\"}}' 2>&1) && exit 1 || [[ $out == *'no matches for kind \"Website\" in version \"example.com/v1\"'* ]]"
+      ],
+      "expect_output": [
+        "customresourcedefinition.apiextensions.k8s.io/websites.example.com created",
+        "customresourcedefinition.apiextensions.k8s.io/websites.example.com condition met"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Install the Website CRD and Discover Its API",
+      "line": 508,
+      "lang": "bash",
+      "sha256": "0a7f3b041a8ec17c53386473d96ecc99b135fa7a5ddf1a0fbc7483a8ec8cf88c",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "deadline=$((SECONDS + 60)); until names=$(kubectl api-resources --api-group=example.com -o name 2>/dev/null) && [[ $names == \"websites.example.com\" ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done",
+        "deadline=$((SECONDS + 60)); until kubectl explain websites.spec >/dev/null 2>&1; do (( SECONDS < deadline )) || exit 1; sleep 1; done"
+      ],
+      "expect_output": [
+        "websites.example.com",
+        "Namespaced",
+        "v1(storage)",
+        "websites",
+        "ws",
+        "example.com/v1",
+        "Website",
+        "domain",
+        "-required-",
+        "replicas"
+      ],
+      "verify": [
+        "wide=$(kubectl get crd websites.example.com -o wide) && [[ $wide == *\"example.com\"* && $wide == *\"Website\"* && $wide == *\"ws\"* && $wide == *\"true\"* ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Create Custom Resources, Observe Defaults, and Patch Safely",
+      "line": 525,
+      "lang": "bash",
+      "sha256": "a17fb3535052b46f20b0ef9583c96d70cdedbbe8c2e5a94c5e66c318afa8b3ee",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "website.example.com/my-blog created",
+        "website.example.com/my-shop created",
+        "website.example.com/my-blog patched"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Create Custom Resources, Observe Defaults, and Patch Safely",
+      "line": 544,
+      "lang": "bash",
+      "sha256": "1018c75905e1d5f2b77a796b656aa6d52c57f57581e5acbe16f8bf5dae76789d",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "application/strategic-merge-patch+json is not supported by example.com/v1, Kind=Website",
+            "application/merge-patch+json"
+          ]
+        }
+      ],
+      "expect_output": [
+        "DOMAIN",
+        "REPLICAS",
+        "AGE",
+        "my-blog",
+        "blog.example.com",
+        "my-shop",
+        "shop.example.com",
+        "1"
+      ],
+      "verify": [
+        "[[ $(kubectl get website my-blog -o jsonpath='{.spec.replicas},{.spec.domain}') == \"2,blog.example.com\" ]]",
+        "[[ $(kubectl get website my-shop -o jsonpath='{.spec.replicas},{.spec.domain}') == \"1,shop.example.com\" ]]",
+        "[[ $(kubectl get websites -o name | sort | tr '\\n' ',') == \"website.example.com/my-blog,website.example.com/my-shop,\" ]]",
+        "out=$(kubectl patch website my-blog --dry-run=server --type=merge -p '{\"spec\":{\"relicas\":9}}' 2>&1) && [[ $out == *'Warning: unknown field \"spec.relicas\"'* ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Enforce Schema Rules and Strict Field Validation",
+      "line": 561,
+      "lang": "bash",
+      "sha256": "3c8ab1f7982e6c98f421ae3ded081df1d1248b73ba8ce9d28d51c18f53a17c1d",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "absent=$(kubectl get crd caches.drill.example.com --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "customresourcedefinition.apiextensions.k8s.io/caches.drill.example.com created",
+        "customresourcedefinition.apiextensions.k8s.io/caches.drill.example.com condition met"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Enforce Schema Rules and Strict Field Validation",
+      "line": 589,
+      "lang": "bash",
+      "sha256": "aeaec486ec0f9b6f9d99aee7755b758db6752ef9167da17afc42e1e6d9d018a7",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "deadline=$((SECONDS + 60)); until names=$(kubectl api-resources --api-group=drill.example.com -o name 2>/dev/null) && [[ $names == \"caches.drill.example.com\" ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done"
+      ],
+      "expect_output": [
+        "cache.drill.example.com/good-cache created"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Enforce Schema Rules and Strict Field Validation",
+      "line": 602,
+      "lang": "bash",
+      "sha256": "ae0b751e781b0b35342e3bbf00d66084ad2d84e5ac3321e3b90d7c9e7cca3916",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "The Cache \"too-small\" is invalid",
+            "spec.memoryLimit in body should be greater than or equal to 128"
+          ]
+        },
+        {
+          "statement": 3,
+          "output": [
+            "strict decoding error: unknown field \"spec.polcy\""
+          ]
+        }
+      ],
+      "expect_output": [
+        "good-cache"
+      ],
+      "verify": [
+        "out=$(kubectl apply -f - <<<'{\"apiVersion\":\"drill.example.com/v1\",\"kind\":\"Cache\",\"metadata\":{\"name\":\"bad-type\"},\"spec\":{\"memoryLimit\":\"256\"}}' 2>&1) && exit 1 || [[ $out == *'The Cache \"bad-type\" is invalid'* && $out == *'spec.memoryLimit in body must be of type integer: \"string\"'* ]]",
+        "out=$(kubectl apply -f - <<<'{\"apiVersion\":\"drill.example.com/v1\",\"kind\":\"Cache\",\"metadata\":{\"name\":\"bad-policy\"},\"spec\":{\"memoryLimit\":256,\"policy\":\"fifo\"}}' 2>&1) && exit 1 || [[ $out == *'The Cache \"bad-policy\" is invalid'* && $out == *'spec.policy: Unsupported value: \"fifo\": supported values: \"lru\", \"lfu\"'* ]]",
+        "out=$(kubectl apply -f - <<<'{\"apiVersion\":\"drill.example.com/v1\",\"kind\":\"Cache\",\"metadata\":{\"name\":\"no-limit\"},\"spec\":{\"policy\":\"lru\"}}' 2>&1) && exit 1 || [[ $out == *'The Cache \"no-limit\" is invalid'* && $out == *'spec.memoryLimit: Required value'* ]]",
+        "[[ $(kubectl get caches -o name) == \"cache.drill.example.com/good-cache\" ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Compare a Cluster-Scoped CRD With a Namespaced One",
+      "line": 619,
+      "lang": "bash",
+      "sha256": "332a0d6dc28e563767d734fffa27ca1de5d80a33ed1398c254456a0cc1c462a0",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "absent=$(kubectl get crd backuppolicies.drill.example.com --ignore-not-found -o name) && [[ -z $absent ]]"
+      ],
+      "expect_output": [
+        "customresourcedefinition.apiextensions.k8s.io/backuppolicies.drill.example.com created",
+        "customresourcedefinition.apiextensions.k8s.io/backuppolicies.drill.example.com condition met"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Compare a Cluster-Scoped CRD With a Namespaced One",
+      "line": 645,
+      "lang": "bash",
+      "sha256": "0c2e1b0aac47230bf46ceb96e7d412103ead1e33c31fec42c2a40278cf8d794c",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "deadline=$((SECONDS + 60)); until names=$(kubectl api-resources --api-group=drill.example.com --namespaced=false -o name 2>/dev/null) && [[ $names == \"backuppolicies.drill.example.com\" ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done"
+      ],
+      "expect_output": [
+        "backuppolicy.drill.example.com/nightly created"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Compare a Cluster-Scoped CRD With a Namespaced One",
+      "line": 658,
+      "lang": "bash",
+      "sha256": "19de69c09fff82e433b28122a7d84fe188f3977827faa3e8d273c4e3ef86e328",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "backuppolicies",
+        "bp",
+        "drill.example.com/v1",
+        "false",
+        "BackupPolicy",
+        "nightly",
+        "namespace=[] schedule=0 2 * * *"
+      ],
+      "verify": [
+        "[[ $(kubectl get crd backuppolicies.drill.example.com -o jsonpath='{.spec.scope}') == \"Cluster\" ]]",
+        "out=$(kubectl apply -f - <<<'{\"apiVersion\":\"drill.example.com/v1\",\"kind\":\"BackupPolicy\",\"metadata\":{\"name\":\"bad-ret\"},\"spec\":{\"schedule\":\"0 2 * * *\",\"retentionDays\":0}}' 2>&1) && exit 1 || [[ $out == *'spec.retentionDays in body should be greater than or equal to 1'* ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Delete a CRD and Prove Its Custom Resources Vanish With It",
+      "line": 675,
+      "lang": "bash",
+      "sha256": "9d774fc16f479e96640152f6737b74f886b94bc175918cfaf9009f419ed71a3b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "website.example.com/my-blog",
+        "website.example.com/my-shop",
+        "customresourcedefinition.apiextensions.k8s.io \"websites.example.com\" deleted"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Delete a CRD and Prove Its Custom Resources Vanish With It",
+      "line": 684,
+      "lang": "bash",
+      "sha256": "11b617c425391940de79e118cc53ea48bc65d5c985a73826aa752d72ee7f4551",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "deadline=$((SECONDS + 60)); until names=$(kubectl api-resources --api-group=example.com -o name 2>/dev/null) && [[ -z $names ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "(NotFound)"
+          ]
+        }
+      ],
+      "expect_output": [
+        "NAME"
+      ],
+      "verify": [
+        "out=$(kubectl get --raw /apis/example.com/v1/namespaces/default/websites/my-shop 2>&1) && exit 1 || [[ $out == *'(NotFound)'* ]]",
+        "absent=$(kubectl get crd websites.example.com --ignore-not-found -o name) && [[ -z $absent ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: Add a Status Subresource and CEL Rule to an Existing CRD",
+      "line": 700,
+      "lang": "bash",
+      "sha256": "fd6532ab1b0273296a51fb8d661d16c09a9f84f82f92fb6cd4a030e71a0cb19b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "customresourcedefinition.apiextensions.k8s.io/caches.drill.example.com patched"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: Add a Status Subresource and CEL Rule to an Existing CRD",
+      "line": 708,
+      "lang": "bash",
+      "sha256": "da5b020d763d876015052743fa13c02330caedc49abdc7d59aa70346f462748a",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "deadline=$((SECONDS + 60)); until kubectl get --raw /apis/drill.example.com/v1/namespaces/default/caches/good-cache/status >/dev/null 2>&1; do (( SECONDS < deadline )) || exit 1; sleep 1; done"
+      ],
+      "expect_output": [
+        "cache.drill.example.com/good-cache patched"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Add a Status Subresource and CEL Rule to an Existing CRD",
+      "line": 716,
+      "lang": "bash",
+      "sha256": "81fe9f2478c2df14a41543340ebdf43ed4b9fca43518f77940327fb09e4acf3e",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "caches of 512 or more require policy lru"
+          ]
+        }
+      ],
+      "expect_output": [
+        "status=[Ready] gen=1"
+      ],
+      "verify": [
+        "absent=$(kubectl get cache big-lfu --ignore-not-found -o name) && [[ -z $absent ]]",
+        "out=$(kubectl apply --dry-run=server -f - <<<'{\"apiVersion\":\"drill.example.com/v1\",\"kind\":\"Cache\",\"metadata\":{\"name\":\"big-nopolicy\"},\"spec\":{\"memoryLimit\":512}}' 2>&1) && exit 1 || [[ $out == *'caches of 512 or more require policy lru'* ]]",
+        "kubectl apply --dry-run=server -f - <<<'{\"apiVersion\":\"drill.example.com/v1\",\"kind\":\"Cache\",\"metadata\":{\"name\":\"big-lru\"},\"spec\":{\"memoryLimit\":512,\"policy\":\"lru\"}}' >/dev/null",
+        "[[ $(kubectl patch cache good-cache --dry-run=server --type=merge -p '{\"status\":{\"phase\":\"Ignored\"}}' -o jsonpath='{.status.phase}') == \"Ready\" ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Cleanup",
+      "line": 732,
+      "lang": "bash",
+      "sha256": "5a02e87a5134b1b4c6354e8a54ab3ee3b793dee05d79a7ed0cab3a9d2d488db4",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-ckad46\""
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-ckad46",
+        "test ! -e \"$HOME/kubedojo-ckad46.yaml\"",
+        "! kubectl get nodes >/dev/null 2>&1"
+      ]
+    }
+  ]
+}
