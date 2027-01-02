@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
-  "page_sha256": "672ce82147e1edbb2cf1c71d57fec38c056e961e0d06c8b3aa62d7b34f42c05e",
+  "page_sha256": "fc5100b7836f59ff450cffcc34aae3ccf729caa43de88248d2b7f83827d9b1a7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,12 +10,12 @@
       "heading": "Setup",
       "line": 256,
       "lang": "bash",
-      "sha256": "df490c2916baecf83a6721b7a442a320c9addbf935bc9c29a36dad91bfaa15ad",
+      "sha256": "72bfa787f10b24c7e71e3c9fc017d4d66b1381126daaaa6938569142d13282a7",
       "statements": 5,
       "run": "required",
       "preconditions": [
         "! kind get clusters | grep -qx kubedojo-ckad01 && [[ ! -e $HOME/kubedojo-ckad01.yaml && ! -e $HOME/kubedojo-ckad01 ]]",
-        "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-ckad01.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-ckad01 >/dev/null 2>&1 && rm -rf \"$HOME/kubedojo-ckad01\" \"$HOME/kubedojo-ckad01.yaml\" && [[ ! -e \"$HOME/kubedojo-ckad01.yaml\" && ! -e \"$HOME/kubedojo-ckad01\" ]] && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
+        "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\" \"$tmp/kubedojo-ckad01\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; printf 'draft\\n' > \"$tmp/kubedojo-ckad01/my-draft.yaml\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-ckad01.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-ckad01 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-ckad01.yaml\" && [[ ! -e \"$HOME/kubedojo-ckad01.yaml\" && -f \"$HOME/kubedojo-ckad01/my-draft.yaml\" ]] && grep -qx draft \"$HOME/kubedojo-ckad01/my-draft.yaml\" && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
       ],
       "expect_output": [
         "kubedojo-ckad01-control-plane",
@@ -79,11 +79,11 @@
       "heading": "Task 2: Generate a Pod With `--dry-run=client` and Add Probes",
       "line": 317,
       "lang": "bash",
-      "sha256": "7101daaf25b576308fa46a539e844164783c7a683f29e18f134c0096eacf7124",
+      "sha256": "02c0a58fc8f6893e39b194d50677c1ab8d824b40b8ba5a32e357a8c8f8cd127b",
       "statements": 5,
       "run": "required",
       "preconditions": [
-        "! kubectl get pod probed-app >/dev/null 2>&1 && [[ ! -e probed-app.yaml && ! -e probed-app-probes.yaml ]]"
+        "! kubectl get pod probed-app >/dev/null 2>&1 && [[ ! -e probed-app.yaml && ! -e probed-app-probes.yaml && ! -e probed-app-solution.yaml && ! -e probed-app-probes-solution.yaml ]]"
       ],
       "expect_output": [
         "kind: Pod",
@@ -95,7 +95,8 @@
       ],
       "verify": [
         "kubectl run dry-only-test --image=nginx:1.30 --dry-run=client -o yaml | grep -Fq 'kind: Pod' && ! kubectl get pod dry-only-test >/dev/null 2>&1",
-        "[[ $(kubectl get pod probed-app -o jsonpath='{.metadata.labels.run}/{.spec.containers[0].name}/{.spec.dnsPolicy}/{.spec.restartPolicy}') == 'probed-app/probed-app/ClusterFirst/Always' ]]"
+        "[[ $(kubectl get pod probed-app -o jsonpath='{.metadata.labels.run}/{.spec.containers[0].name}/{.spec.dnsPolicy}/{.spec.restartPolicy}') == 'probed-app/probed-app/ClusterFirst/Always' ]]",
+        "[[ -s probed-app-solution.yaml && -s probed-app-probes-solution.yaml && ! -e probed-app.yaml && ! -e probed-app-probes.yaml ]]"
       ]
     },
     {
@@ -163,15 +164,18 @@
       "heading": "Task 4: Build a Multi-Container Pod With an Init Container",
       "line": 396,
       "lang": "bash",
-      "sha256": "348184e2cd2bfcdd3315ab8b8215671e17e56555a4a3a0ca739560ac7a14438f",
+      "sha256": "eb1d79d976528a245090055f668c731445ee3911aafade6c2246b4ada67b795d",
       "statements": 3,
       "run": "required",
       "preconditions": [
-        "! kubectl get pod multi-app >/dev/null 2>&1 && [[ ! -e multi-app.yaml ]]"
+        "! kubectl get pod multi-app >/dev/null 2>&1 && [[ ! -e multi-app.yaml && ! -e multi-app-solution.yaml ]]"
       ],
       "expect_output": [
         "pod/multi-app created",
         "pod/multi-app condition met"
+      ],
+      "verify": [
+        "[[ -s multi-app-solution.yaml && ! -e multi-app.yaml ]]"
       ]
     },
     {
@@ -312,15 +316,15 @@
       "heading": "Cleanup",
       "line": 546,
       "lang": "bash",
-      "sha256": "7913546e7ff022ff13fd4e820b20122ed59384b07fd7d3bc700a559873416825",
+      "sha256": "0d0319da8dc11315a933338a3a5f99776a5827aac0a2a02f7bc0296206f1930b",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "kind get clusters | grep -qx kubedojo-ckad01 && [[ -f $HOME/kubedojo-ckad01.yaml && -d $HOME/kubedojo-ckad01 ]]"
+        "kind get clusters | grep -qx kubedojo-ckad01 && [[ -f $HOME/kubedojo-ckad01.yaml && -d $HOME/kubedojo-ckad01 && -s $HOME/kubedojo-ckad01/probed-app-solution.yaml && -s $HOME/kubedojo-ckad01/probed-app-probes-solution.yaml && -s $HOME/kubedojo-ckad01/multi-app-solution.yaml ]]"
       ],
       "verify": [
-        "! kind get clusters | grep -qx kubedojo-ckad01 && [[ ! -e $HOME/kubedojo-ckad01.yaml && ! -e $HOME/kubedojo-ckad01 ]]",
-        "kind delete cluster --name kubedojo-ckad01 >/dev/null 2>&1 && cd \"$HOME\" && rm -rf \"$HOME/kubedojo-ckad01\" \"$HOME/kubedojo-ckad01.yaml\" && [[ ! -e $HOME/kubedojo-ckad01.yaml && ! -e $HOME/kubedojo-ckad01 ]]"
+        "! kind get clusters | grep -qx kubedojo-ckad01 && [[ ! -e $HOME/kubedojo-ckad01.yaml && -d $HOME/kubedojo-ckad01 && -s $HOME/kubedojo-ckad01/probed-app-solution.yaml && -s $HOME/kubedojo-ckad01/probed-app-probes-solution.yaml && -s $HOME/kubedojo-ckad01/multi-app-solution.yaml ]]",
+        "kind delete cluster --name kubedojo-ckad01 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-ckad01.yaml\" && [[ ! -e $HOME/kubedojo-ckad01.yaml && -d $HOME/kubedojo-ckad01 && -s $HOME/kubedojo-ckad01/probed-app-solution.yaml && -s $HOME/kubedojo-ckad01/probed-app-probes-solution.yaml && -s $HOME/kubedojo-ckad01/multi-app-solution.yaml ]]"
       ]
     }
   ]
