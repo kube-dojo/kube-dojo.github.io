@@ -1186,14 +1186,14 @@ elif ! LAB_DOCKER_HOST=${DOCKER_HOST:-$(command docker context inspect --format 
      [[ $LAB_DOCKER_HOST != unix://* ]]; then
   echo "Docker endpoint '${LAB_DOCKER_HOST:-unknown}' is not a local unix:// daemon; switch to a local lab Docker daemon first." >&2
   unset LAB_DOCKER_HOST; false
-elif ! LAB_DOCKER_ID=$(DOCKER_HOST="$LAB_DOCKER_HOST" command docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]]; then
-  echo 'Docker reported no daemon ID; start Docker so Cleanup can verify the daemon.' >&2
+elif ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]] ||
+     [[ $(DOCKER_HOST="$LAB_DOCKER_HOST" command docker info --format '{{.ID}}' 2>/dev/null) != "$LAB_DOCKER_ID" ]]; then
+  echo 'Docker reported no local daemon ID or a shell wrapper diverged from the real docker binary; start local Docker first.' >&2
   unset LAB_DOCKER_HOST LAB_DOCKER_ID; false
 else
   LAB_DIR=$(mktemp -d /tmp/cka-method.XXXXXXXX) &&
     LAB_CLUSTER=cka-method-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -n ${LAB_DOCKER_ID:-} && ${LAB_DOCKER_HOST:-} == unix://* ]] &&
-    printf '%s\n' "${LAB_DOCKER_ID:?run the Setup block first}" > "${LAB_DIR:?run the Setup block first}/docker-id" &&
+    [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -d $LAB_DIR && -n ${LAB_DOCKER_ID:-} && ${LAB_DOCKER_HOST:-} == unix://* ]] && printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id" &&
     printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_HOST=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_HOST" "$LAB_DOCKER_ID" &&
     if lab_create_out=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" KIND_EXPERIMENTAL_PROVIDER=docker command kind create cluster --name "${LAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 2>&1); then
@@ -1690,7 +1690,7 @@ There is no automatic `EXIT` cleanup: interrupting diagnosis must not silently d
 - **Extra files in `$LAB_DIR`:** if `rmdir` fails or extra files are reported, move your own files out, leave `docker-id` in place, and run Cleanup again.
 - **Corrupt or locked kubeconfig:** if kind reports `failed to update kubeconfig`, remove the run's kubeconfig and lock with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -f -- "${LAB_DIR:?run the Setup block first}/kubeconfig" "${LAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run Cleanup again.
 - **Wrong Docker daemon:** switch your local Docker context or `LAB_DOCKER_HOST` back so `DOCKER_HOST="$LAB_DOCKER_HOST" command docker info --format '{{.ID}}'` matches the recorded ID, then run Cleanup again.
-- **If you lose the Bash session:** recover in a new shell using the `LAB_DIR=...`, `LAB_CLUSTER=...`, `LAB_DOCKER_HOST=...`, and `LAB_DOCKER_ID=...` values Setup printed (or list `/tmp/cka-method.*`, derive `LAB_CLUSTER=cka-method-` plus the directory suffix in lower case, set `LAB_DOCKER_HOST` to your local `unix://` daemon, and read `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")` — never read the current daemon instead; skip any directory missing `docker-id`). Confirm `DOCKER_HOST="$LAB_DOCKER_HOST" command docker info --format '{{.ID}}'` matches `$LAB_DOCKER_ID`, then run `lab_clusters=$(DOCKER_HOST="$LAB_DOCKER_HOST" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters)` and verify it succeeded:
+- **If you lose the Bash session:** recover in a new shell using the `LAB_DIR=...`, `LAB_CLUSTER=...`, `LAB_DOCKER_HOST=...`, and `LAB_DOCKER_ID=...` values Setup printed (or list `/tmp/cka-method.*`, derive `LAB_CLUSTER=cka-method-` plus the directory suffix in lower case, set `LAB_DOCKER_HOST` to your local `unix://` daemon, and read `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")` — never read the current daemon instead; skip any directory missing `docker-id`). Switch Docker back to the daemon recorded in `$LAB_DIR/docker-id`, then run `lab_clusters=$(DOCKER_HOST="$LAB_DOCKER_HOST" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters)` and verify it succeeded:
   - If `$LAB_CLUSTER` is listed, set `LAB_CREATED=true` and run the Cleanup block.
   - If the listing succeeded and `$LAB_CLUSTER` is already gone (for example, Cleanup deleted the cluster earlier but retained `$LAB_DIR` because of extra files or a kubeconfig error), move any personal files out of `$LAB_DIR` and remove only the remaining lab files with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -f $LAB_DIR/docker-id ]] && { kept_id=$(<"${LAB_DIR:?set LAB_DIR first}/docker-id"); rm -rf -- "${LAB_DIR:?set LAB_DIR first}/cache" && rm -f -- "${LAB_DIR:?set LAB_DIR first}/kubeconfig" "${LAB_DIR:?set LAB_DIR first}/kubeconfig.lock" "${LAB_DIR:?set LAB_DIR first}/docker-id" && rmdir -- "${LAB_DIR:?set LAB_DIR first}" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID LAB_CREATED LAB_READY kept_id || { [[ -d ${LAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\n' "$kept_id" > "${LAB_DIR:?set LAB_DIR first}/docker-id"; false; }; }`. Do this only for a run directory and cluster you know this exercise created.
 
