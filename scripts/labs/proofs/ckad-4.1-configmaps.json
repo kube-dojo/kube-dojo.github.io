@@ -1,0 +1,349 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part4-environment/module-4.1-configmaps.md",
+  "page_sha256": "fa25dab91448dd26b6c742bd3c7d06a7e88b958ebdf70342e393b03871687f34",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Set up a private cluster",
+      "line": 73,
+      "lang": "bash",
+      "sha256": "c1a34717d1e95479537439594ca4627d7d604ccbe5df827d2436fd6623e1cc71",
+      "statements": 7,
+      "run": "required",
+      "verify": [
+        "[[ -d $lab && $KUBECONFIG == \"$lab/config\" && ! -e $KUBECONFIG ]]",
+        "names=$(kind get clusters) && ! grep -Fxq -- \"$cluster\" <<<\"$names\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Set up a private cluster",
+      "line": 85,
+      "lang": "bash",
+      "sha256": "b50f15b8f40365ac778ee73fd2e025a9acd60620a107aaf2ec393bbf797070ba",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "kind-ckad-hours-",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ $(kubectl config current-context) == \"kind-$cluster\" ]]",
+        "kubectl version | grep -Fx \"Server Version: v1.37.0\"",
+        "kubectl wait --for=create serviceaccount/default --timeout=90s"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Turn two lines into settings",
+      "line": 99,
+      "lang": "bash",
+      "sha256": "68b36913393246bd20973df0a311d2c70b4a4788abd0f91df91f94d526c4d0c5",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "hours.env:",
+        "DESK=west",
+        "CLOSE=17:00"
+      ],
+      "verify": [
+        "[[ -f $lab/hours.env ]]",
+        "found=$(kubectl get cm hours --ignore-not-found -o name) && [[ -z $found ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Turn two lines into settings",
+      "line": 108,
+      "lang": "bash",
+      "sha256": "24ef04806ed132108ed78bb6f6e00c134b0cb1e10ae261145c1287a83c292978",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "DESK: west",
+        "CLOSE:",
+        "17:00"
+      ],
+      "verify": [
+        "found=$(kubectl get cm hours --ignore-not-found -o name) && [[ -z $found ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Turn two lines into settings",
+      "line": 126,
+      "lang": "bash",
+      "sha256": "37d95e06129e7ee6e2892934ed3d01298af82c16449fb00ed45f1b8736fe9b6a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "configmap/hours created"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Turn two lines into settings",
+      "line": 132,
+      "lang": "bash",
+      "sha256": "9930be8a5a7b03d0e46928e91a969321e1fba282cbe375ecddf936ba8b71771c",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "[[ $(kubectl get cm hours -o jsonpath='{.data.DESK}/{.data.CLOSE}') == west/17:00 ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Connect the desk to the ConfigMap",
+      "line": 146,
+      "lang": "bash",
+      "sha256": "c3bfd7d0e6821e0b894392d8b7f3c1a8b2ce8b915d7e2a7fd2c50f621bda4473",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/desk created",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "kubectl wait pod -l app=desk --for=condition=Ready --timeout=90s"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Connect the desk to the ConfigMap",
+      "line": 191,
+      "lang": "bash",
+      "sha256": "5d4e8220b2cbe42904467e96e49af177b6dfc5331ad4d7811d7bae1baae732a1",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "17:00"
+      ],
+      "verify": [
+        "[[ $(kubectl exec deploy/desk -- cat /www/close.txt) == 17:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- wget -qO- http://127.0.0.1:8080/close.txt) == 17:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- printenv CLOSING_TIME) == 17:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- cat /snapshot.txt) == 17:00 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Change the hours without touching the Deployment",
+      "line": 208,
+      "lang": "bash",
+      "sha256": "8aeeaf1b0cc7cbace490f2a0c895ee75f75d9178429cf10ade77089d5187a88c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "configmap/hours patched",
+        "18:00",
+        "DESK: west"
+      ],
+      "verify": [
+        "[[ $(kubectl get cm hours -o jsonpath='{.data.DESK}/{.data.CLOSE}') == west/18:00 ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Change the hours without touching the Deployment",
+      "line": 217,
+      "lang": "bash",
+      "sha256": "466ff4712600e2388c7ef5935d3cb63b3b94f572cf383e290f924e26d897b406",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "for attempt in {1..90}; do if [[ $(kubectl exec deploy/desk -- cat /www/close.txt) == 18:00 ]]; then exit 0; fi; sleep 2; done; exit 1"
+      ],
+      "expect_output": [
+        "18:00",
+        "17:00"
+      ],
+      "verify": [
+        "[[ $(kubectl exec deploy/desk -- cat /www/close.txt) == 18:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- wget -qO- http://127.0.0.1:8080/close.txt) == 18:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- printenv CLOSING_TIME) == 17:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- cat /snapshot.txt) == 17:00 ]]",
+        "[[ $(kubectl get pods -l app=desk -o jsonpath='{.items[*].status.containerStatuses[*].restartCount}') == 0 ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Change the hours without touching the Deployment",
+      "line": 249,
+      "lang": "bash",
+      "sha256": "e70bd310d02bd82cec5a11a48e85e5f9137ec55d008b337009faeceb267ca2f4",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "restarted",
+        "successfully rolled out"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Change the hours without touching the Deployment",
+      "line": 256,
+      "lang": "bash",
+      "sha256": "5d4e8220b2cbe42904467e96e49af177b6dfc5331ad4d7811d7bae1baae732a1",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "18:00"
+      ],
+      "verify": [
+        "[[ $(kubectl exec deploy/desk -- cat /www/close.txt) == 18:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- wget -qO- http://127.0.0.1:8080/close.txt) == 18:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- printenv CLOSING_TIME) == 18:00 ]]",
+        "[[ $(kubectl exec deploy/desk -- cat /snapshot.txt) == 18:00 ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Diagnose a label printer that will not start",
+      "line": 275,
+      "lang": "bash",
+      "sha256": "ce82cb51d16de919bb61e1a8b30f86bbccf7cb34db102e9a314f7094e95ae6bc",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/printer created"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Diagnose a label printer that will not start",
+      "line": 312,
+      "lang": "bash",
+      "sha256": "c8f6f396f4c87cd36423a55894553965ef1bf79374f7b5ce6782204f577f513b",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "kubectl wait pod/printer --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=CreateContainerConfigError --timeout=120s"
+      ],
+      "expect_output": [
+        "CreateContainerConfigError",
+        "couldn't find key LABEL_COLOUR in ConfigMap default/hours"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Diagnose a label printer that will not start",
+      "line": 325,
+      "lang": "bash",
+      "sha256": "ea12d5ee11adb36cbcbe61947452a88276d79bd31a10d2d615b8dcf63cda71f8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "configmap/hours patched"
+      ],
+      "verify": [
+        "[[ $(kubectl get cm hours -o jsonpath='{.data.LABEL_COLOUR}') == blue ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Diagnose a label printer that will not start",
+      "line": 333,
+      "lang": "bash",
+      "sha256": "6722c7880cf1528a2cf82ac4ca389e61869193a003fcf78164247bfb46f2a349",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "west 18:00 blue"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod printer -o jsonpath='{.status.phase}') == Succeeded ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Make a release you can roll back",
+      "line": 357,
+      "lang": "bash",
+      "sha256": "b6161adbd11f0502b530fa97583035428de2eb183719434beff31f724ebca88f",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "hours-v1 created",
+        "immutable: true",
+        "17:00"
+      ],
+      "verify": [
+        "[[ $(kubectl get cm hours-v1 -o jsonpath='{.data.DESK}/{.data.CLOSE}/{.immutable}') == west/17:00/true ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Make a release you can roll back",
+      "line": 377,
+      "lang": "bash",
+      "sha256": "c52dd26427184133927dc694b87d8695a68cc941c11e8a21a65c25719ff8d0e0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "configmap/hours-v2 created"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Make a release you can roll back",
+      "line": 394,
+      "lang": "bash",
+      "sha256": "d4de3219913af76a347b77bc2892282d363f760de158933c63c1247b16ae08b6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "hours-v1",
+        "hours-v2",
+        "17:00",
+        "19:00",
+        "true"
+      ],
+      "verify": [
+        "[[ $(kubectl get cm hours-v1 -o jsonpath='{.data.DESK}/{.data.CLOSE}/{.immutable}') == west/17:00/true ]]",
+        "[[ $(kubectl get cm hours-v2 -o jsonpath='{.data.DESK}/{.data.CLOSE}/{.immutable}') == west/19:00/true ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Clean up",
+      "line": 404,
+      "lang": "bash",
+      "sha256": "9bedf83df6b6b96b4d6cc09feffe25506a80d060c4e8ecbc7e6c030b6a6120a6",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ $cluster == \"ckad-hours-$$\" && $KUBECONFIG == \"$lab/config\" && $(kubectl config current-context) == \"kind-$cluster\" ]]",
+        "kind get clusters | grep -Fx -- \"$cluster\""
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Clean up",
+      "line": 412,
+      "lang": "bash",
+      "sha256": "8975b3d4eeaa355d4de0c5af4ed9ad2f61ec5556b9d96d35b2d5715e4ffec834",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "names=$(kind get clusters) && ! grep -Fxq -- \"$cluster\" <<<\"$names\""
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Clean up",
+      "line": 424,
+      "lang": "bash",
+      "sha256": "0be312851a0b580d868a360446b79d99bf7992d23e4112811309197f3d93e408",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ ! -e $lab && ! -e $KUBECONFIG ]]"
+      ]
+    }
+  ]
+}
