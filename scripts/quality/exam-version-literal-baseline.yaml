@@ -62,9 +62,6 @@ files:
   "src/content/docs/k8s/cka/part1-cluster-architecture/part1-cumulative-quiz.md":
     - {literal: "1.35", context: "Kubernetes Version: 1.35+", kind: claim}
 
-  "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.7-configmaps-secrets.md":
-    - {literal: "1.35", context: "lso have a running Kubernetes 1.35+ cluster, such as kind or min", kind: example}
-
   "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md":
     - {literal: "1.35", context: "Kubernetes 1.35 keeps the same core mental mo", kind: claim}
     - {literal: "1.35", context: "eason from current Kubernetes 1.35 behavior and treat older rele", kind: claim}
