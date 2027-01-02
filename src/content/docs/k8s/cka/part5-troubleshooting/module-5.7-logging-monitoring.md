@@ -46,7 +46,7 @@ Kubernetes splits observability across four layers because each component sees a
 
 ## Container Logs: Current, Previous, and Multi-Container Evidence
 
-Kubernetes expects containerized applications to write log messages to `stdout` and `stderr` rather than to private files inside the container filesystem ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/)). The container runtime handles and redirects both streams ([How nodes handle container logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#how-nodes-handle-container-logs)); by default, the **kubelet** directs the runtime to write log files under `/var/log/pods/` ([Log location](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)), creates legacy symlinks under `/var/log/containers/` for node log agents ([`kuberuntime_container.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L300-L307)), and serves those logs when you run `kubectl logs`. <!-- exam-version-literal: example 1.37 -->
+Kubernetes expects containerized applications to write log messages to `stdout` and `stderr` rather than to private files inside the container filesystem ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/)). The container runtime handles and redirects both streams ([How nodes handle container logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#how-nodes-handle-container-logs)); by default, the **kubelet** directs the runtime to write log files under `/var/log/pods/` (configurable via `podLogsDir`, [Log location](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)), creates legacy symlinks under `/var/log/containers/` for node log agents when the target log file exists ([`kuberuntime_container.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L300-L310)), and serves those logs when you run `kubectl logs`. If legacy symlinks are missing on a node, check the configured `podLogsDir` or inspect CRI logs directly with `crictl`. <!-- exam-version-literal: example 1.37 -->
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
@@ -144,7 +144,7 @@ The kubelet also rotates container log files on each node using `KubeletConfigur
 
 You can target a Deployment or select multiple Pods by label, but four `kubectl logs` defaults change what you see ([`logs.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/logs/logs.go#L162-L210), [lines 384–444](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/logs/logs.go#L384-L444)): <!-- exam-version-literal: example 1.37 -->
 
-- **Deployments default to one Pod:** `kubectl logs deployment/DEPLOY_NAME` streams logs from only one representative Pod; pass `--all-pods=true` to read every Pod in that Deployment (which also turns on `--prefix`).
+- **Deployments default to one Pod:** `kubectl logs deployment/DEPLOY_NAME` streams logs from one matching Pod; pass `--all-pods=true` to query every Pod matching the Deployment's label selector (which turns on `--prefix`, selects by label rather than owner references, and still reads only each Pod's default container unless you also pass `-c` or `--all-containers=true`—so verify Pod ownership or name Pods explicitly during rollout diagnosis, [`logsforobject.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/logsforobject.go#L64-L95)). <!-- exam-version-literal: example 1.37 -->
 - **Label selectors default to `--tail=10`:** Unlike single-Pod `kubectl logs` (which defaults to `--tail=-1`, all lines), `kubectl logs -l app=APP_LABEL` shows only the last 10 lines per container stream unless you pass `--tail=-1` or a larger number.
 - **Follow concurrency defaults to 5 streams:** With `-f` and more than one stream, `kubectl` fails before streaming if more than 5 streams match unless you raise `--max-log-requests`.
 - **Unstarted Pods stop non-following queries:** Without `--ignore-errors=true`, a non-following multi-Pod query stops at the first container that cannot return logs (for example, a `Pending` Pod) before printing logs from later running Pods.
@@ -169,10 +169,11 @@ Some legacy applications write only to a file such as `/var/log/app.log` instead
 
 When you cannot reconfigure the application to write to `/dev/stdout`, add a **streaming sidecar container** that shares an `emptyDir` volume (a temporary directory shared by containers in the same Pod for the Pod's lifetime) and streams the log file to its own `stdout` ([Streaming sidecar container](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#streaming-sidecar-container)).
 
-On Kubernetes {{exam-version cka}}, prefer a **native sidecar container**—an entry under `spec.initContainers` with `restartPolicy: Always`, which has been Stable since Kubernetes 1.33 ([Sidecar Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/#sidecar-containers-and-pod-lifecycle)). A native sidecar starts before main containers begin and stays running until main containers terminate, so startup and shutdown log lines are not lost, and it works cleanly in batch Jobs without blocking Job completion. <!-- exam-version-literal: historical 1.33 -->
+On Kubernetes {{exam-version cka}}, prefer a **native sidecar container**—an entry under `spec.initContainers` with `restartPolicy: Always`, which has been Stable since Kubernetes 1.33 ([Sidecar Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/#sidecar-containers-and-pod-lifecycle)). A native sidecar starts before main containers begin and terminates after main containers stop, which improves capture of startup and shutdown logs (though lifecycle ordering alone does not guarantee `tail` has started reading or drained every late write before termination grace expires), and it works cleanly in batch Jobs without blocking Job completion. <!-- exam-version-literal: historical 1.33 -->
 
 ```yaml
-# Preview manifest — replace APP_IMAGE before applying
+# Preview manifest — replace LEGACY_APP (valid DNS subdomain), NAMESPACE (existing), and APP_IMAGE before applying.
+# The sidecar shell command runs only inside the container's shared emptyDir volume, not on your host.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -183,22 +184,22 @@ spec:
   - name: log-tailer
     image: busybox:1.36
     restartPolicy: Always
-    command: ["/bin/sh", "-c", "touch /var/log/app.log && exec tail -n+1 -F /var/log/app.log"]
+    command: ["/bin/sh", "-c", "touch /var/log/app/app.log && exec tail -n+1 -F /var/log/app/app.log"]
     volumeMounts:
     - name: shared-logs
-      mountPath: /var/log
+      mountPath: /var/log/app
   containers:
   - name: main-app
     image: APP_IMAGE
     volumeMounts:
     - name: shared-logs
-      mountPath: /var/log
+      mountPath: /var/log/app
   volumes:
   - name: shared-logs
     emptyDir: {}
 ```
 
-You then read the bridged stream with `kubectl logs -n NAMESPACE LEGACY_APP -c log-tailer`. Note two tradeoffs documented in Kubernetes Logging Architecture: writing to a file and streaming it to `stdout` roughly doubles node disk usage for those logs, and if the application can write directly to `/dev/stdout` (or a structured logger), that avoids the extra storage and sidecar resource overhead ([Streaming sidecar container](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#streaming-sidecar-container)).
+You then read the bridged stream with `kubectl logs -n NAMESPACE LEGACY_APP -c log-tailer`. In production, mount a dedicated app log subdirectory (such as `/var/log/app`, never overlaying the image's entire `/var/log`), align permissions with the application container's UID/group so a root sidecar does not create an unwritable file for a non-root app, and rotate or cap the file inside `emptyDir` because kubelet rotates only the sidecar's captured `stdout` stream—not the original file. Writing to a file and streaming it to `stdout` also roughly doubles node disk usage for those logs, so prefer direct `/dev/stdout` when you can reconfigure the app ([Streaming sidecar container](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#streaming-sidecar-container)).
 
 ## Kubernetes Events, Pod Phases, and Sandbox Conditions
 
@@ -253,7 +254,7 @@ Not every failure produces a Pod Event. In particular, an ordinary container mem
 | Signal | Where You See It | Type / Field | What It Means |
 |--------|------------------|--------------|---------------|
 | `Scheduled` | Pod Events | Normal | Scheduler assigned the Pod to a node |
-| `Pulled` / `Created` / `Started` | Pod Events | Normal | Kubelet pulled image, created, and started a container |
+| `Pulled` / `Created` / `Started` | Pod Events | Normal | Kubelet ensured the image is available (`Pulled` is emitted both for downloads and local cache hits—read the Event message to tell them apart), created, and started a container |
 | `Killing` | Pod Events | Normal | Kubelet actively stopped a container (termination or liveness failure) |
 | `FailedScheduling` | Pod Events | Warning | No node satisfied CPU/memory requests, taints, affinity, or topology rules |
 | `FailedMount` | Pod Events | Warning | Kubelet could not attach or mount a volume |
@@ -262,7 +263,7 @@ Not every failure produces a Pod Event. In particular, an ordinary container mem
 | `FailedCreate` | Controller Events | Warning | ReplicaSet or Job controller could not create a Pod (for example, ResourceQuota) |
 | `Evicted` | Pod Events / Status | Warning | Kubelet evicted the Pod under node resource pressure |
 | `SystemOOM` | Node Events | Warning | Linux OOM killer triggered a system-level OOM on the node |
-| `OOMKilled` | `describe pod` (`State` / `Last State`) | Terminated reason (`Exit Code: 137`) | Kernel OOM killer terminated the container for exceeding its memory limit |
+| `OOMKilled` | `describe pod` (`State` / `Last State`) | Terminated reason (`Exit Code: 137`) | Kernel OOM killer terminated the container (container limit, Pod-level limit, or node-wide OOM; corroborate with Pod/node limits and events) |
 
 ### Pod Phase vs. Table `STATUS` vs. `PodReadyToStartContainers`
 
@@ -271,7 +272,7 @@ Do not confuse a Pod's **phase** (`.status.phase`) with the `STATUS` column prin
 - `.status.phase` has only five values: `Pending`, `Running`, `Succeeded`, `Failed`, or `Unknown`.
 - The `STATUS` column in `kubectl get pods` is a display summary that surfaces container waiting or termination reasons such as `CrashLoopBackOff`, `ImagePullBackOff`, or `CreateContainerConfigError`. A crashing Pod can show `STATUS: CrashLoopBackOff` while `.status.phase` is still `Running`, so `kubectl get pods --field-selector status.phase=CrashLoopBackOff` returns no matches ([`printers.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L967-L1108)). <!-- exam-version-literal: example 1.37 -->
 
-When a Pod is stuck in `ContainerCreating`, check the **`PodReadyToStartContainers`** condition, which graduated to **Stable (GA)** in Kubernetes 1.37 ([PodReadyToStartContainers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-ready-to-start-containers), [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)). When `PodReadyToStartContainers` is `False`, kubelet sets `Reason: PodSandboxNotReady` and writes a diagnostic message (for example, why sandbox creation or networking failed) into `.status.conditions[].message` ([`status/generate.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/status/generate.go#L271-L291)). <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
+When a Pod is stuck in `ContainerCreating`, check the **`PodReadyToStartContainers`** condition, which graduated to **Stable (GA)** in Kubernetes 1.37 ([PodReadyToStartContainers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-ready-to-start-containers), [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)). When `PodReadyToStartContainers` is `False`, kubelet sets `Reason: PodSandboxNotReady` and writes a sandbox state clue (such as no ready sandbox or missing sandbox IP) into `.status.conditions[].message` ([`status/generate.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/status/generate.go#L271-L291), [`kuberuntime/util/util.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/util/util.go#L31-L55)); check `FailedCreatePodSandBox` Events and kubelet/runtime logs for the underlying CRI or CNI error. <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
 
 **Important `kubectl describe pod` limitation:** `kubectl describe pod` prints only `Type` and `Status` in its `Conditions:` table and omits each condition's `Reason` and `Message` ([`describe.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go#L859-L866)). To read the sandbox diagnostic message, query `.status.conditions` with JSONPath or `-o yaml`: <!-- exam-version-literal: example 1.37 -->
 
@@ -348,7 +349,7 @@ kubectl top pods -A --field-selector "spec.nodeName=NODE_NAME" --sort-by=memory
 `kubectl top` reports two specific quantities ([Measuring resource usage](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#measuring-resource-usage)):
 
 - **CPU (`m`, millicores):** average CPU usage over a recent measurement window (`100m` = 0.1 core, `1000m` = 1 core).
-- **Memory (`Mi`, mebibytes; `Gi`, gibibytes):** the container's **working set** (active memory that cannot be easily reclaimed, which is what the kernel OOM killer evaluates against memory limits).
+- **Memory (`Mi`, mebibytes; `Gi`, gibibytes):** cAdvisor's sampled **working set** estimate (active memory not easily reclaimed; it is an estimate rather than the Linux cgroup v2 memory controller's live `memory.current` / `memory.max` enforcement accounting, so corroborate memory enforcement with cgroup stats and OOM termination status).
 
 Do **not** treat a single `kubectl top` sample as proof of enforcement ([Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits)):
 
@@ -361,8 +362,8 @@ Do **not** treat a single `kubectl top` sample as proof of enforcement ([Resourc
 `kubectl top pod POD_NAME` sums CPU and memory across every container reported in the Pod's `PodMetrics` ([`metrics_printer.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/metricsutil/metrics_printer.go#L188-L202)). Never compare that summed Pod total against only `.spec.containers[0].resources.requests`—in a two-container Pod where each container requests `100m` and uses `80m`, comparing `160m` against `100m` falsely makes the Pod look under-requested! Compare per-container usage with `--containers` against every container's declared requests and limits, or compare the Pod total against the effective Pod request (including Pod-level `spec.resources` when configured, [Pod-level resource specification](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification)): <!-- exam-version-literal: example 1.37 -->
 
 ```bash
-# Compare each container's declared requests/limits...
-kubectl get pod -n NAMESPACE POD_NAME -o jsonpath='{range .spec.containers[*]}{.name}{"\treq="}{.resources.requests}{"\tlim="}{.resources.limits}{"\n"}{end}'
+# Syntax examples — compare each regular and init/sidecar container's declared requests/limits...
+kubectl get pod -n NAMESPACE POD_NAME -o jsonpath='{range .spec.containers[*]}{.name}{"\treq="}{.resources.requests}{"\tlim="}{.resources.limits}{"\n"}{end}{range .spec.initContainers[*]}{.name}{" (init)\treq="}{.resources.requests}{"\tlim="}{.resources.limits}{"\n"}{end}'
 
 # ...against each container's live usage
 kubectl top pod -n NAMESPACE POD_NAME --containers
@@ -401,17 +402,17 @@ kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=kubelet&pattern=err
 # RFC3339 time window (Linux kubelet strips the offset before passing --since/--until to journalctl)
 kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=kubelet&sinceTime=2026-08-30T10:00:00Z&untilTime=2026-08-30T10:30:00Z"
 
-# Read an explicit file under /var/log/ (unfiltered only; adding filter options returns HTTP 406)
-kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=/LOG_FILE"
+# Read an explicit relative file under /var/log/ (must contain "/" without a leading "/"; adding filter options returns HTTP 406)
+kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=./LOG_FILE"
 ```
 
 | Parameter | Purpose and Limits (`v1.37.0`) |
 |-----------|--------------------------------|
-| `query` | Service name (up to 4 services) or file path under `/var/log/` (required; cannot combine files with services or filter options) |
+| `query` | Service name (up to 4 services) or relative file path under `/var/log/` containing a slash such as `./LOG_FILE` or `containers/FILE.log` (`v1.37.0` validates files with Go `os.Root.Stat`, which rejects a leading `/`; cannot combine files with services or filter options) |
 | `pattern` | Regex filter on native service-logger output (validated with Go `regexp/syntax` Perl before passing `--grep=` to `journalctl`) |
 | `sinceTime` | Inclusive RFC3339 start time (native service logger only; on Linux, kubelet strips the timezone offset when formatting for `journalctl --since=`, so `journalctl` reads wall-clock time in the node's local timezone) |
 | `untilTime` | Inclusive RFC3339 end time (native service logger only; same Linux offset-stripping behavior as `sinceTime`) |
-| `tailLines` | Last N lines from a native service log (maximum `100000`; omit to fetch the full log) |
+| `tailLines` | Last N lines from a native service log (maximum `100000`; omit to fetch the full log; on Linux, kubelet passes `journalctl --pager-end`, which selects the current boot when `boot` is omitted—pass `boot=-1` for the previous boot) |
 | `boot` | Messages from a specific Linux boot offset (`<= 0`, where `0` is the current boot and `-1` is the previous boot) |
 
 ### Direct Node Access and Control-Plane Logs
@@ -424,8 +425,8 @@ When `enableSystemLogQuery` is disabled, `nodes/proxy` is not granted, or the AP
 │                                                                    │
 │   Container logs (actual):   /var/log/pods/<ns>_<pod>_<uid>/       │
 │   Container logs (symlinks): /var/log/containers/<pod>_...log      │
-│   kubelet / runtime journal: journalctl -u kubelet | containerd |  │
-│                              crio                                  │
+│   kubelet / runtime journal: journalctl -u kubelet                 │
+│                              (or -u containerd / -u crio)          │
 │   CRI runtime CLI:           crictl ps -a ; crictl logs ID         │
 └────────────────────────────────────────────────────────────────────┘
 ```
@@ -433,13 +434,13 @@ When `enableSystemLogQuery` is disabled, `nodes/proxy` is not granted, or the AP
 These read-only syntax commands run on the node itself after SSH (do not edit or delete files in `/var/log/` during diagnosis):
 
 ```bash
-# Syntax examples on a Linux node — replace NODE_NAME, POD_NAME, CONTAINER_ID
+# Syntax examples on a Linux node — replace placeholders with exact verified names/IDs
 # Connect to the affected node
 ssh NODE_NAME
 
-# Inspect container log files directly on the node
+# List /var/log/containers/ to identify the exact Pod, namespace, container, and container ID, then tail that one symlink
 ls /var/log/containers/
-tail -n 50 /var/log/containers/POD_NAME*.log
+tail -n 50 /var/log/containers/POD_NAME_NAMESPACE_CONTAINER_NAME-CONTAINER_ID.log
 
 # Inspect containers through CRI when the API server is down
 crictl ps -a
@@ -451,7 +452,7 @@ journalctl -u containerd --since "10 minutes ago" --no-pager
 journalctl -u crio --since "10 minutes ago" --no-pager
 ```
 
-Control-plane logs depend on how the cluster was installed. In kubeadm clusters, `kube-apiserver`, `kube-scheduler`, `kube-controller-manager`, and `etcd` run as **static pods** (Pods managed directly by the kubelet from `/etc/kubernetes/manifests/`) in `kube-system`. When the API server is healthy you can read them via `kubectl logs`; when it is down, SSH to the control-plane node and use `/var/log/containers/` or `crictl logs`. On clusters that run control-plane components as systemd services, use `journalctl -u SERVICE_NAME`.
+Control-plane logs depend on how the cluster was installed. In kubeadm clusters, `kube-apiserver`, `kube-scheduler`, and `kube-controller-manager` run as **static pods** (Pods managed directly by the kubelet from `/etc/kubernetes/manifests/`) in `kube-system`—and `etcd` runs there too in stacked-etcd topologies (in external-etcd topologies, inspect `etcd` logs on the external etcd hosts, [High Availability Topologies](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/)). When the API server is healthy you can read static-pod logs via `kubectl logs`; when it is down, SSH to the control-plane node and use `/var/log/containers/` or `crictl logs`. On clusters that run control-plane components as systemd services, use `journalctl -u SERVICE_NAME`.
 
 ```bash
 # Static-pod control plane (kubeadm, while API server is reachable)
@@ -509,7 +510,7 @@ Suppose a Deployment rollout stalls. `kubectl get pods -n NAMESPACE -o wide` sho
 2. **State before logs:** `kubectl describe pod -n NAMESPACE POD_NAME` shows `.status.phase` is `Running`, while the container's `State` is `Waiting (CrashLoopBackOff)` and `Last State` is `Terminated` (`Reason: Error` or `Reason: OOMKilled`). Events show `BackOff` (and `Unhealthy` if a liveness probe caused kubelet to emit `Killing`).
 3. **Compare matching instances:** Run `kubectl logs -n NAMESPACE POD_NAME --previous` on each failing Pod of the new ReplicaSet—do not switch from `--previous` on one Pod to a plain `kubectl logs deployment/DEPLOY_NAME --tail=10` query, because a replica that just restarted may show only its startup banner while another shows the crash!
 
-When the previous logs point to a missing or wrong ConfigMap or Secret key referenced as an environment variable, remember a critical Kubernetes rule: **updating a ConfigMap or Secret does not trigger a Deployment rollout** ([Updating a Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment), [Update environment variables via a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tutorials/configuration/updating-configuration-via-a-configmap/#rollout-configmap-env)). Existing Pods keep their old environment variables until you change `.spec.template` or trigger a rollout (syntax: `kubectl --context CONTEXT rollout restart deployment/DEPLOY_NAME -n NAMESPACE`). Afterwards, verify the fix by checking fresh Events, startup logs from the replacement Pods, and `Ready` status.
+When previous logs point to an invalid ConfigMap or Secret value referenced as an environment variable (note: a *missing required* `valueFrom` key fails earlier with `CreateContainerConfigError` in Events and `describe pod` before application code starts, [ConfigMap restrictions](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/#restrictions)), remember a critical Kubernetes rule: **updating a ConfigMap or Secret does not trigger a Deployment rollout** ([Updating a Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment), [Update environment variables via a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tutorials/configuration/updating-configuration-via-a-configmap/#rollout-configmap-env)). Existing Pods keep their old environment variables until you change `.spec.template` or—after verifying the target context, namespace, and Deployment—trigger a rollout (syntax: `kubectl --context CONTEXT rollout restart deployment/DEPLOY_NAME -n NAMESPACE`). That state-changing step replaces Pods according to the Deployment's rollout strategy ([Deployment strategy](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#strategy)), discarding Pod `emptyDir` data and taking Pods down together under `Recreate`. Afterwards, verify the fix by checking fresh Events, startup logs from the replacement Pods, and `Ready` status.
 
 ### Filtering and Time-Window Correlation
 
@@ -540,7 +541,7 @@ kubectl logs -n NAMESPACE POD_NAME --since-time="2026-08-30T10:30:00Z" --timesta
 | Events-first triage (`kubectl events`) | Pods are `Pending`, `ContainerCreating`, failing probes, or restarting | Control-plane and kubelet clues appear before application code runs, sorted reliably across `eventTime` and `lastTimestamp` | Default `--event-ttl` is `1h0m0s`; export Events centrally for long retention |
 | Previous-log crash analysis (`--previous`) | Containers restart quickly or enter `CrashLoopBackOff` | Explicitly targets the last terminated container instance even right after a restart | Returns only that instance's latest log file (not earlier rotated files); pair with `-c` |
 | Per-container metric comparison (`--containers`) | Checking whether a multi-container Pod is over- or under-requested | Compares each container's usage with its own requests and limits | `kubectl top` is a sampled snapshot, not proof of `OOMKilled` or CFS throttling |
-| Native sidecar streaming (`initContainers` + `restartPolicy: Always`) | Legacy app writes to a log file and cannot be changed immediately | Starts before the app, outlives app shutdown, and converts file writes to kubelet-captured `stdout` | Doubles node disk usage for those logs; prefer direct `/dev/stdout` when possible |
+| Native sidecar streaming (`initContainers` + `restartPolicy: Always`) | Legacy app writes to a log file and cannot be changed immediately | Starts before the app and terminates after app shutdown, improving log capture and bridging file writes to `stdout` | Doubles node disk usage, does not guarantee draining every late write, and requires rotating the original file; prefer direct `/dev/stdout` when possible |
 | `NodeLogQuery` via API proxy | Node service logs (`kubelet`, `containerd`) are needed while the API server is healthy and `enableSystemLogQuery: true` | Avoids SSH while keeping access auditable through the API server | Opt-in per node (`enableSystemLogQuery: false` by default); requires tightly restricted `nodes/proxy` and `nodes/log` RBAC |
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
@@ -549,7 +550,7 @@ kubectl logs -n NAMESPACE POD_NAME --since-time="2026-08-30T10:30:00Z" --timesta
 | Sorting Events with `--sort-by='.lastTimestamp'` and `tail` | `events.k8s.io/v1` Events (like `FailedScheduling`) have empty `lastTimestamp` and sort first | Use `kubectl events` (sorts across `eventTime`, `series.lastObservedTime`, and `lastTimestamp`) |
 | Treating `kubectl top` near a limit as proof of `OOMKilled` or throttling | Misdiagnoses healthy high-utilization containers or misses real crashes | Check `Last State` (`Reason: OOMKilled`, `Exit Code: 137`) and cgroup throttling metrics |
 | Comparing `kubectl top pod` total with `containers[0]` requests | Overstates usage relative to requests on multi-container Pods | Use `kubectl top pod ... --containers` and list every container's requests |
-| Expecting a ConfigMap edit to restart Deployment Pods | Existing Pods keep stale environment variables indefinitely | Trigger a rollout (syntax: `kubectl --context CONTEXT rollout restart deployment/DEPLOY_NAME -n NAMESPACE`) or update `.spec.template` |
+| Expecting a ConfigMap edit to restart Deployment Pods | Existing Pods keep stale environment variables indefinitely | After verifying context, namespace, and Deployment, trigger a rollout (syntax: `kubectl --context CONTEXT rollout restart deployment/DEPLOY_NAME -n NAMESPACE`, which replaces Pods per the rollout strategy) or update `.spec.template` |
 
 ## Decision Framework
 
@@ -568,7 +569,7 @@ kubectl logs -n NAMESPACE POD_NAME --since-time="2026-08-30T10:30:00Z" --timesta
 - **Events expire after one hour by default:** `kube-apiserver` defaults to `--event-ttl=1h0m0s`, so delayed post-incident forensics require exporting Events to external storage ([kube-apiserver](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/#options)).
 - **`metrics.k8s.io` graduated to Stable `v1` in Kubernetes 1.37:** A v1.37 `kubectl top` client supports both `v1` and `v1beta1`, while the installed metrics provider chooses which version it registers ([Kubernetes v1.37 release blog](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/#the-metrics-k8s-io-api)). <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
 - **`NodeLogQuery` is GA since Kubernetes 1.36, yet opt-in per node:** `enableSystemLogHandler` defaults to `true`, while `enableSystemLogQuery` defaults to `false`, so default nodes ignore `?query=` and serve a `/var/log/` file listing until an administrator opts in ([Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), [Kubelet Configuration (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/#kubelet-config-k8s-io-v1beta1-KubeletConfiguration), [`defaults.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go#L279-L280), [`kubelet.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go#L1885-L1918)). <!-- exam-version-literal: historical 1.36 --> <!-- exam-version-literal: example 1.37 -->
-- **`PodReadyToStartContainers` graduated to Stable in Kubernetes 1.37:** Its `.status.conditions[].message` explains sandbox failures directly in the API, but `kubectl describe pod` omits condition messages—read them with JSONPath or `-o yaml` ([Pod conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-ready-to-start-containers)). <!-- exam-version-literal: historical 1.37 -->
+- **`PodReadyToStartContainers` graduated to Stable in Kubernetes 1.37:** Its `.status.conditions[].message` records kubelet's sandbox readiness clue directly in the API (pair with `FailedCreatePodSandBox` Events and kubelet/runtime logs for underlying CRI/CNI errors), but `kubectl describe pod` omits condition messages—read them with JSONPath or `-o yaml` ([Pod conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-ready-to-start-containers)). <!-- exam-version-literal: historical 1.37 -->
 
 ## Common Mistakes
 
@@ -595,7 +596,7 @@ Run `kubectl logs -n NAMESPACE POD_NAME --previous` (adding `-c CONTAINER_NAME` 
 <details>
 <summary>Question 2: A Pod stays in <code>Pending</code>, and a teammate runs <code>kubectl logs</code> to see why the app failed. What should you do instead?</summary>
 
-Run `kubectl events -n NAMESPACE --for pod/POD_NAME` and `kubectl describe pod -n NAMESPACE POD_NAME`. A `Pending` Pod has not started a container, so there are no container logs to read. Control-plane Events reveal `FailedScheduling` reasons such as insufficient CPU or memory, taints, node affinity mismatches, or unbound PVCs.
+Run `kubectl events -n NAMESPACE --for pod/POD_NAME` and `kubectl describe pod -n NAMESPACE POD_NAME`. An **unscheduled** `Pending` Pod has not started any container, so there are no container logs to read and control-plane Events reveal `FailedScheduling` reasons such as insufficient CPU or memory, taints, node affinity mismatches, or unbound PVCs. If the Pod **is** already scheduled while still `Pending`, an init container (or an already-started container) may be running or failing—check `kubectl logs -n NAMESPACE POD_NAME -c INIT_CONTAINER` as well ([Init Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/#detailed-behavior)).
 
 </details>
 
@@ -623,7 +624,7 @@ No. The API server defaults to `--event-ttl=1h0m0s`, so Events older than one ho
 <details>
 <summary>Question 6: A Pod has two containers requesting <code>100m</code> CPU each. <code>kubectl top pod -n NAMESPACE POD_NAME</code> reports <code>160m</code> CPU and memory near one container's limit, with <code>0</code> restarts. Can you conclude the Pod is under-requested and was <code>OOMKilled</code>?</summary>
 
-No on both counts. First, `kubectl top pod` sums every container in the Pod, so `160m` is below the Pod's combined `200m` CPU request; use `kubectl top pod -n NAMESPACE POD_NAME --containers` to compare each container against its own requests and limits. Second, a `kubectl top` working-set sample near a limit does not prove an OOM kill—with `0` restarts, no container has been killed; confirm OOM kills from `Last State` (`Reason: OOMKilled`, `Exit Code: 137`) in `kubectl describe pod`.
+No on both counts. First, `kubectl top pod` sums every container reported in `PodMetrics`, so `160m` is below the Pod's combined `200m` CPU request; use `kubectl top pod -n NAMESPACE POD_NAME --containers` to compare each container against its own requests and limits. Second, a `kubectl top` working-set sample near a limit does not prove an OOM kill, and `0` restarts proves neither the absence nor the presence of one (a container can be OOM-killed on its first run before any restart or under `restartPolicy: Never` while another container stays running); inspect both current `State: Terminated` and `Last State: Terminated` for `Reason: OOMKilled` and `Exit Code: 137` in `kubectl describe pod` ([Restart policy](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy)).
 
 </details>
 
@@ -647,7 +648,7 @@ This exercise runs every workflow in a private, disposable single-node [kind](ht
 
 ### Setup
 
-You need Docker with a running daemon, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), a `kubectl` client version `1.37` to `1.38` (within the [Version Skew Policy](https://kubernetes.io/releases/version-skew-policy/#kubectl) and supporting Kubernetes 1.37 `kubectl top pod --field-selector` in Task 5 and Drill 9), GNU `timeout`, `curl`, `sha256sum`, and internet access to pull the kind/busybox images and download Metrics Server `v0.9.2`. <!-- exam-version-literal: example 1.37 --> Open one fresh Bash shell and keep it open until Cleanup finishes.
+You need Docker with a running daemon on **cgroup v2** ([Cgroups v1 deprecation](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1)), [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), a `kubectl` client version `1.37` to `1.38` (within the [Version Skew Policy](https://kubernetes.io/releases/version-skew-policy/#kubectl) and supporting Kubernetes 1.37 `kubectl top pod --field-selector` in Task 5 and Drill 9), GNU `timeout`, `curl`, `sha256sum`, and internet access to pull the kind/busybox images and download Metrics Server `v0.9.2`. <!-- exam-version-literal: example 1.37 --> Open one fresh Bash shell and keep it open until Cleanup finishes.
 
 Setup verifies every required tool before creating any directory or setting cluster variables. It creates a private directory under `/tmp` with `mktemp -d`, verifies the random cluster name does not collide with an existing kind cluster, records the Docker daemon ID in `docker-id`, writes a kind config enabling `enableSystemLogHandler: true` and `enableSystemLogQuery: true` on this disposable practice node only, creates the cluster with `--kubeconfig` inside the private directory, and **only after `kind create cluster` succeeds** records the node container ID in `cluster-node-id` and sets `LOGLAB_CREATED=$LOGLAB_CLUSTER`. Setup then creates namespace `logging-lab`, waits for its `default` ServiceAccount ([ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller)), downloads [Metrics Server v0.9.2](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.9.2) `components.yaml` and verifies its SHA-256 checksum, applies it with `--kubelet-insecure-tls` (strictly for this disposable test cluster), and sets `LOGLAB_READY=true` only after both `top nodes` and `top pods -n kube-system` return real metrics.
 
@@ -697,7 +698,7 @@ loglab_drop_incomplete() {
   fi
   rm -f -- "${LOGLAB_DIR:?run Setup first}/docker-id" &&
     rmdir -- "${LOGLAB_DIR:?run Setup first}" || {
-      printf '%s\n' "$kept_id" > "${LOGLAB_DIR:?run Setup first}/docker-id"; return 1
+      printf '%s\n' "${kept_id:?run Setup first}" > "${LOGLAB_DIR:?run Setup first}/docker-id"; return 1
     }
   unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE LOGLAB_NODE_ID loglab_minor loglab_kind_ver
   echo "Removed incomplete Setup directory; you can run Setup again." >&2
@@ -721,6 +722,9 @@ elif [[ -z $loglab_minor || $loglab_minor -lt 37 || $loglab_minor -gt 38 ]]; the
   false
 elif ! timeout --verbose 1 true >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1 || ! command -v sha256sum >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
   echo "This lab needs a running Docker daemon, GNU timeout, curl, and sha256sum." >&2
+  false
+elif [[ $(docker info --format '{{.CgroupVersion}}' 2>/dev/null) != 2 ]]; then
+  echo "This lab needs Docker on cgroup v2 (Kubernetes 1.37 kubelet refuses cgroup v1 by default)." >&2
   false
 elif ! LOGLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LOGLAB_DOCKER_ID ]]; then
   echo "Docker reported no daemon ID; Setup needs it so Cleanup refuses another daemon." >&2
@@ -874,7 +878,7 @@ loglab_watch 5s -n logging-lab logs log-generator -f
 
 </details>
 
-**Check:** Inspect `log-generator`'s readiness, label, container name, recent `INFO`/`ERROR` lines, and RFC3339 timestamp prefix:
+**Check:** Inspect `log-generator`'s readiness, label, container name, recent `INFO`/`ERROR` lines, and RFC3339 timestamp prefix (note that `kubectl logs` merges `stdout` and `stderr`; the node's CRI log file tags each line `stdout` vs. `stderr`):
 
 ```bash
 loglab -n logging-lab get pod log-generator -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,APP:.metadata.labels.app,CONTAINER:.spec.containers[*].name' &&
@@ -918,12 +922,14 @@ loglab -n logging-lab logs log-generator | grep ERROR &&
 
 </details>
 
-**Check:** Show the `ERROR` count, non-`INFO` lines, and timestamped lines from the last 30 seconds:
+**Check:** Capture complete log output first so a failed `loglab` call cannot be masked by `grep` or `tail`, then show the `ERROR` count, non-`INFO` lines, and timestamped lines from the last 30 seconds:
 
 ```bash
-loglab -n logging-lab logs log-generator | grep -c ERROR &&
-  loglab -n logging-lab logs log-generator | grep -v INFO | tail -n 2 &&
-  loglab -n logging-lab logs log-generator --since=30s --timestamps | tail -n 2
+task2_logs=$(loglab -n logging-lab logs log-generator) &&
+  task2_recent=$(loglab -n logging-lab logs log-generator --since=30s --timestamps) &&
+  printf '%s\n' "$task2_logs" | grep -c ERROR &&
+  printf '%s\n' "$task2_logs" | grep -v INFO | tail -n 2 &&
+  printf '%s\n' "$task2_recent" | tail -n 2
 ```
 
 Expected output (counts and timestamps will differ):
@@ -936,7 +942,7 @@ Expected output (counts and timestamps will differ):
 2027-01-02T04:40:10.000000000Z 2027-01-02 04:40:10 ERROR: Something went wrong at iteration 5
 ```
 
-A wrong answer exits non-zero with count `0`, includes `INFO:` in the second block, or returns empty output from `--since=30s`.
+A wrong answer exits non-zero (count `0` or failed `loglab` call), includes `INFO:` or non-`ERROR:` lines in the second block, or returns empty output from `--since=30s`.
 
 ### Task 3: Diagnose a Crashing Container with `--previous` and `Last State`
 
@@ -945,7 +951,7 @@ A wrong answer exits non-zero with count `0`, includes `INFO:` in the second blo
 <details>
 <summary>Hint</summary>
 
-Attempt 2 restarts immediately with zero backoff after attempt 1 exits, so waiting only for `restartCount >= 1` still sees `STATUS: Running`. Wait until `.status.containerStatuses[0].state.waiting.reason` reaches `CrashLoopBackOff` (after attempt 2 exits) to observe `STATUS: CrashLoopBackOff` alongside `.status.phase: Running`, then read `--previous` (`attempt 2`). Attempt 3 recovers after the 10-second backoff so Drill 3 can compare live vs. `--previous` streams.
+Attempt 2 restarts immediately with zero backoff after attempt 1 exits, so waiting only for `restartCount >= 1` still sees `STATUS: Running`. Wait until `.status.containerStatuses[0].state.waiting.reason` reaches `CrashLoopBackOff` (after attempt 2 exits) to observe `STATUS: CrashLoopBackOff` alongside `.status.phase: Running`, then read `--previous` (`attempt 2`). The `/state/count` script in the manifest runs strictly inside the container's `emptyDir` volume (never run that fragment on your host). Attempt 3 recovers after the 10-second backoff so Drill 3 can compare live vs. `--previous` streams; if `crashy-pod` already recovered and you want to replay the backoff window, delete and recreate `crashy-pod` to reset its `emptyDir` counter.
 
 </details>
 
@@ -1036,7 +1042,8 @@ Use `loglab events -n logging-lab`, `loglab events -n logging-lab --for pod/cras
 <summary>Reference commands</summary>
 
 ```bash
-loglab_wait_match 90 "BackOff" events -n logging-lab --for pod/crashy-pod --types=Warning &&
+crashy_uid=$(loglab -n logging-lab get pod crashy-pod -o jsonpath='{.metadata.uid}') &&
+  loglab_wait_match 90 "BackOff" -n logging-lab get events --field-selector "involvedObject.uid=${crashy_uid:?missing crashy-pod UID},type=Warning,reason=BackOff" &&
   loglab events -n logging-lab &&
   loglab events -n logging-lab --for pod/crashy-pod &&
   loglab events -n logging-lab --types=Warning &&
@@ -1045,22 +1052,23 @@ loglab_wait_match 90 "BackOff" events -n logging-lab --for pod/crashy-pod --type
 
 </details>
 
-**Check:** Show Warning Events for `crashy-pod` and its full `PodReadyToStartContainers` condition:
+**Check:** Show Warning `BackOff` Events scoped to the current `crashy-pod` UID (preventing matches from `ImagePullBackOff` or an earlier deleted Pod) and its full `PodReadyToStartContainers` condition:
 
 ```bash
-loglab events -n logging-lab --for pod/crashy-pod --types=Warning &&
+crashy_uid=$(loglab -n logging-lab get pod crashy-pod -o jsonpath='{.metadata.uid}') &&
+  loglab -n logging-lab get events --field-selector "involvedObject.uid=${crashy_uid:?missing crashy-pod UID},type=Warning,reason=BackOff" -o custom-columns='TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message' &&
   loglab -n logging-lab get pod crashy-pod -o jsonpath='{.status.conditions[?(@.type=="PodReadyToStartContainers")]}{"\n"}'
 ```
 
-Expected output (ages and timestamps will differ):
+Expected output (timestamps and UID will differ):
 
 ```text
-LAST SEEN   TYPE      REASON    OBJECT           MESSAGE
-2s          Warning   BackOff   Pod/crashy-pod   Back-off restarting failed container crasher in pod crashy-pod_logging-lab(...)
+TYPE      REASON    OBJECT       MESSAGE
+Warning   BackOff   crashy-pod   Back-off restarting failed container crasher in pod crashy-pod_logging-lab(...)
 {"lastProbeTime":null,"lastTransitionTime":"2027-01-02T04:40:15Z","observedGeneration":1,"status":"True","type":"PodReadyToStartContainers"}
 ```
 
-A wrong answer prints `No events found` (no `BackOff` Warning row) or shows `PodReadyToStartContainers` with `"status":"False"` or missing.
+A wrong answer prints `No resources found in logging-lab namespace.` (no UID-matched `Warning` `BackOff` Event for container `crasher`) or shows `PodReadyToStartContainers` with `"status":"False"` or missing.
 
 ### Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests
 
@@ -1116,7 +1124,7 @@ A wrong answer shows `AVAILABLE` other than `True`, omits container `logger`, fa
 <details>
 <summary>Hint</summary>
 
-Put `log-tailer` under `spec.initContainers` with `restartPolicy: Always` and `command: ["sh", "-c", "touch /var/log/app.log && exec tail -n+1 -F /var/log/app.log"]`. Because `log-tailer` is an init container, plain `loglab -n logging-lab logs file-logger` defaults to `main-app` (the first regular container), which prints nothing!
+Put `log-tailer` under `spec.initContainers` with `restartPolicy: Always` and a container-only `command` that touches and tails `/var/log/app.log` inside the Pod's shared `emptyDir` volume (do not paste the container's `touch`/`tail` or `>> /var/log/app.log` fragments into your host shell). Because `log-tailer` is an init container, plain `loglab -n logging-lab logs file-logger` defaults to `main-app` (the first regular container), which prints nothing!
 
 </details>
 
@@ -1198,7 +1206,7 @@ A wrong answer shows `APP` not `log-demo`, `SIDECAR` or `POLICY` as `<none>` (re
 
 ### Task 7: Query Node System Logs via `NodeLogQuery`
 
-**Goal:** Because Setup enabled `enableSystemLogQuery: true` on this disposable kind node, fetch the last 20 lines of `kubelet` logs through the API server proxy, filter `kubelet` logs with `pattern=`, fetch the last 10 lines of `containerd` logs, and confirm that kubelet rejects a filtered file query (`?query=/containers&tailLines=5`) with HTTP `406` (`cannot specify file with options`).
+**Goal:** Because Setup enabled `enableSystemLogQuery: true` on this disposable kind node, fetch the last 20 lines of `kubelet` logs through the API server proxy, filter `kubelet` logs with `pattern=`, fetch the last 10 lines of `containerd` logs, and confirm that kubelet rejects a filtered relative file query (`?query=./containers&tailLines=5`) with HTTP `406 NotAcceptable` (`cannot specify file with options`).
 
 <details>
 <summary>Hint</summary>
@@ -1216,20 +1224,20 @@ loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?quer
   loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=containerd&tailLines=10"
 ```
 
-Verify kubelet rejects filter options on a file query (`?query=/containers&tailLines=5`, expect HTTP `406` with `cannot specify file with options`):
+Verify kubelet rejects filter options on a relative file query (`?query=./containers&tailLines=5`, expect HTTP `406 NotAcceptable` with `cannot specify file with options`):
 
 ```bash
-loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=/containers&tailLines=5"
+loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=./containers&tailLines=5"
 ```
 
 </details>
 
-**Check:** Show recent `kubelet` and `containerd` journal lines from `NodeLogQuery` and confirm that a filtered file query exits non-zero with HTTP `406`:
+**Check:** Show recent `kubelet` and `containerd` journal lines from `NodeLogQuery` and confirm that a filtered relative file query exits non-zero with HTTP `406 NotAcceptable`:
 
 ```bash
 loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=kubelet&tailLines=3" &&
   loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=containerd&tailLines=3"
-loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=/containers&tailLines=5"
+loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=./containers&tailLines=5"
 ```
 
 Expected output (timestamps, node name, and PIDs will differ; the final command exits non-zero):
@@ -1238,10 +1246,10 @@ Expected output (timestamps, node name, and PIDs will differ; the final command 
 Jan 02 04:40:30.000000 cka-loglab-xxxxxxxx-control-plane kubelet[123]: ...
 Jan 02 04:40:30.000000 cka-loglab-xxxxxxxx-control-plane containerd[100]: ...
 Error from server (NotAcceptable): the server rejected our request for an unknown reason
-query: Invalid value: ["containers"]: cannot specify file with options
+query: Invalid value: ["./containers"]: cannot specify file with options
 ```
 
-A wrong answer prints an HTML `<pre>` directory listing, `try without specifying options`, or `log not found for ...` instead of `kubelet[...]` and `containerd[...]` journal entries, or fails to reject `?query=/containers&tailLines=5` with `cannot specify file with options`.
+A wrong answer prints an HTML `<pre>` directory listing, `try without specifying options`, or `log not found for ...` instead of `kubelet[...]` and `containerd[...]` journal entries, or fails to reject `?query=./containers&tailLines=5` with `NotAcceptable` and `cannot specify file with options`.
 
 ### Practice Drills
 
@@ -1424,7 +1432,12 @@ loglab_cleanup() {
     echo "Containers for $LOGLAB_CREATED do not match $LOGLAB_DIR/cluster-node-id; refusing to delete." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LOGLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" || return
+  if ! KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LOGLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig"; then
+    if [[ -e ${LOGLAB_DIR:?run Setup first}/kubeconfig.lock ]] && clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null) && ! grep -qx -- "$LOGLAB_CREATED" <<<"$clusters"; then
+      echo "Cluster $LOGLAB_CREATED is gone, but a stale $LOGLAB_DIR/kubeconfig.lock blocked kubeconfig cleanup. Confirm no kind process is running, remove $LOGLAB_DIR/kubeconfig.lock, and run loglab_cleanup again." >&2
+    fi
+    return 1
+  fi
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $LOGLAB_DIR until deletion of $LOGLAB_CREATED is confirmed." >&2
     return 1
@@ -1442,8 +1455,8 @@ loglab_cleanup() {
     fi &&
     rm -f -- "${LOGLAB_DIR:?run Setup first}/docker-id" "${LOGLAB_DIR:?run Setup first}/cluster-node-id" &&
     rmdir -- "${LOGLAB_DIR:?run Setup first}" || {
-      printf '%s\n' "$recorded" > "${LOGLAB_DIR:?run Setup first}/docker-id"
-      printf '%s\n' "$nodes" > "${LOGLAB_DIR:?run Setup first}/cluster-node-id"
+      printf '%s\n' "${recorded:?run loglab_cleanup}" > "${LOGLAB_DIR:?run Setup first}/docker-id"
+      printf '%s\n' "${nodes:?run loglab_cleanup}" > "${LOGLAB_DIR:?run Setup first}/cluster-node-id"
       false
     } || return
   echo "Removed kind cluster $LOGLAB_CREATED and $LOGLAB_DIR."
@@ -1455,7 +1468,7 @@ loglab_cleanup && loglab_cleanup
 
 If you lose the Bash session before Cleanup finishes, open a new Bash shell and restore the `LOGLAB_DIR=`, `LOGLAB_CLUSTER=`, and `LOGLAB_DOCKER_ID=` lines Setup printed. If you did not save them, inspect `ls -d /tmp/cka-loglab.*`, set `LOGLAB_DIR=/tmp/cka-loglab.<suffix>` to your run directory, derive `LOGLAB_CLUSTER=cka-loglab-$(printf %s "${LOGLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, and read the recorded daemon ID from the run directory itself with `LOGLAB_DOCKER_ID=$(<"$LOGLAB_DIR/docker-id")` (never from whatever daemon Docker selects now; leave alone any directory without a `docker-id` file). Then check whether `"$LOGLAB_DIR/cluster-node-id"` exists:
 
-- **If `$LOGLAB_DIR/cluster-node-id` exists:** set `LOGLAB_CREATED=$LOGLAB_CLUSTER` and run the Cleanup block above (it verifies `docker-id` and `cluster-node-id` against Docker before deleting `$LOGLAB_CREATED`).
+- **If `$LOGLAB_DIR/cluster-node-id` exists:** set `LOGLAB_CREATED=$LOGLAB_CLUSTER` and run the Cleanup block above (it verifies `docker-id` and `cluster-node-id` against Docker before deleting `$LOGLAB_CREATED`, and also cleans up the leftover run directory safely if `$LOGLAB_CREATED` is already absent from `kind get clusters`).
 - **If `$LOGLAB_DIR/cluster-node-id` is absent:** Setup stopped before confirming cluster creation; do not delete any cluster from this recovery path—remove only the incomplete directory after verifying `$LOGLAB_DIR/docker-id`.
 
 ## Learner check
@@ -1474,7 +1487,7 @@ Kubernetes behavior was verified against the pinned Kubernetes 1.37 documentatio
 - [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — `NodeLogQuery` (Stable 1.36), `PodReadyToStartContainersCondition` (Stable 1.37), `SidecarContainers` (Stable 1.33). <!-- exam-version-literal: historical 1.33 1.36 1.37 -->
 - [kubectl logs](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) and `v1.37.0` source ([`logs.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/logs/logs.go), [`podcmd.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/podcmd/podcmd.go), [`kubelet_pods.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)) — default container selection, invalid `-c` listing, `-l` `--tail=10` default, `--max-log-requests=5`, `--ignore-errors`, `-f` retry behavior, and `validateContainerLogStatus`.
 - [kubectl events](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [Event API (`v1`)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/), [kube-apiserver](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) (`--event-ttl=1h0m0s`), and [`events.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/events/events.go) — chronological event sorting across `eventTime`, `series.lastObservedTime`, and `lastTimestamp`.
-- [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [`status/generate.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/status/generate.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`oom_watcher_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/oom/oom_watcher_linux.go), and [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go) — Pod phase vs. `STATUS`, `PodReadyToStartContainers` condition message omission in `describe pod`, `SystemOOM` vs. `OOMKilled`, `/var/log/containers/` symlinks, and `Killing` event behavior.
+- [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Init Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/), [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [`status/generate.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/status/generate.go), [`kuberuntime/util/util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/util/util.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`oom_watcher_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/oom/oom_watcher_linux.go), [`image_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/image_manager.go), and [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go) — Pod phase vs. `STATUS`, `PodReadyToStartContainers` condition message omission in `describe pod` and sandbox state clues, `SystemOOM` vs. `OOMKilled`, `Pulled` cache hits, `/var/log/containers/` symlinks, and `Killing` event behavior.
 - [Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/), [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [kubectl top pod](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/), [cAdvisor Prometheus metrics](https://github.com/google/cadvisor/blob/master/docs/storage/prometheus.md), [`top.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top.go), [`top_pod.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_pod.go), [`metrics_printer.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/metricsutil/metrics_printer.go), and [`eviction/helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go) — `metrics.k8s.io` discovery, working set vs. OOMKilled, CFS throttling metrics, `--field-selector` RBAC, per-container summation, and `rankMemoryPressure`.
 - [Kubelet Configuration (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), [`defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go), [`kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go), [`server.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/server.go), [`auth.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/auth.go), [`proxy.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/node/rest/proxy.go), [`kubelet_server_journal.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go), and [`kubelet_server_journal_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal_linux.go) — kubelet defaults, `/logs/` `GET`-only and `journalServer` `GET`/`POST` HTTP `405` enforcement, `nodes/proxy` vs. `nodes/log` `403` checks, HTTP `406` validation, 30s deadline, and Linux `journalctl` formatting.
 - [Updating a Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment) and [Updating Configuration via a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tutorials/configuration/updating-configuration-via-a-configmap/#rollout-configmap-env) — ConfigMap/Secret env updates require a rollout.
