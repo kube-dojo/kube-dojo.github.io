@@ -57,45 +57,11 @@ Before running commands, know what kind of Service you are debugging. Kubernetes
 - **`ExternalName`:** Returns a DNS `CNAME` record for `spec.externalName` with no proxying, so `kube-proxy` and EndpointSlices are not involved ([ExternalName](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#externalname)).
 - **Headless (`spec.clusterIP: None`):** Allocates no virtual IP and bypasses `kube-proxy`; cluster DNS returns eligible endpoint addresses directly—usually ready Pod IPs for a selector-based Service ([Headless Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#headless-services)).
 
-```text
-┌──────────────────────────────────────────────────────────────┐
-│                    SERVICE TYPES                              │
-│                                                               │
-│   ClusterIP (default)                                         │
-│   ┌─────────────────────────────────────────────────────┐    │
-│   │ Virtual IP; internal cluster access only            │    │
-│   └─────────────────────────────────────────────────────┘    │
-│                            ▲                                  │
-│                            │ Builds on                        │
-│   NodePort                 │                                  │
-│   ┌─────────────────────────────────────────────────────┐    │
-│   │ ClusterIP + port on nodes (default 30000-32767)     │    │
-│   └─────────────────────────────────────────────────────┘    │
-│                            ▲                                  │
-│                            │ Builds on (NodePort optional)    │
-│   LoadBalancer             │                                  │
-│   ┌─────────────────────────────────────────────────────┐    │
-│   │ ClusterIP + optional NodePort + external LB         │    │
-│   └─────────────────────────────────────────────────────┘    │
-│                                                               │
-│   ExternalName                                                │
-│   ┌─────────────────────────────────────────────────────┐    │
-│   │ DNS CNAME record, no proxy, name resolution only    │    │
-│   └─────────────────────────────────────────────────────┘    │
-│                                                               │
-│   Headless (clusterIP: None)                                  │
-│   ┌─────────────────────────────────────────────────────┐    │
-│   │ No virtual IP, no kube-proxy, DNS returns endpoints │    │
-│   └─────────────────────────────────────────────────────┘    │
-│                                                               │
-└──────────────────────────────────────────────────────────────┘
-```
-
 A Service manifest states *desired* routing, not proof that traffic flows. For a standard selector-based `ClusterIP`, `NodePort`, or `LoadBalancer` Service, five links must hold:
 
 1. The Service selector matches the target Pods' labels.
 2. The [EndpointSlice controller](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) publishes backend Pod addresses and resolved ports.
-3. At least one backend endpoint is usable (`ready: true`, or `serving: true` and `terminating: true` when no ready endpoint remains).
+3. At least one backend endpoint is usable (`ready: true`, or `serving: true` and `terminating: true` when no ready endpoint remains in the applicable endpoint set).
 4. [`kube-proxy`](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/) (or a CNI plugin that replaces it) programs packet-forwarding rules on the node.
 5. The backend container actually listens on the resolved target port, and no NetworkPolicy or firewall blocks the packet.
 
@@ -111,13 +77,8 @@ A `ClusterIP` is a virtual IP implemented by kernel forwarding rules on each nod
 │   kube-proxy watches Services and EndpointSlices per node    │
 │        │                                                      │
 │        ▼                                                      │
-│   Programs local kernel rules on that node:                   │
-│   ┌─────────────────────────────────────────────────────┐    │
-│   │ iptables mode: iptables NAT and filter rules        │    │
-│   │ nftables mode: per-family "kube-proxy" tables       │    │
-│   │                (ip for IPv4, ip6 for IPv6)          │    │
-│   │ ipvs mode:     kernel virtual servers (deprecated)  │    │
-│   └─────────────────────────────────────────────────────┘    │
+│   Programs local kernel rules on that node                    │
+│   (iptables, nftables, or ipvs mode — see Part 6)            │
 │        │                                                      │
 │        ▼                                                      │
 │   Traffic to ClusterIP or NodePort → redirected to Pod IPs   │
@@ -164,22 +125,18 @@ Start with EndpointSlices: they show in one glance whether Kubernetes matched an
 
 Use `EndpointSlices` rather than the legacy `v1` `Endpoints` resource. The `v1` [Endpoints API was deprecated in Kubernetes v1.33](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints): it cannot represent dual-stack Services, lacks topology metadata used by `trafficDistribution`, and [truncates Services over 1,000 endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#over-capacity-endpoints) (`endpoints.kubernetes.io/over-capacity: truncated`). On Kubernetes {{exam-version cka}}, `kubectl get endpoints` still works, but the API server returns a warning first: `Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice` ([`deprecation.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go)). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
 
-Do not stop at the short `kubectl get endpointslices` table. That table prints at most three addresses and three ports per slice (`+ N more...`), prints `<unset>` when empty, and hides endpoint conditions ([`printers.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L869-L917)). Because a selected non-terminal Pod appears in an EndpointSlice even before it is Ready, a populated `ENDPOINTS` column does **not** prove traffic can reach it. Run `kubectl describe endpointslices` or JSONPath to inspect resolved `PORTS` and the three [endpoint conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions): <!-- exam-version-literal: example 1.37 -->
+Do not stop at the short `kubectl get endpointslices` table. That table prints at most three addresses and three ports per slice (`+ N more...`), prints `<unset>` when empty, and hides endpoint conditions ([`printers.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L869-L917)). A selected non-terminal Pod with an IP can appear in an EndpointSlice even before it is Ready, whereas a selected Pod that is still `Pending` without an IP is excluded ([`controller_utils.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/util/controller_utils.go#L180-L197)); therefore, a populated `ENDPOINTS` column does **not** prove traffic can reach it, and an empty slice does not by itself prove a selector mismatch. `kubectl describe endpointslices` prints `Ports`, `Endpoints: <none>` when empty, and `Ready`, but omits `Serving` and `Terminating` ([`describe.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go#L3127-L3197)). Use `kubectl get endpointslices -l kubernetes.io/service-name=<service> -o yaml` to inspect resolved `ports` and all three [endpoint conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions): <!-- exam-version-literal: example 1.37 -->
 
-1. **Normal Pods:** `serving` tracks the Pod's `Ready` condition, `terminating` turns `true` once the Pod gets a deletion timestamp, and `ready` is `serving && !terminating` ([`endpointslice/utils.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L50)). While any `ready: true` endpoint exists, `kube-proxy` sends new connections only to ready endpoints. <!-- exam-version-literal: example 1.37 -->
-2. **Terminating fallback:** When no `ready: true` endpoints remain (cluster-wide for `Cluster` policy, or locally for `Local` policy), `kube-proxy` falls back to endpoints with `serving: true` and `terminating: true` so rolling updates do not drop connections ([`pkg/proxy/topology.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L57-L120)). Seeing `ready: false` alone therefore does not mean the Service refuses traffic if `serving: true` and `terminating: true`. <!-- exam-version-literal: example 1.37 -->
+1. **Normal Pods:** `serving` tracks the Pod's `Ready` condition, `terminating` turns `true` once the Pod gets a deletion timestamp, and `ready` is `serving && !terminating` ([`endpointslice/utils.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L50)). While the applicable endpoint set (cluster-wide for `Cluster` policy, or local for `Local` policy) contains a `ready: true` endpoint, `kube-proxy` sends new connections only to ready endpoints. <!-- exam-version-literal: example 1.37 -->
+2. **Terminating fallback:** When no `ready: true` endpoints remain in the applicable set (cluster-wide for `Cluster` policy, or locally for `Local` policy), `kube-proxy` falls back to endpoints with `serving: true` and `terminating: true` so rolling updates do not drop connections ([`pkg/proxy/topology.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L57-L125)). Local and Cluster selection are independent, so a `Local` policy can use a local serving-and-terminating endpoint even while a ready endpoint exists on another node. <!-- exam-version-literal: example 1.37 -->
 3. **`publishNotReadyAddresses: true`:** When a Service enables [`spec.publishNotReadyAddresses`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/), the controller marks selected Pods `ready: true` even when `serving` is `false` or `terminating` is `true`.
 
 Because the controller targets 100 endpoints per slice by default, a large Service spans multiple EndpointSlice objects; always filter by `-l kubernetes.io/service-name=<service>` rather than guessing one slice name ([Distribution of EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#distribution-of-endpointslices)). A [Service without a selector](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors) does not get automatic Pod-selected slices—manage its EndpointSlices directly.
 
 ```bash
-# Inspect the Service and its EndpointSlices (filter by service-name label)
+# Inspect the Service and its EndpointSlices (check ports and ready/serving/terminating in YAML)
 kubectl -n <namespace> describe svc <service>
-kubectl -n <namespace> describe endpointslices -l kubernetes.io/service-name=<service>
-
-# Print resolved ports and ready/serving/terminating conditions cleanly
-kubectl -n <namespace> get endpointslices -l kubernetes.io/service-name=<service> \
-  -o jsonpath='{range .items[*]}ports={.ports[*].port}{"\n"}{range .endpoints[*]}{.addresses[0]}{" ready="}{.conditions.ready}{" serving="}{.conditions.serving}{" terminating="}{.conditions.terminating}{"\n"}{end}{end}'
+kubectl -n <namespace> get endpointslices -l kubernetes.io/service-name=<service> -o yaml
 
 # Compare Service selector with Pod labels and readiness
 kubectl -n <namespace> get svc <service> -o jsonpath='{.spec.selector}{"\n"}'
@@ -231,8 +188,8 @@ A direct Pod IP probe isolates the Service VIP from the container, but remember 
 
 | Issue | Typical Symptom | Primary Check | Fix |
 |-------|-----------------|---------------|-----|
-| Selector mismatch | `Connection refused` (`iptables` mode `REJECT` rule when no endpoints exist) | `describe endpointslices` shows `<unset>` addresses | Replace `/spec/selector` (watch omitted keys) or fix Pod labels |
-| Pod not Ready | Address listed with `ready: false`, `serving: false` | `describe endpointslices` and `kubectl get pods` | Fix readiness probe or application health |
+| Selector mismatch or Pending Pods | `Connection refused` (`iptables` mode `REJECT` rule when no endpoints exist) | `describe endpointslices` shows `Endpoints: <none>` (short `get` table shows `<unset>`) | Replace `/spec/selector` (watch omitted keys), fix Pod labels, or resolve why matching Pods have no IP |
+| Pod not Ready | Address listed with `ready: false`, `serving: false` | `get endpointslices ... -o yaml` and `kubectl get pods` | Fix readiness probe or application health |
 | Misspelled named `targetPort` (or protocol mismatch) | Pod IP listed, but port omitted (`PORTS: <unset>` on a single-port Service) | Compare Service `targetPort`/`protocol` with container ports and EndpointSlice `PORTS` | Match container port name and `protocol` (or use numeric port) |
 | Wrong numeric `targetPort` | EndpointSlice shows the wrong port number; `Connection refused` | Compare EndpointSlice `PORTS` with listening port; probe `<pod-ip>:<port>` directly | Correct `targetPort` or container listen port |
 | App not listening on Pod IP | Direct Pod probe fails | Probe `<pod-ip>:<port>`, check Pod logs | Bind app to `0.0.0.0` (not `127.0.0.1`) on the expected port |
@@ -279,16 +236,15 @@ Four related settings also shape NodePort and cluster traffic:
 - **`nodePortAddresses`:** In `iptables` mode, NodePorts answer on all local node addresses by default; in `nftables` mode, they answer only on the node's `primary` IPv4/IPv6 addresses unless overridden via `--nodeport-addresses` / `nodePortAddresses` ([NodePort listen addresses](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#service-nodeport-custom-listen-address)).
 - **[`spec.healthCheckNodePort`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/):** Allocated automatically for `LoadBalancer` Services with `externalTrafficPolicy: Local` (not for plain `NodePort` Services). `kube-proxy` returns HTTP `200` when `kube-proxy` is healthy and the node has at least one local **ready** endpoint, and `503` otherwise—even while terminating fallback is still serving traffic ([`service_health.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go)). <!-- exam-version-literal: example 1.37 -->
 - **[`spec.internalTrafficPolicy`](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#internal-traffic-policy):** `Cluster` (default) or `Local`. With `Local`, `ClusterIP` traffic stays on the client's node and drops if no local endpoint exists while remote endpoints exist.
-- **[`spec.trafficDistribution`](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-distribution):** A routing preference rather than a hard drop. `PreferSameZone` (falls back to cluster-wide) and `PreferSameNode` (falls back to same-zone, then cluster-wide) graduated to GA in Kubernetes 1.35; the older `PreferClose` alias was deprecated in 1.35 in favor of `PreferSameZone` ([v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md); [`warnings.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/service/warnings.go#L80-L82)). A `Local` traffic policy always overrides `trafficDistribution` for its traffic type. <!-- exam-version-literal: historical 1.35 --> <!-- exam-version-literal: example 1.37 -->
+- **[`spec.trafficDistribution`](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-distribution):** A routing preference rather than a hard drop: `PreferSameZone` prefers the same zone and falls back cluster-wide, while `PreferSameNode` prefers the same node, then same zone, then cluster-wide. A `Local` traffic policy always overrides `trafficDistribution` for its traffic type.
 
 ### NodePort Allocation Collisions
 
-If creating a Service fails with `provided port is already allocated`, do not rely on `ss -tlnp` or `netstat -tlnp` on a node. In `iptables` and `nftables` modes, `kube-proxy` forwards NodePorts with kernel netfilter rules rather than listening host sockets (even with Kubernetes 1.37's opt-in `nftables` localhost proxy, `ss` cannot show API-level NodePort ownership across the cluster; [nftables proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-nftables)). The collision lives in the API server's allocator across all namespaces, which tracks both `spec.ports[].nodePort` and `spec.healthCheckNodePort` ([`alloc.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/storage/alloc.go#L481-L545)). <!-- exam-version-literal: example 1.37 -->
+If creating a Service fails with `provided port is already allocated`, do not rely on `ss -tlnp` or `netstat -tlnp` on a node. In `iptables` and `nftables` modes, `kube-proxy` forwards NodePorts with kernel netfilter rules rather than listening host sockets, so `ss` cannot show API-level NodePort ownership across the cluster ([nftables proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-nftables)). The collision lives in the API server's allocator across all namespaces, which tracks both `spec.ports[].nodePort` and `spec.healthCheckNodePort` ([`alloc.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/storage/alloc.go#L481-L545)). <!-- exam-version-literal: example 1.37 -->
 
 ```bash
 # Inspect NodePort, traffic policies, trafficDistribution, and healthCheckNodePort
-kubectl -n <namespace> get svc <service> \
-  -o jsonpath='np={.spec.ports[0].nodePort} ext={.spec.externalTrafficPolicy} int={.spec.internalTrafficPolicy} dist={.spec.trafficDistribution} hc={.spec.healthCheckNodePort}{"\n"}'
+kubectl -n <namespace> get svc <service> -o yaml
 
 # Audit every allocated NodePort and healthCheckNodePort across all namespaces
 kubectl get svc -A \
@@ -358,7 +314,7 @@ kubectl -n metallb-system get pods
 
 | Issue | Typical Symptom | Primary Check | Fix |
 |-------|-----------------|---------------|-----|
-| No load balancer controller (bare metal / default kind) | `<pending>`, no provisioning events | Check controller Pods (CCM, MetalLB, Cloud Provider KIND) | Install a load balancer controller (and IP pool if required) |
+| No load balancer controller (bare metal / default kind) | `<pending>`, no provisioning events | Check controller Pods (CCM, MetalLB) or the Cloud Provider KIND host process | Install a load balancer controller (and IP pool if required) |
 | Unimplemented `loadBalancerClass` | `<pending>`, no provisioning events | `spec.loadBalancerClass` | Verify whether a controller handles that class; migrate to a replacement Service if changing class on a live Service |
 | Quota, credentials, or invalid annotations | `<pending>`, warning events on Service | `describe svc` and controller logs | Fix IAM/credentials, quota, or provider annotations |
 | Provider health check failing | IP assigned, returns `502`/`503` or drops | Compare provider health check target (`nodePort` or `healthCheckNodePort`) with Service and Pod readiness | Align health check target or fix Pod readiness |
@@ -398,13 +354,13 @@ Read Ingress symptoms by layer:
 - **Connection timeout:** Points to the controller's external Service, load balancer, or firewall.
 - **Empty `ADDRESS`:** No controller published status for the Ingress—either no controller accepted it, the controller's own Service has no external address yet, or status publishing is not configured on that controller (for example, [Traefik](https://doc.traefik.io/traefik/providers/kubernetes-ingress/#ingressendpointpublishedservice) can serve traffic while status publishing is unset). Check controller logs and probe its frontend before assuming the route is dead.
 - **HTTP `404`:** The controller answered, but no host/path rule matched (or the backend app returned `404`).
-- **HTTP `503`:** The controller matched the rule, but the backend Service is missing or has no usable endpoints—drop into the Part 2 checklist.
+- **HTTP `503`:** Missing or unusable backend endpoints are common causes (drop into Part 2), though an overloaded or unavailable application can also return `503` with ready endpoints ([RFC 9110 §15.6.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.4)); check the response origin and controller logs.
 - **TLS handshake error:** Missing, malformed, wrong-namespace, or mismatched [`kubernetes.io/tls` Secret](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/#tls).
 
 When testing by IP address, always send the configured hostname:
 
 - **HTTP:** Pass `-H "Host: HOSTNAME"`, because host-based rules ignore requests addressed to a bare IP.
-- **HTTPS:** Use `curl --resolve HOSTNAME:443:INGRESS_IP https://HOSTNAME/PATH` instead of `-H "Host: ..."`. Passing `-H` against `https://INGRESS_IP` omits Server Name Indication (SNI) in the TLS handshake, so the controller serves a default certificate even when the Ingress TLS Secret is valid. Avoid `-k` (`--insecure`) when checking trust because it skips certificate and hostname verification ([curl `--insecure`](https://curl.se/docs/manpage.html#--insecure)); pass `--cacert` for a private CA.
+- **HTTPS:** Use `curl --resolve HOSTNAME:443:INGRESS_IP https://HOSTNAME/PATH` instead of `-H "Host: ..."`. Passing `-H` against `https://INGRESS_IP` omits Server Name Indication (SNI) in the TLS handshake, so the controller may return a fallback certificate or reject the handshake even when the Ingress TLS Secret is valid ([Project Contour TLS termination](https://projectcontour.io/docs/main/config/tls-termination/)). Avoid `-k` (`--insecure`) when checking trust because it skips certificate and hostname verification ([curl `--insecure`](https://curl.se/docs/manpage.html#--insecure)); pass `--cacert` for a private CA.
 
 Check [`pathType`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/#path-types) whenever one path works and subpaths return `404`: `Exact` matches only the literal path; `Prefix` matches by path element split on `/` (`/api` matches `/api`, `/api/`, and `/api/v1`, not `/apiv2`); `ImplementationSpecific` defers to the controller.
 
@@ -451,45 +407,24 @@ curl -v --resolve <hostname>:443:<ingress-ip> https://<hostname>/<path>
 |-------|-----------------|---------------|-----|
 | No controller accepting the Ingress | Empty `ADDRESS`; no routing | Controller Pods, `kubectl get ingressclass`, controller flags | Install a maintained controller or configure class matching |
 | Wrong `ingressClassName` | Rules ignored; empty `ADDRESS` or `404` | Compare `spec.ingressClassName` with `kubectl get ingressclass` | Set `spec.ingressClassName` to a served class |
-| Backend Service missing or no usable endpoints | `503` | `get svc` and `describe endpointslices` for backend Service | Fix the backend Service (Part 2) |
+| Backend Service missing or no usable endpoints | `503` | `get svc` and `get endpointslices ... -o yaml` for backend Service | Fix the backend Service (Part 2) |
 | TLS Secret missing or wrong namespace | TLS handshake or cert error | `kubectl -n <ns> get secret` and `describe ingress` | Create a valid `kubernetes.io/tls` Secret in the Ingress namespace |
-| Missing `Host` header or SNI in test | `404` or default certificate | Test with `-H "Host: ..."` (HTTP) or `--resolve` (HTTPS) | Send the configured hostname |
+| Missing `Host` header or SNI in test | `404`, fallback certificate, or TLS handshake failure | Test with `-H "Host: ..."` (HTTP) or `--resolve` (HTTPS) | Send the configured hostname |
 | `pathType` mismatch | `/exact` works, `/exact/sub` returns `404` | Inspect `spec.rules[].http.paths[].pathType` | Use `Prefix` when subpaths should match |
 
 ## Part 6: Check `kube-proxy` When the Pattern Is Node-Scoped or Cluster-Wide
 
 Do not start with `kube-proxy` when one Service has empty endpoints. Suspect `kube-proxy` when many unrelated Services fail from a single node, when the same Service succeeds from `node-a` and fails from `node-b`, or when fresh EndpointSlice changes never take effect on a node ([Is the kube-proxy working?](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#is-the-kube-proxy-working)).
 
-```text
-┌──────────────────────────────────────────────────────────────┐
-│                 KUBE-PROXY MODES (LINUX)                      │
-│                                                               │
-│   iptables mode (default in 1.37 when no mode is set)        │
-│   • NAT and filter rules per Service                         │
-│   • Inspect on node: iptables-save | grep 'NS/SVC'           │
-│                                                               │
-│   nftables mode (GA since 1.33, Linux kernel >= 5.13)        │
-│   • Per-family kube-proxy table (ip for IPv4, ip6 for IPv6)  │
-│   • Inspect on node: nft list table ip kube-proxy (or ip6)   │
-│                                                               │
-│   ipvs mode (deprecated since 1.35)                           │
-│   • Kernel IPVS virtual servers + iptables                   │
-│   • Inspect on node: ipvsadm -Ln                             │
-│                                                               │
-│   If kube-proxy stops on a node → that node's rules go stale │
-│                                                               │
-└──────────────────────────────────────────────────────────────┘
-```
+Linux nodes use one of three `kube-proxy` modes ([Proxy modes](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes)):
 
-The three Linux proxy modes program different kernel interfaces ([Proxy modes](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes)):
-
-- **`iptables`:** Default on Linux in Kubernetes 1.37 when `mode` is unset (logging a `KubeProxyDefaultMode` Node warning ahead of the planned 1.40 default switch to `nftables`; `kubeadm` 1.37 and `kind` v0.33.0 set `mode: iptables` explicitly so no warning fires; [`server_linux.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go#L140-L144); [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/#kube-proxy-mode)). <!-- exam-version-literal: historical 1.37 1.40 --> <!-- exam-version-literal: example 1.37 -->
-- **`nftables`:** GA since Kubernetes 1.33 ([Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)), requires Linux kernel 5.13+, and writes rules into `table ip kube-proxy` (IPv4) and `table ip6 kube-proxy` (IPv6) ([`nftables/proxier.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go)). <!-- exam-version-literal: historical 1.33 --> <!-- exam-version-literal: example 1.37 -->
-- **`ipvs`:** Deprecated since Kubernetes 1.35, planned to be disabled by default in 1.40, and planned for removal in 1.43 ([IPVS proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs)). <!-- exam-version-literal: historical 1.35 1.40 1.43 -->
+- **`iptables` (default on Linux when `mode` is unset):** Programs NAT and filter rules per Service; inspect on the node with `iptables-save | grep '<namespace>/<service>'`.
+- **`nftables` (Linux kernel 5.13+):** Writes rules into `table ip kube-proxy` (IPv4) and `table ip6 kube-proxy` (IPv6) ([`nftables/proxier.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go)); inspect with `nft list table ip kube-proxy` (or `ip6`). <!-- exam-version-literal: example 1.37 -->
+- **`ipvs` (deprecated):** Uses kernel IPVS virtual servers plus `iptables` ([IPVS proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs)); inspect with `ipvsadm -Ln`.
 
 Some clusters replace `kube-proxy` altogether with a CNI plugin (such as Cilium kube-proxy replacement). If `kube-proxy` Pods are intentionally absent, use the CNI plugin's diagnostic tools instead.
 
-On Linux nodes using `iptables` or `nftables`, also remember the kernel **connection-tracking table (`conntrack`)**: it tracks NATed flows so replies return to the right client. When `net.netfilter.nf_conntrack_count` reaches `net.netfilter.nf_conntrack_max`, the kernel drops new connections across unrelated Services on that node and logs `nf_conntrack: table full` in `dmesg`. Adjust host or `kube-proxy` `conntrack` limits ([kube-proxy configuration](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-proxy-config.v1alpha1/)) rather than editing Services.
+On Linux nodes using `iptables` or `nftables`, also remember the kernel **connection-tracking table (`conntrack`)**: it tracks NATed flows so replies return to the right client. When a saturated table exceeds `net.netfilter.nf_conntrack_max` and the kernel cannot evict an eligible entry, it drops new connections across unrelated Services on that node and logs `nf_conntrack: table full` in `dmesg` ([Linux `nf_conntrack_core.c`](https://github.com/torvalds/linux/blob/v6.12/net/netfilter/nf_conntrack_core.c#L1663-L1671)). Confirm the `table full` warning in `dmesg` before adjusting host or `kube-proxy` `conntrack` limits ([kube-proxy configuration](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-proxy-config.v1alpha1/)).
 
 ```bash
 # Inspect kube-proxy Pods, configured mode, and logs
@@ -535,9 +470,9 @@ flowchart TD
 | Starting Symptom | First Check | If It Passes | If It Fails |
 |------------------|-------------|--------------|-------------|
 | DNS name fails inside cluster | Resolve name from a Pod; confirm Service exists in namespace | Check `ClusterIP` and EndpointSlices | Check CoreDNS, namespace, and Service name |
-| `ClusterIP` refused or times out | `describe endpointslices -l kubernetes.io/service-name=<svc>` | Probe `<pod-ip>:<resolved-port>` directly | Fix selector, Pod labels, named `targetPort`, or Pod readiness |
+| `ClusterIP` refused or times out | `get endpointslices -l kubernetes.io/service-name=<svc> -o yaml` | Probe `<pod-ip>:<resolved-port>` directly | Fix selector, Pod labels, named `targetPort`, or Pod readiness |
 | NodePort works from Pod, times out from laptop | Check `spec.externalTrafficPolicy` and Pod placement on that node | Check node IP routing, `nodePortAddresses`, host firewall, and cloud security groups | Target a node with a local Pod or switch policy to `Cluster` |
-| `LoadBalancer` stays `<pending>` | Check `.status.loadBalancer.ingress`, Service events, `loadBalancerClass`, controller Pods | Check assigned IP, listeners, health checks, and firewall | Fix controller, `loadBalancerClass`, IP pool, credentials, or quota |
+| `LoadBalancer` stays `<pending>` | Check `.status.loadBalancer.ingress`, Service events, `loadBalancerClass`, controller Pods or host process | Check assigned IP, listeners, health checks, and firewall | Fix controller, `loadBalancerClass`, IP pool, credentials, or quota |
 | Ingress returns `404` | Test with `-H "Host: <host>"`, check `ingressClassName`, host rule, `pathType` | Inspect backend Service and controller logs | Fix `ingressClassName`, host rule, or `pathType` |
 | Many unrelated Services fail from one node | Compare clients on two nodes; check `kube-proxy` Pod, logs, and rules on failing node | Check CNI, NetworkPolicy, and `conntrack` | Repair or replace `kube-proxy` on that node |
 
@@ -545,16 +480,16 @@ Keep three error classes sharp:
 
 - **Connection refused:** An active reject reached the client—typically `kube-proxy` rejecting a Service with zero usable endpoints cluster-wide (`iptables` mode), or a Pod's kernel rejecting a closed `targetPort`.
 - **Timeout:** Packets are being silently dropped—such as `externalTrafficPolicy: Local` on a node with no local backend while remote backends exist, a NetworkPolicy, a firewall, or an unroutable IP.
-- **HTTP `404` or `503`:** An HTTP proxy or app answered—narrowing the problem to Ingress routing rules (`404`), missing/unready backend endpoints (`503`), or application routing.
+- **HTTP `404` or `503`:** An HTTP proxy or app answered—narrowing the problem to Ingress routing rules (`404`), missing/unready backend endpoints (`503`), or the upstream application itself.
 
 ## Quiz
 
 <details>
 <summary>Question 1: Empty or unready endpoints behind a ClusterIP Service</summary>
 
-Frontend Pods get `Connection refused` calling `backend-api`. `kubectl describe endpointslices -l kubernetes.io/service-name=backend-api` shows either `<unset>` addresses or only endpoints with `Ready: false` and `Serving: false` (`publishNotReadyAddresses` is false). Where do you look first?
+Frontend Pods get `Connection refused` calling `backend-api`. `kubectl get endpointslices -l kubernetes.io/service-name=backend-api -o yaml` shows either an empty `endpoints` list (`Endpoints: <none>` in `describe`, `<unset>` in the short `get` table) or only endpoints with `ready: false` and `serving: false` (`publishNotReadyAddresses` is false). Where do you look first?
 
-**Answer:** Compare `spec.selector` on the Service with the backend Pod labels (if addresses are `<unset>`), or inspect Pod readiness probes and container health (if addresses are present with `Ready: false, Serving: false`). Remember that the short `kubectl get endpointslices` table hides conditions and truncates at 3 entries, so always check `describe` or `-o yaml` before concluding endpoints are usable. Do not edit `kube-proxy` or firewalls until EndpointSlices show usable backends.
+**Answer:** Compare `spec.selector` on the Service with the backend Pod labels and check whether matching Pods are still `Pending` without an IP (if `endpoints` is empty), or inspect Pod readiness probes and container health (if addresses are present with `ready: false` and `serving: false`). Remember that the short `kubectl get endpointslices` table hides conditions and truncates at 3 entries, and `describe endpointslices` prints `Ready` without `Serving` or `Terminating`, so use `-o yaml` when you need all three conditions. Do not edit `kube-proxy` or firewalls until EndpointSlices show usable backends.
 
 </details>
 
@@ -572,7 +507,7 @@ A dashboard is exposed on `NodePort` `30080`. An in-cluster Pod reaches `http://
 
 You apply a `type: LoadBalancer` manifest on a bare-metal cluster, and `EXTERNAL-IP` stays `<pending>`. What is the most likely cause?
 
-**Answer:** No load balancer controller is running or claiming the Service's `spec.loadBalancerClass` (or an on-premises controller like MetalLB lacks an IP pool). Inspect `.status.loadBalancer.ingress`, Service events, `spec.loadBalancerClass`, and load balancer controller Pods—not application container logs.
+**Answer:** No load balancer controller is running or claiming the Service's `spec.loadBalancerClass` (or an on-premises controller like MetalLB lacks an IP pool). Inspect `.status.loadBalancer.ingress`, Service events, `spec.loadBalancerClass`, and the load balancer controller—not application container logs.
 
 </details>
 
@@ -581,7 +516,7 @@ You apply a `type: LoadBalancer` manifest on a bare-metal cluster, and `EXTERNAL
 
 An Ingress routes `myapp.example.com` to a healthy Service with ready endpoints, yet `curl http://<ingress-ip>` returns `404`. Why?
 
-**Answer:** A `404` means the request reached the Ingress controller without matching a host/path rule—most often because testing by IP omitted `-H "Host: myapp.example.com"`, `spec.ingressClassName` does not match the controller's class, or `pathType` (`Exact` vs `Prefix`) rejected the path. Re-test with `-H "Host: myapp.example.com"` (or `--resolve` for HTTPS) and inspect `ingressClassName`, `IngressClass` objects, and controller logs.
+**Answer:** In this example, testing by bare IP omitted `-H "Host: myapp.example.com"`, which is the likely cause of the `404` (a mismatched `spec.ingressClassName`, a `pathType` mismatch, or the matched backend application itself returning `404` for that path can also produce `404`). Retest with `-H "Host: myapp.example.com"` and the configured path (or `--resolve` for HTTPS), then inspect `ingressClassName`, `IngressClass` objects, and controller logs.
 
 </details>
 
@@ -622,11 +557,11 @@ In this exercise, you spin up a local [kind](https://kind.sigs.k8s.io/) cluster 
 
 ### Setup
 
-In another terminal, run the `export` line first.
+In another terminal, run the `export` line first. Stop if a cluster named `kubedojo-cka56` or the file `$HOME/kubedojo-cka56.yaml` already exists unless it belongs to a previous disposable run of this exercise (`kind` merges into an existing kubeconfig file, and Cleanup deletes both the cluster and that entire file).
 
 ```bash
-kind get clusters            # kubedojo-cka56 must not be in the list, otherwise run Cleanup first
-export KUBECONFIG="$HOME/kubedojo-cka56.yaml"    # this terminal talks only to the practice cluster
+kind get clusters            # stop if kubedojo-cka56 already exists unless it is an earlier run of this lab
+export KUBECONFIG="$HOME/kubedojo-cka56.yaml"    # use an unused filename; this terminal talks only to the practice cluster
 kind create cluster --name kubedojo-cka56 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
 kubectl create namespace service-lab
@@ -638,7 +573,7 @@ kubectl rollout status deployment/web --timeout=180s
 kubectl wait --for=condition=Ready pod/client --timeout=180s
 ```
 
-Wait until `deployment "web" successfully rolled out` and `pod/client condition met` appear before starting Task 1.
+Wait until `deployment "web" successfully rolled out` and `pod/client condition met` appear before starting Task 1. After each Service create, patch, or `kube-proxy` change in the tasks below, allow a few seconds for EndpointSlices and `kube-proxy` rules to converge—if a Check fails immediately after a change, run it once more before diagnosing a fault.
 
 ### Task 1: Expose a ClusterIP Service and Inspect Its EndpointSlices
 
@@ -647,7 +582,7 @@ Wait until `deployment "web" successfully rolled out` and `pod/client condition 
 <details>
 <summary>Hint</summary>
 
-Use `kubectl expose deployment web --port=80`, then run `kubectl describe endpointslices -l kubernetes.io/service-name=web` and `kubectl get endpoints web`.
+Use `kubectl expose deployment web --port=80`, then run `kubectl get endpointslices -l kubernetes.io/service-name=web -o yaml` and `kubectl get endpoints web`.
 
 </details>
 
@@ -656,7 +591,7 @@ Use `kubectl expose deployment web --port=80`, then run `kubectl describe endpoi
 
 ```bash
 kubectl expose deployment web --port=80
-kubectl describe endpointslices -l kubernetes.io/service-name=web
+kubectl get endpointslices -l kubernetes.io/service-name=web -o yaml
 kubectl get endpoints web
 ```
 
@@ -665,13 +600,13 @@ kubectl get endpoints web
 **Check Task 1:**
 
 ```bash
-kubectl get svc web -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,CLUSTER-IP:.spec.clusterIP,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
-kubectl get endpointslices -l kubernetes.io/service-name=web
+kubectl get svc web -o yaml
+kubectl describe endpointslices -l kubernetes.io/service-name=web
 kubectl exec client -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
 ```
 
-Expected: `web` shows `TYPE` `ClusterIP`, a `10.96.x.y` `CLUSTER-IP`, `PORT` `80`, and `TARGET` `80`; EndpointSlice lists two `10.244.0.x` endpoints on port `80`; and `wget` prints `<title>Welcome to nginx!</title>` (retry `wget` once if `kube-proxy` is still syncing).
-If `TYPE` is not `ClusterIP`, `CLUSTER-IP` is `None`, `ENDPOINTS` shows `<unset>`, or `wget` fails, Task 1 is not done yet.
+Expected: `spec.type` is `ClusterIP`, `spec.clusterIP` is a `10.96.x.y` address, `port` and `targetPort` are `80`; `describe endpointslices` shows port `80` and two `10.244.0.x` endpoints with `Ready: true`; and `wget` prints `<title>Welcome to nginx!</title>`.
+If `spec.type` is not `ClusterIP`, `spec.clusterIP` is `None`, port `80` or two `Ready: true` endpoints are missing, or `wget` fails, Task 1 is not done yet.
 
 ### Task 2: Diagnose and Repair a Multi-Key Selector Mismatch
 
@@ -714,12 +649,12 @@ kubectl patch svc web --type=json -p '[{"op":"replace","path":"/spec/selector","
 
 ```bash
 kubectl get svc web -o jsonpath='selector={.spec.selector}{"\n"}'
-kubectl get endpointslices -l kubernetes.io/service-name=web
+kubectl describe endpointslices -l kubernetes.io/service-name=web
 kubectl exec client -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
 ```
 
-Expected: `selector={"app":"web"}`, two `10.244.0.x` endpoints on port `80`, and `<title>Welcome to nginx!</title>`.
-If `selector=` still contains `"old"` or `"tier":"api"`, `ENDPOINTS` is `<unset>`, or `wget` fails, Task 2 is not done yet.
+Expected: `selector={"app":"web"}`, `describe endpointslices` lists port `80` and two `10.244.0.x` endpoints with `Ready: true`, and `wget` prints `<title>Welcome to nginx!</title>`.
+If `selector=` still contains `"old"` or `"tier":"api"`, `describe endpointslices` shows `Endpoints: <none>` or fewer than two `Ready: true` endpoints, or `wget` fails, Task 2 is not done yet.
 
 ### Task 3: Expose and Verify a NodePort Service
 
@@ -739,7 +674,7 @@ Run `kubectl expose deployment web --type=NodePort --name=web-nodeport --port=80
 
 ```bash
 kubectl expose deployment web --type=NodePort --name=web-nodeport --port=80
-kubectl get svc -A -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,TYPE:.spec.type,NODEPORTS:.spec.ports[*].nodePort'
+kubectl get svc -A
 ```
 
 </details>
@@ -747,13 +682,13 @@ kubectl get svc -A -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metada
 **Check Task 3:**
 
 ```bash
-kubectl get svc web-nodeport -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort,NODEPORT:.spec.ports[0].nodePort,EXT:.spec.externalTrafficPolicy,INT:.spec.internalTrafficPolicy'
+kubectl get svc web-nodeport -o yaml
 NODE_IP=$(kubectl get node kubedojo-cka56-control-plane -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
 NODE_PORT=$(kubectl get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}') && kubectl exec client -- wget -qO- --timeout=3 "http://$NODE_IP:$NODE_PORT" | grep -o '<title>.*</title>'
 ```
 
-Expected: `web-nodeport` shows `TYPE` `NodePort`, `PORT` `80`, `TARGET` `80`, `NODEPORT` in `30000-32767`, `EXT` `Cluster`, `INT` `Cluster`, and `wget` prints `<title>Welcome to nginx!</title>`.
-If `TYPE` is not `NodePort`, `NODEPORT` is empty or outside `30000-32767`, either traffic policy is not `Cluster`, or `wget` fails, Task 3 is not done yet.
+Expected: `spec.type` is `NodePort`, `port` and `targetPort` are `80`, `nodePort` is in `30000-32767`, `externalTrafficPolicy` and `internalTrafficPolicy` are `Cluster`, and `wget` prints `<title>Welcome to nginx!</title>`.
+If `spec.type` is not `NodePort`, `nodePort` is missing or outside `30000-32767`, either traffic policy is not `Cluster`, or `wget` fails, Task 3 is not done yet.
 
 ### Task 4: Diagnose and Fix a Wrong Numeric `targetPort`
 
@@ -806,13 +741,13 @@ kubectl patch svc wrong-port --type=json -p '[{"op":"replace","path":"/spec/port
 **Check Task 4:**
 
 ```bash
-kubectl get svc wrong-port -o custom-columns='NAME:.metadata.name,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
-kubectl get endpointslices -l kubernetes.io/service-name=wrong-port
+kubectl get svc wrong-port -o yaml
+kubectl describe endpointslices -l kubernetes.io/service-name=wrong-port
 kubectl exec client -- wget -qO- --timeout=3 http://wrong-port | grep -o '<title>.*</title>'
 ```
 
-Expected: `wrong-port` shows `PORT` `80` and `TARGET` `80`, EndpointSlice shows `PORTS` `80` with two Pod IPs, and `wget` prints `<title>Welcome to nginx!</title>`.
-If `TARGET` or EndpointSlice `PORTS` still shows `8080` or `wget` fails, Task 4 is not done yet.
+Expected: `port` and `targetPort` are `80`, `describe endpointslices` shows port `80` with two `Ready: true` Pod endpoints, and `wget` prints `<title>Welcome to nginx!</title>`.
+If `targetPort` or EndpointSlice `Ports` still shows `8080`, fewer than two `Ready: true` endpoints appear, or `wget` fails, Task 4 is not done yet.
 
 ### Task 5: Diagnose a Pending LoadBalancer and Clean It Up
 
@@ -834,7 +769,7 @@ LB_PORT=$(kubectl get svc web-lb -o jsonpath='{.spec.ports[0].nodePort}') && kub
 
 Expected: `EXTERNAL-IP` is `<pending>`, `class= status={}` is empty, `Events:` shows `<none>`, and `wget` through `$LB_PORT` prints `<title>Welcome to nginx!</title>`.
 
-**Goal:** Delete `svc/web-lb` while keeping `web`, `web-nodeport`, and `wrong-port` intact. Notice that `kubectl delete` prints the namespace (`service "web-lb" deleted from service-lab namespace`), added in Kubernetes 1.34 ([v1.34 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md)). <!-- exam-version-literal: historical 1.34 -->
+**Goal:** Delete `svc/web-lb` while keeping `web`, `web-nodeport`, and `wrong-port` intact.
 
 <details>
 <summary>Hint</summary>
@@ -856,7 +791,7 @@ kubectl delete svc web-lb
 
 ```bash
 kubectl get svc web-lb --ignore-not-found -o name
-kubectl get svc web web-nodeport wrong-port -o custom-columns='NAME:.metadata.name,TYPE:.spec.type'
+kubectl get svc web web-nodeport wrong-port
 ```
 
 Expected: the first command prints nothing, and the second lists `web` (`ClusterIP`), `web-nodeport` (`NodePort`), and `wrong-port` (`ClusterIP`).
@@ -864,7 +799,7 @@ If `service/web-lb` still appears or any of the three remaining Services is miss
 
 ### Challenge: Replace One Node's `kube-proxy` Pod and Prove New Rules
 
-Our single-node `kind` cluster (`kubedojo-cka56-control-plane`) stands in for one diagnosed node in a multi-node cluster.
+Our single-node `kind` cluster (`kubedojo-cka56-control-plane`) stands in for one diagnosed node in a multi-node cluster. Run the Challenge solution and Check in the same terminal (or note the old `kube-proxy` Pod name before deleting it) so `OLD_PROXY` is set for comparison.
 
 **Goal:** Check `kube-proxy`'s configured mode (`iptables`) and recent logs, save the current `kube-proxy` Pod name in `OLD_PROXY`, delete only that Pod so the DaemonSet creates a replacement on the same node, wait for the DaemonSet to settle, expose Deployment `web` as a new `ClusterIP` Service named `proxy-check` on port `80`, and prove the replacement programmed live `iptables` rules (`KUBE-SVC-` and `DNAT --to-destination`) and serves `http://proxy-check`.
 
@@ -892,15 +827,17 @@ kubectl expose deployment web --name=proxy-check --port=80
 **Check Challenge:**
 
 ```bash
-echo "old=${OLD_PROXY#pod/}" && kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,NODE:.spec.nodeName'
+echo "old=${OLD_PROXY#pod/}" && kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o wide
 docker exec kubedojo-cka56-control-plane iptables-save | grep -E 'service-lab/proxy-check.*(KUBE-SVC-|DNAT --to-destination)'
 kubectl exec client -- wget -qO- --timeout=3 http://proxy-check | grep -o '<title>.*</title>'
 ```
 
-Expected: `old=<previous-pod>` followed by a **different** `kube-proxy-...` Pod name with `READY` `True` on `kubedojo-cka56-control-plane` (wait a few seconds and retry if the replacement Pod is still starting); `iptables-save` prints `KUBE-SVC-` and `DNAT --to-destination` lines for `service-lab/proxy-check`; and `wget` prints `<title>Welcome to nginx!</title>`.
-If `NAME` still matches `old=`, `READY` is not `True`, `service-lab/proxy-check` has no `KUBE-SVC-`/`DNAT` rules, or `wget` fails, the Challenge is not done yet.
+Expected: `old=<previous-pod>` followed by a **different** `kube-proxy-...` Pod name with `READY` `1/1` and `STATUS` `Running` on `kubedojo-cka56-control-plane`; `iptables-save` prints `KUBE-SVC-` and `DNAT --to-destination` lines for `service-lab/proxy-check`; and `wget` prints `<title>Welcome to nginx!</title>`.
+If `old=` is empty, `NAME` still matches `old=`, `READY` is not `1/1`, `service-lab/proxy-check` has no `KUBE-SVC-`/`DNAT` rules, or `wget` fails, the Challenge is not done yet.
 
 ### Cleanup
+
+Run Cleanup only for a disposable `kubedojo-cka56` cluster and `$HOME/kubedojo-cka56.yaml` file created for this exercise (these commands delete that cluster and the entire file).
 
 ```bash
 kind delete cluster --name kubedojo-cka56
@@ -917,16 +854,16 @@ A `ClusterIP` Service resolves by DNS, yet client Pods time out connecting to it
 
 ## Sources
 
-Kubernetes behavior was verified against the Kubernetes 1.37 documentation (`v1-37.docs.kubernetes.io`), the `v1.37.0` source tag, and the 1.34–1.37 changelogs; kind behavior against kind `v0.33.0`. <!-- exam-version-literal: historical 1.34 1.37 -->
+Kubernetes behavior was verified against the Kubernetes 1.37 documentation (`v1-37.docs.kubernetes.io`), the `v1.37.0` source tag, and the 1.35–1.37 changelogs; kind behavior against kind `v0.33.0`. <!-- exam-version-literal: historical 1.35 1.37 -->
 
 - [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) and [Service API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/) — Service types, `port` vs `targetPort`, NodePort range `30000-32767` and static/dynamic bands, `nodePortAddresses`, `allocateLoadBalancerNodePorts`, `loadBalancerClass`, `ipMode`, deprecated `loadBalancerIP` (v1.24), deprecated `externalIPs` (v1.36), deprecated `v1` Endpoints (v1.33) and 1,000-endpoint truncation, headless Services, and `ExternalName`. <!-- exam-version-literal: historical 1.24 1.33 1.36 -->
 - [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — `ready`, `serving`, and `terminating` conditions, terminating-endpoint fallback, slice distribution, and Services without selectors.
-- [Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/) — `kube-proxy` modes (`iptables` default in 1.37, `nftables` GA in 1.33, `ipvs` deprecated in 1.35 / disabled by default in 1.40 / removed in 1.43), `internalTrafficPolicy`, `externalTrafficPolicy`, and `trafficDistribution` (`PreferSameZone`, `PreferSameNode`). <!-- exam-version-literal: historical 1.33 1.35 1.37 1.40 1.43 -->
+- [Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/) — `kube-proxy` modes (`iptables` default in 1.37 with `KubeProxyDefaultMode` Node warning when unset ahead of the planned 1.40 switch to `nftables`, while `kubeadm` 1.37 and `kind` v0.33.0 set `mode: iptables` explicitly; `nftables` GA in 1.33; `ipvs` deprecated in 1.35 / disabled by default in 1.40 / removed in 1.43), `internalTrafficPolicy`, `externalTrafficPolicy`, and `trafficDistribution` (`PreferSameZone` and `PreferSameNode` GA in 1.35; `PreferClose` alias deprecated in 1.35). <!-- exam-version-literal: historical 1.33 1.35 1.37 1.40 1.43 -->
 - [Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/) and [Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/) — Service troubleshooting ladder, SNAT under `Cluster` policy, and source IP preservation under `Local` policy.
-- [Ingress](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/), [Ingress NGINX Retirement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/), [Project Contour Ingress docs](https://projectcontour.io/docs/main/config/ingress/#ingressclass-and-ingressclass-name), [Traefik Ingress status docs](https://doc.traefik.io/traefik/providers/kubernetes-ingress/#ingressendpointpublishedservice), and [curl `--insecure`](https://curl.se/docs/manpage.html#--insecure) — frozen GA Ingress API, Gateway API recommendation, March 2026 `ingress-nginx` retirement, `IngressClass`, `pathType`, TLS Secrets, and SNI verification.
+- [Ingress](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/), [Ingress NGINX Retirement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/), [Project Contour Ingress](https://projectcontour.io/docs/main/config/ingress/#ingressclass-and-ingressclass-name) and [TLS termination](https://projectcontour.io/docs/main/config/tls-termination/), [Traefik Ingress status](https://doc.traefik.io/traefik/providers/kubernetes-ingress/#ingressendpointpublishedservice), [RFC 9110 §15.6.4 (503)](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.4), and [curl `--insecure`](https://curl.se/docs/manpage.html#--insecure) — frozen GA Ingress API, Gateway API recommendation, March 2026 `ingress-nginx` retirement, `IngressClass`, `pathType`, TLS Secrets, HTTP `503` semantics, and SNI verification.
 - [Cloud Controller Manager](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cloud-controller/), [Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/), [DaemonSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/daemonset/#bare-pods), [`kubectl patch`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/#options), [kube-proxy configuration](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-proxy-config.v1alpha1/), [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), and [Version Skew Policy: kubectl](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl).
-- Kubernetes `v1.37.0` source: [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`endpointslice/utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go), [`endpointslice/reconciler.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go), [`pkg/proxy/topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go), [`service_health.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go), [`server_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go), [`alloc.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/storage/alloc.go), [`warnings.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/service/warnings.go), and [`strategicpatch/patch.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/strategicpatch/patch.go).
-- Kubernetes changelogs: [v1.34](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md), [v1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [v1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), [v1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md). <!-- exam-version-literal: historical 1.34 1.35 1.36 1.37 -->
+- Kubernetes `v1.37.0` and Linux source: [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [`endpointslice/utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go), [`endpointslice/util/controller_utils.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/util/controller_utils.go), [`endpointslice/reconciler.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/reconciler.go), [`pkg/proxy/topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go), [`service_health.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go), [`server_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go), [`alloc.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/storage/alloc.go), [`warnings.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/service/warnings.go), [`strategicpatch/patch.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/strategicpatch/patch.go), and Linux [`nf_conntrack_core.c`](https://github.com/torvalds/linux/blob/v6.12/net/netfilter/nf_conntrack_core.c).
+- Kubernetes changelogs: [v1.35](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [v1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), [v1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md). <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [kind configuration](https://kind.sigs.k8s.io/docs/user/configuration/#kube-proxy-mode), and [kind LoadBalancer](https://kind.sigs.k8s.io/docs/user/loadbalancer/).
 
 ## Next Module
