@@ -710,7 +710,7 @@ cka52_setup
 
 ### Scenario 1: CrashLoopBackOff
 
-Start the broken workload. This command creates `crash-app` in `app-debug-lab` and waits until the container has terminated at least once.
+Start the broken workload. This command creates `crash-app` in `app-debug-lab` and waits until the container enters `CrashLoopBackOff` (the 1-second sleep lets the container runtime flush `Starting...` to the log file before `exit 1`).
 
 ```bash
 cat <<'EOF' | cka52 apply -f -
@@ -722,14 +722,14 @@ spec:
   containers:
   - name: app
     image: busybox:1.36
-    command: ['sh', '-c', 'echo "Starting..."; exit 1']
+    command: ['sh', '-c', 'echo "Starting..."; sleep 1; exit 1']
 EOF
 deadline=$((SECONDS + 90))
 while (( SECONDS < deadline )); do
-  cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}{.status.containerStatuses[0].lastState.terminated.exitCode}' 2>/dev/null | grep -q '[0-9]' && break
+  cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null | grep -qx 'CrashLoopBackOff' && break
   sleep 2
 done
-cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}{.status.containerStatuses[0].lastState.terminated.exitCode}' | grep -q '[0-9]'
+cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' | grep -qx 'CrashLoopBackOff'
 cka52 get pod crash-app
 ```
 
@@ -1079,7 +1079,7 @@ cka52 exec config-app -c app -- sh -c 'ls -1 /etc/app && env | sort | head -n 5'
 #### Drill 6: Inspect Startup, Liveness, and Readiness Probes on a Multi-Container Pod
 
 ```bash
-cat <<'EOF' | cka52 apply -f -
+cat <<'EOF' | cka52 create -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1116,8 +1116,10 @@ cka52 delete pod probe-drill --timeout=60s
 
 #### Drill 7: Preview Changes Safely With `--dry-run=client`
 
+Note that `kubectl set image` produces no output when the requested image already matches the Deployment's current image (`nginx:1.30`), so this preview targets `nginx:1.30-alpine` without modifying the cluster.
+
 ```bash
-cka52 -n cka52-rollout set image deployment/image-rollout app=nginx:1.30 --dry-run=client -o yaml | grep 'image:'
+cka52 -n cka52-rollout set image deployment/image-rollout app=nginx:1.30-alpine --dry-run=client -o yaml | grep 'image:'
 cka52 create secret generic demo-secret --from-literal=token=PLACEHOLDER --dry-run=client -o yaml | grep 'name: demo-secret'
 ```
 

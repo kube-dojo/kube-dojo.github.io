@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
-  "page_sha256": "e3fe01b48e97c9acc4fba64db748ea8434010d9abe22f4dc1c4ed89ee1169623",
+  "page_sha256": "22313b4bf03f7711df7464141496859ed01b8d2e3e38daaef6679c5b927fa42f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -38,12 +38,13 @@
       "heading": "Scenario 1: CrashLoopBackOff",
       "line": 716,
       "lang": "bash",
-      "sha256": "17dcec53fa758397717f4c5d091f87977b74c9ea6033cf604b6d430681e63e46",
+      "sha256": "c34f6a66459dc42d61b672637d2a8ffcbfa2da72cc0740c2e00a8e4b0938fcea",
       "statements": 5,
       "run": "required",
       "expect_output": [
         "pod/crash-app created",
-        "crash-app"
+        "crash-app",
+        "CrashLoopBackOff"
       ],
       "verify": [
         "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '779,784p' \"$page\" > neg_scenario1.sh\nsha256sum -c <<< '6b0081a06cb169f6f629fed0713096a159f70747ed78996dc5bcedf32e5168f6  neg_scenario1.sh'\nstatus=0\nout=$(source ./neg_scenario1.sh 2>&1) || status=$?\nif [[ $status == 0 || $out == *'PASS Scenario'* ]]; then\n  echo \"UNEXPECTED: scenario1 check passed before the fix (status=$status): $out\" >&2; exit 1\nfi\necho \"Confirmed scenario1 check fails on the unfixed state (exit $status).\""
@@ -148,6 +149,7 @@
         "Active revision 2 -> ReplicaSet image-rollout-",
         "Failed to pull image",
         "rolled back",
+        "Warning: resource deployments/image-rollout was previously managed with 'kubectl apply'",
         "successfully rolled out"
       ]
     },
@@ -275,7 +277,7 @@
       "heading": "Practice Drills",
       "line": 1082,
       "lang": "bash",
-      "sha256": "eec012d2090a4a3c71007aeab5787a75bcfeb319085a4a984ebb9eed4a5ea239",
+      "sha256": "7707c0cf88fe928f012b0ac43e9d051234191dd97b2712c7bd8d22d100cd0c33",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -291,13 +293,13 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1120,
+      "line": 1122,
       "lang": "bash",
-      "sha256": "a5c612ed8f437437647d303ce214a28d2f374320b988a0300d399a09e8cdbc11",
+      "sha256": "9b4afc509b5ac14a749cd484bfe2226a58f6c00fe82e9489fdeced6b2c6adb02",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "image: nginx:1.30",
+        "image: nginx:1.30-alpine",
         "name: demo-secret"
       ],
       "verify": [
@@ -307,7 +309,7 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1178,
+      "line": 1180,
       "lang": "bash",
       "sha256": "6c1688af8aabd38a9638610e8a444ccc11abc4527c5f675da055c2f310d97701",
       "statements": 2,
