@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
-  "page_sha256": "e245046234dfaa2c697cce62aad427ff596c81fdce7b444969c03e072fb3c7be",
+  "page_sha256": "84156f35f6ed4dc238e4003c3f24055fbd943ad1f95fd5ad2fa3d8b1f7afa59b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -71,7 +71,7 @@
       "heading": "Task 1: Inspect the Cluster Provisioner and Create `fast-local`",
       "line": 457,
       "lang": "text",
-      "sha256": "b0c64624174a21c541ee48ee2e52892145ddad796d603836bbc58db7c9f3e48a",
+      "sha256": "66cf783f5e550198a011e2f9a604da78507505b345eb2ef39c575da11ca481fc",
       "run": "skip",
       "reason": "Sample output for Check Task 1, not a command; block 3 asserts the same live output."
     },
@@ -173,7 +173,7 @@
       "heading": "Task 3: Attach a Pod and Verify End-to-End Provisioning",
       "line": 544,
       "lang": "text",
-      "sha256": "9c17047db31b4af66748da1bfe06843b536d8645741c70eca6c981077c908b84",
+      "sha256": "807e1f1664ebbf6c11184c330df20cc27d3c2e61826e317ec6457b21fd57121a",
       "run": "skip",
       "reason": "Sample output for Check Task 3, not a command; block 9 asserts the same live output."
     },
@@ -258,7 +258,7 @@
       "heading": "Task 4: Test Default StorageClasses and Explicit Opt-Out",
       "line": 626,
       "lang": "text",
-      "sha256": "37bdf2b3d645c932bc2f6e398cb0827ffb6d5d19e0e42c3656d2edcfb4b66869",
+      "sha256": "ce5991acb303e6673acfceba6ccafa50e8932c9dc8e35a60c21bb52e1846fc94",
       "run": "skip",
       "reason": "Sample output for Check Task 4 (after restore), not a command; block 15 asserts the same live output."
     },
@@ -327,7 +327,7 @@
       "heading": "Task 5: Confirm Immutability, Toggle Expansion, and Retain a Live PV",
       "line": 677,
       "lang": "text",
-      "sha256": "c9d4ddf768b22ed842562afdfdfe6e7b9677ac8fea99e7fbe94784b65491b311",
+      "sha256": "f058029dac077e1108676c2b611afcc212425fff3f4f619ce86f460893e63e89",
       "run": "skip",
       "reason": "Sample output for Check Task 5, not a command; block 19 asserts the same live output."
     },
@@ -357,18 +357,19 @@
       "heading": "Challenge: Diagnose Two Broken Claims (`Immediate` Local Storage and `spec.selector`)",
       "line": 726,
       "lang": "bash",
-      "sha256": "dfc28d0e05bd546a4c7a1428bf610475d0de68c435fe9e422524e9be53a1878f",
+      "sha256": "37d39dbdf848581b0f2ce02174f10f28a6f06adb47cf3a54e80e617f3d82710d",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "bad-immediate-local",
+        "map[tier:gold]",
         "ProvisioningFailed",
         "no node was specified",
-        "Selector is not supported"
+        "claim.Spec.Selector is not supported"
       ],
       "verify": [
         "set -e\nmode=$(kubectl get storageclass bad-immediate-local -o jsonpath='{.volumeBindingMode}')\n[[ $mode == Immediate ]]\nbroken_state=$(kubectl get pvc broken-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.volumeName}')\n[[ $broken_state == 'Pending|bad-immediate-local|' ]]\nsel_state=$(kubectl get pvc selector-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.selector.matchLabels.tier}|{.spec.volumeName}')\n[[ $sel_state == 'Pending|bad-immediate-local|gold|' ]]",
-        "set -e\nns=neg-ch\ntrap 'command kubectl delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create namespace \"$ns\" >/dev/null\nkubectl() { command kubectl -n \"$ns\" \"$@\"; }\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: selector-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: bad-immediate-local\n  selector: { matchLabels: { tier: silver } }\nEOF\nout=$(source \"$__lp_out/b22s2.sh\" 2>&1)\n[[ $out == *'tier=silver'* && $out != *'tier=gold'* ]] || { echo \"UNEXPECTED_CHALLENGE_NEARMISS: $out\" >&2; exit 1; }\necho 'Near-miss Challenge exposed tier=silver instead of tier=gold'"
+        "set -e\nns=neg-ch\ntrap 'command kubectl delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl create namespace \"$ns\" >/dev/null\nkubectl() { command kubectl -n \"$ns\" \"$@\"; }\nkubectl create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: broken-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: bad-immediate-local\n---\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata: { name: selector-pvc }\nspec:\n  accessModes: [ReadWriteOnce]\n  resources: { requests: { storage: 1Gi } }\n  storageClassName: bad-immediate-local\n  selector: { matchLabels: { tier: silver } }\nEOF\nout=$(source \"$__lp_out/b22s1.sh\" 2>&1)\n[[ $out == *'map[tier:silver]'* && $out != *'map[tier:gold]'* ]] || { echo \"UNEXPECTED_CHALLENGE_NEARMISS: $out\" >&2; exit 1; }\necho 'Near-miss Challenge exposed map[tier:silver] instead of map[tier:gold]'"
       ]
     },
     {
@@ -376,14 +377,14 @@
       "heading": "Challenge: Diagnose Two Broken Claims (`Immediate` Local Storage and `spec.selector`)",
       "line": 734,
       "lang": "text",
-      "sha256": "150f956bcf20656aa26f7968f2329541f2d80b4951f7d9b01968397d9293b5c3",
+      "sha256": "00572e453a0de9a8d11ef488e74443861cbf7ca9ce56c77e849301788777611d",
       "run": "skip",
       "reason": "Sample output for Check Challenge, not a command; block 22 asserts the same live output."
     },
     {
       "n": 24,
       "heading": "Cleanup",
-      "line": 744,
+      "line": 747,
       "lang": "bash",
       "sha256": "7220f535cc450baa758a54004dcfb6ab3a665a0e7e85e5ab5631cca1594f63cf",
       "statements": 2,

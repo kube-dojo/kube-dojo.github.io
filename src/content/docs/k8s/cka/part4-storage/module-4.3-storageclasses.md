@@ -455,7 +455,7 @@ Shows `fast-local` with `rancher.io/local-path`, `Delete`, `WaitForFirstConsumer
 
 ```text
 NAME         PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-fast-local   rancher.io/local-path   Delete          WaitForFirstConsumer   true                   1s
+fast-local   rancher.io/local-path   Delete          WaitForFirstConsumer   true                   0s
 ```
 
 A wrong result is missing `fast-local` or differs in `PROVISIONER`, `RECLAIMPOLICY`, `VOLUMEBINDINGMODE`, or `ALLOWVOLUMEEXPANSION`.
@@ -542,10 +542,10 @@ Shows `dynamic-pvc` `Bound` to a `fast-local` PV with `RECLAIM POLICY` `Delete`,
 
 ```text
 NAME                                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-persistentvolumeclaim/dynamic-pvc   Bound    pvc-00000000-0000-0000-0000-000000000000   1Gi        RWO            fast-local     <unset>                 10s
+persistentvolumeclaim/dynamic-pvc   Bound    pvc-5607da8d-eca1-4ca2-ad1f-fe99f699929d   1Gi        RWO            fast-local     <unset>                 7s
 
 NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                 STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
-persistentvolume/pvc-00000000-0000-0000-0000-000000000000   1Gi        RWO            Delete           Bound    default/dynamic-pvc   fast-local     <unset>                          5s
+persistentvolume/pvc-5607da8d-eca1-4ca2-ad1f-fe99f699929d   1Gi        RWO            Delete           Bound    default/dynamic-pvc   fast-local     <unset>                          3s
 POD           READY   PVC_VOL   APP_DATA_MOUNT
 dynamic-pod   True    storage   storage
 Dynamically provisioned!
@@ -624,8 +624,8 @@ Shows `(default)` back on `standard` alone, and `fast-local` set to `false` on b
 
 ```text
 NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-fast-local           rancher.io/local-path   Delete          WaitForFirstConsumer   true                   30s
-standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  1m
+fast-local           rancher.io/local-path   Delete          WaitForFirstConsumer   true                   18s
+standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  37s
 NAME         DEFAULT   BETA_DEFAULT
 fast-local   false     false
 standard     true      <none>
@@ -675,9 +675,9 @@ Shows `fast-local` with `WaitForFirstConsumer` and `false`, empty output from th
 
 ```text
 NAME         PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-fast-local   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  45s
+fast-local   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  50s
 NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                 STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
-pvc-00000000-0000-0000-0000-000000000000   1Gi        RWO            Retain           Released   default/dynamic-pvc   fast-local     <unset>                          30s
+pvc-5607da8d-eca1-4ca2-ad1f-fe99f699929d   1Gi        RWO            Retain           Released   default/dynamic-pvc   fast-local     <unset>                          46s
 ```
 
 A wrong result shows `ALLOWVOLUMEEXPANSION` still `true`, prints `dynamic-pod` or `dynamic-pvc` from the second command, or shows the PV missing or without `Retain` and `Released`.
@@ -723,20 +723,23 @@ EOF
 **Check:**
 
 ```bash
-kubectl describe pvc broken-pvc
-kubectl describe pvc selector-pvc
+kubectl get pvc broken-pvc selector-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,SELECTOR:.spec.selector.matchLabels'
+kubectl describe pvc broken-pvc selector-pvc
 kubectl -n local-path-storage logs deploy/local-path-provisioner --tail=15
 ```
 
-Shows `broken-pvc` `Pending` with `ProvisioningFailed` (`configuration error, no node was specified`, echoed in the provisioner logs) and `selector-pvc` `Pending` with `ProvisioningFailed` (`Selector is not supported`):
+Shows `broken-pvc` and `selector-pvc` both `Pending` on `bad-immediate-local` (`selector-pvc` showing `map[tier:gold]`), with `ProvisioningFailed` events for `configuration error, no node was specified` and `claim.Spec.Selector is not supported` (also logged by `local-path-provisioner`):
 
 ```text
-  Warning  ProvisioningFailed  2s  rancher.io/local-path_...  failed to provision volume with StorageClass "bad-immediate-local": configuration error, no node was specified
+NAME           STATUS    CLASS                 SELECTOR
+broken-pvc     Pending   bad-immediate-local   <none>
+selector-pvc   Pending   bad-immediate-local   map[tier:gold]
 ...
-  Warning  ProvisioningFailed  2s  persistentvolume-controller  Selector is not supported for dynamic provisioning on non-standard storage class
+  Warning  ProvisioningFailed    0s    rancher.io/local-path_...  failed to provision volume with StorageClass "bad-immediate-local": configuration error, no node was specified
+  Warning  ProvisioningFailed    0s    rancher.io/local-path_...  failed to provision volume with StorageClass "bad-immediate-local": claim.Spec.Selector is not supported
 ```
 
-A wrong result shows either PVC `Bound`, `bad-immediate-local` with `WaitForFirstConsumer` instead of `Immediate`, or either expected `ProvisioningFailed` message missing.
+A wrong result shows either PVC `Bound`, `selector-pvc` without `map[tier:gold]`, `bad-immediate-local` with `WaitForFirstConsumer` instead of `Immediate`, or either expected `ProvisioningFailed` message missing.
 
 ### Cleanup
 
