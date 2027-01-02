@@ -175,9 +175,9 @@ When a PVC names a `StorageClass` that does not exist, the PersistentVolume cont
 
 ```text
 Events:
-  Type     Reason              Message
-  ----     ------              -------
-  Warning  ProvisioningFailed  storageclass.storage.k8s.io "nonexistent-class" not found
+  Type     Reason              Age   From                         Message
+  ----     ------              ----  ----                         -------
+  Warning  ProvisioningFailed  1s    persistentvolume-controller  storageclass.storage.k8s.io "nonexistent-class" not found
 ```
 
 List existing classes with `kubectl get sc`. After creation, a PVC's `spec` is largely immutable ([`ValidatePersistentVolumeClaimUpdate`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2566-L2612)):
@@ -278,9 +278,9 @@ PVC references are namespace-local ([A Note on Namespaces](https://v1-37.docs.ku
 
 ```text
 Events:
-  Type     Reason            Message
-  ----     ------            -------
-  Warning  FailedScheduling  0/1 nodes are available: persistentvolumeclaim "wrong-pvc-name" not found.
+  Type     Reason            Age   From               Message
+  ----     ------            ----  ----               -------
+  Warning  FailedScheduling  0s    default-scheduler  0/1 nodes are available: persistentvolumeclaim "wrong-pvc-name" not found. not found
 ```
 
 **Syntax — Check Pod claim reference and namespace PVCs**:
@@ -364,7 +364,11 @@ kubectl exec POD_NAME -n NAMESPACE_NAME -- ls -ld /data
 
 ### 4. `hostPath` Type Check Failures
 
-A `hostPath` volume mounts a file or directory directly from the host node's filesystem ([hostPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#hostpath)). When `type: Directory` is set, the path must already exist as a directory on the scheduled node; otherwise kubelet rejects the mount with `FailedMount` (`hostPath type check failed`) ([`host_path.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L468-L488)).
+A `hostPath` volume mounts a file or directory directly from the host node's filesystem ([hostPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#hostpath)). When `type: Directory` is set, the path must already exist as a directory on the scheduled node; otherwise kubelet rejects the mount with `FailedMount` (`hostPath type check failed`) ([`host_path.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L468-L488)):
+
+```text
+Warning  FailedMount  1s  kubelet  MountVolume.SetUp failed for volume "data" : hostPath type check failed, /tmp/stglab-<suffix>/app-data is not a directory, unable to determine its type: path "/tmp/stglab-<suffix>/app-data" does not exist
+```
 
 Setting `type: DirectoryOrCreate` lets kubelet create an empty directory (mode `0755`, owned by kubelet's user/group) if nothing exists at that path. Note two caveats:
 
@@ -761,18 +765,18 @@ stglab_setup() {
   STGLAB_CLUSTER="cka-stglab-$STGLAB_SUFFIX"
   if grep -qx -- "$STGLAB_CLUSTER" <<<"$clusters"; then
     echo "Cluster name $STGLAB_CLUSTER already exists; removing empty run folder and stopping." >&2
-    rmdir -- "$STGLAB_DIR" && unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID
+    rmdir -- "${STGLAB_DIR:?run the Setup block first}" && unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID
     return 1
   fi
-  if ! printf '%s\n' "$STGLAB_DOCKER_ID" > "$STGLAB_DIR/docker-id"; then
-    rmdir -- "$STGLAB_DIR" 2>/dev/null || true
+  if ! { : "${STGLAB_DIR:?run the Setup block first}" && printf '%s\n' "$STGLAB_DOCKER_ID" > "$STGLAB_DIR/docker-id"; }; then
+    rmdir -- "${STGLAB_DIR:?run the Setup block first}" 2>/dev/null || true
     unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID
     return 1
   fi
   printf 'STGLAB_DIR=%s\nSTGLAB_CLUSTER=%s\nSTGLAB_DOCKER_ID=%s\n' "$STGLAB_DIR" "$STGLAB_CLUSTER" "$STGLAB_DOCKER_ID"
   if ! KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster \
-    --name "$STGLAB_CLUSTER" \
-    --kubeconfig "$STGLAB_DIR/kubeconfig" \
+    --name "${STGLAB_CLUSTER:?run the Setup block first}" \
+    --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" \
     --wait 120s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
     echo 'kind create cluster failed; checking whether any cluster was left behind...' >&2
@@ -781,11 +785,10 @@ stglab_setup() {
         STGLAB_CREATED=true
         echo 'Partial cluster exists; run the Cleanup block, then run Setup again.' >&2
       else
-        kept_id=$(<"$STGLAB_DIR/docker-id")
-        rm -f -- "$STGLAB_DIR/kubeconfig" "$STGLAB_DIR/kubeconfig.lock" &&
-          rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" &&
-          unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID ||
-          { printf '%s\n' "$kept_id" > "$STGLAB_DIR/docker-id"; false; }
+        : "${STGLAB_DIR:?run the Setup block first}" && kept_id=$(<"$STGLAB_DIR/docker-id") &&
+          rm -f -- "${STGLAB_DIR:?run the Setup block first}/kubeconfig" "${STGLAB_DIR:?run the Setup block first}/kubeconfig.lock" &&
+          : "${STGLAB_DIR:?run the Setup block first}" && rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" &&
+          unset STGLAB_DIR STGLAB_SUFFIX STGLAB_CLUSTER STGLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$STGLAB_DIR/docker-id"; false; }
         echo 'No cluster was left behind; run Setup again after resolving the error above.' >&2
       fi
     else
@@ -795,19 +798,19 @@ stglab_setup() {
     return 1
   fi
   STGLAB_CREATED=true
-  STGLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "$STGLAB_CLUSTER") &&
+  STGLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "${STGLAB_CLUSTER:?run the Setup block first}") &&
     [[ $STGLAB_NODE == "$STGLAB_CLUSTER-control-plane" ]] &&
-    mkdir -p "$STGLAB_DIR/work" &&
-    command kubectl --kubeconfig "$STGLAB_DIR/kubeconfig" --cache-dir "$STGLAB_DIR/cache" \
-      --context "kind-$STGLAB_CLUSTER" create namespace storage-debug &&
-    command kubectl --kubeconfig "$STGLAB_DIR/kubeconfig" --cache-dir "$STGLAB_DIR/cache" \
-      --context "kind-$STGLAB_CLUSTER" -n storage-debug wait --for=create serviceaccount/default --timeout=60s &&
-    command kubectl --kubeconfig "$STGLAB_DIR/kubeconfig" --cache-dir "$STGLAB_DIR/cache" \
-      --context "kind-$STGLAB_CLUSTER" get storageclass standard &&
-    command kubectl --kubeconfig "$STGLAB_DIR/kubeconfig" --cache-dir "$STGLAB_DIR/cache" \
-      --context "kind-$STGLAB_CLUSTER" -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=120s &&
-    command kubectl --kubeconfig "$STGLAB_DIR/kubeconfig" --cache-dir "$STGLAB_DIR/cache" \
-      --context "kind-$STGLAB_CLUSTER" version | grep -Fx 'Server Version: v1.37.0' || {
+    mkdir -p "${STGLAB_DIR:?run the Setup block first}/work" &&
+    command kubectl --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${STGLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${STGLAB_CLUSTER:?run the Setup block first}" create namespace storage-debug &&
+    command kubectl --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${STGLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${STGLAB_CLUSTER:?run the Setup block first}" -n storage-debug wait --for=create serviceaccount/default --timeout=60s &&
+    command kubectl --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${STGLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${STGLAB_CLUSTER:?run the Setup block first}" get storageclass standard &&
+    command kubectl --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${STGLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${STGLAB_CLUSTER:?run the Setup block first}" -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=120s &&
+    command kubectl --kubeconfig "${STGLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${STGLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${STGLAB_CLUSTER:?run the Setup block first}" version | grep -Fx 'Server Version: v1.37.0' || {
       echo 'Post-create readiness check failed; run the Cleanup block, then run Setup again.' >&2
       return 1
     }
@@ -1202,7 +1205,7 @@ stglab wait --for=condition=Ready pod/perm-pod --timeout=120s &&
   stglab logs perm-pod
 ```
 
-Look at the logs: `perm-pvc` is `Bound` and `perm-pod` is `Running` (there is no `FailedMount` event), yet `touch /data/app.log` printed `Permission denied` because `/data` is owned by `root:root` (`drwxr-xr-x`) while the container runs as UID `1000`.
+Look at the observed logs: `perm-pvc` is `Bound` and `perm-pod` is `Running` (there is no `FailedMount` event), yet `id` prints `uid=1000 gid=0(root) groups=0(root)`, `ls -ld /data` shows `drwxr-xr-x 2 root root`, and `touch: /data/app.log: Permission denied` fails because `/data` is owned by `root:root`. After adding `fsGroup: 1000`, kubelet updates `/data` to group `1000` (`drwxrwsr-x 2 root 1000`) and adds `1000` to the container's groups.
 
 **Hint:** Do **not** switch `perm-pod` back to `root`. Delete `perm-pod` and recreate it with Pod-level `securityContext.fsGroup: 1000` (and optional `fsGroupChangePolicy: OnRootMismatch`) while keeping container-level `runAsUser: 1000` and `runAsNonRoot: true`, and write a non-empty line to `/data/app.log`.
 
@@ -1252,13 +1255,14 @@ stglab wait --for=condition=Ready pod/perm-pod --timeout=120s &&
 
 ```bash
 check_task4() {
-  local ready fsg nonroot uid groups claim mount
+  local ready fsg pod_nonroot ctr_nonroot uid groups claim mount
   ready=$(stglab get pod perm-pod -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null) || { echo 'FAIL: perm-pod not found' >&2; return 1; }
   [[ $ready == True ]] || { echo "FAIL: perm-pod Ready is '${ready:-empty}', expected 'True'" >&2; return 1; }
   fsg=$(stglab get pod perm-pod -o jsonpath='{.spec.securityContext.fsGroup}' 2>/dev/null) || return 1
-  nonroot=$(stglab get pod perm-pod -o jsonpath='{.spec.containers[0].securityContext.runAsNonRoot}' 2>/dev/null) || return 1
+  pod_nonroot=$(stglab get pod perm-pod -o jsonpath='{.spec.securityContext.runAsNonRoot}' 2>/dev/null) || return 1
+  ctr_nonroot=$(stglab get pod perm-pod -o jsonpath='{.spec.containers[0].securityContext.runAsNonRoot}' 2>/dev/null) || return 1
   [[ $fsg == 1000 ]] || { echo "FAIL: pod spec.securityContext.fsGroup is '${fsg:-empty}', expected '1000'" >&2; return 1; }
-  [[ $nonroot == true ]] || { echo "FAIL: container runAsNonRoot is '${nonroot:-empty}', expected 'true'" >&2; return 1; }
+  [[ $ctr_nonroot == true || ( $pod_nonroot == true && $ctr_nonroot != false ) ]] || { echo "FAIL: runAsNonRoot must be true on the container or pod" >&2; return 1; }
   claim=$(stglab get pod perm-pod -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName=="perm-pvc")].name}' 2>/dev/null) || return 1
   [[ -n $claim ]] || { echo 'FAIL: perm-pod does not mount perm-pvc' >&2; return 1; }
   mount=$(stglab get pod perm-pod -o jsonpath="{.spec.containers[0].volumeMounts[?(@.name==\"$claim\")].mountPath}" 2>/dev/null) || return 1
@@ -1298,7 +1302,7 @@ EOF
 stglab describe resourcequota storage-cap
 ```
 
-Now submit the `10Gi` PVC and observe that admission rejects it with `403 Forbidden`, so `stglab describe pvc quota-pvc` returns `NotFound`:
+Now submit the `10Gi` PVC and observe that admission rejects it with `Error from server (Forbidden): ... exceeded quota: storage-cap, requested: requests.storage=10Gi, used: requests.storage=3Gi, limited: requests.storage=5Gi`, so `stglab describe pvc quota-pvc` returns `Error from server (NotFound): persistentvolumeclaims "quota-pvc" not found`:
 
 ```bash
 stglab create -f - <<'EOF'
@@ -1486,7 +1490,7 @@ stglab_cleanup() {
       echo "Cluster is gone, but $STGLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and run Cleanup again." >&2
       return 1
     fi &&
-    rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" || { printf '%s\n' "$recorded" > "$STGLAB_DIR/docker-id"; false; } || return
+    : "${STGLAB_DIR:?run the Setup block first}" && rm -f -- "$STGLAB_DIR/docker-id" && rmdir -- "$STGLAB_DIR" || { printf '%s\n' "$recorded" > "$STGLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $STGLAB_CLUSTER and $STGLAB_DIR."
   unset STGLAB_CREATED STGLAB_READY STGLAB_CLUSTER STGLAB_SUFFIX STGLAB_DIR STGLAB_DOCKER_ID STGLAB_NODE STGLAB_HOSTPATH STGLAB_PERMPATH
   unset -f stglab stglab_setup check_task1 check_task2 check_task3 check_task4 check_task5 check_task6
