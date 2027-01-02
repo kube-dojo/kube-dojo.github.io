@@ -1,73 +1,410 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md",
-  "page_sha256": "3cda5826c0ee669cb52303b95a0743c2b202f06dbbf5e84f1ed54eba9925d02f",
+  "page_sha256": "0e388135ff8812c9ca687b1a6b5f6715d121909ad775fd65c352788139b3c3f4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
-    { "n": 1, "heading": "Setup", "line": 764, "lang": "bash",
-      "sha256": "fe0f1043e68de95a9e51022d161f041b2f999f0017cb57000dd3605aab48ba21", "statements": 4, "run": "required",
-      "expect_output": ["namespace/service-lab created", "serviceaccount/default condition met", "Server Version: v1.37.0"],
-      "verify": ["[[ $SVCLAB_CREATED == true && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]"] },
-    { "n": 2, "heading": "Setup", "line": 814, "lang": "bash",
-      "sha256": "c59f2fb4db1b04f0bf4370142d5462ba1015ec89508ff2ede6ea2a01114a40b2", "statements": 4, "run": "required",
-      "expect_output": ["deployment.apps/web condition met", "pod/client condition met"],
-      "verify": ["set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md\"\nexport KUBECONFIG=\"$PWD/ambient\"\nsed -n '567,585p' \"$page\" > proxy.sh\nsha256sum -c <<< '6327244555c460ee11f74783e3f67f78244edf2123b26e37d18496de7afe21de  proxy.sh'\nfor i in 1 2 3; do\n  old=$(svclab -n kube-system get pods -l k8s-app=kube-proxy -o name)\n  out=$(source ./proxy.sh 2>&1) || { printf '%s\\n' \"$out\"; exit 1; }\n  printf '%s\\n' \"$out\"\n  new=$(svclab -n kube-system get pods -l k8s-app=kube-proxy -o name)\n  [[ $new == pod/kube-proxy-?* && $new != *$'\\n'* && $new != \"$old\" ]]\n  grep -Fx \"$new condition met\" <<< \"$out\"\n  grep -E \"^${new#pod/} +1/1 +Running .* $SVCLAB_NODE \" <<< \"$out\"\n  grep -F 'default/kubernetes:https' <<< \"$out\"\ndone\n[[ ! -e $KUBECONFIG ]]\necho 'Each run replaced the one kube-proxy Pod and waited for the new one.'"] },
-    { "n": 3, "heading": "Task 1: Create and Test a ClusterIP Service", "line": 827, "lang": "bash",
-      "sha256": "425f0aa3aca1970d273c339927bae93243c22579a72462070483d3753b536e69", "statements": 6, "run": "required",
-      "expect_output": ["service/web exposed", "<title>Welcome to nginx!</title>", "v1 Endpoints is deprecated in v1.33+"] },
-    { "n": 4, "heading": "Task 2: Simulate and Fix a Selector Mismatch", "line": 861, "lang": "bash",
-      "sha256": "7b50f6e059c883854e7fd2220b30ec19946c94a72a96249c76132ab5f3139cda", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 5, "heading": "Task 2: Simulate and Fix a Selector Mismatch", "line": 880, "lang": "bash",
-      "sha256": "6def7da2771dbed8292984208f74663a70402e221ae08267e41c7730effe11ba", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 6, "heading": "Task 3: Create and Test a NodePort Service", "line": 899, "lang": "bash",
-      "sha256": "ee58942a155a66ae2697704ba631e1740b6da1f43566c5e99dfa1c62a60c8efe", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 7, "heading": "Task 4: Diagnose a Wrong Target Port", "line": 928, "lang": "bash",
-      "sha256": "b7152f49a87959a5f0aea8e6708d79903c26eb56bcfb3039b9544fa4048977e1", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 8, "heading": "Task 4: Diagnose a Wrong Target Port", "line": 959, "lang": "bash",
-      "sha256": "57289c3ee72c1fb9c8ce1bc8fc6a75a4b5501d289661b7a073db33e83859d584", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 9, "heading": "Task 5: Read a Pending LoadBalancer", "line": 978, "lang": "bash",
-      "sha256": "0bb76888cc166c3c5392a37fb9184391c3c1d9ce0d55df35a82beb9f1c16506f", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 10, "heading": "Task 5: Read a Pending LoadBalancer", "line": 991, "lang": "bash",
-      "sha256": "3656dc2d62a50fbaaf7c25ffba060b4fb9ef6b70473dd0eb9b5929341308b927", "run": "skip",
-      "reason": "Each task changes a Service and sends a request at once. In hosted run 53140417282, kube-proxy had not caught up yet in Task 2, and the harness cannot repeat a statement." },
-    { "n": 11, "heading": "Practice Drills", "line": 1009, "lang": "bash",
-      "sha256": "3ee976ac959228ddf768a3ff16162bf3c4d109e4c865633d1e554ce9fdc83a3f", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 12, "heading": "Practice Drills", "line": 1014, "lang": "bash",
-      "sha256": "7074afce69d9bbfd54fe72fece5fe615cd70eb21370f1344c5594ffa71816415", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 13, "heading": "Practice Drills", "line": 1020, "lang": "bash",
-      "sha256": "d7995b4a2f95a90dd7abbdda6fbb0b4b864184e275c2149df35f2d847259106e", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 14, "heading": "Practice Drills", "line": 1025, "lang": "bash",
-      "sha256": "e24f7d45cddb3aa76d0ca67b4e45b9c9324572893ce7bbdfbe843f78f3d874f0", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 15, "heading": "Practice Drills", "line": 1030, "lang": "bash",
-      "sha256": "bb1a820f6a8f838d85dfc91107faf5f7729c4d2835f070597019eb7675cb5412", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 16, "heading": "Practice Drills", "line": 1035, "lang": "bash",
-      "sha256": "b940e459d1067a69f66cd8bccf72f3af9f038d799b3fd29179d5072cd775262f", "statements": 3, "run": "required",
-      "expect_output": ["service/drill-selector created", "service/drill-selector patched"],
-      "verify": ["set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md\"\nexport KUBECONFIG=\"$PWD/ambient\"\nsed -n '1035,1038p' \"$page\" > drill.sh\nsha256sum -c <<< 'b940e459d1067a69f66cd8bccf72f3af9f038d799b3fd29179d5072cd775262f  drill.sh'\nweb=$(svclab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{\"\\n\"}{end}' | sort)\n[[ $(wc -l <<< \"$web\") == 2 ]]\nfor i in {1..15}; do\n  got=$(svclab get endpointslices -l kubernetes.io/service-name=drill-selector -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}' | sort)\n  [[ $got != \"$web\" ]] || break\n  sleep 2\ndone\n[[ $got == \"$web\" ]]\nout=$(set +e; source ./drill.sh 2>&1)\nprintf '%s\\n' \"$out\"\ngrep -F 'services \"drill-selector\" already exists' <<< \"$out\"\nfor ip in $web; do grep -E \"^drill-selector-.*[ ,]$ip(,| )\" <<< \"$out\"; done\nfor i in {1..15}; do\n  page_title=$(svclab exec client -- wget -qO- --timeout=2 http://drill-selector | grep -o '<title>.*</title>') && break\n  sleep 2\ndone\n[[ $page_title == '<title>Welcome to nginx!</title>' ]]\n[[ ! -e $KUBECONFIG ]]\necho 'The second run listed the same two addresses as web, and the Service answers.'"] },
-    { "n": 17, "heading": "Practice Drills", "line": 1044, "lang": "bash",
-      "sha256": "915c8df3e6586cb0fe445206562b936dfa8ece66bb87d8dd030a77841022e82e", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 18, "heading": "Practice Drills", "line": 1050, "lang": "bash",
-      "sha256": "f900803bdd3c8c744fb212fc6c5bb0548db8423bfde9345a906f2e901c72288c", "run": "skip",
-      "reason": "The commands read the learner's own current cluster. This job has none." },
-    { "n": 19, "heading": "Practice Drills", "line": 1056, "lang": "bash",
-      "sha256": "996d19d314fc3e04067e324719731687e33283fb6923eb2cf4e1c2f83564f8e7", "run": "skip",
-      "reason": "The command needs names from the learner's own cluster in place of <...>." },
-    { "n": 20, "heading": "Cleanup", "line": 1110, "lang": "bash",
-      "sha256": "f0e158b203f0f70b2c98a4fe1f2eeb5e1d4bfe7271ea36876f0e498cd000a52f", "statements": 2, "run": "required",
-      "expect_output": ["Removed kind cluster cka-svclab-"],
-      "verify": ["[[ -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_DIR+x} ]] && ! declare -F svclab >/dev/null", "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-svclab-\" <<<\"$clusters\" && ! compgen -G \"/tmp/cka-svclab.*\" >/dev/null"] }
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 710,
+      "lang": "bash",
+      "sha256": "70b7125564952caa462cefe02d8724e06303a5bf61859fe54805c039a8241e61",
+      "statements": 12,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n[[ -z ${SVCLAB_CREATED:-} && -z ${SVCLAB_READY:-} && -z ${SVCLAB_DIR:-} ]]\nrc=0; out=$( ( source \"$__lp_out/b25s1.sh\"; source \"$__lp_out/b25s2.sh\" ) 2>&1 ) || rc=$?\nprintf 'fresh-cleanup rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'This session did not create a lab cluster'* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null",
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8; do source \"$__lp_out/b1s$s.sh\"; done\nbash_bin=$(command -v bash)\nnokind=$(mktemp -d)\nfor bin in docker kubectl mktemp grep sed tr find sort wc awk; do\n  p=$(command -v \"$bin\") && ln -s \"$p\" \"$nokind/$bin\"\ndone\nrc=0; out=$(PATH=\"$nokind\" \"$bash_bin\" -c 'source \"$1\"; source \"$2\"; source \"$3\"; source \"$4\"' _ \"$__lp_out/b1s9.sh\" \"$__lp_out/b1s10.sh\" \"$__lp_out/b1s11.sh\" \"$__lp_out/b1s12.sh\" 2>&1) || rc=$?\nrm -rf \"$nokind\"\nprintf 'missing-kind rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *\"needs 'kind' in PATH\"* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\nrc=0; out=$( ( kubectl() { echo 'Client Version: v1.34.0'; }; for s in 9 10 11 12; do source \"$__lp_out/b1s$s.sh\"; done ) 2>&1 ) || rc=$?\nprintf 'bad-kubectl rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'outside 1.36-1.38'* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\nrc=0; out=$( ( docker() { return 1; }; for s in 9 10 11 12; do source \"$__lp_out/b1s$s.sh\"; done ) 2>&1 ) || rc=$?\nprintf 'no-docker rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'running Docker daemon'* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\necho 'All Setup pre-check failures left no cluster or /tmp/cka-svclab.* directory'",
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8; do source \"$__lp_out/b1s$s.sh\"; done\nkind() {\n  if [[ ${1:-} == create && ${2:-} == cluster ]]; then echo 'simulated kind create failure' >&2; return 1; fi\n  command kind \"$@\"\n}\nfor s in 9 10 11; do source \"$__lp_out/b1s$s.sh\"; done\nrc=0; source \"$__lp_out/b1s12.sh\" || rc=$?\n[[ $rc -ne 0 && -d ${SVCLAB_DIR:-} && -z ${SVCLAB_CREATED:-} && -z ${SVCLAB_READY:-} ]]\ndir1=$SVCLAB_DIR\nrc=0; out=$(svclab get svc 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'Setup did not finish'* ]]\nrc=0; out=$(source \"$__lp_out/b1s12.sh\" 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'svclab_reset_setup'* ]]\nsvclab_reset_setup\n[[ ! -e $dir1 && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} && -z ${SVCLAB_DOCKER_ID+x} ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'No failed Setup directory'* ]]\nrc=0; out=$(SVCLAB_DIR=/tmp/not-a-lab SVCLAB_CLUSTER=cka-svclab-notalab svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'No failed Setup directory'* ]]\n: > kind_deletes\nkind() {\n  if [[ ${1:-} == create && ${2:-} == cluster ]]; then echo 'ERROR: node(s) already exist for a cluster with the name' >&2; return 1; fi\n  if [[ ${1:-} == get && ${2:-} == clusters ]]; then printf '%s\\n' \"$SVCLAB_CLUSTER\"; return 0; fi\n  if [[ ${1:-} == delete ]]; then echo \"$*\" >> kind_deletes; return 0; fi\n  command kind \"$@\"\n}\nrc=0; source \"$__lp_out/b1s12.sh\" || rc=$?\n[[ $rc -ne 0 && -d ${SVCLAB_DIR:-} ]]\ndir2=$SVCLAB_DIR\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'svclab_reset_setup --keep-cluster'* && -d $dir2 ]]\nsvclab_reset_setup --keep-cluster\n[[ ! -e $dir2 && ! -s kind_deletes && -z ${SVCLAB_DIR+x} ]]\nunset -f kind\necho 'Failed kind-create and name-collision recovery verified; unsafe reset calls refused'",
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8; do source \"$__lp_out/b1s$s.sh\"; done\neval \"$(declare -f _svclab_ctl | sed '1s/^_svclab_ctl/_orig_svclab_ctl/')\"\n_svclab_ctl() {\n  if [[ ${1:-} == wait && ${2:-} == --for=condition=Ready ]]; then\n    echo 'simulated post-create node readiness failure' >&2\n    return 1\n  fi\n  _orig_svclab_ctl \"$@\"\n}\nfor s in 9 10 11; do source \"$__lp_out/b1s$s.sh\"; done\nrc=0; source \"$__lp_out/b1s12.sh\" || rc=$?\n[[ $rc -ne 0 && ${SVCLAB_CREATED:-} == true && -z ${SVCLAB_READY:-} && -d ${SVCLAB_DIR:-} ]]\nfailed_cluster=$SVCLAB_CLUSTER\nfailed_dir=$SVCLAB_DIR\nrc=0; out=$(svclab get svc 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'Setup did not finish'* ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'run the Cleanup block below'* ]]\nsource \"$__lp_out/b25s1.sh\"\nsource \"$__lp_out/b25s2.sh\"\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)\n! grep -qx -- \"$failed_cluster\" <<<\"$clusters\"\n[[ ! -e $failed_dir && -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_READY+x} && -z ${SVCLAB_DIR+x} ]]\necho \"Post-create Setup failure ($failed_cluster) locked tasks, cleaned cleanly, and Block 1 now runs the second try\""
+      ],
+      "expect_output": [
+        "SVCLAB_DIR=/tmp/cka-svclab.",
+        "SVCLAB_CLUSTER=cka-svclab-",
+        "Server Version: v1.37.0",
+        "deployment \"web\" successfully rolled out",
+        "pod/client condition met",
+        "READY: lab cluster cka-svclab-"
+      ],
+      "verify": [
+        "[[ $SVCLAB_CREATED == true && $SVCLAB_READY == true && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]",
+        "set -euo pipefail\npython3 - <<'PY' | svclab apply --dry-run=client -f -\nimport os, re\nfrom pathlib import Path\ntext = Path(os.environ['GITHUB_WORKSPACE']) / 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md'.read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nyamls = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nassert len(yamls) == 2, f'expected 2 theory yaml blocks, got {len(yamls)}'\nrep = {'SERVICE_NAME':'demo-svc','APP_LABEL':'demo','INGRESS_NAME':'demo-ing','INGRESS_CLASS':'contour','HOSTNAME':'app.example.com','BACKEND_SERVICE':'web'}\nout = []\nfor y in yamls:\n    for k, v in rep.items(): y = y.replace(k, v)\n    out.append(y.strip())\nprint('\\n---\\n'.join(out))\nPY\necho 'Both theory YAML manifests accepted by v1.37.0 client dry-run'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create and Verify a ClusterIP Service",
+      "line": 915,
+      "lang": "bash",
+      "sha256": "ed57784241163d1cc46fe105e33a758440289acc4856fa805cf5bf557a78af08",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; printf 'Task 1 Check before Solution rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/web exposed",
+        "PASS: web has 2 ready endpoints on port 80",
+        "<title>Welcome to nginx!</title>",
+        "v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Create and Verify a ClusterIP Service",
+      "line": 930,
+      "lang": "bash",
+      "sha256": "c171d370203902556a0c0bbf60878b16af832936d7726f056f8a426ae47c29ea",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 1 verified (svc/web ClusterIP/80/80"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo 'NodePort/80/80'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; printf 'Task 1 near-miss type rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected ClusterIP/80/80'* ]]",
+        "svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo 'ClusterIP/80/8080'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; printf 'Task 1 near-miss targetPort rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected ClusterIP/80/80'* ]]",
+        "svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo 'ClusterIP/80/http'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; printf 'Task 1 alt named targetPort rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 0 && $out == *'PASS: Task 1 verified'* ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
+      "line": 947,
+      "lang": "bash",
+      "sha256": "f3f9dd2dd9ebc1c692b3143348dad56b8a890e40d368a3a6a18db5c9756006b9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/web patched",
+        "PASS: web has 0 ready endpoints",
+        "<unset>",
+        "Failed as expected:",
+        "Connection refused"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
+      "line": 968,
+      "lang": "bash",
+      "sha256": "43c7d9c7baa0032e7a977ccf02d208c0d1043670e035e451b5e1b7bb2ea941ae",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; printf 'Task 2 Check on broken selector rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected selector'* ]]"
+      ],
+      "expect_output": [
+        "{\"app\":\"broken\"}",
+        "service/web patched",
+        "PASS: web has 2 ready endpoints on port 80",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
+      "line": 981,
+      "lang": "bash",
+      "sha256": "db52bb2159bc0d553f80b5dd8b4ac46b6c3dd777c1d7daf3414898b67920dd2b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2 verified (svc/web selector restored"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.selector}'* ]]; then echo '{\"app\":\"web\",\"tier\":\"api\"}'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b6s1.sh\" 2>&1); rc=$?; printf 'Task 2 near-miss extra key rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected selector'* ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Expose and Verify a NodePort Service",
+      "line": 1010,
+      "lang": "bash",
+      "sha256": "f3850b31a4f9218779788c9ddf1193f1fb3afb8d46462547c93fa1c8701f5e39",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'Task 3 Check before Solution rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
+      ],
+      "expect_output": [
+        "service/web-nodeport exposed",
+        "PASS: web-nodeport has 2 ready endpoints on port 80",
+        "nodePort ",
+        "<title>Welcome to nginx!</title>",
+        "ext=Cluster int=Cluster"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Expose and Verify a NodePort Service",
+      "line": 1024,
+      "lang": "bash",
+      "sha256": "1922d95c2bb3fb29e4104e67cb8e288bba7a06c068eb32ef3a4dcbf6cf9a7afe",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3 verified (svc/web-nodeport NodePort/80/80"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo 'ClusterIP/80/80'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'Task 3 near-miss type rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected NodePort/80/80'* ]]",
+        "svclab() { if [[ $* == *'jsonpath={.spec.externalTrafficPolicy}/{.spec.internalTrafficPolicy}'* ]]; then echo 'Local/Cluster'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'Task 3 near-miss policy rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected traffic policies Cluster/Cluster'* ]]",
+        "svclab() { if [[ $* == *'jsonpath={.spec.ports[0].nodePort}'* ]]; then echo '29999'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'Task 3 near-miss range rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'outside 30000-32767'* ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
+      "line": 1049,
+      "lang": "bash",
+      "sha256": "65ce5e9117bd69c2a4575f16ed9f849f4347f7b3f0c74c35b8a10d8dcbbdbb16",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/wrong-port created",
+        "PASS: wrong-port has 2 ready endpoints on port 8080",
+        "Connection refused",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
+      "line": 1084,
+      "lang": "bash",
+      "sha256": "e189d9f4275f6e5dd2896b7c4814ba033c8089d430e89e10391629a016918dff",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; printf 'Task 4 Check on targetPort 8080 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected port/targetPort 80/80 or 80/http'* ]]"
+      ],
+      "expect_output": [
+        "service/wrong-port patched",
+        "PASS: wrong-port has 2 ready endpoints on port 80",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
+      "line": 1095,
+      "lang": "bash",
+      "sha256": "0f1dc52a9a02d4877b43470d03ab76419acda5010865318f243ec8bb8323728a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4 verified (svc/wrong-port 80/80"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == *'jsonpath={.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo '80/http-wrong'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; printf 'Task 4 near-miss named port rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected port/targetPort 80/80 or 80/http'* ]]",
+        "svclab() { if [[ $* == *'jsonpath={.spec.ports[0].port}/{.spec.ports[0].targetPort}'* ]]; then echo '80/http'; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; printf 'Task 4 alt named port rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 0 && $out == *'PASS: Task 4 verified'* ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
+      "line": 1112,
+      "lang": "bash",
+      "sha256": "9bcd25e5ca46ddedcd73319dc9e77753f3aa1a5406d733a1fb5da410f9285297",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/web-lb exposed",
+        "<pending>",
+        "PASS: web-lb has 2 ready endpoints on port 80",
+        "class= status={}",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
+      "line": 1136,
+      "lang": "bash",
+      "sha256": "361f35a622b610687e1abf247d398e6fb994439bef4e43f4a60f8b8cd5c2292e",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b14s1.sh\" 2>&1); rc=$?; printf 'Task 5 Check while web-lb exists rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: svc/web-lb still exists'* ]]"
+      ],
+      "expect_output": [
+        "service \"web-lb\" deleted from service-lab namespace",
+        "web-nodeport",
+        "wrong-port"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
+      "line": 1145,
+      "lang": "bash",
+      "sha256": "12ddf557b655ac01a1d6234e3bf7b496143aef1498d3327eac652529ff115fd3",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 5 verified (svc/web-lb absent; web, web-nodeport, wrong-port intact)"
+      ],
+      "verify": [
+        "svclab() { if [[ $* == 'get svc web -o name' ]]; then return 1; else _svclab_ctl --namespace service-lab \"$@\"; fi; }; out=$(source \"$__lp_out/b14s1.sh\" 2>&1); rc=$?; printf 'Task 5 near-miss missing web rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected svc/web to remain'* ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
+      "line": 1176,
+      "lang": "bash",
+      "sha256": "c337632ac75c275ec0e12d48829344013ebe499c5436478c7db6bbf817253c82",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b16s1.sh\" 2>&1); rc=$?; printf 'Task 6 Check before Solution rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: SVCLAB_OLD_PROXY is not set'* ]]",
+        "SVCLAB_OLD_PROXY=$(svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy --field-selector \"spec.nodeName=$SVCLAB_NODE\" -o name); out=$(source \"$__lp_out/b16s1.sh\" 2>&1); rc=$?; printf 'Task 6 Check unreplaced pod rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected one new Ready kube-proxy Pod'* ]]"
+      ],
+      "expect_output": [
+        "deleted from kube-system namespace",
+        "kube-proxy-",
+        "default/kubernetes:https"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
+      "line": 1206,
+      "lang": "bash",
+      "sha256": "8d149b8cf2693cca8aa70581d02952ba878a3e52e89cb6304eeb38d4d7230bea",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 6 verified (replaced pod/kube-proxy-"
+      ],
+      "verify": [
+        "svclab_cluster() { if [[ $* == *'jsonpath={range .items[*]}'* ]]; then echo 'kube-proxy-new False'; else _svclab_ctl \"$@\"; fi; }; out=$(source \"$__lp_out/b16s1.sh\" 2>&1); rc=$?; printf 'Task 6 near-miss not ready rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected one new Ready kube-proxy Pod'* ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Practice Drills",
+      "line": 1230,
+      "lang": "bash",
+      "sha256": "19251db4c0da025836afa449a914161ed8592afb2ee402ff73ce9f4bf86b07c9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kind: Service",
+        "name: web"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 1235,
+      "lang": "bash",
+      "sha256": "412554947d6a7b4f1ca6e123be0116d8070f7a3c107b8a58fdb317b79599a5f7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "ports=80",
+        "ready=true serving=true terminating=false"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Practice Drills",
+      "line": 1242,
+      "lang": "bash",
+      "sha256": "80b883f163b51a20ec4b798bf27b0110edd268deff3ec4c40a94d1bba690ea82",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "nodePort=",
+        "ext=Cluster int=Cluster"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Practice Drills",
+      "line": 1248,
+      "lang": "bash",
+      "sha256": "d31159bd7bbabc28095bb90023bcacbe64e970461d047f45b68aa8e7ad655fbf",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service-lab/web-nodeport nodePorts="
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Practice Drills",
+      "line": 1254,
+      "lang": "bash",
+      "sha256": "8bea1077331c3b516f7fb2a4b51a96565b3fe4bdcfaa0f821822be226a643cc4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Practice Drills",
+      "line": 1259,
+      "lang": "bash",
+      "sha256": "57663e3049fc701029f468019fc69f87cd505c23394d489e7f263bc07071af90",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/drill-selector created",
+        "after strategic merge: {\"app\":\"web\",\"tier\":\"api\"}",
+        "PASS: drill-selector has 0 ready endpoints",
+        "after json replace: {\"app\":\"web\"}",
+        "PASS: drill-selector has 2 ready endpoints on port 80",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Practice Drills",
+      "line": 1285,
+      "lang": "bash",
+      "sha256": "4d74405d27b9cc7a569d1a37a68f4bbcd17652bc5b30c71509064eed9752f8e6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kube-proxy-",
+        "mode: iptables",
+        "Using iptables Proxier"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Practice Drills",
+      "line": 1292,
+      "lang": "bash",
+      "sha256": "eeb20b8d4fc6dccc0c3c19ed935e94531d83610e34d3a7f19049582062a0516e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "ingress.networking.k8s.io/drill-ingress created",
+        "drill-ingress",
+        "web:80",
+        "ingress.networking.k8s.io \"drill-ingress\" deleted from service-lab namespace"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Cleanup",
+      "line": 1370,
+      "lang": "bash",
+      "sha256": "6f7fcd318d5a511a43aef80d2b964f0b6da6faa024a9e56c85fdefed3ba94698",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-svclab-"
+      ],
+      "verify": [
+        "[[ -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_READY+x} && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} ]] && ! declare -F svclab >/dev/null && ! declare -F svclab_cluster >/dev/null && ! declare -F svclab_reset_setup >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-svclab-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-svclab.*' >/dev/null"
+      ]
+    }
   ]
 }
