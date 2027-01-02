@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.1-deployments.md",
-  "page_sha256": "25ad8275ea91dc6997e409200ce97d1a0348ab9648ab930cb22be14c29406d55",
+  "page_sha256": "25beaf356a2543cc3f5325fa89f04661f9dbeadae6056602bcb30fa6be20ebdd",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 522,
+      "line": 530,
       "lang": "bash",
-      "sha256": "4120859812c8c1c0a116073ef5d4f0f600674b3d22e295cf67d598682a0ab3a2",
+      "sha256": "9d0a65d2664049cf2f8a07ac00e4b03fb4ae16f553dcabf0a2988d1f356f5b67",
       "statements": 8,
       "run": "required",
       "expect_output": [
@@ -20,7 +20,9 @@
       "verify": [
         "[[ -f $dep_dir/config && -n $dep_node && $(docker inspect --format \"{{.Id}}\" \"$dep_name-control-plane\") == \"$dep_node\" ]]",
         "[[ $(lab get namespace ckad-deployments -o jsonpath=\"{.status.phase}\") == Active ]]",
-        "lab get serviceaccount default -o name | grep -qx serviceaccount/default"
+        "lab get serviceaccount default -o name | grep -qx serviceaccount/default",
+        "out=$(start_lab 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Lab recorded in this shell\"* ]]",
+        "out=$(dep_daemon=other; cleanup_lab 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Reconnect to the original Docker daemon\"* ]] && lab get namespace ckad-deployments >/dev/null"
       ],
       "preconditions": [
         "[[ ! -v dep_dir ]]"
@@ -29,9 +31,9 @@
     {
       "n": 2,
       "heading": "Task 1: Create, Preview YAML, and Scale",
-      "line": 619,
+      "line": 644,
       "lang": "bash",
-      "sha256": "e4461523826c229a19870bb5024f2ac915a439dca8c11c58a12a4fad80493a47",
+      "sha256": "c93055517eacdad0ebb1651f62d7abf4b9e962fbf31991b23551e83a42755d67",
       "statements": 14,
       "run": "required",
       "expect_output": [
@@ -46,22 +48,27 @@
       ],
       "preconditions": [
         "left=$(lab get deployment webapp --ignore-not-found -o name) && [[ -z $left ]]"
+      ],
+      "verify": [
+        "out=$( (unset dep_dir; eval 'lab create deployment api --image=nginx:1.30.9-alpine --replicas=1 --dry-run=client -o yaml > \"${dep_dir:?Run Setup first.}/api.yaml\"') 2>&1 ); rc=$?; [[ $rc -ne 0 && $out == *\"Run Setup first.\"* && $out != *\"/api.yaml\"* ]]"
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Create, Preview YAML, and Scale",
-      "line": 640,
+      "line": 665,
       "lang": "bash",
-      "sha256": "7dfa7869046957e901bff12d08e24ce05ca472a7e1db2791c2ff182ea4168ea2",
+      "sha256": "c1f0d4bc431ec8292cea13d0b508a0edae71d9a694077363d2e19001da54ca8f",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "PASS: Task 1 (5/5/5/nginx:1.30.9-alpine/1; history 1)"
       ],
       "verify": [
-        "lab() { if [[ $1 == get && $2 == deploy ]]; then echo 2/2/2/nginx:1.30.9-alpine/1; else command true; fi; }; ! check_task1",
-        "dep_dir=/nonexistent; ! check_task1",
+        "err=$(lab() { if [[ $1 == get && $2 == deploy ]]; then echo 2/2/2/nginx:1.30.9-alpine/1; else command true; fi; }; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 5/5/5/nginx:1.30.9-alpine/1\"* ]]",
+        "err=$(unset dep_dir; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"Run Setup first.\"* ]]",
+        "err=$(dep_dir=/nonexistent; check_task1 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"FAIL: missing /nonexistent/api.yaml\"* ]]",
+        "tmp=$(mktemp -d) && printf \"not-a-deployment\\n\" > \"$tmp/api.yaml\"; err=$(dep_dir=$tmp; check_task1 2>&1); rc=$?; rm -rf -- \"$tmp\"; [[ $rc -ne 0 && $err == *\"not a Deployment manifest\"* ]]",
         "if missing=$(read_history absent-webapp); then exit 1; fi; [[ -z $missing ]] && ! compare_history \"$missing\" \"$missing\"",
         "lab() { printf \"1  <none>\\n\"; return 1; }; ! partial=$(read_history webapp) && [[ -z $partial ]]",
         "lab() { echo REVISION; }; ! empty=$(read_history webapp) && [[ -z $empty ]]"
@@ -70,7 +77,7 @@
     {
       "n": 4,
       "heading": "Task 2: Rolling Update and Change-Cause Annotations",
-      "line": 669,
+      "line": 696,
       "lang": "bash",
       "sha256": "3657276e5b2140139f00df8a2e014185c49544f657fce2e50e01a4b36206c4f1",
       "statements": 11,
@@ -90,23 +97,24 @@
     {
       "n": 5,
       "heading": "Task 2: Rolling Update and Change-Cause Annotations",
-      "line": 687,
+      "line": 714,
       "lang": "bash",
-      "sha256": "5b53b8cb3a2fa08ce21de8ca2bd3d345cecb1d0ac3ff0ba96009543354b1cefd",
+      "sha256": "7dd2c9fcbd1367e968e73b313e52c118fbec54c29faf93b535f61cf127613e27",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "PASS: Task 2 (5/5/5/nginx:1.31.11/3; cause: Update nginx to 1.31.11)"
       ],
       "verify": [
-        "lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11-alpine/3; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; ! check_task2",
-        "lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/3; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=3* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11-alpine\"; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; ! check_task2"
+        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11-alpine/3; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 5/5/5/nginx:1.31.11/3\"* ]]",
+        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/3; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *--revision=2* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11\"; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=3* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11\"; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 2 change-cause\"* ]]",
+        "err=$(lab() { if [[ $1 == get ]]; then echo 5/5/5/nginx:1.31.11/3; elif [[ $* == *--revision=1* ]]; then echo nginx:1.30.9-alpine; elif [[ $* == *--revision=2* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11-alpine\"; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *--revision=3* && $* == *change-cause* ]]; then echo \"Update nginx to 1.31.11-alpine\"; elif [[ $* == *--revision=3* ]]; then echo nginx:1.31.11; else printf \"1  a\\n2  b\\n3  c\\n\"; fi; }; check_task2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 3 change-cause\"* ]]"
       ]
     },
     {
       "n": 6,
       "heading": "Task 3: Rollback",
-      "line": 719,
+      "line": 748,
       "lang": "bash",
       "sha256": "558edb5ea1634e25b5ab485db2a00b3bb6b3adcb08ea72597c8ce647f9a5a1f3",
       "statements": 9,
@@ -122,7 +130,7 @@
     {
       "n": 7,
       "heading": "Task 3: Rollback",
-      "line": 735,
+      "line": 764,
       "lang": "bash",
       "sha256": "546f1fe45f7c77830068851afd9c2147898ee5ab1eb9d1f79f54d6660096576b",
       "statements": 2,
@@ -137,7 +145,7 @@
     {
       "n": 8,
       "heading": "Task 4: Pause, Batch Changes, and Update Change-Cause",
-      "line": 764,
+      "line": 793,
       "lang": "bash",
       "sha256": "a58eb1c833aa7b6eb0f38505e152be3a41c2377210f171507919f7c2612a0716",
       "statements": 11,
@@ -159,7 +167,7 @@
     {
       "n": 9,
       "heading": "Task 4: Pause, Batch Changes, and Update Change-Cause",
-      "line": 782,
+      "line": 811,
       "lang": "bash",
       "sha256": "cf6c334bb1e56be5bbe8c64f43c0e72b2e22d21a161e18fec84aed01002a6a2b",
       "statements": 2,
@@ -175,7 +183,7 @@
     {
       "n": 10,
       "heading": "Task 5: Template Labels vs Metadata Labels, and Rolling Restart",
-      "line": 814,
+      "line": 843,
       "lang": "bash",
       "sha256": "978a0e7c0bad445aa9abe6db1c84327f6fc6434b81cd3fbf822b9af966bd245f",
       "statements": 15,
@@ -194,23 +202,24 @@
     {
       "n": 11,
       "heading": "Task 5: Template Labels vs Metadata Labels, and Rolling Restart",
-      "line": 836,
+      "line": 865,
       "lang": "bash",
-      "sha256": "9ee83baa5a04bf8fac5ac0f5fb92d8f30fed7448fff2ead56b93bc42b8242ad7",
+      "sha256": "05f6da3cafda02013242a5f1926c6be1166bea2e73521f43e64fc475efb59a73",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "PASS: Task 5 (5/5/5/nginx:1.31.11-alpine/8; release=r7;"
+        "PASS: Task 5 (5/5/5/nginx:1.31.11-alpine/8; history 3,4,5,6,7,8; release=r7;"
       ],
       "verify": [
-        "lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo \"\"; elif [[ $* == *labels.release* ]]; then echo r7; elif [[ $* == *readyReplicas}* ]]; then echo 5; elif [[ $* == *restartedAt* ]]; then echo \"\"; else echo 5/5/5/nginx:1.31.11-alpine/8; fi; }; ! check_task5",
-        "lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo pod/webapp-1; else echo \"\"; fi; }; ! check_task5"
+        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo \"\"; elif [[ $* == *labels.release* ]]; then echo r7; elif [[ $* == *status.readyReplicas}* && $* != *updatedReplicas* ]]; then echo 5; elif [[ $* == *restartedAt* ]]; then echo \"\"; elif [[ $1 == rollout && $2 == history ]]; then printf \"3 a\\n4 b\\n5 c\\n6 d\\n7 e\\n8 f\\n\"; else echo 5/5/5/nginx:1.31.11-alpine/8; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"missing kubectl.kubernetes.io/restartedAt\"* ]]",
+        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo \"\"; elif [[ $* == *labels.release* ]]; then echo r7; elif [[ $* == *status.readyReplicas}* && $* != *updatedReplicas* ]]; then echo 5; elif [[ $* == *restartedAt* ]]; then echo 2027-01-01T00:00:00Z; elif [[ $1 == rollout && $2 == history ]]; then printf \"3 a\\n4 b\\n5 c\\n6 d\\n7 e\\n\"; else echo 5/5/5/nginx:1.31.11-alpine/8; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected history 3,4,5,6,7,8\"* ]]",
+        "err=$(lab() { if [[ $* == *labels.environment* ]]; then echo practice; elif [[ $* == *environment=practice* ]]; then echo pod/webapp-1; else echo \"\"; fi; }; check_task5 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"metadata-only label should not appear on Pods\"* ]]"
       ]
     },
     {
       "n": 12,
       "heading": "Task 6: Cleanup `webapp`",
-      "line": 869,
+      "line": 900,
       "lang": "bash",
       "sha256": "6697a3eec21acbe0b1ec5f8105303017e99442a62f05b21b8cf8377d751ad8cd",
       "statements": 2,
@@ -222,7 +231,7 @@
     {
       "n": 13,
       "heading": "Task 6: Cleanup `webapp`",
-      "line": 878,
+      "line": 909,
       "lang": "bash",
       "sha256": "5388a9edeadd68f0116a67f51739a1daa441c231d6dcbff11ade00ed572cd656",
       "statements": 2,
@@ -237,7 +246,7 @@
     {
       "n": 14,
       "heading": "Drill 1: Basic Deployment and Scaling (Target: 2 minutes)",
-      "line": 908,
+      "line": 939,
       "lang": "bash",
       "sha256": "cef44af7fe6bb9aa70d06195d29ef9588fa0b8d940d5f8dbcd304e733c33f9db",
       "statements": 6,
@@ -251,7 +260,7 @@
     {
       "n": 15,
       "heading": "Drill 1: Basic Deployment and Scaling (Target: 2 minutes)",
-      "line": 921,
+      "line": 952,
       "lang": "bash",
       "sha256": "d71c34da6c7430334c158c5adaf6cfa11ec9b8ee5fb50300f2195e93305ba82e",
       "statements": 2,
@@ -268,7 +277,7 @@
     {
       "n": 16,
       "heading": "Drill 2: Image Update and Switching to `Recreate` (Target: 3 minutes)",
-      "line": 945,
+      "line": 976,
       "lang": "bash",
       "sha256": "fe913bbb13794fa96ca4e8bc7aed22524cc3ac7bdf3be5ac95632f33c65a12e8",
       "statements": 7,
@@ -281,24 +290,26 @@
     {
       "n": 17,
       "heading": "Drill 2: Image Update and Switching to `Recreate` (Target: 3 minutes)",
-      "line": 959,
+      "line": 990,
       "lang": "bash",
-      "sha256": "21b11dc44c2dc087facb6d0a63fc91f68ffdf07855d666754c392459c410c9ac",
+      "sha256": "d7bc278a82232989192ff2aa330f8464676b29f294d045a00ec9dcb0445c2595",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "PASS: Drill 2 (Recreate/1/nginx:1.31.11-alpine)",
+        "PASS: Drill 2 (Recreate/1/1/1/nginx:1.31.11-alpine/2)",
         "deployment.apps \"drill2\" deleted"
       ],
       "verify": [
         "left=$(lab get deployment drill2 --ignore-not-found -o name) && [[ -z $left ]]",
-        "lab() { if [[ $* == *rollingUpdate* ]]; then echo \"map[maxSurge:25%]\"; else echo RollingUpdate/1/nginx:1.31.11-alpine; fi; }; ! check_drill2"
+        "err=$(lab() { if [[ $* == *rollingUpdate* ]]; then echo \"map[maxSurge:25%]\"; else echo Recreate/1/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"rollingUpdate=map[maxSurge:25%]\"* ]]",
+        "err=$(lab() { if [[ $* == *rollingUpdate* ]]; then echo \"\"; else echo Recreate/1/1/1/nginx:1.31.11-alpine/1; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected Recreate/1/1/1/nginx:1.31.11-alpine/2\"* ]]",
+        "err=$(lab() { if [[ $* == *rollingUpdate* ]]; then echo \"\"; else echo Recreate/0/1/1/nginx:1.31.11-alpine/2; fi; }; check_drill2 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected Recreate/1/1/1/nginx:1.31.11-alpine/2\"* ]]"
       ]
     },
     {
       "n": 18,
       "heading": "Drill 3: Rollback to a Specific Revision (Target: 3 minutes)",
-      "line": 984,
+      "line": 1015,
       "lang": "bash",
       "sha256": "c3574bad51b78805bc1aa32a68a9482adc0bae924ddd1fb2463772b7dbf88067",
       "statements": 11,
@@ -313,7 +324,7 @@
     {
       "n": 19,
       "heading": "Drill 3: Rollback to a Specific Revision (Target: 3 minutes)",
-      "line": 1002,
+      "line": 1033,
       "lang": "bash",
       "sha256": "2ad637348aa6bb35c9ab5a633ea0b236303bbb9d51e33c8ee607c60b5a537e98",
       "statements": 2,
@@ -330,7 +341,7 @@
     {
       "n": 20,
       "heading": "Drill 4: Rolling Update Strategy Math (Target: 4 minutes)",
-      "line": 1026,
+      "line": 1057,
       "lang": "bash",
       "sha256": "42fe6c28f4523e7715dc52a9eb5feae5087158592729692ede6c011c290128cd",
       "statements": 9,
@@ -350,24 +361,26 @@
     {
       "n": 21,
       "heading": "Drill 4: Rolling Update Strategy Math (Target: 4 minutes)",
-      "line": 1079,
+      "line": 1110,
       "lang": "bash",
-      "sha256": "64f354f240f40ae8340ec085548a723be7c31277f1b9d6dea71a2c3a974cd96e",
+      "sha256": "0f21b3c4a648a91a27e01d4df1c2e30dd42c198a4619e00f284bff6c6264988b",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "PASS: Drill 4 (4/4/4/1/0/5/nginx:1.31.11-alpine)",
+        "PASS: Drill 4 (4/4/4/1/0/5/nginx:1.31.11-alpine/2; cm=drill4)",
         "deployment.apps \"drill4\" deleted"
       ],
       "verify": [
         "left=$(lab get deployment/drill4 configmap/drill4 --ignore-not-found -o name) && [[ -z $left ]]",
-        "lab() { echo 4/4/4/25%/25%/0/nginx:1.31.11-alpine; }; ! check_drill4"
+        "err=$(lab() { if [[ $* == *envFrom* ]]; then echo drill4; elif [[ $2 == configmap ]]; then echo configmap/drill4; else echo 4/4/4/25%/25%/0/nginx:1.31.11-alpine/2; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 4/4/4/1/0/5/nginx:1.31.11-alpine/2\"* ]]",
+        "err=$(lab() { if [[ $* == *envFrom* ]]; then echo drill4; elif [[ $2 == configmap ]]; then echo configmap/drill4; else echo 4/4/4/1/0/5/nginx:1.31.11-alpine/1; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 4/4/4/1/0/5/nginx:1.31.11-alpine/2\"* ]]",
+        "err=$(lab() { if [[ $* == *envFrom* ]]; then echo \"\"; elif [[ $2 == configmap ]]; then echo configmap/drill4; else echo 4/4/4/1/0/5/nginx:1.31.11-alpine/2; fi; }; check_drill4 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"does not reference configmap drill4\"* ]]"
       ]
     },
     {
       "n": 22,
       "heading": "Drill 5: Pause and Resume (Target: 3 minutes)",
-      "line": 1104,
+      "line": 1137,
       "lang": "bash",
       "sha256": "d544aea1da0c879844b4ca8d9fc2da395ebd7f9f632847109729cff01d19c6fe",
       "statements": 13,
@@ -389,7 +402,7 @@
     {
       "n": 23,
       "heading": "Drill 5: Pause and Resume (Target: 3 minutes)",
-      "line": 1124,
+      "line": 1157,
       "lang": "bash",
       "sha256": "0fc304057f4c10629a8ecd97083bbafb2327487007af7472af621889d96fc65c",
       "statements": 2,
@@ -406,7 +419,7 @@
     {
       "n": 24,
       "heading": "Drill 6: Complete Production Scenario (Target: 6 minutes)",
-      "line": 1152,
+      "line": 1185,
       "lang": "bash",
       "sha256": "47f8a5a69f283f1bbd002bbd8e6d6c459a958c1cf169616c8c94178f9172373d",
       "statements": 20,
@@ -427,26 +440,28 @@
     {
       "n": 25,
       "heading": "Drill 6: Complete Production Scenario (Target: 6 minutes)",
-      "line": 1184,
+      "line": 1217,
       "lang": "bash",
-      "sha256": "f46a3de236b83fc6c2a4965f44e9127cc8183bdd24ac4abbeec4b111fc1ae024",
+      "sha256": "e817823167ec3e927acd8510e5ee5b226f4b1e6b2256f8498a2c35077463b3c4",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "PASS: Drill 6 (3/3/3/nginx:1.30.9-alpine; NewReplicaSetAvailable; HTTP ok)",
+        "PASS: Drill 6 (3/3/3/nginx:1.30.9-alpine/25/3; NewReplicaSetAvailable; HTTP ok)",
         "pod \"client\" deleted",
         "service \"production\" deleted",
         "deployment.apps \"production\" deleted"
       ],
       "verify": [
         "left=$(lab get deployment/production service/production pod/client --ignore-not-found -o name) && [[ -z $left ]]",
-        "lab() { echo 1/3/3/registry.invalid/nginx:broken; }; ! check_drill6"
+        "err=$(lab() { if [[ $* == *progressDeadlineSeconds* ]]; then echo 3/3/3/nginx:1.30.9-alpine/600/1; elif [[ $* == *--revision=2* ]]; then echo \"\"; elif [[ $* == *Progressing* ]]; then echo NewReplicaSetAvailable; fi; }; wait_http() { return 0; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 3/3/3/nginx:1.30.9-alpine/25/3\"* ]]",
+        "err=$(lab() { if [[ $* == *progressDeadlineSeconds* ]]; then echo 3/3/3/nginx:1.30.9-alpine/25/3; elif [[ $* == *--revision=2* ]]; then echo nginx:1.31.11-alpine; elif [[ $* == *Progressing* ]]; then echo NewReplicaSetAvailable; fi; }; wait_http() { return 0; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected revision 2 image registry.invalid/nginx:broken\"* ]]",
+        "err=$(lab() { echo 1/3/3/registry.invalid/nginx:broken/25/2; }; check_drill6 2>&1); rc=$?; [[ $rc -ne 0 && $err == *\"expected 3/3/3/nginx:1.30.9-alpine/25/3\"* ]]"
       ]
     },
     {
       "n": 26,
       "heading": "Cleanup",
-      "line": 1204,
+      "line": 1239,
       "lang": "bash",
       "sha256": "f05e05fda7faf9db5e7ab3aed3c1c12c8144d24fd4ea05370f69f98b1cb944d1",
       "statements": 2,
@@ -456,8 +471,14 @@
         "Nothing left to clean up."
       ],
       "verify": [
-        "[[ ! -v dep_dir && ! -v dep_name && ! -v dep_node && ! -v dep_daemon ]]",
-        "! lab version"
+        "[[ ! -v dep_dir && ! -v dep_name && ! -v dep_node && ! -v dep_daemon ]] && ! lab version",
+        "fail_info=1; docker() { if [[ $1 == info ]]; then (( fail_info )) && return 1; echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-1; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; lab() { return 0; }; ! start_lab && [[ ! -v dep_dir && ! -v dep_daemon ]] && cleanup_lab && fail_info=0 && start_lab && d=$dep_dir && [[ -d $d && $dep_node == fake-node-1 ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]]",
+        "fail_mk=1; mktemp() { (( fail_mk )) && return 1; command mktemp \"$@\"; }; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-2; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; lab() { return 0; }; ! start_lab && [[ ! -v dep_dir && ! -v dep_daemon ]] && cleanup_lab && fail_mk=0 && start_lab && d=$dep_dir && [[ -d $d ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]]",
+        "collide=1; deleted=0; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-3; fi; }; kind() { if [[ $1 == get ]]; then if (( collide )); then printf \"%s\\n\" \"$dep_name\"; elif [[ -n ${fake_cluster:-} ]]; then printf \"%s\\n\" \"$fake_cluster\"; fi; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; deleted=$((deleted + 1)); fi; }; lab() { return 0; }; ! start_lab && [[ ! -v dep_dir && -z $(ls -d /tmp/ckad-dep.* 2>/dev/null) ]] && cleanup_lab && [[ $deleted == 0 ]] && collide=0 && start_lab && d=$dep_dir && [[ -d $d ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir && $deleted == 1 ]]",
+        "fail_list=1; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then echo fake-node-3b; fi; }; kind() { if [[ $1 == get ]]; then (( fail_list )) && return 1; [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; lab() { return 0; }; ! start_lab && [[ ! -v dep_dir && -z $(ls -d /tmp/ckad-dep.* 2>/dev/null) ]] && cleanup_lab && fail_list=0 && start_lab && d=$dep_dir && [[ -d $d ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]]",
+        "fail_create=1; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then [[ -n ${fake_cluster:-} ]] && echo fake-node-4 || return 1; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then (( fail_create )) && return 1; touch \"$dep_dir/config\"; fake_cluster=$dep_name; elif [[ $1 == delete ]]; then fake_cluster=\"\"; fi; }; lab() { return 0; }; ! start_lab && d=$dep_dir && [[ -d $d && ! -v dep_node ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]] && fail_create=0 && start_lab && d2=$dep_dir && [[ -d $d2 ]] && cleanup_lab && [[ ! -e $d2 && ! -v dep_dir ]]",
+        "fail_create=1; deleted=0; docker() { if [[ $1 == info ]]; then echo fake-daemon; elif [[ $1 == container && $2 == inspect ]]; then return 1; elif [[ $1 == inspect ]]; then [[ -n ${fake_cluster:-} ]] && echo fake-node-5 || return 1; fi; }; kind() { if [[ $1 == get ]]; then [[ -n ${fake_cluster:-} ]] && printf \"%s\\n\" \"$fake_cluster\" || true; elif [[ $1 == create ]]; then fake_cluster=$dep_name; touch \"$dep_dir/config\"; if (( fail_create )); then return 1; fi; elif [[ $1 == delete ]]; then fake_cluster=\"\"; deleted=$((deleted + 1)); fi; }; lab() { return 0; }; ! start_lab && d=$dep_dir && [[ -d $d && $dep_node == fake-node-5 ]] && cleanup_lab && [[ ! -e $d && ! -v dep_dir && $deleted == 1 && -z $fake_cluster ]] && fail_create=0 && start_lab && d2=$dep_dir && [[ -d $d2 ]] && cleanup_lab && [[ ! -e $d2 && ! -v dep_dir && $deleted == 2 ]]",
+        "eval \"$(declare -f lab | sed '1s/^lab/real_lab/')\"; fail_lab=1; lab() { if (( fail_lab )); then return 1; fi; real_lab \"$@\"; }; ! start_lab && d=$dep_dir name=$dep_name && [[ -d $d && -n $dep_node ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$name\" && cleanup_lab && [[ ! -e $d && ! -v dep_dir ]] && ! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$name\" && fail_lab=0 && start_lab && d2=$dep_dir name2=$dep_name && [[ $(lab get ns ckad-deployments -o jsonpath='{.status.phase}') == Active ]] && cleanup_lab && [[ ! -e $d2 && ! -v dep_dir ]] && ! KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$name2\""
       ]
     }
   ]
