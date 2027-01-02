@@ -11,17 +11,23 @@ spec.loader.exec_module(audit)
 
 
 def test_lifecycle_audit(tmp_path, monkeypatch):
+    """Catch worktree/artifact lifecycle drift, missing PR evidence, or registry mutation during audit."""
     repo = tmp_path / "repo"
     repo.mkdir()
     tree = str(tmp_path)
     registry = tmp_path / "registry.json"
     rows = [{"worktree": str(repo)}, {"worktree": tree, "branch": "refs/heads/task", "HEAD": "abc"}]
     monkeypatch.setattr(audit, "inventory", lambda _: rows)
-    evidence = {"state": "MERGED", "headRefName": "task", "headRefOid": "abc"}
+    evidence = {"number": 42, "state": "MERGED", "headRefName": "task", "headRefOid": "abc"}
 
     def command(args, cwd):
-        assert args == ["gh", "pr", "view", "42", "--json", "state,headRefOid,headRefName"]
-        return json.dumps(evidence) if evidence else None
+        assert args[:3] == ["gh", "pr", "list"]
+        state_arg = args[args.index("--state") + 1]
+        if not evidence:
+            return json.dumps([])
+        if state_arg == "open":
+            return json.dumps([evidence] if evidence["state"] == "OPEN" else [])
+        return json.dumps([evidence] if evidence["state"] in ("CLOSED", "MERGED") else [])
 
     monkeypatch.setattr(audit, "command", command)
     record = {"owner": "owner", "purpose": "task", "branch": "task", "head": "abc",
@@ -86,3 +92,159 @@ def test_cli_real_git_is_read_only(tmp_path):
     record["state"] = "active"
     shutil.rmtree(tree)
     assert run() == 1
+
+
+def test_sixty_registered_prs_use_at_most_two_gh_calls_and_match_pr_states(tmp_path, monkeypatch):
+    """Catch per-PR gh fan-out (rate-limit exhaustion) and OPEN/MERGED/CLOSED/unknown regressions."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    registry = tmp_path / "registry.json"
+    rows = [{"worktree": str(repo)}]
+    worktrees = {}
+    github_prs = {}
+
+    for pr_num in range(1, 61):
+        tree = tmp_path / f"wt-{pr_num:02d}"
+        branch = f"branch-{pr_num:02d}"
+        head = f"sha-{pr_num:02d}"
+        rec_state = "active"
+        reason = None
+
+        if pr_num <= 20:
+            gh_state = "OPEN"
+            gh_head = "wrong-sha" if pr_num == 19 else head
+            gh_branch = "wrong-branch" if pr_num == 20 else branch
+            tree.mkdir()
+            rows.append({"worktree": str(tree), "branch": f"refs/heads/{branch}", "HEAD": head})
+            github_prs[pr_num] = {
+                "number": pr_num, "state": gh_state, "headRefOid": gh_head, "headRefName": gh_branch,
+            }
+        elif pr_num <= 40:
+            gh_state = "MERGED"
+            if pr_num == 40:
+                rec_state = "blocked"
+                reason = "retain evidence"
+            tree.mkdir()
+            rows.append({"worktree": str(tree), "branch": f"refs/heads/{branch}", "HEAD": head})
+            github_prs[pr_num] = {
+                "number": pr_num, "state": gh_state, "headRefOid": head, "headRefName": branch,
+            }
+        elif pr_num <= 59:
+            gh_state = "CLOSED"
+            if pr_num == 59:
+                rec_state = "archived"
+            else:
+                tree.mkdir()
+                rows.append({"worktree": str(tree), "branch": f"refs/heads/{branch}", "HEAD": head})
+            github_prs[pr_num] = {
+                "number": pr_num, "state": gh_state, "headRefOid": head, "headRefName": branch,
+            }
+        else:
+            # PR 60 is absent from GitHub's response; must be reported as unknown, never as closed.
+            tree.mkdir()
+            rows.append({"worktree": str(tree), "branch": f"refs/heads/{branch}", "HEAD": head})
+
+        record = {
+            "owner": "owner",
+            "purpose": f"task-{pr_num}",
+            "branch": branch,
+            "head": head,
+            "state": rec_state,
+            "next_action": "finish",
+            "pr": pr_num,
+        }
+        if reason is not None:
+            record["reason"] = reason
+        worktrees[str(tree)] = record
+
+    registry.write_text(json.dumps({"worktrees": worktrees, "artifacts": {}}))
+    monkeypatch.setattr(audit, "inventory", lambda _: rows)
+
+    gh_calls = []
+
+    def fake_command(args, cwd):
+        assert args[0] == "gh"
+        gh_calls.append(args)
+        if args[:3] == ["gh", "pr", "view"]:
+            pr_num = int(args[3])
+            info = github_prs.get(pr_num)
+            return json.dumps(info) if info is not None else None
+        if args[:3] == ["gh", "pr", "list"]:
+            state_arg = args[args.index("--state") + 1] if "--state" in args else "open"
+            limit = int(args[args.index("--limit") + 1]) if "--limit" in args else 30
+            if state_arg == "open":
+                items = [p for p in github_prs.values() if p["state"] == "OPEN"]
+            elif state_arg == "closed":
+                items = [p for p in github_prs.values() if p["state"] in ("CLOSED", "MERGED")]
+            else:
+                items = list(github_prs.values())
+            return json.dumps(items[:limit])
+        raise AssertionError(f"unexpected gh invocation: {args}")
+
+    monkeypatch.setattr(audit, "command", fake_command)
+    result = audit.audit(repo, registry, github=True)
+
+    expected_issues = [
+        f"{tmp_path / 'wt-19'}: stale PR branch/head",
+        f"{tmp_path / 'wt-20'}: stale PR branch/head",
+        *[f"{tmp_path / f'wt-{n:02d}'}: completed PR requires closeout" for n in range(21, 40)],
+        *[f"{tmp_path / f'wt-{n:02d}'}: completed PR requires closeout" for n in range(41, 59)],
+        f"{tmp_path / 'wt-60'}: GitHub evidence unavailable or invalid",
+    ]
+    assert result["ok"] is False
+    assert result["issues"] == expected_issues
+    assert len(gh_calls) <= 2
+
+
+def test_github_rate_limit_reports_not_read_and_preserves_local_audit(tmp_path, monkeypatch):
+    """Catch dropped local issues or missing 'GitHub not read' when GitHub refuses (rate limit)."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    tree_ok = tmp_path / "wt-ok"
+    tree_ok.mkdir()
+    tree_bad = tmp_path / "wt-bad"
+    tree_bad.mkdir()
+    registry = tmp_path / "registry.json"
+    rows = [
+        {"worktree": str(repo)},
+        {"worktree": str(tree_ok), "branch": "refs/heads/ok-branch", "HEAD": "aaa"},
+        {"worktree": str(tree_bad), "branch": "refs/heads/bad-branch", "HEAD": "actual-head"},
+    ]
+    data = {
+        "worktrees": {
+            str(tree_ok): {
+                "owner": "owner", "purpose": "ok", "branch": "ok-branch", "head": "aaa",
+                "state": "active", "next_action": "keep", "pr": 101,
+            },
+            str(tree_bad): {
+                "owner": "", "purpose": "bad", "branch": "bad-branch", "head": "stale-head",
+                "state": "active", "next_action": "fix", "pr": 102,
+            },
+        },
+        "artifacts": {
+            "evidence": {"owner": "", "purpose": "", "retention": "bad", "next_action": ""},
+        },
+    }
+    registry.write_text(json.dumps(data))
+    monkeypatch.setattr(audit, "inventory", lambda _: rows)
+
+    gh_calls = []
+
+    def fake_run(args, cwd, capture_output, text, timeout, check):
+        assert args[0] == "gh"
+        gh_calls.append(args)
+        return subprocess.CompletedProcess(
+            args, returncode=1, stdout="", stderr="GraphQL: API rate limit already exceeded",
+        )
+
+    monkeypatch.setattr(audit.subprocess, "run", fake_run)
+    result = audit.audit(repo, registry, github=True)
+
+    assert result["ok"] is False
+    assert "GitHub not read" in result["issues"]
+    assert f"{tree_bad}: missing owner" in result["issues"]
+    assert f"{tree_bad}: stale or unknown branch/head" in result["issues"]
+    assert "evidence: missing artifact owner" in result["issues"]
+    assert result["worktrees"] == sorted([str(tree_ok), str(tree_bad)])
+    assert result["artifacts"] == ["evidence"]
+    assert len(gh_calls) == 1
