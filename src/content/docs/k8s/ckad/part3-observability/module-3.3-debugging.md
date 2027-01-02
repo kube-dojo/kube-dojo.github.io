@@ -545,7 +545,7 @@ EOF
 kubectl wait --for=condition=Ready pod/api-backend --timeout=120s
 ```
 
-**Goal:** Confirm `api-svc` has no endpoints using `EndpointSlices`, compare Pod labels against the Service selector, patch `api-svc` to select `app: api-backend`, and verify DNS resolution and HTTP connectivity from inside the cluster.
+**Goal:** Confirm `api-svc` has no endpoints using `EndpointSlices`, compare Pod labels against the Service selector, patch `api-svc` to select `app: api-backend`, and verify DNS resolution and HTTP connectivity from `crash-app` inside `debug-lab`.
 
 <details>
 <summary>Hint</summary>
@@ -570,8 +570,8 @@ kubectl patch svc api-svc -p '{"spec":{"selector":{"app":"api-backend"}}}'
 
 ```bash
 kubectl get endpointslices -l kubernetes.io/service-name=api-svc
-kubectl run net-check --image=busybox:1.36 --rm -i --restart=Never -- nslookup -type=A api-svc.debug-lab.svc.cluster.local.
-kubectl run http-check --image=busybox:1.36 --rm -i --restart=Never -- sh -c 'wget -qO- --timeout=5 http://api-svc.debug-lab.svc.cluster.local | grep "<title>"'
+kubectl exec crash-app -- nslookup -type=A api-svc.debug-lab.svc.cluster.local.
+kubectl exec crash-app -- sh -c 'wget -qO- --timeout=5 http://api-svc.debug-lab.svc.cluster.local | grep "<title>"'
 ```
 
 Expect `api-svc`'s `EndpointSlice` to list `api-backend`'s Pod IP, `nslookup` to return `api-svc`'s ClusterIP, and `wget` to print `<title>Welcome to nginx!</title>`. A wrong result shows `<none>` in `ENDPOINTS` or times out on `wget`.
@@ -613,7 +613,8 @@ Patch `/spec/template/spec/containers/0/readinessProbe/httpGet/path` on the **De
 
 ```bash
 kubectl get pods -l app=web-app
-kubectl describe pod -l app=web-app | grep -E "Readiness:|Unhealthy"
+kubectl describe pod -l app=web-app | grep "Readiness:"
+kubectl get events --field-selector reason=Unhealthy --sort-by='.metadata.creationTimestamp'
 kubectl patch deployment web-app --type='json' -p='[{"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/path","value":"/"}]'
 kubectl rollout status deployment/web-app --timeout=120s
 ```
@@ -679,7 +680,7 @@ kubectl patch svc checkout-svc -p '{"spec":{"ports":[{"port":80,"targetPort":80}
 
 ```bash
 kubectl get endpointslices -l kubernetes.io/service-name=checkout-svc
-kubectl run checkout-test --image=busybox:1.36 --rm -i --restart=Never -- sh -c 'wget -qO- --timeout=5 http://checkout-svc.debug-lab.svc.cluster.local | grep "<title>"'
+kubectl exec crash-app -- sh -c 'wget -qO- --timeout=5 http://checkout-svc.debug-lab.svc.cluster.local | grep "<title>"'
 ```
 
 Expect `checkout-svc`'s `EndpointSlice` to show port `80` with the `checkout` Pod IP, and `wget` to print `<title>Welcome to nginx!</title>`. A wrong result shows port `8080` in the `EndpointSlice`, `Connection refused`, or a Pod still waiting in `CreateContainerConfigError`.
