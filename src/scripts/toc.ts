@@ -94,6 +94,7 @@ export class StarlightTOC extends HTMLElement {
 
     window.addEventListener('scroll', scheduleUpdate, { passive: true, signal });
     window.addEventListener('hashchange', onHashChange, { passive: true, signal });
+    window.addEventListener('resize', scheduleUpdate, { passive: true, signal });
 
     if (window.location.hash) {
       onHashChange();

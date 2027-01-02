@@ -128,4 +128,49 @@ describe('table of contents performance and behavior', () => {
     expect(details.open).toBe(false);
     expect(document.activeElement).toBe(summary);
   });
+
+  it('refreshes a newly visible TOC on window resize before any further scroll', async () => {
+    registerTocElements();
+    mountLessonPage();
+    await Promise.resolve();
+
+    const desktop = document.querySelector('starlight-toc')!;
+    const mobile = document.querySelector('mobile-starlight-toc')!;
+    const desktopNav = desktop.querySelector('nav')!;
+    const mobileNav = mobile.querySelector('nav')!;
+
+    let desktopVisible = false;
+    (desktopNav as HTMLElement & { checkVisibility: () => boolean }).checkVisibility = () => desktopVisible;
+    (mobileNav as HTMLElement & { checkVisibility: () => boolean }).checkVisibility = () => !desktopVisible;
+
+    const tops: Record<string, number> = {
+      _top: -1200,
+      'section-1': -600,
+      'war-story': -200,
+      'section-2': 80,
+    };
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const top = this.tagName === 'HEADER' ? 0 : (tops[this.id] ?? 0);
+      const height = this.tagName === 'HEADER' ? 56 : 32;
+      return { top, bottom: top + height, left: 0, right: 390, width: 390, height, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    });
+
+    const rafCallbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+
+    // Scroll while on mobile: mobile TOC updates, hidden desktop TOC stays stale on Overview.
+    window.dispatchEvent(new Event('scroll'));
+    while (rafCallbacks.length) rafCallbacks.shift()!(0);
+    expect(mobile.querySelector('a[aria-current="true"]')?.getAttribute('href')).toBe('#section-2');
+    expect(desktop.querySelector('a[aria-current="true"]')?.getAttribute('href')).toBe('#_top');
+
+    // Widen across the breakpoint without scrolling: desktop TOC must catch up immediately.
+    desktopVisible = true;
+    window.dispatchEvent(new Event('resize'));
+    while (rafCallbacks.length) rafCallbacks.shift()!(0);
+    expect(desktop.querySelector('a[aria-current="true"]')?.getAttribute('href')).toBe('#section-2');
+  });
 });

@@ -9,6 +9,20 @@ import Default from '@astrojs/starlight/components/Head.astro';
 
 <Default {...Astro.props}><slot /></Default>
 
+<!-- Defer offscreen lesson layout on fresh top-of-page loads; reveal once ready or on navigation. -->
+<script is:inline>
+  (() => {
+    const nav = performance.getEntriesByType?.('navigation')?.[0];
+    const navType = nav && 'type' in nav ? nav.type : 'navigate';
+    if (!location.hash && navType === 'navigate') {
+      document.documentElement.classList.add('kd-defer-layout');
+    }
+  })();
+</script>
+
+<!-- One-shot reveal of deferred layout on navigation, scroll, resize, or after load settles -->
+<script src="../scripts/deferred-layout.ts"></script>
+
 <!-- Content Enhancer: styles War Story, Did You Know, Quiz sections -->
 <script src="../scripts/content-enhancer.ts"></script>
 

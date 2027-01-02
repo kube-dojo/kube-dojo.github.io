@@ -92,20 +92,20 @@ th, td { text-align: left; }
 pre code { white-space: pre; word-wrap: normal; overflow-x: auto; }
 pre { border-radius: var(--kube-radius) !important; }
 
-/* Defer offscreen lesson block style/layout without shifting rendered blocks or printing. */
+/* Defer offscreen lesson block style/layout on fresh top-of-page loads; never in print. */
 @media screen {
-  .sl-markdown-content > :nth-child(n+6) {
+  .kd-defer-layout .sl-markdown-content > :nth-child(n+6) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 5rem;
     overflow-clip-margin: 1rem;
   }
-  .sl-markdown-content > .expressive-code:nth-child(n+6) {
+  .kd-defer-layout .sl-markdown-content > .expressive-code:nth-child(n+6) {
     contain-intrinsic-block-size: auto 18rem;
   }
-  .sl-markdown-content > details:nth-child(n+6) {
+  .kd-defer-layout .sl-markdown-content > details:nth-child(n+6) {
     contain-intrinsic-block-size: auto 3.5rem;
   }
-  .sl-markdown-content > :is(.sl-heading-wrapper, h2, h3, h4, hr):nth-child(n+6) {
+  .kd-defer-layout .sl-markdown-content > :is(.sl-heading-wrapper, h2, h3, h4, hr):nth-child(n+6) {
     contain-intrinsic-block-size: auto 2.5rem;
   }
 }
