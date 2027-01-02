@@ -1,0 +1,315 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part4-environment/module-4.1-configmaps.md",
+  "page_sha256": "d75d5c11f058858f432116620304d878f5b61edb4ece3e4f8ae1f583ec20ab6f",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 348,
+      "lang": "bash",
+      "sha256": "6e9dd070a5026e0b8330a8e8e3188e24f24a2f76e996d06795d84544e1859630",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters | grep -qx kubedojo-ckad41 && [[ ! -e $HOME/kubedojo-ckad41.yaml ]]"
+      ],
+      "expect_output": [
+        "kubedojo-ckad41-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad41.yaml\" && -f $KUBECONFIG ]]",
+        "kubectl version | grep -Fq 'Server Version: v1.37.0'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Create ConfigMaps From Literals, a File, and an Env File",
+      "line": 375,
+      "lang": "bash",
+      "sha256": "25c8a936a25dfc3956b94ba103f65db273b099b3e35ef10b032f9ac1f4448899",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "configmap/literal-config created",
+        "configmap/file-config created",
+        "configmap/env-config created"
+      ],
+      "verify": [
+        "[[ $(kubectl get cm env-config -o jsonpath='{.data.GREETING}') == '\"hello world\"' ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Create ConfigMaps From Literals, a File, and an Env File",
+      "line": 396,
+      "lang": "bash",
+      "sha256": "b4ba85df9686653b94ea80fb2249f81d7f1d176acbdd5851e72e29605fe860fd",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "APP_COLOR: blue",
+        "APP_MODE: staging",
+        "app.properties:",
+        "database.host=db.internal",
+        "ENV_NAME: lab",
+        "hello world"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Inject Environment Variables and Compare `envFrom` With `kubectl set env`",
+      "line": 416,
+      "lang": "bash",
+      "sha256": "02a589a0be6ad5fe1a31ef03edab5c1c2fdae6fa02921c82c109a1d6d8990b10",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "pod/env-pod created",
+        "pod/env-pod condition met",
+        "deployment.apps/setenv-demo created",
+        "APP_PROPERTIES"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Inject Environment Variables and Compare `envFrom` With `kubectl set env`",
+      "line": 451,
+      "lang": "bash",
+      "sha256": "c0bb24272ed0672555ad3e3055481c5e3c8d1a42f897faef3bc581bbddd0b426",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "blue",
+        "override",
+        "database.host=db.internal",
+        "APP_PROPERTIES <- app.properties"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
+      "line": 475,
+      "lang": "bash",
+      "sha256": "ef3b2014917d33e482dc3be802969df4e1e6dbdc0118530bb392d483e46ddf03",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "configmap/live-config created",
+        "deployment.apps/live created",
+        "successfully rolled out"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
+      "line": 521,
+      "lang": "bash",
+      "sha256": "fd1826560b90169aeff336645cfb40dac0660c45c42f0e89749964e4f0686f6e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "env=v1 volume=v1 subPath=v1",
+        "..data/message",
+        "440 /etc/live/message"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
+      "line": 534,
+      "lang": "bash",
+      "sha256": "b70fe95e09c574eecce781d1acb633cef95a0b7f87dbd1e1b42c29ee1600f09d",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "configmap/live-config patched"
+      ],
+      "verify": [
+        "for _ in $(seq 1 40); do [[ $(kubectl exec deploy/live -- cat /etc/live/message 2>/dev/null) == 'v2' ]] && exit 0; sleep 3; done; exit 1"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
+      "line": 542,
+      "lang": "bash",
+      "sha256": "88f3bc516ef7b486ebfa13dcc4060ce908555a41da595cc72ce64a02cd914f22",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "env=v1 volume=v2 subPath=v1"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
+      "line": 553,
+      "lang": "bash",
+      "sha256": "e871bd34d51a0b3312c331db30a4b3d6923eae034994e1a034ab40d1cc897703",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/live restarted",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get pods -l app=live --no-headers | wc -l) -eq 1 ]] && [[ $(kubectl exec deploy/live -- sh -c 'echo $MESSAGE' 2>/dev/null) == 'v2' ]] && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Watch Live Updates Across `env`, Volume Mount, and `subPath`",
+      "line": 562,
+      "lang": "bash",
+      "sha256": "88f3bc516ef7b486ebfa13dcc4060ce908555a41da595cc72ce64a02cd914f22",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "env=v2 volume=v2 subPath=v2"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
+      "line": 590,
+      "lang": "bash",
+      "sha256": "9276a2f743b17007a388dbea211cc44094499172bda20143c8f9e7633a0a0731",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "pod/missing-cm created",
+        "pod/missing-key created",
+        "pod/missing-item created",
+        "pod/optional-refs created",
+        "pod/optional-refs condition met"
+      ],
+      "verify": [
+        "kubectl wait --for=jsonpath='{.status.containerStatuses[0].state.waiting.reason}'=CreateContainerConfigError pod/missing-cm pod/missing-key --timeout=90s >/dev/null",
+        "for _ in $(seq 1 30); do kubectl get events --field-selector involvedObject.name=missing-item,reason=FailedMount -o jsonpath='{.items[*].message}' | grep -Fq 'non-existent config key: nope' && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
+      "line": 669,
+      "lang": "bash",
+      "sha256": "726cbf70b452e1f4cc5ef9bdcbd4e7c27250b9e17d6ca4048c4bd190cd48d42c",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "CreateContainerConfigError",
+        "ContainerCreating",
+        "Running",
+        "couldn't find key NOPE",
+        "non-existent config key: nope"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
+      "line": 682,
+      "lang": "bash",
+      "sha256": "eb52ea174d8db8d15e4d090c49c58e0156c081fff35d7da749aee12388d7d640",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "configmap/absent-config created",
+        "pod/missing-cm condition met"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Diagnose Missing References and Recover Without Recreating the Pod",
+      "line": 691,
+      "lang": "bash",
+      "sha256": "c9c756ba2736459c9d9f736b6bcdf7f3096e5d563eeecb07379c04fb54c41441",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Running",
+        "present"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: Lock Configuration With `immutable: true`",
+      "line": 712,
+      "lang": "bash",
+      "sha256": "a84b69b8b32bec15d2be0e8ab31dd39c96f9d81ed61781c764d53718d75725be",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "configmap/release-config-v1 created",
+        "configmap/release-config-v1 labeled",
+        "configmap/release-config-v2 created"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Lock Configuration With `immutable: true`",
+      "line": 738,
+      "lang": "bash",
+      "sha256": "a6d345b6fcdad325c56ac66c6cc489842be64776dac5ac77806c78a25dd590fc",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "release=v1",
+        "release-config-v2"
+      ],
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "field is immutable"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Challenge: Add One Nginx Config File Without Hiding `default.conf`",
+      "line": 759,
+      "lang": "bash",
+      "sha256": "d1ffeebd72934587ac9cb7c10b0f348c749298fab906656934b0733daa943bcc",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "configmap/nginx-custom created",
+        "pod/nginx-subpath created",
+        "pod/nginx-subpath condition met"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Challenge: Add One Nginx Config File Without Hiding `default.conf`",
+      "line": 786,
+      "lang": "bash",
+      "sha256": "ce4312ea786e6a0aa474ae4dd2d48a0afebf35cb33d24131e53508eaac8fee3d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "custom.conf",
+        "default.conf",
+        "# custom nginx config"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Cleanup",
+      "line": 795,
+      "lang": "bash",
+      "sha256": "5a679582f89785e74b27641d35110995279b1657153f02e1c6ddf228f574d492",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -qx kubedojo-ckad41",
+        "[[ ! -e $HOME/kubedojo-ckad41.yaml ]]",
+        "[[ -d $HOME/kubedojo-ckad41 ]]"
+      ]
+    }
+  ]
+}
