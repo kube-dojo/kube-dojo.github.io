@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md",
-  "page_sha256": "dc481a9b8e3f9223bda3fd9abb603f078a6ca897500e1b04300bb009e2bba00d",
+  "page_sha256": "148161bf550c911c05000846f3911eb2c580eb74bf289ec4c4819318b5265329",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 673,
+      "line": 671,
       "lang": "bash",
       "sha256": "caa8f684efaa82c55e81e56da086a679d3fb96bbafbbead9899779d57ac2c913",
       "statements": 5,
@@ -38,7 +38,7 @@
     {
       "n": 2,
       "heading": "Task 1: Create One Pod in Each QoS Class",
-      "line": 811,
+      "line": 809,
       "lang": "bash",
       "sha256": "5484927e1fe09f8df49e134b5e94152fa0465e894f4a0c2207e1aaff0628d518",
       "statements": 1,
@@ -47,7 +47,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create One Pod in Each QoS Class",
-      "line": 864,
+      "line": 862,
       "lang": "bash",
       "sha256": "4076d19dbfa12f16236c71247f869b43e0e99e97207805de0b5c008f128e164e",
       "statements": 1,
@@ -69,7 +69,7 @@
     {
       "n": 4,
       "heading": "Task 2: Read the Cgroup v2 Limits Written by the Kubelet",
-      "line": 886,
+      "line": 884,
       "lang": "bash",
       "sha256": "17cd5b8d0e3dde2b1acd3b94011a5a0dd1be309d2846efb35e0e2bcca54e6d0a",
       "statements": 1,
@@ -78,7 +78,7 @@
     {
       "n": 5,
       "heading": "Task 2: Read the Cgroup v2 Limits Written by the Kubelet",
-      "line": 896,
+      "line": 894,
       "lang": "bash",
       "sha256": "54bf50f41dd21e194461e60253320a9405df9e20929356b04115aebada98d3c5",
       "statements": 2,
@@ -97,7 +97,7 @@
     {
       "n": 6,
       "heading": "Task 3: Resize a Running Pod In Place, Then Prove QoS-Change Refusal",
-      "line": 922,
+      "line": 920,
       "lang": "bash",
       "sha256": "57f53156b796a2b97d549bbe66aec68b1f50ab999cd446d6c586d4440b7e59de",
       "statements": 2,
@@ -110,7 +110,7 @@
     {
       "n": 7,
       "heading": "Task 3: Resize a Running Pod In Place, Then Prove QoS-Change Refusal",
-      "line": 954,
+      "line": 952,
       "lang": "bash",
       "sha256": "2ba4496cca2cd9ab4014ba9cac9af9bf0a828295d88ef9e96171fe7cb67a540d",
       "statements": 3,
@@ -129,7 +129,7 @@
     {
       "n": 8,
       "heading": "Task 4: Reproduce and Prove an OOM Kill From `lastState`",
-      "line": 977,
+      "line": 975,
       "lang": "bash",
       "sha256": "a8b4600df2bc0691b101cd06155089b912dacabcf18f19a374a642ab3b1a2be8",
       "statements": 2,
@@ -138,7 +138,7 @@
     {
       "n": 9,
       "heading": "Task 4: Reproduce and Prove an OOM Kill From `lastState`",
-      "line": 1014,
+      "line": 1012,
       "lang": "bash",
       "sha256": "55e7c52fa44716bf35b4db628ac84ec0b7eaec79a0a2920960d9ae86b08312ad",
       "statements": 1,
@@ -154,7 +154,7 @@
     {
       "n": 10,
       "heading": "Task 4: Reproduce and Prove an OOM Kill From `lastState`",
-      "line": 1021,
+      "line": 1019,
       "lang": "bash",
       "sha256": "9ce7506e0c2020509496ff85780ce4565f2ec5209a5c49d45f8f9e3fa5c6ad4a",
       "statements": 1,
@@ -166,7 +166,7 @@
     {
       "n": 11,
       "heading": "Task 5: Diagnose a Pending Pod With an Oversized Memory Request",
-      "line": 1040,
+      "line": 1038,
       "lang": "bash",
       "sha256": "363a85d8272f8b8bc6823975c5a29ce4e7eee4f6efded5e1a5c6f7859f79afc9",
       "statements": 1,
@@ -175,7 +175,7 @@
     {
       "n": 12,
       "heading": "Task 5: Diagnose a Pending Pod With an Oversized Memory Request",
-      "line": 1064,
+      "line": 1062,
       "lang": "bash",
       "sha256": "fcf265ebf8ab956e1b8d78b9e5b103f5f3f40950e66e545dac7a721f00b79254",
       "statements": 1,
@@ -192,7 +192,7 @@
     {
       "n": 13,
       "heading": "Task 5: Diagnose a Pending Pod With an Oversized Memory Request",
-      "line": 1071,
+      "line": 1069,
       "lang": "bash",
       "sha256": "bb37e6c9c05aa4a9dceb0b7e82a4503717fedd947304476256af5f8f6057da97",
       "statements": 1,
@@ -204,7 +204,7 @@
     {
       "n": 14,
       "heading": "Task 6: Update a Deployment's Resources and Prove Pod Replacement",
-      "line": 1093,
+      "line": 1091,
       "lang": "bash",
       "sha256": "230af5c9d644e0f547fdd20797be1db16afeb9d1ad1051bc4de1cbe8c3136d40",
       "statements": 2,
@@ -213,7 +213,7 @@
     {
       "n": 15,
       "heading": "Task 6: Update a Deployment's Resources and Prove Pod Replacement",
-      "line": 1132,
+      "line": 1130,
       "lang": "bash",
       "sha256": "a8a010fe5043cc75aa84dc8dada7ebaa1c275f5b2095cc962528754405008b48",
       "statements": 3,
@@ -235,7 +235,7 @@
     {
       "n": 16,
       "heading": "Task 6: Update a Deployment's Resources and Prove Pod Replacement",
-      "line": 1141,
+      "line": 1139,
       "lang": "bash",
       "sha256": "3841be0fe3b77d4e2775c298ef183b6fca22b6aeb3c088749029e79864571b0b",
       "statements": 1,
@@ -247,7 +247,7 @@
     {
       "n": 17,
       "heading": "Task 7: Enforce Namespace Policy With LimitRange and ResourceQuota",
-      "line": 1166,
+      "line": 1164,
       "lang": "bash",
       "sha256": "ef3ce450326396e43ea601c06d536d88d4821a2ce61a7cc96e225e2a63aa8290",
       "statements": 1,
@@ -260,7 +260,7 @@
     {
       "n": 18,
       "heading": "Task 7: Enforce Namespace Policy With LimitRange and ResourceQuota",
-      "line": 1224,
+      "line": 1222,
       "lang": "bash",
       "sha256": "543539f3cc84c0007b04bf5ce410f21da220dd5f9930e5b4ea7094003d3b8526",
       "statements": 3,
@@ -280,7 +280,7 @@
     {
       "n": 19,
       "heading": "Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota",
-      "line": 1252,
+      "line": 1250,
       "lang": "bash",
       "sha256": "6502a83a24523e7f9ea8371930590fe1d1fdcb7bc1bd3b2e96258966a87cc35e",
       "statements": 1,
@@ -289,7 +289,7 @@
     {
       "n": 20,
       "heading": "Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota",
-      "line": 1306,
+      "line": 1304,
       "lang": "bash",
       "sha256": "55e4d37568916431fd2eacc895b23c8446b86c7be0fc99d472ecf1877421fa8c",
       "statements": 2,
@@ -308,7 +308,7 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1370,
+      "line": 1368,
       "lang": "bash",
       "sha256": "2c3fd81a30c26c70b2f70e316b5879824d708b74922ca342e690ea55d5f8d10b",
       "statements": 2,
