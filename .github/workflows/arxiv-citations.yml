@@ -11,6 +11,9 @@ on:
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'scripts/labs/proofs/**/*.json'
+      - 'scripts/quality/exam-version-literal-baseline.yaml'
 
 permissions:
   contents: read

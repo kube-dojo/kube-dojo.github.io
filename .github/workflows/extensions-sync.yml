@@ -2,8 +2,25 @@ name: Extensions in sync
 
 # Verify that a clean checkout can materialize and verify the complete plan
 # using the same pinned release as the consumer.
+# Not a required status check: lesson-only pull requests are excluded via `paths`
+# (last-match-wins: include all, exclude lessons/proofs/baseline, re-include
+# agent-config filenames under docs), while merge_group and push to main keep the full check.
 on:
   pull_request:
+    branches:
+      - main
+    paths:
+      - '**'
+      - '!src/content/docs/**/*.md'
+      - '!src/content/docs/**/*.mdx'
+      - '!scripts/labs/proofs/**/*.json'
+      - '!scripts/quality/exam-version-literal-baseline.yaml'
+      - 'src/content/docs/**/AGENTS.md'
+      - 'src/content/docs/**/CLAUDE.md'
+      - 'src/content/docs/**/GEMINI.md'
+      - 'src/content/docs/**/copilot-instructions.md'
+  merge_group:
+  push:
     branches:
       - main
 
