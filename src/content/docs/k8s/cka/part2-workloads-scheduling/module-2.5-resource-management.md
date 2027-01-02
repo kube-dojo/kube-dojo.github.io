@@ -669,7 +669,7 @@ kubectl get pod burstable \
 kubectl exec burstable -- cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max
 ```
 
-Expected output: the second patch above fails with `Forbidden: Pod QOS Class may not change as a result of resizing`; Check prints `qos=Burstable restarts=0 applied=100m/200m`, followed by `20000 100000` and `67108864`.
+Expected output: the second patch above fails with `The Pod "burstable" is invalid: spec: Invalid value: "Burstable": Pod QOS Class may not change as a result of resizing`; Check prints `qos=Burstable restarts=0 applied=100m/200m`, followed by `20000 100000` and `67108864`.
 If `applied=` is still `50m/100m`, `cpu.max` is still `10000 100000`, or `restarts` is non-zero, the in-place resize did not complete cleanly.
 
 ### Task 3: Reproduce an OOM Kill and a Pending Unschedulable Pod

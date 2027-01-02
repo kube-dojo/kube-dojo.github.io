@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md",
-  "page_sha256": "b6e24d4cac4125108dccd42f49e94f4137a11b9d41a6f5dd820c5710c5b92ff1",
+  "page_sha256": "09cd235361e9707e0c2c4432e416281644fe83fbf0d80c9e9532f976d28f72a8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
