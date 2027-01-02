@@ -1,89 +1,78 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "d20cd929321d38df4eed1d13c74a1b7c41d713e935d616e9dccf63a1d4b813f4",
+  "page_sha256": "1f348fdd0f8e3e58d6a3965538d75e75f311c79928a43606aeabb8ac3babd09c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 605,
+      "line": 466,
       "lang": "bash",
-      "sha256": "a88deedf3a3ee20d5853cb1fad0b71820ad671d985cfefe046616668b25cefd6",
-      "statements": 3,
+      "sha256": "3d1b116e5ae785bc3ba2f5971612ffa4357c3b4864a3154d31cd6b79865e3247",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "tb=$(mktemp -d) && ln -s \"$(command -v kubectl)\" \"$tb/kubectl\" && ln -s \"$(command -v sed)\" \"$tb/sed\" && out=$( ( set +e; PATH=\"$tb\"; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ -z ${EXTLAB_DIR:-} && -z ${EXTLAB_READY:-} ]] || exit 99; exit \"$rc\" ) 2>&1 ); rc=$?; rm -rf \"$tb\"; [[ $rc -ne 0 && $rc -ne 99 ]] && grep -q 'kind is not installed' <<<\"$out\"",
-        "tb=$(mktemp -d) && printf '#!/usr/bin/env bash\\necho \"Client Version: v1.34.0\"\\n' > \"$tb/kubectl\" && chmod +x \"$tb/kubectl\" && out=$( ( set +e; PATH=\"$tb:$PATH\"; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ -z ${EXTLAB_DIR:-} && -z ${EXTLAB_READY:-} ]] || exit 99; exit \"$rc\" ) 2>&1 ); rc=$?; rm -rf \"$tb\"; [[ $rc -ne 0 && $rc -ne 99 ]] && grep -q 'outside 1.36-1.38' <<<\"$out\"",
-        "out=$( ( set +e; DOCKER_HOST=unix:///nonexistent; export DOCKER_HOST; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ -z ${EXTLAB_DIR:-} && -z ${EXTLAB_DOCKER_ID:-} && -z ${EXTLAB_READY:-} ]] || exit 99; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 99 ]] && grep -q 'Docker reported no daemon ID' <<<\"$out\"",
-        "out=$( ( set +e; mktemp() { command mkdir -p /tmp/cka-extlab.NetTest1 && echo /tmp/cka-extlab.NetTest1; }; docker() { [[ $1 == info ]] && { echo fake-daemon-id; return 0; }; [[ $1 == network && $2 == ls ]] && { echo cka-extlab-nettest1; return 0; }; echo DOCKER_MUTATOR >&2; return 99; }; kind() { echo KIND_MUTATOR >&2; return 99; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ -z ${EXTLAB_DIR:-} && ! -e /tmp/cka-extlab.NetTest1 ]] || exit 99; exit \"$rc\" ) 2>&1 ); rc=$?; rmdir /tmp/cka-extlab.NetTest1 2>/dev/null || true; [[ $rc -ne 0 && $rc -ne 99 ]] && grep -q 'already exists' <<<\"$out\" && ! grep -qE 'KIND_MUTATOR|DOCKER_MUTATOR' <<<\"$out\"",
-        "out=$( ( set +e; kind() { [[ $1 == create ]] && return 0; [[ $1 == get ]] && return 1; return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ $rc -ne 0 && ${EXTLAB_CREATED:-} == true && -z ${EXTLAB_READY:-} && -z ${EXTLAB_NODE:-} ]] || exit 99; call_out=$(extlab get nodes 2>&1); call_rc=$?; rm -rf -- \"${EXTLAB_DIR:?}/answers\" && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\"; [[ $call_rc -ne 0 ]] && grep -q 'Setup did not finish' <<<\"$call_out\" || exit 98; exit 0 ) 2>&1 ); [[ $? -eq 0 ]]",
-        "set +e; kind() { : > \"$EXTLAB_DIR/kubeconfig\"; : > \"$EXTLAB_DIR/kubeconfig.lock\"; return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; [[ $rc -ne 0 && -d ${EXTLAB_DIR:-} && -f $EXTLAB_DIR/docker-id && -z ${EXTLAB_CREATED:-} && -z ${EXTLAB_READY:-} ]] || exit 1; d=$EXTLAB_DIR; retry_out=$( ( . \"$__lp_out/b1s3.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'already has Setup state' <<<\"$retry_out\" || exit 1; ( unset EXTLAB_DIR; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] ) && exit 1; : > \"$d/stray\"; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && extlab_kept_id=$(<\"$EXTLAB_DIR/docker-id\") && rm -f -- \"${EXTLAB_DIR:?}/kubeconfig\" \"${EXTLAB_DIR:?}/kubeconfig.lock\" && { [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -d $EXTLAB_DIR && -n ${extlab_kept_id:-} ]] && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID EXTLAB_READY extlab_minor extlab_nets extlab_node extlab_kept_id || { [[ -d ${EXTLAB_DIR:-} && -n ${extlab_kept_id:-} ]] && printf '%s\\n' \"$extlab_kept_id\" > \"$EXTLAB_DIR/docker-id\"; false; }; } && exit 1; [[ -s $d/docker-id ]] || exit 1; rm -f -- \"$d/stray\"; [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && extlab_kept_id=$(<\"$EXTLAB_DIR/docker-id\") && rm -f -- \"${EXTLAB_DIR:?}/kubeconfig\" \"${EXTLAB_DIR:?}/kubeconfig.lock\" && { [[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\\.[[:alnum:]]{8}$ && -d $EXTLAB_DIR && -n ${extlab_kept_id:-} ]] && rm -f -- \"$EXTLAB_DIR/docker-id\" && rmdir -- \"$EXTLAB_DIR\" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID EXTLAB_READY extlab_minor extlab_nets extlab_node extlab_kept_id || { [[ -d ${EXTLAB_DIR:-} && -n ${extlab_kept_id:-} ]] && printf '%s\\n' \"$extlab_kept_id\" > \"$EXTLAB_DIR/docker-id\"; false; }; } || exit 1; [[ ! -e $d && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CLUSTER:-} && -z ${EXTLAB_DOCKER_ID:-} ]]",
-        "line=$(grep '> \"\\$EXTLAB_DIR/docker-id\"' \"$__lp_out/b1s3.sh\" | sed 's/ *&& *$//') && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; printf() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -qE 'MUTATOR_CALLED|/docker-id' <<<\"$out\"",
-        "line=$(grep 'kind create cluster' \"$__lp_out/b1s3.sh\" | sed 's/ *\\\\$//') && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\""
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka12",
+        "test ! -e \"$HOME/kubedojo-cka12.yaml\"",
+        "! KUBECONFIG=\"$HOME/kubedojo-cka12.yaml\" kubectl get nodes >/dev/null 2>&1"
       ],
       "expect_output": [
-        "EXTLAB_DIR=/tmp/cka-extlab.",
-        "EXTLAB_CLUSTER=cka-extlab-",
-        "EXTLAB_DOCKER_ID=$(<\"$EXTLAB_DIR/docker-id\")",
-        "condition met",
-        "successfully rolled out",
-        "namespace/ext-lab created",
-        "Server Version: v1.37.0"
+        "kubedojo-cka12-control-plane",
+        "Ready",
+        "v1.37.0"
       ],
       "verify": [
-        "[[ $EXTLAB_CREATED == true && $EXTLAB_READY == true && -f $EXTLAB_DIR/docker-id && $(<\"$EXTLAB_DIR/docker-id\") == \"$EXTLAB_DOCKER_ID\" ]]",
-        "[[ -d $EXTLAB_DIR/answers && $EXTLAB_NODE == \"$EXTLAB_CLUSTER-control-plane\" ]]",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$EXTLAB_CLUSTER\" <<<\"$clusters\"",
-        "nets=$(docker network ls --format '{{.Name}}') && grep -qx -- \"$EXTLAB_CLUSTER\" <<<\"$nets\" && [[ $(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \"$EXTLAB_NODE\") == \"$EXTLAB_CLUSTER\" ]]",
-        "st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == True ]]",
-        "kf=$(mktemp) && printf 'invalid: [yaml\\n' > \"$kf\" && KUBERC=\"$kf\" extlab get node \"$EXTLAB_NODE\" -o name >/dev/null && rm -f -- \"$kf\""
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka12.yaml\" && -s $KUBECONFIG ]]",
+        "kind get clusters | grep -qx kubedojo-cka12",
+        "kubectl version | grep -Fq 'Server Version: v1.37.0'",
+        "kubectl wait --for=condition=Ready node/kubedojo-cka12-control-plane --timeout=120s",
+        "kubectl -n kube-system rollout status daemonset/kindnet --timeout=120s",
+        "kubectl -n kube-system wait --for=condition=Available deployment/coredns --timeout=120s",
+        "kubectl -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=120s"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Identify the Container Runtime from the API",
-      "line": 672,
+      "line": 489,
       "lang": "bash",
-      "sha256": "c41a1d120e35ebe58ee8576c88fb750a3d3981f1db895c510c9edfe80a06b57a",
-      "statements": 1,
+      "sha256": "bdb6c141dd60d337b2a2f9f82484deabdb0672b84a7a3af2e48dd3507d91add7",
+      "statements": 2,
       "run": "required",
-      "preconditions": [
-        "! test -s \"$EXTLAB_DIR/answers/task1-runtime.txt\"",
-        "out=$( ( set +e; . \"$__lp_out/b3s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 1 failed:' <<<\"$out\" && ! grep -q 'Task 1 passed:' <<<\"$out\"",
-        "printf 'containerd://2.3.3\\n' > \"$EXTLAB_DIR/answers/task1-runtime.txt\"; out=$( ( set +e; . \"$__lp_out/b3s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task1-runtime.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 1 failed:' <<<\"$out\" && ! grep -q 'Task 1 passed:' <<<\"$out\""
-      ],
       "expect_output": [
-        "containerd://2.3.4",
-        "v1.37.0"
+        "kubedojo-cka12-control-plane",
+        "v1.37.0",
+        "containerd://2.3.4"
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Identify the Container Runtime from the API",
-      "line": 688,
+      "line": 498,
       "lang": "bash",
-      "sha256": "c97495fcb1a9327fc701f735009494409e706ab1c7f8263e015c45197cd2684a",
+      "sha256": "c4f9d4645997ba97d4032003ed86104f18fbe2165c9bba1ef781d0dc33f05581",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "Task 1 passed: containerd://2.3.4"
+        "kubedojo-cka12-control-plane",
+        "True",
+        "v1.37.0",
+        "containerd://2.3.4"
+      ],
+      "verify": [
+        "rt=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}') && [[ $rt == containerd://2.3.4 ]]"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 717,
+      "line": 520,
       "lang": "bash",
-      "sha256": "28db26540b242ea8c8a1eebdf3a11af8da11a0f395120d962911466089707544",
-      "statements": 1,
+      "sha256": "3eb3e72324ffb1edf49be90f074eb78952cdbdaf1bca6eace5069b207b8e24b8",
+      "statements": 8,
       "run": "required",
-      "preconditions": [
-        "! test -s \"$EXTLAB_DIR/answers/task2-cri.txt\"",
-        "out=$( ( set +e; . \"$__lp_out/b5s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 2 failed:' <<<\"$out\" && ! grep -q 'Task 2 passed:' <<<\"$out\"",
-        "printf 'api=v1 cgroup=cgroup2fs driver=cgroupfs\\n' > \"$EXTLAB_DIR/answers/task2-cri.txt\"; out=$( ( set +e; . \"$__lp_out/b5s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task2-cri.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 2 failed:' <<<\"$out\" && ! grep -q 'Task 2 passed:' <<<\"$out\""
-      ],
       "expect_output": [
         "runtime-endpoint: unix:///run/containerd/containerd.sock",
         "RuntimeName:",
@@ -96,38 +85,38 @@
         "cgroup2fs",
         "cgroupDriver: systemd",
         "Using cgroup driver setting received from the CRI runtime",
-        "cgroupDriver=\"systemd\"",
-        "api=v1 cgroup=cgroup2fs driver=systemd"
-      ],
-      "verify": [
-        "v=$(docker exec \"$EXTLAB_NODE\" crictl version) && grep -Eq '^RuntimeName:[[:space:]]+containerd$' <<<\"$v\" && grep -Eq '^RuntimeApiVersion:[[:space:]]+v1$' <<<\"$v\""
+        "cgroupDriver=\"systemd\""
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Inspect CRI and the cgroup Driver Inside the Node",
-      "line": 745,
+      "line": 535,
       "lang": "bash",
-      "sha256": "226821dd62f6971f4f7ad4d45babf60bfc2a5f96ff9d3fd1bd04a1ee9643ab02",
-      "statements": 1,
+      "sha256": "490974750a2898091ddb7d5ebc36ac4685d50168de5692961086584d29c85521",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "Task 2 passed: api=v1 cgroup=cgroup2fs driver=systemd"
+        "RuntimeName:",
+        "RuntimeVersion:",
+        "v2.3.4",
+        "RuntimeApiVersion:",
+        "cgroup2fs",
+        "Using cgroup driver setting received from the CRI runtime",
+        "cgroupDriver=\"systemd\""
+      ],
+      "verify": [
+        "v=$(docker exec kubedojo-cka12-control-plane crictl version) && grep -Eq '^RuntimeName:[[:space:]]+containerd$' <<<\"$v\" && grep -Eq '^RuntimeApiVersion:[[:space:]]+v1$' <<<\"$v\""
       ]
     },
     {
       "n": 6,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 776,
+      "line": 557,
       "lang": "bash",
-      "sha256": "cba6251f8b7a60baf3fad8664349816258aebb289ac421af027ea447b51d3861",
-      "statements": 1,
+      "sha256": "81651261117f8e04095e376d07d665903efc8ff2722d26942b593726acb7c722",
+      "statements": 4,
       "run": "required",
-      "preconditions": [
-        "! test -s \"$EXTLAB_DIR/answers/task3-cni.txt\"",
-        "out=$( ( set +e; . \"$__lp_out/b7s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Task 3 failed:' <<<\"$out\" && ! grep -q 'Task 3 passed:' <<<\"$out\"",
-        "printf '10-kindnet.conflist 0.4.0\\n' > \"$EXTLAB_DIR/answers/task3-cni.txt\"; out=$( ( set +e; . \"$__lp_out/b7s1.sh\" ) 2>&1 ); rc=$?; rm -f -- \"$EXTLAB_DIR/answers/task3-cni.txt\"; [[ $rc -ne 0 ]] && grep -q 'Task 3 failed:' <<<\"$out\" && ! grep -q 'Task 3 passed:' <<<\"$out\""
-      ],
       "expect_output": [
         "kindnet",
         "kube-proxy",
@@ -138,34 +127,44 @@
         "ptp",
         "\"cniVersion\": \"0.3.1\"",
         "\"name\": \"kindnet\"",
-        "10.244.0.0/24",
-        "10-kindnet.conflist 0.3.1"
+        "10.244.0.0/24"
       ]
     },
     {
       "n": 7,
       "heading": "Task 3: Identify the CNI Plugin and Its Node Files",
-      "line": 798,
+      "line": 568,
       "lang": "bash",
-      "sha256": "91360b9047b426c562d84e6b4944b8351f3a6f91c9eb491f510008387312270b",
-      "statements": 1,
+      "sha256": "4be0c5f217e814bf25ff2656d03f00634ebee81968b22e9183dca24b2c978b1d",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "Task 3 passed: 10-kindnet.conflist 0.3.1"
+        "kindnet",
+        "10-kindnet.conflist",
+        "loopback",
+        "ptp",
+        "host-local",
+        "portmap",
+        "\"cniVersion\": \"0.3.1\"",
+        "\"name\": \"kindnet\"",
+        "10.244.0.0/24"
+      ],
+      "verify": [
+        "docker exec kubedojo-cka12-control-plane test -x /opt/cni/bin/loopback",
+        "r=$(kubectl -n kube-system get daemonset kindnet -o jsonpath='{.status.desiredNumberScheduled}/{.status.currentNumberScheduled}/{.status.numberReady}') && [[ $r == 1/1/1 ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 829,
+      "line": 592,
       "lang": "bash",
-      "sha256": "a1ea80a4accb5e41da93870e75bb3813bd0823040df1e2292c9df93f24cc0cd4",
-      "statements": 1,
+      "sha256": "b858b38adfa6b7b3356d88fcc61b217b53dfc815729da6976e05dfc876e7e0f5",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "! extlab get pod test1 >/dev/null 2>&1",
-        "! extlab get pod test2 >/dev/null 2>&1",
-        "! test -s \"$EXTLAB_DIR/answers/task4-podnet.txt\"",
+        "! kubectl get pod test1 >/dev/null 2>&1",
+        "! kubectl get pod test2 >/dev/null 2>&1",
         "! ( . \"$__lp_out/b9s1.sh\" ) >/dev/null 2>&1"
       ],
       "expect_output": [
@@ -178,285 +177,213 @@
     {
       "n": 9,
       "heading": "Task 4: Prove Pod-to-Pod Networking",
-      "line": 850,
+      "line": 604,
       "lang": "bash",
-      "sha256": "a71c868dc9ec9a3f27787cdd4857df51014cd5997ec388e7e1e00d5774deed8f",
-      "statements": 3,
+      "sha256": "832bf7d285a6f5a306b757e6c1582ff7a861b7a6c74e18132f38b40e88cd4e9c",
+      "statements": 2,
       "run": "required",
       "expect_output": [
         "test1",
         "test2",
-        "True",
-        "<none>",
+        "1/1",
+        "Running",
         "10.244.0.",
         "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "r1=$(extlab get pod test1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && r2=$(extlab get pod test2 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && hn1=$(extlab get pod test1 -o jsonpath='{.spec.hostNetwork}') && hn2=$(extlab get pod test2 -o jsonpath='{.spec.hostNetwork}') && ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}') && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') && [[ $r1 == True && $r2 == True && $hn1 != true && $hn2 != true && $ip1 == 10.244.0.* && $ip2 == 10.244.0.* && $ip1 != \"$ip2\" && $(<\"$EXTLAB_DIR/answers/task4-podnet.txt\") == \"<title>Welcome to nginx!</title>\" ]]",
-        "grep -Fq '<title>Welcome to nginx!</title>' \"$__lp_out/b9s2.stdout\" && grep -Fqx '<title>Welcome to nginx!</title>' \"$__lp_out/b9s3.stdout\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Wrong</title>\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b9s2.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && ! grep -Fq '<title>Welcome to nginx!</title>' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b9s2.sh\" ) 2>&1 ); [[ $? -ne 0 ]]",
-        "saved=$(<\"$EXTLAB_DIR/answers/task4-podnet.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task4-podnet.txt\"; ( set +e; . \"$__lp_out/b9s3.sh\" ) >/dev/null 2>&1; rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]]"
+        "r1=$(kubectl get pod test1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && r2=$(kubectl get pod test2 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && img1=$(kubectl get pod test1 -o jsonpath='{.spec.containers[0].image}') && img2=$(kubectl get pod test2 -o jsonpath='{.spec.containers[0].image}') && hn1=$(kubectl get pod test1 -o jsonpath='{.spec.hostNetwork}') && hn2=$(kubectl get pod test2 -o jsonpath='{.spec.hostNetwork}') && ip1=$(kubectl get pod test1 -o jsonpath='{.status.podIP}') && ip2=$(kubectl get pod test2 -o jsonpath='{.status.podIP}') && [[ $r1 == True && $r2 == True && $img1 == nginx:1.30 && $img2 == nginx:1.30 && $hn1 != true && $hn2 != true && $ip1 == 10.244.0.* && $ip2 == 10.244.0.* && $ip1 != \"$ip2\" ]]",
+        "out=$( ( set +e; kubectl() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Wrong</title>\\n'; return 0; }; command kubectl \"$@\"; }; . \"$__lp_out/b9s2.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && ! grep -Fq '<title>Welcome to nginx!</title>' <<<\"$out\"",
+        "out=$( ( set +e; kubectl() { [[ \"$*\" == *\"exec test1\"* ]] && return 1; command kubectl \"$@\"; }; . \"$__lp_out/b9s2.sh\" ) 2>&1 ); [[ $? -ne 0 ]]"
       ]
     },
     {
       "n": 10,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 873,
+      "line": 627,
       "lang": "bash",
-      "sha256": "06eaea33a126b1c78c112d2c23aa7ff834f5409f58b446525275ae840b3bd609",
-      "statements": 1,
+      "sha256": "85b330de6e02bc449ad135b5a22116da08216cdb1c5bf67e561e736e61c04533",
+      "statements": 6,
       "run": "required",
       "preconditions": [
-        "! extlab get pvc data >/dev/null 2>&1",
-        "! extlab get pod writer >/dev/null 2>&1",
-        "! test -s \"$EXTLAB_DIR/answers/task5-storage.txt\"",
-        "! ( . \"$__lp_out/b11s1.sh\" ) >/dev/null 2>&1"
+        "! kubectl get pvc data >/dev/null 2>&1",
+        "! kubectl get pod writer >/dev/null 2>&1",
+        "! ( . \"$__lp_out/b12s1.sh\" ) >/dev/null 2>&1"
       ],
       "expect_output": [
         "No resources found",
         "rancher.io/local-path",
         "WaitForFirstConsumer",
         "Delete",
-        "waiting for first consumer to be created before binding",
-        "Pending",
-        "Bound",
-        "extension-interfaces",
-        "rancher.io/local-path csi=[]"
+        "Pending"
       ],
       "verify": [
-        "sc=$(extlab get storageclass standard -o jsonpath=\"{.provisioner} {.reclaimPolicy} {.volumeBindingMode}\") && [[ $sc == \"rancher.io/local-path Delete WaitForFirstConsumer\" ]]",
-        "drivers=$(extlab get csidrivers -o name) && [[ -z $drivers ]]",
-        "phase=$(extlab get pvc data -o jsonpath='{.status.phase}') && pv=$(extlab get pvc data -o jsonpath='{.spec.volumeName}') && [[ $phase == Bound && -n $pv ]] && prov=$(extlab get pv \"$pv\" -o jsonpath='{.metadata.annotations.pv\\.kubernetes\\.io/provisioned-by}') && csidrv=$(extlab get pv \"$pv\" -o jsonpath='{.spec.csi.driver}') && [[ $prov == rancher.io/local-path && -z $csidrv ]]"
+        "sc=$(kubectl get storageclass standard -o jsonpath='{.provisioner} {.reclaimPolicy} {.volumeBindingMode}') && [[ $sc == \"rancher.io/local-path Delete WaitForFirstConsumer\" ]]",
+        "drivers=$(kubectl get csidrivers -o name) && [[ -z $drivers ]]",
+        "phase=$(kubectl get pvc data -o jsonpath='{.status.phase}') && req=$(kubectl get pvc data -o jsonpath='{.spec.resources.requests.storage}') && acc=$(kubectl get pvc data -o jsonpath='{.spec.accessModes[0]}') && [[ $phase == Pending && $req == 1Gi && $acc == ReadWriteOnce ]]",
+        "ok=false; for _ in $(seq 1 15); do if kubectl describe pvc data | grep -Fq 'waiting for first consumer to be created before binding'; then ok=true; break; fi; sleep 1; done; [[ $ok == true ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 5: Follow the Storage Path",
-      "line": 928,
+      "line": 648,
       "lang": "bash",
-      "sha256": "42a943e03b71cad2b33766690a2b912379af7bc3e253ab63251d3c9ff80d922e",
-      "statements": 3,
+      "sha256": "6c1d462c0b56caef3a777bed83ae479391da1e29a39b6000ee491120d0597e1d",
+      "statements": 5,
       "run": "required",
       "expect_output": [
-        "Bound",
-        "provisioned-by=rancher.io/local-path csi=[]",
-        "No resources found",
-        "container=app mount=data",
-        "volume=data claim=data",
+        "pod/writer created",
+        "condition met",
         "extension-interfaces",
-        "rancher.io/local-path csi=[]"
-      ],
-      "verify": [
-        "vol=$(extlab get pod writer -o jsonpath='{.spec.containers[?(@.name==\"app\")].volumeMounts[?(@.mountPath==\"/data\")].name}') && [[ $vol == data ]] && claim=$(extlab get pod writer -o jsonpath='{.spec.volumes[?(@.name==\"data\")].persistentVolumeClaim.claimName}') && [[ $claim == data ]] && proof=$(extlab exec writer -c app -- cat /data/proof) && [[ $proof == extension-interfaces && $(<\"$EXTLAB_DIR/answers/task5-storage.txt\") == \"rancher.io/local-path csi=[]\" ]]",
-        "grep -Fq 'Bound' \"$__lp_out/b11s1.stdout\" && grep -Fqx 'provisioned-by=rancher.io/local-path csi=[]' \"$__lp_out/b11s1.stdout\" && grep -Fqx 'container=app mount=data' \"$__lp_out/b11s2.stdout\" && grep -Fqx 'volume=data claim=data' \"$__lp_out/b11s2.stdout\" && grep -Fqx 'extension-interfaces' \"$__lp_out/b11s3.stdout\" && grep -Fqx 'rancher.io/local-path csi=[]' \"$__lp_out/b11s3.stdout\"",
-        "out=$( ( set +e; extlab() { [[ $1 == get && $2 == pv ]] && { printf 'provisioned-by= csi=[]\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && grep -Fqx 'provisioned-by= csi=[]' <<<\"$out\" && ! grep -Fq 'provisioned-by=rancher.io/local-path' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get csidrivers\"* ]] && return 1; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]]",
-        "saved=$(<\"$EXTLAB_DIR/answers/task5-storage.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task5-storage.txt\"; ( set +e; . \"$__lp_out/b11s3.sh\" ) >/dev/null 2>&1; rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]]"
+        "provisioned-by=rancher.io/local-path csi=[]"
       ]
     },
     {
       "n": 12,
-      "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 955,
+      "heading": "Task 5: Follow the Storage Path",
+      "line": 676,
       "lang": "bash",
-      "sha256": "2919c7228c5dc1fd12909cdddee4fe86bc50e2f4da78c212cd474c78fa6ea992",
-      "statements": 2,
+      "sha256": "0889124a088114bd469116d11d0261b1f0bdd8a79b9ea52485fb0122803f7f2c",
+      "statements": 3,
       "run": "required",
-      "preconditions": [
-        "st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == True ]]",
-        "! extlab get pod plain >/dev/null 2>&1",
-        "! extlab get pod tolerant >/dev/null 2>&1",
-        "! test -s \"$EXTLAB_DIR/answers/task6-break.txt\"",
-        "out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -Fq '/root/cni-backup/10-kindnet.conflist' <<<\"$out\"",
-        "! ( . \"$__lp_out/b13s2.sh\" ) >/dev/null 2>&1",
-        "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { case \"$1\" in run|apply) echo POD_MUTATION_CALLED >&2; return 99;; wait|get) return 0;; *) return 1;; esac; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for node.kubernetes.io/not-ready:NoSchedule taint' <<<\"$out\" && ! grep -q POD_MUTATION_CALLED <<<\"$out\"",
-        "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { [[ \"$*\" == *\".spec.taints\"* ]] && { echo 'node.kubernetes.io/not-ready:NoSchedule'; return 0; }; [[ $1 == get && $2 == events ]] && return 0; [[ $1 == run || $1 == apply || $1 == wait || $1 == get ]] && return 0; return 1; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for FailedScheduling and NetworkNotReady events' <<<\"$out\"",
-        "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { [[ \"$*\" == *\".spec.taints\"* ]] && { echo 'node.kubernetes.io/not-ready:NoSchedule'; return 0; }; [[ $1 == get && $2 == events ]] && { echo 'event/mock'; return 0; }; [[ \"$*\" == *\"get pod test2\"* ]] && { echo '10.244.0.9'; return 0; }; [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; [[ $1 == run || $1 == apply || $1 == wait || $1 == get ]] && return 0; return 1; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]]"
-      ],
       "expect_output": [
-        "condition met",
-        "cni plugin not initialized",
-        "NetworkReady=false",
-        "\"status\": false",
-        "node.kubernetes.io/not-ready:NoSchedule",
-        "FailedScheduling",
-        "NetworkNotReady",
-        "ContainerCreating",
-        "<title>Welcome to nginx!</title>",
-        "plain=Pending tolerant=ContainerCreating"
+        "Bound",
+        "1Gi",
+        "ReadWriteOnce",
+        "provisioned-by=rancher.io/local-path csi=[]",
+        "writer",
+        "app:",
+        "nginx:1.30",
+        "/data from data",
+        "ClaimName:",
+        "data",
+        "extension-interfaces"
       ],
       "verify": [
-        "[[ -z ${TEST2_IP:-} ]] && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') && [[ $ip2 == 10.244.0.* ]]"
+        "phase=$(kubectl get pvc data -o jsonpath='{.status.phase}') && req=$(kubectl get pvc data -o jsonpath='{.spec.resources.requests.storage}') && acc=$(kubectl get pvc data -o jsonpath='{.spec.accessModes[0]}') && pv=$(kubectl get pvc data -o jsonpath='{.spec.volumeName}') && prov=$(kubectl get pv \"$pv\" -o jsonpath='{.metadata.annotations.pv\\.kubernetes\\.io/provisioned-by}') && csidrv=$(kubectl get pv \"$pv\" -o jsonpath='{.spec.csi.driver}') && img=$(kubectl get pod writer -o jsonpath='{.spec.containers[0].image}') && vol=$(kubectl get pod writer -o jsonpath='{.spec.containers[?(@.name==\"app\")].volumeMounts[?(@.mountPath==\"/data\")].name}') && claim=$(kubectl get pod writer -o jsonpath='{.spec.volumes[?(@.name==\"data\")].persistentVolumeClaim.claimName}') && proof=$(kubectl exec writer -c app -- cat /data/proof) && [[ $phase == Bound && $req == 1Gi && $acc == ReadWriteOnce && -n $pv && $prov == rancher.io/local-path && -z $csidrv && $img == nginx:1.30 && $vol == data && $claim == data && $proof == extension-interfaces ]]",
+        "out=$( ( set +e; kubectl() { [[ $1 == get && $2 == pv ]] && { printf 'provisioned-by= csi=[]\\n'; return 0; }; command kubectl \"$@\"; }; . \"$__lp_out/b12s2.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && grep -Fqx 'provisioned-by= csi=[]' <<<\"$out\" && ! grep -Fq 'provisioned-by=rancher.io/local-path' <<<\"$out\""
       ]
     },
     {
       "n": 13,
-      "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 1026,
+      "heading": "Challenge: Break and Restore the CNI Configuration",
+      "line": 708,
       "lang": "bash",
-      "sha256": "b7274d81deb6e31fed61ad0c95fd3ad4cb6d4009053ac819b10cd7075495f472",
-      "statements": 3,
+      "sha256": "7312add176d050dca9053842e40b2722f9b039941eac46bdfe9a5c6f071651b8",
+      "statements": 5,
       "run": "required",
+      "preconditions": [
+        "st=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == True ]]",
+        "! kubectl get pod plain >/dev/null 2>&1",
+        "! kubectl get pod tolerant >/dev/null 2>&1"
+      ],
       "expect_output": [
-        "False",
-        "node.kubernetes.io/not-ready",
-        "NoSchedule",
-        "/root/cni-backup/10-kindnet.conflist",
-        "Pending",
-        "ContainerCreating",
-        "FailedScheduling",
-        "NetworkNotReady",
-        "<title>Welcome to nginx!</title>",
-        "plain=Pending tolerant=ContainerCreating"
+        "condition met",
+        "NetworkReady=false",
+        "cni plugin not initialized",
+        "\"status\": false",
+        "kubedojo-cka12-control-plane",
+        "False"
       ],
       "verify": [
-        "ready_st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && taints=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}') && plain_node=$(extlab get pod plain -o jsonpath='{.spec.nodeName}') && plain_phase=$(extlab get pod plain -o jsonpath='{.status.phase}') && plain_ev=$(extlab get events --field-selector involvedObject.name=plain,reason=FailedScheduling -o name) && tol_node=$(extlab get pod tolerant -o jsonpath='{.spec.nodeName}') && tol_reason=$(extlab get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && tol_ev=$(extlab get events --field-selector involvedObject.name=tolerant,reason=NetworkNotReady -o name) && [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && -n $plain_ev && $tol_node == \"$EXTLAB_NODE\" && $tol_reason == ContainerCreating && -n $tol_ev && $(<\"$EXTLAB_DIR/answers/task6-break.txt\") == \"plain=Pending tolerant=ContainerCreating\" ]] && grep -qx 'node.kubernetes.io/not-ready:NoSchedule' <<<\"$taints\" && docker exec \"$EXTLAB_NODE\" sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -s /root/cni-backup/10-kindnet.conflist'",
-        "grep -Fq 'False' \"$__lp_out/b13s1.stdout\" && grep -Fq 'node.kubernetes.io/not-ready' \"$__lp_out/b13s1.stdout\" && grep -Fq 'NoSchedule' \"$__lp_out/b13s1.stdout\" && grep -Fq '/root/cni-backup/10-kindnet.conflist' \"$__lp_out/b13s1.stdout\" && grep -Fq 'Pending' \"$__lp_out/b13s2.stdout\" && grep -Fq 'ContainerCreating' \"$__lp_out/b13s2.stdout\" && grep -Fq 'FailedScheduling' \"$__lp_out/b13s2.stdout\" && grep -Fq 'NetworkNotReady' \"$__lp_out/b13s2.stdout\" && grep -Fq '<title>Welcome to nginx!</title>' \"$__lp_out/b13s3.stdout\" && grep -Fqx 'plain=Pending tolerant=ContainerCreating' \"$__lp_out/b13s3.stdout\"",
-        "docker exec \"$EXTLAB_NODE\" mv /root/cni-backup/10-kindnet.conflist /root/cni-backup/wrong-name && { out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); rc=$?; docker exec \"$EXTLAB_NODE\" mv /root/cni-backup/wrong-name /root/cni-backup/10-kindnet.conflist && [[ $rc -ne 0 ]] && grep -Fq '/root/cni-backup/10-kindnet.conflist' <<<\"$out\"; }",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Wrong</title>\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s3.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && ! grep -Fq '<title>Welcome to nginx!</title>' <<<\"$out\"",
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s3.sh\" ) 2>&1 ); [[ $? -ne 0 ]]",
-        "saved=$(<\"$EXTLAB_DIR/answers/task6-break.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task6-break.txt\"; ( set +e; . \"$__lp_out/b13s3.sh\" ) >/dev/null 2>&1; rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]]"
+        "docker exec kubedojo-cka12-control-plane sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -s /root/cni-backup/10-kindnet.conflist'",
+        "ok=false; for _ in $(seq 1 30); do t=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}') && grep -qx 'node.kubernetes.io/not-ready:NoSchedule' <<<\"$t\" && { ok=true; break; }; sleep 2; done; [[ $ok == true ]]"
       ]
     },
     {
       "n": 14,
-      "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 1051,
+      "heading": "Challenge: Break and Restore the CNI Configuration",
+      "line": 718,
       "lang": "bash",
-      "sha256": "e336c2078fb19e280426971a165e32684c342c3bb1f41269b84ea4d94c99e7e8",
-      "statements": 1,
+      "sha256": "15fb580cae702aa6eaf4650dfbbed6597f211472b709bfb7554da2bb21962569",
+      "statements": 4,
       "run": "required",
-      "preconditions": [
-        "st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == False ]]",
-        "docker exec \"$EXTLAB_NODE\" test -s /root/cni-backup/10-kindnet.conflist",
-        "st=$(extlab get pod plain -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st != True ]]",
-        "out=$( ( set +e; . \"$__lp_out/b15s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6b failed:' <<<\"$out\" && ! grep -q 'Step 6b passed:' <<<\"$out\""
-      ],
       "expect_output": [
-        "10-kindnet.conflist",
-        "condition met",
-        "\"status\": true",
-        "Running"
-      ],
-      "verify": [
-        "! ( . \"$__lp_out/b14s1.sh\" ) >/dev/null 2>&1 && docker exec \"$EXTLAB_NODE\" test -s /etc/cni/net.d/10-kindnet.conflist"
+        "pod/plain created",
+        "pod/tolerant created",
+        "<title>Welcome to nginx!</title>"
       ]
     },
     {
       "n": 15,
-      "heading": "Task 6: Break and Restore the CNI Configuration",
-      "line": 1069,
+      "heading": "Challenge: Break and Restore the CNI Configuration",
+      "line": 742,
       "lang": "bash",
-      "sha256": "120545baa471ab51810d6e960b56236dc9725ef39d4035a714e77bf672f5f633",
-      "statements": 1,
+      "sha256": "0e6f19341e569a7c20df163b7d6345c99cb82d45b71b9efa8bb00709a4251677",
+      "statements": 3,
       "run": "required",
+      "preconditions": [
+        "ok=false; for _ in $(seq 1 45); do puid=$(kubectl get pod plain -o jsonpath='{.metadata.uid}') && tuid=$(kubectl get pod tolerant -o jsonpath='{.metadata.uid}') && e1=$(kubectl get events --field-selector \"involvedObject.uid=$puid,reason=FailedScheduling\" -o name) && e2=$(kubectl get events --field-selector \"involvedObject.uid=$tuid,reason=NetworkNotReady\" -o name) && wr=$(kubectl get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && [[ -n $puid && -n $tuid && -n $e1 && -n $e2 && $wr == ContainerCreating ]] && { ok=true; break; }; sleep 2; done; [[ $ok == true ]]"
+      ],
       "expect_output": [
-        "Step 6b passed: node and pods recovered"
+        "plain",
+        "tolerant",
+        "nginx:1.30",
+        "Pending",
+        "ContainerCreating",
+        "FailedScheduling",
+        "NetworkNotReady"
       ],
       "verify": [
-        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get pod plain\"* ]] && { printf 'False'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b15s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Step 6b failed:' <<<\"$out\" && ! grep -q 'Step 6b passed:' <<<\"$out\""
+        "ready_st=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && taints=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}') && plain_node=$(kubectl get pod plain -o jsonpath='{.spec.nodeName}') && plain_phase=$(kubectl get pod plain -o jsonpath='{.status.phase}') && tol_node=$(kubectl get pod tolerant -o jsonpath='{.spec.nodeName}') && tol_reason=$(kubectl get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && p_img=$(kubectl get pod plain -o jsonpath='{.spec.containers[0].image}') && t_img=$(kubectl get pod tolerant -o jsonpath='{.spec.containers[0].image}') && grep -qx 'node.kubernetes.io/not-ready:NoSchedule' <<<\"$taints\" && [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && $tol_node == kubedojo-cka12-control-plane && $tol_reason == ContainerCreating && $p_img == nginx:1.30 && $t_img == nginx:1.30 ]]"
       ]
     },
     {
       "n": 16,
-      "heading": "Practice Drills",
-      "line": 1113,
+      "heading": "Challenge: Break and Restore the CNI Configuration",
+      "line": 766,
       "lang": "bash",
-      "sha256": "b8237a26d72deba974d9ede10b16f1c457d9e10279fc3b78298b2b0d61f70efe",
-      "statements": 3,
+      "sha256": "e99615350fd2196103b83f53fc781dff205392abb70723ee813d097a90d08df1",
+      "statements": 5,
       "run": "required",
+      "preconditions": [
+        "st=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st == False ]]",
+        "docker exec kubedojo-cka12-control-plane test -s /root/cni-backup/10-kindnet.conflist",
+        "st=$(kubectl get pod plain -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && [[ $st != True ]]"
+      ],
       "expect_output": [
-        "containerd://2.3.4",
-        "RuntimeApiVersion:",
-        "\"type\": \"RuntimeReady\"",
-        "\"type\": \"NetworkReady\""
+        "condition met",
+        "Running",
+        "\"status\": true"
+      ],
+      "verify": [
+        "! ( . \"$__lp_out/b16s1.sh\" ) >/dev/null 2>&1 && docker exec kubedojo-cka12-control-plane test -s /etc/cni/net.d/10-kindnet.conflist"
       ]
     },
     {
       "n": 17,
-      "heading": "Practice Drills",
-      "line": 1120,
+      "heading": "Challenge: Break and Restore the CNI Configuration",
+      "line": 778,
       "lang": "bash",
-      "sha256": "dfd0f25158db010f733b29075929a407cdb7ebf796b682270292fd74d7dc3116",
-      "statements": 7,
+      "sha256": "5b9b9559460e27c5850230f87f8f53b6c9df4c96437ec6aae8900def6508c33b",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "Ready",
-        "Running",
-        "nginx"
+        "kubedojo-cka12-control-plane",
+        "True",
+        "plain",
+        "tolerant",
+        "10.244.0."
+      ],
+      "verify": [
+        "nr=$(kubectl get node kubedojo-cka12-control-plane -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && pr=$(kubectl get pod plain -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && tr=$(kubectl get pod tolerant -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && pip=$(kubectl get pod plain -o jsonpath='{.status.podIP}') && tip=$(kubectl get pod tolerant -o jsonpath='{.status.podIP}') && [[ $nr == True && $pr == True && $tr == True && $pip == 10.244.0.* && $tip == 10.244.0.* ]] && docker exec kubedojo-cka12-control-plane sh -c 'test -s /etc/cni/net.d/10-kindnet.conflist && test ! -e /root/cni-backup'"
       ]
     },
     {
       "n": 18,
-      "heading": "Practice Drills",
-      "line": 1131,
-      "lang": "bash",
-      "sha256": "d4c8441cf7bf8e91dc713eeb0a2d1b943d7c9473d5ddfcd6c122fb43a29e3949",
-      "statements": 2,
-      "run": "required",
-      "expect_output": [
-        "kubelet is posting ready status",
-        "kindnet",
-        "kube-proxy"
-      ]
-    },
-    {
-      "n": 19,
-      "heading": "Practice Drills",
-      "line": 1137,
-      "lang": "bash",
-      "sha256": "e0786755a9955b1533a6adddf8d477e40cd60daa2ed1a9d5425cd5ffb0b3d8b8",
-      "statements": 4,
-      "run": "required",
-      "expect_output": [
-        "No resources found",
-        "rancher.io/local-path"
-      ]
-    },
-    {
-      "n": 20,
-      "heading": "Practice Drills",
-      "line": 1145,
-      "lang": "bash",
-      "sha256": "1fefe57839d1ef78ee607821ac43d2df674a54da779088aeb31f3a43021332a3",
-      "statements": 3,
-      "run": "required",
-      "expect_output": [
-        "containerd://2.3.4",
-        "10-kindnet.conflist",
-        "kindnet",
-        "rancher.io/local-path"
-      ]
-    },
-    {
-      "n": 21,
       "heading": "Cleanup",
-      "line": 1205,
+      "line": 787,
       "lang": "bash",
-      "sha256": "7d7a17714a165736cc7c0f213021cc510d16e8a3ea36338ea2013045e6e4532e",
+      "sha256": "c2a845b6548c2a000ca52091c80f4c549728f1fa40101fa26f6e5990de6a40a3",
       "statements": 2,
       "run": "required",
-      "preconditions": [
-        "out=$( ( set +e; EXTLAB_CREATED=''; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; exit \"$?\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'This session did not create a lab cluster' <<<\"$out\"",
-        "out=$( ( set +e; DOCKER_HOST=unix:///nonexistent; export DOCKER_HOST; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; exit \"$?\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -q 'Docker is not answering from the daemon Setup used' <<<\"$out\"",
-        "out=$( ( set +e; d=$(mktemp -d /tmp/cka-extlab.XXXXXXXX); EXTLAB_DIR=$d; EXTLAB_CLUSTER=cka-extlab-$(printf %s \"${d##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]'); EXTLAB_DOCKER_ID=fake-daemon; EXTLAB_CREATED=true; EXTLAB_READY=true; EXTLAB_NODE=$EXTLAB_CLUSTER-control-plane; printf '%s\\n' \"$EXTLAB_DOCKER_ID\" > \"$d/docker-id\"; title=keep-title; rt=keep-rt; PV=keep-pv; TEST2_IP=keep-ip; CONT_ID=keep-cid; kind() { return 0; }; docker() { [[ $1 == info ]] && { echo fake-daemon; return 0; }; return 0; }; . \"$__lp_out/b21s1.sh\"; . \"$__lp_out/b21s2.sh\"; rc=$?; rm -rf -- \"$d\" 2>/dev/null || true; [[ $rc -eq 0 && $title == keep-title && $rt == keep-rt && $PV == keep-pv && $TEST2_IP == keep-ip && $CONT_ID == keep-cid && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CREATED:-} ]] ) 2>&1 ); [[ $? -eq 0 ]]",
-        "line=$(grep 'kind delete cluster' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\"",
-        "line=$(grep 'kind delete cluster' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" EXTLAB_CLUSTER=kind LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\"",
-        "line=$(grep 'docker network rm' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; docker() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -q MUTATOR_CALLED <<<\"$out\"",
-        "line=$(grep 'rm -rf --' \"$__lp_out/b21s1.sh\") && [[ -n $line ]] && out=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; rm() { echo MUTATOR_CALLED >&2; return 99; }; rmdir() { echo MUTATOR_CALLED >&2; return 99; }; printf() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1); rc=$?; [[ $rc -ne 0 ]] && ! grep -qE 'MUTATOR_CALLED|/docker-id' <<<\"$out\""
-      ],
       "expect_output": [
-        "Deleting cluster \"cka-extlab-",
-        "Removed kind cluster ",
-        ", Docker network cka-extlab-"
+        "Deleting cluster \"kubedojo-cka12\""
       ],
       "verify": [
-        "[[ -z ${EXTLAB_CREATED:-} && -z ${EXTLAB_READY:-} && -z ${EXTLAB_DIR:-} && -z ${EXTLAB_CLUSTER:-} && -z ${EXTLAB_NODE:-} && -z ${EXTLAB_CONT_ID:-} ]]",
-        "! declare -F extlab >/dev/null && ! declare -F extlab_step6a >/dev/null && ! declare -F extlab_cleanup >/dev/null",
-        "nets=$(docker network ls --format '{{.Name}}') && ! grep -Eq '^cka-extlab-' <<<\"$nets\"",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -Eq '^cka-extlab-' <<<\"$clusters\"",
-        "out=$( ( set +e; kind() { return 1; }; . \"$__lp_out/b1s1.sh\"; . \"$__lp_out/b1s2.sh\"; . \"$__lp_out/b1s3.sh\"; rc=$?; d=$EXTLAB_DIR; [[ $rc -ne 0 && -d $d && -f $d/docker-id ]] || exit 99; extlab_kept_id=$(<\"$d/docker-id\"); rm -f -- \"$d/docker-id\" && rmdir -- \"$d\" || { printf '%s\\n' \"$extlab_kept_id\" > \"$d/docker-id\"; exit 98; }; exit 0 ) 2>&1 ); rc=$?; [[ $rc -eq 0 ]] && ! grep -q 'already has Setup state' <<<\"$out\""
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka12",
+        "test ! -e \"$HOME/kubedojo-cka12.yaml\"",
+        "! kubectl get nodes >/dev/null 2>&1"
       ]
     }
   ]
