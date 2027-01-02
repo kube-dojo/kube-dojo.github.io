@@ -1270,15 +1270,19 @@ def lineage_repo(tmp_path):
 
     def record_prior(verdicts=None, **changes):
         packet = builder.packet(tmp_path, prior_seed)
+        packet_raw = json.dumps(packet, indent=2, ensure_ascii=False) + "\n"
         prior = {
             "schema": builder.VERIFIER_SCHEMA, "page_digest": packet["page_digest"], "seed_digest": packet["seed_digest"],
-            "packet_digest": "sha256:" + "1" * 64, "coverage_complete": True, "omissions": [],
+            "packet_digest": builder.digest(packet_raw.encode()), "coverage_complete": True, "omissions": [],
             "verifier": {"identity": "gemini-verifier", "family": "google"},
             "run": {"identity": "prior-run", "status": "complete", "batches": [{"task": "prior-b01", "run_nonce": "prior-n01"}]},
             "claims": [_row(packet, claim, (verdicts or {}).get(claim["claim_id"], "SUPPORTED")) for claim in packet["claims"]],
             **changes,
         }
-        _commit(tmp_path, {"docs/content-upgrade/reviews/prior-verdicts.json": json.dumps(prior)})
+        _commit(tmp_path, {
+            "docs/content-upgrade/reviews/prior-packet.json": packet_raw,
+            "docs/content-upgrade/reviews/prior-verdicts.json": json.dumps(prior),
+        })
         return tmp_path / "docs/content-upgrade/reviews/prior-verdicts.json"
 
     def fix(page_text, *, prior_verdicts, texts=None, facts_changes=None, reverify=(), proposals=None):
@@ -1464,54 +1468,6 @@ def test_resume_round_refuses_unproven_predecessor_evidence(bundle, resume_evide
     assert refused.value.code == code
 
 
-def test_resume_batches_accepts_portions_from_different_commits(tmp_path, resume_evidence):
-    """Defect class (#5260): portions of one round from different commits with the same packet are refused."""
-    builder.git(tmp_path, "init", "-q")
-    claims = {f"A{i:02}": f"Alpha record {i:02}." for i in range(1, 37)}
-    facts = "\n".join(claims.values()) + "\n"
-    page = "---\ntitle: Fixture\n---\n" + facts
-    _commit(tmp_path, {PAGE: page, FACTS["A"]: facts})
-    seed_path, packet_path = tmp_path / "seed.json", tmp_path / "packet.json"
-    builder.write_json(seed_path, _reviewed_seed(tmp_path, PAGE, _proposals(page, claims)))
-    builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
-    resume, retain, _ = resume_evidence
-    sha_commit_1, sha_commit_2 = "1" * 40, "2" * 40
-    attempts = []
-    target_map = {}
-    for batch in (1, 2, 3):
-        attempt = _attempt(packet_path, {}, batch=batch)
-        if batch <= 2:
-            launch = retain(attempt)
-            sha = sha_commit_1 if batch == 1 else sha_commit_2
-            launch["target-sha"] = sha
-            target_map[attempt["dispatch"]["task_id"]] = sha
-        else:
-            record = attempt["dispatch"]
-            reply = json.loads(record["result"])
-            record.update(parent_task_id=ADOPTING, result=json.dumps({**reply, "parent_task": ADOPTING}))
-            settle(record)
-        attempts.append(attempt)
-    resume["target_sha"] = target_map
-    merged = builder.merge_batches(packet_path, ADOPTING, attempts, resume=resume)
-    assert merged["run"]["batches"][0]["dispatch_lineage"]["target_sha"] == sha_commit_1
-    assert merged["run"]["batches"][1]["dispatch_lineage"]["target_sha"] == sha_commit_2
-    assert "dispatch_lineage" not in merged["run"]["batches"][2]
-    receipt = builder.receipt(tmp_path, seed_path, packet_path, merged)
-    assert receipt["coverage"]["reviewed_claim_ids"] == list(claims)
-
-    # A mismatched commit SHA for one portion is refused.
-    bad_resume = {**resume, "target_sha": {**target_map, attempts[1]["dispatch"]["task_id"]: "3" * 40}}
-    with pytest.raises(builder.BatchRefusal, match="target_sha_mismatch") as refused:
-        builder.merge_batches(packet_path, ADOPTING, attempts, resume=bad_resume)
-    assert refused.value.code == "lineage_refused"
-
-    # A missing task key in the per-task target_sha map is refused.
-    incomplete = {**resume, "target_sha": {attempts[0]["dispatch"]["task_id"]: sha_commit_1}}
-    with pytest.raises(builder.BatchRefusal, match="invalid --resume-batches") as refused:
-        builder.merge_batches(packet_path, ADOPTING, attempts, resume=incomplete)
-    assert refused.value.code == "lineage_refused"
-
-
 def _reasons(packet_path):
     lineage = builder.read_json(packet_path)["lineage"]
     return {entry["claim_id"]: entry["reason"] for entry in lineage["reverified"]}, [p["claim_id"] for p in lineage["carried"]]
@@ -1527,24 +1483,33 @@ def test_fix_round_reverifies_class_or_policy_change_and_prior_disputed_claims(l
         prior["guidance_policy"] = "author-guidance-older"
     prior_seed.unlink()
     builder.write_json(prior_seed, prior)
+    prior_pkt = {
+        "schema": "kubedojo.source_packet.v1", "page_digest": "sha256:" + prior["page_sha256"],
+        "seed_digest": builder.digest(prior_seed.read_bytes()), "claims": prior["claims"],
+    }
+    prior_pkt_raw = json.dumps(prior_pkt, indent=2, ensure_ascii=False) + "\n"
     rows = [{"claim_id": cid, "verdict": "UNSUPPORTED" if cid == "B1" else "SUPPORTED"} for cid in CLAIMS]
     rows[0].update(verifier_class="author_guidance", advice_label={"text": "## Alpha", "line": 5}, premises=[])
     verdicts = {
         "schema": builder.VERIFIER_SCHEMA, "page_digest": "sha256:" + prior["page_sha256"],
-        "seed_digest": builder.digest(prior_seed.read_bytes()), "guidance_policy": prior["guidance_policy"],
-        "coverage_complete": True, "verifier": {"identity": "fixture-verifier", "family": "google"},
+        "seed_digest": builder.digest(prior_seed.read_bytes()), "packet_digest": builder.digest(prior_pkt_raw.encode()),
+        "guidance_policy": prior["guidance_policy"],
+        "coverage_complete": True, "verifier": {"identity": "gemini-verifier", "family": "google"},
         "run": {"identity": "fixture-prior", "status": "complete", "batches": [{
             "task": "b01", "run_nonce": "nonce", "claim_ids": list(CLAIMS),
-            "verifier": {"identity": "fixture-verifier", "family": "google"},
+            "verifier": {"identity": "gemini-verifier", "family": "google"},
         }]}, "claims": rows,
         "lineage": {"carried": [], "reverified": [], "adjudications": [{
             "claim_id": "B2", "decision": {"judged_by": {
-                "identity": "fixture-adjudicator", "family": "anthropic", "task": "adj", "run_nonce": "nonce",
+                "identity": "claude-adjudicator", "family": "anthropic", "task": "adj", "run_nonce": "nonce",
             }},
         }]},
     }
     record = "docs/content-upgrade/reviews/guidance-prior.json"
-    _commit(root, {record: json.dumps(verdicts)})
+    _commit(root, {
+        "docs/content-upgrade/reviews/guidance-prior-packet.json": prior_pkt_raw,
+        record: json.dumps(verdicts),
+    })
     if change in {"class", "remove-last-guidance"}:
         proposals = _proposals(PAGE_V1, CLAIMS)
     if change == "class":
@@ -1786,7 +1751,7 @@ def mixed_round(tmp_path, monkeypatch):
     seed_path, packet_path = tmp_path / "seed.json", tmp_path / "packet.json"
     builder.write_json(seed_path, _reviewed_seed(tmp_path, PAGE, _proposals(MIXED_PAGE, MIXED_CLAIMS)))
     builder.write_json(packet_path, builder.packet(tmp_path, seed_path))
-    (tmp_path / builder.REVIEW_DIR).mkdir(parents=True, exist_ok=True)
+    _commit(tmp_path, {f"{builder.REVIEW_DIR.as_posix()}/mixed-packet.json": packet_path.read_text()})
     return tmp_path, seed_path, packet_path
 
 
@@ -2062,6 +2027,7 @@ def test_prior_census_without_proven_independence_is_taken_again(mixed_round):
     assert scopes == {"openai": "changed", "anthropic": "changed", "google": "page"}
     # After a changed-text census the parent set still names who censused the rest of the page.
     seed2, packet2, _ = _next_round(root, seed_path, merged, page, MIXED_CLAIMS, name="second.json")
+    _commit(root, {f"{builder.REVIEW_DIR.as_posix()}/second-packet.json": packet2.read_text()})
     second = builder.merge_batches(packet2, PARENT, [_attempt(packet2, {}, family="xai")])
     for author, scope in (("openai", "changed"), ("anthropic", "changed"), ("google", "page"), ("openai", "page")):
         name = f"third-{author}-{scope}.json"

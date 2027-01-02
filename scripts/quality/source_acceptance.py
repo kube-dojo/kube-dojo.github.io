@@ -114,28 +114,24 @@ def check_mixed_round(record: dict, author: Any) -> None:
     needs its own task, nonce and model, and a family that is that model's and not the author's.
     """
     run = record["run"]
-    partial = run.get("status") == "partial"
     require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list)
                   and bool(run["batches"]),
                   "run_batches_invalid", "batch verifiers differ without a valid mixed-round record")
     judged: dict[str, dict] = {}
     seen: set[str] = set()
-    last_batch = 0
     for number, entry in enumerate(run["batches"], 1):
         ids, by = _id_list(entry["claim_ids"]), entry["verifier"]
-        batch_num = entry["batch"]
-        require_round(type(batch_num) is int and (batch_num > last_batch if partial else batch_num == number),
-                      "run_batches_invalid", f"batch {number} is missing, repeated or out of order")
-        last_batch = batch_num
+        require_round(type(entry["batch"]) is int and entry["batch"] == number, "run_batches_invalid",
+                      f"batch {number} is missing, repeated or out of order")
         # Batch 1 also carries the census, so a fix round can hold it without a claim.
-        require_round(ids is not None and (bool(ids) or batch_num == 1 or partial) and len(set(ids)) == len(ids)
+        require_round(ids is not None and (bool(ids) or number == 1) and len(set(ids)) == len(ids)
                       and not judged.keys() & set(ids), "run_batches_invalid",
-                      f"batch {batch_num} has missing or repeated claim IDs")
+                      f"batch {number} has missing or repeated claim IDs")
         names = {entry["task"], entry["run_nonce"]}
         require_round(all(_text(name) for name in names) and len(names) == 2 and not seen & names,
-                      "run_batches_invalid", f"batch {batch_num} needs its own task and nonce")
+                      "run_batches_invalid", f"batch {number} needs its own task and nonce")
         seen |= names
-        _check_judge(by, author, f"batch {batch_num}")
+        _check_judge(by, author, f"batch {number}")
         judged.update({cid: {**by, "task": entry["task"], "run_nonce": entry["run_nonce"]} for cid in ids})
     lineage = record.get("lineage")
     carried = [] if lineage is None else [row["claim_id"] for row in lineage["carried"]]
@@ -143,9 +139,8 @@ def check_mixed_round(record: dict, author: Any) -> None:
                   "batches and carried verdicts do not cover each claim exactly once")
     if lineage is None:
         return
-    reverified_ids = {row["claim_id"] for row in lineage["reverified"]}
-    require_round(judged.keys() <= reverified_ids if partial else judged.keys() == reverified_ids,
-                  "run_batches_invalid", "batches do not match the re-verified claims")
+    require_round(judged.keys() == {row["claim_id"] for row in lineage["reverified"]}, "run_batches_invalid",
+                  "batches do not match the re-verified claims")
     for row in lineage["adjudications"]:
         cid, flipped, decider = row["claim_id"], row["flipped"]["judged_by"], row["decision"]["judged_by"]
         require_round(cid in judged and all(flipped.get(key) == value for key, value in judged[cid].items()),
@@ -520,13 +515,33 @@ def load_seed_bytes(seeds_dir: Path | None, page_rel: str) -> bytes | None:
         return None
 
 
+def _load_review_packets(reviews_dir: Path) -> dict[str, set[str]]:
+    """Index committed packet JSON files under reviews_dir by their exact raw-byte SHA-256 digest."""
+    packets: dict[str, set[str]] = {}
+    if not reviews_dir.is_dir():
+        return packets
+    for path in reviews_dir.glob("*.json"):
+        try:
+            raw = path.read_bytes()
+            loaded = json.loads(raw.decode("utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            continue
+        if isinstance(loaded, dict) and loaded.get("schema") == "kubedojo.source_packet.v1":
+            claims = loaded.get("claims")
+            if isinstance(claims, list):
+                packets[_digest(raw)] = {
+                    c["claim_id"] for c in claims if isinstance(c, dict) and isinstance(c.get("claim_id"), str)
+                }
+    return packets
+
+
 def bind_source_acceptance(
-    receipt: Any, *, page_bytes: bytes, seed_bytes: bytes | None,
+    receipt: Any, *, page_bytes: bytes, seed_bytes: bytes | None, reviews_dir: Path | None = None,
 ) -> dict[str, Any]:
     page_digest = _digest(page_bytes)
     if seed_bytes is None:
         return evaluate_source_acceptance(
-            receipt, page_digest=page_digest, seed_digest="", seed_claim_ids=(),
+            receipt, page_digest=page_digest, seed_digest="", seed_claim_ids=(), reviews_dir=reviews_dir,
         )
     try:
         payload = json.loads(seed_bytes.decode("utf-8"))
@@ -542,11 +557,13 @@ def bind_source_acceptance(
     ]
     return evaluate_source_acceptance(
         receipt, page_digest=page_digest, seed_digest=_digest(seed_bytes), seed_claim_ids=ids,
-        seed_inventory=payload, page_bytes=page_bytes,
+        seed_inventory=payload, page_bytes=page_bytes, reviews_dir=reviews_dir,
     )
 
 
-def bind_page(repo_root: Path, page_rel: str, page_bytes: bytes) -> dict[str, Any]:
+def bind_page(
+    repo_root: Path, page_rel: str, page_bytes: bytes, *, reviews_dir: Path | None = None,
+) -> dict[str, Any]:
     from .content_inventory import _load_receipts
     ledger = repo_root / EVIDENCE_LEDGER
     receipts, _, invalid = _load_receipts(ledger if ledger.is_file() else None)
@@ -556,6 +573,7 @@ def bind_page(repo_root: Path, page_rel: str, page_bytes: bytes) -> dict[str, An
         nested_source_receipt(entry),
         page_bytes=page_bytes,
         seed_bytes=load_seed_bytes(seeds if seeds.is_dir() else None, page_rel),
+        reviews_dir=reviews_dir if reviews_dir is not None else repo_root / EVIDENCE_LEDGER.parent / "reviews",
     )
 
 
@@ -610,6 +628,7 @@ def _source_ok(source: Any) -> bool:
 def evaluate_source_acceptance(
     receipt: Any, *, page_digest: str, seed_digest: str, seed_claim_ids: Sequence[str],
     seed_inventory: dict | None = None, page_bytes: bytes | None = None,
+    reviews_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Fail closed unless the receipt is complete, applicable, and positive."""
     if receipt is None:
@@ -744,24 +763,35 @@ def evaluate_source_acceptance(
         adjudications = lineage.get("adjudications") if isinstance(lineage, dict) else None
         if not isinstance(carried, list) or not isinstance(adjudications, list):
             return _reject("schema_invalid")
+        review_packets: dict[str, set[str]] | None = None
         for entry in carried:
             if not isinstance(entry, dict):
                 return _reject("schema_invalid")
             if "prior_packet_digest" in entry:
-                if _normalise_digest(entry["prior_packet_digest"]) is None:
+                ppd = _normalise_digest(entry["prior_packet_digest"])
+                if ppd is None:
                     return _reject("schema_invalid")
                 by = entry.get("judged_by")
                 if not isinstance(by, dict) or not all(_text(by.get(k)) for k in ("identity", "task", "run_nonce")):
                     return _reject("schema_invalid")
+                if reviews_dir is not None:
+                    if review_packets is None:
+                        review_packets = _load_review_packets(reviews_dir)
+                    pkt_claims = review_packets.get(ppd)
+                    if pkt_claims is None or entry.get("claim_id") not in pkt_claims:
+                        return _reject("carried_packet_missing")
         judges = [entry.get("judged_by") for entry in carried]
         judges += [entry["decision"].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get("decision"), dict) else None
                    for entry in adjudications]
         try:
             lineage_author_f = family(author_f)
-            judge_families = [family(_family(judge)) for judge in judges]
+            for judge in judges:
+                jf = family(_family(judge))
+                if jf in UNKNOWN_FAMILIES or jf == lineage_author_f:
+                    return _reject("reviewer_not_independent")
+                if isinstance(judge, dict) and _text(judge.get("identity")) and model_family(judge["identity"]) != jf:
+                    return _reject("reviewer_not_independent")
         except ValueError:
-            return _reject("reviewer_not_independent")
-        if any(value in UNKNOWN_FAMILIES or value == lineage_author_f for value in judge_families):
             return _reject("reviewer_not_independent")
     if ("lab_run" in receipt or "lab_runs" in inventory
             or any(is_lab_reference(uri) for uri in inventory.get("sources", {}))

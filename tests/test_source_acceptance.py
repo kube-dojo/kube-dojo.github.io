@@ -248,16 +248,29 @@ def test_kept_answer_from_authors_company_including_alias_is_refused(carried_fam
     assert _eval(receipt)["reasons"] == ["reviewer_not_independent"]
 
 
-def test_kept_answer_with_malformed_packet_digest_or_missing_task_is_refused() -> None:
-    """Defect class (#5260 AC-03): a kept answer with a malformed prior_packet_digest or missing reader task passes."""
+def test_kept_answer_with_malformed_packet_digest_or_missing_task_is_refused(tmp_path: Path) -> None:
+    """Defect class (#5260 AC-03, AC-05): bad packet digest, missing packet file, missing task, or model-family mismatch passes."""
+    pkt = json.dumps({"schema": "kubedojo.source_packet.v1", "claims": [{"claim_id": "C001"}]}).encode()
+    pkt_digest = _digest(pkt)
+    reviews_dir = tmp_path / "reviews"
+    reviews_dir.mkdir()
     base_carried = {
         "claim_id": "C001",
         "verdict": "SUPPORTED",
-        "prior_packet_digest": "sha256:" + "e" * 64,
+        "prior_packet_digest": pkt_digest,
         "judged_by": {"identity": "claude-verifier", "family": "anthropic", "task": "t1", "run_nonce": "n1"},
     }
-    assert _eval(_valid(lineage={"carried": [base_carried], "adjudications": []}))["accepted"] is True
+    # Missing packet file on disk is refused when reviews_dir is provided (finding packet-digest-is-not-committed-packet).
+    assert _eval(_valid(lineage={"carried": [base_carried], "adjudications": []}), reviews_dir=reviews_dir)["reasons"] == ["carried_packet_missing"]
+    (reviews_dir / "r1-packet.json").write_bytes(pkt)
+    assert _eval(_valid(lineage={"carried": [base_carried], "adjudications": []}), reviews_dir=reviews_dir)["accepted"] is True
     bad_pkt = {**base_carried, "prior_packet_digest": "not-a-digest"}
     assert _eval(_valid(lineage={"carried": [bad_pkt], "adjudications": []}))["reasons"] == ["schema_invalid"]
     no_task = {**base_carried, "judged_by": {"identity": "claude-verifier", "family": "anthropic", "task": "", "run_nonce": "n1"}}
     assert _eval(_valid(lineage={"carried": [no_task], "adjudications": []}))["reasons"] == ["schema_invalid"]
+    # Finding carried-model-family-mismatch: OpenAI model mislabeled as google for an OpenAI author is refused.
+    mismatched = {
+        **base_carried,
+        "judged_by": {"identity": "gpt-6.2-sol", "family": "google", "task": "t1", "run_nonce": "n1"},
+    }
+    assert _eval(_valid(author={"family": "openai"}, lineage={"carried": [mismatched], "adjudications": []}))["reasons"] == ["reviewer_not_independent"]

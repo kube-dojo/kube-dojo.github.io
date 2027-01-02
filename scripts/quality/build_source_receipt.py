@@ -65,6 +65,7 @@ from scripts.quality.source_acceptance import (
     lab_judgment,
     lab_sources,
     marker,
+    model_family,
     require_lab,
     require_round,
     unredacted_stretches,
@@ -1374,6 +1375,35 @@ def changed_context(old_lines: list[str], new_lines: list[str]) -> list[bool]:
     return [any(start in changed for start in context) for context in contexts]
 
 
+def _line_shifts(old_lines: list[str], new_lines: list[str]) -> dict[int, int]:
+    """Map each unchanged 1-based line number in old_lines to its 1-based line number in new_lines."""
+    mapping: dict[int, int] = {}
+    for tag, i1, i2, j1, _ in SequenceMatcher(None, old_lines, new_lines, autojunk=False).get_opcodes():
+        if tag == "equal":
+            for offset in range(i2 - i1):
+                mapping[i1 + offset + 1] = j1 + offset + 1
+    return mapping
+
+
+def _rebind_advice_label(
+    label: object, old_lines: list[str], new_lines: list[str], line_map: dict[int, int], affected: list[bool],
+) -> dict | None:
+    """Rebind an unchanged advice label whose line only shifted; return None if edited or in changed context."""
+    if not isinstance(label, dict) or not isinstance(label.get("text"), str) or not label["text"].strip():
+        return None
+    old_line = label.get("line")
+    if type(old_line) is not int or not (1 <= old_line <= len(old_lines)):
+        return None
+    if label["text"] not in old_lines[old_line - 1]:
+        return None
+    new_line = line_map.get(old_line)
+    if new_line is None or affected[new_line - 1]:
+        return None
+    if label["text"] not in new_lines[new_line - 1]:
+        return None
+    return {"text": label["text"], "line": new_line}
+
+
 def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
     """Bind each claim to its wording, span, kind, heading scope and source snapshots."""
     lines = page.decode().splitlines()
@@ -1401,14 +1431,22 @@ def claim_bindings(data: dict, page: bytes) -> dict[str, dict]:
 
 
 def _effective_verdict(row: dict | None) -> object:
-    """Negative premises make a guidance row's effective verdict negative for flip detection."""
+    """Return a row's effective verdict: negative guidance premises dominate unreadable, which dominates SUPPORTED."""
     if not isinstance(row, dict):
         return None
     verdict = row.get("verdict")
     if verdict == "SUPPORTED":
+        unreadable = False
         for premise in row.get("premises") or ():
-            if isinstance(premise, dict) and premise.get("verdict") in ("UNSUPPORTED", "CONTRADICTED"):
-                return premise["verdict"]
+            if not isinstance(premise, dict):
+                continue
+            pv = premise.get("verdict")
+            if pv in ("UNSUPPORTED", "CONTRADICTED"):
+                return pv
+            if pv == "UNREADABLE":
+                unreadable = True
+        if unreadable:
+            return "UNREADABLE"
     return verdict
 
 
@@ -1777,6 +1815,8 @@ def _provenance(verdicts: dict, prior_claims: list[dict]) -> dict[str, dict]:
     for by in judged.values():
         require(all(isinstance(by.get(key), str) and bool(by[key].strip()) for key in ("identity", "task", "run_nonce")), "prior judgment lacks its task and nonce")
         by["family"] = family(by["family"])
+        require(model_family(by["identity"]) == by["family"],
+                f"prior judgment records family {by['family']} for a {model_family(by['identity'])} model")
     return judged
 
 
@@ -1862,17 +1902,157 @@ def _committed_review_records(root: Path, revision: str = "HEAD", *, base: dict 
     return records
 
 
+def _committed_packet_matches(
+    committed: dict[str, dict], packet_digest: str, claim_id: str,
+    *, seed_digest: str | None = None, page_digest: str | None = None,
+) -> bool:
+    """Return True iff packet_digest resolves to a committed source_packet blob containing claim_id."""
+    pkt = committed.get(packet_digest)
+    if not isinstance(pkt, dict) or pkt.get("schema") != "kubedojo.source_packet.v1":
+        return False
+    if seed_digest is not None and pkt.get("seed_digest") != seed_digest:
+        return False
+    if page_digest is not None and pkt.get("page_digest") != page_digest:
+        return False
+    claims = pkt.get("claims")
+    return isinstance(claims, list) and any(
+        isinstance(c, dict) and c.get("claim_id") == claim_id for c in claims
+    )
+
+
+def _has_committed_judging_packet(
+    committed: dict[str, dict], prior_obj: dict, cid: str, ppd: str, expected_verdict: object,
+) -> bool:
+    """Verify that ppd resolves to an actual committed packet blob bound to the judging record for cid."""
+    prior_carried = {
+        entry.get("claim_id"): entry
+        for entry in (prior_obj.get("lineage") or {}).get("carried", [])
+        if isinstance(entry, dict) and isinstance(entry.get("claim_id"), str)
+    }
+    if cid not in prior_carried:
+        return (
+            prior_obj.get("packet_digest") == ppd
+            and _committed_packet_matches(
+                committed, ppd, cid,
+                seed_digest=prior_obj.get("seed_digest"), page_digest=prior_obj.get("page_digest"),
+            )
+        )
+    if prior_carried[cid].get("prior_packet_digest") != ppd:
+        return False
+    if not _committed_packet_matches(committed, ppd, cid):
+        return False
+    pkt = committed[ppd]
+    for obj in committed.values():
+        if (obj.get("packet_digest") == ppd
+                and obj.get("seed_digest") == pkt.get("seed_digest")
+                and obj.get("page_digest") == pkt.get("page_digest")):
+            for row in obj.get("claims", []):
+                if isinstance(row, dict) and row.get("claim_id") == cid and row.get("verdict") == expected_verdict:
+                    return True
+    return False
+
+
+def _is_legacy_base_carry(
+    committed: dict[str, dict], prior_obj: dict, cid: str,
+    *, base: dict | None = None, verdicts_is_base: bool = False,
+) -> bool:
+    """Return True only when cid originates from a legacy accepted base receipt that predates committed packets."""
+    if verdicts_is_base and "packet_digest" not in prior_obj:
+        return True
+    cur = prior_obj
+    visited: set[int] = set()
+    while id(cur) not in visited:
+        visited.add(id(cur))
+        carried = {
+            entry.get("claim_id"): entry
+            for entry in (cur.get("lineage") or {}).get("carried", [])
+            if isinstance(entry, dict) and isinstance(entry.get("claim_id"), str)
+        }
+        if cid not in carried:
+            return base is not None and cur is base["receipt"] and "packet_digest" not in cur
+        entry = carried[cid]
+        if "prior_packet_digest" in entry:
+            return False
+        pvd = entry.get("prior_verdicts_digest")
+        if base is not None and pvd == base["receipt_digest"] and "packet_digest" not in base["receipt"]:
+            return True
+        if not isinstance(pvd, str) or pvd not in committed:
+            return False
+        cur = committed[pvd]
+    return False
+
+
+def _claim_judge(record: dict, cid: str) -> dict | None:
+    """Recover the judging provenance dict for cid from a committed verdict or receipt record."""
+    lin = record.get("lineage") or {}
+    for adj in lin.get("adjudications", []):
+        if isinstance(adj, dict) and adj.get("claim_id") == cid:
+            by = (adj.get("decision") or {}).get("judged_by")
+            if isinstance(by, dict):
+                return by
+    for proof in lin.get("carried", []):
+        if isinstance(proof, dict) and proof.get("claim_id") == cid and isinstance(proof.get("judged_by"), dict):
+            return proof["judged_by"]
+    run = record.get("run") or {}
+    batches = run.get("batches")
+    if isinstance(batches, list) and batches:
+        for entry in batches:
+            if isinstance(entry, dict) and cid in (entry.get("claim_ids") or ()):
+                by = identity(entry["verifier"])
+                return {"identity": by["identity"], "family": by["family"], "run": run.get("identity", ""),
+                        "task": entry["task"], "run_nonce": entry["run_nonce"]}
+        if "verifier" in record and isinstance(batches[0], dict):
+            by = identity(record["verifier"])
+            return {"identity": by["identity"], "family": by["family"], "run": run.get("identity", ""),
+                    "task": batches[0].get("task", ""), "run_nonce": batches[0].get("run_nonce", "")}
+    return None
+
+
+def _resolve_prior_verdict(
+    committed: dict[str, dict], cid: str, row: dict, by: dict, verdicts: dict,
+) -> tuple[object, dict]:
+    """Carry unresolved earlier refusals/polarity verdicts across intervening UNREADABLE rounds."""
+    verdict = _effective_verdict(row)
+    if verdict in POLARITY:
+        return verdict, by
+    cur = verdicts
+    visited: set[int] = set()
+    while id(cur) not in visited:
+        visited.add(id(cur))
+        lin = cur.get("lineage")
+        if not isinstance(lin, dict):
+            break
+        rev_entry = next(
+            (e for e in lin.get("reverified", []) if isinstance(e, dict) and e.get("claim_id") == cid),
+            None,
+        )
+        if not isinstance(rev_entry, dict) or "prior_verdict" not in rev_entry:
+            break
+        pvd = lin.get("prior_verdicts_digest")
+        require(isinstance(pvd, str) and pvd in committed,
+                f"unreadable claim {cid} lacks its committed prior verdict record")
+        prev_obj = committed[pvd]
+        prev_row = next(
+            (r for r in prev_obj.get("claims", []) if isinstance(r, dict) and r.get("claim_id") == cid),
+            None,
+        )
+        require(isinstance(prev_row, dict), f"unreadable claim {cid} is absent from its committed prior verdict record")
+        prev_verdict = _effective_verdict(prev_row)
+        if prev_verdict in POLARITY:
+            prev_by = _claim_judge(prev_obj, cid)
+            require(isinstance(prev_by, dict), f"unreadable claim {cid} lacks judging provenance for its prior verdict")
+            return prev_verdict, prev_by
+        cur = prev_obj
+    return verdict, by
+
+
 def _verify_committed_carried(root: Path, record: dict, *, revision: str = "HEAD", base: dict | None = None) -> None:
-    """Verify every carried verdict and any named packet against committed review records alone."""
+    """Verify every carried verdict and its committed packet bytes against committed review blobs alone."""
     lin = record.get("lineage")
     carried = lin.get("carried") if isinstance(lin, dict) else None
     if not isinstance(carried, list) or not carried:
         return
     committed = _committed_review_records(root, revision, base=base)
-    committed_packets = {
-        obj["packet_digest"] for obj in committed.values()
-        if isinstance(obj.get("packet_digest"), str) and re.fullmatch(r"sha256:[0-9a-f]{64}", obj["packet_digest"])
-    }
     for proof in carried:
         require(isinstance(proof, dict), "malformed carried proof")
         cid = proof.get("claim_id")
@@ -1886,18 +2066,16 @@ def _verify_committed_carried(root: Path, record: dict, *, revision: str = "HEAD
         }
         require(cid in prior_claims and prior_claims[cid].get("verdict") == proof.get("verdict"),
                 f"carried claim {cid} differs from its committed prior verdict record")
-        if "prior_packet_digest" in proof:
-            ppd = proof["prior_packet_digest"]
+        legacy_base = _is_legacy_base_carry(
+            committed, prior_obj, cid, base=base,
+            verdicts_is_base=(base is not None and pvd == base["receipt_digest"]),
+        )
+        if "prior_packet_digest" in proof or not legacy_base:
+            ppd = proof.get("prior_packet_digest")
             require(isinstance(ppd, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", ppd) is not None,
-                    f"carried claim {cid} has malformed prior_packet_digest")
-            direct = prior_obj.get("packet_digest") == ppd
-            prior_carried = {
-                entry.get("claim_id"): entry.get("prior_packet_digest")
-                for entry in (prior_obj.get("lineage") or {}).get("carried", [])
-                if isinstance(entry, dict)
-            }
-            chained = ppd in committed_packets and prior_carried.get(cid) == ppd
-            require(direct or chained, f"carried claim {cid} names a packet that is not committed")
+                    f"carried claim {cid} names a packet that is not committed")
+            require(_has_committed_judging_packet(committed, prior_obj, cid, ppd, proof.get("verdict")),
+                    f"carried claim {cid} names a packet that is not committed")
 
 
 def census_families(root: Path, verdicts: dict, *, revision: str = "HEAD", base: dict | None = None) -> set[str]:
@@ -2022,17 +2200,19 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
     require((old_policy is not None) == any(author_class(c) == GUIDANCE_CLASS for c in prior["claims"]),
             "prior guidance policy and claim classes disagree")
     run = verdicts.get("run")
-    is_partial = isinstance(run, dict) and run.get("status") == "partial"
-    require(isinstance(run, dict) and run.get("status") in ("complete", "partial")
+    require(isinstance(run, dict) and run.get("status") == "complete"
             and isinstance(run.get("identity"), str) and bool(run["identity"].strip()), "prior verifier run incomplete")
     if is_mixed_round(verdicts):
         check_mixed_round(verdicts, prior["author"])
     else:
-        require(identity(verdicts["verifier"])["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
+        prior_verifier = identity(verdicts["verifier"])
+        require(model_family(prior_verifier["identity"]) == prior_verifier["family"],
+                f"prior verifier records family {prior_verifier['family']} for a {model_family(prior_verifier['identity'])} model")
+        require(prior_verifier["family"] != family(prior["author"]["family"]), "prior verifier family equals its author family")
     author = family(data["author"]["family"])
-    censused = not is_partial and not census_families(root, verdicts, revision=census_revision, base=base) & {author, ""}
+    censused = not census_families(root, verdicts, revision=census_revision, base=base) & {author, ""}
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
-    require(len(rows) == len(verdicts["claims"]) and (bool(rows) and set(rows) <= set(before) if is_partial else set(rows) == set(before)),
+    require(len(rows) == len(verdicts["claims"]) and set(rows) == set(before),
             "prior verdict set does not cover the parent inventory")
     prior_adjudications = set()
     if "lineage" in verdicts:
@@ -2043,10 +2223,16 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
             _verify_committed_carried(root, verdicts, revision=census_revision, base=base)
     judged = _provenance(verdicts, prior["claims"])
     require(set(judged) == set(rows), "prior verdict set lacks judging provenance for some claims")
+    committed = _committed_review_records(root, census_revision, base=base)
+    verdicts_digest = digest(verdicts_raw)
+    committed.setdefault(verdicts_digest, verdicts)
     prior_packets = _prior_packets(verdicts)
     claims_by_id = {claim["claim_id"]: claim for claim in data["claims"]}
     resolved_sources = current_sources if current_sources is not None else data["sources"]
-    verdicts_digest = digest(verdicts_raw)
+    prior_lines = prior_page.decode().splitlines()
+    current_lines = page_text.splitlines()
+    line_map = _line_shifts(prior_lines, current_lines)
+    verdicts_is_base = base is not None and not chained
     policy_changed = old_policy != new_policy
     result.update(prior_verdicts_digest=verdicts_digest, census_scope="changed" if verdicts.get("coverage_complete") is True and censused
                   and not full_census and not policy_changed else "page")
@@ -2058,8 +2244,6 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
         entry = {"claim_id": cid}
         if old is None:
             reason = "added"
-        elif row is None:
-            reason = "missing_prior"
         elif old["bound"].get("claim_class", FACTUAL_CLASS) != binding["bound"].get("claim_class", FACTUAL_CLASS):
             reason = "claim_class_changed"
         elif policy_changed:
@@ -2071,34 +2255,56 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
         elif by["family"] == author:
             reason = "prior_not_independent"
         else:
-            result["prior_rows"][cid] = {"claim_digest": binding["claim_digest"], "row": row, "judged_by": by}
-            entry["prior_verdict"] = _effective_verdict(row)
-            if row.get("verdict") not in POLARITY:
+            prior_verdict, prior_by = _resolve_prior_verdict(committed, cid, row, by, verdicts)
+            result["prior_rows"][cid] = {
+                "claim_digest": binding["claim_digest"], "row": row,
+                "judged_by": prior_by, "prior_verdict": prior_verdict,
+            }
+            entry["prior_verdict"] = prior_verdict
+            eff_verdict = _effective_verdict(row)
+            rebound_row = row
+            if eff_verdict not in POLARITY:
                 reason = "prior_unreadable"
-            elif guidance_round and (cid in prior_adjudications or row["verdict"] != "SUPPORTED"
-                                     or any(p.get("verdict") != "SUPPORTED" for p in row.get("premises", []))):
+            elif guidance_round and (cid in prior_adjudications or prior_verdict != "SUPPORTED"
+                                     or eff_verdict != "SUPPORTED"):
                 reason = "prior_disputed"
-            elif (guidance_round
-                  and verifier_class(row, old["bound"].get("claim_class", FACTUAL_CLASS), old_policy) == GUIDANCE_CLASS
-                  and not advice_label_matches(row.get("advice_label"), page_text)):
-                reason = "guidance_label_changed"
-            elif not _prior_quotes_valid(claims_by_id[cid], row, resolved_sources, page_digest, old_policy):
-                reason = "quote_missing"
-            elif any(affected[start - 1:end]):
-                reason = "affected"
-            elif cid in requested:
-                reason = "requested"
             else:
                 reason = None
-                carried_entry = {
-                    "claim_id": cid, "verdict": row["verdict"],
-                    "prior_verdicts_digest": verdicts_digest, "prior_run": run["identity"],
-                    "prior_claim_digest": old["claim_digest"], "claim_digest": binding["claim_digest"],
-                    "prior_page_digest": parent["page_digest"], "page_digest": page_digest, "judged_by": by,
-                }
-                if cid in prior_packets:
-                    carried_entry["prior_packet_digest"] = prior_packets[cid]
-                result["carried"].append(carried_entry)
+                if (guidance_round
+                        and verifier_class(row, old["bound"].get("claim_class", FACTUAL_CLASS), old_policy) == GUIDANCE_CLASS):
+                    rebound_label = _rebind_advice_label(row.get("advice_label"), prior_lines, current_lines, line_map, affected)
+                    if rebound_label is None:
+                        reason = "guidance_label_changed"
+                    elif rebound_label != row.get("advice_label"):
+                        rebound_row = {**row, "advice_label": rebound_label}
+                if reason is None and not _prior_quotes_valid(claims_by_id[cid], row, resolved_sources, page_digest, old_policy):
+                    reason = "quote_missing"
+                elif reason is None and any(affected[start - 1:end]):
+                    reason = "affected"
+                elif reason is None and cid in requested:
+                    reason = "requested"
+                elif reason is None:
+                    ppd = prior_packets.get(cid)
+                    legacy_base = _is_legacy_base_carry(
+                        committed, verdicts, cid, base=base, verdicts_is_base=verdicts_is_base,
+                    )
+                    if ppd is not None:
+                        if not _has_committed_judging_packet(committed, verdicts, cid, ppd, row["verdict"]):
+                            reason = "prior_packet_uncommitted"
+                    elif not legacy_base:
+                        reason = "prior_packet_uncommitted"
+                if reason is None:
+                    if rebound_row is not row:
+                        result["prior_rows"][cid]["row"] = rebound_row
+                    carried_entry = {
+                        "claim_id": cid, "verdict": row["verdict"],
+                        "prior_verdicts_digest": verdicts_digest, "prior_run": run["identity"],
+                        "prior_claim_digest": old["claim_digest"], "claim_digest": binding["claim_digest"],
+                        "prior_page_digest": parent["page_digest"], "page_digest": page_digest, "judged_by": by,
+                    }
+                    if ppd is not None:
+                        carried_entry["prior_packet_digest"] = ppd
+                    result["carried"].append(carried_entry)
         if reason:
             result["reverified"].append({**entry, "reason": reason})
     require(bool(result["reverified"] or removed) or page_digest != parent["page_digest"], "nothing changed since the parent inventory; keep the parent seed and its receipt")
@@ -2280,11 +2486,10 @@ def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, r
         raise BatchRefusal("lineage_refused", f"{label}: LU_PYTHON must name the installed machinery interpreter",
                            retryable=False)
     task, nonce = record["task_id"], record["run_nonce"]
-    target_sha = resume["target_sha"][task] if isinstance(resume["target_sha"], dict) else resume["target_sha"]
     args = {
         "task-id": task, "run-nonce": nonce, "adopting-turn": parent_task,
         "adopting-run-nonce": resume["adopting_run_nonce"], "stream": resume["stream"],
-        "repository": "kube-dojo/kube-dojo.github.io", "target-sha": target_sha,
+        "repository": "kube-dojo/kube-dojo.github.io", "target-sha": resume["target_sha"],
         "prompt-sha256": resume["prompt_sha256"][task], "result-sha256": hashlib.sha256(result).hexdigest(),
     }
     command = [runtime, "-I", "-m", "lu_machinery.dispatcher.lineage"]
@@ -2315,7 +2520,7 @@ def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, r
 
 
 def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author_family: str,
-                   resume: dict | None = None, *, partial: bool = False):
+                   resume: dict | None = None):
     """Validate one settled dispatch and its reply; refusal codes separate route failures from evidence."""
     record = attempt.get("dispatch")
     if not isinstance(record, dict):
@@ -2370,7 +2575,6 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
     if sorted(ids) != sorted(row["claim_id"] for row in expected["claims"]):
         raise BatchRefusal("claim_coverage", f"{label} is missing, duplicating or adding claim IDs")
     declarations = {claim["claim_id"]: claim for claim in expected["claims"]}
-    kept_claims = []
     for row in claims:
         if (row.get("verdict") not in ("SUPPORTED", "UNSUPPORTED", "CONTRADICTED", "UNREADABLE")
                 or not isinstance(row.get("rationale"), str) or not row["rationale"].strip()):
@@ -2384,20 +2588,8 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
                                            expected["page_digest"], expected["page_text"], accepting=False)
             elif declaration["kind"] == "lab_run" and row["verdict"] == "SUPPORTED":
                 lab_judgment(declaration, row, expected["sources"])
-            elif partial and row["verdict"] == "SUPPORTED":
-                validate_positive_evidence(row, declaration["candidate_source_refs"], expected["sources"])
-        except (GuidanceRefusal, LabRunRefusal, ValueError, KeyError, TypeError, AttributeError) as exc:
-            # Partial mode may drop only a malformed positive answer (never a refusal or unclear verdict).
-            no_negative = (
-                row.get("verdict") == "SUPPORTED"
-                and all(isinstance(p, dict) and p.get("verdict") == "SUPPORTED" for p in row.get("premises") or ())
-            )
-            if partial and no_negative:
-                continue
-            code = exc.code if isinstance(exc, (GuidanceRefusal, LabRunRefusal)) else "invalid_claim_evidence"
-            raise BatchRefusal(code, f"{label}: {exc}") from exc
-        kept_claims.append(row)
-    claims = kept_claims
+        except (GuidanceRefusal, LabRunRefusal) as exc:
+            raise BatchRefusal(exc.code, f"{label}: {exc}") from exc
     omissions = reply.get("omissions")
     if (not isinstance(omissions, list) or any(not isinstance(item, str) or not item.strip() for item in omissions)
             or (expected["batch"] != 1 and omissions)):
@@ -2416,24 +2608,16 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
     return verifier, claims, omissions, provenance
 
 
-def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *,
-                  resume: dict | None = None, partial: bool = False) -> dict:
+def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, resume: dict | None = None) -> dict:
     """Validate successful replies and assemble one page-wide verdict."""
     if resume is not None:
         prompts = resume.get("prompt_sha256")
-        targets = resume.get("target_sha")
-        scalars = {"adopting_run_nonce": r"[0-9a-f]{32}", "stream": r"epic:[0-9]+"}
-        targets_ok = (
-            (isinstance(targets, str) and re.fullmatch(r"[0-9a-f]{40}", targets) is not None)
-            or (isinstance(targets, dict) and isinstance(prompts, dict) and set(targets) == set(prompts)
-                and all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40}", value) for value in targets.values()))
-        )
-        if (set(resume) != {*scalars, "target_sha", "prompt_sha256"}
+        scalars = {"adopting_run_nonce": r"[0-9a-f]{32}", "stream": r"epic:[0-9]+", "target_sha": r"[0-9a-f]{40}"}
+        if (set(resume) != {*scalars, "prompt_sha256"}
                 or not all(isinstance(resume[key], str) and re.fullmatch(pattern, resume[key])
                            for key, pattern in scalars.items())
                 or not isinstance(prompts, dict) or not prompts
-                or not all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in prompts.values())
-                or not targets_ok):
+                or not all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) for value in prompts.values())):
             raise BatchRefusal("lineage_refused", "invalid --resume-batches launch bindings", retryable=False)
     raw = packet_path.read_bytes()
     current = json.loads(raw)
@@ -2457,29 +2641,25 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *,
         if type(batch) is not int or not 1 <= batch <= first["batch_count"] or batch in replies:
             raise BatchRefusal("invalid_batch", f"unexpected or duplicate batch {batch}")
         expected = _batch_packet(current, packet_digest, parent_task, batch)
-        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author, resume, partial=partial)
+        replies[batch] = _settled_reply(attempt, f"batch {batch}", expected, task_ids, author, resume)
     missing = sorted(set(range(1, first["batch_count"] + 1)) - replies.keys())
-    if missing and not partial:
+    if missing:
         raise BatchRefusal("missing_batches", f"missing batches: {missing}")
-    if not replies:
-        raise BatchRefusal("missing_batches", "no batches supplied")
-    ordered_batches = [(index, replies[index]) for index in sorted(replies)]
-    ordered = [entry for _, entry in ordered_batches]
+    ordered = [replies[index] for index in range(1, first["batch_count"] + 1)]
     verifier = ordered[0][0]
     mixed = any(entry[0] != verifier for entry in ordered)
     batches = [
         {"batch": index, **provenance, "verifier": entry_verifier, "claim_ids": [row["claim_id"] for row in claims]}
-        for index, (entry_verifier, claims, _, provenance) in ordered_batches
+        for index, (entry_verifier, claims, _, provenance) in enumerate(ordered, 1)
     ]
-    omissions = replies[1][2] if 1 in replies else []
     merged = {
         "schema": VERIFIER_SCHEMA,
         **{key: first[key] for key in ("page_digest", "seed_digest", "packet_digest")},
         # A mixed round has no summary verifier: run.batches is the only record of who judged.
         **({} if mixed else {"verifier": verifier}),
-        "coverage_complete": (not omissions) and not partial,
-        "omissions": omissions,
-        "run": {"identity": parent_task, "status": "partial" if partial else "complete", **({"format": MIXED_ROUND} if mixed else {}), "batches": batches},
+        "coverage_complete": not ordered[0][2],
+        "omissions": ordered[0][2],
+        "run": {"identity": parent_task, "status": "complete", **({"format": MIXED_ROUND} if mixed else {}), "batches": batches},
         "claims": [row for entry in ordered for row in entry[1]],
     }
     if "guidance_policy" in first:
@@ -2494,7 +2674,7 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *,
     for cid, (decider, claims, _, provenance) in sorted(decisions.items()):
         prior = lineage["prior_rows"][cid]
         row, flipped_by = judged[cid]
-        prior_verdict = _effective_verdict(prior["row"])
+        prior_verdict = prior.get("prior_verdict", _effective_verdict(prior["row"]))
         if not _is_flip(prior_verdict, _effective_verdict(row)):
             raise BatchRefusal("invalid_adjudication", f"claim {cid} has no verdict flip to adjudicate", retryable=False)
         if decider["family"] in (author, flipped_by["family"]):
@@ -2511,7 +2691,6 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *,
     merged["claims"] = [
         lineage["prior_rows"][claim["claim_id"]]["row"] if claim["claim_id"] in carried else judged[claim["claim_id"]][0]
         for claim in current["claims"]
-        if claim["claim_id"] in carried or claim["claim_id"] in judged
     ]
     merged["lineage"] = {**{key: value for key, value in lineage.items() if key != "prior_rows"}, "adjudications": adjudications}
     return merged
@@ -2535,7 +2714,7 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
         try:
             cid = record["claim_id"]
             prior = lineage["prior_rows"][cid]
-            prior_verdict = _effective_verdict(prior["row"])
+            prior_verdict = prior.get("prior_verdict", _effective_verdict(prior["row"]))
             require(cid in reverified and cid not in adjudicated, "adjudication names a claim that was not re-verified, or twice")
             require(record["claim_digest"] == prior["claim_digest"] and record["prior"] == {"verdict": prior_verdict, "judged_by": prior["judged_by"]}, "adjudication does not match the prior verdict")
             require(_is_flip(prior_verdict, record["flipped"]["verdict"]), "adjudication has no verdict flip")
@@ -2649,6 +2828,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     validate_judgments(current, judgments)
     bindings = guidance_bindings(current, judgments, editorial, page_digest=current["page_digest"],
                                  page_text=current["page_text"])
+    base = None
     if "correction" in current.get("lineage", {}):
         base = accepted_base(root, current["page"], accepted_base_ref)
         _, reread_sources = correction_sources(current, base["seed"], judgments, base_seed_digest=base["seed_digest"])
@@ -2664,6 +2844,7 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     }
     if "lineage" in current:
         result["lineage"] = recorded_lineage
+        _verify_committed_carried(root, result, base=base)
     if "guidance_policy" in current:
         result.update(guidance_policy=current["guidance_policy"], guidance=bindings)
         if editorial is not None:
@@ -2676,7 +2857,8 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         result["lab_run"] = lab_bindings(seed_data, judgments, current["page_digest"])
         verify_lab_runs(root, seed_data)
-    evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw)
+    evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw,
+                                        reviews_dir=root / REVIEW_DIR)
     if not evaluation["accepted"] and evaluation["reasons"][0].startswith("lab_run_"):
         reason = evaluation["reasons"][0].removeprefix("lab_run_")
         raise LabRunRefusal(reason, "receipt lab evidence could not be rebound")
@@ -2770,7 +2952,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
         (overlay / "docs/content-upgrade/page-reviews.json").write_text(json.dumps(ledger))
         name = Path(relative).with_suffix("").as_posix().replace("/", "-") + ".json"
         (overlay / "docs/citation-seeds" / name).write_bytes(seed_raw)
-        result = bind_page(overlay, relative, raw)
+        result = bind_page(overlay, relative, raw, reviews_dir=root / REVIEW_DIR)
     result["live_ledger_digest"] = digest(ledger_raw)
     result["raw_byte_verification"] = (
         "performed against the retained captures, including redaction re-derivation" if captures_dir is not None
@@ -2815,7 +2997,6 @@ def main(argv: list[str] | None = None) -> int:
             selector.add_argument("--adjudicate", metavar="CLAIM_ID", help="Single-claim packet for a second-family adjudication of a verdict flip")
         else:
             sub.add_argument("--attempt", required=True, action="append", type=Path, help="One retained dispatch result per batch, repeatable")
-            sub.add_argument("--partial", action="store_true", help="Save a partial verdict set (status: partial) from completed batches/valid claims for carrying into a later round; never accepted as a receipt")
     for name, help_text in (("packet", ("Emit full page, claim spans and captured source text for independent review; refuses "
                                         "with candidate_coverage_gap a claim with a cited link or code literal missing "
                                         "from its candidates, unless the seed's coverage_waivers waive it")), ("receipt","Ingest independent verifier JSON; refuse any incomplete, negative or stale result"), ("check", "Run bind_page on a candidate over live ledger bytes without changing the ledger")):
@@ -2872,8 +3053,7 @@ def main(argv: list[str] | None = None) -> int:
             result = batch_packet(args.packet, args.parent_task, args.batch, args.adjudicate)
         elif args.command == "merge-batches":
             resume = read_json(args.resume_batches) if args.resume_batches else None
-            result = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt],
-                                   resume=resume, partial=args.partial)
+            result = merge_batches(args.packet, args.parent_task, [read_json(path) for path in args.attempt], resume=resume)
         else:
             review_output(root, args.output)
             if args.attempt:
