@@ -135,6 +135,7 @@ Understanding how kubelet resolves log requests avoids a common surprise ([`vali
 - When the container is currently `Running` right after a restart, plain `kubectl logs` reads the new running instance (which may show only a startup banner), while `--previous` reads the instance that just crashed.
 - When the container is currently `Waiting` in `CrashLoopBackOff` backoff (no running instance exists), plain `kubectl logs` falls back to returning that same last terminated instance—so plain logs and `--previous` can print identical lines during the backoff pause.
 - If the container has never terminated yet, `--previous` fails with `previous terminated container ... not found`.
+- Because kubelet retains only one exited container per container name by default (`--maximum-dead-containers-per-container=1`, [`options.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubelet/app/options/options.go#L143)), a container crashing rapidly in `CrashLoopBackOff` can briefly report `unable to retrieve container logs` if kubelet deletes an older exited instance just before status sync updates `LastTerminationState`. <!-- exam-version-literal: example 1.37 -->
 
 The kubelet also rotates container log files on each node using `KubeletConfiguration` defaults of `containerLogMaxSize: "10Mi"` and `containerLogMaxFiles: 5` ([Log rotation](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation), [Kubelet Configuration v1beta1](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/#kubelet-config-k8s-io-v1beta1-KubeletConfiguration)). `kubectl logs` only returns the latest log file of the selected container instance—so `--previous` returns the previous instance's latest log file, not older rotated segments.
 
@@ -856,12 +857,12 @@ err_count=$(loglab -n logging-lab logs log-generator | grep -c ERROR) &&
 
 ### Task 3: Diagnose a Crashing Container with `--previous` and `Last State`
 
-**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` that logs `Starting up...`, waits 4 seconds, prints `FATAL: missing configuration` to `stderr`, and exits with code `1`. Wait until its `restartCount` reaches at least `1`, then inspect `--previous` logs, check `Last State` (`Reason: Error`, `Exit Code: 1`) in `describe pod`, and compare `.status.phase` against the `STATUS` column.
+**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (triggering `CrashLoopBackOff` on attempt 2 for Task 4); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running`. Wait until `restartCount` reaches at least `1`, then inspect `--previous` logs, check `Last State` (`Reason: Error`, `Exit Code: 1`), and compare `.status.phase` against the `STATUS` column.
 
 <details>
 <summary>Hint</summary>
 
-Wait on `restartCount` rather than sleeping a fixed number of seconds. Once `restartCount >= 1`, `loglab -n logging-lab logs crashy-pod --previous` reads the terminated container instance reliably even if a fresh instance is currently `Running` during its 4-second startup sleep. Check `.status.phase` vs. `get pod` `STATUS` to see how a restarting Pod can still have phase `Running`.
+Wait on `restartCount` rather than sleeping a fixed number of seconds. Because each attempt writes its own attempt number, you can tell the current instance apart from `--previous` (`attempt 1` while attempt 2 is starting up). Check `.status.phase` vs. `get pod` `STATUS` to see how a restarting Pod can still have phase `Running`.
 
 </details>
 
@@ -888,16 +889,30 @@ spec:
       limits:
         cpu: 100m
         memory: 64Mi
+    volumeMounts:
+    - name: state
+      mountPath: /state
     command:
     - sh
     - -c
     - |
-      echo "Starting up..."
-      sleep 4
-      echo "FATAL: missing configuration" >&2
-      exit 1
+      n=0
+      [ -f /state/count ] && n=$(cat /state/count)
+      n=$((n + 1))
+      echo "$n" > /state/count
+      if [ "$n" -le 2 ]; then
+        echo "Attempt $n: starting up..."
+        sleep $((n + 1))
+        echo "FATAL: missing configuration (attempt $n)" >&2
+        exit 1
+      fi
+      echo "Attempt $n: configuration loaded, running normally"
+      exec sleep 3600
+  volumes:
+  - name: state
+    emptyDir: {}
 EOF
-  timeout 90s bash -c 'until rc=$(kubectl --kubeconfig "$1" --cache-dir "$2" --context "$3" -n logging-lab get pod crashy-pod -o jsonpath="{.status.containerStatuses[0].restartCount}" 2>/dev/null) && [[ $rc =~ ^[0-9]+$ && $rc -ge 1 ]]; do sleep 2; done' _ "$LOGLAB_DIR/kubeconfig" "$LOGLAB_DIR/cache" "kind-$LOGLAB_CLUSTER" &&
+  timeout 90s bash -c 'until rc=$(kubectl --kubeconfig "$1" --cache-dir "$2" --context "$3" -n logging-lab get pod crashy-pod -o jsonpath="{.status.containerStatuses[0].restartCount}" 2>/dev/null) && [[ $rc =~ ^[0-9]+$ && $rc -ge 1 ]]; do sleep 1; done' _ "$LOGLAB_DIR/kubeconfig" "$LOGLAB_DIR/cache" "kind-$LOGLAB_CLUSTER" &&
   loglab -n logging-lab get pod crashy-pod &&
   loglab -n logging-lab get pod crashy-pod -o jsonpath='phase={.status.phase} restarts={.status.containerStatuses[0].restartCount} lastReason={.status.containerStatuses[0].lastState.terminated.reason} exitCode={.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}' &&
   loglab -n logging-lab logs crashy-pod --previous
@@ -905,13 +920,13 @@ EOF
 
 </details>
 
-**Check:** confirms `crashy-pod` has restarted at least once, `--previous` contains `Starting up...` and `FATAL: missing configuration`, and `lastState.terminated.exitCode` is `1`.
+**Check:** confirms `crashy-pod` has restarted at least once, `--previous` contains `starting up...` and `FATAL: missing configuration`, and `lastState.terminated.exitCode` is `1`.
 
 ```bash
 rc=$(loglab -n logging-lab get pod crashy-pod -o jsonpath='{.status.containerStatuses[0].restartCount}') &&
   exit_code=$(loglab -n logging-lab get pod crashy-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}') &&
   prev_logs=$(loglab -n logging-lab logs crashy-pod --previous) &&
-  [[ $rc =~ ^[0-9]+$ && $rc -ge 1 && $exit_code == "1" && $prev_logs == *"Starting up..."* && $prev_logs == *"FATAL: missing configuration"* ]] &&
+  [[ $rc =~ ^[0-9]+$ && $rc -ge 1 && $exit_code == "1" && $prev_logs == *"starting up..."* && $prev_logs == *"FATAL: missing configuration"* ]] &&
   printf 'Task 3 check passed: crashy-pod restarted %s time(s) with exitCode=1 and --previous shows the FATAL line.\n' "$rc"
 ```
 
@@ -1117,10 +1132,12 @@ loglab -n logging-lab logs log-generator --tail=5
 loglab -n logging-lab logs log-generator --tail=5 --timestamps
 ```
 
-#### Drill 3: Previous Container Logs (30 sec)
+#### Drill 3: Current vs. Previous Container Logs After Recovery (30 sec)
 
 ```bash
-loglab -n logging-lab logs crashy-pod --previous
+loglab -n logging-lab wait --for=condition=Ready pod/crashy-pod --timeout=45s &&
+  loglab -n logging-lab logs crashy-pod &&
+  loglab -n logging-lab logs crashy-pod --previous
 ```
 
 #### Drill 4: Multi-Container Discovery and Native Sidecar Logs (1 min)
@@ -1305,8 +1322,8 @@ Kubernetes behavior was verified against the pinned Kubernetes 1.37 documentatio
 - [Sidecar Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) — native sidecars (`initContainers` with `restartPolicy: Always`, Stable since Kubernetes 1.33). <!-- exam-version-literal: historical 1.33 -->
 - [System Logs (`NodeLogQuery`)](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/) — `NodeLogQuery` GA, `enableSystemLogHandler`, `enableSystemLogQuery`, Linux `journald`/file heuristics, and `nodes/proxy` security boundary.
 - [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — `NodeLogQuery` (Stable 1.36), `PodReadyToStartContainersCondition` (Stable 1.37), `SidecarContainers` (Stable 1.33). <!-- exam-version-literal: historical 1.33 1.36 1.37 -->
-- [kubectl logs](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) and `v1.37.0` source ([`logs.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/logs/logs.go), [`podcmd.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/podcmd/podcmd.go), [`kubelet_pods.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)) — default container selection, invalid `-c` listing, `-l` `--tail=10` default, `--max-log-requests=5`, `--ignore-errors`, `-f` retry behavior, and `validateContainerLogStatus`. <!-- exam-version-literal: example 1.37 -->
-- [kubectl events](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [Event API (`v1`)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/), [kube-apiserver](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) (`--event-ttl=1h0m0s`), and [`events.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/events/events.go) — chronological event sorting across `eventTime`, `series.lastObservedTime`, and `lastTimestamp`. <!-- exam-version-literal: example 1.37 -->
+- [kubectl logs](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) and `v1.37.0` source ([`logs.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/logs/logs.go), [`podcmd.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/podcmd/podcmd.go), [`kubelet_pods.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)) — default container selection, invalid `-c` listing, `-l` `--tail=10` default, `--max-log-requests=5`, `--ignore-errors`, `-f` retry behavior, and `validateContainerLogStatus`.
+- [kubectl events](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [Event API (`v1`)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/), [kube-apiserver](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) (`--event-ttl=1h0m0s`), and [`events.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/events/events.go) — chronological event sorting across `eventTime`, `series.lastObservedTime`, and `lastTimestamp`.
 - [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [`status_generate.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/status/generate.go), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [`oom_watcher_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/oom/oom_watcher_linux.go), and [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go) — Pod phase vs. `STATUS`, `PodReadyToStartContainers` condition message omission in `describe pod`, `SystemOOM` vs. `OOMKilled`, and `Killing` event behavior.
 - [Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/), [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [kubectl top pod](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/), [`top.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top.go), [`top_pod.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_pod.go), [`metrics_printer.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/metricsutil/metrics_printer.go), and [`eviction/helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go) — `metrics.k8s.io` discovery, working set vs. OOMKilled, `--field-selector` RBAC, per-container summation, and `rankMemoryPressure`.
 - [Kubelet Configuration (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), [`defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go), [`kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go), [`server.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/server.go), [`auth.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/auth.go), [`proxy.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/node/rest/proxy.go), [`kubelet_server_journal.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go), and [`kubelet_server_journal_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal_linux.go) — kubelet defaults, `/logs/` GET-only 405 enforcement, `nodes/proxy` vs. `nodes/log` 403 checks, HTTP 406 validation, and Linux `journalctl` formatting.

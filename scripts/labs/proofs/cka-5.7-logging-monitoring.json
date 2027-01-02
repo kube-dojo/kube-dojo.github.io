@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md",
-  "page_sha256": "7538862cc69824926171f223ebed53044b9ea7c87ec5fbca0acda9102a412158",
+  "page_sha256": "cc4285aed2dc96da80cd9a3e45e5c7bd3c556112cf28db2a481a3e1b5cdfe674",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 650,
+      "line": 651,
       "lang": "bash",
       "sha256": "996335f3cd71f4c4c74fb44535ea245956b5293a92060d5e43ca7ea41a0ceb81",
       "statements": 4,
@@ -33,7 +33,7 @@
     {
       "n": 2,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 766,
+      "line": 767,
       "lang": "bash",
       "sha256": "3b747ca89a7234e6c1c777adc5374782ba484161e456bfd027ec6d883b808d61",
       "statements": 1,
@@ -48,7 +48,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 809,
+      "line": 810,
       "lang": "bash",
       "sha256": "4c93a4e9edec90935f35403fcb9ebd14f8f400dbd6e237bcea1f2b4a0d548e13",
       "statements": 1,
@@ -66,7 +66,7 @@
     {
       "n": 4,
       "heading": "Task 1: Create `log-generator` and Inspect Live, Tailed, and Timestamped Logs",
-      "line": 817,
+      "line": 818,
       "lang": "bash",
       "sha256": "11a62b93164b178bd42bfd0f3f03f912c569993a9ad1694a77d385e2ecc6a270",
       "statements": 1,
@@ -78,7 +78,7 @@
     {
       "n": 5,
       "heading": "Task 2: Filter, Count, and Time-Window Log Output",
-      "line": 839,
+      "line": 840,
       "lang": "bash",
       "sha256": "33b0d23f45bf1a38e17e68db8f7b8ff4f46e76ea040e27e4faea3c723d8d0534",
       "statements": 1,
@@ -90,7 +90,7 @@
     {
       "n": 6,
       "heading": "Task 2: Filter, Count, and Time-Window Log Output",
-      "line": 850,
+      "line": 851,
       "lang": "bash",
       "sha256": "5864ad32d6026b416ee906c8d1ac8b44b75841f29f862a99d7f584af557be1aa",
       "statements": 1,
@@ -102,25 +102,25 @@
     {
       "n": 7,
       "heading": "Task 3: Diagnose a Crashing Container with `--previous` and `Last State`",
-      "line": 872,
+      "line": 873,
       "lang": "bash",
-      "sha256": "d3107f7d900c9760db130b4ca91a77f1fe8b9a43216bc3ea9df9d48958cc5654",
+      "sha256": "a66cf611a08896732c583f11a9e7d58e4a2d6626653692f18f586a5395e45c6f",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "pod/crashy-pod created",
         "lastReason=Error",
         "exitCode=1",
-        "Starting up...",
+        "starting up...",
         "FATAL: missing configuration"
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Diagnose a Crashing Container with `--previous` and `Last State`",
-      "line": 911,
+      "line": 926,
       "lang": "bash",
-      "sha256": "fc77ca18ba91024b489119d1ad6f66f4cfe7fb28d41ad9a318796fd3509d8cb0",
+      "sha256": "dbaa350a88379ba65b00b6f34d7d731ab06286bba405cbabeda739133b6d18cd",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -130,7 +130,7 @@
     {
       "n": 9,
       "heading": "Task 4: Read Chronological Events with `kubectl events` and Inspect Pod Conditions",
-      "line": 933,
+      "line": 948,
       "lang": "bash",
       "sha256": "a296167f15c6b8b34d9c4f703abe3d579080d41e28841c187c3025a2190326ef",
       "statements": 1,
@@ -143,7 +143,7 @@
     {
       "n": 10,
       "heading": "Task 4: Read Chronological Events with `kubectl events` and Inspect Pod Conditions",
-      "line": 945,
+      "line": 960,
       "lang": "bash",
       "sha256": "f2ddd19d072355bad87224ec84afc3a589a848466d9580a2633ad9649c3236b0",
       "statements": 1,
@@ -155,7 +155,7 @@
     {
       "n": 11,
       "heading": "Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests",
-      "line": 966,
+      "line": 981,
       "lang": "bash",
       "sha256": "676ff661ef2c3ad6692e87857a1f19589742b00cee7a0fce47c49ff23be5fe8a",
       "statements": 1,
@@ -170,7 +170,7 @@
     {
       "n": 12,
       "heading": "Task 5: Verify the Metrics API and Compare Per-Container Usage with Requests",
-      "line": 979,
+      "line": 994,
       "lang": "bash",
       "sha256": "b715bb6cdb957e11910cc75ece5e76bd3c86a4197640e59651df9345c57b440f",
       "statements": 1,
@@ -182,7 +182,7 @@
     {
       "n": 13,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 1002,
+      "line": 1017,
       "lang": "bash",
       "sha256": "414fdeb51c2e2433d2c29b82869051a05abef38aa9918eb33b64ed95217895ea",
       "statements": 1,
@@ -198,7 +198,7 @@
     {
       "n": 14,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 1049,
+      "line": 1064,
       "lang": "bash",
       "sha256": "c10b4be5b6d95847b5f9a3becf4ac8a81787deede14e233023486dbc3ca31300",
       "statements": 1,
@@ -217,7 +217,7 @@
     {
       "n": 15,
       "heading": "Task 6: Bridge File-Based Logs with a Native Sidecar and Verify Multi-Container Selection",
-      "line": 1057,
+      "line": 1072,
       "lang": "bash",
       "sha256": "ce2061316e4814dfabd5d72be4ebf51d29dbe20107220e6aeeef30c72791eb5a",
       "statements": 1,
@@ -229,7 +229,7 @@
     {
       "n": 16,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 1081,
+      "line": 1096,
       "lang": "bash",
       "sha256": "cddf658683ef4678a0271f5490767c05edfcb7fae91d4227a5b94b461f32af73",
       "statements": 1,
@@ -242,7 +242,7 @@
     {
       "n": 17,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 1089,
+      "line": 1104,
       "lang": "bash",
       "sha256": "e53f054db318547d93758e50a553e946f3ccbe286aa05b4e03e3d42ab89a821d",
       "statements": 1,
@@ -259,7 +259,7 @@
     {
       "n": 18,
       "heading": "Task 7: Query Node System Logs via `NodeLogQuery`",
-      "line": 1097,
+      "line": 1112,
       "lang": "bash",
       "sha256": "369a1b62d1d19573cf44d83d22790146e14b3b7aacaf2dcd8c92271849646085",
       "statements": 1,
@@ -271,7 +271,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1111,
+      "line": 1126,
       "lang": "bash",
       "sha256": "fcc1777e5f3194c39f810422d2fd6827fc28225a2b31b36835f37f462493366a",
       "statements": 1,
@@ -283,7 +283,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1117,
+      "line": 1132,
       "lang": "bash",
       "sha256": "939042093b6f75a30ae3f9bf70b3c51f43f92cb255e862fe4c987b0c17a9dc93",
       "statements": 1,
@@ -295,19 +295,21 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1123,
+      "line": 1138,
       "lang": "bash",
-      "sha256": "b32a86ea112efb4cb9a937fc75dab37e0b99a4235f2a7cf5cfd019908680eef8",
+      "sha256": "968dd83bacc48d63046bdd99b62752f79a5e7d48106ea4f2391055a1205dd3fa",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "FATAL: missing configuration"
+        "pod/crashy-pod condition met",
+        "Attempt 3: configuration loaded, running normally",
+        "FATAL: missing configuration (attempt 2)"
       ]
     },
     {
       "n": 22,
       "heading": "Practice Drills",
-      "line": 1129,
+      "line": 1146,
       "lang": "bash",
       "sha256": "a17ee56a346050b550bfdb30cef64cf7ad24e9b928dc180ea5fc9557c9c37d43",
       "statements": 1,
@@ -320,7 +322,7 @@
     {
       "n": 23,
       "heading": "Practice Drills",
-      "line": 1136,
+      "line": 1153,
       "lang": "bash",
       "sha256": "0554d186ce7439d8e6d8065f871c68c6b6a72ee9c28abf8747591aab09fee0a5",
       "statements": 1,
@@ -332,7 +334,7 @@
     {
       "n": 24,
       "heading": "Practice Drills",
-      "line": 1142,
+      "line": 1159,
       "lang": "bash",
       "sha256": "57d3023971ff27ccb454f53e30c19de4f7b30636aba860ec688896021fb7782d",
       "statements": 1,
@@ -344,7 +346,7 @@
     {
       "n": 25,
       "heading": "Practice Drills",
-      "line": 1148,
+      "line": 1165,
       "lang": "bash",
       "sha256": "15d43764424c248434e751ceb38affe1a1b7053e004fdbbf8ba95dbabef955cb",
       "statements": 1,
@@ -356,7 +358,7 @@
     {
       "n": 26,
       "heading": "Practice Drills",
-      "line": 1154,
+      "line": 1171,
       "lang": "bash",
       "sha256": "d552d393cda4a57179182f625d2af8e0d5b626d27eebeab617e3362ec52fc7f4",
       "statements": 1,
@@ -369,7 +371,7 @@
     {
       "n": 27,
       "heading": "Practice Drills",
-      "line": 1161,
+      "line": 1178,
       "lang": "bash",
       "sha256": "d60f88a2bbba4041f5ac9fd07da01f52e379c5f39e09d7d608b0d39c1bf8f8d4",
       "statements": 1,
@@ -382,7 +384,7 @@
     {
       "n": 28,
       "heading": "Practice Drills",
-      "line": 1167,
+      "line": 1184,
       "lang": "bash",
       "sha256": "ba3d1adfd4fe094c49ae404062195265f5aff8a5d61c315a87dbdc9cac0288ad",
       "statements": 1,
@@ -394,7 +396,7 @@
     {
       "n": 29,
       "heading": "Cleanup",
-      "line": 1243,
+      "line": 1260,
       "lang": "bash",
       "sha256": "119fc2c85acbc5def618979f1823e5239ea46b0c2409f1599e4f330f2d4f363a",
       "statements": 2,
