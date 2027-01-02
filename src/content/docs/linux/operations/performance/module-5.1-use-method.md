@@ -575,11 +575,11 @@ Sample output (PIDs, CPU count, and numbers vary by host):
 
 ```text
 Average:     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
-Average:     all   74.88    0.00    0.12    0.00    0.00    0.00    0.00    0.00    0.00   25.00
+Average:     all   76.15    0.00    0.25    1.75    0.00    0.00    0.00    0.00    0.00   21.85
 --- vmstat ---
  r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
- 3  0      0 13831328  53956 1534788    0    0     0     0 3201 1512 75  0 25  0  0  0
-Workers finished: 30411 30412 30413
+ 3  0      0 14132024  53568 1542192    0    0     0 20484 3876 1854 75  1 23  2  0  0
+Workers finished: 31560 31561 31562
 --- CPU errors ---
 No CPU hardware errors matched
 ```
@@ -630,12 +630,12 @@ cat "$HOME/kubedojo-lx51/mem-report.txt"
 Sample output (KiB values match between both files):
 
 ```text
-MemTotal:       16078396 kB
-MemFree:        13868684 kB
-MemAvailable:   15118376 kB
-mem_total_kib=16078396
-mem_free_kib=13868684
-mem_avail_kib=15118376
+MemTotal:       16367500 kB
+MemFree:        14191292 kB
+MemAvailable:   15438908 kB
+mem_total_kib=16367500
+mem_free_kib=14191292
+mem_avail_kib=15438908
 swap_si_kib_s=0
 swap_so_kib_s=0
 oom_status=none
@@ -699,10 +699,10 @@ Sample output (device names and sizes vary by host):
 
 ```text
 === Probe filesystem ===
-/ ext4
+/      ext4
 Device            r/s     rkB/s   ... w_await wareq-sz ... aqu-sz  %util
-dm-0            18.00     72.00   ...    0.13     4.00 ...   1.06   0.60
-/dev/mapper/cow-root  145G   57G   89G  39% /
+nvme0n1          2.00     72.00   ...   57.21   240.42 ...  14.30  21.40
+/dev/root        145G   60G   85G  42% /
 === Disk kernel errors ===
 No disk errors matched
 ```
@@ -760,13 +760,13 @@ sed -n '/^=== Interface counters (ip -s link) ===$/,$p' "$HOME/kubedojo-lx51/net
 Sample output (interface name and counts vary by host):
 
 ```text
-IFACE=enp39s0
+IFACE=eth0
 Average:        IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s ... %ifutil
-Average:      enp39s0      1.00      1.00      0.12      0.10 ...    0.00
-State  Recv-Q Send-Q Local Address:Port Peer Address:Port
+Average:         eth0      5.50      7.00      0.50      5.64 ...    0.00
+State     Recv-Q Send-Q       Local Address:Port             Peer Address:PortProcess
 TcpRetransSegs                  0                  0.0
     RX:  bytes packets errors dropped  missed   mcast
-     125182784   87444      0       0       0       0
+     121650985   16394      0       0       0       0
 === Network kernel errors ===
 No network errors matched
 ```
@@ -833,13 +833,13 @@ Sample output (command 1 prints all five USE sections with numeric `RX:`/`TX:` r
 
 ```text
 === CPU ===
-r=0 b=0 wa=0% st=0%
+r=0 b=0 wa=2% st=0%
 === Network ===
-Sampled interface (IPv4 default route): enp39s0
+Sampled interface (IPv4 default route): eth0
     RX:  bytes packets errors dropped  missed   mcast
-     125183502   87456      0       0       0       0
+     121651297   16400      0       0       0       0
 === Recent Errors ===
-None in the last 50 kernel messages
+[    2.859540] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
 Missing required command: mpstat
 ```
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/operations/performance/module-5.1-use-method.md",
-  "page_sha256": "f3fef04455e15f1cc7039ae5156c33f083a0cc14d576ecb256da3cda138b0b83",
+  "page_sha256": "91827b422a3cd5e50be6bc8b423a4033fa90f0262fb288c864b23e9a73a98b9a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -93,7 +93,7 @@
       "heading": "Task 1: Measure CPU Utilization, Saturation, and Errors Under Load",
       "line": 577,
       "lang": "text",
-      "sha256": "583aa08dba8ee22b47b4f1b09dd819aba1c0ef2460b69d5e685ac2800b137bce",
+      "sha256": "0d972a77549dee09ab3b464b9327d9f6ade5c6d7b2bb7625017f290d920ffe7f",
       "run": "skip",
       "reason": "Sample Task 1 Check output shown for learner comparison"
     },
@@ -141,7 +141,7 @@
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap",
       "line": 633,
       "lang": "text",
-      "sha256": "f599d3496783e911cd4a7c631206ae757512ce0a03212a80e6849008213bc714",
+      "sha256": "8b1c9058eac648ecd1f8dffa0eaf278fd04f014f67028ceed047c5fc30ca3ff3",
       "run": "skip",
       "reason": "Sample Task 2 Check output shown for learner comparison"
     },
@@ -186,7 +186,7 @@
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
       "line": 701,
       "lang": "text",
-      "sha256": "3e8cd384e253fbd857b65fe8ac2a143750dcc17fd8781a083eed7ab63a3bbd34",
+      "sha256": "6b8b2e8c574c2203ad85e85a478490149f3186c0bd9062579c6101b140b278ba",
       "run": "skip",
       "reason": "Sample Task 3 Check output shown for learner comparison"
     },
@@ -234,7 +234,7 @@
       "heading": "Task 4: Inspect Network Utilization, Socket Queues, Retransmits, and Drops",
       "line": 763,
       "lang": "text",
-      "sha256": "80ab2e60c3f78ee1735d345a21b1451aed5b249b59490482b7d3b40e41533dc9",
+      "sha256": "ae183f22f854dca90900687a535f3c0195948f591e492d1f9383d38162bf0715",
       "run": "skip",
       "reason": "Sample Task 4 Check output shown for learner comparison"
     },
@@ -259,7 +259,7 @@
         "[ \"$(grep -c 'IFACE' \"$HOME/kubedojo-lx51/use-check.out\")\" -eq 1 ]",
         "( set -euo pipefail; export LC_ALL=C; out=\"$HOME/kubedojo-lx51/use-check.out\"; for h in '=== CPU ===' '=== Memory ===' '=== Disk ===' '=== Network ===' '=== Recent Errors ==='; do grep -qF \"$h\" \"$out\"; done; grep -qE '^Sampled interface \\((IPv4 default route|fallback, no IPv4 default route)\\): ' \"$out\"; grep -q 'rxkB/s' \"$out\"; grep -q 'TcpRetransSegs' \"$out\"; awk '/^[[:space:]]+RX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) rx=1} /^[[:space:]]+TX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) tx=1} END {exit !(rx && tx)}' \"$out\"; recent_err=$(awk '/^=== Recent Errors ===$/{flag=1; next} flag && NF {print}' \"$out\"); [ -n \"$recent_err\" ]; grep -qiE '^None in the last 50 kernel messages$|error|fail|oom|mce|drop' <<< \"$recent_err\" )",
         "( set -euo pipefail; hist=$(mktemp); trap 'rm -f -- \"$hist\"' EXIT; printf '#kernel\\nTcpRetransSegs 42 0.0\\n' > \"$hist\"; before=$(cat \"$hist\"); NSTAT_HISTORY=\"$hist\" \"$HOME/kubedojo-lx51/use-check.sh\" >/dev/null; after=$(cat \"$hist\"); [ \"$before\" = \"$after\" ] )",
-        "( set -euo pipefail; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; real_ip=$(command -v ip); printf '#!/bin/sh\\nif [ \"$1\" = \"route\" ] && [ \"$2\" = \"show\" ] && [ \"$3\" = \"default\" ]; then exit 0; fi\\nexec \"%s\" \"$@\"\\n' \"$real_ip\" > \"$fakebin/ip\"; chmod +x \"$fakebin/ip\"; out=$(PATH=\"$fakebin:$PATH\" \"$HOME/kubedojo-lx51/use-check.sh\"); grep -qF 'Sampled interface (fallback, no IPv4 default route): ' <<< \"$out\"; ! grep -qF 'IPv4 default route):' <<< \"$out\" )",
+        "( set -euo pipefail; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; real_ip=$(command -v ip); printf '#!/bin/sh\\nif [ \"$1\" = \"route\" ] && [ \"$2\" = \"show\" ] && [ \"$3\" = \"default\" ]; then exit 0; fi\\nexec \"%s\" \"$@\"\\n' \"$real_ip\" > \"$fakebin/ip\"; chmod +x \"$fakebin/ip\"; out=$(PATH=\"$fakebin:$PATH\" \"$HOME/kubedojo-lx51/use-check.sh\"); grep -qF 'Sampled interface (fallback, no IPv4 default route): ' <<< \"$out\"; ! grep -qF '(IPv4 default route):' <<< \"$out\" )",
         "( set -euo pipefail; fakebin=$(mktemp -d); trap 'rm -rf -- \"$fakebin\"' EXIT; printf '#!/bin/sh\\nexit 1\\n' > \"$fakebin/sudo\"; chmod +x \"$fakebin/sudo\"; set +e; out=$(PATH=\"$fakebin:$PATH\" \"$HOME/kubedojo-lx51/use-check.sh\" 2>&1); rc=$?; set -e; [ \"$rc\" -ne 0 ]; ! grep -qF 'None in the last 50 kernel messages' <<< \"$out\" )"
       ]
     },
@@ -297,7 +297,7 @@
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
       "line": 835,
       "lang": "text",
-      "sha256": "48948488019a928edf077ea4ca0149289370d7f571273790048815739bcbc85c",
+      "sha256": "fc4b417910672d6b5480848c2910d2168da7e006db84a659d7243f0ab5f095b8",
       "run": "skip",
       "reason": "Sample Task 5 Check output shown for learner comparison"
     },
