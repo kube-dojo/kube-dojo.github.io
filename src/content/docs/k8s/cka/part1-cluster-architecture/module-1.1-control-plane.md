@@ -777,6 +777,21 @@ fi
 
 **Lesson advice.** Continue only after Setup prints `Setup ready: cluster cka-cplab-... is Ready.` and `Server Version: v1.37.0`. If cluster creation fails halfway, compare the printed Docker ID with `docker info --format '{{.ID}}'` and inspect `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` before removing anything manually; keep `$CPLAB_DIR` until you confirm what survived.
 
+Representative end of Setup output (captured from hosted Kubernetes `v1.37.0` kind run; cluster suffix and Pod hashes vary per run):
+
+```text
+node/cka-cplab-gudwn1p4-control-plane condition met
+pod/coredns-559f6c778d-frqc7 condition met
+pod/etcd-cka-cplab-gudwn1p4-control-plane condition met
+pod/kube-apiserver-cka-cplab-gudwn1p4-control-plane condition met
+pod/kube-controller-manager-cka-cplab-gudwn1p4-control-plane condition met
+pod/kube-proxy-lh2mx condition met
+pod/kube-scheduler-cka-cplab-gudwn1p4-control-plane condition met
+namespace/cplab-work created
+Server Version: v1.37.0
+Setup ready: cluster cka-cplab-gudwn1p4 is Ready.
+```
+
 ---
 
 ### Task 1: Map the Control Plane from the API and the Node
@@ -821,8 +836,25 @@ printf 'STATIC_MANIFEST_COUNT=4\nSTATIC_POD_PATH=/etc/kubernetes/manifests\nRUNT
 
 Notice what both views show together:
 - Four static Pod manifests (`etcd.yaml`, `kube-apiserver.yaml`, `kube-controller-manager.yaml`, `kube-scheduler.yaml`) match the four `kube-system` mirror Pods whose names end with `-$CPLAB_NODE` and whose owner is `Node/$CPLAB_NODE`.
+- `/var/lib/kubelet/config.yaml` prints `fileCheckFrequency: 0s` when the field is left unset on disk, while the running kubelet's `/proxy/configz` fills in the `20s` default.
 - `kubelet` and `containerd` are `active` systemd services, not Pods.
 - `kindest/node:v1.37.0` (built on kind `v0.33.0`) runs `containerd` `v2.3.4` ([kind v0.33.0 base Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile)), etcd image `registry.k8s.io/etcd:3.7.0-0`, and `kube-apiserver` with `--authorization-mode=Node,RBAC`, `--etcd-servers=https://127.0.0.1:2379`, and `--secure-port=6443`.
+
+Representative excerpt from the hosted kind run:
+
+```text
+etcd.yaml
+kube-apiserver.yaml
+kube-controller-manager.yaml
+kube-scheduler.yaml
+fileCheckFrequency: 0s
+staticPodPath: /etc/kubernetes/manifests
+RuntimeName:  containerd
+RuntimeVersion:  v2.3.4
+registry.k8s.io/etcd:3.7.0-0
+mode: iptables
+Chain KUBE-SERVICES (2 references)
+```
 
 </details>
 
@@ -892,6 +924,24 @@ printf 'ETCD_READY=%s\nSCHEDULER_HOLDER=%s\nETCD_POD_BYTES=%s\n' "$cplab_etcd_re
 ```
 
 Each check proves a specific boundary: `/readyz` and `/livez` speak for `kube-apiserver`, `127.0.0.1:2381/readyz` and `etcdctl` speak directly to `etcd`, `componentstatuses` prints a `v1.19+` deprecation warning and only probes `127.0.0.1`, and the `kube-scheduler` Lease shows the active leader identity and fresh renewal timestamp. Notice that Services appear in etcd under `/registry/services/specs/` (not `/registry/services/`).
+
+Representative excerpt from the hosted kind run:
+
+```text
+[+]shutdown ok
+readyz check passed
+Warning: v1 ComponentStatus is deprecated in v1.19+
+NAME                 STATUS    MESSAGE   ERROR
+scheduler            Healthy   ok
+controller-manager   Healthy   ok
+etcd-0               Healthy   ok
+etcd /readyz: ok
+https://127.0.0.1:2379 is healthy: successfully committed proposal: took = 7.814988ms
+/registry/services/specs/default/kubernetes
+/registry/services/specs/kube-system/kube-dns
+etcd mirror Pod value bytes: 5938
+scheduler lease: cka-cplab-gudwn1p4-control-plane_abaa93f3-5b93-45c0-a23f-4088abb8042a  2027-01-02T00:52:21.072379Z
+```
 
 </details>
 
@@ -980,6 +1030,16 @@ cplab -n cplab-work get events --field-selector involvedObject.name=drill-pod
 
 Notice what happens right away: `crictl ps --name kube-scheduler` shows only its header, `get pods -l component=kube-scheduler` prints `No resources found in kube-system namespace.`, `drill-pod` is accepted (`Pending`, NODE `<none>`), and the events query prints `No resources found in cplab-work namespace.`—not even a `FailedScheduling` Event, because no scheduler is running.
 
+Representative output from the break block:
+
+```text
+No resources found in kube-system namespace.
+pod/drill-pod created
+NAME        READY   STATUS    RESTARTS   AGE   IP       NODE     NOMINATED NODE   READINESS GATES
+drill-pod   0/1     Pending   0          0s    <none>   <none>   <none>           <none>
+No resources found in cplab-work namespace.
+```
+
 **Goal:** Restore `kube-scheduler.yaml` into `/etc/kubernetes/manifests/`, wait until both the container and mirror Pod return and become `Ready`, and verify that `drill-pod` becomes `Running` on `$CPLAB_NODE` and a new scheduler Lease holder took over.
 
 <details>
@@ -1029,6 +1089,7 @@ First, create the fault by moving `kube-controller-manager.yaml` into `/etc/kube
 
 ```bash
 cplab_guard &&
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
 cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&
 cplab_wait_static_pod absent kube-controller-manager 60 &&
 cplab_node crictl ps --name kube-controller-manager &&
@@ -1039,6 +1100,16 @@ cplab -n cplab-work get replicasets,pods -l app=drill-deploy
 ```
 
 `deployment.apps/drill-deploy created` succeeds (`READY 0/2`), but `get replicasets,pods -l app=drill-deploy` prints `No resources found in cplab-work namespace.` because the Deployment controller is stopped.
+
+Representative output from the break block:
+
+```text
+No resources found in kube-system namespace.
+deployment.apps/drill-deploy created
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+drill-deploy   0/2     0            0           0s
+No resources found in cplab-work namespace.
+```
 
 **Goal:** Restore `kube-controller-manager.yaml` into `/etc/kubernetes/manifests/`, wait for `kube-controller-manager` to become `Ready`, confirm `drill-deploy` rolls out to `2/2` ready replicas, and confirm `/etc/kubernetes/cplab-backup/` is empty.
 
@@ -1103,6 +1174,7 @@ Capture `kube-apiserver`'s container ID with `cplab_node crictl ps --name kube-a
 
 ```bash
 cplab_guard &&
+cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
 cplab_api_before=$(cplab_node crictl ps --name kube-apiserver -q) &&
 cplab_node systemctl restart kubelet &&
 cplab wait --for=condition=Ready "node/$CPLAB_NODE" --timeout=120s &&
@@ -1126,6 +1198,13 @@ printf 'API_BEFORE=%s\nAPI_AFTER=%s\nSCHED_BEFORE=%s\nSCHED_AFTER=%s\n' \
 ```
 
 Because `containerd` owns the running containers, restarting `kubelet` leaves `kube-apiserver`'s container ID unchanged. Moving `kube-scheduler.yaml` out and back causes `kubelet` to stop the old container and start a new one with a different container ID ([kubeadm manual certificate renewal](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#manual-certificate-renewal)).
+
+Representative container ID comparison from the hosted kind run:
+
+```text
+kube-apiserver before=8183691652ae42f6f56d3a93ef465acd19d12aa6ff0d6757fdc46209c4cad23e after=8183691652ae42f6f56d3a93ef465acd19d12aa6ff0d6757fdc46209c4cad23e
+kube-scheduler before=718b6f5d8449b999ab7ea1465263541b510d8358d1d5d7dc8254f6cdcad3be9d after=e859390f3cff3d28678f5ce2f031c35aa1bdb4f47ca67148263cab52b5771939
+```
 
 </details>
 
@@ -1164,6 +1243,7 @@ cplab_guard &&
   component=$(cplab_node sh -c '
     manifests=/etc/kubernetes/manifests
     backup=/etc/kubernetes/cplab-backup
+    mkdir -p "$backup" || exit 1
     invalid_backup() {
       printf "Cannot confirm one Task 7 fault. Check the manifest and backup directories before retrying.\n" >&2
       exit 1
