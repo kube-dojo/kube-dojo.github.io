@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.1-volumes.md",
-  "page_sha256": "8ed0cdea7cf49863259cda43de68d4d11423eacce9fe2ec8a574399c1698a713",
+  "page_sha256": "f64be899c2e265e9c4226abccb2080012cc168fb4d8180048cc8be17fbec068b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -187,7 +187,7 @@
       "heading": "Task 5: Fix a Missing Required Secret Key Without Replacing the Pod, and Contrast `optional: true`",
       "line": 1292,
       "lang": "bash",
-      "sha256": "46397ee83ee7737f9acdab5d01b4dda9f2474a64b8f50c5bbafa7bf3508f3a01",
+      "sha256": "4db9b1a41098be57ff0c31289be64e76a1f7bbdee62e48b21dd97bd2fcad7d0e",
       "statements": 2,
       "run": "required",
       "expect_output": [

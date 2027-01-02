@@ -1286,7 +1286,7 @@ vollab wait --for=condition=Ready pod/secret-check --timeout=180s
 
 </details>
 
-**Check Task 5:** Verifies `secret-check` is `Ready` with `/etc/secret/pw` equal to `repaired-lab-pass` and `db-creds` holding both keys (and if `sec_uid_before` was recorded, confirms the Pod UID never changed), and verifies `optional-cm-demo` is `Ready` with `optional: true` and an empty `/etc/opt-config` directory while `not-created-yet` does not exist.
+**Check Task 5:** Verifies `secret-check` is `Ready` with `/etc/secret/pw` equal to `repaired-lab-pass` and `db-creds` holding both keys (and if `sec_uid_before` was recorded, confirms the Pod UID never changed), and verifies `optional-cm-demo` is `Ready` with `optional: true` and zero projected keys under `/etc/opt-config/..data` while `not-created-yet` does not exist.
 
 ```bash
 check_task5() {
@@ -1310,8 +1310,8 @@ check_task5() {
   cm_exists=$(vollab get configmap not-created-yet --ignore-not-found -o name) && [[ -z $cm_exists ]] || {
     echo "FAIL: ConfigMap not-created-yet should not exist." >&2; return 1
   }
-  opt_files=$(vollab exec optional-cm-demo -- ls -A /etc/opt-config) && [[ -z $opt_files ]] || {
-    echo "FAIL: /etc/opt-config expected empty directory (got '$opt_files')." >&2; return 1
+  opt_files=$(vollab exec optional-cm-demo -- ls -A /etc/opt-config/..data) && [[ -z $opt_files ]] || {
+    echo "FAIL: /etc/opt-config/..data expected no projected keys (got '$opt_files')." >&2; return 1
   }
   echo "PASS: Task 5 verified (secret-check unblocked in place on UID $sec_uid_now; optional-cm-demo Ready with empty mount)."
 }
