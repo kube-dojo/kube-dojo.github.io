@@ -47,6 +47,16 @@ LEDGER = "docs/content-upgrade/page-reviews.json"
 REBINDS = "docs/content-upgrade/rebinds"
 REBIND_SCHEMA = "kubedojo.acceptance_rebind.v1"
 SAME_COMPANY_RULE = "owner-2027-01-02"
+SAME_COMPANY_FIELDS = frozenset({"same_company_rule", "writer_tasks", "unattributed_writer_commits"})
+NEON_MODELS = frozenset({
+    "gemini-4-neon",
+    "gemini-4-neon-low",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-high",
+    "gemini-4-neon-xhigh",
+})
+NEON_PREFIXES = frozenset({"", "agy", "google", "opencode"})
+X_AGENT_RE = re.compile(r"(?m)^\s*X-Agent:\s*(\S+)\s*$")
 PILOT_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 PILOT_PR = 4315
 PILOT_PAGE = "prerequisites/cloud-native-101/index.md"
@@ -419,9 +429,21 @@ def load_rebind(repo: Path, base_sha: str, path: str) -> dict:
     return record
 
 
+# Mirrored from source_acceptance.py: the base-pinned guard runs standalone and never imports candidate scripts/quality code.
 def _known_id(value: Any) -> str | None:
     text = value.strip() if isinstance(value, str) else ""
     return text if text and text.lower() != "unknown" else None
+
+
+def _is_neon_model(model: Any) -> bool:
+    if not isinstance(model, str):
+        return False
+    raw = model.strip().lower()
+    if not raw:
+        return False
+    parts = re.split(r"[/:]", raw, maxsplit=1)
+    prefix, name = (parts[0], parts[1]) if len(parts) == 2 else ("", parts[0])
+    return prefix in NEON_PREFIXES and name in NEON_MODELS
 
 
 def _is_lesson_page(path: Any) -> bool:
@@ -429,16 +451,38 @@ def _is_lesson_page(path: Any) -> bool:
         return False
     parts = path.split("/")
     parts = parts[1:] if parts and parts[0] == "uk" else parts
-    return len(parts) >= 2 and all(p not in ("", ".", "..") for p in parts) and Path(parts[-1]).suffix in {".md", ".mdx"}
+    if len(parts) < 2 or any(p in ("", ".", "..") for p in parts):
+        return False
+    name = Path(parts[-1])
+    return name.suffix in {".md", ".mdx"} and name.stem.startswith("module-") and len(name.stem) > len("module-")
 
 
-def _same_company_writers(record: dict, path: Any) -> set[str] | None:
-    if "same_company_rule" not in record and "writer_tasks" not in record:
+def _unattributed_writer_commits(record: dict) -> dict[str, str]:
+    if "unattributed_writer_commits" not in record:
+        return {}
+    entries = record.get("unattributed_writer_commits")
+    if not isinstance(entries, list):
+        raise ValueError("rebind_reviewer_not_independent")
+    result: dict[str, str] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"commit", "family"}:
+            raise ValueError("rebind_reviewer_not_independent")
+        commit = entry["commit"]
+        fam = FAMILY_ALIASES.get(entry["family"].strip().lower()) if isinstance(entry["family"], str) else None
+        if not isinstance(commit, str) or SHA_RE.fullmatch(commit) is None or commit in result or fam is None:
+            raise ValueError("rebind_reviewer_not_independent")
+        result[commit] = fam
+    return result
+
+
+def _same_company_writers(record: dict, path: Any) -> tuple[set[str], set[tuple[str, str]], dict[str, str]] | None:
+    if not SAME_COMPANY_FIELDS.intersection(record):
         return None
     writers = record.get("writer_tasks")
     if record.get("same_company_rule") != SAME_COMPANY_RULE or not _is_lesson_page(path) or not isinstance(writers, list) or not writers:
         raise ValueError("rebind_reviewer_not_independent")
     blocked: set[str] = set()
+    pairs: set[tuple[str, str]] = set()
     for entry in writers:
         if not isinstance(entry, dict) or set(entry) != {"task", "run_nonce"}:
             raise ValueError("rebind_reviewer_not_independent")
@@ -446,11 +490,44 @@ def _same_company_writers(record: dict, path: Any) -> set[str] | None:
         if task is None or nonce is None or task == nonce:
             raise ValueError("rebind_reviewer_not_independent")
         blocked.update((task, nonce))
-    return blocked
+        pairs.add((task, nonce))
+    unattributed = _unattributed_writer_commits(record)
+    return blocked, pairs, unattributed
+
+
+def _check_rebind_writer_history(
+    repo: Path, base_sha: str, head_sha: str, path: str, record: dict,
+    pairs: set[tuple[str, str]], unattributed: dict[str, str], base_receipt: Any = None,
+) -> None:
+    listing = tree_entry(repo, head_sha, f"{DOCS}/{path}")
+    meta = listing.partition(b"\t")[0].decode("ascii").split() if listing else []
+    if len(meta) != 3 or meta[1] != "blob" or meta[0] not in REGULAR_MODES:
+        raise ValueError("rebind_reviewer_not_independent")
+    if isinstance(base_receipt, dict) and SAME_COMPANY_FIELDS.intersection(base_receipt):
+        prior = _same_company_writers(base_receipt, path)
+        if prior is not None and not prior[1] <= pairs:
+            raise ValueError("rebind_reviewer_not_independent")
+    declared_tasks = {task for task, _ in pairs}
+    raw_log = git(repo, "log", "--format=%H%x1f%B%x1e", f"{base_sha}..{head_sha}", "--", f"{DOCS}/{path}")
+    for entry in raw_log.decode("utf-8", "replace").split("\x1e"):
+        if not entry.strip():
+            continue
+        sha, _, body = entry.partition("\x1f")
+        sha = sha.strip()
+        agents = X_AGENT_RE.findall(body)
+        if agents:
+            for agent in agents:
+                task = _known_id(agent.rsplit("/", 1)[-1])
+                if task is None or task not in declared_tasks:
+                    raise ValueError("rebind_reviewer_not_independent")
+        elif sha not in unattributed:
+            raise ValueError("rebind_reviewer_not_independent")
 
 
 def validate_rebind(
-    record: dict, before: dict[str, str | None], after: dict[str, str | None], receipt: Any
+    record: dict, before: dict[str, str | None], after: dict[str, str | None], receipt: Any, *,
+    repo: Path | None = None, base_sha: str | None = None, head_sha: str | None = None,
+    base_receipt: Any = None,
 ) -> None:
     for side, expected in (("old", before), ("new", after)):
         recorded = record.get(side)
@@ -483,19 +560,31 @@ def validate_rebind(
         else None
     )
     reviewer_family = FAMILY_ALIASES.get(review["family"].strip().lower())
-    blocked = _same_company_writers(record, record.get("path"))
-    receipt_blocked = _same_company_writers(receipt, record.get("path"))
-    if blocked is not None and receipt_blocked is not None:
-        blocked = blocked | receipt_blocked
+    record_sc = _same_company_writers(record, record.get("path"))
+    receipt_sc = _same_company_writers(receipt, record.get("path"))
+    blocked = record_sc[0] if record_sc is not None else None
+    if blocked is not None and receipt_sc is not None:
+        blocked = blocked | receipt_sc[0]
+    if blocked is not None and review.get("page_sha256") != after["page"]:
+        raise ValueError("rebind_review_page_digest_mismatch")
     named_family = FAMILY_ALIASES.get(re.split(r"[/:]", review["identity"])[-1].split("-")[0].lower())
-    if author_family is None or reviewer_family is None or (blocked is not None and named_family not in (None, reviewer_family)):
+    if author_family is None or reviewer_family is None or (blocked is not None and named_family != reviewer_family):
         raise ValueError("rebind_reviewer_not_independent")
     task, nonce = _known_id(review.get("task")), _known_id(review.get("run_nonce"))
     if author_family == reviewer_family:
-        if blocked is None or task is None or nonce is None or task == nonce or task in blocked or nonce in blocked:
+        if (
+            blocked is None
+            or author_family != "google"
+            or not isinstance(author, dict)
+            or not _is_neon_model(author.get("identity"))
+            or not _is_neon_model(review["identity"])
+            or task is None or nonce is None or task == nonce or task in blocked or nonce in blocked
+        ):
             raise ValueError("rebind_reviewer_not_independent")
     elif blocked is not None and ((task is not None and task in blocked) or (nonce is not None and nonce in blocked)):
         raise ValueError("rebind_reviewer_not_independent")
+    if record_sc is not None and repo is not None and base_sha is not None and head_sha is not None:
+        _check_rebind_writer_history(repo, base_sha, head_sha, record["path"], record, record_sc[1], record_sc[2], base_receipt)
 
 
 def utc_now() -> datetime:
@@ -705,7 +794,11 @@ def validate_pending_loss(
         raise ValueError("pending_deployment_deadline_expired")
     if not row["smoke_only_pending"]:
         raise ValueError("pending_deployment_requires_all_other_layers")
-    validate_rebind(record, before, after, head_row.source_acceptance)
+    validate_rebind(
+        record, before, after, head_row.source_acceptance,
+        repo=repo, base_sha=base_sha, head_sha=head_sha,
+        base_receipt=base_rows[path].source_acceptance if path in base_rows else None,
+    )
     if before["page"] == after["page"]:
         raise ValueError("pending_deployment_requires_changed_page")
     paths = git(repo, "diff", "--name-only", "--no-renames", "-z", base_sha, head_sha, "--", DOCS, SEEDS, SPLIT_REGISTRY)
@@ -786,7 +879,11 @@ def validate_landed_transition(repo: Path, landing: str, record: dict) -> None:
     new_inputs = committed_inputs(repo, landing, path, row)
     if old_inputs["page"] == new_inputs["page"]:
         raise ValueError("pending_deployment_requires_changed_page")
-    validate_rebind(record, old_inputs, new_inputs, row.source_acceptance)
+    validate_rebind(
+        record, old_inputs, new_inputs, row.source_acceptance,
+        repo=repo, base_sha=previous, head_sha=landing,
+        base_receipt=before[path].source_acceptance,
+    )
 
 
 def landed_adoption_error(repo: Path, revision: str, path: str, reference: str) -> str | None:
@@ -914,7 +1011,11 @@ def decide(
                 record = load_rebind(repo, base_sha, path)
                 if "pending_deployment" in record:
                     raise ValueError("pending_deployment_record_cannot_restamp")
-                validate_rebind(record, before, after, head_row.source_acceptance if head_row else None)
+                validate_rebind(
+                    record, before, after, head_row.source_acceptance if head_row else None,
+                    repo=repo, base_sha=base_sha, head_sha=head_sha,
+                    base_receipt=base_rows[path].source_acceptance if path in base_rows else None,
+                )
                 rebound.append({"path": path, "changed": changed})
             except (TypeError, ValueError) as exc:
                 restamps.append({"path": path, "changed": changed, "detail": str(exc)})

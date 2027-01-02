@@ -24,17 +24,26 @@ admission or destructive-operation changes. Optional nits do not justify another
 round after valid approval.
 
 **Lesson-page same-company rule (owner decision, 2 January 2027, relayed by
-`claude-cto`):** on KubeDojo lesson pages under `src/content/docs/` only (never
-code, tools, workflows, lab programs or site utility pages), a fresh worker of
-the author's company may verify sources, give editorial approval, adjudicate a
-verdict flip, or review a rebind record ("on KubeDojo lesson pages Neon may
-check and red-team what another Neon wrote"). This applies only when the record
-openly sets `"same_company_rule": "owner-2027-01-02"` and lists every task that
-wrote or repaired the page in `writer_tasks` (each with its `task` and
-`run_nonce`), and the reviewer is a different worker (different task ID and run
-nonce from every writer task, and for an adjudication also from both disagreeing
-verifiers). Without that field, or with an unknown/missing writer task, a
-non-lesson path, or a mismatched model record, same-company review is refused.
+`claude-cto`):** on KubeDojo tracked regular lesson files (`module-*.md` or
+`module-*.mdx`) below `src/content/docs/` only (never hubs `index.md`/`index.mdx`,
+site utility pages, code, tools, workflows or lab programs), a fresh Gemini 4
+Neon worker (`gemini-4-neon` in the model catalog) may verify sources, give
+editorial approval, adjudicate a verdict flip, or review a rebind record for
+another Gemini 4 Neon worker ("on KubeDojo lesson pages Neon may check and
+red-team what another Neon wrote"); every other same-company pair is refused.
+This applies only when the record openly sets
+`"same_company_rule": "owner-2027-01-02"` and lists every writer/repair task in
+`writer_tasks` (each with `task` and `run_nonce`), and the reviewer is a fresh
+worker proven against the dispatcher record (different task ID and run nonce
+from every writer task, and for an adjudication also from both disagreeing
+verifiers bound to their claim batches). Every page-changing commit since the
+last accepted version (or since 1 January 2027 for a page never accepted) must
+either carry an `X-Agent` task present in `writer_tasks` or be openly declared
+in `unattributed_writer_commits` (`{"commit", "family"}`), and predecessor
+round writers must stay in `writer_tasks`. This Git-history check cannot see a
+writer task whose edits were committed under another task's `X-Agent` trailer
+or in an unattributed commit, nor can Git prove a writer's `run_nonce`. Without
+that field, every legacy record behaves identically to cross-family review.
 
 The lead may exclude a model from a review role after documented material
 misses, unsupported findings or evidence-integrity failures. Record the model,

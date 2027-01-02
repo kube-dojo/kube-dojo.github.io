@@ -1535,19 +1535,33 @@ def test_source_acceptance_refuses_lab_run_receipt_without_bindings(tmp_path, pr
 
 
 def test_rebind_same_company_lesson_rule_accepts_fresh_worker_and_refuses_faults(tmp_path):
-    """Lesson rebind accepts a fresh same-company reviewer under owner-2027-01-02 and refuses every boundary fault."""
-    site, _, record = rebind_fixture(tmp_path)
+    """Lesson rebind accepts a fresh Gemini 4 Neon reviewer on a module lesson and refuses every boundary fault."""
+    lesson = "k8s/cka/module-1.1-pods.md"
+    site, _, record = rebind_fixture(tmp_path, path=lesson)
+    row = site.rows[lesson]
+    row["source_acceptance"]["author"] = {"identity": "gemini-4-neon-high", "family": "google"}
+    row["source_acceptance"]["verifier"] = {"identity": "claude-opus-5-6", "family": "anthropic"}
+    site.write_ledger()
+    record["new"]["ledger_row"] = json_sha(site.rows[lesson])
     writers = [{"task": "kd-write-1", "run_nonce": "nonce-write-1"}]
     record.update(same_company_rule="owner-2027-01-02", writer_tasks=writers)
     record["review"].update(
-        identity="gpt-6.2-sol", family="openai", task="kd-rebind-review-1", run_nonce="nonce-rebind-review-1",
+        identity="gemini-4-neon-medium", family="google", task="kd-rebind-review-1",
+        run_nonce="nonce-rebind-review-1", receipt_sha256=json_sha(row["source_acceptance"]),
+        page_sha256=record["new"]["page"],
     )
     base = commit_rebind(site, record)
-    code, report = run_guard(site, tmp_path, *pair(base, site.commit("same-company rebind")))
-    assert code == 0 and [r["path"] for r in report["result"]["rebound"]] == ["hub/index.md"]
+    head = site.commit("same-company rebind\n\nX-Agent: agy/kd-write-1")
+    code, report = run_guard(site, tmp_path, *pair(base, head))
+    assert code == 0 and [r["path"] for r in report["result"]["rebound"]] == [lesson]
+
+    # Omitting the commit's X-Agent writer task from writer_tasks fails in the guard.
+    git(site.root, "reset", "--soft", base)
+    bad_head = site.commit("same-company rebind\n\nX-Agent: agy/kd-omitted-writer")
+    code_bad, report_bad = run_guard(site, tmp_path, *pair(base, bad_head))
+    assert code_bad == 1 and report_bad["result"]["restamps"]
 
     # Direct validate_rebind checks for every fault class.
-    row = site.rows["hub/index.md"]
     receipt = row["source_acceptance"]
     before, after = record["old"], record["new"]
     for fault, edit in (
@@ -1558,7 +1572,10 @@ def test_rebind_same_company_lesson_rule_accepts_fresh_worker_and_refuses_faults
         ("unknown_writer_task", lambda r: r.update(writer_tasks=[{"task": "unknown", "run_nonce": "nonce-write-1"}])),
         ("empty_writer_tasks", lambda r: r.update(writer_tasks=[])),
         ("non_lesson_path", lambda r: r.update(path="status.mdx")),
+        ("hub_path", lambda r: r.update(path="hub/index.md")),
         ("false_model_name", lambda r: r["review"].update(identity="claude-opus-5-6")),
+        ("non_neon_google_model", lambda r: r["review"].update(identity="gemini-4-carbon-high")),
+        ("unknown_model_prefix", lambda r: r["review"].update(identity="mystery-worker-1")),
     ):
         bad = json.loads(json.dumps(record))
         edit(bad)
@@ -1576,3 +1593,51 @@ def test_rebind_same_company_lesson_rule_accepts_fresh_worker_and_refuses_faults
     rebind_for_extra["review"]["receipt_sha256"] = json_sha(receipt_with_extra)
     with pytest.raises(ValueError, match="rebind_reviewer_not_independent"):
         acceptance_guard.validate_rebind(rebind_for_extra, before, after, receipt_with_extra)
+
+
+def test_rebind_same_company_refuses_openai_hub_unknown_model_and_missing_digest(tmp_path):
+    """Findings 2, 3, 4: guard refuses OpenAI same-company, hubs, unknown model identity, and missing page_sha256."""
+    site, _, record = rebind_fixture(tmp_path, path="k8s/cka/module-1.1-pods.md")
+    writers = [{"task": "kd-write-1", "run_nonce": "nonce-write-1"}]
+    row = site.rows["k8s/cka/module-1.1-pods.md"]
+    receipt = row["source_acceptance"]
+    before, after = record["old"], record["new"]
+
+    # Finding 2: OpenAI (gpt-6.2-sol) checking OpenAI must be refused.
+    openai_rec = json.loads(json.dumps(record))
+    openai_rec.update(same_company_rule="owner-2027-01-02", writer_tasks=writers)
+    openai_rec["review"].update(
+        identity="gpt-6.2-sol", family="openai", task="kd-rebind-review-1",
+        run_nonce="nonce-rebind-review-1", page_sha256=after["page"],
+    )
+    with pytest.raises(ValueError, match="rebind_reviewer_not_independent"):
+        acceptance_guard.validate_rebind(openai_rec, before, after, receipt)
+
+    # Set up a Neon-authored receipt for testing Findings 3 and 4.
+    neon_receipt = json.loads(json.dumps(receipt))
+    neon_receipt["author"] = {"identity": "gemini-4-neon-high", "family": "google"}
+    neon_rec = json.loads(json.dumps(record))
+    neon_rec.update(same_company_rule="owner-2027-01-02", writer_tasks=writers)
+    neon_rec["review"].update(
+        identity="gemini-4-neon-high", family="google", task="kd-rebind-review-1",
+        run_nonce="nonce-rebind-review-1", receipt_sha256=json_sha(neon_receipt),
+        page_sha256=after["page"],
+    )
+
+    # Finding 3: hub index.md must be refused.
+    hub_rec = json.loads(json.dumps(neon_rec))
+    hub_rec["path"] = "hub/index.md"
+    with pytest.raises(ValueError, match="rebind_reviewer_not_independent"):
+        acceptance_guard.validate_rebind(hub_rec, before, after, neon_receipt)
+
+    # Finding 4: identity whose model prefix is unknown must be refused (even cross-family under same_company_rule).
+    unknown_model = json.loads(json.dumps(neon_rec))
+    unknown_model["review"].update(identity="mystery-reviewer-1", family="anthropic")
+    with pytest.raises(ValueError, match="rebind_reviewer_not_independent"):
+        acceptance_guard.validate_rebind(unknown_model, before, after, neon_receipt)
+
+    # Finding 4: missing approved page_sha256 digest must be refused.
+    missing_digest = json.loads(json.dumps(neon_rec))
+    missing_digest["review"].pop("page_sha256")
+    with pytest.raises(ValueError, match="rebind_review_page_digest_mismatch"):
+        acceptance_guard.validate_rebind(missing_digest, before, after, neon_receipt)

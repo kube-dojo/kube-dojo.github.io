@@ -585,7 +585,7 @@ stays in its own attempt file.
 | Route or admission | `provider_exit`, `dispatch_timeout`, `dispatch_rate_limited`, `dispatch_cancelled`, `dispatch_crashed`, `dispatch_no_deliverable`, `invalid_dispatch_status`, `invalid_dispatch_binding` | rerun that batch |
 | Reply or batch evidence | `reply_unreadable`, `reply_too_long`, `invalid_reply_binding`, `invalid_reply_schema`, `claim_coverage`, `invalid_batch`, `missing_batches`, `invalid_claim_evidence` | correct the cause, rerun that batch |
 | Origin | `provenance_refused` | the attempt differs from the dispatcher's record or the catalog, or `LU_PYTHON` cannot answer: correct the attempt file, or rerun the batch with a model that may review |
-| Mixed round | `run_batches_invalid`, `reviewer_not_independent`, `mixed_verdicts` | rebuild from the original attempt files; never edit a merged record |
+| Mixed or same-company round | `run_batches_invalid`, `reviewer_not_independent`, `mixed_verdicts`, `unattested_verdicts` | rebuild from the original `--attempt` files; never edit a merged record or use saved `--verdicts` under `same_company_rule` |
 | Handoff | `lineage_refused` | check the original launch bindings, retained reply and verified handoff |
 | Verdict | `claim_verdict` (`UNREADABLE` is retryable), `material_omissions`, `verdict_flip`, `invalid_adjudication` | editorial or source work, or adjudication (section 3) |
 
@@ -619,17 +619,27 @@ is a nonempty array with exactly one entry per seed claim ID. Verdict is one of
 be one of that claim's captured candidates, with matching digest and a literal
 quote within one unredacted stretch. Supported canonical families are `openai`, `anthropic`, `google`, `xai`,
 `meta`, `deepseek`; known harness aliases normalize to their family. Unknown or
-equal author/verifier families block, except on lesson pages under
-`src/content/docs/` when the record openly sets
-`"same_company_rule": "owner-2027-01-02"` and lists every task that wrote or
-repaired the page in `writer_tasks` (each with `task` and `run_nonce`), per the
-2 January 2027 owner decision relayed by `claude-cto`. Under that field, a fresh
-worker of the author's company (different task ID and run nonce from every
-writer task) may verify sources, give editorial approval (recording `task` and
-`run_nonce` on `reviewer`), or adjudicate a flip (also different from both
-disagreeing verifiers); dispatcher model verification stays unchanged, and
-non-lesson paths, missing/unknown writer tasks, or the writer itself are
-refused. The run must be complete and its identity
+equal author/verifier families block, except on tracked regular lesson files
+(`module-*.md` or `module-*.mdx`) below `src/content/docs/` (hubs and site
+pages excluded) when both writer and checker are catalog Gemini 4 Neon
+(`gemini-4-neon`) and the record openly sets
+`"same_company_rule": "owner-2027-01-02"` with every writer/repair task in
+`writer_tasks` (each with `task` and `run_nonce`), per the 2 January 2027 owner
+decision relayed by `claude-cto`. Every other same-company pair is refused.
+The builder checks `writer_tasks` against every page-changing Git commit since
+the last accepted version (or since 1 January 2027 for a page never accepted)
+and against predecessor round writers; any page-changing commit without an
+`X-Agent` trailer refuses the rule unless openly declared in
+`unattributed_writer_commits` (`{"commit", "family"}`). This Git-history check
+cannot see a writer task whose edits were committed under another task's
+`X-Agent` trailer or in an unattributed commit, nor can Git prove a writer's
+`run_nonce`. Under `same_company_rule`, receipts must be built from
+dispatcher-proven `--attempt` files (saved `--verdicts` are refused with
+`unattested_verdicts`), single-verifier and mixed rounds use the same per-claim
+batch binding for judges and adjudications, and editorial approvals
+(`--editorial`) and rebind reviews (`prove-rebind`) name model, task, nonce and
+approved digest and are proven against the dispatcher record the same way.
+The run must be complete and its identity
 must refer to the retained verifier run; a family label alone is not attestation.
 For claims requiring several sources, an optional `additional_sources` array
 uses the same shape and binding checks as `source`.
@@ -682,9 +692,10 @@ teach the advice.
 
 Supply `--editorial "$editorial_record"` to `receipt` for verifier-confirmed
 guidance. The reviewer must be from a different family than the page author
-(or, on a lesson page under `"same_company_rule": "owner-2027-01-02"`, a fresh
-same-company worker recording `task` and `run_nonce` distinct from every task in
-`writer_tasks`).
+(or, on a tracked regular `module-*.md`/`.mdx` lesson under
+`"same_company_rule": "owner-2027-01-02"`, a fresh Gemini 4 Neon worker
+recording model `identity`, `task`, `run_nonce`, and the approved `page_digest`,
+proven by `receipt` against the dispatcher record).
 The lead confirms the reviewer against the retained evidence. List the exact
 claim IDs the reviewer approved for the exact page digest.
 

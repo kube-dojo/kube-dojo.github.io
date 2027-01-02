@@ -31,6 +31,16 @@ SEEDS_DIR = Path("docs/citation-seeds")
 # run.format of a round whose batches came from more than one verifier; run.batches then names every judge.
 MIXED_ROUND = "kubedojo.mixed_round.v1"
 SAME_COMPANY_RULE = "owner-2027-01-02"
+SAME_COMPANY_FIELDS = frozenset({"same_company_rule", "writer_tasks", "unattributed_writer_commits"})
+NEON_CATALOG_ID = "gemini-4-neon"
+NEON_MODELS = frozenset({
+    "gemini-4-neon",
+    "gemini-4-neon-low",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-high",
+    "gemini-4-neon-xhigh",
+})
+NEON_PREFIXES = frozenset({"", "agy", "google", "opencode"})
 LAB_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 LAB_WORKFLOW = ".github/workflows/lab-pilot.yml"
 LAB_MAIN = "refs/heads/main"
@@ -80,24 +90,57 @@ def _known_id(value: Any) -> str | None:
     return text if text and text.lower() != "unknown" else None
 
 
+def is_neon_model(model: Any) -> bool:
+    """Whether ``model`` names the catalog model ``gemini-4-neon``."""
+    if not isinstance(model, str):
+        return False
+    raw = model.strip().lower()
+    if not raw:
+        return False
+    parts = re.split(r"[/:]", raw, maxsplit=1)
+    prefix, name = (parts[0], parts[1]) if len(parts) == 2 else ("", parts[0])
+    return prefix in NEON_PREFIXES and name in NEON_MODELS
+
+
 def is_lesson_page(path: Any) -> bool:
-    """Whether ``path`` names a lesson page under ``src/content/docs/``."""
+    """Whether ``path`` names a lesson file (``module-*.md`` or ``module-*.mdx``) below ``src/content/docs/``."""
     if not isinstance(path, str) or "\\" in path or not path.startswith("src/content/docs/"):
         return False
     parts = path.removeprefix("src/content/docs/").split("/")
     parts = parts[1:] if parts and parts[0] == "uk" else parts
-    return len(parts) >= 2 and all(p not in ("", ".", "..") for p in parts) and Path(parts[-1]).suffix in {".md", ".mdx"}
+    if len(parts) < 2 or any(p in ("", ".", "..") for p in parts):
+        return False
+    name = Path(parts[-1])
+    return name.suffix in {".md", ".mdx"} and name.stem.startswith("module-") and len(name.stem) > len("module-")
+
+
+def unattributed_writer_commits(record: Any) -> dict[str, str]:
+    """Validate and normalize optional ``unattributed_writer_commits`` (commit SHA -> canonical family)."""
+    if not isinstance(record, dict) or "unattributed_writer_commits" not in record:
+        return {}
+    entries = record.get("unattributed_writer_commits")
+    if not isinstance(entries, list):
+        raise ValueError("unattributed_writer_commits must be a list")
+    result: dict[str, str] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"commit", "family"}:
+            raise ValueError("each unattributed_writer_commits entry needs commit and family")
+        commit = entry["commit"]
+        if not isinstance(commit, str) or LAB_SHA.fullmatch(commit) is None or commit in result:
+            raise ValueError("unattributed_writer_commits commit must be a unique 40-char lowercase hex SHA")
+        result[commit] = family(entry["family"])
+    return result
 
 
 def same_company_policy(record: Any, page_path: Any = None) -> frozenset[str] | None:
     """Return blocked writer task/nonce IDs when ``record`` openly invokes the lesson same-company rule."""
-    if not isinstance(record, dict) or ("same_company_rule" not in record and "writer_tasks" not in record):
+    if not isinstance(record, dict) or not SAME_COMPANY_FIELDS.intersection(record):
         return None
     writers = record.get("writer_tasks")
     if record.get("same_company_rule") != SAME_COMPANY_RULE:
         raise ValueError("unknown or missing same_company_rule")
     if not is_lesson_page(page_path):
-        raise ValueError("same_company_rule applies to lesson pages under src/content/docs/ only")
+        raise ValueError("same_company_rule applies to lesson files (module-*.md or module-*.mdx) under src/content/docs/ only")
     if not isinstance(writers, list) or not writers:
         raise ValueError("same_company_rule requires a non-empty writer_tasks list")
     blocked: set[str] = set()
@@ -108,6 +151,7 @@ def same_company_policy(record: Any, page_path: Any = None) -> frozenset[str] | 
         if ids is None:
             raise ValueError("writer_tasks entry has a missing or unknown task or run_nonce")
         blocked.update(ids)
+    unattributed_writer_commits(record)
     return frozenset(blocked)
 
 
@@ -148,22 +192,13 @@ def judge_independent(
     excluded = {val for item in others if item for val in item}
     blocked = policy | excluded
     if judge_f == against_f:
-        return ids is not None and ids[0] not in blocked and ids[1] not in blocked
+        return (
+            judge_f == "google"
+            and isinstance(judge, dict) and is_neon_model(judge.get("identity"))
+            and isinstance(against, dict) and is_neon_model(against.get("identity"))
+            and ids is not None and ids[0] not in blocked and ids[1] not in blocked
+        )
     return (ids is None or (ids[0] not in blocked and ids[1] not in blocked)) and (not exclude or ids is not None)
-
-
-def single_verifier_independent(record: dict, verifier: Any, author: Any, policy: frozenset[str]) -> bool:
-    """Check a non-mixed same-company receipt: model fits family and every batch (or verifier) is a fresh worker."""
-    if not _model_matches_family(verifier):
-        return False
-    batches = record.get("run", {}).get("batches") if isinstance(record.get("run"), dict) else None
-    if batches is None:
-        return judge_independent(verifier, author, policy=policy)
-    return isinstance(batches, list) and bool(batches) and all(
-        isinstance(e, dict) and _model_matches_family(e.get("verifier", verifier))
-        and judge_independent(e.get("verifier", verifier), author, policy=policy, task=e.get("task"), run_nonce=e.get("run_nonce"))
-        for e in batches
-    )
 
 
 class GuidanceRefusal(ValueError):
@@ -199,24 +234,28 @@ def is_mixed_round(record: dict) -> bool:
         isinstance(entry, dict) and "verifier" in entry and entry["verifier"] != record.get("verifier") for entry in batches))
 
 
-def check_mixed_round(record: dict, author: Any, *, page_path: Any = None) -> None:
-    """Refuse a mixed round unless ``run.batches`` names one independent judge for every fresh claim.
-
-    ``record`` is a verdict set or a receipt. There is no summary verifier that could hide a batch: each batch
-    needs its own task, nonce and model, and a family that is that model's and independent of the author.
-    """
+def check_round_batches(record: dict, author: Any, *, page_path: Any = None, mixed: bool = True) -> None:
+    """Bind every fresh claim and adjudication to its batch judge for both single-verifier and mixed rounds."""
     try:
         policy = same_company_policy(record, page_path)
     except ValueError as exc:
         raise RoundRefusal("reviewer_not_independent", str(exc)) from exc
     run = record["run"]
-    require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list)
-                  and bool(run["batches"]),
-                  "run_batches_invalid", "batch verifiers differ without a valid mixed-round record")
+    if mixed:
+        require_round(run.get("format") == MIXED_ROUND and "verifier" not in record and isinstance(run.get("batches"), list)
+                      and bool(run["batches"]),
+                      "run_batches_invalid", "batch verifiers differ without a valid mixed-round record")
+    else:
+        require_round("format" not in run and isinstance(record.get("verifier"), dict)
+                      and isinstance(run.get("batches"), list) and bool(run["batches"]),
+                      "run_batches_invalid", "single-verifier round requires non-empty run.batches")
     judged: dict[str, dict] = {}
     seen: set[str] = set()
     for number, entry in enumerate(run["batches"], 1):
-        ids, by = _id_list(entry["claim_ids"]), entry["verifier"]
+        ids = _id_list(entry["claim_ids"])
+        by = entry["verifier"] if mixed else entry.get("verifier", record["verifier"])
+        if not mixed:
+            require_round(by == record["verifier"], "run_batches_invalid", f"batch {number} verifier differs from summary verifier")
         require_round(type(entry["batch"]) is int and entry["batch"] == number, "run_batches_invalid",
                       f"batch {number} is missing, repeated or out of order")
         # Batch 1 also carries the census, so a fix round can hold it without a claim.
@@ -244,8 +283,17 @@ def check_mixed_round(record: dict, author: Any, *, page_path: Any = None) -> No
         require_round(cid in judged and all(flipped.get(key) == value for key, value in judged[cid].items()),
                       "run_batches_invalid", f"adjudication {cid} names another judge than its batch")
         _check_judge(decider, author, f"adjudication {cid}", policy=policy, exclude=exclude)
-        require_round(judge_independent(decider, flipped, policy=policy, exclude=exclude), "reviewer_not_independent",
-                      f"adjudication {cid} is not independent of the disagreeing verifiers")
+        require_round(
+            judge_independent(decider, flipped, policy=policy, exclude=exclude),
+            "reviewer_not_independent",
+            f"adjudication {cid} shares the flipping verifier's family" if policy is None
+            else f"adjudication {cid} is not independent of the disagreeing verifiers",
+        )
+
+
+def check_mixed_round(record: dict, author: Any, *, page_path: Any = None) -> None:
+    """Refuse a mixed round unless ``run.batches`` names one independent judge for every fresh claim."""
+    check_round_batches(record, author, page_path=page_path, mixed=True)
 
 
 def _check_judge(
@@ -259,7 +307,8 @@ def _check_judge(
     require_round(judge == named, "run_batches_invalid", f"{label} records family {judge} for a {named} model")
     require_round(
         judge_independent(by, author, policy=policy, task=task, run_nonce=run_nonce, exclude=exclude),
-        "reviewer_not_independent", f"{label} verifier is not independent of the author",
+        "reviewer_not_independent",
+        f"{label} verifier matches the author's family" if policy is None else f"{label} verifier is not independent of the author",
     )
 
 
@@ -608,8 +657,19 @@ def _editorial_approvals(
         raise GuidanceRefusal("guidance_editorial_not_independent", str(exc)) from exc
     ed_policy = (ed_policy | policy) if ed_policy is not None and policy is not None else (ed_policy or policy)
     independent = judge_independent(reviewer, author, policy=ed_policy)
-    if not independent or not isinstance(reviewer, dict) or not _text(reviewer.get("identity")) or not _text(reviewer.get("evidence_ref")):
-        raise GuidanceRefusal("guidance_editorial_not_independent", "editorial reviewer needs an identity, an evidence reference and independent provenance")
+    if (
+        not independent
+        or not isinstance(reviewer, dict)
+        or not _text(reviewer.get("identity"))
+        or not _text(reviewer.get("evidence_ref"))
+        or (ed_policy is not None and not _model_matches_family(reviewer))
+    ):
+        detail = (
+            "editorial reviewer needs an identity, an evidence reference and a family different from the author"
+            if ed_policy is None
+            else "editorial reviewer needs a recognized model, task, nonce, evidence reference and independent provenance"
+        )
+        raise GuidanceRefusal("guidance_editorial_not_independent", detail)
     approvals = record.get("approved_claim_ids")
     if _id_list(approvals) != approvals or not approvals or set(approvals) != needed or len(approvals) != len(needed):
         raise GuidanceRefusal("guidance_editorial_claim_mismatch", f"editorial approval must name exactly these claim IDs: {sorted(needed)}")
@@ -620,12 +680,23 @@ def nested_source_receipt(entry: Any) -> Any:
     return entry.get("source_acceptance") if isinstance(entry, dict) else None
 
 
+class _BoundSeedBytes(bytes):
+    """Seed bytes tagged with the inventory's actual page path (``src/content/docs/...``)."""
+
+    page_path: str
+
+    def __new__(cls, data: bytes, page_path: str) -> _BoundSeedBytes:
+        obj = super().__new__(cls, data)
+        obj.page_path = page_path
+        return obj
+
+
 def load_seed_bytes(seeds_dir: Path | None, page_rel: str) -> bytes | None:
     if seeds_dir is None:
         return None
     key = Path(page_rel).with_suffix("").as_posix().replace("/", "-")
     try:
-        return (seeds_dir / f"{key}.json").read_bytes()
+        return _BoundSeedBytes((seeds_dir / f"{key}.json").read_bytes(), f"src/content/docs/{page_rel}")
     except OSError:
         return None
 
@@ -633,6 +704,11 @@ def load_seed_bytes(seeds_dir: Path | None, page_rel: str) -> bytes | None:
 def bind_source_acceptance(
     receipt: Any, *, page_bytes: bytes, seed_bytes: bytes | None, page_path: str | None = None,
 ) -> dict[str, Any]:
+    if isinstance(seed_bytes, _BoundSeedBytes):
+        if page_path is None:
+            page_path = seed_bytes.page_path
+        elif page_path != seed_bytes.page_path:
+            return _reject("reviewer_not_independent")
     page_digest = _digest(page_bytes)
     if seed_bytes is None:
         return evaluate_source_acceptance(
@@ -675,6 +751,7 @@ def recheck_pr_head(
     *,
     pr_head_page_bytes: bytes | None,
     seed_bytes: bytes | None,
+    page_path: str | None = None,
 ) -> dict[str, Any]:
     """Re-bind a receipt against live PR-head page and seed bytes.
 
@@ -684,7 +761,7 @@ def recheck_pr_head(
     if not isinstance(pr_head_page_bytes, bytes) or not pr_head_page_bytes:
         return _reject("pr_head_bytes_missing")
     return bind_source_acceptance(
-        receipt, page_bytes=pr_head_page_bytes, seed_bytes=seed_bytes,
+        receipt, page_bytes=pr_head_page_bytes, seed_bytes=seed_bytes, page_path=page_path,
     )
 
 
@@ -777,15 +854,18 @@ def evaluate_source_acceptance(
     lineage = receipt.get("lineage")
     inventory = seed_inventory or {}
     seed_path = inventory.get("module_path") if isinstance(inventory, dict) else None
-    if page_path is not None and seed_path is not None and page_path != seed_path and (
-        "same_company_rule" in receipt or "writer_tasks" in receipt
-    ):
-        return _reject("reviewer_not_independent")
-    effective_path = page_path if page_path is not None else seed_path
+    has_sc = bool(SAME_COMPANY_FIELDS.intersection(receipt))
+    if has_sc:
+        if page_path is None or (seed_inventory is not None and seed_path != page_path):
+            return _reject("reviewer_not_independent")
+        effective_path = page_path
+    else:
+        effective_path = page_path if page_path is not None else seed_path
     try:
         same_company = same_company_policy(receipt, effective_path)
-        if same_company is not None and ("same_company_rule" in inventory or "writer_tasks" in inventory):
-            if same_company != same_company_policy(inventory, effective_path):
+        if same_company is not None and SAME_COMPANY_FIELDS.intersection(inventory):
+            if (same_company != same_company_policy(inventory, effective_path)
+                    or unattributed_writer_commits(receipt) != unattributed_writer_commits(inventory)):
                 return _reject("reviewer_not_independent")
     except ValueError:
         return _reject("reviewer_not_independent")
@@ -845,24 +925,26 @@ def evaluate_source_acceptance(
         return _reject(f"run_status:{status}")
 
     mixed = is_mixed_round(receipt)
-    if mixed:
+    batch_checked = mixed or same_company is not None or (
+        isinstance(lineage, dict)
+        and isinstance(lineage.get("adjudications"), list) and bool(lineage["adjudications"])
+        and isinstance(run.get("batches"), list) and bool(run["batches"])
+        and all(isinstance(entry, dict) and "claim_ids" in entry for entry in run["batches"])
+    )
+    if batch_checked:
         try:
-            check_mixed_round(receipt, receipt.get("author"), page_path=effective_path)
+            check_round_batches(receipt, receipt.get("author"), page_path=effective_path, mixed=mixed)
         except RoundRefusal as exc:
             return _reject(exc.code)
         except (ValueError, KeyError, TypeError, AttributeError):
             return _reject("run_batches_invalid")
-    # Every judge of a mixed round has passed above; the checks below then read one of them.
+    # Every batch judge has passed above when batch_checked; the checks below read one of them.
     verifier = run["batches"][0]["verifier"] if mixed else receipt.get("verifier")
     verifier_id = verifier.get("identity") if isinstance(verifier, dict) else None
     author_f, verifier_f = _family(receipt.get("author")), _family(verifier)
     if not isinstance(verifier_id, str) or not verifier_id.strip():
         return _reject("schema_invalid")
-    if not mixed and not (
-        single_verifier_independent(receipt, verifier, receipt.get("author"), same_company)
-        if same_company is not None
-        else judge_independent(verifier, receipt.get("author"), strict_families=has_guidance)
-    ):
+    if not batch_checked and not judge_independent(verifier, receipt.get("author"), strict_families=has_guidance):
         return _reject("reviewer_not_independent")
     if lineage is not None:
         # A fix-round receipt mixes carried, re-verified and adjudicated judgments; each must be independent.
@@ -877,19 +959,11 @@ def evaluate_source_acceptance(
                 same_company is not None and not _model_matches_family(judge)
             ):
                 return _reject("reviewer_not_independent")
-        for entry in adjudications:
-            decider, prior_by, flipped = (
-                entry[k].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get(k), dict) else None
-                for k in ("decision", "prior", "flipped")
-            )
-            exclude = (prior_by, flipped) if same_company is not None else ()
-            if not judge_independent(decider, receipt.get("author"), policy=same_company, strict_families=strict, exclude=exclude) or (
-                same_company is not None and (
-                    not judge_independent(decider, flipped, policy=same_company, strict_families=True, exclude=exclude)
-                    or not _model_matches_family(decider)
-                )
-            ):
-                return _reject("reviewer_not_independent")
+        if not batch_checked:
+            for entry in adjudications:
+                decider = entry["decision"].get("judged_by") if isinstance(entry, dict) and isinstance(entry.get("decision"), dict) else None
+                if not judge_independent(decider, receipt.get("author"), strict_families=strict):
+                    return _reject("reviewer_not_independent")
     if ("lab_run" in receipt or "lab_runs" in inventory
             or any(is_lab_reference(uri) for uri in inventory.get("sources", {}))
             or any(isinstance(c, dict) and c.get("kind") == "lab_run" for c in inventory.get("claims", []))

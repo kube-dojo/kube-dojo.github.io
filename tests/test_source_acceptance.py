@@ -255,7 +255,7 @@ def test_same_company_lesson_rule_accepts_fresh_worker_and_adjudication() -> Non
     assert _eval(_same_company_receipt(), page_path=LESSON_PATH)["accepted"] is True
     # Adjudication by a third fresh worker of the same company that gave neither answer passes.
     prior_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v1", "run_nonce": "nonce-v1"}
-    flipped_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v2", "run_nonce": "nonce-v2"}
+    flipped_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-verify-1", "run_nonce": "nonce-verify-1"}
     decider_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v3", "run_nonce": "nonce-v3"}
     lineage = {
         "carried": [],
@@ -318,7 +318,8 @@ def test_same_company_lesson_rule_refuses_faults(fault: str, changes: dict[str, 
         receipt.pop("writer_tasks", None)
     result = _eval(receipt, page_path=page_path)
     assert result["accepted"] is False
-    assert result["reasons"] == ["reviewer_not_independent"], fault
+    expected = ["run_batches_invalid"] if fault == "false_model_name" else ["reviewer_not_independent"]
+    assert result["reasons"] == expected, fault
 
 
 def test_every_receipt_on_main_still_passes() -> None:
@@ -338,3 +339,149 @@ def test_every_receipt_on_main_still_passes() -> None:
         assert result["accepted"] is True, f"{row['path']}: {result['reasons']}"
         checked += 1
     assert checked > 0
+
+
+@pytest.mark.parametrize(("author_id", "author_fam", "verifier_id", "verifier_fam"), [
+    ("gpt-6.2-sol", "openai", "gpt-6.2-sol", "openai"),
+    ("claude-opus-5-6", "anthropic", "claude-opus-5-6", "anthropic"),
+    ("gemini-4-carbon-high", "google", "gemini-4-neon-high", "google"),
+    ("gemini-4-neon-high", "google", "gemini-4-carbon-high", "google"),
+    ("gemini-4-neon-high", "google", "gemini-helium-high", "google"),
+])
+def test_same_company_refuses_non_neon_models(
+    author_id: str, author_fam: str, verifier_id: str, verifier_fam: str,
+) -> None:
+    """Finding 2 (non-neon-same-company): equal-family branch admits only catalog Gemini 4 Neon on both sides."""
+    verifier = {"identity": verifier_id, "family": verifier_fam}
+    receipt = _same_company_receipt(
+        author={"identity": author_id, "family": author_fam},
+        verifier=verifier,
+        run={"status": "complete", "identity": "verify-lesson", "batches": [{
+            "batch": 1, "task": "kd-verify-1", "run_nonce": "nonce-verify-1",
+            "claim_ids": ["C001"], "verifier": verifier,
+        }]},
+    )
+    result = _eval(receipt, page_path=LESSON_PATH)
+    assert result["accepted"] is False
+    assert result["reasons"] == ["reviewer_not_independent"]
+
+
+def test_same_company_binds_real_inventory_path_and_excludes_hubs(tmp_path: Path) -> None:
+    """Finding 3 (lesson-path-not-bound): inventory binds real page path to seed and refuses hubs/non-modules."""
+    from scripts.quality.content_inventory import build_inventory
+
+    docs = tmp_path / "src/content/docs"
+    seeds = tmp_path / "docs/citation-seeds"
+    ledger = tmp_path / "docs/content-upgrade/page-reviews.json"
+    hub_rel = "prerequisites/index.md"
+    hub_file = docs / hub_rel
+    hub_file.parent.mkdir(parents=True)
+    hub_bytes = b"---\ntitle: Hub\n---\nHub text.\n"
+    hub_file.write_bytes(hub_bytes)
+    seeds.mkdir(parents=True)
+    # Seed lies about module_path, pretending this hub is a lesson module.
+    spoof_seed = json.dumps({
+        "module_path": LESSON_PATH,
+        "claims": [{"claim_id": "C001"}],
+        "same_company_rule": "owner-2027-01-02",
+        "writer_tasks": WRITERS,
+    }).encode()
+    (seeds / "prerequisites-index.json").write_bytes(spoof_seed)
+    receipt = _same_company_receipt(page_digest=_digest(hub_bytes), seed_digest=_digest(spoof_seed))
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(json.dumps({"pages": [{
+        "path": hub_rel, "page_digest": _digest(hub_bytes), "disposition": "retain",
+        "reviewer_refs": ["r"], "evidence_refs": ["e"],
+        "independent_statuses": {"technical_source": "pass"},
+        "source_acceptance": receipt,
+    }]}), encoding="utf-8")
+
+    inv = build_inventory(docs, ledger, seeds_dir=seeds)
+    sa = inv["pages"][0]["evidence"]["source_acceptance"]
+    assert sa["accepted"] is False
+    assert sa["reasons"] == ["reviewer_not_independent"]
+
+    # Honest hub path is also refused (hubs are not module-*.md/mdx lessons).
+    honest_hub_seed = json.dumps({
+        "module_path": f"src/content/docs/{hub_rel}",
+        "claims": [{"claim_id": "C001"}],
+        "same_company_rule": "owner-2027-01-02",
+        "writer_tasks": WRITERS,
+    }).encode()
+    (seeds / "prerequisites-index.json").write_bytes(honest_hub_seed)
+    receipt2 = _same_company_receipt(page_digest=_digest(hub_bytes), seed_digest=_digest(honest_hub_seed))
+    ledger.write_text(json.dumps({"pages": [{
+        "path": hub_rel, "page_digest": _digest(hub_bytes), "disposition": "retain",
+        "reviewer_refs": ["r"], "evidence_refs": ["e"],
+        "independent_statuses": {"technical_source": "pass"},
+        "source_acceptance": receipt2,
+    }]}), encoding="utf-8")
+    inv2 = build_inventory(docs, ledger, seeds_dir=seeds)
+    assert inv2["pages"][0]["evidence"]["source_acceptance"]["accepted"] is False
+
+    # Plain bind_source_acceptance without page_path fails closed under same_company_rule.
+    assert bind_source_acceptance(receipt, page_bytes=hub_bytes, seed_bytes=spoof_seed)["accepted"] is False
+
+
+def test_single_verifier_adjudication_binds_flipped_judge_to_claim_batch() -> None:
+    """Finding 5 (non-mixed-adjudicator-binding): single-verifier adjudication binds flipped judge to its batch."""
+    prior_by = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-v1", "run_nonce": "nonce-v1"}
+    wrong_flipped = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-other", "run_nonce": "nonce-other"}
+    # Disguised self-adjudication: decider is kd-verify-1 (the real batch verifier), hidden by wrong_flipped.
+    real_batch_worker = {"identity": "gemini-4-neon-high", "family": "google", "task": "kd-verify-1", "run_nonce": "nonce-verify-1"}
+    lineage = {
+        "carried": [],
+        "reverified": [{"claim_id": "C001", "reason": "affected"}],
+        "adjudications": [{
+            "claim_id": "C001",
+            "prior": {"verdict": "UNSUPPORTED", "judged_by": prior_by},
+            "flipped": {"verdict": "SUPPORTED", "judged_by": wrong_flipped},
+            "decision": {"verdict": "SUPPORTED", "judged_by": real_batch_worker},
+        }],
+    }
+    res = _eval(_same_company_receipt(lineage=lineage), page_path=LESSON_PATH)
+    assert res["accepted"] is False
+    assert res["reasons"] == ["run_batches_invalid"]
+
+
+def test_legacy_refusal_wording_unchanged_without_same_company_rule() -> None:
+    """Limits: without same_company_rule, refusal wording matches main verbatim."""
+    from scripts.quality.source_acceptance import (
+        EDITORIAL_SCHEMA,
+        GuidanceRefusal,
+        RoundRefusal,
+        _check_judge,
+        _editorial_approvals,
+        check_mixed_round,
+    )
+
+    with pytest.raises(RoundRefusal, match=r"^batch 1 verifier matches the author's family$"):
+        _check_judge({"identity": "gpt-6.2-sol", "family": "openai"}, {"family": "openai"}, "batch 1")
+    with pytest.raises(
+        GuidanceRefusal,
+        match=r"^editorial reviewer needs an identity, an evidence reference and a family different from the author$",
+    ):
+        _editorial_approvals(
+            {"schema": EDITORIAL_SCHEMA, "page_digest": PAGE, "approved_claim_ids": ["C001"],
+             "reviewer": {"identity": "gpt-6.2-sol", "family": "openai", "evidence_ref": "r"}},
+            PAGE, {"family": "openai"}, {"C001"},
+        )
+    mixed = {
+        "run": {"format": "kubedojo.mixed_round.v1", "batches": [
+            {"batch": 1, "task": "t1", "run_nonce": "n1", "claim_ids": ["C001"],
+             "verifier": {"identity": "claude-opus-5-6", "family": "anthropic"}},
+        ]},
+        "claims": [{"claim_id": "C001"}],
+        "lineage": {
+            "carried": [],
+            "reverified": [{"claim_id": "C001"}],
+            "adjudications": [{
+                "claim_id": "C001",
+                "prior": {"judged_by": {"identity": "gemini-4-neon-high", "family": "google"}},
+                "flipped": {"judged_by": {"identity": "claude-opus-5-6", "family": "anthropic", "task": "t1", "run_nonce": "n1"}},
+                "decision": {"judged_by": {"identity": "claude-opus-5-6", "family": "anthropic"}},
+            }],
+        },
+    }
+    with pytest.raises(RoundRefusal, match=r"^adjudication C001 shares the flipping verifier's family$"):
+        check_mixed_round(mixed, {"family": "openai"})

@@ -27,7 +27,7 @@ There is no quota of rewrites or expansions, and no page must add a mystery or g
 | **Page presence** | The intended page and route exist. | A reproducible inventory (`rg --files` or equivalent), canonical path, frontmatter, and resolved source links. An exact EN/UK counterpart proves presence only; it proves neither fidelity nor freshness. |
 | **Structural checks** | The source is parseable and follows repository conventions. | Deterministic checker/build output covering frontmatter, sidebar/order, headings, links, MDX/code fences, complexity marker, and accessible assets as applicable. A structural pass says nothing about truth, pedagogy, deployment, or runnable behavior. |
 | **Technical and source verification** | Claims and examples are correct for their stated scope. | A claim-to-source record with page/section/figure/URL anchors, dates for volatile claims, and checked command/version assumptions. The rubric citation gate applies before a module can receive a 4/5 or 5/5; every real war story has an explicit citation or `Source:` line. Vendor facts live in dated snapshots/Rosetta tables and are web/browser-rechecked against current upstream documentation. A source list alone is insufficient. Record equation checks, analogy limits, and whether outputs are illustrative or actually observed. |
-| **Editorial review** | The page teaches its stated outcomes at the target complexity. | A fresh review using the current module/lab rubric, including per-dimension floors and applicable sum thresholds, with text-level findings and a disposition. The reviewer must be independent of the author’s model family, except on lesson pages under `src/content/docs/` under the 2 January 2027 owner rule (`same_company_rule: "owner-2027-01-02"` with `writer_tasks` and a fresh reviewer `task` and `run_nonce`). Use the live catalog, routing, health, and quota signals; an unavailable family is an evidence gap. Do not close on a green heuristic or metadata readiness score. |
+| **Editorial review** | The page teaches its stated outcomes at the target complexity. | A fresh review using the current module/lab rubric, including per-dimension floors and applicable sum thresholds, with text-level findings and a disposition. The reviewer must be independent of the author’s model family, except on tracked regular lesson files (`module-*.md`/`module-*.mdx`) below `src/content/docs/` when both writer and reviewer are catalog Gemini 4 Neon under the 2 January 2027 owner rule (`same_company_rule: "owner-2027-01-02"` with `writer_tasks`, dispatcher-attested reviewer `task` and `run_nonce`, and approved `page_digest`). Use the live catalog, routing, health, and quota signals; an unavailable family is an evidence gap. Do not close on a green heuristic or metadata readiness score. |
 | **Lab execution** | A lab works and tests understanding. | From a clean, documented environment, record setup, exact commands, environment/fixture or provider identity, stdout/stderr, expected-versus-observed results, failure injection where promised, hints, and reset/cleanup. Validate behavior and reasoning, not object existence. Fixture-backed execution proves fixture behavior only; label provider simulations and never imply a real provider call. An unrun or partially run lab remains unverified. |
 | **Translation fidelity** | The Ukrainian page serves the same learner and intent as its English source. | Pin both source revisions. A bilingual reviewer checks outcomes, terminology, prose meaning, commands/paths, diagrams, quiz explanations, lab steps, and fallback links. Record unresolved drift and intentional English fallback. File-count parity is presence evidence, not translation acceptance. |
 | **Deployed smoke** | Published pages match the reviewed source and function for readers. | Record build commit, deployment environment, URL, timestamp, and smoke results for representative EN, UK, book, route, link, asset, and lab surfaces. A local source check or successful build does not prove deployment; an unreachable or mismatched deployment is `unknown`/`fail`. |
@@ -92,14 +92,22 @@ builder reclassification and newly stale receipt, with the changed inputs (`page
    family checks the surviving claims, evidence scope and receipt against those
    inputs, then records an `APPROVE` verdict for the digest of that receipt. The
    author records the review's identity, family and durable reference in the
-   record. On lesson pages under `src/content/docs/` only (never code, tools,
-   workflows, lab programs or site utility pages), the 2 January 2027 owner
-   decision (relayed by `claude-cto`) allows a fresh worker of the author's
-   company to review the rebind when the record openly sets
-   `"same_company_rule": "owner-2027-01-02"`, lists every writer/repair task in
-   `writer_tasks` (`{"task", "run_nonce"}`), and records the reviewer's own
-   `task` and `run_nonce` distinct from every writer task and nonce. The record
-   PR follows normal review and landing gates.
+   record. On tracked regular lesson files (`module-*.md` or `module-*.mdx`)
+   below `src/content/docs/` only (never hubs `index.md`/`index.mdx`, site
+   utility pages, code, tools, workflows or lab programs), the 2 January 2027
+   owner decision (relayed by `claude-cto`) allows a fresh Gemini 4 Neon worker
+   (`gemini-4-neon` in the catalog) to review a Gemini 4 Neon author's rebind
+   when the record openly sets `"same_company_rule": "owner-2027-01-02"`, lists
+   every writer/repair task in `writer_tasks` (`{"task", "run_nonce"}`, plus
+   `unattributed_writer_commits` for any page-changing commit without an
+   `X-Agent` trailer), and records the reviewer's model `identity`, `task`,
+   `run_nonce`, `receipt_sha256`, and `page_sha256` (proven locally with
+   `build_source_receipt.py prove-rebind` against the dispatcher record; the
+   offline guard refuses unrecognized model identities, non-Neon same-company
+   pairs, omitted Git `X-Agent` writers, and missing digests). This Git-history
+   check cannot see a writer task whose edits were committed under another
+   task's `X-Agent` trailer or in an unattributed commit, nor can Git prove a
+   writer's `run_nonce`. The record PR follows normal review and landing gates.
 3. Merge the record PR first. The content PR then lands with the page, seed if
    changed, and the reviewed ledger row. CI reads the record from the content
    PR's actual base commit. If either side's inputs drift, review and land an

@@ -47,6 +47,8 @@ from scripts.quality.source_acceptance import (
     LAB_SHA,
     LAB_WORKFLOW,
     MIXED_ROUND,
+    NEON_CATALOG_ID,
+    SAME_COMPANY_FIELDS,
     SAME_COMPANY_RULE,
     SCHEMA,
     GuidanceRefusal,
@@ -58,9 +60,11 @@ from scripts.quality.source_acceptance import (
     bind_source_acceptance,
     canonical_digest,
     check_mixed_round,
+    check_round_batches,
     family,
     guidance_bindings,
     is_lab_reference,
+    is_lesson_page,
     is_mixed_round,
     judge_independent,
     lab_bindings,
@@ -70,7 +74,7 @@ from scripts.quality.source_acceptance import (
     require_lab,
     require_round,
     same_company_policy,
-    single_verifier_independent,
+    unattributed_writer_commits,
     unredacted_stretches,
     validate_guidance_judgment,
     validate_lab_index,
@@ -165,6 +169,9 @@ LINK_TARGET = re.compile(
     re.IGNORECASE,
 )
 DOCS_PREFIX = "src/content/docs/"
+WRITER_HISTORY_FLOOR = "2027-01-01T00:00:00Z"
+X_AGENT_RE = re.compile(r"(?m)^\s*X-Agent:\s*(\S+)\s*$")
+REGULAR_MODES = frozenset({"100644", "100755"})
 
 
 class MainTextExtractor(fetch_citation._TextExtractor):
@@ -432,6 +439,87 @@ def committed_page(root: Path, page: str, revision: str = "HEAD") -> tuple[bytes
     return raw, blob
 
 
+def _writer_pairs(record: dict) -> set[tuple[str, str]]:
+    return {(e["task"].strip(), e["run_nonce"].strip()) for e in record.get("writer_tasks", [])}
+
+
+def _require_tracked_regular_lesson(root: Path, page: str, *, revision: str = "HEAD") -> None:
+    require(is_lesson_page(page),
+            "same_company_rule applies to tracked regular lesson files (module-*.md or module-*.mdx) under src/content/docs/ only")
+    listing = git(root, "ls-tree", "-z", "--full-tree", revision, "--", f":(literal){page}")
+    entries = list(filter(None, listing.split(b"\0")))
+    require(len(entries) == 1, f"{page} is not tracked at {revision}")
+    meta = entries[0].partition(b"\t")[0].decode("ascii").split()
+    require(len(meta) == 3 and meta[1] == "blob" and meta[0] in REGULAR_MODES,
+            f"{page} at {revision} is not a regular tracked file")
+    if revision == "HEAD":
+        target = root / page
+        require(not target.is_symlink() and target.is_file(), f"{page} must be a regular file")
+
+
+def _last_accepted_commit(root: Path, page: str) -> str | None:
+    """Return the most recent ancestor commit whose page and seed match an accepted ledger receipt."""
+    try:
+        ledger_raw = git(root, "cat-file", "blob", "HEAD:docs/content-upgrade/page-reviews.json")
+        ledger = json.loads(ledger_raw)
+        rel = page.removeprefix(DOCS_PREFIX)
+        row = _ledger_row(ledger, rel)
+    except (subprocess.CalledProcessError, ValueError, TypeError, KeyError):
+        return None
+    sa = row.get("source_acceptance")
+    if not isinstance(sa, dict):
+        return None
+    want_page, want_seed = sa.get("page_digest"), sa.get("seed_digest")
+    if not isinstance(want_page, str) or not isinstance(want_seed, str):
+        return None
+    seed_rel = f"docs/citation-seeds/{Path(rel).with_suffix('').as_posix().replace('/', '-')}.json"
+    for commit in git(root, "log", "--format=%H", "HEAD", "--", page).decode().splitlines():
+        try:
+            page_raw = git(root, "cat-file", "blob", f"{commit}:{page}")
+            if digest(page_raw) != want_page:
+                continue
+            seed_raw = git(root, "cat-file", "blob", f"{commit}:{seed_rel}")
+        except subprocess.CalledProcessError:
+            continue
+        if digest(seed_raw) == want_seed and bind_source_acceptance(
+            sa, page_bytes=page_raw, seed_bytes=seed_raw, page_path=page,
+        )["accepted"]:
+            return commit
+    return None
+
+
+def _check_writer_history(root: Path, page: str, record: dict, *, accepted_commit: str | None = None) -> None:
+    """Verify writer_tasks and unattributed_writer_commits against page-changing Git commits."""
+    if same_company_policy(record, page) is None:
+        return
+    _require_tracked_regular_lesson(root, page)
+    since_commit = accepted_commit if accepted_commit is not None else _last_accepted_commit(root, page)
+    log_args = (
+        ("log", "--format=%H%x1f%B%x1e", f"{since_commit}..HEAD", "--", page)
+        if since_commit is not None
+        else ("log", "--format=%H%x1f%B%x1e", f"--since={WRITER_HISTORY_FLOOR}", "HEAD", "--", page)
+    )
+    declared_tasks = {e["task"].strip() for e in record["writer_tasks"]}
+    declared_unattributed = unattributed_writer_commits(record)
+    raw_log = git(root, *log_args).decode("utf-8", errors="replace")
+    for entry in raw_log.split("\x1e"):
+        if not entry.strip():
+            continue
+        sha, _, body = entry.partition("\x1f")
+        sha = sha.strip()
+        agents = X_AGENT_RE.findall(body)
+        if agents:
+            for agent in agents:
+                task = agent.rsplit("/", 1)[-1].strip()
+                require(bool(task) and task.lower() != "unknown",
+                        f"commit {sha[:12]} has an invalid X-Agent trailer")
+                require(task in declared_tasks,
+                        f"writer_tasks omits task {task!r} from page commit {sha[:12]}")
+        else:
+            require(sha in declared_unattributed,
+                    f"page commit {sha[:12]} has no X-Agent line; list it in unattributed_writer_commits with its author company")
+
+
 def identity(block: dict) -> dict:
     require(isinstance(block, dict), "identity must be an object")
     require(isinstance(block.get("identity"), str) and bool(block["identity"].strip()), "identity is missing")
@@ -691,6 +779,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     author = identity(proposals["author"])
     require(bool(author.get("evidence_ref")), "author identity needs a work-record evidence_ref")
     same_company = same_company_policy(proposals, page)
+    if same_company is not None:
+        _check_writer_history(root, page, proposals, accepted_commit=base["commit"] if base is not None else None)
     claims, sources, captured_sources, kept_sources = [], {}, {}, {}
     lab_runs, lab_archives = {}, {}
     api = cache(lab_api)
@@ -797,6 +887,11 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
     if same_company is not None:
         result["same_company_rule"] = SAME_COMPANY_RULE
         result["writer_tasks"] = [{"task": e["task"].strip(), "run_nonce": e["run_nonce"].strip()} for e in proposals["writer_tasks"]]
+        if "unattributed_writer_commits" in proposals:
+            result["unattributed_writer_commits"] = [
+                {"commit": commit, "family": fam}
+                for commit, fam in unattributed_writer_commits(proposals).items()
+            ]
     if policy:
         result["guidance_policy"] = GUIDANCE_POLICY
     if lab_runs:
@@ -810,7 +905,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         if "guidance_policy" in base["seed"]:
             result["parent_guidance_policy"] = base["seed"]["guidance_policy"]
         if same_company is not None and "writer_tasks" in base["seed"]:
-            require(same_company_policy(base["seed"], page) <= same_company,
+            same_company_policy(base["seed"], page)
+            require(_writer_pairs(base["seed"]) <= _writer_pairs(result),
                     "writer_tasks must keep every prior writer task and nonce")
         result["correction"] = {"allowed_lines": allowed_ranges}
     elif parent_seed is not None:
@@ -821,7 +917,8 @@ def seed(root: Path, page: str, proposals: dict, captures_dir: Path | None = Non
         if "guidance_policy" in parent:
             result["parent_guidance_policy"] = parent["guidance_policy"]
         if same_company is not None and "writer_tasks" in parent:
-            require(same_company_policy(parent, page) <= same_company,
+            same_company_policy(parent, page)
+            require(_writer_pairs(parent) <= _writer_pairs(result),
                     "writer_tasks must keep every prior writer task and nonce")
     return result
 
@@ -849,7 +946,7 @@ def _seed_page(root: Path, data: dict) -> bytes:
     return raw
 
 
-def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
+def _inventory(root: Path, seed_path: Path, *, accepted_base_ref: str | None = None) -> tuple[dict, dict, bytes]:
     """Return the verifier packet without lineage, the seed and the committed page bytes."""
     seed_raw = seed_path.read_bytes()
     data = json.loads(seed_raw)
@@ -904,8 +1001,16 @@ def _inventory(root: Path, seed_path: Path) -> tuple[dict, dict, bytes]:
     if "coverage_waivers" in data:
         current["coverage_waivers"] = coverage_waivers(data["coverage_waivers"], set(ids))
     if same_company_policy(data, data["module_path"]) is not None:
+        accepted_commit = (
+            git(root, "rev-parse", "--verify", f"{accepted_base_ref}^{{commit}}").decode().strip()
+            if accepted_base_ref is not None
+            else None
+        )
+        _check_writer_history(root, data["module_path"], data, accepted_commit=accepted_commit)
         current["same_company_rule"] = data["same_company_rule"]
         current["writer_tasks"] = data["writer_tasks"]
+        if "unattributed_writer_commits" in data:
+            current["unattributed_writer_commits"] = data["unattributed_writer_commits"]
     if policy:
         current["guidance_policy"] = policy
         current["instructions"] += GUIDANCE_INSTRUCTIONS + GUIDANCE_CENSUS
@@ -922,7 +1027,7 @@ def packet(root: Path, seed_path: Path, prior_seed: Path | None = None,
     The candidate-coverage check refuses the packet before any verifier batch is spent; receipt
     rebuilds without it, so a packet built before the check stays receivable.
     """
-    current, data, raw = _inventory(root, seed_path)
+    current, data, raw = _inventory(root, seed_path, accepted_base_ref=accepted_base_ref)
     if "correction" in data:
         require(accepted_base_ref is not None,
                 "correction seed requires --accepted-base so lineage binds to the accepted base receipt")
@@ -1566,9 +1671,11 @@ def accepted_base(root: Path, page: str, base_ref: str) -> dict:
     ledger = json.loads(ledger_raw)
     row = _ledger_row(ledger, relative)
     base_receipt = row.get("source_acceptance")
-    evaluation = bind_source_acceptance(base_receipt, page_bytes=page_raw, seed_bytes=seed_raw)
+    evaluation = bind_source_acceptance(base_receipt, page_bytes=page_raw, seed_bytes=seed_raw, page_path=page)
     require(evaluation["accepted"],
             f"base revision {base_commit[:12]} has no accepted source receipt for {page}: {', '.join(evaluation['reasons'])}")
+    if same_company_policy(base_receipt, page) is not None:
+        _require_tracked_regular_lesson(root, page, revision=base_commit)
     _provenance(base_receipt, base_seed["claims"])
     return {
         "commit": base_commit,
@@ -1586,7 +1693,8 @@ def accepted_base(root: Path, page: str, base_ref: str) -> dict:
 def _verdicts_match_base_receipt(verdicts: dict, base_receipt: dict) -> bool:
     """Confirm a committed prior verdict set matches the accepted base receipt."""
     if any(verdicts.get(k) != base_receipt.get(k)
-           for k in ("page_digest", "seed_digest", "claims", "run", "guidance_policy", "same_company_rule", "writer_tasks")):
+           for k in ("page_digest", "seed_digest", "claims", "run", "guidance_policy",
+                     "same_company_rule", "writer_tasks", "unattributed_writer_commits")):
         return False
     if is_mixed_round(base_receipt):
         if not is_mixed_round(verdicts) or "verifier" in verdicts:
@@ -1614,7 +1722,7 @@ def _receipt_as_verdicts(base_receipt: dict) -> tuple[bytes, dict]:
         "claims": base_receipt["claims"],
         **({"verifier": base_receipt["verifier"]} if "verifier" in base_receipt else {}),
         **({"guidance_policy": base_receipt["guidance_policy"]} if "guidance_policy" in base_receipt else {}),
-        **({k: base_receipt[k] for k in ("same_company_rule", "writer_tasks") if k in base_receipt}),
+        **({k: base_receipt[k] for k in ("same_company_rule", "writer_tasks", "unattributed_writer_commits") if k in base_receipt}),
         **({"lineage": {k: v for k, v in base_receipt["lineage"].items() if k != "guidance"}}
            if "lineage" in base_receipt else {}),
     }
@@ -1906,9 +2014,15 @@ def lineage(root: Path, data: dict, page_raw: bytes, prior_seed: Path | None, pr
         if prior_sc is None:
             require(judge_independent(prior_verifier, prior["author"]), "prior verifier family equals its author family")
         else:
-            require(single_verifier_independent(verdicts, prior_verifier, prior["author"], prior_sc),
-                    "prior verifier is not independent of its author")
+            check_round_batches(verdicts, prior["author"], page_path=prior.get("module_path"), mixed=False)
     current_sc = same_company_policy(data, data["module_path"])
+    if current_sc is not None:
+        current_pairs = _writer_pairs(data)
+        for prev in (prior, verdicts):
+            if "writer_tasks" in prev:
+                same_company_policy(prev, prior.get("module_path"))
+                require(_writer_pairs(prev) <= current_pairs,
+                        "writer_tasks must keep every prior writer task and nonce")
     author = family(data["author"]["family"])
     censused = not census_families(root, verdicts, revision=census_revision) & {author, ""}
     rows = {row["claim_id"]: row for row in verdicts["claims"]}
@@ -2004,7 +2118,7 @@ def _subpacket(current: dict, packet_digest: str, parent_task: str, selected: li
     refs = {ref for claim in selected for ref in claim["candidate_source_refs"]}
     # Prior judgments and the author's coverage waivers never reach a verifier: its judgment stays blind to them.
     return {
-        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers", "line_coverage", "same_company_rule", "writer_tasks")},
+        **{key: value for key, value in current.items() if key not in ("lineage", "coverage_waivers", "line_coverage", "same_company_rule", "writer_tasks", "unattributed_writer_commits")},
         "packet_digest": packet_digest, "parent_task": parent_task,
         "claims": [{key: value for key, value in claim.items() if key != "stating_lines"} for claim in selected],
         "sources": {key: source for key, source in current["sources"].items() if key in refs},
@@ -2086,6 +2200,7 @@ model, executed = sys.argv[1:]
 catalog = mc.load_model_catalog()
 model_id = mc.resolve_catalog_model_id(model, catalog)
 print(json.dumps({
+    "model_id": model_id,
     "family": catalog["models"][model_id]["family"] if model_id else None,
     "executed": not executed or mc.runtime_model_matches_requested(model, executed, catalog)
                 or mc.resolve_catalog_model_id(executed, catalog) == model_id,
@@ -2112,7 +2227,8 @@ def _machinery(label: str, *args: str) -> dict:
     return answer
 
 
-def _prove_verifier(record: dict, label: str, result: bytes, claimed: str) -> None:
+def _prove_verifier(record: dict, label: str, result: bytes, claimed: str, *,
+                    require_neon: bool = False, author: dict | None = None) -> None:
     """Refuse an attempt whose model or family differs from the dispatcher's own record and the model catalog.
 
     The attempt file is the caller's. Only the dispatcher knows which model a task ran, and only the catalog
@@ -2124,8 +2240,8 @@ def _prove_verifier(record: dict, label: str, result: bytes, claimed: str) -> No
     expected = {**{key: record.get(key) for key in ("task_id", "run_nonce", "status", "model")},
                 "result_sha256": hashlib.sha256(result).hexdigest()}
     # A relay serves only the caller's own children and can leave the parent out. A full record leaves it out only
-    # when the run had no parent.
-    if "parent_task_id" in trusted or "schema_version" in trusted:
+    # when the run had no parent. Editorial/rebind approvals without an explicit parent_task_id omit that field.
+    if "parent_task_id" in record and ("parent_task_id" in trusted or "schema_version" in trusted):
         expected["parent_task_id"] = record.get("parent_task_id")
     differs = sorted(key for key, value in expected.items() if trusted.get(key) != value)
     require_proven(not differs, f"{label} differs from the dispatcher's record in {', '.join(differs)}")
@@ -2138,6 +2254,14 @@ def _prove_verifier(record: dict, label: str, result: bytes, claimed: str) -> No
     require_proven(known["executed"] is True, f"{label} ran {executed!r}, not the dispatched model {model!r}")
     require_proven(known["refusal"] is None, f"{label}: {known['refusal']}")
     require_proven(known["family"] == claimed, f"{label} names family {claimed}, but {model!r} belongs to {known['family']}")
+    if require_neon:
+        require_proven(known.get("model_id") == NEON_CATALOG_ID,
+                       f"{label}: same-company check requires catalog model {NEON_CATALOG_ID}, got {known.get('model_id')!r}")
+        if author is not None:
+            author_model = author.get("identity") if isinstance(author, dict) else ""
+            author_known = _machinery(label, "-c", CATALOG_QUERY, str(author_model), "")
+            require_proven(author_known.get("model_id") == NEON_CATALOG_ID,
+                           f"{label}: same-company check requires author catalog model {NEON_CATALOG_ID}, got {author_known.get('model_id')!r}")
 
 
 def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, resume: dict) -> dict:
@@ -2180,9 +2304,10 @@ def _adoption_proof(record: dict, label: str, parent_task: str, result: bytes, r
     return proof
 
 
-def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author_family: str,
+def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, author: dict | str,
                    resume: dict | None = None, *, policy: frozenset[str] | None = None):
     """Validate one settled dispatch and its reply; refusal codes separate route failures from evidence."""
+    author_obj = author if isinstance(author, dict) else {"family": author}
     record = attempt.get("dispatch")
     if not isinstance(record, dict):
         raise BatchRefusal("invalid_dispatch_binding", f"{label} requires the dispatcher wait record")
@@ -2259,10 +2384,11 @@ def _settled_reply(attempt: dict, label: str, expected: dict, task_ids: set, aut
         verifier = identity({"identity": record["model"], "family": attempt["family"]})
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise BatchRefusal("invalid_dispatch_binding", f"{label}: {exc}") from exc
-    if not judge_independent(verifier, {"family": author_family}, policy=policy, task=task, run_nonce=nonce):
-        detail = f"{label} verifier matches a writer task" if policy is not None else f"{label} verifier matches the author's family"
+    if not judge_independent(verifier, author_obj, policy=policy, task=task, run_nonce=nonce):
+        detail = f"{label} verifier is not an eligible fresh Gemini 4 Neon worker" if policy is not None else f"{label} verifier matches the author's family"
         raise BatchRefusal("invalid_dispatch_binding", detail)
-    _prove_verifier(record, label, raw_result, verifier["family"])
+    require_neon = policy is not None and verifier["family"] == family(author_obj.get("family", ""))
+    _prove_verifier(record, label, raw_result, verifier["family"], require_neon=require_neon, author=author_obj)
     task_ids.add(task)
     provenance = {"task": task, "run_nonce": nonce, "timing": timing}
     if proof is not None:
@@ -2289,7 +2415,7 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
         same_company = same_company_policy(current, current.get("page"))
     except ValueError as exc:
         raise BatchRefusal("invalid_dispatch_binding", str(exc), retryable=False) from exc
-    author = first["author"]["family"]
+    author = first["author"]
     lineage = current.get("lineage")
     replies, decisions, task_ids = {}, {}, set()
     for attempt in attempts:
@@ -2333,6 +2459,8 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
     if same_company is not None:
         merged["same_company_rule"] = current["same_company_rule"]
         merged["writer_tasks"] = current["writer_tasks"]
+        if "unattributed_writer_commits" in current:
+            merged["unattributed_writer_commits"] = current["unattributed_writer_commits"]
     if lineage is None:
         return merged
     judged = {}
@@ -2347,10 +2475,10 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
             raise BatchRefusal("invalid_adjudication", f"claim {cid} has no verdict flip to adjudicate", retryable=False)
         by = {**decider, "run": parent_task, "task": provenance["task"], "run_nonce": provenance["run_nonce"], "timing": provenance["timing"]}
         exclude = (prior["judged_by"], flipped_by) if same_company is not None else ()
-        if (not judge_independent(by, {"family": author}, policy=same_company, exclude=exclude)
+        if (not judge_independent(by, author, policy=same_company, exclude=exclude)
                 or not judge_independent(by, flipped_by, policy=same_company, exclude=exclude)):
             detail = (
-                f"adjudication {cid} must come from a fresh worker other than the author and disagreeing verifiers"
+                f"adjudication {cid} must come from a fresh Gemini 4 Neon worker other than the author and disagreeing verifiers"
                 if same_company is not None
                 else f"adjudication {cid} must come from a family other than the author and the flipping verifier"
             )
@@ -2384,6 +2512,16 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
         require(rows.get(proof["claim_id"]) == lineage["prior_rows"][proof["claim_id"]]["row"], f"carried claim {proof['claim_id']} differs from its prior verdict")
     reverified = {entry["claim_id"] for entry in lineage["reverified"]}
     same_company = same_company_policy(current, current.get("page"))
+    batch_judges: dict[str, dict] | None = None
+    run_batches = verdicts.get("run", {}).get("batches") if isinstance(verdicts.get("run"), dict) else None
+    if isinstance(run_batches, list) and run_batches and all(isinstance(b, dict) and "claim_ids" in b for b in run_batches):
+        batch_judges = {}
+        for entry in run_batches:
+            by = entry.get("verifier") or verdicts.get("verifier")
+            if isinstance(by, dict):
+                bound = {**by, "task": entry.get("task"), "run_nonce": entry.get("run_nonce")}
+                for claim_id in entry["claim_ids"]:
+                    batch_judges[claim_id] = bound
     adjudicated = set()
     for record in recorded["adjudications"]:
         try:
@@ -2393,11 +2531,14 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
             require(record["claim_digest"] == prior["claim_digest"] and record["prior"] == {"verdict": prior["row"]["verdict"], "judged_by": prior["judged_by"]}, "adjudication does not match the prior verdict")
             require(_is_flip(prior["row"]["verdict"], record["flipped"]["verdict"]), "adjudication has no verdict flip")
             decider_by, flipped_by, prior_by = record["decision"]["judged_by"], record["flipped"]["judged_by"], record["prior"]["judged_by"]
+            if batch_judges is not None:
+                require(cid in batch_judges and all(flipped_by.get(k) == v for k, v in batch_judges[cid].items()),
+                        f"adjudication {cid} names another judge than its batch")
             exclude = (prior_by, flipped_by) if same_company is not None else ()
             require(
                 judge_independent(decider_by, current["author"], policy=same_company, exclude=exclude)
                 and judge_independent(decider_by, flipped_by, policy=same_company, exclude=exclude),
-                "adjudicator must be a fresh worker other than the author and disagreeing verifiers"
+                "adjudicator must be a fresh Gemini 4 Neon worker other than the author and disagreeing verifiers"
                 if same_company is not None
                 else "adjudicator family equals the author or the flipping verifier",
             )
@@ -2415,25 +2556,23 @@ def check_verifiers(record: dict, current: dict) -> dict:
     """Require independent judges; return the receipt's summary verifier, which a mixed round does not have."""
     same_company = same_company_policy(current, current.get("page"))
     require(record.get("same_company_rule") == current.get("same_company_rule")
-            and record.get("writer_tasks") == current.get("writer_tasks"),
-            "verdicts same_company_rule or writer_tasks differs from packet")
-    if not is_mixed_round(record):
+            and record.get("writer_tasks") == current.get("writer_tasks")
+            and record.get("unattributed_writer_commits") == current.get("unattributed_writer_commits"),
+            "verdicts same_company_rule, writer_tasks or unattributed_writer_commits differs from packet")
+    mixed = is_mixed_round(record)
+    if not mixed and same_company is None:
         verifier = identity(record["verifier"])
-        if same_company is None:
-            require(judge_independent(verifier, current["author"]), "verifier family equals author family")
-        else:
-            require(single_verifier_independent(record, verifier, current["author"], same_company),
-                    "verifier is not independent of author")
+        require(judge_independent(verifier, current["author"]), "verifier family equals author family")
         return {"verifier": verifier}
     try:
-        check_mixed_round(record, current["author"], page_path=current.get("page"))
+        check_round_batches(record, current["author"], page_path=current.get("page"), mixed=mixed)
         plan = [sorted(claim["claim_id"] for claim in batch)
                 for batch in _batch_plan({**current, "lineage": record.get("lineage")})]
     except (KeyError, TypeError, AttributeError) as exc:
-        raise RoundRefusal("run_batches_invalid", f"malformed mixed-round record: {exc}") from exc
+        raise RoundRefusal("run_batches_invalid", f"malformed {'mixed-' if mixed else ''}round record: {exc}") from exc
     require_round([sorted(entry["claim_ids"]) for entry in record["run"]["batches"]] == plan,
                   "run_batches_invalid", "batches differ from the packet's batch plan")
-    return {}
+    return {} if mixed else {"verifier": identity(record["verifier"])}
 
 
 def validate_judgments(current: dict, judgments: list) -> None:
@@ -2482,9 +2621,111 @@ def verify_retained(sources: dict, captures_dir: Path | None) -> None:
                 if uri in redacted else "retained capture differs from seed")
 
 
+def _unwrap_editorial_attempt(editorial: dict | None, editorial_raw: bytes | None) -> tuple[dict | None, bytes | None, str | None]:
+    """Accept either an editorial JSON object or a dispatch-attempt wrapper whose result is that JSON."""
+    if not isinstance(editorial, dict) or "dispatch" not in editorial or editorial.get("schema") == "kubedojo.source_editorial.v1":
+        return editorial, editorial_raw, None
+    dispatch = editorial.get("dispatch")
+    require_proven(isinstance(dispatch, dict) and dispatch.get("status") == "done" and isinstance(dispatch.get("result"), str),
+                   "editorial approval attempt requires a done dispatch record with result")
+    raw = dispatch["result"].encode("utf-8")
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise BatchRefusal("provenance_refused", f"editorial approval result is not valid JSON: {exc}", retryable=False) from exc
+    reviewer = parsed.get("reviewer") if isinstance(parsed, dict) else None
+    require_proven(
+        isinstance(reviewer, dict)
+        and dispatch.get("task_id") == reviewer.get("task")
+        and dispatch.get("run_nonce") == reviewer.get("run_nonce")
+        and dispatch.get("model") == reviewer.get("identity"),
+        "editorial approval attempt dispatch fields differ from reviewer identity, task or nonce",
+    )
+    parent = dispatch.get("parent_task_id")
+    return parsed, raw, parent if isinstance(parent, str) else None
+
+
+def _prove_editorial_approval(editorial: dict, editorial_raw: bytes | None, author: dict, parent_task_id: str | None) -> None:
+    reviewer = editorial["reviewer"]
+    claimed = family(reviewer["family"])
+    raw = editorial_raw if editorial_raw is not None else json.dumps(
+        editorial, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    dispatch_rec = {
+        "task_id": reviewer["task"], "run_nonce": reviewer["run_nonce"],
+        "status": "done", "model": reviewer["identity"],
+        **({"parent_task_id": parent_task_id} if parent_task_id is not None else {}),
+    }
+    _prove_verifier(
+        dispatch_rec, "editorial approval", raw, claimed,
+        require_neon=(claimed == family(author["family"])), author=author,
+    )
+
+
+def prove_rebind_review(
+    root: Path, record: dict, receipt_obj: dict, attempt: dict, *, accepted_base_ref: str | None = None,
+) -> dict:
+    """Prove a same-company rebind/pending-record review against Git history and the dispatcher record."""
+    require(isinstance(record, dict) and record.get("schema") == "kubedojo.acceptance_rebind.v1",
+            "expected a kubedojo.acceptance_rebind.v1 record")
+    require(isinstance(receipt_obj, dict), "candidate source receipt is required")
+    rel = record.get("path")
+    require(isinstance(rel, str) and bool(rel.strip()), "rebind record path is missing")
+    page = f"{DOCS_PREFIX}{rel}"
+    policy = same_company_policy(record, page)
+    require(policy is not None, "prove-rebind is for records invoking same_company_rule")
+    accepted_commit = (
+        git(root, "rev-parse", "--verify", f"{accepted_base_ref}^{{commit}}").decode().strip()
+        if accepted_base_ref is not None
+        else None
+    )
+    _check_writer_history(root, page, record, accepted_commit=accepted_commit)
+    receipt_policy = same_company_policy(receipt_obj, page)
+    blocked = policy | receipt_policy if receipt_policy is not None else policy
+    review = record.get("review")
+    require(isinstance(review, dict) and review.get("verdict") == "APPROVE", "rebind review must be an APPROVE object")
+    expected_receipt = canonical_digest(receipt_obj).removeprefix("sha256:")
+    expected_page = record.get("new", {}).get("page") if isinstance(record.get("new"), dict) else None
+    require(review.get("receipt_sha256") == expected_receipt, "rebind review receipt_sha256 mismatch")
+    require(isinstance(expected_page, str) and review.get("page_sha256") == expected_page,
+            "rebind review page_sha256 is missing or mismatches new.page")
+    author = identity(receipt_obj["author"])
+    reviewer = identity({"identity": review.get("identity"), "family": review.get("family")})
+    require(judge_independent(reviewer, author, policy=blocked, task=review.get("task"), run_nonce=review.get("run_nonce")),
+            "rebind reviewer is not independent")
+    dispatch = attempt.get("dispatch") if isinstance(attempt, dict) else None
+    require_proven(isinstance(dispatch, dict) and dispatch.get("status") == "done" and isinstance(dispatch.get("result"), str),
+                   "rebind review attempt requires a done dispatch record with result")
+    require_proven(
+        dispatch.get("task_id") == review.get("task")
+        and dispatch.get("run_nonce") == review.get("run_nonce")
+        and dispatch.get("model") == review.get("identity"),
+        "rebind review attempt differs from review identity, task or nonce",
+    )
+    raw = dispatch["result"].encode("utf-8")
+    try:
+        reply = json.loads(raw)
+    except (ValueError, RecursionError) as exc:
+        raise BatchRefusal("provenance_refused", f"rebind review reply is not valid JSON: {exc}", retryable=False) from exc
+    require_proven(
+        isinstance(reply, dict)
+        and reply.get("verdict") == "APPROVE"
+        and reply.get("path") == rel
+        and reply.get("receipt_sha256") == expected_receipt
+        and reply.get("page_sha256") == expected_page,
+        "rebind review reply does not approve this exact path, receipt_sha256 and page_sha256",
+    )
+    _prove_verifier(
+        dispatch, "rebind review", raw, reviewer["family"],
+        require_neon=(reviewer["family"] == author["family"]), author=author,
+    )
+    return {"proven": True, "path": rel, "receipt_sha256": expected_receipt, "page_sha256": expected_page}
+
+
 def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, captures_dir: Path | None = None,
             prior_seed: Path | None = None, prior_verdicts: Path | None = None, *, editorial: dict | None = None,
-            accepted_base_ref: str | None = None, requested: list[str] | tuple = ()) -> dict:
+            editorial_raw: bytes | None = None, accepted_base_ref: str | None = None,
+            requested: list[str] | tuple = ()) -> dict:
     packet_raw = packet_path.read_bytes()
     recorded_packet = json.loads(packet_raw)
     packet_lineage = recorded_packet.get("lineage", {}) if isinstance(recorded_packet, dict) else {}
@@ -2516,8 +2757,11 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
         require("lineage" not in verdicts, "verdicts carry a lineage record but the packet has none")
     validate_judgments(current, judgments)
     same_company = same_company_policy(current, current.get("page"))
+    editorial, editorial_raw, ed_parent = _unwrap_editorial_attempt(editorial, editorial_raw)
     bindings = guidance_bindings(current, judgments, editorial, page_digest=current["page_digest"],
                                  page_text=current["page_text"], same_company=same_company, page_path=current.get("page"))
+    if editorial is not None and (same_company is not None or SAME_COMPANY_FIELDS.intersection(editorial)):
+        _prove_editorial_approval(editorial, editorial_raw, current["author"], ed_parent)
     if "correction" in current.get("lineage", {}):
         base = accepted_base(root, current["page"], accepted_base_ref)
         _, reread_sources = correction_sources(current, base["seed"], judgments)
@@ -2533,6 +2777,8 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
     if same_company is not None:
         result["same_company_rule"] = current["same_company_rule"]
         result["writer_tasks"] = current["writer_tasks"]
+        if "unattributed_writer_commits" in current:
+            result["unattributed_writer_commits"] = current["unattributed_writer_commits"]
     if "lineage" in current:
         result["lineage"] = recorded_lineage
     if "guidance_policy" in current:
@@ -2547,7 +2793,9 @@ def receipt(root: Path, seed_path: Path, packet_path: Path, verdicts: dict, capt
         require_lab(digest(seed_raw) == current["seed_digest"], "bindings_invalid", "seed changed before hosted verification")
         result["lab_run"] = lab_bindings(seed_data, judgments, current["page_digest"])
         verify_lab_runs(root, seed_data)
-    evaluation = bind_source_acceptance(result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw)
+    evaluation = bind_source_acceptance(
+        result, page_bytes=current["page_text"].encode(), seed_bytes=seed_raw, page_path=current["page"],
+    )
     if not evaluation["accepted"] and evaluation["reasons"][0].startswith("lab_run_"):
         reason = evaluation["reasons"][0].removeprefix("lab_run_")
         raise LabRunRefusal(reason, "receipt lab evidence could not be rebound")
@@ -2565,7 +2813,7 @@ def check(root: Path, seed_path: Path, candidate: dict, captures_dir: Path | Non
     accepted base revision and verify only the sources of re-verified claims against captures_dir.
     """
     seed_raw = seed_path.read_bytes()
-    current, data, raw = _inventory(root, seed_path)
+    current, data, raw = _inventory(root, seed_path, accepted_base_ref=accepted_base_ref)
     if "line_dispositions" in data:
         require_line_coverage(root, data, raw)
     candidate_lineage = candidate.get("lineage")
@@ -2673,6 +2921,11 @@ def main(argv: list[str] | None = None) -> int:
                            help="1-based line numbers or START-END ranges on the accepted page permitted to differ (repeatable, comma-separated)")
     coverage = commands.add_parser("coverage", help="Print line coverage and missing retained candidates without building a packet")
     coverage.add_argument("--seed", type=Path, required=True)
+    rebind_cmd = commands.add_parser("prove-rebind", help="Prove a same-company rebind/pending record review against Git history and the dispatcher")
+    rebind_cmd.add_argument("--record", type=Path, required=True)
+    rebind_cmd.add_argument("--receipt", type=Path, required=True)
+    rebind_cmd.add_argument("--attempt", type=Path, required=True)
+    rebind_cmd.add_argument("--accepted-base", help="Trusted base Git revision holding the prior accepted page")
     for name in ("batch", "merge-batches"):
         sub = commands.add_parser(name)
         sub.add_argument("--packet", required=True, type=Path, help="Original page packet JSON")
@@ -2721,6 +2974,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "coverage":
             print(json.dumps(read_coverage(root, args.seed)))
             return 0
+        if args.command == "prove-rebind":
+            print(json.dumps(prove_rebind_review(
+                root, read_json(args.record), read_json(args.receipt), read_json(args.attempt),
+                accepted_base_ref=args.accepted_base,
+            )))
+            return 0
         if args.command == "check":
             result = check(root, args.seed, read_json(args.receipt), args.captures_dir,
                            accepted_base_ref=args.accepted_base, prior_verdicts=args.prior_verdicts,
@@ -2753,9 +3012,17 @@ def main(argv: list[str] | None = None) -> int:
                 verdicts = read_json(args.verdicts)
                 require_round(not is_mixed_round(verdicts), "mixed_verdicts",
                               "a mixed round needs its --attempt files, so that every batch's origin is proven again")
-            editorial = read_json(args.editorial) if args.editorial else None
+                packet_peek = read_json(args.packet)
+                require_round(
+                    not any(isinstance(obj, dict) and SAME_COMPANY_FIELDS.intersection(obj) for obj in (verdicts, packet_peek)),
+                    "unattested_verdicts",
+                    "same_company_rule requires --attempt files so the dispatcher proves every batch",
+                )
+            editorial_raw = args.editorial.read_bytes() if args.editorial else None
+            editorial = json.loads(editorial_raw) if editorial_raw is not None else None
             result = receipt(root, args.seed, args.packet, verdicts, args.captures_dir, args.prior_seed, args.prior_verdicts,
-                             editorial=editorial, accepted_base_ref=args.accepted_base, requested=args.reverify)
+                             editorial=editorial, editorial_raw=editorial_raw,
+                             accepted_base_ref=args.accepted_base, requested=args.reverify)
         write_json(args.output, result, scan_secrets=args.command == "seed")
         print(json.dumps({"command": args.command, "claims": len(result.get("claims", [])), "sources": len(result.get("sources", {})), "output": args.output.as_posix()}))
         return 0
