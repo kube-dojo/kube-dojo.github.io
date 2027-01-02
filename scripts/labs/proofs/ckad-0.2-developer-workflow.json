@@ -1,27 +1,27 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part0-environment/module-0.2-developer-workflow.md",
-  "page_sha256": "21391ff364f57620a205bfe6478b44a4b48196fc39d4f3cfe6a27b804c28692b",
+  "page_sha256": "536eecc035a9cf7c5b06351d4d795e8623484aa1561fb3c9ba387b9e98a82b18",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 465,
+      "line": 360,
       "lang": "bash",
-      "sha256": "6c1f7c67cbdc9cca22fd68217bd5e8828a54c9b475855646db709da13c964384",
-      "statements": 4,
+      "sha256": "0c7ec1fe6905da368a381896ece2beb14aaf524c8f6cd9a240cc4e47902ef1e9",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad02"
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad02 && [[ ! -e \"$HOME/kubedojo-ckad02.yaml\" && ! -e \"$HOME/kubedojo-ckad02\" ]]"
       ],
       "expect_output": [
         "kubedojo-ckad02-control-plane",
         "Ready"
       ],
       "verify": [
-        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad02.yaml\" && -f $KUBECONFIG && $(kubectl config current-context) == \"kind-kubedojo-ckad02\" ]]",
+        "[[ $PWD == \"$HOME/kubedojo-ckad02\" && $KUBECONFIG == \"$HOME/kubedojo-ckad02.yaml\" && -f $KUBECONFIG && $(kubectl config current-context) == \"kind-kubedojo-ckad02\" ]]",
         "kubectl version | grep -Fq \"Server Version: v1.37.0\"",
         "kubectl -n kube-system rollout status deployment/coredns --timeout=120s"
       ]
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Task 1: Isolate a Namespace, Deploy, Expose, and Test",
-      "line": 483,
+      "line": 379,
       "lang": "bash",
       "sha256": "3cd5cdcae0f6051ff8b59c945832ad76f2539fb16f32dc496140aae772d5ad2b",
       "statements": 7,
@@ -52,14 +52,16 @@
     {
       "n": 3,
       "heading": "Task 1: Isolate a Namespace, Deploy, Expose, and Test",
-      "line": 497,
+      "line": 393,
       "lang": "bash",
-      "sha256": "351a6663cd4b27d4566e31d4725b3e7181052b6d03a659b307ea596cc5c6b946",
+      "sha256": "377839f028f87de01df5b33d1709dc12658dfaf7583cd377bfd80a0dd5d927ec",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "ckad-workflow",
+        "ENDPOINTS",
         "80",
+        "ready=true true",
         "Welcome to nginx!"
       ],
       "verify": [
@@ -70,7 +72,7 @@
     {
       "n": 4,
       "heading": "Task 2: Edit a Multi-Container Pod and Extract Fields With JSONPath",
-      "line": 512,
+      "line": 408,
       "lang": "bash",
       "sha256": "3a22f938727407a17c676de9c00a722ebab8455a72425343e61d566e95e2e710",
       "statements": 4,
@@ -90,7 +92,7 @@
     {
       "n": 5,
       "heading": "Task 2: Edit a Multi-Container Pod and Extract Fields With JSONPath",
-      "line": 544,
+      "line": 440,
       "lang": "bash",
       "sha256": "e05ddc71fb759823278c466b945e80aef14e61923df9e2cb303738248e072ad2",
       "statements": 3,
@@ -108,7 +110,7 @@
     {
       "n": 6,
       "heading": "Task 3: Inject ConfigMap and Secret Data Into a Pod",
-      "line": 559,
+      "line": 455,
       "lang": "bash",
       "sha256": "eabfb063ae20eeef699e7ad91ff58c3521b66a5fab01e1741e127aeaf9951ca0",
       "statements": 5,
@@ -129,13 +131,14 @@
     {
       "n": 7,
       "heading": "Task 3: Inject ConfigMap and Secret Data Into a Pod",
-      "line": 592,
+      "line": 488,
       "lang": "bash",
-      "sha256": "d3ea95bc9085bdc78cffa367d2e4e0e632ec2b81c3b7aab0827e92c08f835b90",
+      "sha256": "5b4d502795c4b360774a1e5707a8c6bb31e74f97e252a73a7fecfa99c12a336f",
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "MODE=prod LOG_LEVEL=info",
+        "envFrom=app-config secret=app-secret ro=true",
+        "MODE=prod LOG_LEVEL=info API_KEY=demo-key-42",
         "demo-key-42"
       ],
       "verify": [
@@ -146,7 +149,7 @@
     {
       "n": 8,
       "heading": "Task 4: Run a Job and Trigger a CronJob Manually",
-      "line": 607,
+      "line": 503,
       "lang": "bash",
       "sha256": "52b79b6eee09e785f775ce301cbbbd35cc3286ec7d61a22e2c186472bef5ccc7",
       "statements": 5,
@@ -168,12 +171,13 @@
     {
       "n": 9,
       "heading": "Task 4: Run a Job and Trigger a CronJob Manually",
-      "line": 619,
+      "line": 515,
       "lang": "bash",
-      "sha256": "967bfd8f7e6d01679b33e34bf7dc40f9a0eeb0fec17fb7047b4934b4aa574686",
+      "sha256": "29dcea518c821e0d2762507e3e173bc985f681e4ffd91f1127df0ab17dc56ce0",
       "statements": 3,
       "run": "required",
       "expect_output": [
+        "0 * * * *",
         "1/1",
         "daily report complete"
       ],
@@ -184,13 +188,32 @@
     {
       "n": 10,
       "heading": "Task 5: Diagnose and Repair a Broken Service Selector",
-      "line": 634,
+      "line": 532,
       "lang": "bash",
-      "sha256": "b2aea51d7cfbaf39853e96be5476b6b545fbbe45520aed6f72df4e0b850658a5",
-      "statements": 3,
+      "sha256": "00c3d7d13337cb0274e73dd9d2ecc3794548dd3e8d9558f02ef5f11675622a8f",
+      "statements": 2,
       "run": "required",
       "preconditions": [
         "[[ $(kubectl get service api -o jsonpath='{.spec.selector.app}') == \"api\" ]]"
+      ],
+      "expect_output": [
+        "service/api patched",
+        "ENDPOINTS"
+      ],
+      "verify": [
+        "trap 'kubectl delete pod check-broken --ignore-not-found >/dev/null 2>&1 || true' EXIT; ok=0; for _ in $(seq 1 30); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints[*].addresses[*]}'); [[ -z $ep ]] && ok=1 && break; sleep 1; done; [[ $ok == 1 ]] && kubectl get endpointslices -l kubernetes.io/service-name=api | grep -Fq '<unset>' && sleep 2 && ! kubectl run check-broken --image=busybox:1.36 --rm -i --restart=Never -- wget -T 3 -qO- http://api >/dev/null 2>&1 && kubectl wait --for=delete pod/check-broken --timeout=30s"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Diagnose and Repair a Broken Service Selector",
+      "line": 539,
+      "lang": "bash",
+      "sha256": "195a67e168bb5869cc8b128464f38066f179a43e49746ee0e268e56abb9f68cf",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ $(kubectl get service api -o jsonpath='{.spec.selector.app}') == \"wrong\" ]]"
       ],
       "expect_output": [
         "service/api patched"
@@ -201,27 +224,28 @@
       ]
     },
     {
-      "n": 11,
+      "n": 12,
       "heading": "Task 5: Diagnose and Repair a Broken Service Selector",
-      "line": 644,
+      "line": 547,
       "lang": "bash",
-      "sha256": "658b8dfc3ece0e164f333628d525366f59084934a7d54328a54d5258bcb0d2e0",
+      "sha256": "b236414b878cae992bdc7d8e44991fd629f08486785e64d516c847be50bb11ce",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "api",
+        "ENDPOINTS",
         "80",
+        "ready=true true",
         "Welcome to nginx!"
       ],
       "verify": [
-        "kubectl wait --for=delete pod/check-repair --timeout=30s",
-        "trap 'kubectl delete pod check-broken --ignore-not-found >/dev/null 2>&1 || true; kubectl patch service api -p \"{\\\"spec\\\":{\\\"selector\\\":{\\\"app\\\":\\\"api\\\"}}}\" >/dev/null 2>&1 || true' EXIT; kubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"wrong\"}}}' >/dev/null && ok=0 && for _ in $(seq 1 30); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints[*].addresses[*]}'); [[ -z $ep ]] && ok=1 && break; sleep 1; done && [[ $ok == 1 ]] && sleep 2 && ! kubectl run check-broken --image=busybox:1.36 --rm -i --restart=Never -- wget -T 3 -qO- http://api >/dev/null 2>&1 && kubectl wait --for=delete pod/check-broken --timeout=30s && kubectl patch service api -p '{\"spec\":{\"selector\":{\"app\":\"api\"}}}' >/dev/null && for _ in $(seq 1 30); do ready=$(kubectl get endpointslices -l kubernetes.io/service-name=api -o jsonpath='{.items[*].endpoints[*].conditions.ready}'); [[ $ready == \"true true\" ]] && exit 0; sleep 1; done; exit 1"
+        "kubectl wait --for=delete pod/check-repair --timeout=30s"
       ]
     },
     {
-      "n": 12,
+      "n": 13,
       "heading": "Challenge: Deploy a Probed Service With Explicit `-n` Scoping",
-      "line": 659,
+      "line": 562,
       "lang": "bash",
       "sha256": "515eff65ddbd92a8f057b2ce137889c19734b04413ea0de1574f147ac66e6286",
       "statements": 5,
@@ -241,35 +265,36 @@
       ]
     },
     {
-      "n": 13,
+      "n": 14,
       "heading": "Challenge: Deploy a Probed Service With Explicit `-n` Scoping",
-      "line": 693,
+      "line": 596,
       "lang": "bash",
-      "sha256": "82326a7fe8ed6aac11af1883ace8694780e1c9eedf64946014ee327a59b0e78b",
+      "sha256": "af5923d1f545c88cbbdd7250bc8f102b0e57bde6497376da4468bc27ecadcacb",
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "2/2 /",
-        "Welcome to nginx!",
-        "nginx:1.27-alpine"
+        "2/2 /:80 delay=2 period=5",
+        "ns=ckad-workflow",
+        "nginx:1.27-alpine",
+        "Welcome to nginx!"
       ],
       "verify": [
         "kubectl wait --for=delete pod/check-store -n checkout --timeout=30s && [[ $(<store-image.txt) == \"nginx:1.27-alpine\" && $(kubectl get deployment store -n checkout -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.httpGet.port}/{.spec.template.spec.containers[0].readinessProbe.initialDelaySeconds}/{.spec.template.spec.containers[0].readinessProbe.periodSeconds}') == \"80/2/5\" ]]"
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Cleanup",
-      "line": 703,
+      "line": 606,
       "lang": "bash",
-      "sha256": "c307488e993712ef233152f440c7ffbffa10b3c94d6a8c7996c9df7b66399cc0",
-      "statements": 2,
+      "sha256": "4b3180d48ddfdf3680b990d5fa0a3c610b0dcaef5a18b6c7bf09c7d97ff21f34",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "Deleting cluster \"kubedojo-ckad02\""
       ],
       "verify": [
-        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad02 && [[ ! -e \"$HOME/kubedojo-ckad02.yaml\" ]]"
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad02 && [[ ! -e \"$HOME/kubedojo-ckad02.yaml\" && ! -e \"$HOME/kubedojo-ckad02\" ]]"
       ]
     }
   ]
