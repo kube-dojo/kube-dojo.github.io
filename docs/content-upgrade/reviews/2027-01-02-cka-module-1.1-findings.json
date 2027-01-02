@@ -1,0 +1,53 @@
+{
+  "schema": "kubedojo.short_lesson_findings.v1",
+  "path": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
+  "page_digest": "sha256:a2dfd5a265d23eed9766e7e27500436eaa1c1081f5197a94993a479aea6cfef0",
+  "pull_request": 5300,
+  "merge_commit": "181674a56a8fcb378ebb4ccc9456411902a776b8",
+  "judged_at": "2027-01-02T09:45:00Z",
+  "old_reading": {
+    "source": "2026-12-29T11:23Z OpenAI sweep reading (recorded in sweep-state.json via #5162 and #5178)",
+    "previously_resolved": [
+      {
+        "id": "OLD-P1-1",
+        "priority": "P1",
+        "old_lines": "1378-1384",
+        "summary": "Existing Deployment watch-me scaled and deleted when create failed.",
+        "verdict": "repaired",
+        "evidence": "Judged proven on #4964#issuecomment-8265033607 and repaired in #5170 (counted in repaired.P1=1); in #5300 all drills run inside the isolated kind cluster kubedojo-cka11."
+      },
+      {
+        "id": "OLD-P1-2..6",
+        "priority": "P1",
+        "old_lines": "403, 501, 818, 1232, 1282",
+        "summary": "Five reported P1 findings refuted by independent Anthropic judge on 31 December.",
+        "verdict": "never_right",
+        "evidence": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8265033607 (counted in refuted.P1=5)."
+      }
+    ]
+  },
+  "old_findings": [],
+  "unfound_old_findings": {
+    "P1": 0,
+    "P2": 21,
+    "P3": 3,
+    "note": "Searched #4964 comments (2026-12-28 to 2027-01-02), #4958 comments, PRs #5069/#5162/#5170/#5178/#5240/#5274/#5300, and docs/content-upgrade/. Only the 6 P1 findings from 2026-12-29T11:23Z were recorded publicly (#4964#issuecomment-8265033607). The text of the 21 P2 and 3 P3 findings was never posted publicly (PR #5274 also records that the reading text was lost), so all 21 P2 and 3 P3 stay not_judged."
+  },
+  "closing_review_findings": [
+    {
+      "id": "F1",
+      "priority": "P2",
+      "location": "lines 978-984",
+      "summary": "Task 6 Check prints $API_BEFORE, $API_AFTER, $SCHED_BEFORE, and $SCHED_AFTER, which are defined only inside the collapsed Solution (lines 951-967) and never named in Goal (lines 933-936) or Hint (line 941).",
+      "status": "open"
+    },
+    {
+      "id": "F2",
+      "priority": "P3",
+      "location": "lines 660-665",
+      "summary": "Task 1 Goal mentions live kubelet config, while Hint (line 665) and Solution (lines 673-680) omit /api/v1/nodes/kubedojo-cka11-control-plane/proxy/configz (introduced only in Check on line 705).",
+      "status": "open"
+    }
+  ],
+  "astra_reading_check": "All 23 reported findings (24 entries: 11 wrong, 6 check, 7 cut) from kd-l51-cka11-astra2.result against pre-shortening #5274 (e3890917c) were verified repaired or removed with their passages in merged #5300 (181674a56)."
+}

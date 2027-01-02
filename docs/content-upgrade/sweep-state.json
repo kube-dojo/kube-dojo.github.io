@@ -814,8 +814,8 @@
     },
     "open": {
      "P1": 0,
-     "P2": 0,
-     "P3": 0
+     "P2": 1,
+     "P3": 1
     },
     "refuted": {
      "P1": 5,
@@ -828,16 +828,17 @@
      "P3": 0
     }
    },
-   "lab_run": null,
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53267389282",
    "path": "k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-   "read_at": "2026-12-29T11:23Z",
+   "read_at": "2027-01-02T08:05Z",
    "read_by": [
+    "Google",
     "OpenAI"
    ],
    "repairs": [
-    "#5170"
-   ],
-   "rereview": "reviewed by GPT-6.2 Sol, needs rereview"
+    "#5170",
+    "#5300"
+   ]
   },
   {
    "findings": {
@@ -1277,7 +1278,7 @@
    "findings": {
     "not_judged": {
      "P1": 0,
-     "P2": 7,
+     "P2": 0,
      "P3": 0
     },
     "open": {
@@ -1292,20 +1293,21 @@
     },
     "repaired": {
      "P1": 1,
-     "P2": 0,
+     "P2": 7,
      "P3": 0
     }
    },
-   "lab_run": null,
+   "lab_run": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53269432536",
    "path": "k8s/cka/part3-services-networking/module-3.2-endpoints.md",
-   "read_at": "2026-12-31T07:16Z",
+   "read_at": "2027-01-02T08:39Z",
    "read_by": [
+    "Google",
     "OpenAI"
    ],
    "repairs": [
-    "#5172"
-   ],
-   "rereview": "reviewed by GPT-6.2 Sol, needs rereview"
+    "#5172",
+    "#5295"
+   ]
   },
   {
    "findings": {
@@ -7791,5 +7793,5 @@
  ],
  "schema": "kubedojo.sweep.v1",
  "ticket": 4964,
- "updated_at": "2027-01-02T06:35Z"
+ "updated_at": "2027-01-02T08:39Z"
 }
