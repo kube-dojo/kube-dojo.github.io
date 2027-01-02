@@ -60,12 +60,12 @@ rm -rf -- "$BLOCKS" "$LOGS" && mkdir -p -- "$BLOCKS" "$LOGS" || exit 2
 # the pilot's approved scope).
 EXPECTED_LAYOUT=(
   "Setup|1" "Setup|2"
-  "Task 1: Observe the Current State|1"
-  "Task 2: Isolate the First Failing Layer|1"
-  "Task 3: Repair the Confirmed Startup Blockers|1"
-  "Task 4: Validate the Service Path|1" "Task 4: Validate the Service Path|2"
-  "Task 5: Diagnose a Repeated Container Exit|1" "Task 5: Diagnose a Repeated Container Exit|2"
-  "Task 6: Diagnose a Pending Pod|1" "Task 6: Diagnose a Pending Pod|2"
+  "Task 1: Observe the Current State|1" "Task 1: Observe the Current State|2"
+  "Task 2: Isolate the First Failing Layer|1" "Task 2: Isolate the First Failing Layer|2"
+  "Task 3: Repair the Confirmed Startup Blockers|1" "Task 3: Repair the Confirmed Startup Blockers|2"
+  "Task 4: Validate the Service Path|1" "Task 4: Validate the Service Path|2" "Task 4: Validate the Service Path|3"
+  "Task 5: Diagnose a Repeated Container Exit|1" "Task 5: Diagnose a Repeated Container Exit|2" "Task 5: Diagnose a Repeated Container Exit|3"
+  "Task 6: Diagnose a Pending Pod|1" "Task 6: Diagnose a Pending Pod|2" "Task 6: Diagnose a Pending Pod|3"
   "Cleanup|1"
 )
 NEGATIVE_FROM='{"selector":{"app":"broken-app"}}'
@@ -321,6 +321,10 @@ step_task1() {
   gen=$(probe get deploy broken-app -o jsonpath='{.metadata.generation}')
   [[ $warn_rc == 0 && $gen == 1 ]]
   s=$?; verdict T1-4 "$s" "warning Events: $(pod_warnings | sort | uniq -c | oneline); deployment generation=$gen (unchanged)"
+  run_block "Task 1: Observe the Current State|2" "Task 1: check"
+  if ! block_ok || ! grep -qxF 'PASS: Task 1 verified' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 1 check block failed: $(block_summary)")
+  fi
   end_step
 }
 
@@ -339,6 +343,10 @@ step_task2() {
   else mount="still pending after 30s"; fi
   image_events=$(pod_events | grep -E '^(Failed|BackOff|ErrImagePull|ImagePullBackOff|InspectFailed):' | oneline)
   record T2-2 "mount symptom $mount; image Events on the 1.37 run: ${image_events:-none observed}"
+  run_block "Task 2: Isolate the First Failing Layer|2" "Task 2: check"
+  if ! block_ok || ! grep -qxF 'PASS: Task 2 verified' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 2 check block failed: $(block_summary)")
+  fi
   end_step
 }
 
@@ -359,6 +367,10 @@ step_task3() {
   all_ready() { [[ $(ready_pods) == "$REPLICAS" && $(probe get deploy broken-app -o jsonpath='{.status.readyReplicas}') == "$REPLICAS" ]]; }
   await 60 all_ready
   verdict T3-3 $(( $? | b )) "Running+Ready pods on ${VAL[T3-1]}: $(ready_pods)/$REPLICAS; Task 3 block (rollout status): $(block_summary)"
+  run_block "Task 3: Repair the Confirmed Startup Blockers|2" "Task 3: check"
+  if ! block_ok || ! grep -qxF 'PASS: Task 3 verified' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 3 check block failed: $(block_summary)")
+  fi
   end_step
 }
 
@@ -386,6 +398,12 @@ step_task4() {
   s=$?; verdict T4-3 "$s" "endpoints (address|ready): $(ready_eps | oneline); expected $REPLICAS ready"
   [[ $b2 == 0 ]] && grep -qx -- "${VAL[T4-4]}" "$BLOCK_LOG"
   s=$?; verdict T4-4 "$s" "response from http://broken-app:8080/: '$(last_line)'; patch block: $(block_summary)"
+  if (( STEP_FAILED == 0 )); then
+    run_block "Task 4: Validate the Service Path|3" "Task 4: check"
+    if ! block_ok || ! grep -qxF 'PASS: Task 4 verified' "$BLOCK_LOG"; then
+      STEP_FAILED=1; STEP_ERRORS+=("Task 4 check block failed: $(block_summary)")
+    fi
+  fi
   end_step
 }
 
@@ -431,6 +449,10 @@ step_task5() {
   s=$?; verdict T5-2 "$s" "kubectl logs --previous: '$(grep -xE 'booting|configured failure' "$BLOCK_LOG" | oneline)'; it printed 'unable to retrieve container logs' in $unavailable of $attempt round(s); wait for Running: $waited; final round: $(block_summary)"
   [[ $(jsonpath_value) == "${VAL[T5-1]}" ]]
   s=$?; verdict T5-3 "$s" "JSONPath printed '$(jsonpath_value)' (last output line: $(last_line | cut -c1-120))"
+  run_block "Task 5: Diagnose a Repeated Container Exit|3" "Task 5: check"
+  if ! block_ok || ! grep -qxF 'PASS: Task 5 verified' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 5 check block failed: $(block_summary)")
+  fi
   end_step
 }
 
@@ -448,8 +470,8 @@ step_cleanup() {
   [[ $kind_rc == 0 && $docker_rc == 0 && $listed == 0 && $containers == 0 ]]
   s=$?; verdict C-2 "$s" "kind lists $SAVED_CLUSTER: $listed; its containers left: $containers (kind exit $kind_rc, docker exit $docker_rc)"
   [[ -n $SAVED_DIR && ! -e $SAVED_DIR ]] && ! declare -F lab >/dev/null &&
-    [[ -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_CREATED+x} ]]
-  s=$?; verdict C-3 "$s" "run directory $SAVED_DIR exists: $([[ -e $SAVED_DIR ]] && echo yes || echo no); lab helper defined: $(declare -F lab >/dev/null && echo yes || echo no); LAB_* unset: $([[ -z ${LAB_DIR+x}${LAB_CLUSTER+x}${LAB_CREATED+x} ]] && echo yes || echo no)"
+    [[ -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_CREATED+x} && -z ${LAB_READY+x} ]]
+  s=$?; verdict C-3 "$s" "run directory $SAVED_DIR exists: $([[ -e $SAVED_DIR ]] && echo yes || echo no); lab helper defined: $(declare -F lab >/dev/null && echo yes || echo no); LAB_* unset: $([[ -z ${LAB_DIR+x}${LAB_CLUSTER+x}${LAB_CREATED+x}${LAB_READY+x} ]] && echo yes || echo no)"
   local post_clusters post_kubeconfig
   post_clusters=$(sort <<<"$clusters_now")
   post_kubeconfig=$(kubeconfig_state)

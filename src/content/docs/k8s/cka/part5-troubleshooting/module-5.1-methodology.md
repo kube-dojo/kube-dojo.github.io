@@ -13,13 +13,13 @@ lab:
   environment: kubernetes
 ---
 
-> **Complexity**: `[MEDIUM]` - Foundation for every CKA troubleshooting task and for real production response work
+> **Complexity**: `[MEDIUM]` - Foundation for CKA troubleshooting tasks and real production response work
 >
 > **Time to Complete**: 50-65 minutes — an unmeasured planning estimate for the full reading, exercise, and reflection; lab cluster creation is excluded.
 >
-> **Prerequisites**: Parts 1-4 completed, including cluster architecture, workloads, networking, storage, and basic kubectl fluency
+> **Prerequisites**: Parts 1-4 completed, including cluster architecture, workloads, networking, storage, and basic `kubectl` fluency
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against Kubernetes 1.37 documentation, release notes, and source on 2026-11-29; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against Kubernetes 1.37 documentation, release notes, and source on 2027-01-02; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
@@ -28,9 +28,9 @@ lab:
 This module practices the following workload troubleshooting skills:
 
 - **Apply** a systematic troubleshooting loop that moves from symptom capture to hypothesis testing, repair, and validation without random changes.
-- **Distinguish** configuration defects in the supplied workload spec from symptoms actually reported by the cluster.
+- **Distinguish** configuration defects in a supplied workload spec from symptoms actually reported by the cluster.
 - **Evaluate** pod descriptions, Events, previous container logs, termination status, Service selectors, EndpointSlices, and node capacity to choose the next workload investigation step.
-- **Validate** the repaired workload through its Service and explain an observed container exit or scheduling refusal using evidence.
+- **Validate** a repaired workload through its Service and explain an observed container exit or scheduling refusal using cluster evidence.
 - **Design** a short exam-time troubleshooting plan that protects time, preserves evidence, and proves the fix before moving to the next task.
 
 The wider node, control-plane, network, and storage material is introductory guidance, not a set of failures demonstrated by this exercise. The hosted scenario link and duration metadata do not independently validate its behavior or the time estimate.
@@ -39,29 +39,33 @@ The wider node, control-plane, network, and storage material is introductory gui
 
 ## Why This Module Matters
 
-Consider this hypothetical scenario: Mira, an invented platform engineer, is on call when a rollout begins failing during a payment-service release. The dashboard says error rate is rising, the deployment controller says progress has stalled, and three teammates are already suggesting fixes in chat. One person wants to restart every pod, another wants to roll back immediately, and another says the problem must be DNS because that was the last incident they remember. If Mira follows the loudest guess, she may erase the evidence, make the outage wider, and still not know what actually failed.
+Consider this hypothetical scenario: Mira, an invented platform engineer, is on call when a rollout fails during a payment-service release. The dashboard shows a rising error rate, the deployment controller reports stalled progress, and three teammates suggest different fixes in chat. One person wants to restart the pods, another wants to roll back at once, and a third guesses DNS because DNS caused the previous incident. If Mira follows the loudest guess, she can erase the evidence, widen the outage, and still not know what broke.
 
-Kubernetes troubleshooting rewards disciplined curiosity more than command memorization. The cluster is constantly reconciling desired state into actual state, so every failure leaves clues in different places: scheduler events, kubelet events, container logs, endpoint objects, node conditions, controller status, and sometimes the raw object spec. The operator's job is to read those clues in the right order, form a small hypothesis, test it, and change only the thing that evidence supports.
+Kubernetes troubleshooting rewards disciplined curiosity more than command memorization. Kubernetes controllers continuously reconcile **desired state** (what you declared in API objects) into **actual state** (what runs on nodes), so failures leave evidence across several layers: scheduler events, kubelet events, container logs, EndpointSlices, node conditions, controller status, and raw object specs ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/)). Your job is to read those clues in order, form a small testable hypothesis, and change only what the evidence supports.
 
-This matters on the CKA because [troubleshooting is a large exam domain and the time pressure is real](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/). It matters even more in production because the first five minutes of an incident often determine whether the team learns quickly or scatters into disconnected guesses. A repeatable method gives you a calm path through noisy symptoms, and it lets another engineer follow your reasoning after the fix.
+This matters on the CKA because [Troubleshooting is 30% of the 2-hour performance-based exam](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/). **Lesson advice.** It matters even more in production because the first five minutes of an incident often decide whether the team narrows the cause quickly or scatters into disconnected guesses.
 
 > **The Emergency Room Analogy**
 >
-> A strong emergency-room physician does not start with surgery because a patient says "it hurts." They stabilize, observe symptoms, check vital signs, order targeted tests, decide which system is failing, and only then treat. Kubernetes troubleshooting works the same way. You start with the visible symptom, gather low-risk evidence, isolate the failing layer, then apply the smallest fix that addresses the diagnosed cause.
+> **Lesson advice.** An emergency-room physician does not start with surgery because a patient says "it hurts." They observe symptoms, check vital signs, run targeted tests, isolate the failing system, and only then treat. Kubernetes troubleshooting works the same way: observe the symptom, collect low-risk evidence, isolate the failing layer, and apply the smallest fix that addresses the confirmed cause.
 
-Before the commands begin, confirm that your `kubectl` client is available and pointed at the intended cluster. `kubectl` is supported within one minor version (older or newer) of the API server, so the client you practise with should match the cluster minor or sit one minor either side of it. For the `lab` blocks in Sections 1.5, 3.6, 4.2 and the exercise, run [Setup](#setup) once and keep that Bash session open. These blocks use the exercise's disposable kind cluster. Other examples use full `kubectl` commands with placeholders.
+Before running any commands, confirm your `kubectl` (the Kubernetes command-line client) is installed. According to the [Kubernetes Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl), `kubectl` is supported within one minor version (older or newer) of `kube-apiserver`. For example, a Kubernetes 1.37 cluster supports `kubectl` 1.36, 1.37, and 1.38. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+
+This command checks only your local client binary and touches no cluster:
 
 ```bash
 kubectl version --client
 ```
 
+For the hands-on `lab` blocks in [Section 1.5](#15-repair-the-smallest-confirmed-cause), [Section 3.6](#36-in-pod-network-and-dns-tests), [Section 4.2](#42-crashloopbackoff-worked-example), and the [Hands-On Exercise](#hands-on-exercise-systematic-troubleshooting-practice), run the first [Setup](#setup) block once and keep that Bash session open. Those blocks use only this module's disposable `kind` cluster. Other command blocks in theory, tables, drills, and quiz questions are **general syntax** using `UPPERCASE` placeholders; replace those placeholders only when targeting a cluster you intend to inspect.
+
 ---
 
 ## Part 1: Think Like an Investigator Before You Think Like an Operator
 
-Troubleshooting begins before the first command because the most expensive mistakes are usually thinking mistakes. A learner who knows twenty kubectl commands but lacks a process will often bounce between logs, YAML, restarts, and edits without knowing which clue matters. A disciplined operator first decides what kind of evidence would separate one possible cause from another.
+**Lesson advice.** Troubleshooting starts before your first command because the most expensive mistakes are thinking mistakes. Knowing twenty `kubectl` commands without a method leads to bouncing between logs, YAML, restarts, and edits without knowing which clue rules out which cause. Decide what evidence separates two competing hypotheses before you type a command.
 
-The process in this module uses five verbs: observe, isolate, inspect, repair, and validate. These are deliberately plain words because they map to actions you can perform under pressure. Observe the symptom without changing it, isolate the layer where the failure first appears, inspect the most relevant evidence at that layer, repair the smallest confirmed cause, and validate from the user's point of view rather than from the command that made the change.
+**Lesson advice.** This module uses a five-step loop: **observe**, **isolate**, **inspect**, **repair**, and **validate**.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -82,59 +86,73 @@ The process in this module uses five verbs: observe, isolate, inspect, repair, a
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The old four-step version of this process said identify, isolate, diagnose, and fix. That is still useful, but the added validation step prevents a common production failure: stopping when the pod turns green even though the service still has no endpoints or the application still returns errors. A Kubernetes object can look healthy in one view while the complete request path is still broken.
+1. **Observe** the symptom and blast radius without changing cluster state.
+2. **Isolate** the layer where the failure first appears (cluster, node, pod, container, or application).
+3. **Inspect** the highest-value evidence at that layer to confirm one cause.
+4. **Repair** the smallest confirmed defect.
+5. **Validate** the workload from the caller's path, not just from one green pod line.
 
-A good troubleshooting session also preserves a timeline. You do not need a formal incident document during a CKA task, but you should mentally track what changed, what you observed before the change, and what proved the fix. In production, that habit becomes the foundation for handoffs, post-incident review, and preventing repeat failures.
+**Lesson advice.** Stopping after step 4 is a common trap: a pod can show `Running` while its Service still has no ready endpoints or the application still returns errors. Keep a brief mental timeline of what you observed, what you changed, and what proved recovery.
 
 ### 1.1 Observe the Symptom Without Mutating the Cluster
 
-The first observation pass should be broad, fast, and read-only. You want to know whether the problem is isolated to one namespace, one workload, one node, or the entire cluster. This pass should not include `delete`, `edit`, `rollout restart`, or any command that changes state, because those commands can hide the original failure.
+**Lesson advice.** Make your first pass broad, fast, and read-only. You want to know whether the problem affects one namespace (a logical partition of cluster objects), one workload, one node, or the whole cluster. Skip `delete`, `edit`, and `rollout restart` during this pass because mutating objects can erase diagnostic clues.
+
+The following **general read-only syntax** builds a quick map of nodes, pods, recent events, and control-plane pods in `kube-system`:
 
 ```bash
 kubectl get nodes -o wide
 kubectl get pods -A -o wide
-kubectl get events -A --sort-by='.lastTimestamp' | tail -30
+kubectl events -A | tail -n 30
 kubectl -n kube-system get pods -o wide
 ```
 
-The output of these commands gives you a rough map. If every namespace shows pods stuck in `Pending`, the scheduler or cluster capacity may be involved. If only one deployment is crashing, the first broken layer is likely workload-specific. If many pods on one node are `Unknown` or `ContainerStatusUnknown`, the node-to-control-plane path deserves attention before you inspect application logs.
+Prefer [`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/) (stable since Kubernetes 1.28) over `kubectl get events --sort-by='.lastTimestamp'`. <!-- exam-version-literal: historical 1.28 --> Newer events emitted through the `events.k8s.io/v1` API populate `eventTime` (and `series.lastObservedTime`) while leaving `lastTimestamp` empty, so sorting by `.lastTimestamp` can push recent events to the top where `tail` drops them. `kubectl events` orders by each event's most recent observation (`series.lastObservedTime`, then `lastTimestamp`, then `eventTime`, verified in `v1.37.0` `staging/src/k8s.io/kubectl/pkg/cmd/events/events.go`).
 
-| Observation | What It Suggests | Safer Next Step |
+Read the map by scope:
+
+- If pods across many namespaces stay `Pending`, check the scheduler or cluster capacity.
+- If only one Deployment is crashing, inspect that workload first.
+- If many pods on one node show `Unknown` or `ContainerStatusUnknown`, inspect that node before touching application pods.
+
+The table below pairs common first symptoms with read-only **general syntax** (replace `UPPERCASE` placeholders before running):
+
+| Observation | What It Suggests | Safer Next Step (General Syntax) |
 |---|---|---|
-| One new pod is `ImagePullBackOff` | Image name, tag, registry, or pull secret issue | `kubectl describe pod <pod> -n <ns>` |
-| Many pods are `Pending` across namespaces | Capacity, taints, scheduler, or node availability issue | `kubectl describe pod <pod> -n <ns>` and `kubectl describe node <node>` |
-| Pods on one node are `Unknown` | Kubelet, node network, runtime, or node health issue | `kubectl describe node <node>` before restarting workloads |
-| Service returns connection refused | Endpoint, target port, readiness, or app listener issue | `kubectl get endpointslices -n <ns> -l kubernetes.io/service-name=<svc>` |
-| `kubectl` is slow or times out | API server, etcd, control plane, or network path issue | [`kubectl get --raw='/readyz?verbose'`](https://kubernetes.io/docs/reference/using-api/health-checks/) if the API responds |
+| One new pod shows `ImagePullBackOff` | Image name, tag, registry reachability, or pull secret issue | `kubectl describe pod POD_NAME -n NAMESPACE` |
+| Many pods stay `Pending` across namespaces | Node capacity, taints, scheduler, or node availability issue | `kubectl describe pod POD_NAME -n NAMESPACE` and `kubectl describe node NODE_NAME` |
+| Many pods on one node show `Unknown` | Kubelet, node network, container runtime, or node health issue | `kubectl describe node NODE_NAME` before restarting workloads |
+| Service returns connection refused or times out | Missing or unready endpoints, wrong `targetPort`, or app listener issue | `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` |
+| `kubectl` is slow or times out | API server, etcd, control plane, or network path issue | [`kubectl get --raw='/readyz?verbose'`](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/) if the API answers |
 
-A precise symptom is more valuable than a dramatic symptom. "The app is down" is too broad to test. "Requests to `checkout.default.svc.cluster.local:8080` time out from the frontend pod, while direct requests to the checkout pod IP succeed" is specific enough to separate service routing from application health.
+**Lesson advice.** Write a precise symptom. "The app is down" is too broad to test. "Requests to `checkout.prod.svc.cluster.local:8080` time out from the frontend pod, while direct requests to a backend pod IP succeed" separates Service routing from application health.
 
-> **Pause and predict:** A teammate suggests immediately removing a failing workload instance so the controller recreates it from scratch. Decide what specific diagnostic evidence premature removal would destroy, and determine which first read-only command you should run for a pod in CrashLoopBackOff versus a Service that receives no traffic.
+> **Pause and predict:** A teammate suggests deleting a crashing Deployment pod so the controller creates a clean replacement. What diagnostic evidence does deleting that pod destroy, and what read-only command should you run first for a pod in `CrashLoopBackOff` versus a selector-based Service that receives no traffic?
 
 <details>
 <summary>Answer</summary>
 
-Prematurely terminating the pod destroys previous container logs and restart-count history that would explain the failure. If the pod was stuck in an image pull failure, recreation simply generates another identical failure event. For `CrashLoopBackOff`, the strongest first read-only command is `kubectl describe pod <pod> -n <namespace>` because Events and container state show whether the failure stems from an application exit, probe failure, or missing configuration. For a Service with no traffic, the strongest first command is `kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<svc>` because a Service without backend endpoints cannot route incoming packets even when the Service object itself exists. If addresses are listed, read their conditions next (`kubectl describe endpointslices -n <namespace> -l kubernetes.io/service-name=<svc>`): an address can be present but not ready. The older `kubectl get endpoints` still works, but the v1 Endpoints API is deprecated since Kubernetes 1.33 and the command prints a deprecation warning. <!-- exam-version-literal: historical 1.33 -->
+For a controller-managed pod, deleting the pod destroys that Pod object's restart history and its previous container logs on the node (unless an external log shipper already collected them). If the pod failed because of a bad image tag or missing ConfigMap, the replacement pod hits the same defect. For `CrashLoopBackOff`, start with `kubectl describe pod POD_NAME -n NAMESPACE` (general syntax) because Events and container state show whether the failure came from an application exit, a probe failure, or missing configuration. For a selector-based Service receiving no traffic, start with `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` (general syntax) to see whether any backend pod addresses exist and whether their `Ready` condition is `true`. The older v1 `Endpoints` API (`kubectl get endpoints`) is deprecated since Kubernetes 1.33 and prints a deprecation warning ([Service: Endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints)). <!-- exam-version-literal: historical 1.33 -->
 
 </details>
 
-Disciplined operators gather non-mutating cluster observations before modifying any live objects, preserving valuable runtime context and establishing verified factual baselines that guide every subsequent troubleshooting choice.
-
 ### 1.2 Confirm the Cluster, Context, and Namespace
 
-Evidence is only useful if it comes from the cluster and namespace the task is about. CKA tasks name the cluster or context to use, and many wrong answers come from correct commands run against the wrong context or the `default` namespace. Confirm where you are before you read output, and pass `-n <namespace>` explicitly instead of trusting the context's default namespace.
+Evidence helps only if it comes from the intended cluster and namespace. A **kubeconfig context** pairs a cluster, a user credential, and an optional default namespace ([Configure Access to Multiple Clusters](https://v1-37.docs.kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/)). On the CKA, tasks name the context and namespace to use; inspecting the wrong context or forgetting `-n` is a frequent source of false conclusions.
+
+Use this read-only **general syntax** to confirm your active context and namespace before reading workload output:
 
 ```bash
 kubectl config current-context
 kubectl config view --minify -o jsonpath='{..namespace}{"\n"}'
-kubectl get pods -n <namespace> -o wide
+kubectl get pods -n NAMESPACE -o wide
 ```
 
-An empty namespace from the second command means the context uses `default`. If a pod you expect is missing, check the namespace and context before concluding that it was deleted.
+An empty line from the second command means the active context uses the `default` namespace. Pass `-n NAMESPACE` explicitly rather than relying on the context default.
 
 ### 1.3 Isolate by Layer, Not by Guess
 
-Isolation means reducing the search space without yet claiming root cause. Kubernetes problems usually cross object boundaries, so the failing object is not always the faulty object. A service can be correct while its selector points at no ready pods. A pod can be healthy while a network policy blocks traffic. A deployment can be stalled because the underlying pod template references a missing secret.
+Isolation narrows the search space before you claim root cause. Kubernetes failures frequently cross object boundaries, so the object showing the symptom is often not the object with the defect. A Service can be valid while its selector matches no pods. A pod can be healthy while a NetworkPolicy blocks ingress traffic. A Deployment rollout can stall because its pod template names a missing Secret.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -156,59 +174,69 @@ Isolation means reducing the search space without yet claiming root cause. Kuber
 │  │  └──────────────────────────────────────────────────────────────────┘  │  │
 │  └────────────────────────────────────────────────────────────────────────┘  │
 │                                                                              │
-│  Start with the widest observed symptom, then drill down only where evidence  │
-│  points. Do not inspect application logs for a pod that has never scheduled.  │
+│  Start with the widest observed symptom, then drill down where evidence      │
+│  points. Skip application logs for a pod that has never been scheduled.      │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The layer model prevents wasted commands. If a pod is still `Pending`, inspect `describe` and Events first because the application container may not have started yet, so logs may be absent or not yet useful. If a service has no endpoints, testing DNS first may prove only that DNS resolves the service name, not that the service can send traffic anywhere. If the API server is intermittently unreachable, editing deployment YAML may be irrelevant because the control plane itself may be the first failure.
+The layer model prevents wasted commands:
 
-| Failure Layer | Typical Evidence | Commands That Usually Help |
+- If a pod is `Pending`, inspect `kubectl describe pod` and Events first because no application container may have started yet.
+- If a Service has no ready endpoints, testing DNS proves only name resolution, not backend availability.
+- If the API server times out, editing Deployment YAML cannot help until the control plane responds.
+
+| Failure Layer | Typical Evidence | Read-Only Commands That Usually Help (General Syntax) |
 |---|---|---|
-| Application | Process exits, HTTP errors, dependency failures, bad config values | `kubectl logs`, `kubectl exec`, app health endpoint checks |
-| Container | Bad command, missing binary, wrong environment, OOM kill | `kubectl describe pod`, `kubectl logs --previous`, JSONPath status |
-| Pod | Image pull, volume mount, probe failure, missing ConfigMap or Secret | `kubectl describe pod`, `kubectl get pod -o yaml` |
-| Service | No endpoints, wrong selector, wrong targetPort, endpoints listed but not ready | `kubectl get svc`, `kubectl describe endpointslices`, label comparison |
-| Node | `NotReady`, pressure conditions, kubelet or runtime failure | `kubectl describe node`, `journalctl -u kubelet` (or a node log query, Part 3.7), runtime status |
-| Cluster | API timeout, scheduler failure, controller loops not reconciling | `kubectl get --raw='/readyz?verbose'`, kube-system pod logs |
+| Application | Process exits, HTTP errors, dependency failures, bad config values | `kubectl logs`, read-only checks inside `kubectl exec` |
+| Container | Bad command, missing binary, wrong env var, OOM kill | `kubectl describe pod`, `kubectl logs --previous`, JSONPath status |
+| Pod | Image pull failure, volume mount error, probe failure, missing ConfigMap or Secret | `kubectl describe pod`, `kubectl get pod -o yaml` |
+| Service | Empty EndpointSlices, wrong selector, wrong `targetPort`, endpoints not ready | `kubectl get svc -o yaml`, `kubectl describe endpointslices`, label comparison |
+| Node | Node `NotReady`, pressure conditions, kubelet or runtime failure | `kubectl describe node`, host `journalctl -u kubelet` or node log query ([System Logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/)) |
+| Cluster | API timeout, scheduler not placing pods, controllers not reconciling | `kubectl get --raw='/readyz?verbose'`, `kube-system` pod logs |
 
 ### 1.4 Inspect Evidence in an Order That Matches the Lifecycle
 
-A pod moves through a lifecycle, and the diagnostic order should follow that lifecycle. First ask whether Kubernetes accepted the desired state. Then ask whether the scheduler placed the pod. Then ask whether [the kubelet could mount its volumes, create the pod sandbox and network, and pull its images. Then ask whether the container process started, stayed alive, and became ready.](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) Only after those checks should you decide that the application itself is misbehaving.
+A Pod moves through a defined startup lifecycle, so inspect evidence in that same order ([Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)). First check whether the API server accepted the object. Next check whether the scheduler placed the Pod on a node. Then check whether the **kubelet** (the node agent that runs Pods) mounted volumes, created the **pod sandbox** (the Pod's isolated network and namespace environment) via the **CNI** (Container Network Interface) plugin, and pulled container images. Only after a container actually starts should you focus on application logs and readiness probes.
 
 ```text
-POD LIFECYCLE DIAGNOSTIC ORDER (read the evidence top to bottom)
+POD LIFECYCLE DIAGNOSTIC ORDER (read evidence top to bottom)
 
   Stage                            Typical evidence when it fails
   1. API accepted the object   ->  apply/create error, admission or quota rejection
   2. Scheduled to a node       ->  FailedScheduling event, PodScheduled=False
-  3. Volumes attached, mounted ->  FailedMount / FailedAttachVolume, missing PVC,
-                                   ConfigMap, or Secret
-  4. Sandbox and network ready ->  PodReadyToStartContainers=False (with a message),
-                                   CNI errors in Events
-  5. Images pulled             ->  ErrImagePull, ImagePullBackOff
-  6. Containers start, stay up ->  CreateContainerConfigError, CrashLoopBackOff,
-                                   exit codes in Last State
-  7. Ready for Service traffic ->  Ready=False, readiness probe Unhealthy events
+  3. Volumes mounted & sandbox ->  FailedMount / FailedAttachVolume, missing PVC,
+     + network + DRA prepared      ConfigMap, or Secret; PodReadyToStartContainers=False
+                                   (inspect .status.conditions for its message)
+  4. Images pulled             ->  ErrImagePull, ImagePullBackOff
+  5. Containers start, stay up ->  CreateContainerConfigError, CrashLoopBackOff,
+                                   exit codes and Reason in Last State
+  6. Ready for Service traffic ->  Ready=False, readiness probe Unhealthy events
 
-  A Running pod can still be not Ready, and then it is not used for Service traffic.
+  A Running pod can still have Ready=False; Services skip unready endpoints
+  unless publishNotReadyAddresses: true is explicitly set.
 ```
 
-The `PodReadyToStartContainers` condition marks stage 4: the kubelet sets it once the pod sandbox exists and its network is configured, before image pulls. It became stable (GA) in Kubernetes 1.37, which also added a diagnostic message when its status is `False`, for example `pod sandbox has no IP address` or `no pod sandbox exists`. For a pod stuck in `ContainerCreating`, that condition separates a sandbox or CNI problem from a slow image pull. <!-- exam-version-literal: historical 1.37 -->
+The [`PodReadyToStartContainers` condition](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions) reports that the Pod sandbox has been created, networking configured, storage volumes mounted, and any requested dynamic resources allocated. Since Kubernetes 1.36 the kubelet sets it right after sandbox creation rather than waiting for image pulls ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), `#134660`). In Kubernetes 1.37 the condition graduated to GA (`#140488`) and added a diagnostic `message` when `status` is `False` (`#135300`), such as `pod sandbox has no IP address` or `no pod sandbox exists` ([CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). <!-- exam-version-literal: historical 1.36 1.37 -->
 
-The lifecycle order is why `describe` is so powerful. It combines scheduling events, kubelet events, container state, volume information, conditions, and recent warnings in one place. Logs are still essential, but logs answer "what did the container process say?" They do not answer "why did the pod never mount its secret?" or "why did the scheduler reject every node?"
+**Important `kubectl` detail:** `kubectl describe pod` prints only `Type` and `Status` under `Conditions:` (verified in `v1.37.0` [`staging/src/k8s.io/kubectl/pkg/describe/describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go)). It hides each condition's `reason` and `message`. When a pod is stuck in `ContainerCreating` with `PodReadyToStartContainers` equal to `False`, read its message directly from `.status.conditions` using this **general syntax**:
+
+```bash
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.conditions[?(@.type=="PodReadyToStartContainers")]}{"\n"}'
+```
+
+That one command separates a sandbox or CNI failure (`PodSandboxNotReady`) from a slow image pull.
 
 ### 1.5 Repair the Smallest Confirmed Cause
 
-The best repair is the smallest change that directly addresses the confirmed cause. If a deployment references `nginx:latestt`, set the image to a valid tag; do not rebuild the deployment from memory. If a service selector is `app: api` while pods are labeled `app: backend`, change one side intentionally; do not recreate the namespace. Small repairs reduce risk, make validation easier, and preserve the reasoning chain for review.
+**Lesson advice.** Make the smallest change that fixes the confirmed defect. If a Deployment specifies `nginx:latestt`, update the image tag rather than rewriting the Deployment from scratch. If a Service selector is `app: api` while pods carry `app: web`, change the mismatched side intentionally. Small repairs limit blast radius and keep cause and effect clear.
 
-For practice, run the **first** [Setup](#setup) block below and confirm it succeeded. Use only its disposable kind cluster and `troubleshoot` namespace. Keep the cluster for [Section 3.6](#36-in-pod-network-and-dns-tests). Never substitute your usual context or a shared cluster.
+For practice, run the **first** [Setup](#setup) block below and confirm it finishes with `Server Version: v1.37.0`. Use only its disposable kind cluster and `troubleshoot` namespace. Keep the cluster running for [Section 3.6](#36-in-pod-network-and-dns-tests) and [Section 4.2](#42-crashloopbackoff-worked-example). Never run these commands against your usual kubeconfig or a shared cluster.
 
-Read the fixture first. Which image tag is wrong? Which [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables) must supply `MODE`? Compare the Pod label with the Service selector. Run the entire block together so a failed creation stops the repairs.
+Read the fixture before running it. Which image tag is wrong? Which [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables) (an API object that stores non-confidential key-value configuration) must supply `MODE`? Compare the Pod template label with the Service selector. Run the entire block together so a failed step stops the repairs:
 
 ```bash
 (
-  [[ ${LAB_CREATED:-} == true ]] && declare -F lab >/dev/null || exit 1
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
   lab create -f - <<'YAML' || exit 1
 apiVersion: apps/v1
 kind: Deployment
@@ -240,28 +268,30 @@ YAML
 )
 ```
 
-Expect a completed rollout and `production` from the container. The Service selector should change from `app=api` to `app=web`. Section 3.6 tests whether traffic actually reaches nginx. If setup stops or a [name is taken](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names), leave the existing objects alone. Use [Cleanup](#cleanup) for this disposable run and start with a fresh Setup before repeating the repair.
+Expect `{"app":"api"}`, a completed rollout (`deployment "web" successfully rolled out`), `production` printed from the container, and `{"app":"web"}` after the patch. [Section 3.6](#36-in-pod-network-and-dns-tests) tests whether HTTP traffic reaches nginx through that Service. If Setup stopped or a [name is taken](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) (`AlreadyExists`), leave the existing objects alone; run [Cleanup](#cleanup) for this disposable run and start with a fresh Setup before repeating the repair.
 
-In production, a repair should usually have a rollback path. On the CKA, the rollback path may simply be knowing the exact command you ran and verifying the result immediately. In a team environment, it means recording the change, using version-controlled manifests when possible, and resisting the temptation to make multiple speculative fixes at once.
+**Lesson advice.** In production, keep a rollback path and change one confirmed cause at a time using version-controlled manifests where possible. On the CKA, record the exact command you ran and validate its result immediately.
 
 ### 1.6 Validate the Workload Path, Not Just the Object Status
 
-Validation should match the original symptom. If the symptom was "frontend cannot call backend," then seeing the backend pod `Running` is not enough. You need to test from a similar source pod, through the same service name, port, and protocol that failed. If the symptom was "deployment rollout is stuck," then `kubectl rollout status` is a better validation command than a one-time `kubectl get pods`.
+Validation should match the original symptom. If the symptom was "frontend cannot call backend," seeing the backend pod in `Running` phase is not proof. Test from a comparable source pod through the same Service name, port, and protocol that failed. If the symptom was a stalled rollout, check [`kubectl rollout status`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/) rather than a one-time `kubectl get pods`.
+
+This read-only **general syntax** checks rollout convergence, pod placement, ready EndpointSlice entries, and an in-cluster HTTP check (replace `UPPERCASE` placeholders):
 
 ```bash
-kubectl rollout status deployment/backend -n prod --timeout=90s
-kubectl get pods -n prod -l app=backend -o wide
-kubectl get endpointslices -n prod -l kubernetes.io/service-name=backend
-kubectl exec -n prod deploy/frontend -- wget -qO- http://backend:8080/healthz
+kubectl rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE --timeout=90s
+kubectl get pods -n NAMESPACE -l app=APP_LABEL -o wide
+kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME
+kubectl exec -n NAMESPACE deploy/CLIENT_DEPLOYMENT -- wget -T 5 -qO- http://SERVICE_NAME:PORT/healthz
 ```
 
-Validation also includes checking that the fix did not create a new failure. A pod that restarts successfully but whose endpoint turns not ready because readiness now fails is not fixed. A service that starts routing traffic after you loosen a selector may now route to unrelated pods. Validate the path that users or dependent workloads actually use whenever you can.
+**Lesson advice.** Also verify that your fix did not introduce a second defect. Loosening a Service selector too far can route traffic to unrelated pods, and restarting a pod whose readiness probe still fails leaves its EndpointSlice address marked `Ready: false`.
 
 ---
 
 ## Part 2: The Kubernetes Component Map
 
-A component map turns symptoms into search directions. You do not need to memorize every internal detail of each component, but you should know which component owns each stage of the request or lifecycle. This knowledge is what lets you avoid checking CoreDNS for a pod that never scheduled or checking application logs for a service selector mismatch.
+A component map turns symptoms into search directions. You do not need to memorize internal implementation details, but you do need to know which component owns each lifecycle or traffic stage ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/)). That keeps you from checking CoreDNS for an unscheduled pod or checking application logs for a Service selector mismatch.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -272,12 +302,12 @@ A component map turns symptoms into search directions. You do not need to memori
 │                                                                              │
 │  Pods not scheduling                  → kube-scheduler, node resources        │
 │  Pods stuck Pending                   → scheduler, taints, affinity, quotas   │
-│  Pods stuck ContainerCreating         → kubelet, image pull, volumes, CSI     │
+│  Pods stuck ContainerCreating         → kubelet, volumes, sandbox/CNI, image  │
 │  Pods CrashLoopBackOff                → container process, probes, app config │
-│  Pods Running but not Ready           → readiness probe, app listener, deps   │
+│  Pods Running but Ready=False         → readiness probe, app listener, deps   │
 │  Pods cannot communicate              → CNI, NetworkPolicy, DNS, routes       │
 │  Services have no endpoints           → selector, pod labels, namespace       │
-│  Endpoints listed but not ready       → readiness probe, app listener         │
+│  Endpoints listed but Ready=false     → readiness probe, app listener         │
 │  Services route to wrong pods         → selector too broad or stale labels    │
 │  kubectl times out                    → API server, etcd, control plane path  │
 │  Node NotReady                        → kubelet, runtime, network, pressure   │
@@ -286,112 +316,110 @@ A component map turns symptoms into search directions. You do not need to memori
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-This map is not a replacement for evidence. It is a shortcut for choosing the next useful evidence source. For example, `CrashLoopBackOff` points toward container and application evidence, but the immediate cause could still be a failed liveness probe killing a healthy-but-slow application. That is why you inspect both Events and previous logs before declaring the cause.
+This map guides your next evidence source; it does not replace evidence. For instance, `CrashLoopBackOff` points toward container and application evidence, yet the immediate trigger might be a failing liveness probe restarting a slow-starting process. Read both Events and previous logs before naming the cause.
 
 ### 2.1 Control Plane Components and Their Failure Shapes
 
-[Control plane failures usually affect many workloads or make the cluster stop reconciling.](https://kubernetes.io/docs/concepts/overview/components/) [If the API server is down, nearly every kubectl command fails. If the scheduler is down, existing pods may keep running but new pods stay unscheduled. If the controller manager is down, deployments, replica sets, jobs, and endpoint updates may stop moving toward desired state.](https://kubernetes.io/docs/concepts/overview/components/)
+[Control plane components make global decisions about the cluster and respond to cluster events](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#control-plane-components). When `kube-apiserver` is down, `kubectl` requests fail. When `kube-scheduler` is down, existing pods can keep running on healthy nodes while newly created pods remain unscheduled. When `kube-controller-manager` is down, controllers stop reconciling Deployments, ReplicaSets, Jobs, EndpointSlices, and node status.
 
-| Component | What It Owns | Failure Shape | Useful First Evidence |
+| Component | What It Owns | Failure Shape | First Read-Only Evidence (General Syntax) |
 |---|---|---|---|
-| kube-apiserver | Kubernetes API, admission, authentication, object writes | `kubectl` timeouts, errors, or failed object creation | `kubectl get --raw='/readyz?verbose'` |
-| etcd | Durable cluster state for API objects | API errors, stale reads, failed writes, control plane instability | API server logs and readiness output |
-| kube-scheduler | Assigning unscheduled pods to nodes | Pods remain `Pending` with scheduling events | `kubectl describe pod <pod>` |
-| kube-controller-manager | Reconciliation for deployments, jobs, endpoints, nodes | Desired state stops converging after objects are accepted | kube-system pod logs and object status |
-| cloud-controller-manager | Cloud load balancers, routes, cloud node integration | LoadBalancer pending, cloud routes missing | cloud-controller logs and service events |
+| `kube-apiserver` | Kubernetes API, authentication, authorization, admission, object writes | `kubectl` timeouts, errors, or failed object writes | `kubectl get --raw='/readyz?verbose'` |
+| `etcd` | Durable key-value backing store for cluster data | API server errors, failed writes, control plane instability | `kube-apiserver` logs and `/readyz?verbose` |
+| `kube-scheduler` | Assigning newly created pods with no node to nodes | New pods stay `Pending` with no node assigned | `kubectl describe pod POD_NAME -n NAMESPACE` and scheduler logs |
+| `kube-controller-manager` | Built-in controller loops (Deployments, ReplicaSets, Jobs, EndpointSlices, Nodes) | Desired state stops converging after objects are accepted | `kube-system` controller-manager logs and object status |
+| `cloud-controller-manager` | Cloud-provider load balancers, node lifecycle, and routes | `LoadBalancer` stays pending, cloud routes missing | Cloud-controller logs and Service Events |
 
-A control plane component can fail silently from the perspective of one application. A single deployment stuck with `ProgressDeadlineExceeded` may look application-specific until you notice new pods in other namespaces are also not scheduling or controllers are not creating replacement pods. The broader your symptom, the more you should suspect shared components.
+A shared control-plane failure can initially look like a single-app issue. If a Deployment hits `ProgressDeadlineExceeded`, check whether new pods in other namespaces are also failing to schedule or reconcile before blaming one application.
 
 ### 2.2 Node Components and Their Failure Shapes
 
-Node-level failures often present as pods failing only on one node or as pods entering states that depend on kubelet work. [The kubelet turns scheduled pods into running containers, mounts volumes, reports status, and executes probes. The container runtime pulls images and starts containers. The CNI plugin wires pod networking. kube-proxy or an eBPF replacement implements service routing depending on cluster configuration.](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+Node-level failures usually affect pods on one specific node or block kubelet startup tasks. [On each node, the `kubelet` ensures containers described in PodSpecs are running and healthy, the container runtime pulls images and runs containers, the CNI network plugin wires pod networking, and `kube-proxy` (or a CNI dataplane replacement) maintains network rules for Services](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#node-components). **CSI** (Container Storage Interface) node plugins attach and mount persistent volumes on the node ([Storage Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/)).
 
-| Component | What It Owns | Failure Shape | Useful First Evidence |
+| Component | What It Owns | Failure Shape | First Read-Only Evidence (General Syntax) |
 |---|---|---|---|
-| kubelet | Pod lifecycle on a node, status reporting, probes, volume setup | Node `NotReady`, pods stuck creating, probe events | `kubectl describe node <node>` and kubelet logs |
-| container runtime | Image pulls, container starts, container exits | `ImagePullBackOff`, start failures, runtime errors | Pod events and runtime service status |
-| CNI plugin | Pod network interface and routing setup | Pods cannot get network, cross-pod traffic fails | kubelet events and CNI pod logs |
-| kube-proxy or service dataplane | Service virtual IP routing | Service reachable from some paths but not others | endpoints, node dataplane logs, service tests |
-| CSI node plugin | Mounting and attaching storage on the node | `FailedMount`, PVC attach or mount events | pod events, PVC/PV status, CSI logs |
+| `kubelet` | Pod lifecycle on a node, status reporting, probes, volume setup | Node `NotReady`, pods stuck creating, probe events | `kubectl describe node NODE_NAME` and kubelet logs |
+| Container runtime (for example `containerd`) | Image pulls, sandbox and container creation, container exits | `ImagePullBackOff`, start errors, runtime errors in Events | Pod Events and runtime service status on the node |
+| CNI plugin | Pod network interface, pod IP allocation, pod-to-pod routing | `PodReadyToStartContainers=False` (`pod sandbox has no IP address`), cross-pod traffic fails | Pod `.status.conditions`, kubelet Events, and CNI pod logs |
+| `kube-proxy` or Service dataplane | Service virtual IP (`ClusterIP`/`NodePort`) routing rules | Service VIP unreachable while direct pod IP works | EndpointSlices, dataplane logs, in-pod Service tests |
+| CSI node plugin | Node-side volume staging and mounting | `FailedMount` or attach/mount errors | Pod Events, PVC/PV status, CSI pod logs |
 
-A useful node question is "does the same pod template fail on every node or only on this node?" If only one node shows the failure, inspect node conditions and local components. If the same failure follows the workload across nodes, inspect the workload spec, external dependencies, or shared cluster services.
+Ask one discriminating question early: "Does the same pod template fail across nodes or only on one node?" Failures limited to one node point toward node health or local node components. Failures that follow the workload across nodes point toward the pod spec, dependencies, or shared services.
 
 ### 2.3 Workload Controllers as Evidence, Not Just Containers
 
-Deployments, ReplicaSets, StatefulSets, DaemonSets, and Jobs each add their own status and event trail. A pod crash is often visible at the pod, but a rollout failure is visible at the deployment. A Job failure may require looking at completed or failed pods that the controller created earlier. A StatefulSet storage issue may appear in PVCs as much as in pod events.
+Deployments, ReplicaSets (controllers that maintain a set of replica Pods), StatefulSets (for stateful ordered Pods), DaemonSets (one Pod per eligible node), and Jobs (run-to-completion tasks) each leave status conditions and Events. A pod crash shows on the Pod, while a stalled rollout shows on the Deployment, and a Job failure may require inspecting failed Pods the Job controller created.
+
+Use this read-only **general syntax** to inspect controller state:
 
 ```bash
-kubectl describe deployment <name> -n <namespace>
-kubectl rollout status deployment/<name> -n <namespace> --timeout=90s
-kubectl get rs -n <namespace> -l app=<label> -o wide
-kubectl get jobs -n <namespace>
-kubectl describe job <name> -n <namespace>
+kubectl describe deployment DEPLOYMENT_NAME -n NAMESPACE
+kubectl rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE --timeout=90s
+kubectl get rs -n NAMESPACE -l app=APP_LABEL -o wide
+kubectl get jobs -n NAMESPACE
+kubectl describe job JOB_NAME -n NAMESPACE
 ```
 
-Controllers are especially useful for distinguishing a one-pod symptom from a desired-state problem. If one pod is unhealthy but the ReplicaSet has created replacements, Kubernetes may be recovering. If the deployment cannot create new ReplicaSets or the rollout deadline has been exceeded, the controller is telling you the workload as a whole is not converging.
+Controllers separate single-pod churn from a workload-wide failure. If one pod crashed while the ReplicaSet already brought a healthy replacement to `Ready`, the workload is recovering. If the Deployment reports `ProgressDeadlineExceeded`, the desired revision is not converging.
 
-> **Pause and predict:** Imagine a service named `checkout` exists, cluster name resolution successfully resolves `checkout.default.svc.cluster.local`, but requests hang until they time out. The backend pods show a `Running` status, yet `kubectl get endpointslices -l kubernetes.io/service-name=checkout` lists no addresses. Before checking CoreDNS logs, explain why the empty backend list is stronger evidence than the successful name lookup.
+> **Pause and predict:** Suppose a ClusterIP Service named `checkout` exists in a namespace, DNS resolves its name to its ClusterIP, and backend pods show `Running`, yet requests hang and `kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=checkout` shows `<unset>` under `ENDPOINTS`. Why is that empty EndpointSlice stronger evidence than checking CoreDNS logs?
 
 <details>
 <summary>Answer</summary>
 
-For a ClusterIP Service, DNS only proves the service name resolves to the service virtual IP; a headless or ExternalName Service does not resolve that way. It does not prove that Kubernetes has any ready backend pods selected for that service. An EndpointSlice lists every selected pod that has an IP, ready or not, and records readiness in each endpoint's conditions. Empty slices therefore point toward a selector that matches no pods in the Service's namespace (or pods that have no IP yet), not toward CoreDNS. Compare the Service selector against pod labels first; if addresses are listed, read their `ready` conditions to check readiness.
+For a ClusterIP Service, DNS lookup proves only that CoreDNS resolves the Service name to its ClusterIP virtual IP (a headless Service or ExternalName Service resolves differently, to pod IPs or a CNAME). DNS does not check whether any backend pods are selected or ready. The EndpointSlice controller includes every non-terminal Pod matching the Service selector that has an IP address, and records each endpoint's `ready`, `serving`, and `terminating` conditions ([EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/)). Empty endpoints (`<unset>`) therefore point to a selector mismatch, wrong namespace, terminal pods, or pods without an IP — not CoreDNS. Compare the Service selector against pod labels first; once addresses appear, inspect their `Ready` conditions with `kubectl describe endpointslices`.
 
 </details>
-
-Separating name resolution from actual workload readiness prevents wild investigations into healthy infrastructure layers, keeping practitioner attention anchored strictly on verified boundaries between cluster abstraction objects and application runtime states.
 
 ---
 
 ## Part 3: The Diagnostic Command Ladder
 
-The command ladder is a deliberate order, not a command glossary. Each rung answers a different question and should influence the next rung. You climb only as far as needed, and you do not jump into high-risk or high-detail commands before simpler evidence narrows the path.
+**Lesson advice.** Climb the command ladder in order, stopping as soon as evidence confirms the failing layer. You can solve most CKA workload troubleshooting tasks with the first four rungs (`get`, `describe`, `get -o yaml/jsonpath`, and `logs`). Move to node or control-plane checks only when earlier rungs point there.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                              COMMAND LADDER                                  │
 │                                                                              │
 │  1. OVERVIEW       kubectl get pods -A        What is affected and where?     │
-│  2. EVENTS         describe / get events      What did Kubernetes report?     │
-│  3. STATUS         get -o yaml/jsonpath       What state does the API store?  │
-│  4. LOGS           kubectl logs --previous    What did the process say?       │
+│  2. EVENTS         describe / kubectl events  What did Kubernetes report?     │
+│  3. STATUS         get -o yaml / jsonpath     What state does the API store?  │
+│  4. LOGS           kubectl logs --previous    What did the process write?     │
 │  5. IN-POD TEST    kubectl exec               What happens from inside path?  │
-│  6. NODE TEST      journalctl / systemctl     Is the local agent healthy?     │
+│  6. NODE TEST      node log query / host logs Is the local agent healthy?     │
 │  7. CONTROL PLANE  readyz / kube-system logs  Are shared components healthy?  │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The ladder also protects exam time. You can answer many CKA troubleshooting tasks with the first four rungs: `get`, `describe`, `logs`, and a targeted fix. Node and control plane checks matter, but they should follow evidence rather than replace basic workload inspection.
-
 ### 3.1 Overview Commands
 
-Overview commands answer "what is broken?" and "how wide is it?" They should be fast enough that you can run them without losing momentum. Use namespaces and labels whenever you know them, but begin wider when the symptom is unclear.
+Overview commands answer "what is broken?" and "how wide is the blast radius?" Use this read-only **general syntax**:
 
 ```bash
 kubectl get pods -A -o wide
 kubectl get nodes -o wide
-kubectl get deploy,rs,pods -n <namespace>
-kubectl get svc,endpointslices -n <namespace>
-kubectl get events -A --sort-by='.lastTimestamp' | tail -30
+kubectl get deploy,rs,pods -n NAMESPACE
+kubectl get svc,endpointslices -n NAMESPACE
+kubectl events -A | tail -n 30
 ```
 
-The `-o wide` flag is valuable because it adds placement information, pod IPs, and node names. If every failing pod is on the same node, the problem is probably not the application image. If failing pods span nodes but share the same deployment revision, the problem may be inside the pod template or application release.
+The `-o wide` flag adds pod IPs and assigned node names. If failing pods cluster on one node, inspect that node next. If failing pods span multiple nodes under one Deployment revision, inspect the pod template and container state.
 
 ### 3.2 Describe Before Logs
 
-[`describe` is usually the best second command because it includes Kubernetes' own explanation of recent failures.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) [It shows events, selected node, volumes, container state, last termination state, readiness, restart count, and probe messages.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) Logs can explain a running process, but they cannot explain why the process never started.
+[`kubectl describe`](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) is usually the best second command because it gathers scheduling placement, container state, last termination state, restart count, volume definitions, probes, conditions, and related Events in one view. Container logs explain a running or previously run process; they cannot explain why a pod never scheduled or never mounted its ConfigMap.
+
+Read-only **general syntax**:
 
 ```bash
-kubectl describe pod <pod-name> -n <namespace>
-kubectl describe deployment <deployment-name> -n <namespace>
-kubectl describe node <node-name>
-kubectl describe pvc <claim-name> -n <namespace>
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl describe deployment DEPLOYMENT_NAME -n NAMESPACE
+kubectl describe node NODE_NAME
+kubectl describe pvc CLAIM_NAME -n NAMESPACE
 ```
 
-Since Kubernetes 1.36, `kubectl describe` lists related Events by default only when it describes a single object. A command that describes several objects at once, such as `kubectl describe pods -n <namespace> -l app=web`, omits them unless you pass `--show-events`, so describe one named pod when you want its Events. <!-- exam-version-literal: historical 1.36 -->
-
-A strong operator reads `describe` from both top and bottom. The top tells you the current state and object relationships. The Events section at the bottom tells you what the scheduler, kubelet, and controllers tried to do and why they failed. In many failures, the Events section is the shortest route to root cause.
+Since Kubernetes 1.36, [`kubectl describe`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/) sets `--show-events=true` by default for a single matched object and `--show-events=false` for **multiple matched objects and prefix matching** ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), `#137145`; verified in `v1.37.0` `staging/src/k8s.io/kubectl/pkg/cmd/describe/describe.go`). <!-- exam-version-literal: historical 1.36 --> If a selector such as `kubectl describe pods -n NAMESPACE -l app=APP_LABEL` matches two or more pods, Events are omitted unless you pass `--show-events=true`. Describe one named pod when you want its Events by default.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -401,80 +429,84 @@ A strong operator reads `describe` from both top and bottom. The top tells you t
 │  ─────────────────────────────────────────────────────────────────────────   │
 │                                                                              │
 │  Name / Namespace      Confirm you are inspecting the intended object         │
-│  Node                  See whether the pod was scheduled and where it landed  │
-│  Status                Current phase, but not the full health story           │
+│  Node                  See whether the pod scheduled and where it landed      │
+│  Status                Current phase (not the full health story)              │
 │  IP / Controlled By    Pod address and owning controller                      │
-│  Containers            State, Ready, Restart Count, Last State, image         │
-│  Conditions            PodScheduled, PodReadyToStartContainers, Initialized,  │
-│                        ContainersReady, Ready                                 │
+│  Containers            State, Ready, Restart Count, Last State, image, probes │
+│  Conditions            Type and Status only (use get -o jsonpath/yaml for     │
+│                        Reason and Message on Pod conditions)                  │
 │  Volumes               ConfigMaps, Secrets, PVCs, projected service account   │
-│  QoS Class             Resource request and limit class affecting eviction    │
-│  Events                Scheduler, kubelet, mount, image, probe, and warnings  │
-│                                                                              │
-│  The Events section is often the highest-value evidence, but it is not the    │
-│  only section. Container state and conditions tell you whether the event is   │
-│  current, historical, or already resolved.                                    │
+│  QoS Class             Guaranteed, Burstable, or BestEffort (eviction order)  │
+│  Events                Scheduler, kubelet, mount, image, probe warnings       │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 3.3 Logs and Previous Logs
 
-[Logs answer what the container process wrote to stdout and stderr](https://kubernetes.io/docs/concepts/cluster-administration/logging/) — the default application logging path Kubernetes expects. For a pod that has restarted, [current logs may show only the new container instance, which can hide the actual crash. Use `--previous` when the restart count is greater than zero or when the Events section says the container terminated.](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)
+Kubernetes expects containers to write application logs to stdout and stderr ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/)). When a container restarts, current logs show only the newest container instance, which can hide the crash message. Use `--previous` (`-p`) to read the last terminated instance's logs ([`kubectl logs`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)).
+
+Read-only **general syntax**:
 
 ```bash
-kubectl logs <pod-name> -n <namespace>
-kubectl logs <pod-name> -n <namespace> --previous
-kubectl logs <pod-name> -n <namespace> -c <container-name>
-kubectl logs deployment/<deployment-name> -n <namespace> --tail=100
+kubectl logs POD_NAME -n NAMESPACE
+kubectl logs POD_NAME -n NAMESPACE --previous
+kubectl logs POD_NAME -n NAMESPACE -c CONTAINER_NAME
+kubectl logs deployment/DEPLOYMENT_NAME -n NAMESPACE --tail=100
 ```
 
-Multi-container pods require explicit container selection. Without `-c`, `kubectl logs` uses the container named in the pod's `kubectl.kubernetes.io/default-container` annotation, otherwise the first entry in `spec.containers`, and prints a `Defaulted container "..." out of: ...` notice to stderr. That default may be a healthy sidecar while the application container is failing, and a native sidecar (an init container with `restartPolicy: Always`) is never the default, so always identify container names before concluding that logs are clean. Since Kubernetes 1.36, naming a container that does not exist makes `kubectl logs` and `kubectl exec` list the valid container names, and `kubectl logs -f` waits for a container in `ContainerCreating` or `PodInitializing` to start instead of failing immediately. The pod spec and JSONPath can list containers quickly. <!-- exam-version-literal: historical 1.36 -->
+Watch two common traps when reading logs (verified in `v1.37.0` [`logsforobject.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/logsforobject.go) and [`podcmd.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/podcmd/podcmd.go)):
+
+1. **Multi-container pods:** Without `-c`, `kubectl logs` first checks the pod's `kubectl.kubernetes.io/default-container` annotation (which can name any container, including an init container or native sidecar — an init container with `restartPolicy: Always` — and prints no notice when valid). If that annotation is absent, `kubectl logs` falls back to the first entry in `spec.containers` (never an init container) and prints `Defaulted container "..." out of: ...` to stderr when the pod has more than one regular container or any init or ephemeral containers (unless `--all-pods` is used). Always pass `-c CONTAINER_NAME` or `--all-containers=true --prefix=true` on multi-container pods so you do not mistake healthy sidecar logs for application logs.
+2. **Deployment target with multiple replicas:** `kubectl logs deployment/DEPLOYMENT_NAME` reads logs from **one** selected pod (printing `Found N pods, using pod/...` to stderr) unless you pass `--all-pods=true`.
+
+Since Kubernetes 1.36, naming a nonexistent container with `-c` causes `kubectl logs` and `kubectl exec` to list all valid container names (`#136973`), and `kubectl logs -f` waits for a container in `ContainerCreating` or `PodInitializing` instead of failing immediately (`#136411`) ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md)). <!-- exam-version-literal: historical 1.36 -->
+
+List a pod's container names with this read-only **general syntax**:
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.spec.containers[*].name}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[*].name}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.spec.initContainers[*].name}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.spec.containers[*].name}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.spec.initContainers[*].name}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.containerStatuses[*].name}{"\n"}'
 ```
 
 ### 3.4 YAML and JSONPath for Precise Evidence
 
-When `describe` summarizes too much, read the stored API object directly. YAML is useful for comparing selectors, labels, probes, resources, mounts, tolerations, and environment references. JSONPath is useful when you need one exact field during an exam or when you want to avoid visually scanning a large object.
+When `describe` omits fields (such as Pod condition `reason` and `message`, or exact selector keys), read the API object with `-o yaml` or `-o jsonpath`. Read-only **general syntax**:
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o yaml
-kubectl get svc <service-name> -n <namespace> -o yaml
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.phase}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[0].restartCount}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o yaml
+kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.phase}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.containerStatuses[?(@.name=="CONTAINER_NAME")].restartCount}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.containerStatuses[?(@.name=="CONTAINER_NAME")].lastState.terminated.exitCode}{"\n"}'
 ```
 
-YAML is also where you catch subtle mismatch problems. A service selector of `app: web` will not select pods labeled `app.kubernetes.io/name: web`. A volume referencing `configMap.name: app-config` will fail if the ConfigMap exists in a different namespace, because namespaced references do not cross namespace boundaries.
+Filtering `containerStatuses` by container name (`[?(@.name=="CONTAINER_NAME")]`) avoids assuming that `status.containerStatuses[0]` matches `spec.containers[0]` in a multi-container pod. YAML also catches namespace and label mismatches quickly: a ConfigMap or Secret volume reference resolves only within the Pod's own namespace.
 
 ### 3.5 Events as Time-Ordered Evidence
 
-[Kubernetes Events are short-lived signals emitted by controllers and node agents. They are not a full logging system](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/), but [they are often the best immediate evidence for scheduling, image pull, mount, and probe failures](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/). Sort them by timestamp when the namespace has many objects.
+[Kubernetes Events are short-lived signals emitted by controllers and node agents](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/). They are not a durable logging system: `kube-apiserver` retains Events for one hour by default (`--event-ttl`, default `1h0m0s`, [kube-apiserver reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)).
+
+Prefer [`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/) (stable since Kubernetes 1.28) over `kubectl get events --sort-by='.lastTimestamp'`. <!-- exam-version-literal: historical 1.28 --> `kubectl events` orders by each event's most recent observation (`series.lastObservedTime`, then `lastTimestamp`, then `eventTime`), supports `--for` to filter by one object, and supports `--types=Warning`. Read-only **general syntax**:
 
 ```bash
-kubectl get events -n <namespace> --sort-by='.lastTimestamp'
-kubectl get events -A --field-selector type=Warning --sort-by='.lastTimestamp'
-kubectl get events -n <namespace> --field-selector involvedObject.name=<pod-name>
-kubectl events -n <namespace> --for pod/<pod-name>
+kubectl events -n NAMESPACE
+kubectl events -n NAMESPACE --for pod/POD_NAME
 kubectl events -A --types=Warning
+kubectl get events -n NAMESPACE --field-selector involvedObject.name=POD_NAME
 ```
 
-[`kubectl events`](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/) (stable since Kubernetes 1.28) is the purpose-built view. It orders events by their most recent observation, taking the series' last observed time, then `lastTimestamp`, then `eventTime`, so it does not depend on one timestamp field being set. `--for` limits the output to one object, and `--types=Warning` keeps only warnings. <!-- exam-version-literal: historical 1.28 -->
-
-Events can be noisy and expire: the API server keeps them for one hour by default (the kube-apiserver `--event-ttl` flag). Do not treat a missing event as proof that nothing happened. If an issue occurred hours ago, use workload status, logs, metrics, and external observability where available. On the CKA, events are most useful for active failures happening while you investigate.
+Do not treat an empty event list as proof that nothing failed: if the failure happened more than an hour ago, Events may already have expired. Fall back to object status, logs, and external observability.
 
 ### 3.6 In-Pod Network and DNS Tests
 
-Network tests are meaningful only when run from the right place. Testing a service from your laptop is not the same as testing it from a pod in the same namespace and policy context. For cluster-internal failures, run a temporary pod or exec into a related pod and test the same DNS name, port, and protocol the application uses.
+Network tests prove reachability only when run from the right source context. Testing from your workstation bypasses cluster DNS, cluster `ClusterIP` routing, and pod-level `NetworkPolicy` rules. For cluster-internal failures, test from a pod in the same namespace (and matching source labels when NetworkPolicies apply).
 
-After [Section 1.5](#15-repair-the-smallest-confirmed-cause) succeeds, stay in the same disposable lab session. Copy this whole block. The API server [generates a Pod name](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) for each attempt. Use the name returned by creation and [wait for readiness](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples) before running either test.
+After [Section 1.5](#15-repair-the-smallest-confirmed-cause) succeeds, stay in the same disposable lab session. Copy this whole block. The API server [generates a unique Pod name](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) (`generateName: netcheck-`) for each attempt so a retry never collides with or deletes an existing pod. The block waits for [Pod readiness](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples), then runs DNS and HTTP checks:
 
 ```bash
 (
-  [[ ${LAB_CREATED:-} == true ]] && declare -F lab >/dev/null || exit 1
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
   client=$(lab create -f - -o name <<'YAML'
 apiVersion: v1
 kind: Pod
@@ -495,81 +527,88 @@ YAML
 )
 ```
 
-Expect the Service IP from DNS and the nginx welcome page over HTTP. If DNS succeeds but HTTP fails, [inspect the backends](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) with `lab describe endpointslices -l kubernetes.io/service-name=web`. Check the addresses and their ready conditions.
+Expect the Service ClusterIP from `nslookup` and the nginx welcome page HTML (`<title>Welcome to nginx!</title>`) from `wget`. If DNS succeeds but HTTP fails, [inspect the backends](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) with `lab describe endpointslices -l kubernetes.io/service-name=web` and check both addresses and `Ready` conditions.
 
-If creation fails or you interrupt the test, retry the whole block. A Pod may already exist even if you missed the response. Leave it alone. Its sleep ends after five minutes, and [Cleanup](#cleanup) removes all attempts with this run's cluster when you finish.
+If creation fails or you interrupt the test, retry the whole block. A Pod may already exist even if you missed the response; leave it alone. Its sleep exits after five minutes, and [Cleanup](#cleanup) removes all attempts together with this run's cluster.
 
-If your cluster image lacks `wget` or `nslookup`, choose a debug image available in the environment. When the application image has no shell at all, [`kubectl debug`](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) can add an ephemeral debug container to the running pod, for example `kubectl debug -it <pod-name> -n <namespace> --image=busybox:1.36 --target=<container-name>`; since Kubernetes 1.36 its default profile is `general` rather than `legacy`. <!-- exam-version-literal: historical 1.36 --> In a restricted environment, a minimal debug image is often enough for DNS and simple HTTP checks. The important habit is matching the source and destination path instead of testing from a place that bypasses the failure.
+When an application container image contains no shell or network utilities, [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) can attach an **ephemeral container** (a temporary debugging container added to a running Pod) using this mutating **general syntax** (replace `UPPERCASE` placeholders; test with `--dry-run` or on a disposable pod first): `kubectl debug -it POD_NAME -n NAMESPACE --image=busybox:1.36 --target=CONTAINER_NAME`. Since Kubernetes 1.36, [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) defaults to `--profile=general` instead of `legacy` ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), `#135874`; `legacy` is planned for removal in 1.39). <!-- exam-version-literal: historical 1.36 1.39 -->
 
 ### 3.7 Node and Control Plane Checks
 
-Node checks become appropriate when evidence points below the pod spec. A pod stuck in `ContainerCreating` with repeated runtime errors, many pods failing on one node, or a node marked `NotReady` all justify moving to node-level evidence. [On kubeadm-style exam clusters](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/), [control plane components often run as static pods in `kube-system`](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/), while kubelet runs as a system service on the node.
+Move to node or control-plane checks when earlier evidence points below the pod spec — for example, a node showing `NotReady`, many unrelated pods failing on one node, or repeated runtime/sandbox errors. [On kubeadm-managed clusters, control plane components typically run as static pods in `kube-system` from `/etc/kubernetes/manifests`, while `kubelet` runs as a host system service](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/).
+
+Read-only **general syntax** (the `ssh` lines apply only to real SSH-accessible cluster nodes, not kind containers):
 
 ```bash
-kubectl describe node <node-name>
+kubectl describe node NODE_NAME
 kubectl -n kube-system get pods -o wide
-kubectl -n kube-system logs <control-plane-pod-name> --tail=100
-ssh <node-name> "systemctl status kubelet --no-pager"
-ssh <node-name> "journalctl -u kubelet --no-pager -n 100"
-ssh <node-name> "systemctl status containerd --no-pager"
+kubectl -n kube-system logs CONTROL_PLANE_POD --tail=100
+ssh NODE_NAME "systemctl status kubelet --no-pager"
+ssh NODE_NAME "journalctl -u kubelet --no-pager -n 100"
+ssh NODE_NAME "systemctl status containerd --no-pager"
 ```
 
-Where SSH is not available, the node log query API, stable (GA) since Kubernetes 1.36, can return node service logs through the API server, for example `kubectl get --raw "/api/v1/nodes/<node-name>/proxy/logs/?query=kubelet"`. It needs two things that a default cluster does not grant: the kubelet must be configured with `enableSystemLogQuery: true` (the default is `false`; `enableSystemLogHandler` defaults to `true`), and the caller needs access to `nodes/proxy`, a powerful permission that also reaches the kubelet's exec API. Module 5.7 covers it in depth. <!-- exam-version-literal: historical 1.36 -->
+When repairing a real cluster host (such as fixing a broken kubelet config or restarting `kubelet` or `containerd`), follow your cluster runbook and the official [Troubleshooting Clusters](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/) guide in prose rather than copying destructive host commands blindly.
 
-Do not begin with SSH simply because it feels powerful. SSH is appropriate when Kubernetes evidence says the node agent, runtime, local storage, or local network is the likely broken layer. If the failure is a bad image tag in a deployment, logging into the node wastes time and adds risk.
+Where SSH is unavailable, the [Node Log Query API](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query) — stable (GA) since Kubernetes 1.36 ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), `#137544`) — returns node service logs through the API server using read-only **general syntax** `kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=kubelet"`. <!-- exam-version-literal: historical 1.36 --> It is disabled by default and requires two things:
+
+1. Kubelet configuration with both `enableSystemLogHandler: true` (default `true`) and `enableSystemLogQuery: true` (default `false`; verified in `v1.37.0` [`pkg/kubelet/apis/config/v1beta1/defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go) and [`types.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/types.go)).
+2. RBAC permission: the API server checks `get` on `nodes/proxy` (a broad permission that also reaches kubelet proxy endpoints), while on the kubelet itself `/logs/*` maps to `nodes/log` under `KubeletFineGrainedAuthz` (`v1.37.0` [`pkg/kubelet/server/auth.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/auth.go)). In Kubernetes 1.37, kubelet also enforces explicit HTTP method checks on log endpoints (`405 Method Not Allowed` for unsupported methods, [CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). <!-- exam-version-literal: historical 1.37 --> Module 5.7 covers Node Log Query in depth.
 
 ---
 
 ## Part 4: Reading Pod Status Without Being Fooled
 
-[Pod status is a useful signal, but it is not a complete health verdict. `Running` means the pod is bound to a node, all of its containers have been created, and at least one container is still running or is starting or restarting; it does not mean the application is ready to serve traffic. `Pending` covers the time a pod waits to be scheduled and the time spent setting up its containers, including image downloads.](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) The `STATUS` column of `kubectl get pods`, such as `CrashLoopBackOff` or `ImagePullBackOff`, is a display value derived from container states, not a phase. You must connect phase, conditions, container state, restart count, and events.
+A Pod's `.status.phase` is a high-level summary, not a complete health verdict ([Pod Phase](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase)):
+
+- **`Pending`**: accepted by Kubernetes, waiting to be scheduled or setting up containers (including volume setup and image downloads).
+- **`Running`**: bound to a node, all containers created, and at least one container is still running or is in the process of starting or restarting. `Running` does **not** guarantee readiness for traffic.
+- **`Succeeded`**: all containers terminated with exit code `0` and will not be restarted.
+- **`Failed`**: all containers terminated, at least one terminated in failure (non-zero exit or terminated by the system), and none is set for automatic restarting.
+- **`Unknown`**: the Pod's state could not be obtained, typically due to an error communicating with the node.
+
+The `STATUS` column printed by `kubectl get pods` — values such as `CrashLoopBackOff`, `ImagePullBackOff`, `CreateContainerConfigError`, `ContainerCreating`, `Evicted`, or `Terminating` — is a client/table display summary derived from container states and Pod conditions, not `.status.phase`.
 
 ```text
-POD PHASES (status.phase)
+POD PHASES (.status.phase)
 
   Pending    accepted; waiting to be scheduled, or containers still being set up
      |       (volumes, sandbox, image pulls)
      v
   Running    bound to a node, all containers created; at least one is running,
-     |       starting, or restarting. A container that exits under
-     |       restartPolicy Always is restarted, so the pod stays Running
-     |       (kubectl shows CrashLoopBackOff while the restart waits).
+     |       starting, or restarting. Under restartPolicy: Always, a crashing
+     |       container is restarted so phase stays Running while kubectl STATUS
+     |       shows Error or CrashLoopBackOff.
      |
-     +--> Succeeded  all containers terminated successfully and will not restart
+     +--> Succeeded  all containers terminated in success and will not restart
      |
      +--> Failed     all containers terminated, at least one in failure, and none
-                     is set to restart (for example restartPolicy Never), or the
-                     system terminated the pod, as with a node-pressure eviction
+                     is set to restart (for example restartPolicy: Never), or the
+                     system terminated the pod (for example node-pressure eviction)
 
-  Unknown    the pod's state could not be obtained, usually because the
-             control plane lost contact with the node
-
-  Phase is broad. Conditions and container states explain readiness, restarts,
-  scheduling, image pulls, probe failures, and last termination reason.
+  Unknown    state could not be obtained, usually lost contact with the node
 ```
 
-A pod can have phase `Running` while condition `Ready=False`. This happens when the container process is alive but readiness probes fail, a sidecar is not ready, a readiness gate is not satisfied, or the application is not listening on the expected port. [Services normally route only to ready endpoints, so `Running` pods can still receive no traffic](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/).
+A Pod can have phase `Running` while condition `Ready=False` — for example, when a **readiness probe** (a periodic check kubelet runs to confirm a container can serve requests) fails, a sidecar is not ready, or a readiness gate is unsatisfied. Services skip unready endpoints unless `publishNotReadyAddresses: true` is explicitly configured ([Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/)).
 
 ### 4.1 Common Pod States and Their First Useful Check
 
-The table below connects visible status to the first check that usually gives the highest-value evidence. It is not a script to follow blindly, but it prevents the most common mismatch between symptom and command. Notice that logs are not always first because many states happen before the process writes logs.
-
-| Visible Status | What It Usually Means | First Useful Check | What You Are Trying to Prove |
+| Visible `STATUS` | What It Usually Means | First Useful Check | What You Are Trying to Prove |
 |---|---|---|---|
-| `Pending` | Pod not scheduled or waiting for setup | `kubectl describe pod` | Resources, taints, affinity, quota, or scheduling rejection |
-| `ContainerCreating` | Assigned to node, kubelet preparing container | `kubectl describe pod` and its `PodReadyToStartContainers` condition | Image pull, volume mount, sandbox or CNI, or Secret/ConfigMap reference |
-| `ImagePullBackOff` | Image pull failed and kubelet is backing off | `kubectl describe pod` | Bad image, bad tag, registry auth, or unreachable registry |
-| `CreateContainerConfigError` | Container config cannot be constructed | `kubectl describe pod` | Missing ConfigMap, Secret, key, or invalid env reference |
-| [`CrashLoopBackOff`](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) | Container repeatedly exits after starting; the kubelet waits before each restart | `kubectl describe pod`, then `kubectl logs --previous` | Probe failure, app error, bad command, OOM, or dependency failure |
-| `Running` but `Ready=False` | Process started but not eligible for service | `kubectl describe pod` and readiness details | Failing readiness probe, wrong port, dependency, or slow startup |
-| `Evicted` | Kubelet removed pod because node pressure or policy | `kubectl describe pod` and `kubectl describe node` | Memory, disk, PID pressure, priority, or resource requests |
-| `Unknown` | Control plane cannot get current status from node | `kubectl describe node` | Kubelet, node network, runtime, or node availability |
+| `Pending` | Pod not scheduled yet or still preparing setup | `kubectl describe pod` | Insufficient resources, taints, affinity, quota, or unbound PVC |
+| `ContainerCreating` | Scheduled to a node; kubelet setting up volumes, sandbox, or image | `kubectl describe pod` and `.status.conditions` (`PodReadyToStartContainers`) | Volume mount error, sandbox/CNI failure, slow image pull, or missing ConfigMap/Secret |
+| `ImagePullBackOff` | Image pull failed and kubelet is backing off | `kubectl describe pod` | Bad image name or tag, missing `imagePullSecrets`, or registry unreachable |
+| `CreateContainerConfigError` | Kubelet cannot build container config | `kubectl describe pod` | Missing ConfigMap, Secret, key, or invalid env reference |
+| [`CrashLoopBackOff`](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-restarts) | Container starts and exits repeatedly; kubelet delays each restart | `kubectl describe pod`, then `kubectl logs --previous` | App error, bad command, liveness probe kill, OOM kill, or missing dependency |
+| `Running` with `Ready=False` (`0/1`) | Process alive but pod not ready for traffic | `kubectl describe pod` (probes and conditions) | Failing readiness probe, wrong port, slow startup, or broken dependency |
+| `Evicted` (`phase: Failed`, `reason: Evicted`) | Kubelet evicted pod under node pressure or policy | `kubectl describe pod` and `kubectl describe node` | Memory, disk, or PID pressure; resource requests; priority |
+| `Unknown` | Control plane lost current status from node | `kubectl describe node` | Kubelet stopped, node network lost, or node down |
 
 ### 4.2 CrashLoopBackOff Worked Example
 
-This worked example demonstrates the full loop before you solve similar failures in the exercise. The scenario is simple: a pod starts, exits, and the kubelet restarts it with an exponential backoff delay (10s, 20s, 40s, and so on, capped at five minutes, and reset after a container has run for ten minutes without problems). The goal is not just to fix the pod, but to practice evidence order.
+This worked example walks through the full troubleshooting loop on your disposable lab cluster. By default, when a container exits under `restartPolicy: Always`, the kubelet restarts it with an exponential backoff delay of 10s, 20s, 40s, and so on, capped at 300 seconds (5 minutes), and resets the timer once the container runs for 10 minutes without problems ([Container Restarts](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-restarts)). Since Kubernetes 1.35, the `KubeletCrashLoopBackOffMax` feature gate (Beta, enabled by default) also lets a node administrator lower that per-node cap via `crashLoopBackOff.maxContainerRestartPeriod` between `1s` and `300s`. <!-- exam-version-literal: historical 1.35 -->
 
-To run it, first complete the hands-on exercise **Setup** below in the same Bash session; it creates a disposable kind cluster for this module and defines the `lab` helper, which targets only that cluster and its `troubleshoot` namespace. Then create a deliberately crashing pod. This pod uses BusyBox and exits with status `1`, so the failure is deterministic and safe to reproduce.
+Run the hands-on exercise [Setup](#setup) first in the same Bash session. Then create a deterministic failing pod (`crash-demo`) that prints a message, sleeps 12 seconds, prints a failure line, and exits with code `1`:
 
 ```bash
 cat <<'EOF' | lab apply -f -
@@ -584,39 +623,44 @@ spec:
     command:
     - sh
     - -c
-    - echo "starting demo"; sleep 30; echo "failing now"; exit 1
+    - echo "starting demo"; sleep 12; echo "failing now"; exit 1
 EOF
 ```
 
-Observe without changing the pod. The first command tells you the visible status and restart count. It does not yet prove why the container is failing.
+Observe the pod first without changing it:
 
 ```bash
 lab get pod crash-demo
 ```
 
-Now inspect Kubernetes evidence. The Events section will show the container starting and backoff behavior, while the container state will show termination details. This explains that Kubernetes can start the container, so the failure is after the process begins.
+Inspect Kubernetes' own lifecycle description next. Container state and Events show whether the image pulled and the container started before exiting:
 
 ```bash
 lab describe pod crash-demo
 ```
 
-Move to previous logs because the current container may already have restarted. [The `--previous` flag asks for logs from the last terminated instance](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), which is exactly where the crash message lives. A previous instance exists only after the first restart, so run it once `RESTARTS` shows at least `1` and `STATUS` shows `Running`; before that, kubectl returns an error instead of logs. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), kubectl can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs; wait until `STATUS` shows `Running` again, which lasts about 30 seconds for each instance, and rerun it.
+Now read the previous container's logs with [`--previous`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/). A previous instance exists only after `RESTARTS` reaches at least `1`. While the pod waits in `Error` or `CrashLoopBackOff` between restarts, `kubectl logs --previous` can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs. The bounded wait below pauses until `restartCount >= 1` and the replacement container is `Running` again (giving a 12-second window), then fetches previous logs and prints the previous exit code:
 
 ```bash
-lab logs crash-demo --previous
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  deadline=$((SECONDS + 90))
+  until [[ $(lab get pod crash-demo -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]; do
+    (( SECONDS < deadline )) || { echo 'Timed out waiting for crash-demo to restart and run.' >&2; exit 1; }
+    sleep 2
+  done
+  lab logs crash-demo --previous &&
+  lab get pod crash-demo -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
+)
 ```
 
-Use JSONPath to confirm the exit code. This is not always necessary, but it is useful when deciding between application exit, signal termination, and OOM behavior. Exit code `1` here confirms a normal application-level failure, not a scheduler, image, or volume failure.
+Expect `starting demo`, `failing now`, and exit code `1`. Exit code `1` confirms an application-level exit after startup rather than a scheduling, image, or volume failure.
+
+Repair the standalone practice pod by replacing the failing command with a long-running command and waiting for `Ready` (chaining with `&&` so a failed delete stops replacement):
 
 ```bash
-lab get pod crash-demo -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
-```
-
-Repair the pod by replacing the failing command with a long-running command. In normal production work you would edit version-controlled manifests or update the deployment template, but a standalone practice pod can be replaced directly.
-
-```bash
-lab delete pod crash-demo
-cat <<'EOF' | lab apply -f -
+lab delete pod crash-demo --wait=true &&
+cat <<'EOF' | lab apply -f - &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -630,57 +674,56 @@ spec:
     - -c
     - echo "starting demo"; sleep 3600
 EOF
+lab wait --for=condition=Ready pod/crash-demo --timeout=90s
 ```
 
-Validate the original symptom. The pod should stop restarting, and the logs should show startup without the failure message. You are not validating a theoretical fix; you are checking that the observed failure state has changed.
+Validate the repaired pod by confirming it stays `Running` with `0` restarts and prints only `starting demo`:
 
 ```bash
-lab get pod crash-demo
+lab get pod crash-demo &&
 lab logs crash-demo
 ```
 
-The lesson from this example is the sequence. `describe` proved that the container started and restarted. `logs --previous` revealed what the terminated process wrote. JSONPath confirmed the exit code. The repair changed only the confirmed failing command. Validation checked the same object and symptom that were originally broken.
+Notice the evidence chain: `describe` proved the container started and terminated; `logs --previous` showed what the exited process wrote; JSONPath confirmed exit code `1`; the repair replaced only the failing command; validation checked the same pod and log output.
 
 ### 4.3 Exit Codes and Termination Reasons
 
-Exit codes are compact but easy to overinterpret. Kubernetes records termination reason, exit code, signal, and sometimes a message. You should combine exit code with pod Events, resource limits, and application logs before deciding the cause.
+Combine termination `Reason`, `Exit Code`, Events, and logs before diagnosing a crash. Under POSIX/Linux conventions, a process killed by signal `N` typically reports exit code `128 + N`:
 
-| Exit or Reason | Likely Meaning | Confirm With | Typical Repair Direction |
+| Exit Code or `Last State` Reason | Likely Meaning | Confirm With | Typical Repair Direction |
 |---|---|---|---|
-| Exit code `1` | Application returned a generic error | `kubectl logs --previous` | Fix command, config, dependency, or application bug |
-| Exit code `126` | Command found but not executable | Container image and command field | Fix file permissions or command path |
-| Exit code `127` | Command not found | Pod spec command and image contents | Use correct binary or image |
-| Exit code `137` | SIGKILL, often OOMKilled | `Last State`, pod limits, node pressure | Adjust memory, fix leak, tune requests and limits |
-| Exit code `143` | SIGTERM, often graceful stop | Events, rollout, eviction, termination timing | Check controller action or shutdown behavior |
-| Reason `OOMKilled` | Container exceeded memory limit or node pressure killed it | `kubectl describe pod` and metrics | Increase limit only after understanding usage |
-| Reason `Error` | Process exited non-zero | logs and application config | Fix application-level cause |
-| Reason `Completed` in a long-running pod | Process exited zero unexpectedly for workload type | command, args, controller type | Use correct controller or long-running command |
+| Exit code `1` | Application returned a generic non-zero error | `kubectl logs --previous` | Fix command, config, dependency, or application bug |
+| Exit code `126` | Command found but not executable | Container image, file mode, command field | Fix execute permissions or entrypoint path |
+| Exit code `127` | Command or binary not found | Pod spec `command`/`args` and image contents | Use the correct binary path or image |
+| Exit code `137` (`128 + 9`, `SIGKILL`) | Forced kill — often `OOMKilled`, **or** kubelet killed a container that ignored `SIGTERM` past `terminationGracePeriodSeconds` | `Last State` `Reason`, pod memory limits, node Events | Confirm whether `Reason` is `OOMKilled` before raising memory; check graceful shutdown if not OOM |
+| Exit code `143` (`128 + 15`, `SIGTERM`) | Graceful termination signal | Events, rollout, eviction, `preStop`/shutdown logs | Check controller rollout, preemption, or shutdown timing |
+| Reason `OOMKilled` | Kernel OOM killer terminated the container (cgroup limit or node memory pressure) | `kubectl describe pod`, limits, and metrics | Check for memory regression or low limit before raising limits |
+| Reason `Error` | Process exited non-zero | `kubectl logs --previous` and config | Fix application-level cause |
+| Reason `Completed` (exit `0`) in a `restartPolicy: Always` pod | Main process exited `0`, so kubelet keeps restarting it into `CrashLoopBackOff` | `command`/`args` and controller kind | Use a `Job` for one-shot tasks or keep the foreground process running |
 
-A common mistake is treating OOMKilled as simply "increase memory." Sometimes that is correct, but not always. If the application suddenly uses ten times normal memory after a release, raising limits may hide a regression. If the pod has no memory request and lands on a crowded node, setting appropriate requests may be as important as changing the limit.
+**Lesson advice.** Do not reflexively double memory limits on `OOMKilled`. First check whether a recent release introduced a memory leak, whether the limit is unrealistically low, or whether missing requests allowed too many pods onto one node.
 
 ### 4.4 Running Does Not Mean Ready
 
-Readiness is the bridge between a running process and service traffic. Kubernetes can run a container process while marking its Service endpoint not ready because the readiness probe fails. This is a healthy behavior: it prevents traffic from reaching a pod that is not prepared to serve.
+Readiness connects a running container to Service traffic. A failing readiness probe does **not** remove a Pod's IP from its Service's EndpointSlice: the address stays listed with `ready: false` (`serving: false`), and `kube-proxy` or the Service dataplane stops sending new connections to it — unless the Service explicitly sets `publishNotReadyAddresses: true` ([EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/)).
+
+Read-only **general syntax**:
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
-kubectl describe pod <pod-name> -n <namespace> | sed -n '/Readiness/,/Environment/p'
-kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name>
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}{"\n"}'
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME
 ```
 
-The `sed` range above assumes a fixed section order in `describe` output; section order can vary by Kubernetes version, so fall back to reading the full description when the range returns nothing useful.
-
-A failing readiness probe does not remove the pod from its Service's EndpointSlices: the address stays listed with its `ready` condition set to `false`, and kube-proxy or the Service dataplane stops sending it new traffic. The `kubectl get endpointslices` table prints every address regardless of conditions, so read the conditions with `kubectl describe endpointslices` or `-o yaml`. When a Service has no endpoints at all while pods are `Running`, compare the selector with pod labels before debugging DNS. DNS resolution can succeed even when the endpoint set is empty or every endpoint is not ready.
+Remember that `kubectl get endpointslices` prints up to three IP addresses (or `<unset>`) and hides the `ready`, `serving`, and `terminating` conditions (verified in `v1.37.0` `pkg/printers/internalversion/printers.go`). Always inspect conditions with `kubectl describe endpointslices` or `-o yaml` before concluding backends are ready.
 
 ---
 
 ## Part 5: Service, Network, and Storage Triage
 
-Workload troubleshooting often expands into service, network, or storage because Kubernetes composes many objects into one application path. A deployment may be correct while its service selector is wrong. A pod may be ready while a NetworkPolicy blocks the calling namespace. A database pod may be stuck because the PVC cannot bind. The method stays the same: observe, isolate, inspect, repair, validate.
-
 ### Service Path Debugging
 
-Service debugging starts by separating name resolution from endpoint selection and port routing. [DNS can resolve a service name even when the service has no endpoints. Endpoints can exist while the service targets the wrong port. The application can listen on one port while the service `targetPort` points to another.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/)
+Service debugging separates name resolution from endpoint selection and port mapping ([Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/)). DNS can resolve a ClusterIP Service even when it has no ready backends, and ready endpoints can exist while `targetPort` points to the wrong container port.
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -688,91 +731,94 @@ Service debugging starts by separating name resolution from endpoint selection a
 │                                                                              │
 │  Client Pod                                                                  │
 │     │                                                                        │
-│     │ 1. DNS lookup: backend.default.svc.cluster.local                        │
+│     │ 1. DNS lookup: SERVICE_NAME.NAMESPACE.svc.cluster.local                │
 │     ▼                                                                        │
-│  Service Virtual IP                                                          │
+│  Service Virtual IP (ClusterIP)                                              │
 │     │                                                                        │
-│     │ 2. Selector picks pods; EndpointSlices list them with ready conditions  │
+│     │ 2. Selector picks pods; EndpointSlices record ready/serving/terminating│
 │     ▼                                                                        │
-│  EndpointSlice addresses                                                     │
+│  Ready EndpointSlice addresses                                               │
 │     │                                                                        │
-│     │ 3. targetPort maps service port to container listening port             │
+│     │ 3. targetPort maps Service port to container listening port            │
 │     ▼                                                                        │
 │  Backend Pod container                                                       │
 │                                                                              │
-│  A failure at any step can look like "the service is down." Test each step    │
-│  separately so you do not repair the wrong object.                            │
+│  Test each step separately so you repair the broken layer.                   │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-A Service with no endpoints is usually not a networking problem. It is usually a label problem: the selector matches no pods in the Service's namespace, or the matching pods have no IP yet. A Service whose endpoints are all listed but not ready is a readiness problem. Compare the service selector against pod labels exactly, including key names, values, and namespace, then read the endpoint conditions.
+When a selector-based Service shows `<unset>` endpoints, compare its selector against pod labels in the same namespace (remembering that terminal pods in `Succeeded`/`Failed` phase and pods without an IP are also excluded from EndpointSlices). When addresses are listed, check their `Ready` condition.
+
+Read-only **general syntax**:
 
 ```bash
-kubectl get svc <service-name> -n <namespace> -o yaml
-kubectl get pods -n <namespace> --show-labels
-kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name> -o wide
-kubectl describe endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name>
+kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml
+kubectl get pods -n NAMESPACE --show-labels
+kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME -o wide
+kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME
 ```
 
-[EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) replace the v1 Endpoints API, which is deprecated since Kubernetes 1.33: `kubectl get endpoints` still answers but prints a warning that points to `discovery.k8s.io/v1` EndpointSlice. <!-- exam-version-literal: historical 1.33 -->
+[EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) (`discovery.k8s.io/v1`) replace the v1 `Endpoints` API, which was deprecated in Kubernetes 1.33 ([CHANGELOG-1.33](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.33.md), `#130098`). <!-- exam-version-literal: historical 1.33 -->
 
-If endpoints exist, test the port mapping. The service `port` is what clients use. [The service `targetPort` is what backend pods must actually listen on.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) A named `targetPort` must match a named container port, which makes YAML readability better but can fail if the name is wrong.
+Next verify port mapping. Clients connect to `spec.ports[].port`, while `spec.ports[].targetPort` must match the port number or named container port where the backend process listens; if `targetPort` is omitted, Kubernetes defaults it to the same value as `port` ([Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/)). Read-only **general syntax**:
 
 ```bash
-kubectl get svc <service-name> -n <namespace> -o jsonpath='{.spec.ports[*].port}{" -> "}{.spec.ports[*].targetPort}{"\n"}'
-kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<port>/healthz
+kubectl get svc SERVICE_NAME -n NAMESPACE -o jsonpath='{.spec.ports[*].port}{" -> "}{.spec.ports[*].targetPort}{"\n"}'
+kubectl exec -n NAMESPACE CLIENT_POD -- wget -T 5 -qO- http://SERVICE_NAME:PORT/healthz
 ```
 
 ### DNS Triage
 
-DNS problems should be tested from inside the cluster. The first question is whether the client pod can resolve the name. The second is whether it can connect to the resolved service. The third is whether CoreDNS itself is healthy if multiple pods and namespaces have lookup failures.
+Test DNS from inside the cluster ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)). Check whether a client pod can resolve both `kubernetes.default.svc.cluster.local` and the target Service FQDN, and check CoreDNS pods in `kube-system` if multiple pods fail resolution. Read-only **general syntax**:
 
 ```bash
-kubectl exec -n <namespace> <client-pod> -- nslookup kubernetes.default.svc.cluster.local
-kubectl exec -n <namespace> <client-pod> -- nslookup <service-name>.<namespace>.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup kubernetes.default.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup SERVICE_NAME.NAMESPACE.svc.cluster.local
 kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
 kubectl -n kube-system logs -l k8s-app=kube-dns --tail=100
 ```
 
-Do not confuse DNS failure with HTTP failure. `nslookup` only proves name resolution. If DNS succeeds but HTTP fails, move to service endpoints, target ports, readiness, application listener configuration, and NetworkPolicy. If DNS fails for every service name from multiple pods, CoreDNS or cluster DNS configuration becomes more plausible.
+`nslookup` proves only name resolution. If DNS succeeds while HTTP fails, inspect EndpointSlices, `targetPort`, readiness, application listeners, and NetworkPolicies rather than CoreDNS.
 
 ### NetworkPolicy Triage
 
-NetworkPolicy failures are policy and label problems first, packet problems second. [A policy selects pods, then defines allowed ingress or egress.](https://kubernetes.io/docs/concepts/services-networking/network-policies/) [If a pod is selected by a restrictive policy and no rule allows the traffic, traffic is denied](https://kubernetes.io/docs/concepts/services-networking/network-policies/) even when services, endpoints, and DNS are otherwise correct.
+A [NetworkPolicy](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) selects pods via `podSelector` and restricts traffic only for the directions declared in `policyTypes` (`Ingress` and/or `Egress`), provided the cluster's network plugin enforces NetworkPolicy. Multiple policies combine additively. When a pod is isolated for ingress, only traffic allowed by a matching policy rule — plus traffic from the pod's own node — is permitted.
+
+Read-only **general syntax**:
 
 ```bash
-kubectl get networkpolicy -n <namespace>
-kubectl describe networkpolicy <policy-name> -n <namespace>
-kubectl get pods -n <namespace> --show-labels
-kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<port>/
+kubectl get networkpolicy -n NAMESPACE
+kubectl describe networkpolicy POLICY_NAME -n NAMESPACE
+kubectl get pods -n NAMESPACE --show-labels
+kubectl get namespace NAMESPACE --show-labels
 ```
 
-When troubleshooting policy, compare four label sets: the policy's pod selector, the source pod labels, the source namespace labels, and the destination pod labels. Many failures come from a policy selecting more pods than intended or from a namespace selector that no longer matches after namespace labels changed.
+Compare four label sets: the policy's `podSelector`, source pod labels, source namespace labels, and destination pod labels.
 
 ### Storage Triage
 
-Storage failures often appear as pods stuck in `Pending` or `ContainerCreating`, but the underlying evidence may live on PVCs, PVs, StorageClasses, or CSI driver pods. [A pod cannot start if its required volume cannot bind, attach, or mount.](https://kubernetes.io/docs/concepts/storage/persistent-volumes/) The pod event usually points to the storage object that needs deeper inspection.
+A Pod cannot start if a required volume fails to bind, attach, or mount ([Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/)). Separate **binding** (PVC to PV) from **mounting** (kubelet/CSI mounting a bound volume onto the node) ([Debug Running Pods](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)).
+
+Read-only **general syntax**:
 
 ```bash
-kubectl get pvc -n <namespace>
-kubectl describe pvc <claim-name> -n <namespace>
+kubectl get pvc -n NAMESPACE
+kubectl describe pvc CLAIM_NAME -n NAMESPACE
 kubectl get pv
 kubectl get storageclass
-kubectl describe pod <pod-name> -n <namespace>
+kubectl describe pod POD_NAME -n NAMESPACE
 kubectl -n kube-system get pods | grep -i csi
 ```
 
-The key distinction is bind versus mount. [A PVC stuck `Pending` usually means it cannot bind to a PV or dynamic provisioning failed. A pod stuck with `FailedMount` may mean the PVC is bound but the node cannot attach or mount the volume. Those are different layers and require different evidence.](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)
-
-One `Pending` PVC is not a failure: a [StorageClass with `volumeBindingMode: WaitForFirstConsumer`](https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode) delays binding and provisioning until a pod that uses the claim is created. kind's default `standard` class works this way, so a claim that no pod uses yet stays `Pending` by design. Check the StorageClass binding mode and whether a pod references the claim before treating `Pending` as broken.
+A `Pending` PVC is not always broken: a [StorageClass with `volumeBindingMode: WaitForFirstConsumer`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode) intentionally delays volume binding and dynamic provisioning until a Pod referencing the PVC is scheduled. `kind` v0.33.0's default `standard` StorageClass uses `WaitForFirstConsumer`. Check `volumeBindingMode` and whether a Pod references the claim before treating `Pending` as a fault.
 
 | Storage Symptom | Likely Layer | Evidence to Inspect | Common Repair Direction |
 |---|---|---|---|
-| PVC stuck `Pending` | Provisioning or binding, or `WaitForFirstConsumer` waiting for a pod | `kubectl describe pvc` and the StorageClass `volumeBindingMode` | Fix StorageClass, capacity, access mode, or provisioner; with `WaitForFirstConsumer`, check that a pod uses the claim |
-| Pod event says `FailedMount` | Node mount or secret/config volume | `kubectl describe pod` and kubelet events | Fix volume reference, permissions, or CSI node plugin |
-| Pod event says attach timeout | CSI attach or cloud volume path | PVC, PV, CSI controller logs | Check driver health and volume attachment constraints |
-| StatefulSet pod waits for volume | Controller and PVC template | StatefulSet status and PVCs | Inspect per-pod claim and storage class behavior |
-| ConfigMap volume missing | Workload reference | pod Events and namespace object list | Create correct ConfigMap in same namespace or fix name |
+| PVC stays `Pending` | Provisioning/binding, or `WaitForFirstConsumer` waiting for a Pod | `kubectl describe pvc` and StorageClass `volumeBindingMode` | Fix StorageClass, capacity, access mode, or provisioner; if `WaitForFirstConsumer`, check whether a Pod uses the claim |
+| Pod event `FailedMount` | Node mount, missing ConfigMap/Secret, or CSI node plugin | `kubectl describe pod` and kubelet Events | Fix volume/ConfigMap/Secret reference, permissions, or CSI node plugin |
+| Pod event attach timeout | Volume attachment or cloud/CSI controller path | PVC, PV, VolumeAttachment, CSI controller logs | Check CSI driver health and attachment limits/topology |
+| StatefulSet pod waits for volume | Controller and `volumeClaimTemplates` | StatefulSet status and per-pod PVCs | Inspect the per-pod PVC Events and StorageClass |
+| Missing ConfigMap or Secret volume | Workload reference | Pod Events and namespace object list | Create the referenced object in the Pod's namespace or fix the volume name |
 
 ---
 
@@ -780,200 +826,182 @@ One `Pending` PVC is not a failure: a [StorageClass with `volumeBindingMode: Wai
 
 ### Patterns & Anti-Patterns
 
-The CKA rewards correct fixes under time pressure, while production rewards correct fixes with evidence and low blast radius. The methods overlap. Both require you to avoid random changes, read the highest-value evidence first, and validate the outcome. The difference is how much documentation and collaboration surround the work.
+**Lesson advice.** Both the CKA exam and production incident response reward the same habits: preserve evidence before mutating state, isolate by layer, apply one confirmed fix at a time, and validate the caller's path.
 
-The most reliable troubleshooting patterns all have the same shape: gather low-risk evidence, narrow the layer, make one deliberate change, and validate the original path. The matching anti-patterns usually feel faster in the moment because they skip one of those steps, but they create uncertainty that costs more time later. Use the table below as a practical guardrail when pressure makes random action tempting.
-
-| Pattern | Use It When | Why It Scales | Anti-Pattern to Avoid |
+| Pattern | Use It When | Why It Works | Anti-Pattern to Avoid |
 |---|---|---|---|
-| Read-only first pass | The symptom is unclear or noisy | It preserves Events, previous logs, restart history, and placement clues for later reasoning | Restarting pods before collecting evidence |
-| Layered isolation | The same symptom could come from workload, node, service, storage, or control plane causes | It prevents you from debugging components that cannot yet be involved | Calling every unexplained failure "networking" |
-| One confirmed fix at a time | You have more than one plausible repair | It keeps cause and effect visible, which matters for exams, handoffs, and post-incident learning | Patching images, probes, selectors, and resources together |
-| Path-based validation | The requested outcome is reachability, rollout health, or dependency access | It proves the fix from the caller's point of view rather than from one object status | Stopping when a pod turns `Running` |
+| Read-only first pass | The symptom is unclear or noisy | Preserves Events, previous logs, restart counts, and node placement | Deleting or restarting pods before collecting evidence |
+| Layered isolation | One symptom could stem from workload, service, storage, node, or control plane | Avoids debugging healthy components | Blaming "networking" before checking EndpointSlices |
+| One confirmed fix at a time | Multiple defects or hypotheses exist | Keeps cause and effect visible | Editing images, probes, selectors, and limits simultaneously |
+| Path-based validation | The goal is reachability, rollout convergence, or dependency access | Proves recovery from the caller's perspective | Stopping as soon as a pod prints `Running` |
+
+**Lesson advice.** Under exam time pressure, use a three-pass budget so one stubborn question does not consume the whole clock:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                      THREE-PASS TROUBLESHOOTING STRATEGY                     │
 │                                                                              │
-│  PASS 1: Fast evidence and obvious fixes, usually one to three minutes        │
-│    - Wrong namespace, wrong context, typo in image, missing object name       │
-│    - Selector mismatch, obvious missing ConfigMap or Secret, bad targetPort   │
+│  PASS 1: Fast evidence and obvious fixes (about 1-3 minutes)                 │
+│    - Context/namespace check, image typo, missing ConfigMap/Secret           │
+│    - Selector mismatch, bad targetPort                                       │
 │                                                                              │
-│  PASS 2: Standard layered debugging, usually four to seven minutes            │
-│    - Pod lifecycle, rollout status, readiness, endpoints, DNS, simple policy  │
-│    - Resource requests, taints, affinity, PVC binding, probe failures         │
+│  PASS 2: Standard layered debugging (about 4-7 minutes)                      │
+│    - Pod lifecycle, rollout status, readiness, EndpointSlices, DNS, policy   │
+│    - Resource requests, taints, affinity, PVC binding, probe failures        │
 │                                                                              │
-│  PASS 3: Deeper cluster and node investigation, only when evidence points     │
-│    - Node NotReady, kubelet or runtime failure, control plane readiness       │
-│    - CSI, CNI, scheduler, or controller-manager failures                      │
+│  PASS 3: Deeper node and control-plane checks (only when evidence points)    │
+│    - Node NotReady, kubelet/runtime failure, control-plane readiness         │
+│    - CSI, CNI, scheduler, or controller-manager failures                     │
 │                                                                              │
-│  If the first three minutes produce no narrowing evidence, mark the task and  │
-│  return after collecting points from faster questions.                         │
+│  If the first three minutes yield no narrowing clue, flag the task and       │
+│  return after banking points from faster questions.                          │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-This strategy is not an excuse to skip hard questions. It is a way to keep one difficult symptom from consuming the entire exam. Your goal in the first pass is to harvest easy evidence and easy fixes. Your goal in the second pass is to follow the lifecycle method. Your goal in the third pass is to decide whether the issue truly requires node or control plane debugging.
-
 ### 6.1 A Time-Boxed CKA Troubleshooting Loop
 
-For a typical exam troubleshooting question, begin by confirming context and namespace. Many wrong fixes happen because the candidate inspects the default namespace while the broken workload lives elsewhere. Then run a focused overview, inspect the most relevant object, apply the smallest fix, and validate the exact requested outcome.
+**Lesson advice.** Start each exam task by confirming context and namespace, then run a compact read-only sweep before editing anything. Read-only **general syntax**:
 
 ```bash
 kubectl config current-context
 kubectl get ns
-kubectl get pods -n <namespace> -o wide
-kubectl describe pod <pod-name> -n <namespace>
-kubectl get deploy,svc,endpointslices -n <namespace>
+kubectl get pods -n NAMESPACE -o wide
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl get deploy,svc,endpointslices -n NAMESPACE
 ```
 
-If the task statement gives a service or application path, validate through that path instead of stopping at pod status. If the task says "make the web service reachable," the service endpoint and an HTTP check matter. If the task says "fix the deployment rollout," `kubectl rollout status` matters.
+Validate the exact outcome the prompt asks for: Service reachability needs EndpointSlice readiness plus an in-cluster request, and a Deployment fix needs `kubectl rollout status`.
 
 ### 6.2 Production Incident Discipline
 
-In production, you usually have observability systems, change history, deployment tools, and teammates. The Kubernetes method still applies, but you add communication and evidence preservation. Before changing state, capture enough evidence that someone can understand why the fix was chosen. After changing state, write down what changed and what validation proved.
+**Lesson advice.** In production, pair the Kubernetes diagnostic loop with clear team communication and durable evidence notes:
 
 | Incident Habit | Why It Matters | Kubernetes Example |
 |---|---|---|
-| State the symptom precisely | Prevents the team from solving different problems | "checkout pods ready, service has empty endpoints" |
-| Preserve key evidence | Avoids losing short-lived Events and previous logs | Save `describe` output and `logs --previous` when useful |
-| Make one fix at a time | Keeps cause and effect visible | Fix image tag before changing probes or resources |
-| Validate user path | Prevents false recovery | Test from frontend pod through service DNS |
-| Record follow-up risk | Separates immediate repair from durable prevention | Add image tag policy or readiness test later |
-
-The best troubleshooters are not people who never guess. They are people who make guesses explicit as hypotheses and then test them cheaply. "I think this is a selector mismatch because the service has no endpoints while pods are ready" is a testable statement. "Networking is broken" is too broad to guide action.
+| State the symptom precisely | Keeps teammates investigating the same problem | "Pods are Ready, but Service EndpointSlices are empty" |
+| Preserve short-lived evidence | Events expire after `--event-ttl` (default `1h`) and deleted pods lose previous logs | Save `kubectl describe` and `kubectl logs --previous` before recreating pods |
+| Change one confirmed cause | Preserves clear cause and effect for handoffs and postmortems | Fix the bad image tag before adjusting probes or limits |
+| Validate the caller path | Prevents premature all-clear | Send a real request from a client pod through the Service DNS name |
+| Record follow-up work | Separates immediate recovery from prevention | Add image-tag checks or readiness tests after the incident |
 
 ### 6.3 Decision Matrix for the Next Command
 
-When you feel stuck, choose the next command based on the question you need answered. This matrix is intentionally practical: each row connects a question to evidence and a decision. It is useful during exam practice because it turns anxiety into a small diagnostic choice.
+Use this matrix when deciding the next read-only check (**general syntax**; replace `UPPERCASE` placeholders):
 
-| Question You Need Answered | Command | If Yes | If No |
+| Question You Need Answered | Read-Only Command (General Syntax) | If Yes | If No |
 |---|---|---|---|
-| Is the failure isolated to one namespace? | `kubectl get pods -A -o wide` | Inspect namespace workloads | Inspect nodes or shared services |
-| Did the pod schedule? | `kubectl describe pod <pod> -n <ns>` | Inspect kubelet, image, volume, container state | Inspect scheduler events and node constraints |
-| Did the container start and exit? | `kubectl describe pod` and `kubectl logs --previous` | Inspect app command, config, probes, resources | Inspect image, mount, and config construction |
-| Is the pod ready for service traffic? | `kubectl get pod <pod> -o jsonpath=...` | Inspect service endpoints and ports | Inspect readiness probe and app listener |
-| Does the service select ready pods? | `kubectl describe endpointslices -l kubernetes.io/service-name=<svc>` | Test target port and app response | Compare selector and labels if empty; inspect readiness if listed but not ready |
-| Is one node special? | `kubectl get pods -A -o wide` | Inspect node conditions and kubelet | Inspect workload or shared cluster layer |
-| Are recent Events pointing to a cause? | `kubectl events -n <ns>` or `kubectl get events --sort-by='.lastTimestamp'` | Follow the involved object | Use YAML, logs, metrics, or controller status |
-| Is the API itself healthy enough? | `kubectl get --raw='/readyz?verbose'` | Continue object-level debugging | Inspect control plane component health |
+| Is the failure isolated to one namespace? | `kubectl get pods -A -o wide` | Inspect that namespace's workloads | Inspect nodes or shared control-plane services |
+| Did the pod schedule to a node? | `kubectl describe pod POD_NAME -n NAMESPACE` | Inspect volumes, `PodReadyToStartContainers`, image, and container state | Inspect `FailedScheduling` Events, quotas, taints, and node capacity |
+| Did the container start and exit? | `kubectl describe pod POD_NAME -n NAMESPACE` and `kubectl logs POD_NAME -n NAMESPACE --previous` | Inspect command, config, probes, and `Last State` `Reason`/exit code | Inspect image pull, volume mount, or ConfigMap/Secret references |
+| Is the pod `Ready` for traffic? | `kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}{"\n"}'` | Inspect Service EndpointSlices and `targetPort` | Inspect readiness probe Events and container listener |
+| Does the Service have ready backends? | `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` | Test `targetPort`, NetworkPolicy, and app response | Compare Service selector with pod labels if empty; inspect pod readiness if `Ready: false` |
+| Are failures clustered on one node? | `kubectl get pods -A -o wide` | Inspect `kubectl describe node NODE_NAME` and node logs | Inspect workload spec or shared cluster services |
+| Are recent Events pointing to a cause? | `kubectl events -n NAMESPACE` | Follow the involved object | Inspect YAML, logs, metrics, or controller status |
+| Is the API server healthy? | `kubectl get --raw='/readyz?verbose'` | Continue object-level debugging | Inspect control-plane pods and node host services |
 
 ---
 
 ## Decision Framework
 
-Practice drills build speed, but speed should come after method. Run these drills in a disposable cluster until you can match each command to the evidence it provides. Do not memorize them as isolated commands; say out loud what question each command answers. The decision framework here is simple: choose the drill that matches the layer your evidence has isolated, then stop as soon as the next useful question changes.
+**Lesson advice.** Choose the drill below that matches the layer your evidence isolated, and stop as soon as the next useful question changes. All blocks below are read-only **general syntax** using `UPPERCASE` placeholders.
 
 ### Drill 1: Cluster Overview in Under One Minute
 
-This drill answers whether the problem is isolated or broad. It is useful at the beginning of unknown incidents and CKA tasks where the namespace is not obvious. Look for non-running pods, node placement patterns, and recent warnings.
+Determine whether the failure is isolated or cluster-wide:
 
 ```bash
 kubectl get nodes -o wide
 kubectl get pods -A -o wide
-kubectl get events -A --field-selector type=Warning --sort-by='.lastTimestamp' | tail -20
+kubectl events -A --types=Warning | tail -n 20
 ```
 
-A good result is not just "I ran three commands." A good result is a short statement such as "Only `payments` has failing pods, and both failing pods are on different nodes, so I will inspect the deployment and pod template next." That statement shows that the overview narrowed your search.
+Summarize your finding in one sentence (for example, "Only one namespace has failing pods, and they span two nodes, so I will inspect the Deployment next").
 
 ### Drill 2: Pod Lifecycle Triage
 
-This drill answers where a pod is stuck in its lifecycle. Use it for `Pending`, `ContainerCreating`, `CrashLoopBackOff`, readiness failures, and unexpected restarts. The sequence moves from summary to Kubernetes events to container evidence.
+Find the first lifecycle stage where a pod stalled:
 
 ```bash
-kubectl get pod <pod-name> -n <namespace> -o wide
-kubectl describe pod <pod-name> -n <namespace>
-kubectl get pod <pod-name> -n <namespace> -o yaml
+kubectl get pod POD_NAME -n NAMESPACE -o wide
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.conditions}{"\n"}'
 ```
-
-After running the drill, classify the first failing stage. If the pod never scheduled, do not inspect logs. If the image never pulled, do not debug app config yet. If the process started and exited, then logs and exit codes become appropriate.
 
 ### Drill 3: Crash Investigation
 
-This drill answers why a container restarted. It combines previous logs with termination status and avoids the common mistake of reading only the current container logs. Use it whenever restart count is nonzero.
+Read why a container restarted whenever `RESTARTS` is nonzero:
 
 ```bash
-kubectl describe pod <pod-name> -n <namespace>
-kubectl logs <pod-name> -n <namespace> --previous
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[*].lastState.terminated.exitCode}{"\n"}'
-kubectl get pod <pod-name> -n <namespace> -o jsonpath='{.status.containerStatuses[*].restartCount}{"\n"}'
+kubectl describe pod POD_NAME -n NAMESPACE
+kubectl logs POD_NAME -n NAMESPACE -c CONTAINER_NAME --previous
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.containerStatuses[?(@.name=="CONTAINER_NAME")].lastState.terminated.exitCode}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.containerStatuses[?(@.name=="CONTAINER_NAME")].restartCount}{"\n"}'
 ```
-
-Your conclusion should connect evidence to cause. "The pod is CrashLooping because the previous container log says it cannot read `/etc/app/config.yaml`, and the pod Events show the ConfigMap volume mounted successfully, so I will inspect the file path and application args" is better than "the app crashed."
 
 ### Drill 4: Service Endpoint Check
 
-This drill answers whether service routing has usable backend pods. It is useful when the service object exists but traffic fails. Compare selectors and labels before assuming DNS or CNI is broken.
+Verify whether a Service selects ready backend pods before investigating DNS or CNI:
 
 ```bash
-kubectl get svc <service-name> -n <namespace> -o yaml
-kubectl get endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name> -o wide
-kubectl describe endpointslices -n <namespace> -l kubernetes.io/service-name=<service-name>
-kubectl get pods -n <namespace> --show-labels
+kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml
+kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME -o wide
+kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME
+kubectl get pods -n NAMESPACE --show-labels
 ```
-
-If the slices list no addresses, explain why the selector matches no pod with an IP. If addresses are listed but `Ready: false`, explain why the pods are not ready. If endpoints exist, explain whether the service port maps to the application listener. This distinction prevents broad "networking" fixes that do not touch the real cause.
 
 ### Drill 5: DNS and In-Cluster Connectivity
 
-This drill answers whether the client can resolve and reach the destination from inside the cluster. Use a source pod in the same namespace and policy context when possible. Avoid testing only from your laptop because that bypasses cluster-internal routing and policy.
+Test resolution and HTTP reachability from a pod inside the target namespace:
 
 ```bash
-kubectl exec -n <namespace> <client-pod> -- nslookup <service-name>.<namespace>.svc.cluster.local
-kubectl exec -n <namespace> <client-pod> -- wget -qO- http://<service-name>:<port>/healthz
+kubectl exec -n NAMESPACE CLIENT_POD -- nslookup SERVICE_NAME.NAMESPACE.svc.cluster.local
+kubectl exec -n NAMESPACE CLIENT_POD -- wget -T 5 -qO- http://SERVICE_NAME:PORT/healthz
 kubectl -n kube-system get pods -l k8s-app=kube-dns -o wide
 ```
 
-Interpret the result in layers. DNS failure points toward CoreDNS, search path, or network to DNS. DNS success with HTTP failure points toward service endpoints, target port, NetworkPolicy, or application listener. HTTP success from one pod but not another points toward source-specific policy or namespace differences.
-
 ### Drill 6: Node Health Check
 
-This drill answers whether a specific node is the first broken layer. Use it when many failures cluster on one node or when the node is `NotReady`. Kubernetes evidence comes first, then node service evidence if you have node access.
+Inspect a suspect node when unrelated workloads fail on it or its status is `NotReady` (the `ssh` lines apply only to SSH-accessible cluster nodes):
 
 ```bash
-kubectl describe node <node-name>
-kubectl get pods -A -o wide --field-selector spec.nodeName=<node-name>
-ssh <node-name> "systemctl status kubelet --no-pager"
-ssh <node-name> "journalctl -u kubelet --no-pager -n 100"
-ssh <node-name> "systemctl status containerd --no-pager"
+kubectl describe node NODE_NAME
+kubectl get pods -A -o wide --field-selector spec.nodeName=NODE_NAME
+ssh NODE_NAME "systemctl status kubelet --no-pager"
+ssh NODE_NAME "journalctl -u kubelet --no-pager -n 100"
+ssh NODE_NAME "systemctl status containerd --no-pager"
 ```
-
-Look for pressure conditions, kubelet heartbeat problems, runtime failures, disk pressure, and CNI errors. If only one workload fails on an otherwise healthy node, return to workload evidence. If many unrelated workloads fail on the same node, the node deserves deeper attention.
 
 ### Drill 7: Storage Binding and Mounting
 
-This drill answers whether a storage failure is happening at binding time or mount time. PVC status and pod Events together tell you whether the scheduler and kubelet are waiting for storage. This distinction matters because binding and mounting involve different components.
+Distinguish PVC binding failures (`Pending`) from node mount failures (`FailedMount`):
 
 ```bash
-kubectl get pvc -n <namespace>
-kubectl describe pvc <claim-name> -n <namespace>
-kubectl describe pod <pod-name> -n <namespace>
+kubectl get pvc -n NAMESPACE
+kubectl describe pvc CLAIM_NAME -n NAMESPACE
+kubectl describe pod POD_NAME -n NAMESPACE
 kubectl get storageclass
 ```
 
-If the PVC is `Pending`, inspect the StorageClass, requested access mode, capacity, and provisioner. If the PVC is `Bound` but the pod reports `FailedMount`, inspect node mount events, CSI node plugin health, and the exact volume reference in the pod.
-
 ### Drill 8: Rollout Failure Triage
 
-This drill answers why a deployment is not converging. Deployment status tells you whether the rollout is progressing, ReplicaSets show which revision owns which pods, and pod inspection explains the actual failure. This is one of the most common exam and production patterns.
+Diagnose why a Deployment rollout is not converging:
 
 ```bash
-kubectl rollout status deployment/<deployment-name> -n <namespace> --timeout=60s
-kubectl describe deployment <deployment-name> -n <namespace>
-kubectl get rs,pods -n <namespace> -l <selector-key>=<selector-value> -o wide
-kubectl describe pod <new-pod-name> -n <namespace>
+kubectl rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE --timeout=60s
+kubectl describe deployment DEPLOYMENT_NAME -n NAMESPACE
+kubectl get rs,pods -n NAMESPACE -l LABEL_KEY=LABEL_VALUE -o wide
+kubectl describe pod NEW_POD_NAME -n NAMESPACE
 ```
-
-A stalled rollout is rarely fixed by restarting the deployment blindly. If new pods fail readiness, fix readiness or app startup. If new pods cannot pull an image, fix the image reference or pull credentials. If the deployment selector does not match the template labels, fix the immutable or template fields carefully according to what Kubernetes permits.
 
 ---
 
 ## Did You Know?
 
-- **Events are evidence with an expiration date**: Kubernetes Events are intended for recent operational signals, not long-term incident history, so production clusters should ship logs and events into durable observability systems.
-- **`Running` is a phase, not a promise**: A pod can be `Running` while readiness is false, endpoints are empty, or the application is returning errors to real clients.
-- **`describe` is a multi-layer command**: One pod description can show scheduler decisions, kubelet failures, container termination state, volume references, probe messages, and recent Events.
-- **Service DNS can succeed while traffic still fails**: DNS resolves the service name to a virtual IP, but endpoint selection, readiness, target ports, policy, and application listeners still decide whether requests work.
-- **`PodReadyToStartContainers` is stable in Kubernetes 1.37**: the condition marks that the pod sandbox and network exist, and when it is `False` it now carries a message such as `pod sandbox has no IP address`, which points a `ContainerCreating` investigation at the sandbox or CNI layer. <!-- exam-version-literal: historical 1.37 -->
+- **Events expire by default after one hour**: `kube-apiserver` defaults `--event-ttl` to `1h0m0s`, so production clusters ship logs and events to durable storage ([kube-apiserver reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)).
+- **`Running` is a phase, not a readiness guarantee**: a pod can show phase `Running` while `Ready=False`, EndpointSlice addresses are unready, or the application returns HTTP 500 ([Pod Phase](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase)).
+- **`kubectl describe pod` hides Pod condition messages**: its `Conditions:` section prints only `Type` and `Status`; query `.status.conditions` with `-o jsonpath` or `-o yaml` to read `PodReadyToStartContainers`'s diagnostic message in Kubernetes 1.37 ([CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). <!-- exam-version-literal: historical 1.37 -->
+- **Service DNS can succeed while traffic still fails**: ClusterIP DNS resolves to the Service virtual IP even when EndpointSlices are empty or all backends are `Ready: false`.
+- **`kubectl events` handles `events.k8s.io/v1` timestamps accurately**: unlike `--sort-by='.lastTimestamp'`, `kubectl events` falls back cleanly across `series.lastObservedTime`, `lastTimestamp`, and `eventTime`.
 
 ---
 
@@ -981,16 +1009,16 @@ A stalled rollout is rarely fixed by restarting the deployment blindly. If new p
 
 | Mistake | Why It Happens | How to Fix It |
 |---|---|---|
-| Jumping straight to logs for every pod problem | Logs feel familiar, but they do not exist for unscheduled pods and often miss image, volume, and config construction failures | Run `kubectl describe pod` first, then use logs when the container actually started |
-| Restarting or deleting pods before collecting evidence | The restart looks harmless, but it can erase previous logs, reset timing clues, and hide the original symptom | Capture status, Events, restart count, and previous logs before mutating state |
-| Treating `Running` as healthy | Pod phase is visible and easy to trust, while readiness and endpoint publication are less obvious | Check readiness conditions, endpoints, and the real request path |
-| Debugging DNS before checking service endpoints | A successful service lookup sounds like network proof, but DNS can resolve a service with no ready backends | Inspect selectors, labels, readiness, endpoints, and target ports first |
-| Reading listed EndpointSlice addresses as ready backends | The `kubectl get endpointslices` table prints every address and hides the `ready` condition | Read conditions with `kubectl describe endpointslices` or `-o yaml` before calling the backends healthy |
-| Expecting Events from a multi-object `describe` | Since Kubernetes 1.36, `kubectl describe` shows Events by default only for a single object <!-- exam-version-literal: historical 1.36 --> | Describe one named pod, or pass `--show-events` when describing several |
-| Making several speculative fixes at once | Pressure rewards visible action, but multiple changes hide which repair worked and can create new failures | Change one confirmed cause, then validate the original symptom |
-| Ignoring namespace and context | Commands may inspect healthy objects while the broken workload lives elsewhere | Confirm context, namespace, and object name before interpreting output |
-| Assuming node access is always the next step | SSH debugging feels deeper, but it wastes time when evidence points to workload YAML or service selection | Move to node checks only after pod or node evidence supports that layer |
-| Stopping validation at green pod status | A green pod is satisfying, but the workload path may still fail through services, policy, readiness, or dependencies | Validate with rollout status, endpoints, and an in-cluster request that matches the original failure |
+| Jumping straight to `kubectl logs` for every pod failure | Logs feel familiar, but they do not exist for unscheduled pods and miss image, volume, and ConfigMap/Secret failures | Run `kubectl describe pod` first, then read logs once a container has started |
+| Deleting or restarting pods before collecting evidence | Recreation feels fast, but it destroys that pod's restart count and previous container logs | Capture status, Events, and `kubectl logs --previous` before mutating state |
+| Treating `Running` as ready for traffic | Phase is prominent while readiness and EndpointSlice conditions take another check | Check `Ready` condition, `kubectl describe endpointslices`, and an in-cluster request |
+| Debugging CoreDNS before checking Service EndpointSlices | A passing `nslookup` sounds like network proof, yet ClusterIP DNS resolves even with zero backends | Inspect Service selector, pod labels, EndpointSlice `Ready` conditions, and `targetPort` first |
+| Reading `kubectl get endpointslices` addresses as ready backends | The `get` table prints up to three addresses (or `<unset>`) and hides `ready`/`serving`/`terminating` conditions | Inspect conditions with `kubectl describe endpointslices` or `-o yaml` |
+| Expecting Events from a multi-object or prefix `describe` | Since Kubernetes 1.36, `kubectl describe` defaults `--show-events=false` for multiple objects and prefix matching <!-- exam-version-literal: historical 1.36 --> | Describe one named object, or pass `--show-events=true` |
+| Sorting Events with `--sort-by='.lastTimestamp'` | Newer `events.k8s.io/v1` events can leave `lastTimestamp` empty | Use `kubectl events` instead |
+| Reading `kubectl describe pod` expecting `PodReadyToStartContainers` message text | `describe pod` prints only `Type` and `Status` under `Conditions:` | Read `.status.conditions` with `kubectl get pod ... -o jsonpath` or `-o yaml` |
+| Making several speculative fixes at once | Pressure tempts bundled edits, hiding which fix worked | Change one confirmed defect at a time and validate the original symptom |
+| Ignoring context and namespace | Commands inspect a healthy cluster or `default` namespace while the fault lives elsewhere | Confirm `kubectl config current-context` and pass `-n NAMESPACE` explicitly |
 
 ---
 
@@ -998,100 +1026,100 @@ A stalled rollout is rarely fixed by restarting the deployment blindly. If new p
 
 ### Q1: The Rollout That Looks Like an App Crash
 
-Your team deploys a new `api` version, and the deployment stalls. The newest pods show `CrashLoopBackOff`, but a teammate says to immediately run `kubectl logs deployment/api -n prod`. You have two minutes to start correctly. What command do you run first, and what decision will its output help you make?
+Your team deploys a new release, and the Deployment stalls with new pods in `CrashLoopBackOff`. A teammate suggests running `kubectl logs deployment/DEPLOYMENT_NAME -n NAMESPACE` first. What command should you run first instead, and what decision does it guide?
 
 <details>
 <summary>Answer</summary>
 
-Start with `kubectl describe pod <new-api-pod> -n prod`, choosing one of the new failing pods. The description tells you whether Kubernetes successfully scheduled the pod, pulled the image, mounted volumes, built container config, and then started a process that crashed. If Events show an image, ConfigMap, Secret, mount, or probe failure, logs may not be the first useful evidence. If the container did start and terminate, then move to `kubectl logs <pod> -n prod --previous` to inspect the last failed process instance.
+Start with `kubectl describe pod NEW_POD_NAME -n NAMESPACE` (general syntax) on one of the failing new pods. That single description shows whether the pod scheduled, mounted volumes, pulled the image, constructed container config, and actually started a process. If Events show an image, volume, ConfigMap/Secret, or probe failure, logs may not be the first evidence you need. If the container started and terminated, inspect `kubectl logs NEW_POD_NAME -n NAMESPACE --previous` next. Also remember that `kubectl logs deployment/DEPLOYMENT_NAME` reads only one pod unless `--all-pods=true` is passed.
 
 </details>
 
 ### Q2: The Empty Service
 
-A frontend pod can resolve `checkout.prod.svc.cluster.local`, but HTTP requests to `http://checkout:8080/healthz` time out. `kubectl get svc checkout -n prod` shows the service exists. What evidence do you collect next, and how would two different results change your next step?
+A client pod resolves a ClusterIP Service FQDN, yet HTTP requests to the Service time out. `kubectl get svc SERVICE_NAME -n NAMESPACE` confirms the Service exists. What read-only checks do you run next, and how do two different outcomes change your path?
 
 <details>
 <summary>Answer</summary>
 
-Check the Service's EndpointSlices with `kubectl get endpointslices -n prod -l kubernetes.io/service-name=checkout -o wide` and their conditions with `kubectl describe endpointslices -n prod -l kubernetes.io/service-name=checkout`, then compare the service selector with pod labels using `kubectl get svc checkout -n prod -o yaml` and `kubectl get pods -n prod --show-labels`. If no addresses are listed, focus on a selector mismatch, because DNS has already succeeded. If addresses are listed but not ready, focus on readiness probes and the application. If ready addresses exist, focus on service port to targetPort mapping, NetworkPolicy, and whether the application is actually listening on the target port.
+Inspect the Service's EndpointSlices with `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` (general syntax), then compare `kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml` with `kubectl get pods -n NAMESPACE --show-labels`. If no addresses are listed, focus on a selector mismatch (or terminal pods / pods without IPs), because DNS already resolved the ClusterIP. If addresses are listed with `Ready: false`, focus on pod readiness probes and the application listener. If addresses are `Ready: true`, inspect `port` to `targetPort` mapping, NetworkPolicy rules, and whether the container listens on `targetPort`.
 
 </details>
 
 ### Q3: The Pod That Never Had Logs
 
-A pod named `report-worker` is `Pending` for several minutes. A junior engineer says the application logs will explain it, but `kubectl logs report-worker -n analytics` returns an error. Explain why logs are the wrong first evidence and identify the next command.
+A pod stays `Pending` for several minutes, and `kubectl logs POD_NAME -n NAMESPACE` returns an error. Why are logs the wrong first check, and what command should you run?
 
 <details>
 <summary>Answer</summary>
 
-Logs are wrong because a `Pending` pod may not have a running container yet. If the scheduler has not assigned the pod or the kubelet has not started the container, there is no application process to produce logs. Run `kubectl describe pod report-worker -n analytics` and read the Events section for `FailedScheduling`, quota, taints, node affinity, PVC binding, or other lifecycle evidence. If the pod has been scheduled but is waiting for setup, the same description will point toward image or volume problems.
+A `Pending` pod may not have been scheduled or may not have started any container process, so there are no container logs to read. Run `kubectl describe pod POD_NAME -n NAMESPACE` (general syntax) and inspect the Events section for `FailedScheduling`, resource requests, taints, node affinity, quotas, or unbound PVCs.
 
 </details>
 
 ### Q4: The Node-Specific Failure
 
-Three unrelated workloads fail after landing on `worker-2`, while the same workloads run correctly on other nodes. The failing pods show `ContainerCreating` with repeated runtime errors. How do you isolate whether this is a workload problem or a node problem?
+Three unrelated workloads stay stuck in `ContainerCreating` with runtime errors whenever they land on one specific worker node, while the same workloads run fine on other nodes. How do you confirm whether this is a node issue?
 
 <details>
 <summary>Answer</summary>
 
-First confirm the placement pattern with `kubectl get pods -A -o wide --field-selector spec.nodeName=worker-2` and compare it with healthy pods on other nodes. Then inspect the node with `kubectl describe node worker-2`, looking for readiness, pressure, runtime, and kubelet-related Events. Because unrelated workloads fail only on one node and the state is `ContainerCreating`, node-level evidence is justified. If you have node access, check `systemctl status kubelet`, `journalctl -u kubelet`, and `systemctl status containerd` on `worker-2`.
+Confirm the placement pattern with `kubectl get pods -A -o wide --field-selector spec.nodeName=NODE_NAME` (general syntax) and compare with pods on healthy nodes. Next run `kubectl describe node NODE_NAME` to check `Ready` and pressure conditions plus node Events. Because unrelated workloads fail only on that node in `ContainerCreating`, node-level investigation is justified: check `kubelet` and container runtime status/logs via SSH or the Node Log Query API if enabled.
 
 </details>
 
 ### Q5: The Successful DNS Lookup That Still Fails
 
-A developer proves DNS works by running `nslookup payments` from a client pod. The application still cannot connect to `payments:9000`. Design the next two checks and explain what each one proves.
+A developer confirms `nslookup` resolves a ClusterIP Service name from a client pod, yet connections to the Service port still fail. What two checks do you run next, and what does each prove?
 
 <details>
 <summary>Answer</summary>
 
-First check the Service's EndpointSlices with `kubectl describe endpointslices -n <namespace> -l kubernetes.io/service-name=payments`. This shows whether the service has backend pod addresses and whether each one is ready; the plain `get` table lists addresses without their conditions. Second check the service port and targetPort with `kubectl get svc payments -n <namespace> -o yaml`, then compare it with the container's listening port or named port in the pod spec. DNS success only proves name resolution to the service virtual IP; endpoints and targetPort prove whether traffic has a backend and whether it is sent to the right container port.
+First run `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` (general syntax) to confirm whether backend pod addresses exist and have `Ready: true` (unlike `kubectl get endpointslices`, which hides conditions). Second run `kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml` and compare `port` and `targetPort` against the container's listening port (or named container port). DNS proves only name-to-ClusterIP resolution; EndpointSlices and `targetPort` check whether traffic has ready backends on the right port.
 
 </details>
 
 ### Q6: The OOMKilled Data Processor
 
-A data-processing pod restarts repeatedly after a new release. `kubectl describe pod` shows the last state reason is `OOMKilled` and exit code `137`. A teammate proposes doubling the memory limit immediately. How do you evaluate whether that is the right repair?
+A data-processing pod restarts repeatedly. `kubectl describe pod` shows `Last State` `Reason: OOMKilled` and `Exit Code: 137`. A teammate proposes doubling the memory limit immediately. How do you evaluate that proposal?
 
 <details>
 <summary>Answer</summary>
 
-First confirm the termination evidence in `kubectl describe pod`, then inspect the container's requests and limits with `kubectl get pod <pod> -o yaml` and recent usage if metrics are available through `kubectl top pod <pod> -n <namespace> --containers`. Doubling the limit may be appropriate if legitimate workload demand increased and the node has capacity, but it may hide a memory leak or poor request sizing. Also inspect whether the pod has an unrealistically low limit, whether multiple restarts began after a specific image version, and whether node memory pressure contributed. The repair should address the diagnosed cause, not just remove the visible limit.
+Confirm `OOMKilled` in `kubectl describe pod POD_NAME -n NAMESPACE`, inspect configured memory requests and limits with `kubectl get pod POD_NAME -n NAMESPACE -o yaml`, and (if a metrics API provider such as Metrics Server is installed) inspect point-in-time container usage with `kubectl top pod POD_NAME -n NAMESPACE --containers` (general syntax). Remember `kubectl top` shows sampled usage of currently running containers, not the peak at termination. Raising the limit helps when legitimate workload memory grew and the node has capacity, but can mask a memory leak introduced by a new release or poor request sizing.
 
 </details>
 
 ### Q7: The Multi-Container Trap
 
-A pod has an `app` container and a `log-agent` sidecar. The service returns 500 responses, but `kubectl logs web-abc -n prod` shows only healthy sidecar messages. What do you do next, and how do you avoid checking the wrong container again?
+A pod runs an application container and a logging sidecar. The Service returns HTTP 500, yet `kubectl logs POD_NAME -n NAMESPACE` prints only healthy sidecar output. What happened, and how do you inspect the right container?
 
 <details>
 <summary>Answer</summary>
 
-List container names with `kubectl get pod web-abc -n prod -o jsonpath='{.spec.containers[*].name}{"\n"}'`, then read the application container logs with `kubectl logs web-abc -n prod -c app`. If the container has restarted, use `kubectl logs web-abc -n prod -c app --previous`. Multi-container pods require explicit container selection because default log behavior can return a different container than the one serving traffic. The lasting habit is to identify containers before interpreting logs as evidence for the whole pod.
+Without `-c`, `kubectl logs` selects either the container named in the `kubectl.kubernetes.io/default-container` annotation or (if unset) the first entry in `spec.containers`. List all containers with `kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.spec.containers[*].name}{"\n"}'` (and check `.spec.initContainers[*].name` for native sidecars), then read the application container explicitly with `kubectl logs POD_NAME -n NAMESPACE -c CONTAINER_NAME` (add `--previous` if it restarted).
 
 </details>
 
 ### Q8: The Fix That Was Not Validated
 
-You fix an image typo in a deployment, and the new pods become `Running`. The task says "make the web application reachable through the `web` service." You are tempted to move on. What validation do you perform before considering the task complete?
+After fixing an image typo in a Deployment, the new pods show `Running`. The task states "make the web application reachable through the Service." What validation checks do you run before finishing?
 
 <details>
 <summary>Answer</summary>
 
-Validate the requested service path, not just pod phase. Run `kubectl rollout status deployment/<name> -n <namespace>` to confirm the rollout converged, then check `kubectl describe endpointslices -n <namespace> -l kubernetes.io/service-name=web` to confirm the service has backends whose `Ready` condition is `true`. Finally, make an in-cluster request from a suitable client pod, such as `kubectl exec -n <namespace> <client-pod> -- wget -qO- http://web:<port>/healthz`. The original requirement was reachability through the service, so `Running` pods alone are insufficient validation.
+Validate the full Service path: confirm rollout convergence with `kubectl rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE --timeout=90s`, confirm ready backends with `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` (`Ready: true`), and send an in-cluster request from a client pod such as `kubectl exec -n NAMESPACE CLIENT_POD -- wget -T 5 -qO- http://SERVICE_NAME:PORT/healthz` (general syntax). `Running` pod phase alone does not prove Service reachability.
 
 </details>
 
 ### Q9: The Pod Stuck Before Its Image
 
-A new pod on a Kubernetes {{exam-version cka}} cluster has stayed in `ContainerCreating` for four minutes. `kubectl describe pod` shows `PodScheduled=True` and `PodReadyToStartContainers=False` with the message `pod sandbox has no IP address`, and no image pull events. A teammate wants to retag and re-push the image. Which layer do you investigate, and why is the image the wrong suspect?
+On a Kubernetes {{exam-version cka}} cluster, a new pod stays in `ContainerCreating` for four minutes with no image-pull Events. `kubectl describe pod POD_NAME -n NAMESPACE` shows `PodScheduled` is `True` and `PodReadyToStartContainers` is `False`, and querying `.status.conditions` with `kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.conditions[?(@.type=="PodReadyToStartContainers")]}{"\n"}'` shows `reason: PodSandboxNotReady` and `message: pod sandbox has no IP address`. A teammate wants to re-push the container image. Which layer should you investigate, and why?
 
 <details>
 <summary>Answer</summary>
 
-Investigate the node's pod networking: the CNI plugin pods (for example in `kube-system`), the kubelet Events on that pod, and whether other new pods on the same node show the same condition. `PodReadyToStartContainers` reports the pod sandbox and its network, which the kubelet prepares before it pulls images, and the `False` message says the sandbox has no IP, so the pipeline has not reached the image pull stage. Re-pushing the image changes nothing at that layer. Check `kubectl get pods -A -o wide --field-selector spec.nodeName=<node>` to see whether the failure follows the node.
+Investigate the node's pod networking layer: the CNI plugin pods (typically in `kube-system`), kubelet Events on the pod and node, and whether other new pods on that same node fail similarly (`kubectl get pods -A -o wide --field-selector spec.nodeName=NODE_NAME`, general syntax). `PodReadyToStartContainers` tracks pod sandbox creation, networking, volume mounts, and dynamic resource allocation before image pulls begin, and its message confirms the sandbox received no IP address. Re-pushing the image does not fix sandbox or CNI IP allocation.
 
 </details>
 
@@ -1107,43 +1135,75 @@ Inspecting the manifests is part of the exercise. Record which defects you can e
 
 ### Setup
 
-This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise and for the Part 4 worked example. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise runs in a disposable [kind](https://kind.sigs.k8s.io/) cluster that the Setup block creates for this run only. You need Docker with a running daemon (every `kind` command in this exercise selects kind's Docker provider), kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise and for the worked examples in Sections 1.5, 3.6, and 4.2. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, and it records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, so two runs never share a name. With the Docker provider, it creates the cluster from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `troubleshoot` namespace and defines `lab`, which runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and the `troubleshoot` namespace on every call, with a `kubectl` cache directory inside the run directory, so discovery and HTTP caches for this cluster never land in your home directory. <!-- exam-version-literal: example 1.36 1.38 -->
+Before creating any directory or setting `LAB_*` variables, Setup checks that this shell does not already record a lab cluster, checks that `kubectl`, `kind`, and `docker` are installed, checks that the `kubectl` client minor is in 1.36 to 1.38, and records the answering Docker daemon ID so Cleanup can later refuse to run if Docker points at another daemon. <!-- exam-version-literal: example 1.36 1.38 --> Setup creates a private directory with `mktemp -d`, derives a per-run cluster name from its random suffix, writes `docker-id`, and creates the cluster from the `kindest/node:v1.37.0` image pinned by digest (the digest published in the [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and recorded in `docs/pins/kubernetes.yaml`), keeping kubeconfig and `kubectl` cache inside the run directory. Once kind creates the cluster, Setup sets `LAB_CREATED=true` (enabling Cleanup), waits for the node to be `Ready` and CoreDNS to roll out, creates the `troubleshoot` namespace, waits for `serviceaccount/default`, verifies `version`, and only then sets `LAB_READY=true` to unlock the `lab` helper and tasks.
 
 ```bash
 lab() {
+  [[ ${LAB_READY:-} == true ]] || { echo 'Setup did not finish; run the Setup block first.' >&2; return 1; }
   command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "$LAB_DIR/cache" \
+    --cache-dir "${LAB_DIR:?run the Setup block first}/cache" \
     --context "kind-${LAB_CLUSTER:?run the Setup block first}" --namespace troubleshoot "$@"
 }
-lab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${LAB_CREATED:-} || -n ${LAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run lab_cleanup first." >&2; false
-elif [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
+if [[ -n ${LAB_CREATED:-} || -n ${LAB_READY:-} || -n ${LAB_DIR:-} ]]; then
+  echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run Cleanup first." >&2; false
+elif ! command -v kubectl >/dev/null || ! command -v kind >/dev/null || ! command -v docker >/dev/null; then
+  echo 'This lab requires kubectl, kind, and docker on PATH; install missing tools first.' >&2; false
+elif ! lab_minor=$(command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p') ||
+     [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
   echo "kubectl client minor '${lab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
 elif ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]]; then
-  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  echo 'Docker reported no daemon ID; start Docker so Cleanup can verify the daemon.' >&2
   unset LAB_DOCKER_ID; false
 else
   LAB_DIR=$(mktemp -d /tmp/cka-method.XXXXXXXX) &&
     LAB_CLUSTER=cka-method-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id" &&
     printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_ID" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" \
-      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    LAB_CREATED=true &&
-    kubectl --kubeconfig "$LAB_DIR/kubeconfig" --cache-dir "$LAB_DIR/cache" \
-      --context "kind-$LAB_CLUSTER" create namespace troubleshoot &&
-    lab version
+    if lab_create_out=$(KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 2>&1); then
+      printf '%s\n' "$lab_create_out"
+      LAB_CREATED=true
+      unset LAB_READY
+      command kubectl --kubeconfig "$LAB_DIR/kubeconfig" --cache-dir "$LAB_DIR/cache" --context "kind-$LAB_CLUSTER" wait --for=condition=Ready node --all --timeout=120s &&
+        command kubectl --kubeconfig "$LAB_DIR/kubeconfig" --cache-dir "$LAB_DIR/cache" --context "kind-$LAB_CLUSTER" -n kube-system rollout status deployment/coredns --timeout=120s &&
+        command kubectl --kubeconfig "$LAB_DIR/kubeconfig" --cache-dir "$LAB_DIR/cache" --context "kind-$LAB_CLUSTER" create namespace troubleshoot &&
+        command kubectl --kubeconfig "$LAB_DIR/kubeconfig" --cache-dir "$LAB_DIR/cache" --context "kind-$LAB_CLUSTER" -n troubleshoot wait --for=create serviceaccount/default --timeout=60s &&
+        command kubectl --kubeconfig "$LAB_DIR/kubeconfig" --cache-dir "$LAB_DIR/cache" --context "kind-$LAB_CLUSTER" version &&
+        LAB_READY=true
+    else
+      printf '%s\n' "$lab_create_out" >&2
+      if [[ $lab_create_out == *'node(s) already exist for a cluster with the name'* ]]; then
+        echo 'A cluster with this name already existed; leaving it alone.' >&2
+        rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id"; false; }
+      elif ! lab_daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $lab_daemon != "$LAB_DOCKER_ID" ]] ||
+           ! lab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null); then
+        echo "Cannot confirm the cluster list on the Setup daemon; kept $LAB_DIR for manual Cleanup." >&2
+      elif grep -qx -- "$LAB_CLUSTER" <<<"$lab_clusters"; then
+        LAB_CREATED=true
+        echo 'The failed create left a cluster; run Cleanup before retrying Setup.' >&2
+      else
+        rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock" "$LAB_DIR/docker-id" &&
+          rmdir -- "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id"; false; }
+      fi
+      false
+    fi
 fi
 ```
 
-Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, kind reported the cluster ready, `namespace/troubleshoot created` appeared, and `lab version` shows a server version of `v1.37.0`. The block must also have printed the `LAB_DOCKER_ID=...` line. Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the empty directory with `kept_id=$(<"$LAB_DIR/docker-id"); rm -f "$LAB_DIR/docker-id" && rmdir "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }`, and run Setup again for a new name. For any other creation failure, check that `docker info --format '{{.ID}}'` still prints `$LAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and look for this run's name. When a creation step fails, kind tries to delete the nodes (unless you passed `--retain`) but ignores an error from that attempt, and it does not try at all when only the final kubeconfig export fails, so the cluster can survive a failed Setup. If `kind get clusters` itself fails, for example because Docker stopped, it lists nothing and proves nothing: keep the directory and variables and run it again once Docker answers. If the name is listed, it is this run's cluster, because the name comes from this run's private directory and kind refused no existing name: run `LAB_CREATED=true` and then the Cleanup block below. If the listing succeeds and does not show the name, remove the run's directory with `rm -f "$LAB_DIR/kubeconfig"; kept_id=$(<"$LAB_DIR/docker-id"); rm -f "$LAB_DIR/docker-id" && rmdir "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }`.
+Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, printed `LAB_DOCKER_ID=...`, kind reported the cluster ready, `namespace/troubleshoot created` appeared, `lab version` shows a server version of `v1.37.0`, and Setup exited `0` (setting `LAB_READY=true`).
 
-`lab` refuses to run when `LAB_DIR` or `LAB_CLUSTER` is unset, so a new terminal cannot silently fall back to another cluster: Bash prints `LAB_DIR: run the Setup block first` and runs nothing. Even with the variables pasted into another terminal, the lab kubeconfig contains only this run's cluster.
+**Recovery after a failed Setup:**
 
-Inspect the fault manifest below and predict one observable symptom before applying it; its namespace comes from `lab`. A prediction is a hypothesis to check, not an Event you can claim to have seen.
+- **Missing tool, bad `kubectl` minor, or stopped Docker:** Setup creates no directory and sets no `LAB_*` variable; fix the prerequisite and run Setup again.
+- **Name clash or failed `kind create cluster` with no cluster left:** Setup removes its empty directory and unsets `LAB_*` automatically, so run Setup again.
+- **Failed `kind create cluster` that left a cluster, or a failure after cluster creation (node wait, CoreDNS, namespace, or version):** Setup sets `LAB_CREATED=true` without `LAB_READY`, blocking tasks until you run [Cleanup](#cleanup) and then retry Setup.
+- **Could not confirm the cluster list (for example, Docker stopped mid-create):** once Docker answers from the recorded daemon, check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`; if `$LAB_CLUSTER` is listed, set `LAB_CREATED=true` and run [Cleanup](#cleanup). If it is not listed, remove the empty run directory with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && { kept_id=$(<"$LAB_DIR/docker-id"); rm -f -- "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock" "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$LAB_DIR/docker-id"; false; }; }`, then retry Setup.
+
+`lab` refuses to run unless `LAB_READY` is `true` and `LAB_DIR`/`LAB_CLUSTER` are set, so a command copied into a new terminal cannot fall back to your usual cluster.
+
+Inspect the fault manifest below and predict one observable symptom before applying it; `lab` targets only the disposable `troubleshoot` namespace. A prediction is a hypothesis to check, not an Event you can claim to have seen.
 
 ```bash
 cat <<'EOF' | lab apply -f -
@@ -1205,14 +1265,50 @@ EOF
 
 ### Task 1: Observe the Current State
 
-Start broad and do not fix anything yet. Capture which objects exist, which pods are failing, and which Events appear most recent. Write one sentence describing the first visible symptom before moving deeper.
+**Goal:** Capture the Deployment, ReplicaSet, Pod, Service, EndpointSlice, and recent Warning Events in `troubleshoot` without modifying any object.
+
+<details>
+<summary>Hint</summary>
+
+Use `lab get` with `-o wide` for workloads and Service objects, then `lab events` to read time-ordered Events.
+
+</details>
+
+<details>
+<summary>Solution: read-only observation commands</summary>
 
 ```bash
-lab get deploy,rs,pods,svc,endpointslices -o wide
-lab get events --sort-by='.lastTimestamp'
+lab get deploy,rs,pods,svc,endpointslices -o wide &&
+lab events
 ```
 
-Success criteria for this task are evidence-based. You should be able to say whether the deployment created pods, whether the pods reached `Running`, and whether the service has endpoints. If you cannot state those three things, you have not observed enough.
+</details>
+
+**Check:** Confirm the broken workload exists in its unmodified state (two unready pods, empty Service endpoints, and a `Warning` Event):
+
+```bash
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  [[ $(lab get deploy broken-app -o jsonpath='{.metadata.generation}') == 1 ]] || { echo 'FAIL: broken-app was modified or missing.' >&2; exit 1; }
+  deadline=$((SECONDS + 60))
+  until [[ $(lab get pods -l app=broken-app -o name | grep -c '^pod/broken-app-') -eq 2 ]]; do
+    (( SECONDS < deadline )) || { echo 'FAIL: expected 2 broken-app pods.' >&2; exit 1; }
+    sleep 2
+  done
+  states=$(lab get pods -l app=broken-app -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  [[ -n $states && $states != *True* ]] || { echo 'FAIL: expected unready broken-app pods before repair.' >&2; exit 1; }
+  eps=$(lab get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}{end}{end}')
+  [[ -z $eps ]] || { echo "FAIL: expected empty endpoints before repair, got $eps." >&2; exit 1; }
+  deadline=$((SECONDS + 90))
+  until lab events --types=Warning | grep -q 'broken-app'; do
+    (( SECONDS < deadline )) || { echo 'FAIL: no Warning Event seen for broken-app.' >&2; exit 1; }
+    sleep 2
+  done
+  echo 'PASS: Task 1 verified'
+)
+```
+
+Success criteria for this task are evidence-based. Write one sentence stating whether pods were created, whether they reached `Running` and `Ready`, and whether the Service has endpoints.
 
 - [ ] Confirmed whether pods were created by the deployment.
 - [ ] Confirmed whether the pods reached `Running` and `Ready`.
@@ -1221,14 +1317,40 @@ Success criteria for this task are evidence-based. You should be able to say whe
 
 ### Task 2: Isolate the First Failing Layer
 
-Inspect one broken pod with `describe`. Do not jump to logs until you know whether the container started. Use the Events section to decide whether the first failing layer is scheduler, image pull, volume mount, container process, readiness, or service selection.
+**Goal:** Save one broken pod's name in `POD_NAME`, inspect it with `describe` (before touching logs), and separate the two configured startup defects (`nginx:latestt` and missing `nginx-config`) from the symptom Kubernetes reports first.
+
+<details>
+<summary>Hint</summary>
+
+Read the first pod's name with `-l app=broken-app` and JSONPath into `POD_NAME`, confirm it is non-empty, then pass it to `lab describe pod`.
+
+</details>
+
+<details>
+<summary>Solution: capture POD_NAME and describe one pod</summary>
 
 ```bash
-POD_NAME="$(lab get pods -l app=broken-app -o jsonpath='{.items[0].metadata.name}')"
+POD_NAME="$(lab get pods -l app=broken-app -o jsonpath='{.items[0].metadata.name}')" &&
+[[ -n $POD_NAME ]] &&
 lab describe pod "$POD_NAME"
 ```
 
-Distinguish the two configured startup defects from the symptoms you observe. A missing ConfigMap can block volume setup before image-pull failure is reported, because the kubelet mounts volumes before it creates the sandbox and pulls images. An earlier check of this exercise, recorded in the lesson on 2026-09-09 before the 1.37 renewal and not repeated on the 1.37 kind cluster, showed `FailedMount` but did not demonstrate `ErrImagePull` or `ImagePullBackOff` before repair. Your 1.37 run may differ; record what it shows. Identify the image typo from the manifest or pod spec; do not invent an image Event to complete the checklist. If no useful Event has appeared yet, repeat the read-only observations after the controllers have had time to act. <!-- exam-version-literal: example 1.37 -->
+</details>
+
+**Check:** Confirm `POD_NAME` points at a real broken pod whose spec still carries both configured startup defects:
+
+```bash
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  [[ -n ${POD_NAME:-} && $POD_NAME == broken-app-* ]] || { echo 'FAIL: set POD_NAME to a broken-app pod name first.' >&2; exit 1; }
+  img=$(lab get pod "$POD_NAME" -o jsonpath='{.spec.containers[0].image}') || { echo "FAIL: pod $POD_NAME not found." >&2; exit 1; }
+  cm=$(lab get pod "$POD_NAME" -o jsonpath='{.spec.volumes[?(@.name=="config")].configMap.name}') || exit 1
+  [[ $img == nginx:latestt && $cm == nginx-config ]] || { echo "FAIL: expected image=nginx:latestt and configMap=nginx-config, got '$img' / '$cm'." >&2; exit 1; }
+  echo 'PASS: Task 2 verified'
+)
+```
+
+Distinguish the two configured startup defects from the symptoms you observe. A missing ConfigMap blocks volume setup before image-pull failure is reported, because the kubelet mounts volumes before starting container image pulls. On Kubernetes 1.37 kind clusters, `describe pod` typically shows `FailedMount` referencing `configmap "nginx-config" not found` while the pod stays in `ContainerCreating`, without emitting `ErrImagePull` or `ImagePullBackOff` yet. <!-- exam-version-literal: example 1.37 --> Identify the image typo (`nginx:latestt`) from the manifest or pod spec; do not invent an image Event. If no `FailedMount` Event has appeared yet, wait a few seconds and rerun the read-only `describe`.
 
 - [ ] Identified the image typo from the manifest or pod spec, separately recording any observed image Events.
 - [ ] Recorded the observed mount symptom and its relation to the missing `nginx-config`, or noted that the observation is still pending.
@@ -1237,21 +1359,48 @@ Distinguish the two configured startup defects from the symptoms you observe. A 
 
 ### Task 3: Repair the Confirmed Startup Blockers
 
-Before opening the supplied solution, write the evidence for each configured defect, your proposed repair, and the observation that would support recovery. The solution below changes the image and creates the ConfigMap consecutively, then checks rollout. It does not pause for observation between those two mutations; keep that limitation in your explanation of what caused recovery.
+**Goal:** Update `deployment/broken-app` container `app` to `nginx:1.27`, create ConfigMap `nginx-config` in `troubleshoot` with key `default.conf` serving HTTP `200` with body `ok\n` on `/` and HTTP `200` with body `ready\n` on `/ready`, wait for rollout convergence, and verify both replicas are `Running` and `Ready`.
+
+<details>
+<summary>Hint</summary>
+
+Update the Deployment container `app` with `lab set image` (or `lab patch`/`lab edit`), create `configmap nginx-config` with `default.conf`, and wait with `lab rollout status deployment/broken-app --timeout=90s`.
+
+</details>
+
+Before opening the supplied solution, write the evidence for each defect, your proposed repair, and the check that proves recovery. The supplied block chains the repairs and rollout wait with `&&` so the first failed step stops execution; note that it applies both repairs before checking rollout, so it does not prove each repair's isolated effect.
 
 <details>
 <summary>Show supplied startup repairs and rollout check</summary>
 
 ```bash
-lab set image deployment/broken-app app=nginx:1.27
-lab create configmap nginx-config --from-literal=default.conf='server { listen 80; location / { return 200 "ok\n"; } location /ready { return 200 "ready\n"; } }'
-lab rollout status deployment/broken-app --timeout=90s
+lab set image deployment/broken-app app=nginx:1.27 &&
+lab create configmap nginx-config --from-literal=default.conf='server { listen 80; location / { return 200 "ok\n"; } location /ready { return 200 "ready\n"; } }' &&
+lab rollout status deployment/broken-app --timeout=90s &&
 lab get pods -l app=broken-app
 ```
 
 </details>
 
-If the rollout still does not complete, inspect the newest pod again. Treat readiness as a condition to verify, not a failure you must encounter. These combined repairs can allow startup and readiness to succeed together while the Service selector remains wrong.
+**Check:** Confirm the Deployment image, the `nginx-config` ConfigMap, rollout convergence, and `2/2` non-terminating `Running`+`Ready` pods:
+
+```bash
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  img=$(lab get deploy broken-app -o jsonpath='{.spec.template.spec.containers[0].image}') || exit 1
+  [[ $img == nginx:1.27 ]] || { echo "FAIL: expected deployment image nginx:1.27, got '${img:-empty}'." >&2; exit 1; }
+  conf=$(lab get configmap nginx-config -o jsonpath='{.data.default\.conf}') || { echo 'FAIL: configmap nginx-config missing.' >&2; exit 1; }
+  [[ $conf == *'/ready'* && $conf == *'ok'* ]] || { echo 'FAIL: nginx-config default.conf must serve / and /ready.' >&2; exit 1; }
+  status=$(lab get deploy broken-app -o jsonpath='{.metadata.generation}|{.status.observedGeneration}|{.status.updatedReplicas}|{.status.readyReplicas}|{.status.availableReplicas}') || exit 1
+  IFS='|' read -r gen obs upd rdy avail <<<"$status"
+  [[ -n $gen && $gen == "$obs" && $upd == 2 && $rdy == 2 && $avail == 2 ]] || { echo "FAIL: deployment rollout incomplete ($status)." >&2; exit 1; }
+  ready_pods=$(lab get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.status.phase}|{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].image}{"\n"}{end}' | awk -F'|' '$1=="" && $2=="Running" && $3=="True" && $4=="nginx:1.27"' | wc -l)
+  [[ $ready_pods -eq 2 ]] || { echo "FAIL: expected 2 Running+Ready pods on nginx:1.27, got $ready_pods." >&2; exit 1; }
+  echo 'PASS: Task 3 verified'
+)
+```
+
+If the rollout does not complete, describe the newest pod again. Treat readiness as a condition to verify, not a failure you must force. Even after both pods reach `Running` and `Ready`, the Service selector is still wrong.
 
 - [ ] Fixed the image reference to a valid nginx image tag.
 - [ ] Created the missing ConfigMap in the same namespace as the pod.
@@ -1260,30 +1409,101 @@ If the rollout still does not complete, inspect the newest pod again. Treat read
 
 ### Task 4: Validate the Service Path
 
-Now test the requirement a user would care about: traffic through the service. The service object exists, but the selector is intentionally wrong. Use endpoints and labels to prove the cause before patching it.
+**Goal:** Prove why `service/broken-app` has no endpoints, patch its selector to match the backend pods (`app: broken-app`), wait until its EndpointSlice lists `2` `Ready=true` backends, and prove `http://broken-app:8080/` returns `ok` from a pod inside `troubleshoot`.
+
+<details>
+<summary>Hint</summary>
+
+Compare `spec.selector` from `lab get svc broken-app -o yaml` against `--show-labels` on the backend pods. After patching the selector, wait for EndpointSlice `conditions.ready == true` before testing HTTP from a temporary BusyBox pod.
+
+</details>
+
+First inspect the Service, EndpointSlices, and pod labels without changing anything:
 
 ```bash
-lab get svc broken-app -o yaml
-lab get endpointslices -l kubernetes.io/service-name=broken-app -o wide
+lab get svc broken-app -o yaml &&
+lab get endpointslices -l kubernetes.io/service-name=broken-app -o wide &&
 lab get pods --show-labels
 ```
 
-Before opening the solution, write down the selector mismatch, your proposed patch, and the response you expect through the Service. Then use the supplied patch, create a temporary client pod, and test the cluster DNS name and port.
+Write down the selector mismatch, your patch, and the expected HTTP body (`ok`) before opening the supplied solution. The block below patches the selector, waits for both endpoints to report `ready: true`, prints the EndpointSlice description, creates a uniquely named client pod, and retries the HTTP request over a brief window until `http://broken-app:8080/` answers `ok`:
 
 <details>
 <summary>Show supplied selector repair and Service request</summary>
 
 ```bash
-lab patch svc broken-app --type='merge' -p '{"spec":{"selector":{"app":"broken-app"}}}'
-lab describe endpointslices -l kubernetes.io/service-name=broken-app
-lab run client --image=busybox:1.36 --restart=Never -- sleep 3600
-lab wait --for=condition=Ready pod/client --timeout=90s
-lab exec client -- wget -qO- http://broken-app:8080/
+lab patch svc broken-app --type='merge' -p '{"spec":{"selector":{"app":"broken-app"}}}' &&
+{
+  deadline=$((SECONDS + 45))
+  until [[ $(lab get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}' | grep -cx true) -ge 2 ]]; do
+    (( SECONDS < deadline )) || { echo 'Timed out waiting for 2 ready endpoints on broken-app.' >&2; exit 1; }
+    sleep 2
+  done
+} &&
+lab describe endpointslices -l kubernetes.io/service-name=broken-app &&
+client_t4=$(lab create -f - -o name <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: client-
+spec:
+  restartPolicy: Never
+  containers:
+  - name: client
+    image: busybox:1.36
+    command: ["sleep", "300"]
+YAML
+) &&
+[[ $client_t4 == pod/client-?* ]] &&
+lab wait --for=condition=Ready "$client_t4" --timeout=90s &&
+{
+  resp=""
+  deadline=$((SECONDS + 30))
+  until resp=$(lab exec "$client_t4" -- wget -T 5 -qO- http://broken-app:8080/ 2>/dev/null) && [[ $resp == ok ]]; do
+    (( SECONDS < deadline )) || { echo "Service check failed; got '${resp:-empty}' instead of 'ok'." >&2; exit 1; }
+    sleep 2
+  done
+  printf '%s\n' "$resp"
+}
 ```
 
 </details>
 
-The configured response is `ok` from nginx through the Service. Record the actual response; a successful patch or ready client alone does not prove it. If the request fails, inspect endpoints, targetPort, pod readiness, and client status before changing anything else.
+**Check:** Confirm the Service selector, `2` ready endpoints, and a live in-cluster HTTP `ok` response from `http://broken-app:8080/`:
+
+```bash
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  sel=$(lab get svc broken-app -o jsonpath='{.spec.selector.app}') || exit 1
+  [[ $sel == broken-app ]] || { echo "FAIL: expected selector app=broken-app, got '${sel:-empty}'." >&2; exit 1; }
+  ready_eps=$(lab get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}' | grep -cx true || true)
+  [[ $ready_eps -eq 2 ]] || { echo "FAIL: expected 2 ready endpoints for broken-app, got $ready_eps." >&2; exit 1; }
+  probe=$(lab create -f - -o name <<'YAML'
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: check-t4-
+spec:
+  restartPolicy: Never
+  containers:
+  - name: probe
+    image: busybox:1.36
+    command: ["sleep", "120"]
+YAML
+  ) || exit 1
+  trap 'lab delete "$probe" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT
+  lab wait --for=condition=Ready "$probe" --timeout=90s >/dev/null || exit 1
+  resp=""
+  deadline=$((SECONDS + 30))
+  until resp=$(lab exec "$probe" -- wget -T 5 -qO- http://broken-app:8080/ 2>/dev/null) && [[ $resp == ok ]]; do
+    (( SECONDS < deadline )) || { echo "FAIL: expected 'ok' from http://broken-app:8080/, got '${resp:-empty}'." >&2; exit 1; }
+    sleep 2
+  done
+  echo 'PASS: Task 4 verified'
+)
+```
+
+The configured response is `ok` from nginx through the Service. Record the actual response; a successful patch or ready client pod alone does not prove end-to-end routing.
 
 - [ ] Proved the original service selector did not match the backend pod labels.
 - [ ] Patched the service selector to `app: broken-app`.
@@ -1292,7 +1512,16 @@ The configured response is `ok` from nginx through the Service. Record the actua
 
 ### Task 5: Diagnose a Repeated Container Exit
 
-Inspect the Pod's command before creating it: once the container starts, it prints output and exits with code `1`. Predict the termination evidence, then capture previous logs and status before proposing a repair. A sampled status need not show `CrashLoopBackOff` for you to prove that a container instance exited.
+**Goal:** Create `crash-pod`, wait for a restarted `Running` container instance, capture its previous logs (`booting` and `configured failure`), and extract its last termination exit code (`1`) via JSONPath.
+
+<details>
+<summary>Hint</summary>
+
+`lab logs crash-pod --previous` needs at least one completed restart (`restartCount >= 1`) and works reliably during the 30-second `Running` window of the restarted container.
+
+</details>
+
+Inspect the Pod command before creating it: once started, the container prints `booting`, sleeps 30 seconds, prints `configured failure`, and exits with code `1`. A sampled status does not have to display `CrashLoopBackOff` to prove a container exited.
 
 ```bash
 cat <<'EOF' | lab apply -f -
@@ -1311,16 +1540,40 @@ spec:
 EOF
 ```
 
-Observe status and inspect `describe` first. `logs --previous` requires a previous container instance; it may fail while the Pod is still starting or before a restart has supplied that history. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), it can also print `unable to retrieve container logs for containerd://...` and still exit with status `0`; that line is not the previous instance's output, and the JSONPath exit code then appears at the end of the same line. If so, record the current state and repeat these observations while `lab get pod crash-pod` shows `RESTARTS` of at least `1` and `STATUS` `Running`: each instance runs for about 30 seconds, which leaves time for the commands. Confirm the previous termination exit code when available, then propose a change and explain how you would validate it.
+`logs --previous` fails before the first restart and can print `unable to retrieve container logs for containerd://...` (with exit status `0`) while the pod waits in `Error` or `CrashLoopBackOff`. The reference observation block below waits (up to 120 seconds) until `RESTARTS` is at least `1` and the replacement instance is `Running`, then captures `get`, `describe`, `logs --previous`, and the JSONPath exit code:
+
+<details>
+<summary>Solution: observe crash-pod previous logs and exit code</summary>
 
 ```bash
-lab get pod crash-pod
-lab describe pod crash-pod
-lab logs crash-pod --previous
+{
+  deadline=$((SECONDS + 120))
+  until [[ $(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]; do
+    (( SECONDS < deadline )) || { echo 'Timed out waiting for crash-pod restart.' >&2; exit 1; }
+    sleep 2
+  done
+} &&
+lab get pod crash-pod &&
+lab describe pod crash-pod &&
+lab logs crash-pod --previous &&
 lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
 ```
 
-You do not need to repair this standalone pod unless you want extra practice. The important outcome is explaining why `--previous` matters and why the failure is application process behavior rather than scheduling, image pull, or volume setup.
+</details>
+
+**Check:** Confirm `crash-pod` has restarted at least once and recorded last termination exit code `1`:
+
+```bash
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  info=$(lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].lastState.terminated.exitCode}') || { echo 'FAIL: pod crash-pod not found.' >&2; exit 1; }
+  IFS='|' read -r restarts ec <<<"$info"
+  [[ ${restarts:-0} -ge 1 && $ec == 1 ]] || { echo "FAIL: expected restartCount>=1 and last exitCode=1, got restarts='${restarts:-0}' exitCode='${ec:-none}'." >&2; exit 1; }
+  echo 'PASS: Task 5 verified'
+)
+```
+
+You do not need to repair `crash-pod`. Explain why `--previous` is required and why the evidence proves an in-container failure after startup rather than a scheduling, image, or mount problem.
 
 - [ ] Recorded actual Pod/container state and a previous termination with exit code `1`; did not require a sampled `CrashLoopBackOff` status.
 - [ ] Used `kubectl logs --previous` to inspect the terminated container instance.
@@ -1329,7 +1582,16 @@ You do not need to repair this standalone pod unless you want extra practice. Th
 
 ### Task 6: Diagnose a Pending Pod
 
-Inspect the request of `100` CPU and `100Gi` memory. This exercise expects a small cluster such as the single-node kind lab cluster, where no node can fit those requests; on a larger cluster, this manifest does not guarantee a resource-related scheduling failure. Compare the request with node capacity and record scheduler evidence rather than assuming `Pending` from the YAML alone.
+**Goal:** Create `pending-pod` requesting `100` CPU and `100Gi` memory, capture its `PodScheduled=False` condition and `FailedScheduling` Event, compare against node allocatable capacity, and confirm why logs cannot explain an unscheduled pod.
+
+<details>
+<summary>Hint</summary>
+
+Wait until `PodScheduled` is `False` on `pending-pod`, then compare its requests in `lab describe pod pending-pod` against the node's `.status.allocatable` CPU and memory.
+
+</details>
+
+This task assumes a small cluster such as the single-node kind lab cluster, where no node can satisfy `100` CPU and `100Gi` memory; on a very large cluster the manifest could schedule. Always check scheduler Events rather than guessing from YAML alone.
 
 ```bash
 cat <<'EOF' | lab apply -f -
@@ -1348,16 +1610,41 @@ spec:
 EOF
 ```
 
-Inspect scheduler evidence and node capacity. For an unscheduled Pod whose container has never started, application logs cannot explain the failure. If scheduling observations are still pending, repeat the read-only checks rather than inventing an Event.
+Wait briefly for the scheduler to record `PodScheduled=False`, then inspect the pod, its Events, and node allocatable capacity:
+
+<details>
+<summary>Solution: inspect pending-pod scheduler evidence and node capacity</summary>
 
 ```bash
-lab get pod pending-pod
-lab describe pod pending-pod
-lab get nodes
-lab describe node "$(lab get nodes -o jsonpath='{.items[0].metadata.name}')" | sed -n '/Allocatable/,/System Info/p'
+{
+  deadline=$((SECONDS + 30))
+  until [[ $(lab get pod pending-pod -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}') == False ]]; do
+    (( SECONDS < deadline )) || { echo 'Timed out waiting for PodScheduled=False on pending-pod.' >&2; exit 1; }
+    sleep 2
+  done
+} &&
+lab get pod pending-pod &&
+lab describe pod pending-pod &&
+lab get nodes &&
+lab get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" allocatable cpu="}{.status.allocatable.cpu}{" memory="}{.status.allocatable.memory}{"\n"}{end}'
 ```
 
-A supported answer connects an observed `FailedScheduling` message to the resource request and available capacity. If the Pod schedules, record that the cluster did not reproduce the intended resource failure. Propose a repair appropriate to the observed constraint; this task does not execute or validate that repair.
+</details>
+
+**Check:** Confirm `pending-pod` is unscheduled (`Pending`, `PodScheduled=False`, `Reason=Unschedulable`), has a `FailedScheduling` Event, and produces no container logs:
+
+```bash
+(
+  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
+  state=$(lab get pod pending-pod -o jsonpath='{.status.phase}|{.status.conditions[?(@.type=="PodScheduled")].status}|{.status.conditions[?(@.type=="PodScheduled")].reason}') || { echo 'FAIL: pod pending-pod not found.' >&2; exit 1; }
+  [[ $state == 'Pending|False|Unschedulable' ]] || { echo "FAIL: expected Pending|False|Unschedulable, got '$state'." >&2; exit 1; }
+  lab events --for pod/pending-pod | grep -q 'FailedScheduling' || { echo 'FAIL: FailedScheduling event not found for pending-pod.' >&2; exit 1; }
+  if lab logs pending-pod >/dev/null 2>&1; then echo 'FAIL: expected logs to fail for unscheduled pending-pod.' >&2; exit 1; fi
+  echo 'PASS: Task 6 verified'
+)
+```
+
+Connect the observed `FailedScheduling` message (`Insufficient cpu`, `Insufficient memory`) to the node's allocatable resources and propose a repair (adjusting requests or adding capacity) rather than restarting the pod.
 
 - [ ] Recorded whether the Pod remained unscheduled on this cluster.
 - [ ] Captured the actual `FailedScheduling` message, or documented that the intended failure was not reproduced.
@@ -1366,7 +1653,7 @@ A supported answer connects an observed `FailedScheduling` message to the resour
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes the Part 4 worked example and every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `LAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `LAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. Otherwise it deletes the cluster by its per-run name with the Docker provider (the same provider Setup used, whatever `KIND_EXPERIMENTAL_PROVIDER` your shell sets) and the run's kubeconfig, checks that kind can list clusters, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory, together with the run's `kubectl` cache directory inside it. It never touches another kind cluster or your usual kubeconfig. It never touches your own `kubectl` cache either.
+Remove only what Setup created: this run's kind cluster (which removes the worked examples and every exercise object) and the run's private directory. Every destructive operand carries its own variable guard, and the function refuses to run unless this session created the cluster, `LAB_CLUSTER` matches the name Setup derives from the `mktemp` directory in `LAB_DIR`, and Docker still answers from the daemon Setup recorded in `$LAB_DIR/docker-id`. Otherwise it deletes the cluster through the run's kubeconfig with the Docker provider, checks that kind can list clusters, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory together with the run's `kubectl` cache. It never touches another kind cluster or your usual kubeconfig. Copying this block alone into a new terminal prints a message and touches nothing.
 
 ```bash
 lab_cleanup() {
@@ -1384,16 +1671,16 @@ lab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run lab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2; return 1
   fi
   if grep -qx -- "$LAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $LAB_CLUSTER; run lab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" && if ! extra=$(find "$LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; } || return
+  [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -rf -- "${LAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LAB_DIR:?run the Setup block first}/kubeconfig" && if ! extra=$(find "$LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { [[ -d ${LAB_DIR:-} ]] && printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
-  unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID lab_minor
+  unset LAB_READY LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID lab_minor POD_NAME client_t4
   unset -f lab
 }
 if ! lab_cleanup; then
@@ -1401,18 +1688,23 @@ if ! lab_cleanup; then
 fi
 ```
 
-There is no automatic EXIT cleanup: interrupting diagnosis must not silently delete the exercise. If `rmdir` reports that the directory is not empty, you saved other files there; move them out, leave the `docker-id` file in place, and run the Cleanup block again. If `kind get clusters` fails, the function keeps the run's directory and variables so you can run it again once kind works. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$LAB_DIR/kubeconfig" "$LAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If you lose the Bash session, recover in a new one with the `LAB_DIR=...`, `LAB_CLUSTER=...` and `LAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/cka-method.*` shows run directories, and each cluster name is `cka-method-` plus its directory's suffix in lower case; take the daemon ID from the run's own record with `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")`, never from whatever daemon Docker selects now; a run directory without that record was not created by this Setup, so leave it alone). Set the variables to those values, confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `LAB_CREATED=true` and the Cleanup block: it refuses a directory and a name that Setup did not make together, and it deletes the cluster through the run's own kubeconfig, so kind never touches your usual kubeconfig. Do this only for a run directory and cluster you know this exercise created.
+There is no automatic `EXIT` cleanup: interrupting diagnosis must not silently delete your exercise cluster.
+
+- **Extra files in `$LAB_DIR`:** if `rmdir` fails or extra files are reported, move your own files out, leave `docker-id` in place, and run Cleanup again.
+- **Corrupt or locked kubeconfig:** if kind reports `failed to update kubeconfig`, remove the run's kubeconfig and lock with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -f -- "${LAB_DIR:?run the Setup block first}/kubeconfig" "${LAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run Cleanup again.
+- **Wrong Docker daemon:** switch your Docker context or `DOCKER_HOST` back so `docker info --format '{{.ID}}'` matches the recorded ID, then run Cleanup again.
+- **If you lose the Bash session:** recover in a new shell using the `LAB_DIR=...`, `LAB_CLUSTER=...`, and `LAB_DOCKER_ID=...` values Setup printed (or list `/tmp/cka-method.*`, derive `LAB_CLUSTER=cka-method-` plus the directory suffix in lower case, and read `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")` — never read the current daemon instead; skip any directory missing `docker-id`). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$LAB_CLUSTER`, then set `LAB_CREATED=true` and run the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
 
 ### Exercise Reflection
 
-After cleanup, write a brief troubleshooting note for yourself. It should include the initial symptom, the first failing layer, the evidence command that proved it, the repair, and the validation command. This reflection is not busywork; it builds the same concise reasoning you will need during the CKA and during real incident handoffs.
+After cleanup, write a brief troubleshooting note covering: initial symptom, first failing layer, the evidence command that proved it, the smallest repair, and the validation command.
 
 ### Card A: The first command for a CrashLoopBackOff pod is to delete it so Kubernetes recreates a clean pod.
 
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False.** Failure layer: container startup and process execution lifecycle. Deleting the pod destroys previous container logs and restart history needed to understand why the container failed, and a controller will only create an identical replacement that encounters the same startup defect. Next action: inspect container state, termination exit codes, and lifecycle events using `kubectl describe pod <pod> -n <namespace>`, then retrieve logs from the failed process using `kubectl logs <pod> -n <namespace> --previous`.
+**False.** Failure layer: container startup and process execution lifecycle. Deleting a controller-managed pod destroys that Pod object's previous container logs and restart history on the node, and the controller creates a replacement that hits the same defect. Next action: inspect container state, termination exit codes, and Events with `kubectl describe pod POD_NAME -n NAMESPACE`, then read previous logs with `kubectl logs POD_NAME -n NAMESPACE --previous` (general syntax).
 
 </details>
 
@@ -1421,7 +1713,7 @@ After cleanup, write a brief troubleshooting note for yourself. It should includ
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False.** Failure layer: service discovery abstraction versus endpoint slice population and pod readiness. Cluster DNS resolution confirms only that the service name maps to the assigned ClusterIP virtual address (the ClusterIP claim does not apply to a headless Service or an ExternalName Service); it does not check whether any backend workloads match the selector or pass readiness probes. Next action: verify backend readiness by running `kubectl describe endpointslices -n <namespace> -l kubernetes.io/service-name=<svc>`, which shows each address with its `Ready` condition, and compare service selectors against pod labels using `kubectl get svc <svc> -n <namespace> -o yaml`.
+**False.** Failure layer: service discovery versus EndpointSlice population and pod readiness. Cluster DNS lookup for a ClusterIP Service confirms only that the name resolves to the Service virtual IP (headless and ExternalName Services resolve differently); it does not check whether any backend pod matches the selector or passes readiness probes. Next action: run `kubectl describe endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME` to check addresses and `Ready` conditions, and compare `kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml` against pod labels (general syntax).
 
 </details>
 
@@ -1430,7 +1722,7 @@ After cleanup, write a brief troubleshooting note for yourself. It should includ
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False.** Failure layer: metrics server observability versus historical container termination metadata. The metrics pipeline provides only point-in-time resource consumption for currently running containers and cannot capture the exact memory threshold at the instant of process termination. Next action: run `kubectl describe pod <pod> -n <namespace>` to examine the `Last State` block for an `OOMKilled` termination reason, exit code `137`, and the container memory limit, then evaluate resource allocation with `kubectl get pod <pod> -n <namespace> -o yaml`.
+**False.** Failure layer: point-in-time metrics versus historical container termination status. `kubectl top` (when a metrics API provider is installed) reports sampled usage for currently running containers and cannot prove the termination reason or peak memory at the instant of OOM kill. Next action: run `kubectl describe pod POD_NAME -n NAMESPACE` to check `Last State` for `Reason: OOMKilled` and `Exit Code: 137`, then inspect requests and limits with `kubectl get pod POD_NAME -n NAMESPACE -o yaml` (general syntax).
 
 </details>
 
@@ -1439,11 +1731,11 @@ After cleanup, write a brief troubleshooting note for yourself. It should includ
 <details>
 <summary>Reveal the failure layer and next action</summary>
 
-**False.** Failure layer: workload label matching and controller reconciliation versus cluster DNS infrastructure. The EndpointSlice and Endpoints controllers populate backend addresses by matching the Service selector against labeled pods in the same namespace, which is completely independent of CoreDNS daemon operations. Next action: inspect the Service selector using `kubectl get svc <svc> -n <namespace> -o yaml`, list matching pod labels with `kubectl get pods -n <namespace> --show-labels`, and confirm container readiness conditions before investigating DNS infrastructure.
+**False.** Failure layer: label selector matching and EndpointSlice reconciliation versus cluster DNS. The EndpointSlice controller populates backend addresses by matching the Service selector against non-terminal pods with IPs in the same namespace, independent of CoreDNS. Next action: inspect `kubectl get svc SERVICE_NAME -n NAMESPACE -o yaml`, list pod labels with `kubectl get pods -n NAMESPACE --show-labels`, and check EndpointSlice readiness conditions before inspecting CoreDNS (general syntax).
 
 </details>
 
-**Success Criteria**: Verify each troubleshooting resolution using cluster events, workload lifecycle states, and verified network reachability before concluding your practice, ensuring disciplined evidence collection across every diagnostic layer.
+**Success Criteria**: Verify each troubleshooting resolution using cluster events, workload lifecycle states, and verified network reachability before concluding your practice.
 
 - [ ] Recorded the first symptom without exaggerating it.
 - [ ] Named the first failing layer for each broken object.
@@ -1456,42 +1748,37 @@ After cleanup, write a brief troubleshooting note for yourself. It should includ
 
 ## Learner check
 
-> The hands-on exercise defines `lab` to keep its supplied commands on its own kind cluster and `troubleshoot` namespace. Run those blocks and the worked examples in Sections 1.5, 3.6 and 4.2 in the same Bash session after a successful Setup. The helper is for this exercise only.
+> The hands-on exercise defines `lab` to keep its supplied commands on its own kind cluster and `troubleshoot` namespace. Run those blocks and the worked examples in Sections 1.5, 3.6, and 4.2 in the same Bash session after a successful Setup. The helper is for this exercise only.
 
-You are evaluating an OOMKilled pod before raising its memory limit. Which command shows per-container CPU and memory usage from the metrics API, and why should you run it after reading `kubectl describe pod` rather than before?
+You are evaluating an `OOMKilled` pod before raising its memory limit. Which `kubectl` command shows per-container CPU and memory usage from the metrics API, and why should you run it after reading `kubectl describe pod` rather than before?
 
 ---
 
 ## Sources
 
-- [training.linuxfoundation.org: certified kubernetes administrator cka](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) — The Linux Foundation CKA page explicitly lists Troubleshooting at 30% and states the exam is a 2-hour performance-based test.
-- [Pod Lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — Backs pod phases, container states, restart behavior, CrashLoopBackOff semantics, init-container sequencing, readiness-related lifecycle concepts, and general pod-state troubleshooting vocabulary.
-- [Debug Services](https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — Backs service-level checks such as verifying Service existence, selector matching, EndpointSlice population, and the classic 'service has no endpoints' troubleshooting flow.
-- [Service](https://kubernetes.io/docs/concepts/services-networking/service/) — Backs Service types and behavior: ClusterIP, NodePort default range, LoadBalancer semantics, ExternalName, headless Services, selectors, DNS-based discovery, and readiness/endpoints relationships.
-- [kubernetes.io: components](https://kubernetes.io/docs/concepts/overview/components/) — The Kubernetes components overview defines the API server, scheduler, and controller manager responsibilities directly.
-- [Services, Load Balancing, and Networking](https://kubernetes.io/docs/concepts/services-networking/) — Backs the Kubernetes network model: pod IPs, pod-to-pod reachability expectations, Service abstractions, EndpointSlice involvement, and high-level networking architecture used in troubleshooting workflows.
-- [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — Backs use of describe, logs, events, exec, and YAML inspection to diagnose pod startup, scheduling, and runtime failures.
-- [kubectl logs](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) — Backs exact kubectl logs behavior and flags such as container selection, follow mode, timestamps, tail, since, previous logs, and all-containers retrieval.
-- [Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/) — Backs stdout/stderr logging expectations, node log-file locations, kubelet-managed log handling/rotation context, and sidecar-based logging patterns for file-writing applications.
-- [kubeadm Implementation Details](https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) — Backs kubeadm-managed control-plane layout, especially static pod manifest paths under /etc/kubernetes/manifests, host networking defaults, and local etcd static-pod behavior.
-- [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — Backs cluster DNS behavior, service and pod DNS records, namespace-qualified lookups, headless-service DNS results, and the role of cluster DNS in service discovery troubleshooting.
-- [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) — Backs NetworkPolicy semantics, ingress/egress controls, additive policy behavior, pod/namespace/IPBlock selectors, and the requirement for a network plugin that enforces NetworkPolicy.
-- [Kubernetes API Health Endpoints](https://kubernetes.io/docs/reference/using-api/health-checks/) — Useful for the module’s control-plane triage guidance, especially /readyz and verbose health checks.
+All Kubernetes documentation links below are pinned to Kubernetes 1.37 (`v1-37.docs.kubernetes.io`) and verified against `v1.37.0` source code, release CHANGELOGs, and kind `v0.33.0` on 2027-01-02: <!-- exam-version-literal: historical 1.37 -->
 
-Kubernetes 1.37 renewal sources, all verified 2026-11-29 against the current kubernetes.io docs (which serve v1.37), the release CHANGELOGs, and upstream source at tag `v1.37.0`: <!-- exam-version-literal: historical 1.37 -->
-
-- [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — "Conditions": `serving` maps to the Pod's `Ready` condition and `ready` is "essentially a shortcut for checking `serving` and not `terminating`". Source `staging/src/k8s.io/endpointslice/utils.go` (`podToEndpoint`) and `util/controller_utils.go` (`ShouldPodBeInEndpoints`) at `v1.37.0` include not-ready Pods that have an IP; `pkg/printers/internalversion/printers.go` (`formatDiscoveryEndpoints`) prints every address without its conditions and `<unset>` for an empty list.
-- [Service: Endpoints (deprecated)](https://kubernetes.io/docs/concepts/services-networking/service/#endpoints) — v1 Endpoints deprecated in v1.33 ([CHANGELOG-1.33](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.33.md), #130098). <!-- exam-version-literal: historical 1.33 -->
-- [Kubernetes v1.36 CHANGELOG](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) — `kubectl describe` shows related events by default only for a single object (#137145); `kubectl logs -f` waits for `ContainerCreating`/`PodInitializing` containers (#136411); `kubectl logs`/`exec` list valid container names (#136973); `kubectl debug` default profile `general` (#135874); `PodReadyToStartContainers` set right after sandbox creation (#134660); `NodeLogQuery` GA (#137544). <!-- exam-version-literal: historical 1.36 -->
-- [Kubernetes v1.37 CHANGELOG](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — `PodReadyToStartContainers` promoted to GA (#140488) and given a diagnostic message when `False` (#135300). <!-- exam-version-literal: historical 1.37 -->
-- [Pod Lifecycle: Pod phase and container restarts](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase) — phase definitions, `Failed` only when no container "is set for automatic restarting", kubectl `STATUS` versus phase, and the 10s doubling restart backoff capped at 300 seconds with a reset after ten minutes (source `pkg/kubelet/kubelet.go` at `v1.37.0`).
-- [kubectl events](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/) — `--for` and `--types`; stable since v1.28 per [KEP-1440](https://github.com/kubernetes/enhancements/tree/master/keps/sig-cli/1440-kubectl-events); ordering from `eventTime()` in `staging/src/k8s.io/kubectl/pkg/cmd/events/events.go` at `v1.37.0`. <!-- exam-version-literal: historical 1.28 -->
-- [kubectl logs source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/logsforobject.go) — default container: the `kubectl.kubernetes.io/default-container` annotation, else `spec.containers[0]`, with the `Defaulted container` notice on stderr.
-- [kube-apiserver reference](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) — `--event-ttl` default `1h0m0s`.
-- [System Logs: Log query](https://kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query) — node log query; at `v1.37.0` the kubelet defaults are `enableSystemLogHandler: true` and `enableSystemLogQuery: false` (`pkg/kubelet/apis/config/v1beta1/defaults.go`, `types.go`), which the docs page describes differently, so the lesson follows the source.
-- [Storage Classes: Volume binding mode](https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode) — `WaitForFirstConsumer` delays binding and provisioning until a Pod uses the claim; kind v0.33.0's default `standard` class uses it (`pkg/build/nodeimage/const_storage.go`).
-- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — "`kubectl` is supported within one minor version (older or newer) of `kube-apiserver`."
-- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — `kindest/node:v1.37.0` digest used by the lab, also recorded in `docs/pins/kubernetes.yaml`.
+- [Linux Foundation: Certified Kubernetes Administrator (CKA)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) — Troubleshooting is 30% of the 2-hour performance-based exam based on Kubernetes v1.37. <!-- exam-version-literal: historical 1.37 -->
+- [Version Skew Policy: kubectl](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — `kubectl` is supported within one minor version (older or newer) of `kube-apiserver`.
+- [Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/) — Control-plane (`kube-apiserver`, `etcd`, `kube-scheduler`, `kube-controller-manager`, `cloud-controller-manager`) and node (`kubelet`, `kube-proxy`, container runtime) responsibilities.
+- [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — Pod phases (`#pod-phase`), `PodConditions` including `PodReadyToStartContainers` (`#pod-conditions`), container restart exponential backoff (10s doubling, 300s cap, 10m reset), and `KubeletCrashLoopBackOffMax` (`#container-restarts`).
+- [Debug Running Pods](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/) — `describe`, `logs`, Events, `exec`, ephemeral containers (`#ephemeral-container`), and storage/startup debugging.
+- [Debug Services](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/) — Service debugging flow, EndpointSlices (`#does-the-service-have-any-endpointslices`), and `targetPort` verification.
+- [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) — Service types, `targetPort` defaulting to `port`, `publishNotReadyAddresses`, and deprecated v1 `Endpoints` (`#endpoints`).
+- [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) — `ready`, `serving`, and `terminating` conditions; verified in `v1.37.0` `staging/src/k8s.io/endpointslice/utils.go`, `util/controller_utils.go`, and `pkg/printers/internalversion/printers.go`.
+- [DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — Cluster DNS records for ClusterIP, headless, and ExternalName Services.
+- [Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) — `podSelector`, `policyTypes`, additive rules, node-local ingress allowance, and CNI enforcement requirement.
+- [Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/) and [Storage Classes: Volume Binding Mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode) — PVC binding vs. node mounting and `WaitForFirstConsumer` behavior.
+- [ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables) and [Object Names and IDs](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) — `envFrom` ConfigMap consumption and `generateName` behavior.
+- [Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/) and [System Logs: Log Query](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query) — Container stdout/stderr logging and Node Log Query; kubelet defaults `enableSystemLogHandler: true` and `enableSystemLogQuery: false` verified in `v1.37.0` `pkg/kubelet/apis/config/v1beta1/defaults.go` and `pkg/kubelet/server/auth.go`.
+- [Kubernetes API Health Endpoints](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/) — `/readyz?verbose` API server health inspection.
+- [kube-apiserver reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/) — `--event-ttl` default `1h0m0s`.
+- [kubeadm Implementation Details](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/) — Control-plane static pods under `/etc/kubernetes/manifests` and host `kubelet` service.
+- [Configure Access to Multiple Clusters](https://v1-37.docs.kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/) — Kubeconfig contexts and namespaces.
+- [Troubleshooting Clusters](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/) — Official node and control-plane troubleshooting guide.
+- [`kubectl describe`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/), [`kubectl logs`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [`kubectl events`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [`kubectl wait`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples), [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and [`kubectl rollout status`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/) — Verified in `v1.37.0` source: `staging/src/k8s.io/kubectl/pkg/describe/describe.go` (Pod `Conditions:` prints `Type` and `Status` only), `pkg/cmd/describe/describe.go` (`--show-events` single vs. multi/prefix), `pkg/polymorphichelpers/logsforobject.go` and `pkg/cmd/util/podcmd/podcmd.go` (default container annotation vs. `spec.containers[0]` fallback and multi-pod Deployment selection), `pkg/cmd/events/events.go` (`eventTime()` ordering), and `pkg/cmd/debug/debug.go` (default `general` profile).
+- [CHANGELOG-1.33](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.33.md) (`#130098` v1 Endpoints deprecation), [CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) (`#137145`, `#136411`, `#136973`, `#135874`, `#134660`, `#137544`), and [CHANGELOG-1.37](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) (`#140488`, `#135300`, kubelet log endpoint HTTP method restrictions).
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — Pinned `kindest/node:v1.37.0` digest also recorded in `docs/pins/kubernetes.yaml`.
 
 ## Next Module
 
