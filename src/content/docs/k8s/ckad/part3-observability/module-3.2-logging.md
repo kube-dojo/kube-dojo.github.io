@@ -35,7 +35,7 @@ Container logs sit closest to application behavior. Metrics tell you that the er
 
 > **The Flight Recorder Analogy**
 >
-> Container logs work like an aircraft flight recorder: they capture everything the application writes to `stdout` and `stderr`. Unlike a durable black box, however, Kubernetes keeps only recent local files on the node. If the log rotates past its size cap, the container restarts multiple times, or the Pod is deleted or evicted, older lines are gone unless a separate cluster-level backend already collected them.
+> Container logs work like an aircraft flight recorder: they capture everything the application writes to `stdout` and `stderr`. Unlike a durable black box, however, local retention is limited: once a log rotates, older lines are no longer available through `kubectl logs`, and repeated restarts, Pod deletion, or eviction remove older local files unless a separate cluster-level backend already collected them.
 
 ## How Kubernetes Captures and Rotates Container Logs
 
@@ -63,10 +63,10 @@ Pause and predict: suppose an application writes every error message to `/var/lo
 
 ### Local Retention and Rotation Limits
 
-`kubectl logs` is a live troubleshooting tool, not a durable log store. The kubelet enforces strict local limits on every node (documented in [Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/) and the [Kubelet Configuration (v1beta1) reference](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)):
+`kubectl logs` is a live troubleshooting tool, not a durable log store. The kubelet manages local rotation and retention on every node (documented in [Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/) and the [Kubelet Configuration (v1beta1) reference](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)):
 
-- **Rotation size and count:** The kubelet rotates container logs once a file reaches `containerLogMaxSize` (default `10Mi`) and keeps at most `containerLogMaxFiles` files per container (default `5`), checking every `containerLogMonitorInterval` (default `10s`) with `containerLogMaxWorkers` (default `1`).
-- **Latest file only:** `kubectl logs` returns **only the contents of the latest active log file** — never older rotated files. If a container writes 40 MiB and the kubelet rotates at `10Mi`, `kubectl logs` can return at most the current 10 MiB file.
+- **Rotation threshold and count:** The kubelet checks log sizes periodically (every `10s` by default), rotates a file once it passes `containerLogMaxSize` (default `10Mi`), and retains at most `containerLogMaxFiles` files per container on the node (default `5`). Because checks are periodic, a busy container can briefly exceed `10Mi` before rotation runs.
+- **Latest file only:** `kubectl logs` returns **only the contents of the latest active log file** — never older rotated files. Earlier rotated files stay on the node until they fall outside `containerLogMaxFiles`, but they cannot be read through `kubectl logs`.
 - **One previous instance:** By default, when a container restarts, the kubelet keeps **one** terminated container with its logs. Earlier crashes are overwritten by newer restarts.
 - **Pod lifecycle:** If a Pod is deleted or evicted from the node, all of its containers and their node-local logs are removed with it.
 
@@ -80,7 +80,7 @@ When a Pod has a single container, `kubectl logs POD` fetches its entire current
 # Last 50 lines (safe first command on a noisy Pod)
 kubectl logs checkout-abc12 --tail=50
 
-# Lines from the last 15 minutes, with kubelet UTC timestamps
+# Lines from the last 15 minutes, with container log timestamps
 kubectl logs checkout-abc12 --since=15m --timestamps
 
 # Lines after a fixed RFC3339 timestamp (cannot be combined with --since)
@@ -97,7 +97,7 @@ Each flag in the [`kubectl logs` reference](https://kubernetes.io/docs/reference
 
 - **`--tail=N`** limits output to the last `N` lines of the active log file. It is the safest first flag when you do not know how noisy a container is.
 - **`--since` vs `--since-time`** filter by time window. Use `--since=15m` right after an alert fires; use `--since-time` (RFC3339 format) when correlating against a fixed rollout or ticket timestamp. You can pass only one of the two in a single command.
-- **`--timestamps`** asks the kubelet to prepend its RFC3339 UTC timestamp to every line. Even if the application prints its own date format, kubelet timestamps let you align log lines directly with `kubectl describe pod` events and probe failures.
+- **`--timestamps`** prepends the RFC3339 timestamp from the container log (for example, ending in `Z` for UTC) to every line. Even if the application prints its own date format, these timestamps let you align log lines directly with `kubectl describe pod` events and probe failures.
 - **`-f` (`--follow`)** switches from asking "what already happened?" to "what happens next?". Pair `-f` with `--tail=20` so you see recent context without replaying the entire log file first. On a long-running container, press `Ctrl+C` to stop streaming; on a container that exits, `-f` returns automatically when the stream closes.
 
 ### Reading a Crashed Container with `--previous`
@@ -112,11 +112,11 @@ kubectl logs checkout-abc12 -p -c api
 Two lifecycle details explain the errors learners often hit with `--previous`:
 
 1. **Before the first restart (`RESTARTS: 0`):** No previous terminated instance exists yet, so `--previous` returns an error (`previous terminated container ... not found`). Read the current logs instead, or wait until `RESTARTS` is at least `1`.
-2. **During `CrashLoopBackOff`:** When a container is waiting to restart, `kubectl logs POD` without `--previous` falls back to the last terminated instance, whereas `--previous` reads it explicitly. On some container runtimes (such as `containerd`), querying `--previous` during a brief restart transition can print `unable to retrieve container logs` — check `kubectl get pod POD` and rerun once `STATUS` shows `Running` again, or inspect `Last State` (reason and exit code) in `kubectl describe pod POD`.
+2. **During `CrashLoopBackOff`:** When a container is waiting to restart, `kubectl logs POD` without `--previous` falls back to the last terminated instance, whereas `--previous` reads it explicitly. You can also inspect `Last State` (reason and exit code) in `kubectl describe pod POD`.
 
 > **Warning — Capture logs before deleting or replacing a crashing Pod**
 >
-> Deleting a crashing Pod, draining its node, or triggering a rollout that replaces it destroys the container's local node log files and its single `--previous` instance. If your cluster does not already forward logs to a durable backend, run `kubectl logs POD --previous` (and redirect any needed excerpt to a file) *before* deleting or recreating the Pod. Treat saved excerpts from production pods with the same care as secrets: container logs can accidentally contain tokens, headers, or user data.
+> Deleting a crashing Pod, draining its node, or triggering a rollout that replaces it destroys the container's local node log files and its single `--previous` instance. If your cluster does not already forward logs to a durable backend, run `kubectl logs POD --previous` (and save any needed excerpt to a fresh file) *before* deleting or recreating the Pod. Treat saved excerpts from production pods with the same care as secrets: container logs can accidentally contain tokens, headers, or user data.
 
 ## Multi-Container Pods, Init Containers, and Sidecars
 
@@ -124,7 +124,7 @@ Real Pods often hold more than one container: an init container that validates c
 
 ### What Happens When You Omit `-c`
 
-In Kubernetes {{exam-version ckad}}, running `kubectl logs my-pod` on a multi-container Pod without `-c` does **not** fail with an error. Instead, `kubectl` checks the Pod for the [`kubectl.kubernetes.io/default-container`](https://kubernetes.io/docs/reference/labels-annotations-taints/) annotation. If that annotation is absent, `kubectl` silently falls back to the **first container in `spec.containers`** and prints a single notice to `stderr`:
+In Kubernetes {{exam-version ckad}}, running `kubectl logs my-pod` on a multi-container Pod without `-c` does **not** fail with an error. Instead, `kubectl` checks the Pod for the [`kubectl.kubernetes.io/default-container`](https://kubernetes.io/docs/reference/labels-annotations-taints/) annotation; if that annotation is absent, it falls back to the **first container in `spec.containers`** and (on a single-Pod query) prints a notice to `stderr`:
 
 ```text
 Defaulted container "app" out of: app, sidecar, init-config (init)
@@ -220,8 +220,8 @@ You cannot combine a label selector (`-l`) with an explicit Pod name in the same
 # Bound first, then filter with context lines (-B/-A) so you do not lose the lead-in
 kubectl logs checkout-abc12 --timestamps --tail=200 | grep -i -C 2 error
 
-# Export a timestamped excerpt before taking disruptive action
-kubectl logs checkout-abc12 --timestamps --previous > checkout-crash.log
+# Export a timestamped excerpt to a fresh private file before taking disruptive action
+capture=$(mktemp) && kubectl logs checkout-abc12 --timestamps --previous > "$capture" && echo "$capture"
 ```
 
 Piping straight into `grep -i error` without context (`-C 2` or reading a short snapshot first) often hides the line right before the failure — such as the target host, config path, or request ID that caused the error.
@@ -250,7 +250,7 @@ Match the logging tool to the lifecycle and scope of the question you are asking
 |---|---|---|---|
 | What is this one container doing right now? | `kubectl logs POD --tail=50` | `-c CONTAINER`, `--timestamps`, `-f` | The output already rotated past `containerLogMaxSize` |
 | Why did this container just restart? | `kubectl logs POD --previous` | `-c CONTAINER`, redirect to file | Multiple restarts overwrote the earlier failure |
-| Are all replicas hitting the same error? | `kubectl logs -l app=NAME --prefix --since=30m` | `--tail=50`, `--timestamps`, `--max-log-requests` (with `-f`) | You need cross-service correlation or high-volume search |
+| Are all replicas hitting the same error? | `kubectl logs -l app=NAME --prefix --since=30m --tail=-1` | `--tail=N` (if noisy), `--timestamps`, `--max-log-requests` (with `-f`) | You need cross-service correlation or high-volume search |
 | Why won't my app container even start? | `kubectl logs POD -c INIT_NAME` | `--previous` if the init container restarted | Events show scheduling/image/mount failure (`kubectl describe pod`) |
 | How do I expose a legacy app's private log file? | Change app to log to `stdout`/`stderr` | Shared `emptyDir` + native streaming sidecar | The sidecar becomes permanent operational debt |
 | What happened during yesterday's outage? | Central logging backend | Filter by `service`, `level`, `request_id`, time range | Retention or missing structured fields block the query |
@@ -264,17 +264,6 @@ Return to the checkout service from the start of the module: two replicas, one r
 3. **Inspect the crash before replacing anything:** Run `kubectl logs <restarting-pod> -c api --previous --timestamps` and save the relevant error lines if you need to share them.
 4. **Check whether the failure is fleet-wide:** Run `kubectl logs -l app=checkout -c api --prefix --since=15m --tail=50` to see if the healthy replica is logging retries or warnings too.
 5. **Preserve the command scope in your handoff:** When sharing an excerpt with teammates, note which Pod, container, and instance (`current` vs `--previous`) it came from so nobody chases the wrong component.
-
-## Common Mistakes
-
-| Mistake | Why It Misleads You | How to Avoid It |
-|---|---|---|
-| Omitting `-c` on a multi-container Pod | `kubectl logs` does not fail — it prints a stderr notice and silently reads the first container in `spec.containers`, hiding sidecar or init-container errors | Check container names and pass `-c NAME`, or use `--all-containers=true --prefix` for a quick survey |
-| Assuming `-l` returns all log lines | With a label selector, `--tail` defaults to `10` lines per container, silently cutting off older errors | Pass `--tail=-1` or an explicit `--tail=N` when querying by label |
-| Reading current logs after a restart | The restarted container may print only a clean startup message while the crash reason sits in the terminated instance | Check `RESTARTS` and use `kubectl logs POD --previous` |
-| Deleting a crashing Pod before reading logs | Local container logs and the single `--previous` instance disappear when the Pod is deleted | Capture `--previous` logs before deleting or rolling out a replacement |
-| Writing application logs only to a container file | The runtime captures `stdout` and `stderr`, not private files inside the container | Configure the app to log to `stdout`/`stderr`, or add a temporary streaming sidecar |
-| Expecting `kubectl logs` to show rotated history | `kubectl logs` reads only the latest active log file (default cap `10Mi`), not rotated files | Ship logs to a cluster-level backend for retention and post-incident analysis |
 
 ## Quiz
 
@@ -310,7 +299,7 @@ Regular init containers must complete before any regular application container s
 
 <details><summary>Question 6: A chatty container wrote 35 MiB of logs since yesterday on a node with default kubelet log rotation. Why does <code>kubectl logs</code> show only the last few megabytes, and why should you not rely on deleting the Pod or exporting local files as an audit trail?</summary>
 
-With default kubelet settings (`containerLogMaxSize: 10Mi`, `containerLogMaxFiles: 5`), the kubelet rotates logs at 10 MiB, and `kubectl logs` returns **only the latest active log file** — not the rotated files. Deleting the Pod removes all of its local container logs from the node, and ad hoc local text files lack centralized retention, search, and access controls. Historical analysis requires a cluster-level logging backend.
+With default kubelet settings (`containerLogMaxSize: 10Mi`, `containerLogMaxFiles: 5`), the kubelet checks log sizes periodically and rotates a file once it passes the `10Mi` threshold, and `kubectl logs` returns **only the latest active log file** — not older rotated files kept on the node. Deleting the Pod removes all of its local container logs from the node, and ad hoc local text files lack centralized retention, search, and access controls. Historical analysis requires a cluster-level logging backend.
 
 </details>
 
@@ -323,6 +312,7 @@ In this lab you create a throwaway `kind` practice cluster running Kubernetes {{
 ```bash
 kind get clusters            # kubedojo-ckad32 must not be in the list, otherwise run Cleanup first
 export KUBECONFIG="$HOME/kubedojo-ckad32.yaml"    # this terminal talks only to the practice cluster
+mkdir -p "$HOME/kubedojo-ckad32" && cd "$HOME/kubedojo-ckad32"
 kind create cluster --name kubedojo-ckad32 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
 ```
@@ -331,7 +321,7 @@ In another terminal, run the export line first.
 
 ### Task 1: Read, tail, and timestamp a single-container Pod
 
-**Goal:** Start a Pod named `log-demo` using `busybox:1.36` that prints `entry-1`, `entry-2`, and so on once per second. Once it has written a few lines, inspect only the last 3 lines, first plain and then with kubelet timestamps.
+**Goal:** Start a Pod named `log-demo` using `busybox:1.36` that prints `entry-1`, `entry-2`, and so on once per second. Once it has written a few lines, inspect only the last 3 lines, first plain and then with container log timestamps.
 
 **Hint:** `kubectl run` can create a single-container Pod in one line with `--command -- sh -c '...'`. Use `--tail=3` and `--timestamps` when reading its logs.
 
@@ -350,7 +340,7 @@ kubectl logs log-demo --tail=3
 kubectl logs log-demo --timestamps --tail=3
 ```
 
-You should see three consecutive `entry-N` lines, followed by three lines each beginning with an RFC3339 UTC timestamp (`...Z entry-N`). If the output is empty or returns a `ContainerCreating` error, the Pod is still starting; if the second command lacks leading timestamps, `--timestamps` was omitted.
+You should see three consecutive `entry-N` lines, followed by three lines each beginning with an RFC3339 timestamp from the container log (for example, ending in `Z` for UTC, such as `...Z entry-N`). If the output is empty or returns a `ContainerCreating` error, the Pod is still starting; if the second command lacks leading timestamps, `--timestamps` was omitted.
 
 ### Task 2: Inspect a multi-container Pod and its init container
 
@@ -383,7 +373,7 @@ EOF
 
 </details>
 
-**Check:** Once `multi-log` shows `2/2` Ready, run:
+**Check:** Once `multi-log` shows `2/2` Ready (wait at least 3 seconds if you want two heartbeats), run:
 
 ```bash
 kubectl logs multi-log -c init-config
@@ -391,7 +381,7 @@ kubectl logs multi-log -c sidecar --tail=2
 kubectl logs multi-log --all-containers=true --prefix --tail=2
 ```
 
-You should see `init: config loaded`, two `sidecar: heartbeat` lines, and prefixed output (`[pod/multi-log/init-config]`, `[pod/multi-log/app]`, `[pod/multi-log/sidecar]`) covering all three containers. If you see `Defaulted container "app" out of: ...` with only `app`'s message, `-c` was omitted; if you see `container ... is not valid`, a container name does not match the Pod spec.
+You should see `init: config loaded`, one or two `sidecar: heartbeat` lines, and prefixed output (`[pod/multi-log/init-config]`, `[pod/multi-log/app]`, `[pod/multi-log/sidecar]`) covering all three containers. If you see `Defaulted container "app" out of: ...` with only `app`'s message, `-c` was omitted; if you see `container ... is not valid`, a container name does not match the Pod spec.
 
 ### Task 3: Capture logs from a crashed container with `--previous`
 
@@ -411,10 +401,11 @@ kubectl run crasher --image=busybox:1.36 --command -- sh -c 'echo "starting chec
 
 ```bash
 kubectl get pod crasher
-kubectl logs crasher --previous
+kubectl logs crasher --timestamps
+kubectl logs crasher --previous --timestamps
 ```
 
-You should see `RESTARTS` at `1` (or more) with `STATUS` `Running`, and `--previous` should print both `starting checkout` and `ERROR: payment config missing`. If `--previous` returns `previous terminated container "crasher" in pod "crasher" not found`, the first 20-second run has not exited yet; if it prints `unable to retrieve container logs`, wait a few seconds for `STATUS` to return to `Running` and rerun.
+You should see `RESTARTS` at `1` (or more) with `STATUS` `Running`, and both log commands print `starting checkout` and `ERROR: payment config missing` — with `--previous` showing earlier timestamps (at least ~20 seconds before the current container's timestamps), confirming you are reading the terminated attempt. If `--previous` returns `previous terminated container "crasher" in pod "crasher" not found`, the first 20-second run has not exited yet; if it prints `unable to retrieve container logs`, wait a few seconds for `STATUS` to return to `Running` and rerun.
 
 ### Task 4: Read logs across Deployment replicas with selectors and `--all-pods`
 
@@ -456,7 +447,7 @@ kubectl logs -l app=web-log --prefix --tail=-1
 kubectl logs deploy/web-log --all-pods=true --tail=2
 ```
 
-The first command should print 30 prefixed lines (`line=1` through `line=15` for each of the two Pods); the second should print 4 prefixed lines (`line=14` and `line=15` from both Pods) with `[pod/web-log-.../worker]` added automatically. If lines `1` through `5` are missing from the selector output, `--tail=-1` was omitted; if `deploy/web-log` shows only one Pod's hostname, `--all-pods=true` was omitted.
+The first command should print 30 prefixed lines (`line=1` through `line=15` for each of the two Pods); the second should print 4 prefixed lines (`line=14` and `line=15` from both Pods) with `[pod/web-log-.../<container-name>]` added automatically (`worker` in the solution). If lines `1` through `5` are missing from the selector output, `--tail=-1` was omitted; if `deploy/web-log` shows only one Pod's hostname, `--all-pods=true` was omitted.
 
 ### Task 5: Bridge a file-only legacy app with a streaming sidecar
 
@@ -496,20 +487,20 @@ EOF
 
 </details>
 
-**Check:** Once `legacy-app` is Ready and has run for a few seconds, run:
+**Check:** Once `legacy-app` is Ready and has run for at least 6 seconds, run:
 
 ```bash
 kubectl logs legacy-app -c app
 kubectl logs legacy-app -c log-streamer --tail=3
 ```
 
-`kubectl logs legacy-app -c app` should return no output (because `app` writes only to a file), while `kubectl logs legacy-app -c log-streamer --tail=3` should print three `order processed` lines. If `log-streamer` is empty or crashing, check that both containers share the same `emptyDir` mount path and that `touch` runs before `tail`.
+`kubectl logs legacy-app -c app` should return no output (because `app` writes only to a file), while `kubectl logs legacy-app -c log-streamer --tail=3` should print up to three `order processed` lines (three after at least 6 seconds). If `log-streamer` is empty or crashing, check that both containers share the same `emptyDir` mount path and that `touch` runs before `tail`.
 
 ### Challenge: Triage a broken two-replica checkout rollout
 
-**Goal:** Deploy a two-replica Deployment named `checkout` (label `app=checkout`) where each Pod has an init container `init-db` that prints `{"level":"info","msg":"db reachable"}` and a main container `api` that prints `{"level":"error","service":"checkout","msg":"timeout"}`, sleeps 20 seconds, and exits with status `1`. After the first restart, verify the init containers across both replicas, inspect timestamped current logs across both replicas, and save the previous crashed instance's logs from one replica to `checkout-crash.log` before confirming the error line is captured.
+**Goal:** Deploy a two-replica Deployment named `checkout` (label `app=checkout`) where each Pod has an init container `init-db` that prints `{"level":"info","msg":"db reachable"}` and a main container `api` that prints `{"level":"error","service":"checkout","msg":"timeout"}`, sleeps 20 seconds, and exits with status `1`. After the first restart, verify the init containers across both replicas, inspect timestamped current logs across both replicas, and save the timestamped previous crashed instance's logs from one replica to a fresh file before reading it back.
 
-**Hint:** Combine `-l app=checkout`, `-c`, `--prefix`, `--timestamps`, and `--previous` (targeting one Pod name via `jsonpath='{.items[0].metadata.name}'`), redirecting the previous output to `checkout-crash.log`.
+**Hint:** Combine `-l app=checkout`, `-c`, `--prefix`, and `--timestamps` across both replicas, then pick one Pod name and save its `--previous --timestamps` output to a fresh file with `mktemp`.
 
 <details><summary>Solution</summary>
 
@@ -542,21 +533,24 @@ EOF
 
 </details>
 
-**Check:** Wait about 20 seconds until `kubectl get pods -l app=checkout` shows both Pods with `RESTARTS` at least `1` and `STATUS` `Running`, then run:
+**Check:** Wait about 20 seconds until `kubectl get pods -l app=checkout` shows both Pods with `RESTARTS` at least `1` and `STATUS` `Running`, then run (you can also set `pod` directly to either Pod name you just listed):
 
 ```bash
 kubectl logs -l app=checkout -c init-db --prefix
 kubectl logs -l app=checkout -c api --timestamps --prefix --tail=5
-kubectl logs "$(kubectl get pods -l app=checkout -o jsonpath='{.items[0].metadata.name}')" -c api --previous > checkout-crash.log && grep '"level":"error"' checkout-crash.log
+pod=$(kubectl get pods -l app=checkout -o name | head -n 1)
+capture=$(mktemp "$HOME/kubedojo-ckad32/checkout-crash.XXXXXX.log")
+kubectl logs "$pod" -c api --previous --timestamps > "$capture"
+cat "$capture"
 ```
 
-You should see `db reachable` prefixed for both replicas' `init-db` containers, timestamped prefixed JSON error lines for both `api` containers, and the saved `"level":"error"` line printed from `checkout-crash.log`. If the third command fails with `previous terminated container "api" ... not found` or `grep` prints nothing, the Pods have not completed their first 20-second crash cycle yet.
+You should see `db reachable` prefixed for both replicas' `init-db` containers, timestamped prefixed JSON lines for both running `api` containers, and the saved file from `cat "$capture"` showing an earlier timestamp (at least ~20 seconds before that same Pod's current timestamp) with `"level":"error"`, `"service":"checkout"`, and `"msg":"timeout"`. If `kubectl logs ... --previous` fails with `previous terminated container "api" ... not found`, the Pods have not completed their first 20-second crash cycle yet; if the saved line has the same timestamp as the current run or different JSON fields, check that `--previous` was passed and inspect the container command.
 
 ### Cleanup
 
 ```bash
 kind delete cluster --name kubedojo-ckad32
-rm -f "$HOME/kubedojo-ckad32.yaml"
+cd "$HOME" && rm -rf "$HOME/kubedojo-ckad32" "$HOME/kubedojo-ckad32.yaml"
 ```
 
 ## Sources
