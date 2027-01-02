@@ -780,12 +780,20 @@ This exercise walks you through creating a local test environment and deploying 
 
 ### Step-by-Step Progressive Tasks
 
-Work through each task in sequence, typing the commands into your terminal. Explanations follow each code block to help you understand what each command accomplishes and why it is necessary for the deployment.
+Work through each task in sequence in a dedicated practice shell. Task 1 creates a private folder, assigns a lesson-specific cluster name (`ceph42-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. If setup fails, stop and fix the error before running later tasks; if cluster creation failed partway through, run Task 6 to remove any partial `ceph42-...` cluster from this shell (a name collision stops before setting `cluster`, so re-run Task 1 for a fresh name).
 
 **Task 1: Bootstrap the Kind Cluster.** Create a local Kubernetes cluster using Kind with one control-plane node and three worker nodes. The three workers simulate the multi-node topology that a production Ceph deployment requires for host-level failure domain separation, even though this test cluster runs on a single machine.
 
 ```bash
-cat <<EOF | kind create cluster --config=-
+unset cluster lab_dir
+export KUBECONFIG=/dev/null
+lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/ceph42.XXXXXX") &&
+  export KUBECONFIG="$lab_dir/kubeconfig" &&
+  candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  clusters=$(kind get clusters) &&
+  ! grep -Fxq "$candidate" <<< "$clusters" &&
+  cluster="$candidate" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -900,13 +908,28 @@ EOF
 kubectl get pvc test-pvc
 ```
 
-### Complete Script Reference
-
-If you prefer to run the entire sequence non-interactively, here is the complete reference script:
+**Task 6: Clean Up the Practice Cluster.** Run this in the same practice shell when you finish (or after a partial cluster-creation failure). It deletes this lesson's practice cluster and everything inside it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
 
 ```bash
-# Create a kind cluster with 3 worker nodes
-cat <<EOF | kind create cluster --config=-
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+  kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
+```
+
+### Complete Script Reference
+
+If you prefer to run the entire sequence non-interactively, run it in a dedicated practice shell. If cluster setup fails, stop before the Rook commands; cleanup at the end deletes this lesson's practice cluster and everything in it:
+
+```bash
+# Create a dedicated kind cluster with 3 worker nodes and a private kubeconfig
+unset cluster lab_dir
+export KUBECONFIG=/dev/null
+lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/ceph42.XXXXXX") &&
+  export KUBECONFIG="$lab_dir/kubeconfig" &&
+  candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  clusters=$(kind get clusters) &&
+  ! grep -Fxq "$candidate" <<< "$clusters" &&
+  cluster="$candidate" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -1025,9 +1048,9 @@ kubectl get pvc test-pvc
 # NAME       STATUS   VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS
 # test-pvc   Bound    pvc-...  1Gi        RWO            rook-ceph-block
 
-# Cleanup
-kubectl delete pvc test-pvc
-kind delete cluster
+# Cleanup (deletes this lesson's practice cluster and everything in it)
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+  kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### Success Criteria

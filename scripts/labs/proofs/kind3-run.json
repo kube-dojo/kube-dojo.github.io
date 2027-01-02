@@ -1,0 +1,196 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "docs/pins/kind3-run.md",
+  "page_sha256": "662892d374f11ee58820d02c14cefc2ebf00e0352da4cd295cd47cd03c84f66c",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Harness Setup: Sentinel Config, User Files, and Bystander Cluster",
+      "line": 10,
+      "lang": "bash",
+      "sha256": "b5e6a0a57196e28e91e613359d6335dc942dea8487419bf402552d81a82aab9b",
+      "statements": 11,
+      "run": "required",
+      "verify": [
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "kubectl --kubeconfig \"$bystander_dir/kubeconfig\" get nodes -o wide"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Ceph 4.2 Setup (Task 1 and Complete Script Reference)",
+      "line": 26,
+      "lang": "bash",
+      "sha256": "8d1ff5cd9104a217f4f55a6c8476ce60a2d2c48da37c04b403970612ed606a76",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ $cluster == ceph42-?* && $KUBECONFIG == \"$lab_dir/kubeconfig\" && -f $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-$cluster\" ]]",
+        "kind get clusters | grep -Fxq \"$cluster\" && kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "kubectl wait --for=condition=Ready node --all --timeout=120s && kubectl get nodes -o wide && [[ $(kubectl get nodes --no-headers | wc -l) -eq 4 ]]",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Ceph 4.2 Cleanup (Task 6 and Complete Script Reference)",
+      "line": 48,
+      "lang": "bash",
+      "sha256": "79072802b1f368b40f5649b6b4b1e8b457021922a9ba8cfb77ad3fca59c37d9a",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -Fxq \"$cluster\"",
+        "[[ -z $(docker ps -a --filter \"name=$cluster\" --format '{{.Names}}') ]]",
+        "kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Local Storage 4.3 Setup",
+      "line": 55,
+      "lang": "bash",
+      "sha256": "573e5b0c5a06cbb03d235f513c18bbd11eae6596058dd5d3bb86739f90726468",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ $cluster == storage43-?* && $KUBECONFIG == \"$lab_dir/kubeconfig\" && -f $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-$cluster\" ]]",
+        "kind get clusters | grep -Fxq \"$cluster\" && kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "kubectl wait --for=condition=Ready node --all --timeout=120s && kubectl get nodes -o wide && [[ $(kubectl get nodes --no-headers | wc -l) -eq 4 ]]",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Local Storage 4.3 Cleanup",
+      "line": 77,
+      "lang": "bash",
+      "sha256": "ec7f67e3c7f4273d2e8039bb5e89c373d872c284286c71a45eca07b5e74255f6",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -Fxq \"$cluster\"",
+        "[[ -z $(docker ps -a --filter \"name=$cluster\" --format '{{.Names}}') ]]",
+        "kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "DevEx 8.3 Worked Example Setup",
+      "line": 84,
+      "lang": "bash",
+      "sha256": "dc48149aeec865da2cb04af118637edebbbe05f51ec2dbb8253c076b4d788f7a",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ $cluster == devex83-?* && $KUBECONFIG == \"$lab_dir/kubeconfig\" && -f $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-$cluster\" ]]",
+        "kind get clusters | grep -Fxq \"$cluster\" && kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "kubectl wait --for=condition=Ready node --all --timeout=120s && kubectl get nodes --show-labels -o wide && [[ $(kubectl get nodes --no-headers | wc -l) -eq 3 ]]",
+        "[[ $(kubectl get node \"$cluster-control-plane\" -o jsonpath='{.metadata.labels.ingress-ready}') == true ]]",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "DevEx 8.3 Worked Example Build and Load",
+      "line": 118,
+      "lang": "bash",
+      "sha256": "65fc1bd419098be46610f8b51730ac6b1f3303dfe1f812a6644d899ee98bef0d",
+      "statements": 2,
+      "run": "required",
+      "verify": [
+        "docker exec \"${cluster:?}-control-plane\" crictl images | grep demo-app",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "DevEx 8.3 Worked Example Teardown",
+      "line": 129,
+      "lang": "bash",
+      "sha256": "20746e489bf975704204b53116dbebe063ba408d24b7d36eee43575adc0acf03",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -Fxq \"$cluster\"",
+        "[[ -z $(docker ps -a --filter \"name=$cluster\" --format '{{.Names}}') ]]",
+        "kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "DevEx 8.3 Hands-On Task 1 Setup",
+      "line": 136,
+      "lang": "bash",
+      "sha256": "7d30db8410be74e3fa32df9c6e5b0cd52b62c0d6fa64ccd37e277b6bd1b3e0bd",
+      "statements": 3,
+      "run": "required",
+      "verify": [
+        "[[ $cluster == devex83-lab-?* && $KUBECONFIG == \"$lab_dir/kubeconfig\" && -f $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-$cluster\" ]]",
+        "kind get clusters | grep -Fxq \"$cluster\" && kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "kubectl wait --for=condition=Ready node --all --timeout=120s && kubectl get nodes --show-labels -o wide && [[ $(kubectl get nodes --no-headers | wc -l) -eq 3 ]]",
+        "[[ $(kubectl get node \"$cluster-control-plane\" -o jsonpath='{.metadata.labels.ingress-ready}') == true ]]",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "DevEx 8.3 Hands-On Task 3 Build and Load",
+      "line": 167,
+      "lang": "bash",
+      "sha256": "fe5aef0910e37f71bb3200b34142952aa33cbe8d5e5a279560652ca3f7cf5828",
+      "statements": 6,
+      "run": "required",
+      "verify": [
+        "[[ -f \"$lab_dir/app/Dockerfile\" && -f \"$lab_dir/app/index.html\" ]]",
+        "docker exec \"${cluster:?}-control-plane\" crictl images | grep lab-app",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "DevEx 8.3 Hands-On Task 6 Teardown",
+      "line": 178,
+      "lang": "bash",
+      "sha256": "d4c409a71384b046265a9111345b19522e87fc436b65700c8cf2ea4693660af4",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -Fxq \"$cluster\"",
+        "[[ -z $(docker ps -a --filter \"name=${cluster:?}\" --format '{{.Names}}') ]]",
+        "kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Harness Safety Guards and Bystander Teardown",
+      "line": 185,
+      "lang": "bash",
+      "sha256": "0338c9021632461497bbfdee4f8d7d32ebd831115f795681c08fcf2a26f4d4e2",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "! kind get clusters | grep -Fxq \"$bystander_cluster\"",
+        "[[ $(sha256sum \"$HOME/.kube/config\" | awk '{print $1}') == \"$sentinel_kube_sha\" ]]",
+        "[[ $(sha256sum Dockerfile | awk '{print $1}') == \"$sentinel_df_sha\" && $(sha256sum index.html | awk '{print $1}') == \"$sentinel_idx_sha\" ]]"
+      ]
+    }
+  ]
+}

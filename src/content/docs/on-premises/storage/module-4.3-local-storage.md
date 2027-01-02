@@ -845,9 +845,19 @@ Your team operates a four-node cluster with Longhorn, and a junior engineer asks
 
 This exercise walks all three classes of local storage end-to-end on a single kind cluster, so you experience the operational shape of each engine rather than just reading about it. Plan on roughly 30 minutes including the Longhorn install. The goal is to internalize the three behaviors that matter most: pod-to-node pinning, capacity enforcement, and cross-node replica placement.
 
+Run these commands in a dedicated practice shell. Setup creates a private folder, assigns a lesson-specific cluster name (`storage43-...`), and exports a private `KUBECONFIG` so your usual `~/.kube/config` and other clusters stay untouched. If setup fails, stop and fix the error before running later commands; if cluster creation failed partway through, run the cleanup block to remove any partial `storage43-...` cluster from this shell (a name collision stops before setting `cluster`, so re-run setup for a fresh name). Cleanup deletes this lesson's practice cluster and everything in it; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
+
 ```bash
-# Create a kind cluster with three worker nodes
-cat <<EOF | kind create cluster --config=-
+# Create a dedicated kind cluster with three worker nodes and a private kubeconfig
+unset cluster lab_dir
+export KUBECONFIG=/dev/null
+lab_dir=$(mktemp -d "${TMPDIR:-/tmp}/storage43.XXXXXX") &&
+  export KUBECONFIG="$lab_dir/kubeconfig" &&
+  candidate="storage43-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
+  clusters=$(kind get clusters) &&
+  ! grep -Fxq "$candidate" <<< "$clusters" &&
+  cluster="$candidate" &&
+  kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --config=- <<EOF
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -924,10 +934,9 @@ kubectl -n longhorn-system get replicas.longhorn.io \
 # against a sparse loopback device, take a snapshot, simulate corruption,
 # and restore. This is the highest-value step in the exercise.
 
-# Cleanup
-kubectl delete pod writer
-kubectl delete pvc local-pvc longhorn-pvc
-kind delete cluster
+# Cleanup (deletes this lesson's practice cluster and everything in it)
+[[ -n "${lab_dir:-}" && "${cluster:-}" == storage43-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+  kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### Success Criteria
