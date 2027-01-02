@@ -411,7 +411,7 @@ kubectl -n NAMESPACE describe deployment DEPLOYMENT --show-events=true
 
 # 2. Find the active ReplicaSet by revision annotation (safe even after template reuse)
 REV=$(kubectl -n NAMESPACE get deployment DEPLOYMENT -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}')
-kubectl -n NAMESPACE get rs -o jsonpath="{range .items[?(@.metadata.annotations.deployment\.kubernetes\.io/revision==\"$REV\")]}{.metadata.name}{\"\n\"}{end}"
+kubectl -n NAMESPACE get rs -o json | jq -r --arg rev "$REV" '.items[] | select(.metadata.annotations["deployment.kubernetes.io/revision"] == $rev) | .metadata.name'
 
 # 3. Inspect Pods belonging to the Deployment and describe the failing Pod
 kubectl -n NAMESPACE get pods -l app=DEPLOYMENT -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.phase}{"\tReady="}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
@@ -776,18 +776,12 @@ cka52 get pod crash-app crash-app-fixed
 **Check your work:** This check fails until `crash-app` still shows exit code `1` and `crash-app-fixed` is `Ready=True` with zero restarts and `Starting...` in its logs.
 
 ```bash
-( set -euo pipefail
-  : "${CKA52_DIR:?run Setup first}"
-  code=$(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}')
-  if [[ -z $code ]]; then
-    code=$(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')
-  fi
-  [[ $code == 1 ]]
-  cka52 wait --for=condition=Ready pod/crash-app-fixed --timeout=30s >/dev/null
-  [[ $(cka52 get pod crash-app-fixed -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]]
-  cka52 logs crash-app-fixed -c app | grep -Fx 'Starting...' >/dev/null
+: "${CKA52_DIR:?run Setup first}" &&
+  { code=$(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'); [[ -n $code ]] || code=$(cka52 get pod crash-app -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}'); [[ $code == 1 ]]; } &&
+  cka52 wait --for=condition=Ready pod/crash-app-fixed --timeout=30s >/dev/null &&
+  [[ $(cka52 get pod crash-app-fixed -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]] &&
+  cka52 logs crash-app-fixed -c app | grep -Fx 'Starting...' >/dev/null &&
   echo 'PASS Scenario 1: crash-app exit=1 retained; crash-app-fixed Ready with 0 restarts.'
-)
 ```
 
 ### Scenario 2: Missing ConfigMap
@@ -907,7 +901,7 @@ Read `cka52 -n cka52-rollout describe deployment image-rollout --show-events=tru
 # 1. Inspect Deployment conditions and find the active ReplicaSet by revision
 cka52 -n cka52-rollout describe deployment image-rollout --show-events=true | grep -A 10 -E 'Conditions:|NewReplicaSet:'
 rev=$(cka52 -n cka52-rollout get deployment image-rollout -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}')
-active_rs=$(cka52 -n cka52-rollout get rs -o jsonpath="{range .items[?(@.metadata.annotations.deployment\.kubernetes\.io/revision==\"$rev\")]}{.metadata.name}{end}")
+active_rs=$(cka52 -n cka52-rollout get rs -o json | jq -r --arg rev "$rev" '.items[] | select(.metadata.annotations["deployment.kubernetes.io/revision"] == $rev) | .metadata.name')
 printf 'Active revision %s -> ReplicaSet %s\n' "$rev" "$active_rs"
 
 # 2. Inspect the failing Pod's Events BEFORE rolling back
@@ -1025,27 +1019,20 @@ cka52 wait --for=condition=Ready pod/oom-app-fixed --timeout=90s
 **Check your work:** This check confirms `oom-app` still shows `OOMKilled`, waits for `oom-app-fixed` to log `allocated=524288000`, and verifies that `oom-app-fixed`'s Pod UID, container ID, start time, zero restart count, and `Ready=True` stay unchanged across a 15-second observation interval.
 
 ```bash
-( set -euo pipefail
-  : "${CKA52_DIR:?run Setup first}"
-  cka52 get pod oom-app -o jsonpath='{.status.containerStatuses[0].state.terminated.reason} {.status.containerStatuses[0].lastState.terminated.reason}' | grep -qw OOMKilled
-  path='{.metadata.uid}|{.status.containerStatuses[0].containerID}|{.status.containerStatuses[0].state.running.startedAt}|{.status.containerStatuses[0].restartCount}|{.status.conditions[?(@.type=="Ready")].status}'
-  cka52 wait --for=condition=Ready pod/oom-app-fixed --timeout=90s >/dev/null
-  baseline=$(cka52 get pod oom-app-fixed -o "jsonpath=$path")
-  IFS='|' read -r uid cid started restarts ready <<< "$baseline"
-  [[ -n $uid && -n $cid && -n $started && $restarts == 0 && $ready == True ]]
-  deadline=$((SECONDS + 60))
-  while (( SECONDS < deadline )); do
-    cka52 logs oom-app-fixed -c app 2>/dev/null | grep -Fx 'allocated=524288000' >/dev/null && break
-    sleep 2
-  done
-  cka52 logs oom-app-fixed -c app | grep -Fx 'allocated=524288000' >/dev/null
-  after_marker=$(cka52 get pod oom-app-fixed -o "jsonpath=$path")
-  [[ $after_marker == "$baseline" ]]
-  sleep 15
-  after_wait=$(cka52 get pod oom-app-fixed -o "jsonpath=$path")
-  [[ $after_wait == "$baseline" ]]
-  echo "PASS Scenario 4: oom-app OOMKilled retained; oom-app-fixed printed allocated=524288000 and held identical Ready state for 15s."
-)
+: "${CKA52_DIR:?run Setup first}" &&
+  cka52 get pod oom-app -o jsonpath='{.status.containerStatuses[0].state.terminated.reason} {.status.containerStatuses[0].lastState.terminated.reason}' | grep -qw OOMKilled &&
+  cka52 wait --for=condition=Ready pod/oom-app-fixed --timeout=90s >/dev/null &&
+  path='{.metadata.uid}|{.status.containerStatuses[0].containerID}|{.status.containerStatuses[0].state.running.startedAt}|{.status.containerStatuses[0].restartCount}|{.status.conditions[?(@.type=="Ready")].status}' &&
+  baseline=$(cka52 get pod oom-app-fixed -o "jsonpath=$path") &&
+  IFS='|' read -r uid cid started restarts ready <<< "$baseline" &&
+  [[ -n $uid && -n $cid && -n $started && $restarts == 0 && $ready == True ]] &&
+  { deadline=$((SECONDS + 60)); while (( SECONDS < deadline )); do cka52 logs oom-app-fixed -c app 2>/dev/null | grep -Fx 'allocated=524288000' >/dev/null && break; sleep 2; done; cka52 logs oom-app-fixed -c app | grep -Fx 'allocated=524288000' >/dev/null; } &&
+  after_marker=$(cka52 get pod oom-app-fixed -o "jsonpath=$path") &&
+  [[ $after_marker == "$baseline" ]] &&
+  sleep 15 &&
+  after_wait=$(cka52 get pod oom-app-fixed -o "jsonpath=$path") &&
+  [[ $after_wait == "$baseline" ]] &&
+  echo 'PASS Scenario 4: oom-app OOMKilled retained; oom-app-fixed printed allocated=524288000 and held identical Ready state for 15s.'
 ```
 
 ### Practice Drills
@@ -1073,7 +1060,7 @@ fi
 
 ```bash
 rev=$(cka52 -n cka52-rollout get deployment image-rollout -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}')
-cka52 -n cka52-rollout get rs -o jsonpath="{range .items[?(@.metadata.annotations.deployment\.kubernetes\.io/revision==\"$rev\")]}{.metadata.name}{\"\tready=\"}{.status.readyReplicas}{\"\n\"}{end}"
+cka52 -n cka52-rollout get rs -o json | jq -r --arg rev "$rev" '.items[] | select(.metadata.annotations["deployment.kubernetes.io/revision"] == $rev) | "\(.metadata.name)\tready=\(.status.readyReplicas // 0)"'
 ```
 
 #### Drill 4: Patch a ConfigMap Without Deleting Existing Keys
