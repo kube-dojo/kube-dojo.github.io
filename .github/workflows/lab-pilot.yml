@@ -452,7 +452,7 @@ jobs:
 
           echo "--- 7.1 L138 (CONFIG_FILE=/etc/hosts, checking every shown comment) ---"
           rc=0
-          out=$(env CONFIG_FILE=/etc/hosts -u PORT -u DEBUG bash --noprofile --norc /opt/replay/blocks/71_L138.sh) || rc=$?
+          out=$(env -u PORT -u DEBUG CONFIG_FILE=/etc/hosts bash --noprofile --norc /opt/replay/blocks/71_L138.sh) || rc=$?
           echo "71_L138_SET_RC=$rc"
           printf '%s\n' "$out"
           expected=$'0\n2025-03-15\nbackup-2025-03-15.tar\nbackup-2025-03-15\n2025-03-15.tar.gz\n15.tar.gz'
