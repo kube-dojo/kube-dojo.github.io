@@ -81,17 +81,6 @@ files:
     - {literal: "1.35", context: "ables table, which is why the 1.35 IPVS deprecation notice names", kind: claim}
     - {literal: "1.33", context: "n deprecated since Kubernetes 1.33.", kind: historical}
 
-  "src/content/docs/k8s/cka/part4-storage/module-4.1-volumes.md":
-    - {literal: "1.35", context: "rsioned. As of the Kubernetes 1.35 target for this curriculum, y", kind: claim}
-    - {literal: "1.36", context: "le application storage. GA in 1.36; beta in 1.35 — confirm the f", kind: historical}
-    - {literal: "1.35", context: "storage. GA in 1.36; beta in 1.35 — confirm the feature gate /", kind: historical}
-    - {literal: "1.35", context: "ip CSI drivers. In Kubernetes 1.35, modern clusters should rely", kind: claim}
-    - {literal: "1.24", context: "(the default since Kubernetes 1.24 and what kind/minikube use) v", kind: example}
-    - {literal: "1.35", context: "Kubernetes 1.35 keeps the CSI model as the mo", kind: claim}
-    - {literal: "1.23", context: "been stable since Kubernetes 1.23, and they create a per-pod PV", kind: historical}
-    - {literal: "1.25", context: "been stable since Kubernetes 1.25, but their resource accountin", kind: historical}
-    - {literal: "1.24", context: "(the default since Kubernetes 1.24 and what kind/minikube use) v", kind: example}
-
   "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md":
     - {literal: "1.35", context: "On kind and many Kubernetes 1.35 clusters, the default Storag", kind: example}
     - {literal: "1.35", context: "er limitations. In Kubernetes 1.35, cross-namespace data sources", kind: claim}
