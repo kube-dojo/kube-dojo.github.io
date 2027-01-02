@@ -1,0 +1,351 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md",
+  "page_sha256": "2547bbe78430862e1772c3375af66c05d0c09909b81648db3a71aad0a5a9b9e0",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 834,
+      "lang": "bash",
+      "sha256": "d64fbb78c038fa13789fc32222042bc58f96f834be53e14d8e955aad52d99dbc",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${SCHEDLAB_DIR:-} && -z ${SCHEDLAB_CREATED:-} ]]"
+      ],
+      "expect_output": [
+        "SCHEDLAB_DIR=/tmp/cka-schedlab.",
+        "SCHEDLAB_CLUSTER=cka-schedlab-",
+        "namespace/scheduler-lab created",
+        "serviceaccount/default condition met",
+        "Server Version: v1.37.0"
+      ],
+      "verify": [
+        "[[ $SCHEDLAB_CREATED == true && -f $SCHEDLAB_DIR/kubeconfig && $(<\"$SCHEDLAB_DIR/docker-id\") == \"$SCHEDLAB_DOCKER_ID\" ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$SCHEDLAB_CLUSTER\" <<<\"$clusters\"",
+        "[[ $(schedlab get nodes -o name | wc -l) -eq 3 ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
+      "line": 948,
+      "lang": "bash",
+      "sha256": "721f06d5842e642f5b0fe00ca6c6e5644cec5a1cf77c622bd50779248fedefca",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b3s1.sh\" )",
+        "! ( source \"$__lp_out/b5s1.sh\" )"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
+      "line": 969,
+      "lang": "bash",
+      "sha256": "f575f816c2a66d343a91ab1d7ed3ce9b68abd68a758de7658f6b8c1870e98dda",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PodScheduled=False (Unschedulable):"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
+      "line": 989,
+      "lang": "bash",
+      "sha256": "91c34aaa3519edaf5eb09c7ad0bcc0367cf453fe5359d887f0d257256f044125",
+      "statements": 1,
+      "run": "required"
+    },
+    {
+      "n": 5,
+      "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
+      "line": 1014,
+      "lang": "bash",
+      "sha256": "4ee7d627281d2b7c4836c1614ebf92becb84113abd952cd0f60f13c7e6ef597b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "filter-demo is Running and Ready on dedicated worker"
+      ],
+      "verify": [
+        "[[ $(schedlab get pod filter-demo -o jsonpath=\"{.spec.nodeName}\") == \"$SCHEDLAB_WORKER1\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
+      "line": 1023,
+      "lang": "bash",
+      "sha256": "9765665129a133e1e495ac06e8c2431770fe172709d1b38324c47a6acda0e5e5",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(schedlab get pod filter-demo --ignore-not-found -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Classify Container-Level and Pod-Level QoS and Inspect `oom_score_adj`",
+      "line": 1050,
+      "lang": "bash",
+      "sha256": "b4e1280438b3064260a5fbbfb4acec5fa5a8670b978c2dbb03d83105fb4f1d0c",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b8s1.sh\" )"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Classify Container-Level and Pod-Level QoS and Inspect `oom_score_adj`",
+      "line": 1118,
+      "lang": "bash",
+      "sha256": "2bbe3eb9edc3f4620ef6847d3e3861d5e9cc03f5f6a51620f0f81501c7463296",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "QoS verified: guaranteed=Guaranteed (oom=-997), pod-level=Guaranteed (sidecar oom=-997), burstable=Burstable",
+        "besteffort=BestEffort (oom=1000); node pressures=False."
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 2: Classify Container-Level and Pod-Level QoS and Inspect `oom_score_adj`",
+      "line": 1138,
+      "lang": "bash",
+      "sha256": "717a7cc59f29c9734077448c590c2422bd48d7e7eabd5bbef0c28114974f0e1d",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(schedlab get pods -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
+      "line": 1164,
+      "lang": "bash",
+      "sha256": "93b0d25f6330ce81c45f3ccdbb2d30f3a9d50170d9cfbd7a8c44e9984afb100e",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b11s1.sh\" )"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
+      "line": 1249,
+      "lang": "bash",
+      "sha256": "dd77e4a6665d3d4b2a4611741097046d5bd8eba484c19079ddc28c781b5ed71e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "hold-nopreempt stayed Pending",
+        "while low-batch kept 2 Ready replicas."
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
+      "line": 1269,
+      "lang": "bash",
+      "sha256": "3baf45139deaebc75a967244dd72bd6cb28a7239866cc6132e57a94d22e75dd6",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b13s1.sh\" )"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
+      "line": 1295,
+      "lang": "bash",
+      "sha256": "3015888de1e4e127e28eac84f0fbe2dff45f68ace28ed475ba31cf68500aee43",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Preemption confirmed (Preempted by",
+        "critical-service (priority 10000) is Ready on",
+        "low-batch ready=1."
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
+      "line": 1308,
+      "lang": "bash",
+      "sha256": "aece9833c36e78770a373e318a131f0b3040a1a607f8b4b42ed61f2d4f23be03",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(schedlab get pods -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
+      "line": 1328,
+      "lang": "bash",
+      "sha256": "7c65ea923e5356b23d96cc316bd784bd8b107591032e67b365a7db76491d216a",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b16s1.sh\" )"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
+      "line": 1376,
+      "lang": "bash",
+      "sha256": "65565ced3b1c8a30df44f312d6237669267562096c07e91ebe146f512001abe0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Drain succeeded: 0 web-pdb Pods on",
+        "3 Running on",
+        "PDB=2|3|1, both workers schedulable."
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
+      "line": 1407,
+      "lang": "bash",
+      "sha256": "70d5d2a9dbeea3ed2f217e2c6471767588b3933da1449e9f90dedd7175edc1f3",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b18s1.sh\" )"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
+      "line": 1469,
+      "lang": "bash",
+      "sha256": "dc0c927c676fe841f3a062a466aa9ff5f2738857c71a59fb5c21efd654339fdb",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PreStop evidence survived Pod deletion: prestop-ran"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
+      "line": 1478,
+      "lang": "bash",
+      "sha256": "6e75f91749d54dbc08550f77afed5e7e6fffc208494d72f39d66afde3929ee63",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "out=$(schedlab get pod log-reader --ignore-not-found -o name) && [[ -z $out ]]"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Extra CKA Drills",
+      "line": 1497,
+      "lang": "bash",
+      "sha256": "decca287887ccb039be7721ec7c1fcbe1d41922a38a7802dcf30e07033024b61",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b21s1.sh\" )"
+      ],
+      "expect_output": [
+        "Failed as expected:",
+        "Cannot evict pod as it would violate the pod's disruption budget."
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Extra CKA Drills",
+      "line": 1512,
+      "lang": "bash",
+      "sha256": "63d8116a6cb0e5838a2f5fcf2e9d926ed6acbe3f5688c8dda3acbdff495a16b2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Drill 1 verified: maxUnavailable|disruptionsAllowed=1|1 and both workers schedulable."
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Extra CKA Drills",
+      "line": 1532,
+      "lang": "bash",
+      "sha256": "ab2e38d19fb61e1e93bea44613c4f75958df471500b8d6e1df8a7fcb6844caec",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b23s1.sh\" )"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Extra CKA Drills",
+      "line": 1540,
+      "lang": "bash",
+      "sha256": "e433a465fc0e6343c56aacd5c93d9bdb823fc742e33463526d7fd95e621b16a8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Drill 2 verified: phase=Pending, PodScheduled=True on"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Extra CKA Drills",
+      "line": 1566,
+      "lang": "bash",
+      "sha256": "36829b9f1fdf5bb6f0b78a30a3f692cdbc407c2386a21dd537cdd44ca2735d14",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! ( source \"$__lp_out/b25s1.sh\" )"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Extra CKA Drills",
+      "line": 1587,
+      "lang": "bash",
+      "sha256": "321eb92caf08425e348c8272af6dbf1de53f74ee8c26230572bf50cf7253f39f",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Drill 3 verified: PodScheduled=False (Unschedulable):",
+        "Insufficient cpu"
+      ]
+    },
+    {
+      "n": 26,
+      "heading": "Cleanup",
+      "line": 1599,
+      "lang": "bash",
+      "sha256": "0701be6d7d3a0b29e3f9c21eb2b6175f12cc17bb99288f073a52624bd4ef1396",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-schedlab-"
+      ],
+      "verify": [
+        "[[ -z ${SCHEDLAB_DIR+x} && -z ${SCHEDLAB_CLUSTER+x} && -z ${SCHEDLAB_CREATED+x} ]] && ! declare -F schedlab >/dev/null && ! declare -F schedlab_must_fail >/dev/null && ! declare -F schedlab_cleanup >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-schedlab-\" <<<\"$clusters\"",
+        "! compgen -G '/tmp/cka-schedlab.*' >/dev/null",
+        "set -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\n\n# 1. Cleanup copied alone in a new terminal fails cleanly and touches nothing.\nbefore_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null || true)\nif out=$(bash --noprofile --norc -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\" 2>&1); then\n  echo \"UNEXPECTED: Cleanup alone succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"This session has no confirmed run cluster.\"* ]]\nafter_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null || true)\n[[ $before_clusters == \"$after_clusters\" ]]\n! compgen -G '/tmp/cka-schedlab.*' >/dev/null\n\n# 2. A task block copied alone in a new terminal refuses and touches nothing.\nif out=$(bash --noprofile --norc \"$__lp_out/b2s1.sh\" 2>&1); then\n  echo \"UNEXPECTED: Task 1 alone succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"schedlab: command not found\"* ]]\n\n# 3. Setup checks kind before creating any directory or setting variables.\nno_kind=\"$tmp/no-kind\"\nmkdir -p \"$no_kind\"\nfor tool in bash kubectl docker jq mktemp tr rm rmdir grep printf cat find; do\n  p=$(command -v \"$tool\") && ln -s \"$p\" \"$no_kind/$tool\"\ndone\nif out=$(PATH=\"$no_kind\" bash --noprofile --norc -c '\n  source \"$1\" && source \"$2\" && source \"$3\"\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" 2>&1); then\n  echo \"UNEXPECTED: Setup without kind succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"Install kind v0.33.0 before running Setup.\"* ]]\n! compgen -G '/tmp/cka-schedlab.*' >/dev/null\n\n# 4. Stubbed Setup failure modes (name clash, partial cluster -> Cleanup) and working second try.\nstubs=\"$tmp/stubs\"\nmkdir -p \"$stubs\"\ncat > \"$stubs/docker\" <<'STUB'\n#!/usr/bin/env bash\nif [[ $1 == info && $3 == '{{.CgroupVersion}}' ]]; then echo 2; exit 0; fi\nif [[ $1 == info && $3 == '{{.ID}}' ]]; then echo \"STUB-DAEMON-ID\"; exit 0; fi\nexit 0\nSTUB\ncat > \"$stubs/kubectl\" <<'STUB'\n#!/usr/bin/env bash\nif [[ $* == *\"version --client\"* ]]; then echo \"Client Version: v1.37.3\"; exit 0; fi\nif [[ $* == *\" version\"* ]]; then echo \"Server Version: v1.37.0\"; exit 0; fi\nif [[ $* == *\"create namespace scheduler-lab\"* ]]; then echo \"namespace/scheduler-lab created\"; exit 0; fi\nif [[ $* == *\"serviceaccount/default\"* ]]; then echo \"serviceaccount/default condition met\"; exit 0; fi\nexit 0\nSTUB\ncat > \"$stubs/kind\" <<'STUB'\n#!/usr/bin/env bash\nstate=\"${STUB_STATE:?}\"\nmode=$(<\"$state/mode\")\nif [[ $1 == create && $2 == cluster ]]; then\n  name=\"\"\n  while (( $# )); do\n    if [[ $1 == --name ]]; then name=$2; shift 2; continue; fi\n    shift\n  done\n  case $mode in\n    clash)\n      echo \"ERROR: failed to create cluster: node(s) already exist for a cluster with the name \\\"$name\\\"\" >&2\n      exit 1 ;;\n    partial)\n      printf '%s\\n' \"$name\" > \"$state/cluster\"\n      echo \"ERROR: failed during partial create\" >&2\n      exit 1 ;;\n    ok)\n      printf '%s\\n' \"$name\" > \"$state/cluster\"\n      echo \"Creating cluster \\\"$name\\\" ...\"\n      exit 0 ;;\n  esac\nelif [[ $1 == get && $2 == clusters ]]; then\n  [[ -f $state/cluster ]] && cat \"$state/cluster\" || true\n  exit 0\nelif [[ $1 == delete && $2 == cluster ]]; then\n  rm -f \"$state/cluster\"\n  echo \"Deleting cluster\"\n  exit 0\nfi\nexit 0\nSTUB\nchmod +x \"$stubs/docker\" \"$stubs/kubectl\" \"$stubs/kind\"\nmkdir -p \"$tmp/state\"\n\n# 4a. Name clash -> cleans dir, unsets vars in current shell -> second try succeeds -> Cleanup removes it.\necho clash > \"$tmp/state/mode\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"clash should fail\" >&2; exit 1; fi\n  out=$(<\"$STUB_STATE/out\")\n  [[ $out == *\"A cluster with this name already existed. Leaving it alone.\"* ]]\n  [[ -z ${SCHEDLAB_DIR:-} && -z ${SCHEDLAB_CREATED:-} ]]\n  echo ok > \"$STUB_STATE/mode\"\n  source \"$3\"\n  [[ ${SCHEDLAB_CREATED:-} == true && -d ${SCHEDLAB_DIR:-} ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${SCHEDLAB_DIR:-} && -z ${SCHEDLAB_CREATED:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n\n# 4b. Partial cluster left -> sets SCHEDLAB_CREATED=true -> Cleanup removes it -> second try succeeds -> Cleanup.\necho partial > \"$tmp/state/mode\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"partial should fail\" >&2; exit 1; fi\n  out=$(<\"$STUB_STATE/out\")\n  [[ $out == *\"The failed create left a cluster. Run Cleanup.\"* ]]\n  [[ ${SCHEDLAB_CREATED:-} == true && -d ${SCHEDLAB_DIR:-} ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${SCHEDLAB_DIR:-} && -z ${SCHEDLAB_CREATED:-} ]]\n  echo ok > \"$STUB_STATE/mode\"\n  source \"$1\"; source \"$2\"; source \"$3\"\n  [[ ${SCHEDLAB_CREATED:-} == true && -d ${SCHEDLAB_DIR:-} ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${SCHEDLAB_DIR:-} && -z ${SCHEDLAB_CREATED:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n! compgen -G '/tmp/cka-schedlab.*' >/dev/null\necho \"All Setup recovery and standalone Cleanup proofs passed.\""
+      ]
+    }
+  ]
+}
