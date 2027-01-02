@@ -656,19 +656,19 @@ D) Yes, because `ResourceQuota` only checks Pods after they are scheduled onto a
 
 ## Hands-On Exercise
 
-In this exercise you will create a disposable Kubernetes 1.37 `kind` cluster, inspect identities and build least-privilege RBAC, scope a `ClusterRole` to a single namespace while observing `roleRef` immutability, enforce Pod Security Admission (`restricted:v1.37`) on a namespace, diagnose a blocked Deployment and remediate it to start non-root, and enforce a `ValidatingAdmissionPolicy` on direct Deployment writes. Every task runs inside a dedicated `auth-lab` namespace and a private `/tmp` directory, so your own clusters, `KUBECONFIG`, and files are never touched. <!-- exam-version-literal: example 1.37 -->
+In this exercise you will create a disposable Kubernetes 1.37 `kind` cluster, inspect identities and build least-privilege RBAC, scope a `ClusterRole` to a single namespace while observing `roleRef` immutability, enforce Pod Security Admission (`restricted:v1.37`) on a namespace, diagnose a blocked Deployment and remediate it to start non-root, and enforce a `ValidatingAdmissionPolicy` on direct Deployment writes. Every task runs inside a dedicated `auth-lab` namespace and a private `/tmp` directory, so your own clusters, `KUBECONFIG`, `kuberc`, and files are never touched. <!-- exam-version-literal: example 1.37 -->
 
 Every Pod in this exercise uses the digest-pinned `busybox:1.37.0` image (`busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec`, a BusyBox image tag, not a Kubernetes version).
 
 ### Setup
 
-**Requirements:** one Bash session with `docker` (daemon running), `kind` v0.33.0 ([kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)), `kubectl` client 1.36–1.38 (within one minor of the 1.37 node per the [Kubernetes version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), `mktemp`, `grep`, `tr`, `sed`, and `find`. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+**Requirements:** one Bash session with `docker` (daemon running, with Docker Hub pull access for `kindest/node:v1.37.0` and `busybox:1.37.0`), `kind` v0.33.0 ([kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)), `kubectl` client 1.36–1.38 (within one minor of the 1.37 node per the [Kubernetes version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), `mktemp`, `grep`, `tr`, `sed`, and `find`. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup verifies every required tool, your `kubectl` client version, and Docker connectivity **before** creating any directory or setting variables. It writes the active Docker daemon ID to `"$AUTHLAB_DIR/docker-id"` before calling `kind create cluster`, sets `AUTHLAB_CREATED=true` as soon as the cluster exists (allowing Cleanup even after a partial failure), waits until the node is `Ready`, creates namespace `auth-lab`, waits for its `default` ServiceAccount, verifies server version `v1.37.0`, and sets `AUTHLAB_READY=true` only after every check succeeds. Every task command uses `authk`, which refuses to run unless `AUTHLAB_READY=true` and passes `--kubeconfig`, `--cache-dir`, and `--context` directly without modifying `KUBECONFIG` or `KUBECACHEDIR` ([`kubectl` options](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_options/)).
+Setup verifies every required tool, your `kubectl` client version, and Docker connectivity (via `command docker`, ignoring any shell alias or function so the probe targets the same `docker` executable that `kind` runs) **before** creating any directory or setting variables. It writes the active Docker daemon ID to `"$dir/docker-id"` before exposing lab variables or calling `kind create cluster`, sets `AUTHLAB_CREATED_CLUSTER` only after `kind create cluster` succeeds (allowing Cleanup even after a partial failure), waits until the node is `Ready`, creates namespace `auth-lab`, waits for its `default` ServiceAccount, verifies server version `v1.37.0`, and sets `AUTHLAB_READY=true` only after every check succeeds. Every task command uses `authk`, which refuses to run unless `AUTHLAB_READY=true`, disables personal [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults and aliases (`KUBERC=off KUBECTL_KUBERC=false`), and passes `--kubeconfig`, `--cache-dir`, and `--context` directly without modifying `KUBECONFIG` or `KUBECACHEDIR` ([`kubectl` options](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_options/)). Keep any personal notes outside `$AUTHLAB_DIR` (never under `$AUTHLAB_DIR/cache`, which Cleanup removes recursively as `kubectl`'s discovery cache).
 
 ```bash
 _authk_raw() {
-  command kubectl --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" \
+  KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" \
     --cache-dir "${AUTHLAB_DIR:?run Setup first}/cache" \
     --context "kind-${AUTHLAB_CLUSTER:?run Setup first}" "$@"
 }
@@ -691,8 +691,8 @@ authlab_must_fail() { # usage: authlab_must_fail '<expected text>' <command...>
   printf 'Failed as expected: %s\n' "$out"
 }
 authlab_reset_setup() {
-  local clusters cluster daemon recorded extra kept_id
-  if [[ ${AUTHLAB_CREATED:-} == true ]]; then
+  local clusters cluster daemon recorded extra
+  if [[ -n ${AUTHLAB_CREATED_CLUSTER:-} ]]; then
     echo 'A lab cluster was created; run the Cleanup block instead.' >&2
     return 1
   fi
@@ -705,7 +705,7 @@ authlab_reset_setup() {
     echo "The daemon record $AUTHLAB_DIR/docker-id is missing or differs from AUTHLAB_DOCKER_ID; nothing removed." >&2
     return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+  if ! daemon=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it first." >&2
     return 1
   fi
@@ -714,21 +714,24 @@ authlab_reset_setup() {
     return 1
   fi
   if grep -qx -- "$cluster" <<<"$clusters"; then
-    echo "Cluster $cluster exists; run AUTHLAB_CREATED=true and then run the Cleanup block." >&2
+    echo "Cluster $cluster exists; run AUTHLAB_CREATED_CLUSTER=$cluster and then run the Cleanup block." >&2
     return 1
   fi
-  rm -f -- "${AUTHLAB_DIR:?run Setup first}/kubeconfig" "${AUTHLAB_DIR:?run Setup first}/kubeconfig.lock" &&
-    if ! extra=$(find "$AUTHLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Kept $AUTHLAB_DIR because it contains unexpected entries (${extra:-unreadable}); move them out and retry." >&2
-      return 1
-    fi &&
-    kept_id=$(<"$AUTHLAB_DIR/docker-id") && rm -f -- "${AUTHLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${AUTHLAB_DIR:?run Setup first}" || { printf '%s\n' "$kept_id" > "${AUTHLAB_DIR:?run Setup first}/docker-id"; false; } || return 1
+  rm -f -- "${AUTHLAB_DIR:?run Setup first}/kubeconfig" "${AUTHLAB_DIR:?run Setup first}/kubeconfig.lock" || return 1
+  if ! extra=$(find "${AUTHLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Kept $AUTHLAB_DIR because it contains unexpected entries (${extra:-unreadable}); move them out and retry." >&2
+    return 1
+  fi
+  if ! { rm -f -- "${AUTHLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${AUTHLAB_DIR:?run Setup first}"; }; then
+    printf '%s\n' "$recorded" > "${AUTHLAB_DIR:?run Setup first}/docker-id"
+    return 1
+  fi
   unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_DOCKER_ID AUTHLAB_READY
   echo "Reset failed Setup cleanly; you can run authlab_setup again."
 }
 authlab_setup() {
   local tool minor clusters dir cluster
-  if [[ -n ${AUTHLAB_CREATED:-} || -n ${AUTHLAB_READY:-} || -n ${AUTHLAB_DIR:-} || -n ${AUTHLAB_CLUSTER:-} ]]; then
+  if [[ -n ${AUTHLAB_CREATED_CLUSTER:-} || -n ${AUTHLAB_READY:-} || -n ${AUTHLAB_DIR:-} || -n ${AUTHLAB_CLUSTER:-} ]]; then
     echo "This shell already records lab state ('${AUTHLAB_CLUSTER:-unknown}'); run Cleanup or authlab_reset_setup first." >&2
     return 1
   fi
@@ -738,16 +741,16 @@ authlab_setup() {
       return 1
     fi
   done
-  minor=$(command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+  minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
   if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
     echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported kubectl first." >&2
     return 1
   fi
-  if ! docker info >/dev/null 2>&1; then
+  if ! command docker info >/dev/null 2>&1; then
     echo 'This lab needs a running Docker daemon; start Docker and run authlab_setup again.' >&2
     return 1
   fi
-  if ! AUTHLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $AUTHLAB_DOCKER_ID ]]; then
+  if ! AUTHLAB_DOCKER_ID=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $AUTHLAB_DOCKER_ID ]]; then
     echo 'Docker reported no daemon ID; fix Docker and run authlab_setup again.' >&2
     unset AUTHLAB_DOCKER_ID
     return 1
@@ -760,19 +763,23 @@ authlab_setup() {
   dir=$(mktemp -d /tmp/ckad-authlab.XXXXXXXX) || { unset AUTHLAB_DOCKER_ID; return 1; }
   cluster=ckad-authlab-$(printf %s "${dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
   if grep -qx -- "$cluster" <<<"$clusters"; then
-    rmdir -- "$dir" 2>/dev/null || true
+    rmdir -- "${dir:?run Setup first}" 2>/dev/null || true
     unset AUTHLAB_DOCKER_ID
     echo "A kind cluster named '$cluster' already exists; run authlab_setup again for a fresh name." >&2
     return 1
   fi
+  if ! printf '%s\n' "$AUTHLAB_DOCKER_ID" > "${dir:?run Setup first}/docker-id" || [[ ! -s $dir/docker-id ]]; then
+    rm -f -- "${dir:?run Setup first}/docker-id" 2>/dev/null || true
+    rmdir -- "${dir:?run Setup first}" 2>/dev/null || true
+    unset AUTHLAB_DOCKER_ID
+    echo 'Could not record Docker daemon ID; free disk space or check permissions and run authlab_setup again.' >&2
+    return 1
+  fi
   AUTHLAB_DIR=$dir
   AUTHLAB_CLUSTER=$cluster
-  printf '%s\n' "$AUTHLAB_DOCKER_ID" > "$AUTHLAB_DIR/docker-id" || return 1
   printf 'AUTHLAB_DIR=%s\nAUTHLAB_CLUSTER=%s\nAUTHLAB_DOCKER_ID=%s\n' "$AUTHLAB_DIR" "$AUTHLAB_CLUSTER" "$AUTHLAB_DOCKER_ID"
-  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$AUTHLAB_CLUSTER" \
-    --kubeconfig "$AUTHLAB_DIR/kubeconfig" --wait 120s \
-    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
-  AUTHLAB_CREATED=true
+  KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${AUTHLAB_CLUSTER:?run Setup first}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  AUTHLAB_CREATED_CLUSTER=$AUTHLAB_CLUSTER
   _authk_raw wait --for=condition=Ready nodes --all --timeout=120s &&
     _authk_raw create namespace auth-lab &&
     _authk_raw wait --for=create serviceaccount/default -n auth-lab --timeout=60s --request-timeout=5s &&
@@ -786,9 +793,10 @@ authlab_setup
 **Expected output:** `AUTHLAB_DIR=/tmp/ckad-authlab.<8 chars>`, `AUTHLAB_CLUSTER=ckad-authlab-<suffix>`, `AUTHLAB_DOCKER_ID=...`, `kind` startup lines, `node/<cluster>-control-plane condition met`, `namespace/auth-lab created`, `serviceaccount/default condition met`, and `Setup ready: cluster=...`. Keep the three printed assignments for Cleanup.
 
 **If Setup fails:**
-- **Before cluster creation** (missing tool, wrong `kubectl` minor, Docker stopped): fix the error and run `authlab_setup` again; no directory was left behind.
-- **During `kind create cluster`:** check Docker, then run `authlab_reset_setup`. If the cluster was never created, `authlab_reset_setup` removes the empty run directory so you can run `authlab_setup` again. If `authlab_reset_setup` reports the cluster exists, run `AUTHLAB_CREATED=true` and run the [Cleanup](#cleanup) block before retrying `authlab_setup`.
-- **After `kind create cluster` succeeded** (node wait, namespace wait, or version check failed): `AUTHLAB_CREATED` is already `true` and `AUTHLAB_READY` is unset, so `authk` refuses tasks; run the [Cleanup](#cleanup) block and then retry `authlab_setup`.
+- **Before cluster creation** (missing tool, wrong `kubectl` minor, Docker stopped, or failed `docker-id` write): fix the error and run `authlab_setup` again; no directory or lab state was left behind.
+- **During `kind create cluster`:** check Docker, then run `authlab_reset_setup`. If the cluster was never created, `authlab_reset_setup` removes the empty run directory so you can run `authlab_setup` again. If `authlab_reset_setup` reports the cluster exists, run `AUTHLAB_CREATED_CLUSTER=$AUTHLAB_CLUSTER` and run the [Cleanup](#cleanup) block; because Cleanup unsets `authlab_setup` and the other helper functions, re-run the entire Setup block to start fresh.
+- **After `kind create cluster` succeeded** (node wait, namespace wait, or version check failed): `AUTHLAB_CREATED_CLUSTER` is already set and `AUTHLAB_READY` is unset, so `authk` refuses tasks; run the [Cleanup](#cleanup) block and then re-run the entire Setup block.
+- **If Setup was interrupted before `kind create cluster` and left a directory with a missing or empty `docker-id`:** confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` does not list `$AUTHLAB_CLUSTER`, inspect `$AUTHLAB_DIR` and move out any files you want to keep, remove only the empty `$AUTHLAB_DIR`, run `unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_DOCKER_ID AUTHLAB_READY`, and run `authlab_setup` again (never delete any cluster).
 
 ---
 
@@ -799,13 +807,13 @@ authlab_setup
 2. In namespace `auth-lab`, create ServiceAccount `app-reader`, Role `config-and-pod-reader`, and RoleBinding `app-reader-binding` binding `config-and-pod-reader` to `auth-lab:app-reader`.
 3. Configure `config-and-pod-reader` with two least-privilege rules in core API group `""`:
    - `get`, `list`, and `watch` on `pods` and `configmaps`
-   - `get` only on `pods/log` (no `list`, no `secrets`, no `pods/exec`, no write verbs)
+   - `get` only on `pods/log` (no `list`, no `watch`, no `secrets`, no `pods/exec`, no write verbs)
 4. Inspect `app-reader`'s resolved identity and default groups with `authk auth whoami --as=system:serviceaccount:auth-lab:app-reader`, then verify positive and negative permissions with `authk auth can-i`.
 
 <details>
 <summary>Hint</summary>
 
-Create `app-reader` with `authk create serviceaccount app-reader -n auth-lab`. Apply a Role manifest with two separate entries under `rules:` so `pods/log` gets only `["get"]`. Bind the Role with `authk create rolebinding app-reader-binding -n auth-lab --role=config-and-pod-reader --serviceaccount=auth-lab:app-reader`.
+Apply `ServiceAccount/app-reader`, `Role/config-and-pod-reader` (two separate entries under `rules:` so `pods/log` gets only `["get"]`), and `RoleBinding/app-reader-binding` declaratively with `authk apply -f -` (or generate starter YAML with `authk create ... --dry-run=client -o yaml | authk apply -f -` so rerunning after a transient error stays idempotent).
 
 </details>
 
@@ -814,8 +822,13 @@ Create `app-reader` with `authk create serviceaccount app-reader -n auth-lab`. A
 
 ```bash
 authk auth whoami &&
-  authk create serviceaccount app-reader -n auth-lab &&
   authk apply -f - <<'EOF' &&
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app-reader
+  namespace: auth-lab
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -828,10 +841,21 @@ rules:
 - apiGroups: [""]
   resources: ["pods/log"]
   verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: app-reader-binding
+  namespace: auth-lab
+subjects:
+- kind: ServiceAccount
+  name: app-reader
+  namespace: auth-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: config-and-pod-reader
 EOF
-  authk create rolebinding app-reader-binding -n auth-lab \
-    --role=config-and-pod-reader \
-    --serviceaccount=auth-lab:app-reader &&
   authk auth whoami --as=system:serviceaccount:auth-lab:app-reader &&
   authk auth can-i list pods --as=system:serviceaccount:auth-lab:app-reader -n auth-lab &&
   authk auth can-i list configmaps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab &&
@@ -847,44 +871,27 @@ EOF
 **Check Task 1:**
 
 ```bash
-(
-  fail() { echo "FAIL: $*" >&2; exit 1; }
-  authk get serviceaccount app-reader -n auth-lab >/dev/null 2>&1 || fail 'serviceaccount/app-reader missing in auth-lab'
-  authk get role config-and-pod-reader -n auth-lab >/dev/null 2>&1 || fail 'role/config-and-pod-reader missing in auth-lab'
-  rb_ref=$(authk get rolebinding app-reader-binding -n auth-lab -o jsonpath='{.roleRef.kind}/{.roleRef.name}') || fail 'rolebinding/app-reader-binding missing in auth-lab'
-  [[ $rb_ref == 'Role/config-and-pod-reader' ]] || fail "expected roleRef Role/config-and-pod-reader, got '$rb_ref'"
-  rb_subj=$(authk get rolebinding app-reader-binding -n auth-lab -o jsonpath='{range .subjects[*]}{.kind}:{.namespace}:{.name}{"\n"}{end}') || fail 'cannot read rolebinding subjects'
-  grep -Fxq 'ServiceAccount:auth-lab:app-reader' <<<"$rb_subj" || fail 'app-reader-binding does not bind ServiceAccount auth-lab:app-reader'
-  sa='system:serviceaccount:auth-lab:app-reader'
-  who=$(authk auth whoami --as="$sa") || fail 'whoami failed for app-reader'
-  grep -Fq "$sa" <<<"$who" && grep -Fq 'system:serviceaccounts:auth-lab' <<<"$who" || fail 'unexpected whoami output for app-reader'
-  [[ $(authk auth can-i list pods --as="$sa" -n auth-lab) == yes ]] || fail 'app-reader cannot list pods in auth-lab'
-  [[ $(authk auth can-i get configmaps --as="$sa" -n auth-lab) == yes ]] || fail 'app-reader cannot get configmaps in auth-lab'
-  [[ $(authk auth can-i watch configmaps --as="$sa" -n auth-lab) == yes ]] || fail 'app-reader cannot watch configmaps in auth-lab'
-  [[ $(authk auth can-i get pods --subresource=log --as="$sa" -n auth-lab) == yes ]] || fail 'app-reader cannot get pods/log in auth-lab'
-  authlab_must_fail no authk auth can-i list pods --subresource=log --as="$sa" -n auth-lab >/dev/null || fail 'pods/log must not grant list'
-  authlab_must_fail no authk auth can-i create pods --subresource=exec --as="$sa" -n auth-lab >/dev/null || fail 'app-reader must not have pods/exec create'
-  authlab_must_fail no authk auth can-i get secrets --as="$sa" -n auth-lab >/dev/null || fail 'app-reader must not read secrets'
-  authlab_must_fail no authk auth can-i delete pods --as="$sa" -n auth-lab >/dev/null || fail 'app-reader must not delete pods'
-  authlab_must_fail no authk auth can-i list pods --as="$sa" -n default >/dev/null || fail 'app-reader must not list pods in default'
-  echo 'PASS: Task 1 verified (least-privilege Role and RoleBinding active for auth-lab:app-reader)'
-)
+authk get sa/app-reader role/config-and-pod-reader rolebinding/app-reader-binding -n auth-lab -o jsonpath='{range .items[*]}{.kind}/{.metadata.name}: rules={.rules} roleRef={.roleRef.kind}/{.roleRef.name} subjects={.subjects}{"\n"}{end}'
+authk auth whoami --as=system:serviceaccount:auth-lab:app-reader
+( for q in "-n auth-lab get pods" "-n auth-lab list pods" "-n auth-lab watch pods" "-n auth-lab get configmaps" "-n auth-lab list configmaps" "-n auth-lab watch configmaps" "-n auth-lab get pods --subresource=log" "-n auth-lab list pods --subresource=log" "-n auth-lab watch pods --subresource=log" "-n auth-lab create pods --subresource=exec" "-n auth-lab create pods" "-n auth-lab update configmaps" "-n auth-lab get secrets" "-n auth-lab delete pods" "-n default list pods"; do res=$(authk auth can-i --as=system:serviceaccount:auth-lab:app-reader $q) || [[ $res == no ]] || exit 1; printf '%-42s %s\n' "$q" "$res"; done )
 ```
+
+**Expected output:** `ServiceAccount/app-reader`, `Role/config-and-pod-reader` with exact rules (`pods`, `configmaps` -> `get,list,watch`; `pods/log` -> `get`), and `RoleBinding/app-reader-binding` with `roleRef=Role/config-and-pod-reader` and only `ServiceAccount` `app-reader` in `auth-lab` (an omitted `namespace` on a `ServiceAccount` subject inside a namespaced `RoleBinding` resolves to `auth-lab`); `whoami` shows `system:serviceaccount:auth-lab:app-reader` and group `system:serviceaccounts:auth-lab`; the first 7 `can-i` probes print `yes` and the last 8 print `no`. If any object is missing, `rules` or `subjects` contain extra or missing entries, or any `can-i` answer differs, Task 1 is incomplete.
 
 ---
 
 ### Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability
 
 **Goal:**
-1. Create cluster-scoped ClusterRole `deploy-viewer` granting `get` and `list` on `deployments.apps`.
-2. Bind `deploy-viewer` to `auth-lab:app-reader` **only inside `auth-lab`** using RoleBinding `deploy-viewer-auth-lab` (never a `ClusterRoleBinding`).
-3. Confirm that `app-reader` can list Deployments in `auth-lab` (`yes`), cannot delete them in `auth-lab` (`no`), and cannot list them in `default` (`no`).
+1. Create cluster-scoped ClusterRole `deploy-viewer` granting only `get` and `list` on `deployments.apps`.
+2. Bind `deploy-viewer` to `auth-lab:app-reader` **only inside `auth-lab`** using RoleBinding `deploy-viewer-auth-lab` (never a `ClusterRoleBinding`, and binding only `app-reader`, not a group).
+3. Confirm that `app-reader` can get and list Deployments in `auth-lab` (`yes`), cannot patch or delete them in `auth-lab` (`no`), and cannot list them in `default` (`no`).
 4. Prove that `roleRef` is immutable by attempting to patch `roleRef.name` on `deploy-viewer-auth-lab` and observing the API validation error (`field is immutable`).
 
 <details>
 <summary>Hint</summary>
 
-Use `authk create clusterrole deploy-viewer --verb=get,list --resource=deployments.apps` and `authk create rolebinding deploy-viewer-auth-lab -n auth-lab --clusterrole=deploy-viewer --serviceaccount=auth-lab:app-reader`. Test immutability with `authlab_must_fail 'field is immutable' authk patch rolebinding deploy-viewer-auth-lab -n auth-lab --type=merge -p '{"roleRef":{"name":"config-and-pod-reader"}}'`.
+Apply `ClusterRole/deploy-viewer` and `RoleBinding/deploy-viewer-auth-lab` declaratively with `authk apply -f -` (or pipe `authk create clusterrole ... --dry-run=client -o yaml | authk apply -f -` so rerunning stays idempotent). Test immutability with `authlab_must_fail 'field is immutable' authk patch rolebinding deploy-viewer-auth-lab -n auth-lab --type=merge -p '{"roleRef":{"name":"config-and-pod-reader"}}'`.
 
 </details>
 
@@ -892,12 +899,30 @@ Use `authk create clusterrole deploy-viewer --verb=get,list --resource=deploymen
 <summary>Solution</summary>
 
 ```bash
-authk create clusterrole deploy-viewer \
-  --verb=get,list \
-  --resource=deployments.apps &&
-  authk create rolebinding deploy-viewer-auth-lab -n auth-lab \
-    --clusterrole=deploy-viewer \
-    --serviceaccount=auth-lab:app-reader &&
+authk apply -f - <<'EOF' &&
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: deploy-viewer
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deploy-viewer-auth-lab
+  namespace: auth-lab
+subjects:
+- kind: ServiceAccount
+  name: app-reader
+  namespace: auth-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: deploy-viewer
+EOF
   authk auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab &&
   authlab_must_fail no authk auth can-i delete deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab &&
   authlab_must_fail no authk auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default &&
@@ -911,24 +936,12 @@ authk create clusterrole deploy-viewer \
 **Check Task 2:**
 
 ```bash
-(
-  fail() { echo "FAIL: $*" >&2; exit 1; }
-  authk get clusterrole deploy-viewer >/dev/null 2>&1 || fail 'clusterrole/deploy-viewer missing'
-  crbs=$(authk get clusterrolebinding -o jsonpath='{range .items[?(@.roleRef.name=="deploy-viewer")]}{.metadata.name}{"\n"}{end}') || fail 'cannot list clusterrolebindings'
-  [[ -z $crbs ]] || fail "deploy-viewer must not be bound via ClusterRoleBinding (found: $crbs)"
-  rb_ref=$(authk get rolebinding deploy-viewer-auth-lab -n auth-lab -o jsonpath='{.roleRef.kind}/{.roleRef.name}') || fail 'rolebinding/deploy-viewer-auth-lab missing in auth-lab'
-  [[ $rb_ref == 'ClusterRole/deploy-viewer' ]] || fail "expected roleRef ClusterRole/deploy-viewer, got '$rb_ref'"
-  sa='system:serviceaccount:auth-lab:app-reader'
-  [[ $(authk auth can-i get deployments.apps --as="$sa" -n auth-lab) == yes ]] || fail 'app-reader cannot get deployments.apps in auth-lab'
-  [[ $(authk auth can-i list deployments.apps --as="$sa" -n auth-lab) == yes ]] || fail 'app-reader cannot list deployments.apps in auth-lab'
-  authlab_must_fail no authk auth can-i delete deployments.apps --as="$sa" -n auth-lab >/dev/null || fail 'app-reader must not delete deployments.apps in auth-lab'
-  authlab_must_fail no authk auth can-i list deployments.apps --as="$sa" -n default >/dev/null || fail 'app-reader must not list deployments.apps in default'
-  authlab_must_fail 'field is immutable' \
-    authk patch rolebinding deploy-viewer-auth-lab -n auth-lab --type=merge \
-      -p '{"roleRef":{"name":"config-and-pod-reader"}}' >/dev/null || fail 'roleRef patch did not fail as immutable'
-  echo 'PASS: Task 2 verified (ClusterRole scoped to auth-lab via RoleBinding; roleRef immutable)'
-)
+authk get clusterrole/deploy-viewer -o jsonpath='ClusterRole/{.metadata.name}: rules={.rules}{"\n"}' && authk get rolebinding/deploy-viewer-auth-lab -n auth-lab -o jsonpath='RoleBinding/{.metadata.name}: roleRef={.roleRef.kind}/{.roleRef.name} subjects={.subjects}{"\n"}' && authk get clusterrolebinding -o jsonpath='ClusterRoleBindings-for-deploy-viewer=[{range .items[?(@.roleRef.name=="deploy-viewer")]}{.metadata.name} {end}]{"\n"}'
+( for q in "-n auth-lab get deployments.apps" "-n auth-lab list deployments.apps" "-n auth-lab patch deployments.apps" "-n auth-lab delete deployments.apps" "-n default list deployments.apps"; do res=$(authk auth can-i --as=system:serviceaccount:auth-lab:app-reader $q) || [[ $res == no ]] || exit 1; printf '%-35s %s\n' "$q" "$res"; done )
+authlab_must_fail 'field is immutable' authk patch rolebinding deploy-viewer-auth-lab -n auth-lab --type=merge -p '{"roleRef":{"name":"config-and-pod-reader"}}'
 ```
+
+**Expected output:** `ClusterRole/deploy-viewer` has only `apiGroups: ["apps"]`, `resources: ["deployments"]`, `verbs: ["get","list"]`; `RoleBinding/deploy-viewer-auth-lab` has `roleRef=ClusterRole/deploy-viewer` and only `ServiceAccount` `app-reader` in `auth-lab`; `ClusterRoleBindings-for-deploy-viewer=[]`; the first two `can-i` probes print `yes` and the last three print `no`; and the `roleRef` patch prints `Failed as expected: ... field is immutable`. If `deploy-viewer` includes extra verbs, any `ClusterRoleBinding` binds it, `subjects` includes a group or wrong account, any `can-i` answer differs, or the patch succeeds, Task 2 is incomplete.
 
 ---
 
@@ -941,7 +954,7 @@ authk create clusterrole deploy-viewer \
    - `pod-security.kubernetes.io/warn=restricted`
    - `pod-security.kubernetes.io/warn-version=v1.37`
 2. Apply a 1-replica Deployment named `web-check` in `auth-lab` (label `app: web-check`, `serviceAccountName: app-reader`, digest-pinned `busybox:1.37.0`, command `["sh", "-c", "sleep 3600"]`) **without** `restricted` `securityContext` fields.
-3. Observe that `authk apply` succeeds with a `Warning: would violate PodSecurity "restricted:v1.37"` message, zero Pods are created, and the Deployment's current controller-owned ReplicaSet records a `FailedCreate` event quoting `violates PodSecurity "restricted:v1.37"`.
+3. Observe that `authk apply` succeeds with a `Warning: would violate PodSecurity "restricted:v1.37"` message, zero Pods are created by the current controller-owned ReplicaSet (`DESIRED` `1`, `CURRENT` `0`), and that ReplicaSet records a `FailedCreate` event quoting `violates PodSecurity "restricted:v1.37"`.
 
 <details>
 <summary>Hint</summary>
@@ -1021,29 +1034,12 @@ EOF
 **Check Task 3:**
 
 ```bash
-(
-  fail() { echo "FAIL: $*" >&2; exit 1; }
-  enf=$(authk get ns auth-lab -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce}') || fail 'cannot read auth-lab labels'
-  enf_v=$(authk get ns auth-lab -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce-version}') || fail 'cannot read enforce-version'
-  warn=$(authk get ns auth-lab -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/warn}') || fail 'cannot read warn label'
-  warn_v=$(authk get ns auth-lab -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/warn-version}') || fail 'cannot read warn-version'
-  [[ $enf == restricted && $enf_v == v1.37 && $warn == restricted && $warn_v == v1.37 ]] || fail "expected restricted:v1.37 enforce+warn labels, got enforce=$enf:$enf_v warn=$warn:$warn_v"
-  dep_uid=$(authk get deploy web-check -n auth-lab -o jsonpath='{.metadata.uid}') && [[ -n $dep_uid ]] || fail 'deployment/web-check missing in auth-lab'
-  dep_rev=$(authk get deploy web-check -n auth-lab -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}') && [[ -n $dep_rev ]] || fail 'deployment/web-check has no revision yet'
-  pods=$(authk get pods -l app=web-check -n auth-lab -o name) || fail 'cannot list web-check pods'
-  [[ -z $pods ]] || fail "expected 0 pods for blocked web-check, found: $pods"
-  rs_uid=""
-  while IFS='|' read -r cand_uid cand_rev cand_owner; do
-    if [[ -n $cand_uid && $cand_owner == "$dep_uid" && $cand_rev == "$dep_rev" ]]; then
-      rs_uid=$cand_uid
-    fi
-  done < <(authk get rs -l app=web-check -n auth-lab -o jsonpath='{range .items[*]}{.metadata.uid}|{.metadata.annotations.deployment\.kubernetes\.io/revision}|{.metadata.ownerReferences[?(@.controller==true)].uid}{"\n"}{end}')
-  [[ -n $rs_uid ]] || fail 'current controller-owned ReplicaSet for web-check not found'
-  ev=$(authk get events -n auth-lab --field-selector "involvedObject.uid=${rs_uid},reason=FailedCreate" -o jsonpath='{range .items[*]}{.message}{"\n"}{end}') || fail 'cannot read FailedCreate events'
-  grep -Fq 'violates PodSecurity "restricted:v1.37"' <<<"$ev" || fail 'current web-check ReplicaSet has no FailedCreate event quoting violates PodSecurity "restricted:v1.37"'
-  echo 'PASS: Task 3 verified (auth-lab enforces restricted:v1.37; web-check ReplicaSet blocked with FailedCreate)'
-)
+authk get ns auth-lab -o jsonpath='enforce={.metadata.labels.pod-security\.kubernetes\.io/enforce}:{.metadata.labels.pod-security\.kubernetes\.io/enforce-version} warn={.metadata.labels.pod-security\.kubernetes\.io/warn}:{.metadata.labels.pod-security\.kubernetes\.io/warn-version}{"\n"}'
+authk get deploy web-check -n auth-lab -o jsonpath='desired={.spec.replicas} gen={.metadata.generation} observed={.status.observedGeneration} ready={.status.readyReplicas} rev={.metadata.annotations.deployment\.kubernetes\.io/revision}{"\n"}'
+authk get rs -l app=web-check -n auth-lab -o custom-columns='RS:.metadata.name,REV:.metadata.annotations.deployment\.kubernetes\.io/revision,DESIRED:.spec.replicas,CURRENT:.status.replicas' && authk get events -n auth-lab --field-selector reason=FailedCreate -o custom-columns='OBJECT:.involvedObject.name,REASON:.reason,MESSAGE:.message'
 ```
+
+**Expected output:** `enforce=restricted:v1.37 warn=restricted:v1.37`; `desired=1` with `observed` equal to `gen`, empty `ready`, and a revision number (`rev=1` on a fresh Deployment); the ReplicaSet row matching `rev` shows `DESIRED` `1` and `CURRENT` `0`; and the `FailedCreate` event table lists that same `RS` name with `violates PodSecurity "restricted:v1.37"`. If the namespace labels are not `restricted:v1.37`, `desired` is not `1`, `observed` lags `gen`, the current revision's ReplicaSet has `CURRENT` greater than `0`, or no `FailedCreate` event quotes `violates PodSecurity "restricted:v1.37"` for that ReplicaSet, Task 3 is incomplete.
 
 ---
 
@@ -1110,28 +1106,12 @@ EOF
 **Check Task 4:**
 
 ```bash
-(
-  fail() { echo "FAIL: $*" >&2; exit 1; }
-  enf=$(authk get ns auth-lab -o jsonpath='{.metadata.labels.pod-security\.kubernetes\.io/enforce}:{.metadata.labels.pod-security\.kubernetes\.io/enforce-version}') || fail 'cannot read auth-lab PSA labels'
-  [[ $enf == 'restricted:v1.37' ]] || fail "auth-lab must still enforce restricted:v1.37, got '$enf'"
-  authk rollout status deploy/web-check -n auth-lab --timeout=60s >/dev/null 2>&1 || fail 'deploy/web-check is not rolled out'
-  ready=$(authk get deploy web-check -n auth-lab -o jsonpath='{.status.readyReplicas}') || fail 'cannot read readyReplicas'
-  [[ $ready == 1 ]] || fail "expected 1 ready replica for web-check, got '${ready:-0}'"
-  pod=$(authk get pods -l app=web-check -n auth-lab --field-selector status.phase=Running -o jsonpath='{.items[0].metadata.name}') && [[ -n $pod ]] || fail 'no Running web-check pod found'
-  authk wait --for=condition=Ready "pod/$pod" -n auth-lab --timeout=30s >/dev/null 2>&1 || fail "pod/$pod is not Ready"
-  sa=$(authk get pod "$pod" -n auth-lab -o jsonpath='{.spec.serviceAccountName}') || fail 'cannot read pod serviceAccountName'
-  [[ $sa == app-reader ]] || fail "expected serviceAccountName app-reader, got '$sa'"
-  ape=$(authk get pod "$pod" -n auth-lab -o jsonpath='{.spec.containers[0].securityContext.allowPrivilegeEscalation}') || fail 'cannot read allowPrivilegeEscalation'
-  [[ $ape == false ]] || fail "expected allowPrivilegeEscalation=false, got '$ape'"
-  drops=$(authk get pod "$pod" -n auth-lab -o jsonpath='{.spec.containers[0].securityContext.capabilities.drop[*]}') || fail 'cannot read capabilities.drop'
-  grep -Eq '(^| )ALL($| )' <<<"$drops" || fail "expected capabilities.drop to include ALL, got '$drops'"
-  seccomp=$(authk get pod "$pod" -n auth-lab -o jsonpath='{.spec.securityContext.seccompProfile.type}/{.spec.containers[0].securityContext.seccompProfile.type}') || fail 'cannot read seccompProfile'
-  [[ $seccomp == *RuntimeDefault* || $seccomp == *Localhost* ]] || fail "expected RuntimeDefault or Localhost seccompProfile, got '$seccomp'"
-  uid=$(authk exec "$pod" -n auth-lab -- id -u) || fail 'cannot run id -u in pod'
-  [[ $uid =~ ^[1-9][0-9]*$ ]] || fail "expected non-zero numeric UID inside container, got '$uid'"
-  echo "PASS: Task 4 verified (web-check Ready under restricted:v1.37 running as UID $uid)"
-)
+authk get ns auth-lab -o jsonpath='enforce={.metadata.labels.pod-security\.kubernetes\.io/enforce}:{.metadata.labels.pod-security\.kubernetes\.io/enforce-version}{"\n"}' && authk get deploy web-check -n auth-lab -o jsonpath='ready={.status.readyReplicas}/{.spec.replicas} sa={.spec.template.spec.serviceAccountName} runAsNonRoot={.spec.template.spec.securityContext.runAsNonRoot} seccomp={.spec.template.spec.securityContext.seccompProfile.type} ape={.spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation} drop={.spec.template.spec.containers[0].securityContext.capabilities.drop} image={.spec.template.spec.containers[0].image}{"\n"}'
+authk get pods -l app=web-check -n auth-lab -o custom-columns='NAME:.metadata.name,PHASE:.status.phase,READY:.status.conditions[?(@.type=="Ready")].status,UID:.spec.securityContext.runAsUser'
+authk exec deploy/web-check -n auth-lab -- id -u
 ```
+
+**Expected output:** `enforce=restricted:v1.37`; `ready=1/1 sa=app-reader runAsNonRoot=true seccomp=RuntimeDefault ape=false drop=["ALL"] image=busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec`; one `Running` Pod with `READY` `True` and a non-zero `UID` (`1000` in the Solution); and `id -u` prints that non-zero UID (`1000`). If `auth-lab` does not enforce `restricted:v1.37`, `runAsNonRoot`, `seccomp=RuntimeDefault`, `ape=false`, `drop=["ALL"]`, or the pinned image digest is missing or different, the Pod is not `Running`/`Ready`, or `id -u` prints `0`, Task 4 is incomplete.
 
 ---
 
@@ -1213,55 +1193,40 @@ EOF
 **Check Task 5:**
 
 ```bash
-(
-  fail() { echo "FAIL: $*" >&2; exit 1; }
-  env_lbl=$(authk get ns auth-lab -o jsonpath='{.metadata.labels.environment}') || fail 'cannot read auth-lab environment label'
-  [[ $env_lbl == staging ]] || fail "expected auth-lab label environment=staging, got '$env_lbl'"
-  pol_fp=$(authk get validatingadmissionpolicy max-three-replicas.example.com -o jsonpath='{.spec.failurePolicy}') || fail 'ValidatingAdmissionPolicy max-three-replicas.example.com missing'
-  [[ -z $pol_fp || $pol_fp == Fail ]] || fail "expected failurePolicy Fail (or default), got '$pol_fp'"
-  bind_pol=$(authk get validatingadmissionpolicybinding max-three-replicas-staging.example.com -o jsonpath='{.spec.policyName}') || fail 'ValidatingAdmissionPolicyBinding max-three-replicas-staging.example.com missing'
-  [[ $bind_pol == max-three-replicas.example.com ]] || fail "binding policyName mismatch: '$bind_pol'"
-  actions=$(authk get validatingadmissionpolicybinding max-three-replicas-staging.example.com -o jsonpath='{.spec.validationActions[*]}') || fail 'cannot read validationActions'
-  grep -Eq '(^| )Deny($| )' <<<"$actions" || fail "binding validationActions must include Deny, got '$actions'"
-  sel=$(authk get validatingadmissionpolicybinding max-three-replicas-staging.example.com -o jsonpath='{.spec.matchResources.namespaceSelector.matchLabels.environment}') || fail 'cannot read binding namespaceSelector'
-  [[ $sel == staging ]] || fail "expected binding namespaceSelector environment=staging, got '$sel'"
-  expected="ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas."
-  authlab_must_fail "$expected" \
-    authk patch deploy/web-check -n auth-lab --dry-run=server --request-timeout=10s --type=merge -p '{"spec":{"replicas":4}}' >/dev/null || fail 'policy did not deny 4-replica patch with the expected message'
-  spec_r=$(authk get deploy web-check -n auth-lab -o jsonpath='{.spec.replicas}') || fail 'cannot read deploy/web-check spec.replicas'
-  ready_r=$(authk get deploy web-check -n auth-lab -o jsonpath='{.status.readyReplicas}') || fail 'cannot read deploy/web-check readyReplicas'
-  [[ $spec_r == 2 && $ready_r == 2 ]] || fail "expected web-check spec.replicas=2 and readyReplicas=2, got spec=$spec_r ready=$ready_r"
-  echo 'PASS: Task 5 verified (ValidatingAdmissionPolicy denies 4 replicas; web-check running 2/2)'
-)
+authk get ns auth-lab -o jsonpath='environment={.metadata.labels.environment}{"\n"}' && authk get validatingadmissionpolicy max-three-replicas.example.com -o jsonpath='failurePolicy={.spec.failurePolicy} ops={.spec.matchConstraints.resourceRules[0].operations} res={.spec.matchConstraints.resourceRules[0].resources} expr={.spec.validations[0].expression}{"\n"}' && authk get validatingadmissionpolicybinding max-three-replicas-staging.example.com -o jsonpath='policy={.spec.policyName} actions={.spec.validationActions} nsSel={.spec.matchResources.namespaceSelector.matchLabels}{"\n"}'
+authk patch deploy/web-check -n auth-lab --dry-run=server --request-timeout=10s --type=merge -p '{"spec":{"replicas":3}}' -o jsonpath='dry-run-3-allowed: replicas={.spec.replicas}{"\n"}' && authk get deploy web-check -n auth-lab -o jsonpath='live: spec={.spec.replicas} ready={.status.readyReplicas}{"\n"}'
+authlab_must_fail "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas." authk patch deploy/web-check -n auth-lab --dry-run=server --request-timeout=10s --type=merge -p '{"spec":{"replicas":4}}' && authlab_must_fail "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas." authk create deployment dry-check --image=busybox:1.37.0 --replicas=4 -n auth-lab --dry-run=server --request-timeout=10s
 ```
+
+**Expected output:** `environment=staging`, `failurePolicy=Fail ops=["CREATE","UPDATE"] res=["deployments"] expr=object.spec.replicas <= 3`, `policy=max-three-replicas.example.com actions=["Deny"] nsSel={"environment":"staging"}`, `dry-run-3-allowed: replicas=3`, `live: spec=2 ready=2`, and two `Failed as expected:` lines quoting `ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Direct Deployment writes in staging may not exceed 3 replicas.` (for both the 4-replica `UPDATE` patch and the 4-replica `CREATE` dry-run). If `validationActions` does not include `Deny`, `matchConstraints` omits `CREATE`, the 3-replica dry-run is denied, either 4-replica dry-run succeeds, or `web-check` is not running `2/2`, Task 5 is incomplete.
 
 ---
 
 ### Cleanup
 
-Remove only what Setup created: this run's disposable `kind` cluster (which deletes all namespaced and cluster-scoped objects created inside it) and this run's private directory. When copied alone into a new terminal, Cleanup refuses immediately and touches nothing. Before deleting the cluster, it verifies `AUTHLAB_CREATED=true`, checks the `/tmp/ckad-authlab.<8 chars>` pattern, derives the cluster name from that suffix, refuses if `AUTHLAB_CLUSTER` differs, and verifies that Docker still answers from the daemon ID Setup wrote to `"$AUTHLAB_DIR/docker-id"`. After confirming `kind get clusters` no longer lists the cluster, it removes only `cache`, `kubeconfig`, and `kubeconfig.lock`, preserving any extra notes or manifests you saved inside `$AUTHLAB_DIR`.
+Remove only what Setup created: this run's disposable `kind` cluster (which deletes all namespaced and cluster-scoped objects created inside it) and this run's private directory. When copied alone into a new terminal, Cleanup refuses immediately and touches nothing. Before deleting the cluster, it verifies `AUTHLAB_CREATED_CLUSTER` (which Setup sets only after `kind create cluster` succeeds), checks the `/tmp/ckad-authlab.<8 chars>` pattern, derives the cluster name from that suffix, refuses if `AUTHLAB_CREATED_CLUSTER` or `AUTHLAB_CLUSTER` differs, and verifies via `command docker` that Docker still answers from the daemon ID Setup wrote to `"$AUTHLAB_DIR/docker-id"`. After confirming `kind get clusters` no longer lists the cluster, it recursively deletes `$AUTHLAB_DIR/cache` (`kubectl`'s discovery cache—do not save personal files inside `cache`) and removes `kubeconfig` and `kubeconfig.lock`, then preserves any other unexpected files inside `$AUTHLAB_DIR`.
 
 ```bash
 authlab_cleanup() {
   local clusters cluster daemon recorded extra
-  [[ ${AUTHLAB_CREATED:-} == true && ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -d $AUTHLAB_DIR && -n ${AUTHLAB_DOCKER_ID:-} ]] || {
+  [[ -n ${AUTHLAB_CREATED_CLUSTER:-} && ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -d $AUTHLAB_DIR && -n ${AUTHLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2
     return 1
   }
   cluster=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-  if [[ -n ${AUTHLAB_CLUSTER:-} && $AUTHLAB_CLUSTER != "$cluster" ]]; then
-    echo "AUTHLAB_CLUSTER '$AUTHLAB_CLUSTER' does not belong to $AUTHLAB_DIR (expected '$cluster'); nothing removed." >&2
+  if [[ $AUTHLAB_CREATED_CLUSTER != "$cluster" || ( -n ${AUTHLAB_CLUSTER:-} && $AUTHLAB_CLUSTER != "$cluster" ) ]]; then
+    echo "AUTHLAB_CREATED_CLUSTER '$AUTHLAB_CREATED_CLUSTER' does not belong to $AUTHLAB_DIR (expected '$cluster'); nothing removed." >&2
     return 1
   fi
   if ! recorded=$(<"$AUTHLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$AUTHLAB_DOCKER_ID" ]]; then
     echo "The daemon record $AUTHLAB_DIR/docker-id is missing or differs from AUTHLAB_DOCKER_ID; nothing removed." >&2
     return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+  if ! daemon=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run authlab_cleanup again." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cluster:?run Setup first}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" || return 1
+  [[ ${AUTHLAB_CREATED_CLUSTER:-} == "ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -f $AUTHLAB_DIR/docker-id && $(<"$AUTHLAB_DIR/docker-id") == "${AUTHLAB_DOCKER_ID:-}" && $(command docker info --format '{{.ID}}' 2>/dev/null) == "${AUTHLAB_DOCKER_ID:-}" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${AUTHLAB_CREATED_CLUSTER:?this lesson created no cluster}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" || return 1
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $AUTHLAB_DIR until deletion of $cluster is confirmed." >&2
     return 1
@@ -1270,15 +1235,18 @@ authlab_cleanup() {
     echo "kind still lists $cluster; run authlab_cleanup again." >&2
     return 1
   fi
-  rm -rf -- "${AUTHLAB_DIR:?run Setup first}/cache" &&
-    rm -f -- "${AUTHLAB_DIR:?run Setup first}/kubeconfig" "${AUTHLAB_DIR:?run Setup first}/kubeconfig.lock" &&
-    if ! extra=$(find "$AUTHLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Cluster is gone, but $AUTHLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2
-      return 1
-    fi &&
-    rm -f -- "${AUTHLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${AUTHLAB_DIR:?run Setup first}" || { printf '%s\n' "$recorded" > "${AUTHLAB_DIR:?run Setup first}/docker-id"; false; } || return 1
+  [[ ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -d $AUTHLAB_DIR ]] && rm -rf -- "${AUTHLAB_DIR:?run Setup first}/cache" || return 1
+  [[ ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -d $AUTHLAB_DIR ]] && rm -f -- "${AUTHLAB_DIR:?run Setup first}/kubeconfig" "${AUTHLAB_DIR:?run Setup first}/kubeconfig.lock" || return 1
+  if ! extra=$(find "${AUTHLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster is gone, but $AUTHLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2
+    return 1
+  fi
+  if ! { [[ ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -d $AUTHLAB_DIR ]] && rm -f -- "${AUTHLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${AUTHLAB_DIR:?run Setup first}"; }; then
+    printf '%s\n' "$recorded" > "${AUTHLAB_DIR:?run Setup first}/docker-id"
+    return 1
+  fi
   echo "Removed kind cluster $cluster and $AUTHLAB_DIR."
-  unset AUTHLAB_CREATED AUTHLAB_READY AUTHLAB_CLUSTER AUTHLAB_DIR AUTHLAB_DOCKER_ID
+  unset AUTHLAB_CREATED_CLUSTER AUTHLAB_READY AUTHLAB_CLUSTER AUTHLAB_DIR AUTHLAB_DOCKER_ID
   unset -f _authk_raw authk authlab_must_fail authlab_reset_setup authlab_setup
 }
 if ! authlab_cleanup; then
@@ -1293,8 +1261,8 @@ fi
 - Running Cleanup again after a partial failure is safe: `kind delete cluster` treats an already-deleted cluster as gone, and Cleanup still checks `kind get clusters` before removing files.
 - If Cleanup reports extra files in `$AUTHLAB_DIR`, move your files out and run the Cleanup block again.
 - If `kind` reports `failed to update kubeconfig`, remove the corrupt kubeconfig and lock with `rm -f -- "${AUTHLAB_DIR:?set AUTHLAB_DIR first}/kubeconfig" "${AUTHLAB_DIR:?set AUTHLAB_DIR first}/kubeconfig.lock"` and run the Cleanup block again.
-- If Docker switched contexts or `DOCKER_HOST`, switch back so `docker info --format '{{.ID}}'` matches the recorded ID and run Cleanup again.
-- If you lose the Bash session, recover in a new shell using the `AUTHLAB_DIR=...` line Setup printed (or list `/tmp/ckad-authlab.*` and confirm the directory is yours). Set `AUTHLAB_DIR` to that path, read Setup's daemon record with `AUTHLAB_DOCKER_ID=$(<"$AUTHLAB_DIR/docker-id")` (never from whatever daemon Docker selects now; skip any directory without `docker-id`), run `AUTHLAB_CREATED=true`, and run the Cleanup block above. Do this only for a run directory you know this exercise created.
+- If Docker switched contexts or `DOCKER_HOST`, switch back so `command docker info --format '{{.ID}}'` matches the recorded ID and run Cleanup again.
+- If you lose the Bash session, recover in a new shell using the `AUTHLAB_DIR=...` line Setup printed (or list `/tmp/ckad-authlab.*` and confirm the directory is yours). Set `AUTHLAB_DIR` to that path, read Setup's daemon record with `AUTHLAB_DOCKER_ID=$(<"${AUTHLAB_DIR:?set AUTHLAB_DIR first}/docker-id")` (never from whatever daemon Docker selects now; skip any directory without `docker-id`), set `AUTHLAB_CREATED_CLUSTER=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, and run the Cleanup block above. Do this only for a run directory you know this exercise created.
 
 ---
 
@@ -1340,18 +1308,21 @@ Before moving on, trace what happens when a developer submits a standard host-us
 - [Kubernetes v1.37 `kubectl`: `kubectl auth whoami`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_whoami/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37 `kubectl`: `kubectl auth can-i`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37 `kubectl`: Options (`--kubeconfig`, `--context`, `--cache-dir`)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_options/) <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37.0 source: Authenticator union (`pkg/kubeapiserver/authenticator/config.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/authenticator/config.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37 `kubectl`: `kuberc` (`KUBERC=off`, `KUBECTL_KUBERC=false`)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: Authorization filter (`filters/authorization.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/filters/authorization.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: `ConnectResource` handler (`handlers/rest.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/rest.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: Pod streaming subresources `create` check (`pkg/registry/core/pod/rest/subresources.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/pod/rest/subresources.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: `DELETE` handler and admission callback (`handlers/delete.go`, `rest/delete.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/delete.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: `PATCH` admission mapping and SSA `create` authz (`handlers/patch.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/patch.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: `NamespaceLifecycle.Admit`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/namespace/lifecycle/admission.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: `ServiceAccount` and `DefaultStorageClass` admission plugins](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/serviceaccount/admission.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: Impersonation filter and constrained modes (`impersonation.go`, `mode.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/filters/impersonation/impersonation.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: `kubectl auth can-i` and `kubectl create role` discovery (`cani.go`, `create_role.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/auth/cani.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: kubelet `verifyRunAsNonRoot` precedence](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/security_context_others.go) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 source: PSA policy evaluation, `restrictedVolumes`, and `runAsNonRoot` checks](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/pod-security-admission/admission/admission.go) <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37.0 source: `ValidatingAdmissionPolicy` default `Invalid` reason](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/policy/validating/validator.go) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 source: `ValidatingAdmissionPolicy` message precedence and default `Invalid` reason](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/policy/validating/validator.go) <!-- exam-version-literal: example 1.37 -->
 - [kind Quick Start, cluster names, and kubeconfig](https://kind.sigs.k8s.io/docs/user/quick-start/)
-- [kind releases (`kindest/node:v1.37.0`)](https://github.com/kubernetes-sigs/kind/releases)
+- [kind v0.33.0 release notes (`kindest/node:v1.37.0`)](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 
 ## Next Module
 
