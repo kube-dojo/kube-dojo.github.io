@@ -16,15 +16,107 @@ on:
 permissions: {}
 
 jobs:
+  scope:
+    name: Scope security checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      lesson_only: ${{ steps.classify.outputs.lesson_only }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: .github/workflows/security.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Classify changed files
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, pathlib, re, subprocess, sys
+
+          def emit(lesson_only: bool) -> None:
+              val = "true" if lesson_only else "false"
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as fh:
+                      fh.write(f"lesson_only={val}\n")
+              print(f"lesson_only={val}")
+
+          if os.environ.get("EVENT_NAME") != "pull_request":
+              emit(False)
+              sys.exit(0)
+
+          try:
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^1"], check=True, stdout=subprocess.DEVNULL)
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"], check=True, stdout=subprocess.DEVNULL)
+              raw = subprocess.check_output(["git", "diff", "--no-renames", "--raw", "-z", "HEAD^1", "HEAD"])
+          except (OSError, subprocess.CalledProcessError) as exc:
+              print(f"Cannot read changed files ({exc}); running full security checks.", file=sys.stderr)
+              emit(False)
+              sys.exit(0)
+
+          tokens = raw.split(b"\0")
+          if not tokens or tokens[-1] != b"":
+              emit(False)
+              sys.exit(0)
+          tokens.pop()
+          if not tokens or len(tokens) % 2 != 0:
+              emit(False)
+              sys.exit(0)
+
+          blocked = frozenset({
+              "AGENTS.md", "CLAUDE.md", "GEMINI.md", "copilot-instructions.md",
+              ".cursorrules", ".clinerules", ".windsurfrules",
+              ".aider.conf.yml", ".aider.conf.yaml", ".mcp.json", "mcp.json",
+          })
+          lesson_doc = re.compile(r"^src/content/docs/.+\.mdx?$")
+          lab_proof = re.compile(r"^scripts/labs/proofs/.+\.json$")
+          exam_baseline = "scripts/quality/exam-version-literal-baseline.yaml"
+
+          lesson_only = True
+          count = 0
+          try:
+              for i in range(0, len(tokens), 2):
+                  meta = tokens[i].decode("utf-8", errors="strict")
+                  path = tokens[i + 1].decode("utf-8", errors="strict")
+                  parts = meta.lstrip(":").split()
+                  if len(parts) < 5 or parts[0] not in ("000000", "100644") or parts[1] not in ("000000", "100644"):
+                      lesson_only = False
+                      break
+                  posix = pathlib.PurePosixPath(path)
+                  if path.startswith("/") or ".." in posix.parts or posix.name in blocked:
+                      lesson_only = False
+                      break
+                  if not (lesson_doc.match(path) or lab_proof.match(path) or path == exam_baseline):
+                      lesson_only = False
+                      break
+                  count += 1
+          except UnicodeDecodeError:
+              lesson_only = False
+
+          emit(lesson_only and count > 0)
+          PY
+
   fleet-security:
     name: Fleet security
+    needs: scope
+    if: ${{ !cancelled() }}
     # Shared security workflow with file-based Trivy license policy support.
     uses: agentic-machinery/machinery/.github/workflows/fleet-security.yml@dbbe6af8156d0106ce4e81133afc755d6ba777b7
     permissions:
       contents: read
     with:
-      run-actionlint: true
-      run-shellcheck: true
+      run-actionlint: ${{ needs.scope.result != 'success' || needs.scope.outputs.lesson_only != 'true' }}
+      run-shellcheck: ${{ needs.scope.result != 'success' || needs.scope.outputs.lesson_only != 'true' }}
       shellcheck-severity: error
       # Directory targets discover *.sh. List the root and extensionless scripts explicitly.
       shellcheck-paths: |
@@ -35,10 +127,10 @@ jobs:
         scripts
         services.sh
         start-docs.sh
-      run-zizmor: true
+      run-zizmor: ${{ needs.scope.result != 'success' || needs.scope.outputs.lesson_only != 'true' }}
       # History does not change between pushes; keep secret scanning on change-driven runs only.
       run-secret-scan: ${{ github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' }}
-      run-trivy-fs: true
+      run-trivy-fs: ${{ needs.scope.result != 'success' || needs.scope.outputs.lesson_only != 'true' }}
       # Trivy uses package-lock.json for the resolved npm graph. Python coverage is tracked in #3891.
       trivy-fs-targets: package-lock.json
       # Sharp's optional libvips binaries are used at build time. Pages receives only static output.
