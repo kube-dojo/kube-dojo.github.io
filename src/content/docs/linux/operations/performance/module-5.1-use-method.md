@@ -764,22 +764,24 @@ use_guard && grep -A 5 '^--- vmstat ---$' "${USE_LAB:?run Setup first}/cpu-repor
 use_guard && sed -n '/^--- CPU errors ---$/,$p' "${USE_LAB:?run Setup first}/cpu-report.txt"
 ```
 
-Expected shape (PIDs and numbers vary by host):
+Expected output (excerpt from the hosted Ubuntu 24.04 run; PIDs and numbers vary by host):
 
 ```text
-Worker 1 PID 1234
-Worker 2 PID 1235
-Worker 3 PID 1236
-12:00:01 AM  CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
-Finished PID 1234
-Finished PID 1235
-Finished PID 1236
+Worker 1 PID 30411
+Worker 2 PID 30412
+Worker 3 PID 30413
+03:51:42     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+03:51:43     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+Average:     CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+Finished PID 30411
+Finished PID 30412
+Finished PID 30413
 --- vmstat ---
 procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
  r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
- 0  0      0 2978536  19852 728644    0    0     0     0  200  100  0  0 100  0  0  0
- 3  0      0 2978000  19852 728644    0    0     0     0  500  200 75  0  25  0  0  0
- 3  0      0 2978000  19852 728644    0    0     0     0  500  200 75  0  25  0  0  0
+ 3  0      0 13818920  53956 1534696    0    0 11038 32558 2873   13 14  7 62 17  0  0
+ 3  0      0 13831328  53956 1534788    0    0     0     0 3201 1512 75  0 25  0  0  0
+ 3  0      0 13846268  53956 1534788    0    0     0     0 3190 1466 75  0 25  0  0  0
 --- CPU errors ---
 No CPU hardware errors matched
 Remaining exercise jobs:
@@ -850,17 +852,17 @@ use_guard && cat "${USE_LAB:?run Setup first}/meminfo.snap"
 use_guard && cat "${USE_LAB:?run Setup first}/mem-report.txt"
 ```
 
-Expected shape (KiB counts match between the two files; `mem_avail_kib` may be `0` under severe memory pressure):
+Expected output (from the hosted Ubuntu 24.04 run; KiB counts match between the two files, and `mem_avail_kib` may be `0` under severe memory pressure):
 
 ```text
-MemTotal:        3984588 kB
-MemFree:         2986236 kB
-MemAvailable:    3564120 kB
-Buffers:           19852 kB
-Cached:           728680 kB
-mem_total_kib=3984588
-mem_free_kib=2986236
-mem_avail_kib=3564120
+MemTotal:       16078396 kB
+MemFree:        13868684 kB
+MemAvailable:   15118376 kB
+Buffers:           53956 kB
+Cached:          1475892 kB
+mem_total_kib=16078396
+mem_free_kib=13868684
+mem_avail_kib=15118376
 swap_si_kib_s=0
 swap_so_kib_s=0
 oom_status=none
@@ -972,20 +974,24 @@ use_guard && grep -E '^(Filesystem|TARGET|PATH)|[[:space:]]/$|IUse%' "${USE_LAB:
 use_guard && sed -n '/^=== Disk kernel errors ===$/,$p' "${USE_LAB:?run Setup first}/disk-report.txt"
 ```
 
-Expected shape (device names and sizes vary by host; `iostat` shows numeric device rows under `Device ... aqu-sz %util`):
+Expected output (excerpt from the hosted Ubuntu 24.04 run; device names and sizes vary by host, and `iostat` shows numeric device rows under `Device ... aqu-sz %util`):
 
 ```text
 === Probe location and filesystem ===
-Probe path: /tmp/use-lab.XXXXXXXX/io-probe.bin
-/ ext4
+Probe path: /tmp/use-lab.LhNrI2JX/io-probe.bin
+/      ext4
 === iostat (live) ===
-Device            r/s ... r_await ... w/s ... w_await ... aqu-sz  %util
-sda              0.00 ...    0.00 ... 12.00 ...  1.50 ...   0.02   1.20
-Filesystem      Size  Used Avail Use% Mounted on
-/dev/root        72G   25G   47G  35% /
-Filesystem      Inodes  IUsed   IFree IUse% Mounted on
-TARGET SOURCE    FSTYPE OPTIONS
-PATH     TYPE SIZE
+...
+Device            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util
+dm-0            18.00     72.00     0.00   0.00    0.78     4.00 8272.00  33088.00     0.00   0.00    0.13     4.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    1.06   0.60
+nvme1n1          0.00      0.00     0.00   0.00    0.00     0.00  261.00  33092.00  8012.00  96.85    0.63   126.79    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.16   0.50
+...
+Filesystem            Size  Used Avail Use% Mounted on
+/dev/mapper/cow-root  145G   57G   89G  39% /
+Filesystem             Inodes   IUsed    IFree IUse% Mounted on
+/dev/mapper/cow-root 19529728 1122834 18406894    6% /
+TARGET SOURCE               FSTYPE OPTIONS
+PATH         TYPE   SIZE
 === Disk kernel errors ===
 No disk errors matched
 ```
@@ -1055,21 +1061,26 @@ use_guard && grep -E '^(IFACE=|Total send and receive rate:|TCP:|TcpRetransSegs)
 use_guard && sed -n '/^=== Interface counters (ip -s link) ===$/,$p' "${USE_LAB:?run Setup first}/net-report.txt"
 ```
 
-Expected shape (interface name and counters vary by host):
+Expected output (from the hosted Ubuntu 24.04 run; interface name and counters vary by host):
 
 ```text
-IFACE=eth0
-12:00:01 AM     IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   rxcmp/s   txcmp/s  rxmcst/s   %ifutil
-Total send and receive rate:      1.20Kb      1.20Kb      1.20Kb
-TCP:   12 (estab 3, closed 2, orphaned 0, timewait 2)
+IFACE=enp39s0
+03:52:00        IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   rxcmp/s   txcmp/s  rxmcst/s   %ifutil
+03:52:01        IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   rxcmp/s   txcmp/s  rxmcst/s   %ifutil
+Average:        IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   rxcmp/s   txcmp/s  rxmcst/s   %ifutil
+Total send and receive rate:                             0b         0b         0b
+TCP:   15 (estab 8, closed 3, orphaned 0, timewait 3)
 TcpRetransSegs                  0                  0.0
-12:00:03 AM     IFACE   rxerr/s   txerr/s    coll/s  rxdrop/s  txdrop/s  txcarr/s  rxfram/s  rxfifo/s  txfifo/s
+03:52:08        IFACE   rxerr/s   txerr/s    coll/s  rxdrop/s  txdrop/s  txcarr/s  rxfram/s  rxfifo/s  txfifo/s
+03:52:09        IFACE   rxerr/s   txerr/s    coll/s  rxdrop/s  txdrop/s  txcarr/s  rxfram/s  rxfifo/s  txfifo/s
+Average:        IFACE   rxerr/s   txerr/s    coll/s  rxdrop/s  txdrop/s  txcarr/s  rxfram/s  rxfifo/s  txfifo/s
 === Interface counters (ip -s link) ===
-2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> ...
+2: enp39s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 9001 qdisc mq state UP mode DEFAULT group default qlen 1000
+    ...
     RX:  bytes packets errors dropped  missed   mcast
-     124749113   21132      0       0       0       0
+     125182784   87444      0       0       0       0
     TX:  bytes packets errors dropped carrier collsns
-       3882531   19695      0       0       0       0
+       1279278    7196      0       0       0       0
 === Network kernel errors ===
 No network errors matched
 ```
@@ -1179,24 +1190,32 @@ use_guard && bash -n "${USE_LAB:?run Setup first}/use-check.sh" && test -x "${US
 use_guard && PATH=/nonexistent "$(command -v bash)" "${USE_LAB:?run Setup first}/use-check.sh"
 ```
 
-Expected shape (command 1 prints all five USE sections with `Default interface: <your interface>`, numeric `RX:`/`TX:` rows, and a recent-errors verdict; command 2 exits non-zero with only the missing-tool error):
+Expected output (excerpt from the hosted Ubuntu 24.04 run; command 1 prints all five USE sections with `Default interface: <your interface>`, numeric `RX:`/`TX:` rows, and matching kernel lines or `None in the last 50 kernel messages`; command 2 exits non-zero with only the missing-tool error):
 
 ```text
 === CPU ===
 ...
+r=0 b=0 wa=0% st=0%
+
 === Memory ===
 ...
+si=0 KiB/s so=0 KiB/s
+
 === Disk ===
 ...
 === Network ===
-Default interface: eth0
+Default interface: enp39s0
+...
+TcpRetransSegs                  0                  0.0
 ...
     RX:  bytes packets errors dropped  missed   mcast
-     124749113   21132      0       0       0       0
+     125183502   87456      0       0       0       0
     TX:  bytes packets errors dropped carrier collsns
-       3882531   19695      0       0       0       0
+       1293340    7210      0       0       0       0
+
 === Recent Errors ===
-None in the last 50 kernel messages
+[   13.129062] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[   13.129067] cfg80211: failed to load regulatory.db
 Missing required command: mpstat
 ```
 

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/operations/performance/module-5.1-use-method.md",
-  "page_sha256": "ea05ec02f6718b409a4ffca6b8bba807be8a8cde6bdbb88124ba6c0e7d5e4302",
+  "page_sha256": "0f660cde704cc511d0a22d5b8a784b90e0fb2cb4234c0407b5cb1da6df1d111b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -102,14 +102,14 @@
       "heading": "Task 1: Measure CPU Utilization, Saturation, and Errors Under Controlled Load",
       "line": 770,
       "lang": "text",
-      "sha256": "6608e8df49707da2ee84b509ccb0dac91a9b2ef9576ac67792be0376fbcfcdb2",
+      "sha256": "3c20a5814c86b58c6fe4638d6a89bc013c9bcd8efd05957efff337689b9987f4",
       "run": "skip",
       "reason": "Expected Task 1 Check output shown for learner comparison"
     },
     {
       "n": 7,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 805,
+      "line": 807,
       "lang": "bash",
       "sha256": "ef476c178a78e6a137cf77580724005499a7018844173e6d4e340b18bc0c8d95",
       "statements": 1,
@@ -129,7 +129,7 @@
     {
       "n": 8,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 849,
+      "line": 851,
       "lang": "bash",
       "sha256": "d851e7135ed6a716d30c6503c17463177d17d30b2eac9df03a5877e2ff082548",
       "statements": 2,
@@ -151,16 +151,16 @@
     {
       "n": 9,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 856,
+      "line": 858,
       "lang": "text",
-      "sha256": "70c1905d89adf662b38e998e1eb87fc6eaac4884269cf6229c6cd0cc410dfd66",
+      "sha256": "8dfbee0276d8274aa93677f280549ca2b41209a609e68315b24abbd5db966b26",
       "run": "skip",
       "reason": "Expected Task 2 Check output shown for learner comparison"
     },
     {
       "n": 10,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 886,
+      "line": 888,
       "lang": "bash",
       "sha256": "8a2e0fe500a5c814f3e2b28b137606df35786eba10fb2ed5738c207fcb0bb50b",
       "statements": 1,
@@ -182,7 +182,7 @@
     {
       "n": 11,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 970,
+      "line": 972,
       "lang": "bash",
       "sha256": "979f44082c5a531b453a04f20801e9568d8dc711a05ba1baba2126a190c16143",
       "statements": 3,
@@ -206,16 +206,16 @@
     {
       "n": 12,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 978,
+      "line": 980,
       "lang": "text",
-      "sha256": "2fa5b9b2e73543acf1678f72c21fb7cf30bc4b00a78662454fc542bd771ec12f",
+      "sha256": "f8f6d1e2944cfb57affcd3fd4c0c19b723d37020b89e0f22e7b44c3a054afd84",
       "run": "skip",
       "reason": "Expected Task 3 Check output shown for learner comparison"
     },
     {
       "n": 13,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 1010,
+      "line": 1016,
       "lang": "bash",
       "sha256": "4a584802ee828cad4cb7a51afd6532b681c79d8bc122076cdc7bb20593c6a9f8",
       "statements": 1,
@@ -237,7 +237,7 @@
     {
       "n": 14,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 1054,
+      "line": 1060,
       "lang": "bash",
       "sha256": "4b6fdf11540b7922b544a77d4fe07c4c88edd3c0320c9a3837f21253601677ea",
       "statements": 2,
@@ -259,16 +259,16 @@
     {
       "n": 15,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 1061,
+      "line": 1067,
       "lang": "text",
-      "sha256": "274216f8606cd8ffeb6456c5e9452ca930f3a2339f839279f1dd620a56def5bc",
+      "sha256": "225221c2e1aab9ea6f6bcf9f00b1e79d96a887cdf8c2e100021f290788a75b4e",
       "run": "skip",
       "reason": "Expected Task 4 Check output shown for learner comparison"
     },
     {
       "n": 16,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 1099,
+      "line": 1110,
       "lang": "bash",
       "sha256": "4bc6cef7af5ddbc8a28c8f3af851d5f585610d305d962a176cb03b839251493d",
       "statements": 2,
@@ -290,7 +290,7 @@
     {
       "n": 17,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 1178,
+      "line": 1189,
       "lang": "bash",
       "sha256": "1dcd31a8afe0b94cb9d549e388cb0d12b3a0f64ee4969fc167896396ba55a3a0",
       "statements": 2,
@@ -320,16 +320,16 @@
     {
       "n": 18,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 1185,
+      "line": 1196,
       "lang": "text",
-      "sha256": "5197c071adbce481338eacb127a781847dc56f48cb51e5fb8a3aed574cd7a06f",
+      "sha256": "558d5983152c85bdb4f88da224044f44aeacd3ecfb26a18d4b7471b658bb8214",
       "run": "skip",
       "reason": "Expected Task 5 Check output shown for learner comparison"
     },
     {
       "n": 19,
       "heading": "Clean Up",
-      "line": 1250,
+      "line": 1269,
       "lang": "bash",
       "sha256": "1e6edf446c062a8aee4f2269061bf1fea382727467cfbf0c1b9a23b67f85291f",
       "statements": 1,
