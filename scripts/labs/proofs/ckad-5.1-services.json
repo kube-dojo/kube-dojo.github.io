@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "024619a712484fa001da070bd2724fe231a5451d1aa95e898653e779f2e8f2a4",
+  "page_sha256": "3a42d47d4285f7720fe3b842ff04ef301990a5b46c0000f5ed186e88545c4ce1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,14 +10,14 @@
       "heading": "Setup",
       "line": 489,
       "lang": "bash",
-      "sha256": "121176df8012ab40776697452d77bb4106bc7dbaf4d68bf8a19bc2b5cc412de6",
+      "sha256": "19f9acd4fb7a1bc29f4821324a3256d6aef6fb0e4c83afb6e933412c5aaf3583",
       "statements": 11,
       "run": "required",
       "preconditions": [
         "[[ -z ${SVCLAB_CREATED:-} && -z ${SVCLAB_CLUSTER_READY:-} && -z ${SVCLAB_READY:-} && -z ${SVCLAB_DIR:-} ]]",
         "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\ncheck_no_leak() { if compgen -G '/tmp/ckad-svc.*' >/dev/null; then echo \"FAIL: $1 leaked /tmp/ckad-svc.*\" >&2; exit 1; fi; }\nbash_bin=$(command -v bash)\nnokind=$(mktemp -d)\nfor bin in kubectl docker sed tr mktemp grep find rm rmdir; do\n  p=$(command -v \"$bin\") && ln -s \"$p\" \"$nokind/$bin\"\ndone\nrc=0; out=$(PATH=\"$nokind\" \"$bash_bin\" -c 'source \"$1\"; source \"$2\"' _ \"$__lp_out/b1s10.sh\" \"$__lp_out/b1s11.sh\" 2>&1) || rc=$?\nrm -rf \"$nokind\"\nprintf 'missing-kind rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'needs kind v0.33.0'* ]]\ncheck_no_leak missing-kind\nrc=0; out=$( ( kubectl() { echo 'Client Version: v1.34.0'; }; source \"$__lp_out/b1s10.sh\"; source \"$__lp_out/b1s11.sh\" ) 2>&1 ) || rc=$?\nprintf 'bad-kubectl rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'outside 1.36-1.38'* ]]\ncheck_no_leak bad-kubectl\nrc=0; out=$( ( docker() { return 1; }; source \"$__lp_out/b1s10.sh\"; source \"$__lp_out/b1s11.sh\" ) 2>&1 ) || rc=$?\nprintf 'no-docker rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'running Docker daemon'* ]]\ncheck_no_leak no-docker\nmktemp() { local d; d=$(command mktemp \"$@\"); chmod 500 \"$d\"; printf '%s\\n' \"$d\"; }\nsource \"$__lp_out/b1s10.sh\"\nrc=0; out=$(source \"$__lp_out/b1s11.sh\" 2>&1) || rc=$?\nunset -f mktemp\nprintf 'ro-docker-id rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} ]]\ncheck_no_leak ro-docker-id\necho 'All Setup pre-check and docker-id write failures left no cluster, SVCLAB_DIR, or /tmp/ckad-svc.* directory'",
         "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\nkind() {\n  if [[ ${1:-} == create && ${2:-} == cluster ]]; then echo 'simulated kind create failure' >&2; return 1; fi\n  command kind \"$@\"\n}\nsource \"$__lp_out/b1s10.sh\"\nrc=0; source \"$__lp_out/b1s11.sh\" || rc=$?\n[[ $rc -ne 0 && -d ${SVCLAB_DIR:-} && -z ${SVCLAB_CREATED:-} ]]\ndir1=$SVCLAB_DIR\nrc=0; out=$(source \"$__lp_out/b1s11.sh\" 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'run svclab_reset_setup first'* ]]\nsvclab_reset_setup\n[[ ! -e $dir1 && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} && -z ${SVCLAB_DOCKER_ID+x} ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'No failed Setup directory'* ]]\nrc=0; out=$(SVCLAB_DIR=/tmp/not-a-lab SVCLAB_CLUSTER=ckad-svc-notalab svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'No failed Setup directory'* ]]\n: > kind_deletes\nkind() {\n  if [[ ${1:-} == create && ${2:-} == cluster ]]; then echo 'ERROR: node(s) already exist for a cluster with the name' >&2; return 1; fi\n  if [[ ${1:-} == get && ${2:-} == clusters ]]; then printf '%s\\n' \"$SVCLAB_CLUSTER\"; return 0; fi\n  if [[ ${1:-} == delete ]]; then echo \"$*\" >> kind_deletes; return 0; fi\n  command kind \"$@\"\n}\nrc=0; source \"$__lp_out/b1s11.sh\" || rc=$?\n[[ $rc -ne 0 && -d ${SVCLAB_DIR:-} ]]\ndir2=$SVCLAB_DIR\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'svclab_reset_setup --keep-cluster'* && -d $dir2 ]]\nsvclab_reset_setup --keep-cluster\n[[ ! -e $dir2 && ! -s kind_deletes && -z ${SVCLAB_DIR+x} ]]\nunset -f kind\necho 'Failed kind-create and collision recovery verified; unsafe reset calls refused'",
-        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\neval \"$(declare -f svclab_cluster | sed '1s/^svclab_cluster/_orig_svclab_cluster/')\"\nsvclab_cluster() {\n  if [[ ${1:-} == wait && ${2:-} == --for=condition=Ready ]]; then\n    echo 'simulated post-create node readiness failure' >&2\n    return 1\n  fi\n  _orig_svclab_cluster \"$@\"\n}\nsource \"$__lp_out/b1s10.sh\"\nrc=0; source \"$__lp_out/b1s11.sh\" || rc=$?\n[[ $rc -ne 0 && ${SVCLAB_CREATED:-} == true && -z ${SVCLAB_CLUSTER_READY:-} && -z ${SVCLAB_READY:-} && -d ${SVCLAB_DIR:-} ]]\nfailed_cluster=$SVCLAB_CLUSTER\nfailed_dir=$SVCLAB_DIR\nrc=0; out=$(svclab get svc 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'finish Setup first'* ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'run the Cleanup block below'* ]]\nsource \"$__lp_out/b28s1.sh\"\nsource \"$__lp_out/b28s2.sh\"\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)\nif grep -qx -- \"$failed_cluster\" <<<\"$clusters\"; then echo \"FAIL: $failed_cluster still exists\" >&2; exit 1; fi\n[[ ! -e $failed_dir && -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_DIR+x} ]]\necho \"Post-create Setup failure ($failed_cluster) blocked svclab and cleaned cleanly; Block 1 now runs the second try\""
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\neval \"$(declare -f svclab_cluster | sed '1s/^svclab_cluster/_orig_svclab_cluster/')\"\nsvclab_cluster() {\n  if [[ ${1:-} == wait && ${2:-} == --for=condition=Ready ]]; then\n    echo 'simulated post-create node readiness failure' >&2\n    return 1\n  fi\n  _orig_svclab_cluster \"$@\"\n}\nsource \"$__lp_out/b1s10.sh\"\nrc=0; source \"$__lp_out/b1s11.sh\" || rc=$?\n[[ $rc -ne 0 && ${SVCLAB_CREATED:-} == \"$SVCLAB_CLUSTER\" && -z ${SVCLAB_CLUSTER_READY:-} && -z ${SVCLAB_READY:-} && -d ${SVCLAB_DIR:-} ]]\nfailed_cluster=$SVCLAB_CLUSTER\nfailed_dir=$SVCLAB_DIR\nrc=0; out=$(svclab get svc 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'finish Setup first'* ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'run the Cleanup block below'* ]]\nsource \"$__lp_out/b28s1.sh\"\nsource \"$__lp_out/b28s2.sh\"\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)\nif grep -qx -- \"$failed_cluster\" <<<\"$clusters\"; then echo \"FAIL: $failed_cluster still exists\" >&2; exit 1; fi\n[[ ! -e $failed_dir && -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_DIR+x} ]]\necho \"Post-create Setup failure ($failed_cluster) blocked svclab and cleaned cleanly; Block 1 now runs the second try\""
       ],
       "expect_output": [
         "SVCLAB_DIR=/tmp/ckad-svc.",
@@ -28,7 +28,7 @@
         "Server Version: v1.37.0"
       ],
       "verify": [
-        "[[ $SVCLAB_CREATED == true && $SVCLAB_CLUSTER_READY == true && -z ${SVCLAB_READY:-} && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]",
+        "[[ $SVCLAB_CREATED == \"$SVCLAB_CLUSTER\" && $SVCLAB_CLUSTER_READY == true && -z ${SVCLAB_READY:-} && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]",
         "out=$( ( svclab get svc ) 2>&1 ); rc=$?; printf 'pre-ready svclab rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'finish Setup first'* ]]",
         "out=$( ( unset SVCLAB_READY SVCLAB_DIR SVCLAB_CLUSTER; source \"$__lp_out/b4s1.sh\" ) 2>&1 ); rc=$?; printf 'guard rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'finish Setup first'* ]]"
       ]
@@ -36,9 +36,9 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 591,
+      "line": 619,
       "lang": "bash",
-      "sha256": "37fa0d991cd54b03080956b17c0e973b9552d6175b4bfb3d670d96160f8fa26b",
+      "sha256": "f362d848cffe32b8ead92daf746b69a378c88b04394e10311615b3a89d527da0",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -51,12 +51,15 @@
         "[[ $SVCLAB_READY == true && $(svclab get deploy web -o jsonpath='{.status.readyReplicas}') == 3 ]]",
         "set -euo pipefail\nKUBERC=/nonexistent/kuberc svclab get deploy web -o name | grep -Fx 'deployment.apps/web'\nsvclab expose deployment web --name=preview-svc --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'targetPort: 8080'\nsvclab expose deployment web --name=preview-np --type=NodePort --port=80 --target-port=8080 --override-type=json --overrides='[{\"op\":\"add\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]' --dry-run=client -o yaml | grep -q 'nodePort: 30080'\nsvclab expose deployment web --name=preview-lb --type=LoadBalancer --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'type: LoadBalancer'\nsvclab expose deployment web --name=preview-hl --cluster-ip=None --port=80 --dry-run=client -o yaml | grep -q 'clusterIP: None'\nsvclab create service externalname preview-ext --external-name=database.example.com --dry-run=client -o yaml | grep -q 'externalName: database.example.com'\nsvclab create service clusterip myservice --tcp=80:80 --dry-run=client -o yaml | grep -q 'app: myservice'\nsvclab exec client -- env | grep -q 'KUBERNETES_SERVICE_HOST='\necho 'KUBERC=off and all theory/quiz preview commands verified against v1.37.0'",
         "set -euo pipefail\npage=\"${GITHUB_WORKSPACE:?set GITHUB_WORKSPACE to the repo root}/src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md\"\npython3 -I - \"$page\" <<'PY' | svclab apply --dry-run=server -f -\nimport re, sys, pathlib\ntext = pathlib.Path(sys.argv[1]).read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nblocks = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nmanifests = [b for b in blocks if 'apiVersion:' in b]\nassert len(manifests) == 7, f'expected 7 theory YAML manifests, got {len(manifests)}'\nprint('\\n---\\n'.join(manifests))\nPY\necho 'All 7 theory YAML manifests accepted by v1.37.0 API server dry-run'"
+      ],
+      "preconditions": [
+        "set -euo pipefail\n(\n  : > b2_calls\n  svclab_cluster() {\n    echo \"$*\" >> b2_calls\n    if [[ $* == *' rollout status deployment/web'* ]]; then echo 'simulated web rollout timeout' >&2; return 1; fi\n    return 0\n  }\n  rc=0; source \"$__lp_out/b2s1.sh\" || rc=$?\n  cat b2_calls\n  [[ $rc -ne 0 && -z ${SVCLAB_READY+x} ]] || { echo \"FAIL: rc=$rc SVCLAB_READY=${SVCLAB_READY:-<unset>}\" >&2; exit 1; }\n  if grep -Eq ' (wait|get) ' b2_calls; then echo 'FAIL: Setup 2 ran wait/get after rollout failure' >&2; exit 1; fi\n  rm -f b2_calls\n)\n[[ -z ${SVCLAB_READY+x} ]]\necho 'Setup 2 rollout failure stopped before wait/get and left SVCLAB_READY unset'"
       ]
     },
     {
       "n": 3,
       "heading": "Part 1: ClusterIP Service and DNS",
-      "line": 642,
+      "line": 670,
       "lang": "bash",
       "sha256": "feb82f518634081c1eda896292ba24332a485d4d3af61c71a68d19332cd00d81",
       "statements": 1,
@@ -74,9 +77,9 @@
     {
       "n": 4,
       "heading": "Part 1: ClusterIP Service and DNS",
-      "line": 658,
+      "line": 686,
       "lang": "bash",
-      "sha256": "66fbb8ea006f48cd4533cdef0c0892819bb799531436a5ce6a3542d94489b17f",
+      "sha256": "797bdce828f4347fa48f44b8ba467e8f1517fa4734fc575007d17441f7d05379",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -92,7 +95,7 @@
     {
       "n": 5,
       "heading": "Part 2: NodePort Service",
-      "line": 677,
+      "line": 705,
       "lang": "bash",
       "sha256": "1c429420b3109d183e2223047396e01b35164f84f7e7f1a0c75cc86ad648e182",
       "statements": 1,
@@ -110,9 +113,9 @@
     {
       "n": 6,
       "heading": "Part 2: NodePort Service",
-      "line": 693,
+      "line": 721,
       "lang": "bash",
-      "sha256": "4924b24dba373439507a874661921daa8b543ea60af097bba64defbee2763c5a",
+      "sha256": "b4e1efc92e319efaa221a37a54dd8b920287a3380a3755e3027ebaeeed663664",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -128,9 +131,9 @@
     {
       "n": 7,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 713,
+      "line": 741,
       "lang": "bash",
-      "sha256": "ac0518f538b544cc7498d42f170cca4a2ae124f709b7c3d9429f98d6e49073c7",
+      "sha256": "9f5286546829a923597196739e4435bf45dab8986e73ae9d9d8114cb8371bb37",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -146,22 +149,23 @@
     {
       "n": 8,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 738,
+      "line": 766,
       "lang": "bash",
-      "sha256": "b34ad315972914bc3e5317f8adae3f6cf9842c789ab2aea7d3841c4824939e25",
+      "sha256": "e5f52548bd8993bd37cc958fb5fb0b12479e6d7b619bb83f91b209e74388f4ca",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Part 3a verified (broken-svc has 0 ready endpoints and refuses connections)"
       ],
       "verify": [
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.selector.app}'* ]]; then echo 'web'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'skipped-broken Part 3a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: broken-svc expected selector app=wrong-label, got app=web'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.selector.app}'* ]]; then echo 'web'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?; printf 'skipped-broken Part 3a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: broken-svc expected selector app=wrong-label, got app=web'* ]]",
+        "set -euo pipefail\n: > p3a_tries\neval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"\nsvclab() {\n  if [[ $* == *'wget'* && ! -s p3a_tries ]]; then\n    echo 1 > p3a_tries\n    echo \"wget: bad address 'broken-svc'\" >&2\n    return 1\n  fi\n  _orig_svclab \"$@\"\n}\nout=$(source \"$__lp_out/b8s1.sh\" 2>&1); rc=$?\nrm -f p3a_tries\nprintf 'transient-dns Part 3a rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -eq 0 && $out == *'PASS: Part 3a verified'* ]]"
       ]
     },
     {
       "n": 9,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 751,
+      "line": 779,
       "lang": "bash",
       "sha256": "670ba8b970c7aaa10c5a41fe6dbc9311db4152832b6233c3c099686cd4635fb7",
       "statements": 1,
@@ -178,9 +182,9 @@
     {
       "n": 10,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 764,
+      "line": 792,
       "lang": "bash",
-      "sha256": "0ee17e46d451e8a7957a2106434baf535be334628e6059c249e5b77fd8b06027",
+      "sha256": "6323c385cdb0fd901e87f3c3f0d79259291dee72cd257b28cd8cbb80a93a8cdd",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -193,7 +197,7 @@
     {
       "n": 11,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 785,
+      "line": 813,
       "lang": "bash",
       "sha256": "66f14a9a9b8226d4c25aeb9984116ac7340beafe78a57000e95e781dbb3ad6db",
       "statements": 1,
@@ -216,9 +220,9 @@
     {
       "n": 12,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 843,
+      "line": 871,
       "lang": "bash",
-      "sha256": "c420a3271660f0c30a3287f2950e7dfad8ea759656003a8b892305854f6d9b24",
+      "sha256": "422a522c837332c30dd6cdb87b7131dbdfdbfce8c376bc40092562242b707e7b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -231,15 +235,18 @@
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc web-multi'* && $* == *'.spec.ports[*]'* ]]; then printf 'http:80:http:UDP\\nmetrics:9090:9090:TCP\\n'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-multi ports mismatch'* ]]",
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=web-multi'* ]]; then echo ''; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-multi did not reach 3 ready endpoints'* ]]",
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'nslookup web-alias.ckad-svc-lab.svc.cluster.local'* ]]; then echo 'Name: web-alias'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'missing-cname Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: DNS web-alias.ckad-svc-lab.svc.cluster.local did not match'* ]]",
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc web-lb'* ]]; then echo 'Error from server (NotFound): services \"web-lb\" not found' >&2; return 1; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'missing-web-lb Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'services \"web-lb\" not found'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc web-lb'* ]]; then echo 'Error from server (NotFound): services \"web-lb\" not found' >&2; return 1; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'missing-web-lb Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'services \"web-lb\" not found'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc web-alias'* && $* == *'.spec.externalName'* ]]; then echo 'ExternalName/web.ckad-svc-lab.svc.cluster.local.'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'trailing-dot Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 0 && $out == *'PASS: Part 4a verified'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=web-lb'* ]]; then echo ''; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints-web-lb Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-lb did not reach 3 ready endpoints for deployment/web'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=web-lb'* ]]; then printf 'slice=web-lb-wrong\\ntrue:other-pod-1\\ntrue:other-pod-2\\ntrue:other-pod-3\\n'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b12s1.sh\" 2>&1); rc=$?; printf 'wrong-target-web-lb Part 4a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: web-lb did not reach 3 ready endpoints for deployment/web'* ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 869,
+      "line": 899,
       "lang": "bash",
-      "sha256": "ead06d007593d1d4b37ede7915675557635c826ddaae114fdb60f6376cdd3ffe",
+      "sha256": "dc8446d5d7d25891314cf328195cc72cfd0839c43078c8287c725f28a4b9e03d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -247,13 +254,14 @@
         "PASS: Part 4b verified (web-lb removed)"
       ],
       "verify": [
-        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; printf 'repeat-delete Part 4b rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'not found'* ]]"
+        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; printf 'already-deleted Part 4b rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 0 && $out == *'PASS: Part 4b verified (web-lb removed)'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'delete svc web-lb'* ]]; then return 0; elif [[ $* == *'get svc web-lb'* ]]; then echo 'NAME TYPE'; return 0; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; printf 'still-present Part 4b rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'UNEXPECTED: command succeeded'* ]]"
       ]
     },
     {
       "n": 14,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 889,
+      "line": 919,
       "lang": "bash",
       "sha256": "d1b94b87135bfe1e5b7e753f8011781c0211f3238935cc09a35306edcaf20f93",
       "statements": 1,
@@ -271,9 +279,9 @@
     {
       "n": 15,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 903,
+      "line": 933,
       "lang": "bash",
-      "sha256": "d2c0490d19628cfdcd6c8529f08f519316a4a574130c55737caab73fe62ddc72",
+      "sha256": "1d728845698efc3bc3b1271559f5a9af7f64326cb79e0eec898d06bb8e441225",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -281,13 +289,14 @@
       ],
       "verify": [
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'ClusterIP/80/8080/TCP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; printf 'wrong-targetPort Drill 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill1 expected ClusterIP/80/80/TCP'* ]]",
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'ClusterIP/80/80/UDP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Drill 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill1 expected ClusterIP/80/80/TCP'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'ClusterIP/80/80/UDP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Drill 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill1 expected ClusterIP/80/80/TCP'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc drill1 -o jsonpath={.spec.clusterIP}'* ]]; then echo 'None'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; printf 'headless Drill 1 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill1 expected allocated ClusterIP, got None'* ]]"
       ]
     },
     {
       "n": 16,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 919,
+      "line": 949,
       "lang": "bash",
       "sha256": "44a351e84f69c9a8ae04d910e643f7a7006c1560182de993108ecbb33dd00f9c",
       "statements": 1,
@@ -305,9 +314,9 @@
     {
       "n": 17,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 934,
+      "line": 964,
       "lang": "bash",
-      "sha256": "6ca8fd0936471584f147b61afff569e1e2e1b07631de6d2d238be6715a746660",
+      "sha256": "b1a6546065b14f5a2410504f67f0cabd44a25e736424fb1b6d3bde82d962b1ae",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -315,13 +324,14 @@
       ],
       "verify": [
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'NodePort/8080/80/TCP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; printf 'wrong-port Drill 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill2 expected NodePort/80/80/TCP'* ]]",
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'NodePort/80/80/UDP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Drill 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill2 expected NodePort/80/80/TCP'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'NodePort/80/80/UDP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Drill 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill2 expected NodePort/80/80/TCP'* ]]",
+        "drill1_pod=$(svclab get pods -l app=drill1 -o jsonpath='{.items[0].metadata.name}'); [[ -n $drill1_pod ]]; eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=drill2'* ]]; then printf 'slice=drill2-wrong\\ntrue:%s\\n' \"$drill1_pod\"; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; printf 'wrong-deployment Drill 2 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill2 did not reach 1 ready endpoints for deployment/drill2'* ]]"
       ]
     },
     {
       "n": 18,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 952,
+      "line": 982,
       "lang": "bash",
       "sha256": "f0e6a90c508087bf21757c007f3f7f7cb600c5a957f8eec28cac67eba450295f",
       "statements": 1,
@@ -340,9 +350,9 @@
     {
       "n": 19,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 967,
+      "line": 997,
       "lang": "bash",
-      "sha256": "c4e510a46cad4941059df658b90b0925cc937fcd3b4e124d6f0795628d08c97c",
+      "sha256": "48cdc3de5d034caf9bfff324c4957fb5ca87c922a4bc26a73b865ada38696298",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -350,13 +360,14 @@
       ],
       "verify": [
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}'* ]]; then echo 'ClusterIP/80/8080/TCP'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; printf 'wrong-targetPort Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill3 expected ClusterIP/80/80/TCP'* ]]",
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=drill3'* ]]; then echo ''; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill3 did not reach 1 ready endpoints'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=drill3'* ]]; then echo ''; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; printf 'zero-endpoints Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill3 did not reach 1 ready endpoints'* ]]",
+        "drill1_pod=$(svclab get pods -l app=drill1 -o jsonpath='{.items[0].metadata.name}'); [[ -n $drill1_pod ]]; eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'kubernetes.io/service-name=drill3'* ]]; then printf 'slice=drill3-wrong\\ntrue:%s\\n' \"$drill1_pod\"; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; printf 'wrong-deployment Drill 3 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill3 did not reach 1 ready endpoints for deployment/drill3'* ]]"
       ]
     },
     {
       "n": 20,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 985,
+      "line": 1015,
       "lang": "bash",
       "sha256": "4ddca80de4e250845129a97f8c22bd98bc68d46ce1ca579770efa221177c7a8c",
       "statements": 1,
@@ -374,9 +385,9 @@
     {
       "n": 21,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 1033,
+      "line": 1063,
       "lang": "bash",
-      "sha256": "4431904619fc3cbf01529f80908ed786f658d5dd72ce60f15b324cad749472f5",
+      "sha256": "05b8fcb5f3ee4f737b9a141fb0fd31b7f533b1e132fb0539509cdb1aff153f4d",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -384,13 +395,14 @@
       ],
       "verify": [
         "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc drill4'* && $* == *'.spec.ports[*]'* ]]; then printf 'http:8080:80:TCP\\nmetrics:9091:9090:TCP\\n'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; printf 'wrong-svc-ports Drill 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected Service ports http:80:80:TCP,metrics:9090:9090:TCP'* ]]",
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc drill4'* && $* == *'.spec.ports[*]'* ]]; then printf 'http:80:80:UDP\\nmetrics:9090:9090:TCP\\n'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Drill 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected Service ports http:80:80:TCP,metrics:9090:9090:TCP'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc drill4'* && $* == *'.spec.ports[*]'* ]]; then printf 'http:80:80:UDP\\nmetrics:9090:9090:TCP\\n'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; printf 'wrong-protocol Drill 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: expected Service ports http:80:80:TCP,metrics:9090:9090:TCP'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get svc drill4 -o jsonpath={.spec.clusterIP}'* ]]; then echo 'None'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; printf 'headless Drill 4 rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill4 expected allocated ClusterIP, got None'* ]]"
       ]
     },
     {
       "n": 22,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1052,
+      "line": 1084,
       "lang": "bash",
       "sha256": "fa2568799cb43db7bb68e37912c6ec0203d8bf3c3b4d42293c68688bf2cc7bb4",
       "statements": 1,
@@ -408,22 +420,23 @@
     {
       "n": 23,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1079,
+      "line": 1111,
       "lang": "bash",
-      "sha256": "df54d61ead075325d0a73570d418e98b42a126b165db183596beb743daec5ee1",
+      "sha256": "3bce3f7d70979eb00c4b6f7403a8de8e7949df40670cdee02aa7080640ac6c2a",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Drill 5a verified (drill5 broken selector has 0 ready endpoints)"
       ],
       "verify": [
-        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.selector.app}'* ]]; then echo 'drill5'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b23s1.sh\" 2>&1); rc=$?; printf 'skipped-broken Drill 5a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill5 expected selector app=wrong, got app=drill5'* ]]"
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'jsonpath={.spec.selector.app}'* ]]; then echo 'drill5'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b23s1.sh\" 2>&1); rc=$?; printf 'skipped-broken Drill 5a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: drill5 expected selector app=wrong, got app=drill5'* ]]",
+        "eval \"$(declare -f svclab | sed '1s/^svclab/_orig_svclab/')\"; svclab() { if [[ $* == *'get deploy drill5 -o jsonpath={.status.readyReplicas}'* ]]; then echo '0'; else _orig_svclab \"$@\"; fi; }; out=$(source \"$__lp_out/b23s1.sh\" 2>&1); rc=$?; printf 'unready-deploy Drill 5a rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'FAIL: deployment/drill5 not ready'* ]]"
       ]
     },
     {
       "n": 24,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1092,
+      "line": 1125,
       "lang": "bash",
       "sha256": "06248021b5dc39e74791701fdff6e03a206b5905b0bf6b50665e3bba0d7c22b0",
       "statements": 1,
@@ -440,9 +453,9 @@
     {
       "n": 25,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1105,
+      "line": 1138,
       "lang": "bash",
-      "sha256": "275bde89eeaf79f070314ff2d4bd26d83e81756ed796dde6907d256bbe954439",
+      "sha256": "314c71c7f9d245781cd58f5471778280b230ac57febc59eb4d0ac962d6cefc52",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -455,7 +468,7 @@
     {
       "n": 26,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1117,
+      "line": 1150,
       "lang": "bash",
       "sha256": "37d03dda7974a769863d5ffa029d6b0c51ded355e605ee8abe9ed72eee2a142c",
       "statements": 1,
@@ -463,16 +476,25 @@
       "expect_output": [
         "deployment.apps \"drill1\" deleted",
         "service \"drill1\" deleted",
+        "deployment.apps \"drill2\" deleted",
+        "service \"drill2\" deleted",
+        "deployment.apps \"drill3\" deleted",
+        "service \"drill3\" deleted",
+        "deployment.apps \"drill4\" deleted",
+        "service \"drill4\" deleted",
         "deployment.apps \"drill5\" deleted",
         "service \"drill5\" deleted"
+      ],
+      "verify": [
+        "set -euo pipefail\nout=$(svclab get deploy,svc -o name)\nif grep -Eq '^(deployment\\.apps|service)/drill[1-5]$' <<<\"$out\"; then\n  printf 'FAIL: leftover drill resources:\\n%s\\n' \"$out\" >&2\n  exit 1\nfi\necho 'All 10 Drill 1-5 Deployments and Services confirmed absent'"
       ]
     },
     {
       "n": 27,
       "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)",
-      "line": 1128,
+      "line": 1161,
       "lang": "bash",
-      "sha256": "8f86e4b72acce1e570c67d374136bb4f979df9efb53120ae3dc506591f336fa7",
+      "sha256": "8a4a770f3236b3ea4d7aa6fc9656b2eea8ba41662f855c297675eb420df70e88",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -492,9 +514,9 @@
     {
       "n": 28,
       "heading": "Cleanup",
-      "line": 1189,
+      "line": 1222,
       "lang": "bash",
-      "sha256": "a40632f59eafe0e508fb78635cd14ad85065b1c0ed37bdb3bff03388433628b5",
+      "sha256": "603d4512db4b7bbc84746e93ff2d13ebb2795cb7e652a2a9810f5f52e98aa55c",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -504,7 +526,7 @@
         "[[ -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_CLUSTER_READY+x} && -z ${SVCLAB_READY+x} && -z ${SVCLAB_CLUSTER+x} && -z ${SVCLAB_DIR+x} ]] && ! declare -F svclab >/dev/null && ! declare -F svclab_reset_setup >/dev/null && ! declare -F svclab_wait_dns >/dev/null && ! declare -F svclab_check_port >/dev/null && ! declare -F svclab_check_sel >/dev/null",
         "set -euo pipefail\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)\nif grep -q '^ckad-svc-' <<<\"$clusters\"; then echo 'FAIL: ckad-svc-* cluster remains' >&2; exit 1; fi\nif compgen -G '/tmp/ckad-svc.*' >/dev/null; then echo 'FAIL: /tmp/ckad-svc.* dir remains' >&2; exit 1; fi\necho 'No ckad-svc-* cluster or /tmp/ckad-svc.* directory remains'",
         "out=$(svclab_cleanup 2>&1); rc=$?; printf 'repeat cleanup rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -eq 1 && $out == *'This session did not create a lab cluster; nothing removed.'* ]]",
-        "set -euo pipefail\ntrapdir=$(mktemp -d)\n: > \"$trapdir/hits\"\nfor cmd in kind rm rmdir; do\n  cat > \"$trapdir/$cmd\" <<EOF\n#!/usr/bin/env bash\necho \"$cmd \\$*\" >> \"$trapdir/hits\"\nexit 99\nEOF\n  chmod +x \"$trapdir/$cmd\"\ndone\nbash_bin=$(command -v bash)\ngrep_bin=$(command -v grep)\nsed_bin=$(command -v sed)\nrun_line() {\n  local label=$1 line=$2 rc=0 out\n  [[ -n $line ]] || { echo \"FAIL: empty extracted line for $label\" >&2; exit 1; }\n  out=$(env -i PATH=\"$trapdir:/usr/bin:/bin\" \"$bash_bin\" -c \"$line\" 2>&1) || rc=$?\n  printf 'standalone[%s] rc=%s: %s\\n' \"$label\" \"$rc\" \"$out\"\n  [[ $rc -ne 0 && $rc -ne 99 && $out == *'run Setup first'* ]] || { echo \"FAIL: $label did not fail closed\" >&2; exit 1; }\n}\nrun_line 'cleanup-kind-delete-with-dir' \"SVCLAB_DIR=/tmp/fake; $(\"$grep_bin\" -m1 'kind delete cluster' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ || return$//')\"\nrun_line 'cleanup-kind-delete' \"$(\"$grep_bin\" -m1 'kind delete cluster' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ || return$//')\"\nrun_line 'cleanup-rm-cache' \"$(\"$grep_bin\" -m1 'rm -rf -- ' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'cleanup-rm-kubeconfig' \"$(\"$grep_bin\" -m1 'rm -f -- .*/kubeconfig' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'cleanup-rm-docker-id' \"$(\"$grep_bin\" -m1 'rm -f -- .*/docker-id' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'cleanup-rmdir' \"$(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ || .*//')\"\nrun_line 'cleanup-fallback-write' \"recorded=dummy; $(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/.*{ //; s/; false; }.*//')\"\nrun_line 'reset-rm-cache' \"$(\"$grep_bin\" -m1 'rm -rf -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'reset-rm-files' \"$(\"$grep_bin\" -m1 'rm -f -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'reset-rmdir' \"$(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/ || .*//')\"\nrun_line 'reset-fallback-write' \"recorded=dummy; $(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/.*{ //; s/; return 1; }.*//')\"\nif [[ -s $trapdir/hits ]]; then echo 'FAIL: destructive command was invoked:' >&2; cat \"$trapdir/hits\" >&2; exit 1; fi\n/bin/rm -rf \"$trapdir\"\necho 'Fresh-shell standalone destructive lines all failed closed before calling kind/rm/rmdir'"
+        "set -euo pipefail\ntrapdir=$(mktemp -d)\n: > \"$trapdir/hits\"\nfor cmd in kind rm rmdir; do\n  cat > \"$trapdir/$cmd\" <<EOF\n#!/usr/bin/env bash\necho \"$cmd \\$*\" >> \"$trapdir/hits\"\nexit 99\nEOF\n  chmod +x \"$trapdir/$cmd\"\ndone\nbash_bin=$(command -v bash)\ngrep_bin=$(command -v grep)\nsed_bin=$(command -v sed)\nrun_line() {\n  local label=$1 expect=$2 line=$3 rc=0 out\n  [[ -n $line ]] || { echo \"FAIL: empty extracted line for $label\" >&2; exit 1; }\n  for mode in fresh collision post-setup; do\n    rc=0\n    case \"$mode\" in\n      fresh)\n        out=$(env -i PATH=\"$trapdir:/usr/bin:/bin\" \"$bash_bin\" -c \"$line\" 2>&1) || rc=$?\n        ;;\n      collision)\n        out=$(env -i PATH=\"$trapdir:/usr/bin:/bin\" SVCLAB_DIR=/tmp/ckad-svc.AbCd1234 SVCLAB_CLUSTER=ckad-svc-abcd1234 SVCLAB_DOCKER_ID=daemon-1 \"$bash_bin\" -c \"$line\" 2>&1) || rc=$?\n        ;;\n      post-setup)\n        out=$(env -i PATH=\"$trapdir:/usr/bin:/bin\" SVCLAB_DIR=/tmp/ckad-svc.AbCd1234 SVCLAB_CLUSTER=ckad-svc-abcd1234 SVCLAB_DOCKER_ID=daemon-1 SVCLAB_CREATED=ckad-svc-abcd1234 \"$bash_bin\" -c \"$line\" 2>&1) || rc=$?\n        ;;\n    esac\n    printf 'standalone[%s/%s] rc=%s: %s\\n' \"$label\" \"$mode\" \"$rc\" \"$out\"\n    [[ $rc -ne 0 && $rc -ne 99 && $out == *\"$expect\"* ]] || { echo \"FAIL: $label/$mode did not fail closed\" >&2; exit 1; }\n  done\n}\nrun_line 'cleanup-kind-delete' 'run svclab_cleanup instead' \"$(\"$grep_bin\" -m1 'kind delete cluster' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ || return$//')\"\nrun_line 'cleanup-rm-cache' 'run svclab_cleanup instead' \"$(\"$grep_bin\" -m1 'rm -rf -- ' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'cleanup-rm-kubeconfig' 'run svclab_cleanup instead' \"$(\"$grep_bin\" -m1 'rm -f -- .*/kubeconfig' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'cleanup-rm-docker-id' 'run svclab_cleanup instead' \"$(\"$grep_bin\" -m1 'rm -f -- .*/docker-id' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'cleanup-rmdir' 'run svclab_cleanup instead' \"$(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/ || .*//')\"\nrun_line 'cleanup-fallback-write' 'run svclab_cleanup instead' \"recorded=dummy; $(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b28s1.sh\" | \"$sed_bin\" 's/.*{ //; s/; false; }.*//')\"\nrun_line 'reset-rm-cache' 'run svclab_reset_setup instead' \"$(\"$grep_bin\" -m1 'rm -rf -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'reset-rm-files' 'run svclab_reset_setup instead' \"$(\"$grep_bin\" -m1 'rm -f -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/ &&$//')\"\nrun_line 'reset-rmdir' 'run svclab_reset_setup instead' \"$(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/ || .*//')\"\nrun_line 'reset-fallback-write' 'run svclab_reset_setup instead' \"recorded=dummy; $(\"$grep_bin\" -m1 'rmdir -- ' \"$__lp_out/b1s9.sh\" | \"$sed_bin\" 's/.*{ //; s/; return 1; }.*//')\"\nif [[ -s $trapdir/hits ]]; then echo 'FAIL: destructive command was invoked:' >&2; cat \"$trapdir/hits\" >&2; exit 1; fi\n/bin/rm -rf \"$trapdir\"\necho 'Standalone destructive lines failed closed in fresh, post-collision, and post-setup shells before calling kind/rm/rmdir'"
       ]
     }
   ]

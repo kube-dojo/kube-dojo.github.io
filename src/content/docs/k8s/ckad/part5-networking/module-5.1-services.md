@@ -51,7 +51,7 @@ The `spec.type` field chooses where the Service can be reached ([Publishing Serv
 - **`ClusterIP`** (default): allocates a cluster-internal VIP reachable only from inside the cluster.
 - **`NodePort`**: builds on `ClusterIP` and opens a static port on each node's eligible IP addresses (controlled by proxy mode and kube-proxy's `nodePortAddresses`).
 - **`LoadBalancer`**: asks an external controller (usually a cloud provider) to provision an external load balancer that routes to the Service.
-- **`ExternalName`**: maps the Service name to an external DNS name using a `CNAME` record (a DNS alias pointing to another hostname), with no VIP, no selector, and no proxying.
+- **`ExternalName`**: maps the Service name to an external DNS name using a `CNAME` record (a DNS alias pointing to another hostname), with no VIP and no proxying; any `spec.selector` is ignored.
 
 ### ClusterIP
 
@@ -100,9 +100,9 @@ Setting `externalTrafficPolicy: Local` preserves the client's original source IP
 
 ### LoadBalancer
 
-`LoadBalancer` asks an external load-balancer controller (such as a cloud controller manager, MetalLB, or Cloud Provider KIND) to provision an external IP or hostname and publish it in `.status.loadBalancer.ingress` ([LoadBalancer](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#loadbalancer)). When no controller is installed, the Service object is still valid and receives a ClusterIP, but `EXTERNAL-IP` stays `<pending>`.
+`LoadBalancer` asks an external load-balancer controller (such as a cloud controller manager, MetalLB, or Cloud Provider KIND) to provision an external IP or hostname and publish it in `.status.loadBalancer.ingress` ([LoadBalancer](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#loadbalancer)). When no controller is installed, the Service object is still valid and receives a ClusterIP, but `EXTERNAL-IP` stays `<pending>`. Even while `EXTERNAL-IP` stays `<pending>`, the Service can still have a working ClusterIP and ready endpoints for in-cluster callers; inspect the load-balancer controller, `spec.loadBalancerClass`, Service events, and provider quotas rather than rewriting the Deployment.
 
-By default, Kubernetes allocates a `nodePort` for a `LoadBalancer` Service (`spec.allocateLoadBalancerNodePorts: true`). Cloud or CNI load balancers that route directly to Pod IPs can disable NodePort allocation by setting `spec.allocateLoadBalancerNodePorts: false` ([Disabling load balancer NodePort allocation](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#load-balancer-nodeport-allocation)). Clusters with more than one load-balancer implementation can select a controller with the immutable `spec.loadBalancerClass` field ([LoadBalancer](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#loadbalancer)).
+By default, Kubernetes allocates a `nodePort` for a `LoadBalancer` Service (`spec.allocateLoadBalancerNodePorts: true`). When your load-balancer controller routes directly to Pod IPs, setting `spec.allocateLoadBalancerNodePorts: false` stops automatic NodePort allocation for new ports; it does not switch the controller's forwarding mode or remove already allocated `spec.ports[].nodePort` entries on an existing Service, which must be cleared explicitly ([Disabling load balancer NodePort allocation](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#load-balancer-nodeport-allocation)). Clusters with more than one load-balancer implementation can select a controller with the immutable `spec.loadBalancerClass` field ([LoadBalancer](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#loadbalancer)).
 
 ```yaml
 apiVersion: v1
@@ -122,7 +122,7 @@ A `LoadBalancer` Service operates at **Layer 4** (TCP, UDP, or SCTP transport po
 
 ### ExternalName
 
-`ExternalName` maps a Kubernetes Service name to an external DNS name via `.spec.externalName` ([ExternalName](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#externalname)). Cluster DNS returns a **`CNAME` record** (a DNS alias pointing to another hostname). There is no selector, no ClusterIP, no EndpointSlices, and no kube-proxy forwarding.
+`ExternalName` maps a Kubernetes Service name to an external DNS name via `.spec.externalName` ([ExternalName](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#externalname)). Cluster DNS returns a **`CNAME` record** (a DNS alias pointing to another hostname). There is no ClusterIP, no EndpointSlices, and no kube-proxy forwarding; any `spec.selector` (including the default `app=<name>` emitted by `kubectl create service externalname`) is ignored.
 
 Because `ExternalName` works only in DNS, Kubernetes does not health-check the external target, rewrite TLS hostnames, or enforce Service port mapping on it. Kubernetes also accepts IPv4-looking strings in `externalName`, which are treated as literal DNS names rather than IP addresses; if you need to route to a fixed IP address outside the cluster, use a selectorless Service with a manually managed EndpointSlice instead ([Services without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors)).
 
@@ -140,13 +140,13 @@ Preview an ExternalName manifest with `kubectl create service externalname SERVI
 
 ### Accurate Traffic Path Model
 
-Notice in the diagram below that kube-proxy translates `NodePort` packets directly to a ready Pod IP and `targetPort`; there is no extra hop through the ClusterIP and Service `port` ([iptables proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-iptables)). Similarly, a `LoadBalancer` routes either through a NodePort or directly to Pods when `allocateLoadBalancerNodePorts: false` ([Disabling load balancer NodePort allocation](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#load-balancer-nodeport-allocation)).
+Notice in the diagram below that kube-proxy translates `NodePort` packets directly to a ready Pod IP and `targetPort`; there is no extra hop through the ClusterIP and Service `port` ([iptables proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-iptables)). Similarly, a `LoadBalancer` routes through a NodePort or directly to Pods depending on the load-balancer controller; `allocateLoadBalancerNodePorts: false` only disables automatic NodePort allocation (existing `spec.ports[].nodePort` values stay allocated until removed explicitly) ([Disabling load balancer NodePort allocation](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#load-balancer-nodeport-allocation)).
 
 ```text
 ClusterIP:     Client Pod -> <ClusterIP>:80 -> <PodIP>:8080
 NodePort:      Caller -> <NodeIP>:30080 -> <PodIP>:8080 (no VIP hop)
 LoadBalancer:  Caller -> <ExternalIP>:80 -> <NodeIP>:30080 -> <PodIP>:8080
-               (or -> <PodIP>:8080 when allocateLoadBalancerNodePorts: false)
+               (or -> <PodIP>:8080 if the controller supports direct Pod routing)
 ExternalName:  Client Pod --DNS--> CNAME database.example.com (no proxy)
 ```
 
@@ -390,7 +390,7 @@ Lesson advice. When debugging on the CKAD exam, follow one fixed sequence so eve
 4. `kubectl get pods -n NAMESPACE --show-labels` — compare Pod labels and `READY` counts against the selector.
 5. Run DNS (`nslookup`) and HTTP (`wget`/`curl`) checks from an in-cluster Pod before blaming firewalls or load balancers.
 
-In production reviews, weigh operational ownership alongside reachability. A `ClusterIP` Service stays within the application team's namespace and NetworkPolicies, whereas a `LoadBalancer` Service often involves platform quotas, external DNS records, TLS certificates elsewhere in the stack, and cross-team incident response, and a `NodePort` Service widens the node-level firewall surface.
+In production reviews, weigh operational ownership alongside reachability. The application team typically owns a namespaced `ClusterIP` Service object, but Pods in other namespaces can still reach it by default unless an enforced `NetworkPolicy` restricts that traffic ([Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#default-policies)); by contrast, a `LoadBalancer` Service often involves platform quotas, external DNS records, TLS certificates elsewhere in the stack, and cross-team incident response, and a `NodePort` Service widens the node-level firewall surface.
 
 ## Did You Know?
 
@@ -493,20 +493,40 @@ svclab() {
 svclab_cluster() {
   KUBERC=off command kubectl --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${SVCLAB_DIR:?run Setup first}/cache" --context "kind-${SVCLAB_CLUSTER:?run Setup first}" "$@"
 }
-svclab_check_port() { local g; g=$(svclab get svc "$1" -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}') || return 1; [[ $g == "$2" ]] || { echo "FAIL: $1 expected $2, got $g" >&2; return 1; }; }
+svclab_check_port() {
+  local g ip
+  g=$(svclab get svc "$1" -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}') || return 1
+  [[ $g == "$2" ]] || { echo "FAIL: $1 expected $2, got $g" >&2; return 1; }
+  ip=$(svclab get svc "$1" -o jsonpath='{.spec.clusterIP}') || return 1
+  [[ -n $ip && $ip != None ]] || { echo "FAIL: $1 expected allocated ClusterIP, got ${ip:-<empty>}" >&2; return 1; }
+}
 svclab_check_sel() { local g; g=$(svclab get svc "$1" -o jsonpath='{.spec.selector.app}') || return 1; [[ $g == "$2" ]] || { echo "FAIL: $1 expected selector app=$2, got app=${g:-<empty>}" >&2; return 1; }; }
 svclab_wait_ready() {
-  local out rc=none count=none i max=${3:-60}
+  local out rc=none count=none i max=${3:-60} dep=${4:-} sel pods ep p ok
   svclab get service "$1" -o name >/dev/null || return 1
+  if [[ -n $dep ]]; then
+    sel=$(svclab get deploy "$dep" -o jsonpath='{.spec.selector.matchLabels}') || return 1
+    sel=$(sed 's/^{//; s/}$//; s/"//g; s/:/=/g' <<<"$sel")
+    [[ -n $sel ]] || { echo "FAIL: deployment/$dep has no matchLabels selector" >&2; return 1; }
+  fi
   for ((i = 1; i <= max; i++)); do
-    rc=0; out=$(svclab get endpointslices -l "kubernetes.io/service-name=$1" -o jsonpath='{range .items[*]}{"slice="}{.metadata.name}{"\n"}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}') || rc=$?
+    rc=0; out=$(svclab get endpointslices -l "kubernetes.io/service-name=$1" -o jsonpath='{range .items[*]}{"slice="}{.metadata.name}{"\n"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{"\n"}{end}{end}') || rc=$?
     if [[ $rc -eq 0 && -n $out ]]; then
-      count=$(grep -cx true <<<"$out") || true
-      if [[ $count -eq $2 ]]; then echo "PASS: $1 has $2 ready endpoints"; return 0; fi
+      count=$(grep -c '^true:' <<<"$out") || count=0
+      if [[ $count -eq $2 ]]; then
+        ok=true
+        if [[ -n $dep && $count -gt 0 ]]; then
+          ep=$(sed -n 's/^true://p' <<<"$out")
+          pods=$(svclab get pods -l "$sel" -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || ok=false
+          [[ $ok == true && $(grep -c . <<<"$ep") -eq $count ]] || ok=false
+          if [[ $ok == true ]]; then for p in $ep; do grep -Fxq "$p" <<<"$pods" || { ok=false; break; }; done; fi
+        fi
+        if [[ $ok == true ]]; then echo "PASS: $1 has $2 ready endpoints"; return 0; fi
+      fi
     fi
     if (( i < max )); then sleep 1; fi
   done
-  echo "FAIL: $1 did not reach $2 ready endpoints (last kubectl exit $rc, last ready count $count)" >&2; return 1
+  echo "FAIL: $1 did not reach $2 ready endpoints${dep:+ for deployment/$dep} (last kubectl exit $rc, last ready count $count)" >&2; return 1
 }
 svclab_wait_dns() {
   local i out max=${4:-5}
@@ -525,28 +545,36 @@ svclab_wait_http() {
   printf 'FAIL: %s did not return nginx page; last output:\n%s\n' "$1" "$out" >&2; return 1
 }
 svclab_must_fail() {
-  local out
-  if out=$("${@:2}" 2>&1); then printf 'UNEXPECTED: command succeeded:\n%s\n' "$out" >&2; return 1
-  elif [[ $out != *"$1"* ]]; then printf 'UNEXPECTED: command failed without "%s":\n%s\n' "$1" "$out" >&2; return 1
-  fi
-  printf 'Failed as expected: %s\n' "$out"
+  local max=1 i out
+  if [[ ${1:-} == --retry=* ]]; then max=${1#--retry=}; shift; fi
+  for ((i = 1; i <= max; i++)); do
+    if out=$("${@:2}" 2>&1); then
+      if (( i < max )); then sleep 1; continue; fi
+      printf 'UNEXPECTED: command succeeded:\n%s\n' "$out" >&2; return 1
+    elif [[ $out != *"$1"* ]]; then
+      if (( i < max )); then sleep 1; continue; fi
+      printf 'UNEXPECTED: command failed without "%s":\n%s\n' "$1" "$out" >&2; return 1
+    fi
+    printf 'Failed as expected: %s\n' "$out"; return 0
+  done
 }
 svclab_reset_setup() {
-  local clusters daemon recorded extra keep=false
+  local clusters daemon recorded extra _svclab_reset_dir keep=false
   [[ ${1:-} == --keep-cluster && $# -eq 1 ]] && keep=true || [[ $# -eq 0 ]] || { echo 'Usage: svclab_reset_setup [--keep-cluster]' >&2; return 1; }
-  [[ ${SVCLAB_CREATED:-} != true ]] || { echo "Cluster '${SVCLAB_CLUSTER:-unknown}' was already created; run the Cleanup block below before retrying Setup." >&2; return 1; }
+  [[ -z ${SVCLAB_CREATED:-} ]] || { echo "Cluster '${SVCLAB_CLUSTER:-unknown}' was already created; run the Cleanup block below before retrying Setup." >&2; return 1; }
   [[ ${SVCLAB_DIR:-} =~ ^/tmp/ckad-svc\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR && ${SVCLAB_CLUSTER:-} == "ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]] || { echo 'No failed Setup directory recorded in this shell; nothing removed.' >&2; return 1; }
   recorded=$(<"${SVCLAB_DIR:?run Setup first}/docker-id") && [[ -n $recorded && $recorded == "${SVCLAB_DOCKER_ID:-}" ]] || { echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1; }
   if [[ $keep == false ]]; then
     daemon=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ $daemon == "$recorded" ]] || { echo "Docker is not answering from the daemon Setup used ($recorded); nothing removed." >&2; return 1; }
     clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list kind clusters; kept $SVCLAB_DIR." >&2; return 1; }
-    ! grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters" || { echo "Cluster $SVCLAB_CLUSTER exists. If it already existed before Setup, run: svclab_reset_setup --keep-cluster; if Setup created it, set SVCLAB_CREATED=true and run the Cleanup block." >&2; return 1; }
+    ! grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters" || { echo "Cluster $SVCLAB_CLUSTER exists. If it already existed before Setup, run: svclab_reset_setup --keep-cluster; if Setup created it, set SVCLAB_CREATED=\"$SVCLAB_CLUSTER\" and run the Cleanup block." >&2; return 1; }
   fi
   extra=$(find "${SVCLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name kubeconfig ! -name cache -print -quit) && [[ -z $extra ]] || { echo "$SVCLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and retry." >&2; return 1; }
-  rm -rf -- "${SVCLAB_DIR:?run Setup first}/cache" &&
-    rm -f -- "${SVCLAB_DIR:?run Setup first}/kubeconfig" "${SVCLAB_DIR:?run Setup first}/docker-id" &&
-    rmdir -- "${SVCLAB_DIR:?run Setup first}" || { printf '%s\n' "${recorded:?}" > "${SVCLAB_DIR:?run Setup first}/docker-id"; return 1; }
-  echo "Cleared failed Setup state ($SVCLAB_DIR); you can re-run Setup."
+  _svclab_reset_dir=$SVCLAB_DIR
+  rm -rf -- "${_svclab_reset_dir:?run svclab_reset_setup instead}/cache" &&
+    rm -f -- "${_svclab_reset_dir:?run svclab_reset_setup instead}/kubeconfig" "${_svclab_reset_dir:?run svclab_reset_setup instead}/docker-id" &&
+    rmdir -- "${_svclab_reset_dir:?run svclab_reset_setup instead}" || { printf '%s\n' "${recorded:?run svclab_reset_setup instead}" > "${_svclab_reset_dir:?run svclab_reset_setup instead}/docker-id"; return 1; }
+  echo "Cleared failed Setup state ($_svclab_reset_dir); you can re-run Setup."
   unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID SVCLAB_CLUSTER_READY SVCLAB_READY
 }
 svclab_minor=$(KUBERC=off kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
@@ -567,7 +595,7 @@ else
     SVCLAB_CLUSTER=ckad-svc-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     printf 'SVCLAB_DIR=%s\nSVCLAB_CLUSTER=%s\nSVCLAB_DOCKER_ID=%s\n' "$SVCLAB_DIR" "$SVCLAB_CLUSTER" "$SVCLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SVCLAB_CLUSTER:?run Setup first}" --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    SVCLAB_CREATED=true && SVCLAB_NODE=$SVCLAB_CLUSTER-control-plane &&
+    SVCLAB_CREATED=$SVCLAB_CLUSTER && SVCLAB_NODE=$SVCLAB_CLUSTER-control-plane &&
     svclab_cluster wait --for=condition=Ready "node/$SVCLAB_NODE" --timeout=180s &&
     svclab_cluster -n kube-system rollout status deployment/coredns --timeout=120s &&
     svclab_cluster create namespace ckad-svc-lab &&
@@ -583,14 +611,13 @@ If Setup fails, recover before trying again:
 - **Pre-check or `docker-id` write failed**: nothing was recorded; fix the tool, daemon, or `/tmp` permissions and re-run Setup.
 - **`kind create cluster` failed and left no cluster**: run `svclab_reset_setup`, then re-run Setup.
 - **`kind create cluster` failed because a cluster with that name already exists**: do not delete it; run `svclab_reset_setup --keep-cluster`, then re-run Setup.
-- **Setup created `$SVCLAB_CLUSTER` and failed on a later step (or left a partial cluster)**: if `SVCLAB_CREATED` is not yet `true`, confirm `docker info --format '{{.ID}}'` still matches `$SVCLAB_DOCKER_ID` and set `SVCLAB_CREATED=true`; then run the Cleanup block below and re-run Setup.
+- **Setup created `$SVCLAB_CLUSTER` and failed on a later step (or left a partial cluster)**: if `SVCLAB_CREATED` is not yet set, confirm `docker info --format '{{.ID}}'` still matches `$SVCLAB_DOCKER_ID` and set `SVCLAB_CREATED="$SVCLAB_CLUSTER"`; then run the Cleanup block below and re-run Setup.
 
 Now create the three-replica `web` Deployment (with a container port named `http` on port `80`) and the long-lived `client` Pod, and wait until all three replicas and the client are ready before opening the exercise tasks (`SVCLAB_READY=true`):
 
 ```bash
 (
-  set -eu
-  : "${SVCLAB_CLUSTER_READY:?run the first Setup block until it finishes}"
+  : "${SVCLAB_CLUSTER_READY:?run the first Setup block until it finishes}" &&
   svclab_cluster -n ckad-svc-lab apply -f - <<'EOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -623,10 +650,11 @@ spec:
     image: busybox:1.36
     command: ["sleep", "3600"]
 EOF
-  svclab_cluster -n ckad-svc-lab rollout status deployment/web --timeout=180s
-  svclab_cluster -n ckad-svc-lab wait --for=condition=Ready pod/client --timeout=180s
-  svclab_cluster -n ckad-svc-lab get pods -o wide
-) && SVCLAB_READY=true
+) &&
+  svclab_cluster -n ckad-svc-lab rollout status deployment/web --timeout=180s &&
+  svclab_cluster -n ckad-svc-lab wait --for=condition=Ready pod/client --timeout=180s &&
+  svclab_cluster -n ckad-svc-lab get pods -o wide &&
+  SVCLAB_READY=true
 ```
 
 Expected: `deployment.apps/web created`, `pod/client created`, `deployment "web" successfully rolled out`, `pod/client condition met`, and four `1/1 Running` Pods (three `web-*` Pods and `client`).
@@ -659,7 +687,7 @@ Expected: `deployment.apps/web created`, `pod/client created`, `deployment "web"
   set -eu
   svclab_check_port web ClusterIP/80/http/TCP
   vip=$(svclab get svc web -o jsonpath='{.spec.clusterIP}')
-  svclab_wait_ready web 3 5 >/dev/null
+  svclab_wait_ready web 3 5 web >/dev/null
   svclab_wait_dns web.ckad-svc-lab.svc.cluster.local -Fx "Address: $vip" 5 >/dev/null
   svclab_wait_http http://web:80 5 >/dev/null
   echo "PASS: Part 1 verified (web ClusterIP $vip, 3 ready endpoints, DNS and HTTP)"
@@ -695,7 +723,7 @@ Expected: `deployment.apps/web created`, `pod/client created`, `deployment "web"
   svclab_check_port web-np NodePort/80/http/TCP
   np=$(svclab get svc web-np -o jsonpath='{.spec.ports[0].nodePort}')
   [[ $np -ge 30000 && $np -le 32767 ]] || { echo "FAIL: nodePort $np outside 30000-32767" >&2; exit 1; }
-  svclab_wait_ready web-np 3 5 >/dev/null
+  svclab_wait_ready web-np 3 5 web >/dev/null
   node_ip=$(svclab_cluster get node "$SVCLAB_CLUSTER-control-plane" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')
   svclab_wait_http "http://${node_ip}:${np}" 5 >/dev/null
   echo "PASS: Part 2 verified (web-np NodePort $np via $node_ip)"
@@ -704,7 +732,7 @@ Expected: `deployment.apps/web created`, `pod/client created`, `deployment "web"
 
 ### Part 3: Debug No Endpoints
 
-**Goal**: First create a broken Service named `broken-svc` with selector `app: wrong-label` and run **Check Part 3a** to confirm 0 ready endpoints and `Connection refused`. Then patch its selector to `app: web` and run **Check Part 3b** to confirm traffic from all 3 Pods.
+**Goal**: First create a broken Service named `broken-svc` with selector `app: wrong-label` and run **Check Part 3a** to confirm 0 ready endpoints and `Connection refused`. Then patch its selector to `app: web` and run **Check Part 3b** to confirm 3 ready endpoints and HTTP traffic.
 
 <details>
 <summary>Solution for Part 3 (Step 1: create and observe broken Service)</summary>
@@ -726,7 +754,7 @@ spec:
 EOF
   svclab_wait_ready broken-svc 0
   svclab get endpointslices -l kubernetes.io/service-name=broken-svc
-  svclab_must_fail "Connection refused" svclab exec client -- wget -qO- --timeout=3 http://broken-svc:80
+  svclab_must_fail --retry=10 "Connection refused" svclab exec client -- wget -qO- --timeout=3 http://broken-svc:80
 )
 ```
 
@@ -739,7 +767,7 @@ EOF
   set -eu
   svclab_check_sel broken-svc wrong-label
   svclab_wait_ready broken-svc 0 5 >/dev/null
-  svclab_must_fail "Connection refused" svclab exec client -- wget -qO- --timeout=3 http://broken-svc:80 >/dev/null
+  svclab_must_fail --retry=10 "Connection refused" svclab exec client -- wget -qO- --timeout=3 http://broken-svc:80 >/dev/null
   echo "PASS: Part 3a verified (broken-svc has 0 ready endpoints and refuses connections)"
 )
 ```
@@ -764,7 +792,7 @@ EOF
 (
   set -eu
   svclab_check_sel broken-svc web
-  svclab_wait_ready broken-svc 3 5 >/dev/null
+  svclab_wait_ready broken-svc 3 5 web >/dev/null
   svclab_wait_http http://broken-svc:80 5 >/dev/null
   echo "PASS: Part 3b verified (broken-svc selector repaired, 3 ready endpoints, HTTP OK)"
 )
@@ -846,17 +874,19 @@ EOF
   [[ $aff == "ClientIP/10800" ]] || { echo "FAIL: web-multi affinity mismatch: $aff" >&2; exit 1; }
   mports=$(svclab get svc web-multi -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
   [[ $mports == "http:80:http:TCP,metrics:9090:9090:TCP" ]] || { echo "FAIL: web-multi ports mismatch: $mports" >&2; exit 1; }
-  svclab_wait_ready web-multi 3 5 >/dev/null
+  svclab_wait_ready web-multi 3 5 web >/dev/null
   hl_ip=$(svclab get svc web-headless -o jsonpath='{.spec.clusterIP}')
   [[ $hl_ip == None ]] || { echo "FAIL: expected web-headless clusterIP None, got $hl_ip" >&2; exit 1; }
+  svclab_wait_ready web-headless 3 5 web >/dev/null
   pod_ips=$(svclab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | sort)
   [[ $(grep -c . <<<"$pod_ips") -eq 3 ]] || { echo "FAIL: expected 3 web Pod IPs" >&2; exit 1; }
   for ip in $pod_ips; do svclab_wait_dns web-headless.ckad-svc-lab.svc.cluster.local -Fx "Address: $ip" 5 >/dev/null; done
   alias_spec=$(svclab get svc web-alias -o jsonpath='{.spec.type}/{.spec.externalName}')
-  [[ $alias_spec == "ExternalName/web.ckad-svc-lab.svc.cluster.local" ]] || { echo "FAIL: web-alias mismatch: $alias_spec" >&2; exit 1; }
+  [[ ${alias_spec%.} == "ExternalName/web.ckad-svc-lab.svc.cluster.local" ]] || { echo "FAIL: web-alias mismatch: $alias_spec" >&2; exit 1; }
   svclab_wait_dns web-alias.ckad-svc-lab.svc.cluster.local -Fq "canonical name = web.ckad-svc-lab.svc.cluster.local" 5 >/dev/null
   svclab_wait_http http://web-alias:80 5 >/dev/null
   svclab_check_port web-lb LoadBalancer/80/http/TCP
+  svclab_wait_ready web-lb 3 5 web >/dev/null
   lb_ing=$(svclab get svc web-lb -o jsonpath='{.status.loadBalancer.ingress}')
   [[ -z $lb_ing ]] || { echo "FAIL: expected pending web-lb, got ingress=$lb_ing" >&2; exit 1; }
   echo "PASS: Part 4a verified (multi-port+ClientIP, headless DNS, ExternalName CNAME, web-lb pending)"
@@ -868,7 +898,7 @@ Delete the pending `web-lb` Service and confirm removal (**Step 2 / Check Part 4
 ```bash
 (
   set -eu
-  svclab delete svc web-lb
+  svclab delete svc web-lb --ignore-not-found
   svclab_must_fail 'services "web-lb" not found' svclab get svc web-lb >/dev/null
   echo "PASS: Part 4b verified (web-lb removed)"
 )
@@ -876,7 +906,7 @@ Delete the pending `web-lb` Service and confirm removal (**Step 2 / Check Part 4
 
 ### Practice Drills
 
-Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash session. Each drill has a read-only check that fails if the state is wrong; clean up Drills 1–5 together after Drill 5 passes.
+Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash session. Drills 1–5 each have a read-only Check that fails if the state is wrong; clean up Drills 1–5 together after Drill 5 passes. Drill 6 runs its verification inside the solution block before deleting its temporary namespaces (if you solve Drill 6 independently, verify that `wget` to `http://drill6-app:80` fails with `bad address` from the client namespace while `http://drill6-app.<server-ns>:80` returns `<title>Welcome to nginx!</title>`).
 
 ### Drill 1: Create ClusterIP Service (Target: 1 minute)
 
@@ -903,7 +933,7 @@ Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash ses
 (
   set -eu
   svclab_check_port drill1 ClusterIP/80/80/TCP
-  svclab_wait_ready drill1 1 5 >/dev/null
+  svclab_wait_ready drill1 1 5 drill1 >/dev/null
   echo "PASS: Drill 1 verified"
 )
 ```
@@ -936,7 +966,7 @@ Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash ses
   svclab_check_port drill2 NodePort/80/80/TCP
   np=$(svclab get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}')
   [[ $np -ge 30000 && $np -le 32767 ]] || { echo "FAIL: nodePort $np outside 30000-32767" >&2; exit 1; }
-  svclab_wait_ready drill2 1 5 >/dev/null
+  svclab_wait_ready drill2 1 5 drill2 >/dev/null
   echo "PASS: Drill 2 verified (NodePort $np)"
 )
 ```
@@ -967,7 +997,7 @@ Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash ses
 (
   set -eu
   svclab_check_port drill3 ClusterIP/80/80/TCP
-  svclab_wait_ready drill3 1 5 >/dev/null
+  svclab_wait_ready drill3 1 5 drill3 >/dev/null
   vip=$(svclab get svc drill3 -o jsonpath='{.spec.clusterIP}')
   svclab_wait_dns drill3.ckad-svc-lab.svc.cluster.local -Fx "Address: $vip" 5 >/dev/null
   echo "PASS: Drill 3 verified (DNS returned $vip, 1 ready endpoint)"
@@ -1032,9 +1062,11 @@ EOF
 ```bash
 (
   set -eu
+  vip=$(svclab get svc drill4 -o jsonpath='{.spec.clusterIP}')
+  [[ -n $vip && $vip != None ]] || { echo "FAIL: drill4 expected allocated ClusterIP, got ${vip:-<empty>}" >&2; exit 1; }
   svc_ports=$(svclab get svc drill4 -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
   [[ $svc_ports == "http:80:80:TCP,metrics:9090:9090:TCP" ]] || { echo "FAIL: expected Service ports http:80:80:TCP,metrics:9090:9090:TCP, got $svc_ports" >&2; exit 1; }
-  svclab_wait_ready drill4 2 5 >/dev/null
+  svclab_wait_ready drill4 2 5 drill4 >/dev/null
   ports=$(svclab get endpointslices -l kubernetes.io/service-name=drill4 -o jsonpath='{range .items[*].ports[*]}{.name}:{.port}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
   [[ $ports == "http:80:TCP,metrics:9090:TCP" ]] || { echo "FAIL: expected EndpointSlice ports http:80:TCP,metrics:9090:TCP, got $ports" >&2; exit 1; }
   echo "PASS: Drill 4 verified (Service ports $svc_ports, EndpointSlice ports $ports, 2 ready endpoints)"
@@ -1078,6 +1110,7 @@ EOF
 ```bash
 (
   set -eu
+  svclab rollout status deployment/drill5 --timeout=60s >/dev/null
   [[ $(svclab get deploy drill5 -o jsonpath='{.status.readyReplicas}') == 1 ]] || { echo "FAIL: deployment/drill5 not ready" >&2; exit 1; }
   svclab_check_sel drill5 wrong
   svclab_wait_ready drill5 0 5 >/dev/null
@@ -1105,7 +1138,7 @@ EOF
 (
   set -eu
   svclab_check_sel drill5 drill5
-  svclab_wait_ready drill5 1 5 >/dev/null
+  svclab_wait_ready drill5 1 5 drill5 >/dev/null
   svclab_wait_http http://drill5:80 5 >/dev/null
   echo "PASS: Drill 5b verified (drill5 repaired and serving HTTP)"
 )
@@ -1173,7 +1206,7 @@ fi
 grep -q '<title>Welcome to nginx!</title>' <<<"$body" || { echo "FAIL: missing nginx title" >&2; exit 1; }
 echo "PASS: Drill 6 verified cross-namespace access to drill6-app.${server}"
 
-lab delete namespace "$client" "$server"
+lab delete namespace "${client:?run Drill 6 as a whole}" "${server:?run Drill 6 as a whole}"
 DRILL
 ```
 
@@ -1187,8 +1220,8 @@ Remove only what Setup created: this run's kind cluster (which deletes every exe
 
 ```bash
 svclab_cleanup() {
-  local clusters daemon recorded extra
-  [[ ${SVCLAB_CREATED:-} == true && -n ${SVCLAB_CLUSTER:-} && -d ${SVCLAB_DIR:-} && -n ${SVCLAB_DOCKER_ID:-} ]] || {
+  local clusters daemon recorded extra _svclab_verified_cluster _svclab_verified_dir
+  [[ -n ${SVCLAB_CREATED:-} && ${SVCLAB_CREATED:-} == "${SVCLAB_CLUSTER:-}" && -d ${SVCLAB_DIR:-} && -n ${SVCLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
   if [[ ! $SVCLAB_DIR =~ ^/tmp/ckad-svc\.[[:alnum:]]{8}$ ||
@@ -1201,19 +1234,20 @@ svclab_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run svclab_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SVCLAB_CLUSTER:?run Setup first}" --kubeconfig "${SVCLAB_DIR:?run Setup first}/kubeconfig" || return
+  _svclab_verified_cluster=$SVCLAB_CREATED _svclab_verified_dir=$SVCLAB_DIR
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${_svclab_verified_cluster:?run svclab_cleanup instead}" --kubeconfig "${_svclab_verified_dir:?run svclab_cleanup instead}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $SVCLAB_DIR until deletion of $SVCLAB_CLUSTER is confirmed." >&2; return 1
+    echo "Cannot list kind clusters; kept $_svclab_verified_dir until deletion of $_svclab_verified_cluster is confirmed." >&2; return 1
   fi
-  if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $SVCLAB_CLUSTER; run svclab_cleanup again." >&2; return 1
+  if grep -qx -- "$_svclab_verified_cluster" <<<"$clusters"; then
+    echo "kind still lists $_svclab_verified_cluster; run svclab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "${SVCLAB_DIR:?run Setup first}/cache" &&
-    rm -f -- "${SVCLAB_DIR:?run Setup first}/kubeconfig" &&
-    if ! extra=$(find "${SVCLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi &&
-    rm -f -- "${SVCLAB_DIR:?run Setup first}/docker-id" &&
-    rmdir -- "${SVCLAB_DIR:?run Setup first}" || { printf '%s\n' "${recorded:?}" > "${SVCLAB_DIR:?run Setup first}/docker-id"; false; } || return
-  echo "Removed kind cluster $SVCLAB_CLUSTER and $SVCLAB_DIR."
+  rm -rf -- "${_svclab_verified_dir:?run svclab_cleanup instead}/cache" &&
+    rm -f -- "${_svclab_verified_dir:?run svclab_cleanup instead}/kubeconfig" &&
+    if ! extra=$(find "${_svclab_verified_dir:?run svclab_cleanup instead}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $_svclab_verified_dir holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi &&
+    rm -f -- "${_svclab_verified_dir:?run svclab_cleanup instead}/docker-id" &&
+    rmdir -- "${_svclab_verified_dir:?run svclab_cleanup instead}" || { printf '%s\n' "${recorded:?run svclab_cleanup instead}" > "${_svclab_verified_dir:?run svclab_cleanup instead}/docker-id"; false; } || return
+  echo "Removed kind cluster $_svclab_verified_cluster and $_svclab_verified_dir."
   unset SVCLAB_CREATED SVCLAB_CLUSTER_READY SVCLAB_READY SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_DOCKER_ID SVCLAB_NODE svclab_minor
   unset -f svclab svclab_cluster svclab_check_port svclab_check_sel svclab_must_fail svclab_reset_setup svclab_wait_ready svclab_wait_dns svclab_wait_http
 }
@@ -1222,7 +1256,7 @@ svclab_cleanup
 
 Expected: kind deletes `ckad-svc-<suffix>`, the last line prints `Removed kind cluster ckad-svc-<suffix> and /tmp/ckad-svc.<suffix>.`, and running `svclab_cleanup` a second time exits non-zero with `This session did not create a lab cluster; nothing removed.`
 
-If you lose the Bash session, recover in a new shell with the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...`, and `SVCLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-svc.*` lists run directories, each cluster name is `ckad-svc-` plus the directory's suffix in lower case, and you must read the recorded daemon ID from the run's file with `SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`, never from whatever daemon Docker currently selects; leave any directory without `docker-id` alone). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SVCLAB_CLUSTER`, set `SVCLAB_CREATED=true`, and run the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
+If you lose the Bash session, recover in a new shell with the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...`, and `SVCLAB_DOCKER_ID=...` lines Setup printed (if you no longer have them, `ls -d /tmp/ckad-svc.*` lists run directories, each cluster name is `ckad-svc-` plus the directory's suffix in lower case, and you must read the recorded daemon ID from the run's file with `SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`, never from whatever daemon Docker currently selects; leave any directory without `docker-id` alone). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SVCLAB_CLUSTER`, set `SVCLAB_CREATED="$SVCLAB_CLUSTER"`, and run the Cleanup block. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 
