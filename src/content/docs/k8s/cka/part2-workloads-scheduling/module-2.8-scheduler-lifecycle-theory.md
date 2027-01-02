@@ -1627,8 +1627,8 @@ lclab_cleanup() {
   }
   expected=$(printf 'cka-lclab-%s' "${LCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') || return
   [[ $LCLAB_CREATED == "$expected" ]] || { echo 'The cluster name does not match the run directory.' >&2; return 1; }
-  recorded=$(<"${LCLAB_DIR:?run the Setup block first}/docker-id") && [[ -n $recorded && $recorded == "$LCLAB_DOCKER_ID" ]] || { echo "Daemon record $LCLAB_DIR/docker-id is missing or mismatches." >&2; return 1; }
-  daemon=$(docker info --format '{{.ID}}') && [[ $daemon == "$recorded" ]] || { echo "Switch Docker back to daemon $recorded and retry Cleanup." >&2; return 1; }
+  if ! recorded=$(<"${LCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$LCLAB_DOCKER_ID" ]]; then echo "Daemon record $LCLAB_DIR/docker-id is missing or mismatches." >&2; return 1; fi
+  if ! daemon=$(docker info --format '{{.ID}}') || [[ $daemon != "$recorded" ]]; then echo "Switch Docker back to daemon $recorded and retry Cleanup." >&2; return 1; fi
   live=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=$LCLAB_CREATED") || { echo "Cannot list Docker containers. Kept $LCLAB_DIR." >&2; return 1; }
   if [[ -n $live ]]; then
     [[ -s ${LCLAB_DIR:?run the Setup block first}/nodes ]] || { echo "Missing container ID record $LCLAB_DIR/nodes. Refusing to delete." >&2; return 1; }

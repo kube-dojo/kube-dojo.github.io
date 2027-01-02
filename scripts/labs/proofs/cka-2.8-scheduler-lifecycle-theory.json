@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md",
-  "page_sha256": "18be65612abfe7972e8104bdb8e0ac19b3f0920dde810ef7611cff8588bd3bad",
+  "page_sha256": "e3a16d1db62e97bfc91f3ba250004d45806ff08394d48ca21ede42884b191595",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -412,7 +412,7 @@
       "heading": "Cleanup",
       "line": 1621,
       "lang": "bash",
-      "sha256": "d0cebf11ab8e0a7e3598263ceb3ad8a3b96b1175200b78427bcf6288697c0db5",
+      "sha256": "e3c7a742d3a71a7583fc3e714f5e82e0a0a8f87fa0d15b7c33f559c9b70093eb",
       "statements": 2,
       "run": "required",
       "expect_output": [
