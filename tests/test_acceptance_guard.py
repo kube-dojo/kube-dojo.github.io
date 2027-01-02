@@ -1836,3 +1836,107 @@ def test_listed_page_set_to_pending_without_base_record_stays_a_loss(tmp_path):
     assert report["result"]["pending_deployment"] == []
     assert [loss["path"] for loss in report["result"]["losses"]] == ["a/index.md"]
     assert "pending_deployment_record_changed_in_candidate" in report["result"]["losses"][0]["reasons"]
+
+
+def _add_compact_lesson(
+    site: Site,
+    rel: str = "k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
+    *,
+    text: str | None = None,
+) -> Path:
+    proof_rel = "scripts/labs/proofs/ckad-0.1-ckad-overview.json"
+    if text is not None or not site.page_path(rel).exists():
+        site.page(rel, text if text is not None else page_text(rel))
+    page_bytes = site.page_path(rel).read_bytes()
+    proof_bytes = json.dumps({
+        "schema": "kubedojo-lab-proof/1",
+        "page": f"src/content/docs/{rel}",
+        "page_sha256": digest(page_bytes).removeprefix("sha256:"),
+        "section": "## Hands-On Exercise",
+        "blocks": [{"n": 1, "run": "required", "statements": 2}],
+    }).encode("utf-8")
+    proof_path = site.root / proof_rel
+    proof_path.parent.mkdir(parents=True, exist_ok=True)
+    proof_path.write_bytes(proof_bytes)
+    site.rows[rel] = {
+        "path": rel,
+        "page_digest": digest(page_bytes),
+        "disposition": "retain",
+        "reviewer_refs": ["https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1"],
+        "evidence_refs": ["https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107"],
+        "acceptance_refs": ["lead:ACCEPT compact v2"],
+        "independent_statuses": {**dict.fromkeys(PASS_LAYERS, "pass"), "lab_execution": "pass"},
+        "source_acceptance": {
+            "schema": "kubedojo.source_acceptance.v2",
+            "schema_version": 2,
+            "page_digest": digest(page_bytes),
+            "version_taught": "Kubernetes 1.35 (CKAD exam pin)",
+            "sources": ["https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/"],
+            "author": {"model": "gpt-6.3-astra", "family": "openai"},
+            "checks": [
+                {"model": "gpt-6.3-astra", "checked": "Drafted CKAD 0.1."},
+                {"model": "gemini-4-neon-high", "checked": "Fresh reader checked every fact against official docs."},
+            ],
+            "faults": "none",
+            "repairs": "none",
+            "verification": {
+                "outcome": "all_facts_verified",
+                "fresh_reader": True,
+                "reader": {"model": "gemini-4-neon-high", "family": "google"},
+                "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1",
+            },
+            "exercise": {
+                "status": "pass",
+                "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107/job/165019768370",
+                "proof_path": proof_rel,
+                "proof_sha256": digest(proof_bytes),
+                "result": "All required blocks passed on isolated kind cluster.",
+            },
+        },
+    }
+    return proof_path
+
+
+def test_compact_seedless_lesson_gain_loss_proof_drift_restamp_and_reopen(tmp_path):
+    """Defect class: guard fails a seedless compact v2 gain, or misses loss, proof drift, or silent re-stamp on an accepted compact lesson."""
+    rel = "k8s/ckad/part0-environment/module-0.1-ckad-overview.md"
+    site = Site(tmp_path / "repo")
+    site.add("hub/index.md")
+    site.page(rel, page_text(rel))
+    site.write_ledger()
+    base0 = site.commit("base with legacy hub and unaccepted lesson")
+
+    # 1. Gain of a seedless compact v2 English lesson passes.
+    proof_path = _add_compact_lesson(site, rel)
+    site.write_ledger()
+    base = site.commit("gain compact v2 lesson")
+    code, report = run_guard(site, tmp_path, *pair(base0, base))
+    assert code == 0 and report["outcome"] == "pass"
+    assert report["result"]["gains"] == [rel]
+    assert report["result"]["head_accepted"] == 2
+
+    # 2. Editing the bound proof file alone (without touching docs or ledger) must fail as a loss, never fast-path.
+    proof_path.write_text(proof_path.read_text() + "\n")
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("proof file modified")))
+    assert code == 1 and report["fast_path"] is False
+    assert [loss["path"] for loss in report["result"]["losses"]] == [rel]
+
+    # 3. Silent re-stamp (edited page + refreshed proof + refreshed compact row without reopen) fails as restamp.
+    git(site.root, "checkout", "-q", base)
+    site.page(rel, page_text(rel, "Unreviewed extra line.\n"))
+    _add_compact_lesson(site, rel)
+    site.write_ledger()
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("silent restamp compact")))
+    assert code == 1 and [r["path"] for r in report["result"]["restamps"]] == [rel]
+
+    # 4. Authorized reopen via base reopened.json allows revising an accepted seedless compact lesson.
+    git(site.root, "checkout", "-q", base)
+    write_reopened(
+        site,
+        {"schema": acceptance_guard.REOPENED_SCHEMA, "pages": [reopened_entry(site, rel)]},
+    )
+    reopen_base = site.commit("authorize reopen of compact lesson")
+    site.page(rel, page_text(rel, "Authorized revision.\n"))
+    code, report = run_guard(site, tmp_path, *pair(reopen_base, site.commit("reopened revision")))
+    assert code == 0 and report["outcome"] == "pass"
+    assert [item["path"] for item in report["result"]["reopened"]] == [rel]

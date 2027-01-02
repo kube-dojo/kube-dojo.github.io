@@ -1,11 +1,118 @@
 # Record source and deployment evidence
 
-Use this after a hub's reviewed revision has landed. Follow the existing
+Use this after a reviewed revision has landed. Follow the existing
 [evidence layers](evidence-and-acceptance.md) and
 [review contract](../review-contract.md). These tools record evidence; the lead
 still owns page acceptance. Run from the checkout containing the committed page.
 Use its primary checkout's `.venv/bin/python` when working in a linked worktree.
 All CLI options are available through `--help`.
+
+## Compact source record for new English lessons (`kubedojo.source_acceptance.v2`)
+
+New English curriculum lessons (`src/content/docs/<track>/.../module-*.md`,
+excluding `uk/`, `ai-history/`, hubs, split pilots, and site pages) — including
+CKAD 0.1 — use **one short record**, about a printed page, stored directly in
+the lesson row's `source_acceptance` slot in
+`docs/content-upgrade/page-reviews.json`. No new citation seed under
+`docs/citation-seeds/`, no packet file, and no separate bulky verdict or
+source-acceptance JSON file are required for this route.
+
+The fresh independent reader still checks every fact against the official
+documentation, and runnable exercises still execute on isolated equipment. Every
+field below is required and validated fail-closed by
+`scripts/quality/source_acceptance.py`:
+
+- `schema`: `"kubedojo.source_acceptance.v2"`, `schema_version`: `2`.
+- `page_digest`: exact `"sha256:<64 lowercase hex>"` digest of the committed lesson bytes.
+- `version_taught`: non-empty string naming the version taught (e.g., exam pin and lab cluster version).
+- `sources`: non-empty list of unique official HTTPS documentation URLs (no HTTP, credentials, `git-object://`, or encyclopedia URLs).
+- `author`: `{"model": "<model-id>", "family": "<canonical-family>"}` whose model prefix matches the canonical family.
+- `checks`: non-empty list of `{"model": "<model-id>", "checked": "<what this model checked>"}` with unique valid models, including an entry for `verification.reader.model`.
+- `faults` and `repairs`: each must be explicitly `"none"` or a non-empty list of non-empty strings. Non-empty `faults` cannot pair with `repairs: "none"`.
+- `verification`: `outcome` must be `"all_facts_verified"`, `fresh_reader` must be `true`, `reader` must be a valid `{"model", "family"}` outside the author's family, and `evidence_ref` must be a durable HTTPS link to the reader's verification record.
+- `exercise`: must match the outer ledger row's `independent_statuses.lab_execution` (`"pass"` or `"not_applicable"`; partial, failed, pending, or missing checks never pass):
+  - When `status` is `"pass"`: include hosted GitHub Actions `run_url` (`https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/<id>[/job/<id>]`), `proof_path` (`scripts/labs/proofs/<name>.json`), canonical `proof_sha256`, and a concise observed `result`. The validator verifies the proof file's exact bytes, `schema: "kubedojo-lab-proof/1"`, `page`, and `page_sha256` against the committed lesson.
+  - When `status` is `"not_applicable"`: include a non-empty `justification`.
+
+Independent editorial review, deployed smoke, and lead `acceptance_refs` stay
+mandatory on the outer ledger row. `scripts/quality/acceptance_guard.py` guards
+accepted compact `v2` lessons — including their bound `scripts/labs/proofs/`
+files — against losses and silent re-stamps. Because legacy rebind records in
+`docs/content-upgrade/rebinds/` require a citation seed, revising an already
+accepted seedless `v2` lesson uses the documented authorized reopen path
+(`docs/content-upgrade/reopened.json`) followed by fresh acceptance.
+
+### Working compact example (illustrative; not a live ledger entry)
+
+```json
+{
+  "schema": "kubedojo.source_acceptance.v2",
+  "schema_version": 2,
+  "page_digest": "sha256:fc5100b7836f59ff450cffcc34aae3ccf729caa43de88248d2b7f83827d9b1a7",
+  "version_taught": "Kubernetes 1.35 (CKAD exam pin; kind v1.37.0 lab cluster)",
+  "sources": [
+    "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/",
+    "https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+    "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/"
+  ],
+  "author": {
+    "model": "gpt-6.3-astra",
+    "family": "openai"
+  },
+  "checks": [
+    {
+      "model": "gpt-6.3-astra",
+      "checked": "Drafted CKAD 0.1 lesson and Hands-On Exercise blocks against Kubernetes 1.35 docs and LF CKAD objectives."
+    },
+    {
+      "model": "gemini-4-neon-high",
+      "checked": "Fresh reader verified every technical claim, manifest, command, quiz answer, and link against the listed official documentation."
+    }
+  ],
+  "faults": [
+    "Initial cleanup deleted the learner's practice directory instead of preserving user files."
+  ],
+  "repairs": [
+    "Scoped cleanup to the disposable kind cluster and kubeconfig while leaving the learner's practice folder intact."
+  ],
+  "verification": {
+    "outcome": "all_facts_verified",
+    "fresh_reader": true,
+    "reader": {
+      "model": "gemini-4-neon-high",
+      "family": "google"
+    },
+    "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1234567890"
+  },
+  "exercise": {
+    "status": "pass",
+    "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107/job/165019768370",
+    "proof_path": "scripts/labs/proofs/ckad-0.1-ckad-overview.json",
+    "proof_sha256": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "result": "All 16 required blocks passed on isolated kind cluster, including wrong-answer diagnosis and cleanup preserving user files."
+  }
+}
+```
+
+For a conceptual lesson with no runnable commands (`lab_execution: "not_applicable"`), replace `"exercise"` with:
+
+```json
+{
+  "status": "not_applicable",
+  "justification": "Conceptual overview lesson with no runnable shell or cluster commands."
+}
+```
+
+---
+
+## Legacy citation-seed and per-claim verdict procedure (`kubedojo.source_acceptance.v1`)
+
+> **Legacy records and non-lesson scope:** Sections 1–3 below govern existing
+> `kubedojo.source_acceptance.v1` records, pages with citation seeds under
+> `docs/citation-seeds/`, navigation hubs, AI History chapters, split-module
+> pilots, and small corrections to existing `v1` records. Keep all existing
+> longer records and seeds in place; they continue to be verified under these
+> rules.
 
 ## 1. Author proposes claims; prepare the verifier packet
 

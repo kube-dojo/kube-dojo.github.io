@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .acceptance_guard import adoption_reference, landed_adoption_error, smoke_reference
 from .content_inventory import _load_receipts, build_inventory
+from .source_acceptance import COMPACT_REASONS
 
 FIELDS = (
     "total",
@@ -47,6 +48,7 @@ SOURCE_REASONS = frozenset(
         "claim_verdict:UNREADABLE",
         "run_status:failed",
         "run_status:partial",
+        *COMPACT_REASONS,
     )
 )
 WORK_STATES = (

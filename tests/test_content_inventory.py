@@ -755,3 +755,60 @@ def test_duplicate_parent_reservation_does_not_hide_peer_sequence(tmp_path: Path
     assert f"split_relation_sequence:{second}" in relations["errors"]  # type: ignore[operator]
     _block, denied = split_rollup(report, {page["path"]: True for page in report["pages"]})  # type: ignore[index]
     assert f"{second}.md" in denied
+
+
+def test_inventory_compact_english_lesson_without_seed_and_adverse_downgrade(tmp_path: Path) -> None:
+    """Defect class: build_inventory requires a citation seed for compact v2 English lessons or fails to downgrade invalid compact records."""
+    from tests.test_source_acceptance import COMPACT_LESSON, COMPACT_PROOF_PATH, _compact, _compact_proof_bytes
+
+    docs = tmp_path / "src" / "content" / "docs"
+    hub_rel = "k8s/ckad/part0-environment/index.md"
+    _write(docs / COMPACT_LESSON, body="CKAD 0.1 body")
+    _write(docs / hub_rel, body="Hub body")
+    lesson_bytes = (docs / COMPACT_LESSON).read_bytes()
+    hub_bytes = (docs / hub_rel).read_bytes()
+
+    proof = _compact_proof_bytes(COMPACT_LESSON, lesson_bytes)
+    proof_file = tmp_path / COMPACT_PROOF_PATH
+    proof_file.parent.mkdir(parents=True)
+    proof_file.write_bytes(proof)
+
+    evidence = tmp_path / "evidence.json"
+    ok_row = _receipt(
+        docs, COMPACT_LESSON,
+        independent_statuses={"technical_source": "pass", "lab_execution": "pass"},
+        source_acceptance=_compact(lesson_bytes, proof_bytes=proof),
+    )
+    hub_row = _receipt(
+        docs, hub_rel,
+        independent_statuses={"technical_source": "pass", "lab_execution": "not_applicable"},
+        source_acceptance=_compact(
+            hub_bytes,
+            exercise={"status": "not_applicable", "justification": "Hub page."},
+        ),
+    )
+    evidence.write_text(json.dumps({"pages": [ok_row, hub_row]}), encoding="utf-8")
+    pages = _pages(inventory.build_inventory(docs, evidence))
+    assert pages[COMPACT_LESSON]["evidence"]["source_acceptance"]["accepted"] is True  # type: ignore[index]
+    assert pages[COMPACT_LESSON]["evidence"]["independent_statuses"]["technical_source"] == "pass"  # type: ignore[index]
+    # Hub page cannot bypass v1 seed rules via compact v2.
+    assert pages[hub_rel]["evidence"]["source_acceptance"]["accepted"] is False  # type: ignore[index]
+    assert pages[hub_rel]["evidence"]["source_acceptance"]["reasons"] == ["compact_scope_ineligible"]  # type: ignore[index]
+    assert pages[hub_rel]["evidence"]["independent_statuses"]["technical_source"] == "unknown"  # type: ignore[index]
+
+    # Mismatched row lab_execution downgrades technical_source to unknown.
+    mismatch_row = _receipt(
+        docs, COMPACT_LESSON,
+        independent_statuses={"technical_source": "pass", "lab_execution": "not_applicable"},
+        source_acceptance=_compact(lesson_bytes, proof_bytes=proof),
+    )
+    evidence.write_text(json.dumps({"pages": [mismatch_row]}), encoding="utf-8")
+    mismatched = _pages(inventory.build_inventory(docs, evidence))[COMPACT_LESSON]["evidence"]  # type: ignore[index]
+    assert mismatched["source_acceptance"]["reasons"] == ["exercise_status_mismatch"]
+    assert mismatched["independent_statuses"]["technical_source"] == "unknown"
+
+    # Modifying the proof file invalidates the bound compact record.
+    proof_file.write_bytes(proof + b" ")
+    tampered = _pages(inventory.build_inventory(docs, evidence))[COMPACT_LESSON]["evidence"]  # type: ignore[index]
+    assert tampered["source_acceptance"]["accepted"] is False
+    assert tampered["independent_statuses"]["technical_source"] == "unknown"
