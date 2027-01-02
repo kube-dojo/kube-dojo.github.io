@@ -57,7 +57,7 @@ This command checks only your local client binary and touches no cluster:
 kubectl version --client
 ```
 
-For the hands-on `lab` blocks in [Section 1.5](#15-repair-the-smallest-confirmed-cause), [Section 3.6](#36-in-pod-network-and-dns-tests), [Section 4.2](#42-crashloopbackoff-worked-example), and the [Hands-On Exercise](#hands-on-exercise-systematic-troubleshooting-practice), run the first [Setup](#setup) block once and keep that Bash session open. Those blocks use only this module's disposable `kind` cluster. Other command blocks in theory, tables, drills, and quiz questions are **general syntax** using `UPPERCASE` placeholders; replace those placeholders only when targeting a cluster you intend to inspect.
+For the hands-on blocks in [Section 1.5](#15-repair-the-smallest-confirmed-cause), [Section 3.6](#36-in-pod-network-and-dns-tests), [Section 4.2](#42-crashloopbackoff-worked-example), and the [Hands-On Exercise](#hands-on-exercise-systematic-troubleshooting-practice), run [Setup](#setup) once and keep that Bash terminal open. Other command blocks in theory, tables, drills, and quiz questions are **general syntax** with `UPPERCASE` placeholders.
 
 ---
 
@@ -231,14 +231,10 @@ That condition shows whether the Pod finished sandbox, network, volume, and dyna
 
 **Lesson advice.** Make the smallest change that fixes the confirmed defect. If a Deployment specifies `nginx:latestt`, update the image tag rather than rewriting the Deployment from scratch. If a Service selector is `app: api` while pods carry `app: web`, change the mismatched side intentionally. Small repairs limit blast radius and keep cause and effect clear.
 
-For practice, run the **first** [Setup](#setup) block below and confirm it finishes with `Server Version: v1.37.0`. Use only its disposable kind cluster and `troubleshoot` namespace. Keep the cluster running for [Section 3.6](#36-in-pod-network-and-dns-tests) and [Section 4.2](#42-crashloopbackoff-worked-example). Never run these commands against your usual kubeconfig or a shared cluster.
-
-Read the fixture before running it. Which image tag is wrong? Which [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables) (an API object that stores non-confidential key-value configuration) must supply `MODE`? Compare the Pod template label with the Service selector. Run the entire block together so a failed step stops the repairs:
+For practice, run [Setup](#setup) first so this terminal points only at the practice cluster and `troubleshoot` namespace. Read the fixture before running it: spot the bad image tag, the missing [ConfigMap](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables) (`app-config`), and the mismatched Service selector (`app=api`).
 
 ```bash
-(
-  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  lab create -f - <<'YAML' || exit 1
+kubectl create -f - <<'YAML'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -257,19 +253,22 @@ spec:
         - configMapRef:
             name: app-config
 YAML
-  lab expose deployment web --port=80 --selector=app=api || exit 1
-  lab get service web -o jsonpath='{.spec.selector}{"\n"}' || exit 1
-
-  lab create configmap app-config --from-literal=MODE=production || exit 1
-  lab set image deployment/web app=nginx:1.27 || exit 1
-  lab rollout status deployment/web --timeout=90s || exit 1
-  lab exec deployment/web -- printenv MODE || exit 1
-  lab patch service web --type=merge -p '{"spec":{"selector":{"app":"web"}}}' || exit 1
-  lab get service web -o jsonpath='{.spec.selector}{"\n"}'
-)
+kubectl expose deployment web --port=80 --selector=app=api
+kubectl get service web -o jsonpath='{.spec.selector}{"\n"}'
 ```
 
-Expect `{"app":"api"}`, a completed rollout (`deployment "web" successfully rolled out`), `production` printed from the container, and `{"app":"web"}` after the patch. [Section 3.6](#36-in-pod-network-and-dns-tests) tests whether HTTP traffic reaches nginx through that Service. If Setup failed a prerequisite before creating a cluster, fix the error and run Setup again; if a lab cluster already exists and a [name is taken](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) (`AlreadyExists`), leave the existing objects alone, run [Cleanup](#cleanup) for this disposable run, and start with a fresh Setup before repeating the repair.
+Now apply the three small repairs and wait for the rollout:
+
+```bash
+kubectl create configmap app-config --from-literal=MODE=production
+kubectl set image deployment/web app=nginx:1.27
+kubectl rollout status deployment/web --timeout=90s
+kubectl exec deployment/web -- printenv MODE
+kubectl patch service web --type=merge -p '{"spec":{"selector":{"app":"web"}}}'
+kubectl get service web -o jsonpath='{.spec.selector}{"\n"}'
+```
+
+Expect `{"app":"api"}` before the fix, then `deployment "web" successfully rolled out`, `production`, and `{"app":"web"}` after it. [Section 3.6](#36-in-pod-network-and-dns-tests) tests HTTP traffic through this Service.
 
 **Lesson advice.** In production, keep a rollback path and change one confirmed cause at a time using version-controlled manifests where possible. On the CKA, record the exact command you ran and validate its result immediately.
 
@@ -504,34 +503,16 @@ Do not treat an empty event list as proof that nothing failed: if the failure ha
 
 Network tests prove reachability only when run from the right source context. Testing from your workstation bypasses cluster DNS, cluster `ClusterIP` routing, and pod-level `NetworkPolicy` rules. For cluster-internal failures, test from a pod in the same namespace (and matching source labels when NetworkPolicies apply).
 
-After [Section 1.5](#15-repair-the-smallest-confirmed-cause) succeeds, stay in the same disposable lab session. Copy this whole block. The API server [generates a Pod name](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/names/#names) (`generateName: netcheck-`) for each attempt rather than overwriting or deleting an existing pod; even a generated name can still conflict (HTTP 409), in which case creation fails and you can retry the block. The block waits for [Pod readiness](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples), then runs DNS and HTTP checks:
+After [Section 1.5](#15-repair-the-smallest-confirmed-cause) succeeds, stay in the same practice terminal, start a temporary BusyBox pod, wait for [Pod readiness](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/#examples), and test DNS and HTTP:
 
 ```bash
-(
-  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  client=$(lab create -f - -o name <<'YAML'
-apiVersion: v1
-kind: Pod
-metadata:
-  generateName: netcheck-
-spec:
-  restartPolicy: Never
-  containers:
-  - name: client
-    image: busybox:1.36
-    command: ["sleep", "300"]
-YAML
-  ) || exit 1
-  [[ $client == pod/netcheck-?* ]] || exit 1
-  lab wait --for=condition=Ready "$client" --timeout=90s || exit 1
-  lab exec --request-timeout=15s "$client" -- nslookup web.troubleshoot.svc.cluster.local || exit 1
-  lab exec --request-timeout=15s "$client" -- wget -T 5 -qO- http://web:80/
-)
+kubectl run netcheck --image=busybox:1.36 --restart=Never -- sleep 300
+kubectl wait --for=condition=Ready pod/netcheck --timeout=90s
+kubectl exec netcheck -- nslookup web.troubleshoot.svc.cluster.local
+kubectl exec netcheck -- wget -T 5 -qO- http://web:80/
 ```
 
-Expect the Service ClusterIP from `nslookup` and the nginx welcome page HTML (`<title>Welcome to nginx!</title>`) from `wget`. If DNS succeeds but HTTP fails, [inspect the backends](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) with `lab describe endpointslices -l kubernetes.io/service-name=web` and check both addresses and `Ready` conditions.
-
-If creation fails or you interrupt the test, retry the whole block. A Pod may already exist even if you missed the response; leave it alone. Its sleep exits after five minutes, and [Cleanup](#cleanup) removes all attempts together with this run's cluster.
+Expect the Service ClusterIP from `nslookup` and `<title>Welcome to nginx!</title>` from `wget`. If DNS succeeds but HTTP fails, [inspect the backends](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/#does-the-service-have-any-endpointslices) with `kubectl describe endpointslices -l kubernetes.io/service-name=web`. If you repeat this test later, delete the old pod first with `kubectl delete pod netcheck --ignore-not-found`.
 
 When an application container image contains no shell or network utilities, [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/#ephemeral-container) can attach an **ephemeral container** (a temporary debugging container added to a running Pod). **`kubectl debug` has no `--dry-run` flag** in Kubernetes 1.37 ([`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/)): targeting a live Pod permanently appends a nonremovable ephemeral container to its Pod spec (exiting the shell does not remove it). Practice only on a disposable pod, or pass `--copy-to COPY_POD_NAME` to debug a separate copy instead of mutating the live Pod. In mutating **general syntax** (replace `UPPERCASE` placeholders only on a cluster and disposable pod you intend to modify): `kubectl debug -it POD_NAME -n NAMESPACE --image=busybox:1.36 --target=CONTAINER_NAME` (or add `--copy-to COPY_POD_NAME`). Since Kubernetes 1.36, [`kubectl debug`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/) defaults to `--profile=general` instead of `legacy` ([CHANGELOG-1.36](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md), `#135874`; `legacy` is planned for removal in 1.39). <!-- exam-version-literal: historical 1.36 1.37 1.39 -->
 
@@ -610,14 +591,14 @@ A Pod can have phase `Running` while condition `Ready=False` — for example, wh
 
 This worked example walks through the full troubleshooting loop on your disposable lab cluster. By default, when a container exits under `restartPolicy: Always`, the kubelet restarts it with an exponential backoff delay of 10s, 20s, 40s, and so on, capped at 300 seconds (5 minutes), and resets the timer once the container runs for 10 minutes without problems ([Container Restarts](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-restarts)). Since Kubernetes 1.35, the `KubeletCrashLoopBackOffMax` feature gate (Beta, enabled by default) also lets a node administrator lower that per-node cap via `crashLoopBackOff.maxContainerRestartPeriod` between `1s` and `300s`. <!-- exam-version-literal: historical 1.35 -->
 
-Run the hands-on exercise [Setup](#setup) first in the same Bash session. Then create a deterministic failing pod (`generateName: crash-demo-` so repeating the worked example does not collide on immutable Pod fields) that prints a message, sleeps 12 seconds, prints a failure line, and exits with code `1`:
+Run [Setup](#setup) first in the same practice terminal. Then create a failing pod (`crash-demo`) that prints a line, sleeps 12 seconds, prints a failure message, and exits with code `1`:
 
 ```bash
-CRASH_DEMO=$(lab create -f - -o name <<'EOF'
+cat <<'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
-  generateName: crash-demo-
+  name: crash-demo
 spec:
   containers:
   - name: app
@@ -627,55 +608,33 @@ spec:
     - -c
     - echo "starting demo"; sleep 12; echo "failing now"; exit 1
 EOF
-) && [[ $CRASH_DEMO == pod/crash-demo-?* ]] && printf 'CRASH_DEMO=%s\n' "$CRASH_DEMO"
 ```
 
 Observe the pod first without changing it:
 
 ```bash
-lab get "${CRASH_DEMO:?create the crash-demo pod first}"
+kubectl get pod crash-demo
+kubectl describe pod crash-demo
 ```
 
-Inspect Kubernetes' own lifecycle description next. Container state and Events show whether the image pulled and the container started before exiting:
+Wait about 15–20 seconds until `kubectl get pod crash-demo` shows `RESTARTS` is at least `1` and `STATUS` is `Running`, then read the previous container's logs with [`--previous`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) (which reads `lastState.terminated`, [`kubelet_pods.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L1560-L1575)):
 
 ```bash
-lab describe "${CRASH_DEMO:?create the crash-demo pod first}"
+kubectl logs crash-demo --previous
+kubectl get pod crash-demo -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
 ```
 
-Now read the previous container's logs with [`--previous`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/). `--previous` reads the container ID recorded in `lastState.terminated`, which kubelet can populate while a container waits to restart even before `RESTARTS` increments (verified in `v1.37.0` [`pkg/kubelet/kubelet_pods.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L1560-L1575) and [`kubelet_pods.go#L2780-L2788`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L2780-L2788)). However, if the runtime cannot retrieve the exited container's logs after kubelet begins streaming the HTTP response, kubelet writes `unable to retrieve container logs for containerd://...` into the HTTP 200 stream so `kubectl logs` prints that line with exit status `0` ([`kubelet_pods.go#L1659-L1668`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L1659-L1668), [`pkg/kubelet/server/server.go#L915-L919`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/server/server.go#L915-L919)). Waiting for a restarted `Running` container gives this exercise a reliable 12-second sampling window (not a general prerequisite for `--previous`). Each polling request carries `--request-timeout=15s` so a stalled API call cannot outlast the deadline:
+If `--previous` fails before the first exit or prints `unable to retrieve container logs ...` while the pod is waiting to restart, wait a few seconds for the restarted `Running` window and repeat those two lines. Expect `starting demo`, `failing now`, and exit code `1` — proving an application exit after startup rather than a scheduling, image, or volume failure.
+
+Repair the standalone pod by replacing it with a long-running command and waiting for `Ready`:
 
 ```bash
-(
-  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  pod="${CRASH_DEMO:?create the crash-demo pod first}"
-  [[ $pod == pod/crash-demo-?* ]] || exit 1
-  deadline=$((SECONDS + 90))
-  until [[ $(lab get --request-timeout=15s "$pod" -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]; do
-    (( SECONDS < deadline )) || { echo 'Timed out waiting for crash-demo to restart and run.' >&2; exit 1; }
-    sleep 2
-  done
-  prev=""
-  until prev=$(lab logs --request-timeout=15s "$pod" --previous 2>/dev/null) && [[ -n $prev && $prev != *'unable to retrieve container logs'* ]]; do
-    (( SECONDS < deadline )) || { echo 'Timed out retrieving previous logs for crash-demo.' >&2; exit 1; }
-    sleep 2
-  done
-  printf '%s\n' "$prev" &&
-  lab get --request-timeout=15s "$pod" -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
-)
-```
-
-Expect `starting demo`, `failing now`, and exit code `1`. Exit code `1` confirms an application-level exit after startup rather than a scheduling, image, or volume failure.
-
-Repair the standalone practice pod by deleting the failing instance and creating a replacement with a long-running command, waiting for `Ready` (chaining with `&&` so a failed delete stops replacement):
-
-```bash
-[[ ${CRASH_DEMO:-} == pod/crash-demo-?* ]] &&
-lab delete "${CRASH_DEMO:?create the crash-demo pod first}" --wait=true &&
-CRASH_DEMO=$(lab create -f - -o name <<'EOF'
+kubectl delete pod crash-demo --wait=true
+cat <<'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
-  generateName: crash-demo-
+  name: crash-demo
 spec:
   containers:
   - name: app
@@ -685,16 +644,14 @@ spec:
     - -c
     - echo "starting demo"; sleep 3600
 EOF
-) &&
-[[ $CRASH_DEMO == pod/crash-demo-?* ]] &&
-lab wait --for=condition=Ready "$CRASH_DEMO" --timeout=90s
+kubectl wait --for=condition=Ready pod/crash-demo --timeout=90s
 ```
 
 Validate the repaired pod by confirming it stays `Running` with `0` restarts and prints only `starting demo`:
 
 ```bash
-lab get "${CRASH_DEMO:?create the crash-demo pod first}" &&
-lab logs "${CRASH_DEMO:?create the crash-demo pod first}"
+kubectl get pod crash-demo
+kubectl logs crash-demo
 ```
 
 Notice the evidence chain: `describe` proved the container started and terminated; `logs --previous` showed what the exited process wrote; JSONPath confirmed exit code `1`; the repair replaced only the failing command; validation checked the same pod and log output.
@@ -1162,82 +1119,22 @@ Inspecting the manifests is part of the exercise. Record which defects you can e
 
 ### Setup
 
-This exercise creates the cluster from the `kindest/node:v1.37.0` image pinned by digest in a disposable [kind](https://kind.sigs.k8s.io/) run with a `troubleshoot` namespace, and defines a `lab` helper that sends `kubectl` commands to that cluster and namespace only. You need a local running Docker daemon, kind v0.33.0, and `kubectl` 1.36–1.38 in one Bash session that stays open for the worked examples and the exercise; cluster creation typically takes one to two minutes. Setup is ready when it exits `0` after printing `namespace/troubleshoot created` and `Server Version: v1.37.0`. If Setup stops with an error, follow the recovery steps right below the block before retrying. <!-- exam-version-literal: example 1.36 1.38 -->
+This exercise creates a disposable [kind](https://kind.sigs.k8s.io/) cluster (`kindest/node:v1.37.0` pinned by digest) and sets `troubleshoot` as your namespace. You need Docker, kind v0.33.0, and `kubectl` 1.36–1.38 in one Bash terminal; cluster creation takes about one to two minutes. Setup is ready when `kubectl get nodes` shows the node `Ready` and `kubectl version` shows server `v1.37.0`. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
-lab() {
-  [[ ${LAB_READY:-} == true ]] || { echo 'Setup did not finish; run the Setup block first.' >&2; return 1; }
-  KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "${LAB_DIR:?run the Setup block first}/cache" \
-    --context "kind-${LAB_CLUSTER:?run the Setup block first}" --namespace troubleshoot "$@"
-}
-if [[ ${LAB_CREATED:-} == true ]]; then
-  echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run Cleanup first." >&2; false
-elif [[ -n ${LAB_READY:-} || -n ${LAB_DIR:-} || -n ${LAB_CLUSTER:-} ]]; then
-  echo "This shell holds unconfirmed Setup state in '${LAB_DIR:-unknown}'; check 'kind get clusters' on the recorded daemon and follow the unconfirmed-Setup recovery steps below." >&2; false
-elif ! command -v kubectl >/dev/null || ! command -v kind >/dev/null || ! command -v docker >/dev/null; then
-  echo 'This lab requires kubectl, kind, and docker on PATH; install missing tools first.' >&2; false
-elif ! lab_minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p') ||
-     [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${lab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
-elif ! LAB_DOCKER_HOST=${DOCKER_HOST:-$(command docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null)} ||
-     [[ $LAB_DOCKER_HOST != unix://* ]]; then
-  echo "Docker endpoint '${LAB_DOCKER_HOST:-unknown}' is not a local unix:// daemon; switch to a local lab Docker daemon first." >&2
-  unset LAB_DOCKER_HOST; false
-elif ! LAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $LAB_DOCKER_ID ]] ||
-     [[ $(DOCKER_HOST="$LAB_DOCKER_HOST" command docker info --format '{{.ID}}' 2>/dev/null) != "$LAB_DOCKER_ID" ]]; then
-  echo 'Docker reported no local daemon ID or a shell wrapper diverged from the real docker binary; start local Docker first.' >&2
-  unset LAB_DOCKER_HOST LAB_DOCKER_ID; false
-else
-  LAB_DIR=$(mktemp -d /tmp/cka-method.XXXXXXXX) &&
-    LAB_CLUSTER=cka-method-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -d $LAB_DIR && -n ${LAB_DOCKER_ID:-} && ${LAB_DOCKER_HOST:-} == unix://* ]] && printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id" &&
-    printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_HOST=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_HOST" "$LAB_DOCKER_ID" &&
-    if lab_create_out=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" KIND_EXPERIMENTAL_PROVIDER=docker command kind create cluster --name "${LAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" \
-      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 2>&1); then
-      printf '%s\n' "$lab_create_out"
-      LAB_CREATED=true
-      unset LAB_READY
-      KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${LAB_DIR:?run the Setup block first}/cache" --context "kind-${LAB_CLUSTER:?run the Setup block first}" wait --for=condition=Ready node --all --timeout=120s &&
-        KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${LAB_DIR:?run the Setup block first}/cache" --context "kind-${LAB_CLUSTER:?run the Setup block first}" -n kube-system rollout status deployment/coredns --timeout=120s &&
-        KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${LAB_DIR:?run the Setup block first}/cache" --context "kind-${LAB_CLUSTER:?run the Setup block first}" create namespace troubleshoot &&
-        KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${LAB_DIR:?run the Setup block first}/cache" --context "kind-${LAB_CLUSTER:?run the Setup block first}" -n troubleshoot wait --for=create serviceaccount/default --timeout=60s &&
-        KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${LAB_DIR:?run the Setup block first}/cache" --context "kind-${LAB_CLUSTER:?run the Setup block first}" version &&
-        LAB_READY=true
-    else
-      printf '%s\n' "$lab_create_out" >&2
-      if [[ $lab_create_out == *'node(s) already exist for a cluster with the name'* ]]; then
-        echo 'A cluster with this name already existed; leaving it alone.' >&2
-        [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -f -- "${LAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${LAB_DIR:?run the Setup block first}" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID || { [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -d $LAB_DIR ]] && printf '%s\n' "${LAB_DOCKER_ID:?run the Setup block first}" > "${LAB_DIR:?run the Setup block first}/docker-id"; false; }
-      elif ! lab_daemon=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" command docker info --format '{{.ID}}' 2>/dev/null) || [[ $lab_daemon != "$LAB_DOCKER_ID" ]] ||
-           ! lab_clusters=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters 2>/dev/null); then
-        echo "Cannot confirm the cluster list on the Setup daemon; kept $LAB_DIR — follow the unconfirmed-Setup recovery steps below." >&2
-      elif grep -qx -- "$LAB_CLUSTER" <<<"$lab_clusters"; then
-        LAB_CREATED=true
-        echo 'The failed create left a cluster; run Cleanup before retrying Setup.' >&2
-      else
-        [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -rf -- "${LAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LAB_DIR:?run the Setup block first}/kubeconfig" "${LAB_DIR:?run the Setup block first}/kubeconfig.lock" "${LAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${LAB_DIR:?run the Setup block first}" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID || { [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -d $LAB_DIR ]] && printf '%s\n' "${LAB_DOCKER_ID:?run the Setup block first}" > "${LAB_DIR:?run the Setup block first}/docker-id"; false; }
-      fi
-      false
-    fi
-fi
+export KUBECONFIG="$HOME/kubedojo-cka51.yaml"   # this terminal now talks only to the practice cluster
+kind create cluster --name kubedojo-cka51 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl create namespace troubleshoot
+kubectl config set-context --current --namespace=troubleshoot
+kubectl get nodes && kubectl version
 ```
 
-Continue only when the block printed the `LAB_DIR=...` and `LAB_CLUSTER=...` lines, printed `LAB_DOCKER_HOST=...` and `LAB_DOCKER_ID=...`, kind reported the cluster ready, `namespace/troubleshoot created` appeared, `lab version` shows a server version of `v1.37.0`, and Setup exited `0` (setting `LAB_READY=true`).
+In every other terminal, run the `export` line first. If creating fails because the cluster exists, run [Cleanup](#cleanup) and begin again.
 
-**Recovery after a failed Setup:**
-
-- **Missing tool, bad `kubectl` minor, non-local Docker endpoint, or stopped Docker:** Setup creates no directory and sets no `LAB_*` variable; fix the prerequisite and run Setup again.
-- **Name clash or failed `kind create cluster` with no cluster left:** Setup removes its empty directory and unsets `LAB_*` automatically, so run Setup again.
-- **Failed `kind create cluster` that left a cluster, or a failure after cluster creation (node wait, CoreDNS, namespace, or version):** Setup sets `LAB_CREATED=true` without `LAB_READY`, blocking tasks until you run [Cleanup](#cleanup) and then retry Setup.
-- **Unconfirmed Setup (Docker stopped mid-create or you pressed `Ctrl-C` during `kind create cluster`):** Setup left `LAB_DIR` and `LAB_CLUSTER` set without `LAB_CREATED=true`. Once Docker answers from the recorded daemon (`[[ $(DOCKER_HOST="${LAB_DOCKER_HOST:?run Setup first}" command docker info --format '{{.ID}}' 2>/dev/null) == "$(<"${LAB_DIR:?run Setup first}/docker-id")" ]]`), run `lab_clusters=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run Setup first}" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters)` and confirm that command succeeded. If `$LAB_CLUSTER` is listed, set `LAB_CREATED=true` and run [Cleanup](#cleanup). If the listing succeeded and `$LAB_CLUSTER` is **not** listed, remove only this run's local files with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -f $LAB_DIR/docker-id ]] && { kept_id=$(<"${LAB_DIR:?run Setup first}/docker-id"); rm -rf -- "${LAB_DIR:?run Setup first}/cache" && rm -f -- "${LAB_DIR:?run Setup first}/kubeconfig" "${LAB_DIR:?run Setup first}/kubeconfig.lock" "${LAB_DIR:?run Setup first}/docker-id" && rmdir -- "${LAB_DIR:?run Setup first}" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID LAB_READY kept_id || { [[ -d ${LAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\n' "$kept_id" > "${LAB_DIR:?run Setup first}/docker-id"; false; }; }`, then retry Setup.
-
-`lab` refuses to run unless `LAB_READY` is `true` and `LAB_DIR`/`LAB_CLUSTER` are set, so a command copied into a new terminal cannot fall back to your usual cluster. If you ran the earlier worked examples in Sections 1.5, 3.6, and 4.2 in this same Bash session, their objects (`web`, `app-config`, `netcheck-*`, `crash-demo-*`) and earlier Events remain in `troubleshoot` alongside `broken-app` — use the `broken-app` labels and object names below to isolate the exercise workload.
-
-Inspect the fault manifest below and predict one observable symptom before applying it; `lab` targets only the disposable `troubleshoot` namespace. A prediction is a hypothesis to check, not an Event you can claim to have seen.
+Inspect the fault manifest below and predict one observable symptom before applying it. A prediction is a hypothesis to check, not an Event you can claim to have seen.
 
 ```bash
-cat <<'EOF' | lab apply -f -
+cat <<'EOF' | kubectl apply -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1301,7 +1198,7 @@ EOF
 <details>
 <summary>Hint</summary>
 
-Use `lab get` with `-o wide` for workloads and Service objects, then `lab events` to read time-ordered Events.
+Use `kubectl get` with `-o wide` for workloads and Service objects, then `kubectl events` to read time-ordered Events.
 
 </details>
 
@@ -1309,21 +1206,21 @@ Use `lab get` with `-o wide` for workloads and Service objects, then `lab events
 <summary>Solution: read-only observation commands</summary>
 
 ```bash
-lab get deploy,rs,pods,svc,endpointslices -o wide &&
-lab events
+kubectl get deploy,rs,pods,svc,endpointslices -o wide
+kubectl events
 ```
 
 </details>
 
-**Check:** Show the unmodified broken workload, its Service and EndpointSlice, and recent Warning Events:
+**Check:** Show the unmodified broken workload, its Service and EndpointSlice, and recent Warning Events (wait a few seconds and repeat the last line if no Warning Event has appeared yet):
 
 ```bash
-lab get deploy broken-app -o custom-columns='DEPLOY:.metadata.name,GEN:.metadata.generation,REPLICAS:.spec.replicas,READY:.status.readyReplicas' && lab get pods -l app=broken-app -o custom-columns='POD:.metadata.name,PHASE:.status.phase,READY:.status.conditions[?(@.type=="Ready")].status'
-lab get svc broken-app -o custom-columns='SVC:.metadata.name,SELECTOR:.spec.selector' && lab get endpointslices -l kubernetes.io/service-name=broken-app -o custom-columns='SLICE:.metadata.name,ENDPOINTS:.endpoints[*].addresses'
-lab events --types=Warning | grep 'broken-app' | tail -n 5
+kubectl get deploy broken-app -o custom-columns='DEPLOY:.metadata.name,GEN:.metadata.generation,REPLICAS:.spec.replicas,READY:.status.readyReplicas' && kubectl get pods -l app=broken-app -o custom-columns='POD:.metadata.name,PHASE:.status.phase,READY:.status.conditions[?(@.type=="Ready")].status'
+kubectl get svc broken-app -o custom-columns='SVC:.metadata.name,SELECTOR:.spec.selector' && kubectl get endpointslices -l kubernetes.io/service-name=broken-app -o custom-columns='SLICE:.metadata.name,ENDPOINTS:.endpoints[*].addresses'
+kubectl events --types=Warning | grep 'broken-app' | tail -n 5
 ```
 
-Expected output: Deployment `broken-app` shows `GEN` `1`, `REPLICAS` `2`, `READY` `<none>`; two `broken-app-*` Pods both show `PHASE` `Pending` and `READY` `False`; Service `broken-app` shows `SELECTOR` `map[app:broken-api]` and its EndpointSlice shows `ENDPOINTS` `<none>`; and `lab events` prints `Warning` lines mentioning `broken-app` (such as `FailedMount`). If `GEN` is not `1`, either Pod shows `READY` `True`, `service/broken-app` or its EndpointSlice is missing or lists addresses, or no `broken-app` Warning Event has appeared yet, wait a few seconds and rerun or re-check that the unmodified fault manifest was applied.
+Expected output: Deployment `broken-app` shows `GEN` `1`, `REPLICAS` `2`, `READY` `<none>`; two `broken-app-*` Pods both show `PHASE` `Pending` and `READY` `False`; Service `broken-app` shows `SELECTOR` `map[app:broken-api]` and its EndpointSlice shows `ENDPOINTS` `<none>`; and `kubectl events` prints `Warning` lines mentioning `broken-app` (such as `FailedMount`). If `GEN` is not `1`, either Pod shows `READY` `True`, or `service/broken-app` has endpoints, the workload is no longer in its initial broken state.
 
 Success criteria for this task are evidence-based. Write one sentence stating whether pods were created, whether they reached `Running` and `Ready`, and whether the Service has endpoints.
 
@@ -1339,7 +1236,7 @@ Success criteria for this task are evidence-based. Write one sentence stating wh
 <details>
 <summary>Hint</summary>
 
-Read the first pod's name with `-l app=broken-app` and JSONPath into `POD_NAME`, confirm it is non-empty, then pass it to `lab describe pod`.
+Read the first pod's name with `-l app=broken-app` and JSONPath into `POD_NAME`, then pass it to `kubectl describe pod`.
 
 </details>
 
@@ -1347,9 +1244,8 @@ Read the first pod's name with `-l app=broken-app` and JSONPath into `POD_NAME`,
 <summary>Solution: capture POD_NAME and describe one pod</summary>
 
 ```bash
-POD_NAME="$(lab get pods -l app=broken-app -o jsonpath='{.items[0].metadata.name}')" &&
-[[ -n $POD_NAME ]] &&
-lab describe pod "$POD_NAME"
+POD_NAME=$(kubectl get pods -l app=broken-app -o jsonpath='{.items[0].metadata.name}')
+kubectl describe pod "$POD_NAME"
 ```
 
 </details>
@@ -1357,13 +1253,12 @@ lab describe pod "$POD_NAME"
 **Check:** Show `POD_NAME` and the two configured startup defects on that Pod:
 
 ```bash
-printf 'POD_NAME=%s\n' "${POD_NAME:?set POD_NAME to a broken-app pod first}"
-lab get pod "${POD_NAME:?set POD_NAME to a broken-app pod first}" -o custom-columns='POD:.metadata.name,IMAGE:.spec.containers[0].image,CONFIGMAP:.spec.volumes[?(@.name=="config")].configMap.name'
+kubectl get pod "$POD_NAME" -o custom-columns='POD:.metadata.name,IMAGE:.spec.containers[0].image,CONFIGMAP:.spec.volumes[?(@.name=="config")].configMap.name'
 ```
 
-Expected output: `POD_NAME=broken-app-...`, and the table shows `IMAGE` `nginx:latestt` and `CONFIGMAP` `nginx-config`. If `POD_NAME` is unset, points at a missing pod, or shows a different image or ConfigMap name, capture an unrepaired `broken-app` Pod name into `POD_NAME` before continuing.
+Expected output: a `broken-app-...` pod showing `IMAGE` `nginx:latestt` and `CONFIGMAP` `nginx-config`. If `POD_NAME` is unset, missing, or shows a different image or ConfigMap name, capture an unrepaired `broken-app` Pod name first.
 
-Distinguish the two configured startup defects from the symptoms you observe. A missing ConfigMap blocks volume setup before image-pull failure is reported, because the kubelet mounts volumes before starting container image pulls. On a Kubernetes 1.37 kind cluster, `describe pod` reports `Warning  FailedMount  ...  kubelet  MountVolume.SetUp failed for volume "config" : configmap "nginx-config" not found` while the pod stays in `ContainerCreating`, with no `ErrImagePull` or `ImagePullBackOff` Event yet. <!-- exam-version-literal: example 1.37 --> Identify the image typo (`nginx:latestt`) from the manifest or pod spec; do not invent an image Event. If no `FailedMount` Event has appeared yet, wait a few seconds and rerun the read-only `describe`.
+Distinguish the two configured startup defects from the symptoms you observe. A missing ConfigMap blocks volume setup before image-pull failure is reported, because the kubelet mounts volumes before starting container image pulls. On Kubernetes 1.37, `describe pod` reports `Warning  FailedMount  ...  kubelet  MountVolume.SetUp failed for volume "config" : configmap "nginx-config" not found` while the pod stays in `ContainerCreating`, with no `ErrImagePull` or `ImagePullBackOff` Event yet. <!-- exam-version-literal: example 1.37 --> Identify the image typo (`nginx:latestt`) from the manifest or pod spec; do not invent an image Event.
 
 - [ ] Identified the image typo from the manifest or pod spec, separately recording any observed image Events.
 - [ ] Recorded the observed mount symptom and its relation to the missing `nginx-config`, or noted that the observation is still pending.
@@ -1377,35 +1272,35 @@ Distinguish the two configured startup defects from the symptoms you observe. A 
 <details>
 <summary>Hint</summary>
 
-Update the Deployment container `app` with `lab set image` (or `lab patch`/`lab edit`), create `configmap nginx-config` with `default.conf`, and wait with `lab rollout status deployment/broken-app --timeout=90s`.
+Update container `app` with `kubectl set image`, create `configmap nginx-config` with `default.conf`, and wait with `kubectl rollout status deployment/broken-app --timeout=90s`.
 
 </details>
 
-Before opening the supplied solution, write the evidence for each defect, your proposed repair, and the check that proves recovery. The supplied block chains the repairs and rollout wait with `&&` so the first failed step stops execution; note that it applies both repairs before checking rollout, so it does not prove each repair's isolated effect.
+Before opening the supplied solution, write the evidence for each defect, your proposed repair, and the check that proves recovery.
 
 <details>
 <summary>Show supplied startup repairs and rollout check</summary>
 
 ```bash
-lab set image deployment/broken-app app=nginx:1.27 &&
-lab create configmap nginx-config --from-literal=default.conf='server { listen 80; location / { return 200 "ok\n"; } location /ready { return 200 "ready\n"; } }' &&
-lab rollout status deployment/broken-app --timeout=90s &&
-lab get pods -l app=broken-app
+kubectl set image deployment/broken-app app=nginx:1.27
+kubectl create configmap nginx-config --from-literal=default.conf='server { listen 80; location / { return 200 "ok\n"; } location /ready { return 200 "ready\n"; } }'
+kubectl rollout status deployment/broken-app --timeout=90s
+kubectl get pods -l app=broken-app
 ```
 
 </details>
 
-**Check:** Show rollout convergence, both current Pods, `nginx-config`, and live HTTP responses for `/` and `/ready` on both Pods:
+**Check:** Show rollout convergence, both current Pods, and live HTTP responses for `/` and `/ready`:
 
 ```bash
-lab get deploy broken-app -o custom-columns='DEPLOY:.metadata.name,GEN:.metadata.generation,OBS:.status.observedGeneration,UPD:.status.updatedReplicas,READY:.status.readyReplicas,AVAIL:.status.availableReplicas,IMAGE:.spec.template.spec.containers[0].image'
-lab get pods -l app=broken-app -o custom-columns='POD:.metadata.name,PHASE:.status.phase,READY:.status.conditions[?(@.type=="Ready")].status,IMAGE:.spec.containers[0].image,DELETING:.metadata.deletionTimestamp'
-( lab get cm nginx-config -o custom-columns='CM:.metadata.name,DEFAULT_CONF:.data.default\.conf' && pods=$(lab get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.metadata.name}{"\n"}{end}' | awk -F'|' '$1=="" {print $2}') && [[ -n $pods ]] && for p in $pods; do r1=$(lab get --request-timeout=15s --raw "/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/") || exit 1; r2=$(lab get --request-timeout=15s --raw "/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/ready") || exit 1; printf '%s /=%s /ready=%s\n' "$p" "$r1" "$r2"; done )
+kubectl get deploy broken-app -o custom-columns='DEPLOY:.metadata.name,READY:.status.readyReplicas,IMAGE:.spec.template.spec.containers[0].image'
+kubectl get pods -l app=broken-app -o custom-columns='POD:.metadata.name,PHASE:.status.phase,READY:.status.conditions[?(@.type=="Ready")].status,IMAGE:.spec.containers[0].image'
+p=$(kubectl get pods -l app=broken-app --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}') && kubectl get --raw "/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/" && kubectl get --raw "/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/ready"
 ```
 
-Expected output: Deployment `broken-app` shows matching `GEN` and `OBS` with `UPD` `2`, `READY` `2`, `AVAIL` `2`, `IMAGE` `nginx:1.27`; two non-terminating (`DELETING` `<none>`) Pods show `PHASE` `Running`, `READY` `True`, `IMAGE` `nginx:1.27`; `nginx-config` shows a non-empty `DEFAULT_CONF`; and both Pods print `POD_NAME /=ok /ready=ready`. If rollout counts are below `2`, `DEFAULT_CONF` is `<none>`, or either Pod returns a non-200 error or different text for `/` or `/ready`, Task 3 is incomplete.
+Expected output: Deployment `broken-app` shows `READY` `2` and `IMAGE` `nginx:1.27`; two Pods show `PHASE` `Running`, `READY` `True`, `IMAGE` `nginx:1.27`; and the two proxy checks print `ok` followed by `ready`. If `READY` is below `2`, the image is still `nginx:latestt`, or either HTTP route fails or returns different text, Task 3 is incomplete.
 
-If the rollout does not complete, describe the newest pod again. Treat readiness as a condition to verify, not a failure you must force. Even after both pods reach `Running` and `Ready`, the Service selector is still wrong.
+Even after both pods reach `Running` and `Ready`, the Service selector is still wrong.
 
 - [ ] Fixed the image reference to a valid nginx image tag.
 - [ ] Created the missing ConfigMap in the same namespace as the pod.
@@ -1414,60 +1309,33 @@ If the rollout does not complete, describe the newest pod again. Treat readiness
 
 ### Task 4: Validate the Service Path
 
-**Goal:** Prove why `service/broken-app` has no endpoints, patch its selector to match the backend pods (`app: broken-app`), wait until its EndpointSlice lists `2` `Ready=true` backends, and prove `http://broken-app:8080/` returns `ok` from a pod inside `troubleshoot`.
+**Goal:** Prove why `service/broken-app` has no endpoints, patch its selector to match the backend pods (`app: broken-app`), confirm its EndpointSlice lists `2` `Ready=true` backends, and prove `http://broken-app:8080/` returns `ok` from a pod inside `troubleshoot`.
 
 <details>
 <summary>Hint</summary>
 
-Compare `spec.selector` from `lab get svc broken-app -o yaml` against `--show-labels` on the backend pods. After patching the selector, wait for EndpointSlice `conditions.ready == true` before testing HTTP from a temporary BusyBox pod.
+Compare `spec.selector` from `kubectl get svc broken-app -o yaml` against `--show-labels` on the backend pods. After patching the selector, check EndpointSlice `Ready` conditions and test HTTP from a temporary BusyBox pod.
 
 </details>
 
 First inspect the Service, EndpointSlices, and pod labels without changing anything:
 
 ```bash
-lab get svc broken-app -o yaml &&
-lab get endpointslices -l kubernetes.io/service-name=broken-app -o wide &&
-lab get pods --show-labels
+kubectl get svc broken-app -o yaml
+kubectl get endpointslices -l kubernetes.io/service-name=broken-app -o wide
+kubectl get pods --show-labels
 ```
 
-Write down the selector mismatch, your patch, and the expected HTTP body (`ok`) before opening the supplied solution. The block below runs inside a guarded subshell (so a timeout never closes your session), patches the selector, waits for both endpoints to report `ready: true`, prints the EndpointSlice description, creates a generated-name client pod, and retries the HTTP request over a bounded window until `http://broken-app:8080/` answers `ok`:
+Write down the selector mismatch, your patch, and the expected HTTP body (`ok`) before opening the supplied solution. EndpointSlice and proxy updates take a few seconds; if `wget` fails right after the patch, wait a few seconds and repeat the `kubectl exec` line.
 
 <details>
 <summary>Show supplied selector repair and Service request</summary>
 
 ```bash
-(
-  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  lab patch svc broken-app --type='merge' -p '{"spec":{"selector":{"app":"broken-app"}}}' || exit 1
-  deadline=$((SECONDS + 45))
-  until [[ $(lab get --request-timeout=15s endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{"\n"}{end}{end}' | grep -cx true) -ge 2 ]]; do
-    (( SECONDS < deadline )) || { echo 'Timed out waiting for 2 ready endpoints on broken-app.' >&2; exit 1; }
-    sleep 2
-  done
-  lab describe endpointslices -l kubernetes.io/service-name=broken-app || exit 1
-  client_t4=$(lab create -f - -o name <<'YAML'
-apiVersion: v1
-kind: Pod
-metadata:
-  generateName: client-
-spec:
-  restartPolicy: Never
-  containers:
-  - name: client
-    image: busybox:1.36
-    command: ["sleep", "300"]
-YAML
-  ) && [[ $client_t4 == pod/client-?* ]] || exit 1
-  lab wait --for=condition=Ready "$client_t4" --timeout=90s || exit 1
-  resp=""
-  deadline=$((SECONDS + 30))
-  until resp=$(lab exec --request-timeout=15s "$client_t4" -- wget -T 5 -qO- http://broken-app:8080/ 2>/dev/null) && [[ $resp == ok ]]; do
-    (( SECONDS < deadline )) || { echo "Service check failed; got '${resp:-empty}' instead of 'ok'." >&2; exit 1; }
-    sleep 2
-  done
-  printf '%s\n' "$resp"
-)
+kubectl patch svc broken-app --type='merge' -p '{"spec":{"selector":{"app":"broken-app"}}}'
+kubectl describe endpointslices -l kubernetes.io/service-name=broken-app
+kubectl run client --image=busybox:1.36 --restart=Never -- sleep 300
+kubectl wait --for=condition=Ready pod/client --timeout=90s && kubectl exec client -- wget -T 5 -qO- http://broken-app:8080/
 ```
 
 </details>
@@ -1475,24 +1343,12 @@ YAML
 **Check:** Show the Service selector, ready EndpointSlice addresses, and a live in-cluster HTTP request to `http://broken-app:8080/`:
 
 ```bash
-lab get svc broken-app -o custom-columns='SVC:.metadata.name,SELECTOR:.spec.selector,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
-lab get endpointslices -l kubernetes.io/service-name=broken-app -o custom-columns='SLICE:.metadata.name,ADDRS:.endpoints[*].addresses[0],READY:.endpoints[*].conditions.ready'
-( probe=$(lab create -f - -o name <<'YAML'
-apiVersion: v1
-kind: Pod
-metadata:
-  generateName: check-t4-
-spec:
-  restartPolicy: Never
-  containers:
-  - name: probe
-    image: busybox:1.36
-    command: ["sleep", "120"]
-YAML
-) && [[ $probe == pod/check-t4-?* ]] && trap 'lab delete "$probe" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT && lab wait --for=condition=Ready "$probe" --timeout=90s >/dev/null && lab exec --request-timeout=15s "$probe" -- wget -T 5 -qO- http://broken-app:8080/ )
+kubectl get svc broken-app -o custom-columns='SVC:.metadata.name,SELECTOR:.spec.selector,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
+kubectl get endpointslices -l kubernetes.io/service-name=broken-app -o custom-columns='SLICE:.metadata.name,ADDRS:.endpoints[*].addresses[0],READY:.endpoints[*].conditions.ready'
+kubectl exec client -- wget -T 5 -qO- http://broken-app:8080/
 ```
 
-Expected output: Service `broken-app` shows `SELECTOR` `map[app:broken-app]`, `PORT` `8080`, `TARGET` `http`; the EndpointSlice shows two Pod IPs with `READY` `true,true`; and the probe prints `ok`. If `SELECTOR` still shows `map[app:broken-api]`, `READY` does not show two `true` entries, or `wget` fails or prints anything other than `ok`, Task 4 is incomplete.
+Expected output: Service `broken-app` shows `SELECTOR` `map[app:broken-app]`, `PORT` `8080`, `TARGET` `http`; the EndpointSlice shows two Pod IPs with `READY` `true,true`; and `wget` prints `ok`. If `SELECTOR` still shows `map[app:broken-api]`, `READY` does not show two `true` entries, or `wget` fails or prints anything other than `ok`, Task 4 is incomplete.
 
 The configured response is `ok` from nginx through the Service. Record the actual response; a successful patch or ready client pod alone does not prove end-to-end routing.
 
@@ -1508,14 +1364,14 @@ The configured response is `ok` from nginx through the Service. Record the actua
 <details>
 <summary>Hint</summary>
 
-`lab logs crash-pod --previous` needs at least one completed restart (`restartCount >= 1`) and works reliably during the 30-second `Running` window of the restarted container.
+`kubectl logs crash-pod --previous` needs a terminated container in `lastState.terminated` and works reliably during the 30-second `Running` window of the restarted container.
 
 </details>
 
 Inspect the Pod command before creating it: once started, the container prints `booting`, sleeps 30 seconds, prints `configured failure`, and exits with code `1`. A sampled status does not have to display `CrashLoopBackOff` to prove a container exited.
 
 ```bash
-cat <<'EOF' | lab apply -f -
+cat <<'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1531,29 +1387,16 @@ spec:
 EOF
 ```
 
-`--previous` reads the container ID recorded in `lastState.terminated`, which is absent before the first container termination and can return `unable to retrieve container logs for containerd://...` (with exit status `0`, as verified in `v1.37.0` `kubelet_pods.go` and `server.go`) if the runtime cannot serve the exited container's log. The reference observation block below runs in a guarded subshell, waits (up to 120 seconds, using `--request-timeout=15s` per poll) until `RESTARTS` is at least `1` and the replacement instance is `Running`, retries `logs --previous` if that retrieval message appears, and prints the JSONPath exit code:
+Wait about 35 seconds until `kubectl get pod crash-pod` shows `RESTARTS` is at least `1` and `STATUS` is `Running`, then inspect it (if `--previous` fails or prints `unable to retrieve container logs ...`, wait for the restarted `Running` window and repeat):
 
 <details>
 <summary>Solution: observe crash-pod previous logs and exit code</summary>
 
 ```bash
-(
-  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  deadline=$((SECONDS + 120))
-  until [[ $(lab get --request-timeout=15s pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]; do
-    (( SECONDS < deadline )) || { echo 'Timed out waiting for crash-pod restart.' >&2; exit 1; }
-    sleep 2
-  done
-  lab get pod crash-pod &&
-  lab describe pod crash-pod &&
-  prev="" &&
-  until prev=$(lab logs --request-timeout=15s crash-pod --previous 2>/dev/null) && [[ -n $prev && $prev != *'unable to retrieve container logs'* ]]; do
-    (( SECONDS < deadline )) || { echo 'Timed out retrieving previous logs for crash-pod.' >&2; exit 1; }
-    sleep 2
-  done &&
-  printf '%s\n' "$prev" &&
-  lab get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
-)
+kubectl get pod crash-pod
+kubectl describe pod crash-pod
+kubectl logs crash-pod --previous
+kubectl get pod crash-pod -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
 ```
 
 </details>
@@ -1561,11 +1404,11 @@ EOF
 **Check:** Show `crash-pod`'s restart count, last termination state, and previous container logs:
 
 ```bash
-lab get pod crash-pod -o custom-columns='POD:.metadata.name,RESTARTS:.status.containerStatuses[0].restartCount,LAST_REASON:.status.containerStatuses[0].lastState.terminated.reason,LAST_EXIT:.status.containerStatuses[0].lastState.terminated.exitCode'
-lab logs --request-timeout=15s crash-pod --previous
+kubectl get pod crash-pod -o custom-columns='POD:.metadata.name,RESTARTS:.status.containerStatuses[0].restartCount,LAST_REASON:.status.containerStatuses[0].lastState.terminated.reason,LAST_EXIT:.status.containerStatuses[0].lastState.terminated.exitCode'
+kubectl logs crash-pod --previous
 ```
 
-Expected output: `crash-pod` shows `RESTARTS` `>= 1`, `LAST_REASON` `Error`, `LAST_EXIT` `1`, and `logs --previous` prints `booting` followed by `configured failure`. If `RESTARTS` is `0`, `LAST_EXIT` is `<none>` or not `1`, or `--previous` fails or prints `unable to retrieve container logs ...` instead of both log lines, wait for a restarted `Running` window and rerun.
+Expected output: `crash-pod` shows `RESTARTS` `>= 1`, `LAST_REASON` `Error`, `LAST_EXIT` `1`, and `logs --previous` prints `booting` followed by `configured failure`. If `RESTARTS` is `0`, `LAST_EXIT` is `<none>` or not `1`, or `--previous` fails or misses those two log lines, wait for a restarted `Running` window and repeat.
 
 You do not need to repair `crash-pod`. Explain why `--previous` is required and why the evidence proves an in-container failure after startup rather than a scheduling, image, or mount problem.
 
@@ -1581,14 +1424,14 @@ You do not need to repair `crash-pod`. Explain why `--previous` is required and 
 <details>
 <summary>Hint</summary>
 
-Wait until `PodScheduled` is `False` on `pending-pod`, then compare its requests in `lab describe pod pending-pod` against the node's `.status.allocatable` CPU and memory.
+Wait a few seconds for the scheduler to record `PodScheduled=False`, then compare `kubectl describe pod pending-pod` against the node's `.status.allocatable` CPU and memory.
 
 </details>
 
-This task assumes a small cluster such as the single-node kind lab cluster, where no node can satisfy `100` CPU and `100Gi` memory; on a very large cluster the manifest could schedule. Always check scheduler Events rather than guessing from YAML alone.
+This task assumes a small cluster such as this single-node kind cluster, where no node can satisfy `100` CPU and `100Gi` memory; on a very large cluster the pod could schedule. Always check scheduler Events rather than guessing from YAML alone.
 
 ```bash
-cat <<'EOF' | lab apply -f -
+cat <<'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1604,41 +1447,31 @@ spec:
 EOF
 ```
 
-Wait briefly for the scheduler to record either `PodScheduled=False` (with its `FailedScheduling` Event for this Pod's UID) or `PodScheduled=True` on a very large cluster, then inspect the pod, its Events, and node allocatable capacity:
+Wait a few seconds for the scheduler Event to appear, then inspect the pod and node allocatable capacity:
 
 <details>
 <summary>Solution: inspect pending-pod scheduler evidence and node capacity</summary>
 
 ```bash
-(
-  [[ ${LAB_READY:-} == true ]] && declare -F lab >/dev/null || exit 1
-  uid=$(lab get --request-timeout=15s pod pending-pod -o jsonpath='{.metadata.uid}') && [[ -n $uid ]] || exit 1
-  deadline=$((SECONDS + 45))
-  until sched=$(lab get --request-timeout=15s pod pending-pod -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].status}') &&
-        [[ $sched == True || ( $sched == False && -n $(lab get --request-timeout=15s events --field-selector "involvedObject.uid=$uid,reason=FailedScheduling" -o name) ) ]]; do
-    (( SECONDS < deadline )) || { echo 'Timed out waiting for scheduling outcome on pending-pod.' >&2; exit 1; }
-    sleep 2
-  done
-  lab get pod pending-pod &&
-  lab describe pod pending-pod &&
-  lab get nodes &&
-  lab get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" allocatable cpu="}{.status.allocatable.cpu}{" memory="}{.status.allocatable.memory}{"\n"}{end}'
-)
+kubectl get pod pending-pod
+kubectl describe pod pending-pod
+kubectl get nodes
+kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" allocatable cpu="}{.status.allocatable.cpu}{" memory="}{.status.allocatable.memory}{"\n"}{end}'
 ```
 
 </details>
 
-**Check:** Show `pending-pod`'s scheduling status, Events for its current UID, and log byte count (`kubectl logs` exits `0` with `0` bytes when `spec.nodeName` is empty, `v1.37.0` `pkg/registry/core/pod/strategy.go#L649-L653`):
+**Check:** Show `pending-pod`'s scheduling status, its Events, and log byte count (`kubectl logs` exits `0` with `0` bytes when `spec.nodeName` is empty, [`strategy.go#L649-L653`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/pod/strategy.go#L649-L653)):
 
 ```bash
-lab get pod pending-pod -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase,SCHEDULED:.status.conditions[?(@.type=="PodScheduled")].status,REASON:.status.conditions[?(@.type=="PodScheduled")].reason'
-uid=$(lab get pod pending-pod -o jsonpath='{.metadata.uid}') && [[ -n $uid ]] && lab get events --field-selector "involvedObject.uid=$uid" -o custom-columns='TYPE:.type,REASON:.reason,MESSAGE:.message'
-lab logs --request-timeout=15s pending-pod | wc -c
+kubectl get pod pending-pod -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase,SCHEDULED:.status.conditions[?(@.type=="PodScheduled")].status,REASON:.status.conditions[?(@.type=="PodScheduled")].reason'
+kubectl events --for pod/pending-pod
+kubectl logs pending-pod | wc -c
 ```
 
-Expected output on the kind lab cluster: `pending-pod` shows `NODE` `<none>`, `PHASE` `Pending`, `SCHEDULED` `False`, `REASON` `Unschedulable`; the Event table for that Pod UID shows `Warning`, `FailedScheduling`, `0/1 nodes are available: ... Insufficient cpu ... Insufficient memory`; and `lab logs` outputs `0` bytes. If `NODE` is populated and `SCHEDULED` is `True`, the cluster had enough capacity to schedule `pending-pod` (record that the intended failure was not reproduced rather than claiming `FailedScheduling`); if `pending-pod` is missing or no `FailedScheduling` Event has appeared yet on a small cluster, wait a few seconds and rerun.
+Expected output on this kind cluster: `pending-pod` shows `NODE` `<none>`, `PHASE` `Pending`, `SCHEDULED` `False`, `REASON` `Unschedulable`; `kubectl events` shows a `Warning` `FailedScheduling` line (`Insufficient cpu`, `Insufficient memory`); and `kubectl logs` outputs `0` bytes. If `NODE` is populated and `SCHEDULED` is `True`, the cluster had enough capacity to schedule `pending-pod` (record that the failure was not reproduced); if no Event appears yet on a small cluster, wait a few seconds and repeat.
 
-On the single-node kind cluster, `describe pod` reports a `FailedScheduling` Event such as `0/1 nodes are available: 1 Insufficient cpu, 1 Insufficient memory.` while the node allocatable line shows far less capacity (for example `allocatable cpu=4 memory=16367500Ki`). Connect the observed `FailedScheduling` message to the node's allocatable resources and propose a repair (adjusting requests or adding capacity) rather than restarting the pod.
+Connect the observed `FailedScheduling` message to the node's allocatable resources and propose a repair (adjusting requests or adding capacity) rather than restarting the pod.
 
 - [ ] Recorded whether the Pod remained unscheduled on this cluster.
 - [ ] Captured the actual `FailedScheduling` message, or documented that the intended failure was not reproduced.
@@ -1647,50 +1480,14 @@ On the single-node kind cluster, `describe pod` reports a `FailedScheduling` Eve
 
 ### Cleanup
 
-Remove only this run's kind cluster and private directory when you finish. Cleanup verifies that this session created the cluster on the same Docker daemon, confirms that kind no longer lists it, and only then removes the kubeconfig file and the empty directory. It never touches another kind cluster or your usual kubeconfig. Copying it alone into a new terminal touches nothing.
+Remove this lesson's practice cluster and kubeconfig file when you finish:
 
 ```bash
-lab_cleanup() {
-  local clusters daemon recorded extra
-  [[ ${LAB_CREATED:-} == true && -n ${LAB_CLUSTER:-} && -d ${LAB_DIR:-} && ${LAB_DOCKER_HOST:-} == unix://* && -n ${LAB_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
-  }
-  if [[ ! $LAB_DIR =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ||
-    $LAB_CLUSTER != "cka-method-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$LAB_DIR and $LAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
-  fi
-  if ! recorded=$(<"${LAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$LAB_DOCKER_ID" ]]; then
-    echo "The daemon record $LAB_DIR/docker-id is missing or differs from LAB_DOCKER_ID; nothing removed." >&2; return 1
-  fi
-  if ! daemon=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" command docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run lab_cleanup again." >&2; return 1
-  fi
-  DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" KIND_EXPERIMENTAL_PROVIDER=docker command kind delete cluster --name "${LAB_CLUSTER:?run the Setup block first}" --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" || return
-  if ! clusters=$(DOCKER_HOST="${LAB_DOCKER_HOST:?run the Setup block first}" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters); then
-    echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2; return 1
-  fi
-  if grep -qx -- "$LAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $LAB_CLUSTER; run lab_cleanup again." >&2; return 1
-  fi
-  [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -rf -- "${LAB_DIR:?run the Setup block first}/cache" && rm -f -- "${LAB_DIR:?run the Setup block first}/kubeconfig" "${LAB_DIR:?run the Setup block first}/kubeconfig.lock" && if ! extra=$(find "${LAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${LAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${LAB_DIR:?run the Setup block first}" || { [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -d $LAB_DIR && -n ${recorded:-} ]] && printf '%s\n' "$recorded" > "${LAB_DIR:?run the Setup block first}/docker-id"; false; } || return
-  echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
-  unset LAB_READY LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_HOST LAB_DOCKER_ID lab_minor POD_NAME CRASH_DEMO
-  unset -f lab
-}
-if ! lab_cleanup; then
-  echo "lab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
-  false
-fi
+kind delete cluster --name kubedojo-cka51
+rm -f "$HOME/kubedojo-cka51.yaml"
 ```
 
-There is no automatic `EXIT` cleanup: interrupting diagnosis must not silently delete your exercise cluster.
-
-- **Extra files in `$LAB_DIR`:** if `rmdir` fails or extra files are reported, move your own files out, leave `docker-id` in place, and run Cleanup again.
-- **Corrupt or locked kubeconfig:** if kind reports `failed to update kubeconfig`, remove the run's kubeconfig and lock with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ ]] && rm -f -- "${LAB_DIR:?run the Setup block first}/kubeconfig" "${LAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run Cleanup again.
-- **Wrong Docker daemon:** switch your local Docker context or `LAB_DOCKER_HOST` back so `DOCKER_HOST="$LAB_DOCKER_HOST" command docker info --format '{{.ID}}'` matches the recorded ID, then run Cleanup again.
-- **If you lose the Bash session:** recover in a new shell using the `LAB_DIR=...`, `LAB_CLUSTER=...`, `LAB_DOCKER_HOST=...`, and `LAB_DOCKER_ID=...` values Setup printed (or list `/tmp/cka-method.*`, derive `LAB_CLUSTER=cka-method-` plus the directory suffix in lower case, set `LAB_DOCKER_HOST` to your local `unix://` daemon, and read `LAB_DOCKER_ID=$(<"$LAB_DIR/docker-id")` — never read the current daemon instead; skip any directory missing `docker-id`). Switch Docker back to the daemon recorded in `$LAB_DIR/docker-id`, then run `lab_clusters=$(DOCKER_HOST="$LAB_DOCKER_HOST" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters)` and verify it succeeded:
-  - If `$LAB_CLUSTER` is listed, set `LAB_CREATED=true` and run the Cleanup block.
-  - If the listing succeeded and `$LAB_CLUSTER` is already gone (for example, Cleanup deleted the cluster earlier but retained `$LAB_DIR` because of extra files or a kubeconfig error), move any personal files out of `$LAB_DIR` and remove only the remaining lab files with `[[ ${LAB_DIR:-} =~ ^/tmp/cka-method\.[[:alnum:]]{8}$ && -f $LAB_DIR/docker-id ]] && { kept_id=$(<"${LAB_DIR:?set LAB_DIR first}/docker-id"); rm -rf -- "${LAB_DIR:?set LAB_DIR first}/cache" && rm -f -- "${LAB_DIR:?set LAB_DIR first}/kubeconfig" "${LAB_DIR:?set LAB_DIR first}/kubeconfig.lock" "${LAB_DIR:?set LAB_DIR first}/docker-id" && rmdir -- "${LAB_DIR:?set LAB_DIR first}" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID LAB_CREATED LAB_READY kept_id || { [[ -d ${LAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\n' "$kept_id" > "${LAB_DIR:?set LAB_DIR first}/docker-id"; false; }; }`. Do this only for a run directory and cluster you know this exercise created.
+Close this terminal.
 
 ### Exercise Reflection
 
@@ -1745,7 +1542,7 @@ After cleanup, write a brief troubleshooting note covering: initial symptom, fir
 
 ## Learner check
 
-> The hands-on exercise defines `lab` to keep its supplied commands on its own kind cluster and `troubleshoot` namespace. Run those blocks and the worked examples in Sections 1.5, 3.6, and 4.2 in the same Bash session after a successful Setup. The helper is for this exercise only.
+> Run [Setup](#setup) (`export KUBECONFIG="$HOME/kubedojo-cka51.yaml"`) once so this terminal talks only to the disposable `kubedojo-cka51` kind cluster and `troubleshoot` namespace for the worked examples and exercise.
 
 You are evaluating an `OOMKilled` pod before raising its memory limit. Which `kubectl` command shows per-container CPU and memory usage from the metrics API, and why should you run it after reading `kubectl describe pod` rather than before?
 

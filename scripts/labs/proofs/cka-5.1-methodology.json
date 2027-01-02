@@ -1,47 +1,42 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md",
-  "page_sha256": "b1527a180280b5aa663d0842cd378ecc8ce7881e572218c42bd4841b12283299",
+  "page_sha256": "53a020f13e0400fbaf6b0d2749a468a96ecf8dba9cf83e64f1f8ed77af22672d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 1168,
+      "line": 1125,
       "lang": "bash",
-      "sha256": "88e90d54e6279c866693b8e40bbfe21eb706571bd0e2225ad68bcaed0b95d815",
-      "statements": 2,
+      "sha256": "82c1c794691b25e7d97b9392340f8f1d5c3365be1c116e965e80823396cdb6b6",
+      "statements": 5,
       "run": "required",
       "preconditions": [
         "[[ $GITHUB_ACTIONS == true && -n $RUNNER_TEMP && $PWD == \"$RUNNER_TEMP/proof-cka-5.1-methodology/cwd\" && -z ${KUBECONFIG:-} ]]",
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md\"\nsed -n '1653,1683p' \"$page\" > cleanup_alone.sh\nsha256sum -c <<< 'df89eae6b41cda8477c3ddb2da850624d4d54cf5358e770b833ec301e20e61eb  cleanup_alone.sh'\nbefore=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null | sort || true)\nif out=$(bash --noprofile --norc cleanup_alone.sh 2>&1); then exit 1; fi\ngrep -F 'This session did not create a lab cluster; nothing removed.' <<< \"$out\"\ngrep -F 'lab_cleanup stopped before it finished' <<< \"$out\"\nafter=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null | sort || true)\n[[ $before == \"$after\" ]]\necho 'Verified Cleanup copied alone in a fresh shell fails closed and touches nothing.'",
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md\"\nsed -n '1168,1223p' \"$page\" > setup_block.sh\nsha256sum -c <<< '88e90d54e6279c866693b8e40bbfe21eb706571bd0e2225ad68bcaed0b95d815  setup_block.sh'\n\ntdir=$(mktemp -d)\ntrap 'rm -rf -- \"$tdir\"' EXIT\nmkdir -p \"$tdir/bin-nokind\"\nfor tool in bash sed tr mktemp rm rmdir grep printf cat kubectl docker; do\n  p=$(command -v \"$tool\") && ln -sf \"$p\" \"$tdir/bin-nokind/$tool\"\ndone\nbefore_dirs=$(ls -1d /tmp/cka-method.* 2>/dev/null | sort || true)\nif out=$(PATH=\"$tdir/bin-nokind\" bash --noprofile --norc -c 'source setup_block.sh' 2>&1); then exit 1; fi\ngrep -F 'requires kubectl, kind, and docker' <<< \"$out\"\n[[ $(ls -1d /tmp/cka-method.* 2>/dev/null | sort || true) == \"$before_dirs\" ]]\n\nmkdir -p \"$tdir/bin-skew\"\nprintf '#!/usr/bin/env bash\\necho \"Client Version: v1.34.0\"\\n' > \"$tdir/bin-skew/kubectl\"\nchmod +x \"$tdir/bin-skew/kubectl\"\nif out=$(PATH=\"$tdir/bin-skew:$PATH\" bash --noprofile --norc -c 'source setup_block.sh' 2>&1); then exit 1; fi\ngrep -F 'outside 1.36-1.38' <<< \"$out\"\n[[ $(ls -1d /tmp/cka-method.* 2>/dev/null | sort || true) == \"$before_dirs\" ]]\n\nif out=$(DOCKER_HOST=tcp://192.0.2.1:2375 bash --noprofile --norc -c 'source setup_block.sh' 2>&1); then exit 1; fi\ngrep -F 'not a local unix:// daemon' <<< \"$out\"\n[[ $(ls -1d /tmp/cka-method.* 2>/dev/null | sort || true) == \"$before_dirs\" ]]\n\nmkdir -p \"$tdir/bin-nodocker\"\ncat > \"$tdir/bin-nodocker/docker\" <<'SH'\n#!/usr/bin/env bash\nif [[ $1 == context && $2 == inspect ]]; then echo \"unix:///var/run/docker.sock\"; exit 0; fi\nexit 1\nSH\nchmod +x \"$tdir/bin-nodocker/docker\"\nif out=$(PATH=\"$tdir/bin-nodocker:$PATH\" bash --noprofile --norc -c 'source setup_block.sh' 2>&1); then exit 1; fi\ngrep -F 'Docker reported no local daemon ID' <<< \"$out\"\n[[ $(ls -1d /tmp/cka-method.* 2>/dev/null | sort || true) == \"$before_dirs\" ]]\n\nmkdir -p \"$tdir/bin-retry\"\ncat > \"$tdir/bin-retry/docker\" <<'SH'\n#!/usr/bin/env bash\nif [[ $1 == context && $2 == inspect ]]; then echo \"unix:///var/run/docker.sock\"; exit 0; fi\necho \"fake-daemon-id-1\"\nSH\ncat > \"$tdir/bin-retry/kubectl\" <<'SH'\n#!/usr/bin/env bash\n[[ ${KUBERC:-} == off && ${KUBECTL_KUBERC:-} == false ]] || { echo \"MISSING_KUBERC_OFF\" >&2; exit 97; }\nif [[ $* == *\"version --client\"* ]]; then echo \"Client Version: v1.37.3\"; exit 0; fi\nif [[ $* == *\"create namespace troubleshoot\"* ]]; then echo \"namespace/troubleshoot created\"; exit 0; fi\nif [[ $* == *\" version\"* ]]; then echo \"Server Version: v1.37.0\"; exit 0; fi\nexit 0\nSH\ncat > \"$tdir/bin-retry/kind\" <<SH\n#!/usr/bin/env bash\nif [[ \\$1 == create ]]; then\n  if [[ ! -e \"$tdir/tried\" ]]; then\n    touch \"$tdir/tried\"\n    echo \"simulated create failure\" >&2\n    exit 1\n  fi\n  echo \"Creating cluster ...\"\n  exit 0\nfi\nif [[ \\$1 == get && \\$2 == clusters ]]; then exit 0; fi\nexit 0\nSH\nchmod +x \"$tdir/bin-retry/\"*\nPATH=\"$tdir/bin-retry:$PATH\" bash --noprofile --norc -c '\n  docker() { echo \"other-daemon-id\"; }\n  if wrap_out=$(source setup_block.sh 2>&1); then exit 1; fi\n  grep -F \"shell wrapper diverged\" <<< \"$wrap_out\"\n  [[ -z ${LAB_DIR:-} && -z ${LAB_DOCKER_ID:-} ]]\n  unset -f docker\n  if source setup_block.sh; then exit 1; fi\n  [[ -z ${LAB_DIR:-} && -z ${LAB_CREATED:-} && -z ${LAB_READY:-} && -z ${LAB_DOCKER_HOST:-} && -z ${LAB_DOCKER_ID:-} ]]\n  source setup_block.sh\n  [[ $LAB_CREATED == true && $LAB_READY == true && $LAB_DOCKER_HOST == unix://* && -d $LAB_DIR ]]\n  rm -rf -- \"$LAB_DIR\"\n'\n\nmkdir -p \"$tdir/bin-unconfirmed\"\ncat > \"$tdir/bin-unconfirmed/docker\" <<'SH'\n#!/usr/bin/env bash\nif [[ $1 == context && $2 == inspect ]]; then echo \"unix:///var/run/docker.sock\"; exit 0; fi\necho \"fake-daemon-id-1\"\nSH\ncp \"$tdir/bin-retry/kubectl\" \"$tdir/bin-unconfirmed/kubectl\"\ncat > \"$tdir/bin-unconfirmed/kind\" <<SH\n#!/usr/bin/env bash\nif [[ \\$1 == create ]]; then\n  kc=\"\"\n  while [[ \\$# -gt 0 ]]; do\n    if [[ \\$1 == --kubeconfig ]]; then kc=\"\\$2\"; shift 2; else shift; fi\n  done\n  if [[ ! -e \"$tdir/unc-recovered\" ]]; then\n    [[ -n \\$kc ]] && : > \"\\$kc\" && : > \"\\${kc}.lock\"\n    echo \"simulated interrupted create\" >&2\n    exit 1\n  fi\n  echo \"Creating cluster ...\"\n  exit 0\nfi\nif [[ \\$1 == get && \\$2 == clusters ]]; then\n  [[ -e \"$tdir/unc-recovered\" ]] && exit 0\n  exit 1\nfi\nexit 0\nSH\nchmod +x \"$tdir/bin-unconfirmed/\"*\nPATH=\"$tdir/bin-unconfirmed:$PATH\" bash --noprofile --norc -c '\n  if source setup_block.sh; then exit 1; fi\n  [[ -d ${LAB_DIR:-} && -z ${LAB_CREATED:-} && -z ${LAB_READY:-} ]]\n  if retry_out=$(source setup_block.sh 2>&1); then exit 1; fi\n  grep -F \"unconfirmed Setup state\" <<< \"$retry_out\"\n  if cl_out=$(source cleanup_alone.sh 2>&1); then exit 1; fi\n  grep -F \"This session did not create a lab cluster\" <<< \"$cl_out\"\n  touch \"'\"$tdir\"'/unc-recovered\"\n  [[ $(DOCKER_HOST=\"$LAB_DOCKER_HOST\" command docker info --format \"{{.ID}}\" 2>/dev/null) == \"$(<\"$LAB_DIR/docker-id\")\" ]]\n  lab_clusters=$(DOCKER_HOST=\"$LAB_DOCKER_HOST\" KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters)\n  ! grep -qx -- \"$LAB_CLUSTER\" <<< \"$lab_clusters\"\n  [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\\.[[:alnum:]]{8}$ && -f $LAB_DIR/docker-id ]] && { kept_id=$(<\"${LAB_DIR:?}/docker-id\"); rm -rf -- \"${LAB_DIR:?}/cache\" && rm -f -- \"${LAB_DIR:?}/kubeconfig\" \"${LAB_DIR:?}/kubeconfig.lock\" \"${LAB_DIR:?}/docker-id\" && rmdir -- \"${LAB_DIR:?}\" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID LAB_READY kept_id || { [[ -d ${LAB_DIR:-} && -n ${kept_id:-} ]] && printf \"%s\\n\" \"$kept_id\" > \"${LAB_DIR:?}/docker-id\"; false; }; }\n  [[ -z ${LAB_DIR:-} ]]\n  source setup_block.sh\n  [[ $LAB_CREATED == true && $LAB_READY == true && -d $LAB_DIR ]]\n  rm -rf -- \"$LAB_DIR\"\n'\n\nmkdir -p \"$tdir/bin-postfail\"\ncp \"$tdir/bin-retry/docker\" \"$tdir/bin-postfail/docker\"\ncat > \"$tdir/bin-postfail/kind\" <<'SH'\n#!/usr/bin/env bash\nif [[ $1 == create ]]; then echo \"Creating cluster ...\"; exit 0; fi\nexit 0\nSH\ncat > \"$tdir/bin-postfail/kubectl\" <<'SH'\n#!/usr/bin/env bash\n[[ ${KUBERC:-} == off && ${KUBECTL_KUBERC:-} == false ]] || exit 97\nif [[ $* == *\"version --client\"* ]]; then echo \"Client Version: v1.37.3\"; exit 0; fi\nif [[ $* == *\"create namespace troubleshoot\"* ]]; then echo \"simulated ns error\" >&2; exit 1; fi\nexit 0\nSH\nchmod +x \"$tdir/bin-postfail/\"*\nPATH=\"$tdir/bin-postfail:$PATH\" bash --noprofile --norc -c '\n  if source setup_block.sh; then exit 1; fi\n  [[ $LAB_CREATED == true && -z ${LAB_READY:-} && -d $LAB_DIR ]]\n  if out=$(lab version 2>&1); then exit 1; fi\n  grep -F \"Setup did not finish\" <<< \"$out\"\n  rm -rf -- \"$LAB_DIR\"\n'\n\nmkdir -p \"$tdir/bin-trap\"\nfor tool in kind kubectl docker rm rmdir; do\n  printf '#!/usr/bin/env bash\\necho MUTATOR >&2\\nexit 99\\n' > \"$tdir/bin-trap/$tool\"\n  chmod +x \"$tdir/bin-trap/$tool\"\ndone\nfor pat in 'printf.*docker-id\" &&' 'kind create cluster' 'command kubectl --kubeconfig' 'rm -rf --' 'rm -f --.*docker-id\" && rmdir'; do\n  line=$(grep -m1 -E \"$pat\" setup_block.sh | sed 's/^[[:space:]]*if lab_create_out=$(//; s/ *&& *$//; s/ *\\\\$//')\n  [[ -n $line ]]\n  if out=$(env -i PATH=\"$tdir/bin-trap:$PATH\" LINE=\"$line\" bash --noprofile --norc -c 'eval \"$LINE\"' 2>&1); then exit 1; fi\n  ! grep -qE 'MUTATOR|/docker-id|/cache' <<< \"$out\"\ndone\necho 'Verified all Setup refusal, kuberc, docker-host, single-line guard, unconfirmed recovery, second-try, and LAB_READY gate paths.'"
+        "set -eo pipefail\n# Failed-Setup case: cluster could not be made -> KUBECONFIG points at missing file, kubectl reaches nothing, Cleanup harms nothing.\nbefore=$(kind get clusters 2>/dev/null | sort || true)\n( export KUBECONFIG=\"$HOME/kubedojo-cka51.yaml\"; rm -f \"$KUBECONFIG\"; if kubectl get nodes >/dev/null 2>&1; then exit 1; fi )\n( source \"$__lp_out/b18s1.sh\"; source \"$__lp_out/b18s2.sh\" )\nafter=$(kind get clusters 2>/dev/null | sort || true)\n[[ $before == \"$after\" && ! -e \"$HOME/kubedojo-cka51.yaml\" ]]\necho 'Verified failed-Setup isolation: kubectl reaches nothing and Cleanup harms nothing.'"
       ],
       "expect_output": [
-        "LAB_DIR=/tmp/cka-method.",
-        "LAB_CLUSTER=cka-method-",
-        "LAB_DOCKER_HOST=unix://",
         "namespace/troubleshoot created",
+        "Context \"kind-kubedojo-cka51\" modified.",
+        "Ready",
         "Server Version: v1.37.0"
       ],
       "verify": [
-        "set -eo pipefail\n[[ $LAB_CREATED == true && $LAB_READY == true && $LAB_DOCKER_HOST == unix://* ]]\nlab version -o json | jq -er '.serverVersion.gitVersion | select(. == \"v1.37.0\")'\nprintf '%s\\n' \"$LAB_CLUSTER\" \"$LAB_DIR\" > run\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md\"\nsed -n '239,269p' \"$page\" > repair.sh\nsed -n '510,529p' \"$page\" > diagnostic.sh\nsed -n '616,630p' \"$page\" > p42_1.sh\nsed -n '636,636p' \"$page\" > p42_2.sh\nsed -n '642,642p' \"$page\" > p42_3.sh\nsed -n '648,664p' \"$page\" > p42_4.sh\nsed -n '672,690p' \"$page\" > p42_5.sh\nsed -n '696,697p' \"$page\" > p42_6.sh\nsed -n '1321,1323p' \"$page\" > chk1.sh\nsed -n '1360,1361p' \"$page\" > chk2.sh\nsed -n '1401,1403p' \"$page\" > chk3.sh\nsed -n '1478,1492p' \"$page\" > chk4.sh\nsed -n '1564,1565p' \"$page\" > chk5.sh\nsed -n '1634,1636p' \"$page\" > chk6.sh\nsed -n '1440,1470p' \"$page\" > sol4.sh\nsed -n '1540,1556p' \"$page\" > sol5.sh\nsed -n '1613,1626p' \"$page\" > sol6.sh\nsha256sum -c <<'SUMS'\nbe528a38ee43bbc858ff3eb3fe7379e98a6ef955a5af031bdc610317f7a8ae23  repair.sh\n3012acc320a225a9183086293a2c9884cef924365351f3094954dd81b35d6357  diagnostic.sh\nb3cea8dac857721d73b36ff8e1a993b0ff3cb714ddb2008f84af153291de9be6  p42_1.sh\n32e4cf6e3404f166374fa2b0d07cd47eae7678f785f519b51af63baca83f67a1  p42_2.sh\n59cf6ddaeeccd7f0e183717699160fb5e73c61322a0bdaffea74ec15ef5bd552  p42_3.sh\n050c5ee1433659ca3511988a4ed53b8db533e666fd0bcf15d6a3ce274a1ee57c  p42_4.sh\n33fbf6e3a947813d765133a37166b29201c8ea5c39ac73e0603e7593cd837928  p42_5.sh\nb5e220f4d03d526b1e07459c615c4d3fe904fdad29a33242537dc21b660d7dbc  p42_6.sh\n794101b0a45de166a2aed0320a1224b5d8bc0bc064bb0bb9023a031438320437  chk1.sh\n91449d527067357e8dc3c6ed91b803b86d0c0fddc507db62c61d16df3cbb4c13  chk2.sh\n95b729c30f19c0e764fad8c9b4d6dbdc05f4fa09e0685bb5aeb39b22f2da9ba2  chk3.sh\n8672f404b321554709355cfcf9087fa669e5c12eaaadec569fb94ecd3acb8f64  chk4.sh\n748de1b726698cd64a3a5f1b6ba2a9a725ecdec03475ab68bcbfd7a2d149b30f  chk5.sh\nae543e79505c503ca51b60cab6d17809596e2990622759b4ebc1a1130667fe07  chk6.sh\n58cc033373952d3a4657d994126ca04c1eea21c62a1bf115fe46ab5aaceecdb2  sol4.sh\nc234cec04ba234560ba6c75bf24d758cccf1f1b66556f81a8c7754e0c37f19cb  sol5.sh\n9dbe2eb5b2c5a42485dc5a98a39147554b78efd2777f039ddbd97aa3483099cd  sol6.sh\nSUMS",
-        "set -eo pipefail\nkf_bad=$(mktemp)\nkf_act=$(mktemp)\ntrap 'rm -f -- \"$kf_bad\" \"$kf_act\"' EXIT\nprintf 'invalid: [yaml\\n' > \"$kf_bad\"\ncat > \"$kf_act\" <<'YAML'\napiVersion: kubectl.config.k8s.io/v1beta1\nkind: Preference\ndefaults:\n- command: get\n  options:\n  - name: all-namespaces\n    default: \"true\"\n- command: delete\n  options:\n  - name: interactive\n    default: \"true\"\n- command: apply\n  options:\n  - name: dry-run\n    default: \"client\"\n- command: version\n  options:\n  - name: output\n    default: \"json\"\nYAML\nKUBERC=\"$kf_bad\" lab version | grep -F 'Server Version: v1.37.0'\nKUBERC=\"$kf_act\" lab version | grep -F 'Server Version: v1.37.0'\nKUBERC=\"$kf_act\" lab get serviceaccount default -o name | grep -Fx 'serviceaccount/default'\necho 'Verified KUBERC=off isolates lab() from malformed and active kuberc preferences.'",
-        "set -eo pipefail\nexport KUBECONFIG=\"$PWD/ambient\"\ninstall -m 600 \"$LAB_DIR/kubeconfig\" \"$KUBECONFIG\"\nkubectl config set-context --current --namespace=prod\nkubectl create namespace prod\nkubectl create deployment web --image=nginx:1.26 --replicas=0 --dry-run=client -o json | jq '.spec.template.spec.containers[0].name=\"app\"' | kubectl create -f -\nkubectl expose deployment web --port=80 --selector=app=keep\nkubectl create configmap app-config --from-literal=MODE=keep\nlab run netcheck --image=busybox:1.36 --restart=Never -- sleep 900\nlab wait --for=condition=Ready pod/netcheck --timeout=120s\nkubectl get deployment/web service/web configmap/app-config -o json | jq -Se '[.items[] | {kind,uid:.metadata.uid,spec,data}] | select(length == 3)' > before\nlab get pod netcheck -o json | jq -Se '{uid:.metadata.uid,spec}' > pod-before",
-        "set -eo pipefail\nexport KUBECONFIG=\"$PWD/ambient\"\nsource ./repair.sh | tee repair.log\ngrep -Fx '{\"app\":\"api\"}' repair.log\ngrep -Fx production repair.log\ngrep -Fx '{\"app\":\"web\"}' repair.log\nlab get deployment web -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.27\" and .status.availableReplicas == 1'\nlab get configmap app-config -o json | jq -e '.data.MODE == \"production\"'\nlab get svc web -o json | jq -e '.spec.selector == {\"app\":\"web\"}'\nif source ./repair.sh > repeated 2>&1; then exit 1; fi\ngrep -F 'AlreadyExists' repeated",
-        "set -eo pipefail\nexport KUBECONFIG=\"$PWD/ambient\" LAB_READY LAB_CREATED LAB_DIR LAB_CLUSTER\ndeclare -f lab | sed '1s/^lab /bound_lab /' > bound.sh\nsource ./bound.sh\nlab() {\n  echo \"$*\" >> calls\n  [[ $1 == create ]] || return 99\n  if [[ $fault == collision ]]; then\n    sed 's/generateName: netcheck-/name: netcheck/' | bound_lab \"$@\"\n  else\n    bound_lab \"$@\" > accepted || return 98\n    kill -INT \"$BASHPID\"\n  fi\n}\nexport -f lab bound_lab\nfor fault in collision interrupted; do\n  : > calls\n  rc=0\n  fault=$fault bash diagnostic.sh > \"$fault.log\" 2>&1 || rc=$?\n  cat \"$fault.log\" calls\n  echo \"$fault exit=$rc\"\n  [[ $rc != 0 && $(<calls) == 'create -f - -o name' ]]\ndone\ngrep -F 'AlreadyExists' collision.log\n[[ $(<accepted) == pod/netcheck-?* ]]\nbound_lab get \"$(<accepted)\" -o jsonpath='{.metadata.uid}' > interrupted-uid\ntest -s interrupted-uid",
-        "set -eo pipefail\nexport KUBECONFIG=\"$PWD/ambient\"\nsource ./diagnostic.sh | tee retry.log\nip=$(lab get svc web -o jsonpath='{.spec.clusterIP}')\n[[ -n $ip ]]\ngrep -F \"$ip\" retry.log\ngrep -F '<title>Welcome to nginx!</title>' retry.log\nlab get endpointslices -l kubernetes.io/service-name=web -o json | jq -e 'any(.items[].endpoints[]; .conditions.ready == true)'\nlab get \"$(<accepted)\" -o jsonpath='{.metadata.uid}' | diff -u interrupted-uid -\nlab get pods -o json | jq -er '[.items[].metadata.name | select(startswith(\"netcheck-\"))] | select(length == 2)'\nkubectl get deployment/web service/web configmap/app-config -o json | jq -S '[.items[] | {kind,uid:.metadata.uid,spec,data}]' | diff -u before -\nlab get pod netcheck -o json | jq -S '{uid:.metadata.uid,spec}' | diff -u pod-before -\nrm -- \"$KUBECONFIG\" ",
-        "set -eo pipefail\nsource ./p42_1.sh\n[[ $CRASH_DEMO == pod/crash-demo-?* ]]\nfirst_demo=$CRASH_DEMO\nsource ./p42_2.sh | grep -F \"${first_demo#pod/}\"\nsource ./p42_3.sh | grep -F 'Name:'\nsource ./p42_4.sh | tee p42_4.log\ngrep -Fx 'starting demo' p42_4.log\ngrep -Fx 'failing now' p42_4.log\ngrep -Fx '1' p42_4.log\nsource ./p42_5.sh\n[[ $CRASH_DEMO == pod/crash-demo-?* && $CRASH_DEMO != \"$first_demo\" ]]\nrepaired_demo=$CRASH_DEMO\nsource ./p42_6.sh | tee p42_6.log\ngrep -F \"${repaired_demo#pod/}\" p42_6.log\ngrep -Fx 'starting demo' p42_6.log\nif grep -F 'failing now' p42_6.log; then exit 1; fi\n[[ $(lab get \"$repaired_demo\" -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]]\nsource ./p42_1.sh\n[[ $CRASH_DEMO == pod/crash-demo-?* && $CRASH_DEMO != \"$repaired_demo\" ]]\nlab delete \"$CRASH_DEMO\" --wait=false\nCRASH_DEMO=$repaired_demo\necho 'Verified Section 4.2 CrashLoopBackOff worked example end to end and safe second-run creation.'",
-        "set -eo pipefail\nexport KUBECONFIG=\"$LAB_DIR/kubeconfig\"\nNODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')\n[[ -n $NODE_NAME ]]\nkubectl version --client\nkubectl get nodes -o wide\nkubectl get pods -A -o wide\nkubectl events -A | tail -n 30\nkubectl -n kube-system get pods -o wide\nkubectl get --raw='/readyz?verbose' | grep -F 'readyz check passed'\nkubectl config current-context | grep -Fx \"kind-$LAB_CLUSTER\"\nkubectl config view --minify -o jsonpath='{..namespace}{\"\\n\"}'\nprsc=$(kubectl get pods -n troubleshoot -l app=web -o jsonpath='{.items[0].status.conditions[?(@.type==\"PodReadyToStartContainers\")]}{\"\\n\"}')\ngrep -F '\"type\":\"PodReadyToStartContainers\"' <<< \"$prsc\"\ngrep -F '\"status\":\"True\"' <<< \"$prsc\"\nkubectl describe deployment web -n troubleshoot >/dev/null\nkubectl rollout status deployment/web -n troubleshoot --timeout=90s\nkubectl get rs -n troubleshoot -l app=web -o wide\nkubectl get jobs -n troubleshoot\nkubectl get pods -n troubleshoot -l app=web -o jsonpath='{.items[0].spec.containers[*].name}{\"\\n\"}' | grep -Fx 'app'\nkubectl get pods -n troubleshoot -l app=web -o jsonpath='{.items[0].status.containerStatuses[?(@.name==\"app\")].restartCount}{\"\\n\"}' | grep -Fx '0'\nkubectl get pods -n troubleshoot -l app=web -o jsonpath='{.items[0].status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}' | grep -Fx 'True'\nkubectl events -n troubleshoot --for deploy/web >/dev/null\nkubectl events -A --types=Warning >/dev/null\nkubectl get svc web -n troubleshoot -o jsonpath='{.spec.ports[*].port}{\" -> \"}{.spec.ports[*].targetPort}{\"\\n\"}' | grep -Fx '80 -> 80'\nkubectl -n kube-system get pods -l k8s-app=kube-dns -o wide | grep -F 'coredns'\nkubectl -n kube-system logs -l k8s-app=kube-dns --tail=10 >/dev/null\nkubectl get networkpolicy -n troubleshoot >/dev/null\nkubectl get namespace troubleshoot --show-labels >/dev/null\nkubectl get pvc -n troubleshoot >/dev/null\nkubectl get pv >/dev/null\nkubectl get storageclass -o jsonpath='{.items[?(@.metadata.name==\"standard\")].volumeBindingMode}{\"\\n\"}' | grep -Fx 'WaitForFirstConsumer'\nkubectl describe node \"$NODE_NAME\" >/dev/null\nkubectl get pods -A -o wide --field-selector \"spec.nodeName=$NODE_NAME\" | grep -F 'coredns'\nkubectl delete namespace prod --wait=true\nlab delete pod netcheck --ignore-not-found --wait=true\nif ( set -e; source ./chk1.sh ) >/dev/null 2>&1; then exit 1; fi\necho 'Verified theory/drills/quiz commands while keeping worked-example objects in troubleshoot, and Check 1 fails before Setup|2.'"
+        "set -eo pipefail\n[[ $KUBECONFIG == \"$HOME/kubedojo-cka51.yaml\" && -s $KUBECONFIG ]]\nkubectl -n kube-system rollout status deployment/coredns --timeout=120s\nkubectl wait --for=create serviceaccount/default --timeout=60s\nkubectl version -o json | jq -er '.serverVersion.gitVersion | select(. == \"v1.37.0\")'\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md\"\nsed -n '237,257p' \"$page\" > repair1.sh\nsed -n '263,268p' \"$page\" > repair2.sh\nsed -n '509,512p' \"$page\" > diagnostic.sh\nsed -n '597,610p' \"$page\" > p42_1.sh\nsed -n '616,617p' \"$page\" > p42_2.sh\nsed -n '623,624p' \"$page\" > p42_3.sh\nsed -n '632,647p' \"$page\" > p42_4.sh\nsed -n '653,654p' \"$page\" > p42_5.sh\nsha256sum -c <<'SUMS'\n519c69ffb6527fdee815a2984e4b87c9d1f946fde38a124dbd5bbb4f19438d37  repair1.sh\nfee95ec2529041dc9a08f91e66ca84d56ea40c48cd912a96f2b09522e79fd8c3  repair2.sh\nc164b11c7e80a1374434e3567329f675de54a556887bb72e011f5644945af657  diagnostic.sh\nae959ea0060e49b7ee16198a09e97d40ea3abec8fbf82c0d0c9e6ed43edeef36  p42_1.sh\n0635383b14bf992169ce9e6f818b5e78c2890f1adeb910d6bfd7d242583cd49b  p42_2.sh\n2ce7b3a59da92b5409a439dbfb7646e42444c259f4680d033bf78af4f72b144c  p42_3.sh\n38df5beb64b8eb2b8fbd762cd7a6038190cf4759bd8f15cd5575f715a7c2c7b7  p42_4.sh\n8ead62373902acb402efb89dcac638411f232f43dd89cf251c5f5a2a5de6c503  p42_5.sh\nSUMS",
+        "set -eo pipefail\nsource ./repair1.sh | tee repair1.log\ngrep -Fx '{\"app\":\"api\"}' repair1.log\nsource ./repair2.sh | tee repair2.log\ngrep -Fx production repair2.log\ngrep -Fx '{\"app\":\"web\"}' repair2.log\nkubectl get deployment web -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.27\" and .status.availableReplicas == 1'\nkubectl get configmap app-config -o json | jq -e '.data.MODE == \"production\"'\nkubectl get svc web -o json | jq -e '.spec.selector == {\"app\":\"web\"}'",
+        "set -eo pipefail\ndeadline=$((SECONDS + 45))\nuntil [[ $(kubectl get --request-timeout=15s endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{\"\\n\"}{end}{end}' | grep -cx true) -ge 1 ]]; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone\nsource ./diagnostic.sh | tee diag.log\nip=$(kubectl get svc web -o jsonpath='{.spec.clusterIP}')\n[[ -n $ip ]]\ngrep -F \"$ip\" diag.log\ngrep -F '<title>Welcome to nginx!</title>' diag.log",
+        "set -eo pipefail\nsource ./p42_1.sh\nsource ./p42_2.sh | grep -F 'crash-demo'\ndeadline=$((SECONDS + 90))\nuntil [[ $(kubectl get --request-timeout=15s pod crash-demo -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\\|.+ ]] && out=$(source ./p42_3.sh 2>/dev/null) && grep -Fxq 'starting demo' <<< \"$out\" && grep -Fxq 'failing now' <<< \"$out\" && grep -Fxq '1' <<< \"$out\"; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone\nsource ./p42_4.sh\nsource ./p42_5.sh | tee p42_5.log\ngrep -F 'crash-demo' p42_5.log\ngrep -Fx 'starting demo' p42_5.log\n! grep -F 'failing now' p42_5.log\n[[ $(kubectl get pod crash-demo -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]]\necho 'Verified Section 4.2 CrashLoopBackOff worked example end to end.'",
+        "set -eo pipefail\nNODE_NAME=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')\n[[ -n $NODE_NAME ]]\nkubectl version --client\nkubectl get nodes -o wide\nkubectl get pods -A -o wide\nkubectl events -A | tail -n 30\nkubectl -n kube-system get pods -o wide\nkubectl get --raw='/readyz?verbose' | grep -F 'readyz check passed'\nkubectl config current-context | grep -Fx 'kind-kubedojo-cka51'\nkubectl config view --minify -o jsonpath='{..namespace}{\"\\n\"}' | grep -Fx 'troubleshoot'\nprsc=$(kubectl get pod crash-demo -o jsonpath='{.status.conditions[?(@.type==\"PodReadyToStartContainers\")]}{\"\\n\"}')\ngrep -F '\"type\":\"PodReadyToStartContainers\"' <<< \"$prsc\"\ngrep -F '\"status\":\"True\"' <<< \"$prsc\"\nkubectl describe deployment web >/dev/null\nkubectl rollout status deployment/web --timeout=90s\nkubectl get rs -l app=web -o wide\nkubectl get jobs\nkubectl get pod crash-demo -o jsonpath='{.spec.containers[*].name}{\"\\n\"}' | grep -Fx 'app'\nkubectl get pod crash-demo -o jsonpath='{.status.containerStatuses[?(@.name==\"app\")].restartCount}{\"\\n\"}' | grep -Fx '0'\nkubectl get pod crash-demo -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}' | grep -Fx 'True'\nkubectl events --for pod/crash-demo >/dev/null\nkubectl events -A --types=Warning >/dev/null\nkubectl get svc web -o jsonpath='{.spec.ports[*].port}{\" -> \"}{.spec.ports[*].targetPort}{\"\\n\"}' | grep -Fx '80 -> 80'\nkubectl -n kube-system get pods -l k8s-app=kube-dns -o wide | grep -F 'coredns'\nkubectl -n kube-system logs -l k8s-app=kube-dns --tail=10 >/dev/null\nkubectl get networkpolicy >/dev/null\nkubectl get namespace troubleshoot --show-labels >/dev/null\nkubectl get pvc >/dev/null\nkubectl get pv >/dev/null\nkubectl get storageclass -o jsonpath='{.items[?(@.metadata.name==\"standard\")].volumeBindingMode}{\"\\n\"}' | grep -Fx 'WaitForFirstConsumer'\nkubectl describe node \"$NODE_NAME\" >/dev/null\nkubectl get pods -A -o wide --field-selector \"spec.nodeName=$NODE_NAME\" | grep -F 'coredns'\nif ( set -e; source \"$__lp_out/b4s1.sh\" ) >/dev/null 2>&1; then exit 1; fi\necho 'Verified theory/drills/quiz commands and Check 1 fails before Setup|2.'"
       ]
     },
     {
       "n": 2,
       "heading": "Setup",
-      "line": 1240,
+      "line": 1137,
       "lang": "bash",
-      "sha256": "6f8d07db73611ddcf83a7348a0a9948d9d33a629b2ffd2926575492950b5b7f2",
+      "sha256": "e7a3da7e87c4931a70188842fa5201d44005deb81a37e0893edd66df53d68551",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -49,16 +44,16 @@
         "service/broken-app created"
       ],
       "verify": [
-        "set -eo pipefail\nif out=$( ( set -e; lab() { if [[ $1 == get && $2 == svc && $3 == broken-app ]]; then echo 'Error from server (NotFound): services \"broken-app\" not found' >&2; return 1; fi; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LAB_DIR/kubeconfig\" --cache-dir \"$LAB_DIR/cache\" --context \"kind-$LAB_CLUSTER\" --namespace troubleshoot \"$@\"; }; source ./chk1.sh ) 2>&1 ); then exit 1; fi\ngrep -F 'NotFound' <<< \"$out\""
+        "set -eo pipefail\nif out=$( ( set -e; kubectl() { if [[ $1 == get && $2 == svc && $3 == broken-app ]]; then echo 'Error from server (NotFound): services \"broken-app\" not found' >&2; return 1; fi; command kubectl \"$@\"; }; source \"$__lp_out/b4s2.sh\" ) 2>&1 ); then exit 1; fi\ngrep -F 'NotFound' <<< \"$out\""
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Observe the Current State",
-      "line": 1312,
+      "line": 1209,
       "lang": "bash",
-      "sha256": "5cbd1cdbd88be0845379e0f5db77add7e8356636a451050f53d2841a79f168eb",
-      "statements": 1,
+      "sha256": "7f83b2b3091f94fe95fe4406988ff3cdfe04baabe6e59ff9221f821f96184999",
+      "statements": 2,
       "run": "required",
       "expect_output": [
         "deployment.apps/broken-app",
@@ -68,13 +63,13 @@
     {
       "n": 4,
       "heading": "Task 1: Observe the Current State",
-      "line": 1321,
+      "line": 1218,
       "lang": "bash",
-      "sha256": "794101b0a45de166a2aed0320a1224b5d8bc0bc064bb0bb9023a031438320437",
+      "sha256": "b761f4e8bc347fe3bec44992dcf389df50d17e22e8a7be98442528fe96db9d31",
       "statements": 3,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\ndeadline=$((SECONDS + 90))\nuntil [[ $(lab get --request-timeout=15s pods -l app=broken-app -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' | grep -cx False) -eq 2 ]] && lab get --request-timeout=15s endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q . && lab events --request-timeout=15s --types=Warning | grep -q 'broken-app'; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
+        "set -eo pipefail\ndeadline=$((SECONDS + 90))\nuntil [[ $(kubectl get --request-timeout=15s pods -l app=broken-app -o jsonpath='{range .items[*]}{.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}' | grep -cx False) -eq 2 ]] && kubectl get --request-timeout=15s endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q . && kubectl events --request-timeout=15s --types=Warning | grep -q 'broken-app'; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
       ],
       "expect_output": [
         "broken-app",
@@ -91,13 +86,13 @@
     {
       "n": 5,
       "heading": "Task 2: Isolate the First Failing Layer",
-      "line": 1350,
+      "line": 1247,
       "lang": "bash",
-      "sha256": "f4be2f994bbac11a7424a3e193f6bd0dba5208f366570df15c731a6ef4c95fc0",
-      "statements": 1,
+      "sha256": "9924b4b710929fdfb15a12398013d83e98d12ab0fa2177df18fef87245591ace",
+      "statements": 2,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nif ( set -e; unset POD_NAME; source ./chk2.sh ) >/dev/null 2>&1; then exit 1; fi\nif ( set -e; POD_NAME=broken-app-nonexistent; source ./chk2.sh ) >/dev/null 2>&1; then exit 1; fi"
+        "set -eo pipefail\nif ( set -e; unset POD_NAME; source \"$__lp_out/b6s1.sh\" ) >/dev/null 2>&1; then exit 1; fi\nif ( set -e; POD_NAME=broken-app-nonexistent; source \"$__lp_out/b6s1.sh\" ) >/dev/null 2>&1; then exit 1; fi"
       ],
       "expect_output": [
         "nginx:latestt",
@@ -107,30 +102,30 @@
     {
       "n": 6,
       "heading": "Task 2: Isolate the First Failing Layer",
-      "line": 1360,
+      "line": 1256,
       "lang": "bash",
-      "sha256": "91449d527067357e8dc3c6ed91b803b86d0c0fddc507db62c61d16df3cbb4c13",
-      "statements": 2,
+      "sha256": "376f008ea7501546fc6d7663efff0a4f8f1f5c03cc4ff0fa564f6033ed35b22c",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "POD_NAME=broken-app-",
+        "broken-app-",
         "nginx:latestt",
         "nginx-config"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qxF \"POD_NAME=$POD_NAME\" \"$__lp_out/b6s1.stdout\"\ngrep -qE \"^${POD_NAME}[[:space:]]+nginx:latestt[[:space:]]+nginx-config[[:space:]]*\\$\" \"$__lp_out/b6s2.stdout\""
+        "set -eo pipefail\ngrep -qE \"^${POD_NAME}[[:space:]]+nginx:latestt[[:space:]]+nginx-config[[:space:]]*\\$\" \"$__lp_out/b6s1.stdout\""
       ]
     },
     {
       "n": 7,
       "heading": "Task 3: Repair the Confirmed Startup Blockers",
-      "line": 1390,
+      "line": 1285,
       "lang": "bash",
-      "sha256": "d3d29a84514f4484338a664c50daa536b81d7337d3b4d2b7d0e94c7763e2a576",
-      "statements": 1,
+      "sha256": "00eb9a7f128fd9a2d6118a0490096ffd63d7cc96bae04b12077e29fe8a6fe2ce",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nif ( set -e; source ./chk3.sh ) >/dev/null 2>&1; then exit 1; fi"
+        "set -eo pipefail\nif ( set -e; source \"$__lp_out/b8s3.sh\" ) >/dev/null 2>&1; then exit 1; fi"
       ],
       "expect_output": [
         "successfully rolled out"
@@ -139,28 +134,29 @@
     {
       "n": 8,
       "heading": "Task 3: Repair the Confirmed Startup Blockers",
-      "line": 1401,
+      "line": 1296,
       "lang": "bash",
-      "sha256": "95b729c30f19c0e764fad8c9b4d6dbdc05f4fa09e0685bb5aeb39b22f2da9ba2",
+      "sha256": "14c8db49db15fa74c935a2264ce71670d5518f2ab566c929923edfca70d91154",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "nginx:1.27",
         "Running",
         "True",
-        "/=ok /ready=ready"
+        "ok",
+        "ready"
       ],
       "verify": [
-        "set -eo pipefail\nawk '$1==\"broken-app\" && $2==$3 && $4==2 && $5==2 && $6==2 && $7==\"nginx:1.27\" {found=1} END {exit !found}' \"$__lp_out/b8s1.stdout\"\n[[ $(grep -cE '^broken-app-[^[:space:]]+[[:space:]]+Running[[:space:]]+True[[:space:]]+nginx:1\\.27[[:space:]]+<none>[[:space:]]*$' \"$__lp_out/b8s2.stdout\") -eq 2 ]]\n[[ $(grep -cE '^broken-app-[^[:space:]]+ /=ok /ready=ready$' \"$__lp_out/b8s3.stdout\") -eq 2 ]]\nnew_pod=$(lab get pods -l app=broken-app --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')\n[[ -n $new_pod ]]\nout_t2=$(POD_NAME=\"$new_pod\" source ./chk2.sh)\n! grep -F 'nginx:latestt' <<< \"$out_t2\"\ngrep -F 'nginx:1.27' <<< \"$out_t2\"\nout_t1=$(source \"$__lp_out/b4s1.sh\")\n! grep -qE '^broken-app[[:space:]]+1[[:space:]]+2[[:space:]]+<none>' <<< \"$out_t1\"\ngrep -qE 'Running[[:space:]]+True' <<< \"$out_t1\"\nout_nm3=$( ( lab() { if [[ $* == *'/proxy/' ]]; then printf 'not ok\\n'; return 0; fi; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LAB_DIR/kubeconfig\" --cache-dir \"$LAB_DIR/cache\" --context \"kind-$LAB_CLUSTER\" --namespace troubleshoot \"$@\"; }; source \"$__lp_out/b8s3.sh\" ) )\n! grep -F '/=ok /ready=ready' <<< \"$out_nm3\"\ngrep -F '/=not ok /ready=ready' <<< \"$out_nm3\""
+        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+2[[:space:]]+nginx:1\\.27[[:space:]]*$' \"$__lp_out/b8s1.stdout\"\n[[ $(grep -cE '^broken-app-[^[:space:]]+[[:space:]]+Running[[:space:]]+True[[:space:]]+nginx:1\\.27[[:space:]]*$' \"$__lp_out/b8s2.stdout\") -eq 2 ]]\ngrep -qxF 'ok' \"$__lp_out/b8s3.stdout\"\ngrep -qxF 'ready' \"$__lp_out/b8s3.stdout\"\npods=$(kubectl get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.metadata.name}{\"\\n\"}{end}' | awk -F'|' '$1==\"\" {print $2}')\n[[ $(wc -l <<< \"$pods\") -eq 2 ]]\nfor p in $pods; do\n  [[ $(kubectl get --request-timeout=15s --raw \"/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/\") == ok ]]\n  [[ $(kubectl get --request-timeout=15s --raw \"/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/ready\") == ready ]]\ndone\nnew_pod=$(head -n1 <<< \"$pods\")\nout_t2=$(POD_NAME=\"$new_pod\" source \"$__lp_out/b6s1.sh\")\n! grep -F 'nginx:latestt' <<< \"$out_t2\"\ngrep -F 'nginx:1.27' <<< \"$out_t2\"\nout_t1=$(source \"$__lp_out/b4s1.sh\")\n! grep -qE '^broken-app[[:space:]]+1[[:space:]]+2[[:space:]]+<none>' <<< \"$out_t1\"\ngrep -qE 'Running[[:space:]]+True' <<< \"$out_t1\"\nout_nm3=$( ( kubectl() { if [[ $* == *'/proxy/' ]]; then printf 'not ok\\n'; return 0; fi; command kubectl \"$@\"; }; source \"$__lp_out/b8s3.sh\" ) )\n! grep -qxF 'ok' <<< \"$out_nm3\"\ngrep -qxF 'not ok' <<< \"$out_nm3\""
       ]
     },
     {
       "n": 9,
       "heading": "Task 4: Validate the Service Path",
-      "line": 1429,
+      "line": 1324,
       "lang": "bash",
-      "sha256": "5006f2435596c2cab8348d8f6bbf8ed1362b364f0db97866d5f17052e7d28a04",
-      "statements": 1,
+      "sha256": "f7df213295a855c1fcf9507b1805e8d5d8a2f6bce5182f778b76e7c6aff80f63",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "broken-api",
@@ -170,13 +166,13 @@
     {
       "n": 10,
       "heading": "Task 4: Validate the Service Path",
-      "line": 1440,
+      "line": 1335,
       "lang": "bash",
-      "sha256": "58cc033373952d3a4657d994126ca04c1eea21c62a1bf115fe46ab5aaceecdb2",
-      "statements": 1,
+      "sha256": "b0ea7a1dc0578f1d48c802345339609692231b429a91489805da020ee6b7efde",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nout1=$(source \"$__lp_out/b11s1.sh\")\ngrep -F 'map[app:broken-api]' <<< \"$out1\"\n! grep -F 'map[app:broken-app]' <<< \"$out1\"\nout2=$(source \"$__lp_out/b11s2.sh\")\n! grep -F 'true,true' <<< \"$out2\"\nif ( set -e; source \"$__lp_out/b11s3.sh\" ) >/dev/null 2>&1; then exit 1; fi\nif ( unset LAB_READY; source ./sol4.sh ) >/dev/null 2>&1; then exit 1; fi\n[[ $LAB_READY == true ]]"
+        "set -eo pipefail\nout1=$(source \"$__lp_out/b11s1.sh\")\ngrep -F 'map[app:broken-api]' <<< \"$out1\"\n! grep -F 'map[app:broken-app]' <<< \"$out1\"\nout2=$(source \"$__lp_out/b11s2.sh\")\n! grep -F 'true,true' <<< \"$out2\""
       ],
       "expect_output": [
         "service/broken-app patched",
@@ -186,30 +182,33 @@
     {
       "n": 11,
       "heading": "Task 4: Validate the Service Path",
-      "line": 1478,
+      "line": 1346,
       "lang": "bash",
-      "sha256": "8672f404b321554709355cfcf9087fa669e5c12eaaadec569fb94ecd3acb8f64",
+      "sha256": "80d9f05fe7e79fc326366e9b2283f2503156bc2d4cd48aac64a2b6c6781b83be",
       "statements": 3,
       "run": "required",
+      "preconditions": [
+        "set -eo pipefail\ndeadline=$((SECONDS + 30))\nuntil [[ $(kubectl get --request-timeout=15s endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{\"\\n\"}{end}{end}' | grep -cx true) -ge 2 ]]; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
+      ],
       "expect_output": [
         "map[app:broken-app]",
         "true,true",
         "ok"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+map\\[app:broken-app\\][[:space:]]+8080[[:space:]]+http[[:space:]]*$' \"$__lp_out/b11s1.stdout\"\ngrep -q 'true,true' \"$__lp_out/b11s2.stdout\"\ngrep -qxF 'ok' \"$__lp_out/b11s3.stdout\"\nout_nm4=$( ( lab() { if [[ $1 == exec ]]; then printf 'wrong\\n'; return 0; fi; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LAB_DIR/kubeconfig\" --cache-dir \"$LAB_DIR/cache\" --context \"kind-$LAB_CLUSTER\" --namespace troubleshoot \"$@\"; }; source \"$__lp_out/b11s3.sh\" ) )\n! grep -qxF 'ok' <<< \"$out_nm4\"\ngrep -qxF 'wrong' <<< \"$out_nm4\"\nif ( lab() { if [[ $1 == exec ]]; then return 1; fi; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LAB_DIR/kubeconfig\" --cache-dir \"$LAB_DIR/cache\" --context \"kind-$LAB_CLUSTER\" --namespace troubleshoot \"$@\"; }; source \"$__lp_out/b11s3.sh\" ) >/dev/null 2>&1; then exit 1; fi"
+        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+map\\[app:broken-app\\][[:space:]]+8080[[:space:]]+http[[:space:]]*$' \"$__lp_out/b11s1.stdout\"\ngrep -q 'true,true' \"$__lp_out/b11s2.stdout\"\ngrep -qxF 'ok' \"$__lp_out/b11s3.stdout\"\nout_nm4=$( ( kubectl() { if [[ $1 == exec ]]; then printf 'wrong\\n'; return 0; fi; command kubectl \"$@\"; }; source \"$__lp_out/b11s3.sh\" ) )\n! grep -qxF 'ok' <<< \"$out_nm4\"\ngrep -qxF 'wrong' <<< \"$out_nm4\"\nif ( kubectl() { if [[ $1 == exec ]]; then return 1; fi; command kubectl \"$@\"; }; source \"$__lp_out/b11s3.sh\" ) >/dev/null 2>&1; then exit 1; fi"
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Diagnose a Repeated Container Exit",
-      "line": 1518,
+      "line": 1374,
       "lang": "bash",
-      "sha256": "fc4554c3594dea24d617b6cfe8903e42980805d7bec7e072a8144712a37dc7c2",
+      "sha256": "c0b7fadb3aa6a66af00f80e7be4e4893544d43997481dc1cb53e5ee975ff1ff7",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nif ( set -e; source ./chk5.sh ) >/dev/null 2>&1; then exit 1; fi"
+        "set -eo pipefail\nif ( set -e; source \"$__lp_out/b14s1.sh\" ) >/dev/null 2>&1; then exit 1; fi"
       ],
       "expect_output": [
         "pod/crash-pod created"
@@ -218,25 +217,26 @@
     {
       "n": 13,
       "heading": "Task 5: Diagnose a Repeated Container Exit",
-      "line": 1540,
+      "line": 1396,
       "lang": "bash",
-      "sha256": "c234cec04ba234560ba6c75bf24d758cccf1f1b66556f81a8c7754e0c37f19cb",
-      "statements": 1,
+      "sha256": "3c912b6a1e716cdf6b4a8fff1ccae7acfc984ae503a7288a18a3679fadc93bd9",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nif ( set -e; source ./chk5.sh ) >/dev/null 2>&1; then exit 1; fi\nif ( unset LAB_READY; source ./sol5.sh ) >/dev/null 2>&1; then exit 1; fi\n[[ $LAB_READY == true ]]"
+        "set -eo pipefail\nif ( set -e; source \"$__lp_out/b14s2.sh\" ) >/dev/null 2>&1; then exit 1; fi\ndeadline=$((SECONDS + 150))\nuntil [[ $(kubectl get --request-timeout=15s pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\\|.+ ]] && prev=$(kubectl logs --request-timeout=15s crash-pod --previous 2>/dev/null) && grep -Fxq 'booting' <<< \"$prev\" && grep -Fxq 'configured failure' <<< \"$prev\"; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
       ],
       "expect_output": [
         "booting",
-        "configured failure"
+        "configured failure",
+        "1"
       ]
     },
     {
       "n": 14,
       "heading": "Task 5: Diagnose a Repeated Container Exit",
-      "line": 1564,
+      "line": 1407,
       "lang": "bash",
-      "sha256": "748de1b726698cd64a3a5f1b6ba2a9a725ecdec03475ab68bcbfd7a2d149b30f",
+      "sha256": "ea06df72b0e92463be25528301f5ba911eb9e821adcce92b229c8982974b88a1",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -246,19 +246,19 @@
         "configured failure"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qE '^crash-pod[[:space:]]+[1-9][0-9]*[[:space:]]+Error[[:space:]]+1[[:space:]]*$' \"$__lp_out/b14s1.stdout\"\ngrep -qxF 'booting' \"$__lp_out/b14s2.stdout\"\ngrep -qxF 'configured failure' \"$__lp_out/b14s2.stdout\"\nout_nm5=$( ( lab() { if [[ $1 == logs ]]; then printf 'unable to retrieve container logs for containerd://deadbeef\\n'; return 0; fi; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$LAB_DIR/kubeconfig\" --cache-dir \"$LAB_DIR/cache\" --context \"kind-$LAB_CLUSTER\" --namespace troubleshoot \"$@\"; }; source \"$__lp_out/b14s2.sh\" ) )\n! grep -qxF 'booting' <<< \"$out_nm5\"\n! grep -qxF 'configured failure' <<< \"$out_nm5\""
+        "set -eo pipefail\ngrep -qE '^crash-pod[[:space:]]+[1-9][0-9]*[[:space:]]+Error[[:space:]]+1[[:space:]]*$' \"$__lp_out/b14s1.stdout\"\ngrep -qxF 'booting' \"$__lp_out/b14s2.stdout\"\ngrep -qxF 'configured failure' \"$__lp_out/b14s2.stdout\"\nout_nm5=$( ( kubectl() { if [[ $1 == logs ]]; then printf 'unable to retrieve container logs for containerd://deadbeef\\n'; return 0; fi; command kubectl \"$@\"; }; source \"$__lp_out/b14s2.sh\" ) )\n! grep -qxF 'booting' <<< \"$out_nm5\"\n! grep -qxF 'configured failure' <<< \"$out_nm5\""
       ]
     },
     {
       "n": 15,
       "heading": "Task 6: Diagnose a Pending Pod",
-      "line": 1591,
+      "line": 1434,
       "lang": "bash",
-      "sha256": "061c89debe141e77227333cea1034d5fa5cfb12f4deffd485ce9ad61405673e3",
+      "sha256": "1aafd676b3453acca20860dfcddcd98d2b84e15a99878261b6f7bfa9d0b31b6a",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nif ( set -e; source ./chk6.sh ) >/dev/null 2>&1; then exit 1; fi"
+        "set -eo pipefail\nif ( set -e; source \"$__lp_out/b17s1.sh\" ) >/dev/null 2>&1; then exit 1; fi"
       ],
       "expect_output": [
         "pod/pending-pod created"
@@ -267,13 +267,13 @@
     {
       "n": 16,
       "heading": "Task 6: Diagnose a Pending Pod",
-      "line": 1613,
+      "line": 1456,
       "lang": "bash",
-      "sha256": "9dbe2eb5b2c5a42485dc5a98a39147554b78efd2777f039ddbd97aa3483099cd",
-      "statements": 1,
+      "sha256": "fa2a751803707e5edf9498623d5a9b8527fc86a7b1d6dfa40ebe45409be3be9c",
+      "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\nif ( unset LAB_READY; source ./sol6.sh ) >/dev/null 2>&1; then exit 1; fi\n[[ $LAB_READY == true ]]"
+        "set -eo pipefail\nuid=$(kubectl get --request-timeout=15s pod pending-pod -o jsonpath='{.metadata.uid}')\n[[ -n $uid ]]\ndeadline=$((SECONDS + 45))\nuntil [[ $(kubectl get --request-timeout=15s pod pending-pod -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}') == False ]] && [[ -n $(kubectl get --request-timeout=15s events --field-selector \"involvedObject.uid=$uid,reason=FailedScheduling\" -o name) ]]; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
       ],
       "expect_output": [
         "Pending",
@@ -284,9 +284,9 @@
     {
       "n": 17,
       "heading": "Task 6: Diagnose a Pending Pod",
-      "line": 1634,
+      "line": 1467,
       "lang": "bash",
-      "sha256": "ae543e79505c503ca51b60cab6d17809596e2990622759b4ebc1a1130667fe07",
+      "sha256": "3e6d35a6c63049cedbeaa4c8bd1490da08326babbe279800c6038b7546f8d9e9",
       "statements": 3,
       "run": "required",
       "expect_output": [
@@ -299,25 +299,22 @@
         "0"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qE '^pending-pod[[:space:]]+<none>[[:space:]]+Pending[[:space:]]+False[[:space:]]+Unschedulable[[:space:]]*$' \"$__lp_out/b17s1.stdout\"\ngrep -qE '^Warning[[:space:]]+FailedScheduling[[:space:]]+' \"$__lp_out/b17s2.stdout\"\n[[ $(tr -d '[:space:]' < \"$__lp_out/b17s3.stdout\") == 0 ]]\nout_nm6=$(lab get pod crash-pod -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase,SCHEDULED:.status.conditions[?(@.type==\"PodScheduled\")].status,REASON:.status.conditions[?(@.type==\"PodScheduled\")].reason')\n! grep -qE '<none>[[:space:]]+Pending[[:space:]]+False[[:space:]]+Unschedulable' <<< \"$out_nm6\"\ngrep -qE '^crash-pod[[:space:]]+cka-method-[^[:space:]]+-control-plane[[:space:]]+Running[[:space:]]+True' <<< \"$out_nm6\""
+        "set -eo pipefail\ngrep -qE '^pending-pod[[:space:]]+<none>[[:space:]]+Pending[[:space:]]+False[[:space:]]+Unschedulable[[:space:]]*$' \"$__lp_out/b17s1.stdout\"\ngrep -q 'Warning.*FailedScheduling\\|FailedScheduling.*Warning' \"$__lp_out/b17s2.stdout\"\n[[ $(tr -d '[:space:]' < \"$__lp_out/b17s3.stdout\") == 0 ]]\nout_nm6=$(kubectl get pod crash-pod -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase,SCHEDULED:.status.conditions[?(@.type==\"PodScheduled\")].status,REASON:.status.conditions[?(@.type==\"PodScheduled\")].reason')\n! grep -qE '<none>[[:space:]]+Pending[[:space:]]+False[[:space:]]+Unschedulable' <<< \"$out_nm6\"\ngrep -qE '^crash-pod[[:space:]]+kubedojo-cka51-control-plane[[:space:]]+Running[[:space:]]+True' <<< \"$out_nm6\""
       ]
     },
     {
       "n": 18,
       "heading": "Cleanup",
-      "line": 1653,
+      "line": 1486,
       "lang": "bash",
-      "sha256": "df89eae6b41cda8477c3ddb2da850624d4d54cf5358e770b833ec301e20e61eb",
+      "sha256": "fd3b0de041ce7684cf1ce1a335fdf22a6675436b411692df4e5b63198ae758d7",
       "statements": 2,
       "run": "required",
-      "preconditions": [
-        "set -eo pipefail\n: > \"$LAB_DIR/kubeconfig.lock\"\n(\n  LAB_DIR=/tmp/cka-method.RecTest1\n  mkdir -p \"$LAB_DIR/cache\"\n  printf 'rec-daemon-1\\n' > \"$LAB_DIR/docker-id\"\n  : > \"$LAB_DIR/kubeconfig\"\n  : > \"$LAB_DIR/kubeconfig.lock\"\n  : > \"$LAB_DIR/stray\"\n  if [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\\.[[:alnum:]]{8}$ && -f $LAB_DIR/docker-id ]] && { kept_id=$(<\"${LAB_DIR:?}/docker-id\"); rm -rf -- \"${LAB_DIR:?}/cache\" && rm -f -- \"${LAB_DIR:?}/kubeconfig\" \"${LAB_DIR:?}/kubeconfig.lock\" \"${LAB_DIR:?}/docker-id\" && rmdir -- \"${LAB_DIR:?}\" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID LAB_CREATED LAB_READY kept_id || { [[ -d ${LAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\\n' \"$kept_id\" > \"${LAB_DIR:?}/docker-id\"; false; }; }; then exit 1; fi\n  [[ -s $LAB_DIR/docker-id && $(<\"$LAB_DIR/docker-id\") == rec-daemon-1 ]]\n  rm -f -- \"$LAB_DIR/stray\"\n  [[ ${LAB_DIR:-} =~ ^/tmp/cka-method\\.[[:alnum:]]{8}$ && -f $LAB_DIR/docker-id ]] && { kept_id=$(<\"${LAB_DIR:?}/docker-id\"); rm -rf -- \"${LAB_DIR:?}/cache\" && rm -f -- \"${LAB_DIR:?}/kubeconfig\" \"${LAB_DIR:?}/kubeconfig.lock\" \"${LAB_DIR:?}/docker-id\" && rmdir -- \"${LAB_DIR:?}\" && unset LAB_DIR LAB_CLUSTER LAB_DOCKER_HOST LAB_DOCKER_ID LAB_CREATED LAB_READY kept_id || { [[ -d ${LAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\\n' \"$kept_id\" > \"${LAB_DIR:?}/docker-id\"; false; }; }\n  [[ ! -e /tmp/cka-method.RecTest1 && -z ${LAB_DIR:-} ]]\n)\necho 'Verified local-files-only Cleanup recovery and armed kubeconfig.lock for real Cleanup.'"
-      ],
       "expect_output": [
-        "Removed kind cluster"
+        "Deleting cluster"
       ],
       "verify": [
-        "set -eo pipefail\nmapfile -t run < run\n[[ -z ${LAB_READY:-} && -z ${LAB_CREATED:-} && -z ${LAB_CLUSTER:-} && -z ${LAB_DIR:-} && -z ${LAB_DOCKER_HOST:-} && -z ${LAB_DOCKER_ID:-} && -z ${CRASH_DEMO:-} && -z ${POD_NAME:-} ]]\n! declare -F lab >/dev/null\n[[ ! -e ${run[1]} && ! -e ambient ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)\nif grep -Fxq -- \"${run[0]}\" <<< \"$clusters\"; then exit 1; fi\nif out=$(lab_cleanup 2>&1); then exit 1; fi\ngrep -F 'This session did not create a lab cluster; nothing removed.' <<< \"$out\"\necho 'Verified practice cluster, kubeconfig.lock, directory, variables, function removed and repeat cleanup refused.'"
+        "set -eo pipefail\n[[ ! -e \"$HOME/kubedojo-cka51.yaml\" ]]\nclusters=$(kind get clusters 2>/dev/null || true)\n! grep -Fxq -- 'kubedojo-cka51' <<< \"$clusters\"\nctrs=$(docker ps -a --filter 'label=io.x-k8s.kind.cluster=kubedojo-cka51' --format '{{.Names}}')\n[[ -z $ctrs ]]\n( source \"$__lp_out/b18s1.sh\"; source \"$__lp_out/b18s2.sh\" )\necho 'Verified practice cluster and kubeconfig removed and repeat cleanup harms nothing.'"
       ]
     }
   ]
