@@ -1532,3 +1532,260 @@ def test_source_acceptance_refuses_lab_run_receipt_without_bindings(tmp_path, pr
     assert code == 1
     assert report["result"]["head_accepted"] == 0
     assert [row["path"] for row in report["result"]["losses"]] == [rel]
+
+
+REOPEN_ORDER = "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+
+
+def reopened_entry(
+    site: Site, rel: str, *, page_sha256: str | None = None, order: str = REOPEN_ORDER
+) -> dict[str, str]:
+    return {
+        "path": rel,
+        "page_sha256": (
+            page_sha256
+            if page_sha256 is not None
+            else hashlib.sha256(site.page_path(rel).read_bytes()).hexdigest()
+        ),
+        "order": order,
+    }
+
+
+def write_reopened(site: Site, payload: dict | str) -> Path:
+    target = site.root / acceptance_guard.REOPENED
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        payload if isinstance(payload, str) else json.dumps(payload, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return target
+
+
+def test_reopened_list_at_base_allows_matching_page_loss_and_reports_order(tmp_path, capsys):
+    """Defect class: a listed page with matching base text hash is still blocked from reopening."""
+    site = Site(tmp_path / "repo")
+    for rel in ("a/index.md", "b/index.md"):
+        site.add(rel)
+    site.write_ledger()
+    write_reopened(
+        site,
+        {
+            "schema": acceptance_guard.REOPENED_SCHEMA,
+            "pages": [reopened_entry(site, "a/index.md")],
+        },
+    )
+    base = site.commit("base with reopened list")
+
+    site.page("a/index.md", page_text("a/index.md", "Improved lesson text.\n"))
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("edit reopened page")))
+    out = capsys.readouterr().out
+    result = report["result"]
+    assert code == 0 and report["outcome"] == "pass"
+    assert result["losses"] == [] and result["restamps"] == []
+    assert result["base_accepted"] == 2 and result["head_accepted"] == 1
+    assert result["preserved"] == ["b/index.md"]
+    assert result["reopened"] == [
+        {"path": "a/index.md", "changed": ["page"], "order": REOPEN_ORDER}
+    ]
+    assert "**REOPENED (1)**" in out
+    assert "`a/index.md`" in out and REOPEN_ORDER in out
+
+    # Deleting a listed page is still a loss, not a reopen.
+    git(site.root, "checkout", "-q", base)
+    site.page_path("a/index.md").unlink()
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("delete listed page")))
+    assert code == 1 and report["result"]["reopened"] == []
+    assert [loss["path"] for loss in report["result"]["losses"]] == ["a/index.md"]
+
+
+@pytest.mark.parametrize("base_has_other", [False, True])
+def test_reopened_list_only_in_candidate_opens_nothing(tmp_path, base_has_other):
+    """Defect class: a pull request opens an accepted page for itself via candidate reopened.json."""
+    site = Site(tmp_path / "repo")
+    for rel in ("a/index.md", "b/index.md"):
+        site.add(rel)
+    site.write_ledger()
+    if base_has_other:
+        write_reopened(
+            site,
+            {
+                "schema": acceptance_guard.REOPENED_SCHEMA,
+                "pages": [reopened_entry(site, "b/index.md")],
+            },
+        )
+    base = site.commit("base")
+
+    pages = [reopened_entry(site, "a/index.md")]
+    if base_has_other:
+        pages.append(reopened_entry(site, "b/index.md"))
+    write_reopened(site, {"schema": acceptance_guard.REOPENED_SCHEMA, "pages": pages})
+    site.page("a/index.md", page_text("a/index.md", "Self-opened edit.\n"))
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("candidate adds reopened")))
+    assert code == 1 and report["outcome"] == "fail"
+    assert report["result"]["reopened"] == []
+    assert [loss["path"] for loss in report["result"]["losses"]] == ["a/index.md"]
+
+
+def test_unlisted_page_loss_still_fails_when_reopened_list_exists(tmp_path):
+    """Defect class: an unlisted page loses acceptance alongside a listed page without failing."""
+    site = Site(tmp_path / "repo")
+    for rel in ("listed/index.md", "unlisted/index.md"):
+        site.add(rel)
+    site.write_ledger()
+    write_reopened(
+        site,
+        {
+            "schema": acceptance_guard.REOPENED_SCHEMA,
+            "pages": [reopened_entry(site, "listed/index.md")],
+        },
+    )
+    base = site.commit("base")
+
+    site.page("listed/index.md", page_text("listed/index.md", "Edited listed.\n"))
+    site.page("unlisted/index.md", page_text("unlisted/index.md", "Edited unlisted.\n"))
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("edit both")))
+    assert code == 1 and report["outcome"] == "fail"
+    assert [row["path"] for row in report["result"]["reopened"]] == ["listed/index.md"]
+    assert [loss["path"] for loss in report["result"]["losses"]] == ["unlisted/index.md"]
+
+
+def test_reopened_entry_with_wrong_base_hash_fails(tmp_path):
+    """Defect class: a listed page with a stale or mismatched base text hash is reopened."""
+    site = Site(tmp_path / "repo")
+    site.add("a/index.md")
+    site.write_ledger()
+    write_reopened(
+        site,
+        {
+            "schema": acceptance_guard.REOPENED_SCHEMA,
+            "pages": [reopened_entry(site, "a/index.md", page_sha256="0" * 64)],
+        },
+    )
+    base = site.commit("base with wrong hash")
+
+    site.page("a/index.md", page_text("a/index.md", "Changed text.\n"))
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("edit page")))
+    assert code == 1 and report["outcome"] == "fail"
+    assert report["result"]["reopened"] == []
+    assert [loss["path"] for loss in report["result"]["losses"]] == ["a/index.md"]
+    assert "reopened_page_digest_mismatch" in report["result"]["losses"][0]["reasons"]
+
+
+def test_reopened_page_restamp_still_fails_without_rebind_record(tmp_path):
+    """Defect class: reopening waives the re-stamp check when a listed page stays accepted."""
+    site = Site(tmp_path / "repo")
+    site.add("a/index.md")
+    site.write_ledger()
+    write_reopened(
+        site,
+        {
+            "schema": acceptance_guard.REOPENED_SCHEMA,
+            "pages": [reopened_entry(site, "a/index.md")],
+        },
+    )
+    base = site.commit("base")
+
+    site.page("a/index.md", page_text("a/index.md", "Unreviewed restamp.\n"))
+    site.receipt("a/index.md")
+    site.write_ledger()
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("restamp listed page")))
+    assert code == 1 and report["outcome"] == "fail"
+    assert report["result"]["reopened"] == []
+    assert [r["path"] for r in report["result"]["restamps"]] == ["a/index.md"]
+    assert report["result"]["restamps"][0]["detail"].startswith("rebind_record_missing:")
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "invalid_json",
+        "noop_commit_invalid_json",
+        "wrong_schema",
+        "missing_pages",
+        "missing_path",
+        "missing_hash",
+        "missing_order",
+        "bad_hash",
+        "bad_order",
+        "duplicate_path",
+        "extra_field",
+        "uk_path",
+        "symlink",
+    ],
+)
+def test_broken_or_missing_field_in_base_reopened_list_refuses(tmp_path, defect):
+    """Defect class: a broken or incomplete base reopened.json passes or silently falls back."""
+    site = Site(tmp_path / "repo")
+    site.add("a/index.md")
+    site.write_ledger()
+    entry = reopened_entry(site, "a/index.md")
+    if defect in ("invalid_json", "noop_commit_invalid_json"):
+        write_reopened(site, "{broken json")
+    elif defect == "symlink":
+        target = site.root / acceptance_guard.REOPENED
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to("other.json")
+    else:
+        payload: dict = {"schema": acceptance_guard.REOPENED_SCHEMA, "pages": [entry]}
+        if defect == "wrong_schema":
+            payload["schema"] = "kubedojo.acceptance_reopened.v0"
+        elif defect == "missing_pages":
+            del payload["pages"]
+        elif defect == "missing_path":
+            del entry["path"]
+        elif defect == "missing_hash":
+            del entry["page_sha256"]
+        elif defect == "missing_order":
+            del entry["order"]
+        elif defect == "bad_hash":
+            entry["page_sha256"] = "not-a-sha256"
+        elif defect == "bad_order":
+            entry["order"] = "https://example.invalid/4964"
+        elif defect == "duplicate_path":
+            payload["pages"].append(dict(entry))
+        elif defect == "extra_field":
+            entry["extra"] = "unexpected"
+        elif defect == "uk_path":
+            entry["path"] = "uk/a/index.md"
+        write_reopened(site, payload)
+    base = site.commit("base with broken reopened list")
+
+    if defect != "noop_commit_invalid_json":
+        site.page("a/index.md", page_text("a/index.md", "Edited.\n"))
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("candidate")))
+    assert code == 2 and report["outcome"] == "refused"
+    assert report["refusal"]["code"] == "reopened_invalid"
+
+
+def test_builder_change_gets_no_help_from_reopened_list(tmp_path):
+    """Defect class: a changed builder drops an acceptance and gets waived by reopened.json."""
+    site = Site(tmp_path / "repo")
+    site.add("a/index.md")
+    site.write_ledger()
+    write_reopened(
+        site,
+        {
+            "schema": acceptance_guard.REOPENED_SCHEMA,
+            "pages": [reopened_entry(site, "a/index.md")],
+        },
+    )
+    base = site.commit("base with reopened list")
+
+    builder = site.root / "scripts/quality/content_coverage.py"
+    builder.write_text(
+        builder.read_text().replace(
+            "        accepted = (\n", "        accepted = False and (\n", 1
+        )
+    )
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("builder drops listed")))
+    assert code == 1 and report["builder_changed"] is True
+    assert report["result"]["reopened"] == []
+    assert report["result"]["builder_reclassified"] == ["a/index.md"]
+
+    # Builder and listed page changed together: candidate builder still gets no waiver.
+    git(site.root, "checkout", "-q", base)
+    builder.write_text(builder.read_text() + "\n# touch builder\n")
+    site.page("a/index.md", page_text("a/index.md", "Edited alongside builder.\n"))
+    code, report = run_guard(site, tmp_path, *pair(base, site.commit("builder + page")))
+    assert code == 1 and report["builder_changed"] is True
+    assert report["result"]["builder_reclassified"] == ["a/index.md"]

@@ -1,0 +1,300 @@
+{
+  "schema": "kubedojo.acceptance_reopened.v1",
+  "pages": [
+    {
+      "path": "ai-history/ch-10-the-imitation-game.md",
+      "page_sha256": "eff1c38deb9e76c044733a3fa643d31604de0e038fcd49b40142a3597289bbbc",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/cka/part2-workloads-scheduling/module-2.1-pods.md",
+      "page_sha256": "ede5022d25742230f1a251e87c0ff014517924a1a4de25da6b202edaf6708b52",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/cka/part2-workloads-scheduling/module-2.2-deployments.md",
+      "page_sha256": "8cec52dab2245acd3b1d31da900b8ae566d6d58409c5075322ab0e1a1c223769",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/cka/part2-workloads-scheduling/module-2.6-scheduling.md",
+      "page_sha256": "893497c8933bee6354355612326c2d52e82a24290b78f6c69a679e9902d85902",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/ckne/part0-exam-readiness/index.md",
+      "page_sha256": "0a974aa9040c6ba9edbbcb49cd83da38444980e42d3463b36e0629505d33b682",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/ckne/part0-exam-readiness/module-0.1-exam-strategy-and-environment.md",
+      "page_sha256": "6a597a93f759e90a8488cd51f8adbfca7aabc23921b69452e8e25dc7877b987b",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/ckne/part1-core-service-operations/index.md",
+      "page_sha256": "4c3e7e7f38bf7b19c68b04a7958056f59160af51e450734c8ac7b6f52f9f39ad",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "k8s/ckne/part1-core-service-operations/module-1.2-kube-proxy-coredns-endpoints-and-gateway-api.md",
+      "page_sha256": "ec078af9555040db1c3f081ff966483cc50b9902c1ab2e3545786c7c303d678c",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "linux/foundations/networking/index.md",
+      "page_sha256": "41ad248b2f65b0e8712cf2e7f276ae1c236511aa2cec832fab932ad9c5964c7a",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/cloud-native-101/index.md",
+      "page_sha256": "866ab98fd0f75dc5cf9b60c66049e4a64762cd948394b479ad272cd1c9792c6b",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/cloud-native-101/module-1.1-what-are-containers.md",
+      "page_sha256": "2a8e43dfc8e684ba1cba3482923473ccb0c59715787d46312b8b6cdb982dd07a",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/cloud-native-101/module-1.2-docker-fundamentals.md",
+      "page_sha256": "029c0e3b529c756c058b70d38b0150175677b243b07bba36f6690d01a7e3f8ac",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/cloud-native-101/module-1.3-what-is-kubernetes.md",
+      "page_sha256": "ec2b27759e5ceb42f9a62e400fee5e4bcb689876f6239cefac3b8f49c031fa19",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/cloud-native-101/module-1.4-cloud-native-ecosystem.md",
+      "page_sha256": "37d31b098d03cf69dccc0b8a5f5e80d5029a1573ddff8690a3b6741627ab6a4a",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/cloud-native-101/module-1.5-monolith-to-microservices.md",
+      "page_sha256": "3915f50644d267e49368c1c742eb46a7675645659605257f5b130a94d31a3673",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/index.md",
+      "page_sha256": "16fa950903fa74915df39405e3aac18b926e90e5bcb608ce898a65f32d64e6aa",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-1-git-internals.md",
+      "page_sha256": "ab633824905e959a0b9ded6ed6e3ae71bf60106c0ae7337500d607d548149da8",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-10-gitops-bridge.md",
+      "page_sha256": "a7132f6e7d493710249082c55931196e92f46ba6924f115f9cb6cb7c69aee929",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-2-advanced-merging.md",
+      "page_sha256": "0966e9139bf805c644048388c05095afe8588637841c7ca2ae900592f5aa6883",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-3-interactive-rebasing.md",
+      "page_sha256": "8a7b78f9c6e77cb68f3e91de25b953d914ef85a21491c0ed4fbdd768ae0ff8f6",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-4-undo-recovery.md",
+      "page_sha256": "750e38ed5f70238ccdb8e773adbed91efc6c0603481daa267fb0be035e78f485",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-5-worktrees-stashing.md",
+      "page_sha256": "43c434ecdcd799e4ebe5a795e79d0b49918c3a75c1c1ce828c2b20a5b9d70eec",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-6-troubleshooting.md",
+      "page_sha256": "d77d2c54286b7fcbd97bcf4e45b7e3881d906d83d17d260be65042235b34d7e8",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-7-remotes-prs.md",
+      "page_sha256": "a8688649b65ee993eef21f494c098fcf35bb3d9d61b8f64489ed159374b1b77b",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-8-scale.md",
+      "page_sha256": "a4fd8d0d16f87e3774bda13fbca7b032a67fe5cdf5254fa3b5d8e595f79b5649",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/git-deep-dive/module-9-hooks-rerere.md",
+      "page_sha256": "4af252692b3524288b06229299694619e8fcba2c45c210a1ee3653776f1046aa",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/index.md",
+      "page_sha256": "4ebc984ad819ca8d0b904b3e5714b1aa8fdef5033b0510b8861d322f6c1a5946",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/index.md",
+      "page_sha256": "cfeb48c68ad089f7981cb30e796bc212d9b8460918aa4df60ca7e730ab36a0ff",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.1-first-cluster.md",
+      "page_sha256": "9afc932edf54164e50472dabae1872b3f245f55a321a5fee48c2fb3e03686aee",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.2-kubectl-basics.md",
+      "page_sha256": "d4485b87a6ccbedf87ca84f8a2fd69289a9df792dce70b8c675ea306dc1a7204",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.3-pods.md",
+      "page_sha256": "e6c1feaca063ae9f950df468851c33347461007680810c9d084dc54e8116f460",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.4-deployments.md",
+      "page_sha256": "6fc626cba3644ee395ff0ef491c67679f26d21f0d8efd88cf77a5d2993c246c4",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.5-services.md",
+      "page_sha256": "ffb4181f501368e69f996069b090adbb6d9e059da681eb20d9a132de4333bc50",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.6-configmaps-secrets.md",
+      "page_sha256": "2bf3d7fd36a4c493362ebb6bd1a9a43f6e53600fa1ada0c7efa16c61ff0d1b62",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.7-namespaces-labels.md",
+      "page_sha256": "b36650403f24484ed2053c26445972197dad8d1849590fa39eeeac4221263c6a",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/kubernetes-basics/module-1.8-yaml-kubernetes.md",
+      "page_sha256": "22bff2918931caccec29982c9fda5ba8bacf399c34fcf20f7e1faaf2155502c3",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/modern-devops/index.md",
+      "page_sha256": "f83973c8290c9ea48b4c4dbe9ec7a949c52891d2454552c45a1e54d066682443",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/modern-devops/module-1.1-infrastructure-as-code.md",
+      "page_sha256": "d8f13b1ebd74e2d978e482719f6a52b83b4a80da5e131c0361b3f1d1c26c06f2",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/modern-devops/module-1.2-gitops.md",
+      "page_sha256": "d214b63aabfd77b324e17b4f2130d815e4dd6f090344c1705c8215a62587169b",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/modern-devops/module-1.4-observability.md",
+      "page_sha256": "35c20371f2ae7cd1033f7bb85a9aed444eeffbee471a39658b92dca3782bb10e",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/modern-devops/module-1.5-platform-engineering.md",
+      "page_sha256": "69aefb58ba1d5551cbaef46be937674af45ab97e75b3f7c1054af2ffb828a413",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/modern-devops/module-1.6-devsecops.md",
+      "page_sha256": "7e0a77498e1aea00ea9e0534500c9e2e1e65288c055c384a6c3a5dd8acd623ee",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/philosophy-design/index.md",
+      "page_sha256": "a22347bda120d9af7729f486c1621159ff34048927b38f044604634d7b8b3842",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/philosophy-design/module-1.1-why-kubernetes-won.md",
+      "page_sha256": "4b0216fc94690e8901f092e17d2799411c7058f3b76f03ab5c576916d0065c06",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/philosophy-design/module-1.2-declarative-vs-imperative.md",
+      "page_sha256": "c572e1b829c25bb8fefc976256483416a08378d1b6367d6adc7f8474ea27baf7",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/philosophy-design/module-1.3-what-we-dont-cover.md",
+      "page_sha256": "7d1a2ec54ddbe603bdbba0116d0364d9bc161d04afebbb1cca54aef762ef4ead",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/philosophy-design/module-1.4-dead-ends.md",
+      "page_sha256": "a80f36e05df3486b39943837d458d6b9677180a01823549d639bdfd661d42ca7",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/index.md",
+      "page_sha256": "5690bb55a92442356c9c6b44685e74948c41ea6e69a043a65e2b35f5d95df2e5",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.1-what-is-a-computer.md",
+      "page_sha256": "0f2a87e49cf1fbab45b5907dc5016057dd9a26084323fbcb77603e210b62d4e8",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.10-what-is-the-cloud.md",
+      "page_sha256": "1d9d2ff4d9bb89655300621d9566e2f8037655d0d8b49d349fd3bf0013384eed",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.11-your-first-server.md",
+      "page_sha256": "25433e13347298f8dcfc1000370196a99073fa444dddb6bbc0c18b3e6a34bf7c",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.2-what-is-a-terminal.md",
+      "page_sha256": "f7a7b0ab482fdd18d1fe50b26026dd1ba4dc3f49c563bb3677fc4ccbf0c5509a",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.3-first-commands.md",
+      "page_sha256": "758893ed1c71b8ffe34b2f2d9dfa94e10956a64772899125e21c527e962e69f3",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.4-files-and-directories.md",
+      "page_sha256": "5565e237148415a471a515c42e41f906ec1df25fbaa91b9846923210719db770",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.5-editing-files.md",
+      "page_sha256": "03ce7a8673c8144a0043bf24e08e72c3e0b6431657605fd1b035a99b18e62dac",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.6-git-basics.md",
+      "page_sha256": "acbc83f0edf03385600a020a46e7713c51b42db0e927eb0205edfd3a2091da33",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.7-what-is-networking.md",
+      "page_sha256": "0f893d2c49113a00f0056b6475fbf37308eb07c2e71a028d85bd16bdd1c0acaa",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.8-servers-and-ssh.md",
+      "page_sha256": "7296f9d89bfc433e734747662441f63065663595b6ebd7a05c4ec83ce626de5f",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    },
+    {
+      "path": "prerequisites/zero-to-terminal/module-0.9-software-and-packages.md",
+      "page_sha256": "37b753f5d696db674b1c2f91ecd51b4f999febdddf86ce4dcde4a17384649b71",
+      "order": "https://github.com/kube-dojo/kube-dojo.github.io/issues/4964#issuecomment-8303640747"
+    }
+  ]
+}

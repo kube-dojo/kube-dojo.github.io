@@ -9,15 +9,19 @@ base and fails when a base acceptance is lost or silently re-stamped:
   candidate cannot weaken the protected comparison by editing the builder.
 * LOSS: an English path accepted at base is not accepted in the candidate.
   The guard reports PENDING DEPLOYMENT when a base record covers the
-  exact transition and deployed smoke is its only pending layer.
+  exact transition and deployed smoke is its only pending layer, or REOPENED
+  when ``docs/content-upgrade/reopened.json`` in the base tree lists the
+  path with its exact base page hash and an order link.
 * RE-STAMP: an English path accepted at base whose page bytes, citation seed
   bytes or ledger row changed, and which the builder still reports accepted.
   An exact, independently reviewed record in the base tree makes it REBOUND.
   Otherwise the re-stamp fails.
 * BUILDER CHANGE: when ``scripts/quality`` changed, the base data is also
   evaluated by the candidate builder, and every base acceptance that builder
-  drops fails as a reclassification.
-* There is no reset exception: a ledger-only reset fails every removal.
+  drops fails as a reclassification; the reopened list does not waive it.
+* There is no general reset exception: an unlisted ledger-only reset fails
+  every removal, and only pages listed with their base page hash in
+  ``docs/content-upgrade/reopened.json`` in the base tree may be reopened.
 * Gains and transitions to ``stale`` are reported, never failed.
 
 Exit status: 0 pass, 1 fail, 2 refusal (inputs or baseline not trustworthy).
@@ -46,6 +50,8 @@ SEEDS = "docs/citation-seeds"
 LEDGER = "docs/content-upgrade/page-reviews.json"
 REBINDS = "docs/content-upgrade/rebinds"
 REBIND_SCHEMA = "kubedojo.acceptance_rebind.v1"
+REOPENED = "docs/content-upgrade/reopened.json"
+REOPENED_SCHEMA = "kubedojo.acceptance_reopened.v1"
 PILOT_REPOSITORY = "kube-dojo/kube-dojo.github.io"
 PILOT_PR = 4315
 PILOT_PAGE = "prerequisites/cloud-native-101/index.md"
@@ -64,6 +70,10 @@ GUARD_FILE = "scripts/quality/acceptance_guard.py"
 WIRING_FILES = (".github/workflows/python-tests.yml", GUARD_FILE)
 REGULAR_MODES = frozenset({"100644", "100755"})
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
+ORDER_LINK = re.compile(
+    rf"https://github\.com/{re.escape(PILOT_REPOSITORY)}/(?:issues|pull)/[1-9][0-9]*(?:#[A-Za-z0-9_-]+)?"
+)
 # Match source_acceptance.family without importing code into the standalone guard.
 FAMILY_ALIASES = {
     "openai": "openai",
@@ -396,6 +406,46 @@ def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     if len(obj) != len(pairs):
         raise ValueError("duplicate key in rebind record")
     return obj
+
+
+def load_reopened(repo: Path, base_sha: str) -> dict[str, dict[str, str]]:
+    """Read the owner-approved reopened list from the base tree only."""
+    listing = tree_entry(repo, base_sha, REOPENED)
+    if not listing:
+        return {}
+    mode, kind, oid = listing.partition(b"\t")[0].decode("ascii").split()
+    if kind != "blob" or mode not in REGULAR_MODES:
+        raise Refusal("reopened_invalid", f"{REOPENED} is not a regular file")
+    blob = git(repo, "cat-file", "blob", oid)
+    try:
+        data = json.loads(blob.decode("utf-8"), object_pairs_hook=unique_json_object)
+    except (UnicodeDecodeError, ValueError, RecursionError) as exc:
+        raise Refusal("reopened_invalid", f"{REOPENED} is not valid JSON") from exc
+    if (
+        not isinstance(data, dict)
+        or data.keys() != {"schema", "pages"}
+        or data.get("schema") != REOPENED_SCHEMA
+        or not isinstance(data.get("pages"), list)
+    ):
+        raise Refusal("reopened_invalid", f"{REOPENED} schema or top-level fields invalid")
+    entries: dict[str, dict[str, str]] = {}
+    for index, item in enumerate(data["pages"]):
+        if not isinstance(item, dict) or item.keys() != {"path", "page_sha256", "order"}:
+            raise Refusal("reopened_invalid", f"{REOPENED} entry {index} fields invalid")
+        path, page_sha256, order = item["path"], item["page_sha256"], item["order"]
+        if (
+            not isinstance(path, str)
+            or not PENDING_PAGE.fullmatch(path)
+            or path.startswith("uk/")
+            or path in entries
+        ):
+            raise Refusal("reopened_invalid", f"{REOPENED} entry {index} path invalid or duplicate")
+        if not isinstance(page_sha256, str) or not SHA256_RE.fullmatch(page_sha256):
+            raise Refusal("reopened_invalid", f"{REOPENED} entry {index} page_sha256 invalid")
+        if not isinstance(order, str) or not ORDER_LINK.fullmatch(order):
+            raise Refusal("reopened_invalid", f"{REOPENED} entry {index} order link invalid")
+        entries[path] = {"page_sha256": page_sha256, "order": order}
+    return entries
 
 
 def load_rebind(repo: Path, base_sha: str, path: str) -> dict:
@@ -830,13 +880,16 @@ def decide(
     base_root: Path,
     head_root: Path,
     pull_request: int | None = None,
+    reopened: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
+    if reopened is None:
+        reopened = load_reopened(repo, base_sha)
     base_rows, head_rows = (
         ledger_rows(base_root / LEDGER),
         ledger_rows(head_root / LEDGER),
     )
     base_acc, head_acc = _accepted(base), _accepted(head)
-    losses, restamps, rebound, preserved, pending, promotions = [], [], [], [], [], []
+    losses, restamps, rebound, reopened_pages, preserved, pending, promotions = [], [], [], [], [], [], []
     base_unresolved = unresolved_paths(repo, base_sha, base_rows)
     head_pending = pending_paths(head_rows)
     new_pending = head_pending - base_unresolved
@@ -870,6 +923,13 @@ def decide(
                     continue
                 except (TypeError, ValueError) as exc:
                     reasons = [str(exc), *reasons]
+            elif (reopen := reopened.get(path)) is not None and row is not None:
+                if before["page"] == reopen["page_sha256"]:
+                    reopened_pages.append(
+                        {"path": path, "changed": changed, "order": reopen["order"]}
+                    )
+                    continue
+                reasons = ["reopened_page_digest_mismatch", *reasons]
             losses.append({"path": path, "changed": changed, "reasons": reasons})
         elif changed:
             try:
@@ -945,6 +1005,7 @@ def decide(
         "losses": losses,
         "restamps": restamps,
         "rebound": rebound,
+        "reopened": reopened_pages,
         "pending_deployment": pending,
         "deployment_promotions": promotions,
         "deployment_errors": deployment_errors,
@@ -1002,6 +1063,7 @@ def check(
             raise Refusal(
                 "baseline_unavailable", f"{path} is absent at base {pair['base'][:12]}"
             )
+    reopened = load_reopened(repo, pair["base"])
     unchanged_coverage = all(
         ids["base"][path] == ids["head"][path] for path in ids["base"] if path != REBINDS
     )
@@ -1039,7 +1101,15 @@ def check(
     runs = {"base_data_base_builder": base_eval, "head_data_base_builder": head_eval}
     # Decide from the trusted runs before any candidate code executes.
     result = decide(
-        repo, pair["base"], pair["head"], base_eval, head_eval, roots["base"], roots["head"], pair.get("pull_request")
+        repo,
+        pair["base"],
+        pair["head"],
+        base_eval,
+        head_eval,
+        roots["base"],
+        roots["head"],
+        pair.get("pull_request"),
+        reopened=reopened,
     )
     if builder_changed:
         if ids["head"][BUILDER_DIR] is None:
@@ -1130,6 +1200,7 @@ def render(report: dict[str, Any]) -> str:
             f"- English accepted: base {res['base_accepted']}, candidate {res['head_accepted']}"
             f" (gains {len(res['gains'])}, losses {len(res['losses'])}, re-stamps"
             f" {len(res['restamps'])}, rebound {len(res['rebound'])},"
+            f" reopened {len(res['reopened'])},"
             f" unchanged {len(res['preserved'])})"
         ),
         (
@@ -1157,6 +1228,11 @@ def render(report: dict[str, Any]) -> str:
         "REBOUND",
         res["rebound"],
         lambda r: f"`{r['path']}` changed {r['changed']}",
+    )
+    out += _lines(
+        "REOPENED",
+        res["reopened"],
+        lambda r: f"`{r['path']}` changed {r['changed'] or 'nothing'}; order: {r['order']}",
     )
     out += _lines(
         "PENDING DEPLOYMENT (acceptance withheld)", res["pending_deployment"],

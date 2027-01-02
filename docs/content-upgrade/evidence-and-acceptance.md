@@ -55,8 +55,10 @@ imports) evaluates the base and GitHub's merge candidate. The guard compares the
 whole English accepted set, not only the touched pages, and fails when:
 
 - a base-accepted path is no longer accepted (a **loss**). The CN101 pilot
-  below can defer deployed smoke for one exact transition. A ledger-only reset
-  such as #3797 fails on every removed path.
+  below can defer deployed smoke for one exact transition. A page listed with
+  its exact base text hash in `docs/content-upgrade/reopened.json` in the base
+  tree is reported as **REOPENED** instead of failing. An unlisted ledger-only
+  reset such as #3797 fails on every removed path.
 - a base-accepted path still reports accepted, but its page bytes, citation-seed
   bytes or ledger row changed (a **re-stamp**). The guard reports **REBOUND**
   when the base has an independently reviewed rebind record for that exact
@@ -73,10 +75,27 @@ is a refusal (exit 2), never a pass. The first run without a guard at the base
 uses the candidate copy and says so.
 
 The step summary is the report. It shows the base and candidate SHAs, the
-accepted counts and one line per gain, loss, re-stamp, rebound,
+accepted counts and one line per gain, loss, re-stamp, rebound, reopened page,
 builder reclassification and newly stale receipt, with the changed inputs (`page`, `seed`,
 `ledger_row`) and the builder's reasons. Run it locally with
 `.venv/bin/python -I -B scripts/quality/acceptance_guard.py --base <sha> --head <sha>`.
+
+### Reopen accepted pages
+
+When the owner authorizes revising already-accepted English pages, list them in
+`docs/content-upgrade/reopened.json` (`schema`: `kubedojo.acceptance_reopened.v1`).
+Each entry under `pages` records three fields: the page's docs-relative `path`,
+the 64-character lowercase hex SHA-256 of its accepted base bytes (`page_sha256`),
+and the GitHub `order` link authorizing the reopening.
+
+The guard reads this file from the base tree only, never from the merge
+candidate, so a pull request cannot open a page for itself. A listed page whose
+accepted base text matches `page_sha256` may become not accepted in the
+candidate and is reported as **REOPENED** with its order link. Unlisted pages,
+listed pages whose base hash differs, re-stamps without a base rebind record,
+and builder changes that drop acceptances still fail; a missing file preserves
+normal behavior, and any malformed file or missing field in the base list is a
+refusal (exit 2).
 
 ### Rebind a page acceptance
 
