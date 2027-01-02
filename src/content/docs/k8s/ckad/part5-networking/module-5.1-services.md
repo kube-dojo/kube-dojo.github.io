@@ -464,7 +464,7 @@ Adding unique DNS-label names (`http` and `metrics`) fixes the multi-port Servic
 
 ## Hands-On Exercise
 
-In this exercise, you create an isolated local **kind** (Kubernetes in Docker) cluster, build and test ClusterIP, NodePort, multi-port, session affinity, headless, ExternalName, and LoadBalancer Services, deliberately break and repair a selector, and finish six timed CKAD drills. Every command runs inside the private cluster and namespace created by Setup, so your existing clusters and kubeconfig are never touched.
+In this exercise, you create an isolated local **kind** (Kubernetes in Docker) cluster, build and test ClusterIP, NodePort, multi-port, session affinity, headless, ExternalName, and LoadBalancer Services, deliberately break and repair a selector, and finish with timed CKAD drills including cross-namespace Service access. Every command runs inside the private cluster and namespace created by Setup, so your existing clusters and kubeconfig are never touched.
 
 This lab uses two pinned container images: `nginx:1.30` (listens on port 80 and serves `<title>Welcome to nginx!</title>`) and `busybox:1.36` (provides `nslookup` and `wget` for DNS and HTTP checks). Expected results match Kubernetes 1.37 (`kindest/node:v1.37.0`) and kind v0.33.0. <!-- exam-version-literal: example 1.37 -->
 
@@ -475,7 +475,7 @@ This lab uses two pinned container images: `nginx:1.30` (listens on port 80 and 
 - [ ] Create a NodePort Service, verify its port in `30000-32767`, and reach it through the node IP
 - [ ] Create a broken Service, prove it has 0 ready endpoints and is refused, then patch the selector and prove recovery
 - [ ] Create and verify a multi-port Service with `ClientIP` affinity, a headless Service, an ExternalName alias, and observe a pending LoadBalancer
-- [ ] Complete all six practice drills and clean up the lab cluster cleanly
+- [ ] Complete the timed practice drills (including cross-namespace Drill 6) and clean up the lab cluster cleanly
 
 ### Setup
 
@@ -774,159 +774,17 @@ svclab delete svc web-lb --ignore-not-found && svclab_must_fail 'services "web-l
 
 ### Practice Drills
 
-Lesson advice. Run these drills after finishing Parts 1–4 in the same Bash session. Drills 1–5 each have a read-only Check that fails if the state is wrong; clean up Drills 1–5 together after Drill 5 passes. Drill 6 runs its verification inside the solution block before deleting its temporary namespaces (if you solve Drill 6 independently, verify that `wget` to `http://drill6-app:80` fails with `bad address` from the client namespace while `http://drill6-app.<server-ns>:80` returns `<title>Welcome to nginx!</title>`).
+Lesson advice. After finishing Parts 1–4, rehearse the same exam patterns from memory under CKAD timing inside the same Bash session (use fresh names such as `drill1`–`drill5` with `svclab` and delete them afterward with `svclab delete`):
 
-### Drill 1: Create ClusterIP Service (Target: 1 minute)
+| Drill | Target | Task from Memory | What to Verify |
+|-------|--------|------------------|----------------|
+| Drill 1: ClusterIP | 1 min | Create Deployment `drill1` (`nginx:1.30`) and expose TCP ClusterIP `80 -> 80` | Allocated VIP (`clusterIP != None`) and 1 ready EndpointSlice endpoint targeting `drill1` |
+| Drill 2: NodePort | 2 min | Create Deployment `drill2` (`nginx:1.30`), expose NodePort `80 -> 80`, print `nodePort` | `nodePort` in `30000-32767` and 1 ready endpoint targeting `drill2` |
+| Drill 3: DNS lookup | 2 min | Expose Deployment `drill3` as ClusterIP `80 -> 80` and run `nslookup` from `client` | `drill3.ckad-svc-lab.svc.cluster.local` returns the Service ClusterIP |
+| Drill 4: Multi-port | 2 min | Create 2-replica `drill4` and Service with named ports `http:80` and `metrics:9090` | EndpointSlice lists both declared ports and 2 ready endpoints targeting `drill4` |
+| Drill 5: Broken selector | 3 min | Point Service `drill5` at `app: wrong`, observe 0 endpoints, then patch to `app: drill5` | 0 ready endpoints before patch; 1 ready endpoint and HTTP `200` after patch |
 
-**Goal**: Create Deployment `drill1` (`nginx:1.30`), expose it as TCP ClusterIP Service `drill1` (`80 -> 80`), and wait for 1 ready endpoint.
-
-<details>
-<summary>Solution for Drill 1</summary>
-
-```bash
-svclab create deployment drill1 --image=nginx:1.30 && svclab rollout status deployment/drill1 --timeout=120s && svclab expose deployment drill1 --port=80 && svclab_wait_ready drill1 1
-```
-
-</details>
-
-**Check Drill 1**:
-
-```bash
-svclab_check_port drill1 ClusterIP/80/80/TCP && svclab_wait_ready drill1 1 5 drill1 >/dev/null && echo "PASS: Drill 1 verified"
-```
-
-### Drill 2: Create NodePort Service (Target: 2 minutes)
-
-**Goal**: Create Deployment `drill2` (`nginx:1.30`), expose it as TCP NodePort Service `drill2` (`80 -> 80`), and print the assigned NodePort.
-
-<details>
-<summary>Solution for Drill 2</summary>
-
-```bash
-svclab create deployment drill2 --image=nginx:1.30 && svclab rollout status deployment/drill2 --timeout=120s &&
-  svclab expose deployment drill2 --type=NodePort --port=80 --target-port=80 && svclab_wait_ready drill2 1 &&
-  svclab get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}{"\n"}'
-```
-
-</details>
-
-**Check Drill 2**:
-
-```bash
-( svclab_check_port drill2 NodePort/80/80/TCP && np=$(svclab get svc drill2 -o jsonpath='{.spec.ports[0].nodePort}') &&
-  { [[ $np -ge 30000 && $np -le 32767 ]] || { echo "FAIL: nodePort $np outside 30000-32767" >&2; exit 1; }; } &&
-  svclab_wait_ready drill2 1 5 drill2 >/dev/null && echo "PASS: Drill 2 verified (NodePort $np)" )
-```
-
-### Drill 3: Test DNS Resolution (Target: 2 minutes)
-
-**Goal**: Create Deployment `drill3` (`nginx:1.30`), expose it as TCP ClusterIP Service `drill3` (`80 -> 80`), and verify `nslookup drill3.ckad-svc-lab.svc.cluster.local` from `pod/client`.
-
-<details>
-<summary>Solution for Drill 3</summary>
-
-```bash
-svclab create deployment drill3 --image=nginx:1.30 && svclab rollout status deployment/drill3 --timeout=120s &&
-  svclab expose deployment drill3 --port=80 && svclab_wait_ready drill3 1 &&
-  svclab exec client -- nslookup drill3.ckad-svc-lab.svc.cluster.local
-```
-
-</details>
-
-**Check Drill 3**:
-
-```bash
-( svclab_check_port drill3 ClusterIP/80/80/TCP && svclab_wait_ready drill3 1 5 drill3 >/dev/null &&
-  vip=$(svclab get svc drill3 -o jsonpath='{.spec.clusterIP}') &&
-  svclab_wait_dns drill3.ckad-svc-lab.svc.cluster.local -Fx "Address: $vip" 5 >/dev/null && echo "PASS: Drill 3 verified (DNS returned $vip, 1 ready endpoint)" )
-```
-
-### Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)
-
-**Goal**: Create a 2-replica `drill4` Deployment (`nginx:1.30`) and multi-port TCP Service `drill4` (`http` `80 -> 80`, `metrics` `9090 -> 9090`), and confirm the EndpointSlice publishes both ports once Ready (nginx listens on `80` only; EndpointSlices list every declared Service port).
-
-<details>
-<summary>Solution for Drill 4</summary>
-
-```bash
-svclab create deployment drill4 --image=nginx:1.30 --replicas=2 && ( svclab apply -f - <<'EOF'
-apiVersion: v1
-kind: Service
-metadata: { name: drill4 }
-spec:
-  selector: { app: drill4 }
-  ports:
-  - { name: http, port: 80, targetPort: 80 }
-  - { name: metrics, port: 9090, targetPort: 9090 }
-EOF
-) && svclab rollout status deployment/drill4 --timeout=120s && svclab_wait_ready drill4 2 &&
-  svclab get svc drill4 && svclab get endpointslices -l kubernetes.io/service-name=drill4
-```
-
-</details>
-
-**Check Drill 4**:
-
-```bash
-( set -eu
-  vip=$(svclab get svc drill4 -o jsonpath='{.spec.clusterIP}'); [[ -n $vip && $vip != None ]] || { echo "FAIL: drill4 expected allocated ClusterIP, got ${vip:-<empty>}" >&2; exit 1; }
-  svc_ports=$(svclab get svc drill4 -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
-  [[ $svc_ports == "http:80:80:TCP,metrics:9090:9090:TCP" ]] || { echo "FAIL: expected Service ports http:80:80:TCP,metrics:9090:9090:TCP, got $svc_ports" >&2; exit 1; }
-  svclab_wait_ready drill4 2 5 drill4 >/dev/null
-  ports=$(svclab get endpointslices -l kubernetes.io/service-name=drill4 -o jsonpath='{range .items[*].ports[*]}{.name}:{.port}:{.protocol}{"\n"}{end}' | sort | paste -sd, -)
-  [[ $ports == "http:80:TCP,metrics:9090:TCP" ]] || { echo "FAIL: expected EndpointSlice ports http:80:TCP,metrics:9090:TCP, got $ports" >&2; exit 1; }
-  echo "PASS: Drill 4 verified (Service ports $svc_ports, EndpointSlice ports $ports, 2 ready endpoints)" )
-```
-
-### Drill 5: Debug Service Connectivity (Target: 3 minutes)
-
-**Goal**: Create Deployment `drill5` (`nginx:1.30`) and broken Service `drill5` (`app: wrong`), verify 0 ready endpoints (**Check Drill 5a**), compare Pod labels and Service selector, then patch to `app: drill5` and verify HTTP (**Check Drill 5b**).
-
-<details>
-<summary>Solution for Drill 5 (Step 1: create and observe broken Service)</summary>
-
-```bash
-svclab create deployment drill5 --image=nginx:1.30 && svclab rollout status deployment/drill5 --timeout=120s && ( svclab apply -f - <<'EOF'
-apiVersion: v1
-kind: Service
-metadata: { name: drill5 }
-spec:
-  selector: { app: wrong }
-  ports: [{ port: 80, targetPort: 80 }]
-EOF
-) && svclab_wait_ready drill5 0 && svclab get pods -l app=drill5 --show-labels && svclab describe svc drill5 | grep Selector
-```
-
-</details>
-
-**Check Drill 5a** (before patching):
-
-```bash
-svclab rollout status deployment/drill5 --timeout=60s >/dev/null &&
-  { [[ $(svclab get deploy drill5 -o jsonpath='{.status.readyReplicas}') == 1 ]] || { echo "FAIL: deployment/drill5 not ready" >&2; false; }; } &&
-  svclab_check_sel drill5 wrong && svclab_wait_ready drill5 0 5 >/dev/null && echo "PASS: Drill 5a verified (drill5 broken selector has 0 ready endpoints)"
-```
-
-<details>
-<summary>Solution for Drill 5 (Step 2: patch selector and verify connectivity)</summary>
-
-```bash
-svclab patch svc drill5 -p '{"spec":{"selector":{"app":"drill5"}}}' && svclab_wait_ready drill5 1 && svclab_wait_http http://drill5:80
-```
-
-</details>
-
-**Check Drill 5b** (after patching):
-
-```bash
-svclab_check_sel drill5 drill5 && svclab_wait_ready drill5 1 5 drill5 >/dev/null && svclab_wait_http http://drill5:80 5 >/dev/null && echo "PASS: Drill 5b verified (drill5 repaired and serving HTTP)"
-```
-
-Clean up Drills 1–5 after all five checks pass:
-
-```bash
-svclab delete deployment/drill1 svc/drill1 deployment/drill2 svc/drill2 deployment/drill3 svc/drill3 deployment/drill4 svc/drill4 deployment/drill5 svc/drill5
-```
+Parts 1–4 above each have a read-only Check that fails if the state is wrong. **Drill 6** below adds cross-namespace Service access (not covered in Parts 1–4) and runs its verification inside the solution block before deleting its temporary namespaces; if you solve Drill 6 independently, verify that `wget` to `http://drill6-app:80` fails with `bad address` from the client namespace while `http://drill6-app.<server-ns>:80` returns `<title>Welcome to nginx!</title>`.
 
 ### Drill 6: Cross-Namespace Service Access (Target: 3 minutes)
 
