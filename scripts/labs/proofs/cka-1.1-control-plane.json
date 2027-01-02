@@ -1,336 +1,467 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "2af65882136dfce60a0da68cd8425b80cd80978a71109fb336d56959af57a161",
+  "page_sha256": "a2dfd5a265d23eed9766e7e27500436eaa1c1081f5197a94993a479aea6cfef0",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 813,
+      "line": 639,
       "lang": "bash",
-      "sha256": "32549a5ee68e340d21f94819d9567aa4422d8f8ee44eae069baf53979d7012c8",
-      "statements": 5,
+      "sha256": "a0b45790aa8825400c968410748e68cc499432dc6d4e871536d10f63ab2e94a2",
+      "statements": 4,
       "run": "required",
+      "preconditions": [
+        "command -v kind >/dev/null && command -v kubectl >/dev/null && command -v docker >/dev/null && command -v jq >/dev/null && docker info >/dev/null 2>&1",
+        "clusters=$(kind get clusters) && ! grep -qx -- kubedojo-cka11 <<<\"$clusters\" && test ! -e \"$HOME/kubedojo-cka11.yaml\""
+      ],
       "expect_output": [
-        "CPLAB_DIR=/tmp/cka-cplab.",
-        "CPLAB_CLUSTER=cka-cplab-",
-        "CPLAB_DOCKER_ID=",
-        "CPLAB_NODE=",
-        "Server Version: v1.37.0"
+        "kubedojo-cka11-control-plane",
+        "Ready",
+        "v1.37.0"
       ],
       "verify": [
-        "[[ $CPLAB_CREATED == true && -f $CPLAB_DIR/kubeconfig && $(<\"$CPLAB_DIR/docker-id\") == \"$CPLAB_DOCKER_ID\" && -n $CPLAB_NODE ]]",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$clusters\""
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka11.yaml\" && -f $KUBECONFIG ]]",
+        "clusters=$(kind get clusters) && grep -qx -- kubedojo-cka11 <<<\"$clusters\"",
+        "{ ready=0; for _i in $(seq 1 60); do if [[ $(kubectl get --raw=/readyz --request-timeout=10s 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; }",
+        "kubectl wait --for=condition=Ready node/kubedojo-cka11-control-plane --timeout=180s && kubectl -n kube-system wait --for=condition=Ready pod --all --timeout=180s",
+        "kubectl version | grep -q 'Server Version: v1.37.0'"
       ]
     },
     {
       "n": 2,
-      "heading": "Task 1: Map the Control Plane from the API and from the Node",
-      "line": 883,
+      "heading": "Setup",
+      "line": 652,
+      "lang": "text",
+      "sha256": "af7959405e50208cf761f1eae770cdefe34a6ad9cc995eb3eddadbb930cb7439",
+      "run": "skip",
+      "reason": "Representative Setup output from kubectl get nodes; not a command block."
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 673,
       "lang": "bash",
-      "sha256": "3149144c302f1fe376321d24baf1426cc4b2b040834dbc9fbd3dbbeca01c5754",
+      "sha256": "2e8c07cabb8eff1cfa901dfcb6f73918c9cf769b8edfb7256a8aa48ee5ae01f2",
       "statements": 7,
       "run": "required",
       "expect_output": [
-        "v1.37.0",
+        "etcd-kubedojo-cka11-control-plane",
+        "kube-apiserver-kubedojo-cka11-control-plane",
+        "kube-controller-manager-kubedojo-cka11-control-plane",
+        "kube-scheduler-kubedojo-cka11-control-plane",
+        "Node/kubedojo-cka11-control-plane",
         "etcd.yaml",
         "kube-apiserver.yaml",
         "kube-controller-manager.yaml",
         "kube-scheduler.yaml",
-        "\"staticPodPath\": \"/etc/kubernetes/manifests\"",
-        "\"fileCheckFrequency\": \"20s\"",
-        "Node/",
-        "Running"
+        "active",
+        "RuntimeName:",
+        "containerd",
+        "v2.3.4",
+        "mode: iptables"
       ],
       "verify": [
-        "status=$(cplab_node systemctl is-active kubelet containerd) && test \"$status\" = \"$(printf '%s\\n' active active)\"",
-        "manifests=$(cplab_node ls /etc/kubernetes/manifests/) && test \"$manifests\" = \"$(printf '%s\\n' etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml)\"",
-        "cplab wait --for=condition=Ready node/$CPLAB_NODE --timeout=180s && ready=$(cplab get nodes -o jsonpath='{.items[0].status.conditions[?(@.type==\"Ready\")].status}') && test \"$ready\" = True"
-      ]
-    },
-    {
-      "n": 3,
-      "heading": "Task 2: Read Health and Leadership",
-      "line": 918,
-      "lang": "bash",
-      "sha256": "d66700ea48ae91afb059759e3d343cb88c887ced0e250aae2acc8946e9ba3edc",
-      "statements": 10,
-      "run": "required",
-      "expect_output": [
-        "readyz check passed",
-        "Warning: v1 ComponentStatus is deprecated in v1.19+",
-        "Healthy"
-      ],
-      "verify": [
-        "test \"$(cplab get --raw=/livez/etcd)\" = ok && test \"$(cplab_node curl -s http://127.0.0.1:2381/readyz)\" = ok",
-        "holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') && [[ $holder == \"${CPLAB_NODE}_\"* ]]"
+        "status=$(docker exec kubedojo-cka11-control-plane systemctl is-active kubelet containerd) && [[ $status == \"$(printf '%s\\n' active active)\" ]]",
+        "manifests=$(docker exec kubedojo-cka11-control-plane ls /etc/kubernetes/manifests/) && [[ $manifests == \"$(printf '%s\\n' etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml)\" ]]",
+        "docker exec kubedojo-cka11-control-plane grep -q -- '--authorization-mode=Node,RBAC' /etc/kubernetes/manifests/kube-apiserver.yaml && docker exec kubedojo-cka11-control-plane grep -q -- '--etcd-servers=https://127.0.0.1:2379' /etc/kubernetes/manifests/kube-apiserver.yaml && docker exec kubedojo-cka11-control-plane grep -q -- '--secure-port=6443' /etc/kubernetes/manifests/kube-apiserver.yaml",
+        "[[ $(kubectl -n kube-system get pod etcd-kubedojo-cka11-control-plane -o jsonpath='{.spec.containers[0].image}') == 'registry.k8s.io/etcd:3.7.0-0' ]]",
+        "docker exec kubedojo-cka11-control-plane iptables -t nat -L KUBE-SERVICES -n | grep -q 'Chain KUBE-SERVICES'",
+        "kubectl get --raw /api/v1/nodes/kubedojo-cka11-control-plane/proxy/configz | jq -e '.kubeletconfig.staticPodPath == \"/etc/kubernetes/manifests\" and .kubeletconfig.fileCheckFrequency == \"20s\"' >/dev/null"
       ]
     },
     {
       "n": 4,
-      "heading": "Task 3: Read Versions from the Artifacts",
-      "line": 953,
-      "lang": "bash",
-      "sha256": "6f7ee036311ab70ef191c7bcf0bd67fa4d42d93c452b0efe525b69132deae037",
-      "statements": 5,
-      "run": "required",
-      "expect_output": [
-        "Server Version: v1.37.0",
-        "v2.3.4",
-        "registry.k8s.io/etcd:3.7.0-0",
-        "--authorization-mode=Node,RBAC",
-        "--etcd-servers=https://127.0.0.1:2379",
-        "--secure-port=6443"
-      ],
-      "verify": [
-        "image=$(cplab -n kube-system get pod \"etcd-$CPLAB_NODE\" -o jsonpath='{.spec.containers[0].image}') && test \"$image\" = registry.k8s.io/etcd:3.7.0-0",
-        "ver=$(cplab_node crictl version | tr -s ' ') && printf '%s\\n' \"$ver\" | grep -q 'RuntimeName: containerd' && printf '%s\\n' \"$ver\" | grep -q 'v2.3.4'"
-      ]
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 688,
+      "lang": "text",
+      "sha256": "7219e6c918f9dec452c2dbbe924006da820a27a5a50d59387330a4a024a9c148",
+      "run": "skip",
+      "reason": "Representative Task 1 output; not a command block."
     },
     {
       "n": 5,
-      "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 969,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 704,
       "lang": "bash",
-      "sha256": "18fa4a567f157a187c3da74b85f9fd7003826bd819f75e4e42174410ec559f02",
-      "statements": 1,
+      "sha256": "a6d662d3bfe4850438714ba1254664dc4c9767146a29f7263f10858c1e1b1afa",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "namespace/cplab-work created",
-        "pod/drill-pod created",
-        "No resources found in kube-system namespace.",
-        "Pending",
-        "No resources found in cplab-work namespace."
-      ],
-      "verify": [
-        "ids=$(cplab_node crictl ps --name kube-scheduler -q) && mirrors=$(cplab -n kube-system get pods -l component=kube-scheduler -o name) && [[ -z $ids && -z $mirrors ]] && test \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}{.spec.nodeName}')\" = Pending"
+        "etcd.yaml",
+        "kube-apiserver.yaml",
+        "kube-controller-manager.yaml",
+        "kube-scheduler.yaml",
+        "staticPodPath",
+        "/etc/kubernetes/manifests",
+        "RuntimeName:",
+        "containerd",
+        "v2.3.4"
       ]
     },
     {
       "n": 6,
-      "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 986,
+      "heading": "Task 2: Probe API Health, etcd, and Leader Leases",
+      "line": 728,
       "lang": "bash",
-      "sha256": "ec396d4981b74ad41d4d20b0ef87cf222689cd440cfddca523276adcb81b4a4e",
-      "statements": 1,
+      "sha256": "9704ff5e34744224223a83b7869723dc8faac315acf12d9dc0aee17dccd73496",
+      "statements": 7,
       "run": "required",
       "expect_output": [
-        "pod/kube-scheduler-",
-        "pod/drill-pod condition met",
-        "Running"
+        "readyz check passed",
+        "livez check passed",
+        "ok",
+        "is healthy",
+        "/registry/services/specs/default/kubernetes",
+        "/registry/services/specs/kube-system/kube-dns",
+        "kube-scheduler",
+        "kube-controller-manager"
       ],
       "verify": [
-        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}')\" && holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') && [[ $holder == \"${CPLAB_NODE}_\"* ]]"
+        "[[ $(kubectl get --raw=/livez/etcd --request-timeout=10s) == ok ]]",
+        "kubectl -n kube-system exec etcd-kubedojo-cka11-control-plane -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt --key=/etc/kubernetes/pki/etcd/healthcheck-client.key member list -w table | grep -q started",
+        "kubectl -n kube-system exec etcd-kubedojo-cka11-control-plane -- etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt --key=/etc/kubernetes/pki/etcd/healthcheck-client.key get /registry/pods/kube-system/etcd-kubedojo-cka11-control-plane --keys-only | grep -qx '/registry/pods/kube-system/etcd-kubedojo-cka11-control-plane'",
+        "cs=$(kubectl get componentstatuses 2>&1) && [[ $cs == *'Warning: v1 ComponentStatus is deprecated in v1.19+'* && $cs == *Healthy* ]]"
       ]
     },
     {
       "n": 7,
-      "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1010,
+      "heading": "Task 2: Probe API Health, etcd, and Leader Leases",
+      "line": 752,
+      "lang": "text",
+      "sha256": "0d1789033f4304aef33e99b95ef53c4d83cb6e69e2b88602e26bd24bb113b12e",
+      "run": "skip",
+      "reason": "Representative Task 2 output; not a command block."
+    },
+    {
+      "n": 8,
+      "heading": "Task 2: Probe API Health, etcd, and Leader Leases",
+      "line": 764,
       "lang": "bash",
-      "sha256": "73cf2e4de88dfa0660e304e7c098153495688a6037bfe04eb21eb8000c8bf729",
-      "statements": 1,
+      "sha256": "ebb57458ddf093478be7b2e349bba8971dc129c5859de8da787708e4660a73b6",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "No resources found in kube-system namespace.",
+        "ok",
+        "kubedojo-cka11-control-plane_"
+      ],
+      "verify": [
+        "[[ $(docker exec kubedojo-cka11-control-plane curl -fsS http://127.0.0.1:2381/readyz) == ok ]]",
+        "t1=$(kubectl -n kube-system get lease kube-scheduler --request-timeout=10s -o jsonpath='{.spec.renewTime}') && [[ -n $t1 ]] && advanced=0 && for _i in $(seq 1 15); do sleep 1; t2=$(kubectl -n kube-system get lease kube-scheduler --request-timeout=10s -o jsonpath='{.spec.renewTime}'); if [[ -n $t2 && $t2 != \"$t1\" ]]; then advanced=1; break; fi; done && [[ $advanced == 1 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Trace a Deployment Rollout and Scaling",
+      "line": 788,
+      "lang": "bash",
+      "sha256": "08a1320ba1e4eb1570b5395407c3809f7359ddb4fe8002b6227e89de80c5e432",
+      "statements": 7,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get namespace cplab-work --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "kind: Deployment",
+        "namespace/cplab-work created",
+        "deployment.apps/watch-me created",
+        "deployment \"watch-me\" successfully rolled out",
+        "deployment.apps/watch-me scaled"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Trace a Deployment Rollout and Scaling",
+      "line": 804,
+      "lang": "bash",
+      "sha256": "fba8102b3364c264db5010cc401150114f33054c15b2b51a79593bc1f47b8ce2",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment \"watch-me\" successfully rolled out",
+        "nginx:1.30  ready=3/3"
+      ],
+      "verify": [
+        "(\n  set -o pipefail\n  dep=$(kubectl -n cplab-work get deployment watch-me -o json) || exit 1\n  uid=$(jq -r '.metadata.uid' <<<\"$dep\") || exit 1\n  rev=$(jq -r '.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\"' <<<\"$dep\") || exit 1\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 3 and\n    (.status.replicas // 0) == 3 and\n    (.status.updatedReplicas // 0) == 3 and\n    (.status.readyReplicas // 0) == 3 and\n    (.status.availableReplicas // 0) == 3 and\n    (.spec.template.spec.containers[0].image // \"\") == \"nginx:1.30\" and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || exit 1\n  rs_ready=$(kubectl -n cplab-work get rs -o json | jq -r --arg uid \"$uid\" --arg rev \"$rev\" '\n    [.items[]\n     | select(any(.metadata.ownerReferences[]?; .uid == $uid))\n     | select((.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\") == $rev)\n     | .status.readyReplicas // 0] | max // 0') || exit 1\n  [[ -n $rev && $rs_ready == 3 ]]\n)",
+        "(\n  trap 'kubectl -n cplab-work rollout undo deployment/watch-me >/dev/null 2>&1 && kubectl -n cplab-work rollout status deployment/watch-me --timeout=180s >/dev/null 2>&1 || true' EXIT\n  kubectl -n cplab-work set image deployment/watch-me nginx=nginx:does-not-exist-cka11 >/dev/null &&\n  seen=0\n  for _i in $(seq 1 30); do\n    if kubectl -n cplab-work get deployment watch-me --request-timeout=10s -o json | jq -e '(.status.observedGeneration // 0) == .metadata.generation and (.status.readyReplicas // 0) == 3 and (.status.replicas // 0) > 3' >/dev/null; then\n      seen=1; break\n    fi\n    sleep 1\n  done\n  [[ $seen == 1 ]] || { echo \"Could not observe stalled watch-me revision\" >&2; exit 1; }\n  if kubectl -n cplab-work rollout status deployment/watch-me --timeout=3s >/dev/null 2>&1; then\n    echo \"UNEXPECTED PASS: rollout status succeeded on stalled watch-me revision\" >&2\n    exit 1\n  fi\n)"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Break and Recover `kube-scheduler`",
+      "line": 819,
+      "lang": "bash",
+      "sha256": "2fe890eec42d70b5035b7da8afac0783acfc2351da6d05bc5cb2779570e43420",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n cplab-work get pod drill-pod --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]",
+        "holder=$(kubectl -n kube-system get lease kube-scheduler --request-timeout=10s -o jsonpath='{.spec.holderIdentity}') && [[ -n $holder ]] && printf '%s\\n' \"$holder\" > /tmp/cka11-proof-t4-holder"
+      ],
+      "expect_output": [
+        "pod/drill-pod created",
+        "Pending",
+        "No resources found in cplab-work namespace."
+      ],
+      "verify": [
+        "gone=0; for _i in $(seq 1 30); do ids=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && pods=$(kubectl -n kube-system get pods -l component=kube-scheduler --request-timeout=10s -o name); if [[ -z $ids && -z $pods ]]; then gone=1; break; fi; sleep 1; done; [[ $gone == 1 ]]",
+        "[[ $(kubectl -n cplab-work get pod drill-pod --request-timeout=10s -o jsonpath='{.status.phase}{.spec.nodeName}') == Pending ]]",
+        "! kubectl -n kube-system get pod kube-scheduler-kubedojo-cka11-control-plane --request-timeout=10s >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Break and Recover `kube-scheduler`",
+      "line": 832,
+      "lang": "text",
+      "sha256": "3f18d0505117627f9d603eb0be3af51fac3f09ee9a7f3420dee50f0d0ec4f848",
+      "run": "skip",
+      "reason": "Representative Task 4 break output; not a command block."
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Break and Recover `kube-scheduler`",
+      "line": 851,
+      "lang": "bash",
+      "sha256": "525da658c9185007a0159e3688c23a926d1959837fcaefdf25e6bbd0c6671ac5",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! docker exec kubedojo-cka11-control-plane test -f /etc/kubernetes/manifests/kube-scheduler.yaml",
+        "[[ $(kubectl -n cplab-work get pod drill-pod --request-timeout=10s -o jsonpath='{.status.phase}{.spec.nodeName}') == Pending ]]"
+      ],
+      "expect_output": [
+        "pod/kube-scheduler-kubedojo-cka11-control-plane condition met",
+        "pod/drill-pod condition met",
+        "Running",
+        "kubedojo-cka11-control-plane"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Break and Recover `kube-scheduler`",
+      "line": 864,
+      "lang": "bash",
+      "sha256": "7a812142f92855fac4964b481a57ee5bcd8c2ddb7b65a2eba59e9c908f483f25",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "kube-scheduler-kubedojo-cka11-control-plane",
+        "Running",
+        "drill-pod",
+        "kubedojo-cka11-control-plane_"
+      ],
+      "verify": [
+        "docker exec kubedojo-cka11-control-plane test -f /etc/kubernetes/manifests/kube-scheduler.yaml && test -z \"$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/)\" && test -n \"$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q)\"",
+        "[[ $(kubectl -n kube-system get pod kube-scheduler-kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True ]]",
+        "[[ $(kubectl -n cplab-work get pod drill-pod --request-timeout=10s -o jsonpath='{.status.phase}/{.spec.nodeName}/{.status.conditions[?(@.type==\"Ready\")].status}') == 'Running/kubedojo-cka11-control-plane/True' ]]",
+        "old_holder=$(</tmp/cka11-proof-t4-holder) && new_holder=$(kubectl -n kube-system get lease kube-scheduler --request-timeout=10s -o jsonpath='{.spec.holderIdentity}') && [[ -n $old_holder && -n $new_holder && $new_holder != \"$old_holder\" ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Break and Recover `kube-controller-manager`",
+      "line": 878,
+      "lang": "bash",
+      "sha256": "ca9cabe5dff684794d83186634996ada5c946abdf7b826c95d1139d03024cbab",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n cplab-work get deployment drill-deploy --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
         "deployment.apps/drill-deploy created",
         "0/2",
         "No resources found in cplab-work namespace."
       ],
       "verify": [
-        "test -z \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1 || true) && [[ $api == *\"No resources found in kube-system namespace.\"* ]] && test -z \"$(cplab -n cplab-work get replicaset -l app=drill-deploy -o name 2>/dev/null)\""
-      ]
-    },
-    {
-      "n": 8,
-      "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1025,
-      "lang": "bash",
-      "sha256": "21e0e4dd34bfe172190bf1f676c6c6bb20e6f9e8e81621dd33cdedd7f1ffc5b5",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "condition met",
-        "successfully rolled out"
-      ],
-      "verify": [
-        "test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-deploy -o jsonpath='{.status.readyReplicas}')\" = 2"
-      ]
-    },
-    {
-      "n": 9,
-      "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 1047,
-      "lang": "bash",
-      "sha256": "4a5e977bc6cbbdb4b8dfe9013c4846f9d2a9a26c3b036f036554df429e3e894b",
-      "statements": 5,
-      "run": "required",
-      "expect_output": [
-        "condition met",
-        "before=",
-        "after="
-      ],
-      "verify": [
-        "test -n \"$cplab_before\" && test \"$cplab_before\" = \"$cplab_after\""
-      ]
-    },
-    {
-      "n": 10,
-      "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1074,
-      "lang": "bash",
-      "sha256": "9fe91e3c2f783385a3c697f65157db6fbc50285b3812c1bd43e95a472d094827",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/drill-mystery created"
-      ],
-      "verify": [
-        "ok=0; for _try in $(seq 1 30); do files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && { test \"$files\" = kube-scheduler.yaml || test \"$files\" = kube-controller-manager.yaml; } && sched=$(cplab_node crictl ps --name kube-scheduler -q) && ctrl=$(cplab_node crictl ps --name kube-controller-manager -q) && s_api=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1 || true) && c_api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1 || true) && { if test \"$files\" = kube-scheduler.yaml; then test -z \"$sched\" && test -n \"$ctrl\" && [[ $s_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $c_api != *\"No resources found in kube-system namespace.\"* ]]; else test -n \"$sched\" && test -z \"$ctrl\" && [[ $c_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $s_api != *\"No resources found in kube-system namespace.\"* ]]; fi; } && ok=1 && break; sleep 2; done; test \"$ok\" = 1 || { echo \"verify 1: moved component container or mirror Pod still present after 30 tries\" >&2; exit 1; }",
-        "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && if test \"$files\" = kube-scheduler.yaml; then test -n \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name)\" && cplab -n cplab-work get pods -l app=drill-mystery -o json | jq -e '(.items | length) >= 1 and all(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))'; else test -z \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name 2>/dev/null)\"; fi"
-      ]
-    },
-    {
-      "n": 11,
-      "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1143,
-      "lang": "bash",
-      "sha256": "2537b7289449dd3db32fe22ee36cd2de333239ccfec0fd3f3047ebae2c5de013",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "condition met",
-        "deployment \"drill-mystery\" successfully rolled out"
-      ],
-      "verify": [
-        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && test -z \"$backup\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2",
-        "cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml"
-      ]
-    },
-    {
-      "n": 12,
-      "heading": "Practice Drills",
-      "line": 1211,
-      "lang": "bash",
-      "sha256": "2741a2c24a1e27d6a5f64fee3f6eecb44fd5c6dbbafa13c4e90834664113f13c",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/drill-pod created",
-        "Pending"
-      ]
-    },
-    {
-      "n": 13,
-      "heading": "Practice Drills",
-      "line": 1246,
-      "lang": "bash",
-      "sha256": "4d8dbfa01c136ec1bd2c8dd5f95115a89cab909a87a3d79874fe6ff5991fd1f5",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/drill-pod condition met",
-        "Running",
-        "deleted"
-      ]
-    },
-    {
-      "n": 14,
-      "heading": "Practice Drills",
-      "line": 1270,
-      "lang": "bash",
-      "sha256": "4160e9dd4f75db63074b1360f000c744d6577c8d43c7c85d960ded199f822eb1",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/drill-deploy created",
-        "0/3"
-      ]
-    },
-    {
-      "n": 15,
-      "heading": "Practice Drills",
-      "line": 1303,
-      "lang": "bash",
-      "sha256": "ecb70fb3414a2c0cb73b3112ac40b7027c6c7422c07445ed3107ea8215e115eb",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "successfully rolled out",
-        "deleted"
+        "gone=0; for _i in $(seq 1 30); do ids=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-controller-manager -q) && pods=$(kubectl -n kube-system get pods -l component=kube-controller-manager --request-timeout=10s -o name); if [[ -z $ids && -z $pods ]]; then gone=1; break; fi; sleep 1; done; [[ $gone == 1 ]]",
+        "rs=$(kubectl -n cplab-work get rs -l app=drill-deploy --request-timeout=10s -o name) && [[ -z $rs ]]",
+        "! kubectl -n kube-system get pod kube-controller-manager-kubedojo-cka11-control-plane --request-timeout=10s >/dev/null 2>&1 && ! kubectl -n cplab-work rollout status deployment/drill-deploy --timeout=2s >/dev/null 2>&1"
       ]
     },
     {
       "n": 16,
-      "heading": "Practice Drills",
-      "line": 1323,
-      "lang": "bash",
-      "sha256": "bdfc702edfafe8406e83836d088893d72bcc8f10b1a975bf8240af7a5231a30f",
-      "statements": 7,
-      "run": "required",
-      "expect_output": [
-        "readyz check passed"
-      ]
+      "heading": "Task 5: Break and Recover `kube-controller-manager`",
+      "line": 890,
+      "lang": "text",
+      "sha256": "4e178c89567b61e5c4f06949c2ea158f305e396beb9f18b67790999f233e7eb6",
+      "run": "skip",
+      "reason": "Representative Task 5 break output; not a command block."
     },
     {
       "n": 17,
-      "heading": "Practice Drills",
-      "line": 1346,
+      "heading": "Task 5: Break and Recover `kube-controller-manager`",
+      "line": 909,
       "lang": "bash",
-      "sha256": "a67dec12c2195d94e1b61e0d73a1f906d500cff0347edec7b65385dca4f00a75",
-      "statements": 1,
+      "sha256": "6193e970d343d3379d312a5917826c6c9775ff13cd53fce49541b9bab2cb2aca",
+      "statements": 4,
       "run": "required",
+      "preconditions": [
+        "! docker exec kubedojo-cka11-control-plane test -f /etc/kubernetes/manifests/kube-controller-manager.yaml",
+        "rs=$(kubectl -n cplab-work get rs -l app=drill-deploy --request-timeout=10s -o name) && [[ -z $rs ]]"
+      ],
       "expect_output": [
-        "deployment.apps/watch-me created",
-        "scaled",
-        "deleted"
+        "pod/kube-controller-manager-kubedojo-cka11-control-plane condition met",
+        "deployment \"drill-deploy\" successfully rolled out"
       ]
     },
     {
       "n": 18,
-      "heading": "Practice Drills",
-      "line": 1364,
+      "heading": "Task 5: Break and Recover `kube-controller-manager`",
+      "line": 922,
       "lang": "bash",
-      "sha256": "d37f99e14f3ee47a1edd52b2ca718b6b6c038f4a628ae0cc66431fdd55471991",
-      "statements": 5,
+      "sha256": "5a2c3ae9792957793cd0a4e6840d4ee22b8cc6d567de8b0e2ec3fa42314b1603",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "/registry/pods/kube-system/etcd-cka-cplab-",
-        "/registry/services/specs/default/kubernetes"
+        "kube-controller-manager-kubedojo-cka11-control-plane",
+        "Running",
+        "deployment \"drill-deploy\" successfully rolled out"
       ],
       "verify": [
-        "test \"$cplab_bytes\" -gt 0"
+        "docker exec kubedojo-cka11-control-plane test -f /etc/kubernetes/manifests/kube-controller-manager.yaml && test -z \"$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/)\" && test -n \"$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-controller-manager -q)\"",
+        "[[ $(kubectl -n kube-system get pod kube-controller-manager-kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True ]]",
+        "(\n  set -o pipefail\n  dep=$(kubectl -n cplab-work get deployment drill-deploy -o json) || exit 1\n  uid=$(jq -r '.metadata.uid' <<<\"$dep\") || exit 1\n  rev=$(jq -r '.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\"' <<<\"$dep\") || exit 1\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 2 and\n    (.status.replicas // 0) == 2 and\n    (.status.updatedReplicas // 0) == 2 and\n    (.status.readyReplicas // 0) == 2 and\n    (.status.availableReplicas // 0) == 2 and\n    (.spec.template.spec.containers[0].image // \"\") == \"nginx:1.30\" and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || exit 1\n  rs_ready=$(kubectl -n cplab-work get rs -o json | jq -r --arg uid \"$uid\" --arg rev \"$rev\" '\n    [.items[]\n     | select(any(.metadata.ownerReferences[]?; .uid == $uid))\n     | select((.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\") == $rev)\n     | .status.readyReplicas // 0] | max // 0') || exit 1\n  [[ -n $rev && $rs_ready == 2 ]]\n)",
+        "(\n  trap 'kubectl -n cplab-work rollout undo deployment/drill-deploy >/dev/null 2>&1 && kubectl -n cplab-work rollout status deployment/drill-deploy --timeout=180s >/dev/null 2>&1 || true' EXIT\n  kubectl -n cplab-work set image deployment/drill-deploy nginx=nginx:does-not-exist-cka11 >/dev/null &&\n  seen=0\n  for _i in $(seq 1 30); do\n    if kubectl -n cplab-work get deployment drill-deploy --request-timeout=10s -o json | jq -e '(.status.observedGeneration // 0) == .metadata.generation and (.status.readyReplicas // 0) == 2 and (.status.replicas // 0) > 2' >/dev/null; then\n      seen=1; break\n    fi\n    sleep 1\n  done\n  [[ $seen == 1 ]] || { echo \"Could not observe stalled drill-deploy revision\" >&2; exit 1; }\n  if kubectl -n cplab-work rollout status deployment/drill-deploy --timeout=3s >/dev/null 2>&1; then\n    echo \"UNEXPECTED PASS: rollout status succeeded on stalled drill-deploy revision\" >&2\n    exit 1\n  fi\n)"
       ]
     },
     {
       "n": 19,
-      "heading": "Practice Drills",
-      "line": 1396,
+      "heading": "Task 6: Contrast Restarting `kubelet` with Restarting a Static Pod",
+      "line": 951,
       "lang": "bash",
-      "sha256": "82d560526751aa1a31e060d09f616496f2057380cac9e016fb6a7b4901ecf45e",
-      "statements": 1,
+      "sha256": "30eefb70df1dd8f61cd898453d0855e12b38d6dc800448d8549688ff9b8ce406",
+      "statements": 5,
       "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n cplab-work get pod recovery-test --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]",
+        "api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && sched=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && kpid=$(docker exec kubedojo-cka11-control-plane systemctl show -p MainPID --value kubelet) && renew=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}') && [[ -n $api && -n $sched && $kpid =~ ^[1-9][0-9]*$ && -n $renew ]] && printf 'PRE_API=%s\\nPRE_SCHED=%s\\nPRE_KUBELET_PID=%s\\nPRE_NODE_RENEW=%s\\n' \"$api\" \"$sched\" \"$kpid\" \"$renew\" > /tmp/cka11-proof-t6"
+      ],
       "expect_output": [
-        "pod/recovery-test condition met",
-        "deleted"
+        "active",
+        "kube-apiserver before="
+      ],
+      "verify": [
+        "source /tmp/cka11-proof-t6 && reg=0 && for _i in $(seq 1 30); do npid=$(docker exec kubedojo-cka11-control-plane systemctl show -p MainPID --value kubelet 2>/dev/null || true) && hz=$(docker exec kubedojo-cka11-control-plane curl -fsS http://127.0.0.1:10248/healthz 2>/dev/null || true); if [[ $npid =~ ^[1-9][0-9]*$ && $npid != \"$PRE_KUBELET_PID\" && $hz == ok ]] && docker exec kubedojo-cka11-control-plane journalctl -u kubelet _PID=\"$npid\" --no-pager 2>/dev/null | grep -q 'Successfully registered node'; then reg=1; break; fi; sleep 1; done && [[ $reg == 1 ]] && reg_renew=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}') && [[ -n $reg_renew ]] && renewed=0 && for _i in $(seq 1 30); do cur=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}' 2>/dev/null); if [[ -n $cur && $cur != \"$reg_renew\" ]]; then renewed=1; break; fi; sleep 1; done && [[ $renewed == 1 ]]",
+        "source /tmp/cka11-proof-t6 && live_api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && [[ $API_BEFORE == \"$PRE_API\" && $API_AFTER == \"$PRE_API\" && $live_api == \"$PRE_API\" ]]"
       ]
     },
     {
       "n": 20,
-      "heading": "Cleanup",
-      "line": 1482,
+      "heading": "Task 6: Contrast Restarting `kubelet` with Restarting a Static Pod",
+      "line": 961,
       "lang": "bash",
-      "sha256": "53b6927070a3588fb3b821a3e49e82116cf7a11b9198a9ebf2f336261bb0f730",
+      "sha256": "e4520f3aa6faf39d88322ed61cf2a422b1fef16d6efa9e10179e5282dfd1e3b5",
+      "statements": 9,
+      "run": "required",
+      "expect_output": [
+        "pod/kube-scheduler-kubedojo-cka11-control-plane condition met",
+        "kube-scheduler before=",
+        "pod/recovery-test created",
+        "pod/recovery-test condition met"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Task 6: Contrast Restarting `kubelet` with Restarting a Static Pod",
+      "line": 979,
+      "lang": "bash",
+      "sha256": "e12fda13a3bf0219d28a5e768f4bec2d59e68f2a275d3ffbc23cce704752b11e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "recovery-test",
+        "Running",
+        "kubedojo-cka11-control-plane",
+        "apiserver:",
+        "scheduler:"
+      ],
+      "verify": [
+        "source /tmp/cka11-proof-t6 && live_api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && live_sched=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && [[ $API_BEFORE == \"$PRE_API\" && $API_AFTER == \"$PRE_API\" && $live_api == \"$PRE_API\" && $SCHED_BEFORE == \"$PRE_SCHED\" && $SCHED_AFTER != \"$PRE_SCHED\" && $live_sched == \"$SCHED_AFTER\" ]]",
+        "[[ $(kubectl -n cplab-work get pod recovery-test --request-timeout=10s -o jsonpath='{.status.phase}/{.spec.nodeName}/{.status.conditions[?(@.type==\"Ready\")].status}') == 'Running/kubedojo-cka11-control-plane/True' ]]"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Challenge: Diagnose and Repair an Unannounced Outage",
+      "line": 993,
+      "lang": "bash",
+      "sha256": "c9a540254864d21ebc23f2179f873ae439bfa9dcc3d3b84c2105cabd5fb76e4f",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n cplab-work get deployment drill-mystery --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]",
+        "test -z \"$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/)\""
+      ],
+      "expect_output": [
+        "deployment.apps/drill-mystery created",
+        "drill-mystery"
+      ],
+      "verify": [
+        "files=$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/) && [[ $files == kube-scheduler.yaml || $files == kube-controller-manager.yaml ]]",
+        "files=$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/) && ok=0 && for _i in $(seq 1 30); do sched=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && ctrl=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-controller-manager -q) && s_pod=$(kubectl -n kube-system get pods -l component=kube-scheduler --request-timeout=10s -o name) && c_pod=$(kubectl -n kube-system get pods -l component=kube-controller-manager --request-timeout=10s -o name); if [[ $files == kube-scheduler.yaml ]]; then [[ -z $sched && -n $ctrl && -z $s_pod && -n $c_pod ]] && ok=1 && break; else [[ -n $sched && -z $ctrl && -n $s_pod && -z $c_pod ]] && ok=1 && break; fi; sleep 1; done && [[ $ok == 1 ]]",
+        "files=$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/) && if [[ $files == kube-scheduler.yaml ]]; then ok=0; for _i in $(seq 1 30); do if [[ -n $(kubectl -n cplab-work get rs -l app=drill-mystery --request-timeout=10s -o name) ]] && kubectl -n cplab-work get pods -l app=drill-mystery --request-timeout=10s -o json | jq -e '(.items | length) >= 1 and all(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))' >/dev/null; then ok=1; break; fi; sleep 1; done; [[ $ok == 1 ]]; else rs=$(kubectl -n cplab-work get rs -l app=drill-mystery --request-timeout=10s -o name) && [[ -z $rs ]]; fi",
+        "! kubectl -n cplab-work rollout status deployment/drill-mystery --timeout=2s >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Challenge: Diagnose and Repair an Unannounced Outage",
+      "line": 1016,
+      "lang": "bash",
+      "sha256": "ca98cd44e1acb7d611843dc3d8be84e5aea5f49ba48ae788a4288b5823d8a429",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "files=$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/) && [[ $files == kube-scheduler.yaml || $files == kube-controller-manager.yaml ]] && [[ $(kubectl -n cplab-work get deployment drill-mystery --request-timeout=10s -o jsonpath='{.status.readyReplicas}') != 2 ]]"
+      ],
+      "expect_output": [
+        "pod/kube-scheduler-kubedojo-cka11-control-plane condition met",
+        "pod/kube-controller-manager-kubedojo-cka11-control-plane condition met",
+        "deployment \"drill-mystery\" successfully rolled out"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Challenge: Diagnose and Repair an Unannounced Outage",
+      "line": 1028,
+      "lang": "bash",
+      "sha256": "9dc7367b9b947c20cc18ad65e51c1e1502ec4ac3122e84547a8cb1c8f654e597",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "etcd-kubedojo-cka11-control-plane",
+        "kube-apiserver-kubedojo-cka11-control-plane",
+        "kube-controller-manager-kubedojo-cka11-control-plane",
+        "kube-scheduler-kubedojo-cka11-control-plane",
+        "drill-mystery",
+        "2/2"
+      ],
+      "verify": [
+        "docker exec kubedojo-cka11-control-plane test -f /etc/kubernetes/manifests/kube-scheduler.yaml && docker exec kubedojo-cka11-control-plane test -f /etc/kubernetes/manifests/kube-controller-manager.yaml && test -z \"$(docker exec kubedojo-cka11-control-plane ls -A /etc/kubernetes/cplab-backup/)\"",
+        "test -n \"$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q)\" && test -n \"$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-controller-manager -q)\"",
+        "[[ $(kubectl -n kube-system get pod kube-scheduler-kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True && $(kubectl -n kube-system get pod kube-controller-manager-kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True ]]",
+        "(\n  set -o pipefail\n  dep=$(kubectl -n cplab-work get deployment drill-mystery -o json) || exit 1\n  uid=$(jq -r '.metadata.uid' <<<\"$dep\") || exit 1\n  rev=$(jq -r '.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\"' <<<\"$dep\") || exit 1\n  jq -e '\n    (.metadata.generation // 0) > 0 and\n    (.status.observedGeneration // 0) == .metadata.generation and\n    (.spec.replicas // 0) == 2 and\n    (.status.replicas // 0) == 2 and\n    (.status.updatedReplicas // 0) == 2 and\n    (.status.readyReplicas // 0) == 2 and\n    (.status.availableReplicas // 0) == 2 and\n    (.spec.template.spec.containers[0].image // \"\") == \"nginx:1.30\" and\n    all(.status.conditions[]?; .type != \"Progressing\" or .reason != \"ProgressDeadlineExceeded\")\n  ' <<<\"$dep\" >/dev/null || exit 1\n  rs_ready=$(kubectl -n cplab-work get rs -o json | jq -r --arg uid \"$uid\" --arg rev \"$rev\" '\n    [.items[]\n     | select(any(.metadata.ownerReferences[]?; .uid == $uid))\n     | select((.metadata.annotations[\"deployment.kubernetes.io/revision\"] // \"\") == $rev)\n     | .status.readyReplicas // 0] | max // 0') || exit 1\n  [[ -n $rev && $rs_ready == 2 ]]\n)"
+      ]
+    },
+    {
+      "n": 25,
+      "heading": "Cleanup",
+      "line": 1040,
+      "lang": "bash",
+      "sha256": "1074b271e18f54745ce52d66a570aa7006cb0232e4b5eb24312d77197894a0c1",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "Deleting cluster \"cka-cplab-",
-        "Removed kind cluster"
+        "Deleting cluster \"kubedojo-cka11\""
       ],
       "verify": [
-        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}${cplab_bytes:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd"
+        "clusters=$(kind get clusters) && ! grep -qx -- kubedojo-cka11 <<<\"$clusters\"",
+        "test ! -e \"$HOME/kubedojo-cka11.yaml\"",
+        "rm -f /tmp/cka11-proof-t4-holder /tmp/cka11-proof-t6"
       ]
     }
   ]

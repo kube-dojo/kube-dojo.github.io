@@ -1,0 +1,363 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md",
+  "page_sha256": "b15803bca45aec24bbdcfa10f533fc5c73f0fb8e1fed35a4a9d2cbb04e61253b",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 417,
+      "lang": "bash",
+      "sha256": "6a9cadd7dcb953250d73f39fee84f92893ee0860e7656a4a025fc613503a6fc8",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters | grep -qx kubedojo-cka32 && [[ ! -e $HOME/kubedojo-cka32.yaml ]]",
+        "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-cka32.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-cka32 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-cka32.yaml\" && [[ ! -e \"$HOME/kubedojo-cka32.yaml\" ]] && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
+      ],
+      "expect_output": [
+        "kubedojo-cka32-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka32.yaml\" && -f $KUBECONFIG ]]",
+        "kubectl -n kube-system rollout status deploy/coredns --timeout=120s >/dev/null",
+        "kubectl version | grep -Fq 'Server Version: v1.37.0'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Build a Deployment and Service, and Inspect the EndpointSlice",
+      "line": 440,
+      "lang": "bash",
+      "sha256": "14224d2e9104925cbd78fd7e7412f1e645ad2e6b4710f66944f3eb737649a8bd",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get deploy web >/dev/null 2>&1 && ! kubectl get svc web >/dev/null 2>&1 && ! kubectl get pod client >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "deployment.apps/web created",
+        "service/web exposed",
+        "pod/client created",
+        "successfully rolled out",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]] && kubectl exec client -- wget -qO- -T 2 http://web 2>/dev/null | grep -Fq '<title>Welcome to nginx!</title>' && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Build a Deployment and Service, and Inspect the EndpointSlice",
+      "line": 474,
+      "lang": "bash",
+      "sha256": "ae29b47dabad9601e9d21abcd27c3c9dc7d7aa343f2c0f951e32fdede205a881",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "IPv4",
+        "80",
+        "endpointslice-controller.k8s.io",
+        "Ready:",
+        "true",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.periodSeconds}/{.spec.template.spec.containers[0].readinessProbe.failureThreshold}') == '2/1' ]]",
+        "[[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]]",
+        "trap 'kubectl patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null 2>&1 || true; for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath=\"{.items[*].ports[*].port}\") == 80 ]] && kubectl exec client -- wget -qO- -T 2 http://web 2>/dev/null | grep -Fq \"<title>Welcome to nginx!</title>\" && break; sleep 1; done' EXIT && kubectl patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":8080}]' >/dev/null && for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].ports[*].port}') == 8080 ]] && ! kubectl exec client -- wget -qO- -T 2 http://web >/dev/null 2>&1 && break; sleep 1; done && ! source \"$__lp_out/b3s3.sh\" >/dev/null 2>&1 && kubectl patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]' >/dev/null && for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].ports[*].port}') == 80 ]] && kubectl exec client -- wget -qO- -T 2 http://web 2>/dev/null | grep -Fq '<title>Welcome to nginx!</title>' && break; sleep 1; done && trap - EXIT"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Take One Pod Out With Its Readiness Probe and Bring It Back",
+      "line": 498,
+      "lang": "bash",
+      "sha256": "6465bcc04ace3e108fb672ba065bc3dcaecd779371676d60bc78bf2c18971cf1",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "[[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]]"
+      ],
+      "verify": [
+        "[[ $POD == pod/web-* ]]",
+        "for _ in $(seq 1 30); do r=$(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' | tr ' ' '\\n' | sort | paste -sd ' ' -); [[ $r == 'false true true' ]] && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Take One Pod Out With Its Readiness Probe and Bring It Back",
+      "line": 507,
+      "lang": "bash",
+      "sha256": "b2de441155d7eb5149196c18263aae751a0a86ff9aa608b98d9fe31020955c87",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "0/1",
+        "1/1",
+        "Running",
+        "false",
+        "true"
+      ],
+      "verify": [
+        "[[ $(kubectl get pods -l app=web -o jsonpath='{.items[*].status.containerStatuses[0].restartCount}') == '0 0 0' ]]",
+        "[[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.serving}' | tr ' ' '\\n' | sort | paste -sd ' ' -) == 'false true true' ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Take One Pod Out With Its Readiness Probe and Bring It Back",
+      "line": 519,
+      "lang": "bash",
+      "sha256": "292804dd2547716169dfb19d2315d1bcb9b0dfe1b0447f4be81aa929776a1838",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' | tr ' ' '\\n' | sort | paste -sd ' ' -) == 'false true true' ]]"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]] && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Take One Pod Out With Its Readiness Probe and Bring It Back",
+      "line": 527,
+      "lang": "bash",
+      "sha256": "b2de441155d7eb5149196c18263aae751a0a86ff9aa608b98d9fe31020955c87",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "1/1",
+        "Running",
+        "true"
+      ],
+      "verify": [
+        "! grep -q '0/1' \"$__lp_out/b7s1.stdout\" && ! grep -Eq 'Ready:[[:space:]]+false' \"$__lp_out/b7s2.stdout\""
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
+      "line": 550,
+      "lang": "bash",
+      "sha256": "e7a5ebfe68f1acff64920de33f1d47adf6ea6007bc37b9d96cf4e10e70be79fc",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get svc broken >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "service/broken created"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].addressType}') == 'IPv4' ]] && out=$(kubectl exec client -- wget -qO- -T 2 http://broken 2>&1 || true) && [[ $out == *'Connection refused'* ]] && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
+      "line": 558,
+      "lang": "bash",
+      "sha256": "33e48284ea96c941842054789e1ed907404a73972429cf11e49ee5729b6a0594",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "Connection refused"
+          ]
+        }
+      ],
+      "expect_output": [
+        "app=broken",
+        "IPv4",
+        "<unset>"
+      ],
+      "verify": [
+        "[[ -z $(kubectl get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
+      "line": 571,
+      "lang": "bash",
+      "sha256": "19914aeb2aac2f711bc5cd71c88c4a949387f26e5218e47a8593c29219b4d36e",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ $(kubectl get svc broken -o jsonpath='{.spec.selector.app}') == 'broken' ]]"
+      ],
+      "expect_output": [
+        "service/broken selector updated"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]] && kubectl exec client -- wget -qO- -T 2 http://broken 2>/dev/null | grep -Fq '<title>Welcome to nginx!</title>' && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
+      "line": 579,
+      "lang": "bash",
+      "sha256": "e731ab13accf028996e60c470cde36b2e96b5b61354819acfa84419ef6b37e8d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "IPv4",
+        "80",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "[[ $(kubectl get svc broken -o jsonpath='{.spec.selector.app}') == 'web' ]]",
+        "trap 'kubectl set selector service broken app=web >/dev/null 2>&1 || true; for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=broken -o jsonpath=\"{.items[*].endpoints[*].conditions.ready}\") == \"true true true\" ]] && break; sleep 1; done' EXIT && kubectl set selector service broken app=wrong >/dev/null && for _ in $(seq 1 30); do [[ -z $(kubectl get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]] && ! kubectl exec client -- wget -qO- -T 2 http://broken >/dev/null 2>&1 && break; sleep 1; done && ! source \"$__lp_out/b11s2.sh\" >/dev/null 2>&1 && kubectl set selector service broken app=web >/dev/null && for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true true' ]] && break; sleep 1; done && trap - EXIT"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Back a Selectorless Service With a Manual EndpointSlice",
+      "line": 600,
+      "lang": "bash",
+      "sha256": "68b73a8214bb0b7c52a8e4b058cb32607c76adb822ce1191260a1685749620d2",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get svc external-web >/dev/null 2>&1 && ! kubectl get endpointslice external-web-1 >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "service/external-web created",
+        "endpointslice.discovery.k8s.io/external-web-1 created"
+      ],
+      "verify": [
+        "web_ips=$(kubectl get pods -l app=web -o jsonpath='{.items[*].status.podIP}') && [[ -n $WEB_IP && \" $web_ips \" == *\" $WEB_IP \"* ]]",
+        "for _ in $(seq 1 30); do kubectl exec client -- wget -qO- -T 2 http://external-web 2>/dev/null | grep -Fq '<title>Welcome to nginx!</title>' && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Back a Selectorless Service With a Manual EndpointSlice",
+      "line": 634,
+      "lang": "bash",
+      "sha256": "075f312435a54b3186a12432e49fe33b1a39085a90ddf1f5e60f5910a4983012",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "endpoints \"external-web\" not found"
+          ]
+        }
+      ],
+      "expect_output": [
+        "kubernetes.io/service-name=external-web",
+        "endpointslice.kubernetes.io/managed-by=staff",
+        "http",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "[[ -z $(kubectl get svc external-web -o jsonpath='{.spec.selector}') ]]",
+        "trap 'kubectl patch endpointslice external-web-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/ports/0/name\\\",\\\"value\\\":\\\"http\\\"}]\" >/dev/null 2>&1 || true' EXIT && kubectl patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/name\",\"value\":\"wrong\"}]' >/dev/null && ! kubectl describe endpointslice external-web-1 | grep -Eq '^[[:space:]]+http[[:space:]]+80[[:space:]]+TCP' && kubectl patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/name\",\"value\":\"http\"}]' >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Compare Regular and Headless Service DNS",
+      "line": 656,
+      "lang": "bash",
+      "sha256": "9695a4d2b4c65c95816f8bd19b2f92b9bc7eae39e14f68019260fd7b548da2db",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get svc web-headless >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "service/web-headless created"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do out=$(kubectl exec client -- nslookup -type=A web-headless.default.svc.cluster.local 2>/dev/null || true); [[ $(grep -c '^Address: 10\\.244\\.' <<<\"$out\" || true) -eq 3 ]] && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Compare Regular and Headless Service DNS",
+      "line": 675,
+      "lang": "bash",
+      "sha256": "1a884b5e1cc7efac0bf76a778863bba8f0e0014bbabc714150874756be7996b3",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "None",
+        "Address:"
+      ],
+      "verify": [
+        "vip=$(kubectl get svc web -o jsonpath='{.spec.clusterIP}') && [[ -n $vip ]] && grep -Fx \"Address: $vip\" \"$__lp_out/b15s2.stdout\" >/dev/null",
+        "[[ $(grep -c '^Address: 10\\.244\\.' \"$__lp_out/b15s3.stdout\") -eq 3 ]]",
+        "trap 'kubectl set selector service web-headless app=web >/dev/null 2>&1 || true; for _ in $(seq 1 30); do out=$(kubectl exec client -- nslookup -type=A web-headless.default.svc.cluster.local 2>/dev/null || true); [[ $(grep -c \"^Address: 10\\.244\\.\" <<<\"$out\" || true) -eq 3 ]] && break; sleep 1; done' EXIT && kubectl set selector service web-headless app=wrong >/dev/null && for _ in $(seq 1 30); do [[ -z $(kubectl get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]] && ! kubectl exec client -- nslookup -type=A web-headless.default.svc.cluster.local >/dev/null 2>&1 && break; sleep 1; done && ! source \"$__lp_out/b15s3.sh\" >/dev/null 2>&1 && kubectl set selector service web-headless app=web >/dev/null && for _ in $(seq 1 30); do out=$(kubectl exec client -- nslookup -type=A web-headless.default.svc.cluster.local 2>/dev/null || true); [[ $(grep -c '^Address: 10\\.244\\.' <<<\"$out\" || true) -eq 3 ]] && break; sleep 1; done && trap - EXIT"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Model an External Database With an Active Primary and Held-Back Standby",
+      "line": 697,
+      "lang": "bash",
+      "sha256": "ebb4f71e09ea6c116274408df2359d383876f3e751947ed01557c0979f769a55",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get svc payments-db >/dev/null 2>&1 && ! kubectl get endpointslice payments-db-1 >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "service/payments-db created",
+        "endpointslice.discovery.k8s.io/payments-db-1 created"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Challenge: Model an External Database With an Active Primary and Held-Back Standby",
+      "line": 732,
+      "lang": "bash",
+      "sha256": "619e13185dc573fadb6b33d3e36d25fb018e4d7a4fd0d4323727b97bc45ae78d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "ClusterIP",
+        "<none>",
+        "postgres",
+        "5432",
+        "kubernetes.io/service-name=payments-db",
+        "endpointslice.kubernetes.io/managed-by=staff",
+        "192.0.2.10",
+        "192.0.2.11",
+        "true",
+        "false"
+      ],
+      "verify": [
+        "[[ $(kubectl get endpointslice payments-db-1 -o jsonpath='{.endpoints[0].addresses[0]}={.endpoints[0].conditions.ready},{.endpoints[1].addresses[0]}={.endpoints[1].conditions.ready}') == '192.0.2.10=true,192.0.2.11=false' ]]",
+        "[[ $(kubectl get endpointslice payments-db-1 -o jsonpath='{.endpoints[1].conditions.terminating}') != 'true' ]]",
+        "trap 'kubectl patch endpointslice payments-db-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/endpoints/1/conditions\\\",\\\"value\\\":{\\\"ready\\\":false}}]\" >/dev/null 2>&1 || true' EXIT && kubectl patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{}}]' >/dev/null && ! kubectl describe endpointslice payments-db-1 | grep -Eq 'Ready:[[:space:]]+false' && kubectl patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{\"ready\":false}}]' >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Cleanup",
+      "line": 741,
+      "lang": "bash",
+      "sha256": "995647624ceeed392dce1fde5b6af6d098d9b4079bec98a8d50abde9f57374df",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kind get clusters | grep -qx kubedojo-cka32 && [[ -f $HOME/kubedojo-cka32.yaml ]]"
+      ],
+      "verify": [
+        "! kind get clusters | grep -qx kubedojo-cka32 && [[ ! -e $HOME/kubedojo-cka32.yaml ]]",
+        "kind delete cluster --name kubedojo-cka32 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-cka32.yaml\" && [[ ! -e $HOME/kubedojo-cka32.yaml ]]"
+      ]
+    }
+  ]
+}
