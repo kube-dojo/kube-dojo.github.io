@@ -162,14 +162,6 @@ files:
     - {literal: "1.35", context: "before reaches 1, Kubernetes 1.35 returns an empty or error res", kind: historical}
     - {literal: "1.35", context: "before reaches 1, Kubernetes 1.35 returns an empty or error res", kind: historical}
 
-  "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md":
-    - {literal: "1.35", context: "are still Running. Kubernetes 1.35+ gives you strong inspection", kind: claim}
-    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
-    - {literal: "1.35", context: "fectly healthy. In Kubernetes 1.35+ clusters, ephemeral debug co", kind: claim}
-    - {literal: "v1.25", context: "Kubernetes v1.25 marked ephemeral containers s", kind: historical}
-    - {literal: "1.35", context: "hich is why modern Kubernetes 1.35+ clusters can use as a norma", kind: claim}
-    - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}
-
   "src/content/docs/k8s/ckad/part3-observability/module-3.4-monitoring.md":
     - {literal: "1.35", context: "cannot provide for Kubernetes 1.35 clusters.", kind: claim}
     - {literal: "1.35", context: "ggregate pod view. Kubernetes 1.35 also supports optional pod-le", kind: claim}

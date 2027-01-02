@@ -1,0 +1,350 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md",
+  "page_sha256": "943143b6d7b7dc11b4ecd87dba1942cd1bcec93aa37044b7bcec0f3d2528d9ad",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 379,
+      "lang": "bash",
+      "sha256": "d75c4c1a61ffc700b63a456a6218c9398b6bc5c0482f4ba62b5056e2da82845e",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad33"
+      ],
+      "expect_output": [
+        "kubedojo-ckad33-control-plane",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad33.yaml\" && -f $KUBECONFIG && $(kubectl config current-context) == kind-kubedojo-ckad33 ]]",
+        "kubectl version | grep -Fq 'Server Version: v1.37.0' && kubectl -n kube-system rollout status deployment/coredns --timeout=120s"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Diagnose and fix `Pending` and `ImagePullBackOff` pods",
+      "line": 390,
+      "lang": "bash",
+      "sha256": "6d1fad747eec4776375948dc80c98a8eb9003ab2d36212503779367ef219ce25",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get ns debug-lab --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "namespace/debug-lab created",
+        "pod/broken-img created",
+        "pod/broken-mem created"
+      ],
+      "verify": [
+        "for ((i=0; i<90; i++)); do mem_sched=$(kubectl get pod broken-mem -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}:{.status.conditions[?(@.type==\"PodScheduled\")].reason}:{.status.conditions[?(@.type==\"PodScheduled\")].message}' 2>/dev/null || true); img_wait=$(kubectl get pod broken-img -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true); if [[ $mem_sched == False:Unschedulable:*Insufficient\\ memory* && ($img_wait == ErrImagePull || $img_wait == ImagePullBackOff) ]]; then break; fi; sleep 1; done; [[ $mem_sched == False:Unschedulable:*Insufficient\\ memory* && ($img_wait == ErrImagePull || $img_wait == ImagePullBackOff) ]] && ! kubectl logs broken-mem >/dev/null 2>&1 && ! kubectl logs broken-img >/dev/null 2>&1",
+        "for ((i=0; i<30; i++)); do ev=$(kubectl get events --sort-by='.metadata.creationTimestamp' --field-selector type=Warning 2>/dev/null || true); if [[ $ev == *FailedScheduling* && $ev == *broken-img* ]]; then break; fi; sleep 1; done; [[ $ev == *FailedScheduling* && $ev == *broken-img* ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Diagnose and fix `Pending` and `ImagePullBackOff` pods",
+      "line": 418,
+      "lang": "bash",
+      "sha256": "f3dbae90786f4ac03b1d58f9f0db2348a15d637a0f5ad189af59ddaa602380e5",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "broken-img",
+        "broken-mem",
+        "FailedScheduling",
+        "pod/broken-img image updated",
+        "pod \"broken-mem\" deleted",
+        "pod/broken-mem created",
+        "condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod broken-img -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True && $(kubectl get pod broken-mem -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Diagnose and fix `Pending` and `ImagePullBackOff` pods",
+      "line": 436,
+      "lang": "bash",
+      "sha256": "d2d93393b1d9f07466e71d6a770619b120ca06edb47b31a8f571759c140d0255",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "broken-img image=nginx:1.27-alpine mem=",
+        "broken-mem image=nginx:1.27-alpine mem=64Mi",
+        "1/1",
+        "Running"
+      ],
+      "verify": [
+        "trap 'kubectl delete pod neg-mem --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT; printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata: { name: neg-mem }' 'spec: { containers: [{ name: app, image: nginx:1.27-alpine, resources: { requests: { memory: 999Gi } } }] }' | kubectl apply -f - && for ((i=0; i<30; i++)); do msg=$(kubectl get pod neg-mem -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}:{.status.conditions[?(@.type==\"PodScheduled\")].message}' 2>/dev/null || true); [[ $msg == False:*Insufficient\\ memory* ]] && break; sleep 1; done && [[ $msg == False:*Insufficient\\ memory* ]] && kubectl delete pod neg-mem --wait=false"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
+      "line": 447,
+      "lang": "bash",
+      "sha256": "0781d411dc9729d6bf3a64469c4761bfb0984358cb241eb8dfd1c48ed90abe25",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "pod/crash-app created"
+      ],
+      "verify": [
+        "for ((i=0; i<90; i++)); do rc=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || true); ec=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}' 2>/dev/null || true); msg=$(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].lastState.terminated.message}' 2>/dev/null || true); prev=$(kubectl logs crash-app --previous 2>/dev/null || true); if [[ ${rc:-0} -ge 1 && $ec == 1 && $msg == *'FATAL: missing /etc/app/config.yaml'* && $prev == *'FATAL: missing /etc/app/config.yaml'* ]]; then break; fi; sleep 1; done; [[ ${rc:-0} -ge 1 && $ec == 1 && $msg == *'FATAL: missing /etc/app/config.yaml'* && $prev == *'FATAL: missing /etc/app/config.yaml'* ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
+      "line": 470,
+      "lang": "bash",
+      "sha256": "652f1fb10078a4325c03e25235bb15c1f84bc7421deabb872a7a2fb8035d60a3",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "FATAL: missing /etc/app/config.yaml",
+        "Exit Code:",
+        "configmap/app-cfg created",
+        "pod \"crash-app\" deleted",
+        "pod/crash-app created",
+        "pod/crash-app condition met"
+      ],
+      "verify": [
+        "for ((i=0; i<15; i++)); do logs=$(kubectl logs crash-app 2>/dev/null || true); [[ $logs == *'Config loaded'* ]] && break; sleep 1; done; [[ $logs == *'Config loaded'* && $(kubectl exec crash-app -- cat /etc/app/config.yaml) == mode=prod ]]"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Debug `CrashLoopBackOff` with previous logs and `Last State`",
+      "line": 491,
+      "lang": "bash",
+      "sha256": "473f194f8e2792500787cea9111cc2cd84d104d481c82ca1f4b71c51488c99ba",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "1/1",
+        "Running",
+        "Config loaded"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod crash-app -o jsonpath='{.status.containerStatuses[0].restartCount}:{.status.phase}') == 0:Running ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Inspect with `kubectl exec` and attach an ephemeral `kubectl debug` container",
+      "line": 512,
+      "lang": "bash",
+      "sha256": "a5b6461c9118d4f138352fe2a9873a6d581327f52edb019a6bbb52ac6f39025c",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "pod/web-target created",
+        "pod/web-target condition met",
+        "nginx version:"
+      ],
+      "verify": [
+        "for ((i=0; i<60; i++)); do ec=$(kubectl get pod web-target -o jsonpath='{.status.ephemeralContainerStatuses[?(@.name==\"debugger\")].state.terminated.exitCode}' 2>/dev/null || true); [[ $ec == 0 ]] && break; sleep 1; done; [[ $ec == 0 && $(kubectl get pod web-target -o jsonpath='{.spec.ephemeralContainers[0].name}:{.spec.ephemeralContainers[0].targetContainerName}') == debugger:web-target ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Inspect with `kubectl exec` and attach an ephemeral `kubectl debug` container",
+      "line": 523,
+      "lang": "bash",
+      "sha256": "40ea9ce7881f88e21fa08c77f30c419e3163cd1f279e12bbe49abf9e43e7cab3",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "nginx: master process",
+        "nginx;",
+        "<title>Welcome to nginx!</title>",
+        "debugger -> web-target"
+      ],
+      "verify": [
+        "logs=$(kubectl logs web-target -c debugger) && grep -Eq 'user[[:space:]]+nginx;' <<<\"$logs\""
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 4: Fix a Service selector mismatch with `EndpointSlices` and DNS",
+      "line": 534,
+      "lang": "bash",
+      "sha256": "1df68c026f7fbfab2866883f3c1dda6a37a42ee5135f49e7c7493efad99b53cb",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "pod/api-backend created",
+        "service/api-svc created",
+        "pod/api-backend condition met"
+      ],
+      "verify": [
+        "for ((i=0; i<30; i++)); do es=$(kubectl get endpointslices -l kubernetes.io/service-name=api-svc -o name 2>/dev/null || true); [[ -n $es ]] && break; sleep 1; done; addrs=$(kubectl get endpointslices -l kubernetes.io/service-name=api-svc -o jsonpath='{.items[*].endpoints[*].addresses[*]}'); [[ -n $es && -z $addrs && $(kubectl get pod api-backend -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') == True ]]"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Fix a Service selector mismatch with `EndpointSlices` and DNS",
+      "line": 561,
+      "lang": "bash",
+      "sha256": "7be859b8be518bb520fc33bca1d6667fe4f4858da27627480af9e08400befa70",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "api-svc",
+        "app=api-backend",
+        "app=api-wrong",
+        "service/api-svc patched"
+      ],
+      "verify": [
+        "pod_ip=$(kubectl get pod api-backend -o jsonpath='{.status.podIP}'); for ((i=0; i<30; i++)); do got=$(kubectl get endpointslices -l kubernetes.io/service-name=api-svc -o jsonpath='{.items[0].endpoints[0].addresses[0]}:{.items[0].endpoints[0].conditions.ready}' 2>/dev/null || true); [[ $got == \"$pod_ip:true\" ]] && break; sleep 1; done; [[ -n $pod_ip && $got == \"$pod_ip:true\" ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Fix a Service selector mismatch with `EndpointSlices` and DNS",
+      "line": 572,
+      "lang": "bash",
+      "sha256": "628cd8d3163d05c7936b4eef1a4ef01981d7fa968219b02ad9ee0dc9f8cd4937",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "api-svc",
+        "Address:",
+        "<title>Welcome to nginx!</title>",
+        "deleted"
+      ],
+      "verify": [
+        "svc_ip=$(kubectl get svc api-svc -o jsonpath='{.spec.clusterIP}') && [[ -n $svc_ip ]] && cat \"$__lp_out/b12s2.stdout\" \"$__lp_out/b12s2.stderr\" | grep -Fq \"$svc_ip\" && [[ -z $(kubectl get pod net-check http-check --ignore-not-found -o name) ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Fix a `Running` but `NotReady` Deployment",
+      "line": 584,
+      "lang": "bash",
+      "sha256": "f29b61146efc9aee15a1d50189a6453de4640ae29873b2af76be83d56a8e7df6",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/web-app created",
+        "service/web-app-svc created"
+      ],
+      "verify": [
+        "for ((i=0; i<90; i++)); do states=$(kubectl get pods -l app=web-app -o jsonpath='{range .items[*]}{.status.phase}:{.status.conditions[?(@.type==\"Ready\")].status} {end}' 2>/dev/null || true); unhealthy=$(kubectl get events --field-selector reason=Unhealthy -o jsonpath='{.items[*].involvedObject.name}' 2>/dev/null || true); if [[ $states == 'Running:False Running:False ' && $unhealthy == *web-app* ]]; then break; fi; sleep 1; done; ready_eps=$(kubectl get endpointslices -l kubernetes.io/service-name=web-app-svc -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}'); [[ $states == 'Running:False Running:False ' && $unhealthy == *web-app* && -z $ready_eps ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Fix a `Running` but `NotReady` Deployment",
+      "line": 615,
+      "lang": "bash",
+      "sha256": "5c9bf3593f765ddeabdf4d9c2ae7b77c6856cfd6f9f6bd04e1f3adac30835629",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "0/1",
+        "Readiness:",
+        "Unhealthy",
+        "deployment.apps/web-app patched",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "for ((i=0; i<30; i++)); do eps=$(kubectl get endpointslices -l kubernetes.io/service-name=web-app-svc -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}' 2>/dev/null || true); set -- $eps; [[ $# -eq 2 ]] && break; sleep 1; done; [[ $# -eq 2 ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Fix a `Running` but `NotReady` Deployment",
+      "line": 626,
+      "lang": "bash",
+      "sha256": "9543060023eb3be146acbee24b442008542827aa26e7556d7b764cea1e95086f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "1/1",
+        "Running",
+        "web-app-svc"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy web-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}:{.spec.template.spec.containers[0].readinessProbe.httpGet.path}') == '2:2:/' ]]",
+        "kubectl run web-app-verify --image=busybox:1.36 --rm -i --restart=Never -- sh -c 'wget -qO- --timeout=5 http://web-app-svc.debug-lab.svc.cluster.local | grep -Fq \"<title>Welcome to nginx!</title>\"'"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Triage an unreachable Deployment with two layered faults",
+      "line": 637,
+      "lang": "bash",
+      "sha256": "ba5722f899e98b2211d36cc628ae10170a0bb00a73a591369be32a674f23e0d7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/checkout created",
+        "service/checkout-svc created"
+      ],
+      "verify": [
+        "for ((i=0; i<60; i++)); do reason=$(kubectl get pods -l app=checkout -o jsonpath='{.items[0].status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true); [[ $reason == CreateContainerConfigError ]] && break; sleep 1; done; ready_eps=$(kubectl get endpointslices -l kubernetes.io/service-name=checkout-svc -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}'); [[ $reason == CreateContainerConfigError && $(kubectl get svc checkout-svc -o jsonpath='{.spec.ports[0].targetPort}') == 8080 && -z $ready_eps ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Challenge: Triage an unreachable Deployment with two layered faults",
+      "line": 668,
+      "lang": "bash",
+      "sha256": "949da10b77d5a8ceed585fc87d57c31415c4b63208ba17c7e4b202d53bf440a8",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "CreateContainerConfigError",
+        "configmap/checkout-cfg created",
+        "successfully rolled out",
+        "service/checkout-svc patched"
+      ],
+      "verify": [
+        "pod_ip=$(kubectl get pods -l app=checkout -o jsonpath='{.items[0].status.podIP}'); for ((i=0; i<30; i++)); do es_state=$(kubectl get endpointslices -l kubernetes.io/service-name=checkout-svc -o jsonpath='{.items[0].ports[0].port}:{.items[0].endpoints[0].addresses[0]}:{.items[0].endpoints[0].conditions.ready}' 2>/dev/null || true); [[ $es_state == \"80:$pod_ip:true\" ]] && break; sleep 1; done; [[ -n $pod_ip && $es_state == \"80:$pod_ip:true\" ]]"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Challenge: Triage an unreachable Deployment with two layered faults",
+      "line": 681,
+      "lang": "bash",
+      "sha256": "095f0206c9c4274ab57c3a8a2a4ba011576c2d13100fbb4c5baba3fcb09d5102",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "checkout-svc",
+        "80",
+        "<title>Welcome to nginx!</title>",
+        "deleted"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy checkout -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') == 1:1 && $(kubectl get svc checkout-svc -o jsonpath='{.spec.ports[0].targetPort}') == 80 && $(kubectl get cm checkout-cfg -o jsonpath='{.data.mode}') == prod && -z $(kubectl get pod checkout-test --ignore-not-found -o name) ]]"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Cleanup",
+      "line": 692,
+      "lang": "bash",
+      "sha256": "80b5d52f977021b19bf8b2cd83faab7e81edf9cd026cd79b3e08d95f0b51ae84",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleted nodes"
+      ],
+      "verify": [
+        "[[ ! -e \"$HOME/kubedojo-ckad33.yaml\" ]] && ! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad33"
+      ]
+    }
+  ]
+}
