@@ -34,7 +34,7 @@ After this module, you will be able to make and verify the following storage dec
 
 In Module 4.2, you used **static provisioning**: an administrator creates a backing disk or directory outside Kubernetes and then creates a `PersistentVolume` (`PV`) object before a `PersistentVolumeClaim` (`PVC`) can bind to it ([Persistent Volumes — Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#provisioning)). Static provisioning gives an administrator full control over each volume, but every new database or stateful application waits for manual intervention.
 
-**Dynamic volume provisioning** creates storage on demand when a user creates a PVC ([Dynamic Volume Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/)). Instead of pre-creating individual PVs, an administrator creates one or more **`StorageClass`** objects—cluster-scoped templates that describe classes (profiles) of storage such as general-purpose disks or high-IOPS SSDs ([Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/)). When a PVC names a StorageClass, a **provisioner** (a controller that talks to the storage backend) creates the real volume and its matching PV automatically.
+**Dynamic volume provisioning** creates storage on demand when a user creates a PVC ([Dynamic Volume Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/)). Instead of pre-creating individual PVs, an administrator creates one or more **`StorageClass`** objects—cluster-scoped templates (not tied to any namespace, so PVCs in any namespace can reference them) that describe classes (profiles) of storage such as general-purpose disks or high-IOPS (input/output operations per second) SSDs ([Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/)). When a PVC names a StorageClass, a **provisioner** (a controller that talks to the storage backend) creates the real volume and its matching PV automatically.
 
 ```text
 +----------------------------------------------------------------------+
@@ -56,7 +56,7 @@ In Module 4.2, you used **static provisioning**: an administrator creates a back
 +----------------------------------------------------------------------+
 ```
 
-Kubernetes itself does not contain code to create every cloud disk or local folder. Each StorageClass specifies a `provisioner` string, and a matching external program—in modern clusters, almost always a **Container Storage Interface (`CSI`)** driver with its `external-provisioner` sidecar—watches for PVCs that request that class and calls the storage backend to create the volume ([Storage Classes — Provisioner](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#provisioner), [CSI external-provisioner](https://kubernetes-csi.github.io/docs/external-provisioner.html)).
+Kubernetes itself does not contain code to create every cloud disk or local folder. Each StorageClass specifies a `provisioner` string, and a matching external program—in modern clusters, almost always a **Container Storage Interface (`CSI`)** driver with its `external-provisioner` sidecar (a helper container running alongside the driver)—watches for PVCs that request that class and calls the storage backend to create the volume ([Storage Classes — Provisioner](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#provisioner), [CSI external-provisioner](https://kubernetes-csi.github.io/docs/external-provisioner.html)).
 
 ---
 
@@ -107,7 +107,7 @@ Because `provisioner`, `parameters`, `reclaimPolicy`, and `volumeBindingMode` ar
 | `k8s.io/minikube-hostpath` | `minikube` | Node `hostPath` (non-CSI controller) | Built-in dynamic hostPath provisioner ([minikube Persistent Volumes](https://minikube.sigs.k8s.io/docs/handbook/persistent_volumes/)). |
 | `kubernetes.io/no-provisioner` | Any cluster with static `local` PVs | Static `local` volumes only | Used with `WaitForFirstConsumer` to delay binding for pre-created `local` PVs ([Storage Classes — Local](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#local)). |
 
-Old tutorials still show in-tree provisioner names such as `kubernetes.io/aws-ebs` and `kubernetes.io/azure-disk`. Kubernetes removed those in-tree drivers in v1.27, so Kubernetes {{exam-version cka}} clusters use CSI drivers instead ([Storage Classes — AWS EBS](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#aws-ebs), [Storage Classes — Azure Disk](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#azure-disk)). <!-- exam-version-literal: historical 1.27 -->
+Old tutorials still show **in-tree** provisioner names (drivers that used to be compiled directly into the Kubernetes binaries) such as `kubernetes.io/aws-ebs` and `kubernetes.io/azure-disk`. Kubernetes removed those in-tree drivers in v1.27, so Kubernetes {{exam-version cka}} clusters install **out-of-tree** CSI drivers instead ([Storage Classes — AWS EBS](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#aws-ebs), [Storage Classes — Azure Disk](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#azure-disk)). <!-- exam-version-literal: historical 1.27 -->
 
 Lesson advice. Never guess a provisioner string from memory during the CKA exam; always inspect `kubectl get storageclass` and running provisioner Pods across all namespaces first.
 
@@ -227,7 +227,7 @@ kubectl get storageclass -o custom-columns='NAME:.metadata.name,PROVISIONER:.pro
 
 ### Default StorageClass Rules
 
-When the `DefaultStorageClass` admission plugin is enabled (the standard cluster default), an administrator can mark a StorageClass as the cluster default using the annotation `storageclass.kubernetes.io/is-default-class: "true"` ([Dynamic Volume Provisioning — Defaulting Behavior](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/#defaulting-behavior)). Kubernetes {{exam-version cka}} also still recognizes the legacy beta annotation `storageclass.beta.kubernetes.io/is-default-class: "true"` ([storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)).
+When the `DefaultStorageClass` **admission plugin** (a control-plane hook that inspects or mutates objects before saving them) is enabled (the standard cluster default), an administrator can mark a StorageClass as the cluster default using the annotation `storageclass.kubernetes.io/is-default-class: "true"` ([Dynamic Volume Provisioning — Defaulting Behavior](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/#defaulting-behavior)). Kubernetes {{exam-version cka}} also still recognizes the legacy beta annotation `storageclass.beta.kubernetes.io/is-default-class: "true"` ([storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)).
 
 Three defaulting behaviors matter on the CKA exam:
 
@@ -249,7 +249,7 @@ On a fresh Kubernetes {{exam-version cka}} `kind` cluster, `kubectl get storagec
 
 ```text
 NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  15s
+standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  20s
 ```
 
 ### Explicit Opt-Out and Static PV Binding
@@ -285,7 +285,7 @@ spec:
 `volumeBindingMode` controls when binding and dynamic provisioning occur ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)):
 
 - **`Immediate`** (the default when omitted): Kubernetes binds or dynamically provisions the PV as soon as the PVC is created, without knowing which node will run the Pod.
-- **`WaitForFirstConsumer`**: Kubernetes leaves the PVC `Pending` until a Pod references it. The scheduler selects a candidate node that satisfies the Pod's scheduling constraints (node selectors, affinity, taints/tolerations, resources), triggers PV binding or dynamic provisioning in that node's topology during `PreBind`, and completes the final Pod-to-Node binding once the volume is bound ([binder.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/binder.go)).
+- **`WaitForFirstConsumer`**: Kubernetes leaves the PVC `Pending` until a Pod references it. The scheduler selects a candidate node that satisfies the Pod's scheduling constraints (node selectors, affinity, taints/tolerations, resources), triggers PV binding or dynamic provisioning in that node's topology during `PreBind` (the scheduling phase just before a Pod is assigned to a node), and completes the final Pod-to-Node binding once the volume is bound ([binder.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/binder.go)).
 
 ```text
 +----------------------------------------------------------------------+
@@ -365,7 +365,7 @@ In Kubernetes {{exam-version cka}}, `kubectl get pvc` includes the `VOLUMEATTRIB
 
 ```text
 NAME          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-dynamic-pvc   Bound    pvc-00000000-0000-0000-0000-000000000000   1Gi        RWO            fast-local     <unset>                 12s
+dynamic-pvc   Bound    pvc-29490842-22e8-495e-8f45-bf83b3111f73   1Gi        RWO            fast-local     <unset>                 5s
 ```
 
 ### Reading Expansion Conditions and Recovering from Failed Expansion
@@ -786,7 +786,7 @@ def_sc=$(sclab get pvc default-pvc -o jsonpath='{.spec.storageClassName}') &&
 3. Attempt to patch `volumeBindingMode` on `bad-immediate-local` to `WaitForFirstConsumer` and confirm the API server rejects it as an immutable field.
 4. Patch the dynamically created PV currently bound to `dynamic-pvc` to `persistentVolumeReclaimPolicy: Retain`, delete `dynamic-pod` and then `dynamic-pvc`, and verify the PV survives in phase `Released`.
 
-**Hint:** Read the bound PV name from `dynamic-pvc` before deleting `dynamic-pvc`, and delete `dynamic-pod` before `dynamic-pvc` so the PVC protection finalizer does not hold the PVC in `Terminating`.
+**Hint:** Read the bound PV name from `dynamic-pvc` before deleting `dynamic-pvc`, and delete `dynamic-pod` before `dynamic-pvc` so the PVC protection **finalizer** (a deletion lock, `kubernetes.io/pvc-protection`, that keeps an in-use PVC in `Terminating` while a Pod still mounts it) does not block deletion.
 
 <details>
 <summary>Show solution</summary>
@@ -1011,7 +1011,7 @@ sclab describe pvc selector-pvc
 phase=$(sclab get pvc selector-pvc -o jsonpath='{.status.phase}') &&
   vol=$(sclab get pvc selector-pvc -o jsonpath='{.spec.volumeName}') &&
   msgs=$(sclab get events --field-selector involvedObject.name=selector-pvc -o jsonpath='{.items[*].message}') &&
-  [[ $phase == Pending && -z $vol && -n $msgs ]] &&
+  [[ $phase == Pending && -z $vol && $msgs == *"Selector is not supported"* ]] &&
   echo "PASS Drill 4: selector-pvc stayed Pending without dynamic PV ($msgs)" || {
     echo "FAIL Drill 4: phase=${phase:-?} vol=${vol:-empty} msgs=${msgs:-none}" >&2
     false

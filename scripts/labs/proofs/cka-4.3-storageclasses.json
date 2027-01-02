@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
-  "page_sha256": "e6302ede65f3d8fa051d7e668a5760abc1d82485286fbfbf4cf40b97e5d1ca8b",
+  "page_sha256": "4201dbab2cad92e41c53ab1fe0a7ff65db576a8a658f3c9fb4b52c22fc407935",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -327,7 +327,7 @@
       "heading": "Practice Drills",
       "line": 1011,
       "lang": "bash",
-      "sha256": "ad5b65e026eab13f2286eade3e21f11dbfdb3ffc52dce15ef97fc6a2dd6cf209",
+      "sha256": "6a03c1f2723db64ef60825a68aa260fced436142e58583c3d1cd1921cd296ac3",
       "statements": 1,
       "run": "required",
       "expect_output": [
