@@ -253,14 +253,14 @@ Practice the full CKAD baseline loop—context isolation, imperative creation, `
 > **Warning:** Always export the dedicated `KUBECONFIG` path below before creating or touching resources so this terminal talks only to the disposable practice cluster and never modifies your default `~/.kube/config` or any real cluster. Never put real credentials in practice Secrets.
 
 ```bash
-kind get clusters            # kubedojo-ckad01 must not be in the list, otherwise run Cleanup first
+kind get clusters
 export KUBECONFIG="$HOME/kubedojo-ckad01.yaml"    # this terminal talks only to the practice cluster
 mkdir -p "$HOME/kubedojo-ckad01" && cd "$HOME/kubedojo-ckad01"
 kind create cluster --name kubedojo-ckad01 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
 ```
 
-In another terminal, run the `export` line first.
+If `kind get clusters` already lists `kubedojo-ckad01`, that name belongs to an earlier try of this lesson; run [Cleanup](#cleanup) first to remove that cluster. In another terminal, run the `export` line first.
 
 ### Task 1: Isolate a Namespace and Deploy a Baseline App
 
@@ -314,9 +314,9 @@ Run `kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yam
 <summary>Solution</summary>
 
 ```bash
-kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app.yaml
-cat probed-app.yaml
-kubectl patch --local -f probed-app.yaml -o yaml --patch '
+kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app-solution.yaml
+cat probed-app-solution.yaml
+kubectl patch --local -f probed-app-solution.yaml -o yaml --patch '
 spec:
   containers:
   - name: probed-app
@@ -330,8 +330,8 @@ spec:
     livenessProbe:
       httpGet: { path: /, port: 80 }
       periodSeconds: 10
-' > probed-app-probes.yaml
-kubectl apply -f probed-app-probes.yaml
+' > probed-app-probes-solution.yaml
+kubectl apply -f probed-app-probes-solution.yaml
 kubectl wait --for=condition=Ready pod/probed-app --timeout=120s
 ```
 
@@ -393,7 +393,7 @@ Define one `emptyDir: {}` volume named `site`, mount it in `initContainers` at `
 <summary>Solution</summary>
 
 ```bash
-cat <<'EOF' > multi-app.yaml
+cat <<'EOF' > multi-app-solution.yaml
 apiVersion: v1
 kind: Pod
 metadata:
@@ -416,7 +416,7 @@ spec:
   - name: site
     emptyDir: {}
 EOF
-kubectl apply -f multi-app.yaml
+kubectl apply -f multi-app-solution.yaml
 kubectl wait --for=condition=Ready pod/multi-app --timeout=120s
 ```
 
@@ -540,12 +540,14 @@ Expected output: `describe deployment` shows `2 available` replicas, `Environmen
 
 ### Cleanup
 
-Delete the disposable practice cluster, its exercise directory, and its dedicated kubeconfig:
+Delete the disposable practice cluster and its dedicated kubeconfig:
 
 ```bash
 kind delete cluster --name kubedojo-ckad01
-cd "$HOME" && rm -rf "$HOME/kubedojo-ckad01" "$HOME/kubedojo-ckad01.yaml"
+rm -f "$HOME/kubedojo-ckad01.yaml"
 ```
+
+`$HOME/kubedojo-ckad01` holds your own files and is left in place; delete it by hand when you no longer need it.
 
 ## Sources
 
