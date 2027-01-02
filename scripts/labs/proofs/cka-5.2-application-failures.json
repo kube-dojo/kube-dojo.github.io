@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
-  "page_sha256": "950d6157b2030fbf336ca90a37b65098ef0d89c3c248ec1f72608ecc15f55240",
+  "page_sha256": "ca3db1184bc3cd2390db798b2ac24a0b356bd393d55ff12e85732287090a5833",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 632,
+      "line": 639,
       "lang": "bash",
-      "sha256": "531d50e8abb0dcf9da4f535ca3a06af3f97e4773da7d8bca551da5b789aff46c",
+      "sha256": "1b93042d6de77dc98fe15571390d707770e499e692db3b42139be692e8d597e8",
       "statements": 5,
       "run": "required",
       "preconditions": [
@@ -27,10 +27,11 @@
       ],
       "verify": [
         "[[ ${CKA52_CREATED:-} == \"$CKA52_CLUSTER\" && ${CKA52_READY:-} == true && -s $CKA52_DIR/kubeconfig && -n ${CKA52_DOCKER_ID:-} && $(<\"$CKA52_DIR/docker-id\") == \"$CKA52_DOCKER_ID\" && $(<\"$CKA52_DIR/created\") == \"$CKA52_CLUSTER\"$'\\t'\"$CKA52_UID\" ]]",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"",
         "cka52 version -o json | jq -e '.serverVersion.gitVersion == \"v1.37.0\"' >/dev/null",
         "out=$(cka52_setup 2>&1) && { echo 'Second Setup unexpectedly succeeded' >&2; exit 1; } || [[ $out == *'An earlier lab run is still recorded in this shell'* ]]",
         "out=$(unset CKA52_READY; cka52 get ns 2>&1) && { echo 'cka52 ran without CKA52_READY' >&2; exit 1; } || [[ $out == *'Setup did not finish'* ]]",
+        "out=$(CKA52_DIR=/tmp/cka52-nonexistent _cka52_kubectl get ns 2>&1) && { echo '_cka52_kubectl ran without kubeconfig' >&2; exit 1; } || [[ $out == *'Missing lab kubeconfig'* ]]",
         "set -eo pipefail\nkuberc_tmp=$(mktemp)\ntrap 'rm -f -- \"$kuberc_tmp\"' EXIT\ncat > \"$kuberc_tmp\" <<'EOF'\napiVersion: kubectl.config.k8s.io/v1beta1\nkind: Preference\ndefaults:\n- command: get\n  options:\n  - name: server\n    default: https://127.0.0.1:1\n- command: apply\n  options:\n  - name: server-side\n    default: \"true\"\n- command: delete\n  options:\n  - name: interactive\n    default: \"true\"\nEOF\nKUBERC=\"$kuberc_tmp\" KUBECTL_KUBERC=true cka52 get namespace app-debug-lab >/dev/null\n( kubectl() { return 99; }; KUBERC=\"$kuberc_tmp\" KUBECTL_KUBERC=true cka52 get namespace app-debug-lab >/dev/null )\necho 'Verified kuberc and kubectl-alias isolation.'",
         "set -eo pipefail\nbefore=$(find /tmp -maxdepth 1 -name 'cka52-lab.*' | sort)\nfakebin=$(mktemp -d)\ntrap 'rm -rf -- \"$fakebin\"' EXIT\nfor t in bash docker kubectl jq mktemp sed; do ln -s \"$(command -v \"$t\")\" \"$fakebin/$t\"; done\nout=$(env -i PATH=\"$fakebin\" \"$fakebin/bash\" -c \"$(declare -f cka52_setup); cka52_setup\" 2>&1) && { echo 'Setup without kind unexpectedly succeeded' >&2; exit 1; } || true\n[[ $out == *'Missing required tool: kind'* ]]\nprintf '#!/bin/sh\\necho \"kind v0.20.0 go1.20.0 linux/amd64\"\\n' > \"$fakebin/kind\" && chmod +x \"$fakebin/kind\"\nout=$(env -i PATH=\"$fakebin\" \"$fakebin/bash\" -c \"$(declare -f cka52_setup); cka52_setup\" 2>&1) && { echo 'Setup with old kind unexpectedly succeeded' >&2; exit 1; } || true\n[[ $out == *'kind v0.33.0 or newer is required'* ]]\nafter=$(find /tmp -maxdepth 1 -name 'cka52-lab.*' | sort)\n[[ $before == \"$after\" ]]\necho 'Verified missing-tool and old-kind Setup refusals leave no directory.'"
       ]
@@ -38,7 +39,7 @@
     {
       "n": 2,
       "heading": "Scenario 1: CrashLoopBackOff",
-      "line": 731,
+      "line": 744,
       "lang": "bash",
       "sha256": "bd265994042206178d95a42e04dfaa28ba55dadaabedb2b414c3d09f2b723950",
       "statements": 1,
@@ -49,13 +50,13 @@
         "crash-app"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '791,792p' \"$page\" > check_s1.sh\nsha256sum -c <<< '5ee65f2a18fb83be3c9c339af715223e37b578b1867c1a9ae5b8dda005f7c419  check_s1.sh'\nstatus=0\nout=$(source ./check_s1.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Scenario 1 check fails on unfixed state (exit $status).\"\ntrap 'cka52 delete pod crash-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\ncat <<'EOF' | cka52 apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: crash-app-fixed\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'echo \"wrong-output\"; sleep 3600']\nEOF\ncka52 wait --for=condition=Ready pod/crash-app-fixed --timeout=60s >/dev/null\nnear_out=$(source ./check_s1.sh 2>&1)\n[[ $near_out == *'wrong-output'* && $near_out != *'Starting...'* ]]\ncka52 delete pod crash-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Scenario 1 near-miss output differs from right solution.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '804,806p' \"$page\" > check_s1.sh\nsha256sum -c <<< 'd981b816e826eb384566cad9a42d3931dc247973b96d000253f738103f99814d  check_s1.sh'\nstatus=0\nout=$(source ./check_s1.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Scenario 1 check fails on unfixed state (exit $status).\"\ntrap 'cka52 delete pod crash-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\n# Near miss: copied crash-app manifest with exit 1 still present (passes briefly during 5s sleep, caught by 8s repeat sample)\ncat <<'EOF' | cka52 apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: crash-app-fixed\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'echo \"Starting...\"; sleep 5; exit 1']\nEOF\ncka52 wait --for=condition=Ready pod/crash-app-fixed --timeout=60s >/dev/null\nnear_out=$(source ./check_s1.sh 2>&1)\nlast_line=$(printf '%s\\n' \"$near_out\" | tail -n 1)\n[[ $last_line != *'True'*'0' ]]\ncka52 delete pod crash-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Scenario 1 5s-crash near-miss output differs after 8s check.'"
       ]
     },
     {
       "n": 3,
       "heading": "Scenario 1: CrashLoopBackOff",
-      "line": 761,
+      "line": 774,
       "lang": "bash",
       "sha256": "65aa6307ba620ac6c039ac0c3967983ba7c2f48df248bca74a6238090025c1fd",
       "statements": 1,
@@ -69,10 +70,10 @@
     {
       "n": 4,
       "heading": "Scenario 1: CrashLoopBackOff",
-      "line": 791,
+      "line": 804,
       "lang": "bash",
-      "sha256": "5ee65f2a18fb83be3c9c339af715223e37b578b1867c1a9ae5b8dda005f7c419",
-      "statements": 2,
+      "sha256": "d981b816e826eb384566cad9a42d3931dc247973b96d000253f738103f99814d",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "crash-app",
@@ -88,9 +89,9 @@
     {
       "n": 5,
       "heading": "Scenario 2: Missing ConfigMap",
-      "line": 809,
+      "line": 825,
       "lang": "bash",
-      "sha256": "a09870669730dcdd8ffc70d32605b6e259cf8b5dfad3e8569745f6c868ac89ad",
+      "sha256": "bfc27faff7e6edbf537bf2c53deb5d355800b2c8407c92a7aa8075cabb6f3a03",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -98,13 +99,13 @@
         "config-app"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '860,862p' \"$page\" > check_s2.sh\nsha256sum -c <<< 'ef507f7b886475e513e92fb1d23e43d27e377ba2bfe1c7774883eb4064ddc2ea  check_s2.sh'\nstatus=0\nout=$(source ./check_s2.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Scenario 2 check fails on unfixed state (exit $status).\"\ncka52 create configmap app-settings >/dev/null\ncka52 wait --for=condition=Ready pod/config-app --timeout=90s >/dev/null\nnear_out=$(source ./check_s2.sh 2>&1)\n[[ $near_out == *'app-settings: '* && $near_out != *'{\"key\":\"value\"}'* ]]\n[[ -z $(cka52 exec config-app -c app -- ls /etc/app) ]]\ncka52 delete configmap app-settings >/dev/null\ncka52 delete pod config-app --wait=true >/dev/null\nsed -n '809,830p' \"$page\" > restore_s2.sh\nsha256sum -c <<< 'a09870669730dcdd8ffc70d32605b6e259cf8b5dfad3e8569745f6c868ac89ad  restore_s2.sh'\nsource ./restore_s2.sh >/dev/null\necho 'Confirmed Scenario 2 empty-ConfigMap near-miss output differs and restored broken state.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '877,879p' \"$page\" > check_s2.sh\nsha256sum -c <<< '9380a9e1aa4971d4d99b5e9e08ab5ee08bddacde24e91dab0a9f126fd5f9f8ba  check_s2.sh'\nstatus=0\nout=$(source ./check_s2.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Scenario 2 check fails on unfixed state (exit $status).\"\ncka52 create configmap app-settings >/dev/null\ncka52 wait --for=condition=Ready pod/config-app --timeout=90s >/dev/null\nnear_out=$(source ./check_s2.sh 2>&1)\n[[ $near_out == *'app-settings: data= binaryData='* ]]\n[[ -z $(cka52 exec config-app -c app -- ls /etc/app) ]]\ncka52 delete configmap app-settings >/dev/null\ncka52 delete pod config-app --wait=true >/dev/null\nsed -n '825,847p' \"$page\" > restore_s2.sh\nsha256sum -c <<< 'bfc27faff7e6edbf537bf2c53deb5d355800b2c8407c92a7aa8075cabb6f3a03  restore_s2.sh'\nsource ./restore_s2.sh >/dev/null\necho 'Confirmed Scenario 2 empty-ConfigMap near-miss output differs and restored broken state.'"
       ]
     },
     {
       "n": 6,
       "heading": "Scenario 2: Missing ConfigMap",
-      "line": 848,
+      "line": 865,
       "lang": "bash",
       "sha256": "6ff3969bbd579d1c23b42dc055046efbd2505f44fe275fa4c504fdbb92a1ad82",
       "statements": 1,
@@ -118,13 +119,13 @@
     {
       "n": 7,
       "heading": "Scenario 2: Missing ConfigMap",
-      "line": 860,
+      "line": 877,
       "lang": "bash",
-      "sha256": "ef507f7b886475e513e92fb1d23e43d27e377ba2bfe1c7774883eb4064ddc2ea",
+      "sha256": "9380a9e1aa4971d4d99b5e9e08ab5ee08bddacde24e91dab0a9f126fd5f9f8ba",
       "statements": 3,
       "run": "required",
       "expect_output": [
-        "app-settings: {\"key\":\"value\"}",
+        "app-settings: data={\"key\":\"value\"} binaryData=",
         "config-app",
         "Running",
         "True",
@@ -134,28 +135,29 @@
     {
       "n": 8,
       "heading": "Scenario 3: Failed Deployment Rollout",
-      "line": 879,
+      "line": 896,
       "lang": "bash",
-      "sha256": "c66d34df9d986c6af2d14eac663d1688f8a79e5f910cfcdb63aac8e63a709adb",
+      "sha256": "7b2c6c2085f83e308680baba531bce9f6fb9912f1b12876cb46904fcc442d692",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "deployment.apps/image-rollout created",
         "successfully rolled out",
+        "deployment.apps/image-rollout patched",
         "image updated",
         "Failed as expected:",
         "exceeded its progress deadline"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '946,947p' \"$page\" > check_s3.sh\nsha256sum -c <<< '2a5f2a4c22a96388aed367a3ca0bb7a347f99b296da3b01eee190abd1c09773f  check_s3.sh'\ncka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=30s >/dev/null 2>&1 && { echo 'UNEXPECTED: rollout status succeeded on stalled Deployment' >&2; exit 1; } || true\nout=$(source ./check_s3.sh 2>&1) || true\n[[ $out == *'exceeded its progress deadline'* && $out == *'ProgressDeadlineExceeded'* && $out != *'successfully rolled out'* && $out != *'NewReplicaSetAvailable'* ]]\necho 'Confirmed Scenario 3 check fails on unfixed stalled Deployment.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '965,967p' \"$page\" > check_s3.sh\nsha256sum -c <<< '8dfd3798fb4388623c4e5609543c272e300a6017ed8a9af01d68782c2f315190  check_s3.sh'\ncka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=30s >/dev/null 2>&1 && { echo 'UNEXPECTED: rollout status succeeded on stalled Deployment' >&2; exit 1; } || true\nout=$(source ./check_s3.sh 2>&1) || true\n[[ $out == *'exceeded its progress deadline'* && $out == *'ProgressDeadlineExceeded'* && $out != *'successfully rolled out'* && $out != *'NewReplicaSetAvailable'* ]]\necho 'Confirmed Scenario 3 check fails on unfixed stalled Deployment.'"
       ]
     },
     {
       "n": 9,
       "heading": "Scenario 3: Failed Deployment Rollout",
-      "line": 922,
+      "line": 939,
       "lang": "bash",
-      "sha256": "12a284b164d9d8a6adad30580f29e7f19d1805185b71ae02eacdb3a165f868c2",
+      "sha256": "87bd74ae89256ffbd3cc7669e239b90371458def0d4c45a400d8abf4714461b6",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -169,26 +171,27 @@
     {
       "n": 10,
       "heading": "Scenario 3: Failed Deployment Rollout",
-      "line": 946,
+      "line": 965,
       "lang": "bash",
-      "sha256": "2a5f2a4c22a96388aed367a3ca0bb7a347f99b296da3b01eee190abd1c09773f",
-      "statements": 2,
+      "sha256": "8dfd3798fb4388623c4e5609543c272e300a6017ed8a9af01d68782c2f315190",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "deployment \"image-rollout\" successfully rolled out",
         "image-rollout",
         "nginx:1.30",
-        "NewReplicaSetAvailable"
+        "NewReplicaSetAvailable",
+        "Welcome to nginx!"
       ],
       "verify": [
         "cka52 -n cka52-rollout get deployment image-rollout -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.30\" and .spec.replicas == 2 and .status.replicas == 2 and .status.readyReplicas == 2 and .status.updatedReplicas == 2 and .status.availableReplicas == 2 and .status.observedGeneration == .metadata.generation and any(.status.conditions[]; .type == \"Progressing\" and .status == \"True\" and .reason == \"NewReplicaSetAvailable\")' >/dev/null",
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '946,947p' \"$page\" > check_s3_near.sh\nsha256sum -c <<< '2a5f2a4c22a96388aed367a3ca0bb7a347f99b296da3b01eee190abd1c09773f  check_s3_near.sh'\ncka52 -n cka52-rollout patch deployment image-rollout -p '{\"spec\":{\"replicas\":1,\"template\":{\"spec\":{\"containers\":[{\"name\":\"app\",\"image\":\"busybox:1.36\",\"command\":[\"sleep\",\"3600\"]}]}}}}' >/dev/null\ncka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=90s >/dev/null\nnear_out=$(source ./check_s3_near.sh 2>&1)\n[[ $near_out == *'busybox:1.36'* && $near_out != *'nginx:1.30'* ]]\ncka52 -n cka52-rollout rollout undo deployment/image-rollout >/dev/null\ncka52 -n cka52-rollout scale deployment/image-rollout --replicas=2 >/dev/null\ncka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=90s >/dev/null\ncka52 -n cka52-rollout get deployment image-rollout -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.30\" and .status.readyReplicas == 2' >/dev/null\necho 'Confirmed Scenario 3 non-nginx/1-replica near-miss output differs and restored 2/2 nginx:1.30.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '965,967p' \"$page\" > check_s3_near.sh\nsha256sum -c <<< '8dfd3798fb4388623c4e5609543c272e300a6017ed8a9af01d68782c2f315190  check_s3_near.sh'\ncka52 -n cka52-rollout patch deployment image-rollout -p '{\"spec\":{\"replicas\":1,\"template\":{\"spec\":{\"containers\":[{\"name\":\"app\",\"image\":\"busybox:1.36\",\"command\":[\"sleep\",\"3600\"]}]}}}}' >/dev/null\ncka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=90s >/dev/null\nstatus=0; near_out=$(source ./check_s3_near.sh 2>&1) || status=$?\n[[ $status != 0 && $near_out == *'busybox:1.36'* && $near_out != *'Welcome to nginx!'* ]]\ncka52 -n cka52-rollout rollout undo deployment/image-rollout >/dev/null\ncka52 -n cka52-rollout scale deployment/image-rollout --replicas=2 >/dev/null\ncka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=90s >/dev/null\ncka52 -n cka52-rollout get deployment image-rollout -o json | jq -e '.spec.template.spec.containers[0].image == \"nginx:1.30\" and .status.readyReplicas == 2' >/dev/null\necho 'Confirmed Scenario 3 non-nginx/1-replica near-miss fails HTTP check and restored 2/2 nginx:1.30.'"
       ]
     },
     {
       "n": 11,
       "heading": "Scenario 4: Resource Constraint (`OOMKilled`)",
-      "line": 963,
+      "line": 984,
       "lang": "bash",
       "sha256": "991caa0b748f7961fa4e90f5c97058b20f2a8c2dd4bf197f2ae9886fa1f15c04",
       "statements": 1,
@@ -198,13 +201,13 @@
         "oom-app"
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1047,1049p' \"$page\" > check_s4.sh\nsha256sum -c <<< 'dda26b95568e177d18db774adc68882001e8f79ed5f54e3ea74b34f49389cc10  check_s4.sh'\nstatus=0\nout=$(source ./check_s4.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Scenario 4 check fails on unfixed state (exit $status).\"\ntrap 'cka52 delete pod oom-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\ncat <<'EOF' | cka52 apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: oom-app-fixed\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'echo \"allocated=524288000\"; sleep 3600']\nEOF\ncka52 wait --for=condition=Ready pod/oom-app-fixed --timeout=60s >/dev/null\nnear_out=$(source ./check_s4.sh 2>&1)\n[[ $near_out == *'busybox:1.36'* && $near_out != *'600Mi'* && $near_out != *'python:3.12.14-alpine3.24'* ]]\ncka52 delete pod oom-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Scenario 4 unbounded-busybox near-miss output differs from right solution.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1068,1070p' \"$page\" > check_s4.sh\nsha256sum -c <<< '20fe1dba8be51b0b83dbdee1e8e567381aa5f1dd7afed195d8ead9a9d8464a3c  check_s4.sh'\nstatus=0\nout=$(source ./check_s4.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'not found'* ]]\necho \"Confirmed Scenario 4 check fails on unfixed state (exit $status).\"\ntrap 'cka52 delete pod oom-app-fixed --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\ncat <<'EOF' | cka52 apply -f -\napiVersion: v1\nkind: Pod\nmetadata:\n  name: oom-app-fixed\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: ['sh', '-c', 'echo \"allocated=524288000\"; sleep 3600']\nEOF\ncka52 wait --for=condition=Ready pod/oom-app-fixed --timeout=60s >/dev/null\nnear_out=$(source ./check_s4.sh 2>&1)\n[[ $near_out == *'busybox:1.36'* && $near_out != *'600Mi'* && $near_out != *'python:3.12.14-alpine3.24'* ]]\ncka52 delete pod oom-app-fixed --wait=true >/dev/null\ntrap - EXIT\necho 'Confirmed Scenario 4 unbounded-busybox near-miss output differs from right solution.'"
       ]
     },
     {
       "n": 12,
       "heading": "Scenario 4: Resource Constraint (`OOMKilled`)",
-      "line": 1009,
+      "line": 1030,
       "lang": "bash",
       "sha256": "745e7aae1a0f9096ffaba70f23615348b91ca9c0de8677ad4e539760cfd2dcfb",
       "statements": 1,
@@ -219,27 +222,29 @@
     {
       "n": 13,
       "heading": "Scenario 4: Resource Constraint (`OOMKilled`)",
-      "line": 1047,
+      "line": 1068,
       "lang": "bash",
-      "sha256": "dda26b95568e177d18db774adc68882001e8f79ed5f54e3ea74b34f49389cc10",
+      "sha256": "20fe1dba8be51b0b83dbdee1e8e567381aa5f1dd7afed195d8ead9a9d8464a3c",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "oom-app",
         "OOMKilled",
+        "137",
         "oom-app-fixed",
         "python:3.12.14-alpine3.24",
         "600Mi",
         "allocated=524288000"
       ],
       "verify": [
+        "cka52 get pod oom-app -o json | jq -e '(.status.containerStatuses[0].state.terminated.reason == \"OOMKilled\" and .status.containerStatuses[0].state.terminated.exitCode == 137) or (.status.containerStatuses[0].lastState.terminated.reason == \"OOMKilled\" and .status.containerStatuses[0].lastState.terminated.exitCode == 137)' >/dev/null",
         "cka52 get pod oom-app-fixed -o json | jq -e '.spec.containers[0].image == \"python:3.12.14-alpine3.24\" and .spec.containers[0].resources.requests.memory == \"600Mi\" and .spec.containers[0].resources.limits.memory == \"600Mi\" and .status.containerStatuses[0].restartCount == 0 and any(.status.conditions[]; .type == \"Ready\" and .status == \"True\")' >/dev/null"
       ]
     },
     {
       "n": 14,
       "heading": "Practice Drills",
-      "line": 1070,
+      "line": 1091,
       "lang": "bash",
       "sha256": "83a5719395f3033ece2e526212ee5d3e61f20229abab8c29608d0d9e8b2288f4",
       "statements": 1,
@@ -253,7 +258,7 @@
     {
       "n": 15,
       "heading": "Practice Drills",
-      "line": 1078,
+      "line": 1099,
       "lang": "bash",
       "sha256": "1a814bbb546650f90627347ce2b58443300d714dc3cc0606d645c4dbd4991392",
       "statements": 2,
@@ -266,9 +271,9 @@
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1085,
+      "line": 1106,
       "lang": "bash",
-      "sha256": "d52ab7177dbb74f171c838190207e28f03b149ef64ec0bcfbe18b7b35c290489",
+      "sha256": "38e6741ef78891ede393e8dae2721f4c94b891867da0131598a90c64f7f0b2a7",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -279,7 +284,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1092,
+      "line": 1115,
       "lang": "bash",
       "sha256": "583a95bdb843eb77bc5f1bf1fdebe10df55d9ad2ccde644110bb923dd2820b05",
       "statements": 1,
@@ -293,9 +298,9 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1099,
+      "line": 1122,
       "lang": "bash",
-      "sha256": "ba31b65ebfab373b82532e1c790b76c833bb05968cd335ecbb773474ad9a914d",
+      "sha256": "2bf229bf5fb9e2393f35579c28eb8f24218ec186731cc8925ec304286c17b4a5",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -305,7 +310,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1105,
+      "line": 1128,
       "lang": "bash",
       "sha256": "99f5a45f0b1945044778b3fa7f86066705d9c465cf170585f558a93b20b64a51",
       "statements": 1,
@@ -323,9 +328,9 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1145,
+      "line": 1168,
       "lang": "bash",
-      "sha256": "9b4afc509b5ac14a749cd484bfe2226a58f6c00fe82e9489fdeced6b2c6adb02",
+      "sha256": "a1bfbfdd9f1bdb564809cf0b0ebc257977d255babe14f8ce69ef81034dc8957f",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -333,20 +338,20 @@
         "name: demo-secret"
       ],
       "verify": [
-        "set -eo pipefail\n# Theory syntax command patterns verified against live Kubernetes v1.37.0 cluster\ncka52 get pod config-app -o jsonpath='{.spec.nodeName}{\"\\t\"}{.status.conditions[?(@.type==\"PodScheduled\")].status}{\"\\n\"}' | grep -q 'True'\ncka52 get pod config-app -o jsonpath='{range .status.conditions[?(@.type==\"PodReadyToStartContainers\")]}{.status}{\"\\t\"}{.message}{\"\\n\"}{end}' | grep -q 'True'\ncka52 get nodes -o custom-columns='NAME:.metadata.name,TAINTS:.spec.taints[*].key,LABELS:.metadata.labels' | grep -q 'control-plane'\ncka52 -n default get endpointslices -l kubernetes.io/service-name=kubernetes -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\tready=\"}{.conditions.ready}{\"\\n\"}{end}' | grep -q 'ready=true'\ncka52 get pod crash-app -o jsonpath='{.spec.restartPolicy}{\"\\n\"}{range .spec.initContainers[*]}init {.name}{\"\\t\"}{.restartPolicy}{\"\\t\"}{.restartPolicyRules}{\"\\n\"}{end}{range .spec.containers[*]}app {.name}{\"\\t\"}{.restartPolicy}{\"\\t\"}{.restartPolicyRules}{\"\\n\"}{end}' | grep -q 'Always'\ncka52 get pod crash-app -o jsonpath='{.status.conditions[?(@.type==\"AllContainersRestarting\")].status}{\"\\n\"}'\ncka52 get pod oom-app -o jsonpath='pod-limit={.spec.resources.limits.memory}{\"\\n\"}{range .spec.containers[*]}{.name}{\"\\tlimit=\"}{.resources.limits.memory}{\"\\n\"}{end}' | grep -q '100Mi'\ncka52 -n cka52-rollout set resources deployment/image-rollout -c app --limits=memory=512Mi --requests=memory=512Mi --dry-run=client -o yaml | grep -q '512Mi'\ncka52 create secret docker-registry regcred --dry-run=client -o yaml --docker-server=registry.example.com --docker-username=USERNAME --docker-password=PASSWORD --docker-email=user@example.com | grep -q 'kubernetes.io/dockerconfigjson'\ncka52 patch serviceaccount default --type=json --dry-run=client -o yaml -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets\",\"value\":[{\"name\":\"regcred\"}]}]' | grep -q 'regcred'\ntrap 'cka52 delete serviceaccount sa-patch-demo --ignore-not-found >/dev/null 2>&1 || true' EXIT\ncka52 create serviceaccount sa-patch-demo >/dev/null\ncka52 patch serviceaccount sa-patch-demo --type=json -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets\",\"value\":[{\"name\":\"existing\"}]}]' >/dev/null\ncka52 patch serviceaccount sa-patch-demo --type=json --dry-run=client -o yaml -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets/-\",\"value\":{\"name\":\"regcred\"}}]' | grep -q 'existing'\ncka52 delete serviceaccount sa-patch-demo >/dev/null\ntrap - EXIT\ncka52 -n cka52-rollout patch deployment image-rollout --dry-run=client -o yaml -p '{\"spec\":{\"template\":{\"spec\":{\"imagePullSecrets\":[{\"name\":\"regcred\"}]}}}}' | grep -q 'regcred'\ncka52 create configmap demo-cm --from-literal=key=value --dry-run=client -o yaml | grep -q 'name: demo-cm'\ncka52 patch configmap app-settings --dry-run=client -o yaml -p '{\"data\":{\"NEW_KEY\":\"NEW_VALUE\"}}' | grep -q 'NEW_KEY'\ncka52 -n cka52-rollout rollout history deployment/image-rollout | grep -q 'REVISION'\ncka52 -n cka52-rollout rollout undo deployment/image-rollout --dry-run=client -o yaml | grep -q 'kind: Deployment'\necho 'All theory read-only and --dry-run=client command patterns passed on v1.37.0.'"
+        "set -eo pipefail\n# Theory syntax command patterns verified against live Kubernetes v1.37.0 cluster\ncka52 get pod config-app -o jsonpath='{.spec.nodeName}{\"\\t\"}{.status.conditions[?(@.type==\"PodScheduled\")].status}{\"\\n\"}' | grep -q 'True'\ncka52 get pod config-app -o jsonpath='{range .status.conditions[?(@.type==\"PodReadyToStartContainers\")]}{.status}{\"\\t\"}{.message}{\"\\n\"}{end}' | grep -q 'True'\ncka52 get nodes -o custom-columns='NAME:.metadata.name,TAINTS:.spec.taints[*].key,LABELS:.metadata.labels' | grep -q 'control-plane'\ncka52 -n default get endpointslices -l kubernetes.io/service-name=kubernetes -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\tready=\"}{.conditions.ready}{\"\\n\"}{end}' | grep -q 'ready=true'\ncka52 get pod crash-app -o jsonpath='{.spec.restartPolicy}{\"\\n\"}{range .spec.initContainers[*]}init {.name}{\"\\t\"}{.restartPolicy}{\"\\t\"}{.restartPolicyRules}{\"\\n\"}{end}{range .spec.containers[*]}app {.name}{\"\\t\"}{.restartPolicy}{\"\\t\"}{.restartPolicyRules}{\"\\n\"}{end}' | grep -q 'Always'\ncka52 get pod crash-app -o jsonpath='{.status.conditions[?(@.type==\"AllContainersRestarting\")].status}{\"\\n\"}'\ncka52 get pod oom-app -o jsonpath='pod-limit={.spec.resources.limits.memory}{\"\\n\"}{range .spec.containers[*]}{.name}{\"\\tlimit=\"}{.resources.limits.memory}{\"\\n\"}{end}' | grep -q '100Mi'\ncka52 -n cka52-rollout set resources deployment/image-rollout -c app --limits=memory=512Mi --requests=memory=512Mi --dry-run=client -o yaml | grep -q '512Mi'\ncka52 create secret docker-registry regcred --dry-run=client -o yaml --docker-server=registry.example.com --docker-username=USERNAME --docker-password=DUMMY_PLACEHOLDER --docker-email=user@example.com | grep -q 'kubernetes.io/dockerconfigjson'\ncka52 patch serviceaccount default --type=json --dry-run=client -o yaml -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets\",\"value\":[{\"name\":\"regcred\"}]}]' | grep -q 'regcred'\ntrap 'cka52 delete serviceaccount sa-patch-demo --ignore-not-found >/dev/null 2>&1 || true' EXIT\ncka52 create serviceaccount sa-patch-demo >/dev/null\ncka52 patch serviceaccount sa-patch-demo --type=json -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets\",\"value\":[{\"name\":\"existing\"}]}]' >/dev/null\ncka52 patch serviceaccount sa-patch-demo --type=json --dry-run=client -o yaml -p '[{\"op\":\"add\",\"path\":\"/imagePullSecrets/-\",\"value\":{\"name\":\"regcred\"}}]' | grep -q 'existing'\ncka52 delete serviceaccount sa-patch-demo >/dev/null\ntrap - EXIT\ncka52 -n cka52-rollout patch deployment image-rollout --dry-run=client -o yaml -p '{\"spec\":{\"template\":{\"spec\":{\"imagePullSecrets\":[{\"name\":\"regcred\"}]}}}}' | grep -q 'regcred'\ncka52 create configmap demo-cm --from-literal=key=value --dry-run=client -o yaml | grep -q 'name: demo-cm'\ncka52 patch configmap app-settings --dry-run=client -o yaml -p '{\"data\":{\"NEW_KEY\":\"NEW_VALUE\"}}' | grep -q 'NEW_KEY'\ncka52 -n cka52-rollout rollout history deployment/image-rollout | grep -q 'REVISION'\ncka52 -n cka52-rollout rollout history deployment/image-rollout --revision=1 | grep -q 'nginx:1.30'\ncka52 -n cka52-rollout rollout undo deployment/image-rollout --dry-run=client | grep -q 'rolled back'\necho 'All theory read-only and --dry-run=client command patterns passed on v1.37.0.'"
       ]
     },
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1203,
+      "line": 1228,
       "lang": "bash",
-      "sha256": "dbb328d3f4a1dfb4c811b02f96ab7cae75dd509edcfaf32a181edd010c30e195",
+      "sha256": "f63da7bf1d67ec1dde4cb9da72672653e3d145cf45ac0db827678951c5b183ba",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1237,1237p' \"$page\" > delete_line.sh\nsha256sum -c <<< '2cede8556fb433bae32ef699d6e9aad8265e48cac29dd8b47b3741cc531a0477  delete_line.sh'\nstatus=0\nout=$(unset CKA52_CREATED; cka52_setup >/dev/null 2>&1 && { echo 'Setup unexpectedly succeeded'; exit 99; } || true; source ./delete_line.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'this lesson created no cluster'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified refused Setup + delete line alone deletes nothing.'",
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1203,1264p' \"$page\" > cleanup_fn.sh\nsha256sum -c <<< 'abf38882046faafcdc9b737295e3328063dea60f0a30fb4c2dfba5526a59f422  cleanup_fn.sh'\nsource ./cleanup_fn.sh\norig=$(<\"$CKA52_DIR/created\")\ntrap 'printf \"%s\\n\" \"$orig\" > \"$CKA52_DIR/created\"' EXIT\nprintf '%s\\t%s\\n' \"$CKA52_CLUSTER\" '00000000-0000-0000-0000-000000000000' > \"$CKA52_DIR/created\"\nstatus=0\nout=$(cka52_cleanup 2>&1) || status=$?\n[[ $status == 1 && $out == *'does not match'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified Cleanup refuses deletion when kube-system UID does not match.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1278,1278p' \"$page\" > delete_line.sh\nsha256sum -c <<< 'b9c96555d60dbf3e3a7099e2ad4242b2ee8b933ef5531ed0a4acfedbb97d9fa6  delete_line.sh'\nstatus=0\nout=$(unset CKA52_CREATED; cka52_setup >/dev/null 2>&1 && { echo 'Setup unexpectedly succeeded'; exit 99; } || true; source ./delete_line.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'this lesson created no cluster'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified refused Setup + delete line alone deletes nothing.'",
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1228,1305p' \"$page\" > cleanup_fn.sh\nsha256sum -c <<< '706ab0fdc67b0f18f81b8dcf746c2dbfb3facdd34f64c604b582f4c2e51d637f  cleanup_fn.sh'\nsource ./cleanup_fn.sh\norig=$(<\"$CKA52_DIR/created\")\ntrap 'printf \"%s\\n\" \"$orig\" > \"$CKA52_DIR/created\"' EXIT\nprintf '%s\\t%s\\n' \"$CKA52_CLUSTER\" '00000000-0000-0000-0000-000000000000' > \"$CKA52_DIR/created\"\nstatus=0\nout=$(cka52_cleanup 2>&1) || status=$?\n[[ $status == 1 && $out == *'does not match'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified Cleanup refuses deletion when kube-system UID does not match.'"
       ],
       "expect_output": [
         "Deleting cluster \"cka52-",
@@ -355,10 +360,10 @@
       "verify": [
         "[[ -z ${CKA52_DIR+x} && -z ${CKA52_CLUSTER+x} && -z ${CKA52_DOCKER_ID+x} && -z ${CKA52_CREATED+x} && -z ${CKA52_UID+x} && -z ${CKA52_READY+x} && -z ${CKA52_DELETE_SENT+x} ]]",
         "! declare -F _cka52_kubectl >/dev/null && ! declare -F cka52 >/dev/null && ! declare -F cka52_must_fail >/dev/null && ! declare -F cka52_setup >/dev/null",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka52-' <<<\"$clusters\"",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters) && ! grep -q '^cka52-' <<<\"$clusters\"",
         "! compgen -G '/tmp/cka52-lab.*' >/dev/null",
         "out=$(cka52_cleanup 2>&1) && { echo 'Cleanup with unset vars unexpectedly succeeded' >&2; exit 1; } || [[ $out == *'No active lab run is recorded in this shell; nothing removed.'* ]]",
-        "set -eo pipefail\n# Failed Setup before cluster creation (docker-id + kubeconfig.lock, no created note)\nCKA52_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX)\nproof_dir=$CKA52_DIR\ntrap 'for f in kubeconfig.lock kubeconfig notes.txt docker-id; do [[ -e $proof_dir/$f ]] && rm -f -- \"$proof_dir/$f\"; done; [[ -d $proof_dir ]] && rmdir -- \"$proof_dir\"' EXIT\nCKA52_CLUSTER=cka52-$(printf %s \"${CKA52_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nCKA52_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $CKA52_DOCKER_ID ]]\nprintf '%s\\n' \"$CKA52_DOCKER_ID\" > \"$CKA52_DIR/docker-id\" && : > \"$CKA52_DIR/kubeconfig.lock\"\nout=$(cka52_cleanup 2>&1)\n[[ $out == *'No cluster creation note'* && $out == *'(no cluster was created)'* && ! -e $proof_dir ]]\n# Stray unexpected file refusal, recovery, and second Cleanup pass\nCKA52_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX)\nproof_dir=$CKA52_DIR\nCKA52_CLUSTER=cka52-$(printf %s \"${CKA52_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nCKA52_DOCKER_ID=$(docker info --format '{{.ID}}')\nprintf '%s\\n' \"$CKA52_DOCKER_ID\" > \"$CKA52_DIR/docker-id\" && : > \"$CKA52_DIR/notes.txt\"\nstatus=0; out=$(cka52_cleanup 2>&1) || status=$?\n[[ $status == 1 && $out == *'unexpected files'* && -f $proof_dir/docker-id && -f $proof_dir/notes.txt ]]\nrm -f -- \"$proof_dir/notes.txt\"\ncka52_cleanup && [[ ! -e $proof_dir ]]\ntrap - EXIT\n# Second full Setup try succeeds cleanly after failed-Setup Cleanup, then Cleanup removes it\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '632,717p' \"$page\" > setup_retry.sh\nsha256sum -c <<< '531d50e8abb0dcf9da4f535ca3a06af3f97e4773da7d8bca551da5b789aff46c  setup_retry.sh'\ntrap 'if [[ -n ${CKA52_DIR:-} ]]; then cka52_cleanup >/dev/null 2>&1 || true; fi' EXIT\nsource ./setup_retry.sh > retry_setup.log 2>&1\ngrep -q 'Lab ready: context kind-' retry_setup.log\n[[ ${CKA52_READY:-} == true ]]\ncka52_cleanup\ntrap - EXIT\n! compgen -G '/tmp/cka52-lab.*' >/dev/null\necho 'Verified failed-Setup Cleanup, stray-file recovery, and second Setup retry.'"
+        "set -eo pipefail\n# Interrupted pre-create Setup (missing docker-id) recovers cleanly without deleting any cluster\nCKA52_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX)\nproof_dir=$CKA52_DIR\ntrap 'for f in kubeconfig.lock kubeconfig notes.txt docker-id; do [[ -e $proof_dir/$f ]] && rm -f -- \"$proof_dir/$f\"; done; [[ -d $proof_dir ]] && rmdir -- \"$proof_dir\"' EXIT\nCKA52_CLUSTER=cka52-$(printf %s \"${CKA52_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nout=$(cka52_cleanup 2>&1)\n[[ $out == *'incomplete pre-create directory'* && ! -e $proof_dir ]]\n# Failed Setup before cluster creation (docker-id + kubeconfig.lock, no created note)\nCKA52_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX)\nproof_dir=$CKA52_DIR\nCKA52_CLUSTER=cka52-$(printf %s \"${CKA52_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nCKA52_DOCKER_ID=$(docker info --format '{{.ID}}') && [[ -n $CKA52_DOCKER_ID ]]\nprintf '%s\\n' \"$CKA52_DOCKER_ID\" > \"$CKA52_DIR/docker-id\" && : > \"$CKA52_DIR/kubeconfig.lock\"\nout=$(cka52_cleanup 2>&1)\n[[ $out == *'No cluster creation note'* && $out == *'(no cluster was created)'* && ! -e $proof_dir ]]\n# Stray unexpected file refusal, recovery, and second Cleanup pass\nCKA52_DIR=$(mktemp -d /tmp/cka52-lab.XXXXXXXX)\nproof_dir=$CKA52_DIR\nCKA52_CLUSTER=cka52-$(printf %s \"${CKA52_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nCKA52_DOCKER_ID=$(docker info --format '{{.ID}}')\nprintf '%s\\n' \"$CKA52_DOCKER_ID\" > \"$CKA52_DIR/docker-id\" && : > \"$CKA52_DIR/notes.txt\"\nstatus=0; out=$(cka52_cleanup 2>&1) || status=$?\n[[ $status == 1 && $out == *'unexpected files'* && -f $proof_dir/docker-id && -f $proof_dir/notes.txt ]]\nrm -f -- \"$proof_dir/notes.txt\"\ncka52_cleanup && [[ ! -e $proof_dir ]]\ntrap - EXIT\n# Second full Setup try succeeds cleanly after failed-Setup Cleanup, then Cleanup removes it\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '639,730p' \"$page\" > setup_retry.sh\nsha256sum -c <<< '1b93042d6de77dc98fe15571390d707770e499e692db3b42139be692e8d597e8  setup_retry.sh'\ntrap 'if [[ -n ${CKA52_DIR:-} ]]; then cka52_cleanup >/dev/null 2>&1 || true; fi' EXIT\nsource ./setup_retry.sh > retry_setup.log 2>&1\ngrep -q 'Lab ready: context kind-' retry_setup.log\n[[ ${CKA52_READY:-} == true ]]\ncka52_cleanup\ntrap - EXIT\n! compgen -G '/tmp/cka52-lab.*' >/dev/null\necho 'Verified pre-create Cleanup, failed-Setup Cleanup, stray-file recovery, and second Setup retry.'"
       ]
     }
   ]
