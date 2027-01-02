@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md",
-  "page_sha256": "36955d770e2c9b9da95a3c46bcaedf664aef21712dcc63b4f6a70448cc0b5d39",
+  "page_sha256": "4370f4918c9ac89a2596bc38177177c921cf6c3bbe0f1897448eac93dbeb060d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 714,
+      "line": 712,
       "lang": "bash",
       "sha256": "a8d09dde1b78f8fa5dd245540b8ea15e51d39a9cda7bc47cd441522553808347",
       "statements": 13,
@@ -39,7 +39,7 @@
     {
       "n": 2,
       "heading": "Task 1: Create and Verify a ClusterIP Service",
-      "line": 949,
+      "line": 947,
       "lang": "bash",
       "sha256": "2a6327f5c74944d34675f57c05f1563e27af524d2b2352bdfa8e52aa3dba65f4",
       "statements": 1,
@@ -60,7 +60,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create and Verify a ClusterIP Service",
-      "line": 964,
+      "line": 962,
       "lang": "bash",
       "sha256": "1016635646ed8c7dd746692babc42bef19c04e25567060f80bea7b4e6366609e",
       "statements": 3,
@@ -82,7 +82,7 @@
     {
       "n": 4,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 977,
+      "line": 975,
       "lang": "bash",
       "sha256": "f3f9dd2dd9ebc1c692b3143348dad56b8a890e40d368a3a6a18db5c9756006b9",
       "statements": 1,
@@ -98,7 +98,7 @@
     {
       "n": 5,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 998,
+      "line": 996,
       "lang": "bash",
       "sha256": "43c7d9c7baa0032e7a977ccf02d208c0d1043670e035e451b5e1b7bb2ea941ae",
       "statements": 1,
@@ -116,7 +116,7 @@
     {
       "n": 6,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 1011,
+      "line": 1009,
       "lang": "bash",
       "sha256": "c536ae3884e1a7e0a96b618c63d16c15252bb8bcc601cf7e085e6304ee018222",
       "statements": 3,
@@ -134,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 3: Expose and Verify a NodePort Service",
-      "line": 1036,
+      "line": 1034,
       "lang": "bash",
       "sha256": "bfb4ccc011735745d138755b76fb854139a6f51247b97432fd9ffeb2c1145aea",
       "statements": 1,
@@ -156,7 +156,7 @@
     {
       "n": 8,
       "heading": "Task 3: Expose and Verify a NodePort Service",
-      "line": 1050,
+      "line": 1048,
       "lang": "bash",
       "sha256": "ce8c95932c2d2521c35a1b8d762ee8aa327426a3e3b3b37e5558ce64542dd63a",
       "statements": 3,
@@ -178,7 +178,7 @@
     {
       "n": 9,
       "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 1063,
+      "line": 1061,
       "lang": "bash",
       "sha256": "65ce5e9117bd69c2a4575f16ed9f849f4347f7b3f0c74c35b8a10d8dcbbdbb16",
       "statements": 1,
@@ -193,7 +193,7 @@
     {
       "n": 10,
       "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 1098,
+      "line": 1096,
       "lang": "bash",
       "sha256": "e189d9f4275f6e5dd2896b7c4814ba033c8089d430e89e10391629a016918dff",
       "statements": 1,
@@ -210,7 +210,7 @@
     {
       "n": 11,
       "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 1109,
+      "line": 1107,
       "lang": "bash",
       "sha256": "0e9f83269ddd5cb97974b1cec76e320a829497b29d8cfc6b3e25b50d554759ab",
       "statements": 3,
@@ -229,7 +229,7 @@
     {
       "n": 12,
       "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 1122,
+      "line": 1120,
       "lang": "bash",
       "sha256": "95bdfcffa0923c3da94b2553109fcef1186f3599104b59967233ff56df9b8d85",
       "statements": 1,
@@ -245,7 +245,7 @@
     {
       "n": 13,
       "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 1146,
+      "line": 1144,
       "lang": "bash",
       "sha256": "361f35a622b610687e1abf247d398e6fb994439bef4e43f4a60f8b8cd5c2292e",
       "statements": 1,
@@ -262,7 +262,7 @@
     {
       "n": 14,
       "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 1155,
+      "line": 1153,
       "lang": "bash",
       "sha256": "5c92335c5e60d05cdca2dda5573a3c9185cd72d2d6752690b421defa190c2aff",
       "statements": 2,
@@ -283,7 +283,7 @@
     {
       "n": 15,
       "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
-      "line": 1179,
+      "line": 1177,
       "lang": "bash",
       "sha256": "de4861a370d23049ec5ed7c70d1ced4739768cf8a6652136e492cd1c178839f6",
       "statements": 1,
@@ -304,7 +304,7 @@
     {
       "n": 16,
       "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
-      "line": 1212,
+      "line": 1210,
       "lang": "bash",
       "sha256": "287f0aeb2cb7179156b7f6c60e093d97aac51a4468f2f5b13594d61648559f54",
       "statements": 3,
@@ -328,7 +328,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1225,
+      "line": 1223,
       "lang": "bash",
       "sha256": "19251db4c0da025836afa449a914161ed8592afb2ee402ff73ce9f4bf86b07c9",
       "statements": 1,
@@ -341,7 +341,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1230,
+      "line": 1228,
       "lang": "bash",
       "sha256": "412554947d6a7b4f1ca6e123be0116d8070f7a3c107b8a58fdb317b79599a5f7",
       "statements": 1,
@@ -354,7 +354,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1237,
+      "line": 1235,
       "lang": "bash",
       "sha256": "72977d5b8b4c2e5ba7e603a8f08ae2972e41424463dc8bd0fad362664ffaf943",
       "statements": 1,
@@ -367,7 +367,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1243,
+      "line": 1241,
       "lang": "bash",
       "sha256": "a73703aa191a3692b1c482ff1990a919897a944997612285f5703dc59225c026",
       "statements": 1,
@@ -384,7 +384,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1269,
+      "line": 1267,
       "lang": "bash",
       "sha256": "911ab67b3d373529e220f6fb2c2ea305643745993da03608a6323924bdccbdba",
       "statements": 1,
@@ -399,7 +399,7 @@
     {
       "n": 22,
       "heading": "Practice Drills",
-      "line": 1276,
+      "line": 1274,
       "lang": "bash",
       "sha256": "58b45962617909bfbbb30917ef32bd18768dbb148d7c9fb678b9d1ad7fc93883",
       "statements": 1,
@@ -414,7 +414,7 @@
     {
       "n": 23,
       "heading": "Cleanup",
-      "line": 1354,
+      "line": 1352,
       "lang": "bash",
       "sha256": "68d28b5a98f8ef186363b8d92dc3f46fbeb5d872c4ee1783a8a4772642555c7d",
       "statements": 2,
