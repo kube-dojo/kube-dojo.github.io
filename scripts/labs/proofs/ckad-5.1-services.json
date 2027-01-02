@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "3a42d47d4285f7720fe3b842ff04ef301990a5b46c0000f5ed186e88545c4ce1",
+  "page_sha256": "ea0faa6a31d6f62f818b0ebab6977851fd077960dee04d85b40657f5b3929ea3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 489,
       "lang": "bash",
-      "sha256": "19f9acd4fb7a1bc29f4821324a3256d6aef6fb0e4c83afb6e933412c5aaf3583",
+      "sha256": "3615e2ec1bf3b00487d0fb4c0719858be526215bce87652409a7a895d2f2b500",
       "statements": 11,
       "run": "required",
       "preconditions": [
@@ -36,9 +36,9 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 619,
+      "line": 592,
       "lang": "bash",
-      "sha256": "f362d848cffe32b8ead92daf746b69a378c88b04394e10311615b3a89d527da0",
+      "sha256": "77fe609b42121af33d42184d781ca0598aed940cd3066f3d5bbd5fbbb8b1af50",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -59,9 +59,9 @@
     {
       "n": 3,
       "heading": "Part 1: ClusterIP Service and DNS",
-      "line": 670,
+      "line": 627,
       "lang": "bash",
-      "sha256": "feb82f518634081c1eda896292ba24332a485d4d3af61c71a68d19332cd00d81",
+      "sha256": "5456b8906fd5b58b1e6691566e791aa69b9a7e717cfdff4a979467d0d9eafc5a",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -77,9 +77,9 @@
     {
       "n": 4,
       "heading": "Part 1: ClusterIP Service and DNS",
-      "line": 686,
+      "line": 637,
       "lang": "bash",
-      "sha256": "797bdce828f4347fa48f44b8ba467e8f1517fa4734fc575007d17441f7d05379",
+      "sha256": "c1a390c44e883f33ef8d89aa59383a466dbf23442d27c458b9483ef96f0ed36c",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -95,9 +95,9 @@
     {
       "n": 5,
       "heading": "Part 2: NodePort Service",
-      "line": 705,
+      "line": 650,
       "lang": "bash",
-      "sha256": "1c429420b3109d183e2223047396e01b35164f84f7e7f1a0c75cc86ad648e182",
+      "sha256": "40c291eac6d0aa9af990ae87b6761f2d174772d1792a8263f7bce7994f55caa9",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -113,9 +113,9 @@
     {
       "n": 6,
       "heading": "Part 2: NodePort Service",
-      "line": 721,
+      "line": 661,
       "lang": "bash",
-      "sha256": "b4e1efc92e319efaa221a37a54dd8b920287a3380a3755e3027ebaeeed663664",
+      "sha256": "fdb3901d737948f5b57a326c317debbafdcdb7ce3de57e67cd64ca4b921efaca",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -131,9 +131,9 @@
     {
       "n": 7,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 741,
+      "line": 676,
       "lang": "bash",
-      "sha256": "9f5286546829a923597196739e4435bf45dab8986e73ae9d9d8114cb8371bb37",
+      "sha256": "f817f5a2a655f3ef4f35ddd999f8b3dd3e9b95ce18d971bae638951b2138e661",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -149,9 +149,9 @@
     {
       "n": 8,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 766,
+      "line": 693,
       "lang": "bash",
-      "sha256": "e5f52548bd8993bd37cc958fb5fb0b12479e6d7b619bb83f91b209e74388f4ca",
+      "sha256": "279ccf404068ad1b9cbc66a64ed18861eacb69bd34a060375cfa0313defa2320",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -165,9 +165,9 @@
     {
       "n": 9,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 779,
+      "line": 702,
       "lang": "bash",
-      "sha256": "670ba8b970c7aaa10c5a41fe6dbc9311db4152832b6233c3c099686cd4635fb7",
+      "sha256": "2307141a6311634e72a2a688d344ce4bee2a2ec22e769c4c7c49e1b1901a139f",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -182,9 +182,9 @@
     {
       "n": 10,
       "heading": "Part 3: Debug No Endpoints",
-      "line": 792,
+      "line": 710,
       "lang": "bash",
-      "sha256": "6323c385cdb0fd901e87f3c3f0d79259291dee72cd257b28cd8cbb80a93a8cdd",
+      "sha256": "a51747f27f823e8b9bf15b17ab9c61d899330472dc875e1fd546d4f24d3afff0",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -197,9 +197,9 @@
     {
       "n": 11,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 813,
+      "line": 726,
       "lang": "bash",
-      "sha256": "66f14a9a9b8226d4c25aeb9984116ac7340beafe78a57000e95e781dbb3ad6db",
+      "sha256": "b63e5dee8b08710fc34ecc2cd883de15433feac41d2e827e851422a112288e1e",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -207,7 +207,7 @@
       ],
       "expect_output": [
         "service/web-multi created",
-        "service/web-headless created",
+        "service/web-headless exposed",
         "service/web-alias created",
         "PASS: web-multi has 3 ready endpoints",
         "PASS: web-headless has 3 ready endpoints",
@@ -220,9 +220,9 @@
     {
       "n": 12,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 871,
+      "line": 752,
       "lang": "bash",
-      "sha256": "422a522c837332c30dd6cdb87b7131dbdfdbfce8c376bc40092562242b707e7b",
+      "sha256": "e599bcefce02f619f7b90b536e6c71c6da267dc47f8f9855a348cf90189f858a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -244,9 +244,9 @@
     {
       "n": 13,
       "heading": "Part 4: Multi-Port, Session Affinity, Headless, ExternalName, and LoadBalancer",
-      "line": 899,
+      "line": 772,
       "lang": "bash",
-      "sha256": "dc8446d5d7d25891314cf328195cc72cfd0839c43078c8287c725f28a4b9e03d",
+      "sha256": "76e2c28d6539ec072756250fa1a115da21f0f51b1af8f3190c70cd9c75c1f316",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -261,9 +261,9 @@
     {
       "n": 14,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 919,
+      "line": 787,
       "lang": "bash",
-      "sha256": "d1b94b87135bfe1e5b7e753f8011781c0211f3238935cc09a35306edcaf20f93",
+      "sha256": "9e94d86d0d64948a428224e8076de57e0826313667188ff09466827caf61302e",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -279,9 +279,9 @@
     {
       "n": 15,
       "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)",
-      "line": 933,
+      "line": 795,
       "lang": "bash",
-      "sha256": "1d728845698efc3bc3b1271559f5a9af7f64326cb79e0eec898d06bb8e441225",
+      "sha256": "2401ed007f95671415c249919dbf5528f6c274f591df866bfcaa2077ea9878b5",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -296,9 +296,9 @@
     {
       "n": 16,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 949,
+      "line": 806,
       "lang": "bash",
-      "sha256": "44a351e84f69c9a8ae04d910e643f7a7006c1560182de993108ecbb33dd00f9c",
+      "sha256": "ce67b130258fd25b1d01185c717d9f8f518b3187db7dff5cc6d1a2a34129dbcc",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -314,9 +314,9 @@
     {
       "n": 17,
       "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)",
-      "line": 964,
+      "line": 816,
       "lang": "bash",
-      "sha256": "b1a6546065b14f5a2410504f67f0cabd44a25e736424fb1b6d3bde82d962b1ae",
+      "sha256": "825bed8841441eed5b51b63985ac88ed00907479d2204b193bb5efd1229f2754",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -331,9 +331,9 @@
     {
       "n": 18,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 982,
+      "line": 829,
       "lang": "bash",
-      "sha256": "f0e6a90c508087bf21757c007f3f7f7cb600c5a957f8eec28cac67eba450295f",
+      "sha256": "9a9981d514c3391f9df3d711e50146872f6baae0ae2cc8eddbaeb7dd613dc648",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -350,9 +350,9 @@
     {
       "n": 19,
       "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)",
-      "line": 997,
+      "line": 839,
       "lang": "bash",
-      "sha256": "48cdc3de5d034caf9bfff324c4957fb5ca87c922a4bc26a73b865ada38696298",
+      "sha256": "c359ba98d2b72ed0ccfd6e57124def4c56804910a91d03172b13ebe500902470",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -367,9 +367,9 @@
     {
       "n": 20,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 1015,
+      "line": 852,
       "lang": "bash",
-      "sha256": "4ddca80de4e250845129a97f8c22bd98bc68d46ce1ca579770efa221177c7a8c",
+      "sha256": "82b69c51d5e21df2356c2789454ad9a76bc32f3ca4f9482e77d6d3b9a27d5849",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -385,9 +385,9 @@
     {
       "n": 21,
       "heading": "Drill 4: Multi-Port Service with Named Ports (Target: 2 minutes)",
-      "line": 1063,
+      "line": 871,
       "lang": "bash",
-      "sha256": "05b8fcb5f3ee4f737b9a141fb0fd31b7f533b1e132fb0539509cdb1aff153f4d",
+      "sha256": "3d40ae23b704d961cb5320c985116b54c4601673e7eaf64dd816988435b31d9b",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -402,9 +402,9 @@
     {
       "n": 22,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1084,
+      "line": 889,
       "lang": "bash",
-      "sha256": "fa2568799cb43db7bb68e37912c6ec0203d8bf3c3b4d42293c68688bf2cc7bb4",
+      "sha256": "25cf1b9a095e305c60b7a7f5658da0f2236750f88aa0c219fd822f626a2820fc",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -420,9 +420,9 @@
     {
       "n": 23,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1111,
+      "line": 905,
       "lang": "bash",
-      "sha256": "3bce3f7d70979eb00c4b6f7403a8de8e7949df40670cdee02aa7080640ac6c2a",
+      "sha256": "08ba1583a2a772507c05410bb67473901329db44788cb026cb53293f0de99abd",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -436,9 +436,9 @@
     {
       "n": 24,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1125,
+      "line": 914,
       "lang": "bash",
-      "sha256": "06248021b5dc39e74791701fdff6e03a206b5905b0bf6b50665e3bba0d7c22b0",
+      "sha256": "f1e14fa00b9c667e305b8636d2a46769d352395268f84c504300a4323966f49c",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -453,9 +453,9 @@
     {
       "n": 25,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1138,
+      "line": 922,
       "lang": "bash",
-      "sha256": "314c71c7f9d245781cd58f5471778280b230ac57febc59eb4d0ac962d6cefc52",
+      "sha256": "d68d5049002956472ee8ba5a6693a36c95a097efa021985afde1176369dfddad",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -468,7 +468,7 @@
     {
       "n": 26,
       "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)",
-      "line": 1150,
+      "line": 928,
       "lang": "bash",
       "sha256": "37d03dda7974a769863d5ffa029d6b0c51ded355e605ee8abe9ed72eee2a142c",
       "statements": 1,
@@ -492,9 +492,9 @@
     {
       "n": 27,
       "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)",
-      "line": 1161,
+      "line": 939,
       "lang": "bash",
-      "sha256": "8a4a770f3236b3ea4d7aa6fc9656b2eea8ba41662f855c297675eb420df70e88",
+      "sha256": "c2c02f300baa9a4f8986ce87db3894ab5f1fefa78cf4bac9f6e09db07190e2c3",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -514,9 +514,9 @@
     {
       "n": 28,
       "heading": "Cleanup",
-      "line": 1222,
+      "line": 968,
       "lang": "bash",
-      "sha256": "603d4512db4b7bbc84746e93ff2d13ebb2795cb7e652a2a9810f5f52e98aa55c",
+      "sha256": "49f0fbfe454a872a67fe3006f62a1b42d616d60c06d49a0fd9837f374932e736",
       "statements": 2,
       "run": "required",
       "expect_output": [
