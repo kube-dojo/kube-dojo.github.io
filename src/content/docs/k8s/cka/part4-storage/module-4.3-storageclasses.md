@@ -647,8 +647,8 @@ sclab describe pvc dynamic-pvc
 phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}') &&
   sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}') &&
   vol=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
-  ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[0].reason}') &&
-  [[ $phase == Pending && $sc == fast-local && -z $vol && $ev == WaitForFirstConsumer ]] &&
+  ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[*].reason}') &&
+  [[ $phase == Pending && $sc == fast-local && -z $vol && $ev == *WaitForFirstConsumer* ]] &&
   echo "PASS Exercise 2: dynamic-pvc Pending with WaitForFirstConsumer" || {
     echo "FAIL Exercise 2: phase=${phase:-?} sc=${sc:-?} vol=${vol:-empty} event=${ev:-none}" >&2
     false
@@ -928,8 +928,8 @@ done
 
 ```bash
 info=$(sclab get pvc drill-data-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.resources.requests.storage}') &&
-  ev=$(sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[0].reason}') &&
-  [[ $info == "Pending|archive-retain|2Gi" && $ev == WaitForFirstConsumer ]] &&
+  ev=$(sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[*].reason}') &&
+  [[ $info == "Pending|archive-retain|2Gi" && $ev == *WaitForFirstConsumer* ]] &&
   echo "PASS Drill 2: $info ($ev)" || {
     echo "FAIL Drill 2: info=${info:-?} event=${ev:-none}" >&2
     false

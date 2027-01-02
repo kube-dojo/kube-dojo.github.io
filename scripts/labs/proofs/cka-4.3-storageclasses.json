@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
-  "page_sha256": "97b0793af6c7626b93a91aa7c88ce07ace67caad78b4d69d4aafb3575edfdc20",
+  "page_sha256": "e6302ede65f3d8fa051d7e668a5760abc1d82485286fbfbf4cf40b97e5d1ca8b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -70,7 +70,7 @@
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -e; trap 'sclab delete pvc dynamic-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT; sclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: nonexistent-sc\nEOF\nphase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}'); sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}'); ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[0].reason}'); if [[ $phase == Pending && $sc == fast-local && $ev == WaitForFirstConsumer ]]; then exit 1; fi; echo \"Wrong-answer check 2 failed as expected: phase=$phase sc=$sc ev=${ev:-none}\""
+        "set -e; trap 'sclab delete pvc dynamic-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT; sclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: nonexistent-sc\nEOF\nphase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}'); sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}'); ev=$(sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[*].reason}'); if [[ $phase == Pending && $sc == fast-local && $ev == *WaitForFirstConsumer* ]]; then exit 1; fi; echo \"Wrong-answer check 2 failed as expected: phase=$phase sc=$sc ev=${ev:-none}\""
       ],
       "expect_output": [
         "persistentvolumeclaim/dynamic-pvc created",
@@ -83,7 +83,7 @@
       "heading": "Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning",
       "line": 647,
       "lang": "bash",
-      "sha256": "6970d66d92dee931d1ea3e930d52cfc9f7696de4ff84ee66926f80c0fd254012",
+      "sha256": "21c4110a8d46eab9edeb8e9f654f2fbfdc5b0600c2d974fad7e51d47b8afd52c",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -269,7 +269,7 @@
       "heading": "Practice Drills",
       "line": 930,
       "lang": "bash",
-      "sha256": "769569043b6dd3038691fbee8ced6bfa6e4297995c84941e6f4476f3980fcb04",
+      "sha256": "c317329e09bfff3ee4365b5602537c2121a78db128b59b41e4ffc0c6a47d93e4",
       "statements": 1,
       "run": "required",
       "expect_output": [
