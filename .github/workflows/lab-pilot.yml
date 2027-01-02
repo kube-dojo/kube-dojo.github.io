@@ -320,7 +320,7 @@ jobs:
           echo "80d943b710b5c6a48ceb000de42ff8d6f67383b817c8930446ce4b8379276779  $p71" | sha256sum -c -
           echo "895226b03f6cc209e1c7c2a7215b00083f1d6b829e3bf1974086619c9dd67c9d  $p72" | sha256sum -c -
           echo "322aa15a163b4d4ad6d13c48303f232533c4d28f525fec53fbf83eae0c25a0ec  $p73" | sha256sum -c -
-          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py "$p71" "$p72" "$p73"
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$p71" "$p72" "$p73"
           cd "$fixture"
           cleanup() {
             if rm -r -- "$fixture" && test ! -e "$fixture"; then
