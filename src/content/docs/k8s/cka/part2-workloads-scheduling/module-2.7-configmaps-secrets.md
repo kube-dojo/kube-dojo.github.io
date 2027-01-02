@@ -292,7 +292,7 @@ spec:
 
 [When a ConfigMap mounted as a full volume is updated, kubelet updates the projected files on its periodic sync loop using its local cache.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) The cache mode is set by `configMapAndSecretChangeDetectionStrategy` in `KubeletConfiguration` (`Watch` by default, TTL-based (Time-To-Live), or direct polling), so total propagation delay can be up to the kubelet sync period plus the cache propagation delay ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
 
-Internally, kubelet's `AtomicWriter` writes the real files into a hidden timestamped directory, points a `..data` symlink at that directory, and exposes each key as a symlink to `..data/<key>` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56)). When the ConfigMap changes, kubelet swaps `..data` atomically so a single file open resolves to either the old generation or the new generation. Separate file opens are not transactional across a swap: an application that opens two related files (such as a TLS certificate and private key) can read one from each generation, so prefer a single combined bundle where supported or detect a mismatch and retry ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate)). Even after kubelet updates the files, the application must reread or reload them to apply the change.
+Internally, kubelet's `AtomicWriter` writes the real files into a hidden timestamped directory, points a `..data` symlink at that directory, and exposes each key as a symlink to `..data/<key>` ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L50-L56)). When the ConfigMap changes on Linux, kubelet renames `..data` atomically so a single file open resolves to either the old generation or the new generation; on Windows, kubelet removes `..data` and recreates the symlink, so a concurrent file open can fail transiently and readers should retry ([atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L226-L236)). Separate file opens are not transactional across a swap on either OS: an application that opens two related files (such as a TLS certificate and private key) can read one from each generation, so prefer a single combined bundle where supported or detect a mismatch and retry ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate)). Even after kubelet updates the files, the application must reread or reload them to apply the change.
 
 > **Active learning prompt:** An NGINX image already contains files in `/etc/nginx/conf.d/`, and you want to override only `default.conf`. Which mount option preserves the other files in that directory, and what operational cost do you accept?
 
@@ -425,7 +425,7 @@ For TLS certificates, preview a `kubernetes.io/tls` Secret from an existing PEM-
 
 [To protect Secrets beyond base64 encoding, Kubernetes recommends four layered controls:](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/)
 
-1. **Encryption at rest in etcd:** Configure `--encryption-provider-config` with the same compatible `EncryptionConfiguration` on every `kube-apiserver`, placing the new encrypting provider (such as `kms` v2, a Key Management Service provider, or `secretbox`) first for `secrets` so new writes are encrypted ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#write-an-encryption-configuration-file)). For a first migration from plaintext, keep `identity` after the encrypting provider on every API server (or keep previously used decrypting providers during a key or provider transition) so existing etcd records stay readable during migration. Configuring a provider only encrypts *future* writes—once every API server can read and write with the new config, rewrite every existing Secret across all namespaces (syntax: `kubectl --context <CONTEXT> get secrets --all-namespaces -o json | kubectl --context <CONTEXT> replace -f -`, which rewrites every Secret cluster-wide on `<CONTEXT>`), verify the ciphertext in etcd, and only then remove the `identity` fallback ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
+1. **Encryption at rest in etcd:** Configure `--encryption-provider-config` across every serving `kube-apiserver` in stages so no server ever writes ciphertext that another serving API server cannot read ([Reconfigure other control plane hosts](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#reconfigure-other-control-plane-hosts), [Rotate a decryption key](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#rotate-a-decryption-key)). First, roll out an `EncryptionConfiguration` to every serving API server with the current writer still first (`identity` for a first migration from plaintext, or the current encrypting provider/key during rotation) and the new encrypting provider (such as `kms` v2, a Key Management Service provider, or `secretbox`) after it so every server can read the new format without writing it yet. Only after all serving API servers have reloaded read support, roll out the config placing the new encrypting provider first for `secrets` (keeping `identity` or prior decrypting providers after it as a read fallback) so new writes are encrypted ([Write an encryption configuration file](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#write-an-encryption-configuration-file)). Configuring a provider only encrypts *future* writes—once every serving API server is writing with the new provider, rewrite every existing Secret across all namespaces (syntax: `kubectl --context <CONTEXT> get secrets --all-namespaces -o json | kubectl --context <CONTEXT> replace -f -`, which rewrites every Secret cluster-wide on `<CONTEXT>`), verify the ciphertext in etcd, and only then remove the `identity` (or retired provider) fallback ([Ensure all Secrets are encrypted](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
 2. **Least-privilege RBAC:** Restrict `get`, `list`, and `watch` on Secrets—`list` and `watch` return full Secret payloads just like `get` ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#listing-secrets)). Also restrict workload creation, because anyone who can create a Pod or Deployment in a namespace can mount and read any Secret in that namespace ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#workload-creation)), and any `privileged: true` container on a node can access all Secrets mounted on that node ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#configure-least-privilege-access-to-secrets)).
 3. **Container-level scoping:** In a multi-container Pod, mount a Secret only into the specific container that needs it ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#restrict-secret-access-to-specific-containers)).
 4. **External secret stores:** Keep long-lived source-of-truth credentials outside etcd using external providers such as the Secrets Store CSI (Container Storage Interface) Driver ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#configure-access-to-external-secrets)).
@@ -455,11 +455,22 @@ Immutability provides two production benefits: it prevents accidental in-place m
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: app-config-v1
+  name: app-config-v2
 immutable: true
 data:
-  LOG_LEVEL: info
+  LOG_LEVEL: debug
   CACHE_TTL_SECONDS: "300"
+---
+# Deployment spec.template excerpt pointing to the new versioned ConfigMap
+spec:
+  template:
+    spec:
+      containers:
+      - name: orders-api
+        image: nginx:1.30.8
+        envFrom:
+        - configMapRef:
+            name: app-config-v2
 ```
 
 #### Projected volumes
@@ -574,7 +585,7 @@ The three existing Pods keep the environment copied at process startup, while th
 
 ## Did You Know?
 
-- [**Secrets are base64-encoded by default, not encrypted.** Encryption at rest requires the same compatible `EncryptionConfiguration` on every API server with an encrypting provider first, `identity` (or prior decrypting providers) kept after it as a read fallback until pre-existing Secrets are rewritten and verified, and then removing `identity`.](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
+- [**Secrets are base64-encoded by default, not encrypted.** Enabling encryption at rest on a multi-API-server cluster rolls out read support for the new provider to every serving API server first (with `identity` or the old writer still first), then promotes the new encrypting provider to first position, rewrites and verifies pre-existing Secrets, and finally removes `identity`.](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
 - **[`ConfigMap`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#configmap) and [`Secret`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret) volumes are always mounted read-only**, and on Linux nodes [Secret volumes use `tmpfs`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret) (though Linux swap without kernel `noswap` support can page them out, and Windows nodes write Secret volume files to local disk).
 - [**Setting `immutable: true` locks `data`, `binaryData`, and the `immutable` flag, while object metadata (labels and annotations) can still be modified.**](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/config-map-v1/#ConfigMap)
 - [**In Kubernetes {{exam-version cka}}, projected volumes support six source types**: `configMap`, `secret`, `downwardAPI`, `serviceAccountToken`, `clusterTrustBundle`, and `podCertificate`.](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/)
@@ -610,7 +621,7 @@ Test four common configuration pitfalls before starting the lab.
 <details>
 <summary>Check your prediction</summary>
 
-**False.** Base64 is encoding, not encryption ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). To encrypt existing Secrets in etcd, configure the same compatible `EncryptionConfiguration` on **every** `kube-apiserver` with an encrypting provider (such as `kms` v2 or `secretbox`) first and `identity` after it as a read fallback for existing plaintext records, rewrite all existing Secrets (syntax: `kubectl --context <CONTEXT> get secrets --all-namespaces -o json | kubectl --context <CONTEXT> replace -f -`, which rewrites every Secret cluster-wide on `<CONTEXT>`), verify the stored records in etcd, and then remove `identity` ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
+**False.** Base64 is encoding, not encryption ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). To encrypt existing Secrets in etcd without breaking reads on a multi-API-server control plane, first roll out an `EncryptionConfiguration` to **every** serving `kube-apiserver` with `identity` (or the current writer) still first and the new encrypting provider (such as `kms` v2 or `secretbox`) after it so every server can read the new format; once all servers can read it, promote the new encrypting provider to first position across every server (keeping `identity` after it as a read fallback), rewrite all existing Secrets (syntax: `kubectl --context <CONTEXT> get secrets --all-namespaces -o json | kubectl --context <CONTEXT> replace -f -`, which rewrites every Secret cluster-wide on `<CONTEXT>`), verify the stored records in etcd, and only then remove `identity` ([Reconfigure other control plane hosts](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#reconfigure-other-control-plane-hosts), [Ensure all Secrets are encrypted](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
 
 </details>
 
@@ -619,7 +630,7 @@ Test four common configuration pitfalls before starting the lab.
 <details>
 <summary>Check your prediction</summary>
 
-**False.** A `subPath` mount binds a single entry directly without kubelet's atomic `..data` symlink refresh, so it stays stale until the Pod is recreated ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). Use a full volume mount if automatic file updates are required, or recreate the Pod after updates.
+**False.** A `subPath` mount binds a single entry directly without kubelet's `..data` symlink refresh, so it stays stale until the Pod is recreated ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). Use a full volume mount if automatic file updates are required, or recreate the Pod after updates.
 
 </details>
 
@@ -628,7 +639,7 @@ Test four common configuration pitfalls before starting the lab.
 <details>
 <summary>Check your prediction</summary>
 
-**False.** `envFrom` values never change inside a running process. A full volume mount eventually updates files via kubelet's `..data` symlink swap (atomic per file open), but the application process must still reread or reload the files to observe the new contents ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
+**False.** `envFrom` values never change inside a running process. A full volume mount eventually updates files via kubelet's `..data` symlink swap (atomic per file open on Linux; Windows readers can see a transient open error during refresh and should retry), but the application process must still reread or reload the files to observe the new contents ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [atomic_writer.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/atomic_writer.go#L226-L236)).
 
 </details>
 
@@ -707,7 +718,7 @@ A Pod enters `CreateContainerConfigError` after you add a required `secretKeyRef
 <details>
 <summary>Show Answer</summary>
 
-Run `kubectl describe pod <POD_NAME> -n <NAMESPACE>` and read the Events section, which names the missing key or object ([kubelet_pods.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L944)). Compare the exact, case-sensitive key names in `kubectl get secret <SECRET_NAME> -n <NAMESPACE> -o yaml` against `secretKeyRef.key`, and confirm that the Pod and Secret are in the same namespace ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)).
+Run `kubectl describe pod <POD_NAME> -n <NAMESPACE>` and read the Events section, which names the missing key or object ([kubelet_pods.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L944)). List only the Secret's key names without printing its values using `kubectl get secret <SECRET_NAME> -n <NAMESPACE> -o go-template='{{range $k, $_ := .data}}{{$k}}{{"\n"}}{{end}}'`, compare them case-sensitively against `secretKeyRef.key`, and confirm that the Pod and Secret are in the same namespace ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)).
 
 </details>
 
@@ -998,14 +1009,16 @@ EOF
 **Check:**
 
 ```bash
-clab get pod webapp -o 'jsonpath=envFrom={.spec.containers[0].envFrom[0].configMapRef.name}:{.spec.containers[0].envFrom[0].prefix} env={.spec.containers[0].env[*].name} probe={.spec.containers[0].readinessProbe.httpGet.path}:{.spec.containers[0].readinessProbe.httpGet.port} subPath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].subPath} secret={.spec.volumes[?(@.secret)].secret.secretName}:{.spec.volumes[?(@.secret)].secret.defaultMode}{"\n"}' &&
+clab get pod webapp -o 'jsonpath=envFrom={.spec.containers[0].envFrom[0].configMapRef.name}:{.spec.containers[0].envFrom[0].prefix} env={.spec.containers[0].env[*].name} probe={.spec.containers[0].readinessProbe.httpGet.path}:{.spec.containers[0].readinessProbe.httpGet.port} subPath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].subPath} nginxRo={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].readOnly} secret={.spec.volumes[?(@.secret)].secret.secretName}:{.spec.volumes[?(@.secret)].secret.defaultMode}{"\n"}' &&
   clab exec webapp -- sh -c "env | grep '^APP_' | sort && ls -l /etc/db-creds && ls -lL /etc/db-creds && awk '\$5 == \"/etc/db-creds\"' /proc/self/mountinfo" &&
-  webapp_ip=$(clab get pod webapp -o jsonpath='{.status.podIP}') &&
-  clab run http-check --rm --attach --restart=Never --image="${CLAB_BUSYBOX:?run Setup first}" -- \
-    sh -c "wget -qO- -T 10 http://$webapp_ip/ && wget -qO- -T 10 http://$webapp_ip/health"
+  webapp_ip=$(clab get pod webapp -o jsonpath='{.status.podIP}') && [[ -n $webapp_ip ]] &&
+  clab delete pod http-check --ignore-not-found --wait=true --timeout=30s &&
+  { clab run http-check --attach --restart=Never --image="${CLAB_BUSYBOX:?run Setup first}" -- \
+      sh -c "wget -qO- -T 10 http://$webapp_ip/ && wget -qO- -T 10 http://$webapp_ip/health"; http_rc=$?;
+    clab delete pod http-check --ignore-not-found --wait=true --timeout=30s >/dev/null && ((http_rc == 0)); }
 ```
 
-Expect `envFrom=app-settings:APP_ env= probe=/health:80 subPath=nginx.conf secret=db-creds:256`, the three sorted `APP_*` variables (`APP_LOG_LEVEL=info`), `lrwxrwxrwx` symlinks in `ls -l` versus `-r--------` on both `password` and `username` in `ls -lL`, `ro,` and `- tmpfs` in `/proc/self/mountinfo`, and HTTP responses `KubeDojo config demo` and `OK`. A wrong solution shows empty `envFrom=` or names under `env=` (hardcoded env vars), `secret=db-creds:420` or `-rw-r--r--` (missing `defaultMode: 0400`), empty `probe=` or `subPath=`, or an HTTP error from `wget`.
+Expect `envFrom=app-settings:APP_ env= probe=/health:80 subPath=nginx.conf nginxRo=true secret=db-creds:256`, the three sorted `APP_*` variables (`APP_LOG_LEVEL=info`), `lrwxrwxrwx` symlinks in `ls -l` versus `-r--------` on both `password` and `username` in `ls -lL`, `ro,` and `- tmpfs` in `/proc/self/mountinfo`, and HTTP responses `KubeDojo config demo` and `OK`. A wrong solution shows empty `envFrom=` or names under `env=` (hardcoded env vars), `secret=db-creds:420` or `-rw-r--r--` on either credential file (missing `defaultMode: 0400` or an overridden item mode), empty `probe=`, `subPath=`, or `nginxRo=`/`false`, or an HTTP error from `wget`.
 
 ### Task 4: Prove update behavior across env vars, full volume mounts, and `subPath`
 
@@ -1165,7 +1178,7 @@ clab get pod projected-demo -o 'jsonpath=ro={.spec.containers[0].volumeMounts[0]
   clab exec projected-demo -- sh -c 'printf "log=%s user=%s pod=%s\n" "$(cat /etc/runtime/config/log-level)" "$(cat /etc/runtime/secrets/db-username)" "$(cat /etc/runtime/pod/name)" && ls -lL /etc/runtime/config/log-level /etc/runtime/secrets/db-username'
 ```
 
-Expect `ro=true defaultMode=420 secretItem=secrets/db-username:256`, `log=trace user=orders_user pod=projected-demo`, `-rw-r--r--` on `/etc/runtime/config/log-level`, and `-r--------` on `/etc/runtime/secrets/db-username`. A wrong solution shows `defaultMode=256` and `-r--------` on `log-level` too (when `projected.defaultMode: 0400` was used instead of per-item `mode: 0400`), or leaves `defaultMode=` and `secretItem=` empty (when separate non-projected volumes were used).
+Expect `ro=true` and `secretItem=secrets/db-username:256` (the reference solution leaves `projected.defaultMode` at its default, showing `defaultMode=420` and `-rw-r--r--` on `/etc/runtime/config/log-level`, while setting a stricter `projected.defaultMode` alongside the explicit per-item `mode: 0400` on `secrets/db-username` also meets the goal), `log=trace user=orders_user pod=projected-demo`, and `-r--------` on `/etc/runtime/secrets/db-username`. A wrong solution omits `:256` on `secretItem` (missing the explicit per-item `mode: 0400` regardless of `defaultMode`), leaves `defaultMode=` and `secretItem=` empty (separate non-projected volumes), or shows `-rw-r--r--` on `/etc/runtime/secrets/db-username`.
 
 ### Task 6: Lock a ConfigMap with `immutable: true` and test data vs metadata patches
 
@@ -1383,8 +1396,12 @@ EOF
 
 ```bash
 clab get secret web-tls -o 'jsonpath=type={.type}{"\n"}' &&
-  printf 'cert pubkey: %s\n' "$(clab get secret web-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d | openssl x509 -pubkey -noout | openssl sha256)" &&
-  printf 'key  pubkey: %s\n' "$(clab get secret web-tls -o 'jsonpath={.data.tls\.key}' | base64 -d | openssl pkey -pubout | openssl sha256)" &&
+  cert_pub=$(set -o pipefail; clab get secret web-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d | openssl x509 -pubkey -noout) &&
+  key_pub=$(set -o pipefail; clab get secret web-tls -o 'jsonpath={.data.tls\.key}' | base64 -d | openssl pkey -pubout) &&
+  [[ -n $cert_pub && -n $key_pub ]] &&
+  cert_sha=$(printf '%s\n' "$cert_pub" | openssl sha256) &&
+  key_sha=$(printf '%s\n' "$key_pub" | openssl sha256) &&
+  printf 'cert pubkey: %s\nkey  pubkey: %s\n' "$cert_sha" "$key_sha" &&
   clab_must_fail 'data[username]: Required value' create -f - <<'EOF'
 apiVersion: v1
 kind: Secret
@@ -1396,7 +1413,7 @@ stringData:
 EOF
 ```
 
-Expect `type=kubernetes.io/tls`, two identical public-key SHA-256 digests (matching for PKCS#8, PKCS#1 RSA, or EC private keys), and `Failed as expected: ... data[username]: Required value`. A wrong solution prints `type=Opaque`, shows two different public-key digests (when `tls.crt` and `tls.key` come from different key pairs), or fails to reject `invalid-basic-auth`.
+Expect `type=kubernetes.io/tls`, two identical public-key SHA-256 digests (matching for PKCS#8, PKCS#1 RSA, or EC private keys), and `Failed as expected: ... data[username]: Required value`. A wrong solution prints `type=Opaque`, fails before printing digests when `tls.crt` or `tls.key` is unreadable, shows two different public-key digests (when `tls.crt` and `tls.key` come from different key pairs), or fails to reject `invalid-basic-auth`.
 
 ### Cleanup
 
