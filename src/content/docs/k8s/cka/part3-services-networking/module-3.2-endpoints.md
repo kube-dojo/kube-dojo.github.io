@@ -142,7 +142,7 @@ When a selector-based Service matches Pods, the EndpointSlice controller tracks 
 1. A matching Pod in the same namespace receives a Pod IP.
 2. The controller adds its IP with `ready: false`, `serving: false`, and `terminating: false` until the Pod's `Ready` condition is `True`.
 3. Once readiness passes, the controller sets `ready: true` and `serving: true`.
-4. If the readiness probe later fails, the Pod stays `Running` with `0` restarts, and its endpoint stays in the slice with `ready: false` and `serving: false`. (Only a failing **liveness** probe causes kubelet to kill the container, and `restartPolicy` controls whether it restarts; see [Probe results](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/#probe-results).)
+4. If the readiness probe later fails, the Pod stays `Running` with `0` restarts, and its endpoint stays in the slice with `ready: false` and `serving: false`. (Failing **liveness** or **startup** probes cause kubelet to kill the container, subject to `restartPolicy`; see [Probe results](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/#probe-results).)
 5. When the Pod is deleted (receives a deletion timestamp), the controller marks `terminating: true` and `ready: false` while it drains, then removes the endpoint once the Pod reaches a terminal phase (`Succeeded`/`Failed`) or disappears.
 
 ```mermaid
@@ -207,7 +207,7 @@ First separate three symptoms:
 | Slice `ENDPOINTS` is `<unset>` | Matching Pods have no Pod IP yet (`Pending`) | `kubectl get pods -o wide` | Fix scheduling, node readiness, quotas, or CNI IP allocation |
 | IPs listed, `Ready: false` | Readiness probe failing or Pod terminating | `kubectl describe endpointslices -l kubernetes.io/service-name=SERVICE_NAME` | Run `kubectl describe pod POD_NAME` and fix the probe or dependency |
 
-Follow this five-step debugging sequence in order:
+Follow this four-step debugging sequence in order:
 
 ```bash
 # 1. Check Service type, selector, and ports
@@ -733,7 +733,7 @@ kubectl describe svc payments-db
 kubectl describe endpointslice payments-db-1
 ```
 
-Expected output: `describe svc payments-db` shows `Type: ClusterIP`, an allocated `IP`, `Selector: <none>`, and `Port: postgres 5432/TCP`; `describe endpointslice payments-db-1` shows `kubernetes.io/service-name=payments-db`, `managed-by=staff`, `Ports: postgres 5432 TCP`, `192.0.2.10` with `Ready: true`, and `192.0.2.11` with `Ready: false`. A wrong result shows `Ready: true` (or blank) on `192.0.2.11`, a non-empty `Selector`, or a mismatched port name or protocol.
+Expected output: `describe svc payments-db` shows `Type: ClusterIP`, an allocated `IP`, `Selector: <none>`, and `Port: postgres 5432/TCP`; `describe endpointslice payments-db-1` shows `kubernetes.io/service-name=payments-db`, `managed-by=staff`, `Ports: postgres 5432 TCP`, `192.0.2.10` with `Ready: true`, and `192.0.2.11` with `Ready: false`. A wrong result shows `Ready: true` (or `<unset>`) on `192.0.2.11`, a non-empty `Selector`, or a mismatched port name or protocol.
 
 ### Cleanup
 
