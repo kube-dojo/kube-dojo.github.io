@@ -56,16 +56,16 @@ rm -rf -- "$BLOCKS" "$LOGS" && mkdir -p -- "$BLOCKS" "$LOGS" || exit 2
 
 # ---------------------------------------------------------------------------
 # Layout the runner expects: "section|block number" for every bash block of
-# the Hands-On Exercise, in order. Task 6 is extracted but not run (outside
-# the pilot's approved scope).
+# the Hands-On Exercise, in order. Task 6 is extracted but not run (covered
+# by scripts/labs/proofs/cka-5.1-methodology.json).
 EXPECTED_LAYOUT=(
-  "Setup|1" "Setup|2"
-  "Task 1: Observe the Current State|1"
-  "Task 2: Isolate the First Failing Layer|1"
-  "Task 3: Repair the Confirmed Startup Blockers|1"
+  "Setup|1" "Setup|2" "Setup|3"
+  "Task 1: Observe the Current State|1" "Task 1: Observe the Current State|2"
+  "Task 2: Isolate the First Failing Layer|1" "Task 2: Isolate the First Failing Layer|2"
+  "Task 3: Repair the Confirmed Startup Blockers|1" "Task 3: Repair the Confirmed Startup Blockers|2"
   "Task 4: Validate the Service Path|1" "Task 4: Validate the Service Path|2"
-  "Task 5: Diagnose a Repeated Container Exit|1" "Task 5: Diagnose a Repeated Container Exit|2"
-  "Task 6: Diagnose a Pending Pod|1" "Task 6: Diagnose a Pending Pod|2"
+  "Task 5: Diagnose a Repeated Container Exit|1" "Task 5: Diagnose a Repeated Container Exit|2" "Task 5: Diagnose a Repeated Container Exit|3"
+  "Task 6 (Challenge): Diagnose an Unschedulable Pod|1" "Task 6 (Challenge): Diagnose an Unschedulable Pod|2" "Task 6 (Challenge): Diagnose an Unschedulable Pod|3"
   "Cleanup|1"
 )
 NEGATIVE_FROM='{"selector":{"app":"broken-app"}}'
@@ -79,34 +79,34 @@ declare -A STEP QUOTE VAL LINE RESULT OBS
 def() {
   ORDER+=("$1"); STEP[$1]=$2; QUOTE[$1]=$3; VAL[$1]=$4; RESULT[$1]=NOT-RUN; OBS[$1]=""
 }
-def P-1 Preflight "kind v0.33.0" "v0.33.0"
-def P-2 Preflight "recorded in \`docs/pins/kubernetes.yaml\`" "-"
-def S-1 Setup "the block printed the \`LAB_DIR=...\` and \`LAB_CLUSTER=...\` lines" "-"
-def S-2 Setup "kind reported the cluster ready" "-"
-def S-3 Setup "\`namespace/troubleshoot created\` appeared" "namespace/troubleshoot created"
-def S-4 Setup "\`lab version\` shows a server version of \`v1.37.0\`" "v1.37.0"
-def S-5 Setup "creates the cluster from the \`kindest/node:v1.37.0\` image pinned by digest" "kindest/node:v1.37.0"
+def P-1 Preflight "kind \`v0.33.0\`" "v0.33.0"
+def P-2 Preflight "-" "-"
+def S-1 Setup "export KUBECONFIG=\"\$HOME/kubedojo-cka51.yaml\"" "kubedojo-cka51.yaml"
+def S-2 Setup "kind create cluster --name kubedojo-cka51" "kubedojo-cka51"
+def S-3 Setup "kubectl create namespace troubleshoot" "troubleshoot"
+def S-4 Setup "kindest/node:v1.37.0@sha256:" "v1.37.0"
+def S-5 Setup "kindest/node:v1.37.0@sha256:" "kindest/node:v1.37.0"
 def S-6 Setup "-" "-"
-def T1-1 "Task 1" "Confirmed whether pods were created by the deployment." "-"
-def T1-2 "Task 1" "Confirmed whether the pods reached \`Running\` and \`Ready\`." "-"
-def T1-3 "Task 1" "Confirmed whether the service has endpoints." "-"
-def T1-4 "Task 1" "Identified the most recent warning Events without changing any object." "-"
-def T2-1 "Task 2" "the Deployment uses \`nginx:latestt\`" "nginx:latestt"
-def T2-2 "Task 2" "Recorded the observed mount symptom and its relation to the missing \`nginx-config\`, or noted that the observation is still pending." "nginx-config"
-def T3-1 "Task 3" "lab set image deployment/broken-app app=nginx:1.27" "nginx:1.27"
-def T3-2 "Task 3" "Created the missing ConfigMap in the same namespace as the pod." "-"
-def T3-3 "Task 3" "Confirmed the deployment pods are \`Running\` and ready before moving to service validation." "-"
-def T4-1 "Task 4" "the Service selects \`app: broken-api\` instead of \`app: broken-app\`" "broken-api"
-def T4-2 "Task 4" "Patched the service selector to \`app: broken-app\`." "broken-app"
-def T4-3 "Task 4" "Confirmed the service has endpoints after the patch, and that their \`Ready\` condition is \`true\`." "true"
-def T4-4 "Task 4" "The configured response is \`ok\` from nginx through the Service." "ok"
-def T5-1 "Task 5" "Recorded actual Pod/container state and a previous termination with exit code \`1\`" "1"
+def T1-1 "Task 1" "Deployment \`broken-app\` shows \`0/2\` ready" "broken-app"
+def T1-2 "Task 1" "two \`broken-app-*\` Pods show \`0/1\` \`ContainerCreating\`" "ContainerCreating"
+def T1-3 "Task 1" "the \`broken-app-*\` EndpointSlice shows \`<unset>\` endpoints" "<unset>"
+def T1-4 "Task 1" "and \`events\` lists \`Warning\` \`FailedMount\` lines for \`nginx-config\`." "FailedMount"
+def T2-1 "Task 2" "separate the two configured startup defects (\`nginx:latestt\` and missing \`nginx-config\`)" "nginx:latestt"
+def T2-2 "Task 2" "followed by \`FailedMount\` reporting \`configmap \"nginx-config\" not found\`" "nginx-config"
+def T3-1 "Task 3" "kubectl -n troubleshoot set image deployment/broken-app app=nginx:1.27" "nginx:1.27"
+def T3-2 "Task 3" "Create ConfigMap \`nginx-config\` in \`troubleshoot\`" "nginx-config"
+def T3-3 "Task 3" "\`broken-app\` shows \`2/2\` ready, two \`broken-app-*\` Pods show \`1/1\` \`Running\`" "2/2"
+def T4-1 "Task 4" "patch its selector from \`app: broken-api\` to \`app: broken-app\`" "broken-api"
+def T4-2 "Task 4" "patch its selector from \`app: broken-api\` to \`app: broken-app\`" "broken-app"
+def T4-3 "Task 4" "an EndpointSlice listing two Pod IPs with \`Ready: true\`" "true"
+def T4-4 "Task 4" "verify \`http://broken-app:8080/\` returns \`ok\` from inside \`troubleshoot\`." "ok"
+def T5-1 "Task 5" "read its last termination exit code (\`1\`)" "1"
 def T5-2 "Task 5" "echo \"booting\"; sleep 30; echo \"configured failure\"; exit 1" "configured failure"
-def T5-3 "Task 5" "Retrieved the last exit code with JSONPath." "-"
-def C-1 Cleanup "echo \"Removed kind cluster \$LAB_CLUSTER and \$LAB_DIR.\"" "Removed kind cluster"
-def C-2 Cleanup "confirms that kind no longer lists it" "-"
-def C-3 Cleanup "only then removes the kubeconfig file and the empty directory" "-"
-def C-4 Cleanup "It never touches another kind cluster or your usual kubeconfig." "-"
+def T5-3 "Task 5" "Expected output: \`restarts=1\` (or higher), \`reason=Error\`, \`exit=1\`" "exit=1"
+def C-1 Cleanup "kind delete cluster --name kubedojo-cka51" "kubedojo-cka51"
+def C-2 Cleanup "Delete the practice cluster and its kubeconfig file when you finish:" "-"
+def C-3 Cleanup "rm -f \"\$HOME/kubedojo-cka51.yaml\"" "kubedojo-cka51.yaml"
+def C-4 Cleanup "keep \`KUBECONFIG\` pointed at \`\$HOME/kubedojo-cka51.yaml\` so you never mutate another cluster." "-"
 
 FAILED_STEP="" STEP_FAILED=0 CUR_STEP=""
 declare -a STEP_ERRORS=()
@@ -142,9 +142,9 @@ await() {
     sleep 2
   done
 }
-# Assertion probes: kubectl through the module's lab helper, each request
+# Assertion probes: plain kubectl using the KUBECONFIG exported by Setup,
 # bounded so a stuck API call cannot outlast the deadline.
-probe() { lab --request-timeout=20s "$@"; }
+probe() { kubectl --request-timeout=20s -n troubleshoot "$@"; }
 oneline() { tr '\n' ' ' | sed 's/[[:space:]]\{1,\}/ /g; s/ $//' | cut -c1-400; }
 
 # ---------------------------------------------------------------------------
@@ -188,7 +188,7 @@ else
   verdict P-2 0 "$module_image"
 fi
 
-task4_patch=${BLOCK_FILE["Task 4: Validate the Service Path|2"]}
+task4_patch=${BLOCK_FILE["Task 4: Validate the Service Path|1"]}
 if [[ $(grep -cF -- "$NEGATIVE_FROM" "$task4_patch" 2>/dev/null) != 1 ]]; then
   drift_fail "negative control: Task 4 patch block no longer contains '$NEGATIVE_FROM' exactly once"
 fi
@@ -235,9 +235,6 @@ run_block() { # layout-key label
   source "$CUR_BLOCK" </dev/null >"$BLOCK_LOG" 2>&1
   BLOCK_RC=$?
   trap - ERR
-  # A block's status is its last command's. Bash 5.2 does not run the ERR
-  # trap inside the sourced file when that last command is a failing
-  # function call (such as `lab exec ...`), so name it here.
   if [[ $BLOCK_RC != 0 ]]; then
     local last end
     last=$(awk 'NF { n = NR } END { print n }' "$CUR_BLOCK")
@@ -268,59 +265,71 @@ end_step
 step_setup() {
   begin_step "Setup"
   run_block "Setup|1" "Setup: create the lab cluster"
-  SAVED_DIR=${LAB_DIR:-} SAVED_CLUSTER=${LAB_CLUSTER:-}
-  grep -qE '^LAB_DIR=/' "$BLOCK_LOG" && grep -qE '^LAB_CLUSTER=cka-method-' "$BLOCK_LOG" &&
-    [[ -n $SAVED_DIR && -n $SAVED_CLUSTER ]]
-  s=$?; verdict S-1 "$s" "LAB_DIR=${SAVED_DIR:-unset} LAB_CLUSTER=${SAVED_CLUSTER:-unset}"
-  [[ ${LAB_CREATED:-} == true ]] && kind get clusters 2>/dev/null | grep -qx -- "$SAVED_CLUSTER"
-  s=$?; verdict S-2 "$s" "LAB_CREATED=${LAB_CREATED:-unset}; kind clusters: $(kind get clusters 2>/dev/null | oneline)"
-  grep -qx -- "${VAL[S-3]}" "$BLOCK_LOG"
-  s=$?; verdict S-3 "$s" "$(grep -m1 'namespace/' "$BLOCK_LOG" || echo 'no namespace line')"
-  grep -qx -- "Server Version: ${VAL[S-4]}" "$BLOCK_LOG"
-  s=$?; verdict S-4 "$s" "$(grep -m1 '^Server Version' "$BLOCK_LOG" || echo 'no Server Version line')"
-  if [[ -n $SAVED_CLUSTER ]]; then
-    local ref id digests
-    ref=$(docker inspect --format '{{.Config.Image}}' "$SAVED_CLUSTER-control-plane" 2>/dev/null)
-    id=$(docker inspect --format '{{.Image}}' "$SAVED_CLUSTER-control-plane" 2>/dev/null)
-    digests=$(docker image inspect --format '{{join .RepoDigests " "}}' "$id" 2>/dev/null)
-    NODE_IMAGE_USED="$ref (repo digests: ${digests:-none})"
-  fi
+  local s1_ok; block_ok; s1_ok=$?
+  SAVED_KUBECONFIG=${KUBECONFIG:-}
+  SAVED_CLUSTER="kubedojo-cka51"
+  [[ $s1_ok == 0 && $SAVED_KUBECONFIG == "$HOME/kubedojo-cka51.yaml" && -s $SAVED_KUBECONFIG ]]
+  s=$?; verdict S-1 "$s" "KUBECONFIG=${SAVED_KUBECONFIG:-unset} exists=$([[ -s ${SAVED_KUBECONFIG:-} ]] && echo yes || echo no); $(block_summary)"
+  kind get clusters 2>/dev/null | grep -qx -- "$SAVED_CLUSTER" && grep -q 'Ready' "$BLOCK_LOG"
+  s=$?; verdict S-2 "$s" "kind clusters: $(kind get clusters 2>/dev/null | oneline)"
+  kubectl --request-timeout=20s -n kube-system rollout status deployment/coredns --timeout=120s >/dev/null 2>&1
+  local srv_ver
+  srv_ver=$(kubectl --request-timeout=20s version 2>&1 | grep -m1 '^Server Version:' || true)
+  [[ $srv_ver == "Server Version: ${VAL[S-4]}" ]]
+  s=$?; verdict S-4 "$s" "${srv_ver:-no Server Version line}"
+  local ref id digests
+  ref=$(docker inspect --format '{{.Config.Image}}' "$SAVED_CLUSTER-control-plane" 2>/dev/null)
+  id=$(docker inspect --format '{{.Image}}' "$SAVED_CLUSTER-control-plane" 2>/dev/null)
+  digests=$(docker image inspect --format '{{join .RepoDigests " "}}' "$id" 2>/dev/null)
+  NODE_IMAGE_USED="$ref (repo digests: ${digests:-none})"
   [[ " ${digests:-} " == *" kindest/node@${module_image##*@} "* ]]
   s=$?; verdict S-5 "$s" "node container image: $NODE_IMAGE_USED"
   end_step || return 1
-  run_block "Setup|2" "Setup: apply the fault manifest"
+  run_block "Setup|2" "Setup: create namespace and Service"
+  local s2_ok; block_ok; s2_ok=$?
+  [[ $s2_ok == 0 ]] && grep -qx -- "namespace/${VAL[S-3]} created" "$BLOCK_LOG"
+  s=$?; verdict S-3 "$s" "$(grep -m1 'namespace/' "$BLOCK_LOG" || echo 'no namespace line'); $(block_summary)"
+  kubectl --request-timeout=20s -n troubleshoot wait --for=create serviceaccount/default --timeout=60s >/dev/null 2>&1
+  end_step || return 1
+  run_block "Setup|3" "Setup: apply the broken Deployment"
   block_ok; s=$?; verdict S-6 "$s" "$(block_summary); $(oneline <"$BLOCK_LOG")"
   end_step
 }
 
 step_task1() {
   begin_step "Task 1: Observe the Current State"
-  run_block "Task 1: Observe the Current State|1" "Task 1: observe"
-  local t1_block; block_ok; t1_block=$?
   local replicas
   replicas=$(probe get deploy broken-app -o jsonpath='{.spec.replicas}')
   REPLICAS=$replicas
   owned_pods() { probe get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].kind}{"\n"}{end}' | grep -cx ReplicaSet; }
-  pods_created() { [[ -n $replicas && $(owned_pods) == "$replicas" ]]; }
-  await 60 pods_created
-  verdict T1-1 $(( $? | t1_block )) "spec.replicas=$replicas; pods owned by a ReplicaSet: $(owned_pods); Task 1 block: $(block_summary)"
+  pods_created() { [[ -n $replicas && $(owned_pods) == "$replicas" && $(probe get pods -l app=broken-app --no-headers | grep -c ContainerCreating) == "$replicas" ]]; }
+  await 60 pods_created; local have_pods=$?
+  slice_exists() { probe get endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q .; }
+  await 60 slice_exists; local have_slice=$?
+  pod_warnings() { probe get events --field-selector type=Warning -o jsonpath='{range .items[*]}{.involvedObject.name} {.reason}{"\n"}{end}' | grep '^broken-app-'; }
+  await 90 pod_warnings >/dev/null; local warn_rc=$?
+  run_block "Task 1: Observe the Current State|1" "Task 1: observe"
+  local t1_block; block_ok; t1_block=$?
+  verdict T1-1 $(( have_pods | t1_block )) "spec.replicas=$replicas; pods owned by a ReplicaSet: $(owned_pods); Task 1 block: $(block_summary)"
   local states
   states=$(probe get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.name} phase={.status.phase} ready={.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
   [[ -n $states && $states != *ready=True* ]]
-  s=$?; verdict T1-2 "$s" "not Ready as the scenario predicts: $(oneline <<<"$states")"
-  slice_exists() { probe get endpointslices -l kubernetes.io/service-name=broken-app -o name | grep -q .; }
-  await 60 slice_exists; local have_slice=$?
+  s=$?; verdict T1-2 "$s" "not Ready as expected: $(oneline <<<"$states")"
   local eps eps_rc
   eps=$(probe get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}{"\n"}{end}{end}')
   eps_rc=$?
   [[ $have_slice == 0 && $eps_rc == 0 && -z $eps ]]
   s=$?; verdict T1-3 "$s" "EndpointSlice present=$([[ $have_slice == 0 ]] && echo yes || echo no); endpoints: ${eps:-none} (read exit $eps_rc)"
-  pod_warnings() { probe get events --field-selector type=Warning -o jsonpath='{range .items[*]}{.involvedObject.name} {.reason}{"\n"}{end}' | grep '^broken-app-'; }
-  await 90 pod_warnings >/dev/null
-  local warn_rc=$? gen
+  local gen
   gen=$(probe get deploy broken-app -o jsonpath='{.metadata.generation}')
   [[ $warn_rc == 0 && $gen == 1 ]]
   s=$?; verdict T1-4 "$s" "warning Events: $(pod_warnings | sort | uniq -c | oneline); deployment generation=$gen (unchanged)"
+  run_block "Task 1: Observe the Current State|2" "Task 1: check"
+  if ! block_ok || ! grep -qE '^broken-app[[:space:]]+0/2[[:space:]]+' "$BLOCK_LOG" ||
+     [[ $(grep -cE '^pod/broken-app-[^[:space:]]+[[:space:]]+0/1[[:space:]]+ContainerCreating[[:space:]]+' "$BLOCK_LOG") -ne 2 ]] ||
+     ! grep -q '<unset>' "$BLOCK_LOG" || ! grep -q 'FailedMount' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 1 check block failed: $(block_summary)")
+  fi
   end_step
 }
 
@@ -339,12 +348,16 @@ step_task2() {
   else mount="still pending after 30s"; fi
   image_events=$(pod_events | grep -E '^(Failed|BackOff|ErrImagePull|ImagePullBackOff|InspectFailed):' | oneline)
   record T2-2 "mount symptom $mount; image Events on the 1.37 run: ${image_events:-none observed}"
+  run_block "Task 2: Isolate the First Failing Layer|2" "Task 2: check"
+  if ! block_ok || ! grep -qxF 'nginx:latestt nginx-config' "$BLOCK_LOG" || ! grep -q 'FailedMount' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 2 check block failed: $(block_summary)")
+  fi
   end_step
 }
 
 step_task3() {
   begin_step "Task 3: Repair the Confirmed Startup Blockers"
-  run_block "Task 3: Repair the Confirmed Startup Blockers|1" "Task 3: supplied startup repairs"
+  run_block "Task 3: Repair the Confirmed Startup Blockers|1" "Task 3: repair image and ConfigMap"
   local b; block_ok; b=$?
   local img
   img=$(probe get deploy broken-app -o jsonpath='{.spec.template.spec.containers[0].image}')
@@ -359,23 +372,35 @@ step_task3() {
   all_ready() { [[ $(ready_pods) == "$REPLICAS" && $(probe get deploy broken-app -o jsonpath='{.status.readyReplicas}') == "$REPLICAS" ]]; }
   await 60 all_ready
   verdict T3-3 $(( $? | b )) "Running+Ready pods on ${VAL[T3-1]}: $(ready_pods)/$REPLICAS; Task 3 block (rollout status): $(block_summary)"
+  run_block "Task 3: Repair the Confirmed Startup Blockers|2" "Task 3: check"
+  if ! block_ok || ! grep -qE '^broken-app[[:space:]]+2/2[[:space:]]+' "$BLOCK_LOG" ||
+     [[ $(grep -cE '^broken-app-[^[:space:]]+[[:space:]]+1/1[[:space:]]+Running[[:space:]]+' "$BLOCK_LOG") -ne 2 ]] ||
+     ! grep -qF 'return 200 "ok\n";' "$BLOCK_LOG"; then
+    STEP_FAILED=1; STEP_ERRORS+=("Task 3 check block failed: $(block_summary)")
+  fi
+  local p r1 r2
+  while IFS= read -r p; do
+    [[ -z $p ]] && continue
+    r1=$(kubectl --request-timeout=15s get --raw "/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/" 2>/dev/null)
+    r2=$(kubectl --request-timeout=15s get --raw "/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/ready" 2>/dev/null)
+    if [[ $r1 != ok || $r2 != ready ]]; then
+      STEP_FAILED=1; STEP_ERRORS+=("Pod $p served /='$r1' /ready='$r2' instead of ok/ready")
+    fi
+  done < <(probe get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.metadata.name}{"\n"}{end}' | awk -F'|' '$1 == "" {print $2}')
   end_step
 }
 
 step_task4() {
   begin_step "Task 4: Validate the Service Path"
-  run_block "Task 4: Validate the Service Path|1" "Task 4: inspect Service, EndpointSlices, labels"
-  local b; block_ok; b=$?
-  local sel wrong right
+  local sel wrong right wrong_list wrong_rc
   sel=$(probe get svc broken-app -o jsonpath='{.spec.selector.app}')
-  local wrong_list wrong_rc
   wrong_list=$(probe get pods -l "app=${VAL[T4-1]}" -o name); wrong_rc=$?
   wrong=$(grep -c . <<<"$wrong_list")
   right=$(probe get pods -l app=broken-app -o name | grep -c .)
-  [[ $b == 0 && $sel == "${VAL[T4-1]}" && $wrong_rc == 0 && $wrong == 0 && $right -gt 0 ]]
-  s=$?; verdict T4-1 "$s" "original selector app=$sel matches $wrong pods (read exit $wrong_rc); app=broken-app pods: $right; inspect block: $(block_summary)"
+  [[ $sel == "${VAL[T4-1]}" && $wrong_rc == 0 && $wrong == 0 && $right -gt 0 ]]
+  s=$?; verdict T4-1 "$s" "original selector app=$sel matches $wrong pods (read exit $wrong_rc); app=broken-app pods: $right"
   end_step || return 1
-  run_block "Task 4: Validate the Service Path|2" "Task 4: patch selector and request through the Service"
+  run_block "Task 4: Validate the Service Path|1" "Task 4: patch selector and request through the Service"
   local b2; block_ok; b2=$?
   sel=$(probe get svc broken-app -o jsonpath='{.spec.selector}')
   [[ $sel == "{\"app\":\"${VAL[T4-2]}\"}" ]]
@@ -384,8 +409,15 @@ step_task4() {
   eps_ready() { local e; e=$(ready_eps); [[ $(grep -c "|${VAL[T4-3]}\$" <<<"$e") == "$REPLICAS" && $(grep -c . <<<"$e") == "$REPLICAS" ]]; }
   await 30 eps_ready
   s=$?; verdict T4-3 "$s" "endpoints (address|ready): $(ready_eps | oneline); expected $REPLICAS ready"
-  [[ $b2 == 0 ]] && grep -qx -- "${VAL[T4-4]}" "$BLOCK_LOG"
-  s=$?; verdict T4-4 "$s" "response from http://broken-app:8080/: '$(last_line)'; patch block: $(block_summary)"
+  [[ $b2 == 0 ]] && grep -qxF -- "${VAL[T4-4]}" "$BLOCK_LOG"
+  s=$?; verdict T4-4 "$s" "response from http://broken-app:8080/: '$(grep -xF ok "$BLOCK_LOG" || echo missing)'; patch block: $(block_summary)"
+  if (( STEP_FAILED == 0 )); then
+    run_block "Task 4: Validate the Service Path|2" "Task 4: check"
+    if ! block_ok || ! grep -qxF '{"app":"broken-app"}' "$BLOCK_LOG" ||
+       [[ $(grep -cE 'Ready:[[:space:]]*true' "$BLOCK_LOG") -ne 2 ]] || ! grep -qxF 'ok' "$BLOCK_LOG"; then
+      STEP_FAILED=1; STEP_ERRORS+=("Task 4 check block failed: $(block_summary)")
+    fi
+  fi
   end_step
 }
 
@@ -393,12 +425,6 @@ step_task5() {
   begin_step "Task 5: Diagnose a Repeated Container Exit"
   run_block "Task 5: Diagnose a Repeated Container Exit|1" "Task 5: create crash-pod"
   local applied; block_ok; applied=$?
-  # The module: logs --previous may fail before a restart has supplied that
-  # history; "record the current state and repeat these observations later".
-  # A round is complete when `logs --previous` printed the earlier instance's
-  # lines and the JSONPath printed an exit code. kubectl can exit 0 while
-  # printing "unable to retrieve container logs for containerd://<id>"
-  # (no trailing newline) when the kubelet no longer has that instance.
   previous_shown() { grep -qx booting "$BLOCK_LOG" && grep -qx -- "${VAL[T5-2]}" "$BLOCK_LOG"; }
   jsonpath_value() {
     local l; l=$(last_line)
@@ -407,16 +433,16 @@ step_task5() {
       echo "${BASH_REMATCH[1]}"
     fi
   }
-  # The module: when that happens, "repeat these observations while
-  # `lab get pod crash-pod` shows `RESTARTS` ... `Running`". After the first
-  # observation each repeat waits (bounded) for a restarted, running instance.
-  restarted_running() {
-    [[ $(probe get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]]
+  restarted_with_prev() {
+    local prev
+    [[ $(probe get pod crash-pod -o jsonpath='{.status.containerStatuses[0].restartCount}|{.status.containerStatuses[0].state.running.startedAt}') =~ ^[1-9][0-9]*\|.+ ]] &&
+      prev=$(probe logs crash-pod --previous 2>/dev/null) &&
+      grep -qxF 'booting' <<<"$prev" && grep -qxF -- "${VAL[T5-2]}" <<<"$prev"
   }
   local attempt unavailable=0 waited=ok t5_end=$((SECONDS + 240))
-  for attempt in 1 2 3 4; do
-    if (( attempt > 1 )) && ! await $((t5_end - SECONDS)) restarted_running; then
-      waited="no restarted Running instance before the Task 5 deadline (240s)"; break
+  for attempt in 1 2 3; do
+    if ! await $((t5_end - SECONDS)) restarted_with_prev; then
+      waited="no restarted Running instance with previous logs before deadline (240s)"; break
     fi
     run_block "Task 5: Diagnose a Repeated Container Exit|2" "Task 5: observe crash-pod (attempt $attempt)"
     grep -q 'unable to retrieve container logs' "$BLOCK_LOG" && unavailable=$((unavailable + 1))
@@ -428,17 +454,25 @@ step_task5() {
   [[ $applied == 0 && $ec == "${VAL[T5-1]}" && ${restarts:-0} -ge 1 ]]
   s=$?; verdict T5-1 "$s" "lastState.terminated.exitCode=$ec restartCount=$restarts after $attempt observation round(s); state $(probe get pod crash-pod --no-headers 2>&1 | oneline)"
   block_ok && previous_shown
-  s=$?; verdict T5-2 "$s" "kubectl logs --previous: '$(grep -xE 'booting|configured failure' "$BLOCK_LOG" | oneline)'; it printed 'unable to retrieve container logs' in $unavailable of $attempt round(s); wait for Running: $waited; final round: $(block_summary)"
+  s=$?; verdict T5-2 "$s" "kubectl logs --previous: '$(grep -xE 'booting|configured failure' "$BLOCK_LOG" | oneline)'; unavailable in $unavailable/$attempt; wait: $waited; final round: $(block_summary)"
   [[ $(jsonpath_value) == "${VAL[T5-1]}" ]]
   s=$?; verdict T5-3 "$s" "JSONPath printed '$(jsonpath_value)' (last output line: $(last_line | cut -c1-120))"
+  if (( STEP_FAILED == 0 )); then
+    await 90 restarted_with_prev || true
+    run_block "Task 5: Diagnose a Repeated Container Exit|3" "Task 5: check"
+    if ! block_ok || ! grep -qE '^restarts=[1-9][0-9]* reason=Error exit=1$' "$BLOCK_LOG" ||
+       ! grep -qxF 'booting' "$BLOCK_LOG" || ! grep -qxF 'configured failure' "$BLOCK_LOG"; then
+      STEP_FAILED=1; STEP_ERRORS+=("Task 5 check block failed: $(block_summary)")
+    fi
+  fi
   end_step
 }
 
 step_cleanup() {
   begin_step "Cleanup"
-  run_block "Cleanup|1" "Cleanup: lab_cleanup"
+  run_block "Cleanup|1" "Cleanup: remove cluster and kubeconfig"
   local b; block_ok; b=$?
-  [[ $b == 0 ]] && grep -qxF -- "${VAL[C-1]} $SAVED_CLUSTER and $SAVED_DIR." "$BLOCK_LOG"
+  [[ $b == 0 ]]
   s=$?; verdict C-1 "$s" "$(last_line); $(block_summary)"
   local clusters_now kind_rc listed ctr_names docker_rc containers
   clusters_now=$(kind get clusters 2>/dev/null); kind_rc=$?
@@ -447,9 +481,8 @@ step_cleanup() {
   containers=$(grep -c . <<<"$ctr_names")
   [[ $kind_rc == 0 && $docker_rc == 0 && $listed == 0 && $containers == 0 ]]
   s=$?; verdict C-2 "$s" "kind lists $SAVED_CLUSTER: $listed; its containers left: $containers (kind exit $kind_rc, docker exit $docker_rc)"
-  [[ -n $SAVED_DIR && ! -e $SAVED_DIR ]] && ! declare -F lab >/dev/null &&
-    [[ -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_CREATED+x} ]]
-  s=$?; verdict C-3 "$s" "run directory $SAVED_DIR exists: $([[ -e $SAVED_DIR ]] && echo yes || echo no); lab helper defined: $(declare -F lab >/dev/null && echo yes || echo no); LAB_* unset: $([[ -z ${LAB_DIR+x}${LAB_CLUSTER+x}${LAB_CREATED+x} ]] && echo yes || echo no)"
+  [[ -n ${SAVED_KUBECONFIG:-} && ! -e $SAVED_KUBECONFIG ]]
+  s=$?; verdict C-3 "$s" "kubeconfig ${SAVED_KUBECONFIG:-unset} exists: $([[ -e ${SAVED_KUBECONFIG:-/nonexistent} ]] && echo yes || echo no)"
   local post_clusters post_kubeconfig
   post_clusters=$(sort <<<"$clusters_now")
   post_kubeconfig=$(kubeconfig_state)
@@ -516,8 +549,7 @@ md() { sed 's/|/\\|/g' <<<"$1"; }
       "${RESULT[$id]}" "$(md "${OBS[$id]}")"
   done
   echo
-  echo "Not executed: Task 6 (Pending Pod) and the Part 4 worked example are outside this pilot; the learner"
-  echo "reasoning items (hypotheses, explanations) are not machine-checkable. Every other lab is unverified."
+  echo "Not executed here: Task 6 (Challenge: Unschedulable Pod) is proven by scripts/labs/proofs/cka-5.1-methodology.json."
 } >"$WORK/summary.md"
 cat "$WORK/summary.md"
 [[ -n ${GITHUB_STEP_SUMMARY:-} ]] && cat "$WORK/summary.md" >>"$GITHUB_STEP_SUMMARY"
