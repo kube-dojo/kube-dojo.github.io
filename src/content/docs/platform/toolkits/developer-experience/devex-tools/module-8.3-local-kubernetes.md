@@ -571,7 +571,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
    done
    ```
 
-6. **Tear down cleanly** (run in the same Bash shell; deletes this lesson's practice cluster and everything in it while leaving your existing files, usual `~/.kube/config`, and other clusters untouched; close the shell afterward to clear `KUBECONFIG` and keep or remove `$lab_dir` separately):
+6. **Tear down cleanly** (run in the same Bash shell; deletes this lesson's practice cluster and everything in it while leaving your existing files, usual `~/.kube/config`, and other clusters untouched; run the `docker ps` check in Success Criteria below in this same practice shell before closing it because the `cluster` variable lives only there, then close the shell to clear `KUBECONFIG` and keep or remove `$lab_dir` separately):
    ```bash
    [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
      if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
@@ -586,7 +586,7 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 - [ ] Three replicas running, distributed across nodes (verify with `kubectl get pods -o wide`)
 - [ ] `curl -H "Host: lab.localhost" http://localhost:8080` returns the HTML page
 - [ ] Multiple curl requests show different pod hostnames (ingress load-balancing verified)
-- [ ] Cluster deleted cleanly with no leftover Docker containers (`docker ps --filter "name=${cluster:?}"`)
+- [ ] Cluster deleted cleanly with no leftover Docker containers (run `docker ps --filter "name=${cluster:?}"` in the same practice shell before closing it, because the `cluster` variable lives only in that shell)
 
 ## Sources
 
