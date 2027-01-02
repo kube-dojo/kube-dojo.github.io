@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/operations/performance/module-5.1-use-method.md",
-  "page_sha256": "de4468bc9e15c60c476906d81f2ad5c096381cf18448832590aec1c3d89b831e",
+  "page_sha256": "424fb03c123664bd0b62ed1c9efd79b4e98e437de5286976b3f914f6c8d0c3f4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 564,
+      "line": 571,
       "lang": "bash",
       "sha256": "d3d75f436edbba39e0b7951c92b972807769e73b3f853e7625a0ab6ffb2f3dd5",
       "statements": 1,
@@ -20,7 +20,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 575,
+      "line": 582,
       "lang": "bash",
       "sha256": "8e6aa7c98622e37a6925806d311b627cee3083e76786423a9b24e540c60d3515",
       "statements": 3,
@@ -44,7 +44,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 630,
+      "line": 637,
       "lang": "bash",
       "sha256": "77b07be59412b24b9d3a95e7c637f585893d80fc50d2a528178485234703ebb9",
       "statements": 1,
@@ -56,9 +56,9 @@
     {
       "n": 4,
       "heading": "Task 1: Measure CPU Utilization, Saturation, and Errors Under Controlled Load",
-      "line": 648,
+      "line": 655,
       "lang": "bash",
-      "sha256": "d1680cb0258e726f98eb6ea8163542da257bc1ad6665e117b2b8fdbc35f8a6ec",
+      "sha256": "493146d088c5bbf75f22eacd83cfda7dd70f644a3d1a3e08e7682a712d6b04d0",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -75,9 +75,9 @@
     {
       "n": 5,
       "heading": "Task 1: Measure CPU Utilization, Saturation, and Errors Under Controlled Load",
-      "line": 723,
+      "line": 730,
       "lang": "bash",
-      "sha256": "4f46ab8e8e3806a4997e3f577bf346a150dc4e53c22678ea4e5cd19a60a7ccd0",
+      "sha256": "db3917aff97b86c8658b11528ad08c19df86be6fd6dee0c01031ca6ca1ebf184",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -90,7 +90,7 @@
     {
       "n": 6,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 755,
+      "line": 762,
       "lang": "bash",
       "sha256": "04a34aad458c97ace27e99b3179d0a54356660f79a15352b58b636edb5544774",
       "statements": 1,
@@ -110,7 +110,7 @@
     {
       "n": 7,
       "heading": "Task 2: Separate Free Memory from Available Memory and Check Swap Saturation",
-      "line": 795,
+      "line": 802,
       "lang": "bash",
       "sha256": "54a6139bd8f2469d2a40f42436dd8b717cb5a93d626608633a11257391bcf30c",
       "statements": 1,
@@ -125,7 +125,7 @@
     {
       "n": 8,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 829,
+      "line": 836,
       "lang": "bash",
       "sha256": "0a1850f6a05681d489eb7809b42515935ef791d13f1bc99f033a4cf3567d47ee",
       "statements": 1,
@@ -144,7 +144,7 @@
     {
       "n": 9,
       "heading": "Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity",
-      "line": 877,
+      "line": 884,
       "lang": "bash",
       "sha256": "fbadd7af6c9e11ce9504c483c670da98b8680e5941d47205fb4b5a7b1a0a03ed",
       "statements": 1,
@@ -159,9 +159,9 @@
     {
       "n": 10,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 906,
+      "line": 913,
       "lang": "bash",
-      "sha256": "252c1b29620f9e903dddd528f96ddad00dd4f3b4b6a54ecc05ceac36cd52baf3",
+      "sha256": "7b8ca851e56a6b5677738b2fca5f00a8e2a83ebe91f29e9bfdaa081fdf8a6fef",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -180,7 +180,7 @@
     {
       "n": 11,
       "heading": "Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters",
-      "line": 946,
+      "line": 953,
       "lang": "bash",
       "sha256": "a88c638fdf8442c4fc123057674d07469406a634fc6c4e2573a41d487afa9458",
       "statements": 1,
@@ -195,7 +195,7 @@
     {
       "n": 12,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 983,
+      "line": 990,
       "lang": "bash",
       "sha256": "0d8c5636bda190ed9d4d6790cb8bc3eeac75b0f0a283edc081b0e6760d23f147",
       "statements": 2,
@@ -214,7 +214,7 @@
     {
       "n": 13,
       "heading": "Task 5: Build and Verify Your Repeatable USE Checklist Script",
-      "line": 1047,
+      "line": 1054,
       "lang": "bash",
       "sha256": "b71689a18633508d4aff422ad6ac5a550d17b1fae2953bcfffe0b96e1799b52f",
       "statements": 1,
@@ -229,7 +229,7 @@
     {
       "n": 14,
       "heading": "Clean Up",
-      "line": 1116,
+      "line": 1123,
       "lang": "bash",
       "sha256": "c31017246e861df0d2302a474ea99c143045af69a95593892e0bb21aedab6330",
       "statements": 1,

@@ -48,7 +48,7 @@ When a service becomes slow, teams often lose the first twenty minutes deciding 
 
 The **USE Method** stops that guessing. For every key resource on the host, you ask three fixed questions: how busy is it, is work waiting, and are errors occurring? That short pass rules out whole subsystems in minutes and gives the team exact evidence to hand off.
 
-In Kubernetes 1.37 clusters, this discipline is even more important because pod metrics hide host-level queues. A container can look modest in `kubectl top` while the node underneath is paging to swap, queueing disk I/O, or dropping network packets. Learning the host pass first lets you separate node bottlenecks from container limits and application bugs.
+In Kubernetes 1.37 clusters, this discipline is even more important because pod metrics hide host-level queues. A container can look modest in `kubectl top` while the node underneath is paging memory to disk (swapping), queueing disk I/O, or dropping network packets. Learning the host pass first lets you separate node bottlenecks from container limits and application bugs.
 
 ## The USE Method
 
@@ -62,7 +62,7 @@ Brendan Gregg created the [USE Method](https://www.brendangregg.com/usemethod.ht
 |---|---|---|
 | **U**tilization | Time busy or capacity used | CPU active time, available memory, disk `%util`, interface `rxkB/s` and `txkB/s` |
 | **S**aturation | Extra work waiting in a queue | CPU run queue (`r`), active swap (`si`/`so`), disk queue length (`aqu-sz`), TCP retransmits |
-| **E**rrors | Faults, drops, or resets | Kernel MCE/OOM/I/O messages in `dmesg`, interface `errors`, `dropped`, and `missed` |
+| **E**rrors | Faults, drops, or resets | Kernel Machine Check Exceptions (MCE), Out-Of-Memory (OOM) kills, and disk I/O errors in `dmesg`; interface `errors`, `dropped`, and `missed` |
 
 Lesson advice. Always separate raw evidence from interpretation. "CPU is high" is incomplete. "CPU utilization is high, run queue `r` is at or below core count, and `dmesg` shows no CPU errors" tells the next engineer that the CPU is busy but not queueing work.
 
@@ -164,14 +164,14 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
 Notice two crucial details from [`vmstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/vmstat.8.html):
 
 1. **The first data row is averages since boot.** Always skip row 1 and read rows 2 and 3 to see live 1-second activity.
-2. **Look at `r`, `b`, and `gu`.** Row `r` is runnable tasks; sustained `r` greater than `nproc` proves CPU queuing. Column `b` is tasks in uninterruptible sleep; high `b` with high `wa` points to disk or swap pressure. Column `gu` (present in `procps-ng 4.0` on Ubuntu 24.04 and 26.04) is CPU time spent running KVM guest code.
+2. **Look at `r`, `b`, and `gu`.** Column `r` is runnable tasks; sustained `r` greater than `nproc` proves CPU queuing. Column `b` is tasks in uninterruptible sleep; high `b` with high `wa` points to disk or swap pressure. Column `gu` (present in `procps-ng 4.0` on Ubuntu 24.04 and 26.04) is CPU time spent running KVM guest code.
 
 ### Errors: `dmesg`
 
-The kernel ring buffer records hardware faults such as **Machine Check Exceptions (MCE)** (hardware-reported CPU or bus errors) and thermal throttling events. On Ubuntu, [`kernel.dmesg_restrict`](https://docs.kernel.org/admin-guide/sysctl/kernel.html#dmesg-restrict) defaults to `1`, so reading [`dmesg(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/dmesg.1.html) requires `sudo` (`CAP_SYSLOG`).
+The kernel ring buffer records hardware faults such as **Machine Check Exceptions (MCE)** (hardware-reported CPU or bus errors) and thermal throttling events. On Ubuntu, [`kernel.dmesg_restrict`](https://docs.kernel.org/admin-guide/sysctl/kernel.html#dmesg-restrict) defaults to `1`, so reading [`dmesg(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/dmesg.1.html) requires `sudo` (the Linux capability `CAP_SYSLOG`).
 
 ```bash
-sudo dmesg | grep -iE "mce|machine check|thermal|cpu.*error" || echo "No CPU hardware errors matched"
+sudo dmesg | grep -iE "mce|machine check|thermal.*throttl|temperature above threshold|cpu.*error" || echo "No CPU hardware errors matched"
 ```
 
 Hardware CPU errors are rare compared with saturation, but finding one changes your action immediately: stop tuning software and escalate to hardware or cloud infrastructure support.
@@ -182,7 +182,7 @@ Memory is often misread in the opposite direction from CPU. New operators see a 
 
 ### Utilization: `free`, `/proc/meminfo`, and `ps`
 
-[`free(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/free.1.html) summarizes RAM and swap. Look at **`available`** (`MemAvailable` in [`/proc/meminfo`](https://man7.org/linux/man-pages/man5/proc_meminfo.5.html)), which estimates how much memory is available for starting new applications without swapping. On Ubuntu 24.04 and 26.04 (`procps-ng 4.0+`), `free` calculates `used` as `total - available`.
+[`free(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/free.1.html) summarizes RAM and swap. Look at **`available`** (`MemAvailable` in [`/proc/meminfo`](https://man7.org/linux/man-pages/man5/proc_meminfo.5.html)), which estimates how much memory is available for starting new applications without swapping. On Ubuntu 24.04 and 26.04 (`procps-ng 4.0+`), `free` calculates `used` as `total - available`. Use `ps aux --sort=-%mem` to rank processes by resident memory (**RSS**, Resident Set Size — the physical RAM currently held by each process).
 
 ```bash
 free -h
@@ -313,7 +313,7 @@ Real `sar -n DEV 1 2` output from Ubuntu 26.04 LTS (`sysstat 12.7`):
 01:06:41         ens3      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00
 ```
 
-When you need to see *which* remote hosts are driving bandwidth right now, [`iftop(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/iftop.8.html) (from the `iftop` package) listens on an interface and breaks traffic down by host pair. It requires `sudo` (`CAP_NET_RAW`). Use `-nN` to skip DNS and port lookups (so `iftop` does not generate extra DNS traffic), and use `-t -s 2` for a non-interactive 2-second text snapshot. Replace `INTERFACE` with your real interface name:
+When you need to see *which* remote hosts are driving bandwidth right now, [`iftop(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/iftop.8.html) (from the `iftop` package) listens on an interface and breaks traffic down by host pair. It requires `sudo` (the Linux capability `CAP_NET_RAW`). Use `-nN` to skip DNS and port lookups (so `iftop` does not generate extra DNS traffic), and use `-t -s 2` for a non-interactive 2-second text snapshot. Replace `INTERFACE` with your real interface name:
 
 ```bash
 sudo iftop -t -s 2 -nN -i INTERFACE
@@ -345,15 +345,16 @@ sar -n EDEV 1 2
 sudo dmesg | grep -iE "link is down|carrier|tx unit hang|rx.*drop|netdev watchdog" || echo "No network errors matched"
 ```
 
-Real `ip -s link` output shape from Ubuntu 26.04 LTS (`iproute2 6.x`):
+Real `ip -s link` output from Ubuntu 24.04 LTS (`iproute2 6.x`; the interface name varies by host, such as `eth0` on Azure VMs or `ens3` on KVM):
 
 ```text
-2: ens3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
-    link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP mode DEFAULT group default qlen 1000
+    link/ether 38:33:c5:d6:59:45 brd ff:ff:ff:ff:ff:ff
+    alias Network Device
     RX:  bytes packets errors dropped  missed   mcast
-       1048576    1204      0       0       0       0
+     124749113   21132      0       0       0       0
     TX:  bytes packets errors dropped carrier collsns
-        524288     980      0       0       0       0
+       3882531   19695      0       0       0       0
 ```
 
 Lesson advice. A single snapshot of `ip -s link` or `nstat -az` shows cumulative totals since boot, which may include an old event from weeks ago. Always take two samples several seconds apart (or inspect `sar -n EDEV 1 2` and `nstat` deltas) to prove whether errors or drops are growing right now.
@@ -380,7 +381,7 @@ k describe node NODE_NAME | grep -A 6 "^Conditions:"
 | Node Condition | What the Kubelet Watches ([Eviction Signals](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#eviction-signals)) | Linux USE Equivalent |
 |---|---|---|
 | `MemoryPressure` | Low `memory.available` on the node | Memory utilization near ceiling / reclaim and swap saturation |
-| `DiskPressure` | Low free bytes or free inodes on `nodefs` or `imagefs` | Filesystem capacity exhaustion (`df -h`, `df -i`) — **not** `iostat %util` |
+| `DiskPressure` | Low free bytes or free inodes on `nodefs` (root/kubelet filesystem) or `imagefs` (container image storage) | Filesystem capacity exhaustion (`df -h`, `df -i`) — **not** `iostat %util` |
 | `PIDPressure` | Low `pid.available` (too many running tasks/threads) | Process-table saturation (`ps -eLf \| wc -l`, `kernel.pid_max`) |
 
 ### `kubectl top` Shows Utilization, Not Saturation
@@ -452,7 +453,7 @@ Lesson advice. Start with the symptom that matches the alert, collect the confir
 |---|---|---|---|
 | High latency with load > `nproc` | CPU saturation vs blocked tasks | Live `vmstat r > nproc` and low `id` | Inspect runnable processes or cgroup CPU throttling (`cpu.stat`) |
 | High latency with high load and high `id` | Disk or memory saturation | Live `vmstat b > 0`, high `wa`, high `aqu-sz`/`w_await`, or nonzero `si`/`so` | Inspect storage queue or memory reclaim before adding CPU |
-| Node reports `MemoryPressure` | Memory utilization and saturation | Low `available`, active `si`/`so`, OOM or eviction events | Inspect top RSS workloads, right-size requests/limits, drain pressured node |
+| Node reports `MemoryPressure` | Memory utilization and saturation | Low `available`, active `si`/`so`, OOM or eviction events | Inspect top resident memory (RSS) workloads, right-size requests/limits, drain pressured node |
 | Node reports `DiskPressure` | Filesystem capacity | High usage in `df -h` or `df -i` on root/kubelet/imagefs | Clean up logs/images or expand volume (not an I/O queue fix) |
 | Intermittent timeouts or resets | Network errors and saturation | Rising `dropped`/`missed` in `ip -s link`, rising `TcpRetransSegs` in `nstat` | Inspect local interface, socket queues, and upstream hops |
 | Full USE pass is clean | Application or dependency layer | Low queues, healthy available RAM, zero growing errors | Move to application logs, traces, lock profiling, or DB query plans |
@@ -490,6 +491,8 @@ It proves that an average of roughly 14.5 tasks were either runnable (`R`) or in
 <details>
 <summary>Question 2: Live <code>vmstat 1 3</code> rows show <code>si</code> above 4000 KiB/s, <code>so</code> above 5000 KiB/s, and <code>wa</code> at 55%. Diagnose the primary bottleneck.</summary>
 
+Illustrative memory-saturation transcript (Ubuntu 24.04/26.04 `vmstat` columns):
+
 ```text
 procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
  r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
@@ -504,6 +507,8 @@ This is **memory saturation**. Continuous high `si` and `so` (KiB/s swapped in a
 <details>
 <summary>Question 3: Database writes are slow, and a live <code>iostat -xz -y 1 2</code> row shows <code>w_await</code> at 145.20 ms, <code>aqu-sz</code> at 45.30, and <code>%util</code> at 100.00. Classify this using USE.</summary>
 
+Illustrative disk-saturation transcript (Ubuntu 24.04/26.04 `sysstat 12` columns):
+
 ```text
 Device            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util
 vda             12.00     48.00     0.00   0.00    2.50     4.00  345.00  14500.00    25.00   6.76  145.20    42.03    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00   45.30 100.00
@@ -515,6 +520,8 @@ The storage device is both **highly utilized** (`%util` at `100.00`) and **satur
 
 <details>
 <summary>Question 4: CPU, memory, and disk are clean, but clients see intermittent stalls. Two samples of <code>ip -s link show dev INTERFACE</code> taken 10 seconds apart show <code>RX dropped</code> increasing from 1432 to 1590 while <code>errors</code> stays 0. What USE category is this?</summary>
+
+Illustrative packet-drop transcript (Ubuntu 24.04/26.04 `iproute2 6` columns):
 
 ```text
 2: ens3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
@@ -568,7 +575,7 @@ Next, define `use_guard` and `use_setup`, then run `use_setup`. Notice what `use
 
 - It refuses if `USE_LAB` is already set in this terminal. (Recovery: run **Clean Up** first, or open a new terminal.)
 - It checks every required command — including `iostat`, `mpstat`, `sar` (`sysstat`), and `iftop` — before touching `/tmp`. (Recovery: run the `apt-get install` command above, then run `use_setup` again.)
-- It checks `sudo -n true` (or refreshes `sudo -v`). (Recovery: run `sudo -v`, then run `use_setup` again.)
+- It checks and refreshes `sudo` credentials with `sudo -v` before creating any folder. (Recovery: run `sudo -v`, then run `use_setup` again.)
 - It creates a private practice directory `/tmp/use-lab.XXXXXXXX` with a `.kubedojo-use51` marker file and detects your active network interface (`USE_IFACE`). If any creation step fails, a trap removes the partial directory and leaves `USE_LAB` unset.
 
 ```bash
@@ -647,7 +654,7 @@ Run the load inside a dedicated `bash -e <<'CPU'` subshell with an `EXIT` trap t
 ```bash
 use_guard && (
   set -euo pipefail
-  USE_LAB="$USE_LAB" bash -e <<'CPU' | tee "$USE_LAB/cpu-report.txt"
+  bash -e <<'CPU' | tee "$USE_LAB/cpu-report.txt"
 cleanup() {
     trap '' INT TERM HUP
     wait
@@ -701,7 +708,7 @@ done
 
 echo "--- CPU errors ---"
 if kernel_log=$(sudo dmesg 2>/dev/null); then
-    matches=$(grep -iE "mce|machine check|thermal|cpu.*error" <<< "$kernel_log" | tail -n 10 || true)
+    matches=$(grep -iE "mce|machine check|thermal.*throttl|temperature above threshold|cpu.*error" <<< "$kernel_log" | tail -n 10 || true)
     if [[ -n $matches ]]; then
         printf '%s\n' "$matches"
     else
@@ -730,7 +737,7 @@ use_guard && (
   [[ "$started" == "$finished" ]]
   grep -q '%idle' "$f" && grep -q '%steal' "$f"
   grep -qE '^procs ' "$f"
-  grep -qE 'No CPU hardware errors matched|mce|thermal|error' "$f"
+  grep -qE 'No CPU hardware errors matched|mce|throttl|temperature above threshold|error' "$f"
   after=$(awk '/^Remaining exercise jobs:/{flag=1; next} flag && NF {print}' "$f")
   [[ -z "$after" ]]
   echo "Task 1 check passed."
@@ -924,7 +931,7 @@ use_guard && (
     ip -s link show dev "$USE_IFACE"
     echo "=== Network kernel errors ==="
     if kernel_log=$(sudo dmesg 2>/dev/null); then
-      matches=$(grep -iE "link is down|carrier|tx unit hang|netdev watchdog" <<< "$kernel_log" | tail -n 10 || true)
+      matches=$(grep -iE "link is down|carrier|tx unit hang|rx.*drop|netdev watchdog" <<< "$kernel_log" | tail -n 10 || true)
       if [[ -n $matches ]]; then
         printf '%s\n' "$matches"
       else
@@ -1127,7 +1134,7 @@ You can complete every criterion in Bash on an Ubuntu 24.04 or 26.04 host withou
 - [ ] Checked all required tools (`sysstat` and `iftop` included) and initialized a guarded practice directory under `/tmp`
 - [ ] Measured CPU utilization, saturation, and kernel errors under 3 bounded practice workers and confirmed zero remaining exercise jobs
 - [ ] Separated `MemFree` from `MemAvailable` and verified live swap rates (`si`/`so`) and OOM history
-- [ ] Measured live disk utilization and queue depth (`iostat -xz -y`), removed the temporary probe file, and separated I/O from filesystem capacity (`df -h`)
+- [ ] Measured live disk utilization and queue depth (`iostat -x -y`), removed the temporary probe file, and separated I/O from filesystem capacity (`df -h`)
 - [ ] Inspected network utilization (`sar -n DEV`, `iftop`), retransmits (`nstat`), socket states (`ss`), and numeric `RX`/`TX` counter rows (`ip -s link`) using a dynamically detected interface
 - [ ] Built and verified `$USE_LAB/use-check.sh`, including numeric interface counter rows and missing-tool failure handling
 - [ ] Classified all four frozen USE-layer cards by failure layer and next action
