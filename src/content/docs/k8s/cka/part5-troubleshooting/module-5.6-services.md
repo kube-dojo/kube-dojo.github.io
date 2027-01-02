@@ -154,7 +154,7 @@ Three rules govern how Kubernetes sets and uses those conditions in Kubernetes {
 2. **Terminating fallback:** When no `ready: true` endpoints remain (cluster-wide for `Cluster` policy, or on the local node for `Local` policy), `kube-proxy` falls back to endpoints that are both `serving: true` and `terminating: true` so traffic is not dropped during rolling updates ([EndpointSlices Conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions); [`pkg/proxy/topology.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L57-L120)). Seeing `ready: false` alone therefore does not guarantee connection refusal if `serving: true` and `terminating: true`. <!-- exam-version-literal: example 1.37 -->
 3. **`publishNotReadyAddresses: true`:** When a Service sets [`spec.publishNotReadyAddresses: true`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/), the EndpointSlice controller sets `ready: true` on selected Pods even while `serving` is `false` or `terminating` is `true` ([`endpointslice/utils.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L41-L44)). <!-- exam-version-literal: example 1.37 -->
 
-The commands below are **read-only syntax** with uppercase placeholders (`SERVICE_NAME`, `NAMESPACE`, `CLIENT_POD`, `POD_IP`, `RESOLVED_PORT`, `SELECTOR`). Replace the placeholders for your cluster or use the isolated `svclab` helper in the [Hands-On Exercise](#hands-on-exercise-service-troubleshooting-scenarios).
+The commands below are **read-only syntax** with uppercase placeholders (`SERVICE_NAME`, `NAMESPACE`, `CLIENT_POD`, `POD_IP`, `RESOLVED_PORT`, `SELECTOR`). Replace the placeholders for your cluster or practice on the disposable cluster in the [Hands-On Exercise](#hands-on-exercise-service-troubleshooting-scenarios).
 
 ```bash
 # Read-only syntax: inspect a ClusterIP Service and its EndpointSlices
@@ -700,243 +700,35 @@ With `externalTrafficPolicy: Local`, a node forwards external traffic only to en
 
 ## Hands-On Exercise: Service Troubleshooting Scenarios
 
-In this exercise, you create a disposable local [kind](https://kind.sigs.k8s.io/) cluster running Kubernetes 1.37 (`kindest/node:v1.37.0`), deploy an `nginx:1.30` backend and a `busybox:1.36` client Pod in a `service-lab` namespace, and work through six troubleshooting tasks plus six focused drills. Because `kind` runs containers on your active Docker daemon, use a disposable Docker daemon or VM if you require strict host isolation (peers able to route to the lab's Docker bridge can reach its NodePorts). <!-- exam-version-literal: example 1.37 -->
+In this exercise, you create a disposable local [kind](https://kind.sigs.k8s.io/) cluster running Kubernetes 1.37, deploy an `nginx:1.30` backend and a `busybox:1.36` client Pod, and work through six troubleshooting tasks plus five short drills. You need Docker, `kind` v0.33.0, and `kubectl` 1.36–1.38 ([Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)). Setup takes about one to two minutes plus image pull time on the first run. It is ready when `deployment "web" successfully rolled out` and `pod/client condition met` appear. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 ### Setup
 
-You need Bash 4+, a running Docker daemon, `kind` v0.33.0, and a `kubectl` client from 1.36 to 1.38 ([one-minor version skew](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes 1.37); run the whole exercise in one Bash session. Setup takes about one to two minutes (plus image pull time on the first run) and prints a final `READY: lab cluster ... is ready for Task 1.` line when everything is up—if it stops earlier, follow the recovery bullets below the block before retrying. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-
-Setup also defines the `svclab` and `svclab_cluster` commands (scoped to this run's cluster and kubeconfig, ignoring your personal `kuberc`) and three wait helpers (`svclab_wait_endpoints`, `svclab_wait_http`, and `svclab_wait_refused`) so checks wait briefly for EndpointSlices and `kube-proxy` to catch up.
-
 ```bash
-_svclab_ctl() {
-  KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "${SVCLAB_DIR:?run the Setup block first}/cache" \
-    --context "kind-${SVCLAB_CLUSTER:?run the Setup block first}" "$@"
-}
-_svclab_probe() {
-  [[ ${SVCLAB_READY:-} == true ]] || { echo 'Setup did not finish; run the Setup block until it prints READY.' >&2; return 1; }
-  timeout 10 env KUBERC=off KUBECTL_KUBERC=false kubectl --request-timeout=10s \
-    --kubeconfig "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "${SVCLAB_DIR:?run the Setup block first}/cache" \
-    --context "kind-${SVCLAB_CLUSTER:?run the Setup block first}" --namespace service-lab \
-    exec client -- wget -qO- --timeout=3 "$1"
-}
-svclab() {
-  [[ ${SVCLAB_READY:-} == true ]] || { echo 'Setup did not finish; run the Setup block until it prints READY.' >&2; return 1; }
-  _svclab_ctl --namespace service-lab "$@"
-}
-svclab_cluster() {
-  [[ ${SVCLAB_READY:-} == true ]] || { echo 'Setup did not finish; run the Setup block until it prints READY.' >&2; return 1; }
-  _svclab_ctl "$@"
-}
-svclab_wait_endpoints() {  # usage: svclab_wait_endpoints <service> <ready_count> [expected_port] [max_attempts]
-  local svc=$1 want_ready=$2 want_port=${3:-} max=${4:-30}
-  local attempt rc=none out pname proto addrs count=none
-  svclab get service --request-timeout=10s "$svc" -o name >/dev/null || return 1
-  pname=$(svclab get service --request-timeout=10s "$svc" -o jsonpath='{.spec.ports[0].name}') || return 1
-  proto=$(svclab get service --request-timeout=10s "$svc" -o jsonpath='{.spec.ports[0].protocol}') || return 1
-  proto=${proto:-TCP}
-  for ((attempt = 1; attempt <= max; attempt++)); do
-    rc=0
-    out=$(svclab get endpointslices --request-timeout=10s -l "kubernetes.io/service-name=$svc" \
-      -o jsonpath='{range .items[*]}SLICE{"\n"}{range .ports[*]}P|{.protocol}|{.port}|{.name}{"\n"}{end}{range .endpoints[*]}E|{.conditions.ready}|{.addresses[0]}{"\n"}{end}{end}') || rc=$?
-    if [[ $rc -eq 0 && -n $out ]]; then
-      addrs=$(awk -F'|' -v wp="$want_port" -v pr="$proto" -v pn="$pname" '
-        function flush() { if (ok) { for (a in cur) seen[a]=1 }; delete cur; ok=(wp=="") }
-        $1=="SLICE" { flush(); next }
-        $1=="P" { p=($2==""?"TCP":$2); if (wp!="" && p==pr && $3==wp && $4==pn) ok=1; next }
-        $1=="E" && $2=="true" && $3!="" { cur[$3]=1 }
-        END { flush(); for (a in seen) print a }
-      ' <<<"$out" | sort -u)
-      if [[ -z $addrs ]]; then count=0; else count=$(wc -l <<<"$addrs" | tr -d ' '); fi
-      if [[ $count -eq $want_ready ]]; then
-        printf 'ready=%s%s addrs=%s\n' "$count" "${want_port:+ port=$want_port}" "$(tr '\n' ',' <<<"$addrs" | sed 's/,$//')"
-        return 0
-      fi
-    fi
-    (( attempt < max )) && sleep 2
-  done
-  echo "FAIL: $svc did not reach $want_ready ready endpoints${want_port:+ on port $want_port} (last rc=$rc, ready=$count)" >&2
-  return 1
-}
-svclab_wait_http() {  # usage: svclab_wait_http <url> [max_attempts]
-  local url=$1 max=${2:-20} attempt out=""
-  for ((attempt = 1; attempt <= max; attempt++)); do
-    if out=$(_svclab_probe "$url" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then
-      grep -o '<title>Welcome to nginx!</title>' <<<"$out"
-      return 0
-    fi
-    (( attempt < max )) && sleep 1
-  done
-  printf 'FAIL: %s did not return nginx page; last output:\n%s\n' "$url" "$out" >&2
-  return 1
-}
-svclab_must_fail() {  # usage: svclab_must_fail '<expected substring>' <command...>
-  local out
-  if out=$("${@:2}" 2>&1); then
-    printf 'UNEXPECTED: command succeeded:\n%s\n' "$out" >&2
-    return 1
-  elif [[ $out != *"$1"* ]]; then
-    printf 'UNEXPECTED: command failed without "%s":\n%s\n' "$1" "$out" >&2
-    return 1
-  fi
-  printf 'Failed as expected: %s\n' "$out"
-}
-svclab_wait_refused() {  # usage: svclab_wait_refused <url> [max_attempts]
-  local url=$1 max=${2:-20} attempt out=""
-  for ((attempt = 1; attempt <= max; attempt++)); do
-    if out=$(svclab_must_fail 'Connection refused' _svclab_probe "$url" 2>&1); then
-      printf '%s\n' "$out"
-      return 0
-    fi
-    (( attempt < max )) && sleep 1
-  done
-  printf 'FAIL: %s did not return Connection refused; last output:\n%s\n' "$url" "$out" >&2
-  return 1
-}
-svclab_reset_setup() {  # usage: svclab_reset_setup [--keep-cluster]
-  local keep=false recorded daemon clusters nets extra
-  [[ ${1:-} == --keep-cluster ]] && keep=true
-  if [[ ${SVCLAB_CREATED:-} == true ]]; then
-    echo 'This session already created a cluster; run the Cleanup block below instead.' >&2; return 1
-  fi
-  if [[ ! ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ || ! -d ${SVCLAB_DIR:-} ||
-    ${SVCLAB_CLUSTER:-} != "cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo 'No failed Setup directory from this shell to clear.' >&2; return 1
-  fi
-  if [[ ! -s $SVCLAB_DIR/docker-id ]]; then
-    if ! extra=$(find "${SVCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "$SVCLAB_DIR has no daemon record and holds files (${extra:-unreadable}); inspect it before retrying." >&2; return 1
-    fi
-    rm -f -- "${SVCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SVCLAB_DIR:?run the Setup block first}" || return 1
-    echo "Cleared incomplete pre-kind Setup directory ($SVCLAB_DIR); you can re-run Setup."
-    unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID SVCLAB_READY SVCLAB_INIT_PROXY; return 0
-  fi
-  if ! recorded=$(<"${SVCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "${SVCLAB_DOCKER_ID:-}" ]]; then
-    echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1
-  fi
-  if [[ $keep == false ]]; then
-    if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-      echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and retry." >&2; return 1
-    fi
-    if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || ! nets=$(docker network ls --format '{{.Name}}'); then
-      echo "Cannot list kind clusters or Docker networks; kept $SVCLAB_DIR." >&2; return 1
-    fi
-    if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters" || grep -qx -- "$SVCLAB_CLUSTER" <<<"$nets"; then
-      echo "Cluster or Docker network $SVCLAB_CLUSTER exists. If it existed before Setup, run: svclab_reset_setup --keep-cluster; if Setup created it, set SVCLAB_CREATED=true and run the Cleanup block." >&2; return 1
-    fi
-  fi
-  if ! extra=$(find "${SVCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name kubeconfig ! -name kubeconfig.lock ! -name cache -print -quit) || [[ -n $extra ]]; then
-    echo "$SVCLAB_DIR holds unexpected files (${extra:-unreadable}); move them out and retry." >&2; return 1
-  fi
-  rm -rf -- "${SVCLAB_DIR:?run the Setup block first}/cache" &&
-    rm -f -- "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" "${SVCLAB_DIR:?run the Setup block first}/kubeconfig.lock" &&
-    rm -f -- "${SVCLAB_DIR:?run the Setup block first}/docker-id" &&
-    rmdir -- "${SVCLAB_DIR:?run the Setup block first}" || { [[ ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR && -n ${recorded:-} ]] && printf '%s\n' "$recorded" > "$SVCLAB_DIR/docker-id"; return 1; }
-  echo "Cleared failed Setup state ($SVCLAB_DIR); you can re-run Setup."
-  unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID SVCLAB_READY SVCLAB_INIT_PROXY
-}
-svclab_missing_tool=""
-for svclab_tool in kind docker kubectl mktemp grep sed tr find sort wc awk timeout; do
-  command -v "$svclab_tool" >/dev/null 2>&1 || { svclab_missing_tool=$svclab_tool; break; }
-done
-svclab_minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${SVCLAB_CREATED:-} || -n ${SVCLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${SVCLAB_CLUSTER:-unknown}'; run the Cleanup block below (or svclab_reset_setup if cluster creation failed) before retrying Setup." >&2; false
-elif (( ${BASH_VERSINFO[0]:-0} < 4 )); then
-  echo 'This lab needs Bash 4 or newer.' >&2; false
-elif [[ -n $svclab_missing_tool ]]; then
-  echo "This lab needs '$svclab_missing_tool' in PATH; install it first." >&2; false
-elif [[ -z $svclab_minor || $svclab_minor -lt 36 || $svclab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${svclab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
-elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
-elif ! SVCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SVCLAB_DOCKER_ID ]]; then
-  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
-  unset SVCLAB_DOCKER_ID; false
-elif ! svclab_nets=$(docker network ls --format '{{.Name}}' 2>/dev/null); then
-  echo 'Docker could not list networks; fix Docker access before running Setup.' >&2
-  unset SVCLAB_DOCKER_ID svclab_nets; false
-else
-  SVCLAB_DIR=$(mktemp -d /tmp/cka-svclab.XXXXXXXX) &&
-    SVCLAB_CLUSTER=cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    if [[ -n ${SVCLAB_CLUSTER:-} ]] && grep -qx -- "$SVCLAB_CLUSTER" <<<"$svclab_nets"; then echo "Docker network $SVCLAB_CLUSTER already exists; run Setup again for a new name." >&2; rmdir -- "${SVCLAB_DIR:?run the Setup block first}" && unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID svclab_nets; false; fi &&
-    [[ ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR && -n ${SVCLAB_DOCKER_ID:-} ]] && { printf '%s\n' "$SVCLAB_DOCKER_ID" > "$SVCLAB_DIR/docker-id" || { rm -f -- "${SVCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SVCLAB_DIR:?run the Setup block first}"; unset SVCLAB_DIR SVCLAB_CLUSTER SVCLAB_DOCKER_ID svclab_nets; false; }; } &&
-    printf 'SVCLAB_DIR=%s\nSVCLAB_CLUSTER=%s\nSVCLAB_DOCKER_ID=%s\n' "$SVCLAB_DIR" "$SVCLAB_CLUSTER" "$SVCLAB_DOCKER_ID" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK="${SVCLAB_CLUSTER:?run the Setup block first}" kind create cluster --name "${SVCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    SVCLAB_CREATED=true &&
-    SVCLAB_NODE=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get nodes --name "${SVCLAB_CLUSTER:?run the Setup block first}") &&
-    [[ $SVCLAB_NODE == "$SVCLAB_CLUSTER-control-plane" ]] &&
-    _svclab_ctl wait --for=condition=Ready "node/$SVCLAB_NODE" --timeout=180s &&
-    _svclab_ctl -n kube-system rollout status deployment/coredns --timeout=120s &&
-    _svclab_ctl -n kube-system wait pod -l k8s-app=kube-proxy --for=condition=Ready --timeout=120s &&
-    SVCLAB_INIT_PROXY=$(_svclab_ctl -n kube-system get pods -l k8s-app=kube-proxy --field-selector "spec.nodeName=${SVCLAB_NODE:?run the Setup block first}" -o jsonpath='{.items[0].metadata.name}') &&
-    [[ $SVCLAB_INIT_PROXY == kube-proxy-?* ]] &&
-    _svclab_ctl create namespace service-lab &&
-    _svclab_ctl -n service-lab wait --for=create serviceaccount/default --timeout=30s --request-timeout=5s &&
-    _svclab_ctl version &&
-    _svclab_ctl -n service-lab apply -f - <<'EOF' &&
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:1.30
-        ports:
-        - name: http
-          containerPort: 80
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: client
-spec:
-  containers:
-  - name: busybox
-    image: busybox:1.36
-    command: ["sleep", "3600"]
-EOF
-    _svclab_ctl -n service-lab rollout status deployment/web --timeout=180s &&
-    _svclab_ctl -n service-lab wait --for=condition=Ready pod/client --timeout=180s &&
-    SVCLAB_NODE_IP=$(_svclab_ctl get node "$SVCLAB_NODE" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}') &&
-    [[ -n $SVCLAB_NODE_IP ]] &&
-    SVCLAB_READY=true &&
-    echo "READY: lab cluster $SVCLAB_CLUSTER ($SVCLAB_NODE_IP) is ready for Task 1."
-fi
+export KUBECONFIG="$HOME/kubedojo-cka56.yaml"   # this terminal now talks only to the practice cluster
+kind create cluster --name kubedojo-cka56 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl get nodes
+kubectl create namespace service-lab
+kubectl config set-context --current --namespace=service-lab
+kubectl wait --for=create serviceaccount/default --timeout=30s
+kubectl create deployment web --image=nginx:1.30 --replicas=2 --port=80
+kubectl run client --image=busybox:1.36 -- sleep 3600
+kubectl rollout status deployment/web --timeout=180s
+kubectl wait --for=condition=Ready pod/client --timeout=180s
 ```
 
-Continue only when Setup printed `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...`, `SVCLAB_DOCKER_ID=...`, `Server Version: v1.37.0`, `deployment "web" successfully rolled out`, `pod/client condition met`, and the final `READY: lab cluster ... is ready for Task 1.` line.
-
-If Setup fails, recover before retrying:
-
-- **Pre-check failed** (Bash version, missing tool, unsupported `kubectl` minor, stopped Docker, or existing Docker network collision): nothing was left behind; fix the cause and run Setup again.
-- **Interrupted right after `mktemp -d` before `docker-id` was written** (or `docker-id` write failed): Setup cleans up a failed write automatically; if an interruption left an empty `$SVCLAB_DIR` without `docker-id`, run `svclab_reset_setup`, then run Setup again.
-- **`kind create cluster` failed and left no cluster or Docker network**: run `svclab_reset_setup`, then run Setup again.
-- **`kind create cluster` failed because a cluster or Docker network with that name already exists**: do not delete it; run `svclab_reset_setup --keep-cluster`, then run Setup again for a new random name.
-- **Setup created the cluster (`SVCLAB_CREATED=true`) and failed on a later step** (for example node readiness, CoreDNS, ServiceAccount wait, or image pull): tasks remain locked because `SVCLAB_READY` is unset. Run the [Cleanup](#cleanup) block below, fix the cause, and run Setup again. If `kind create cluster` failed after creating nodes or the Docker network but before `SVCLAB_CREATED=true` was set, verify `docker info --format '{{.ID}}'` still matches `$SVCLAB_DOCKER_ID`, confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` or `docker network ls --format '{{.Name}}'` lists `$SVCLAB_CLUSTER`, set `SVCLAB_CREATED=true`, run [Cleanup](#cleanup), and then run Setup again.
+In every other terminal, run the `export` line first. If creating fails because the cluster exists, run [Cleanup](#cleanup) and begin again.
 
 ### Task 1: Create and Verify a ClusterIP Service
 
-**Goal:** Expose the `web` Deployment in namespace `service-lab` as a `ClusterIP` Service named `web` on port `80` (with an allocated ClusterIP, not `clusterIP: None`, targeting container port `80` or named port `http`). Confirm that its EndpointSlice lists two ready endpoints on port `80`, confirm `http://web` serves the nginx page from `pod/client`, and inspect the deprecation warning printed by `svclab get endpoints web`.
+**Goal:** Expose Deployment `web` as a `ClusterIP` Service named `web` on port `80` (with an allocated ClusterIP, not `clusterIP: None`). Confirm its EndpointSlice lists two ready endpoints on port `80`, confirm `http://web` serves nginx from `client`, and inspect the deprecation warning from `kubectl get endpoints web`.
 
-Before you check EndpointSlices, predict how many ready endpoints you expect: `deployment/web` runs two ready replicas, so you should see two `10.244.x.y` Pod IPs with `Ready: true` on port `80`.
+Before checking EndpointSlices, predict how many endpoints you expect: `deployment/web` runs two ready replicas, so you should see two `10.244.0.x` Pod IPs on port `80`.
 
 <details>
 <summary>Hint</summary>
 
-Use `svclab expose deployment web --port=80` (or `svclab expose deployment web --port=80 --dry-run=client -o yaml | svclab apply -f -` so re-running is idempotent), then check `svclab get endpointslices -l kubernetes.io/service-name=web`, `svclab describe endpointslices -l kubernetes.io/service-name=web`, `svclab_wait_http http://web`, and `svclab get endpoints web`.
+Run `kubectl expose deployment web --port=80`, inspect `kubectl get endpointslices -l kubernetes.io/service-name=web`, probe `http://web` from `client`, and check `kubectl get endpoints web`.
 
 </details>
 
@@ -944,48 +736,48 @@ Use `svclab expose deployment web --port=80` (or `svclab expose deployment web -
 <summary>Solution</summary>
 
 ```bash
-( set -eo pipefail; svclab expose deployment web --port=80 --dry-run=client -o yaml | svclab apply -f - ) &&
-  svclab get svc web &&
-  svclab_wait_endpoints web 2 80 &&
-  svclab describe endpointslices -l kubernetes.io/service-name=web | grep -E 'Addresses|Ready' &&
-  svclab_wait_http http://web &&
-  svclab get endpoints web
+kubectl expose deployment web --port=80
+kubectl get endpoints web
 ```
 
-Expected: `service/web created` (or `unchanged` on retry), `ClusterIP` address in kind's default `10.96.0.0/16` Service range ([kind default config](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/apis/config/v1alpha4/default.go)), `ready=2 port=80` with two `Ready: true` endpoints, `<title>Welcome to nginx!</title>`, and `Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice` above the legacy table.
+Expected: `service/web exposed`, followed by `Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice` above the legacy table.
 
 </details>
 
 **Check Task 1:**
 
 ```bash
-svclab get svc web -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,CLUSTER-IP:.spec.clusterIP,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
-svclab_wait_endpoints web 2 80 10
-svclab_wait_http http://web 10
+kubectl get svc web -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,CLUSTER-IP:.spec.clusterIP,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
+kubectl get endpointslices -l kubernetes.io/service-name=web
+kubectl exec client -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
 ```
 
-Expected output: `web` with `TYPE` `ClusterIP`, a non-`None` `CLUSTER-IP` in `10.96.0.0/16`, `PORT` `80`, and `TARGET` `80` (or `http`); `ready=2 port=80` with two distinct `10.244.0.x` Pod IPs; and `<title>Welcome to nginx!</title>`.
-If `TYPE` is not `ClusterIP`, `CLUSTER-IP` is `None` (headless), `TARGET` is neither `80` nor `http`, fewer than two ready endpoints appear on port `80`, or `http://web` fails, Task 1 is incomplete.
+Expected output: `web` shows `TYPE` `ClusterIP`, a `10.96.x.y` `CLUSTER-IP` (not `None`), `PORT` `80`, and `TARGET` `80`; EndpointSlice lists two `10.244.0.x` endpoints on port `80`; and `wget` prints `<title>Welcome to nginx!</title>` (if `wget` fails right after creation, wait a few seconds for `kube-proxy` to sync and repeat it).
+If `TYPE` is not `ClusterIP`, `CLUSTER-IP` is `None` (headless), `ENDPOINTS` shows `<unset>`, or `wget` fails, Task 1 is incomplete.
 
 ### Task 2: Diagnose and Repair a Selector Mismatch
 
-First run this **scenario setup** block to break `svc/web`'s selector on purpose and observe the symptom. Notice that the two `web` Pods stay healthy, so restarting the Deployment would not fix anything.
+Break `svc/web`'s selector on purpose to observe the symptom while the two `web` Pods stay healthy:
 
 ```bash
-svclab patch svc web --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"broken"}}]' &&
-  svclab_wait_endpoints web 0 &&
-  svclab get endpointslices -l kubernetes.io/service-name=web &&
-  svclab_wait_refused http://web
+kubectl patch svc web --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"broken"}}]'
 ```
 
-Expected: `service/web patched`, `ready=0 addrs=`, EndpointSlice `ENDPOINTS` shows `<unset>`, and `wget` fails with `Connection refused` because `kube-proxy` in `iptables` mode rejects traffic to a Service with no endpoints ([`iptables/proxier.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L931-L941)). <!-- exam-version-literal: example 1.37 -->
+Wait a few seconds for EndpointSlices and `kube-proxy` to update, then inspect the empty endpoints and confirm `http://web` fails with `Connection refused` (repeat `wget` once if the old rule has not cleared yet):
 
-**Goal:** Compare `svc/web`'s selector against the Pod labels in `service-lab`, restore `svc/web`'s selector to `{"app":"web"}` (with no leftover keys), and verify that two ready endpoints and HTTP access return.
+```bash
+kubectl get endpointslices -l kubernetes.io/service-name=web
+kubectl exec client -- wget -qO- --timeout=3 http://web
+```
+
+Expected: `ENDPOINTS` shows `<unset>`, and `wget` fails with `Connection refused` because `kube-proxy` in `iptables` mode rejects traffic to a Service with no endpoints ([`iptables/proxier.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L931-L941)). <!-- exam-version-literal: example 1.37 -->
+
+**Goal:** Compare `svc/web`'s selector with the Pod labels, restore the selector to `{"app":"web"}` (no leftover keys), and verify two ready endpoints and HTTP access return.
 
 <details>
 <summary>Hint</summary>
 
-Compare `svclab get svc web -o jsonpath='{.spec.selector}{"\n"}'` with `svclab get pods --show-labels`, then replace `/spec/selector` on `svc/web` using `--type=json`.
+Compare `kubectl get svc web -o jsonpath='{.spec.selector}{"\n"}'` with `kubectl get pods --show-labels`, then replace `/spec/selector` with `kubectl patch --type=json`.
 
 </details>
 
@@ -993,12 +785,9 @@ Compare `svclab get svc web -o jsonpath='{.spec.selector}{"\n"}'` with `svclab g
 <summary>Solution</summary>
 
 ```bash
-svclab get svc web -o jsonpath='{.spec.selector}{"\n"}' &&
-  svclab get pods --show-labels &&
-  svclab patch svc web --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"web"}}]' &&
-  svclab_wait_endpoints web 2 80 &&
-  svclab get endpointslices -l kubernetes.io/service-name=web &&
-  svclab_wait_http http://web
+kubectl get svc web -o jsonpath='{.spec.selector}{"\n"}'
+kubectl get pods --show-labels
+kubectl patch svc web --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"web"}}]'
 ```
 
 </details>
@@ -1006,24 +795,24 @@ svclab get svc web -o jsonpath='{.spec.selector}{"\n"}' &&
 **Check Task 2:**
 
 ```bash
-svclab get svc web -o jsonpath='selector={.spec.selector}{"\n"}'
-svclab_wait_endpoints web 2 80 10
-svclab_wait_http http://web 10
+kubectl get svc web -o jsonpath='selector={.spec.selector}{"\n"}'
+kubectl get endpointslices -l kubernetes.io/service-name=web
+kubectl exec client -- wget -qO- --timeout=3 http://web | grep -o '<title>.*</title>'
 ```
 
-Expected output: `selector={"app":"web"}`, `ready=2 port=80` with two distinct `10.244.0.x` Pod IPs, and `<title>Welcome to nginx!</title>`.
-If `selector=` still shows `"app":"broken"` or includes any extra key, or if `ready=2 port=80` or `<title>Welcome to nginx!</title>` does not appear, Task 2 is incomplete.
+Expected output: `selector={"app":"web"}`, two `10.244.0.x` endpoints on port `80`, and `<title>Welcome to nginx!</title>` (wait a few seconds and repeat `wget` if `kube-proxy` is still syncing).
+If `selector=` still shows `"app":"broken"` or any extra key, `ENDPOINTS` is `<unset>`, or `wget` fails, Task 2 is incomplete.
 
 ### Task 3: Expose and Verify a NodePort Service
 
-**Goal:** Expose Deployment `web` as a `NodePort` Service named `web-nodeport` on Service port `80` (targeting `80` or `http`) with default traffic policies (`externalTrafficPolicy: Cluster`, `internalTrafficPolicy: Cluster`). Confirm the allocated `nodePort` is inside `30000-32767` and confirm `pod/client` receives the nginx page through `http://NODE_IP:NODE_PORT`.
+**Goal:** Expose Deployment `web` as a `NodePort` Service named `web-nodeport` on port `80` with default traffic policies (`Cluster`/`Cluster`). Confirm the allocated `nodePort` is in `30000-32767` and `client` reaches `http://NODE_IP:NODE_PORT`.
 
-Remember that an in-cluster Pod test proves the Kubernetes Service and `kube-proxy` NodePort path, not external host firewall or cloud security group reachability.
+An in-cluster Pod test proves the Kubernetes Service and `kube-proxy` NodePort path, not external host firewall or cloud security group reachability.
 
 <details>
 <summary>Hint</summary>
 
-Use `( set -eo pipefail; svclab expose deployment web --type=NodePort --name=web-nodeport --port=80 --dry-run=client -o yaml | svclab apply -f - )`, read `.spec.ports[0].nodePort` and `$SVCLAB_NODE_IP`, then test `http://$SVCLAB_NODE_IP:NODE_PORT` with `svclab_wait_http`.
+Run `kubectl expose deployment web --type=NodePort --name=web-nodeport --port=80`, read the node `InternalIP` and `.spec.ports[0].nodePort`, and probe with `wget` from `client`.
 
 </details>
 
@@ -1031,13 +820,7 @@ Use `( set -eo pipefail; svclab expose deployment web --type=NodePort --name=web
 <summary>Solution</summary>
 
 ```bash
-( set -eo pipefail; svclab expose deployment web --type=NodePort --name=web-nodeport --port=80 --dry-run=client -o yaml | svclab apply -f - ) &&
-  svclab get svc web-nodeport &&
-  svclab_wait_endpoints web-nodeport 2 80 &&
-  SVCLAB_NODEPORT=$(svclab get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}') &&
-  printf 'node %s, nodePort %s\n' "$SVCLAB_NODE_IP" "$SVCLAB_NODEPORT" &&
-  svclab_wait_http "http://$SVCLAB_NODE_IP:$SVCLAB_NODEPORT" &&
-  svclab get svc web-nodeport -o jsonpath='ext={.spec.externalTrafficPolicy} int={.spec.internalTrafficPolicy}{"\n"}'
+kubectl expose deployment web --type=NodePort --name=web-nodeport --port=80
 ```
 
 </details>
@@ -1045,20 +828,20 @@ Use `( set -eo pipefail; svclab expose deployment web --type=NodePort --name=web
 **Check Task 3:**
 
 ```bash
-svclab get svc web-nodeport -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort,NODEPORT:.spec.ports[0].nodePort,EXT:.spec.externalTrafficPolicy,INT:.spec.internalTrafficPolicy'
-svclab_wait_endpoints web-nodeport 2 80 10
-svclab_np=$(svclab get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}') && [[ -n $svclab_np ]] && svclab_wait_http "http://${SVCLAB_NODE_IP:?run the Setup block first}:$svclab_np" 10
+kubectl get svc web-nodeport -o custom-columns='NAME:.metadata.name,TYPE:.spec.type,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort,NODEPORT:.spec.ports[0].nodePort,EXT:.spec.externalTrafficPolicy,INT:.spec.internalTrafficPolicy'
+NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+kubectl exec client -- wget -qO- --timeout=3 "http://$NODE_IP:$(kubectl get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}')" | grep -o '<title>.*</title>'
 ```
 
-Expected output: `web-nodeport` with `TYPE` `NodePort`, `PORT` `80`, `TARGET` `80` (or `http`), `NODEPORT` in `30000-32767`, `EXT` `Cluster`, `INT` `Cluster`; `ready=2 port=80` with two distinct Pod IPs; and `<title>Welcome to nginx!</title>`.
-If `TYPE` is not `NodePort`, `NODEPORT` is empty or outside `30000-32767`, either traffic policy is not `Cluster`, or the NodePort HTTP probe fails, Task 3 is incomplete.
+Expected output: `web-nodeport` shows `TYPE` `NodePort`, `PORT` `80`, `TARGET` `80`, `NODEPORT` in `30000-32767`, `EXT` `Cluster`, `INT` `Cluster`, and `<title>Welcome to nginx!</title>` (repeat `wget` after a few seconds if `kube-proxy` is still syncing).
+If `TYPE` is not `NodePort`, `NODEPORT` is empty or outside `30000-32767`, either policy is not `Cluster`, or `wget` fails, Task 3 is incomplete.
 
 ### Task 4: Diagnose and Fix a Wrong `targetPort`
 
-First run this **scenario setup** block to create Service `wrong-port` with `port: 80` and `targetPort: 8080`, prove that EndpointSlices ARE populated (on port `8080`) even though Service traffic is refused, and prove with direct Pod probes that nginx listens on `80` and not `8080`.
+Create Service `wrong-port` mapping port `80` to container port `8080`:
 
 ```bash
-svclab apply -f - <<'EOF' &&
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -1070,22 +853,26 @@ spec:
   - port: 80
     targetPort: 8080
 EOF
-  svclab_wait_endpoints wrong-port 2 8080 &&
-  svclab get endpointslices -l kubernetes.io/service-name=wrong-port &&
-  svclab_wait_refused http://wrong-port &&
-  SVCLAB_POD_IP=$(svclab get pods -l app=web -o jsonpath='{.items[0].status.podIP}') &&
-  svclab_wait_http "http://$SVCLAB_POD_IP:80" &&
-  svclab_wait_refused "http://$SVCLAB_POD_IP:8080"
 ```
 
-Expected: `service/wrong-port created` (or `unchanged`), `ready=2 port=8080`, EndpointSlice lists both `web` Pod IPs with `PORTS` `8080`, `http://wrong-port` fails with `Connection refused`, direct probe to `POD_IP:80` returns `<title>Welcome to nginx!</title>`, and direct probe to `POD_IP:8080` fails with `Connection refused`. Note the contrast with a misspelled **named** `targetPort` (Part 2): a misspelled name omits that port (`PORTS` `<unset>` on a single-port Service), whereas this numeric mismatch shows `PORTS` `8080`.
+Wait a few seconds for EndpointSlices and `kube-proxy` to update, then notice that EndpointSlices ARE populated (with `PORTS` `8080`) while `http://wrong-port` fails, and compare direct Pod probes on ports `80` and `8080`:
 
-**Goal:** Repair `svc/wrong-port` so Service port `80` forwards to container port `80` (numeric `80` or named `http`), verify EndpointSlices update to port `80`, and confirm `http://wrong-port` returns the nginx page.
+```bash
+kubectl get endpointslices -l kubernetes.io/service-name=wrong-port
+kubectl exec client -- wget -qO- --timeout=3 http://wrong-port
+POD_IP=$(kubectl get pods -l app=web -o jsonpath='{.items[0].status.podIP}')
+kubectl exec client -- wget -qO- --timeout=3 "http://$POD_IP:80" | grep -o '<title>.*</title>'
+kubectl exec client -- wget -qO- --timeout=3 "http://$POD_IP:8080"
+```
+
+Expected: EndpointSlice lists both `web` Pod IPs with `PORTS` `8080`, `http://wrong-port` and `http://$POD_IP:8080` fail with `Connection refused`, and `http://$POD_IP:80` prints `<title>Welcome to nginx!</title>`.
+
+**Goal:** Repair `svc/wrong-port` so port `80` forwards to container port `80`, then verify EndpointSlices update to port `80` and `http://wrong-port` succeeds.
 
 <details>
 <summary>Hint</summary>
 
-Patch `/spec/ports/0/targetPort` on `svc/wrong-port` to `80` (or `"http"`), wait for EndpointSlices to show port `80`, and test `http://wrong-port`.
+Replace `/spec/ports/0/targetPort` with `80` using `kubectl patch --type=json`.
 
 </details>
 
@@ -1093,10 +880,7 @@ Patch `/spec/ports/0/targetPort` on `svc/wrong-port` to `80` (or `"http"`), wait
 <summary>Solution</summary>
 
 ```bash
-svclab patch svc wrong-port --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]' &&
-  svclab_wait_endpoints wrong-port 2 80 &&
-  svclab get endpointslices -l kubernetes.io/service-name=wrong-port &&
-  svclab_wait_http http://wrong-port
+kubectl patch svc wrong-port --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'
 ```
 
 </details>
@@ -1104,36 +888,38 @@ svclab patch svc wrong-port --type=json -p '[{"op":"replace","path":"/spec/ports
 **Check Task 4:**
 
 ```bash
-svclab get svc wrong-port -o custom-columns='NAME:.metadata.name,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
-svclab_wait_endpoints wrong-port 2 80 10
-svclab_wait_http http://wrong-port 10
+kubectl get svc wrong-port -o custom-columns='NAME:.metadata.name,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort'
+kubectl get endpointslices -l kubernetes.io/service-name=wrong-port
+kubectl exec client -- wget -qO- --timeout=3 http://wrong-port | grep -o '<title>.*</title>'
 ```
 
-Expected output: `wrong-port` with `PORT` `80` and `TARGET` `80` (or `http`), `ready=2 port=80` with two distinct Pod IPs, and `<title>Welcome to nginx!</title>`.
-If `TARGET` is still `8080` or a misspelled port name, EndpointSlices do not reach `ready=2 port=80`, or `http://wrong-port` fails, Task 4 is incomplete.
+Expected output: `wrong-port` shows `PORT` `80` and `TARGET` `80`, EndpointSlice shows `PORTS` `80` with two Pod IPs, and `wget` prints `<title>Welcome to nginx!</title>` (wait a few seconds and repeat `wget` if `kube-proxy` is still syncing).
+If `TARGET` or EndpointSlice `PORTS` still shows `8080`, or `wget` fails, Task 4 is incomplete.
 
 ### Task 5: Diagnose a Pending LoadBalancer and Clean It Up
 
-First run this **scenario setup** block to create a `LoadBalancer` Service named `web-lb`. Because kind has no load balancer controller installed by default ([kind LoadBalancer docs](https://kind.sigs.k8s.io/docs/user/loadbalancer/)), `EXTERNAL-IP` stays `<pending>` while the underlying EndpointSlices and allocated NodePort still work.
+Create a `LoadBalancer` Service named `web-lb`:
 
 ```bash
-( set -eo pipefail; svclab expose deployment web --type=LoadBalancer --name=web-lb --port=80 --dry-run=client -o yaml | svclab apply -f - ) &&
-  svclab get svc web-lb &&
-  svclab_wait_endpoints web-lb 2 80 &&
-  svclab get svc web-lb -o jsonpath='class={.spec.loadBalancerClass} status={.status.loadBalancer}{"\n"}' &&
-  svclab describe svc web-lb | sed -n '/^Events:/,$p' &&
-  SVCLAB_LB_NODEPORT=$(svclab get svc web-lb -o jsonpath='{.spec.ports[0].nodePort}') &&
-  svclab_wait_http "http://$SVCLAB_NODE_IP:$SVCLAB_LB_NODEPORT"
+kubectl expose deployment web --type=LoadBalancer --name=web-lb --port=80
 ```
 
-Expected: `EXTERNAL-IP` is `<pending>`, `ready=2 port=80`, `class=` and `status={}` are empty, `Events: <none>` (no controller claimed it), and `wget` through the allocated NodePort returns `<title>Welcome to nginx!</title>`.
+Because kind has no load balancer controller installed by default ([kind LoadBalancer docs](https://kind.sigs.k8s.io/docs/user/loadbalancer/)), `EXTERNAL-IP` stays `<pending>` while the underlying NodePort still works (wait a few seconds if `wget` needs a retry):
 
-**Goal:** Remove the unneeded `web-lb` Service cleanly while keeping `web`, `web-nodeport`, and `wrong-port` intact. Observe that `kubectl delete` reports the namespace (`service "web-lb" deleted from service-lab namespace`), added in Kubernetes 1.34 ([v1.34 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md); [`delete.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go)). <!-- exam-version-literal: historical 1.34 --> <!-- exam-version-literal: example 1.37 -->
+```bash
+kubectl get svc web-lb
+kubectl get svc web-lb -o jsonpath='class={.spec.loadBalancerClass} status={.status.loadBalancer}{"\n"}'
+kubectl exec client -- wget -qO- --timeout=3 "http://$NODE_IP:$(kubectl get svc web-lb -o jsonpath='{.spec.ports[0].nodePort}')" | grep -o '<title>.*</title>'
+```
+
+Expected: `EXTERNAL-IP` is `<pending>`, `class=` and `status={}` are empty, and `wget` through the allocated NodePort returns `<title>Welcome to nginx!</title>`.
+
+**Goal:** Delete `svc/web-lb` while keeping `web`, `web-nodeport`, and `wrong-port` intact, and observe that `kubectl delete` prints the namespace (`service "web-lb" deleted from service-lab namespace`, added in Kubernetes 1.34; [`delete.go` in v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/delete/delete.go)). <!-- exam-version-literal: historical 1.34 --> <!-- exam-version-literal: example 1.37 -->
 
 <details>
 <summary>Hint</summary>
 
-Run `svclab delete svc web-lb` and confirm the remaining Services with `svclab get svc`.
+Run `kubectl delete svc web-lb`.
 
 </details>
 
@@ -1141,8 +927,7 @@ Run `svclab delete svc web-lb` and confirm the remaining Services with `svclab g
 <summary>Solution</summary>
 
 ```bash
-svclab delete svc web-lb &&
-  svclab get svc
+kubectl delete svc web-lb
 ```
 
 </details>
@@ -1150,23 +935,23 @@ svclab delete svc web-lb &&
 **Check Task 5:**
 
 ```bash
-svclab get svc web-lb --ignore-not-found -o name
-svclab get svc web web-nodeport wrong-port -o custom-columns='NAME:.metadata.name,TYPE:.spec.type'
+kubectl get svc web-lb --ignore-not-found -o name
+kubectl get svc web web-nodeport wrong-port -o custom-columns='NAME:.metadata.name,TYPE:.spec.type'
 ```
 
-Expected output: the first command succeeds with empty output (no `service/web-lb`), and the second command lists `web` (`ClusterIP`), `web-nodeport` (`NodePort`), and `wrong-port` (`ClusterIP`).
-If the first command prints `service/web-lb` (or fails with an API error), or if any of `web`, `web-nodeport`, or `wrong-port` is missing, Task 5 is incomplete.
+Expected output: the first command succeeds with empty output (no `service/web-lb`), and the second lists `web` (`ClusterIP`), `web-nodeport` (`NodePort`), and `wrong-port` (`ClusterIP`).
+If the first command prints `service/web-lb` or fails, or any of the three kept Services is missing, Task 5 is incomplete.
 
 ### Task 6: Replace a Single Node's `kube-proxy` Pod
 
-The lab cluster has a single node (`$SVCLAB_NODE`), standing in for one diagnosed node in a multi-node cluster.
+The practice cluster has a single node (`kubedojo-cka56-control-plane`), standing in for one diagnosed node in a multi-node cluster.
 
-**Goal:** Record the current `kube-proxy` Pod name on `$SVCLAB_NODE` in `SVCLAB_OLD_PROXY` (bare name or `pod/`-prefixed), check its recent logs for errors, delete only that one Pod so the DaemonSet creates a replacement on the same node, wait until a new `kube-proxy` Pod is Ready on `$SVCLAB_NODE`, and prove the replacement actually synced and programmed forwarding rules by exposing a new ClusterIP Service named `proxy-check` on port `80` and confirming both its live `iptables` forwarding rules (`KUBE-SVC-` and `DNAT --to-destination`) and HTTP access to `http://proxy-check`.
+**Goal:** Record the current `kube-proxy` Pod on `kubedojo-cka56-control-plane` in `OLD_PROXY`, read its recent logs, delete only that one Pod so the DaemonSet creates a replacement, wait for the replacement to become `Ready`, and expose a new ClusterIP Service `proxy-check` on port `80` to prove the replacement `kube-proxy` programmed live `iptables` forwarding rules.
 
 <details>
 <summary>Hint</summary>
 
-Find the Pod with `svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy --field-selector "spec.nodeName=${SVCLAB_NODE:?run the Setup block first}" -o name`, save it in `SVCLAB_OLD_PROXY`, read its logs, delete only `"${SVCLAB_OLD_PROXY:?run the lookup first}"`, wait for a replacement Pod with a different name to become Ready, create `svc/proxy-check` exposing `deployment/web` on port `80`, and inspect `docker exec "${SVCLAB_NODE:?run the Setup block first}" iptables-save` for `service-lab/proxy-check`.
+Find the Pod with `kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o name`, save it in `OLD_PROXY`, delete `"$OLD_PROXY"`, create `svc/proxy-check`, wait for `kube-proxy` Ready, and inspect `docker exec kubedojo-cka56-control-plane iptables-save`.
 
 </details>
 
@@ -1174,32 +959,11 @@ Find the Pod with `svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy 
 <summary>Solution</summary>
 
 ```bash
-SVCLAB_OLD_PROXY=$(svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy \
-  --field-selector "spec.nodeName=${SVCLAB_NODE:?run the Setup block first}" -o name) &&
-  [[ $SVCLAB_OLD_PROXY == pod/kube-proxy-?* && $SVCLAB_OLD_PROXY != *$'\n'* ]] &&
-  { svclab_proxy_logs=$(svclab_cluster -n kube-system logs "$SVCLAB_OLD_PROXY" --since=5m) &&
-    ( grep -i error <<<"$svclab_proxy_logs" || echo 'No error lines in recent kube-proxy logs.' ); } &&
-  svclab_cluster -n kube-system delete "${SVCLAB_OLD_PROXY:?run the lookup first}" &&
-  {
-    svclab_new_proxy=""
-    for ((svclab_i = 1; svclab_i <= 45; svclab_i++)); do
-      svclab_cand=$(svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy \
-        --field-selector "spec.nodeName=${SVCLAB_NODE:?run the Setup block first}" \
-        -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}') || true
-      svclab_cand=$(awk -v old="${SVCLAB_OLD_PROXY#pod/}" '$1 != old && $2 == "True" { print "pod/" $1 }' <<<"$svclab_cand")
-      if [[ $svclab_cand == pod/kube-proxy-?* && $svclab_cand != *$'\n'* ]]; then
-        svclab_new_proxy=$svclab_cand
-        break
-      fi
-      sleep 2
-    done
-    [[ -n $svclab_new_proxy ]]
-  } &&
-  svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy -o wide &&
-  ( set -eo pipefail; svclab expose deployment web --name=proxy-check --port=80 --dry-run=client -o yaml | svclab apply -f - ) &&
-  svclab_wait_endpoints proxy-check 2 80 &&
-  svclab_wait_http http://proxy-check &&
-  docker exec "${SVCLAB_NODE:?run the Setup block first}" iptables-save | grep -E 'service-lab/proxy-check.*(KUBE-SVC-|DNAT --to-destination)'
+OLD_PROXY=$(kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o name)
+kubectl -n kube-system logs "$OLD_PROXY" --tail=20
+kubectl -n kube-system delete "$OLD_PROXY"
+kubectl expose deployment web --name=proxy-check --port=80
+kubectl -n kube-system wait --for=condition=Ready pod -l k8s-app=kube-proxy --timeout=120s
 ```
 
 </details>
@@ -1207,39 +971,31 @@ SVCLAB_OLD_PROXY=$(svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy 
 **Check Task 6:**
 
 ```bash
-printf 'init=%s old=%s\n' "${SVCLAB_INIT_PROXY:?run the Setup block first}" "${SVCLAB_OLD_PROXY#pod/}" && svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy --field-selector "spec.nodeName=${SVCLAB_NODE:?run the Setup block first}" -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,NODE:.spec.nodeName'
-docker exec "${SVCLAB_NODE:?run the Setup block first}" iptables-save | grep -E 'service-lab/proxy-check.*(KUBE-SVC-|DNAT --to-destination)'
-svclab_wait_http http://proxy-check 10
+echo "old=${OLD_PROXY#pod/}" && kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,NODE:.spec.nodeName'
+docker exec kubedojo-cka56-control-plane iptables-save | grep -E 'service-lab/proxy-check.*(KUBE-SVC-|DNAT --to-destination)'
+kubectl exec client -- wget -qO- --timeout=3 http://proxy-check | grep -o '<title>.*</title>'
 ```
 
-Expected output: `init=<initial-pod> old=<recorded-pod>` followed by one `kube-proxy-...` Pod on `$SVCLAB_NODE` with `READY` `True` whose `NAME` differs from both `init=` and `old=`; `iptables-save` prints `KUBE-SVC-...` and `DNAT --to-destination` forwarding rules for `service-lab/proxy-check`; and `http://proxy-check` prints `<title>Welcome to nginx!</title>`.
-If `NAME` still matches `init=` (even if `old=` was edited) or `READY` is not `True`, if `service-lab/proxy-check` has no `KUBE-SVC-`/`DNAT` forwarding rules (for example only a `has no endpoints` `REJECT` rule or missing), or if `http://proxy-check` fails, Task 6 is incomplete.
+Expected output: `old=<old-pod>` followed by a different `kube-proxy-...` Pod with `READY` `True`; `iptables-save` prints `KUBE-SVC-...` and `DNAT --to-destination` rules for `service-lab/proxy-check`; and `wget` prints `<title>Welcome to nginx!</title>` (wait a few seconds and repeat the last two commands if the replacement `kube-proxy` is still finishing its first sync).
+If `NAME` still matches `old=`, `READY` is not `True`, `service-lab/proxy-check` has no `KUBE-SVC-`/`DNAT` rules, or `wget` fails, Task 6 is incomplete.
 
 ### Practice Drills
 
-Run these six short drills inside the active lab cluster before Cleanup. Each drill uses `svclab` or `svclab_cluster` so it touches only this run's cluster and practices checks not already repeated verbatim in the tasks above.
+Run these five short drills on the practice cluster before Cleanup.
 
 ```bash
-# Drill 1: View full Service configuration
-svclab get svc web -o yaml
+# Drill 1: Inspect EndpointSlice ports and ready, serving, and terminating conditions
+kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*]}ports={.ports[*].port}{"\n"}{range .endpoints[*]}{.addresses[0]}{" ready="}{.conditions.ready}{" serving="}{.conditions.serving}{" terminating="}{.conditions.terminating}{"\n"}{end}{end}'
 ```
 
 ```bash
-# Drill 2: List EndpointSlices and print ready, serving, and terminating conditions
-svclab get endpointslices -l kubernetes.io/service-name=web &&
-  svclab get endpointslices -l kubernetes.io/service-name=web \
-    -o jsonpath='{range .items[*]}ports={.ports[*].port}{"\n"}{range .endpoints[*]}{.addresses[0]}{" ready="}{.conditions.ready}{" serving="}{.conditions.serving}{" terminating="}{.conditions.terminating}{"\n"}{end}{end}'
+# Drill 2: Audit NodePorts, healthCheckNodePorts, and traffic policies across all namespaces
+kubectl get svc -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{" nodePorts="}{.spec.ports[*].nodePort}{" hc="}{.spec.healthCheckNodePort}{" ext="}{.spec.externalTrafficPolicy}{" int="}{.spec.internalTrafficPolicy}{" dist="}{.spec.trafficDistribution}{"\n"}{end}'
 ```
 
 ```bash
-# Drill 3: Audit allocated NodePorts, healthCheckNodePorts, and traffic policies across all namespaces
-svclab_cluster get svc -A \
-  -o jsonpath='{range .items[*]}{.metadata.namespace}{"/"}{.metadata.name}{" nodePorts="}{.spec.ports[*].nodePort}{" hc="}{.spec.healthCheckNodePort}{" ext="}{.spec.externalTrafficPolicy}{" int="}{.spec.internalTrafficPolicy}{" dist="}{.spec.trafficDistribution}{"\n"}{end}'
-```
-
-```bash
-# Drill 4: See why strategic merge patch keeps omitted selector keys, then replace the whole selector safely
-svclab apply -f - <<'EOF' &&
+# Drill 3: See why strategic merge keeps omitted selector keys, then replace the whole selector safely
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: Service
 metadata:
@@ -1252,27 +1008,23 @@ spec:
   - port: 80
     targetPort: 80
 EOF
-  svclab patch svc drill-selector -p '{"spec":{"selector":{"app":"web"}}}' &&
-  svclab get svc drill-selector -o jsonpath='after strategic merge: {.spec.selector}{"\n"}' &&
-  svclab_wait_endpoints drill-selector 0 &&
-  svclab patch svc drill-selector --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"web"}}]' &&
-  svclab get svc drill-selector -o jsonpath='after json replace: {.spec.selector}{"\n"}' &&
-  svclab_wait_endpoints drill-selector 2 80 &&
-  svclab_wait_http http://drill-selector
+kubectl patch svc drill-selector -p '{"spec":{"selector":{"app":"web"}}}'
+kubectl get svc drill-selector -o jsonpath='after strategic merge: {.spec.selector}{"\n"}'
+kubectl patch svc drill-selector --type=json -p '[{"op":"replace","path":"/spec/selector","value":{"app":"web"}}]'
+kubectl get svc drill-selector -o jsonpath='after json replace: {.spec.selector}{"\n"}'
 ```
 
-Expected: after the strategic merge patch, `tier: api` stays in `.spec.selector` and `drill-selector` still has `ready=0`; after `--type=json` `replace`, `.spec.selector` becomes `{"app":"web"}`, `ready=2 port=80` appears, and `http://drill-selector` serves nginx.
+Expected: after strategic merge, `tier: api` stays in `.spec.selector` (`{"app":"web","tier":"api"}`); after `--type=json` `replace`, `.spec.selector` becomes `{"app":"web"}` and matches the `web` Pods.
 
 ```bash
-# Drill 5: Inspect kube-proxy Pods, configured mode, and startup log line
-svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy -o wide &&
-  svclab_cluster -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf}' | grep -E '^mode:' &&
-  svclab_cluster -n kube-system logs -l k8s-app=kube-proxy --tail=50
+# Drill 4: Inspect kube-proxy configured mode and startup log line
+kubectl -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\.conf}' | grep -E '^mode:'
+kubectl -n kube-system logs -l k8s-app=kube-proxy --tail=50 | grep 'Proxier'
 ```
 
 ```bash
-# Drill 6: Create an Ingress without a controller and confirm empty ADDRESS, then remove it
-svclab apply -f - <<'EOF' &&
+# Drill 5: Create an Ingress without a controller, confirm empty ADDRESS, and delete it
+kubectl apply -f - <<'EOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -1290,13 +1042,12 @@ spec:
             port:
               number: 80
 EOF
-  svclab_cluster get ingressclass &&
-  svclab get ingress drill-ingress &&
-  svclab describe ingress drill-ingress | grep -E 'Rules:|/api|web:80' &&
-  svclab delete ingress drill-ingress
+kubectl get ingressclass
+kubectl get ingress drill-ingress
+kubectl delete ingress drill-ingress
 ```
 
-Expected: `No resources found` for `ingressclass`, `drill-ingress` shows an empty `ADDRESS` column because no Ingress controller is installed, `describe` shows `/api` pointing to `web:80`, and `delete` removes `drill-ingress`.
+Expected: `No resources found` for `ingressclass`, `drill-ingress` shows an empty `ADDRESS` column because no Ingress controller is installed, and `delete` removes `drill-ingress`.
 
 ### Card A: A kube-proxy crash on one node breaks ClusterIP for every Pod in the cluster.
 
@@ -1342,73 +1093,16 @@ Expected: `No resources found` for `ingressclass`, `drill-ingress` shows an empt
 - [ ] Diagnosed and fixed a wrong numeric `targetPort` while EndpointSlices were still populated (Task 4).
 - [ ] Diagnosed a `<pending>` `LoadBalancer`, proved its underlying NodePort worked, and deleted it cleanly (Task 5).
 - [ ] Replaced one node's `kube-proxy` Pod, waited for its replacement, and proved new forwarding rules with `proxy-check` (Task 6).
-- [ ] Completed all six Practice Drills, including replacing a multi-key selector safely with `--type=json`.
+- [ ] Completed all five Practice Drills, including replacing a multi-key selector safely with `--type=json`.
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (and every exercise object inside it), this run's dedicated Docker network (`$SVCLAB_CLUSTER`), and the run's private directory under `/tmp`. Copying this block—or any single mutating line inside it—into a fresh terminal removes nothing because `SVCLAB_CREATED`, `SVCLAB_CLUSTER`, `SVCLAB_DIR`, and `SVCLAB_DOCKER_ID` are unset and each mutating line re-checks ownership on its own physical line. The function verifies that `SVCLAB_CLUSTER` matches the name derived from `SVCLAB_DIR`, confirms Docker still answers from the daemon ID Setup recorded in `$SVCLAB_DIR/docker-id`, deletes the cluster through the run's own kubeconfig (never touching your default kubeconfig), confirms `kind get clusters` no longer lists the cluster, removes the dedicated Docker network `$SVCLAB_CLUSTER` and confirms `docker network ls` no longer lists it, checks for unexpected files in `$SVCLAB_DIR`, and only then removes the run directory and unsets all lab variables and helpers.
-
 ```bash
-svclab_cleanup() {
-  local clusters nets daemon recorded extra
-  [[ ${SVCLAB_CREATED:-} == true && -n ${SVCLAB_CLUSTER:-} && -d ${SVCLAB_DIR:-} && -n ${SVCLAB_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1
-  }
-  if [[ ! $SVCLAB_DIR =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ ||
-    $SVCLAB_CLUSTER != "cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$SVCLAB_DIR and $SVCLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
-  fi
-  if ! recorded=$(<"${SVCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$SVCLAB_DOCKER_ID" ]]; then
-    echo "The daemon record $SVCLAB_DIR/docker-id is missing or differs from SVCLAB_DOCKER_ID; nothing removed." >&2; return 1
-  fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run svclab_cleanup again." >&2; return 1
-  fi
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $SVCLAB_DIR until deletion of $SVCLAB_CLUSTER is confirmed." >&2; return 1
-  fi
-  if grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
-    [[ ${SVCLAB_CREATED:-} == true && ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ && ${SVCLAB_CLUSTER:-} == "cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && -n ${SVCLAB_DOCKER_ID:-} && -f $SVCLAB_DIR/docker-id && $(<"$SVCLAB_DIR/docker-id") == "$SVCLAB_DOCKER_ID" && $(docker info --format '{{.ID}}' 2>/dev/null) == "$SVCLAB_DOCKER_ID" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SVCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" || return
-    if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$SVCLAB_CLUSTER" <<<"$clusters"; then
-      echo "kind still lists $SVCLAB_CLUSTER (or cannot list clusters); run svclab_cleanup again." >&2; return 1
-    fi
-  fi
-  if ! nets=$(docker network ls --format '{{.Name}}'); then
-    echo "Cannot list Docker networks; kept $SVCLAB_DIR until removal of network $SVCLAB_CLUSTER is confirmed." >&2; return 1
-  fi
-  if grep -qx -- "$SVCLAB_CLUSTER" <<<"$nets"; then
-    [[ ${SVCLAB_CREATED:-} == true && ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ && ${SVCLAB_CLUSTER:-} == "cka-svclab-$(printf %s "${SVCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && -n ${SVCLAB_DOCKER_ID:-} && -f $SVCLAB_DIR/docker-id && $(<"$SVCLAB_DIR/docker-id") == "$SVCLAB_DOCKER_ID" && $(docker info --format '{{.ID}}' 2>/dev/null) == "$SVCLAB_DOCKER_ID" ]] && docker network rm -- "${SVCLAB_CLUSTER:?run the Setup block first}" || return
-    if ! nets=$(docker network ls --format '{{.Name}}') || grep -qx -- "$SVCLAB_CLUSTER" <<<"$nets"; then
-      echo "Docker still lists network $SVCLAB_CLUSTER; run svclab_cleanup again." >&2; return 1
-    fi
-  fi
-  rm -rf -- "${SVCLAB_DIR:?run the Setup block first}/cache" &&
-    rm -f -- "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" "${SVCLAB_DIR:?run the Setup block first}/kubeconfig.lock" &&
-    if ! extra=$(find "${SVCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Cluster is gone, but $SVCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
-    fi &&
-    rm -f -- "${SVCLAB_DIR:?run the Setup block first}/docker-id" &&
-    rmdir -- "${SVCLAB_DIR:?run the Setup block first}" || { [[ ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ && -d $SVCLAB_DIR && -n ${recorded:-} ]] && printf '%s\n' "$recorded" > "$SVCLAB_DIR/docker-id"; false; } || return
-  echo "Removed kind cluster $SVCLAB_CLUSTER, Docker network $SVCLAB_CLUSTER, and $SVCLAB_DIR."
-  unset SVCLAB_CREATED SVCLAB_READY SVCLAB_CLUSTER SVCLAB_DIR SVCLAB_DOCKER_ID SVCLAB_NODE SVCLAB_NODE_IP \
-    SVCLAB_INIT_PROXY SVCLAB_NODEPORT SVCLAB_LB_NODEPORT SVCLAB_POD_IP SVCLAB_OLD_PROXY svclab_np svclab_minor svclab_tool \
-    svclab_missing_tool svclab_nets svclab_proxy_logs svclab_new_proxy svclab_cand svclab_i
-  unset -f svclab svclab_cluster _svclab_ctl _svclab_probe svclab_wait_endpoints svclab_wait_http \
-    svclab_must_fail svclab_wait_refused svclab_reset_setup svclab_cleanup
-}
-if ! svclab_cleanup; then
-  echo "svclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
-  false
-fi
+kind delete cluster --name kubedojo-cka56
+rm -f "$HOME/kubedojo-cka56.yaml"
 ```
 
-Expected: kind prints `Deleting cluster "cka-svclab-..."`, followed by `Removed kind cluster cka-svclab-..., Docker network cka-svclab-..., and /tmp/cka-svclab....`. There is no automatic `EXIT` cleanup so interrupting diagnosis never silently removes the lab.
-
-- If `kind delete cluster` reports `failed to update kubeconfig` after a partial kubeconfig write, remove the partial files with `rm -f -- "${SVCLAB_DIR:?run the Setup block first}/kubeconfig" "${SVCLAB_DIR:?run the Setup block first}/kubeconfig.lock"` and run the Cleanup block again.
-- If Cleanup reports that Docker is not answering from the recorded daemon, switch your Docker context or `DOCKER_HOST` back to the daemon Setup used and run the Cleanup block again.
-- If you lose the Bash session, recover in a new shell with the `SVCLAB_DIR=...`, `SVCLAB_CLUSTER=...`, and `SVCLAB_DOCKER_ID=...` lines Setup printed (or inspect `ls -d /tmp/cka-svclab.*`, derive `SVCLAB_CLUSTER` as `cka-svclab-` plus the directory suffix in lower case, and read the recorded daemon ID from the run's file with `[[ ${SVCLAB_DIR:-} =~ ^/tmp/cka-svclab\.[[:alnum:]]{8}$ && -f $SVCLAB_DIR/docker-id ]] && SVCLAB_DOCKER_ID=$(<"$SVCLAB_DIR/docker-id")`, never from whatever daemon Docker currently selects).
-  - If `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` or `docker network ls --format '{{.Name}}'` still lists `$SVCLAB_CLUSTER`, set `SVCLAB_CREATED=true` and run the Cleanup block above.
-  - If Cleanup had already deleted the cluster and network and then stopped on unexpected files in `$SVCLAB_DIR`, verify both `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` and `docker network ls --format '{{.Name}}'` succeed without listing `$SVCLAB_CLUSTER`, move out the unexpected files while leaving `$SVCLAB_DIR/docker-id` in place, then set `SVCLAB_CREATED=true` and run the Cleanup block above to remove the remaining lab files cleanly. Do this only for a directory and cluster you know this exercise created.
+Close this terminal.
 
 ## Learner check
 
@@ -1430,7 +1124,7 @@ Kubernetes behavior was verified on 2027-01-02 against the Kubernetes 1.37 docum
 - [Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/) — Source NAT on `NodePort` under `Cluster` policy and source IP preservation under `Local` policy.
 - [DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — Service DNS records, namespaces, and headless Service Pod records.
 - [Ingress](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/) and [Ingress API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/networking/ingress-v1/) — frozen GA Ingress API, Gateway API recommendation, `IngressClass`, host/path rules, `pathType`, and TLS Secrets; [Project Contour Ingress docs](https://projectcontour.io/docs/main/config/ingress/#ingressclass-and-ingressclass-name) and [Traefik Ingress status docs](https://doc.traefik.io/traefik/providers/kubernetes-ingress/#ingressendpointpublishedservice) for controller classless and status-publication behavior; [curl `--insecure` docs](https://curl.se/docs/manpage.html#--insecure) for TLS verification.
-- [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) and [kuberc](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) — `NFTablesProxyMode` GA in Kubernetes 1.33 and `KUBERC=off` for isolating lab `kubectl` invocations. <!-- exam-version-literal: historical 1.33 -->
+- [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — `NFTablesProxyMode` GA in Kubernetes 1.33. <!-- exam-version-literal: historical 1.33 -->
 - [Ingress NGINX Retirement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) — best-effort maintenance of community `ingress-nginx` ended in March 2026 with no further releases; Project Contour matches [Module 3.4](../../part3-services-networking/module-3.4-ingress/).
 - [Cloud Controller Manager](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cloud-controller/) — service controller provisioning cloud load balancers.
 - [Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) — Pod traffic isolation layer between client and backend Pods.
