@@ -94,7 +94,7 @@ Every field has a specific default and mutability rule in Kubernetes {{exam-vers
 | `mountOptions` | Empty list | Yes | Mount flags copied onto dynamically created PVs ([Storage Classes — Mount options](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#mount-options)). |
 | `allowedTopologies` | Unset | Yes | Restricts the topology labels (such as zones) where volumes may be provisioned ([Storage Classes — Allowed topologies](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#allowed-topologies)). |
 
-Because `provisioner`, `parameters`, `reclaimPolicy`, and `volumeBindingMode` are immutable, Kubernetes rejects any in-place patch to those fields ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)). When you need a different binding mode, reclaim policy, or parameter set, create a new StorageClass with a clear name instead of trying to edit an existing one in place.
+Because `provisioner`, `parameters`, `reclaimPolicy`, and `volumeBindingMode` are immutable, Kubernetes rejects any in-place patch to those fields ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go)). Lesson advice. When you need a different binding mode, reclaim policy, or parameter set, create a new StorageClass with a clear name instead of trying to edit an existing one in place.
 
 ### Common Provisioner Strings
 
@@ -109,7 +109,7 @@ Because `provisioner`, `parameters`, `reclaimPolicy`, and `volumeBindingMode` ar
 
 Old tutorials still show **in-tree** provisioner names (drivers that used to be compiled directly into the Kubernetes binaries) such as `kubernetes.io/aws-ebs` and `kubernetes.io/azure-disk`. Kubernetes removed those in-tree drivers in v1.27, so Kubernetes {{exam-version cka}} clusters install **out-of-tree** CSI drivers instead ([Storage Classes — AWS EBS](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#aws-ebs), [Storage Classes — Azure Disk](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#azure-disk)). <!-- exam-version-literal: historical 1.27 -->
 
-Never guess a provisioner string from memory during the CKA exam; always inspect `kubectl get storageclass` and running provisioner Pods across all namespaces first.
+Lesson advice. Never guess a provisioner string from memory during the CKA exam; always inspect `kubectl get storageclass` and running provisioner Pods across all namespaces first.
 
 **Pause and predict:** a PVC requests `storageClassName: fast-ssd` (from the manifest above, which uses `volumeBindingMode: WaitForFirstConsumer`). No Pod references the PVC yet, and no controller in the cluster watches `ebs.csi.aws.com`. What PVC status and event reason appear first, and when does an `ExternalProvisioning` event appear?
 
@@ -124,7 +124,7 @@ The PVC stays `Pending` and first records a `WaitForFirstConsumer` event (`waiti
 
 ## Designing Classes for Real Provisioners
 
-Name each StorageClass for the workload guarantee it offers—such as `standard`, `db-retain`, or `local-dev`—so application authors choose intent instead of memorizing vendor disk codes.
+Lesson advice. Name each StorageClass for the workload guarantee it offers—such as `standard`, `db-retain`, or `local-dev`—so application authors choose intent instead of memorizing vendor disk codes.
 
 ### AWS EBS CSI (`ebs.csi.aws.com`)
 
@@ -235,7 +235,7 @@ Three defaulting behaviors matter on the CKA exam:
 2. **Hidden duplicates in `kubectl get storageclass`**: In Kubernetes {{exam-version cka}}, `kubectl get storageclass` appends `(default)` only to the single effective default, even when two classes have `is-default-class: "true"` ([printers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). Always inspect the annotations of every StorageClass to confirm that only one default exists.
 3. **Retroactive default assignment**: Since Kubernetes v1.28, if you create a PVC with `storageClassName` omitted while no default StorageClass exists, `storageClassName` stays unset; as soon as a default StorageClass is added, the control plane retroactively sets `storageClassName` on that unbound PVC ([Retroactive default StorageClass assignment](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retroactive-default-storageclass-assignment)). Retroactive defaulting applies only to claims that remain unbound—the controller still checks for matching available classless static PVs first ([pv_controller.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go)). During a live migration on a cluster that holds classless static PVs, coordinate claim creation during the brief defaultless window or specify `storageClassName` explicitly on new claims; otherwise clearing the old default before marking the new one lets unbound claims wait for the new default. <!-- exam-version-literal: historical 1.28 -->
 
-The syntax preview below shows the two-step default switch using uppercase placeholders and `--dry-run=client` ([Change the default StorageClass](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/#changing-the-default-storageclass)). Clear **both** the stable and legacy beta default annotations on the outgoing class so an older beta `"true"` annotation cannot keep it active ([storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)), then inspect both annotations across every StorageClass after an approved switch. Never change cluster-wide defaults on a shared cluster; run real switches only inside a disposable lab or an approved maintenance window.
+The syntax preview below shows the two-step default switch using quoted uppercase placeholders and `--dry-run=client` ([Change the default StorageClass](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/#changing-the-default-storageclass)). Clear **both** the stable and legacy beta default annotations on the outgoing class so an older beta `"true"` annotation cannot keep it active ([storageclass.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/storageclass.go)), then inspect both annotations across every StorageClass after an approved switch. Lesson advice. Never change cluster-wide defaults on a shared cluster; run real switches only inside a disposable lab or an approved maintenance window.
 
 ```bash
 # Syntax preview only: replace the quoted uppercase placeholders with your StorageClass names
@@ -399,7 +399,7 @@ Kubernetes does **not** support shrinking a PVC below its current `.status.capac
 
 ## Troubleshooting Dynamic Provisioning
 
-A `Pending` PVC is a symptom, not a diagnosis. Follow the request chain in four steps so you isolate the failing layer before changing any object—change one thing per hypothesis and re-read events:
+A `Pending` PVC is a symptom, not a diagnosis. Follow the request chain in four steps so you isolate the failing layer before changing any object:
 
 ```text
 +-------+     +--------------+     +------------------+     +------------+
@@ -439,8 +439,8 @@ Avoid `kubectl get events --sort-by=.lastTimestamp`: newer Kubernetes event prod
 | Unknown cluster provisioner | Inspect `kubectl get storageclass` and `kubectl get pods -A` | Guessing a provisioner string | A one-character mismatch leaves dynamic PVCs `Pending` because no controller matches that provisioner name. |
 | Zonal block or node-local storage | `WaitForFirstConsumer` | `Immediate` | Prevents `FailedScheduling` zone conflicts and `no node was specified` errors ([Storage Classes — Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)). |
 | Static PV binding | Match the PV's `storageClassName` (`""` only if PV is classless) | Omitting `storageClassName` | Omission invokes the default StorageClass ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)). |
-| Production stateful data | `reclaimPolicy: Retain` plus a retirement runbook | `Delete` by habit | Accidental PVC deletion does not destroy the backing disk. |
-| Disposable lab or preview storage | `reclaimPolicy: Delete` plus quotas | `Retain` everywhere | Automatic cleanup avoids orphaned disks and surprise bills. |
+| Production stateful data | Lesson advice. `reclaimPolicy: Retain` plus a retirement runbook | `Delete` by habit | Accidental PVC deletion does not destroy the backing disk. |
+| Disposable lab or preview storage | Lesson advice. `reclaimPolicy: Delete` plus quotas | `Retain` everywhere | Automatic cleanup avoids orphaned disks and surprise bills. |
 | Future storage growth | `allowVolumeExpansion: true` where driver supports it | Leaving it off or editing PV capacity manually | Allows in-place PVC growth without migration ([Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)). |
 
 ### Common Mistakes
@@ -521,32 +521,122 @@ No. `allowVolumeExpansion` is mutable on a live StorageClass, and the `Persisten
 
 ## Hands-On Exercise: Dynamic Provisioning
 
-In this lab, you create a StorageClass, confirm delayed binding with `WaitForFirstConsumer`, attach a Pod to trigger dynamic provisioning, test default StorageClass and opt-out rules, and protect a live PV before deleting its claim. Everything runs in a disposable single-node `kind` cluster (`v1.37.0`) using its built-in `rancher.io/local-path` provisioner. Cloud CSI StorageClasses (AWS, GCP, Azure) cannot run locally in `kind`.
+This exercise runs inside a disposable, single-node `kind` cluster (`v0.33.0`) with the pinned Kubernetes `v1.37.0` node image and `kubectl` `1.36`–`1.38`. It creates its own kubeconfig, kubectl cache, cluster name, and namespace (`sc-lab`) under `/tmp`, so it never modifies your existing kubeconfig or clusters.
+
+Cloud provider StorageClasses (AWS EBS, GCP Persistent Disk, Azure Disk) cannot run in a local `kind` cluster and are verified against their official documentation instead. The exercises and drills below use `kind`'s built-in `rancher.io/local-path` provisioner and `busybox:1.36.1`.
 
 ### Setup
 
+You need a running Docker daemon, `kind` `v0.33.0`, and `kubectl` (`1.36`–`1.38`) in one Bash session.
+
+The Setup block refuses to run if this shell already records a lab cluster or incomplete Setup, checks that `kind` `v0.33.0`, a supported `kubectl` client, and a running Docker daemon are available before creating any files, writes the Docker daemon ID into `$SCLAB_DIR/docker-id` before creating the cluster, creates a unique `kind` cluster with a private kubeconfig, records the created node container ID(s) in `$SCLAB_DIR/cluster-node-id` and sets `SCLAB_CREATED=$SCLAB_CLUSTER` to unlock Cleanup, creates namespace `sc-lab`, waits until `local-path-provisioner` and the default `standard` StorageClass answer, and sets `SCLAB_READY=true` only after its final check passes so `sclab` commands (which set `KUBERC=off` so personal `kuberc` defaults or aliases never alter lab calls) stay locked until Setup finishes cleanly.
+
 ```bash
-export KUBECONFIG="$HOME/kubedojo-cka43.yaml"   # this terminal now talks only to the practice cluster
-kind create cluster --name kubedojo-cka43 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
-kubectl -n local-path-storage rollout status deploy/local-path-provisioner --timeout=2m
-kubectl get nodes
+sclab() {
+  : "${SCLAB_READY:?run the Setup block until it finishes}"
+  KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+    --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" --namespace sc-lab "$@"
+}
+sclab_drop_incomplete() {
+  local kept_id extra
+  [[ -z ${SCLAB_CREATED:-} && ! -e ${SCLAB_DIR:?run the Setup block first}/cluster-node-id ]] || { echo 'Use Cleanup for a created cluster.' >&2; return 1; }
+  if [[ ! ${SCLAB_DIR:-} =~ ^/tmp/cka-sclab\.[[:alnum:]]{8}$ ||
+    ${SCLAB_CLUSTER:-} != "cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo 'Refusing to remove a run directory that Setup did not create.' >&2; return 1
+  fi
+  if ! kept_id=$(<"${SCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $kept_id || $kept_id != "${SCLAB_DOCKER_ID:-}" ]]; then
+    echo 'Missing or mismatched Docker daemon record; keeping the directory.' >&2; return 1
+  fi
+  rm -rf -- "${SCLAB_DIR:?run the Setup block first}/cache" && rm -f -- "${SCLAB_DIR:?run the Setup block first}/kubeconfig" || return 1
+  if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Kept $SCLAB_DIR because it holds unexpected files (${extra:-unreadable})." >&2; return 1
+  fi
+  rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" && unset SCLAB_READY SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID SCLAB_NODE_ID sclab_minor sclab_kind_ver || { printf '%s\n' "$kept_id" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; return 1; }
+  echo 'Removed incomplete Setup directory; you can run Setup again.' >&2
+}
+sclab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+sclab_kind_ver=$(kind version 2>/dev/null | sed -n 's/^kind v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
+if [[ -n ${SCLAB_CREATED:-} ]]; then
+  SCLAB_READY=
+  echo "This shell already records lab cluster '${SCLAB_CLUSTER:-unknown}'; run Cleanup first." >&2; false
+elif [[ -n ${SCLAB_DIR:-} ]]; then
+  SCLAB_READY=
+  echo "This shell records an incomplete Setup in '$SCLAB_DIR'; run sclab_drop_incomplete (or Cleanup if the cluster exists) before running Setup again." >&2; false
+elif ! command -v kind >/dev/null 2>&1; then
+  echo 'This lab needs kind v0.33.0; install kind first.' >&2; false
+elif [[ $sclab_kind_ver != 0.33.0 ]]; then
+  echo "kind version '${sclab_kind_ver:-unknown}' is not 0.33.0; install kind v0.33.0 first." >&2; false
+elif [[ -z $sclab_minor || $sclab_minor -lt 36 || $sclab_minor -gt 38 ]]; then
+  echo "kubectl client minor '${sclab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
+elif ! docker info >/dev/null 2>&1; then
+  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
+elif ! SCLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SCLAB_DOCKER_ID ]]; then
+  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
+  unset SCLAB_DOCKER_ID; false
+else
+  SCLAB_DIR=$(mktemp -d /tmp/cka-sclab.XXXXXXXX) &&
+    SCLAB_CLUSTER=cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+    test -d "${SCLAB_DIR:?run the Setup block first}" && printf '%s\n' "$SCLAB_DOCKER_ID" > "$SCLAB_DIR/docker-id" &&
+    printf 'SCLAB_DIR=%s\nSCLAB_CLUSTER=%s\nSCLAB_DOCKER_ID=%s\n' "$SCLAB_DIR" "$SCLAB_CLUSTER" "$SCLAB_DOCKER_ID" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SCLAB_CLUSTER:?run the Setup block first}" \
+      --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --wait 120s \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    SCLAB_NODE_ID=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SCLAB_CLUSTER:?run the Setup block first}") &&
+    SCLAB_NODE_ID=$(printf '%s\n' "$SCLAB_NODE_ID" | LC_ALL=C sort) &&
+    test -n "$SCLAB_NODE_ID" &&
+    test -d "${SCLAB_DIR:?run the Setup block first}" && printf '%s\n' "$SCLAB_NODE_ID" > "$SCLAB_DIR/cluster-node-id" &&
+    SCLAB_CREATED=$SCLAB_CLUSTER &&
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" create namespace sc-lab &&
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" -n local-path-storage rollout status deployment/local-path-provisioner --timeout=120s &&
+    for _ in $(seq 1 30); do
+      KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+        --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get storageclass standard >/dev/null 2>&1 &&
+        KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+          --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get namespace sc-lab >/dev/null 2>&1 &&
+        break
+      sleep 2
+    done &&
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get storageclass standard >/dev/null &&
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get namespace sc-lab >/dev/null &&
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" version &&
+    SCLAB_READY=true
+fi
 ```
 
-In every other terminal, run the export line first. If creating fails because the cluster exists, run Cleanup and begin again.
+Continue only when Setup printed `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, `SCLAB_DOCKER_ID=...`, `namespace/sc-lab created`, `deployment "local-path-provisioner" successfully rolled out`, and `Server Version: v1.37.0`.
+
+If you copy any `sclab` command into another terminal without running Setup there, or call `sclab` after Setup failed before its final check passed, Bash stops immediately (`SCLAB_READY: run the Setup block until it finishes` or `sclab: command not found`) and never touches your real kubeconfig.
+
+**Recovering from a failed Setup:**
+
+- **Preflight refusal (`kind`, `kubectl`, or Docker check failed):** No directory or cluster was created. Fix the missing tool or daemon and run Setup again.
+- **Name collision (`kind create cluster` reports nodes already exist for `$SCLAB_CLUSTER`):** Leave those nodes alone (`$SCLAB_DIR/cluster-node-id` was not written). Run `sclab_drop_incomplete` in the same shell, then run Setup again for a new random name.
+- **Creation failed and left no cluster:** Confirm `docker info --format '{{.ID}}'` still prints `$SCLAB_DOCKER_ID`, then check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If the listing succeeds and does not show `$SCLAB_CLUSTER`, run `sclab_drop_incomplete`, then run Setup again.
+- **Failure after `kind create cluster` succeeded** (`$SCLAB_DIR/cluster-node-id` and `SCLAB_CREATED=$SCLAB_CLUSTER` were recorded before namespace or rollout checks failed): run the Cleanup block below, then run Setup again.
+- **Partial failure inside `kind create cluster`** (`$SCLAB_DIR/cluster-node-id` is absent, yet `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SCLAB_CLUSTER`): do **not** run Cleanup against it; verify container ownership separately (for example, by container creation time) before removing any cluster, then run `sclab_drop_incomplete` and run Setup again.
 
 ### Exercise 1: Inspect StorageClasses and Create `fast-local`
 
-**Goal:** Inspect the cluster's existing StorageClasses and provisioner Pod, then create a StorageClass named `fast-local` with provisioner `rancher.io/local-path`, `reclaimPolicy: Delete`, `volumeBindingMode: WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
+**Goal:** Inspect the cluster's existing StorageClasses (checking both stable and beta default annotations) and provisioner Pods, then create a StorageClass named `fast-local` with provisioner `rancher.io/local-path`, `reclaimPolicy: Delete`, `volumeBindingMode: WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
 
-The API server accepts `allowVolumeExpansion: true` on any StorageClass without checking driver capabilities, so you can practice the field here even though `rancher.io/local-path` does not expand node-local volumes ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go), [Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)).
+Note: The Kubernetes API server accepts `allowVolumeExpansion: true` on any StorageClass without checking driver capabilities, so you can practice the field here, even though `rancher.io/local-path` creates node-local volumes that Kubernetes does not expand ([StorageClass validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/storage/validation/validation.go), [Expanding Persistent Volumes Claims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)).
+
+**Hint:** Use `sclab get storageclass` with `-o custom-columns=...` and `sclab get pods -A` to locate `local-path-provisioner` in `local-path-storage`. Set `volumeBindingMode: WaitForFirstConsumer` explicitly so `rancher.io/local-path` receives the scheduled node.
 
 <details>
 <summary>Show solution</summary>
 
 ```bash
-kubectl get storageclass
-kubectl -n local-path-storage get pods
-kubectl create -f - <<'EOF'
+sclab get storageclass &&
+  sclab get storageclass -o custom-columns='NAME:.metadata.name,PROVISIONER:.provisioner,BINDING:.volumeBindingMode,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
+  sclab -n local-path-storage get pods &&
+  sclab create -f - <<'EOF'
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
@@ -560,144 +650,196 @@ EOF
 
 </details>
 
-**Check Exercise 1:**
+**Check Exercise 1:** This check fails if `fast-local` is missing or if any of its four policy fields differ from the goal.
 
 ```bash
-kubectl get storageclass fast-local
+got=$(sclab get storageclass fast-local -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
+  [[ $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|true" ]] &&
+  echo "PASS Exercise 1: fast-local = $got" || {
+    echo "FAIL Exercise 1: expected rancher.io/local-path|Delete|WaitForFirstConsumer|true, got '${got:-missing}'" >&2
+    false
+  }
+```
+
+### Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning
+
+**Goal:** Create a `1Gi` `ReadWriteOnce` PVC named `dynamic-pvc` in namespace `sc-lab` requesting `storageClassName: fast-local`. Confirm both that its status is `Pending` (with no bound PV yet) and that `sclab describe pvc` records a `WaitForFirstConsumer` event.
+
+**Hint:** Checking `Pending` alone is not enough because a broken StorageClass also leaves a PVC `Pending`. Poll for the `WaitForFirstConsumer` event on `dynamic-pvc` and read `sclab describe pvc dynamic-pvc`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF' &&
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dynamic-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: fast-local
+EOF
+  pvc_uid=$(sclab get pvc dynamic-pvc -o jsonpath='{.metadata.uid}') &&
+  test -n "$pvc_uid" &&
+  for _ in $(seq 1 15); do
+    sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer" -o name | grep -q . && break
+    sleep 1
+  done &&
+  sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer" -o name | grep -q . &&
+  sclab get pvc dynamic-pvc &&
+  sclab describe pvc dynamic-pvc
+```
+
+</details>
+
+**Check Exercise 2:** Inspect `dynamic-pvc` and its UID-scoped `WaitForFirstConsumer` event, and confirm by eye that `REQUEST` matches `1Gi` (equivalent quantities such as `1024Mi` are valid):
+
+```bash
+pvc_uid=$(sclab get pvc dynamic-pvc -o jsonpath='{.metadata.uid}') &&
+  sclab get pvc dynamic-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
+  sclab get events --field-selector "involvedObject.uid=${pvc_uid:?missing PVC UID},reason=WaitForFirstConsumer" -o custom-columns='REASON:.reason,MESSAGE:.message'
 ```
 
 Expected output:
 
 ```text
-NAME         PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-fast-local   rancher.io/local-path   Delete          WaitForFirstConsumer   true                   3s
-```
-
-A wrong answer is missing `fast-local` or differs in `PROVISIONER`, `RECLAIMPOLICY`, `VOLUMEBINDINGMODE`, or `ALLOWVOLUMEEXPANSION`.
-
-### Exercise 2: Confirm `WaitForFirstConsumer` Delays Provisioning
-
-**Goal:** Create a `1Gi` `ReadWriteOnce` PVC named `dynamic-pvc` requesting `storageClassName: fast-local`, and confirm it stays `Pending` with a `WaitForFirstConsumer` event and no bound PV yet.
-
-<details>
-<summary>Show solution</summary>
-
-```bash
-kubectl create -f - <<'EOF'
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata: { name: dynamic-pvc }
-spec:
-  accessModes: [ReadWriteOnce]
-  resources: { requests: { storage: 1Gi } }
-  storageClassName: fast-local
-EOF
-```
-
-</details>
-
-**Check Exercise 2:** Give the controller a few seconds; repeat `kubectl describe pvc dynamic-pvc` if the event is not listed yet. Confirm by eye that `REQUEST` equals `1Gi` (equivalent quantities such as `1024Mi` are valid):
-
-```bash
-kubectl get pvc dynamic-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName'
-kubectl describe pvc dynamic-pvc
-```
-
-Expected output (abbreviated):
-
-```text
 NAME          STATUS    CLASS        BETA_CLASS   REQUEST   MODES           VOLUME
 dynamic-pvc   Pending   fast-local   <none>       1Gi       ReadWriteOnce   <none>
-...
-Events:
-  Type    Reason                Age   From                         Message
-  ----    ------                ----  ----                         -------
-  Normal  WaitForFirstConsumer  2s    persistentvolume-controller  waiting for first consumer to be created before binding
+REASON                 MESSAGE
+WaitForFirstConsumer   waiting for first consumer to be created before binding
 ```
 
-A wrong answer shows `Bound` or a non-empty `VOLUME`, a `CLASS` other than `fast-local` or a `BETA_CLASS` other than `<none>` (the legacy annotation overrides `CLASS`), a size unequal to `1Gi`, a mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
+A wrong answer shows `Bound` or a non-empty `VOLUME`, a `CLASS` other than `fast-local` or a `BETA_CLASS` other than `<none>` (the legacy annotation overrides `CLASS`), a requested size unequal to `1Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
 
-### Exercise 3: Attach a Pod and Verify Dynamic Provisioning
+### Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning
 
-**Goal:** Create Pod `dynamic-pod` (container `app`, image `busybox:1.36.1`) mounting `dynamic-pvc` at `/data`, writing `Dynamically provisioned!` to `/data/message`, and sleeping. Verify that `dynamic-pvc` becomes `Bound`, the new PV uses `fast-local` with `Delete`, and container `app` reads back `/data/message`.
+**Goal:** Create a Pod named `dynamic-pod` (container `app`, image `busybox:1.36.1`) that mounts `dynamic-pvc` at `/data`, writes `Dynamically provisioned!` to `/data/message`, and sleeps. Verify that `dynamic-pvc` transitions to `Bound`, a dynamic PV is created with `storageClassName: fast-local` and `reclaimPolicy: Delete`, and container `app` in `dynamic-pod` reads back `/data/message`.
+
+**Hint:** Wait for `pod/dynamic-pod` to become `Ready`, read `.spec.volumeName` from `dynamic-pvc` into a shell variable instead of guessing the PV name, inspect that PV, and run `sclab exec dynamic-pod -c app -- cat /data/message`.
 
 <details>
 <summary>Show solution</summary>
 
 ```bash
-kubectl create -f - <<'EOF'
+sclab create -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
-metadata: { name: dynamic-pod }
+metadata:
+  name: dynamic-pod
 spec:
   containers:
   - name: app
     image: busybox:1.36.1
     command: ['sh', '-c', 'echo "Dynamically provisioned!" > /data/message && sleep 3600']
-    volumeMounts: [{ name: storage, mountPath: /data }]
+    volumeMounts:
+    - name: storage
+      mountPath: /data
   volumes:
   - name: storage
-    persistentVolumeClaim: { claimName: dynamic-pvc }
+    persistentVolumeClaim:
+      claimName: dynamic-pvc
 EOF
-kubectl wait --for=condition=Ready pod/dynamic-pod --timeout=2m
+  sclab wait --for=condition=Ready pod/dynamic-pod --timeout=120s &&
+  sclab get pvc dynamic-pvc &&
+  pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
+  test -n "$pv" &&
+  sclab get pv "$pv" &&
+  sclab exec dynamic-pod -c app -- cat /data/message
 ```
 
 </details>
 
-**Check Exercise 3:**
+**Check Exercise 3:** Inspect the PVC, its dynamically created PV, container `app`'s `/data` mount, and the file read back from container `app`:
 
 ```bash
-kubectl get pvc dynamic-pvc
-kubectl get pv "$(kubectl get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')"
-kubectl exec dynamic-pod -c app -- cat /data/message
+sclab get pvc dynamic-pvc &&
+  sclab get pv "$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')" -o custom-columns='PV:.metadata.name,CLASS:.spec.storageClassName,RECLAIM:.spec.persistentVolumeReclaimPolicy,STATUS:.status.phase' &&
+  sclab get pod dynamic-pod -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="dynamic-pvc")].name,APP_DATA_MOUNT:.spec.containers[?(@.name=="app")].volumeMounts[?(@.mountPath=="/data")].name' &&
+  sclab exec dynamic-pod -c app -- cat /data/message
 ```
 
 Expected output (with your generated PV name and age):
 
 ```text
 NAME          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-dynamic-pvc   Bound    pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            fast-local     <unset>                 6s
-NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                 STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
-pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            Delete           Bound    default/dynamic-pvc   fast-local     <unset>                          5s
+dynamic-pvc   Bound    pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            fast-local     <unset>                 7s
+PV                                         CLASS        RECLAIM   STATUS
+pvc-f61dfb57-aba7-4922-b018-331212f45876   fast-local   Delete    Bound
+POD           READY   PVC_VOL   APP_DATA_MOUNT
+dynamic-pod   True    storage   storage
 Dynamically provisioned!
 ```
 
-A wrong answer shows `Pending`, a PV without `fast-local` and `Delete`, or missing or wrong `/data/message` output.
+A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `APP_DATA_MOUNT` empty (`<none>`) or not one of the names in `PVC_VOL` (meaning container `app` does not mount `dynamic-pvc` at `/data`), a PV without `fast-local` and `Delete`, or missing or wrong `/data/message` output.
 
-### Exercise 4: Default StorageClass, Duplicate Defaults, and Explicit Opt-Out
+### Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out
 
-**Goal:** Mark `fast-local` as default while `standard` is still default, create an omitted-class PVC (`default-pvc`) and an explicit opt-out PVC (`static-optout-pvc` with `storageClassName: ""`), check that `default-pvc` receives `fast-local` while `static-optout-pvc` stays classless, then clear both default annotations on `fast-local` so only `standard` remains default.
+**Goal:** In this isolated practice cluster:
+
+1. Add `storageclass.kubernetes.io/is-default-class: "true"` to `fast-local` while `standard` is still marked default, and observe that `sclab get storageclass` shows `(default)` only on `fast-local` (the newer class) while custom-columns exposes both `"true"` annotations.
+2. Create PVC `default-pvc` with `storageClassName` omitted and confirm it receives `fast-local`.
+3. Create PVC `static-optout-pvc` with `storageClassName: ""` (and no legacy `volume.beta.kubernetes.io/storage-class` annotation) and confirm it stays classless (`""`) and `Pending`.
+4. Run **Check Exercise 4 (during duplicate defaults)** while both classes are defaults to verify live default admission assigns `fast-local`. Then clear both the stable and legacy beta default annotations on `fast-local` back to `"false"` so `standard` is once again the only default StorageClass, and run **Check Exercise 4 (after restore)**.
+
+**Hint:** Use `sclab patch storageclass fast-local -p ...` to toggle the annotation, and check both stable and beta default annotations across all StorageClasses before and after restoring the single default.
 
 <details>
 <summary>Show solution (Step 1: duplicate defaults and claims)</summary>
 
 ```bash
-kubectl patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
-kubectl create -f - <<'EOF'
+sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}' &&
+  sclab get storageclass &&
+  sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
+  sclab create -f - <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: { name: default-pvc }
+metadata:
+  name: default-pvc
 spec:
-  accessModes: [ReadWriteOnce]
-  resources: { requests: { storage: 500Mi } }
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: { name: static-optout-pvc }
+metadata:
+  name: static-optout-pvc
 spec:
-  accessModes: [ReadWriteOnce]
-  resources: { requests: { storage: 500Mi } }
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi
   storageClassName: ""
 EOF
+  sclab get pvc default-pvc static-optout-pvc
 ```
 
 </details>
 
-**Check Exercise 4 (during duplicate defaults):**
+**Check Exercise 4 (during duplicate defaults):** Show both default annotations on every StorageClass, the two PVCs (including the legacy PVC storage-class annotation), and which class server-side admission assigns to a fresh omitted-class PVC:
 
 ```bash
-kubectl get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class'
-kubectl get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class'
+sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
+  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class' &&
+  sclab create --dry-run=server -o jsonpath='{.metadata.name} -> {.spec.storageClassName}{"\n"}' -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: default-probe-pvc
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 500Mi
+EOF
 ```
 
 Expected output:
@@ -709,84 +851,347 @@ standard     true      <none>
 NAME                STATUS    STORAGECLASS   BETA_CLASS
 default-pvc         Pending   fast-local     <none>
 static-optout-pvc   Pending                  <none>
+default-probe-pvc -> fast-local
 ```
 
-A wrong answer shows only one StorageClass with `true`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty `STORAGECLASS` or `BETA_CLASS` (expected `<none>`).
+A wrong answer shows only one StorageClass with `true`, `default-probe-pvc -> standard` instead of `fast-local`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty `STORAGECLASS` or `BETA_CLASS` (expected `<none>`).
 
 <details>
 <summary>Show solution (Step 2: restore single default)</summary>
 
 ```bash
-kubectl patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false","storageclass.beta.kubernetes.io/is-default-class":"false"}}}'
+sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false","storageclass.beta.kubernetes.io/is-default-class":"false"}}}' &&
+  sclab get storageclass
 ```
 
 </details>
 
-**Check Exercise 4 (after restore):**
+**Check Exercise 4 (after restore):** Re-run the same inspection to confirm only `standard` remains default and a fresh omitted-class PVC now receives `standard`:
 
 ```bash
-kubectl get storageclass
+sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
+  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class' &&
+  sclab create --dry-run=server -o jsonpath='{.metadata.name} -> {.spec.storageClassName}{"\n"}' -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: default-probe-pvc
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 500Mi
+EOF
 ```
 
 Expected output:
 
 ```text
-NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-fast-local           rancher.io/local-path   Delete          WaitForFirstConsumer   true                   1m
-standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  2m
+NAME         DEFAULT   BETA_DEFAULT
+fast-local   false     false
+standard     true      <none>
+NAME                STATUS    STORAGECLASS   BETA_CLASS
+default-pvc         Pending   fast-local     <none>
+static-optout-pvc   Pending                  <none>
+default-probe-pvc -> standard
 ```
 
-A wrong answer still shows `(default)` on `fast-local` instead of `standard`.
+A wrong answer still shows `true` on `fast-local` under `DEFAULT` or `BETA_DEFAULT`, prints `default-probe-pvc -> fast-local` instead of `standard`, drops `fast-local` from `default-pvc`, or shows a non-empty `STORAGECLASS` or `BETA_CLASS` (expected `<none>`) on `static-optout-pvc`.
 
-### Exercise 5: Immutability, Mutating Expansion, and Retaining a Live PV
+### Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV
 
-**Goal:** Confirm that `volumeBindingMode` on `fast-local` is immutable while `allowVolumeExpansion` is mutable in place, then protect the live PV bound to `dynamic-pvc` with `Retain` before deleting `dynamic-pod` and `dynamic-pvc`, and verify the PV survives in phase `Released`.
+**Goal:**
 
-With `reclaimPolicy: Delete`, deleting a PVC deletes its backing volume and data—always patch the bound PV to `Retain` and delete the consuming Pod before deleting the claim.
+1. Create a StorageClass named `bad-immediate-local` using `rancher.io/local-path` without specifying `volumeBindingMode` (so Kubernetes defaults it to `Immediate`).
+2. Create PVC `broken-pvc` using `bad-immediate-local`, and diagnose the `ProvisioningFailed` error (`configuration error, no node was specified`) from PVC events and `local-path-provisioner` logs.
+3. Attempt to patch `volumeBindingMode` on `bad-immediate-local` to `WaitForFirstConsumer` and confirm the API server rejects it as an immutable field.
+4. Patch the dynamically created PV currently bound to `dynamic-pvc` to `persistentVolumeReclaimPolicy: Retain`, delete `dynamic-pod` and then `dynamic-pvc`, and verify the PV survives in phase `Released`.
+
+**Hint:** Read the bound PV name from `dynamic-pvc` before deleting `dynamic-pvc`, and delete `dynamic-pod` before `dynamic-pvc` so the PVC protection **finalizer** (a deletion lock, `kubernetes.io/pvc-protection`, that keeps an in-use PVC in `Terminating` while a Pod still mounts it) does not block deletion.
 
 <details>
 <summary>Show solution</summary>
 
-Confirm `volumeBindingMode` is immutable (expected to fail with `field is immutable`):
-
 ```bash
-kubectl patch storageclass fast-local -p '{"volumeBindingMode":"Immediate"}'
+sclab create -f - <<'EOF' &&
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: bad-immediate-local
+provisioner: rancher.io/local-path
+reclaimPolicy: Delete
+EOF
+  sclab get storageclass bad-immediate-local &&
+  sclab create -f - <<'EOF' &&
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: broken-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: bad-immediate-local
+EOF
+  pvc_uid=$(sclab get pvc broken-pvc -o jsonpath='{.metadata.uid}') &&
+  test -n "$pvc_uid" &&
+  for _ in $(seq 1 20); do
+    sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}' | grep -q 'no node was specified' && break
+    sleep 1
+  done &&
+  sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}' | grep -q 'no node was specified' &&
+  sclab describe pvc broken-pvc &&
+  sclab -n local-path-storage logs deploy/local-path-provisioner --all-pods=true --tail=20
 ```
 
-Toggle `allowVolumeExpansion` in place:
+Confirm that Kubernetes rejects an in-place change to the immutable `volumeBindingMode` field (this command is expected to fail with `field is immutable`):
 
 ```bash
-kubectl patch storageclass fast-local -p '{"allowVolumeExpansion":false}'
+sclab patch storageclass bad-immediate-local -p '{"volumeBindingMode":"WaitForFirstConsumer"}'
 ```
 
-Protect the bound PV with `Retain`, then delete the Pod and PVC:
+Protect the bound PV of `dynamic-pvc` with `Retain`, confirm the PV's reclaim policy changed before deleting anything, remove the Pod and PVC, and wait until the PV transitions to `Released` (if an earlier attempt already deleted `dynamic-pvc`, skip straight to **Check Exercise 5** below):
 
 ```bash
-PV=$(kubectl get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')
-kubectl patch pv "$PV" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
-kubectl delete pod dynamic-pod
-kubectl delete pvc dynamic-pvc
+pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
+  test -n "$pv" &&
+  sclab patch pv "$pv" -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}' &&
+  [[ $(sclab get pv "$pv" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}') == Retain ]] &&
+  sclab delete pod dynamic-pod --ignore-not-found --timeout=60s &&
+  sclab delete pvc dynamic-pvc --timeout=60s &&
+  sclab wait --for='jsonpath={.status.phase}=Released' "pv/$pv" --timeout=60s &&
+  sclab get pv "$pv"
 ```
 
 </details>
 
-**Check Exercise 5:** Give the volume controller a few seconds; repeat `kubectl get pv "$PV"` if `STATUS` has not changed to `Released` yet.
+**Check Exercise 5:** This check fails unless `bad-immediate-local` defaulted to `Immediate`, the current `broken-pvc` UID recorded the `no node was specified` `ProvisioningFailed` event, `dynamic-pod` and `dynamic-pvc` are gone (empty output without error from `--ignore-not-found -o name`), and the PV formerly bound to `sc-lab/dynamic-pvc` still exists with `Retain` and phase `Released`.
 
 ```bash
-kubectl get storageclass fast-local
-kubectl get pv "$PV"
+mode=$(sclab get storageclass bad-immediate-local -o jsonpath='{.volumeBindingMode}') &&
+  pvc_uid=$(sclab get pvc broken-pvc -o jsonpath='{.metadata.uid}') &&
+  [[ -n $pvc_uid ]] &&
+  err=$(sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}') &&
+  pod_gone=$(sclab get pod dynamic-pod --ignore-not-found -o name) &&
+  pvc_gone=$(sclab get pvc dynamic-pvc --ignore-not-found -o name) &&
+  [[ -z $pod_gone && -z $pvc_gone ]] &&
+  pv=$(sclab get pv -o jsonpath='{range .items[?(@.spec.claimRef.name=="dynamic-pvc")]}{.spec.claimRef.namespace}/{.metadata.name}{"\n"}{end}' | sed -n 's|^sc-lab/||p') &&
+  [[ -n $pv && $(printf '%s\n' "$pv" | wc -l) -eq 1 ]] &&
+  pv_state=$(sclab get pv "$pv" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}') &&
+  [[ $mode == Immediate && $err == *"no node was specified"* && $pv_state == "Retain|Released" ]] &&
+  echo "PASS Exercise 5: mode=$mode, ProvisioningFailed verified, PV $pv = $pv_state" || {
+    echo "FAIL Exercise 5: mode=${mode:-?} uid=${pvc_uid:-?} pod=${pod_gone:-none} pvc=${pvc_gone:-none} pv=${pv:-none} pv_state=${pv_state:-?} err=${err:-none}" >&2
+    false
+  }
+```
+
+### Practice Drills
+
+Run these four short CKA-style drills inside the same practice cluster before Cleanup. Each drill states its goal, hides its solution, and ends with a check.
+
+#### Drill 1: Create a `Retain` Class with Delayed Binding
+
+**Goal:** Create StorageClass `archive-retain` using `rancher.io/local-path`, `reclaimPolicy: Retain`, `volumeBindingMode: WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
+
+**Hint:** Set all four fields explicitly so Kubernetes does not default `reclaimPolicy` to `Delete` or `volumeBindingMode` to `Immediate`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: archive-retain
+provisioner: rancher.io/local-path
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+EOF
+```
+
+</details>
+
+```bash
+got=$(sclab get storageclass archive-retain -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
+  [[ $got == "rancher.io/local-path|Retain|WaitForFirstConsumer|true" ]] &&
+  echo "PASS Drill 1: archive-retain = $got" || {
+    echo "FAIL Drill 1: got '${got:-missing}'" >&2
+    false
+  }
+```
+
+#### Drill 2: Request a PVC Against `archive-retain` and Verify Delayed Binding
+
+**Goal:** Create PVC `drill-data-pvc` requesting `2Gi` (`ReadWriteOnce`) from `archive-retain` and verify it records `WaitForFirstConsumer`.
+
+**Hint:** Poll for the `WaitForFirstConsumer` event on `drill-data-pvc` after `sclab create`.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF' &&
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: drill-data-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: archive-retain
+EOF
+  pvc_uid=$(sclab get pvc drill-data-pvc -o jsonpath='{.metadata.uid}') &&
+  test -n "$pvc_uid" &&
+  for _ in $(seq 1 15); do
+    sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer" -o name | grep -q . && break
+    sleep 1
+  done &&
+  sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer" -o name | grep -q .
+```
+
+</details>
+
+**Check Drill 2:** Inspect `drill-data-pvc` and its UID-scoped `WaitForFirstConsumer` event, and confirm by eye that `REQUEST` matches `2Gi` (equivalent quantities such as `2048Mi` are valid):
+
+```bash
+pvc_uid=$(sclab get pvc drill-data-pvc -o jsonpath='{.metadata.uid}') &&
+  sclab get pvc drill-data-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
+  sclab get events --field-selector "involvedObject.uid=${pvc_uid:?missing PVC UID},reason=WaitForFirstConsumer" -o custom-columns='REASON:.reason,MESSAGE:.message'
 ```
 
 Expected output:
 
 ```text
-NAME         PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-fast-local   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  2m
-NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM                 STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
-pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            Retain           Released   default/dynamic-pvc   fast-local     <unset>                          1m
+NAME             STATUS    CLASS            BETA_CLASS   REQUEST   MODES           VOLUME
+drill-data-pvc   Pending   archive-retain   <none>       2Gi       ReadWriteOnce   <none>
+REASON                 MESSAGE
+WaitForFirstConsumer   waiting for first consumer to be created before binding
 ```
 
-A wrong answer still shows `true` under `ALLOWVOLUMEEXPANSION`, or shows the PV missing or not in `Retain` and `Released`.
+A wrong answer shows `Bound` or a non-empty `VOLUME`, a `CLASS` other than `archive-retain` or a `BETA_CLASS` other than `<none>` (the legacy annotation overrides `CLASS`), a requested size unequal to `2Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
+
+#### Drill 3: Mutate `allowVolumeExpansion` In Place on an Existing StorageClass
+
+**Goal:** Create StorageClass `expand-toggle` with `allowVolumeExpansion: false`, run the before-patch check to confirm it starts disabled, then patch `expand-toggle` in place to `allowVolumeExpansion: true` and run the after-patch check to prove `allowVolumeExpansion` is mutable on a live StorageClass.
+
+**Hint:** Use `sclab patch storageclass expand-toggle -p '{"allowVolumeExpansion":true}'` after running the before-patch check.
+
+<details>
+<summary>Show solution (Step 1: create with expansion disabled)</summary>
+
+```bash
+sclab create -f - <<'EOF'
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: expand-toggle
+provisioner: rancher.io/local-path
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: false
+EOF
+```
+
+</details>
+
+**Check Drill 3 (before patch):** Show `expand-toggle`, its `UID`, and its policy fields before patching:
+
+```bash
+sclab get storageclass expand-toggle -o custom-columns='NAME:.metadata.name,UID:.metadata.uid,PROVISIONER:.provisioner,RECLAIM:.reclaimPolicy,BINDING:.volumeBindingMode,EXPANSION:.allowVolumeExpansion'
+```
+
+Expected output (note the `UID` printed for your cluster):
+
+```text
+NAME            UID                                    PROVISIONER             RECLAIM   BINDING                EXPANSION
+expand-toggle   <same-uid-before-and-after>            rancher.io/local-path   Delete    WaitForFirstConsumer   false
+```
+
+A wrong answer is missing `expand-toggle`, differs in any policy column, or already shows `true` under `EXPANSION`.
+
+<details>
+<summary>Show solution (Step 2: patch expansion to true in place)</summary>
+
+```bash
+sclab patch storageclass expand-toggle -p '{"allowVolumeExpansion":true}'
+```
+
+</details>
+
+**Check Drill 3 (after patch):** Re-run the query and compare both `EXPANSION` and `UID` with the before-patch output:
+
+```bash
+sclab get storageclass expand-toggle -o custom-columns='NAME:.metadata.name,UID:.metadata.uid,PROVISIONER:.provisioner,RECLAIM:.reclaimPolicy,BINDING:.volumeBindingMode,EXPANSION:.allowVolumeExpansion'
+```
+
+Expected output (same `UID` as before, with `EXPANSION` now `true`):
+
+```text
+NAME            UID                                    PROVISIONER             RECLAIM   BINDING                EXPANSION
+expand-toggle   <same-uid-before-and-after>            rancher.io/local-path   Delete    WaitForFirstConsumer   true
+```
+
+A wrong answer still shows `false` under `EXPANSION`, or shows a different `UID` than before (meaning the class was deleted and recreated instead of patched in place).
+
+#### Drill 4: Verify a PVC with `spec.selector` Does Not Dynamically Provision
+
+**Goal:** Create PVC `selector-pvc` referencing `bad-immediate-local` (which uses `Immediate` binding) with a `spec.selector.matchLabels` requirement (`tier: gold`), and verify that Kubernetes does not dynamically provision a PV for a PVC that specifies a selector.
+
+**Hint:** A StorageClass with `Immediate` binding evaluates binding as soon as the PVC is created. Check `sclab describe pvc selector-pvc` after creation to confirm it stays `Pending` with no bound PV and an event explaining why binding/provisioning cannot proceed.
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+sclab create -f - <<'EOF' &&
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: selector-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: bad-immediate-local
+  selector:
+    matchLabels:
+      tier: gold
+EOF
+  pvc_uid=$(sclab get pvc selector-pvc -o jsonpath='{.metadata.uid}') &&
+  test -n "$pvc_uid" &&
+  for _ in $(seq 1 20); do
+    sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}' | grep -q 'Selector is not supported' && break
+    sleep 1
+  done &&
+  sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}' | grep -q 'Selector is not supported' &&
+  sclab describe pvc selector-pvc
+```
+
+</details>
+
+```bash
+pvc_uid=$(sclab get pvc selector-pvc -o jsonpath='{.metadata.uid}') &&
+  phase=$(sclab get pvc selector-pvc -o jsonpath='{.status.phase}') &&
+  sc=$(sclab get pvc selector-pvc -o jsonpath='{.spec.storageClassName}') &&
+  tier=$(sclab get pvc selector-pvc -o jsonpath='{.spec.selector.matchLabels.tier}') &&
+  vol=$(sclab get pvc selector-pvc -o jsonpath='{.spec.volumeName}') &&
+  [[ -n $pvc_uid ]] &&
+  msgs=$(sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}') &&
+  [[ $phase == Pending && $sc == bad-immediate-local && $tier == gold && -z $vol && $msgs == *"Selector is not supported"* ]] &&
+  echo "PASS Drill 4: selector-pvc stayed Pending without dynamic PV ($msgs)" || {
+    echo "FAIL Drill 4: uid=${pvc_uid:-?} phase=${phase:-?} sc=${sc:-?} tier=${tier:-?} vol=${vol:-empty} msgs=${msgs:-none}" >&2
+    false
+  }
+```
 
 ### Quick Concept Checks
 
@@ -831,17 +1236,64 @@ A wrong answer still shows `true` under `ALLOWVOLUMEEXPANSION`, or shows the PV 
 - [ ] `fast-local` created with `rancher.io/local-path`, `Delete`, `WaitForFirstConsumer`, and `allowVolumeExpansion: true`.
 - [ ] `dynamic-pvc` stayed `Pending` with a `WaitForFirstConsumer` event until `dynamic-pod` was created.
 - [ ] `dynamic-pod` triggered dynamic PV creation and read back `Dynamically provisioned!`.
-- [ ] Duplicate default behavior, `storageClassName: ""` opt-out, and single-default restoration verified.
-- [ ] `volumeBindingMode` immutability and `allowVolumeExpansion` mutability confirmed, and the live PV retained in `Released` phase after deleting `dynamic-pod` and `dynamic-pvc`.
+- [ ] Duplicate default behavior, `storageClassName: ""` opt-out, and clean single-default restoration verified.
+- [ ] `bad-immediate-local` failure diagnosed (`no node was specified`), `volumeBindingMode` immutability confirmed, and live PV retained in `Released` phase after PVC deletion.
+- [ ] All four Practice Drills passed before Cleanup.
 
 ### Cleanup
 
+Remove only what Setup created: this run's `kind` cluster (which deletes every namespace, Pod, PVC, PV, and StorageClass created during the lab) and its private directory under `/tmp`. The function refuses to run unless this session created the cluster, `$SCLAB_CLUSTER` matches `$SCLAB_DIR`, Docker still answers from the daemon ID in `$SCLAB_DIR/docker-id`, and the cluster's node container ID(s) match `$SCLAB_DIR/cluster-node-id`.
+
 ```bash
-kind delete cluster --name kubedojo-cka43
-rm -f "$HOME/kubedojo-cka43.yaml"
+sclab_cleanup() {
+  local clusters daemon recorded nodes live_nodes extra
+  [[ -n ${SCLAB_CREATED:-} && -n ${SCLAB_CLUSTER:-} && $SCLAB_CREATED == "$SCLAB_CLUSTER" && -d ${SCLAB_DIR:-} && -n ${SCLAB_DOCKER_ID:-} ]] || {
+    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
+  }
+  if [[ ! $SCLAB_DIR =~ ^/tmp/cka-sclab\.[[:alnum:]]{8}$ ||
+    $SCLAB_CREATED != "cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$SCLAB_DIR and $SCLAB_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+  fi
+  if ! recorded=$(<"${SCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$SCLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $SCLAB_DIR/docker-id is missing or differs from SCLAB_DOCKER_ID; nothing removed." >&2; return 1
+  fi
+  if ! nodes=$(<"${SCLAB_DIR:?run the Setup block first}/cluster-node-id") || [[ -z $nodes ]]; then
+    echo "Missing creation record $SCLAB_DIR/cluster-node-id; refusing to delete $SCLAB_CREATED. Remove only the private directory if this run did not create the cluster." >&2; return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run sclab_cleanup again." >&2; return 1
+  fi
+  if ! live_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SCLAB_CREATED:?this lesson created no cluster}"); then
+    echo "Cannot inspect Docker containers for $SCLAB_CREATED; nothing removed." >&2; return 1
+  fi
+  live_nodes=$(printf '%s\n' "$live_nodes" | LC_ALL=C sort)
+  if [[ -n $live_nodes && $live_nodes != "$nodes" ]]; then
+    echo "Containers for $SCLAB_CREATED ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2; return 1
+  fi
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SCLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $SCLAB_DIR until deletion of $SCLAB_CREATED is confirmed." >&2; return 1
+  fi
+  if grep -qx -- "$SCLAB_CREATED" <<<"$clusters"; then
+    echo "kind still lists $SCLAB_CREATED; run sclab_cleanup again." >&2; return 1
+  fi
+  rm -rf -- "${SCLAB_DIR:?run the Setup block first}/cache" &&
+    rm -f -- "${SCLAB_DIR:?run the Setup block first}/kubeconfig" &&
+    if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" "${SCLAB_DIR:?run the Setup block first}/cluster-node-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; printf '%s\n' "$nodes" > "${SCLAB_DIR:?run the Setup block first}/cluster-node-id"; false; } || return
+  echo "Removed kind cluster $SCLAB_CREATED and $SCLAB_DIR."
+  unset SCLAB_READY SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID SCLAB_NODE_ID sclab_minor sclab_kind_ver
+  unset -f sclab sclab_drop_incomplete
+}
+if ! sclab_cleanup; then
+  echo "sclab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
+fi
 ```
 
-Close this terminal.
+If you lose the Bash session before running Cleanup, recover in a new shell with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, and `SCLAB_DOCKER_ID=...` lines Setup printed (or list `/tmp/cka-sclab.*`, derive `SCLAB_CLUSTER` as `cka-sclab-` plus the directory suffix in lower case, and read `SCLAB_DOCKER_ID=$(<"$SCLAB_DIR/docker-id")`). Check whether `$SCLAB_DIR/cluster-node-id` exists:
+
+- **If `$SCLAB_DIR/cluster-node-id` is present** (Setup recorded the node container ID(s) it created), set `SCLAB_CREATED=$SCLAB_CLUSTER` and run the Cleanup block above; Cleanup verifies both `$SCLAB_DIR/docker-id` and `$SCLAB_DIR/cluster-node-id` against Docker before deleting `$SCLAB_CREATED`.
+- **If `$SCLAB_DIR/cluster-node-id` is absent** (Setup failed before confirming creation, such as on a name collision), do **not** run `kind delete cluster` from this recovery path because any listed `$SCLAB_CLUSTER` may be a pre-existing cluster. Identify cluster ownership separately, and limit lab recovery to removing the incomplete private directory `$SCLAB_DIR` on the daemon recorded in `$SCLAB_DOCKER_ID`.
 
 ---
 
