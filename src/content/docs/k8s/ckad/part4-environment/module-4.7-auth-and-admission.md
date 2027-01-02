@@ -31,7 +31,7 @@ After completing this module, you will be able to:
 
 Hypothetical scenario: you deploy a release-status service into a newly hardened namespace called `payments`. Three things break in ten minutes. First, `kubectl apply` accepts your Deployment, prints a warning about `runAsNonRoot`, and yet `kubectl get pods` stays empty. Second, after you harden the Pod template and the container starts, the application logs `403 Forbidden` when trying to list ConfigMaps in `payments`. Third, when you raise `spec.replicas` to `6` for a load test, `kubectl apply` fails immediately with a message naming a `ValidatingAdmissionPolicy` and the rule `object.spec.replicas <= 5`.
 
-Each failure came from a different gate in the API server request pipeline, and each needs a different fix. Widening RBAC permissions will not unblock a Pod Security Admission rejection. Relaxing a namespace security label will not fix a missing `RoleBinding`. Rotating a ServiceAccount token will not satisfy a `ValidatingAdmissionPolicy`.
+Those three failures have different causes across two pipeline gates (Authorization and Validating Admission), and each needs a different fix. Widening RBAC permissions will not unblock a Pod Security Admission rejection. Relaxing a namespace security label will not fix a missing `RoleBinding`. Rotating a ServiceAccount token will not satisfy a `ValidatingAdmissionPolicy`.
 
 [Module 4.4](../module-4.4-securitycontext/) showed how to harden a Pod's `securityContext`, and [Module 4.5](../module-4.5-serviceaccounts/) showed how Pods receive ServiceAccount identities and projected tokens. This module connects those pieces into the full API access pipeline from an application developer's perspective: **who you are** (authentication), **which actions you may invoke** (authorization), and **whether an object or connection is allowed** (admission control) ([Controlling Access to the Kubernetes API](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/)). For cluster-administrator depth beyond developer scope, see [CKA Module 1.6: RBAC](/k8s/cka/part1-cluster-architecture/module-1.6-rbac/) and [CKS Module 4.2: Pod Security Admission](/k8s/cks/part4-microservice-vulnerabilities/module-4.2-pod-security-admission/).
 
@@ -85,11 +85,10 @@ Three rules separate these gates cleanly when you are reading an error message:
 - **Authorization stops at the first explicit decision.** `kube-apiserver` checks configured authorizers in order (`--authorization-mode` or structured `--authorization-config`) and stops at the first `Allow` or `Deny` ([Authorization verdicts](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authorization/#determine-whether-a-request-is-allowed-or-denied)). If every authorizer returns `NoOpinion`, Kubernetes enforces **default deny** (`HTTP 403 Forbidden`). If an authorizer (such as an unreachable webhook) fails with an unresolved evaluation error, the request can instead fail with `HTTP 500`.
 - **Admission control is unanimous and skips reads.** Admission controllers inspect write requests (`CREATE`, `UPDATE`, `PATCH`, `DELETE`) and `CONNECT` requests (`exec`, `attach`, `port-forward`, `proxy`), never read requests (`get`, `list`, `watch`) ([Admission control](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/#admission-control)). If **any** enforcing admission plugin or policy denies the request, it is rejected before `etcd` persistence (or before opening a `CONNECT` stream).
 
-Three practical request-path details prevent common surprises on Kubernetes {{exam-version ckad}}:
+Two practical request-path details prevent common surprises on Kubernetes {{exam-version ckad}}:
 
-1. **Pod streaming (`exec`, `attach`, `port-forward`) checks `create` on WebSocket upgrades:** Modern `kubectl` upgrades `pods/exec`, `pods/attach`, and `pods/portforward` over WebSockets starting with an HTTP `GET`, which passes initial Authorization as `get`. In Kubernetes {{exam-version ckad}}, the feature gate [`AuthorizePodWebsocketUpgradeCreatePermission`](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/#feature-gates-for-alpha-or-beta-features) (beta, enabled by default since `v1.35`) runs a second authorization check for **`create`** on that subresource before serving the stream. Granting only `get` on `pods/exec` therefore fails with `403 Forbidden`.
-2. **`PATCH` maps to `CREATE` or `UPDATE` in admission:** Authorization evaluates HTTP `PATCH` under the `patch` verb, while admission sees `UPDATE` when patching an existing object or `CREATE` when creating a new one (such as with **Server-Side Apply**). When Server-Side Apply creates a missing object, `kube-apiserver` also requires **`create`** authorization ([Server-Side Apply permissions](https://v1-37.docs.kubernetes.io/docs/reference/using-api/server-side-apply/#rbac-and-permissions)).
-3. **`DELETE` and `CONNECT` skip object-body creation:** A `DELETE` validates `DeleteOptions` and runs admission against the stored object before removing it from `etcd`; a `CONNECT` validates connect options, runs admission (plus the `create` check for Pod streams), and serves the stream without writing to `etcd`. Server-side dry-run (`--dry-run=server`) executes the full pipeline—including admission—without persisting changes ([Dry-run](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/#dry-run)).
+- **`PATCH` maps to `CREATE` or `UPDATE` in admission:** Authorization evaluates HTTP `PATCH` under the `patch` verb, while admission sees `UPDATE` when patching an existing object or `CREATE` when creating a new one (for example with **Server-Side Apply**, which also requires **`create`** authorization when creating a missing object) ([Server-Side Apply permissions](https://v1-37.docs.kubernetes.io/docs/reference/using-api/server-side-apply/#rbac-and-permissions)).
+- **Server-side dry-run (`--dry-run=server`) runs the full pipeline:** It executes authentication, authorization, and admission without persisting changes to `etcd` ([Dry-run](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/#dry-run)).
 
 > **Pause and predict:** A developer runs `kubectl get secrets -n payments` and gets `403 Forbidden`. Another developer runs `kubectl apply --dry-run=server -f pod.yaml -n payments` and gets `Forbidden` mentioning `violates PodSecurity "restricted:v1.37"`. Why could a `ValidatingAdmissionPolicy` never have caused the `kubectl get secrets` error?
 
@@ -151,7 +150,7 @@ Notice the middle row: a `RoleBinding` in namespace `payments` can reference eit
 
 ### Writing Least-Privilege RBAC Rules
 
-Each rule in a `Role` or `ClusterRole` specifies `apiGroups`, `resources`, and `verbs` (plus optional `resourceNames` to target individual named objects) ([Referring to resources](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)). Watch three details that cause most RBAC bugs:
+Each resource rule in a `Role` or `ClusterRole` specifies `apiGroups`, `resources`, and `verbs` (plus optional `resourceNames` to target individual named objects) ([Referring to resources](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)). Watch three details that cause most RBAC bugs:
 
 - **Exact `apiGroups`:** Core resources (`pods`, `services`, `configmaps`, `secrets`, `serviceaccounts`) belong to the empty string `""`. `deployments` and `replicasets` belong to `"apps"`, `jobs` and `cronjobs` to `"batch"`, and `endpointslices` to `"discovery.k8s.io"`. When unsure, run `kubectl api-resources` rather than guessing.
 - **Explicit subresources:** A subresource is a nested endpoint on a resource, such as `pods/log`, `pods/exec`, or `deployments/scale`. Reading Pod logs sends `GET` on `pods/log`, so give `pods/log` its own rule with `verbs: ["get"]` instead of bundling it with `list` and `watch`. Interactive `kubectl exec`, `attach`, and `port-forward` require `create` on `pods/exec`, `pods/attach`, or `pods/portforward` (and `get` too when clients upgrade over WebSockets).
@@ -194,7 +193,7 @@ roleRef:
 
 **`roleRef` is immutable** on both `RoleBinding` and `ClusterRoleBinding` ([RoleBinding and ClusterRoleBinding](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/#rolebinding-and-clusterrolebinding)). Attempting to edit `roleRef.name` in place fails validation—this prevents someone who can edit a binding's `subjects` list from silently swapping in a more privileged role.
 
-> **Production warning:** On a live cluster, deleting a `RoleBinding` before its replacement exists causes immediate `403 Forbidden` failures for running workloads. When permissions can safely overlap, create and verify the replacement binding under a new name first, then delete the old binding. In a disposable practice cluster, deleting and recreating the binding is fine.
+> **Production warning:** On a live cluster, deleting a `RoleBinding` before its replacement exists can interrupt running workloads with `403 Forbidden` on subsequent requests that rely on its permissions. When permissions can safely overlap, create and verify the replacement binding under a new name first, then delete the old binding. In a disposable practice cluster, deleting and recreating the binding is fine.
 
 ### Imperative Creation and Testing with `kubectl auth can-i`
 
@@ -211,7 +210,7 @@ kubectl create rolebinding pod-inspector-binding -n NAMESPACE \
   --dry-run=client -o yaml
 ```
 
-To prove what an identity can and cannot do without deploying a test Pod, use **`kubectl auth can-i`** with user **impersonation** (`--as=...`), which requires either traditional `impersonate` rights or **Constrained Impersonation** (`ConstrainedImpersonation`, beta and enabled by default since Kubernetes 1.36) ([`kubectl auth can-i`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/), [User Impersonation](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/user-impersonation/)) <!-- exam-version-literal: historical 1.36 -->:
+To prove what an identity can and cannot do without deploying a test Pod, use **`kubectl auth can-i`** with user **impersonation** (`--as=...`), which requires permission to impersonate the target identity ([`kubectl auth can-i`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/), [User Impersonation](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/user-impersonation/)):
 
 ```bash
 # Syntax examples: verify identity first, then test both positive and negative permissions
@@ -223,7 +222,7 @@ kubectl auth can-i get secrets --as=system:serviceaccount:NAMESPACE:SA_NAME -n N
 
 Two rules keep `kubectl auth can-i` reliable:
 
-1. **Always write the full ServiceAccount prefix:** `system:serviceaccount:NAMESPACE:SA_NAME`. Passing `--as=SA_NAME` tests a normal user named `SA_NAME` instead of the ServiceAccount, without the ServiceAccount's bindings or default groups (`system:serviceaccounts` and `system:serviceaccounts:NAMESPACE`). Passing `--as-group=...` replaces default groups (while `kube-apiserver` still appends `system:authenticated` for non-anonymous users), so check resolved groups with `kubectl auth whoami` using the same `--as` flags.
+1. **Always write the full ServiceAccount prefix:** `system:serviceaccount:NAMESPACE:SA_NAME`. Passing `--as=SA_NAME` tests a normal user named `SA_NAME` instead of the ServiceAccount, without the ServiceAccount's bindings or default groups (`system:serviceaccounts` and `system:serviceaccounts:NAMESPACE`). Passing `--as-group=...` replaces default groups, so check resolved groups with `kubectl auth whoami` if you add group flags.
 2. **Test both `yes` and `no`:** `kubectl auth can-i` exits `0` on `yes` and `1` on `no`. Confirm intended verbs return `yes`, and confirm excluded verbs, Secrets, and other namespaces return `no`. Treat `kubectl auth can-i --list` as a convenience summary rather than a complete proof, because its `SelfSubjectRulesReview` output can be incomplete depending on the cluster's authorizers ([`SelfSubjectRulesReview v1`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/authorization-resources/self-subject-rules-review-v1/)).
 
 ---
@@ -238,7 +237,7 @@ For object writes (`CREATE`, `UPDATE`, `PATCH`), `kube-apiserver` first decodes 
    - `ServiceAccount` sets `spec.serviceAccountName: default` when omitted and injects the projected token volume unless automount is disabled ([ServiceAccount admission controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller)).
    - `LimitRanger` injects default container CPU and memory requests and limits from a namespace `LimitRange` ([Limit Ranges](https://v1-37.docs.kubernetes.io/docs/concepts/policy/limit-range/)).
    - `DefaultStorageClass` fills in `spec.storageClassName` on new PVCs when omitted and a default StorageClass exists.
-   - `NamespaceLifecycle` rejects writes into missing or terminating namespaces and blocks deletion of `default`, `kube-system`, and `kube-public`.
+   - `NamespaceLifecycle` prevents creating objects in missing or terminating namespaces and blocks deletion of `default`, `kube-system`, and `kube-public`.
    - `MutatingAdmissionPolicy` (stable and enabled by default since Kubernetes 1.36) and `MutatingAdmissionWebhook` apply custom mutations ([Mutating Admission Policy](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/)) <!-- exam-version-literal: historical 1.36 -->.
 2. **Post-mutation validation and Validating phase (read-only; accept or reject):**
    - Resource validation checks the final mutated object before validating controllers run.
@@ -303,7 +302,7 @@ When you apply a Deployment into a namespace with `enforce=restricted` and `warn
 
 ### Making a Pod Pass `restricted`
 
-For Linux Pods using the host user namespace (`spec.hostUsers` omitted or `true`), every container—including `initContainers` and `ephemeralContainers`—must satisfy `restricted` ([Restricted](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#restricted)):
+For Linux Pods using the host user namespace (`spec.hostUsers` omitted or `true`; see [User Namespaces and PSA](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#integration-with-pod-security-admission-checks) for `hostUsers: false`), every container—including `initContainers` and `ephemeralContainers`—must satisfy `restricted` ([Restricted](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/#restricted)):
 
 ```yaml
 apiVersion: v1
@@ -327,11 +326,10 @@ spec:
         drop: ["ALL"]
 ```
 
-Three details prevent subtle failures:
+Two details prevent subtle failures:
 
 - **Pod-level vs. container-level fields:** `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault` can be set once at the Pod level to cover all containers (unless overridden). `allowPrivilegeEscalation: false` and `capabilities.drop: ["ALL"]` exist only at the container level and must appear on every container, `initContainer`, and `ephemeralContainer`.
 - **Admission vs. kubelet runtime:** At admission time, PSA reads only the Pod manifest and never inspects the image; `runAsUser` may be omitted or any non-zero UID (only `0` is forbidden). At runtime on Linux, if `runAsNonRoot: true` is set and `runAsUser` is omitted, the kubelet inspects the image's default user and refuses to start if it defaults to root (`0`) ([`Pod v1`](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/)). Setting `runAsUser: 1000` lets root-defaulting images like `busybox:1.37.0` start cleanly.
-- **Linux user namespaces (`hostUsers: false`):** `UserNamespacesSupport` graduated to stable in Kubernetes 1.36 ([User Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/user-namespaces/)) <!-- exam-version-literal: historical 1.36 -->. For Linux Pods with `spec.hostUsers: false`, container UID `0` maps to an unprivileged UID on the host, so PSA revisions `v1.35+` relax `runAsNonRoot` and `runAsUser` under `restricted` (while keeping `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile`, and allowed volume types) ([Integration with Pod security admission checks](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/user-namespaces/#integration-with-pod-security-admission-checks)).
 
 ---
 
@@ -402,16 +400,15 @@ Request failed?
  │      Check: Missing bearer token/cert, or automountServiceAccountToken: false
  ├─ HTTP 403 Forbidden naming '<user-or-sa> cannot <verb> resource ...'
  │   └─ Gate: Authorization (RBAC)
- │      Note: pods/exec, attach, portforward WebSockets need 'create' (not only 'get')
  │      Check: kubectl auth can-i VERB RESOURCE --as=system:serviceaccount:NS:SA -n NS
  │      Fix: Role/ClusterRole apiGroups, resources/subresources, verbs, RoleBinding scope
- ├─ Rejected naming 'violates PodSecurity ...' (or Deployment 0/N with FailedCreate)
+ ├─ Rejected naming 'violates PodSecurity ...' (or Deployment 0/N with FailedCreate naming PodSecurity)
  │   └─ Gate: Validating Admission (Pod Security Admission)
  │      Check: kubectl get ns NS --show-labels; kubectl describe rs -n NS
  │      Fix: Pod & container securityContext on every container (including initContainers)
- └─ Rejected naming "ValidatingAdmissionPolicy '...' with binding '...'" or webhook
-     └─ Gate: Validating Admission (Policy / Webhook)
-        Check: Read the denied message; inspect policy rules and binding selectors
+ └─ Rejected naming "ValidatingAdmissionPolicy '...' with binding '...'" or a webhook
+     └─ Gate: Admission (ValidatingAdmissionPolicy in validating phase; webhooks in mutating or validating phase)
+        Check: Read the denied message; inspect policy rules, binding selectors, or webhook config
         Fix: Update the workload manifest (or namespace label if mis-scoped)
 ```
 
@@ -419,7 +416,7 @@ Request failed?
 
 | Requirement | Right Mechanism | Why |
 |---|---|---|
-| Control who can read, list, create, or delete API objects | **RBAC** (`Role`/`ClusterRole` + binding) | Only Authorization governs read verbs and per-identity permissions. |
+| Control who can read, list, create, or delete API objects | **RBAC** (`Role`/`ClusterRole` + binding) | RBAC grants API permissions by identity, and ordinary reads bypass admission. |
 | Enforce standard Pod hardening (`baseline`/`restricted`) per namespace | **Pod Security Admission** labels | Built-in, version-pinned, zero extra controllers. |
 | Enforce custom declarative rules (replica caps, required labels) | **`ValidatingAdmissionPolicy`** + Binding | In-process CEL with `Deny`/`Warn`/`Audit` and no external webhook. |
 | Inject defaults, labels, or sidecars in-process on write | **`MutatingAdmissionPolicy`** + Binding | Runs in the mutating phase before validating admission. |
@@ -491,7 +488,7 @@ D) Restart `kube-apiserver` to flush the RBAC cache before editing `roleRef.name
 <details>
 <summary>Answer and reasoning</summary>
 
-**Correct: A.** `roleRef` is immutable so someone allowed to edit `subjects` cannot swap in a more privileged role. Creating and verifying a replacement binding before removing the old one avoids a `403` gap for running Pods. B), C), and D) are false.
+**Correct: A.** `roleRef` is immutable so someone allowed to edit `subjects` cannot swap in a more privileged role. Creating and verifying a replacement binding before removing the old one avoids a `403` gap for Pods that rely on that binding. B), C), and D) are false.
 
 </details>
 
@@ -590,17 +587,18 @@ kubectl create rolebinding app-reader-binding -n auth-lab --role=config-and-pod-
 
 ```bash
 kubectl auth whoami --as=system:serviceaccount:auth-lab:app-reader
+kubectl describe role config-and-pod-reader -n auth-lab
 kubectl auth can-i get pods --subresource=log --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 kubectl auth can-i get secrets --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 ```
 
-Expected output: `whoami` shows `Username: system:serviceaccount:auth-lab:app-reader` and group `system:serviceaccounts:auth-lab`; `can-i get pods --subresource=log` prints `yes`; `can-i get secrets` prints `no` (exit `1`). A wrong result prints `no` for `pods/log`, `yes` for `secrets`, or misses the `system:serviceaccounts:auth-lab` group because `--as` omitted the `system:serviceaccount:auth-lab:` prefix.
+Expected output: `whoami` shows `Username: system:serviceaccount:auth-lab:app-reader` and group `system:serviceaccounts:auth-lab`; `describe role` shows `configmaps` and `pods` with `[get list watch]` and `pods/log` with `[get]` only; `can-i get pods --subresource=log` prints `yes`; `can-i get secrets` prints `no` (exit `1`). A wrong result prints `no` for `pods/log`, `yes` for `secrets`, omits `pods`/`configmaps` or adds extra verbs on `pods/log` in `describe role`, or misses the `system:serviceaccounts:auth-lab` group.
 
 ---
 
 ### Task 2: Scope a `ClusterRole` to One Namespace and Test `roleRef` Immutability
 
-**Goal:** Create ClusterRole `deploy-viewer` (`get` and `list` on `deployments.apps`) and bind it to `auth-lab:app-reader` **only inside `auth-lab`** using RoleBinding `deploy-viewer-auth-lab`. Then verify `app-reader` can list Deployments in `auth-lab`, cannot list them in `default`, and cannot edit `roleRef` in place.
+**Goal:** Create ClusterRole `deploy-viewer` (`get` and `list` on `deployments.apps`) and bind it to `auth-lab:app-reader` **only inside `auth-lab`** using RoleBinding `deploy-viewer-auth-lab`. Then verify `app-reader` can get and list Deployments in `auth-lab` (not in `default`), and confirm as cluster administrator that `roleRef` cannot be edited in place.
 
 <details>
 <summary>Hint</summary>
@@ -622,12 +620,14 @@ kubectl create rolebinding deploy-viewer-auth-lab -n auth-lab --clusterrole=depl
 **Check:**
 
 ```bash
+kubectl get rolebinding deploy-viewer-auth-lab -n auth-lab
+kubectl describe clusterrole deploy-viewer
 kubectl auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n auth-lab
 kubectl auth can-i list deployments.apps --as=system:serviceaccount:auth-lab:app-reader -n default
 kubectl patch rolebinding deploy-viewer-auth-lab -n auth-lab --type=merge -p '{"roleRef":{"name":"config-and-pod-reader"}}'
 ```
 
-Expected output: `yes` in `auth-lab`, `no` (exit `1`) in `default`, and the patch fails with `field is immutable`. A wrong result returns `yes` in `default` (meaning a `ClusterRoleBinding` was created instead of a `RoleBinding`) or returns `no` in `auth-lab`.
+Expected output: `get rolebinding` shows `ClusterRole/deploy-viewer`; `describe clusterrole` shows `deployments.apps` with `[get list]` only; `can-i` prints `yes` in `auth-lab` and `no` (exit `1`) in `default`; and the administrator patch fails with `field is immutable`. A wrong result binds a different ClusterRole, grants verbs other than `get` and `list`, returns `yes` in `default` (meaning a `ClusterRoleBinding` was created instead of a `RoleBinding`), or returns `no` in `auth-lab`.
 
 ---
 
@@ -794,15 +794,16 @@ EOF
 
 </details>
 
-**Check:** Wait a couple of seconds for the API server to load the policy, then test a denied 4-replica dry-run patch and an allowed 2-replica live patch:
+**Check:** Wait a couple of seconds for the API server to load the policy, then inspect the policy and binding and test a denied 4-replica dry-run patch alongside an allowed 2-replica live patch:
 
 ```bash
+kubectl describe validatingadmissionpolicy/max-three-replicas.example.com validatingadmissionpolicybinding/max-three-replicas-staging.example.com
 kubectl patch deploy/web-check -n auth-lab --dry-run=server --type=merge -p '{"spec":{"replicas":4}}'
 kubectl patch deploy/web-check -n auth-lab --type=merge -p '{"spec":{"replicas":2}}'
 kubectl rollout status deploy/web-check -n auth-lab --timeout=180s
 ```
 
-Expected output: the 4-replica dry-run fails with `ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas.`; the 2-replica patch succeeds and rolls out `deployment "web-check" successfully rolled out`. A wrong result lets the 4-replica dry-run succeed (missing binding, `Warn` instead of `Deny`, or wrong namespace label) or blocks the 2-replica patch.
+Expected output: `describe` shows operations `CREATE` and `UPDATE` on `deployments` with `object.spec.replicas <= 3`, and the binding shows validation action `Deny` with namespace selector `environment=staging`; the 4-replica dry-run fails with `ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas.`; the 2-replica patch succeeds and rolls out `deployment "web-check" successfully rolled out`. A wrong result omits `CREATE` or the `environment=staging` namespace selector, lets the 4-replica dry-run succeed (missing binding, `Warn` instead of `Deny`, or wrong namespace label), or blocks the 2-replica patch.
 
 ---
 
@@ -858,7 +859,6 @@ rm -f "$HOME/kubedojo-ckad47.yaml"
 - [Kubernetes v1.37: Managing Service Accounts](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Authorization](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authorization/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Using RBAC Authorization](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/) <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37: Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Admission Control in Kubernetes](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Dynamic Admission Control](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Pod Security Admission](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-admission/) <!-- exam-version-literal: example 1.37 -->

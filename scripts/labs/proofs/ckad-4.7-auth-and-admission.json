@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
-  "page_sha256": "53431551b301481ec53c030957539ddec18f649db727cdc0373ac746f5a340fd",
+  "page_sha256": "7a83fb5012b2d2b0114519099a3034f21a0ddf33348d834fa439b70e079b177e",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 543,
+      "line": 540,
       "lang": "bash",
       "sha256": "d64dec4d586ab3cca6812f209f8d5c2db31c029a327a929910924fd81989f457",
       "statements": 4,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Task 1: Build Least-Privilege App RBAC and Verify with `whoami` and `can-i`",
-      "line": 568,
+      "line": 565,
       "lang": "bash",
       "sha256": "4991e75c0eb1eb0754daa3327f8747745234a25a221158f594ceb427227f2fd0",
       "statements": 4,
@@ -53,14 +53,14 @@
     {
       "n": 3,
       "heading": "Task 1: Build Least-Privilege App RBAC and Verify with `whoami` and `can-i`",
-      "line": 592,
+      "line": 589,
       "lang": "bash",
-      "sha256": "d62df2872882f0e3ab94cd473e7cc39d797e9ff89091dad00704fefb6e9a2ede",
-      "statements": 3,
+      "sha256": "ae9f2e4043c9068b49a3f742011337c74ff98892386b743a0d56b74149c1a252",
+      "statements": 4,
       "run": "required",
       "expect_failures": [
         {
-          "statement": 3,
+          "statement": 4,
           "output": [
             "no"
           ]
@@ -69,6 +69,10 @@
       "expect_output": [
         "system:serviceaccount:auth-lab:app-reader",
         "system:serviceaccounts:auth-lab",
+        "configmaps",
+        "pods/log",
+        "[get list watch]",
+        "[get]",
         "yes"
       ],
       "verify": [
@@ -81,7 +85,7 @@
     {
       "n": 4,
       "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Test `roleRef` Immutability",
-      "line": 616,
+      "line": 614,
       "lang": "bash",
       "sha256": "b534a4348d491d018a61bdc918f3af646cebe0a7302af5685c4f1e58c1831779",
       "statements": 2,
@@ -103,26 +107,29 @@
     {
       "n": 5,
       "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Test `roleRef` Immutability",
-      "line": 625,
+      "line": 623,
       "lang": "bash",
-      "sha256": "cdad0c76e6d80ab597e52ad311ad5960c4adea562538c8ad8462abd67d2a520f",
-      "statements": 3,
+      "sha256": "4b90f1375375dbf9d3274a61e488096b09197d56a61416f9a7d963ef648cbc88",
+      "statements": 5,
       "run": "required",
       "expect_failures": [
         {
-          "statement": 2,
+          "statement": 4,
           "output": [
             "no"
           ]
         },
         {
-          "statement": 3,
+          "statement": 5,
           "output": [
             "field is immutable"
           ]
         }
       ],
       "expect_output": [
+        "ClusterRole/deploy-viewer",
+        "deployments.apps",
+        "[get list]",
         "yes",
         "field is immutable"
       ],
@@ -239,18 +246,23 @@
       "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
       "line": 800,
       "lang": "bash",
-      "sha256": "922b84bbb2f1d0ba30f97c0465f6b76b45392d53c76cee7bc494d648add86191",
-      "statements": 3,
+      "sha256": "4ce4a45df5a9657e225cf61560d2fa526bc377faf6c0c98d1fdb824a39c8b140",
+      "statements": 4,
       "run": "required",
       "expect_failures": [
         {
-          "statement": 1,
+          "statement": 2,
           "output": [
             "ValidatingAdmissionPolicy 'max-three-replicas.example.com' with binding 'max-three-replicas-staging.example.com' denied request: Deployments in staging may not exceed 3 replicas."
           ]
         }
       ],
       "expect_output": [
+        "CREATE",
+        "UPDATE",
+        "deployments",
+        "staging",
+        "Deny",
         "deployment.apps/web-check patched",
         "successfully rolled out"
       ],
@@ -266,7 +278,7 @@
     {
       "n": 12,
       "heading": "Challenge: Close the `deployments/scale` Gap",
-      "line": 824,
+      "line": 825,
       "lang": "bash",
       "sha256": "8b9112758c3235bb831e7cc34bcea0a0054116f4ebe2c363a012a20db6d9cbcb",
       "statements": 1,
@@ -285,7 +297,7 @@
     {
       "n": 13,
       "heading": "Challenge: Close the `deployments/scale` Gap",
-      "line": 833,
+      "line": 834,
       "lang": "bash",
       "sha256": "824d3bc1e70e609503f87bafc9f5f36df07cb379cfa9970ce98c9b61be53dc5b",
       "statements": 3,
@@ -309,7 +321,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 847,
+      "line": 848,
       "lang": "bash",
       "sha256": "243e7d3d9deee4ae94d06e3514953ddacec471eb115ea59a11907b0a39e7b8bd",
       "statements": 2,
