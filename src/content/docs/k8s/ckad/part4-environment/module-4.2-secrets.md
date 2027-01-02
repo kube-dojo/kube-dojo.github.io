@@ -780,7 +780,7 @@ Every Pod in this exercise uses the digest-pinned `busybox:1.37.0` image (`busyb
 
 **Requirements:** one Bash session with `docker` (daemon running), `kind` v0.33.0, `kubectl` client 1.36–1.38 (within one minor of the 1.37 node per the [Kubernetes version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), `base64`, and `mktemp`. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup checks every required tool, your `kubectl` client version, and Docker connectivity **before** creating any directory or setting variables. It writes the active Docker daemon ID into `"$SECLAB_DIR/docker-id"` before calling `kind create cluster`, sets `SECLAB_CREATED=true` once the cluster is created (allowing Cleanup to run even after a partial failure), waits until the node is `Ready`, creates namespace `secret-lab`, waits for its `default` ServiceAccount (created asynchronously by the [ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) and required by [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller)), verifies server version `v1.37.0`, and sets `SECLAB_READY=true` only after every check passes. All task commands use `seclab`, which refuses to run unless `SECLAB_READY=true`, disables [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) (`KUBERC=off KUBECTL_KUBERC=false`) so personal `kubectl` defaults or aliases cannot affect the lab, and always targets the private kubeconfig, context, and cache inside `$SECLAB_DIR`.
+Setup checks every required tool, your `kubectl` client version, and Docker connectivity **before** creating any directory or setting variables. It writes the active Docker daemon ID into `"$SECLAB_DIR/docker-id"` before calling `kind create cluster`, sets `SECLAB_CREATED=$SECLAB_CLUSTER` only after `kind create cluster` succeeds (so Cleanup's delete line refuses after any refused Setup), waits until the node is `Ready`, creates namespace `secret-lab`, waits for its `default` ServiceAccount (created asynchronously by the [ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) and required by [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller)), verifies server version `v1.37.0`, and sets `SECLAB_READY=true` only after every check passes. All task commands use `seclab`, which refuses to run unless `SECLAB_READY=true`, disables [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) (`KUBERC=off KUBECTL_KUBERC=false`) so personal `kubectl` defaults or aliases cannot affect the lab, and always targets the private kubeconfig, context, and cache inside `$SECLAB_DIR`.
 
 ```bash
 _seclab_raw() {
@@ -809,7 +809,7 @@ seclab_must_fail() { # usage: seclab_must_fail '<expected text>' <command...>
 }
 seclab_reset_setup() {
   local clusters cluster daemon recorded extra
-  if [[ ${SECLAB_CREATED:-} == true ]]; then
+  if [[ -n ${SECLAB_CREATED:-} ]]; then
     echo 'A lab cluster was created; run the Cleanup block instead.' >&2
     return 1
   fi
@@ -831,7 +831,7 @@ seclab_reset_setup() {
     return 1
   fi
   if grep -qx -- "$cluster" <<<"$clusters"; then
-    echo "Cluster $cluster exists; run SECLAB_CREATED=true and then run the Cleanup block." >&2
+    echo "Cluster $cluster exists; run SECLAB_CREATED=$cluster and then run the Cleanup block." >&2
     return 1
   fi
   rm -f -- "${SECLAB_DIR:?run Setup first}/kubeconfig" "${SECLAB_DIR:?run Setup first}/kubeconfig.lock" || return 1
@@ -889,7 +889,7 @@ seclab_setup() {
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SECLAB_CLUSTER:?run Setup first}" \
     --kubeconfig "${SECLAB_DIR:?run Setup first}/kubeconfig" --wait 120s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
-  SECLAB_CREATED=true
+  SECLAB_CREATED=$SECLAB_CLUSTER
   _seclab_raw wait --for=condition=Ready nodes --all --timeout=120s &&
     _seclab_raw create namespace secret-lab &&
     _seclab_raw wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
@@ -907,8 +907,8 @@ seclab_setup
 | Where Setup stopped | Way back |
 |---------------------|----------|
 | Before creating `$SECLAB_DIR` (missing tool, unsupported `kubectl`, Docker stopped) | Nothing was created; fix the reported tool or daemon and run `seclab_setup` again. |
-| During `kind create cluster` (before `SECLAB_CREATED=true`) | Run `seclab_reset_setup`. If kind left a partial cluster behind, `seclab_reset_setup` tells you to run `SECLAB_CREATED=true` and then run [Cleanup](#cleanup); otherwise it removes the empty run directory so you can run `seclab_setup` again. |
-| After `SECLAB_CREATED=true` (node wait, namespace, ServiceAccount wait, or version mismatch) | `SECLAB_READY` stays unset so tasks will not run. Run [Cleanup](#cleanup), fix the cause, and run the Setup block again. |
+| During `kind create cluster` (before `SECLAB_CREATED` is set) | Run `seclab_reset_setup`. If kind left a partial cluster behind, `seclab_reset_setup` prints the `SECLAB_CREATED=<cluster>` line to run before [Cleanup](#cleanup); otherwise it removes the empty run directory so you can run `seclab_setup` again. |
+| After `SECLAB_CREATED` is set (node wait, namespace, ServiceAccount wait, or version mismatch) | `SECLAB_READY` stays unset so tasks will not run. Run [Cleanup](#cleanup), fix the cause, and run the Setup block again. |
 
 ---
 
@@ -1371,16 +1371,20 @@ Leaving `web-rot` on `db-cred-v1` prints `ref=db-cred-v1:password` and `DB_PASS=
 
 ### Cleanup
 
-Remove only what Setup created: this run's `kind` cluster (which deletes every exercise object inside it) and this run's private directory. When copied into a new terminal, Cleanup refuses immediately and touches nothing. Before deleting the cluster, it verifies `SECLAB_CREATED=true`, checks the `/tmp/ckad-seclab.<8 chars>` directory pattern, derives the cluster name from that suffix, refuses if `SECLAB_CLUSTER` differs, and verifies that Docker still answers from the daemon ID Setup wrote to `$SECLAB_DIR/docker-id`. After confirming `kind get clusters` no longer lists the cluster, it removes only the exact files created by the exercise (`files/exact`, `files/with-newline`, `cache`, and `kubeconfig`), preserving any extra notes or manifests you saved inside `$SECLAB_DIR` or `$SECLAB_DIR/files`.
+Remove only what Setup created: this run's `kind` cluster (named in `SECLAB_CREATED`, set only after `kind create cluster` succeeded) and this run's private directory. When copied into a new terminal or after a refused Setup, both Cleanup and the `kind delete cluster` line alone refuse immediately and touch nothing. Before deleting, Cleanup checks the `/tmp/ckad-seclab.<8 chars>` directory pattern, confirms `SECLAB_CREATED` matches the name derived from that suffix, verifies Docker answers from Setup's recorded daemon ID, confirms `kind get clusters` no longer lists the cluster, and removes only lab-created files (`files/exact`, `files/with-newline`, `cache`, `kubeconfig`), preserving any extra files you saved inside `$SECLAB_DIR` or `$SECLAB_DIR/files`.
 
 ```bash
 seclab_cleanup() {
   local clusters cluster daemon recorded extra
-  [[ ${SECLAB_CREATED:-} == true && ${SECLAB_DIR:-} =~ ^/tmp/ckad-seclab\.[A-Za-z0-9]{8}$ && -d $SECLAB_DIR && -n ${SECLAB_DOCKER_ID:-} ]] || {
+  [[ -n ${SECLAB_CREATED:-} && ${SECLAB_DIR:-} =~ ^/tmp/ckad-seclab\.[A-Za-z0-9]{8}$ && -d $SECLAB_DIR && -n ${SECLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2
     return 1
   }
   cluster=ckad-seclab-$(printf %s "${SECLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if [[ $SECLAB_CREATED != "$cluster" ]]; then
+    echo "SECLAB_CREATED '$SECLAB_CREATED' does not belong to $SECLAB_DIR (expected '$cluster'); nothing removed." >&2
+    return 1
+  fi
   if [[ -n ${SECLAB_CLUSTER:-} && $SECLAB_CLUSTER != "$cluster" ]]; then
     echo "SECLAB_CLUSTER '$SECLAB_CLUSTER' does not belong to $SECLAB_DIR (expected '$cluster'); nothing removed." >&2
     return 1
@@ -1393,13 +1397,9 @@ seclab_cleanup() {
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run seclab_cleanup again." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${cluster:?run Setup first}" --kubeconfig "${SECLAB_DIR:?run Setup first}/kubeconfig" || return 1
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $SECLAB_DIR until deletion of $cluster is confirmed." >&2
-    return 1
-  fi
-  if grep -qx -- "$cluster" <<<"$clusters"; then
-    echo "kind still lists $cluster; run seclab_cleanup again." >&2
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SECLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${SECLAB_DIR:?run Setup first}/kubeconfig" || return 1
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$SECLAB_CREATED" <<<"$clusters"; then
+    echo "Could not confirm deletion of $SECLAB_CREATED; kept $SECLAB_DIR. Fix Docker or kind and run Cleanup again." >&2
     return 1
   fi
   if [[ -d "$SECLAB_DIR/files" ]]; then
@@ -1417,7 +1417,7 @@ seclab_cleanup() {
     return 1
   fi
   [[ ${SECLAB_DIR:-} =~ ^/tmp/ckad-seclab\.[A-Za-z0-9]{8}$ && -d $SECLAB_DIR && -n ${recorded:-} ]] && { rm -f -- "$SECLAB_DIR/docker-id" && rmdir -- "$SECLAB_DIR" || { [[ -d ${SECLAB_DIR:?run Setup first} ]] && printf '%s\n' "$recorded" > "$SECLAB_DIR/docker-id"; false; }; } || return 1
-  echo "Removed kind cluster $cluster and $SECLAB_DIR."
+  echo "Removed kind cluster $SECLAB_CREATED and $SECLAB_DIR."
   unset SECLAB_CREATED SECLAB_READY SECLAB_CLUSTER SECLAB_DIR SECLAB_DOCKER_ID dot_enc new_pod
   unset -f _seclab_raw seclab seclab_must_fail seclab_reset_setup seclab_setup
 }
@@ -1436,7 +1436,7 @@ fi
 - If Cleanup reports extra files in `$SECLAB_DIR` or `$SECLAB_DIR/files`, move your files elsewhere and run the Cleanup block again.
 - If `kind` reports `failed to update kubeconfig`, remove the corrupt kubeconfig and lock with `rm -f -- "${SECLAB_DIR:?set SECLAB_DIR first}/kubeconfig" "${SECLAB_DIR:?set SECLAB_DIR first}/kubeconfig.lock"` and run the Cleanup block again.
 - If Docker switched contexts or `DOCKER_HOST`, switch back so `docker info --format '{{.ID}}'` matches the recorded ID and run Cleanup again.
-- If you lose the Bash session, recover in a new shell using the `SECLAB_DIR=...` line Setup printed (or list `/tmp/ckad-seclab.*` and confirm the directory is yours). Set `SECLAB_DIR` to that path, read Setup's daemon record with `SECLAB_DOCKER_ID=$(<"$SECLAB_DIR/docker-id")` (never from whatever daemon Docker selects now; skip any directory without `docker-id`), run `SECLAB_CREATED=true`, and run the Cleanup block above. Do this only for a run directory you know this exercise created.
+- If you lose the Bash session, recover in a new shell using the `SECLAB_DIR=...` and `SECLAB_CLUSTER=...` lines Setup printed (or list `/tmp/ckad-seclab.*` and confirm the directory is yours). Set `SECLAB_DIR` to that path, read Setup's daemon record with `SECLAB_DOCKER_ID=$(<"$SECLAB_DIR/docker-id")` (never from whatever daemon Docker selects now; skip any directory without `docker-id`), set `SECLAB_CREATED` to the cluster name (`ckad-seclab-<lowercase 8-char suffix>`), and run the Cleanup block above. Do this only for a run directory you know this exercise created.
 
 ---
 
