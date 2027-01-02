@@ -227,10 +227,9 @@ $ telepresence intercept api   # Route traffic locally
 $ telepresence leave           # Done debugging
 
 Testing: New feature
-$ kind create cluster          # Fresh cluster
-$ kubectl apply -f manifests/  # Deploy
-[Test feature]                 # Validate
-$ kind delete cluster          # Clean up
+[Start isolated kind cluster]  # Module 8.3 practice setup
+[Deploy and test feature]      # Validate on private kubeconfig
+[Remove that practice cluster] # Module 8.3 cleanup only
 ```
 
 ### CI/CD Development
