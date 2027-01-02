@@ -1,0 +1,312 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cks/part0-environment/module-0.4-exam-strategy.md",
+  "page_sha256": "d310fbd82838260b27e36476b337f313ff16821496486964d56d24fe5ad69211",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 428,
+      "lang": "bash",
+      "sha256": "8212222dc18dc60a5df065221251e9a7728e242dc5484c6d450b2266fee348b2",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "command -v kind >/dev/null && command -v kubectl >/dev/null && command -v docker >/dev/null && command -v jq >/dev/null && docker info >/dev/null 2>&1",
+        "clusters=$(kind get clusters) && ! grep -qx -- kubedojo-cks04 <<<\"$clusters\" && test ! -e \"$HOME/kubedojo-cks04.yaml\""
+      ],
+      "expect_output": [
+        "kubedojo-cks04-control-plane",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cks04.yaml\" && -f $KUBECONFIG ]]",
+        "clusters=$(kind get clusters) && grep -qx -- kubedojo-cks04 <<<\"$clusters\"",
+        "{ ready=0; for _i in $(seq 1 60); do if [[ $(kubectl get --raw=/readyz --request-timeout=10s 2>/dev/null) == ok ]]; then ready=1; break; fi; sleep 2; done; [[ $ready == 1 ]]; }",
+        "kubectl wait --for=condition=Ready node/kubedojo-cks04-control-plane --timeout=180s && kubectl -n kube-system wait --for=condition=Ready pod --all --timeout=180s",
+        "kubectl version | grep -q 'Server Version: v1.37.0'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1 (Pass 1 \u2014 2 min): Namespace Isolation and Default-Deny Ingress",
+      "line": 450,
+      "lang": "bash",
+      "sha256": "5183ff5231cb384b16d1011a720f74f5427c9fd8026a0d4dd82628add91c3abf",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get namespace secure --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "namespace/secure created",
+        "networkpolicy.networking.k8s.io/deny-all created"
+      ],
+      "verify": [
+        "kubectl -n secure get networkpolicy deny-all -o json | jq -e '(.spec.podSelector == {}) and (.spec.policyTypes == [\"Ingress\"]) and ((.spec.ingress // []) | length == 0)' >/dev/null"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1 (Pass 1 \u2014 2 min): Namespace Isolation and Default-Deny Ingress",
+      "line": 468,
+      "lang": "bash",
+      "sha256": "055c14aef062fff596bfc7aa3936706d920b88b3f7ccff32c605f3c88d2a8f33",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deny-all",
+        "PodSelector:",
+        "<none>",
+        "Policy Types:",
+        "Ingress"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2 (Pass 1 \u2014 2 min): Least-Privilege RBAC Verified With `auth can-i`",
+      "line": 488,
+      "lang": "bash",
+      "sha256": "7684adcecf80b842e5946985bbf589963f50591aacbf907c4da4c0e3f9fadb3e",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n secure get sa app-sa --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "serviceaccount/app-sa created",
+        "role.rbac.authorization.k8s.io/pod-reader created",
+        "rolebinding.rbac.authorization.k8s.io/read-pods created"
+      ],
+      "verify": [
+        "kubectl -n secure get role pod-reader -o json | jq -e '(.rules | length == 1) and (.rules[0].apiGroups == [\"\"]) and (.rules[0].resources == [\"pods\"]) and ((.rules[0].verbs | sort) == [\"get\",\"list\",\"watch\"])' >/dev/null",
+        "kubectl -n secure get rolebinding read-pods -o json | jq -e '(.roleRef.kind == \"Role\") and (.roleRef.name == \"pod-reader\") and (.subjects | length == 1) and (.subjects[0].kind == \"ServiceAccount\") and (.subjects[0].name == \"app-sa\") and (.subjects[0].namespace == \"secure\")' >/dev/null"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2 (Pass 1 \u2014 2 min): Least-Privilege RBAC Verified With `auth can-i`",
+      "line": 498,
+      "lang": "bash",
+      "sha256": "b9a07ac80c932a8b741fc6a529d7a7db130cf3be82f270b9b179d99f1f73ec6f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "yes"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "no"
+          ]
+        }
+      ],
+      "verify": [
+        "out=$(kubectl auth can-i delete pods -n secure --as=system:serviceaccount:secure:app-sa 2>&1); rc=$?; [[ $rc -ne 0 && $out == \"no\" ]]",
+        "out=$(kubectl auth can-i list pods -n default --as=system:serviceaccount:secure:app-sa 2>&1); rc=$?; [[ $rc -ne 0 && $out == \"no\" ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3 (Pass 1 \u2014 2 min): Harden a Pod `securityContext` With Seccomp",
+      "line": 518,
+      "lang": "bash",
+      "sha256": "649efd2e21eabfdbc024ea18036c4aa4e064037dbf5f142ed9cc7818fd2c3c88",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n secure get pod hardened-app --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "pod/hardened-app created"
+      ],
+      "verify": [
+        "kubectl -n secure wait --for=condition=Ready pod/hardened-app --timeout=180s",
+        "kubectl -n secure get pod hardened-app -o json | jq -e '.spec.containers[0].securityContext | (.runAsNonRoot == true) and (.runAsUser == 1000) and (.readOnlyRootFilesystem == true) and (.allowPrivilegeEscalation == false) and (.capabilities.drop == [\"ALL\"]) and (.seccompProfile.type == \"RuntimeDefault\")' >/dev/null"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3 (Pass 1 \u2014 2 min): Harden a Pod `securityContext` With Seccomp",
+      "line": 544,
+      "lang": "bash",
+      "sha256": "e005c05a431d3248275675fbb9c8f2d5d1e2d5c7bea8a5b2f8c37cae87b989b8",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "\"runAsNonRoot\":true",
+        "\"runAsUser\":1000",
+        "\"readOnlyRootFilesystem\":true",
+        "\"allowPrivilegeEscalation\":false",
+        "\"RuntimeDefault\"",
+        "Seccomp:"
+      ],
+      "verify": [
+        "[[ $(kubectl -n secure exec hardened-app -- id -u) == \"1000\" ]]",
+        "kubectl -n secure exec hardened-app -- grep -Eq '^Seccomp:[[:space:]]+2$' /proc/1/status",
+        "out=$(kubectl -n secure exec hardened-app -- touch /should-fail 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Read-only file system\"* ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4 (Pass 2 \u2014 4 min): Enforce Pod Security Admission on a Namespace",
+      "line": 564,
+      "lang": "bash",
+      "sha256": "ab942289f0419d1c2b85fb2b0d4ec650b5579521ebddbd47bdff343e4f64eea9",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get namespace psa-strict --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "namespace/psa-strict created",
+        "namespace/psa-strict labeled"
+      ],
+      "verify": [
+        "kubectl get ns psa-strict -o json | jq -e '.metadata.labels[\"pod-security.kubernetes.io/enforce\"] == \"restricted\" and .metadata.labels[\"pod-security.kubernetes.io/warn\"] == \"restricted\"' >/dev/null",
+        "kubectl apply --dry-run=server -f - <<'EOF' | grep -q 'pod/compliant-check created (server dry run)'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: compliant-check\n  namespace: psa-strict\nspec:\n  containers:\n  - name: app\n    image: busybox:1.36\n    command: [\"sleep\", \"10\"]\n    securityContext:\n      runAsNonRoot: true\n      runAsUser: 1000\n      allowPrivilegeEscalation: false\n      capabilities: {drop: [\"ALL\"]}\n      seccompProfile: {type: RuntimeDefault}\nEOF"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4 (Pass 2 \u2014 4 min): Enforce Pod Security Admission on a Namespace",
+      "line": 573,
+      "lang": "bash",
+      "sha256": "d2df7b19e5acfa29418d9930d9d47f187ed0f0b6cdf3f6b11c9212e4b6389c73",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "pod-security.kubernetes.io/enforce=restricted",
+        "pod-security.kubernetes.io/warn=restricted"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "violates PodSecurity",
+            "restricted:latest"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5 (Pass 2 \u2014 4 min): Inspect Labels First, Then Open One NetworkPolicy Path",
+      "line": 593,
+      "lang": "bash",
+      "sha256": "b683427a94d64afd01c0f302b4d247db0444a252c3fb0397ce80a6778db7fb8c",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl -n secure get pod web client --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "pod/web created",
+        "pod/client created",
+        "app=web",
+        "app=api",
+        "networkpolicy.networking.k8s.io/allow-api-to-web created"
+      ],
+      "verify": [
+        "kubectl -n secure wait --for=condition=Ready pod/web pod/client --timeout=180s",
+        "{ web_ip=$(kubectl -n secure get pod web -o jsonpath='{.status.podIP}'); [[ -n $web_ip ]]; ok=0; for _i in $(seq 1 20); do if kubectl -n secure exec client -- wget -q -O - -T 2 \"http://$web_ip\" | grep -q 'Welcome to nginx!'; then ok=1; break; fi; sleep 1; done; [[ $ok == 1 ]]; }",
+        "(\n  trap 'kubectl -n secure delete pod intruder --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n  kubectl -n secure run intruder --image=busybox:1.36 -- sleep 300 >/dev/null &&\n  kubectl -n secure wait --for=condition=Ready pod/intruder --timeout=120s >/dev/null &&\n  web_ip=$(kubectl -n secure get pod web -o jsonpath='{.status.podIP}') &&\n  if kubectl -n secure exec intruder -- wget -q -O /dev/null -T 2 \"http://$web_ip\" >/dev/null 2>&1; then\n    echo \"UNEXPECTED PASS: unlabeled intruder reached web despite deny-all\" >&2\n    exit 1\n  fi\n)"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5 (Pass 2 \u2014 4 min): Inspect Labels First, Then Open One NetworkPolicy Path",
+      "line": 616,
+      "lang": "bash",
+      "sha256": "3aed4924b0994e0bcbdd98bfe9af53dda7db20bba57ba1e88f549a751634355e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PodSelector:",
+        "app=web",
+        "80/TCP",
+        "app=api",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge (Pass 3 \u2014 6 min): Audit and Repair Three Silent Exam Defects",
+      "line": 631,
+      "lang": "bash",
+      "sha256": "f7df0756ceaab50aaea9d8d5ac2aa2fcfc53d1a7abc5863bffb9634ec0edaa16",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get namespace triage --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]"
+      ],
+      "expect_output": [
+        "namespace/triage created",
+        "serviceaccount/auditor created",
+        "role.rbac.authorization.k8s.io/cm-lister created",
+        "rolebinding.rbac.authorization.k8s.io/auditor-cm created",
+        "networkpolicy.networking.k8s.io/protect-web created"
+      ],
+      "verify": [
+        "[[ -z $(kubectl -n triage get sa auditor -o jsonpath='{.automountServiceAccountToken}') ]]",
+        "out=$(kubectl auth can-i list configmaps -n triage --as=system:serviceaccount:triage:auditor 2>&1); rc=$?; [[ $rc -ne 0 && $out == \"no\" ]]",
+        "[[ $(kubectl -n triage get networkpolicy protect-web -o jsonpath='{.spec.podSelector.matchLabels.app}') == \"wb\" ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge (Pass 3 \u2014 6 min): Audit and Repair Three Silent Exam Defects",
+      "line": 657,
+      "lang": "bash",
+      "sha256": "31e1eabc272f09529654f413ac2bd2a98df1c775eb621a7eae4763932cba566a",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "serviceaccount/auditor patched",
+        "rolebinding.rbac.authorization.k8s.io \"auditor-cm\" deleted",
+        "rolebinding.rbac.authorization.k8s.io/auditor-cm created",
+        "networkpolicy.networking.k8s.io/protect-web patched"
+      ],
+      "verify": [
+        "[[ $(kubectl -n triage get sa auditor -o jsonpath='{.automountServiceAccountToken}') == \"false\" ]]",
+        "kubectl -n triage get rolebinding auditor-cm -o json | jq -e '.subjects[0].namespace == \"triage\" and .subjects[0].name == \"auditor\"' >/dev/null",
+        "[[ $(kubectl -n triage get networkpolicy protect-web -o jsonpath='{.spec.podSelector.matchLabels.app}') == \"web\" ]]",
+        "out=$(kubectl auth can-i list configmaps -n triage --as=system:serviceaccount:default:auditor 2>&1); rc=$?; [[ $rc -ne 0 && $out == \"no\" ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge (Pass 3 \u2014 6 min): Audit and Repair Three Silent Exam Defects",
+      "line": 668,
+      "lang": "bash",
+      "sha256": "51bfd8e1c75092424fc436885e6046b1dd20265efbb6b837a14c450698d01bb3",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "false",
+        "yes",
+        "web"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Cleanup",
+      "line": 680,
+      "lang": "bash",
+      "sha256": "69c4d7776b51700151dce51e629699618844b169e6f62f2505256ef344c7974e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cks04\""
+      ],
+      "verify": [
+        "clusters=$(kind get clusters) && ! grep -qx -- kubedojo-cks04 <<<\"$clusters\"",
+        "test ! -e \"$HOME/kubedojo-cks04.yaml\""
+      ]
+    }
+  ]
+}
