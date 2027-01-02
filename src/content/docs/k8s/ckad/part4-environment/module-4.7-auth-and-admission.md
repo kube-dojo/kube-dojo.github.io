@@ -664,7 +664,7 @@ Every Pod in this exercise uses the digest-pinned `busybox:1.37.0` image (`busyb
 
 **Requirements:** one Bash session with `docker` (daemon running, with Docker Hub pull access for `kindest/node:v1.37.0` and `busybox:1.37.0`), `kind` v0.33.0 ([kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)), `kubectl` client 1.36–1.38 (within one minor of the 1.37 node per the [Kubernetes version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), `mktemp`, `grep`, `tr`, `sed`, and `find`. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup verifies every required tool, your `kubectl` client version, and Docker connectivity (via `command docker`, ignoring any shell alias or function so the probe targets the same `docker` executable that `kind` runs) **before** creating any directory or setting variables. It writes the active Docker daemon ID to `"$dir/docker-id"` before exposing lab variables or calling `kind create cluster`, sets `AUTHLAB_CREATED_CLUSTER` only after `kind create cluster` succeeds (allowing Cleanup even after a partial failure), waits until the node is `Ready`, creates namespace `auth-lab`, waits for its `default` ServiceAccount, verifies server version `v1.37.0`, and sets `AUTHLAB_READY=true` only after every check succeeds. Every task command uses `authk`, which refuses to run unless `AUTHLAB_READY=true`, disables personal [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults and aliases (`KUBERC=off KUBECTL_KUBERC=false`), and passes `--kubeconfig`, `--cache-dir`, and `--context` directly without modifying `KUBECONFIG` or `KUBECACHEDIR` ([`kubectl` options](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_options/)). Keep any personal notes outside `$AUTHLAB_DIR` (never under `$AUTHLAB_DIR/cache`, which Cleanup removes recursively as `kubectl`'s discovery cache).
+Setup verifies every required tool, your `kubectl` client version, and Docker connectivity (confirming `docker` resolves to the executable on `PATH`, not a shell alias or function, so the probe targets the same `docker` executable that `kind` runs) **before** creating any directory or setting variables. It writes the active Docker daemon ID to `"$AUTHLAB_DIR/docker-id"` before calling `kind create cluster` (cleaning up immediately if that write fails), sets `AUTHLAB_CREATED_CLUSTER` only after `kind create cluster` succeeds (allowing Cleanup even after a partial failure), waits until the node is `Ready`, creates namespace `auth-lab`, waits for its `default` ServiceAccount, verifies server version `v1.37.0`, and sets `AUTHLAB_READY=true` only after every check succeeds. Every task command uses `authk`, which refuses to run unless `AUTHLAB_READY=true`, disables personal [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults and aliases (`KUBERC=off KUBECTL_KUBERC=false`), and passes `--kubeconfig`, `--cache-dir`, and `--context` directly without modifying `KUBECONFIG` or `KUBECACHEDIR` ([`kubectl` options](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_options/)). Keep any personal notes outside `$AUTHLAB_DIR` (never under `$AUTHLAB_DIR/cache`, which Cleanup removes recursively as `kubectl`'s discovery cache).
 
 ```bash
 _authk_raw() {
@@ -705,7 +705,11 @@ authlab_reset_setup() {
     echo "The daemon record $AUTHLAB_DIR/docker-id is missing or differs from AUTHLAB_DOCKER_ID; nothing removed." >&2
     return 1
   fi
-  if ! daemon=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+  if [[ $(type -t docker 2>/dev/null) != file ]]; then
+    echo 'docker is shadowed by a shell alias or function; unset it so Setup and kind use the same docker executable.' >&2
+    return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it first." >&2
     return 1
   fi
@@ -746,11 +750,15 @@ authlab_setup() {
     echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported kubectl first." >&2
     return 1
   fi
-  if ! command docker info >/dev/null 2>&1; then
+  if [[ $(type -t docker 2>/dev/null) != file ]]; then
+    echo 'docker is shadowed by a shell alias or function; unset it so Setup and kind use the same docker executable.' >&2
+    return 1
+  fi
+  if ! docker info >/dev/null 2>&1; then
     echo 'This lab needs a running Docker daemon; start Docker and run authlab_setup again.' >&2
     return 1
   fi
-  if ! AUTHLAB_DOCKER_ID=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $AUTHLAB_DOCKER_ID ]]; then
+  if ! AUTHLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $AUTHLAB_DOCKER_ID ]]; then
     echo 'Docker reported no daemon ID; fix Docker and run authlab_setup again.' >&2
     unset AUTHLAB_DOCKER_ID
     return 1
@@ -768,15 +776,15 @@ authlab_setup() {
     echo "A kind cluster named '$cluster' already exists; run authlab_setup again for a fresh name." >&2
     return 1
   fi
-  if ! printf '%s\n' "$AUTHLAB_DOCKER_ID" > "${dir:?run Setup first}/docker-id" || [[ ! -s $dir/docker-id ]]; then
-    rm -f -- "${dir:?run Setup first}/docker-id" 2>/dev/null || true
-    rmdir -- "${dir:?run Setup first}" 2>/dev/null || true
-    unset AUTHLAB_DOCKER_ID
+  AUTHLAB_DIR=$dir
+  AUTHLAB_CLUSTER=$cluster
+  if ! { [[ ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -d $AUTHLAB_DIR && -n ${AUTHLAB_DOCKER_ID:-} ]] && printf '%s\n' "$AUTHLAB_DOCKER_ID" > "$AUTHLAB_DIR/docker-id" && [[ -s $AUTHLAB_DIR/docker-id ]]; }; then
+    rm -f -- "${AUTHLAB_DIR:?run Setup first}/docker-id" 2>/dev/null || true
+    rmdir -- "${AUTHLAB_DIR:?run Setup first}" 2>/dev/null || true
+    unset AUTHLAB_DIR AUTHLAB_CLUSTER AUTHLAB_DOCKER_ID
     echo 'Could not record Docker daemon ID; free disk space or check permissions and run authlab_setup again.' >&2
     return 1
   fi
-  AUTHLAB_DIR=$dir
-  AUTHLAB_CLUSTER=$cluster
   printf 'AUTHLAB_DIR=%s\nAUTHLAB_CLUSTER=%s\nAUTHLAB_DOCKER_ID=%s\n' "$AUTHLAB_DIR" "$AUTHLAB_CLUSTER" "$AUTHLAB_DOCKER_ID"
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${AUTHLAB_CLUSTER:?run Setup first}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" --wait 120s --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
   AUTHLAB_CREATED_CLUSTER=$AUTHLAB_CLUSTER
@@ -1204,7 +1212,7 @@ authlab_must_fail "ValidatingAdmissionPolicy 'max-three-replicas.example.com' wi
 
 ### Cleanup
 
-Remove only what Setup created: this run's disposable `kind` cluster (which deletes all namespaced and cluster-scoped objects created inside it) and this run's private directory. When copied alone into a new terminal, Cleanup refuses immediately and touches nothing. Before deleting the cluster, it verifies `AUTHLAB_CREATED_CLUSTER` (which Setup sets only after `kind create cluster` succeeds), checks the `/tmp/ckad-authlab.<8 chars>` pattern, derives the cluster name from that suffix, refuses if `AUTHLAB_CREATED_CLUSTER` or `AUTHLAB_CLUSTER` differs, and verifies via `command docker` that Docker still answers from the daemon ID Setup wrote to `"$AUTHLAB_DIR/docker-id"`. After confirming `kind get clusters` no longer lists the cluster, it recursively deletes `$AUTHLAB_DIR/cache` (`kubectl`'s discovery cache—do not save personal files inside `cache`) and removes `kubeconfig` and `kubeconfig.lock`, then preserves any other unexpected files inside `$AUTHLAB_DIR`.
+Remove only what Setup created: this run's disposable `kind` cluster (which deletes all namespaced and cluster-scoped objects created inside it) and this run's private directory. When copied alone into a new terminal, Cleanup refuses immediately and touches nothing. Before deleting the cluster, it verifies `AUTHLAB_CREATED_CLUSTER` (which Setup sets only after `kind create cluster` succeeds), checks the `/tmp/ckad-authlab.<8 chars>` pattern, derives the cluster name from that suffix, refuses if `AUTHLAB_CREATED_CLUSTER` or `AUTHLAB_CLUSTER` differs, confirms `docker` resolves to the executable on `PATH`, and verifies that Docker still answers from the daemon ID Setup wrote to `"$AUTHLAB_DIR/docker-id"`. After confirming `kind get clusters` no longer lists the cluster, it recursively deletes `$AUTHLAB_DIR/cache` (`kubectl`'s discovery cache—do not save personal files inside `cache`) and removes `kubeconfig` and `kubeconfig.lock`, then preserves any other unexpected files inside `$AUTHLAB_DIR`.
 
 ```bash
 authlab_cleanup() {
@@ -1222,11 +1230,15 @@ authlab_cleanup() {
     echo "The daemon record $AUTHLAB_DIR/docker-id is missing or differs from AUTHLAB_DOCKER_ID; nothing removed." >&2
     return 1
   fi
-  if ! daemon=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+  if [[ $(type -t docker 2>/dev/null) != file ]]; then
+    echo 'docker is shadowed by a shell alias or function; unset it so Cleanup and kind use the same docker executable.' >&2
+    return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run authlab_cleanup again." >&2
     return 1
   fi
-  [[ ${AUTHLAB_CREATED_CLUSTER:-} == "ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -f $AUTHLAB_DIR/docker-id && $(<"$AUTHLAB_DIR/docker-id") == "${AUTHLAB_DOCKER_ID:-}" && $(command docker info --format '{{.ID}}' 2>/dev/null) == "${AUTHLAB_DOCKER_ID:-}" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${AUTHLAB_CREATED_CLUSTER:?this lesson created no cluster}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" || return 1
+  [[ ${AUTHLAB_CREATED_CLUSTER:-} == "ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -f $AUTHLAB_DIR/docker-id && $(<"$AUTHLAB_DIR/docker-id") == "${AUTHLAB_DOCKER_ID:-}" && $(type -t docker 2>/dev/null) == file && $(docker info --format '{{.ID}}' 2>/dev/null) == "${AUTHLAB_DOCKER_ID:-}" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${AUTHLAB_CREATED_CLUSTER:?this lesson created no cluster}" --kubeconfig "${AUTHLAB_DIR:?run Setup first}/kubeconfig" || return 1
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $AUTHLAB_DIR until deletion of $cluster is confirmed." >&2
     return 1
@@ -1261,8 +1273,8 @@ fi
 - Running Cleanup again after a partial failure is safe: `kind delete cluster` treats an already-deleted cluster as gone, and Cleanup still checks `kind get clusters` before removing files.
 - If Cleanup reports extra files in `$AUTHLAB_DIR`, move your files out and run the Cleanup block again.
 - If `kind` reports `failed to update kubeconfig`, remove the corrupt kubeconfig and lock with `rm -f -- "${AUTHLAB_DIR:?set AUTHLAB_DIR first}/kubeconfig" "${AUTHLAB_DIR:?set AUTHLAB_DIR first}/kubeconfig.lock"` and run the Cleanup block again.
-- If Docker switched contexts or `DOCKER_HOST`, switch back so `command docker info --format '{{.ID}}'` matches the recorded ID and run Cleanup again.
-- If you lose the Bash session, recover in a new shell using the `AUTHLAB_DIR=...` line Setup printed (or list `/tmp/ckad-authlab.*` and confirm the directory is yours). Set `AUTHLAB_DIR` to that path, read Setup's daemon record with `AUTHLAB_DOCKER_ID=$(<"${AUTHLAB_DIR:?set AUTHLAB_DIR first}/docker-id")` (never from whatever daemon Docker selects now; skip any directory without `docker-id`), set `AUTHLAB_CREATED_CLUSTER=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, and run the Cleanup block above. Do this only for a run directory you know this exercise created.
+- If Docker switched contexts or `DOCKER_HOST`, switch back so `docker info --format '{{.ID}}'` matches the recorded ID and run Cleanup again.
+- If you lose the Bash session, recover in a new shell using the `AUTHLAB_DIR=...` line Setup printed (or list `/tmp/ckad-authlab.*` and confirm the directory is yours). Set `AUTHLAB_DIR` to that path, read Setup's daemon record with `[[ ${AUTHLAB_DIR:-} =~ ^/tmp/ckad-authlab\.[A-Za-z0-9]{8}$ && -f $AUTHLAB_DIR/docker-id ]] && AUTHLAB_DOCKER_ID=$(<"$AUTHLAB_DIR/docker-id")` (never from whatever daemon Docker selects now; skip any directory without `docker-id`), set `AUTHLAB_CREATED_CLUSTER=ckad-authlab-$(printf %s "${AUTHLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, and run the Cleanup block above. Do this only for a run directory you know this exercise created.
 
 ---
 
