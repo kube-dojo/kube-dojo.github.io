@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
-  "page_sha256": "21398ded4e34a16bda6470deefc0256046d094000c175f684b0f127cc1757b21",
+  "page_sha256": "d5acf296f01ca24edf1079c60f916d7f7224a97b00f9f1afac8906c8f7310d4d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 622,
+      "line": 618,
       "lang": "bash",
       "sha256": "0f67822d756876f0d10b9cf94ba81b4cde3f854647beb77541124a4388b83cd3",
       "statements": 7,
@@ -33,7 +33,7 @@
     {
       "n": 2,
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
-      "line": 833,
+      "line": 829,
       "lang": "bash",
       "sha256": "4add8da7818143aefa41c283b4bad3597409f0b2c6512a4ea5c0d65f445e9f4e",
       "statements": 1,
@@ -51,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
-      "line": 855,
+      "line": 851,
       "lang": "bash",
       "sha256": "c051818fd15ea7b9e55c5c34e7e350930aeffb8dc690fac8b0af14b4134c6ec6",
       "statements": 1,
@@ -72,7 +72,7 @@
     {
       "n": 4,
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
-      "line": 863,
+      "line": 859,
       "lang": "text",
       "sha256": "eb5d00e2bfa74210b4afab6d029f299060720da77b6c968a3bfd0ae5f3004357",
       "run": "skip",
@@ -81,7 +81,7 @@
     {
       "n": 5,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 890,
+      "line": 886,
       "lang": "bash",
       "sha256": "d58eb09d87b6e4d26d90df354be5fcdce2a51d2cceb97872aec63a62e9f83912",
       "statements": 1,
@@ -101,7 +101,7 @@
     {
       "n": 6,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 942,
+      "line": 938,
       "lang": "bash",
       "sha256": "59bbab18f4d2dfb13c19636c12656f6d3a3c3e73a13434c34d156750cd757a00",
       "statements": 1,
@@ -127,7 +127,7 @@
     {
       "n": 7,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 950,
+      "line": 946,
       "lang": "text",
       "sha256": "b581eeb572bf409881481965dd965280fb06167731f41b2bb9031953490cc85f",
       "run": "skip",
@@ -136,7 +136,7 @@
     {
       "n": 8,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 979,
+      "line": 975,
       "lang": "bash",
       "sha256": "bcbc6db5bc38cfe65cc2010666bdb768bb256c5d960e2e64dd17a054edf6ec27",
       "statements": 1,
@@ -158,7 +158,7 @@
     {
       "n": 9,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 1064,
+      "line": 1060,
       "lang": "bash",
       "sha256": "2af0fa636198ea815ea3ab520d483564f70590d3c66af2d0471168b889544b25",
       "statements": 1,
@@ -183,7 +183,7 @@
     {
       "n": 10,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 1073,
+      "line": 1069,
       "lang": "text",
       "sha256": "8dd9e500c0b4b0a8e54357ba0645212a2bafd507f58ff7bfb513b74a9e245437",
       "run": "skip",
@@ -192,7 +192,7 @@
     {
       "n": 11,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1105,
+      "line": 1101,
       "lang": "bash",
       "sha256": "d7a824b4389cfdec604653849f612eb7b2a516c8259fdef9b01044f6c70de79d",
       "statements": 1,
@@ -213,7 +213,7 @@
     {
       "n": 12,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1151,
+      "line": 1147,
       "lang": "bash",
       "sha256": "77a9a6e00b412f4960eba26ee015e63a7b32a42e97db45bed4921c8d9dfd8900",
       "statements": 1,
@@ -237,7 +237,7 @@
     {
       "n": 13,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1159,
+      "line": 1155,
       "lang": "text",
       "sha256": "786e0a47909bd09431993fa4b92514bc193781ecfaa50cfb3a2e2697c5fbcdce",
       "run": "skip",
@@ -246,7 +246,7 @@
     {
       "n": 14,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1190,
+      "line": 1186,
       "lang": "bash",
       "sha256": "1dd67f08901101f7e01753f55ed286615d72088e5c4c0380c92b52fbb07bda07",
       "statements": 1,
@@ -266,7 +266,7 @@
     {
       "n": 15,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1222,
+      "line": 1218,
       "lang": "bash",
       "sha256": "37f2c6ae110a23047b73ea30b37d61377e1aa225999a3ca16c98ddae3a9d96e7",
       "statements": 1,
@@ -290,7 +290,7 @@
     {
       "n": 16,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1230,
+      "line": 1226,
       "lang": "text",
       "sha256": "5ac305fbff41ef0df6017d1e6d5d3ea3911d2631534564ec4e9edd2188535767",
       "run": "skip",
@@ -299,7 +299,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1246,
+      "line": 1242,
       "lang": "bash",
       "sha256": "42a22c06f58b51a6f51efb65b24846d9151dca8ab984a7b6c43bf56117212483",
       "statements": 2,
@@ -312,7 +312,7 @@
     {
       "n": 18,
       "heading": "Cleanup",
-      "line": 1289,
+      "line": 1285,
       "lang": "bash",
       "sha256": "c44020b9aadd651594f00047cc826a92c8e8df106de2efde69fe7e8d38e7b179",
       "statements": 2,
