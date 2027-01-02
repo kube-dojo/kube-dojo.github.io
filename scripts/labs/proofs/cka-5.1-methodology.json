@@ -1,34 +1,34 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md",
-  "page_sha256": "5c25ab289180883904b4a22621269e7a170853af318c81bf7068fee766add21b",
+  "page_sha256": "328765cc416262fffaed5d5b3265edd665e26abbc9f597ce9a4c50ea4b35cd0a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 709,
+      "line": 698,
       "lang": "bash",
-      "sha256": "8d266a0832d304cd7366bbf462fc4cdac3553e5aad78028f711eaefe1882ab10",
+      "sha256": "0dd352cfc713976e7cbcbc85a17aa9f0d69bd8f1cf437aa7eb928b7f3a507abf",
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka51 && [[ ! -e \"$HOME/kubedojo-cka51.yaml\" ]]"
+        "set -eo pipefail\n[[ $(kind version) == \"kind v0.33.0 \"* ]]\nmodule_image=$(grep -m1 -o 'kindest/node:[^[:space:]]*' \"$__lp_out/b1s3.sh\")\n[[ -n $module_image ]]\nif [[ -n ${GITHUB_WORKSPACE:-} && -f \"$GITHUB_WORKSPACE/docs/pins/kubernetes.yaml\" ]]; then\n  pinned=$(sed -n 's/^  \"1\\.37\": \"\\(kindest\\/node:[^\"]*\\)\"$/\\1/p' \"$GITHUB_WORKSPACE/docs/pins/kubernetes.yaml\")\n  [[ $module_image == \"$pinned\" ]]\nfi\n! kind get clusters 2>/dev/null | grep -qx kubedojo-cka51\n[[ ! -e \"$HOME/kubedojo-cka51.yaml\" ]]\nkind get clusters 2>/dev/null | sort > \"$__lp_out/pre_clusters\"\nif [[ -e $HOME/.kube/config ]]; then sha256sum < \"$HOME/.kube/config\" | cut -d' ' -f1; else echo absent; fi > \"$__lp_out/pre_kubeconfig\""
       ],
       "expect_output": [
         "kubedojo-cka51-control-plane",
         "Ready"
       ],
       "verify": [
-        "set -eo pipefail\n[[ $KUBECONFIG == \"$HOME/kubedojo-cka51.yaml\" && -s $KUBECONFIG ]]\nkubectl -n kube-system rollout status deployment/coredns --timeout=120s\nkubectl version -o json | jq -er '.serverVersion.gitVersion | select(. == \"v1.37.0\")'",
+        "set -eo pipefail\n[[ $KUBECONFIG == \"$HOME/kubedojo-cka51.yaml\" && -s $KUBECONFIG ]]\nkind get clusters 2>/dev/null | grep -qx kubedojo-cka51\nkubectl -n kube-system rollout status deployment/coredns --timeout=120s\nkubectl version -o json | jq -er '.serverVersion.gitVersion | select(. == \"v1.37.0\")'\nmodule_image=$(grep -m1 -o 'kindest/node:[^[:space:]]*' \"$__lp_out/b1s3.sh\")\nid=$(docker inspect --format '{{.Image}}' kubedojo-cka51-control-plane)\ndigests=$(docker image inspect --format '{{join .RepoDigests \" \"}}' \"$id\")\n[[ \" $digests \" == *\" kindest/node@${module_image##*@} \"* ]]",
         "set -eo pipefail\nif ( set -e; source \"$__lp_out/b5s1.sh\" ) >/dev/null 2>&1; then exit 1; fi"
       ]
     },
     {
       "n": 2,
       "heading": "Setup",
-      "line": 720,
+      "line": 709,
       "lang": "bash",
       "sha256": "d239b97ba8f79f35d47dc5fc08ad2daace156cc4f5c6748f1c36e28a040766ab",
       "statements": 2,
@@ -44,7 +44,7 @@
     {
       "n": 3,
       "heading": "Setup",
-      "line": 737,
+      "line": 726,
       "lang": "bash",
       "sha256": "4c3accb3306333add3d2d13ceaf02063c6ac3ee27a72784bd7df7944902143b3",
       "statements": 1,
@@ -59,7 +59,7 @@
     {
       "n": 4,
       "heading": "Task 1: Observe the Current State",
-      "line": 784,
+      "line": 773,
       "lang": "bash",
       "sha256": "277b40a904da129529d0b4ac5f8a701453baeb0f76c5e97f70128fc8fe9bae68",
       "statements": 2,
@@ -68,12 +68,15 @@
         "deployment.apps/broken-app",
         "service/broken-app",
         "FailedMount"
+      ],
+      "verify": [
+        "set -eo pipefail\nreplicas=$(kubectl -n troubleshoot get deploy broken-app -o jsonpath='{.spec.replicas}')\n[[ $replicas == 2 ]]\nowned=$(kubectl -n troubleshoot get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].kind}{\"\\n\"}{end}' | grep -cx ReplicaSet)\n[[ $owned == \"$replicas\" ]]"
       ]
     },
     {
       "n": 5,
       "heading": "Task 1: Observe the Current State",
-      "line": 793,
+      "line": 782,
       "lang": "bash",
       "sha256": "eded8cfbb369706587a4a4495074b875b5675d8ac32d2d2d6e7a7b3c30eea5cc",
       "statements": 3,
@@ -86,13 +89,13 @@
         "FailedMount"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+0/2[[:space:]]+' \"$__lp_out/b5s1.stdout\"\n[[ $(grep -cE '^pod/broken-app-[^[:space:]]+[[:space:]]+0/1[[:space:]]+ContainerCreating[[:space:]]+' \"$__lp_out/b5s2.stdout\") -eq 2 ]]\ngrep -qE '^endpointslice\\.discovery\\.k8s\\.io/broken-app-[^[:space:]]+.*<unset>' \"$__lp_out/b5s2.stdout\"\ngrep -q 'FailedMount' \"$__lp_out/b5s3.stdout\"\n[[ $(kubectl -n troubleshoot get deploy broken-app -o jsonpath='{.metadata.generation}') == 1 ]]"
+        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+0/2[[:space:]]+' \"$__lp_out/b5s1.stdout\"\n[[ $(grep -cE '^pod/broken-app-[^[:space:]]+[[:space:]]+0/1[[:space:]]+ContainerCreating[[:space:]]+' \"$__lp_out/b5s2.stdout\") -eq 2 ]]\ngrep -qE '^endpointslice\\.discovery\\.k8s\\.io/broken-app-[^[:space:]]+.*<unset>' \"$__lp_out/b5s2.stdout\"\ngrep -q 'FailedMount' \"$__lp_out/b5s3.stdout\"\n[[ $(kubectl -n troubleshoot get deploy broken-app -o jsonpath='{.metadata.generation}') == 1 ]]\nstates=$(kubectl -n troubleshoot get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.name} ready={.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}')\n[[ -n $states && $states != *ready=True* ]]\neps=$(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}{\"\\n\"}{end}{end}')\n[[ -z $eps ]]\nwarns=$(kubectl -n troubleshoot get events --field-selector type=Warning -o jsonpath='{range .items[*]}{.involvedObject.name} {.reason}{\"\\n\"}{end}')\ngrep -q '^broken-app-' <<< \"$warns\""
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Isolate the First Failing Layer",
-      "line": 815,
+      "line": 804,
       "lang": "bash",
       "sha256": "602bf2d8ac963a175dce2ab70a18e34e6eb48ec885ceec67f50efd14e0eaaba4",
       "statements": 2,
@@ -104,12 +107,15 @@
         "nginx:latestt",
         "nginx-config",
         "FailedMount"
+      ],
+      "verify": [
+        "set -eo pipefail\n[[ -n ${POD_NAME:-} ]]\n[[ $(kubectl -n troubleshoot get pod \"$POD_NAME\" -o jsonpath='{.spec.containers[0].image}') == nginx:latestt ]]"
       ]
     },
     {
       "n": 7,
       "heading": "Task 2: Isolate the First Failing Layer",
-      "line": 824,
+      "line": 813,
       "lang": "bash",
       "sha256": "20893cca48d1600ef0537c5474b7886f7be449a61448783517f26a64994396ce",
       "statements": 2,
@@ -119,13 +125,13 @@
         "FailedMount"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qxF 'nginx:latestt nginx-config' \"$__lp_out/b7s1.stdout\"\ngrep -q 'FailedMount' \"$__lp_out/b7s2.stdout\"\n! grep -qE 'ErrImagePull|ImagePullBackOff' \"$__lp_out/b7s2.stdout\""
+        "set -eo pipefail\ngrep -qxF 'nginx:latestt nginx-config' \"$__lp_out/b7s1.stdout\"\ngrep -q 'FailedMount' \"$__lp_out/b7s2.stdout\"\ngrep -q 'nginx-config' \"$__lp_out/b7s2.stdout\"\n! grep -qE 'ErrImagePull|ImagePullBackOff' \"$__lp_out/b7s2.stdout\"\npod_warns=$(kubectl -n troubleshoot get events --field-selector \"involvedObject.name=$POD_NAME,type=Warning\" -o jsonpath='{range .items[*]}{.reason}: {.message}{\"\\n\"}{end}')\ngrep -q '^FailedMount: .*nginx-config' <<< \"$pod_warns\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Repair the Confirmed Startup Blockers",
-      "line": 845,
+      "line": 834,
       "lang": "bash",
       "sha256": "31909badd431879e3bb94a681e39440400732754f0353f30f2a7ff876d341acd",
       "statements": 3,
@@ -137,12 +143,15 @@
         "configmap/nginx-config created",
         "deployment.apps/broken-app image updated",
         "successfully rolled out"
+      ],
+      "verify": [
+        "set -eo pipefail\n[[ $(kubectl -n troubleshoot get deploy broken-app -o jsonpath='{.spec.template.spec.containers[0].image}') == nginx:1.27 ]]\ncm=$(kubectl -n troubleshoot get configmap nginx-config -o jsonpath='{.metadata.namespace} {.data.default\\.conf}')\n[[ $cm == 'troubleshoot server {'* ]]"
       ]
     },
     {
       "n": 9,
       "heading": "Task 3: Repair the Confirmed Startup Blockers",
-      "line": 856,
+      "line": 845,
       "lang": "bash",
       "sha256": "2ed1c7bd0c6f5bb94bf78e6338c5a512402af1a140275603fb7a0cc8be5fa247",
       "statements": 3,
@@ -154,19 +163,19 @@
         "return 200 \"ready\\n\";"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+2/2[[:space:]]+' \"$__lp_out/b9s1.stdout\"\n[[ $(grep -cE '^broken-app-[^[:space:]]+[[:space:]]+1/1[[:space:]]+Running[[:space:]]+' \"$__lp_out/b9s2.stdout\") -eq 2 ]]\npods=$(kubectl -n troubleshoot get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.metadata.name}{\"\\n\"}{end}' | awk -F'|' '$1==\"\" {print $2}')\n[[ $(wc -l <<< \"$pods\") -eq 2 ]]\nfor p in $pods; do\n  [[ $(kubectl get --raw \"/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/\") == ok ]]\n  [[ $(kubectl get --raw \"/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/ready\") == ready ]]\ndone\n! source \"$__lp_out/b5s1.sh\" | grep -q '0/2'\nnew_pod=$(head -n1 <<< \"$pods\")\n[[ $(POD_NAME=\"$new_pod\" source \"$__lp_out/b7s1.sh\") == 'nginx:1.27 nginx-config' ]]"
+        "set -eo pipefail\ngrep -qE '^broken-app[[:space:]]+2/2[[:space:]]+' \"$__lp_out/b9s1.stdout\"\n[[ $(grep -cE '^broken-app-[^[:space:]]+[[:space:]]+1/1[[:space:]]+Running[[:space:]]+' \"$__lp_out/b9s2.stdout\") -eq 2 ]]\n[[ $(kubectl -n troubleshoot get deploy broken-app -o jsonpath='{.status.readyReplicas}') == 2 ]]\nready_on_img=$(kubectl -n troubleshoot get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.status.phase}|{.status.conditions[?(@.type==\"Ready\")].status}|{.spec.containers[0].image}{\"\\n\"}{end}' | awk -F'|' '$1==\"\" && $2==\"Running\" && $3==\"True\" && $4==\"nginx:1.27\"' | wc -l)\n[[ $ready_on_img -eq 2 ]]\npods=$(kubectl -n troubleshoot get pods -l app=broken-app -o jsonpath='{range .items[*]}{.metadata.deletionTimestamp}|{.metadata.name}{\"\\n\"}{end}' | awk -F'|' '$1==\"\" {print $2}')\n[[ $(wc -l <<< \"$pods\") -eq 2 ]]\nfor p in $pods; do\n  [[ $(kubectl get --raw \"/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/\") == ok ]]\n  [[ $(kubectl get --raw \"/api/v1/namespaces/troubleshoot/pods/$p:80/proxy/ready\") == ready ]]\ndone\n! source \"$__lp_out/b5s1.sh\" | grep -q '0/2'\nnew_pod=$(head -n1 <<< \"$pods\")\n[[ $(POD_NAME=\"$new_pod\" source \"$__lp_out/b7s1.sh\") == 'nginx:1.27 nginx-config' ]]"
       ]
     },
     {
       "n": 10,
       "heading": "Task 4: Validate the Service Path",
-      "line": 878,
+      "line": 867,
       "lang": "bash",
       "sha256": "7d931bdb20e704e3c935d737ef35de3530965012e1f399773688b027177673f7",
       "statements": 5,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\ngrep -qxF '{\"app\":\"broken-api\"}' < <(source \"$__lp_out/b11s1.sh\")\n! source \"$__lp_out/b11s2.sh\" | grep -q 'Ready:[[:space:]]*true'\nout=$(source \"$__lp_out/b11s3.sh\" 2>&1 || true)\n! grep -qxF 'ok' <<< \"$out\""
+        "set -eo pipefail\ngrep -qxF '{\"app\":\"broken-api\"}' < <(source \"$__lp_out/b11s1.sh\")\n[[ -z $(kubectl -n troubleshoot get pods -l app=broken-api -o name) ]]\n[[ $(kubectl -n troubleshoot get pods -l app=broken-app -o name | wc -l) -ge 2 ]]\nslice_before=$(source \"$__lp_out/b11s2.sh\")\n! grep -q 'Ready:[[:space:]]*true' <<< \"$slice_before\"\nout=$(source \"$__lp_out/b11s3.sh\" 2>&1 || true)\n! grep -qxF 'ok' <<< \"$out\""
       ],
       "expect_output": [
         "{\"app\":\"broken-api\"}",
@@ -174,13 +183,13 @@
         "ok"
       ],
       "verify": [
-        "set -eo pipefail\ndeadline=$((SECONDS + 45))\nuntil [[ $(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{\"\\n\"}{end}{end}' | grep -cx true) -eq 2 ]]; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
+        "set -eo pipefail\ndeadline=$((SECONDS + 45))\nuntil eps=$(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}|{.conditions.ready}{\"\\n\"}{end}{end}') && [[ $(grep -c '|true$' <<< \"$eps\") -eq 2 && $(grep -c . <<< \"$eps\") -eq 2 ]]; do\n  (( SECONDS < deadline )) || exit 1\n  sleep 2\ndone"
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Validate the Service Path",
-      "line": 890,
+      "line": 879,
       "lang": "bash",
       "sha256": "99bc7f1f3e8c7b708725ac3257b7802d008b3b1677c9929f6467fe901928f88b",
       "statements": 3,
@@ -190,13 +199,13 @@
         "ok"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qxF '{\"app\":\"broken-app\"}' \"$__lp_out/b11s1.stdout\"\n[[ $(grep -cE 'Ready:[[:space:]]*true' \"$__lp_out/b11s2.stdout\") -eq 2 ]]\ngrep -qxF 'ok' \"$__lp_out/b11s3.stdout\"\n! grep -q 'wget:' \"$__lp_out/b11s3.stderr\"\ntrap 'kubectl -n troubleshoot patch svc broken-app --type=merge -p \"{\\\"spec\\\":{\\\"selector\\\":{\\\"app\\\":\\\"broken-app\\\"}}}\" >/dev/null 2>&1 || true' EXIT\nkubectl -n troubleshoot patch svc broken-app --type=merge -p '{\"spec\":{\"selector\":{\"app\":\"broken-wrong\"}}}' >/dev/null\ndeadline=$((SECONDS + 30))\nuntil [[ -z $(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done\n! source \"$__lp_out/b11s1.sh\" | grep -qxF '{\"app\":\"broken-app\"}'\nkubectl -n troubleshoot patch svc broken-app --type=merge -p '{\"spec\":{\"selector\":{\"app\":\"broken-app\"}}}' >/dev/null\ndeadline=$((SECONDS + 30))\nuntil [[ $(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{\"\\n\"}{end}{end}' | grep -cx true) -eq 2 ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done\ntrap - EXIT"
+        "set -eo pipefail\ngrep -qxF '{\"app\":\"broken-app\"}' \"$__lp_out/b11s1.stdout\"\n[[ $(grep -cE 'Ready:[[:space:]]*true' \"$__lp_out/b11s2.stdout\") -eq 2 ]]\ngrep -qxF 'ok' \"$__lp_out/b11s3.stdout\"\n! grep -q 'wget:' \"$__lp_out/b11s3.stderr\"\ntrap 'kubectl -n troubleshoot patch svc broken-app --type=merge -p \"{\\\"spec\\\":{\\\"selector\\\":{\\\"app\\\":\\\"broken-app\\\"}}}\" >/dev/null 2>&1 || true' EXIT\nkubectl -n troubleshoot patch svc broken-app --type=merge -p '{\"spec\":{\"selector\":{\"app\":\"broken-wrong\"}}}' >/dev/null\ndeadline=$((SECONDS + 30))\nuntil [[ -z $(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done\n! source \"$__lp_out/b11s1.sh\" | grep -qxF '{\"app\":\"broken-app\"}'\nslice_out=$(source \"$__lp_out/b11s2.sh\")\ngrep -q 'Endpoints: <none>' <<< \"$slice_out\"\n! grep -q 'Ready:[[:space:]]*true' <<< \"$slice_out\"\ndeadline=$((SECONDS + 20))\nwhile kubectl -n troubleshoot get pod check-http >/dev/null 2>&1; do (( SECONDS < deadline )) || exit 1; sleep 1; done\nout=$(source \"$__lp_out/b11s3.sh\" 2>&1 || true)\n! grep -qxF 'ok' <<< \"$out\"\nkubectl -n troubleshoot patch svc broken-app --type=merge -p '{\"spec\":{\"selector\":{\"app\":\"broken-app\"}}}' >/dev/null\ndeadline=$((SECONDS + 30))\nuntil eps=$(kubectl -n troubleshoot get endpointslices -l kubernetes.io/service-name=broken-app -o jsonpath='{range .items[*]}{range .endpoints[*]}{.addresses[0]}|{.conditions.ready}{\"\\n\"}{end}{end}') && [[ $(grep -c '|true$' <<< \"$eps\") -eq 2 && $(grep -c . <<< \"$eps\") -eq 2 ]]; do (( SECONDS < deadline )) || exit 1; sleep 1; done\ntrap - EXIT"
       ]
     },
     {
       "n": 12,
       "heading": "Task 5: Diagnose a Repeated Container Exit",
-      "line": 902,
+      "line": 891,
       "lang": "bash",
       "sha256": "7a3d836a4bf2cf7226a1d4871849e0cb165b1ecfdd4889f5d12b879a54b49c97",
       "statements": 1,
@@ -211,7 +220,7 @@
     {
       "n": 13,
       "heading": "Task 5: Diagnose a Repeated Container Exit",
-      "line": 929,
+      "line": 918,
       "lang": "bash",
       "sha256": "e8e36a9ff050a54774bd7b818b6ec3a4b228f967c5f92d7e24127f07b5caa92d",
       "statements": 3,
@@ -223,12 +232,15 @@
         "booting",
         "configured failure",
         "1"
+      ],
+      "verify": [
+        "set -eo pipefail\ngrep -qxF 'booting' \"$__lp_out/b13s2.stdout\"\ngrep -qxF 'configured failure' \"$__lp_out/b13s2.stdout\"\ngrep -qxF '1' \"$__lp_out/b13s3.stdout\""
       ]
     },
     {
       "n": 14,
       "heading": "Task 5: Diagnose a Repeated Container Exit",
-      "line": 939,
+      "line": 928,
       "lang": "bash",
       "sha256": "fd1fd8489dc04c4d404f1d77ce8b66f03089fe213fc410adbedfaefc113ec9d7",
       "statements": 2,
@@ -248,7 +260,7 @@
     {
       "n": 15,
       "heading": "Task 6 (Challenge): Diagnose an Unschedulable Pod",
-      "line": 950,
+      "line": 939,
       "lang": "bash",
       "sha256": "5ef11650ba9b179c3fe0e864aeb1f44e267a5d5370ec1fae7cc737a3e0c7412a",
       "statements": 1,
@@ -263,7 +275,7 @@
     {
       "n": 16,
       "heading": "Task 6 (Challenge): Diagnose an Unschedulable Pod",
-      "line": 977,
+      "line": 966,
       "lang": "bash",
       "sha256": "e667968ffe4b3e242509aeafbdb6789960289f1a4973f3f78b046cb170322f50",
       "statements": 3,
@@ -280,29 +292,30 @@
     {
       "n": 17,
       "heading": "Task 6 (Challenge): Diagnose an Unschedulable Pod",
-      "line": 987,
+      "line": 976,
       "lang": "bash",
-      "sha256": "8b89ed9fb671a4ee9f926fd9fdeaa54adf594fc3bb54da3f0955eacd4e79cb25",
+      "sha256": "7b9b896dc44ff1dfe8c2af367355e3bf282213f49d5b181c9269301252d319c6",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "phase=Pending scheduled=False reason=Unschedulable",
-        "FailedScheduling"
+        "FailedScheduling",
+        "logs request succeeded"
       ],
       "verify": [
-        "set -eo pipefail\ngrep -qxF 'phase=Pending scheduled=False reason=Unschedulable' \"$__lp_out/b17s1.stdout\"\ngrep -q 'FailedScheduling' \"$__lp_out/b17s2.stdout\"\ngrep -q 'Insufficient cpu' \"$__lp_out/b17s2.stdout\"\ngrep -q 'Insufficient memory' \"$__lp_out/b17s2.stdout\"\n[[ $(tr -d '[:space:]' < \"$__lp_out/b17s3.stdout\") == 0 ]]\nother=$(kubectl -n troubleshoot get pod crash-pod -o jsonpath='phase={.status.phase} scheduled={.status.conditions[?(@.type==\"PodScheduled\")].status} reason={.status.conditions[?(@.type==\"PodScheduled\")].reason}{\"\\n\"}')\n[[ $other != 'phase=Pending scheduled=False reason=Unschedulable' ]]"
+        "set -eo pipefail\ngrep -qxF 'phase=Pending scheduled=False reason=Unschedulable' \"$__lp_out/b17s1.stdout\"\ngrep -q 'FailedScheduling' \"$__lp_out/b17s2.stdout\"\ngrep -qE 'Insufficient (cpu|memory)' \"$__lp_out/b17s2.stdout\"\nalloc_cpu=$(kubectl get nodes -o jsonpath='{.items[0].status.allocatable.cpu}')\nif [[ $alloc_cpu =~ ^[0-9]+$ ]] && (( alloc_cpu < 100 )); then grep -q 'Insufficient cpu' \"$__lp_out/b17s2.stdout\"; fi\nalloc_mem=$(kubectl get nodes -o jsonpath='{.items[0].status.allocatable.memory}')\nif [[ $alloc_mem =~ ^([0-9]+)Ki$ ]] && (( BASH_REMATCH[1] < 104857600 )); then grep -q 'Insufficient memory' \"$__lp_out/b17s2.stdout\"; fi\n[[ $(<\"$__lp_out/b17s3.stdout\") == 'logs request succeeded' && ! -s \"$__lp_out/b17s3.stderr\" ]]\nif ( set -e; kubectl -n troubleshoot logs nonexistent-pod && echo 'logs request succeeded' ) >/dev/null 2>&1; then exit 1; fi\nother=$(kubectl -n troubleshoot get pod crash-pod -o jsonpath='phase={.status.phase} scheduled={.status.conditions[?(@.type==\"PodScheduled\")].status} reason={.status.conditions[?(@.type==\"PodScheduled\")].reason}{\"\\n\"}')\n[[ $other != 'phase=Pending scheduled=False reason=Unschedulable' ]]"
       ]
     },
     {
       "n": 18,
       "heading": "Cleanup",
-      "line": 999,
+      "line": 988,
       "lang": "bash",
       "sha256": "fd3b0de041ce7684cf1ce1a335fdf22a6675436b411692df4e5b63198ae758d7",
       "statements": 2,
       "run": "required",
       "verify": [
-        "set -eo pipefail\n! kind get clusters 2>/dev/null | grep -qx kubedojo-cka51\n[[ -z $(docker ps -a --filter 'label=io.x-k8s.kind.cluster=kubedojo-cka51' --format '{{.Names}}') ]]\n[[ ! -e \"$HOME/kubedojo-cka51.yaml\" ]]"
+        "set -eo pipefail\n! kind get clusters 2>/dev/null | grep -qx kubedojo-cka51\n[[ -z $(docker ps -a --filter 'label=io.x-k8s.kind.cluster=kubedojo-cka51' --format '{{.Names}}') ]]\n[[ ! -e \"$HOME/kubedojo-cka51.yaml\" ]]\ndiff -u \"$__lp_out/pre_clusters\" <(kind get clusters 2>/dev/null | sort)\nif [[ -e $HOME/.kube/config ]]; then post_kc=$(sha256sum < \"$HOME/.kube/config\" | cut -d' ' -f1); else post_kc=absent; fi\n[[ $post_kc == \"$(<\"$__lp_out/pre_kubeconfig\")\" ]]"
       ]
     }
   ]
