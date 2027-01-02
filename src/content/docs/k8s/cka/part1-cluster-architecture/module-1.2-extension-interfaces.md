@@ -30,7 +30,7 @@ After this module, you will be able to:
 
 - **Evaluate** why Kubernetes delegates container runtime, network, and storage work to CRI, CNI, and CSI interfaces instead of baking every implementation into core components.
 - **Identify** the installed CRI runtime, CNI network plugin, and CSI storage drivers on a live Kubernetes {{exam-version cka}} cluster using node fields, cluster resources, plugin files, and system logs.
-- **Diagnose** CNI readiness and sandbox failures, CRI runtime problems, and CSI mount or provisioning events by connecting Node, Pod, and PVC symptoms to the right evidence.
+- **Diagnose** CNI readiness and sandbox failures, CRI runtime problems, and CSI mount or provisioning events by connecting Node, Pod, and PersistentVolumeClaim (PVC) symptoms to the right evidence.
 - **Compare** common implementations such as containerd, CRI-O, Calico, Cilium, Flannel, local volumes, and cloud CSI drivers so you can choose a troubleshooting path with the right trade-offs.
 
 ---
@@ -42,7 +42,7 @@ When you initialize a cluster with `kubeadm` (the official tool for bootstrappin
 Kubernetes is not a single program that knows how to run every container engine, wire every network, and provision every disk. Its core exposes an API, stores desired state, schedules Pods (the smallest deployable units of one or more containers), and reconciles desired state through controllers and kubelets. When work touches container execution, packet forwarding, or persistent disks, Kubernetes delegates to external software through three standard contracts:
 
 - **CRI (Container Runtime Interface)** connects the kubelet to the software that pulls images and runs containers ([CRI](https://v1-37.docs.kubernetes.io/docs/concepts/containers/cri/)).
-- **CNI (Container Network Interface)** connects the container runtime to plugins that give each Pod an IP address and network connectivity ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)).
+- **CNI (Container Network Interface)** connects the container runtime to plugins that give each Pod an IP address and network connectivity ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/), [The Kubernetes network model](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model)).
 - **CSI (Container Storage Interface)** connects Kubernetes controllers and the kubelet to storage drivers that create, attach, and mount volumes ([Volumes: CSI](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#csi)).
 
 Think of standard ports on a laptop. The operating system does not ship custom drivers for every future keyboard or disk; it enforces a port specification that devices obey. CRI, CNI, and CSI play that role for Kubernetes. Vendors and open-source projects can improve runtimes, network datapaths, or storage drivers without changing the kubelet binary.
@@ -78,9 +78,9 @@ Kubernetes still owns the API objects and the order of operations. External plug
 | --- | --- | --- | --- |
 | **CRI** (Container Runtime Interface) | Pull images; create Pod sandboxes and containers | kubelet, over gRPC on a local Unix socket | containerd, CRI-O |
 | **CNI** (Container Network Interface) | Configure each Pod sandbox's network | Container runtime, by executing plugin binaries | kindnet, Calico, Cilium, Flannel |
-| **CSI** (Container Storage Interface) | Provision, attach, and mount persistent volumes | CSI sidecars and kubelet, over gRPC to the driver | AWS EBS, GCE PD, Azure Disk, Ceph CSI |
+| **CSI** (Container Storage Interface) | Provision, attach, and mount persistent volumes | CSI sidecar containers (helper containers alongside the driver) and kubelet, over gRPC to the driver | AWS EBS, GCE PD, Azure Disk, Ceph CSI |
 
-Here, **gRPC** is a remote procedure call protocol used for structured local communication over a **Unix domain socket** (a filesystem path such as `/run/containerd/containerd.sock` that lets two local processes exchange messages without using TCP). A **Pod sandbox** is the isolated network and IPC environment that holds the containers of a Pod.
+Here, **gRPC** is a remote procedure call protocol used for structured local communication over a **Unix domain socket** (a filesystem path such as `/run/containerd/containerd.sock` that lets two local processes exchange messages without using TCP). A **Pod sandbox** is the isolated network and inter-process communication (IPC) environment that holds the containers of a Pod.
 
 The call order matters when you troubleshoot:
 
@@ -93,7 +93,7 @@ The call order matters when you troubleshoot:
 <details>
 <summary>Check your prediction</summary>
 
-The container runtime reports its `NetworkReady` condition as `false` ([containerd `status.go`](https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go)), so the kubelet sets the node's `Ready` condition to `False` with a message beginning `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady` ([kubelet `kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go)). The node lifecycle controller adds the `node.kubernetes.io/not-ready` taint ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). Ordinary new Pods stay `Pending` because the scheduler will not place them on a tainted node. A Pod that tolerates that taint reaches the node and stops in `ContainerCreating`, where the kubelet records a `NetworkNotReady` event and refuses to start its sandbox. The API server continues answering requests throughout.
+The container runtime reports its `NetworkReady` condition as `false` ([containerd `status.go`](https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go)), so the kubelet sets the node's `Ready` condition to `False` with a message beginning `container runtime network not ready: NetworkReady=false reason:NetworkPluginNotReady` ([kubelet `kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go)). The node lifecycle controller adds the `node.kubernetes.io/not-ready` taint (a node marker that repels Pods unless they carry a matching **toleration**) ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). Ordinary new Pods stay `Pending` because the scheduler will not place them on a tainted node. A Pod that tolerates that taint reaches the node and stops in `ContainerCreating`, where the kubelet records a `NetworkNotReady` event and refuses to start its sandbox. The API server continues answering requests throughout.
 
 </details>
 
@@ -137,7 +137,7 @@ Underneath the CRI runtime sits an **OCI (Open Container Initiative)** low-level
 | **CRI-O** | Runtime built solely for Kubernetes CRI ([CRI-O README](https://github.com/cri-o/cri-o/blob/main/README.md)) | Narrow scope whose minor versions track Kubernetes minor versions; defaults to the `systemd` cgroup driver ([`crio.conf.5.md`](https://github.com/cri-o/cri-o/blob/main/docs/crio.conf.5.md)) |
 | **Docker Engine** | Not a CRI runtime; requires the external `cri-dockerd` adapter ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)) | Adds an extra component to install and upgrade on every node |
 
-Kubernetes removed **dockershim** (its built-in adapter for Docker Engine) in release 1.24 ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). Images built with `docker build` still run on containerd and CRI-O because the container image format follows the OCI standard; only the kubelet-to-runtime control path changed. If `docker ps` is missing or empty on a cluster node, check the active CRI runtime with `crictl` instead. <!-- exam-version-literal: historical 1.24 -->
+Kubernetes removed **dockershim** (its built-in adapter for Docker Engine) in release 1.24 ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). Images built with `docker build` still run on containerd and CRI-O because the container image format follows the OCI standard; only the kubelet-to-runtime control path changed ([Dockershim Removal FAQ](https://v1-37.docs.kubernetes.io/blog/2022/02/17/dockershim-faq/)). If `docker ps` is missing or empty on a cluster node, check the active CRI runtime with `crictl` instead. <!-- exam-version-literal: historical 1.24 -->
 
 ### Runtime Identity and the CRI API
 
@@ -192,7 +192,7 @@ A Linux node manages container resource limits through one of two **cgroup drive
 
 Since Kubernetes 1.34, the `KubeletCgroupDriverFromCRI` feature gate is GA and locked on ([`pkg/features/kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go#L1748-L1752)). The kubelet asks the runtime for its cgroup driver via the `RuntimeConfig` CRI RPC and adopts that value, logging `Using cgroup driver setting received from the CRI runtime` ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/), [`cmd/kubelet/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubelet/app/server.go#L1502)). Only runtimes that do not implement `RuntimeConfig` (such as containerd 1.7 and older) trigger a fallback to the kubelet's own `cgroupDriver` setting; `kubeadm` 1.37's `ContainerRuntimeVersion` preflight check warns when a runtime lacks `RuntimeConfig` ([Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md)). On a current node, configure the driver in the runtime (for containerd 2.x with `runc`, set `SystemdCgroup = true` under `[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]`) ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). <!-- exam-version-literal: historical 1.34 1.37 -->
 
-**Kubernetes 1.38 difference:** the 1.37 changelog planned to remove the `cgroupDriver` fallback in 1.38, but Kubernetes 1.38 keeps the fallback. In 1.38, the `CRILosingSupport` metric names `1.39.0` as the planned removal release, and `kubeadm`'s warning refers to "a future release" ([Kubernetes v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L253), [`v1.38.0 cmd/kubelet/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/cmd/kubelet/app/server.go#L1512-L1515)). <!-- exam-version-literal: historical 1.37 1.38 -->
+**Kubernetes 1.38 difference:** the 1.37 changelog planned to remove the `cgroupDriver` fallback in 1.38, but Kubernetes 1.38 keeps the fallback. In 1.38, the `kubelet_cri_losing_support` metric names 1.39.0 as the planned removal release, and `kubeadm`'s warning refers to "a future release" ([Kubernetes v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L253), [`v1.38.0 cmd/kubelet/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/cmd/kubelet/app/server.go#L1512-L1515), [`v1.38.0 pkg/kubelet/metrics/metrics.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/metrics/metrics.go#L1243-L1250)). <!-- exam-version-literal: historical 1.37 1.38 1.39 -->
 
 Kubernetes deprecated **cgroup v1** in release 1.35 and changed `failCgroupV1` to default to `true`, so a default 1.37 kubelet refuses to start on a cgroup v1 host unless an administrator explicitly sets `failCgroupV1: false` ([About cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/), [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/v1.35.0/CHANGELOG/CHANGELOG-1.35.md)). Running `stat -fc %T /sys/fs/cgroup/` prints `cgroup2fs` on cgroup v2 and `tmpfs` on cgroup v1 ([About cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/)). Module 5.4 covers diagnosing kubelet startup failures from this setting. <!-- exam-version-literal: historical 1.35 1.37 -->
 
@@ -200,7 +200,7 @@ Kubernetes deprecated **cgroup v1** in release 1.35 and changed `failCgroupV1` t
 
 ## Part 3: CNI — Container Network Interface
 
-The Kubernetes network model requires that every Pod receives its own IP address and can communicate with every other Pod without manual NAT (network address translation) ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)). Since Kubernetes 1.24, the kubelet no longer manages CNI plugins directly (its `--network-plugin` and `--cni-bin-dir` flags were removed with dockershim). Instead, the container runtime invokes CNI plugins whenever it creates or tears down a Pod sandbox ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)). <!-- exam-version-literal: historical 1.24 -->
+The Kubernetes network model requires that every Pod receives its own IP address and can communicate with every other Pod without manual NAT (network address translation) ([The Kubernetes network model](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model)). Since Kubernetes 1.24, the kubelet no longer manages CNI plugins directly (its `--network-plugin` and `--cni-bin-dir` flags were removed with dockershim). Instead, the container runtime invokes CNI plugins whenever it creates or tears down a Pod sandbox ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)). <!-- exam-version-literal: historical 1.24 -->
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -228,8 +228,8 @@ Different CNI plugins implement the same interface with different datapaths and 
 | --- | --- | --- |
 | **kindnet** | Minimal routing plugin built into `kind` ([kind `const_cni.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_cni.go)) | Intended for local `kind` test clusters, not production |
 | **Flannel** | Simple overlay network (encapsulating Pod packets inside host packets) ([Flannel README](https://github.com/flannel-io/flannel/blob/master/README.md)) | `flanneld` does not enforce `NetworkPolicy` itself; its Helm chart's `netpol.enabled` option deploys `kube-network-policies` beside it |
-| **Calico** | Supports eBPF, standard Linux, Windows, and VPP dataplanes with BGP or VXLAN routing and Kubernetes network policy ([Calico README](https://github.com/projectcalico/calico/blob/master/README.md)) | More operational concepts (routing modes, dataplane choice, and optional Calico policy resources) |
-| **Cilium** | **eBPF** (in-kernel programmable packet processing) datapath with L3–L7 policy and observability ([Cilium README](https://github.com/cilium/cilium/blob/main/README.rst)) | Requires kernel eBPF support and uses its own CLI/debugging model |
+| **Calico** | Supports **eBPF** (in-kernel programmable packet processing), standard Linux, Windows, and VPP (Vector Packet Processing) dataplanes with BGP or VXLAN routing and Kubernetes network policy ([Calico README](https://github.com/projectcalico/calico/blob/master/README.md)) | More operational concepts (routing modes, dataplane choice, and optional Calico policy resources) |
+| **Cilium** | eBPF datapath with L3–L7 (network-layer IP through application-layer HTTP/gRPC) policy and observability ([Cilium README](https://github.com/cilium/cilium/blob/main/README.rst)) | Requires kernel eBPF support and uses its own CLI/debugging model |
 | **AWS VPC CNI** | Assigns Pod IPs directly from AWS Elastic Network Interfaces ([AWS VPC CNI README](https://github.com/aws/amazon-vpc-cni-k8s/blob/master/README.md)) | Specific to AWS and constrained by per-instance ENI address limits |
 
 Here, **BGP** (Border Gateway Protocol) advertises Pod routes directly between nodes without encapsulation, while **VXLAN** wraps Pod packets inside UDP packets (an overlay) to traverse networks that do not know Pod routes. Note that **Weave Net** (`weaveworks/weave`) is [archived](https://github.com/weaveworks/weave), so older guides that recommend installing it are out of date. `kind` itself has enforced `NetworkPolicy` out of the box via `kube-network-policies` inside `kindnet` since [kind v0.24.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0).
@@ -267,7 +267,7 @@ cat /etc/cni/net.d/CNI_CONFIG_FILE
 kubectl get daemonsets -A
 kubectl -n CNI_NAMESPACE logs -l APP_LABEL --tail=50
 kubectl get pods -o wide
-kubectl exec POD_A -- curl -s --max-time 2 http://POD_B_IP
+kubectl exec POD_A -- curl -s --max-time 2 http://POD_B_IP   # (from a Pod that includes curl)
 ```
 
 ### When the Network Is Not Ready
@@ -335,7 +335,7 @@ The Container Storage Interface (CSI) moves storage provisioning and mounting ou
 └────────────────────────────────────────────────────────────────┘
 ```
 
-A CSI driver normally splits into two workloads that pair the vendor driver container with **sidecar containers** (helper containers in the same Pod maintained by the Kubernetes CSI community, [CSI Sidecar Containers](https://kubernetes-csi.github.io/docs/sidecar-containers.html)):
+A CSI driver normally splits into two workloads that pair the vendor driver container with **sidecar containers** (helper containers in the same Pod maintained by the Kubernetes CSI community, [CSI Sidecar Containers](https://kubernetes-csi.github.io/docs/sidecar-containers.html)). The community repositories `external-provisioner` and `external-snapshotter` are commonly deployed as containers named `csi-provisioner` and `csi-snapshotter` inside the controller Pod:
 
 ```
 ┌────────────────────────────────────────────────────────────────┐
@@ -371,6 +371,8 @@ The `node-driver-registrar` sidecar registers each node plugin socket with the k
 | **csi.vsphere.vmware.com** | vSphere | VMware ([Removed volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types)) |
 | **rbd.csi.ceph.com** | Ceph RBD through Ceph CSI | On-premises (Rook prefixes with its namespace) |
 | **hostpath.csi.k8s.io** | A directory on one node | Demo/CI testing only; its [README](https://github.com/kubernetes-csi/csi-driver-host-path/blob/master/README.md) warns it is not for production |
+
+Storage backends also carry different operational trade-offs when you troubleshoot or plan recovery. **Local volumes** read and write directly on a node's disk for low latency, but they tie the workload to that node: if the node fails, the volume becomes inaccessible and the Pod cannot move with its data ([Volumes: local](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#local)). **Remote cloud CSI volumes** (such as AWS EBS, GCE Persistent Disk, or Azure Disk) depend on cloud APIs and attach/detach operations, yet they can reattach when a Pod is rescheduled within the provider's topology constraints ([Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/)). **Distributed CSI systems** such as Ceph CSI avoid single-node and single-cloud lock-in at the cost of operating and debugging a dedicated storage cluster.
 
 ### CSI Objects You Can Inspect
 
@@ -508,7 +510,7 @@ kubectl -n DRIVER_NAMESPACE logs CONTROLLER_POD -c csi-provisioner
 
 ## Did You Know?
 
-- Docker-built images still work after Kubernetes 1.24 removed dockershim because OCI image format compatibility is separate from the kubelet's CRI runtime protocol ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). <!-- exam-version-literal: historical 1.24 -->
+- Docker-built images still work after Kubernetes 1.24 removed dockershim because OCI image format compatibility is separate from the kubelet's CRI runtime protocol ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/), [Dockershim Removal FAQ](https://v1-37.docs.kubernetes.io/blog/2022/02/17/dockershim-faq/)). <!-- exam-version-literal: historical 1.24 -->
 - With default settings, containerd and CRI-O pick the first file in `/etc/cni/net.d/` in lexical filename order, which is why plugins prefix filenames with numbers such as `10-kindnet.conflist` ([`go-cni/opts.go`](https://github.com/containerd/go-cni/blob/main/opts.go#L213-L225), [`crio.conf.5.md`](https://github.com/cri-o/cri-o/blob/main/docs/crio.conf.5.md)).
 - The in-tree `portworxVolume` driver was removed in Kubernetes v1.36 with redirection to `pxd.portworx.com`, joining earlier redirected cloud drivers (`awsElasticBlockStore` and `azureDisk` in v1.27, `gcePersistentDisk` in v1.28, `vsphereVolume` in v1.30) and non-redirected removals (`scaleIO` in v1.22, `storageos` in v1.25, `glusterfs` in v1.26, `rbd` in v1.31) ([Removed volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types)). <!-- exam-version-literal: historical 1.22 1.25 1.26 1.27 1.28 1.30 1.31 1.36 -->
 - The kubelet creates a `CSINode` object for its node at startup even when no CSI driver is installed, so `DRIVERS: 0` is normal on a cluster without CSI ([`pkg/volume/csi/csi_plugin.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/csi/csi_plugin.go#L355-L396)).
@@ -556,7 +558,7 @@ The PVC Events section shows which provisioner was requested and what error occu
 <details>
 <summary>4. A colleague upgrades from Kubernetes 1.23 to a current release and panics because <code>docker ps</code> no longer works on nodes, even though Pods are still Running. What do you tell them? <!-- exam-version-literal: historical 1.23 --></summary>
 
-Containers and images did not disappear. Kubernetes removed dockershim in 1.24, so the kubelet talks to a CRI runtime such as containerd or CRI-O instead of Docker Engine ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). Use `crictl ps` on the node to inspect running containers ([Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/)). Docker-built OCI images continue to run unchanged. <!-- exam-version-literal: historical 1.24 -->
+Containers and images did not disappear. Kubernetes removed dockershim in 1.24, so the kubelet talks to a CRI runtime such as containerd or CRI-O instead of Docker Engine ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). Use `crictl ps` on the node to inspect running containers ([Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/)). Docker-built OCI images continue to run unchanged ([Dockershim Removal FAQ](https://v1-37.docs.kubernetes.io/blog/2022/02/17/dockershim-faq/)). <!-- exam-version-literal: historical 1.24 -->
 
 </details>
 
@@ -595,7 +597,7 @@ Each task has a **Goal**, a **Hint**, a hidden **Solution**, and a **Check** com
 
 Requirements: Docker with a running daemon, `kind` v0.33.0, a Linux host with cgroup v2 (the 1.37 kubelet refuses to start on cgroup v1 by default), and a `kubectl` client between 1.36 and 1.38 (within one minor version of the 1.37 cluster, [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)). Run the entire exercise in one Bash session. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-The Setup block refuses to run if this shell already holds lab state, if `kubectl` is outside 1.36–1.38, or if Docker does not report a daemon ID. It creates a private directory with `mktemp -d`, derives a unique cluster name from its suffix, records the Docker daemon ID in `$EXTLAB_DIR/docker-id` before creating the cluster, creates a single-node Kubernetes 1.37 cluster using the digest-pinned `kindest/node:v1.37.0` image from `docs/pins/kubernetes.yaml` ([kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)), writes its kubeconfig only to `$EXTLAB_DIR/kubeconfig`, waits until the node is `Ready`, `kindnet` has rolled out, and `coredns` is `Available`, creates the `ext-lab` namespace, and defines the `extlab` helper function. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+The Setup block refuses to run if this shell already holds lab state, if `kubectl` is outside 1.36–1.38, if `kind` is not installed, or if Docker does not report a daemon ID. It creates a private directory with `mktemp -d`, derives a unique cluster name from its suffix, records the Docker daemon ID in `$EXTLAB_DIR/docker-id` before creating the cluster, creates a single-node Kubernetes 1.37 cluster using the digest-pinned `kindest/node:v1.37.0` image from `docs/pins/kubernetes.yaml` ([kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)), writes its kubeconfig only to `$EXTLAB_DIR/kubeconfig`, waits until the node is `Ready`, `kindnet` has rolled out, and `coredns` is `Available`, creates the `ext-lab` namespace, and defines the `extlab` helper function. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 ```bash
 extlab() {
@@ -603,11 +605,13 @@ extlab() {
     --cache-dir "$EXTLAB_DIR/cache" \
     --context "kind-${EXTLAB_CLUSTER:?run the Setup block first}" --namespace ext-lab "$@"
 }
-extlab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+extlab_minor=$(command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${EXTLAB_CREATED:-} || -n ${EXTLAB_DIR:-} ]]; then
   echo "This shell already has Setup state for '${EXTLAB_CLUSTER:-unknown}'. Follow the Cleanup block if EXTLAB_CREATED is true or the failed-Setup recovery instructions below otherwise." >&2; false
 elif [[ -z $extlab_minor || $extlab_minor -lt 36 || $extlab_minor -gt 38 ]]; then
   echo "kubectl client minor '${extlab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
+elif ! command -v kind >/dev/null 2>&1; then
+  echo "kind is not installed; install kind v0.33.0 first." >&2; false
 elif ! EXTLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $EXTLAB_DOCKER_ID ]]; then
   echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
   unset EXTLAB_DOCKER_ID; false
@@ -625,7 +629,7 @@ else
     extlab wait --for=condition=Ready "node/$EXTLAB_NODE" --timeout=180s &&
     extlab -n kube-system rollout status daemonset/kindnet --timeout=180s &&
     extlab -n kube-system wait --for=condition=Available deployment/coredns --timeout=180s &&
-    kubectl --kubeconfig "$EXTLAB_DIR/kubeconfig" --cache-dir "$EXTLAB_DIR/cache" \
+    command kubectl --kubeconfig "$EXTLAB_DIR/kubeconfig" --cache-dir "$EXTLAB_DIR/cache" \
       --context "kind-$EXTLAB_CLUSTER" create namespace ext-lab &&
     extlab version
 fi
@@ -633,7 +637,11 @@ fi
 
 Continue only when Setup prints `EXTLAB_DIR=...`, `EXTLAB_CLUSTER=...`, `EXTLAB_DOCKER_ID=...`, `condition met` for both the node and CoreDNS, `namespace/ext-lab created`, and `Server Version: v1.37.0`.
 
-If `kind create cluster` fails because nodes already exist for that name, do not delete that cluster; clean the unused directory with `kept_id=$(<"$EXTLAB_DIR/docker-id"); rm -f "$EXTLAB_DIR/docker-id" && rmdir "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }` and run Setup again. For any other creation failure, confirm `docker info --format '{{.ID}}'` still prints `$EXTLAB_DOCKER_ID`, then check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If `kind get clusters` fails, keep the directory and variables until Docker answers again. If the cluster name is listed and you know this Setup created it, run `EXTLAB_CREATED=true` and then the Cleanup block. If the listing succeeds and does not show the name, clean the directory with `rm -f "$EXTLAB_DIR/kubeconfig"; kept_id=$(<"$EXTLAB_DIR/docker-id"); rm -f "$EXTLAB_DIR/docker-id" && rmdir "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }`.
+If Setup fails before creating a directory (for example, missing `kind`, an unsupported `kubectl` client, or Docker not answering), fix the reported prerequisite and run Setup again. If Setup fails after printing `EXTLAB_DIR=...`, recover according to which stage stopped:
+
+- **Failed after `kind create cluster` succeeded** (`EXTLAB_CREATED` is `true`): run the Cleanup block, then run Setup again.
+- **Failed because nodes already exist for that name, or `kind get clusters` succeeds and does not list `$EXTLAB_CLUSTER`**: do not delete any other cluster; clean the unused directory and shell state with `[[ ${EXTLAB_DIR:-} =~ ^/tmp/cka-extlab\.[[:alnum:]]{8}$ && -f $EXTLAB_DIR/docker-id ]] && kept_id=$(<"$EXTLAB_DIR/docker-id") && rm -f -- "$EXTLAB_DIR/kubeconfig" "$EXTLAB_DIR/kubeconfig.lock" && { rm -f -- "$EXTLAB_DIR/docker-id" && rmdir -- "$EXTLAB_DIR" && unset EXTLAB_DIR EXTLAB_CLUSTER EXTLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$EXTLAB_DIR/docker-id"; false; }; }`, then run Setup again.
+- **Failed during `kind create cluster` while `$EXTLAB_CLUSTER` is listed**: confirm `docker info --format '{{.ID}}'` still prints `$EXTLAB_DOCKER_ID` and `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$EXTLAB_CLUSTER` (if `kind get clusters` fails, keep the directory and variables until Docker answers again). When you know this Setup created it, run `EXTLAB_CREATED=true` and the Cleanup block, then run Setup again.
 
 Every command below uses `extlab` or `docker exec "${EXTLAB_NODE:?run the Setup block first}"`, so copying a block into a fresh shell without running Setup stops immediately rather than touching another cluster or your host.
 
@@ -665,17 +673,19 @@ Expected: one `Ready` node named `<cluster name>-control-plane` running `v1.37.0
 **Check Task 1:**
 
 ```bash
-actual_rt=$(extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}')
-recorded_rt=$(<"${EXTLAB_DIR:?run the Setup block first}/answers/task1-runtime.txt")
-[[ -n $actual_rt && $recorded_rt == "$actual_rt" && $recorded_rt == "containerd://2.3.4" ]] || {
-  echo "Task 1 failed: expected '$actual_rt' in task1-runtime.txt, got '${recorded_rt:-empty}'" >&2; false
-}
-echo "Task 1 passed: $recorded_rt"
+ans="${EXTLAB_DIR:?run the Setup block first}/answers/task1-runtime.txt"
+actual_rt=$(extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.nodeInfo.containerRuntimeVersion}' 2>/dev/null || true)
+if [[ -n $actual_rt && $actual_rt == containerd://* && -f $ans && $(<"$ans") == "$actual_rt" ]]; then
+  echo "Task 1 passed: $(<"$ans")"
+else
+  echo "Task 1 failed: expected '$actual_rt' in task1-runtime.txt, got '$([[ -f $ans ]] && cat "$ans" || echo empty)'" >&2
+  false
+fi
 ```
 
 ### Task 2: Inspect CRI and the cgroup Driver Inside the Node
 
-The kind v0.33.0 node image bundles `crictl` v1.36.0 with `/etc/crictl.yaml` pointing at `unix:///run/containerd/containerd.sock` ([kind base Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile), [kind node files](https://github.com/kubernetes-sigs/kind/tree/v0.33.0/images/base/files/etc)). <!-- exam-version-literal: example 1.36 -->
+The kind v0.33.0 node image bundles `crictl` v1.36.0 with `/etc/crictl.yaml` pointing at `unix:///run/containerd/containerd.sock` ([kind base Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile#L160), [kind `crictl.yaml`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/files/etc/crictl.yaml)). <!-- exam-version-literal: example 1.36 -->
 
 **Goal:** Inside `$EXTLAB_NODE`, inspect `/etc/crictl.yaml`, `crictl version`, `crictl info` (`RuntimeReady` and `NetworkReady`), `crictl pods`, `crictl ps`, `/sys/fs/cgroup`, `/var/lib/kubelet/config.yaml`, and the kubelet journal line for the cgroup driver. Save one summary line in the format `api=<RuntimeApiVersion> cgroup=<fs-type> driver=<cgroupDriver>` to `$EXTLAB_DIR/answers/task2-cri.txt`.
 
@@ -713,14 +723,16 @@ Expected: `runtime-endpoint: unix:///run/containerd/containerd.sock`, `RuntimeNa
 **Check Task 2:**
 
 ```bash
-recorded_cri=$(<"${EXTLAB_DIR:?run the Setup block first}/answers/task2-cri.txt")
-[[ $recorded_cri == "api=v1 cgroup=cgroup2fs driver=systemd" ]] || {
-  echo "Task 2 failed: expected 'api=v1 cgroup=cgroup2fs driver=systemd', got '${recorded_cri:-empty}'" >&2; false
-}
-docker exec "${EXTLAB_NODE:?run the Setup block first}" crictl version | grep -q 'RuntimeApiVersion:.*v1' || {
-  echo "Task 2 failed: CRI API v1 not reported by runtime" >&2; false
-}
-echo "Task 2 passed: $recorded_cri"
+ans="${EXTLAB_DIR:?run the Setup block first}/answers/task2-cri.txt"
+exp_api=$(docker exec "${EXTLAB_NODE:?run the Setup block first}" sh -c 'crictl version | awk "/^RuntimeApiVersion:/ {print \$2}"' 2>/dev/null || true)
+exp_cg=$(docker exec "$EXTLAB_NODE" stat -fc %T /sys/fs/cgroup 2>/dev/null || true)
+exp_drv=$(docker exec "$EXTLAB_NODE" sh -c 'journalctl -u kubelet --no-pager | grep -o "cgroupDriver=\"[^\"]*\"" | tail -n 1 | cut -d\" -f2' 2>/dev/null || true)
+if [[ -n $exp_api && -n $exp_cg && -n $exp_drv && -f $ans && $(<"$ans") == "api=$exp_api cgroup=$exp_cg driver=$exp_drv" ]]; then
+  echo "Task 2 passed: $(<"$ans")"
+else
+  echo "Task 2 failed: task2-cri.txt does not match the node's CRI API version, cgroup filesystem, and kubelet cgroup driver" >&2
+  false
+fi
 ```
 
 ### Task 3: Identify the CNI Plugin and Its Node Files
@@ -749,21 +761,23 @@ printf '%s %s\n' "$cni_file" "$cni_ver" \
   | tee "${EXTLAB_DIR:?run the Setup block first}/answers/task3-cni.txt"
 ```
 
-Expected: `kindnet` and `kube-proxy` DaemonSets are ready, `/etc/cni/net.d/` contains `10-kindnet.conflist`, `/opt/cni/bin/` contains `host-local`, `loopback`, `portmap`, and `ptp`, and `10-kindnet.conflist` declares `"cniVersion": "0.3.1"` chaining `ptp` (`host-local` IPAM on `10.244.0.0/24`) and `portmap` ([kindnet `cni.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/cmd/kindnetd/cni.go)).
+Expected: `kindnet` and `kube-proxy` DaemonSets are ready, `/etc/cni/net.d/` contains `10-kindnet.conflist`, `/opt/cni/bin/` contains `host-local`, `loopback`, `portmap`, and `ptp`, and `10-kindnet.conflist` declares `"cniVersion": "0.3.1"` chaining `ptp` (`host-local` IPAM on `10.244.0.0/24`) and `portmap` ([kindnet `cni.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/cmd/kindnetd/cni.go#L83-L90)). Seeing `"0.3.1"` does not contradict Part 3's v0.4.0+ requirement: the `containernetworking/plugins` v1.9.1 binaries bundled in `kind` v0.33.0 support CNI specs v0.4.0+ and v1.0.0 even though `kindnetd`'s config template still writes `"0.3.1"` ([kind base Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile#L173)).
 
 </details>
 
 **Check Task 3:**
 
 ```bash
-recorded_cni=$(<"${EXTLAB_DIR:?run the Setup block first}/answers/task3-cni.txt")
-[[ $recorded_cni == "10-kindnet.conflist 0.3.1" ]] || {
-  echo "Task 3 failed: expected '10-kindnet.conflist 0.3.1', got '${recorded_cni:-empty}'" >&2; false
-}
-docker exec "${EXTLAB_NODE:?run the Setup block first}" test -x /opt/cni/bin/loopback || {
-  echo "Task 3 failed: /opt/cni/bin/loopback is missing" >&2; false
-}
-echo "Task 3 passed: $recorded_cni"
+ans="${EXTLAB_DIR:?run the Setup block first}/answers/task3-cni.txt"
+exp_file=$(docker exec "${EXTLAB_NODE:?run the Setup block first}" sh -c 'ls /etc/cni/net.d/ | head -n 1' 2>/dev/null || true)
+exp_ver=$([[ -n $exp_file ]] && docker exec "$EXTLAB_NODE" sed -n 's/.*"cniVersion": *"\([^"]*\)".*/\1/p' "/etc/cni/net.d/$exp_file" 2>/dev/null || true)
+if [[ -n $exp_file && -n $exp_ver && -f $ans && $(<"$ans") == "$exp_file $exp_ver" ]] \
+  && docker exec "$EXTLAB_NODE" test -x /opt/cni/bin/loopback; then
+  echo "Task 3 passed: $(<"$ans")"
+else
+  echo "Task 3 failed: task3-cni.txt does not match the active CNI config or /opt/cni/bin/loopback is missing" >&2
+  false
+fi
 ```
 
 ### Task 4: Prove Pod-to-Pod Networking
@@ -798,13 +812,18 @@ Expected: both Pods become `Ready` with distinct `10.244.0.x` IP addresses, and 
 **Check Task 4:**
 
 ```bash
-ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}')
-ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}')
-title=$(<"${EXTLAB_DIR:?run the Setup block first}/answers/task4-podnet.txt")
-[[ $ip1 == 10.244.0.* && $ip2 == 10.244.0.* && $ip1 != "$ip2" && $title == "<title>Welcome to nginx!</title>" ]] || {
-  echo "Task 4 failed: ip1='$ip1' ip2='$ip2' title='$title'" >&2; false
-}
-echo "Task 4 passed: $ip1 -> $ip2 ($title)"
+ans="${EXTLAB_DIR:?run the Setup block first}/answers/task4-podnet.txt"
+r1=$(extlab get pod test1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+r2=$(extlab get pod test2 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}' 2>/dev/null || true)
+ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}' 2>/dev/null || true)
+live_title=$([[ -n $ip2 ]] && extlab exec test1 -- curl -s --max-time 5 "http://$ip2" 2>/dev/null | grep -o '<title>.*</title>' || true)
+if [[ $r1 == True && $r2 == True && -n $ip1 && -n $ip2 && $ip1 != "$ip2" && -n $live_title && -f $ans && $(<"$ans") == "$live_title" ]]; then
+  echo "Task 4 passed: $ip1 -> $ip2 ($(<"$ans"))"
+else
+  echo "Task 4 failed: ensure test1 and test2 are Ready with distinct Pod IPs and task4-podnet.txt matches test2's page title" >&2
+  false
+fi
 ```
 
 ### Task 5: Follow the Storage Path
@@ -875,13 +894,18 @@ Expected: `get csidrivers` prints `No resources found`; `get csinodes` shows `DR
 **Check Task 5:**
 
 ```bash
-phase=$(extlab get pvc data -o jsonpath='{.status.phase}')
-proof_text=$(extlab exec writer -- cat /data/proof)
-recorded_st=$(<"${EXTLAB_DIR:?run the Setup block first}/answers/task5-storage.txt")
-[[ $phase == Bound && $proof_text == "extension-interfaces" && $recorded_st == "rancher.io/local-path csi=[]" && -z $(extlab get csidrivers -o name) ]] || {
-  echo "Task 5 failed: phase='$phase' proof='$proof_text' recorded='$recorded_st'" >&2; false
-}
-echo "Task 5 passed: $recorded_st"
+ans="${EXTLAB_DIR:?run the Setup block first}/answers/task5-storage.txt"
+phase=$(extlab get pvc data -o jsonpath='{.status.phase}' 2>/dev/null || true)
+pv=$(extlab get pvc data -o jsonpath='{.spec.volumeName}' 2>/dev/null || true)
+prov=$([[ -n $pv ]] && extlab get pv "$pv" -o jsonpath='{.metadata.annotations.pv\.kubernetes\.io/provisioned-by}' 2>/dev/null || true)
+csidrv=$([[ -n $pv ]] && extlab get pv "$pv" -o jsonpath='{.spec.csi.driver}' 2>/dev/null || true)
+proof_text=$(extlab exec writer -- cat /data/proof 2>/dev/null || true)
+if [[ $phase == Bound && -n $pv && -n $prov && -z $csidrv && $proof_text == "extension-interfaces" && -z $(extlab get csidrivers -o name) && -f $ans && $(<"$ans") == "$prov csi=[$csidrv]" ]]; then
+  echo "Task 5 passed: $(<"$ans")"
+else
+  echo "Task 5 failed: phase='${phase:-missing}' pv='${pv:-missing}' proof='${proof_text:-missing}' recorded='$([[ -f $ans ]] && cat "$ans" || echo empty)'" >&2
+  false
+fi
 ```
 
 ### Task 6: Break and Restore the CNI Configuration
@@ -911,11 +935,15 @@ extlab get node "$EXTLAB_NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready
 docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -B1 -E "\"type\": \"(RuntimeReady|NetworkReady)\""'
 
 # Wait for the node lifecycle controller to apply the NoSchedule taint.
+tainted=false
 for _ in $(seq 1 30); do
-  extlab get node "$EXTLAB_NODE" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}' \
-    | grep -qx 'node.kubernetes.io/not-ready:NoSchedule' && break
+  if extlab get node "$EXTLAB_NODE" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}' \
+    | grep -qx 'node.kubernetes.io/not-ready:NoSchedule'; then
+    tainted=true; break
+  fi
   sleep 2
 done
+[[ $tainted == true ]] || { echo "Timed out waiting for node.kubernetes.io/not-ready:NoSchedule taint" >&2; false; }
 extlab get node "$EXTLAB_NODE" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}'
 
 extlab run plain --image=nginx:1.30
@@ -935,16 +963,20 @@ spec:
 EOF
 
 # Wait for both events rather than using a blind sleep.
+events_seen=false
 for _ in $(seq 1 45); do
-  extlab get events --field-selector involvedObject.name=plain,reason=FailedScheduling -o name | grep -q . &&
-    extlab get events --field-selector involvedObject.name=tolerant,reason=NetworkNotReady -o name | grep -q . &&
-    break
+  if extlab get events --field-selector involvedObject.name=plain,reason=FailedScheduling -o name | grep -q . \
+    && extlab get events --field-selector involvedObject.name=tolerant,reason=NetworkNotReady -o name | grep -q .; then
+    events_seen=true; break
+  fi
   sleep 2
 done
+[[ $events_seen == true ]] || { echo "Timed out waiting for FailedScheduling and NetworkNotReady events" >&2; false; }
 
 extlab get pods plain tolerant -o wide
 extlab get events --field-selector involvedObject.name=plain
 extlab get events --field-selector involvedObject.name=tolerant
+TEST2_IP=$(extlab get pod test2 -o jsonpath='{.status.podIP}')
 extlab exec test1 -- curl -s --max-time 5 "http://$TEST2_IP" | grep -o '<title>.*</title>'
 
 plain_phase=$(extlab get pod plain -o jsonpath='{.status.phase}')
@@ -960,17 +992,19 @@ Expected: the node reports `NetworkReady=false` (`cni plugin not initialized`), 
 **Check Step 6a:**
 
 ```bash
-ready_st=$(extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
-plain_node=$(extlab get pod plain -o jsonpath='{.spec.nodeName}')
-tol_node=$(extlab get pod tolerant -o jsonpath='{.spec.nodeName}')
-recorded_brk=$(<"${EXTLAB_DIR:?run the Setup block first}/answers/task6-break.txt")
-[[ $ready_st == False && -z $plain_node && $tol_node == "$EXTLAB_NODE" && $recorded_brk == "plain=Pending tolerant=ContainerCreating" ]] || {
-  echo "Step 6a failed: ready='$ready_st' plain_node='$plain_node' tol_node='$tol_node' recorded='$recorded_brk'" >&2; false
-}
-docker exec "$EXTLAB_NODE" sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -f /root/cni-backup/10-kindnet.conflist' || {
-  echo "Step 6a failed: CNI config was not moved to /root/cni-backup/" >&2; false
-}
-echo "Step 6a passed: $recorded_brk"
+ans="${EXTLAB_DIR:?run the Setup block first}/answers/task6-break.txt"
+ready_st=$(extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+plain_node=$(extlab get pod plain -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)
+plain_phase=$(extlab get pod plain -o jsonpath='{.status.phase}' 2>/dev/null || true)
+tol_node=$(extlab get pod tolerant -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)
+tol_reason=$(extlab get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true)
+if [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && $tol_node == "$EXTLAB_NODE" && $tol_reason == ContainerCreating && -f $ans && $(<"$ans") == "plain=$plain_phase tolerant=$tol_reason" ]] \
+  && docker exec "$EXTLAB_NODE" sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -s /root/cni-backup/10-kindnet.conflist'; then
+  echo "Step 6a passed: $(<"$ans")"
+else
+  echo "Step 6a failed: ready='${ready_st:-missing}' plain='${plain_phase:-missing}'(node='${plain_node:-none}') tolerant='${tol_reason:-missing}'(node='${tol_node:-none}')" >&2
+  false
+fi
 ```
 
 #### Step 6b: Restore CNI and verify recovery
@@ -982,7 +1016,7 @@ In containerd v2.3.4, the CNI config watcher reloads on `Write`, `Rename`, or `R
 <details>
 <summary>Hint</summary>
 
-Use `cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.conflist && rm -r /root/cni-backup`, then `extlab wait --for=condition=Ready` on the node and both Pods.
+Run `docker exec "$EXTLAB_NODE" sh -c 'test -s /root/cni-backup/10-kindnet.conflist && cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.conflist && rm -r /root/cni-backup'` (guarding with `test -s` so re-running it never truncates the active config), then `extlab wait --for=condition=Ready` on the node and both Pods.
 
 </details>
 
@@ -991,7 +1025,7 @@ Use `cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.confli
 
 ```bash
 docker exec "${EXTLAB_NODE:?run the Setup block first}" sh -c \
-  'cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.conflist && rm -r /root/cni-backup && ls /etc/cni/net.d/'
+  'test -s /root/cni-backup/10-kindnet.conflist && cat /root/cni-backup/10-kindnet.conflist > /etc/cni/net.d/10-kindnet.conflist && rm -r /root/cni-backup && ls /etc/cni/net.d/'
 extlab wait --for=condition=Ready "node/$EXTLAB_NODE" --timeout=120s
 docker exec "$EXTLAB_NODE" sh -c 'crictl info | grep -B1 -E "\"type\": \"(RuntimeReady|NetworkReady)\""'
 extlab wait --for=condition=Ready pod/plain pod/tolerant --timeout=180s
@@ -1006,19 +1040,15 @@ Expected: `10-kindnet.conflist` is restored, the node returns to `Ready` with `N
 **Check Step 6b:**
 
 ```bash
-extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' | grep -qx True || {
-  echo "Step 6b failed: node is not Ready" >&2; false
-}
-extlab get pod plain -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' | grep -qx True || {
-  echo "Step 6b failed: pod plain is not Ready" >&2; false
-}
-extlab get pod tolerant -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' | grep -qx True || {
-  echo "Step 6b failed: pod tolerant is not Ready" >&2; false
-}
-docker exec "$EXTLAB_NODE" sh -c 'test -f /etc/cni/net.d/10-kindnet.conflist && test ! -e /root/cni-backup' || {
-  echo "Step 6b failed: CNI config or backup cleanup incomplete" >&2; false
-}
-echo "Step 6b passed: node and pods recovered"
+if extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' | grep -qx True \
+  && extlab get pod plain -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' | grep -qx True \
+  && extlab get pod tolerant -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' | grep -qx True \
+  && docker exec "$EXTLAB_NODE" sh -c 'test -s /etc/cni/net.d/10-kindnet.conflist && test ! -e /root/cni-backup'; then
+  echo "Step 6b passed: node and pods recovered"
+else
+  echo "Step 6b failed: node/pods are not Ready or CNI config and backup cleanup are incomplete" >&2
+  false
+fi
 ```
 
 ### Practice Drills
@@ -1165,17 +1195,18 @@ extlab_cleanup() {
   if grep -qx -- "$EXTLAB_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $EXTLAB_CLUSTER; run extlab_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$EXTLAB_DIR/cache" "$EXTLAB_DIR/answers" && rm -f -- "$EXTLAB_DIR/kubeconfig" && if ! extra=$(find "$EXTLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EXTLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EXTLAB_DIR/docker-id" && rmdir -- "$EXTLAB_DIR" || { printf '%s\n' "$recorded" > "$EXTLAB_DIR/docker-id"; false; } || return
+  rm -rf -- "$EXTLAB_DIR/cache" "$EXTLAB_DIR/answers" && rm -f -- "$EXTLAB_DIR/kubeconfig" "$EXTLAB_DIR/kubeconfig.lock" && if ! extra=$(find "$EXTLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $EXTLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$EXTLAB_DIR/docker-id" && rmdir -- "$EXTLAB_DIR" || { printf '%s\n' "$recorded" > "$EXTLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $EXTLAB_CLUSTER and $EXTLAB_DIR."
   unset EXTLAB_CREATED EXTLAB_CLUSTER EXTLAB_DIR EXTLAB_DOCKER_ID EXTLAB_NODE TEST2_IP PV CONT_ID extlab_minor
   unset -f extlab extlab_cleanup
 }
 if ! extlab_cleanup; then
   echo "extlab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
+  false
 fi
 ```
 
-Expected: `kind` prints `Deleting cluster "cka-extlab-..."`, then `Removed kind cluster ...`. There is no automatic `EXIT` trap so an interrupted session is never deleted silently. If Cleanup reports extra files in `$EXTLAB_DIR`, move them out while leaving `docker-id` in place and run Cleanup again. If `kind` reports `failed to update kubeconfig`, remove `$EXTLAB_DIR/kubeconfig` and `$EXTLAB_DIR/kubeconfig.lock` and run Cleanup again. If Cleanup reports Docker is not answering from the recorded daemon, switch your Docker context or `DOCKER_HOST` back to that daemon and run Cleanup again. If you lose the Bash session, paste the `EXTLAB_DIR=...`, `EXTLAB_CLUSTER=...`, and `EXTLAB_DOCKER_ID=...` lines Setup printed into a new Bash session in that order (or find `/tmp/cka-extlab.*`, derive `EXTLAB_CLUSTER` as `cka-extlab-` plus the lowercase suffix, and read `EXTLAB_DOCKER_ID=$(<"$EXTLAB_DIR/docker-id")` from the run's own record, never from the current daemon; leave any directory without `docker-id` alone). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `EXTLAB_CREATED=true` and the Cleanup block. **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
+Expected: `kind` prints `Deleting cluster "cka-extlab-..."`, then `Removed kind cluster ...`. If you stop mid-Task 6 while the lab node is `NotReady`, running Cleanup deletes the entire disposable cluster and restores a clean state. There is no automatic `EXIT` trap so an interrupted session is never deleted silently. If Cleanup reports extra files in `$EXTLAB_DIR`, move them out while leaving `docker-id` in place and run Cleanup again. If `kind` reports `failed to update kubeconfig`, remove `$EXTLAB_DIR/kubeconfig` and `$EXTLAB_DIR/kubeconfig.lock` and run Cleanup again. If Cleanup reports Docker is not answering from the recorded daemon, switch your Docker context or `DOCKER_HOST` back to that daemon and run Cleanup again. If you lose the Bash session, paste the `EXTLAB_DIR=...`, `EXTLAB_CLUSTER=...`, and `EXTLAB_DOCKER_ID=...` lines Setup printed into a new Bash session in that order (or find `/tmp/cka-extlab.*`, derive `EXTLAB_CLUSTER` as `cka-extlab-` plus the lowercase suffix, and read `EXTLAB_DOCKER_ID=$(<"$EXTLAB_DIR/docker-id")` from the run's own record, never from the current daemon; leave any directory without `docker-id` alone). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists the name, then run `EXTLAB_CREATED=true` and the Cleanup block. **Lesson advice.** Do this only for a run directory and cluster you know this exercise created.
 
 ---
 
@@ -1184,23 +1215,23 @@ Expected: `kind` prints `Deleting cluster "cka-extlab-..."`, then `Removed kind 
 Sources below cover the Kubernetes 1.37 documentation snapshot (`v1-37.docs.kubernetes.io`), the Kubernetes `v1.37.0` source and 1.35–1.37 changelogs, the `kind` `v0.33.0` source and release notes, and the `containerd` `v2.3.4` source. The marked 1.38 difference was verified against the `v1.38.0` tag and changelog. <!-- exam-version-literal: historical 1.35 1.37 1.38 -->
 
 - [Container Runtime Interface (CRI)](https://v1-37.docs.kubernetes.io/docs/concepts/containers/cri/) — gRPC protocol between kubelet and runtime; v1 CRI API required since Kubernetes v1.26. <!-- exam-version-literal: historical 1.26 -->
-- [Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/) — dockershim removal in v1.24, `cri-dockerd`, `cgroupfs` vs `systemd`, `RuntimeConfig` CRI RPC detection, `SystemdCgroup = true`, and default sockets for containerd (`/run/containerd/containerd.sock`) and CRI-O (`/var/run/crio/crio.sock`). <!-- exam-version-literal: historical 1.24 -->
+- [Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/) and [Dockershim Removal FAQ](https://v1-37.docs.kubernetes.io/blog/2022/02/17/dockershim-faq/) — dockershim removal in v1.24, OCI / `docker build` image compatibility across CRI runtimes, `cri-dockerd`, `cgroupfs` vs `systemd`, `RuntimeConfig` CRI RPC detection, `SystemdCgroup = true`, and default sockets for containerd (`/run/containerd/containerd.sock`) and CRI-O (`/var/run/crio/crio.sock`). <!-- exam-version-literal: historical 1.24 -->
 - [`pkg/features/kube_features.go` (v1.37.0)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — `KubeletCgroupDriverFromCRI` (GA and locked on since 1.34) and `VolumeLimitScaling` (alpha in 1.35, beta and default true in 1.37); [`cmd/kubelet/app/server.go` (v1.37.0)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubelet/app/server.go#L1502) for `Using cgroup driver setting received from the CRI runtime`. <!-- exam-version-literal: historical 1.34 1.35 1.37 -->
 - [About cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/) — `stat -fc %T /sys/fs/cgroup/` (`cgroup2fs` vs `tmpfs`), cgroup v1 deprecated since v1.35, and `failCgroupV1` defaulting to `true`. <!-- exam-version-literal: historical 1.35 -->
 - [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/v1.35.0/CHANGELOG/CHANGELOG-1.35.md) — `failCgroupV1` set to `true` (#134298). <!-- exam-version-literal: historical 1.35 -->
 - [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/v1.36.0/CHANGELOG/CHANGELOG-1.36.md) — in-tree Portworx removal (#135322) and opt-in CSI scheduling field (#137343). <!-- exam-version-literal: historical 1.36 -->
 - [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/v1.37.0/CHANGELOG/CHANGELOG-1.37.md) — `ContainerRuntimeVersion` preflight check (#139122), `cgroupDriver` fallback deferral (#139121), and `VolumeLimitScaling` / `preventPodSchedulingIfMissing` beta (#140612). <!-- exam-version-literal: historical 1.37 -->
-- [Kubernetes v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L253) and [`v1.38.0 cmd/kubelet/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/cmd/kubelet/app/server.go#L1512-L1515) — `cgroupDriver` fallback kept in 1.38, `CRILosingSupport` updated to 1.39.0 (#144484). <!-- exam-version-literal: historical 1.38 1.39 -->
+- [Kubernetes v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L253), [`v1.38.0 cmd/kubelet/app/server.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/cmd/kubelet/app/server.go#L1512-L1515), and [`v1.38.0 pkg/kubelet/metrics/metrics.go`](https://github.com/kubernetes/kubernetes/blob/v1.38.0/pkg/kubelet/metrics/metrics.go#L1243-L1250) — `cgroupDriver` fallback kept in 1.38, `kubelet_cri_losing_support` metric updated to 1.39.0 (#144484). <!-- exam-version-literal: historical 1.38 1.39 -->
 - [Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) — `/etc/crictl.yaml`, `--runtime-endpoint`, `CONTAINER_RUNTIME_ENDPOINT`, and matching the `crictl` release to Kubernetes.
 - [Configuring each kubelet using kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) and [`cmd/kubeadm/app/phases/kubelet/config.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go#L78-L82) — `/var/lib/kubelet/config.yaml` and `/var/lib/kubelet/instance-config.yaml` (`containerRuntimeEndpoint`).
-- [Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/) and [Troubleshooting CNI plugin-related errors](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/troubleshooting-cni-plugin-related-errors/) — runtime loads CNI plugins, v0.4.0+ required / v1.0.0 recommended, `loopback` plugin requirement, and kubelet CNI flags removed in v1.24. <!-- exam-version-literal: historical 1.24 -->
+- [Services, Load Balancing, and Networking: The Kubernetes network model](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/#the-kubernetes-network-model), [Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/), and [Troubleshooting CNI plugin-related errors](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/troubleshooting-cni-plugin-related-errors/) — per-Pod IPs without NAT, runtime loads CNI plugins, v0.4.0+ required / v1.0.0 recommended, `loopback` plugin requirement, and kubelet CNI flags removed in v1.24. <!-- exam-version-literal: historical 1.24 -->
 - [Container Network Interface Specification](https://www.cni.dev/docs/spec/) — CNI spec v1.1.0, `.conflist` format, and `cniVersion`.
 - [Creating a cluster with kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/) — `kubeadm` requires a Pod network add-on before CoreDNS starts.
 - [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [Nodes: rate limits on eviction](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/nodes/#rate-limits-on-eviction), and [`node_lifecycle_controller.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go) — `node.kubernetes.io/not-ready` taints, 300s default toleration, and eviction halt when all nodes are unhealthy.
 - [containerd `status.go`](https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/status.go), [`config_unix.go`](https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/config/config_unix.go), [`cni_conf_syncer.go`](https://github.com/containerd/containerd/blob/v2.3.4/internal/cri/server/cni_conf_syncer.go), and [go-cni `opts.go`](https://github.com/containerd/go-cni/blob/main/opts.go) — `NetworkReady=false`, `NetworkPluginNotReady`, lexical CNI config selection (`NetworkPluginMaxConfNum: 1`), and fsnotify reload events.
 - [`pkg/kubelet/kubelet.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go) and [`pkg/kubelet/events/event.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/events/event.go) — 5-second runtime status check (`updateRuntimeUp`), `NetworkNotReady`, and `FailedCreatePodSandBox`.
 - [Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) — enforcement depends on the network plugin.
-- [Volumes: CSI](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#csi), [Removed volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types), [CSIDriver v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/), [CSINode v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/), [`csi_plugin.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/csi/csi_plugin.go), [Local Files and Paths Used by the Kubelet](https://v1-37.docs.kubernetes.io/docs/reference/node/kubelet-files/), and [CSI Sidecar Containers](https://kubernetes-csi.github.io/docs/sidecar-containers.html).
+- [Volumes: CSI](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#csi), [Volumes: local](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#local), [Removed volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types), [CSIDriver v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-driver-v1/), [CSINode v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/csi-node-v1/), [`csi_plugin.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/csi/csi_plugin.go), [Local Files and Paths Used by the Kubelet](https://v1-37.docs.kubernetes.io/docs/reference/node/kubelet-files/), and [CSI Sidecar Containers](https://kubernetes-csi.github.io/docs/sidecar-containers.html).
 - [Volume Snapshots](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/), [Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/), [Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/), and [Scheduler Configuration](https://v1-37.docs.kubernetes.io/docs/reference/scheduling/config/#scheduling-plugins).
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [base Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile), [node files](https://github.com/kubernetes-sigs/kind/tree/v0.33.0/images/base/files/etc), [kindnet `cni.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/kindnetd/cmd/kindnetd/cni.go), [`const_cni.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_cni.go), [`const_storage.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_storage.go), and [kind v0.24.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.24.0).
 - [Version Skew Policy: kubectl](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl supported within one minor version of `kube-apiserver` (1.36–1.38 for 1.37). <!-- exam-version-literal: example 1.36 1.37 1.38 -->
