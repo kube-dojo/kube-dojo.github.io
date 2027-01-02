@@ -1,0 +1,507 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md",
+  "page_sha256": "1211ae38484595cad3489d51df30df00887c4470f2009503208acea28c1371e2",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 493,
+      "lang": "bash",
+      "sha256": "a950189240a90f443c458348368d689b7a1b816b8365ae2502bd7bbc7796f709",
+      "statements": 13,
+      "run": "required",
+      "preconditions": [
+        "version=$(kind version) && echo \"$version\" && [[ $version == 'kind v0.33.0 '* ]]",
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka55",
+        "bash --noprofile --norc -c 'export KUBECONFIG=\"$HOME/kubedojo-cka55.yaml\"; rm -f \"$KUBECONFIG\"; ! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-cka55 >/dev/null 2>&1 && rm -f \"$KUBECONFIG\"'"
+      ],
+      "expect_output": [
+        "kubedojo-cka55-control-plane",
+        "namespace/network-lab created",
+        "deployment.apps/web condition met",
+        "pod/client condition met",
+        "pod/probe condition met"
+      ],
+      "verify": [
+        "kubectl version -o yaml | grep -Fq 'gitVersion: v1.37.0'",
+        "for _i in $(seq 1 45); do kubectl exec client -- nslookup web.network-lab.svc.cluster.local >/dev/null 2>&1 && kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && kubectl exec probe -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Verify the Baseline and Compare DNS Lookups",
+      "line": 527,
+      "lang": "bash",
+      "sha256": "b8d22b7b7657b21a61a585e862de0ff06be03c02005df883c53f34fadcd56b44",
+      "statements": 5,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "web.network-lab"
+          ]
+        }
+      ],
+      "expect_output": [
+        "nameserver 10.96.0.10",
+        "web.network-lab.svc.cluster.local",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Verify the Baseline and Compare DNS Lookups",
+      "line": 539,
+      "lang": "bash",
+      "sha256": "42385caae2820f2d3799009bd98abbfbaca87d00832c0443f0a56e31bf3f3a23",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "web.network-lab.svc.cluster.local",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "want_ip=$(kubectl get svc web -o jsonpath='{.spec.clusterIP}') && dns_out=$(kubectl exec client -- nslookup web.network-lab.svc.cluster.local) && ans_ip=$(awk '/^Name:[[:space:]]+web\\.network-lab\\.svc\\.cluster\\.local/{found=1; next} found && /^Address/{print $NF; exit}' <<<\"$dns_out\") && [[ -n $want_ip && $ans_ip == \"$want_ip\" ]]",
+        "! kubectl exec client -- nslookup web-wrong.network-lab.svc.cluster.local >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Repair a Broken Service Selector and `targetPort`",
+      "line": 550,
+      "lang": "bash",
+      "sha256": "e2bc0adeb5f170fa2015edc03aa38f02f2ff60bd600feb6efcea98b601280a81",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/web patched"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do addrs=$(kubectl get endpointslice -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].addresses[*]}') && [[ -z $addrs ]] && out=$(kubectl exec client -- wget -qO- --timeout=2 http://web 2>&1 || true) && grep -Fq 'Connection refused' <<<\"$out\" && docker exec kubedojo-cka55-control-plane iptables-save -t filter | grep -Fq 'network-lab/web has no endpoints' && exit 0; sleep 2; done; exit 1",
+        "out=$(. \"$__lp_out/b7s1.sh\" 2>&1) && grep -Fq 'targetPort=8080' <<<\"$out\" && ! . \"$__lp_out/b7s3.sh\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Repair a Broken Service Selector and `targetPort`",
+      "line": 559,
+      "lang": "bash",
+      "sha256": "c2765ec980ffa218a6a4a9323e5c9db44d577dac6d28a8de515c07445eb77cc1",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "Connection refused"
+          ]
+        }
+      ],
+      "expect_output": [
+        "web.network-lab.svc.cluster.local",
+        "network-lab/web has no endpoints"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Repair a Broken Service Selector and `targetPort`",
+      "line": 580,
+      "lang": "bash",
+      "sha256": "0e4abe0d73fadffc1577aa66b31a42145784d1c2cd228482cc0434ce00ae5813",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "app=web",
+        "service/web patched"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do ep=$(kubectl get endpointslice -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}:{.addresses[0]}{\"\\n\"}{end}' | awk -F: '$1==\"true\"{print $2}' | sort -u) && [[ $(wc -l <<<\"$ep\") -eq 2 ]] && kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && ! docker exec kubedojo-cka55-control-plane iptables-save -t filter | grep -Fq 'network-lab/web has no endpoints' && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Repair a Broken Service Selector and `targetPort`",
+      "line": 594,
+      "lang": "bash",
+      "sha256": "96d8fb263b183da29a857f4836b898526dce90ec038307a98051a1220f8444b1",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "selector={\"app\":\"web\"} targetPort=80",
+        "ready: true",
+        "serving: true",
+        "terminating: false",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "ep_ips=$(kubectl get endpointslice -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready}:{.addresses[0]}{\"\\n\"}{end}' | awk -F: '$1==\"true\"{print $2}' | sort -u) && pod_ips=$(kubectl get pods -l app=web --sort-by=.status.podIP -o jsonpath='{range .items[*]}{.status.podIP}{\"\\n\"}{end}' | sort -u) && [[ $(wc -l <<<\"$ep_ips\") -eq 2 && $ep_ips == \"$pod_ips\" ]]",
+        "trap 'kubectl patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null && for _i in $(seq 1 30); do kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q Welcome && break; sleep 2; done' EXIT && kubectl patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":8080}]' >/dev/null && for _i in $(seq 1 30); do out=$(kubectl exec client -- wget -qO- --timeout=2 http://web 2>&1 || true); grep -Fq 'Connection refused' <<<\"$out\" && break; sleep 2; done && s1=$(. \"$__lp_out/b7s1.sh\" 2>&1) && grep -Fq 'targetPort=8080' <<<\"$s1\" && ! . \"$__lp_out/b7s3.sh\" >/dev/null 2>&1",
+        "trap 'kubectl patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/selector\\\",\\\"value\\\":{\\\"app\\\":\\\"web\\\"}}]\" >/dev/null && for _i in $(seq 1 30); do kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q Welcome && break; sleep 2; done' EXIT && kubectl patch svc web -p '{\"spec\":{\"selector\":{\"app.kubernetes.io/name\":\"wrong\"}}}' >/dev/null && for _i in $(seq 1 30); do out=$(kubectl exec client -- wget -qO- --timeout=2 http://web 2>&1 || true); grep -Fq 'Connection refused' <<<\"$out\" && break; sleep 2; done && s1=$(. \"$__lp_out/b7s1.sh\" 2>&1) && grep -Fq 'app.kubernetes.io/name' <<<\"$s1\" && ! . \"$__lp_out/b7s3.sh\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Isolate Ingress and Allow Only `client`",
+      "line": 608,
+      "lang": "bash",
+      "sha256": "1452da0224a50e1c4b902a83d793484fca7ec709772d8a1a40ea319e29ffbc18",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/web-deny-ingress"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do c=$(kubectl exec client -- wget -qO- --timeout=2 http://web 2>&1 || true) && p=$(kubectl exec probe -- wget -qO- --timeout=2 http://web 2>&1 || true) && grep -Fq 'download timed out' <<<\"$c\" && grep -Fq 'download timed out' <<<\"$p\" && exit 0; sleep 2; done; exit 1",
+        "! . \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 && ! . \"$__lp_out/b11s2.sh\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Isolate Ingress and Allow Only `client`",
+      "line": 623,
+      "lang": "bash",
+      "sha256": "641df0b026815ac1342959d4379fd9823a0d74a38f4083410d9cbb914f4fc22a",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "download timed out"
+          ]
+        },
+        {
+          "statement": 2,
+          "output": [
+            "download timed out"
+          ]
+        }
+      ],
+      "expect_output": [
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Isolate Ingress and Allow Only `client`",
+      "line": 641,
+      "lang": "bash",
+      "sha256": "78e725a9413bd2d8c7d32f3ee60665e3b87287a9f0f13062db03505a24243ad0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/web-allow-client"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && p=$(kubectl exec probe -- wget -qO- --timeout=2 http://web 2>&1 || true) && grep -Fq 'download timed out' <<<\"$p\" && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Isolate Ingress and Allow Only `client`",
+      "line": 666,
+      "lang": "bash",
+      "sha256": "fdbea81492467358a6363ce212985c2c57eb9a0cf6f8b7b466a8194eb657e367",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "download timed out"
+          ]
+        }
+      ],
+      "expect_output": [
+        "web-deny-ingress",
+        "<none> (Selected pods are isolated for ingress connectivity)",
+        "web-allow-client",
+        "To Port: 80/TCP",
+        "PodSelector: run=client",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "right=$(. \"$__lp_out/b11s1.sh\") && [[ $(grep -Ec '^[[:space:]]+PodSelector:[[:space:]]+app=web$' <<<\"$right\") -eq 2 ]] && ! grep -Fq 'NamespaceSelector:' <<<\"$right\"",
+        "saved=$(kubectl get networkpolicy web-allow-client -o json | jq -c '.spec.ingress') && trap 'kubectl patch networkpolicy web-allow-client --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ingress\\\",\\\"value\\\":$saved}]\" >/dev/null && for _i in $(seq 1 30); do p=$(kubectl exec probe -- wget -qO- --timeout=2 http://web 2>&1 || true); grep -Fq \"download timed out\" <<<\"$p\" && break; sleep 2; done' EXIT && kubectl patch networkpolicy web-allow-client --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ingress\",\"value\":[{}]}]' >/dev/null && for _i in $(seq 1 30); do kubectl exec probe -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q Welcome && break; sleep 2; done && . \"$__lp_out/b11s3.sh\" | grep -Fq '<title>Welcome to nginx!</title>'",
+        "saved=$(kubectl get networkpolicy web-allow-client -o json | jq -c '.spec.ingress') && trap 'kubectl patch networkpolicy web-allow-client --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ingress\\\",\\\"value\\\":$saved}]\" >/dev/null' EXIT && kubectl patch networkpolicy web-allow-client --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/ingress/0/ports\"}]' >/dev/null && out=$(. \"$__lp_out/b11s1.sh\" 2>&1) && ! grep -Fq 'To Port: 80/TCP' <<<\"$out\" && grep -Fq 'To Port: <any>' <<<\"$out\"",
+        "saved=$(kubectl get networkpolicy web-allow-client -o json | jq -c '.spec.ingress') && trap 'kubectl patch networkpolicy web-allow-client --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ingress\\\",\\\"value\\\":$saved}]\" >/dev/null' EXIT && kubectl patch networkpolicy web-allow-client --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/ingress/0/from/0/namespaceSelector\",\"value\":{}}]' >/dev/null && out=$(. \"$__lp_out/b11s1.sh\" 2>&1) && grep -Fq 'NamespaceSelector:' <<<\"$out\"",
+        "trap 'kubectl patch networkpolicy web-deny-ingress --type=json -p \"[{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/ingress\\\"}]\" >/dev/null && for _i in $(seq 1 30); do p=$(kubectl exec probe -- wget -qO- --timeout=2 http://web 2>&1 || true); grep -Fq \"download timed out\" <<<\"$p\" && break; sleep 2; done' EXIT && kubectl patch networkpolicy web-deny-ingress --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/ingress\",\"value\":[{}]}]' >/dev/null && for _i in $(seq 1 30); do kubectl exec probe -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q Welcome && break; sleep 2; done && out=$(. \"$__lp_out/b11s1.sh\" 2>&1) && ! grep -Fq '<none> (Selected pods are isolated for ingress connectivity)' <<<\"$out\" && . \"$__lp_out/b11s3.sh\" | grep -Fq '<title>Welcome to nginx!</title>'",
+        "trap 'kubectl patch networkpolicy web-allow-client --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/podSelector\\\",\\\"value\\\":{\\\"matchLabels\\\":{\\\"app\\\":\\\"web\\\"}}}]\" >/dev/null' EXIT && kubectl patch networkpolicy web-allow-client --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/podSelector\",\"value\":{}}]' >/dev/null && out=$(. \"$__lp_out/b11s1.sh\" 2>&1) && grep -Fq '<none> (Allowing the specific traffic to all pods in this namespace)' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Isolate Client Egress and Restore DNS + App Access",
+      "line": 678,
+      "lang": "bash",
+      "sha256": "46727c5b680098225b86f9b3d1207869896bdc9b2c5b57a8d9d743146598eb89",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/client-deny-egress"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do d=$(kubectl exec client -- nslookup web.network-lab.svc.cluster.local 2>&1 || true) && w=$(kubectl exec client -- wget -qO- --timeout=2 http://web 2>&1 || true) && grep -Fq 'no servers could be reached' <<<\"$d\" && grep -Fq \"bad address 'web'\" <<<\"$w\" && exit 0; sleep 2; done; exit 1",
+        "! . \"$__lp_out/b15s1.sh\" >/dev/null 2>&1 && ! . \"$__lp_out/b15s2.sh\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Isolate Client Egress and Restore DNS + App Access",
+      "line": 693,
+      "lang": "bash",
+      "sha256": "038f2cdea9442bc6ddcb9cfffd878ab62d39ba17be816904db85ab063f180f43",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "no servers could be reached"
+          ]
+        },
+        {
+          "statement": 2,
+          "output": [
+            "bad address 'web'"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 4: Isolate Client Egress and Restore DNS + App Access",
+      "line": 714,
+      "lang": "bash",
+      "sha256": "0c8661c1fe0f423c269a813f49be1e32c16a0ddc048cdf8eccafcf4b01277b9b",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "networkpolicy.networking.k8s.io/client-allow-dns-web"
+      ],
+      "verify": [
+        "probe_ip=$(kubectl get pod probe -o jsonpath='{.status.podIP}') && for _i in $(seq 1 30); do kubectl exec client -- nslookup web.network-lab.svc.cluster.local >/dev/null 2>&1 && kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && p=$(kubectl exec client -- wget -qO- --timeout=2 \"http://${probe_ip}:80\" 2>&1 || true) && grep -Fq 'download timed out' <<<\"$p\" && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 4: Isolate Client Egress and Restore DNS + App Access",
+      "line": 747,
+      "lang": "bash",
+      "sha256": "f21f0c196caece11f1a6070a09102c309c8a30d6b954ef562593b8909a876e7b",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "download timed out"
+          ]
+        }
+      ],
+      "expect_output": [
+        "client-deny-egress",
+        "<none> (Selected pods are isolated for egress connectivity)",
+        "client-allow-dns-web",
+        "To Port: 53/UDP",
+        "To Port: 53/TCP",
+        "NamespaceSelector: kubernetes.io/metadata.name=kube-system",
+        "PodSelector: k8s-app=kube-dns",
+        "To Port: 80/TCP",
+        "PodSelector: app=web",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "right=$(. \"$__lp_out/b15s1.sh\") && [[ $(grep -Ec '^[[:space:]]+PodSelector:[[:space:]]+run=client$' <<<\"$right\") -eq 2 ]] && awk '/NamespaceSelector: kubernetes\\.io\\/metadata\\.name=kube-system/{getline; if ($0 ~ /PodSelector: k8s-app=kube-dns/) ok=1} END{exit !ok}' <<<\"$right\"",
+        "saved=$(kubectl get networkpolicy client-allow-dns-web -o json | jq -c '.spec.egress') && trap 'kubectl patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/egress\\\",\\\"value\\\":$saved}]\" >/dev/null' EXIT && kubectl patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/egress/0/to\",\"value\":[{\"namespaceSelector\":{\"matchLabels\":{\"kubernetes.io/metadata.name\":\"kube-system\"}}},{\"podSelector\":{\"matchLabels\":{\"k8s-app\":\"kube-dns\"}}}]}]' >/dev/null && out=$(. \"$__lp_out/b15s1.sh\" 2>&1) && ! awk '/NamespaceSelector: kubernetes\\.io\\/metadata\\.name=kube-system/{getline; if ($0 ~ /PodSelector: k8s-app=kube-dns/) ok=1} END{exit !ok}' <<<\"$out\"",
+        "saved=$(kubectl get networkpolicy client-allow-dns-web -o json | jq -c '.spec.egress') && trap 'kubectl patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/egress\\\",\\\"value\\\":$saved}]\" >/dev/null' EXIT && kubectl patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/egress/0/ports/1\"}]' >/dev/null && out=$(. \"$__lp_out/b15s1.sh\" 2>&1) && ! grep -Fq 'To Port: 53/TCP' <<<\"$out\"",
+        "saved=$(kubectl get networkpolicy client-allow-dns-web -o json | jq -c '.spec.egress') && probe_ip=$(kubectl get pod probe -o jsonpath='{.status.podIP}') && trap 'kubectl patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/egress\\\",\\\"value\\\":$saved}]\" >/dev/null && for _i in $(seq 1 30); do p=$(kubectl exec client -- wget -qO- --timeout=2 \"http://${probe_ip}:80\" 2>&1 || true); grep -Fq \"download timed out\" <<<\"$p\" && break; sleep 2; done' EXIT && kubectl patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/egress/1/to\"}]' >/dev/null && for _i in $(seq 1 30); do out=$(. \"$__lp_out/b15s3.sh\" 2>&1 || true); grep -Fq 'Connection refused' <<<\"$out\" && exit 0; sleep 2; done; exit 1",
+        "probe_ip=$(kubectl get pod probe -o jsonpath='{.status.podIP}') && trap 'kubectl patch networkpolicy client-deny-egress --type=json -p \"[{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/egress\\\"}]\" >/dev/null && for _i in $(seq 1 30); do p=$(kubectl exec client -- wget -qO- --timeout=2 \"http://${probe_ip}:80\" 2>&1 || true); grep -Fq \"download timed out\" <<<\"$p\" && break; sleep 2; done' EXIT && kubectl patch networkpolicy client-deny-egress --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/egress\",\"value\":[{}]}]' >/dev/null && for _i in $(seq 1 30); do out=$(. \"$__lp_out/b15s3.sh\" 2>&1 || true); grep -Fq 'Connection refused' <<<\"$out\" && break; sleep 2; done && s1=$(. \"$__lp_out/b15s1.sh\" 2>&1) && ! grep -Fq '<none> (Selected pods are isolated for egress connectivity)' <<<\"$s1\"",
+        "trap 'kubectl patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/podSelector\\\",\\\"value\\\":{\\\"matchLabels\\\":{\\\"run\\\":\\\"client\\\"}}}]\" >/dev/null' EXIT && kubectl patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/podSelector\",\"value\":{}}]' >/dev/null && out=$(. \"$__lp_out/b15s1.sh\" 2>&1) && grep -Fq '<none> (Allowing the specific traffic to all pods in this namespace)' <<<\"$out\"",
+        "saved=$(kubectl get networkpolicy client-allow-dns-web -o json | jq -c '.spec.egress') && trap 'kubectl patch networkpolicy client-allow-dns-web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/egress\\\",\\\"value\\\":$saved}]\" >/dev/null' EXIT && kubectl patch networkpolicy client-allow-dns-web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/egress/0/to/0\",\"value\":{\"namespaceSelector\":{\"matchExpressions\":[{\"key\":\"kubernetes.io/metadata.name\",\"operator\":\"In\",\"values\":[\"kube-system\"]}]},\"podSelector\":{\"matchExpressions\":[{\"key\":\"k8s-app\",\"operator\":\"In\",\"values\":[\"kube-dns\"]}]}}}]' >/dev/null && . \"$__lp_out/b15s2.sh\" | grep -Fq '<title>Welcome to nginx!</title>' && out=$(. \"$__lp_out/b15s3.sh\" 2>&1 || true) && grep -Fq 'download timed out' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 4: Isolate Client Egress and Restore DNS + App Access",
+      "line": 757,
+      "lang": "bash",
+      "sha256": "856ccb321e20100d4df4e2ebb899a44d6eacaf37d3d9e740cece6c1426d29c32",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "web-deny-ingress",
+        "client-allow-dns-web",
+        "deleted"
+      ],
+      "verify": [
+        "[[ -z $(kubectl get networkpolicy -o name) ]] && for _i in $(seq 1 30); do kubectl exec client -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && kubectl exec probe -- wget -qO- --timeout=2 http://web 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Inspect Node Plumbing and Capture Live Packets",
+      "line": 779,
+      "lang": "bash",
+      "sha256": "309a274e11cee6f3957680929973fde6381d8403d8251c3c7d18dbe76babcc3b",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "( for _w in $(seq 1 180); do st=$(kubectl get pod client -o jsonpath='{.status.ephemeralContainerStatuses[0].state.running.startedAt}' 2>/dev/null || true); if [[ -n $st ]]; then sleep 2; for _r in $(seq 1 12); do done_st=$(kubectl get pod client -o jsonpath='{.status.ephemeralContainerStatuses[0].state.terminated.exitCode}' 2>/dev/null || true); [[ -n $done_st ]] && exit 0; kubectl exec client -c client -- wget -qO- --timeout=2 http://web >/dev/null 2>&1 || true; sleep 2; done; exit 0; fi; sleep 1; done ) </dev/null >/dev/null 2>&1 7>&- 8>&- & printf '%s\\n' \"$!\" >\"$__lp_out/t5_gen.pid\""
+      ],
+      "expect_output": [
+        "10-kindnet.conflist",
+        "10.96.0.10",
+        "kubeDnsIP=10.96.0.10",
+        "mode: iptables",
+        "Flags [S]",
+        "Flags [S.]"
+      ],
+      "verify": [
+        "if [[ -f $__lp_out/t5_gen.pid ]]; then kill \"$(<\"$__lp_out/t5_gen.pid\")\" 2>/dev/null || true; fi",
+        "live_cdns=$(docker exec kubedojo-cka55-control-plane grep -A 1 clusterDNS /var/lib/kubelet/config.yaml | sed -n 's/^[[:space:]]*-[[:space:]]*//p') && live_kdns=$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}') && live_mode=$(kubectl -n kube-system get configmap kube-proxy -o jsonpath='{.data.config\\.conf}' | sed -n 's/^mode: *//p') && [[ -n $live_cdns && $live_cdns == \"$live_kdns\" && $live_mode == iptables ]]",
+        "client_ip=$(kubectl get pod client -o jsonpath='{.status.podIP}') && web_ip=$(kubectl get svc web -o jsonpath='{.spec.clusterIP}') && cap=$(cat \"$__lp_out/b17s5.stdout\" \"$__lp_out/b17s5.stderr\") && grep -Eq \"IP ${client_ip//./\\\\.}\\.[0-9]+ > ${web_ip//./\\\\.}\\.80: Flags \\[S\\]\" <<<\"$cap\" && grep -Eq \"IP ${web_ip//./\\\\.}\\.80 > ${client_ip//./\\\\.}\\.[0-9]+: Flags \\[S\\.\\]\" <<<\"$cap\"",
+        "for _i in $(seq 1 15); do ec=$(kubectl get pod client -o jsonpath='{.status.ephemeralContainerStatuses[0].state.terminated.exitCode}' 2>/dev/null || true); [[ $ec == 0 ]] && exit 0; sleep 1; done; exit 1"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 5: Inspect Node Plumbing and Capture Live Packets",
+      "line": 790,
+      "lang": "bash",
+      "sha256": "4f20c5d959145cddb628c402430379a25eeff4cc451cefd593b3fe4367316b3f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: Inspect Node Plumbing and Capture Live Packets",
+      "line": 799,
+      "lang": "bash",
+      "sha256": "55488b95ba750343abcd3762c8bb7033adc70809fa30a7aa8c6a349bfe2a8266",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "coredns",
+        "webClusterIP=",
+        "clientIP="
+      ],
+      "verify": [
+        "[[ -z $(kubectl get pod probe -o jsonpath='{.spec.ephemeralContainers[*].name}') ]]",
+        "kubectl run debug-preview --image=nicolaka/netshoot:v0.17 --restart=Never --dry-run=client -o yaml -- bash | grep -Fq 'nicolaka/netshoot:v0.17' && kubectl run debug-preview --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- sh | grep -Fq 'busybox:1.36' && kubectl patch svc web --type=json --dry-run=client -o yaml -p '[{\"op\":\"replace\",\"path\":\"/spec/selector\",\"value\":{\"app.kubernetes.io/name\":\"web\"}}]' | grep -Fq 'app.kubernetes.io/name: web' && kubectl patch svc web --dry-run=client -o yaml -p '{\"spec\":{\"selector\":{\"app\":null,\"app.kubernetes.io/name\":\"web\"}}}' | grep -Fq 'app.kubernetes.io/name: web' && kubectl patch svc web --dry-run=client -o yaml -p '{\"spec\":{\"ports\":[{\"port\":80,\"protocol\":\"TCP\",\"targetPort\":80}]}}' | grep -Fq 'targetPort: 80' && kubectl -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}' | grep -Fq 'forward . /etc/resolv.conf'"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Challenge: Triage and Fix a Two-Layer Outage",
+      "line": 811,
+      "lang": "bash",
+      "sha256": "68bfc3c44d1b4b6a740a64e0552139f7a249fc38d9a3dfbe12df2a2ce315c0c8",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "service/api exposed",
+        "networkpolicy.networking.k8s.io/api-restrict"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do kubectl exec client -- nslookup api.network-lab.svc.cluster.local >/dev/null 2>&1 && c=$(kubectl exec client -- wget -qO- --timeout=2 http://api:8080 2>&1 || true) && p=$(kubectl exec probe -- wget -qO- --timeout=2 http://api:8080 2>&1 || true) && grep -Fq 'download timed out' <<<\"$c\" && grep -Fq 'download timed out' <<<\"$p\" && exit 0; sleep 2; done; exit 1",
+        "s1=$(. \"$__lp_out/b23s1.sh\" 2>&1) && grep -Fq 'targetPort=9090' <<<\"$s1\" && ! . \"$__lp_out/b23s2.sh\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Challenge: Triage and Fix a Two-Layer Outage",
+      "line": 843,
+      "lang": "bash",
+      "sha256": "1be7036b7832e70bd2b9a8786f56aa2860697f25b2e7a4e3c59afed5120baec9",
+      "statements": 4,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "download timed out"
+          ]
+        }
+      ],
+      "expect_output": [
+        "port: 9090",
+        "run=wrong-client",
+        "networkpolicy.networking.k8s.io/api-restrict patched"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do c=$(kubectl exec client -- wget -qO- --timeout=2 http://api:8080 2>&1 || true) && p=$(kubectl exec probe -- wget -qO- --timeout=2 http://api:8080 2>&1 || true) && grep -Fq 'Connection refused' <<<\"$c\" && grep -Fq 'download timed out' <<<\"$p\" && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 22,
+      "heading": "Challenge: Triage and Fix a Two-Layer Outage",
+      "line": 853,
+      "lang": "bash",
+      "sha256": "1caefc96188a84c3b1b765d0533e13f09568003d67fb0097ebdccf458d799797",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Connection refused"
+          ]
+        }
+      ],
+      "expect_output": [
+        "service/api patched"
+      ],
+      "verify": [
+        "for _i in $(seq 1 30); do kubectl exec client -- wget -qO- --timeout=2 http://api:8080 2>/dev/null | grep -q '<title>Welcome to nginx!</title>' && p=$(kubectl exec probe -- wget -qO- --timeout=2 http://api:8080 2>&1 || true) && grep -Fq 'download timed out' <<<\"$p\" && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 23,
+      "heading": "Challenge: Triage and Fix a Two-Layer Outage",
+      "line": 864,
+      "lang": "bash",
+      "sha256": "5ee19892f5d1f32e75f72ee3c86e83fa8ef7b155a18337faa9125ac03dd0ac3b",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "download timed out"
+          ]
+        }
+      ],
+      "expect_output": [
+        "port=8080 targetPort=80",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "np=$(kubectl get networkpolicy api-restrict -o jsonpath='podSelector={.spec.podSelector} ingress={.spec.ingress}') && grep -Fq '\"app\":\"web\"' <<<\"$np\" && grep -Fq '\"run\":\"client\"' <<<\"$np\"",
+        "trap 'kubectl patch svc api --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null && for _i in $(seq 1 30); do kubectl exec client -- wget -qO- --timeout=2 http://api:8080 2>/dev/null | grep -q Welcome && break; sleep 2; done' EXIT && kubectl patch svc api --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":9090}]' >/dev/null && for _i in $(seq 1 30); do out=$(kubectl exec client -- wget -qO- --timeout=2 http://api:8080 2>&1 || true); grep -Fq 'Connection refused' <<<\"$out\" && break; sleep 2; done && s1=$(. \"$__lp_out/b23s1.sh\" 2>&1) && grep -Fq 'targetPort=9090' <<<\"$s1\" && ! . \"$__lp_out/b23s2.sh\" >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 24,
+      "heading": "Cleanup",
+      "line": 876,
+      "lang": "bash",
+      "sha256": "683c5d17e840e4065aebbbc9d40412c6985ddd235323eeb950b3141ee9f93ab3",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "kubedojo-cka55"
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka55 && [[ ! -e $HOME/kubedojo-cka55.yaml ]]"
+      ]
+    }
+  ]
+}
