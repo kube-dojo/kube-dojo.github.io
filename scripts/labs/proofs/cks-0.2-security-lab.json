@@ -1,0 +1,273 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cks/part0-environment/module-0.2-security-lab.md",
+  "page_sha256": "84502e4e1f60a1646d9f2e1ec1c6cad6b041fec3b3908302ed2129f882225cf6",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 449,
+      "lang": "bash",
+      "sha256": "cf3cecbc3d33204b114124c009b83663097f93cc2ed37aeed6b70b6d1ebac3ab",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters | grep -qx kubedojo-cks02 && [[ ! -e $HOME/kubedojo-cks02.yaml ]]",
+        "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-cks02.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-cks02 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-cks02.yaml\" && [[ ! -e \"$HOME/kubedojo-cks02.yaml\" ]] && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
+      ],
+      "expect_output": [
+        "kubedojo-cks02-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cks02.yaml\" && -f $KUBECONFIG && $(kubectl config current-context) == 'kind-kubedojo-cks02' ]]",
+        "kubectl version -o json | jq -er '.serverVersion.gitVersion' | grep -qx 'v1.37.0'",
+        "kubectl -n kube-system rollout status deploy/coredns --timeout=120s >/dev/null && for _ in $(seq 1 30); do kubectl get sa default -n default >/dev/null 2>&1 && break; sleep 1; done && kubectl get sa default -n default >/dev/null"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Deploy Isolated Practice Targets",
+      "line": 472,
+      "lang": "bash",
+      "sha256": "4d5e964abf7e05206952968f5eb8b9113df2bd8607dddb0017f15577c26b7d82",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get namespace insecure-apps >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "namespace/insecure-apps created",
+        "namespace/insecure-apps labeled",
+        "pod/unlimited-pod created",
+        "pod/privileged-pod created"
+      ],
+      "verify": [
+        "kubectl wait --for=condition=Ready pod/privileged-pod pod/unlimited-pod -n insecure-apps --timeout=180s >/dev/null",
+        "[[ $(kubectl get ns insecure-apps -o jsonpath='{.metadata.labels.lab}') == 'cks-0.2' ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Deploy Isolated Practice Targets",
+      "line": 490,
+      "lang": "bash",
+      "sha256": "e6ef5b00884d40d4aff9f62a7f4f2537fae76b97b93eb50e39a0c4b75341a8b8",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "privileged-pod",
+        "unlimited-pod",
+        "Running",
+        "true",
+        "<none>"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod privileged-pod -n insecure-apps -o jsonpath='{.spec.containers[0].securityContext.privileged}') == 'true' ]]",
+        "[[ -z $(kubectl get pod unlimited-pod -n insecure-apps -o jsonpath='{.spec.containers[0].securityContext.privileged}') && -z $(kubectl get pod unlimited-pod -n insecure-apps -o jsonpath='{.spec.containers[0].resources.limits}') ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Scan an Image with Trivy",
+      "line": 511,
+      "lang": "bash",
+      "sha256": "caa1e31bd0ba59241c45d898e7f7a639a634105c2e45d4291c708b90e866aa0e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "nginx:1.30-alpine",
+        "Total:"
+      ],
+      "verify": [
+        "out=$(set +e; docker run --rm aquasec/trivy:0.77.0 image --no-progress registry.invalid/does-not-exist:0 2>&1); rc=$?; [[ $rc -ne 0 && -n $out ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Scan an Image with Trivy",
+      "line": 519,
+      "lang": "bash",
+      "sha256": "19dc5d9e113dcc322efe5b23e28e932f78e54071818ea8d06e6ef63ea54125d5",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Version: 0.77.0"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Statically Analyze a Risky Manifest with kubesec",
+      "line": 539,
+      "lang": "bash",
+      "sha256": "ea2e5328a7e445f704b20d77fe7d223876bc39e729f74e0343111474d332340c",
+      "statements": 1,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Failed with a score of -30 points",
+            "Privileged"
+          ]
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Statically Analyze a Risky Manifest with kubesec",
+      "line": 554,
+      "lang": "bash",
+      "sha256": "0dfdd9b0fb506eb816a5caaccb530b0f593dc743d4962b33670684d956141512",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kubesec exit status: 2"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Run a CIS Benchmark Audit with kube-bench",
+      "line": 574,
+      "lang": "bash",
+      "sha256": "879f4ce73ffc1486e9aa028a9994425e6038907ed64b7bec6826409277caf076",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get job kube-bench >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "job.batch/kube-bench created",
+        "job.batch/kube-bench condition met"
+      ],
+      "verify": [
+        "logs=$(kubectl logs job/kube-bench) && grep -q '^\\[INFO\\]' <<<\"$logs\" && grep -qE '^\\[(PASS|FAIL|WARN)\\]' <<<\"$logs\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Run a CIS Benchmark Audit with kube-bench",
+      "line": 583,
+      "lang": "bash",
+      "sha256": "ca6b5d9bd849e49b112dc1015e37145fd18417c34ac99733b5d21b0a2f929d81",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "[INFO]",
+        "job.batch \"kube-bench\" deleted"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do ! kubectl get job kube-bench >/dev/null 2>&1 && break; sleep 1; done && ! kubectl get job kube-bench >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Verify Node Primitives and API Server Audit Flags",
+      "line": 604,
+      "lang": "bash",
+      "sha256": "32df659f178303525a91d7c7959bdea5bb35544ec4e98de2003f30343e909d33",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Y",
+        "Seccomp:",
+        "kube-apiserver",
+        "--authorization-mode=Node,RBAC"
+      ],
+      "verify": [
+        "! kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{range .items[0].spec.containers[0].command[*]}{@}{\"\\n\"}{end}' | grep -q '^--audit-policy-file='"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Verify Node Primitives and API Server Audit Flags",
+      "line": 614,
+      "lang": "bash",
+      "sha256": "a11cb3587ed1aa0e8e15f4003bbeec9e8c98f2ff775b73ccfddcc33944a33add",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "/etc/kubernetes/manifests/kube-apiserver.yaml"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge: Enforce Pod Security Admission and Harden the Pod",
+      "line": 634,
+      "lang": "bash",
+      "sha256": "0981e44f2486d140dd4042e5c92b6c459e9ba5880685e1e88ceb136bca01d901",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get namespace hardened-apps >/dev/null 2>&1"
+      ],
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "violates PodSecurity",
+            "restricted"
+          ]
+        }
+      ],
+      "expect_output": [
+        "namespace/hardened-apps created",
+        "namespace/hardened-apps labeled"
+      ],
+      "verify": [
+        "! kubectl get pod bad-pod -n hardened-apps >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge: Enforce Pod Security Admission and Harden the Pod",
+      "line": 640,
+      "lang": "bash",
+      "sha256": "18c42f76ab2a235d30d465c2400259fd19998f370e1de85abf00c3f1a1473de3",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get pod hardened-pod -n hardened-apps >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "pod/hardened-pod created"
+      ],
+      "verify": [
+        "kubectl wait --for=condition=Ready pod/hardened-pod -n hardened-apps --timeout=120s >/dev/null",
+        "out=$(docker run --rm -i kubesec/kubesec:v2.15.0 scan /dev/stdin <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: hardened-pod }\nspec:\n  securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }\n  containers:\n  - name: app\n    image: registry.k8s.io/pause:3.10\n    securityContext:\n      allowPrivilegeEscalation: false\n      readOnlyRootFilesystem: true\n      capabilities: { drop: [\"ALL\"] }\nEOF\n) && grep -q 'Passed with a score of' <<<\"$out\"",
+        "out=$(set +e; kubectl apply --dry-run=server -n hardened-apps -f - 2>&1 <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: { name: near-miss-pod }\nspec:\n  securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }\n  containers:\n  - name: app\n    image: registry.k8s.io/pause:3.10\n    securityContext:\n      allowPrivilegeEscalation: false\n      readOnlyRootFilesystem: true\nEOF\n); rc=$?; [[ $rc -ne 0 && $out == *'violates PodSecurity'* ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: Enforce Pod Security Admission and Harden the Pod",
+      "line": 661,
+      "lang": "bash",
+      "sha256": "6d91153c6441ffb31455c31b0ab3e6e9504606eadcedf9cb7f245aa056cf50d0",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "hardened-pod",
+        "Running",
+        "true RuntimeDefault true"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Cleanup",
+      "line": 670,
+      "lang": "bash",
+      "sha256": "059720349a3a024826c8b73156a69c1b778d38ab628c5812e79d996b3f5c2978",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cks02\""
+      ],
+      "verify": [
+        "! kind get clusters | grep -qx kubedojo-cks02 && [[ ! -e $HOME/kubedojo-cks02.yaml ]]"
+      ]
+    }
+  ]
+}
