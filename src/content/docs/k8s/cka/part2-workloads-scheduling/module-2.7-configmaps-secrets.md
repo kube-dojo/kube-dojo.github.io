@@ -36,7 +36,7 @@ After this module, you will be able to:
 
 A container image packages application code and libraries, while runtime configuration controls how that application behaves in a specific environment. [Separating configuration from the image lets you run the same container image locally, in staging, and in production by changing only Kubernetes objects.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#motivation) Without that separation, changing a single database hostname or feature flag forces you to rebuild, retag, and redeploy the image.
 
-Kubernetes provides two API objects for this split. A **ConfigMap** stores non-confidential key-value pairs, such as log levels, hostnames, and configuration files ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/)). A **Secret** stores confidential data, such as passwords, bearer tokens, TLS private keys, and container registry credentials ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). Both objects are key-value maps, but Secrets carry stricter handling and security requirements.
+Kubernetes provides two API objects for this split. A **ConfigMap** stores non-confidential key-value pairs, such as log levels, hostnames, and configuration files ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/)). A **Secret** stores confidential data, such as passwords, bearer tokens, **TLS** (Transport Layer Security, encrypted network connections) private keys, and container registry credentials ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). Both objects are key-value maps, but Secrets carry stricter handling and security requirements.
 
 Configuration has a runtime lifecycle that goes beyond creating YAML. You create the object in the Kubernetes API, **kubelet** (the node agent that runs containers) delivers the values to a Pod, the application process reads them, and later an operator updates or rotates them. Each handoff can fail in a distinct way:
 
@@ -55,7 +55,7 @@ The CKA exam runs Kubernetes {{exam-version cka}} ([Linux Foundation CKA FAQ](ht
 
 [A ConfigMap is a Kubernetes API object for non-confidential data in key-value pairs.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/) Unlike workload objects that have a `spec` field, a ConfigMap uses `data` for UTF-8 strings and optional `binaryData` for base64-encoded binary bytes ([ConfigMap object](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-object)). Keys in `data` and `binaryData` must consist of alphanumeric characters, `-`, `_`, or `.`, and keys cannot overlap between `data` and `binaryData` ([ConfigMap object](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-object)).
 
-[A ConfigMap cannot exceed 1 MiB of data.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#motivation) [Individual Secrets are also limited to 1 MiB.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-size-limit) For larger files or datasets, use a volume backed by persistent storage or a dedicated service instead of packing large payloads into etcd.
+[A ConfigMap cannot exceed 1 MiB of data.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#motivation) [Individual Secrets are also limited to 1 MiB.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-size-limit) For larger files or datasets, use a volume backed by persistent storage or a dedicated service instead of packing large payloads into **etcd** (the cluster's backing key-value store).
 
 [A Pod and any ConfigMap or Secret it references in its spec must live in the same namespace.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmaps-and-pods) [Static Pods (Pods managed directly by kubelet from local node files) cannot reference ConfigMaps or Secrets.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-with-static-pods)
 
@@ -382,7 +382,7 @@ Use `subPath: nginx.conf` with `mountPath: /etc/nginx/conf.d/default.conf`. That
 
 ### 4. Creating and Using Secrets Without Confusing Encoding With Security
 
-[A Secret stores small amounts of confidential data such as passwords, tokens, or keys.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/) **Base64 encoding in a Secret's `data` field is not encryption.** [Kubernetes encodes `data` values in standard base64 (RFC 4648 Section 4) so JSON and YAML manifests can carry arbitrary bytes safely.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/#Secret) [By default, Secrets are stored unencrypted in **etcd** (the cluster's backing key-value store), and anyone with API access to read the Secret can decode it.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)
+[A Secret stores small amounts of confidential data such as passwords, tokens, or keys.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/) **Base64 encoding in a Secret's `data` field is not encryption.** [Kubernetes encodes `data` values in standard base64 (RFC 4648 Section 4) so JSON and YAML manifests can carry arbitrary bytes safely.](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/config-and-storage-resources/secret-v1/#Secret) [By default, Secrets are stored unencrypted in etcd, and anyone with API access to read the Secret can decode it.](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)
 
 #### Creating Secrets imperatively
 
@@ -553,7 +553,7 @@ spec:
 [To protect Secrets beyond base64 encoding, Kubernetes recommends four layered controls:](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/)
 
 1. **Encryption at rest in etcd:** Configure `--encryption-provider-config` with an `EncryptionConfiguration` on every `kube-apiserver`, placing an encrypting provider (such as `kms` v2 or `secretbox`; never `identity`, which stores plaintext) first for `secrets` ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)). Configuring a provider only encrypts *future* writes—you must rewrite existing Secrets (`kubectl get secrets --all-namespaces -o json | kubectl replace -f -`) and verify the ciphertext in etcd ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#ensure-all-secrets-are-encrypted)).
-2. **Least-privilege RBAC:** Restrict `get`, `list`, and `watch` on Secrets—`list` and `watch` return full Secret payloads just like `get` ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#listing-secrets)). Also restrict workload creation, because anyone who can create a Pod or Deployment in a namespace can mount and read any Secret in that namespace ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#workload-creation)), and any `privileged: true` container on a node can access all Secrets mounted on that node ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#configure-least-privilege-access-to-secrets)).
+2. **Least-privilege RBAC (Role-Based Access Control):** Restrict `get`, `list`, and `watch` on Secrets—`list` and `watch` return full Secret payloads just like `get` ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#listing-secrets)). Also restrict workload creation, because anyone who can create a Pod or Deployment in a namespace can mount and read any Secret in that namespace ([RBAC Good Practices](https://v1-37.docs.kubernetes.io/docs/concepts/security/rbac-good-practices/#workload-creation)), and any `privileged: true` container on a node can access all Secrets mounted on that node ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#configure-least-privilege-access-to-secrets)).
 3. **Container-level scoping:** In a multi-container Pod, mount a Secret only into the specific container that needs it ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#restrict-secret-access-to-specific-containers)).
 4. **External secret stores:** Keep long-lived source-of-truth credentials outside etcd using external providers such as the Secrets Store CSI Driver ([Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#configure-access-to-external-secrets)).
 
@@ -1110,7 +1110,7 @@ secret_type=$(clab get secret db-creds -o jsonpath='{.type}') &&
   printf 'Task 2 verified: db-creds stored exact base64 bytes and invalid-b64-secret was rejected.\n'
 ```
 
-Expect `Task 2 verified: db-creds stored exact base64 bytes and invalid-b64-secret was rejected.`
+Expect `Failed as expected: Error from server (BadRequest): ... illegal base64 data at input byte 7` during creation and `Task 2 verified: db-creds stored exact base64 bytes and invalid-b64-secret was rejected.` from the check.
 
 ### Task 3: Deploy `webapp` with `envFrom`, `subPath`, a `0400` Secret volume, and a readiness probe
 
@@ -1423,7 +1423,7 @@ v1=$(clab get configmap app-config-v1 -o 'jsonpath={.immutable}{"|"}{.data.LOG_L
   printf 'Task 6 verified: immutable data stayed locked, metadata label succeeded, and app-config-v2 is ready.\n'
 ```
 
-Expect `Task 6 verified: immutable data stayed locked, metadata label succeeded, and app-config-v2 is ready.`
+Expect `Failed as expected: The ConfigMap "app-config-v1" is invalid: data: Forbidden: field is immutable when \`immutable\` is set` on the data patch and `Task 6 verified: immutable data stayed locked, metadata label succeeded, and app-config-v2 is ready.` from the check.
 
 ### Task 7: Diagnose and recover `CreateContainerConfigError` from a missing key
 
@@ -1539,7 +1539,7 @@ bad_vis=$(clab get secret bad-db-creds -o jsonpath='{.data.password}' | base64 -
   printf 'Task 8 verified: trailing newline 0a caught in bad-db-creds and absent in good-db-creds.\n'
 ```
 
-Expect `bad  cat -e: bad-password$` (ending in `0a`) and `good cat -e: bad-password` (no `0a`).
+Expect `bad  cat -e: bad-password$ | hex: 62 61 64 2d 70 61 73 73 77 6f 72 64 0a` and `good cat -e: bad-password | hex: 62 61 64 2d 70 61 73 73 77 6f 72 64`.
 
 ### Extra CKA Drill: TLS Secret creation and `basic-auth` API validation
 
