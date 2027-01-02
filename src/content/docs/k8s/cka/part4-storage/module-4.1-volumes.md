@@ -169,8 +169,8 @@ spec:
 
 Understanding how `sizeLimit` is enforced differs sharply between memory-backed and disk-backed `emptyDir` volumes:
 
-- **Memory-backed (`medium: Memory`)**: kubelet mounts the tmpfs with a size limit (defaulting to half of node RAM or node allocatable memory constraints if `sizeLimit` is omitted, capped by `sizeLimit` when set), so writes past the tmpfs mount limit fail directly in the filesystem ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)).
-- **Disk-backed (default medium)**: storage comes from the node's local ephemeral storage pool alongside container logs and image layers ([Manage Resources: Local ephemeral storage](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#resource-monitoring-for-local-ephemeral-storage)). Setting `sizeLimit` does **not** create a hard filesystem write ceiling at the instant of a write: kubelet monitors disk usage periodically and evicts the Pod when measured usage exceeds the `emptyDir.sizeLimit` (which also deletes the `emptyDir` with the evicted Pod) ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#eviction-signals)). Furthermore, if other files fill the node's ephemeral storage first, the `emptyDir` can run out of space before reaching its own `sizeLimit` ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)).
+- **Memory-backed (`medium: Memory`)**: if `sizeLimit` is set, kubelet caps the tmpfs mount at that limit, so writes past the limit fail directly in the filesystem; if `sizeLimit` is omitted, the tmpfs can grow up to the Pod's memory limit (when set) or otherwise up to node allocatable memory ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Manage Resources: Memory-backed emptyDir](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#memory-backed-emptydir)).
+- **Disk-backed (default medium)**: storage comes from the node's local ephemeral storage pool alongside container logs and image layers ([Manage Resources: Local ephemeral storage](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#resource-monitoring-for-local-ephemeral-storage)). Setting `sizeLimit` does **not** create a hard filesystem write ceiling at the instant of a write: when managing local ephemeral storage by periodic scanning (the default), kubelet runs scheduled checks of each `emptyDir` volume and evicts the Pod when local ephemeral storage usage exceeds its limit (which also deletes the `emptyDir` with the evicted Pod) ([Local Ephemeral Storage](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/#resource-emphemeralstorage-consumption)). Furthermore, if other files fill the node's ephemeral storage first, the `emptyDir` can run out of space before reaching its own `sizeLimit` ([Volume Types: emptyDir](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)).
 
 ```yaml
 # Syntax snippet (disk-backed emptyDir with eviction sizeLimit):
@@ -184,7 +184,7 @@ Kubernetes {{exam-version cka}} also introduces an alpha `emptyDir.mode` field (
 
 Beyond `emptyDir`, Kubernetes provides two ephemeral volume options backed by storage drivers ([Ephemeral Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#types-of-ephemeral-volumes)):
 
-- **Generic ephemeral volumes** (`spec.volumes[*].ephemeral`, stable since Kubernetes 1.23) create a per-Pod PersistentVolumeClaim from an inline `volumeClaimTemplate` using any StorageClass that supports dynamic provisioning, and garbage-collect that PVC when the Pod is deleted ([Ephemeral Volumes: Generic ephemeral volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes)). <!-- exam-version-literal: historical 1.23 --> Unlike disk-backed `emptyDir`, a generic ephemeral volume can enforce a fixed backend volume size and use storage-class features such as snapshots or dedicated disks ([Ephemeral Volumes: Generic ephemeral volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes)).
+- **Generic ephemeral volumes** (`spec.volumes[*].ephemeral`, stable since Kubernetes 1.23) create a per-Pod PersistentVolumeClaim from an inline `volumeClaimTemplate` using any **StorageClass** (a cluster profile for dynamic storage provisioning) that supports dynamic provisioning, and garbage-collect that PVC when the Pod is deleted ([Ephemeral Volumes: Generic ephemeral volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes)). <!-- exam-version-literal: historical 1.23 --> Unlike disk-backed `emptyDir`, a generic ephemeral volume can enforce a fixed backend volume size and use storage-class features such as snapshots or dedicated disks ([Ephemeral Volumes: Generic ephemeral volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes)).
 - **CSI ephemeral volumes** (`spec.volumes[*].csi`, stable since Kubernetes 1.25) are provided inline by specialized CSI drivers that explicitly support ephemeral mode; they are created locally after scheduling, do not support storage-capacity-aware scheduling, and are not counted in Pod ephemeral-storage resource limits ([Ephemeral Volumes: CSI ephemeral volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#csi-ephemeral-volumes)). <!-- exam-version-literal: historical 1.25 -->
 
 Lesson advice. Before picking an ephemeral volume, state the rebuild rule in one sentence: "If this Pod is deleted or moved, can the workload safely lose and rebuild this data?" If the answer is no, or if rebuilding costs hours of downtime, move to a PersistentVolumeClaim instead of `emptyDir`.
@@ -260,7 +260,7 @@ volumes:
     type: Directory
 ```
 
-Legitimate `hostPath` uses include static Pods reading a read-only host config file (because static Pods cannot use ConfigMaps) and node-level **DaemonSets** (controllers that run one Pod per matching node) such as log collectors ([Volume Types: hostPath](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#hostpath)). On Kubernetes nodes, the kubelet writes container logs under `/var/log/pods` by default (configurable via `podLogsDir`) and creates symlinks under `/var/log/containers` that point into `/var/log/pods` ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)). Because those `/var/log/containers` entries are symlinks to `/var/log/pods`, a log collector that mounts `/var/log/containers` without also mounting `/var/log/pods` (or `/var/log`) can list the symlink names but fails to open their targets!
+Legitimate `hostPath` uses include static Pods reading a read-only host config file (because static Pods cannot use ConfigMaps) and node-level **DaemonSets** (controllers that run one Pod per matching node) such as log collectors ([Volume Types: hostPath](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#hostpath)). By default, kubelet directs the container runtime to write container logs into directories within `/var/log/pods` (configurable via `podLogsDir`) ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)). On CRI Linux nodes such as the kind cluster you inspect in Task 4, `/var/log/containers` holds symlinks pointing into `/var/log/pods`, so a log collector that mounts `/var/log/containers` without also mounting `/var/log/pods` (or `/var/log`) can list the symlink names but fails to open their targets!
 
 ```yaml
 # Reference manifest (DaemonSet mounting kubelet log paths read-only):
@@ -298,7 +298,7 @@ spec:
           type: Directory
 ```
 
-Note that Kubernetes 1.24 removed `dockershim`, leaving clusters to use any CRI-compatible runtime (such as containerd, CRI-O, or `cri-dockerd`); the `/var/log/pods` and `/var/log/containers` paths are managed by kubelet rather than hard-coded to containerd ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)). <!-- exam-version-literal: historical 1.24 -->
+Note that Kubernetes 1.24 removed `dockershim`, leaving clusters to use CRI-compatible runtimes such as containerd, CRI-O, or `cri-dockerd` ([Migrating from dockershim](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/)); kubelet directs whichever CRI runtime the node uses to write Pod logs under `/var/log/pods` by default ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)). <!-- exam-version-literal: historical 1.24 -->
 
 Lesson advice. If a developer asks to mount a container runtime socket (such as `/var/run/docker.sock` or `/run/containerd/containerd.sock`) into a CI build Pod, reject the design: access to the runtime socket lets a container start privileged containers on the host. Use rootless builders or dedicated build services instead.
 
@@ -331,7 +331,7 @@ flowchart LR
     T --> K
 ```
 
-All namespaced sources in a projected volume (`configMap`, `secret`, `downwardAPI`, and `serviceAccountToken`) live in the Pod's namespace, while `clusterTrustBundle` references cluster-scoped `ClusterTrustBundle` objects ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)). Notice two syntax differences inside `projected.sources` compared to standalone volumes ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#example-configuration-secrets-nondefault-permission-mode)):
+Namespaced sources in a projected volume (`configMap`, `secret`, `downwardAPI`, and `serviceAccountToken`) must live in the Pod's namespace ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)), whereas `clusterTrustBundle` references cluster-scoped `ClusterTrustBundle` objects ([ClusterTrustBundle v1](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/)). Notice two syntax differences inside `projected.sources` compared to standalone volumes ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#example-configuration-secrets-nondefault-permission-mode)):
 
 1. A projected Secret uses `name` (matching ConfigMap), whereas a standalone `secret` volume uses `secretName`.
 2. `defaultMode` is set once at the `projected` level (though individual `items[*].mode` entries can override it).
@@ -395,7 +395,7 @@ spec:
 
 By default, Kubernetes injects a bound, time-limited service account token via a projected volume (using the `TokenRequest` API) rather than a non-expiring Secret ([Bound service account token volume](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#bound-service-account-token-volume)). A `serviceAccountToken` source is not a standalone volume type—it can be used inside `projected.sources` ([Configure a Projected Volume](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-projected-volume-storage/)). Its `expirationSeconds` defaults to `3600` (1 hour) and must be at least `600` (10 minutes); `audience` is optional and defaults to the API server identifier; and kubelet rotates the token automatically before it expires ([Projected Volumes: serviceAccountToken](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken), [Bound service account token volume](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#bound-service-account-token-volume)).
 
-On Kubernetes {{exam-version cka}}, two additional projected sources are **stable (GA) and enabled by default** as of Kubernetes 1.37 ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle)): <!-- exam-version-literal: historical 1.37 -->
+On Kubernetes {{exam-version cka}}, two additional projected sources are **stable (GA) and enabled by default** as of Kubernetes 1.37 ([`clusterTrustBundle`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle), [`podCertificate`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate)): <!-- exam-version-literal: historical 1.37 -->
 
 - **`clusterTrustBundle`** injects PEM-encoded CA trust bundles from one or more `ClusterTrustBundle` objects (selected by `name` or by `signerName` + `labelSelector`) and keeps the file updated ([Projected Volumes: clusterTrustBundle](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle)).
 - **`podCertificate`** provisions a per-Pod private key and X.509 certificate chain from a signer and automatically refreshes them before expiration ([Projected Volumes: podCertificate](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate)).
@@ -447,7 +447,7 @@ spec:
         path: default.conf     # Places the file at /etc/nginx/conf.d/default.conf
 ```
 
-For Secrets, both `configMap` and `secret` volumes are mounted read-only by kubelet, and `secret` volumes additionally live on `tmpfs` ([Volume Types: secret](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)). You can restrict POSIX file permissions with `defaultMode` (written in octal in YAML such as `0400`, or decimal in JSON such as `256` because JSON has no octal literals) ([Distribute Credentials Securely](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#create-a-pod-that-has-access-to-the-secret-data-through-a-volume)). Test permissions against the container's runtime user—a `0400` file owned by `root` cannot be read by a non-root process unless `fsGroup` or a broader mode (such as `0440`) permits it. Also remember that a single Secret object is limited to `1MiB` in size ([Secrets: Restrictions](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-data-size)).
+For Secrets, both `configMap` and `secret` volumes are mounted read-only by kubelet, and `secret` volumes additionally live on `tmpfs` ([Volume Types: secret](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)). You can restrict POSIX file permissions with `defaultMode` (written in octal in YAML such as `0400`, or decimal in JSON such as `256` because JSON has no octal literals) ([Distribute Credentials Securely](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#create-a-pod-that-has-access-to-the-secret-data-through-a-volume)). Test permissions against the container's runtime user—a `0400` file owned by `root` cannot be read by a non-root process unless `spec.securityContext.fsGroup` (which sets group ownership on volume files) or a broader mode (such as `0440`) permits it. Also remember that a single Secret object is limited to `1MiB` in size ([Secrets: Restrictions](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#restriction-data-size)).
 
 ```yaml
 # Reference manifest (Secret volume with restrictive defaultMode;
@@ -473,10 +473,10 @@ spec:
 
 ### Automatic Updates, Symlinks, and `subPath`
 
-When a mutable ConfigMap or Secret mounted as a **full directory volume** is updated, kubelet eventually updates the mounted files using an atomic symlink swap (so a reader does not see a half-written file) ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [Secrets: Using Secrets as files from a Pod](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod)). The total delay can be as long as the **kubelet sync period plus the cache propagation delay**, where the cache propagation delay depends on kubelet's `configMapAndSecretChangeDetectionStrategy` (`Watch` by default, `Cache` TTL, or `Get` direct API requests) ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). Note two boundaries:
+When a mutable ConfigMap or Secret mounted as a **full directory volume** is updated, kubelet eventually updates the mounted files ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [Secrets: Using Secrets as files from a Pod](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod)) using an atomic `..data` symlink swap so a reader does not see a half-written file ([Downward API Volumes: Store Pod fields](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/#store-pod-fields)). The total delay can be as long as the **kubelet sync period plus the cache propagation delay** ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)), depending on kubelet's `configMapAndSecretChangeDetectionStrategy` (`Watch` by default, `Cache` TTL, or `Get` direct API requests) ([KubeletConfiguration v1beta1](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)). Note two boundaries:
 
-1. **File update is not process reload**: kubelet updates the file on disk, but the application process must watch, poll, receive a reload signal (such as `nginx -s reload`), or restart to apply the new bytes in memory.
-2. **A running container using `subPath` does not receive updates**: Kubernetes documents that a container using a ConfigMap, Secret, Downward API, or projected volume as a `subPath` mount will **not** receive automatic updates when the source changes ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [Secrets: Using Secrets as files from a Pod](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod), [Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken)). (While kubelet on Linux can rebind a stale `subPath` if a container later restarts inside the same Pod, relying on container crashes is not a rollout strategy—replace the Pod or switch to a directory mount when live updates matter.)
+1. **File update is not process reload**: kubelet updates the file on disk, but the application process must watch, poll, receive a reload signal (for example, reloading NGINX inside the container, as in Task 3), or restart to apply the new bytes in memory.
+2. **A running container using `subPath` does not receive updates**: Kubernetes documents that a container using a ConfigMap, Secret, Downward API, or projected volume as a `subPath` mount will **not** receive automatic updates when the source changes ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically), [Secrets: Using Secrets as files from a Pod](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod), [Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken)). Replace the Pod or switch to a full directory mount when live updates matter.
 
 ```mermaid
 flowchart LR
@@ -508,7 +508,7 @@ volumeMounts:
 <details>
 <summary>Reveal the prediction</summary>
 
-Pod A (full directory mount) shows the new content because kubelet atomically swaps the directory's `..data` symlink ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). Even then, NGINX inside Pod A keeps serving the old config until reloaded. Pod B (`subPath` mount) keeps showing the old content because a running container using a ConfigMap as a `subPath` mount does not receive automatic updates ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
+Pod A (full directory mount) shows the new content because full ConfigMap mounts update automatically ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)) via an atomic `..data` symlink swap ([Downward API Volumes: Store Pod fields](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/#store-pod-fields)). Even then, NGINX inside Pod A keeps serving the old config until reloaded. Pod B (`subPath` mount) keeps showing the old content because a running container using a ConfigMap as a `subPath` mount does not receive automatic updates ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)).
 
 </details>
 
@@ -538,7 +538,7 @@ Start with Pod events using the syntax below (replace placeholders in capitals):
 kubectl describe pod POD_NAME -n NAMESPACE
 ```
 
-The Events section names the failing volume and reports `FailedMount` messages from kubelet—for example, a missing ConfigMap, a missing key in a non-optional Secret, a missing `hostPath` directory, or a PVC attach failure ([Pod Lifecycle: Container states](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-states)).
+`kubectl describe pod` shows the Pod's container states and recent events ([Debugging Pods](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-pods/#debugging-pods)). A container stays in the `Waiting` state while completing startup steps such as applying Secret data ([Pod Lifecycle: Container states](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#container-states)), and kubelet emits `FailedMount` events naming the failing volume when a required ConfigMap, Secret key, `hostPath` directory, or PVC mount fails (as you will observe live in Tasks 4 and 5). Lesson advice. When Pod events are vague, inspect kubelet logs on the scheduled node and the relevant CSI driver logs for lower-level mount or attach errors.
 
 Check these four failure boundaries carefully:
 
@@ -590,15 +590,15 @@ flowchart TD
 |-------------|--------|-------|--------|
 | Share scratch files between sidecars | `emptyDir` | Container writable layer | Preserved across container crashes inside the Pod ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)) |
 | Inject config, secret, labels, and token together | `projected` | Four scattered mounts | Single read-only directory contract ([`projected`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)) |
-| Read container logs on every node | DaemonSet mounting `/var/log/pods` + `/var/log/containers` read-only | Deployment mounting `/` writable | Node owns logs; symlinks resolve into `/var/log/pods` ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)) |
+| Read container logs on every node | DaemonSet mounting `/var/log/pods` + `/var/log/containers` read-only | Deployment mounting `/` writable | Node owns logs under `/var/log/pods` ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)); mount `/var/log/containers` alongside `/var/log/pods` when reading its symlinks |
 | Persist database state | PersistentVolumeClaim | `emptyDir` or `hostPath` | Must outlive Pod and node placement ([Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#introduction)) |
-| Live-update ConfigMap files in place | Full ConfigMap directory mount | `subPath` | Full mounts receive atomic symlink updates ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)) |
+| Live-update ConfigMap files in place | Full ConfigMap directory mount | `subPath` | Full mounts receive automatic updates ([ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)) |
 | Replace one file inside a populated image directory | `subPath` + Pod replacement on updates | Whole-directory mount | Preserves sibling image files at the cost of no automatic updates ([Using subPath](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#using-subpath)) |
 
 ## Did You Know?
 
 - On Kubernetes {{exam-version cka}}, `image` volumes are stable (GA since Kubernetes 1.36) and let a Pod mount an OCI image or artifact read-only without copying files into the app image ([Volume Types: image](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#image)). <!-- exam-version-literal: historical 1.36 -->
-- Both `clusterTrustBundle` and `podCertificate` projected volume sources reached stable (GA) in Kubernetes 1.37 and are enabled by default ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle)). <!-- exam-version-literal: historical 1.37 -->
+- Both `clusterTrustBundle` and `podCertificate` projected volume sources reached stable (GA) in Kubernetes 1.37 and are enabled by default ([`clusterTrustBundle`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#clustertrustbundle), [`podCertificate`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#podcertificate)). <!-- exam-version-literal: historical 1.37 -->
 - A projected `serviceAccountToken` defaults to `3600` seconds (minimum `600` seconds) and is automatically rotated by kubelet before expiration ([Projected Volumes: serviceAccountToken](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#serviceaccounttoken)).
 - Generic ephemeral volumes (stable since Kubernetes 1.23) create a per-Pod PVC from a StorageClass and delete it with the Pod, while CSI ephemeral volumes (stable since Kubernetes 1.25) are created inline on the node by drivers that explicitly support them ([Ephemeral Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/#types-of-ephemeral-volumes)). <!-- exam-version-literal: historical 1.23 1.25 -->
 - Legacy in-tree cloud volume drivers have been removed in Kubernetes {{exam-version cka}}, with CSI drivers serving as the standard storage plugin architecture ([Volume Types: Removed volume types](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#removed-volume-types)).
@@ -609,12 +609,12 @@ flowchart TD
 |---------|----------------|---------------|
 | Using `emptyDir` for durable data | It survives container crashes, so teams assume it survives Pod deletion | Use a PersistentVolumeClaim for data that must survive Pod deletion or rescheduling |
 | Expecting disk `emptyDir.sizeLimit` to block writes immediately | Teams assume `sizeLimit` creates a hard disk quota | Remember kubelet enforces disk `sizeLimit` asynchronously by evicting the Pod; use generic ephemeral volumes or PVC quotas for hard backend limits |
-| Using `hostPath` `type: FileOrCreate` under a missing directory | Teams assume `FileOrCreate` behaves like `mkdir -p` | Ensure the parent directory exists on the node (or mount a `DirectoryOrCreate` parent separately) |
+| Using `hostPath` `type: FileOrCreate` under a missing directory | Teams assume `FileOrCreate` creates missing parent directories automatically | Ensure the parent directory exists on the node (or mount a `DirectoryOrCreate` parent separately) |
 | Mounting `subPath` and expecting live ConfigMap updates | The file comes from a ConfigMap, so auto-update is assumed | Mount the full directory for automatic updates, or replace the Pod on config changes |
 | Matching `subPath` to ConfigMap key instead of `items[*].path` | `items` renames the file inside the volume | Set `subPath` to the relative path inside the volume (`items[*].path` when `items` is used) |
 | Using `medium: Memory` without sizing container memory limits | Teams budget only application heap | Count tmpfs `sizeLimit` within container memory limits to avoid `OOMKilled` |
 | Assuming a missing ConfigMap always blocks Pod start | True by default, but not when `optional: true` is set | Check `optional` on the volume source; omit `optional: true` if startup must fail closed |
-| Editing `spec.volumes` on an existing Pod | Operators try `kubectl edit pod` to fix a volume mount | Update the referenced Secret/ConfigMap to unblock a missing key, or replace the Pod to change `spec.volumes` |
+| Editing `spec.volumes` on an existing Pod | Operators try editing a running Pod's spec directly to fix a volume mount | Update the referenced Secret/ConfigMap to unblock a missing key, or replace the Pod to change `spec.volumes` |
 
 ## Quiz
 
@@ -642,14 +642,14 @@ Mounting `/` exposes the entire host filesystem (including kubelet credentials a
 <details>
 <summary>Question 4: An application needs <code>app.conf</code> (from a ConfigMap), a database password (from a Secret), Pod labels, and a short-lived ServiceAccount token under <code>/etc/app</code>. Which volume design fits best?</summary>
 
-Use a single `projected` volume mounted `readOnly: true` at `/etc/app` with `defaultMode: 0400` (adjusted for the container's runtime user) combining `configMap`, `secret` (using `name`, not `secretName`), `downwardAPI`, and `serviceAccountToken` sources ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)). All sources must reside in the Pod's namespace.
+Use a single `projected` volume mounted `readOnly: true` at `/etc/app` with `defaultMode: 0400` (adjusted for the container's runtime user) combining `configMap`, `secret` (using `name`, not `secretName`), `downwardAPI`, and `serviceAccountToken` sources ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)). All four of these namespaced sources must reside in the Pod's namespace.
 
 </details>
 
 <details>
 <summary>Question 5: After patching a ConfigMap, a full directory mount shows the new file content while the app still serves old behavior; a separate <code>subPath</code> mount still shows the old file content. Explain both symptoms.</summary>
 
-On the full directory mount, kubelet updated the mounted files after the sync period plus cache propagation delay via an atomic symlink swap, but the running process never reloaded the file from disk ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). Signal or restart the app so it re-reads the file. On the `subPath` mount, a running container does not receive automatic ConfigMap updates ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)); replace the Pod to pick up the updated config, or switch to a directory mount if live updates are required.
+On the full directory mount, kubelet updated the mounted files after the sync period plus cache propagation delay ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)) using an atomic `..data` symlink swap ([Downward API Volumes: Store Pod fields](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/downward-api-volume-expose-pod-information/#store-pod-fields)), but the running process never reloaded the file from disk. Signal or restart the app so it re-reads the file. On the `subPath` mount, a running container does not receive automatic ConfigMap updates ([ConfigMaps: Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)); replace the Pod to pick up the updated config, or switch to a directory mount if live updates are required.
 
 </details>
 
@@ -673,16 +673,16 @@ Practice every core volume pattern on an isolated Kubernetes {{exam-version cka}
 
 ### Setup
 
-Run this lab in a dedicated Bash 4+ terminal with Docker, `kind` (tested with `v0.33.0`), `kubectl` (client minor `1.36`–`1.38`), and `mktemp` available. Setup checks every required tool before creating any folder or variable, creates a private `/tmp/cka-vollab.XXXXXXXX` directory and its own kind cluster (`v1.37.0` pinned by digest) using a private kubeconfig, and opens the tasks only after its final check prints `Setup ready`. Every task command uses the `vollab` helper or `${VOLLAB_DIR:?run Setup first}`, so copying any line alone into a new terminal refuses cleanly and touches nothing you own.
+Run this lab in a dedicated Bash 4+ terminal with Docker, `kind` (tested with `v0.33.0`), `kubectl` (client minor `1.36`–`1.38`), and `mktemp` available. Setup checks every required tool before creating any folder or variable, creates a private `/tmp/cka-vollab.XXXXXXXX` directory and its own kind cluster (`v1.37.0` pinned by digest) using a private kubeconfig, and opens the tasks only after its final check prints `Setup ready`. The `vollab` wrapper disables personal `kubectl` preferences (`KUBERC=off KUBECTL_KUBERC=false`) ([kubectl `kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/)) and pins the lab's kubeconfig and context (`kind-$VOLLAB_CLUSTER`); every task command uses `vollab` or `${VOLLAB_DIR:?run Setup first}`, so copying any line alone into a new terminal refuses cleanly and touches nothing you own.
 
 ```bash
 vollab() {
-  [[ ${VOLLAB_READY:-} == true && ${VOLLAB_DIR:-} =~ ^/tmp/cka-vollab\.[A-Za-z0-9]{8}$ && -f $VOLLAB_DIR/kubeconfig ]] || {
+  [[ ${VOLLAB_READY:-} == true && ${VOLLAB_DIR:-} =~ ^/tmp/cka-vollab\.[A-Za-z0-9]{8}$ && -f $VOLLAB_DIR/kubeconfig && -n ${VOLLAB_CLUSTER:-} ]] || {
     echo "Setup is not ready; run the Setup block first and wait for 'Setup ready'." >&2
     return 1
   }
-  KUBECONFIG="$VOLLAB_DIR/kubeconfig" KUBECACHEDIR="$VOLLAB_DIR/cache" \
-    command kubectl --namespace volume-lab "$@"
+  KUBERC=off KUBECTL_KUBERC=false KUBECONFIG="${VOLLAB_DIR:?run Setup first}/kubeconfig" KUBECACHEDIR="${VOLLAB_DIR:?run Setup first}/cache" \
+    command kubectl --context "kind-${VOLLAB_CLUSTER:?run Setup first}" --namespace volume-lab "$@"
 }
 
 vollab_must_fail() {
@@ -708,7 +708,7 @@ vollab_setup() {
     command -v "$tool" >/dev/null 2>&1 || { echo "Missing required tool: $tool" >&2; return 1; }
   done
   kind version >/dev/null 2>&1 || { echo "kind did not respond; check your kind installation." >&2; return 1; }
-  minor=$(command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+  minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
   if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
     echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a compatible kubectl first." >&2
     return 1
@@ -736,8 +736,8 @@ vollab_setup() {
   fi
   VOLLAB_DIR=$dir
   VOLLAB_CLUSTER=$cluster
-  mkdir -p -- "${VOLLAB_DIR:?run Setup first}/files" || { rmdir -- "$VOLLAB_DIR" 2>/dev/null || true; unset VOLLAB_DIR VOLLAB_CLUSTER VOLLAB_DOCKER_ID; return 1; }
-  printf '%s\n' "$VOLLAB_DOCKER_ID" > "$VOLLAB_DIR/docker-id" || { rmdir -- "$VOLLAB_DIR/files" "$VOLLAB_DIR" 2>/dev/null || true; unset VOLLAB_DIR VOLLAB_CLUSTER VOLLAB_DOCKER_ID; return 1; }
+  mkdir -p -- "${VOLLAB_DIR:?run Setup first}/files" || { rmdir -- "${VOLLAB_DIR:?run Setup first}" 2>/dev/null || true; unset VOLLAB_DIR VOLLAB_CLUSTER VOLLAB_DOCKER_ID; return 1; }
+  : "${VOLLAB_DIR:?run Setup first}" && printf '%s\n' "$VOLLAB_DOCKER_ID" > "$VOLLAB_DIR/docker-id" || { rmdir -- "${VOLLAB_DIR:?run Setup first}/files" "${VOLLAB_DIR:?run Setup first}" 2>/dev/null || true; unset VOLLAB_DIR VOLLAB_CLUSTER VOLLAB_DOCKER_ID; return 1; }
   printf 'VOLLAB_DIR=%s\nVOLLAB_CLUSTER=%s\nVOLLAB_DOCKER_ID=%s\n' "$VOLLAB_DIR" "$VOLLAB_CLUSTER" "$VOLLAB_DOCKER_ID"
   VOLLAB_CREATED=true
   KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster \
@@ -748,15 +748,12 @@ vollab_setup() {
       echo "Cluster creation failed; run the Cleanup block below, then retry Setup." >&2
       return 1
     }
-  KUBECONFIG="$VOLLAB_DIR/kubeconfig" KUBECACHEDIR="$VOLLAB_DIR/cache" \
-    command kubectl create namespace volume-lab &&
-  KUBECONFIG="$VOLLAB_DIR/kubeconfig" KUBECACHEDIR="$VOLLAB_DIR/cache" \
-    command kubectl --namespace volume-lab wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
-  KUBECONFIG="$VOLLAB_DIR/kubeconfig" KUBECACHEDIR="$VOLLAB_DIR/cache" \
-    command kubectl version | grep -Fx "Server Version: v1.37.0" || {
-      echo "Cluster verification failed; run the Cleanup block below, then retry Setup." >&2
-      return 1
-    }
+  KUBERC=off KUBECTL_KUBERC=false KUBECONFIG="${VOLLAB_DIR:?run Setup first}/kubeconfig" KUBECACHEDIR="${VOLLAB_DIR:?run Setup first}/cache" command kubectl --context "kind-${VOLLAB_CLUSTER:?run Setup first}" create namespace volume-lab &&
+  KUBERC=off KUBECTL_KUBERC=false KUBECONFIG="${VOLLAB_DIR:?run Setup first}/kubeconfig" KUBECACHEDIR="${VOLLAB_DIR:?run Setup first}/cache" command kubectl --context "kind-${VOLLAB_CLUSTER:?run Setup first}" --namespace volume-lab wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
+  KUBERC=off KUBECTL_KUBERC=false KUBECONFIG="${VOLLAB_DIR:?run Setup first}/kubeconfig" KUBECACHEDIR="${VOLLAB_DIR:?run Setup first}/cache" command kubectl --context "kind-${VOLLAB_CLUSTER:?run Setup first}" version | grep -Fx "Server Version: v1.37.0" || {
+    echo "Cluster verification failed; run the Cleanup block below, then retry Setup." >&2
+    return 1
+  }
   VOLLAB_READY=true
   echo "Setup ready: $VOLLAB_CLUSTER in $VOLLAB_DIR"
 }
@@ -768,12 +765,12 @@ vollab_setup
 
 ### Task 1: Share an `emptyDir` Between Containers and Prove Restart Survival
 
-**Goal:** In namespace `volume-lab`, create a Pod named `log-processor` with two `busybox:1.36` containers (`writer` and `reader`) sharing an `emptyDir` volume named `log-volume` with `sizeLimit: 50Mi` mounted at `/logs`. Mount `/logs` read-write in `writer` and `readOnly: true` in `reader`. Have `writer` write lines into `/logs/app.log` (handling `SIGTERM` cleanly so restarts are fast), and have `reader` wait until `/logs/app.log` exists before tailing it. Wait until the Pod is `Ready`, then run the Check to verify shared writes, read-only enforcement on `reader`, and survival of data across a `writer` container restart.
+**Goal:** In namespace `volume-lab`, create a Pod named `log-processor` with two `busybox:1.36` containers (`writer` and `reader`) sharing an `emptyDir` volume named `log-volume` with `sizeLimit: 50Mi` mounted at `/logs`. Mount `/logs` read-write in `writer` and `readOnly: true` in `reader`. Have `writer` install `trap 'exit 0' TERM` (because Linux PID 1 ignores unhandled `SIGTERM`) and write lines into `/logs/app.log`, and have `reader` wait until `/logs/app.log` exists before tailing it. Once `Ready`, append the marker `CKA41-PERSIST` to `/logs/app.log` from `writer`, restart `writer` (`vollab exec log-processor -c writer -- kill 1`), wait until `writer`'s `restartCount` reaches `1` and the Pod returns to `Ready`, then run the Check.
 
 <details>
 <summary>Hint</summary>
 
-Define one volume under `spec.volumes` (`name: log-volume`, `emptyDir: { sizeLimit: 50Mi }`) and mount it at `/logs` in both containers with `readOnly: true` only on `reader`. Avoid a fixed `sleep 10` in `reader`; loop with `while [ ! -f /logs/app.log ]; do sleep 1; done` before `tail -f /logs/app.log`.
+Define one volume under `spec.volumes` (`name: log-volume`, `emptyDir: { sizeLimit: 50Mi }`) and mount it at `/logs` in both containers with `readOnly: true` only on `reader`. Add `trap 'exit 0' TERM` at the top of `writer`'s shell script so `kill 1` restarts PID 1 immediately, and wait for `/logs/app.log` in `reader` with `while [ ! -f /logs/app.log ]; do sleep 1; done` before `tail -f /logs/app.log`.
 
 </details>
 
@@ -822,44 +819,34 @@ spec:
       sizeLimit: 50Mi
 EOF
 vollab apply -f "${VOLLAB_DIR:?run Setup first}/files/task1-log-processor.yaml" &&
-vollab wait --for=condition=Ready pod/log-processor --timeout=180s
+vollab wait --for=condition=Ready pod/log-processor --timeout=180s &&
+vollab exec log-processor -c writer -- sh -ec 'printf "%s\n" "CKA41-PERSIST" >> /logs/app.log' &&
+vollab exec log-processor -c writer -- kill 1 &&
+restarted=false &&
+for ((i=0; i<45; i++)); do
+  if [[ $(vollab get pod log-processor -o jsonpath='{.status.containerStatuses[?(@.name=="writer")].restartCount}') -ge 1 ]]; then restarted=true; break; fi
+  sleep 1
+done &&
+[[ $restarted == true ]] &&
+vollab wait --for=condition=Ready pod/log-processor --timeout=60s
 ```
 
 </details>
 
-**Check Task 1:** Confirms `sizeLimit: 50Mi`, read-only enforcement on `reader`, cross-container visibility of a unique marker, and survival of that marker after restarting `writer` while the Pod UID stays unchanged.
+**Check Task 1:**
 
 ```bash
-check_task1() {
-  local size_limit reader_ro uid_before uid_after restarts_before restarts_after marker i
-  size_limit=$(vollab get pod log-processor -o jsonpath='{.spec.volumes[?(@.name=="log-volume")].emptyDir.sizeLimit}') && [[ $size_limit == 50Mi ]] || {
-    echo "FAIL: log-processor must define emptyDir volume 'log-volume' with sizeLimit 50Mi (got '${size_limit:-missing}')." >&2; return 1
-  }
-  reader_ro=$(vollab get pod log-processor -o jsonpath='{.spec.containers[?(@.name=="reader")].volumeMounts[?(@.name=="log-volume")].readOnly}') && [[ $reader_ro == true ]] || {
-    echo "FAIL: reader must mount log-volume with readOnly: true (got '${reader_ro:-false}')." >&2; return 1
-  }
-  vollab wait --for=condition=Ready pod/log-processor --timeout=60s >/dev/null || { echo "FAIL: log-processor is not Ready." >&2; return 1; }
-  marker="CKA41-MARKER-$(date +%s)"
-  vollab exec log-processor -c writer -- sh -ec 'printf "%s\n" "$1" >> /logs/app.log' sh "$marker" || { echo "FAIL: writer could not append to /logs/app.log." >&2; return 1; }
-  vollab exec log-processor -c reader -- grep -Fxq -- "$marker" /logs/app.log || { echo "FAIL: reader did not see writer marker in /logs/app.log." >&2; return 1; }
-  vollab_must_fail "Read-only file system" vollab exec log-processor -c reader -- sh -c 'touch /logs/should-fail' || { echo "FAIL: reader write was not blocked as read-only." >&2; return 1; }
-  uid_before=$(vollab get pod log-processor -o jsonpath='{.metadata.uid}') && [[ -n $uid_before ]] || return 1
-  restarts_before=$(vollab get pod log-processor -o jsonpath='{.status.containerStatuses[?(@.name=="writer")].restartCount}') && [[ $restarts_before =~ ^[0-9]+$ ]] || return 1
-  vollab exec log-processor -c writer -- kill 1 || { echo "FAIL: could not signal writer PID 1." >&2; return 1; }
-  restarts_after=$restarts_before
-  for ((i=0; i<45; i++)); do
-    restarts_after=$(vollab get pod log-processor -o jsonpath='{.status.containerStatuses[?(@.name=="writer")].restartCount}') || return 1
-    if [[ $restarts_after =~ ^[0-9]+$ && $restarts_after -gt $restarts_before ]]; then break; fi
-    sleep 1
-  done
-  [[ $restarts_after -gt $restarts_before ]] || { echo "FAIL: writer restartCount did not increase." >&2; return 1; }
-  vollab wait --for=condition=Ready pod/log-processor --timeout=60s >/dev/null || { echo "FAIL: log-processor did not return to Ready after writer restart." >&2; return 1; }
-  uid_after=$(vollab get pod log-processor -o jsonpath='{.metadata.uid}') && [[ $uid_after == "$uid_before" ]] || { echo "FAIL: Pod UID changed ($uid_before -> $uid_after)." >&2; return 1; }
-  vollab exec log-processor -c reader -- grep -Fxq -- "$marker" /logs/app.log || { echo "FAIL: marker disappeared after writer restart." >&2; return 1; }
-  echo "PASS: Task 1 verified (same Pod UID $uid_after, writer restarts $restarts_before->$restarts_after, marker survived)."
-}
-check_task1
+vollab get pod log-processor -o jsonpath='size={.spec.volumes[?(@.name=="log-volume")].emptyDir.sizeLimit} readerRO={.spec.containers[?(@.name=="reader")].volumeMounts[?(@.name=="log-volume")].readOnly} writerRestarts={.status.containerStatuses[?(@.name=="writer")].restartCount}{"\n"}'
+vollab exec log-processor -c reader -- grep -Fx "CKA41-PERSIST" /logs/app.log
+vollab_must_fail "Read-only file system" vollab exec log-processor -c reader -- touch /logs/should-fail
 ```
+
+> **Expected output:**
+> `size=50Mi readerRO=true writerRestarts=1`
+> `CKA41-PERSIST`
+> `Failed as expected: touch: /logs/should-fail: Read-only file system` (followed by `command terminated with exit code 1`)
+>
+> **Wrong answer:** `size=` or `readerRO=` is empty or mismatched, `writerRestarts=0` (container never restarted or Pod was replaced), `CKA41-PERSIST` is absent, or `vollab_must_fail` prints `UNEXPECTED: command succeeded` because `reader` is writable.
 
 ### Task 2: Combine Four Sources in a Single Projected Volume
 
@@ -941,41 +928,21 @@ vollab wait --for=condition=Ready pod/projected-demo --timeout=180s
 
 </details>
 
-**Check Task 2:** Verifies the projected volume definition, `0400` target permissions (dereferencing symlinks with `ls -lL`), ConfigMap/Secret/Downward API values, and the projected token's `api` audience claim.
+**Check Task 2:**
 
 ```bash
-check_task2() {
-  local has_proj mode app_conf pw labels cpu_lim payload pad
-  has_proj=$(vollab get pod projected-demo -o jsonpath='{.spec.volumes[?(@.name=="all-config")].projected.sources[*]}') && [[ -n $has_proj ]] || {
-    echo "FAIL: projected-demo must mount projected volume 'all-config'." >&2; return 1
-  }
-  vollab wait --for=condition=Ready pod/projected-demo --timeout=60s >/dev/null || { echo "FAIL: projected-demo is not Ready." >&2; return 1; }
-  app_conf=$(vollab exec projected-demo -c app -- cat /etc/config/app.conf) && [[ $app_conf == "mode=production" ]] || {
-    echo "FAIL: /etc/config/app.conf expected 'mode=production' (got '${app_conf:-missing}')." >&2; return 1
-  }
-  pw=$(vollab exec projected-demo -c app -- cat /etc/config/credentials/password) && [[ $pw == "example-lab-pass" ]] || {
-    echo "FAIL: /etc/config/credentials/password did not match Secret value." >&2; return 1
-  }
-  mode=$(vollab exec projected-demo -c app -- ls -lL /etc/config/credentials/password | awk '{print $1}') && [[ $mode == -r--------* ]] || {
-    echo "FAIL: /etc/config/credentials/password target mode expected -r-------- (got '${mode:-missing}')." >&2; return 1
-  }
-  labels=$(vollab exec projected-demo -c app -- cat /etc/config/labels) && grep -Fxq 'app="demo"' <<<"$labels" && grep -Fxq 'tier="backend"' <<<"$labels" || {
-    echo "FAIL: /etc/config/labels missing expected labels." >&2; return 1
-  }
-  cpu_lim=$(vollab exec projected-demo -c app -- cat /etc/config/cpu-limit) && [[ $cpu_lim == 200 ]] || {
-    echo "FAIL: /etc/config/cpu-limit expected '200' (got '${cpu_lim:-missing}')." >&2; return 1
-  }
-  payload=$(vollab exec projected-demo -c app -- sh -ec 'cut -d. -f2 /etc/config/token' | tr '_-' '/+') && [[ -n $payload ]] || {
-    echo "FAIL: /etc/config/token missing or not a JWT." >&2; return 1
-  }
-  pad=$(( (4 - ${#payload} % 4) % 4 ))
-  printf '%s%*s' "$payload" "$pad" "" | tr ' ' '=' | base64 -d 2>/dev/null | grep -q '"aud":\["api"\]' || {
-    echo "FAIL: projected token payload does not contain audience \"api\"." >&2; return 1
-  }
-  echo "PASS: Task 2 verified (projected ConfigMap, 0400 Secret, Downward API labels/cpu=200m, and api-audience token)."
-}
-check_task2
+vollab get pod projected-demo -o jsonpath='defaultMode={.spec.volumes[?(@.name=="all-config")].projected.defaultMode} mountRO={.spec.containers[?(@.name=="app")].volumeMounts[?(@.mountPath=="/etc/config")].readOnly}{"\n"}'
+vollab exec projected-demo -c app -- sh -ec 'printf "conf=%s pw=%s cpu=%s mode=%s\n" "$(cat /etc/config/app.conf)" "$(cat /etc/config/credentials/password)" "$(cat /etc/config/cpu-limit)" "$(ls -lL /etc/config/credentials/password | awk "{print \$1}")"; cat /etc/config/labels'
+vollab exec projected-demo -c app -- sh -ec 'p=$(cut -d. -f2 /etc/config/token | tr "_-" "/+"); while [ $((${#p} % 4)) -ne 0 ]; do p="${p}="; done; printf "%s" "$p" | base64 -d | grep -o "\"aud\":\[\"[^\"]*\"\]"'
 ```
+
+> **Expected output:**
+> `defaultMode=256 mountRO=true`
+> `conf=mode=production pw=example-lab-pass cpu=200 mode=-r--------`
+> `app="demo"` and `tier="backend"`
+> `"aud":["api"]`
+>
+> **Wrong answer:** `defaultMode=420` and `mode=-rw-r--r--` (when `defaultMode: 0400` was omitted), missing or mismatched `conf=`/`pw=`/`cpu=`/label lines, or a different `"aud":[...]` audience claim.
 
 ### Task 3: Compare Full Directory ConfigMap Mount vs `subPath` Mount on NGINX
 
@@ -985,12 +952,12 @@ check_task2
    - `nginx-dir`: mounts ConfigMap `nginx-site` as a full directory at `/etc/nginx/conf.d` (`readOnly: true`, no `subPath`).
    - `nginx-subpath`: mounts key `default.conf` at `/etc/nginx/conf.d/default.conf` with `subPath: default.conf` (`readOnly: true`).
 3. Confirm both Pods serve `v1-config`, then update ConfigMap `nginx-site` so `default.conf` serves `v2-config\n`.
-4. Wait until `/etc/nginx/conf.d/default.conf` inside `nginx-dir` shows `v2-config`, observe that NGINX still serves `v1-config` until reloaded, run `nginx -s reload` inside `nginx-dir`, and verify that `nginx-dir` serves `v2-config` while `nginx-subpath` still has `v1-config` on disk and over HTTP.
+4. Wait until `/etc/nginx/conf.d/default.conf` inside `nginx-dir` shows `v2-config`, observe that NGINX still serves `v1-config` until reloaded, reload NGINX inside `nginx-dir` (`vollab exec nginx-dir -- nginx -s reload`), and verify that `nginx-dir` serves `v2-config` while `nginx-subpath` still has `v1-config` on disk and over HTTP.
 
 <details>
 <summary>Hint</summary>
 
-A bare `server { ... }` block belongs in `/etc/nginx/conf.d/default.conf`, not `/etc/nginx/nginx.conf` (which expects top-level `events` and `http` blocks). After patching `nginx-site`, poll `/etc/nginx/conf.d/default.conf` in `nginx-dir` until `v2-config` appears (kubelet updates directory mounts asynchronously), then run `vollab exec nginx-dir -- nginx -s reload`.
+A bare `server { ... }` block belongs in `/etc/nginx/conf.d/default.conf`, not `/etc/nginx/nginx.conf` (which expects top-level `events` and `http` blocks). Add an HTTP `readinessProbe` on port `80` so `wait --for=condition=Ready` waits until NGINX is listening. After patching `nginx-site`, poll `/etc/nginx/conf.d/default.conf` in `nginx-dir` until `v2-config` appears (kubelet updates directory mounts asynchronously), then run `vollab exec nginx-dir -- nginx -s reload`.
 
 </details>
 
@@ -1020,6 +987,12 @@ spec:
   containers:
   - name: nginx
     image: nginx:1.27-alpine
+    readinessProbe:
+      httpGet:
+        path: /
+        port: 80
+      initialDelaySeconds: 1
+      periodSeconds: 1
     volumeMounts:
     - name: conf
       mountPath: /etc/nginx/conf.d
@@ -1037,6 +1010,12 @@ spec:
   containers:
   - name: nginx
     image: nginx:1.27-alpine
+    readinessProbe:
+      httpGet:
+        path: /
+        port: 80
+      initialDelaySeconds: 1
+      periodSeconds: 1
     volumeMounts:
     - name: conf
       mountPath: /etc/nginx/conf.d/default.conf
@@ -1070,30 +1049,21 @@ done &&
 
 </details>
 
-**Check Task 3:** Confirms the mount shapes of both Pods, verifies `nginx-dir` updated on disk and serves `v2-config`, and confirms `nginx-subpath` remains at `v1-config` both on disk and over HTTP.
+**Check Task 3:**
 
 ```bash
-check_task3() {
-  local dir_sub sub_sub dir_http sub_http
-  vollab wait --for=condition=Ready pod/nginx-dir pod/nginx-subpath --timeout=60s >/dev/null || {
-    echo "FAIL: both nginx-dir and nginx-subpath must be Ready." >&2; return 1
-  }
-  dir_sub=$(vollab get pod nginx-dir -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d")].subPath}') || return 1
-  [[ -z $dir_sub ]] || { echo "FAIL: nginx-dir must not use subPath." >&2; return 1; }
-  sub_sub=$(vollab get pod nginx-subpath -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].subPath}') || return 1
-  [[ $sub_sub == default.conf ]] || { echo "FAIL: nginx-subpath must mount /etc/nginx/conf.d/default.conf with subPath 'default.conf'." >&2; return 1; }
-  vollab exec nginx-dir -- grep -q "v2-config" /etc/nginx/conf.d/default.conf || { echo "FAIL: nginx-dir file has not synced to v2-config." >&2; return 1; }
-  dir_http=$(vollab exec nginx-dir -- wget -q -T 5 -O - http://127.0.0.1/) && [[ $dir_http == "v2-config" ]] || {
-    echo "FAIL: nginx-dir HTTP expected 'v2-config' after reload (got '${dir_http:-error}')." >&2; return 1
-  }
-  vollab exec nginx-subpath -- grep -q "v1-config" /etc/nginx/conf.d/default.conf || { echo "FAIL: nginx-subpath file did not stay at v1-config." >&2; return 1; }
-  sub_http=$(vollab exec nginx-subpath -- wget -q -T 5 -O - http://127.0.0.1/) && [[ $sub_http == "v1-config" ]] || {
-    echo "FAIL: nginx-subpath HTTP expected 'v1-config' (got '${sub_http:-error}')." >&2; return 1
-  }
-  echo "PASS: Task 3 verified (nginx-dir synced and reloaded to v2-config; nginx-subpath stayed at v1-config)."
-}
-check_task3
+vollab get pod nginx-dir nginx-subpath -o jsonpath='{range .items[*]}{.metadata.name} cm={.spec.volumes[0].configMap.name} mount={.spec.containers[0].volumeMounts[0].mountPath} subPath={.spec.containers[0].volumeMounts[0].subPath}{"\n"}{end}'
+vollab exec nginx-dir -- sh -ec 'printf "dir disk=%s http=%s\n" "$(grep -o "v[12]-config" /etc/nginx/conf.d/default.conf)" "$(wget -q -T 5 -O - http://127.0.0.1/)"'
+vollab exec nginx-subpath -- sh -ec 'printf "subpath disk=%s http=%s\n" "$(grep -o "v[12]-config" /etc/nginx/conf.d/default.conf)" "$(wget -q -T 5 -O - http://127.0.0.1/)"'
 ```
+
+> **Expected output:**
+> `nginx-dir cm=nginx-site mount=/etc/nginx/conf.d subPath=`
+> `nginx-subpath cm=nginx-site mount=/etc/nginx/conf.d/default.conf subPath=default.conf`
+> `dir disk=v2-config http=v2-config`
+> `subpath disk=v1-config http=v1-config`
+>
+> **Wrong answer:** `nginx-dir` shows a non-empty `subPath=` or wrong `mount=`, `dir` shows `disk=v1-config` (ConfigMap never synced) or `disk=v2-config http=v1-config` (NGINX was not reloaded), or `subpath` shows `v2-config`.
 
 ### Task 4: Read-Only `hostPath` Log Access and `FileOrCreate` Parent-Directory Check
 
@@ -1171,50 +1141,28 @@ done &&
 
 </details>
 
-**Check Task 4:** Verifies `host-logs` follows a real `/var/log/containers/*.log` symlink into `/var/log/pods` read-only, confirms `bad-hostpath` recorded a `FailedMount` event on its UID for `FileOrCreate` with a missing parent directory, and then deletes `bad-hostpath`.
+**Check Task 4:**
 
 ```bash
-check_task4() {
-  local pods_type cont_type pods_ro cont_ro bad_type bad_uid ev
-  vollab wait --for=condition=Ready pod/host-logs --timeout=60s >/dev/null || { echo "FAIL: host-logs must be Ready." >&2; return 1; }
-  pods_type=$(vollab get pod host-logs -o jsonpath='{.spec.volumes[?(@.hostPath.path=="/var/log/pods")].hostPath.type}') && [[ $pods_type == Directory ]] || {
-    echo "FAIL: host-logs must mount /var/log/pods with type Directory." >&2; return 1
-  }
-  cont_type=$(vollab get pod host-logs -o jsonpath='{.spec.volumes[?(@.hostPath.path=="/var/log/containers")].hostPath.type}') && [[ $cont_type == Directory ]] || {
-    echo "FAIL: host-logs must mount /var/log/containers with type Directory." >&2; return 1
-  }
-  pods_ro=$(vollab get pod host-logs -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/var/log/pods")].readOnly}') && [[ $pods_ro == true ]] || {
-    echo "FAIL: /var/log/pods mount must be readOnly: true." >&2; return 1
-  }
-  cont_ro=$(vollab get pod host-logs -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/var/log/containers")].readOnly}') && [[ $cont_ro == true ]] || {
-    echo "FAIL: /var/log/containers mount must be readOnly: true." >&2; return 1
-  }
-  vollab exec host-logs -- sh -ec '
-    link=$(find /var/log/containers -maxdepth 1 -type l -name "*.log" | head -n 1)
-    test -n "$link"
-    target=$(readlink "$link")
-    case "$target" in /var/log/pods/*) ;; *) echo "unexpected target: $target" >&2; exit 1 ;; esac
-    test -r "$link"
-  ' || { echo "FAIL: could not resolve a readable /var/log/containers symlink into /var/log/pods." >&2; return 1; }
-  vollab_must_fail "Read-only file system" vollab exec host-logs -- sh -c 'touch /var/log/pods/should-fail' || return 1
-  bad_type=$(vollab get pod bad-hostpath -o jsonpath='{.spec.volumes[0].hostPath.type}') && [[ $bad_type == FileOrCreate ]] || {
-    echo "FAIL: bad-hostpath must use hostPath type FileOrCreate." >&2; return 1
-  }
-  bad_uid=$(vollab get pod bad-hostpath -o jsonpath='{.metadata.uid}') && [[ -n $bad_uid ]] || return 1
-  ev=$(vollab get events --field-selector "involvedObject.uid=$bad_uid,reason=FailedMount" -o jsonpath='{.items[*].message}') || return 1
-  [[ $ev == *"/tmp/nonexistent-cka41/state.txt"* ]] || { echo "FAIL: missing FailedMount event for bad-hostpath." >&2; return 1; }
-  vollab delete pod bad-hostpath --wait=false >/dev/null || return 1
-  echo "PASS: Task 4 verified (read-only hostPath log symlinks resolved; FileOrCreate missing-parent FailedMount observed)."
-}
-check_task4
+vollab get pod host-logs bad-hostpath -o jsonpath='{range .items[*]}{.metadata.name} vols={range .spec.volumes[*]}{.hostPath.path}:{.hostPath.type},{end} ro={range .spec.containers[0].volumeMounts[*]}{.mountPath}:{.readOnly},{end}{"\n"}{end}'
+vollab exec host-logs -- sh -ec 'link=$(find /var/log/containers -maxdepth 1 -type l -name "*.log" | head -n 1); target=$(readlink "$link"); printf "prefix=%s readable=%s\n" "${target%/*/*/*}" "$(test -r "$link" && echo yes || echo no)"' && vollab_must_fail "Read-only file system" vollab exec host-logs -- touch /var/log/pods/should-fail
+vollab get events --field-selector "involvedObject.uid=$(vollab get pod bad-hostpath -o jsonpath='{.metadata.uid}'),reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' | head -n 1
 ```
+
+> **Expected output:**
+> `host-logs vols=/var/log/pods:Directory,/var/log/containers:Directory, ro=/var/log/pods:true,/var/log/containers:true,`
+> `bad-hostpath vols=/tmp/nonexistent-cka41/state.txt:FileOrCreate, ro=/state.txt:,`
+> `prefix=/var/log/pods readable=yes` and `Failed as expected: touch: /var/log/pods/should-fail: Read-only file system`
+> `FailedMount: MountVolume.SetUp failed for volume "missing-parent" : hostPath type check failed: /tmp/nonexistent-cka41/state.txt is not a file`
+>
+> **Wrong answer:** `host-logs` is missing `/var/log/pods:Directory` or `true` in `ro=`, prints `readable=no` (dangling symlinks when `/var/log/pods` is not mounted), allows writing to `/var/log/pods`, or `bad-hostpath` shows no `FailedMount` event mentioning `/tmp/nonexistent-cka41/state.txt`.
 
 ### Task 5: Fix a Missing Required Secret Key Without Replacing the Pod, and Contrast `optional: true`
 
 **Goal:**
 1. Create Secret `db-creds` with only key `db_pass=initial-placeholder`.
 2. Create Pod `secret-check` (`busybox:1.36`) mounting Secret `db-creds` at `/etc/secret` (`readOnly: true`) with `items: [{ key: password, path: pw }]` (required key `password` is missing).
-3. Wait for a `FailedMount` event on `secret-check`'s UID mentioning `password`, record `secret-check`'s UID, and unblock the **same** Pod by adding key `password=repaired-lab-pass` to Secret `db-creds` (without deleting or replacing `secret-check`).
+3. Wait for a `FailedMount` event on `secret-check`'s UID mentioning `password`, then unblock the **same** Pod by adding key `password=repaired-lab-pass` to Secret `db-creds` (without deleting or replacing `secret-check`).
 4. Create Pod `optional-cm-demo` (`busybox:1.36`) mounting a non-existent ConfigMap `not-created-yet` at `/etc/opt-config` with `optional: true`, and verify it starts `Ready` with an empty `/etc/opt-config` directory.
 
 <details>
@@ -1286,37 +1234,20 @@ vollab wait --for=condition=Ready pod/secret-check --timeout=180s
 
 </details>
 
-**Check Task 5:** Verifies `secret-check` is `Ready` with `/etc/secret/pw` equal to `repaired-lab-pass` and `db-creds` holding both keys (and if `sec_uid_before` was recorded, confirms the Pod UID never changed), and verifies `optional-cm-demo` is `Ready` with `optional: true` and zero projected keys under `/etc/opt-config/..data` while `not-created-yet` does not exist.
+**Check Task 5:**
 
 ```bash
-check_task5() {
-  local pw sec_uid_now db_pass_b64 opt_flag cm_exists opt_files
-  vollab wait --for=condition=Ready pod/secret-check pod/optional-cm-demo --timeout=60s >/dev/null || {
-    echo "FAIL: both secret-check and optional-cm-demo must be Ready." >&2; return 1
-  }
-  pw=$(vollab exec secret-check -- cat /etc/secret/pw) && [[ $pw == "repaired-lab-pass" ]] || {
-    echo "FAIL: /etc/secret/pw expected 'repaired-lab-pass' (got '${pw:-missing}')." >&2; return 1
-  }
-  db_pass_b64=$(vollab get secret db-creds -o jsonpath='{.data.db_pass}') && [[ -n $db_pass_b64 ]] || {
-    echo "FAIL: db-creds must retain its original db_pass key." >&2; return 1
-  }
-  sec_uid_now=$(vollab get pod secret-check -o jsonpath='{.metadata.uid}') && [[ -n $sec_uid_now ]] || return 1
-  if [[ -n ${sec_uid_before:-} && $sec_uid_now != "$sec_uid_before" ]]; then
-    echo "FAIL: secret-check was replaced ($sec_uid_before -> $sec_uid_now) instead of unblocked in place." >&2; return 1
-  fi
-  opt_flag=$(vollab get pod optional-cm-demo -o jsonpath='{.spec.volumes[0].configMap.optional}') && [[ $opt_flag == true ]] || {
-    echo "FAIL: optional-cm-demo must set configMap.optional: true." >&2; return 1
-  }
-  cm_exists=$(vollab get configmap not-created-yet --ignore-not-found -o name) && [[ -z $cm_exists ]] || {
-    echo "FAIL: ConfigMap not-created-yet should not exist." >&2; return 1
-  }
-  opt_files=$(vollab exec optional-cm-demo -- ls -A /etc/opt-config/..data) && [[ -z $opt_files ]] || {
-    echo "FAIL: /etc/opt-config/..data expected no projected keys (got '$opt_files')." >&2; return 1
-  }
-  echo "PASS: Task 5 verified (secret-check unblocked in place on UID $sec_uid_now; optional-cm-demo Ready with empty mount)."
-}
-check_task5
+printf 'ready=%s pw=%s db_pass_b64=%s\n' "$(vollab get pod secret-check -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" "$(vollab exec secret-check -- cat /etc/secret/pw)" "$(vollab get secret db-creds -o jsonpath='{.data.db_pass}')"
+vollab get events --field-selector "involvedObject.uid=$(vollab get pod secret-check -o jsonpath='{.metadata.uid}'),reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' | head -n 1
+printf 'cm=%s optional=%s ready=%s exists=%s keys=%s\n' "$(vollab get pod optional-cm-demo -o jsonpath='{.spec.volumes[0].configMap.name}')" "$(vollab get pod optional-cm-demo -o jsonpath='{.spec.volumes[0].configMap.optional}')" "$(vollab get pod optional-cm-demo -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" "$(vollab get configmap not-created-yet --ignore-not-found -o name)" "$(vollab exec optional-cm-demo -- ls -A /etc/opt-config/..data | wc -l | tr -d ' ')"
 ```
+
+> **Expected output:**
+> `ready=True pw=repaired-lab-pass db_pass_b64=aW5pdGlhbC1wbGFjZWhvbGRlcg==`
+> `FailedMount: MountVolume.SetUp failed for volume "db" : references non-existent secret key: password`
+> `cm=not-created-yet optional=true ready=True exists= keys=0`
+>
+> **Wrong answer:** `pw=` differs from `repaired-lab-pass`, the `FailedMount` event line is empty (meaning `secret-check` was replaced instead of unblocked in place, or never failed to mount), or `optional-cm-demo` shows a different `cm=`, `optional=`, non-empty `exists=`, or `keys=` greater than `0`.
 
 ### Quick-Check Cards
 
@@ -1413,32 +1344,24 @@ vollab wait --for=condition=Ready pod/ram-cache --timeout=180s
 **Check Drill 1:**
 
 ```bash
-check_drill1() {
-  local med lim mount_line
-  med=$(vollab get pod ram-cache -o jsonpath='{.spec.volumes[?(@.name=="cache")].emptyDir.medium}') && [[ $med == Memory ]] || {
-    echo "FAIL: ram-cache volume 'cache' must set medium: Memory." >&2; return 1
-  }
-  lim=$(vollab get pod ram-cache -o jsonpath='{.spec.volumes[?(@.name=="cache")].emptyDir.sizeLimit}') && [[ $lim == 64Mi ]] || {
-    echo "FAIL: ram-cache volume 'cache' must set sizeLimit: 64Mi." >&2; return 1
-  }
-  vollab wait --for=condition=Ready pod/ram-cache --timeout=60s >/dev/null || return 1
-  mount_line=$(vollab exec ram-cache -- awk '$2 == "/cache" { print $3, $4 }' /proc/mounts) &&
-    [[ $mount_line == tmpfs\ *size=65536k* ]] || {
-      echo "FAIL: /cache mount expected tmpfs with size=65536k (got '${mount_line:-missing}')." >&2; return 1
-    }
-  echo "PASS: Drill 1 verified (/cache mounted as tmpfs with size=65536k)."
-}
-check_drill1
+vollab get pod ram-cache -o jsonpath='medium={.spec.volumes[?(@.name=="cache")].emptyDir.medium} sizeLimit={.spec.volumes[?(@.name=="cache")].emptyDir.sizeLimit} memLimit={.spec.containers[0].resources.limits.memory}{"\n"}'
+vollab exec ram-cache -- awk '$2 == "/cache" { print $3, $4 }' /proc/mounts
 ```
+
+> **Expected output:**
+> `medium=Memory sizeLimit=64Mi memLimit=128Mi`
+> `tmpfs rw,relatime,size=65536k,inode64` (mount flags beyond `tmpfs` and `size=65536k` vary by kernel)
+>
+> **Wrong answer:** `medium=` or `memLimit=` is empty (missing `medium: Memory` or the `128Mi` container memory limit), or `/proc/mounts` shows a disk filesystem instead of `tmpfs` with `size=65536k`.
 
 #### Drill 2: Compare `emptyDir` Loss vs PVC Survival Across Pod Replacement
 
-**Goal:** Create a `100Mi` `ReadWriteOnce` PersistentVolumeClaim `drill-pvc` and Pod `persist-demo` (`busybox:1.36`) mounting an `emptyDir` at `/scratch` and `drill-pvc` at `/data`. Write a marker file to both paths, delete and recreate `persist-demo` (producing a new Pod UID), and confirm `/scratch/marker` vanished while `/data/marker` survived.
+**Goal:** Create a `100Mi` `ReadWriteOnce` PersistentVolumeClaim `drill-pvc` and Pod `persist-demo` (`busybox:1.36`) mounting an `emptyDir` at `/scratch` and `drill-pvc` at `/data`. Write the first Pod's UID (`vollab get pod persist-demo -o jsonpath='{.metadata.uid}'`) into both `/scratch/marker` and `/data/marker`, delete and recreate `persist-demo` (producing a new Pod UID), and confirm `/scratch/marker` vanished while `/data/marker` still holds the first Pod's UID.
 
 <details>
 <summary>Hint</summary>
 
-On kind's default `standard` StorageClass (`WaitForFirstConsumer`), `drill-pvc` stays `Pending` until `persist-demo` is scheduled and then transitions to `Bound`.
+On kind's default `standard` StorageClass (`WaitForFirstConsumer`), `drill-pvc` stays `Pending` until `persist-demo` is scheduled and then transitions to `Bound`. Capture the initial Pod UID before deleting `persist-demo` so `/data/marker` visibly differs from the replacement Pod's UID.
 
 </details>
 
@@ -1495,29 +1418,15 @@ vollab wait --for=condition=Ready pod/persist-demo --timeout=180s
 **Check Drill 2:**
 
 ```bash
-check_drill2() {
-  local pvc_phase uid2 data_val
-  pvc_phase=$(vollab get pvc drill-pvc -o jsonpath='{.status.phase}') && [[ $pvc_phase == Bound ]] || {
-    echo "FAIL: drill-pvc must be Bound (got '${pvc_phase:-missing}')." >&2; return 1
-  }
-  vollab wait --for=condition=Ready pod/persist-demo --timeout=60s >/dev/null || return 1
-  uid2=$(vollab get pod persist-demo -o jsonpath='{.metadata.uid}') && [[ -n $uid2 ]] || return 1
-  if [[ -n ${drill2_uid1:-} && $uid2 == "$drill2_uid1" ]]; then
-    echo "FAIL: persist-demo was not replaced (UID remained $uid2)." >&2; return 1
-  fi
-  vollab exec persist-demo -- sh -ec 'test ! -e /scratch/marker' || {
-    echo "FAIL: /scratch/marker still exists on emptyDir." >&2; return 1
-  }
-  data_val=$(vollab exec persist-demo -- cat /data/marker) && [[ -n $data_val && $data_val != "$uid2" ]] || {
-    echo "FAIL: /data/marker missing or did not survive from a prior Pod instance." >&2; return 1
-  }
-  if [[ -n ${drill2_uid1:-} && $data_val != "$drill2_uid1" ]]; then
-    echo "FAIL: /data/marker value '$data_val' did not match original UID '$drill2_uid1'." >&2; return 1
-  fi
-  echo "PASS: Drill 2 verified (emptyDir cleared; PVC marker $data_val survived replacement to Pod UID $uid2)."
-}
-check_drill2
+vollab get pvc drill-pvc -o jsonpath='pvc={.status.phase} ' && vollab get pod persist-demo -o jsonpath='mounts={range .spec.containers[0].volumeMounts[*]}{.mountPath}:{.name},{end} claim={.spec.volumes[*].persistentVolumeClaim.claimName} emptyDir={.spec.volumes[*].emptyDir} uid={.metadata.uid}{"\n"}'
+vollab exec persist-demo -- sh -ec 'printf "scratch_exists=%s data_marker=%s\n" "$(test -e /scratch/marker && echo yes || echo no)" "$(cat /data/marker)"'
 ```
+
+> **Expected output:**
+> `pvc=Bound mounts=/scratch:scratch,/data:durable, claim=drill-pvc emptyDir={} uid=<new-pod-uid>`
+> `scratch_exists=no data_marker=<previous-pod-uid>` (where `<previous-pod-uid>` is a different UUID from `<new-pod-uid>`)
+>
+> **Wrong answer:** `scratch_exists=yes` (Pod was not replaced or `/scratch` is not an `emptyDir`), `data_marker=` matches `uid=` or is not a UUID (Pod was never replaced), or `claim=drill-pvc` / `emptyDir={}` is missing.
 
 #### Drill 3: Generate a Starting Pod Manifest Safely with `--dry-run=client`
 
@@ -1543,30 +1452,26 @@ vollab run cache-preview --image=busybox:1.36 --dry-run=client -o yaml -- sh -c 
 **Check Drill 3:**
 
 ```bash
-check_drill3() {
-  local live
-  [[ -s "${VOLLAB_DIR:?run Setup first}/files/drill3-preview.yaml" ]] || {
-    echo "FAIL: drill3-preview.yaml is missing or empty." >&2; return 1
-  }
-  grep -qx '  name: cache-preview' "${VOLLAB_DIR:?run Setup first}/files/drill3-preview.yaml" || {
-    echo "FAIL: drill3-preview.yaml does not define Pod cache-preview." >&2; return 1
-  }
-  live=$(vollab get pod cache-preview --ignore-not-found -o name) && [[ -z $live ]] || {
-    echo "FAIL: cache-preview was created in the cluster instead of previewed." >&2; return 1
-  }
-  echo "PASS: Drill 3 verified (preview YAML written safely; no Pod created)."
-}
-check_drill3
+grep -E '^(kind:|  name:|    image:|  - image:)' "${VOLLAB_DIR:?run Setup first}/files/drill3-preview.yaml"
+printf 'live_pod=%s\n' "$(vollab get pod cache-preview --ignore-not-found -o name)"
 ```
+
+> **Expected output:**
+> `kind: Pod`
+> `  name: cache-preview`
+> `    image: busybox:1.36`
+> `live_pod=`
+>
+> **Wrong answer:** any of the three YAML lines (`kind: Pod`, `name: cache-preview`, `image: busybox:1.36`) is missing or changed, or `live_pod=pod/cache-preview` appears because `--dry-run=client` was omitted.
 
 **Success Criteria:**
 
 - [ ] Task 1: `log-processor` shares `/logs` (`emptyDir`, `sizeLimit: 50Mi`), blocks writes from `reader`, and preserves data across a `writer` container restart.
 - [ ] Task 2: `projected-demo` serves ConfigMap, `0400` Secret, Downward API (`labels` and `cpu-limit=200`), and `api`-audience `serviceAccountToken` under `/etc/config`.
-- [ ] Task 3: `nginx-dir` updates on disk and serves `v2-config` after `nginx -s reload`, while `nginx-subpath` remains at `v1-config`.
+- [ ] Task 3: `nginx-dir` updates on disk and serves `v2-config` after reloading NGINX, while `nginx-subpath` remains at `v1-config`.
 - [ ] Task 4: `host-logs` resolves `/var/log/containers/*.log` symlinks into `/var/log/pods` read-only, and `bad-hostpath` demonstrates `FailedMount` for `FileOrCreate` with a missing parent directory.
 - [ ] Task 5: `secret-check` is unblocked without Pod replacement by patching `db-creds`, and `optional-cm-demo` starts `Ready` with an empty mount for a missing optional ConfigMap.
-- [ ] Drills 1–3: `tmpfs` `sizeLimit` verified, `emptyDir` loss vs PVC survival proven across Pod replacement, and `--dry-run=client` manifest generated without mutating the cluster.
+- [ ] Drills 1–3: `tmpfs` `sizeLimit` and container memory limit verified, `emptyDir` loss vs PVC survival proven across Pod replacement, and `--dry-run=client` manifest generated without mutating the cluster.
 
 ### Cleanup
 
@@ -1604,16 +1509,16 @@ vollab_cleanup() {
     return 1
   fi
   rm -rf -- "${VOLLAB_DIR:?run Setup first}/cache" "${VOLLAB_DIR:?run Setup first}/files" &&
-    rm -f -- "${VOLLAB_DIR:?run Setup first}/kubeconfig" &&
-    if ! extra=$(find "$VOLLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    rm -f -- "${VOLLAB_DIR:?run Setup first}/kubeconfig" "${VOLLAB_DIR:?run Setup first}/kubeconfig.lock" &&
+    if ! extra=$(find "${VOLLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
       echo "Cluster is gone, but $VOLLAB_DIR holds extra files (${extra:-unreadable}); move them out and run Cleanup again." >&2
       return 1
     fi &&
-    rm -f -- "$VOLLAB_DIR/docker-id" &&
-    rmdir -- "$VOLLAB_DIR" || { printf '%s\n' "$recorded" > "$VOLLAB_DIR/docker-id"; false; } || return
+    : "${VOLLAB_DIR:?run Setup first}" && rm -f -- "$VOLLAB_DIR/docker-id" &&
+    : "${VOLLAB_DIR:?run Setup first}" && rmdir -- "$VOLLAB_DIR" || { : "${VOLLAB_DIR:?run Setup first}" && printf '%s\n' "$recorded" > "$VOLLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $cluster and $VOLLAB_DIR."
-  unset VOLLAB_CREATED VOLLAB_READY VOLLAB_CLUSTER VOLLAB_DIR VOLLAB_DOCKER_ID bad_uid saw_event sec_uid_before saw_missing drill2_uid1 synced reloaded
-  unset -f vollab vollab_must_fail vollab_setup check_task1 check_task2 check_task3 check_task4 check_task5 check_drill1 check_drill2 check_drill3
+  unset VOLLAB_CREATED VOLLAB_READY VOLLAB_CLUSTER VOLLAB_DIR VOLLAB_DOCKER_ID i ev bad_uid saw_event sec_uid_before saw_missing drill2_uid1 synced reloaded restarted
+  unset -f vollab vollab_must_fail vollab_setup
 }
 vollab_cleanup
 ```
@@ -1622,9 +1527,9 @@ Expected result: `kind` prints `Deleting cluster "cka-vollab-..."`, followed by 
 
 ## Learner Check
 
-> On Kubernetes nodes, kubelet writes container logs under `/var/log/pods` by default and creates symlinks under `/var/log/containers` pointing into `/var/log/pods` ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)).
+> By default, kubelet directs your container runtime to write logs into directories within `/var/log/pods` ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)).
 
-On a kind cluster, why does mounting only `/var/log/containers` into a log-collector Pod fail to read container logs even when `ls /var/log/containers` lists every symlink, and what should the Pod mount instead?
+On a CRI Linux node such as the kind cluster in Task 4, `/var/log/containers` holds symlinks pointing into `/var/log/pods`. Why does mounting only `/var/log/containers` into a log-collector Pod fail to read container logs even when `ls /var/log/containers` lists every symlink, and what should the Pod mount instead?
 
 <details>
 <summary>Reveal the answer</summary>
@@ -1653,7 +1558,12 @@ The entries in `/var/log/containers` are symlinks whose targets live under `/var
 - [Kubernetes v1.37: Pods (Update and Replacement)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/) <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37: Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Local Ephemeral Storage](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-storage/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Migrating from dockershim](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: ClusterTrustBundle v1 API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Kubelet Configuration (v1beta1)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Debugging Pods](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-pods/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: kubectl User Preferences (`kuberc`)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Volume Snapshots](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/) <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Storage Capacity](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-capacity/) <!-- exam-version-literal: example 1.37 -->
