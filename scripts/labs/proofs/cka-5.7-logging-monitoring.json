@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md",
-  "page_sha256": "cc4285aed2dc96da80cd9a3e45e5c7bd3c556112cf28db2a481a3e1b5cdfe674",
+  "page_sha256": "3e15e8d7e509aa5caae8bd050668b7058ff40ebd75f38aa75e87ea6dab155f52",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -27,7 +27,8 @@
         "loglab get ns logging-lab -o name | grep -Fxq \"namespace/logging-lab\"",
         "loglab get apiservice v1beta1.metrics.k8s.io -o jsonpath='{.status.conditions[?(@.type==\"Available\")].status}' | grep -Fxq \"True\"",
         "out=$( (unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE; loglab get pods) 2>&1 ); rc=$?; [[ $rc -ne 0 && $out == *\"Run Setup successfully first.\"* ]]",
-        "out=$( (unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE; loglab_cleanup_test() { if [[ -z ${LOGLAB_READY:-} && -z ${LOGLAB_CREATED:-} && -z ${LOGLAB_CLUSTER:-} && -z ${LOGLAB_DIR:-} && -z ${LOGLAB_DOCKER_ID:-} ]]; then echo \"Already clean.\"; return 0; fi; return 1; }; loglab_cleanup_test) 2>&1 ); [[ $out == \"Already clean.\" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$LOGLAB_CLUSTER\""
+        "page=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md\"; out=$( (unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE; bash -c \"$(sed -n '1260,1307p' \\\"$page\\\")\") 2>&1 ); rc=$?; [[ $rc -eq 0 && $out == *\"Already clean.\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$LOGLAB_CLUSTER\"",
+        "page=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.7-logging-monitoring.md\"; before=$(ls -d /tmp/cka-loglab.* 2>/dev/null | sort); tbin=$(mktemp -d); printf \"#!/usr/bin/env bash\\necho Client Version: v1.30.0\\n\" > \"$tbin/kubectl\" && chmod +x \"$tbin/kubectl\"; out=$( (unset LOGLAB_READY LOGLAB_CREATED LOGLAB_DIR LOGLAB_CLUSTER LOGLAB_DOCKER_ID LOGLAB_NODE; PATH=\"$tbin:$PATH\" bash -c \"$(sed -n '651,745p' \\\"$page\\\")\") 2>&1 ); rc=$?; rm -rf -- \"$tbin\"; after=$(ls -d /tmp/cka-loglab.* 2>/dev/null | sort); [[ $rc -ne 0 && $out == *\"outside 1.36-1.38\"* && $before == \"$after\" ]]"
       ]
     },
     {
