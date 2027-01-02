@@ -529,7 +529,7 @@ Cloud provider StorageClasses (AWS EBS, GCP Persistent Disk, Azure Disk) cannot 
 
 You need a running Docker daemon, `kind` `v0.33.0`, and `kubectl` (`1.36`–`1.38`) in one Bash session.
 
-The Setup block refuses to run if this shell already records a lab cluster or incomplete Setup, checks that `kind` `v0.33.0`, a supported `kubectl` client, and a running Docker daemon are available before creating any files, writes the Docker daemon ID into `$SCLAB_DIR/docker-id` before creating the cluster, creates a unique `kind` cluster with a private kubeconfig, records the created node container ID(s) in `$SCLAB_DIR/cluster-node-id` and sets `SCLAB_CREATED=true` to unlock Cleanup, creates namespace `sc-lab`, waits until `local-path-provisioner` and the default `standard` StorageClass answer, and sets `SCLAB_READY=true` only after its final check passes so `sclab` commands (which set `KUBERC=off` so personal `kuberc` defaults or aliases never alter lab calls) stay locked until Setup finishes cleanly.
+The Setup block refuses to run if this shell already records a lab cluster or incomplete Setup, checks that `kind` `v0.33.0`, a supported `kubectl` client, and a running Docker daemon are available before creating any files, writes the Docker daemon ID into `$SCLAB_DIR/docker-id` before creating the cluster, creates a unique `kind` cluster with a private kubeconfig, records the created node container ID(s) in `$SCLAB_DIR/cluster-node-id` and sets `SCLAB_CREATED=$SCLAB_CLUSTER` to unlock Cleanup, creates namespace `sc-lab`, waits until `local-path-provisioner` and the default `standard` StorageClass answer, and sets `SCLAB_READY=true` only after its final check passes so `sclab` commands (which set `KUBERC=off` so personal `kuberc` defaults or aliases never alter lab calls) stay locked until Setup finishes cleanly.
 
 ```bash
 sclab() {
@@ -584,7 +584,7 @@ else
     SCLAB_NODE_ID=$(printf '%s\n' "$SCLAB_NODE_ID" | LC_ALL=C sort) &&
     test -n "$SCLAB_NODE_ID" &&
     test -d "${SCLAB_DIR:?run the Setup block first}" && printf '%s\n' "$SCLAB_NODE_ID" > "$SCLAB_DIR/cluster-node-id" &&
-    SCLAB_CREATED=true &&
+    SCLAB_CREATED=$SCLAB_CLUSTER &&
     KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
       --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" create namespace sc-lab &&
     KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
@@ -616,7 +616,7 @@ If you copy any `sclab` command into another terminal without running Setup ther
 - **Preflight refusal (`kind`, `kubectl`, or Docker check failed):** No directory or cluster was created. Fix the missing tool or daemon and run Setup again.
 - **Name collision (`kind create cluster` reports nodes already exist for `$SCLAB_CLUSTER`):** Leave those nodes alone (`$SCLAB_DIR/cluster-node-id` was not written). Run `sclab_drop_incomplete` in the same shell, then run Setup again for a new random name.
 - **Creation failed and left no cluster:** Confirm `docker info --format '{{.ID}}'` still prints `$SCLAB_DOCKER_ID`, then check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If the listing succeeds and does not show `$SCLAB_CLUSTER`, run `sclab_drop_incomplete`, then run Setup again.
-- **Failure after `kind create cluster` succeeded** (`$SCLAB_DIR/cluster-node-id` and `SCLAB_CREATED=true` were recorded before namespace or rollout checks failed): run the Cleanup block below, then run Setup again.
+- **Failure after `kind create cluster` succeeded** (`$SCLAB_DIR/cluster-node-id` and `SCLAB_CREATED=$SCLAB_CLUSTER` were recorded before namespace or rollout checks failed): run the Cleanup block below, then run Setup again.
 - **Partial failure inside `kind create cluster`** (`$SCLAB_DIR/cluster-node-id` is absent, yet `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SCLAB_CLUSTER`): do **not** run Cleanup against it; verify container ownership separately (for example, by container creation time) before removing any cluster, then run `sclab_drop_incomplete` and run Setup again.
 
 ### Exercise 1: Inspect StorageClasses and Create `fast-local`
@@ -1245,40 +1245,40 @@ Remove only what Setup created: this run's `kind` cluster (which deletes every n
 ```bash
 sclab_cleanup() {
   local clusters daemon recorded nodes live_nodes extra
-  [[ ${SCLAB_CREATED:-} == true && -n ${SCLAB_CLUSTER:-} && -d ${SCLAB_DIR:-} && -n ${SCLAB_DOCKER_ID:-} ]] || {
+  [[ -n ${SCLAB_CREATED:-} && -n ${SCLAB_CLUSTER:-} && $SCLAB_CREATED == "$SCLAB_CLUSTER" && -d ${SCLAB_DIR:-} && -n ${SCLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
   if [[ ! $SCLAB_DIR =~ ^/tmp/cka-sclab\.[[:alnum:]]{8}$ ||
-    $SCLAB_CLUSTER != "cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$SCLAB_DIR and $SCLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
+    $SCLAB_CREATED != "cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$SCLAB_DIR and $SCLAB_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
   if ! recorded=$(<"${SCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$SCLAB_DOCKER_ID" ]]; then
     echo "The daemon record $SCLAB_DIR/docker-id is missing or differs from SCLAB_DOCKER_ID; nothing removed." >&2; return 1
   fi
   if ! nodes=$(<"${SCLAB_DIR:?run the Setup block first}/cluster-node-id") || [[ -z $nodes ]]; then
-    echo "Missing creation record $SCLAB_DIR/cluster-node-id; refusing to delete $SCLAB_CLUSTER. Remove only the private directory if this run did not create the cluster." >&2; return 1
+    echo "Missing creation record $SCLAB_DIR/cluster-node-id; refusing to delete $SCLAB_CREATED. Remove only the private directory if this run did not create the cluster." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run sclab_cleanup again." >&2; return 1
   fi
-  if ! live_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SCLAB_CLUSTER:?run the Setup block first}"); then
-    echo "Cannot inspect Docker containers for $SCLAB_CLUSTER; nothing removed." >&2; return 1
+  if ! live_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SCLAB_CREATED:?this lesson created no cluster}"); then
+    echo "Cannot inspect Docker containers for $SCLAB_CREATED; nothing removed." >&2; return 1
   fi
   live_nodes=$(printf '%s\n' "$live_nodes" | LC_ALL=C sort)
   if [[ -n $live_nodes && $live_nodes != "$nodes" ]]; then
-    echo "Containers for $SCLAB_CLUSTER ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2; return 1
+    echo "Containers for $SCLAB_CREATED ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SCLAB_CREATED:?this lesson created no cluster}" --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $SCLAB_DIR until deletion of $SCLAB_CLUSTER is confirmed." >&2; return 1
+    echo "Cannot list kind clusters; kept $SCLAB_DIR until deletion of $SCLAB_CREATED is confirmed." >&2; return 1
   fi
-  if grep -qx -- "$SCLAB_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $SCLAB_CLUSTER; run sclab_cleanup again." >&2; return 1
+  if grep -qx -- "$SCLAB_CREATED" <<<"$clusters"; then
+    echo "kind still lists $SCLAB_CREATED; run sclab_cleanup again." >&2; return 1
   fi
   rm -rf -- "${SCLAB_DIR:?run the Setup block first}/cache" &&
     rm -f -- "${SCLAB_DIR:?run the Setup block first}/kubeconfig" &&
     if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" "${SCLAB_DIR:?run the Setup block first}/cluster-node-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; printf '%s\n' "$nodes" > "${SCLAB_DIR:?run the Setup block first}/cluster-node-id"; false; } || return
-  echo "Removed kind cluster $SCLAB_CLUSTER and $SCLAB_DIR."
+  echo "Removed kind cluster $SCLAB_CREATED and $SCLAB_DIR."
   unset SCLAB_READY SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID SCLAB_NODE_ID sclab_minor sclab_kind_ver
   unset -f sclab sclab_drop_incomplete
 }
@@ -1290,7 +1290,7 @@ fi
 
 If you lose the Bash session before running Cleanup, recover in a new shell with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, and `SCLAB_DOCKER_ID=...` lines Setup printed (or list `/tmp/cka-sclab.*`, derive `SCLAB_CLUSTER` as `cka-sclab-` plus the directory suffix in lower case, and read `SCLAB_DOCKER_ID=$(<"$SCLAB_DIR/docker-id")`). Check whether `$SCLAB_DIR/cluster-node-id` exists:
 
-- **If `$SCLAB_DIR/cluster-node-id` is present** (Setup recorded the node container ID(s) it created), set `SCLAB_CREATED=true` and run the Cleanup block above; Cleanup verifies both `$SCLAB_DIR/docker-id` and `$SCLAB_DIR/cluster-node-id` against Docker before deleting `$SCLAB_CLUSTER`.
+- **If `$SCLAB_DIR/cluster-node-id` is present** (Setup recorded the node container ID(s) it created), set `SCLAB_CREATED=$SCLAB_CLUSTER` and run the Cleanup block above; Cleanup verifies both `$SCLAB_DIR/docker-id` and `$SCLAB_DIR/cluster-node-id` against Docker before deleting `$SCLAB_CREATED`.
 - **If `$SCLAB_DIR/cluster-node-id` is absent** (Setup failed before confirming creation, such as on a name collision), do **not** run `kind delete cluster` from this recovery path because any listed `$SCLAB_CLUSTER` may be a pre-existing cluster. Identify cluster ownership separately, and limit lab recovery to removing the incomplete private directory `$SCLAB_DIR` on the daemon recorded in `$SCLAB_DOCKER_ID`.
 
 ---
