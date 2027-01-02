@@ -95,13 +95,18 @@ def test_cli_real_git_is_read_only(tmp_path):
 
 
 def test_sixty_registered_prs_use_at_most_two_gh_calls_and_match_pr_states(tmp_path, monkeypatch):
-    """Catch per-PR gh fan-out (rate-limit exhaustion) and OPEN/MERGED/CLOSED/unknown regressions."""
+    """Catch per-PR gh fan-out, closed-PR truncation behind >100 newer closed PRs, and state regressions."""
     repo = tmp_path / "repo"
     repo.mkdir()
     registry = tmp_path / "registry.json"
     rows = [{"worktree": str(repo)}]
     worktrees = {}
-    github_prs = {}
+    github_prs = {
+        pr_num: {
+            "number": pr_num, "state": "CLOSED", "headRefOid": f"newer-{pr_num}", "headRefName": f"newer-{pr_num}",
+        }
+        for pr_num in range(1150, 1000, -1)
+    }
 
     for pr_num in range(1, 61):
         tree = tmp_path / f"wt-{pr_num:02d}"

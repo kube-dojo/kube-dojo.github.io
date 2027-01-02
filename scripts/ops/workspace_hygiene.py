@@ -8,7 +8,7 @@ from pathlib import Path
 
 def command(args, cwd):
     try:
-        result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=15, check=False)
+        result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=30, check=False)
         return result.stdout if result.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -33,7 +33,7 @@ def fetch_github_prs(repo, needed_prs):
     if not needed_prs:
         return {}, True
     prs = {}
-    for state_filter in ("open", "closed"):
+    for state_filter, limit in (("open", "100"), ("closed", "1000")):
         if needed_prs <= prs.keys():
             break
         raw = command(
@@ -44,7 +44,7 @@ def fetch_github_prs(repo, needed_prs):
                 "--state",
                 state_filter,
                 "--limit",
-                "100",
+                limit,
                 "--json",
                 "number,state,headRefOid,headRefName",
             ],
