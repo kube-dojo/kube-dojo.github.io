@@ -31,7 +31,7 @@ Optional (Kubernetes cluster path):
 
 - Basic Kubernetes familiarity (nodes, pods, `kubectl`) helps with the **Kubernetes Connection** section. That section is gated behind an explicit fork below.
 
-A running Kubernetes cluster is **not** required for this module. The Killercoda lab `linux-5.1-use-method` provides an Ubuntu host without a cluster. You can complete every hands-on task in Bash on that host or on a disposable Ubuntu 24.04 or 26.04 virtual machine.
+A running Kubernetes cluster is **not** required for this module. The linked Killercoda scenario `linux-5.1-use-method` provides an Ubuntu host without a cluster and has its own built-in three-step exercise whose `Verify` buttons check different files. If you use that Killercoda terminal for the hands-on exercise on this page, validate your work with the inline **Check** blocks below rather than Killercoda's `Verify` button — or run the tasks on a disposable Ubuntu 24.04 or 26.04 virtual machine.
 
 ## Learning Outcomes
 
@@ -163,8 +163,8 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
 
 Notice two crucial details from [`vmstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/vmstat.8.html):
 
-1. **The first data row is averages since boot.** Skip row 1 and read rows 2 and 3 to see live 1-second activity.
-2. **Look at `r`, `b`, and `gu`.** Column `r` is runnable tasks; sustained `r` greater than `nproc` proves CPU queuing. Column `b` is processes blocked waiting for I/O to complete; high `b` with high `wa` points to disk or swap pressure. Because `/proc/loadavg` counts all tasks in uninterruptible sleep (state `D`) — including non-I/O kernel waits — load average can stay high even when `b` is `0`. Column `gu` (present in `procps-ng 4.0` on Ubuntu 24.04 and 26.04) is CPU time spent running KVM guest code.
+1. **In the first data row, rate and CPU columns are averages since boot** (while process and memory columns are instantaneous). Skip row 1 and read rows 2 and 3 to see live 1-second activity.
+2. **Look at `r`, `b`, and `gu`.** Column `r` is runnable tasks; sustained `r` greater than `nproc` proves CPU queuing. Column `b` is processes blocked waiting for I/O to complete; high `b` with high `wa` points to disk or swap pressure. Because `/proc/loadavg` counts contributing tasks in uninterruptible sleep (state `D`) — including non-I/O kernel waits — load average can stay high even when `b` is `0`. Column `gu` (present in `procps-ng 4.0` on Ubuntu 24.04 and 26.04) is CPU time spent running KVM guest code.
 
 ### Errors: `dmesg`
 
@@ -216,7 +216,7 @@ vmstat 1 3
 swapon --show
 ```
 
-[`swapon --show`](https://manpages.ubuntu.com/manpages/resolute/en/man8/swapon.8.html) prints configured swap devices and how much swap is occupied. Static swap usage sitting idle is less alarming than continuous nonzero `si` and `so` rates under load. Heavy swap churn also drives up disk I/O and CPU `wa`, which can make a memory bottleneck look like a disk problem unless you check `si` and `so`.
+[`swapon --show`](https://manpages.ubuntu.com/manpages/resolute/en/man8/swapon.8.html) prints configured swap devices and how much swap is occupied. Static swap usage sitting idle is less alarming than continuous nonzero `si` and `so` rates under load. Heavy swap churn also drives up disk I/O and CPU `wa`, which can make a memory bottleneck look like a disk problem unless you check `si` and `so`. On hosts or Kubernetes nodes with swap disabled (`Swap: 0B`), `si` and `so` stay `0` even under memory pressure; saturation then appears as reclaim and allocation stalls, which you can inspect via Linux [Pressure Stall Information (PSI)](https://docs.kernel.org/accounting/psi.html) (`/proc/pressure/memory`) or reclaim counters.
 
 ### Errors: OOM Killer and Hardware Memory Faults
 
@@ -235,7 +235,7 @@ fi
 <details>
 <summary>Check your prediction</summary>
 
-No. Reclaimable page cache explains the low `free` value, `available` is healthy, and zero `si`/`so` shows there is no swap queue. Continue the USE pass instead of adding RAM or restarting processes.
+These samples do not show memory saturation: reclaimable page cache explains the low `free` value, `available` is healthy, and `si`/`so` show no swap activity. Low `free` memory alone is weak evidence of a bottleneck, so continue the USE pass; if memory still looks implicated on a host with swap disabled, inspect `/proc/pressure/memory` (PSI) or reclaim stalls over the symptom window.
 
 </details>
 
@@ -399,8 +399,8 @@ k describe node NODE_NAME | grep -A 6 "^Conditions:"
 | Node Condition | What the Kubelet Watches ([Eviction Signals](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#eviction-signals)) | Linux USE Equivalent |
 |---|---|---|
 | `MemoryPressure` | Low `memory.available` on the node | Memory utilization near ceiling / reclaim and swap saturation |
-| `DiskPressure` | Low free bytes or free inodes on `nodefs` (root/kubelet filesystem), `imagefs` (container image storage), or `containerfs` (container writable-layer filesystem when configured separately) | Filesystem capacity exhaustion (`df -h`, `df -i`) — **not** `iostat %util` |
-| `PIDPressure` | Low `pid.available` (too many running tasks/threads) | Process-table saturation (`ps -eLf \| wc -l`, `kernel.pid_max`) |
+| `DiskPressure` | Low free bytes or free inodes on `nodefs` (root/kubelet filesystem), `imagefs` (container image storage), or `containerfs` (container writable-layer filesystem when configured separately on a supported runtime) | Filesystem capacity exhaustion (`df -h`, `df -i`) — **not** `iostat %util` |
+| `PIDPressure` | Low `pid.available` (too many tasks/threads — including sleeping ones — consuming PIDs) | Process-table saturation (`ps -eLf \| wc -l`, `kernel.pid_max`) |
 
 ### `kubectl top` Shows Utilization, Not Saturation
 
@@ -425,14 +425,14 @@ resources:
     cpu: "100m"      # Scheduling reservation (maps to cgroup cpu.weight)
     memory: "128Mi"  # Scheduling reservation
   limits:
-    cpu: "500m"      # Hard CPU bandwidth quota (cgroup cpu.max -> throttling)
-    memory: "512Mi"  # Hard memory cap (cgroup memory.max -> OOMKill)
+    cpu: "500m"      # CPU bandwidth quota by default (cgroup cpu.max -> throttling)
+    memory: "512Mi"  # Hard memory cap (cgroup memory.max -> reclaim, then OOM kill)
 ```
 
 - **CPU limit throttling** is container-layer **saturation**: the kernel pauses runnable threads until the next quota period and increments `nr_throttled` and `throttled_usec` in [`cpu.stat`](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files). The node's own `uptime` and `mpstat` can look completely calm while the pod is slow.
-- **Memory limit breach** produces a container-layer **error**: the kernel OOM-kills the container (exit code `137`, `OOMKilled`) and increments `oom_kill` in [`memory.events`](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files).
+- **Memory limit pressure and OOM** produce container-layer **saturation** and **errors**: as usage approaches `memory.max`, the kernel first tries to reclaim memory inside the cgroup. If reclaim cannot keep usage below the cap, the OOM killer terminates a process in the cgroup and increments the process-kill counter `oom_kill` in [`memory.events`](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files). If that victim is the container's main process (PID 1), the container stops (commonly exit code `137`, `OOMKilled`); if it is a child worker process, `oom_kill` rises while the container stays `Running`.
 
-Lesson advice. Raising a container's `limits.memory` without checking node-level `available` memory and swap or reclaim activity can delay one pod's OOMKill while making node-level reclaim worse for unrelated pods on the same node. When comparing pod dashboards with CLI commands on a node, record timestamps. Metrics Server scrapes on a multi-second window, kubelet node conditions have transition periods to prevent flapping, and `vmstat 1 3` shows the exact second you ran it.
+Lesson advice. Raising a container's `limits.memory` without checking node-level `available` memory and swap or reclaim activity can delay one pod's OOM kills while making node-level reclaim worse for unrelated pods on the same node. When comparing pod dashboards with CLI commands on a node, record timestamps. Metrics Server scrapes on a multi-second window, kubelet node conditions have transition periods to prevent flapping, and `vmstat 1 3` shows the exact second you ran it.
 
 ## Building a Repeatable USE Checklist Script
 
@@ -595,14 +595,14 @@ sudo -v && sudo apt-get update && sudo apt-get install -y sysstat iftop
 
 Next, define `use_guard` and `use_setup`, then run `use_setup`. Notice what `use_setup` checks **before** creating any folder or setting any variable:
 
-- It refuses if `USE_LAB` is already set in this terminal. (Recovery: run **Clean Up** first, or open a new terminal.)
-- It checks the required diagnostic commands — including `iostat`, `mpstat`, `sar` (`sysstat`), `iftop`, and `swapon` — before touching `/tmp`. (Recovery: run the `apt-get install` command above, then run `use_setup` again.)
+- It refuses if `USE_LAB` is already set in this terminal and clears `USE_READY` so further task writes stay blocked while leaving the prior directory intact for inspection or **Clean Up**. (Recovery: run **Clean Up** first, or open a new terminal.)
+- It checks the required diagnostic commands — including `iostat`, `mpstat`, `sar` (`sysstat`), `iftop`, `swapon`, and `stdbuf` — before touching `/tmp`. (Recovery: run the `apt-get install` command above, then run `use_setup` again.)
 - It checks and refreshes `sudo` credentials with `sudo -v` before creating any folder. (Recovery: run `sudo -v`, then run `use_setup` again.)
-- It creates a private practice directory `/tmp/use-lab.XXXXXXXX`, writes a Cleanup marker (`.kubedojo-use51`), detects and verifies your active network interface (`USE_IFACE`), and writes a ready marker (`.ready`) only after that final check passes. If initialization fails or receives `INT`/`TERM`, a trap and failure branch remove the partial directory and leave `USE_LAB` unset.
+- It creates a private practice directory `/tmp/use-lab.XXXXXXXX`, writes a Cleanup marker (`.kubedojo-use51`), detects and verifies your active network interface (`USE_IFACE`), and writes a ready marker (`.ready`) plus `USE_READY=1` only after that final check passes. If initialization fails or receives `INT`/`TERM`, a trap and failure branch remove the partial directory and leave `USE_LAB` and `USE_READY` unset.
 
 ```bash
 use_guard() {
-  if [[ ${USE_LAB:-} != /tmp/use-lab.???????? || ! -d "$USE_LAB" || -L "$USE_LAB" || ! -f "$USE_LAB/.kubedojo-use51" || ! -f "$USE_LAB/.ready" ]]; then
+  if [[ ${USE_READY:-0} != 1 || ${USE_LAB:-} != /tmp/use-lab.???????? || ! -d "$USE_LAB" || -L "$USE_LAB" || ! -f "$USE_LAB/.kubedojo-use51" || ! -f "$USE_LAB/.ready" ]]; then
     echo "STOP: run Setup in this terminal before running exercise commands." >&2
     return 1
   fi
@@ -610,11 +610,12 @@ use_guard() {
 
 use_setup() {
   local cmd missing=() dir iface
+  unset USE_READY
   if [[ -n ${USE_LAB:-} ]]; then
     echo "STOP: USE_LAB is already set ($USE_LAB). Run Clean Up first or open a new terminal." >&2
     return 1
   fi
-  for cmd in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ip ss nstat df lsblk findmnt dmesg sudo; do
+  for cmd in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ip ss nstat df lsblk findmnt dmesg sudo stdbuf; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       missing+=("$cmd")
     fi
@@ -636,21 +637,21 @@ use_setup() {
     iface="lo"
   fi
   dir=$(mktemp -d /tmp/use-lab.XXXXXXXX) || return 1
-  trap '[[ ${dir:-} == /tmp/use-lab.???????? && ! -L "$dir" ]] && rm -rf -- "$dir"; trap - INT TERM' INT TERM
+  trap '[[ ${dir:-} == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]] && rm -rf -- "${dir:?}"; trap - INT TERM' INT TERM
   if ! (
-    [[ $dir == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]] &&
-    printf 'linux-5.1-use-method\n' > "$dir/.kubedojo-use51" &&
+    [[ ${dir:-} == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]] && printf 'linux-5.1-use-method\n' > "${dir:?run use_setup}/.kubedojo-use51" &&
     ip link show dev "$iface" >/dev/null &&
-    printf 'ready\n' > "$dir/.ready"
+    [[ ${dir:-} == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]] && printf 'ready\n' > "${dir:?run use_setup}/.ready"
   ); then
     trap - INT TERM
-    [[ $dir == /tmp/use-lab.???????? && ! -L "$dir" ]] && rm -rf -- "$dir"
+    [[ ${dir:-} == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]] && rm -rf -- "${dir:?run use_setup}"
     echo "STOP: failed to initialize practice directory. Recovery: check /tmp space, network interface, and permissions, then run use_setup." >&2
     return 1
   fi
   trap - INT TERM
   USE_LAB="$dir"
   USE_IFACE="$iface"
+  USE_READY=1
   printf 'Lab directory: %s\nDetected interface: %s\n' "$USE_LAB" "$USE_IFACE"
 }
 
@@ -680,7 +681,11 @@ Run the load inside a dedicated `bash -euo pipefail <<'CPU'` subshell with an `E
 ```bash
 use_guard && (
   set -euo pipefail
-  bash -euo pipefail <<'CPU' | tee "${USE_LAB:?run Setup first}/cpu-report.txt"
+  export LC_ALL=C
+  use_guard && rm -f -- "${USE_LAB:?run Setup first}/cpu-report.txt" "${USE_LAB:?run Setup first}/cpu-report.tmp" || false
+  trap 'use_guard && rm -f -- "${USE_LAB:?run Setup first}/cpu-report.tmp" || true' EXIT
+  bash -euo pipefail <<'CPU' | tee "${USE_LAB:?run Setup first}/cpu-report.tmp"
+export LC_ALL=C
 cleanup() {
     trap '' INT TERM HUP
     wait
@@ -710,7 +715,7 @@ for pid in "${pids[@]}"; do
 done
 
 echo "--- top (2 samples) ---"
-LC_ALL=C top -b -n 2 -d 1 -p "${pids[0]},${pids[1]},${pids[2]}"
+top -b -n 2 -d 1 -p "${pids[0]},${pids[1]},${pids[2]}"
 
 mapfile -t active < <(jobs -rp)
 if (( ${#active[@]} != 3 )); then
@@ -719,7 +724,7 @@ if (( ${#active[@]} != 3 )); then
 fi
 
 echo "--- mpstat ---"
-LC_ALL=C mpstat -P ALL 1 2
+mpstat -P ALL 1 2
 echo "--- loadavg & nproc ---"
 uptime
 cat /proc/loadavg
@@ -745,25 +750,28 @@ else
     exit 1
 fi
 CPU
+  use_guard && mv -f -- "${USE_LAB:?run Setup first}/cpu-report.tmp" "${USE_LAB:?run Setup first}/cpu-report.txt" || false
 )
 ```
 
 </details>
 
-**Check:** verify that `$USE_LAB/cpu-report.txt` recorded all three worker PIDs, finished all three with zero remaining jobs, captured `mpstat` and live `vmstat` rows (not just the since-boot average), and recorded a CPU error verdict:
+**Check:** verify that `$USE_LAB/cpu-report.txt` recorded all three worker PIDs, finished all three with zero remaining jobs, captured `mpstat` and two live `vmstat` rows (three data rows total, including the since-boot row), and recorded a CPU error verdict:
 
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
   f="${USE_LAB:?run Setup first}/cpu-report.txt"
   [[ -s "$f" ]]
   started=$(awk '/^Worker [123] PID [0-9]+$/ {print $4}' "$f" | sort)
   finished=$(awk '/^Finished PID [0-9]+$/ {print $3}' "$f" | sort)
   [[ $(wc -l <<< "$started") -eq 3 ]]
   [[ "$started" == "$finished" ]]
-  grep -q '%idle' "$f" && grep -q '%steal' "$f"
+  grep -q '%idle' "$f"
+  grep -q '%steal' "$f"
   vm_rows=$(awk '/^procs /{flag=1; next} flag && /^[[:space:]]*r[[:space:]]+b[[:space:]]/{next} flag && /^[[:space:]]*[0-9]+[[:space:]]+[0-9]+/{c++; next} flag{flag=0} END{print c+0}' "$f")
-  (( vm_rows >= 2 ))
+  (( vm_rows >= 3 ))
   grep -qx -- '--- CPU errors ---' "$f"
   cpu_err=$(awk '/^--- CPU errors ---$/{flag=1; next} /^Remaining exercise jobs:$/{flag=0} flag && NF {print}' "$f")
   [[ -n "$cpu_err" ]]
@@ -777,12 +785,12 @@ use_guard && (
 
 ### Task 2: Separate Free Memory from Available Memory and Check Swap Saturation
 
-**Goal:** Collect memory utilization (`free -h`, `/proc/meminfo`, top 5 processes by `%mem`), live swap activity (`vmstat 1 3`, `swapon --show`), and OOM error history (`sudo dmesg`). Write a structured summary to `$USE_LAB/mem-report.txt` containing `mem_total_kib=`, `mem_free_kib=`, `mem_avail_kib=`, `swap_si_kib_s=`, `swap_so_kib_s=`, and `oom_status=`.
+**Goal:** Collect memory utilization (`free -h`, a labeled `/proc/meminfo` snapshot saved to `$USE_LAB/meminfo.snap`, top 5 processes by `%mem`), live swap activity (`vmstat 1 3`, `swapon --show`), and OOM error history (`sudo dmesg`). Write a structured summary to `$USE_LAB/mem-report.txt` containing `mem_total_kib=`, `mem_free_kib=`, `mem_avail_kib=`, `swap_si_kib_s=`, `swap_so_kib_s=`, and `oom_status=`.
 
 <details>
 <summary>Hint</summary>
 
-Read `MemTotal`, `MemFree`, and `MemAvailable` directly from `/proc/meminfo`. Take `si` (field 7) and `so` (field 8) from the **last** line of `vmstat 1 3` so you skip the since-boot average on line 1.
+Save the `MemTotal`, `MemFree`, `MemAvailable`, `Buffers`, and `Cached` lines from one `/proc/meminfo` read into `$USE_LAB/meminfo.snap`, then extract `mem_total_kib`, `mem_free_kib`, and `mem_avail_kib` from that snapshot so all three come from the same instant. Take `si` (field 7) and `so` (field 8) from the **last** line of `vmstat 1 3` so you skip the since-boot average on line 1.
 
 </details>
 
@@ -792,16 +800,19 @@ Read `MemTotal`, `MemFree`, and `MemAvailable` directly from `/proc/meminfo`. Ta
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
+  use_guard && rm -f -- "${USE_LAB:?run Setup first}/mem-report.txt" "${USE_LAB:?run Setup first}/meminfo.snap" || false
   free -h
-  grep -E "^(MemTotal|MemFree|MemAvailable|Buffers|Cached):" /proc/meminfo
+  use_guard && grep -E "^(MemTotal|MemFree|MemAvailable|Buffers|Cached):" /proc/meminfo > "${USE_LAB:?run Setup first}/meminfo.snap" || false
+  cat "${USE_LAB:?run Setup first}/meminfo.snap"
   vm_out=$(vmstat 1 3)
   printf '%s\n' "$vm_out"
   swapon --show
   ps aux --sort=-%mem | awk 'NR<=6'
 
-  mem_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-  mem_free=$(awk '/^MemFree:/ {print $2}' /proc/meminfo)
-  mem_avail=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+  mem_total=$(awk '/^MemTotal:/ {print $2}' "${USE_LAB:?run Setup first}/meminfo.snap")
+  mem_free=$(awk '/^MemFree:/ {print $2}' "${USE_LAB:?run Setup first}/meminfo.snap")
+  mem_avail=$(awk '/^MemAvailable:/ {print $2}' "${USE_LAB:?run Setup first}/meminfo.snap")
   read -r si so < <(awk 'END {print $7, $8}' <<< "$vm_out")
   if kernel_log=$(sudo dmesg 2>/dev/null); then
     if grep -qiE "out of memory|oom-killer|killed process" <<< "$kernel_log"; then
@@ -828,13 +839,15 @@ EOF
 
 </details>
 
-**Check:** verify that `$USE_LAB/mem-report.txt` records valid numeric values matching `/proc/meminfo`'s `MemTotal`, distinguishes `MemAvailable` from `MemFree`, captures integer `si`/`so` rates, and records `oom_status`:
+**Check:** verify that `$USE_LAB/mem-report.txt` matches `$USE_LAB/meminfo.snap` field by field (preventing `MemFree`/`MemAvailable` swaps while allowing `0` when reported), matches live `MemTotal`, captures integer `si`/`so` rates, and records `oom_status`:
 
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
   f="${USE_LAB:?run Setup first}/mem-report.txt"
-  [[ -s "$f" ]]
+  snap="${USE_LAB:?run Setup first}/meminfo.snap"
+  [[ -s "$f" && -s "$snap" ]]
   total=$(awk -F= '$1=="mem_total_kib"{print $2}' "$f")
   free_k=$(awk -F= '$1=="mem_free_kib"{print $2}' "$f")
   avail=$(awk -F= '$1=="mem_avail_kib"{print $2}' "$f")
@@ -842,8 +855,12 @@ use_guard && (
   so=$(awk -F= '$1=="swap_so_kib_s"{print $2}' "$f")
   oom=$(awk -F= '$1=="oom_status"{print $2}' "$f")
   live_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-  [[ "$total" =~ ^[1-9][0-9]*$ && "$total" == "$live_total" ]]
-  [[ "$free_k" =~ ^[0-9]+$ && "$free_k" -le "$total" && "$avail" =~ ^[1-9][0-9]*$ && "$avail" -le "$total" ]]
+  snap_total=$(awk '/^MemTotal:/ {print $2}' "$snap")
+  snap_free=$(awk '/^MemFree:/ {print $2}' "$snap")
+  snap_avail=$(awk '/^MemAvailable:/ {print $2}' "$snap")
+  [[ "$total" =~ ^[1-9][0-9]*$ && "$total" == "$live_total" && "$total" == "$snap_total" ]]
+  [[ "$free_k" =~ ^[0-9]+$ && "$free_k" -le "$total" && "$free_k" == "$snap_free" ]]
+  [[ "$avail" =~ ^[0-9]+$ && "$avail" -le "$total" && "$avail" == "$snap_avail" ]]
   [[ "$si" =~ ^[0-9]+$ && "$so" =~ ^[0-9]+$ ]]
   [[ "$oom" == "none" || "$oom" == "events_found" ]]
   echo "Task 2 check passed."
@@ -852,12 +869,12 @@ use_guard && (
 
 ### Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity
 
-**Goal:** Write a bounded 32 MiB practice file (`io-probe.bin`) with `conv=fdatasync` while sampling live extended disk metrics (`iostat -x -y 1 2`), remove the probe file afterward, then record `iostat`, `df -h`, `df -i`, `findmnt /`, `lsblk`, and kernel disk error output in `$USE_LAB/disk-report.txt`. On Ubuntu 26.04 LTS, `/tmp` is mounted on `tmpfs` (RAM) by default, so writes inside `/tmp` do not hit a block device; when `findmnt -no FSTYPE -T "$USE_LAB"` is `tmpfs`, place the temporary probe in a private guarded directory under `/var/tmp` (`/var/tmp/use-lab-io.XXXXXXXX`) and remove it on exit so `iostat` observes real block writes.
+**Goal:** Write a bounded 32 MiB practice file (`io-probe.bin`) with `conv=excl,fdatasync` while sampling live extended disk metrics (`iostat -x -y 1 3`), remove the probe file afterward, then record `iostat`, `df -h`, `df -i`, `findmnt /`, `lsblk`, and kernel disk error output in `$USE_LAB/disk-report.txt`. On Ubuntu 26.04 LTS, `/tmp` is mounted on `tmpfs` (RAM) by default, so writes inside `/tmp` do not hit a block device; when `findmnt -no FSTYPE -T "$USE_LAB"` is `tmpfs`, place the temporary probe in a private guarded directory under `/var/tmp` (`/var/tmp/use-lab-io.XXXXXXXX`) and stop with an error if `/var/tmp` is also `tmpfs`.
 
 <details>
 <summary>Hint</summary>
 
-Inside a subshell, define a cleanup trap on `EXIT`, `INT`, `TERM`, and `HUP` that checks the guarded probe path before deleting `io-probe.bin` (and any temporary `/var/tmp/use-lab-io.????????` directory). Wait until `/proc/$io_pid/comm` reports `iostat` plus a short settle pause before launching `dd`. Pass `-y` to `iostat` so row 1 is not a since-boot average, and omit `-z` so block devices still appear if no other disk is busy.
+Inside a subshell with `export LC_ALL=C`, define a cleanup trap on `EXIT`, `INT`, `TERM`, and `HUP` that checks the guarded probe path before deleting `io-probe.bin` (and any temporary `/var/tmp/use-lab-io.????????` directory). Start `stdbuf -oL iostat -x -y 1 3` and wait until its first `Device` table appears in `$USE_LAB/iostat.out` so you know `iostat` has read its baseline before running `dd` with `conv=excl,fdatasync`. Omit `-z` so block devices still appear if no other disk is busy.
 
 </details>
 
@@ -867,10 +884,16 @@ Inside a subshell, define a cleanup trap on `EXIT`, `INT`, `TERM`, and `HUP` tha
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
+  use_guard && rm -f -- "${USE_LAB:?run Setup first}/disk-report.txt" "${USE_LAB:?run Setup first}/disk-report.tmp" "${USE_LAB:?run Setup first}/iostat.out" || false
   lab_fs=$(findmnt -no FSTYPE -T "${USE_LAB:?run Setup first}")
-  if [[ $lab_fs == tmpfs && $(findmnt -no FSTYPE -T /var/tmp) != tmpfs ]]; then
+  if [[ $lab_fs == tmpfs ]]; then
+    if [[ $(findmnt -no FSTYPE -T /var/tmp) == tmpfs ]]; then
+      echo "STOP: both $USE_LAB and /var/tmp are on tmpfs; need a disk-backed directory to measure block writes." >&2
+      exit 1
+    fi
     probe_dir=$(mktemp -d /var/tmp/use-lab-io.XXXXXXXX)
-    printf 'linux-5.1-use-method\n' > "$probe_dir/.kubedojo-use51"
+    [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" ]] && printf 'linux-5.1-use-method\n' > "${probe_dir:?run Task 3 as a whole}/.kubedojo-use51" || false
   else
     probe_dir="$USE_LAB"
   fi
@@ -878,32 +901,33 @@ use_guard && (
   probe_fs=$(findmnt -no TARGET,FSTYPE -T "$probe_dir")
   cleanup_probe() {
     trap '' INT TERM HUP
-    if [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]]; then
-      rm -f -- "$probe"
-    fi
-    if [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" && -f "$probe_dir/.kubedojo-use51" ]]; then
-      rm -rf -- "$probe_dir"
-    fi
+    [[ -n ${io_pid:-} ]] && kill "$io_pid" 2>/dev/null || true
+    wait 2>/dev/null || true
+    [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]] && [[ -f "${probe%/*}/.kubedojo-use51" && ! -L "${probe%/*}" ]] && rm -f -- "${probe:?}" || true
+    [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" && -f "$probe_dir/.kubedojo-use51" ]] && rm -rf -- "${probe_dir:?}" || true
+    use_guard && rm -f -- "${USE_LAB:?run Setup first}/disk-report.tmp" || true
   }
   trap cleanup_probe EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
   trap 'exit 129' HUP
 
-  LC_ALL=C iostat -x -y 1 2 > "${USE_LAB:?run Setup first}/iostat.out" &
+  stdbuf -oL iostat -x -y 1 3 > "${USE_LAB:?run Setup first}/iostat.out" &
   io_pid=$!
-  # Wait until iostat has exec'd and read its initial baseline before generating writes
-  for _ in $(seq 50); do
-    [[ -r "/proc/$io_pid/comm" && $(<"/proc/$io_pid/comm") == iostat ]] && break
+  # Wait until iostat emits its first live Device table (baseline already read) before generating writes
+  for _ in $(seq 60); do
+    grep -q '^Device' "${USE_LAB:?run Setup first}/iostat.out" 2>/dev/null && break
     sleep 0.05
   done
-  [[ -r "/proc/$io_pid/comm" && $(<"/proc/$io_pid/comm") == iostat ]] || { echo "iostat did not start" >&2; exit 1; }
-  sleep 0.2
-  dd if=/dev/zero of="${probe:?run Task 3 as a whole}" bs=1M count=32 conv=fdatasync status=none
+  grep -q '^Device' "${USE_LAB:?run Setup first}/iostat.out" || { echo "iostat did not emit its first live sample" >&2; exit 1; }
+  [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]] && [[ -f "${probe%/*}/.kubedojo-use51" && ! -L "${probe%/*}" ]] && dd if=/dev/zero of="${probe:?run Task 3 as a whole}" bs=1M count=32 conv=excl,fdatasync status=none || false
   wait "$io_pid"
-  [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]] && rm -f -- "$probe" && [[ ! -e "$probe" ]]
-  if [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" && -f "$probe_dir/.kubedojo-use51" ]]; then
-    rm -rf -- "$probe_dir" && [[ ! -e "$probe_dir" ]]
+  unset io_pid
+  [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]] && [[ -f "${probe%/*}/.kubedojo-use51" && ! -L "${probe%/*}" ]] && rm -f -- "${probe:?run Task 3 as a whole}" || false
+  [[ ! -e "$probe" ]]
+  if [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? ]]; then
+    [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" && -f "$probe_dir/.kubedojo-use51" ]] && rm -rf -- "${probe_dir:?run Task 3 as a whole}" || false
+    [[ ! -e "$probe_dir" ]]
   fi
 
   {
@@ -932,27 +956,40 @@ use_guard && (
       echo "Kernel log unavailable" >&2
       exit 1
     fi
-  } | tee "${USE_LAB:?run Setup first}/disk-report.txt"
+  } | tee "${USE_LAB:?run Setup first}/disk-report.tmp"
+  use_guard && mv -f -- "${USE_LAB:?run Setup first}/disk-report.tmp" "${USE_LAB:?run Setup first}/disk-report.txt" || false
 )
 ```
 
 </details>
 
-**Check:** verify that the probe file is gone and `$USE_LAB/disk-report.txt` captures live `iostat` (`aqu-sz`, `r_await`, `w_await`, `%util`), `df -h`, `df -i`, `findmnt /`, `lsblk`, and a scoped kernel error verdict:
+**Check:** verify that the probe file is gone, the probe used a non-`tmpfs` filesystem, and `$USE_LAB/disk-report.txt` captures live `iostat` (`aqu-sz`, `r_await`, `w_await`, `%util`, plus at least one numeric device row), `df -h`, `df -i`, `findmnt /`, `lsblk`, and a scoped kernel error verdict:
 
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
   f="${USE_LAB:?run Setup first}/disk-report.txt"
   [[ ! -e "$USE_LAB/io-probe.bin" ]]
   [[ -s "$f" ]]
   probe_path=$(awk '/^Probe path: /{print $3; exit}' "$f")
   [[ $probe_path == /tmp/use-lab.????????/io-probe.bin || $probe_path == /var/tmp/use-lab-io.????????/io-probe.bin ]]
   [[ ! -e "$probe_path" ]]
-  grep -q 'aqu-sz' "$f" && grep -q '%util' "$f" && grep -q 'r_await' "$f" && grep -q 'w_await' "$f"
+  probe_fs=$(awk '/^Probe path: /{getline; print; exit}' "$f")
+  [[ -n "$probe_fs" && "$probe_fs" != *tmpfs* ]]
+  io_sec=$(awk '/^=== iostat \(live\) ===$/{flag=1; next} /^=== /{flag=0} flag {print}' "$f")
+  grep -q 'aqu-sz' <<< "$io_sec"
+  grep -q '%util' <<< "$io_sec"
+  grep -q 'r_await' <<< "$io_sec"
+  grep -q 'w_await' <<< "$io_sec"
+  awk '/^Device[[:space:]]/{in_dev=1; next}
+       in_dev && NF==0 {in_dev=0; next}
+       in_dev && $1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[0-9]+(\.[0-9]+)?$/ && $NF ~ /^[0-9]+(\.[0-9]+)?$/ {rows++}
+       END {exit !(rows >= 1)}' <<< "$io_sec"
   grep -qE '[[:space:]]/$' "$f"
   grep -q 'IUse%' "$f"
-  grep -q 'TARGET' "$f" && grep -q 'FSTYPE' "$f"
+  grep -q 'TARGET' "$f"
+  grep -q 'FSTYPE' "$f"
   grep -q 'PATH' "$f"
   grep -qx '=== Disk kernel errors ===' "$f"
   disk_err=$(awk '/^=== Disk kernel errors ===$/{flag=1; next} flag && NF {print}' "$f")
@@ -979,11 +1016,14 @@ use_guard && (
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
+  use_guard && rm -f -- "${USE_LAB:?run Setup first}/net-report.txt" "${USE_LAB:?run Setup first}/net-report.tmp" || false
+  trap 'use_guard && rm -f -- "${USE_LAB:?run Setup first}/net-report.tmp" || true' EXIT
   {
     echo "=== Detected interface ==="
     printf 'IFACE=%s\n' "$USE_IFACE"
     echo "=== Bandwidth utilization (sar -n DEV) ==="
-    LC_ALL=C sar -n DEV 1 2
+    sar -n DEV 1 2
     echo "=== Live host pairs (iftop) ==="
     sudo iftop -t -s 2 -nN -i "$USE_IFACE"
     echo "=== Socket summary (ss -s) ==="
@@ -993,7 +1033,7 @@ use_guard && (
     echo "=== TCP retransmits & listen drops (nstat -asz) ==="
     nstat -asz TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
     echo "=== Interface error rates (sar -n EDEV) ==="
-    LC_ALL=C sar -n EDEV 1 2
+    sar -n EDEV 1 2
     echo "=== Interface counters (ip -s link) ==="
     ip -s link show dev "$USE_IFACE"
     echo "=== Network kernel errors ==="
@@ -1008,7 +1048,8 @@ use_guard && (
       echo "Kernel log unavailable" >&2
       exit 1
     fi
-  } | tee "${USE_LAB:?run Setup first}/net-report.txt"
+  } | tee "${USE_LAB:?run Setup first}/net-report.tmp"
+  use_guard && mv -f -- "${USE_LAB:?run Setup first}/net-report.tmp" "${USE_LAB:?run Setup first}/net-report.txt" || false
 )
 ```
 
@@ -1019,10 +1060,13 @@ use_guard && (
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
   f="${USE_LAB:?run Setup first}/net-report.txt"
   [[ -s "$f" ]]
   grep -qF "IFACE=$USE_IFACE" "$f"
-  grep -q 'rxkB/s' "$f" && grep -q 'txkB/s' "$f" && grep -q '%ifutil' "$f"
+  grep -q 'rxkB/s' "$f"
+  grep -q 'txkB/s' "$f"
+  grep -q '%ifutil' "$f"
   grep -q 'Total send and receive rate:' "$f"
   grep -q '^TCP:' "$f"
   grep -q '^TcpRetransSegs' "$f"
@@ -1122,16 +1166,24 @@ else
   exit 1
 fi
 SCRIPT
-use_guard && ( set -euo pipefail; chmod +x "${USE_LAB:?run Setup first}/use-check.sh" && "${USE_LAB:?run Setup first}/use-check.sh" | tee "${USE_LAB:?run Setup first}/use-check.out" )
+use_guard && (
+  set -euo pipefail
+  use_guard && rm -f -- "${USE_LAB:?run Setup first}/use-check.out" "${USE_LAB:?run Setup first}/use-check.out.tmp" || false
+  trap 'use_guard && rm -f -- "${USE_LAB:?run Setup first}/use-check.out.tmp" || true' EXIT
+  chmod +x "${USE_LAB:?run Setup first}/use-check.sh"
+  "${USE_LAB:?run Setup first}/use-check.sh" | tee "${USE_LAB:?run Setup first}/use-check.out.tmp"
+  use_guard && mv -f -- "${USE_LAB:?run Setup first}/use-check.out.tmp" "${USE_LAB:?run Setup first}/use-check.out" || false
+)
 ```
 
 </details>
 
-**Check:** verify that `$USE_LAB/use-check.sh` passes `bash -n`, prints all five USE sections, detects the default interface, displays real numeric counter rows beneath `RX:` and `TX:`, records a non-empty error verdict, and fails upfront before printing `=== CPU ===` when a required tool is missing:
+**Check:** verify that `$USE_LAB/use-check.sh` passes `bash -n`, prints all five USE sections, matches `$USE_IFACE` on the `Default interface:` line, displays real numeric counter rows beneath `RX:` and `TX:`, records a valid recent-errors verdict (rejecting `Kernel log unavailable`), and fails upfront before printing `=== CPU ===` when a required tool is missing:
 
 ```bash
 use_guard && (
   set -euo pipefail
+  export LC_ALL=C
   s="${USE_LAB:?run Setup first}/use-check.sh"
   out="${USE_LAB:?run Setup first}/use-check.out"
   [[ -x "$s" ]]
@@ -1140,7 +1192,7 @@ use_guard && (
   for heading in "=== CPU ===" "=== Memory ===" "=== Disk ===" "=== Network ===" "=== Recent Errors ==="; do
     grep -qF "$heading" "$out"
   done
-  grep -q '^Default interface: ' "$out"
+  grep -qxF "Default interface: $USE_IFACE" "$out"
   grep -q 'rxkB/s' "$out"
   grep -q 'TcpRetransSegs' "$out"
   awk '/^[[:space:]]+RX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) rx=1}
@@ -1148,6 +1200,11 @@ use_guard && (
        END {exit !(rx && tx)}' "$out"
   recent_err=$(awk '/^=== Recent Errors ===$/{flag=1; next} flag && NF {print}' "$out")
   [[ -n "$recent_err" ]]
+  if grep -qiF 'Kernel log unavailable' <<< "$recent_err"; then
+    echo "FAIL: kernel log was unavailable" >&2
+    exit 1
+  fi
+  grep -qiE '^None in the last 50 kernel messages$|error|fail|oom|mce|drop' <<< "$recent_err"
   # Confirm the script fails upfront with a clear message before printing === CPU ===
   set +e
   miss_out=$(PATH=/nonexistent "$(command -v bash)" "$s" 2>&1)
@@ -1155,7 +1212,10 @@ use_guard && (
   set -e
   (( miss_rc != 0 ))
   grep -q 'Missing required command:' <<< "$miss_out"
-  ! grep -qF '=== CPU ===' <<< "$miss_out"
+  if grep -qF '=== CPU ===' <<< "$miss_out"; then
+    echo "FAIL: use-check.sh printed === CPU === before exiting on a missing tool" >&2
+    exit 1
+  fi
   echo "Task 5 check passed."
 )
 ```
@@ -1178,7 +1238,7 @@ Failure layer: **saturation** (and **errors** if counters are rising), not the m
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: **not memory saturation**. Available memory (`MemAvailable`) is the utilization signal, and zero swap activity proves there is no paging queue. Next action: record memory as healthy and continue the USE pass.
+Failure layer: **no memory saturation shown by this transcript**. `MemAvailable` (`8.0Gi`) shows ample reclaimable headroom despite low `free`, and `si=0`/`so=0` show no swap activity. Next action: do not treat low `free` alone as a bottleneck — continue the USE pass, and if memory still looks implicated (especially on a host with swap disabled), inspect `/proc/pressure/memory` (PSI) or reclaim evidence over the symptom window.
 
 </details>
 
@@ -1202,11 +1262,11 @@ Failure layer: the **container cgroup limit**, not node memory. Next action: nam
 
 ### Clean Up
 
-This block removes only this terminal's marked practice directory under `/tmp/use-lab.????????` and clears `USE_LAB` and `USE_IFACE`. Copied alone into a new terminal, it touches nothing. Installed packages (`sysstat`, `iftop`) remain installed on the system.
+This block removes only this terminal's marked practice directory under `/tmp/use-lab.????????` and clears `USE_LAB`, `USE_IFACE`, and `USE_READY`. Copied alone into a new terminal, it touches nothing. Installed packages (`sysstat`, `iftop`) remain installed on the system.
 
 ```bash
 if [[ ${USE_LAB:-} == /tmp/use-lab.???????? && -d "$USE_LAB" && ! -L "$USE_LAB" && -f "$USE_LAB/.kubedojo-use51" ]]; then
-  [[ ${USE_LAB:-} == /tmp/use-lab.???????? && -d "$USE_LAB" && ! -L "$USE_LAB" && -f "$USE_LAB/.kubedojo-use51" ]] && rm -rf -- "${USE_LAB:?run Setup first}" && [[ ! -e "$USE_LAB" ]] && unset USE_LAB USE_IFACE && echo "Clean up complete."
+  [[ ${USE_LAB:-} == /tmp/use-lab.???????? && -d "$USE_LAB" && ! -L "$USE_LAB" && -f "$USE_LAB/.kubedojo-use51" ]] && rm -rf -- "${USE_LAB:?run Setup first}" && [[ ! -e "$USE_LAB" ]] && unset USE_LAB USE_IFACE USE_READY && echo "Clean up complete."
 else
   echo "Nothing to clean up in this terminal (USE_LAB is unset or already removed)."
 fi
@@ -1218,11 +1278,11 @@ You can complete every criterion in Bash on an Ubuntu 24.04 or 26.04 host withou
 
 - [ ] Checked all required tools (`sysstat` and `iftop` included) and initialized a guarded practice directory under `/tmp`
 - [ ] Measured CPU utilization, saturation, and kernel errors under 3 bounded practice workers and confirmed zero remaining exercise jobs
-- [ ] Separated `MemFree` from `MemAvailable` and verified live swap rates (`si`/`so`) and OOM history
-- [ ] Measured live disk utilization and queue depth (`iostat -x -y`), removed the temporary probe file, and separated I/O from filesystem capacity (`df -h`)
+- [ ] Separated `MemFree` from `MemAvailable` against one `/proc/meminfo` snapshot and verified live swap rates (`si`/`so`) and OOM history
+- [ ] Measured live disk utilization and queue depth (`iostat -x -y`), removed the temporary probe file, and separated I/O from filesystem capacity (`df -h`, `df -i`)
 - [ ] Inspected network utilization (`sar -n DEV`, `iftop`), retransmits (`nstat`), socket states (`ss`), and numeric `RX`/`TX` counter rows (`ip -s link`) using a dynamically detected interface
 - [ ] Built and verified `$USE_LAB/use-check.sh`, including numeric interface counter rows and missing-tool failure handling
-- [ ] Classified all four frozen USE-layer cards by failure layer and next action
+- [ ] Classified all four frozen USE-layer cards by failure layer and next action, and named which resource on your host looked healthiest, which showed the most activity or risk, and your next USE action
 - [ ] Ran Clean Up and confirmed the practice directory was removed cleanly
 
 ## Next Module
@@ -1239,6 +1299,7 @@ You can complete every criterion in Bash on an Ubuntu 24.04 or 26.04 host withou
 - [Kubernetes: Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-limits-are-run)
 - [Kubernetes: Resource Metrics Pipeline](https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-server)
 - [Linux Kernel Documentation: Memory Management Concepts](https://docs.kernel.org/admin-guide/mm/concepts.html)
+- [Linux Kernel Documentation: Pressure Stall Information (PSI)](https://docs.kernel.org/accounting/psi.html)
 - [Linux Kernel Documentation: Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files)
 - [Linux Kernel Documentation: `/proc/sys/kernel/` (`dmesg_restrict`)](https://docs.kernel.org/admin-guide/sysctl/kernel.html#dmesg-restrict)
 - [GNU Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html) — See [Special Parameters](https://www.gnu.org/software/bash/manual/bash.html#Special-Parameters) (`$!`), [Bash Variables](https://www.gnu.org/software/bash/manual/bash.html#Bash-Variables) (`SECONDS`), [Bourne Shell Builtins](https://www.gnu.org/software/bash/manual/bash.html#Bourne-Shell-Builtins) (`trap`), and [Job Control Builtins](https://www.gnu.org/software/bash/manual/bash.html#Job-Control-Builtins) (`wait`, `jobs`).
