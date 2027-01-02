@@ -236,7 +236,7 @@
       "run": "required",
       "preconditions": [
         "pvl_must_fail 'persistentvolumes \"local-pv-drill\" not found' pvl get pv local-pv-drill",
-        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"local-pv-drill\"* ]]"
+        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"/tmp/local-drill\"* ]]"
       ],
       "expect_output": [
         "Failed as expected:",
