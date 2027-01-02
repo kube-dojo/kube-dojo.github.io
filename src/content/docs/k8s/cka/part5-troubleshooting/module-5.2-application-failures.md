@@ -728,12 +728,14 @@ cka52 wait --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.ex
 cka52 get pod crash-app
 ```
 
+Observed output on Kubernetes v1.37.0: `pod/crash-app created`, `pod/crash-app condition met`, and `crash-app` showing `RESTARTS 1` (status `Running` during the 5-second window, or `Error`/`CrashLoopBackOff` once it exits again). <!-- exam-version-literal: example 1.37 -->
+
 **Goal:** Confirm why `crash-app` exits and what exit code it returns. Leave `crash-app` intact for comparison, and create a separate Pod named `crash-app-fixed` (container `app`, image `busybox:1.36`) that prints `Starting...` and stays `Running` and `Ready` with zero restarts.
 
 <details>
 <summary>Hint</summary>
 
-Check both `state.terminated` and `lastState.terminated` on `crash-app`, because the first exit can appear in `state.terminated` before `lastState.terminated` is populated. Once `restartCount` is at least `1`, read `cka52 logs crash-app -c app --previous`. In `crash-app-fixed`, replace `exit 1` with a foreground command that stays alive, such as `sleep 3600`.
+Check both `state.terminated` and `lastState.terminated` on `crash-app`, because the first exit can appear in `state.terminated` before `lastState.terminated` is populated. Once `restartCount` is at least `1`, read `cka52 logs crash-app -c app --previous` (or plain `cka52 logs crash-app -c app` if `STATUS` is currently `Error` and `state.terminated` is active). In `crash-app-fixed`, replace `exit 1` with a foreground command that stays alive, such as `sleep 3600`.
 
 </details>
 
@@ -812,6 +814,8 @@ cka52 get events --field-selector involvedObject.name=config-app,reason=FailedMo
 cka52 get pod config-app
 ```
 
+Observed output on Kubernetes v1.37.0: `config-app` stays `0/1 ContainerCreating`, and `describe pod config-app` shows `Warning FailedMount ... MountVolume.SetUp failed for volume "config" : configmap "app-settings" not found`. <!-- exam-version-literal: example 1.37 -->
+
 **Goal:** Identify the missing dependency from `config-app`'s Events, create the named ConfigMap in `app-debug-lab` with at least one key-value pair, and wait until `config-app` is Ready with the ConfigMap mounted under `/etc/app`.
 
 <details>
@@ -879,6 +883,8 @@ cka52 -n cka52-rollout get deployment image-rollout
 cka52 -n cka52-rollout set image deployment/image-rollout app=nginx:tag-does-not-exist
 cka52_must_fail 'exceeded its progress deadline' cka52 -n cka52-rollout rollout status deployment/image-rollout --timeout=90s
 ```
+
+Observed output on Kubernetes v1.37.0: `Failed as expected: Waiting for deployment "image-rollout" rollout to finish: 1 out of 2 new replicas have been updated...` followed by `error: deployment "image-rollout" exceeded its progress deadline`. During rollback, `kubectl` 1.37 prints `Warning: resource deployments/image-rollout was previously managed with 'kubectl apply'...` followed by `deployment.apps/image-rollout rolled back`. <!-- exam-version-literal: example 1.37 -->
 
 `cka52_must_fail` prints `UNEXPECTED:` in two cases: either the rollout succeeded when it should have stalled, or `kubectl rollout status` exited with a different error (such as the 90-second client timeout firing before the controller marked `ProgressDeadlineExceeded`, or an API error). Stop and inspect `cka52 -n cka52-rollout describe deployment image-rollout` if you see `UNEXPECTED:`.
 
@@ -966,6 +972,8 @@ done
 cka52 get pod oom-app -o jsonpath='{.status.containerStatuses[0].state.terminated.reason} {.status.containerStatuses[0].lastState.terminated.reason}' | grep -qw OOMKilled
 cka52 get pod oom-app
 ```
+
+Observed output on Kubernetes v1.37.0: `oom-app` terminates with `OOMKilled:137` (in `lastState.terminated` or `state.terminated`), while `oom-app-fixed` prints `allocated=524288000` and keeps identical Pod UID, container ID, start time, `restartCount=0`, and `Ready=True` across the 15-second check. <!-- exam-version-literal: example 1.37 -->
 
 **Goal:** Confirm that `oom-app` terminated with reason `OOMKilled` (and exit code `137`), keep `oom-app` for comparison, and create a separate Pod named `oom-app-fixed` running the same Python workload with a memory request and limit of `600Mi` so it prints `allocated=524288000` and stays Ready with zero restarts.
 
