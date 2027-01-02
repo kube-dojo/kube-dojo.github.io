@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md",
-  "page_sha256": "aacea42a17f74a016e877cd417626f606bc04fc9243077cf998d3d5a9ebdc079",
+  "page_sha256": "64c9f14aea6f2dc43c3f46c47f548d0347fa90735417e85d7f8cad461518acb8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "",
-      "line": 498,
+      "line": 537,
       "lang": "bash",
-      "sha256": "6bf01984555d0707f4c8d789a34da5061c343f6e43c7a3e7bd31ce64f2b4a90b",
+      "sha256": "67fa0c827c0cc8e3e28883b76e47c66a6afc2037d19e3c0cd23d23eb2fd3d533",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -19,13 +19,14 @@
       "verify": [
         "test \"$PWD\" = \"$LAB\"",
         "docker version --format '{{.Server.Version}}' && docker info --format '{{.Driver}}' && uname -r",
-        "{ docker ps -aq; docker volume ls -q; } > \"$__lp_out/docker.before\""
+        "{ docker ps -aq; docker volume ls -q; } > \"$__lp_out/docker.before\"",
+        "set -e\ntmp=$(docker() { if [ \"$1\" = pull ]; then echo \"unexpected pull\" >&2; return 1; fi; command docker \"$@\"; }; LAB=; ID=; . \"$__lp_out/b1s4.sh\" > /dev/null && printf '%s' \"$LAB\")\ntest -d \"$tmp\" && rmdir \"$tmp\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 516,
+      "line": 555,
       "lang": "bash",
       "sha256": "c7f5f1797e652b927d53929d2b3bffcf551f79971e38995597cc05c4090111e9",
       "statements": 1,
@@ -37,9 +38,9 @@
     {
       "n": 3,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 543,
+      "line": 584,
       "lang": "bash",
-      "sha256": "0b88d7e1b8a76fa6999517e8a9ae33f65fab3d8dfb7b59de48284959fafa231b",
+      "sha256": "ee02b491aacd8649b74183d1733b78139ce6092f8051626a4f09905727d4bd84",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -48,13 +49,14 @@
       "verify": [
         "test \"$(cat base/config/a.conf base/os.txt base/logs/old.log | sort | uniq -c | tr -s \" \")\" = \" 3 base\"",
         "test \"$(stat -c %a app/app.txt)\" != 600 && test \"$(stat -c %a upper/app.txt)\" = 600",
-        "test \"$(stat -c '%F %t,%T' upper/os.txt)\" = 'character special file 0,0'"
+        "test \"$(stat -c '%F %t,%T' upper/os.txt)\" = 'character special file 0,0'",
+        "got=$(. \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; echo \"repeat without reset (exit $rc): $got\"; [ \"$rc\" -ne 0 ] && grep -q 'upper is not empty' <<< \"$got\""
       ]
     },
     {
       "n": 4,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 564,
+      "line": 612,
       "lang": "bash",
       "sha256": "afc952103c722d5d4d6ad75bce761b66623a9861e7ffce8e3c4bb18c8ab167f3",
       "statements": 1,
@@ -69,9 +71,9 @@
     {
       "n": 5,
       "heading": "Task 1: Predict the Upper Layer",
-      "line": 572,
+      "line": 620,
       "lang": "bash",
-      "sha256": "27921d3af02715f9882637d61a7edcaeb3d5092a6489b617b75ee328007a4634",
+      "sha256": "c9471d2c7b638d4faa198df74aa88454c8050cd2380afa5ea2bac3856e256809",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -86,10 +88,23 @@
     },
     {
       "n": 6,
-      "heading": "Task 2: What Does One Byte Cost?",
-      "line": 586,
+      "heading": "Task 1: Predict the Upper Layer",
+      "line": 637,
       "lang": "bash",
-      "sha256": "9cf4672fb8cf70b04427248828395c9fdc10147d968a58a9b34cfbf06bb1a8a4",
+      "sha256": "014395017e748b801bf47539cb22a5bd8250f4daab2ed000ed798218aa7609c2",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test ! -e trace && ! grep -F \" $LAB/trace/\" /proc/self/mountinfo",
+        "set -e\n. \"$__lp_out/b2s1.sh\"\necho \"== Task 1 solution with failed mount\"\nrc=0; got=$(sudo() { return 1; }; . \"$__lp_out/b3s1.sh\" 2>&1) || rc=$?\necho \"exit $rc: $got\"\n[ \"$rc\" -ne 0 ] && grep -q 'merged is not mounted' <<< \"$got\" && [ ! -e prediction ] && [ -z \"$(ls -A merged)\" ] && [ -z \"$(ls -A upper)\" ]\necho \"== Task 1 rename block with missing mount\"\nrc=0; got=$(. \"$__lp_out/b5s1.sh\" 2>&1) || rc=$?\necho \"exit $rc: $got\"\n[ \"$rc\" -ne 0 ] && grep -q 'merged is not mounted' <<< \"$got\" && [ -z \"$(ls -A merged)\" ] && [ -z \"$(ls -A upper)\" ]\necho \"== Task 1 second run after reset\"\ngot=$(. \"$__lp_out/b3s1.sh\" && . \"$__lp_out/b4s1.sh\")\necho \"$got\"\ngrep -qx 'prediction correct' <<< \"$got\" && mountpoint -q \"$LAB/trace/merged\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: What Does One Byte Cost?",
+      "line": 648,
+      "lang": "bash",
+      "sha256": "0d2d44a62c84f31192110a66021c6a844986c865df320633107e73c693f06a14",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -97,11 +112,11 @@
       ]
     },
     {
-      "n": 7,
+      "n": 8,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 606,
+      "line": 668,
       "lang": "bash",
-      "sha256": "7cee81ddf3b779e48d043a2d91ba1d0a3f175d221913ae5a0709142aae270eb2",
+      "sha256": "15aa4142217229599d9b3b2216fa814bdbddf5d0572f55ee6df2c012532b9682",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -110,11 +125,11 @@
       ]
     },
     {
-      "n": 8,
+      "n": 9,
       "heading": "Task 2: What Does One Byte Cost?",
-      "line": 623,
+      "line": 690,
       "lang": "bash",
-      "sha256": "3af40c460a47ce5327e839a53816ce48c5c3d9d81a2336c257309f60c9a10191",
+      "sha256": "213f3ce09743e8873ef5a7507dd6c76c110d673ec2e0ae4495c19ec65a16fb93",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -122,11 +137,24 @@
       ]
     },
     {
-      "n": 9,
-      "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 636,
+      "n": 10,
+      "heading": "Task 2: What Does One Byte Cost?",
+      "line": 696,
       "lang": "bash",
-      "sha256": "316e91349ead9f38ede5034a8fc08a5bf9ec62afd5f9de738ecfaa20758334d3",
+      "sha256": "5ffaf908f791887764b2b4a169351dbe04dd22ce381591750c3f569d928096f5",
+      "statements": 1,
+      "run": "required",
+      "verify": [
+        "test ! -e price && ! grep -F \" $LAB/price/\" /proc/self/mountinfo",
+        "set -e\necho \"== Task 2 setup with failed mount\"\nrc=0; got=$(sudo() { return 1; }; . \"$__lp_out/b7s1.sh\" 2>&1) || rc=$?\necho \"exit $rc: $got\"\n[ \"$rc\" -ne 0 ] && ! mountpoint -q \"$LAB/price/merged\"\necho \"== Task 2 solution with missing mount\"\nrc=0; got=$(. \"$__lp_out/b8s1.sh\" 2>&1) || rc=$?\necho \"exit $rc: $got\"\n[ \"$rc\" -ne 0 ] && grep -q 'merged is not mounted' <<< \"$got\" && [ ! -e \"$LAB/price/sizes\" ] && [ -z \"$(ls -A \"$LAB/price/merged\")\" ] && [ -z \"$(ls -A \"$LAB/price/upper\")\" ]\n. \"$__lp_out/b10s1.sh\"\ntest ! -e \"$LAB/price\"\necho \"== Task 2 second run after reset\"\ngot=$(. \"$__lp_out/b7s1.sh\" && . \"$__lp_out/b8s1.sh\" && . \"$__lp_out/b9s1.sh\"); echo \"$got\"; grep -qx 'the price is the file, not the change' <<< \"$got\" && mountpoint -q \"$LAB/price/merged\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 3: Four Containers, 40 MB Each",
+      "line": 710,
+      "lang": "bash",
+      "sha256": "4b87fb7528f852a3ae873b733a118d92e641cbb5c7811a63f65f6c33dabe1362",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -135,24 +163,24 @@
       ]
     },
     {
-      "n": 10,
+      "n": 12,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 690,
+      "line": 764,
       "lang": "bash",
-      "sha256": "bc795b56106733d43292f2b52d0e4cc2e5301b387d145e84474aba48a8024035",
+      "sha256": "a3e1f7d96f598ccf25c2703c49b3fd740316add9102dc2654f348a9366c701e5",
       "statements": 2,
       "run": "required",
       "verify": [
-        "test \"$(grep -c ' [4-9][0-9][.0-9]*MB' \"$__lp_out/b10s1.stdout\")\" = 1",
-        "test \"$(grep -oE '[0-9]{8,}' \"$__lp_out/b10s2.stdout\" | wc -l)\" = 3"
+        "test \"$(grep -c ' [4-9][0-9][.0-9]*MB' \"$__lp_out/b12s1.stdout\")\" = 1",
+        "test \"$(grep -oE '[0-9]{8,}' \"$__lp_out/b12s2.stdout\" | wc -l)\" = 3"
       ]
     },
     {
-      "n": 11,
+      "n": 13,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 703,
+      "line": 777,
       "lang": "bash",
-      "sha256": "84a164de72ed876c484658935b92918475e3cbba7c2c6e5bd7a51b35ec2df0c3",
+      "sha256": "70bbd6fe570b96710ad8b44a8239f973fae0ff88eaffdbe6d9f2ef7cc36aef40",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -163,18 +191,18 @@
       ]
     },
     {
-      "n": 12,
+      "n": 14,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 723,
+      "line": 799,
       "lang": "bash",
       "sha256": "103129b40bb3deb5f71b2578b566aa372026eb49ce15a28da1f7697b88ddbb2b",
       "statements": 1,
       "run": "required"
     },
     {
-      "n": 13,
+      "n": 15,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 747,
+      "line": 823,
       "lang": "bash",
       "sha256": "36476422ebaac364aedc921917efb290591279c05c3e1413915b29e59abc5cfa",
       "statements": 1,
@@ -184,11 +212,11 @@
       ]
     },
     {
-      "n": 14,
+      "n": 16,
       "heading": "Task 3: Four Containers, 40 MB Each",
-      "line": 751,
+      "line": 827,
       "lang": "bash",
-      "sha256": "2893e2483e9d1d2110cfce428e08b61e811b145d51a63a2d158a604fa7b0392b",
+      "sha256": "dab4114563f0d10cb3a98b49a73dbe80cd48e4774c51deb3af0681628d2f553a",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -198,13 +226,14 @@
         "d: freed"
       ],
       "verify": [
-        "test \"$(docker volume ls -q --filter \"label=kubedojo.lab=$ID\" | wc -l)\" = 4"
+        "test \"$(docker volume ls -q --filter \"label=kubedojo.lab=$ID\" | wc -l)\" = 4",
+        "set -e\ncd \"$LAB\"; b=$(sed -n 's/ log$//p' grow/found); test -n \"$b\"\nagain() { docker rm -f \"$ID-$b\" > /dev/null; docker run -d --name \"$ID-$b\" --label \"kubedojo.lab=$ID\" \"$@\" -v \"$ID-$b:/data\" -v \"$LAB/grow/service.sh:/service.sh:ro\" alpine:3.24 sh /service.sh 2 > /dev/null; sleep 5; . \"$__lp_out/b16s1.sh\"; }\necho \"== the local driver with a limit\"; got=$(again --log-driver local --log-opt max-size=5m --log-opt max-file=2); echo \"$got\"; test -z \"$(docker inspect -f '{{.LogPath}}' \"$ID-$b\")\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 4\necho \"== json-file without a limit\"; got=$(again --log-driver json-file); echo \"$got\"; grep -q \"^$b: still [0-9]* bytes\" <<< \"$got\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 3\necho \"== failed du with an unfreed container\"; got=$(sudo() { if [ \"$1\" = du ]; then return 1; fi; command sudo \"$@\"; }; . \"$__lp_out/b16s1.sh\"); echo \"$got\"; test \"$(grep -c 'measurement failed (du)$' <<< \"$got\")\" = 4; if grep freed <<< \"$got\"; then exit 1; fi\necho \"== failed find\"; got=$(sudo() { if [ \"$1\" = find ]; then return 1; fi; command sudo \"$@\"; }; . \"$__lp_out/b16s1.sh\"); echo \"$got\"; test \"$(grep -c 'measurement failed (find)$' <<< \"$got\")\" = 4; if grep freed <<< \"$got\"; then exit 1; fi\necho \"== failed findmnt\"; got=$(sudo() { if [ \"$1\" = findmnt ]; then return 1; fi; command sudo \"$@\"; }; . \"$__lp_out/b16s1.sh\"); echo \"$got\"; test \"$(grep -c 'measurement failed (findmnt)$' <<< \"$got\")\" = 4; if grep freed <<< \"$got\"; then exit 1; fi\necho \"== failed docker\"; got=$(docker() { if [ \"$1\" = info ]; then return 1; fi; command docker \"$@\"; }; . \"$__lp_out/b16s1.sh\"); echo \"$got\"; test \"$(grep -c 'measurement failed (docker)$' <<< \"$got\")\" = 4; if grep freed <<< \"$got\"; then exit 1; fi\necho \"== no writable layer found\"; got=$(findmnt() { :; }; sudo() { if [ \"$1\" != findmnt ]; then command sudo \"$@\"; fi; }; . \"$__lp_out/b16s1.sh\"); echo \"$got\"; test \"$(grep -c \"no writable layer found$\" <<< \"$got\")\" = 4; if grep freed <<< \"$got\"; then exit 1; fi\necho \"== json-file with a limit\"; got=$(again --log-driver json-file --log-opt max-size=5m --log-opt max-file=2); echo \"$got\"; test \"$(grep -c ': freed$' <<< \"$got\")\" = 4"
       ]
     },
     {
-      "n": 15,
+      "n": 17,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 770,
+      "line": 862,
       "lang": "bash",
       "sha256": "5978dd26a87d96f2fe80cd071f46a39742573196c639ee99acd411d1ed74c214",
       "statements": 1,
@@ -218,9 +247,9 @@
       ]
     },
     {
-      "n": 16,
+      "n": 18,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 804,
+      "line": 896,
       "lang": "bash",
       "sha256": "0e7a601f0630d19c12451f1e30003baf1f886c06f77de25a6c4f458ba3e1667f",
       "statements": 1,
@@ -233,9 +262,9 @@
       ]
     },
     {
-      "n": 17,
+      "n": 19,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 823,
+      "line": 915,
       "lang": "bash",
       "sha256": "c1bb5931e14cabd20de10c0a390192a123cd727f0b87d0b041d0c530bca083a2",
       "statements": 1,
@@ -245,50 +274,51 @@
       ]
     },
     {
-      "n": 18,
+      "n": 20,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 846,
+      "line": 940,
       "lang": "bash",
-      "sha256": "63193ad59bb1ab71c37fbb5114fe33f139bc6dd587efeaef153a560f759219b8",
+      "sha256": "eaed8a908261e9f73c544e42734b80a22917b68fb6ff6b4316d80ce04d5a44a3",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "no leftovers in any layer"
       ],
       "verify": [
-        "f=$(mktemp); sed 's/-after/-before/g' \"$__lp_out/b18s1.sh\" > \"$f\"; got=$(. \"$f\"); rc=$?; echo \"$got\"; rm \"$f\"; test $rc -ne 0 && ! grep -q 'no leftovers' <<< \"$got\""
+        "f=$(mktemp); sed 's/-after/-before/g' \"$__lp_out/b20s1.sh\" > \"$f\"; got=$(. \"$f\"); rc=$?; echo \"$got\"; rm \"$f\"; test $rc -ne 0 && ! grep -q 'no leftovers' <<< \"$got\""
       ]
     },
     {
-      "n": 19,
+      "n": 21,
       "heading": "Task 4: An Image That Keeps Everything",
-      "line": 850,
+      "line": 949,
       "lang": "bash",
-      "sha256": "6ceebe3efc9c5b6e1926e9a8595a91042a41dd07fd399e4f3f1bd946f97a3068",
+      "sha256": "8a8d62fa96f7f7f02fa717d9ab9f0a766ec8b99aab8222145ded257e8b684e55",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "the installation came from the cache"
       ],
       "verify": [
-        "set -eo pipefail\nw=$(mktemp -d); o=\"$__lp_out/fresh\"; for n in 2 3 5 6 7 9 11 12 15 17 19; do cat \"$__lp_out/b${n}s1.sh\"; echo; done > \"$o.in\"; echo \"echo end-of-blocks\" >> \"$o.in\"\n# A refused paste must not change any inventory. Keep repeated IDs and resource types distinct.\nsnap() {\n  ls -A \"$w\" \"$LAB\" \"$LAB\"/*\n  echo '[containers]'\n  docker ps -aq | LC_ALL=C sort\n  echo '[images]'\n  docker images -q | LC_ALL=C sort\n  echo '[volumes]'\n  docker volume ls -q | LC_ALL=C sort\n  grep overlay /proc/self/mountinfo\n}\nsnap > \"$o.before\"\nfor d in \"$w\" \"$LAB\"; do env -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null bash -c \"cd '$d' && exec bash --noprofile --norc -i\" < \"$o.in\" > \"$o.log\" 2>&1\nr=$(grep -c \"set LAB and ID first$\" \"$o.log\"); echo \"start in $d: $r refusals\"; snap > \"$o.after\"; diff \"$o.before\" \"$o.after\" && [ \"$r\" -eq 11 ] && grep -q end-of-blocks \"$o.log\" || exit 1; done"
+        "set -e\ncd \"$LAB/image\"; echo \"== the first check after the second\"; (. \"$__lp_out/b20s1.sh\") | grep -x 'no leftovers in any layer'\ncp Dockerfile ../Dockerfile.good; sed -i '/^COPY /d; /^WORKDIR/a COPY . .' Dockerfile; cat Dockerfile\nfor i in 1 2; do\n  got=$(. \"$__lp_out/b21s1.sh\") || true\n  echo \"wrong order, run $i: $got\"\n  exp=$(sed -n 's/^\\(#[0-9]*\\) exporting to image$/\\1/p' ../build.log | head -n 1)\n  step=$(sed -n 's/^\\(#[0-9]*\\) \\[.*RUN dd .*/\\1/p' ../build.log | head -n 1)\n  if grep -Eq '^#[0-9]+ ERROR:' ../build.log || [ -z \"$exp\" ] || ! grep -Eq \"^$exp DONE([[:space:]]|$)\" ../build.log || [ -z \"$step\" ] || ! grep -Eq \"^$step DONE([[:space:]]|$)\" ../build.log; then\n    cat ../build.log; exit 1\n  fi\n  if grep -qx \"$step CACHED\" ../build.log || grep -q 'came from the cache' <<< \"$got\"; then\n    cat ../build.log; exit 1\n  fi\ndone\nmv ../Dockerfile.good Dockerfile; for i in 1 2; do (. \"$__lp_out/b21s1.sh\") | grep -x 'the installation came from the cache'; sleep 1; done\necho \"== images without a name that the clean-up has to find\"; docker images -aq --filter dangling=true --filter \"label=kubedojo.lab=$ID\" | grep .",
+        "set -eo pipefail\nw=$(mktemp -d); o=\"$__lp_out/fresh\"; for n in 2 3 5 6 7 8 10 11 13 14 17 19 20 21; do cat \"$__lp_out/b${n}s1.sh\"; echo; done > \"$o.in\"; echo \"echo end-of-blocks\" >> \"$o.in\"\n# A refused paste must not change any inventory. Keep repeated IDs and resource types distinct.\nsnap() {\n  ls -A \"$w\" \"$LAB\" \"$LAB\"/*\n  echo '[containers]'\n  docker ps -aq | LC_ALL=C sort\n  echo '[images]'\n  docker images -q | LC_ALL=C sort\n  echo '[volumes]'\n  docker volume ls -q | LC_ALL=C sort\n  grep overlay /proc/self/mountinfo\n}\nsnap > \"$o.before\"\nfor d in \"$w\" \"$LAB\"; do env -i PATH=\"$PATH\" HOME=\"$w\" HISTFILE=/dev/null bash -c \"cd '$d' && exec bash --noprofile --norc -i\" < \"$o.in\" > \"$o.log\" 2>&1\nr=$(grep -c \"set LAB and ID first$\" \"$o.log\"); echo \"start in $d: $r refusals\"; snap > \"$o.after\"; diff \"$o.before\" \"$o.after\" && [ \"$r\" -eq 14 ] && grep -q end-of-blocks \"$o.log\" || exit 1; done"
       ]
     },
     {
-      "n": 20,
+      "n": 22,
       "heading": "Task 5: Three Requests",
-      "line": 865,
+      "line": 965,
       "lang": "text",
       "sha256": "896ecd11c63e0d704a62bd31708487b173335fbc7e0caf236371f4331dc92697",
       "run": "skip",
       "reason": "Three requests invented for the exercise and labelled so on the page; not a command."
     },
     {
-      "n": 21,
+      "n": 23,
       "heading": "Clean Up",
-      "line": 909,
+      "line": 1011,
       "lang": "bash",
-      "sha256": "0bfb63ebbacd10ba6c738e02db2761bacb96c07fdcb90a58390f072a583aa5df",
+      "sha256": "df55cc4a72309c605cbee4fc884107f8c7b3452989553c949e25adca9d82af01",
       "statements": 2,
       "run": "required",
       "verify": [
@@ -297,22 +327,24 @@
       ]
     },
     {
-      "n": 22,
+      "n": 24,
       "heading": "Clean Up",
-      "line": 932,
+      "line": 1034,
       "lang": "bash",
-      "sha256": "538a68f3dc15ff0354381a1b14b4dfaa6211e0521699a4d9549bd240c77f02cd",
+      "sha256": "59f79d363d8d5ba6faf260d138c19ce59a20a7074eafbd2f8fe1413fd0579141",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "clean"
       ],
       "verify": [
-        ". \"$__lp_out/b21s2.sh\"",
-        "got=$( LAB=/etc; . \"$__lp_out/b21s2.sh\" ); echo \"$got\"; grep -q 'nothing was removed' <<< \"$got\"",
+        ". \"$__lp_out/b23s2.sh\"",
+        "got=$( docker() { return 1; }; . \"$__lp_out/b24s1.sh\" ); echo \"with a failing docker: $got\"; ! grep -q clean <<< \"$got\"",
+        "got=$( LAB=/etc; . \"$__lp_out/b23s2.sh\" ); echo \"$got\"; grep -q 'nothing was removed' <<< \"$got\"",
         "{ docker ps -aq; docker volume ls -q; } | diff \"$__lp_out/docker.before\" -",
-        "got=$( ID=; LAB=; . \"$__lp_out/b22s1.sh\" ); rc=$?; echo \"exit $rc: $got\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$got\"",
-        "cat \"$__lp_out\"/b1s[1-4].sh \"$__lp_out\"/b{2,3,6,9,15}s1.sh > \"$__lp_out/part.sh\"; echo \"echo \\\"\\$LAB\\\" > '$__lp_out/part.lab'\" >> \"$__lp_out/part.sh\"\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/part.sh\" > /dev/null 2>&1; lab=$(cat \"$__lp_out/part.lab\"); echo \"interrupted run left $lab\"\ntest -e \"$lab/image/Dockerfile\" && test \"$(docker ps -aq --filter \"label=kubedojo.lab=${lab##*/}\" | wc -l)\" = 4 || exit 1\nclean() { env -u ID LAB=\"$lab\" bash --noprofile --norc \"$__lp_out/b21s2.sh\" 2>&1; }\n(cd \"$lab/price/merged\" && exec sleep 15) & sleep 1; busy=$(clean); echo \"$busy\"; grep -q \"still in use\" <<< \"$busy\" && test -e \"$lab/price/lower/one\" || exit 1; wait\nclean; test ! -e \"$lab\" || exit 1; clean || exit 1; LAB=$lab; ID=${lab##*/}; . \"$__lp_out/b22s1.sh\""
+        "got=$( ID=; LAB=; . \"$__lp_out/b24s1.sh\" ); rc=$?; echo \"exit $rc: $got\"; [ $rc -ne 0 ] && ! grep -q clean <<< \"$got\"",
+        "cat \"$__lp_out\"/b1s[1-4].sh \"$__lp_out\"/b{2,3,7,11,17}s1.sh > \"$__lp_out/part.sh\"; echo \"echo \\\"\\$LAB\\\" > '$__lp_out/part.lab'\" >> \"$__lp_out/part.sh\"\nenv -u LAB -u ID bash --noprofile --norc \"$__lp_out/part.sh\" > /dev/null 2>&1; lab=$(cat \"$__lp_out/part.lab\"); echo \"interrupted run left $lab\"\ntest -e \"$lab/image/Dockerfile\" && test \"$(docker ps -aq --filter \"label=kubedojo.lab=${lab##*/}\" | wc -l)\" = 4 || exit 1\nclean() { env -u ID LAB=\"$lab\" bash --noprofile --norc \"$__lp_out/b23s2.sh\" 2>&1; }\n(cd \"$lab/price/merged\" && exec sleep 15) & sleep 1; busy=$(clean); echo \"$busy\"; grep -q \"still in use\" <<< \"$busy\" && test -e \"$lab/price/lower/one\" || exit 1; wait\nclean; test ! -e \"$lab\" || exit 1; clean || exit 1; LAB=$lab; ID=${lab##*/}; . \"$__lp_out/b24s1.sh\"",
+        "set -eo pipefail\npage=$GITHUB_WORKSPACE/src/content/docs/linux/foundations/container-primitives/module-2.4-union-filesystems.md; o=\"$__lp_out/examples\"\nawk '/^## Hands-On/{exit} /^```bash/{p=1;print \"echo \\\"#### \" ++n \"\\\"\";next} /^```/{p=0} p' \"$page\" > \"$o.sh\"\ntest \"$(grep -c '^echo \"####' \"$o.sh\")\" = 11\nenv -u LAB -u ID bash --noprofile --norc \"$o.sh\" > \"$o.log\" 2>&1 || { cat \"$o.log\"; exit 1; }\ncat \"$o.log\"\npart() { awk -v n=\"#### $1\" '/^####/{p=($0==n);next} p' \"$o.log\"; }\ntest \"$(part 1 | tail -n 3 | paste -sd' ')\" = 'change.txt delete.txt read.txt'\npart 2 | grep -Eq '^c--------- .* 0, 0 .* delete.txt$'\ntest \"$(part 2 | sed -n '/^== upper/,/^== lower/p' | grep -cE 'change.txt|new.txt|delete.txt')\" = 3\nif part 2 | sed -n '/^== upper/,/^== lower/p' | grep read.txt; then exit 1; fi\ntest \"$(part 2 | sed -n '/^== lower/,$p' | tail -n 3 | paste -sd' ')\" = 'change.txt delete.txt read.txt'\npart 6 | grep -Eq '^(20\\.9|21|21\\.0)[0-9]*MB RUN .*dd if'\npart 6 | grep -Eq '^(0B|[0-9.]+kB) RUN .*rm /download'\ntest \"$(part 6 | grep -c '^2[01][0-9.]*MB')\" = 1\npart 8 | grep -Eq '^31[0-9.]*MB \\(virtual '\npart 8 | grep -qx 'A /var/cache/report'\npart 8 | grep -qx 'C /var/cache'\npart 9 | grep -Eq ' 31457280 .*report$'\npart 11 | grep -Eqx 'overlay2|overlayfs'\ntest -z \"$(ls -d /var/tmp/overlay-demo.* 2> /dev/null)\"\ntest -z \"$(docker ps -aq --filter name=overlay-demo-; docker images -q overlay-demo)\"\nawk '/^## Hands-On/{exit} /^```bash/{p=1;++n;next} /^```/{p=0} p && n==2' \"$page\" > \"$o.b2.sh\"\nd=$(mktemp -d /var/tmp/overlay-demo.XXXXXX); mkdir \"$d/lower\" \"$d/upper\" \"$d/work\" \"$d/merged\"\nrc=0; got=$(DEMO=\"$d\" bash --noprofile --norc \"$o.b2.sh\" 2>&1) || rc=$?\necho \"worked example 1 unmounted (exit $rc): $got\"\n[ \"$rc\" -ne 0 ] && grep -q 'merged is not mounted' <<< \"$got\" && [ -z \"$(ls -A \"$d/merged\")\" ] && [ -z \"$(ls -A \"$d/upper\")\" ]\nrm -rf --one-file-system -- \"$d\""
       ]
     }
   ]
