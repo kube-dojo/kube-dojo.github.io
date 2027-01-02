@@ -1,17 +1,17 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md",
-  "page_sha256": "21ba1482062833fb725fe57ed2c07fa5fb5e76f364970f8f38de91721bb553ed",
+  "page_sha256": "b3db08eece2df5320a25176304370500e4cb88686b89de088a0e676acbd1d80a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 1008,
+      "line": 1013,
       "lang": "bash",
-      "sha256": "94086ded219125921a0dd236b2d76146e03892bfe90d35c77768a50c0a162e52",
-      "statements": 10,
+      "sha256": "b6d0d83ae9f3546dcbaf7bab5597a1359284ecc61bf800de170b9bd8a2d26b87",
+      "statements": 9,
       "run": "required",
       "preconditions": [
         "[[ -z ${EPLAB_DIR:-} && -z ${EPLAB_CREATED:-} && -z ${EPLAB_READY:-} ]]"
@@ -26,25 +26,28 @@
         "Setup ready: cluster "
       ],
       "verify": [
-        "[[ $EPLAB_CREATED == true && $EPLAB_READY == true && -f $EPLAB_DIR/kubeconfig && $(<\"$EPLAB_DIR/docker-id\") == \"$EPLAB_DOCKER_ID\" ]]",
+        "[[ $EPLAB_CREATED == \"$EPLAB_CLUSTER\" && $EPLAB_READY == true && -f $EPLAB_DIR/kubeconfig && $(<\"$EPLAB_DIR/docker-id\") == \"$EPLAB_DOCKER_ID\" ]]",
         "( unset EPLAB_READY; out=$(set +e; eplab version 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"run the Setup block first\"* ]] )",
         "( out=$(set +e; eplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab cluster\"* && -f $EPLAB_DIR/kubeconfig ]] )",
-        "( out=$(set +e; eplab_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"EPLAB_CREATED=true\"* && -f $EPLAB_DIR/kubeconfig ]] )",
+        "( out=$(set +e; eplab_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records created cluster\"* && -f $EPLAB_DIR/kubeconfig ]] )",
         "( unset EPLAB_CREATED EPLAB_READY EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID; PATH=/nonexistent; out=$(set +e; eplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Missing required tool\"* && -z ${EPLAB_DIR:-} ]] )",
-        "( unset EPLAB_CREATED EPLAB_READY; sim_dir=$(mktemp -d /tmp/cka-eplab.XXXXXXXX); trap 'rm -rf -- \"$sim_dir\"' EXIT; printf \"%s\\n\" \"$EPLAB_DOCKER_ID\" > \"$sim_dir/docker-id\"; EPLAB_DIR=\"$sim_dir\"; EPLAB_CLUSTER=\"cka-eplab-$(printf %s \"${sim_dir##*.}\" | LC_ALL=C tr \"[:upper:]\" \"[:lower:]\")\"; eplab_reset_failed_setup && [[ ! -e $sim_dir && -z ${EPLAB_DIR:-} && -z ${EPLAB_CLUSTER:-} && -z ${EPLAB_DOCKER_ID:-} ]] )"
+        "( unset EPLAB_CREATED EPLAB_READY EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID; stub=$(mktemp -d); trap 'rm -rf -- \"$stub\"' EXIT; printf '#!/bin/sh\\necho \"Client Version: v1.34.0\"\\n' > \"$stub/kubectl\" && chmod +x \"$stub/kubectl\"; PATH=\"$stub:$PATH\"; out=$(set +e; eplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"outside 1.36-1.38\"* && -z ${EPLAB_DIR:-} ]] )",
+        "( unset EPLAB_CREATED EPLAB_READY EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID; stub=$(mktemp -d); trap 'rm -rf -- \"$stub\"' EXIT; printf '#!/bin/sh\\necho \"kind v0.25.0 go1.23 linux/amd64\"\\n' > \"$stub/kind\" && chmod +x \"$stub/kind\"; PATH=\"$stub:$PATH\"; out=$(set +e; eplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"kind v0.33.0 or newer is required\"* && -z ${EPLAB_DIR:-} ]] )",
+        "( unset EPLAB_CREATED EPLAB_READY; sim_dir=$(mktemp -d /tmp/cka-eplab.XXXXXXXX); stub=$(mktemp -d); trap 'rm -rf -- \"$sim_dir\" \"$stub\"' EXIT; printf '%s\\n' \"$EPLAB_DOCKER_ID\" > \"$sim_dir/docker-id\"; : > \"$sim_dir/kubeconfig.lock\"; EPLAB_DIR=\"$sim_dir\"; EPLAB_CLUSTER=\"cka-eplab-$(printf %s \"${sim_dir##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\"; del_out=$(set +e; bash -c 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${EPLAB_CREATED:?this lesson created no cluster}\" --kubeconfig \"${EPLAB_DIR:?this lesson created no cluster}/kubeconfig\"' 2>&1); del_rc=$?; [[ $del_rc -ne 0 && $del_out == *\"this lesson created no cluster\"* ]]; eplab_reset_failed_setup && [[ ! -e $sim_dir && -z ${EPLAB_DIR:-} && -z ${EPLAB_CLUSTER:-} && -z ${EPLAB_DOCKER_ID:-} ]]; printf '#!/bin/sh\\nexit 1\\n' > \"$stub/docker\" && chmod +x \"$stub/docker\"; retry_out=$(set +e; PATH=\"$stub:$PATH\" eplab_setup 2>&1); retry_rc=$?; [[ $retry_rc -ne 0 && $retry_out == *\"running Docker daemon\"* && -z ${EPLAB_DIR:-} ]] )",
+        "badrc=$(mktemp) && trap 'rm -f -- \"$badrc\"' EXIT && printf 'not: [valid\\n' > \"$badrc\" && { out=$(set +e; KUBERC=\"$badrc\" command kubectl --kubeconfig \"$EPLAB_DIR/kubeconfig\" --cache-dir \"$EPLAB_DIR/cache\" --context \"kind-$EPLAB_CLUSTER\" get ns endpoints-lab -o name 2>&1); rc=$?; [[ $rc -ne 0 ]]; } && [[ $(KUBERC=\"$badrc\" eplab get ns endpoints-lab -o name) == \"namespace/endpoints-lab\" ]] && rm -f -- \"$badrc\" && trap - EXIT"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Build the Chain and Read Both Views",
-      "line": 1159,
+      "line": 1173,
       "lang": "bash",
       "sha256": "74aa4dffa9a5fba9b6024b7e8133a8bff26e98bdcb1358f229258d64cc4de190",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "eplab_must_fail 'deployments.apps \"web\" not found' eplab get deployment web",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 1 verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"<title>Welcome to nginx!</title>\"* ]] )"
       ],
       "expect_output": [
         "deployment.apps/web created",
@@ -57,34 +60,37 @@
     {
       "n": 3,
       "heading": "Task 1: Build the Chain and Read Both Views",
-      "line": 1196,
+      "line": 1212,
       "lang": "bash",
-      "sha256": "e141e119071d747a957ebebd67902ae149ceca2fc61bb00648ea73373bed39ed",
+      "sha256": "be710ee9d10b39d1b7d1b72f5602cf90f3e46c798500b86f28530a04dd62970b",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: true true true",
-        "PASS: endpointslice-controller.k8s.io IPv4 80",
-        "PASS: 3",
-        "Warning: v1 Endpoints is deprecated in v1.33+",
-        "PASS: <title>Welcome to nginx!</title>",
-        "PASS: Task 1 verified"
+        "<title>Welcome to nginx!</title>",
+        "Deployment",
+        "nginx:1.30",
+        "test ! -e /tmp/drain",
+        "ClusterIP",
+        "endpointslice-controller.k8s.io IPv4 port=80",
+        "ready=true serving=true terminating=false zone=",
+        "Warning: v1 Endpoints is deprecated in v1.33+"
       ],
       "verify": [
-        "trap 'eplab patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":8080}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 1 verified\"* ]]; } && eplab patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]' >/dev/null && trap - EXIT"
+        "trap 'eplab patch deploy web --type=json -p \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/readinessProbe\\\",\\\"value\\\":{\\\"exec\\\":{\\\"command\\\":[\\\"sh\\\",\\\"-c\\\",\\\"test ! -e /tmp/drain\\\"]},\\\"periodSeconds\\\":2,\\\"failureThreshold\\\":1}}]\" >/dev/null 2>&1 && eplab rollout status deploy/web --timeout=60s >/dev/null 2>&1 || true' EXIT && eplab patch deploy web --type=json -p '[{\"op\":\"remove\",\"path\":\"/spec/template/spec/containers/0/readinessProbe\"}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b3s1.sh\" 2>&1); [[ $out != *\"test ! -e /tmp/drain\"* ]]; } && eplab patch deploy web --type=json -p '[{\"op\":\"add\",\"path\":\"/spec/template/spec/containers/0/readinessProbe\",\"value\":{\"exec\":{\"command\":[\"sh\",\"-c\",\"test ! -e /tmp/drain\"]},\"periodSeconds\":2,\"failureThreshold\":1}}]' >/dev/null && eplab rollout status deploy/web --timeout=60s >/dev/null && trap - EXIT",
+        "trap 'eplab patch svc web --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":8080}]' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b3s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"<title>Welcome to nginx!</title>\"* ]] ) && eplab patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1229,
+      "line": 1239,
       "lang": "bash",
-      "sha256": "a2a29882dcdd6ae0fba16b68c7bfdd10987772de719b644752ee82812f05ffba",
+      "sha256": "5f3d3afadb4672d40a0e6ff251c0527d8f011949836092390a8f68fb502ce496",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath=\"{.items[*].endpoints[*].conditions.ready}\") == \"true true true\" ]]",
-        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2A verified\"* ]] )"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"ready=false serving=false\"* ]] )"
       ],
       "expect_output": [
         "Draining pod: web-"
@@ -93,30 +99,34 @@
     {
       "n": 5,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1240,
+      "line": 1250,
       "lang": "bash",
-      "sha256": "fec79d98c7cd84c684bab997da323f2a4cd94f7357650b2be650452c715ff319",
+      "sha256": "c2518f2629433c68a0471ba8eea63c2ca0d0eabf0bc7c9ca9ee66fec6ca44445",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: false true true",
-        "PASS: 2",
-        "PASS: 1",
+        "false true true",
+        "0/1",
         "Running",
-        "PASS: Task 2A verified"
+        "ready=false serving=false terminating=false",
+        "ready=true serving=true terminating=false",
+        "NotReadyAddresses:"
+      ],
+      "verify": [
+        "trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"publishNotReadyAddresses\\\":false}}\" >/dev/null 2>&1 && eplab_wait \"false true true\" eplab_sorted get endpointslices -l kubernetes.io/service-name=web -o jsonpath=\"{.items[*].endpoints[*].conditions.ready}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":true}}' >/dev/null && eplab_wait 'true true true' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"ready=false serving=false\"* ]] ) && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":false}}' >/dev/null && eplab_wait 'false true true' eplab_sorted get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1266,
+      "line": 1273,
       "lang": "bash",
       "sha256": "76c277618dafebac31011ca53995e9de761264ad2b0040cfb54ca3edb3e588c4",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab get svc web -o jsonpath=\"{.spec.publishNotReadyAddresses}\") != \"true\" ]]",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2B verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"publishNotReadyAddresses=true\"* ]] )"
       ],
       "expect_output": [
         "service/web patched"
@@ -125,28 +135,32 @@
     {
       "n": 7,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1274,
+      "line": 1281,
       "lang": "bash",
-      "sha256": "e404e6409149471c88d053b19a5fc426e75b7f36b42422cc3c280d54a8c5c81f",
+      "sha256": "d60054c7e1a56e6b9ecbf34cd35391d63e896bd1afda4e6749b6ecd7b64a02ed",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: true true true",
-        "PASS: false true true",
-        "PASS: Task 2B verified"
+        "true true true",
+        "publishNotReadyAddresses=true",
+        "ready=true serving=false",
+        "ready=true serving=true"
+      ],
+      "verify": [
+        "trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"publishNotReadyAddresses\\\":true}}\" >/dev/null 2>&1 && eplab_wait \"true true true\" eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath=\"{.items[*].endpoints[*].conditions.ready}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":false}}' >/dev/null && eplab_wait 'false true true' eplab_sorted get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b7s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"publishNotReadyAddresses=true\"* ]] ) && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":true}}' >/dev/null && eplab_wait 'true true true' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].conditions.ready}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 8,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1295,
+      "line": 1303,
       "lang": "bash",
-      "sha256": "1055841f2730c23536e4867fdf656c5a9db595a4fb19643205803bbf17160050",
+      "sha256": "2478875bae18ca04a2eac2778a73091d0ad4473ad7981d5270cc5fb52ec2bc59",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab get svc web -o jsonpath=\"{.spec.publishNotReadyAddresses}\") == \"true\" ]]",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2C verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ],
       "expect_output": [
         "service/web patched"
@@ -155,30 +169,32 @@
     {
       "n": 9,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1306,
+      "line": 1314,
       "lang": "bash",
-      "sha256": "aa2b4c7c6128edaccf03cf4d117cfb95bb07afcc1c53d82d27f487601591602f",
+      "sha256": "5fb788be5113f16020753b432ccd2c3b5ad8d3eaaa01d64e99ca325856c6857f",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: true true true",
-        "PASS: Task 2C verified"
+        "true true true",
+        "publishNotReadyAddresses=",
+        "ready=true serving=true"
       ],
       "verify": [
-        "trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"publishNotReadyAddresses\\\":false}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":true}}' >/dev/null && { out=$(set +e; source \"$__lp_out/b9s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2C verified\"* ]]; } && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":false}}' >/dev/null && trap - EXIT"
+        "[[ -z $(eplab get svc web -o jsonpath='{.spec.publishNotReadyAddresses}') ]]",
+        "trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"publishNotReadyAddresses\\\":false}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":true}}' >/dev/null && { out=$(set +e; source \"$__lp_out/b9s1.sh\" 2>&1); [[ $out == *\"publishNotReadyAddresses=true\"* ]]; } && eplab patch svc web --type=merge -p '{\"spec\":{\"publishNotReadyAddresses\":false}}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1330,
+      "line": 1338,
       "lang": "bash",
       "sha256": "2d317057f74c272ce899c3e16de07d1fef50be65ccae0c8541541c45635c815f",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "eplab_must_fail 'services \"broken\" not found' eplab get svc broken",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 3A verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ],
       "expect_output": [
         "service/broken created"
@@ -187,30 +203,32 @@
     {
       "n": 11,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1338,
+      "line": 1346,
       "lang": "bash",
-      "sha256": "3610b14ffe7c40f486165d1525f86cfcf6ee3e5e5e043a8c35252c5681c9a729",
+      "sha256": "06c963a8e51cb6ba6751f090f890370507d61252aba30d1a855893cacf786f53",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: IPv4",
+        "IPv4",
+        "selector={\"app\":\"broken\"}",
         "<unset>",
-        "Failed as expected:",
-        "Connection refused",
-        "PASS: Task 3A verified"
+        "Connection refused"
+      ],
+      "verify": [
+        "trap 'eplab set selector service broken app=broken >/dev/null 2>&1 && eplab_wait \"\" eplab get endpointslices -l kubernetes.io/service-name=broken -o jsonpath=\"{.items[*].endpoints[*].addresses[*]}\" >/dev/null 2>&1 || true' EXIT && eplab set selector service broken app=web >/dev/null && eplab_wait 'true true true' eplab get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].endpoints[*].conditions.ready}' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b11s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"<unset>\"* ]] ) && eplab set selector service broken app=broken >/dev/null && eplab_wait '' eplab get endpointslices -l kubernetes.io/service-name=broken -o jsonpath='{.items[*].endpoints[*].addresses[*]}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 12,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1361,
+      "line": 1369,
       "lang": "bash",
       "sha256": "5c2912d1598c35b6bcf52b9a4c0acd758d386973e7f1ccfbc6ccb64716db0c62",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab get svc broken -o jsonpath=\"{.spec.selector.app}\") == \"broken\" ]]",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 3B verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ],
       "expect_output": [
         "service/broken selector updated"
@@ -219,31 +237,31 @@
     {
       "n": 13,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1369,
+      "line": 1377,
       "lang": "bash",
-      "sha256": "2da9b52f37ce103c031e862e40f8cb7233bc7b68b4920188f398b1c536c5e9be",
+      "sha256": "ef87c0dffa64fcef057d9c73a0190d41d74fcbfaf74e30309bc6e64cf048fb29",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: true true true",
-        "PASS: <title>Welcome to nginx!</title>",
-        "PASS: Task 3B verified"
+        "true true true",
+        "selector={\"app\":\"web\"}",
+        "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "trap 'eplab set selector service broken app=web >/dev/null 2>&1 || true' EXIT && eplab set selector service broken app=wrong >/dev/null && { out=$(set +e; source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 3B verified\"* ]]; } && eplab set selector service broken app=web >/dev/null && trap - EXIT"
+        "trap 'eplab set selector service broken app=web >/dev/null 2>&1 || true' EXIT && eplab set selector service broken app=wrong >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"<title>Welcome to nginx!</title>\"* ]] ) && eplab set selector service broken app=web >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 14,
       "heading": "Task 4: Back a Selectorless Service With a Manual EndpointSlice",
-      "line": 1390,
+      "line": 1399,
       "lang": "bash",
-      "sha256": "561f93454d2b7c25234001948afd52db35f6e9760d97b23a73c2506c701f0461",
+      "sha256": "a7f6808ca57dc74987ed133214f5aed234f4148226feddde3b16f8f976cf7ed1",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "eplab_must_fail 'services \"external-web\" not found' eplab get svc external-web",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 4 verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]]; }"
       ],
       "expect_output": [
         "service/external-web created",
@@ -253,32 +271,35 @@
     {
       "n": 15,
       "heading": "Task 4: Back a Selectorless Service With a Manual EndpointSlice",
-      "line": 1428,
+      "line": 1437,
       "lang": "bash",
-      "sha256": "76bfc37a2aa392e2ae77821fed692a9c651470130779d2d6121684b7cebd713c",
+      "sha256": "4e28776d72031e5d88361ee1fc5c69037cacf33a36f9d8e78652366d329ecff0",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: <title>Welcome to nginx!</title>",
+        "type=ClusterIP",
+        "selector= port=http/TCP/80:80",
+        "svc=external-web managed-by=staff type=IPv4 port=http/TCP/80 ready=true",
+        "<title>Welcome to nginx!</title>",
         "Failed as expected:",
-        "endpoints \"external-web\" not found",
-        "PASS: Task 4 verified"
+        "endpoints \"external-web\" not found"
       ],
       "verify": [
-        "trap 'eplab patch endpointslice external-web-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/ports/0/name\\\",\\\"value\\\":\\\"http\\\"}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/name\",\"value\":\"wrong\"}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b15s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 4 verified\"* ]]; } && eplab patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/name\",\"value\":\"http\"}]' >/dev/null && trap - EXIT"
+        "trap 'eplab patch endpointslice external-web-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/ports/0/name\\\",\\\"value\\\":\\\"http\\\"}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/name\",\"value\":\"wrong\"}]' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b15s1.sh\" 2>&1); [[ $out != *\"port=http/TCP/80 ready=true\"* ]] ) && eplab patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/name\",\"value\":\"http\"}]' >/dev/null && trap - EXIT",
+        "trap 'eplab patch endpointslice external-web-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/endpoints/0/conditions\\\",\\\"value\\\":{\\\"ready\\\":true}}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/0/conditions\",\"value\":{}}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b15s1.sh\" 2>&1); [[ $out != *\"ready=true\"* ]]; } && eplab patch endpointslice external-web-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/0/conditions\",\"value\":{\"ready\":true}}]' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 16,
       "heading": "Task 5: Observe Legacy Manual Endpoints Mirroring",
-      "line": 1452,
+      "line": 1460,
       "lang": "bash",
-      "sha256": "2944e634a8983dbaea75679eb4418d37e6d7358587fa71249faacb297bd2b654",
+      "sha256": "08b33a829b03325202faae6c6f56649fb457f7b1c75e44def8c8c9ac8f10ca98",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "eplab_must_fail 'services \"legacy-web\" not found' eplab get svc legacy-web",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 5 verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ],
       "expect_output": [
         "service/legacy-web created",
@@ -289,31 +310,34 @@
     {
       "n": 17,
       "heading": "Task 5: Observe Legacy Manual Endpoints Mirroring",
-      "line": 1482,
+      "line": 1490,
       "lang": "bash",
-      "sha256": "3b32c3b7372a6dbd583afdd59616d7500e242e3edc0c8b0cfe1b9adedc0993bf",
+      "sha256": "93f5707e1e2f283dd1cbd793107bf8653206278f10a94e9ae0796802249d6d22",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: endpointslicemirroring-controller.k8s.io",
-        "PASS: <title>Welcome to nginx!</title>",
-        "PASS: Task 5 verified"
+        "endpointslicemirroring-controller.k8s.io",
+        "selector= port=http/80",
+        "Warning: v1 Endpoints is deprecated in v1.33+",
+        "legacy-web",
+        "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "trap 'eplab patch svc legacy-web --type=merge -p \"{\\\"spec\\\":{\\\"selector\\\":null}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc legacy-web --type=merge -p '{\"spec\":{\"selector\":{\"app\":\"wrong\"}}}' >/dev/null && { out=$(set +e; source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 5 verified\"* ]]; } && eplab patch svc legacy-web --type=merge -p '{\"spec\":{\"selector\":null}}' >/dev/null && trap - EXIT"
+        "ep_ip=$(eplab get endpoints legacy-web -o jsonpath='{.subsets[0].addresses[0].ip}') && [[ -n $ep_ip ]] && trap 'eplab delete endpointslice legacy-web-forged --ignore-not-found >/dev/null 2>&1 || true; printf \"apiVersion: v1\\nkind: Endpoints\\nmetadata:\\n  name: legacy-web\\nsubsets:\\n- addresses:\\n  - ip: \\\"%s\\\"\\n  ports:\\n  - name: http\\n    port: 80\\n\" \"$ep_ip\" | eplab apply -f - >/dev/null 2>&1 || true' EXIT && eplab delete endpoints legacy-web >/dev/null && printf 'apiVersion: discovery.k8s.io/v1\\nkind: EndpointSlice\\nmetadata:\\n  name: legacy-web-forged\\n  labels:\\n    kubernetes.io/service-name: legacy-web\\n    endpointslice.kubernetes.io/managed-by: endpointslicemirroring-controller.k8s.io\\naddressType: IPv4\\nports:\\n- name: http\\n  protocol: TCP\\n  port: 80\\nendpoints:\\n- addresses:\\n  - \"%s\"\\n  conditions:\\n    ready: true\\n' \"$ep_ip\" | eplab apply -f - >/dev/null && { out=$(set +e; source \"$__lp_out/b17s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'endpoints \"legacy-web\" not found'* ]]; } && eplab delete endpointslice legacy-web-forged >/dev/null && printf 'apiVersion: v1\\nkind: Endpoints\\nmetadata:\\n  name: legacy-web\\nsubsets:\\n- addresses:\\n  - ip: \"%s\"\\n  ports:\\n  - name: http\\n    port: 80\\n' \"$ep_ip\" | eplab apply -f - >/dev/null && eplab_wait endpointslicemirroring-controller.k8s.io eplab get endpointslices -l kubernetes.io/service-name=legacy-web -o jsonpath='{.items[*].metadata.labels.endpointslice\\.kubernetes\\.io/managed-by}' >/dev/null && trap - EXIT",
+        "trap 'eplab patch svc legacy-web --type=merge -p \"{\\\"spec\\\":{\\\"selector\\\":null}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc legacy-web --type=merge -p '{\"spec\":{\"selector\":{\"app\":\"wrong\"}}}' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b17s1.sh\" 2>&1); [[ $out != *\"selector= port=http/80\"* ]] ) && eplab patch svc legacy-web --type=merge -p '{\"spec\":{\"selector\":null}}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 18,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1506,
+      "line": 1515,
       "lang": "bash",
       "sha256": "cb3709bad581b14b0cde1be050cdbbe72333bfedf3b6606961a10786cbea8806",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "eplab_must_fail 'services \"web-headless\" not found' eplab get svc web-headless",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 6A verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]]; }"
       ],
       "expect_output": [
         "service/web-headless created"
@@ -322,85 +346,85 @@
     {
       "n": 19,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1525,
+      "line": 1534,
       "lang": "bash",
-      "sha256": "f04f111692428c11299613363c4822f4cd46318b44c5b4ef898fbd4a995b495e",
+      "sha256": "1b1f9819419c87185f05690985719f79cd0233e625062010e2780d40b21ed6b1",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: 3",
-        "Address:",
-        "PASS: Task 6A verified"
+        "clusterIP=None selector=web port=TCP/80",
+        "3",
+        "Address:"
       ],
       "verify": [
-        "trap 'eplab set selector service web-headless app=web >/dev/null 2>&1 || true' EXIT && eplab set selector service web-headless app=wrong >/dev/null && { out=$(set +e; source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 6A verified\"* ]]; } && eplab set selector service web-headless app=web >/dev/null && trap - EXIT"
+        "trap 'eplab patch svc web-headless --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/port\\\",\\\"value\\\":80}]\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web-headless --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/port\",\"value\":8080}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b19s1.sh\" 2>&1); [[ $out != *\"port=TCP/80\"* || $out == *\"port=TCP/8080\"* ]]; } && eplab patch svc web-headless --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/port\",\"value\":80}]' >/dev/null && trap - EXIT",
+        "trap 'eplab set selector service web-headless app=web >/dev/null 2>&1 || true' EXIT && eplab set selector service web-headless app=wrong >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b19s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"selector=web\"* ]] ) && eplab set selector service web-headless app=web >/dev/null && trap - EXIT",
+        "( set -e; count=$(eplab_dns web-headless); [[ $count == 3 ]] )"
       ]
     },
     {
       "n": 20,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1551,
+      "line": 1556,
       "lang": "bash",
-      "sha256": "2f413be818978c2522892645e4e46559ab32b9f74d1013eea5623d22fa84fb90",
+      "sha256": "8c64b11e9c10b0fd9ab9dae3015bd0ceeb1556a94eb4a5e3c044a2d4c31fdd86",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath=\"{.items[*].endpoints[*].conditions.ready}\") == \"true true true\" ]]",
-        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 6B verified\"* ]] )"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b21s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ]
     },
     {
       "n": 21,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1561,
+      "line": 1566,
       "lang": "bash",
-      "sha256": "be52d6e8429fb623fa664b939678054a01b24422d19b7b417f7bb8b88006c8da",
+      "sha256": "17b988fbf553686800f9b39a1f2dd2fdd86053e385710c524779f7d41c9f428b",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: false true true",
-        "PASS: 2",
-        "PASS: Task 6B verified"
+        "false true true",
+        "2"
       ]
     },
     {
       "n": 22,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1581,
+      "line": 1587,
       "lang": "bash",
-      "sha256": "362b06b22cc1eda8a1fe7303e7b24e7a48c5aee807e2b4e95ffd5f9e313246a0",
+      "sha256": "a2140ec6d08e56cc419f0d97f7f1b39106e3709fed29fd23f63925224ec797d8",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab_sorted get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath=\"{.items[*].endpoints[*].conditions.ready}\") == \"false true true\" ]]",
-        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b23s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 6C verified\"* ]] )"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b23s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ]
     },
     {
       "n": 23,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1591,
+      "line": 1597,
       "lang": "bash",
-      "sha256": "74c5b232528258038ead0db739cb646f124b784e895287ae64ea757e8f6c8026",
+      "sha256": "40d54d8fef0ee74e1ec26232efddebeef57ddbb905ea734d6fcaa7d0620ecfb2",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: true true true",
-        "PASS: 3",
-        "PASS: Task 6C verified"
+        "true true true",
+        "3"
       ]
     },
     {
       "n": 24,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1613,
+      "line": 1620,
       "lang": "bash",
       "sha256": "06472932dd5ccac5d3ca07229e248a77177f57146abfdb524a8ca8118611810a",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ -z $(eplab get svc web -o jsonpath=\"{.spec.trafficDistribution}\") ]]",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b25s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 7A verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b25s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ],
       "expect_output": [
         "service/web patched"
@@ -409,29 +433,31 @@
     {
       "n": 25,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1621,
+      "line": 1628,
       "lang": "bash",
-      "sha256": "de277d0a72366135df34875d415eb974c1c47883e62fc87b21a89904274c9158",
+      "sha256": "c658fa74f78f7aa5ac5e29b4644f8c0f1dcfa3298ae59b3e0bff4e1872daef71",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: Task 7A verified"
+        "trafficDistribution=PreferSameNode",
+        "zone= forNodes=",
+        "forZones="
       ],
       "verify": [
-        "trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"trafficDistribution\\\":\\\"PreferSameNode\\\"}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"trafficDistribution\":\"PreferSameZone\"}}' >/dev/null && { out=$(set +e; source \"$__lp_out/b25s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 7A verified\"* ]]; } && eplab patch svc web --type=merge -p '{\"spec\":{\"trafficDistribution\":\"PreferSameNode\"}}' >/dev/null && trap - EXIT"
+        "trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"trafficDistribution\\\":\\\"PreferSameNode\\\"}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"trafficDistribution\":\"PreferSameZone\"}}' >/dev/null && eplab_wait '' eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forNodes[*].name}' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b25s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"trafficDistribution=PreferSameNode\"* ]] ) && eplab patch svc web --type=merge -p '{\"spec\":{\"trafficDistribution\":\"PreferSameNode\"}}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 26,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1647,
+      "line": 1651,
       "lang": "bash",
       "sha256": "930a4d445a7bd34c3dc3094627c38c36e1a39f3510b93cdd080935df04948498",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(eplab get svc web -o jsonpath=\"{.spec.trafficDistribution}\") == \"PreferSameNode\" ]]",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b27s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 7B verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b27s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] )"
       ],
       "expect_output": [
         "service/web patched"
@@ -440,27 +466,29 @@
     {
       "n": 27,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1655,
+      "line": 1659,
       "lang": "bash",
-      "sha256": "d2c9d2cdc7b773c7272f8d48692d08ca8d8bfb84e3e20b27aba4ade6d5c8bc40",
+      "sha256": "64545665a591a93841edcec92015283e0e438404464a70cbd5ca2f0d8d5e8a93",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: ",
-        "PASS: Task 7B verified"
+        "trafficDistribution="
+      ],
+      "verify": [
+        "[[ -z $(eplab get svc web -o jsonpath='{.spec.trafficDistribution}') ]] && trap 'eplab patch svc web --type=merge -p \"{\\\"spec\\\":{\\\"trafficDistribution\\\":null}}\" >/dev/null 2>&1 || true' EXIT && eplab patch svc web --type=merge -p '{\"spec\":{\"trafficDistribution\":\"PreferSameNode\"}}' >/dev/null && eplab_wait \"$EPLAB_CLUSTER-control-plane $EPLAB_CLUSTER-control-plane $EPLAB_CLUSTER-control-plane\" eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{.items[*].endpoints[*].hints.forNodes[*].name}' >/dev/null && ( sleep() { :; }; out=$(set +e; source \"$__lp_out/b27s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]] ) && eplab patch svc web --type=merge -p '{\"spec\":{\"trafficDistribution\":null}}' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 28,
       "heading": "Task 8: Challenge \u2014 Model an External Database With Active Primary and Held-Back Standby",
-      "line": 1676,
+      "line": 1680,
       "lang": "bash",
       "sha256": "5fd6154676cdf399590f477518130037c1813fbba8d3a2aa7fe51eaae21f8ccf",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "eplab_must_fail 'services \"payments-db\" not found' eplab get svc payments-db",
-        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b29s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 8 verified\"* ]]; }"
+        "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b29s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 ]]; }"
       ],
       "expect_output": [
         "service/payments-db created",
@@ -470,16 +498,21 @@
     {
       "n": 29,
       "heading": "Task 8: Challenge \u2014 Model an External Database With Active Primary and Held-Back Standby",
-      "line": 1715,
+      "line": 1719,
       "lang": "bash",
-      "sha256": "27f5cf503168a2f528aa4a56051c84415e92b5c20c2e6753b410ef9b09780b0c",
+      "sha256": "8af96dfd33130556c4df8ec80daa959b91d01538d9352db2b2b60a19c74bac49",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: Task 8 verified"
+        "type=ClusterIP selector= port=postgres/TCP/5432",
+        "svc=payments-db managed-by=staff type=IPv4 port=postgres/TCP/5432",
+        "192.0.2.10 ready=true serving= terminating=",
+        "192.0.2.11 ready=false serving= terminating="
       ],
       "verify": [
-        "trap 'eplab patch endpointslice payments-db-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/endpoints/1/conditions\\\",\\\"value\\\":{\\\"ready\\\":false}}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{}}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b29s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 8 verified\"* ]]; } && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{\"ready\":false}}]' >/dev/null && trap - EXIT",
+        "trap 'eplab patch endpointslice payments-db-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/endpoints/1/conditions\\\",\\\"value\\\":{\\\"ready\\\":false}}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{}}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b29s1.sh\" 2>&1); [[ $out != *\"192.0.2.11 ready=false serving= terminating=\"* ]]; } && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{\"ready\":false}}]' >/dev/null && trap - EXIT",
+        "trap 'eplab patch endpointslice payments-db-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/endpoints/1/conditions\\\",\\\"value\\\":{\\\"ready\\\":false}}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{\"ready\":false,\"terminating\":true}}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b29s1.sh\" 2>&1); [[ $out == *\"192.0.2.11 ready=false serving= terminating=true\"* ]]; } && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/endpoints/1/conditions\",\"value\":{\"ready\":false}}]' >/dev/null && trap - EXIT",
+        "trap 'eplab patch endpointslice payments-db-1 --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/ports/0/protocol\\\",\\\"value\\\":\\\"TCP\\\"}]\" >/dev/null 2>&1 || true' EXIT && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/protocol\",\"value\":\"UDP\"}]' >/dev/null && { out=$(set +e; source \"$__lp_out/b29s1.sh\" 2>&1); [[ $out == *\"port=postgres/UDP/5432\"* ]]; } && eplab patch endpointslice payments-db-1 --type=json -p '[{\"op\":\"replace\",\"path\":\"/ports/0/protocol\",\"value\":\"TCP\"}]' >/dev/null && trap - EXIT",
         "eplab get endpoints >/dev/null && eplab get ep >/dev/null && eplab describe endpoints web >/dev/null && eplab get endpoints web -o yaml >/dev/null",
         "eplab get endpointslices >/dev/null && eplab describe endpointslices -l kubernetes.io/service-name=web >/dev/null && eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} {.targetRef.name} ready={.conditions.ready}{\"\\n\"}{end}' | grep -q \"ready=true\"",
         "[[ $(eplab get svc web -o jsonpath='{.spec.type}{\"|\"}{.spec.selector}') == *\"ClusterIP|\"* ]] && eplab get pods -l app=web >/dev/null && eplab get pods --show-labels >/dev/null && eplab get pods -o wide >/dev/null && eplab get pods -A -l app=web >/dev/null && eplab describe pod client >/dev/null",
@@ -491,9 +524,9 @@
     {
       "n": 30,
       "heading": "Cleanup",
-      "line": 1779,
+      "line": 1780,
       "lang": "bash",
-      "sha256": "97611d54a9ac17d90530f389aebb0550e8851b52324a0a6d8aa3d94ad59ab660",
+      "sha256": "1ee17ee6e8eb54c69b3cf5517ad6771c70973528da2b6b94abaa98e252d86fc0",
       "statements": 2,
       "run": "required",
       "preconditions": [
