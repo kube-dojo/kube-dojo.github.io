@@ -16,7 +16,7 @@ lab:
 >
 > **Time to Complete**: 40-50 minutes
 >
-> **Prerequisites**: Module 4.1 (Volumes), Module 1.2 (CSI)
+> **Prerequisites**: [Module 4.1 (Volumes)](../module-4.1-volumes/), [Module 1.2 (CSI)](../../part1-cluster-architecture/module-1.2-extension-interfaces/)
 
 ---
 
@@ -25,87 +25,76 @@ lab:
 After this module, you will be able to:
 
 - **Design** storage architectures that decouple storage provisioning from application consumption.
-- **Diagnose** volume binding failures by analyzing access modes, capacity, selectors, namespace scope, and StorageClass configuration.
-- **Implement** static provisioning with PersistentVolumes and PersistentVolumeClaims, then consume the claim from a Pod.
-- **Evaluate** reclaim policies and finalizers to choose safer data retention behavior for production workloads.
-- **Compare** filesystem and block volume modes, single-node and multi-node access modes, and static and dynamic provisioning tradeoffs.
+- **Diagnose** volume binding and mounting failures by analyzing access modes, capacity, selectors, namespace scope, Pod scheduling, and StorageClass configuration.
+- **Implement** static provisioning with PersistentVolumes and PersistentVolumeClaims, then consume the claim from a Pod across Pod replacement.
+- **Evaluate** reclaim policies, finalizers, and the `Unused` PVC condition to choose safer data retention and recovery behavior for production workloads.
+- **Compare** filesystem and block volume modes, single-node and multi-node access modes, and static and dynamic provisioning tradeoffs on Kubernetes {{exam-version cka}}.
 
 ## Why This Module Matters
 
-Hypothetical scenario: a team migrates a stateful reporting application from a single virtual machine into Kubernetes. The container starts cleanly, writes reports to `/data`, and passes the first smoke test, but the team used an `emptyDir` volume because it was quick to define. The next node drain recreates the Pod somewhere else, the reports vanish with the old Pod sandbox, and the team learns the uncomfortable difference between "the application is running" and "the application state survived a normal cluster operation."
+Imagine a team moving a reporting service from a single virtual machine into Kubernetes. The container writes reports to `/data` using an `emptyDir` volume—a temporary directory tied to one Pod's lifetime. When a node drains and Kubernetes recreates the Pod on another node, the old Pod disappears and every report vanishes with it.
 
-PersistentVolumes and PersistentVolumeClaims exist because storage has a different lifecycle from compute. A Pod is deliberately replaceable; a database file, uploaded document, queue checkpoint, or audit archive often is not. Kubernetes therefore splits the storage conversation into two API objects: an administrator or provisioner makes capacity available as a PersistentVolume, and a workload owner asks for capacity through a PersistentVolumeClaim. That split lets application YAML stay portable while storage policy remains under cluster control.
+Storage has a different lifecycle from compute. Pods are meant to be replaced during rollouts, node maintenance, or crashes, whereas database files, uploaded documents, and audit logs must outlive any single Pod. The [Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#introduction) subsystem solves this by separating **how storage is provided** from **how storage is consumed**:
 
-The CKA exam expects you to reason through this split under time pressure. You may be asked to create a manual `hostPath` PV, bind a PVC by class and label, diagnose why a claim remains `Pending`, or recover a retained volume after a PVC was deleted. The commands are not the hard part; the hard part is reading the relationship between PV, PVC, StorageClass, Pod, access mode, volume mode, and reclaim policy without assuming that Kubernetes will guess the intent you forgot to encode.
+- A **PersistentVolume (PV)** is a cluster-scoped storage resource provided by an administrator or created dynamically by a provisioner.
+- A **PersistentVolumeClaim (PVC)** is a namespaced request for storage created by a workload owner.
 
-Think of storage like renting an apartment. The PersistentVolume is the actual apartment: it has a size, location, building rules, and an owner even when no tenant lives there. The PersistentVolumeClaim is the application form: "I need at least this much space, with these access rules, from this class of apartments." The Pod is the tenant moving in after the claim is approved. The tenant should not need to know every detail of the building, but the application form must still match an apartment that really exists.
+Think of storage like renting an apartment. The PersistentVolume is the apartment: it has a size, rules, and an owner even when nobody lives there. The PersistentVolumeClaim is the rental application: it states the minimum space, access rules, and class of apartment the tenant needs. The Pod is the tenant who moves in after the application is approved.
+
+On the CKA exam, the YAML is short; the hard part is tracing the exact matching rules between StorageClass, PV, PVC, and Pod instead of assuming Kubernetes will guess a field you left out.
 
 ## The PV/PVC Contract
 
-A PersistentVolume is a cluster-scoped API resource that represents storage available to the cluster. It may point at NFS, local disk, Fibre Channel, iSCSI, a CSI-backed cloud disk, or another supported backend. The key idea is scope: a PV does not live in a namespace, and it is not owned by a single Pod. It is a durable storage object with its own status, capacity, access modes, reclaim policy, and backend-specific configuration.
+A [PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#introduction) is **cluster-scoped** (it does not belong to any namespace). It describes real storage backed by a volume plugin such as the Container Storage Interface (CSI, the standard out-of-tree interface for external storage drivers), NFS, Fibre Channel (`fc`), iSCSI, a node-local disk (`local`), or single-node test-only `hostPath`. Its lifecycle is independent of any Pod that mounts it.
 
-A PersistentVolumeClaim is a namespaced request for storage. Developers create PVCs because they should not have to encode cloud disk IDs or NFS export paths in every Pod template. The PVC describes the required size, access mode, volume mode, StorageClass, and optional selectors. Kubernetes then binds the claim to a compatible PV, either one that already exists or one created dynamically by a provisioner.
+A [PersistentVolumeClaim](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolumeclaims) is **namespaced**. A workload owner declares how much storage the application needs (`resources.requests.storage`), which access modes it requires (`accessModes`), whether it expects a filesystem or a raw block device (`volumeMode`), which StorageClass it wants (`storageClassName`), and optional label selectors (`selector`) or a specific PV name (`volumeName`).
 
-The binding is intentionally exclusive. Once a PVC is bound to a PV, that PV is reserved for that claim and cannot be split across other claims, even when the claim requested less space than the PV provides. This exclusivity surprises learners who expect Kubernetes to carve a 20Gi slice out of a 50Gi PV, but Kubernetes treats the PV as the allocation unit. If the cluster needs fine-grained sizing, dynamic provisioning is usually the better operational model.
+[Binding](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#binding) between a PVC and a PV is an exclusive one-to-one link recorded in the PV's `spec.claimRef` and the PVC's `spec.volumeName`. A claim requests a minimum capacity, so a 50Gi claim can bind to a 100Gi PV when no smaller match exists; among equivalent available PVs that satisfy the claim, Kubernetes picks the smallest sufficient PV. Once bound, the entire 100Gi PV belongs to that single claim; Kubernetes never splits the remaining 50Gi for another claim.
 
 ```mermaid
 flowchart TD
-    subgraph Admin[Cluster Admin]
-        A1[Provisions Storage]
+    subgraph Admin[Cluster Admin or Provisioner]
+        A1[Provides Storage Capacity]
     end
-    subgraph Dev[Developer]
+    subgraph Dev[Workload Owner]
         D1[Requests Storage]
     end
 
-    A1 -->|Creates| PV[Persistent Volume<br>100Gi NFS]
-    D1 -->|Creates| PVC[PersistentVolumeClaim<br>50Gi RWO]
+    A1 -->|Creates| PV[PersistentVolume<br>100Gi NFS - Cluster-Scoped]
+    D1 -->|Creates| PVC[PersistentVolumeClaim<br>50Gi RWX - Namespaced]
 
-    PV <-->|Binding| PVC
+    PV <-->|Exclusive 1-to-1 Binding| PVC
 
-    PV -->|Physical Storage| NFS[NFS Server]
-    PVC -->|Mount in Pod| Pod[Pod<br>/data]
+    PV -->|Backend Storage| NFS[NFS Server]
+    PVC -->|Referenced by Name| Pod[Pod<br>/data]
 ```
 
-The diagram shows the main responsibility boundary. Administrators care about what storage exists and what policy applies to it. Developers care about how much storage an application needs and where that storage appears inside a container. The Kubernetes control plane sits between those roles and performs matching, but it only matches on declared properties. If the PVC asks for `ReadWriteMany` and all available PVs offer only `ReadWriteOnce`, there is no hidden negotiation.
+Keep the four storage objects in order:
 
-| Concern | Who Handles It | Resource |
-|---------|---------------|----------|
-| What storage is available? | Admin | PersistentVolume |
-| How much storage is needed? | Developer | PersistentVolumeClaim |
-| Where to mount it? | Developer | Pod spec |
-| Storage backend details | Admin | PV + StorageClass |
+| Concern | Typical Owner | API Resource |
+|---------|---------------|--------------|
+| Storage tiers, provisioner driver, and default lifecycle policy | Cluster administrator | `StorageClass` (cluster-scoped) |
+| Backing storage capacity and backend details | Cluster administrator or dynamic provisioner | `PersistentVolume` (cluster-scoped) |
+| Storage request and access rules in one namespace | Workload owner | `PersistentVolumeClaim` (namespaced) |
+| Where the volume is mounted inside containers | Workload owner | `Pod` (namespaced) |
 
-The resource chain is easiest to debug when you keep the objects in order. A StorageClass describes how dynamic storage should be created. A PV represents actual capacity. A PVC requests capacity. A Pod references the PVC by name. If the Pod cannot mount storage, you should not start by editing the container image; first inspect whether the PVC is bound, which PV it selected, and whether the selected backend can be attached to the node where the Pod landed.
-
-```text
-+-------------------+      +-------------------+      +-------------------+
-| StorageClass      | ---> | PersistentVolume  | ---> | Backend storage   |
-| policy + driver   |      | capacity + mode   |      | disk, NFS, local  |
-+-------------------+      +-------------------+      +-------------------+
-          ^                         ^
-          |                         |
-+-------------------+      +-------------------+
-| PersistentVolume  | ---> | Pod volume mount  |
-| Claim request     |      | container path    |
-+-------------------+      +-------------------+
-```
-
-**Pause and predict:** if a PVC is created in the `frontend` namespace and a Pod in the `backend` namespace uses the same claim name, what object lookup does the kubelet attempt?
+**Pause and predict:** A PVC named `reports` lives in the `frontend` namespace and is already `Bound` to a cluster-scoped PV. A Pod in the `backend` namespace references `claimName: reports`. What happens to the Pod?
 
 <details>
 <summary>Reveal the prediction</summary>
 
-The kubelet attempts to find a claim matching that name inside the Pod's local namespace. The PV is cluster-scoped, but the Pod never mounts a PV directly. It references a PVC in its own namespace, so the namespace boundary remains part of the storage contract even after a cluster-scoped PV has been bound.
+`kube-scheduler` looks up `reports` inside the Pod's own namespace (`backend`), fails to find it, and leaves the Pod `Pending` with a `FailedScheduling` event (`persistentvolumeclaim "reports" not found`). A Pod never mounts a cluster-scoped PV directly; its PVC must live in the same namespace as the Pod ([Claims As Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#claims-as-volumes)). To fix this, run the Pod in `frontend` or create a separate PVC in `backend` bound to its own PV.
 
 </details>
 
-The next section is dedicated to volume specifications, access modes, capacity allocations, and the declarative reconciliation rules that govern cluster storage.
-
 ## Defining Volumes, Claims, and Binding Rules
 
-A PV specification begins with capacity, access modes, volume mode, reclaim policy, class, optional mount options, and backend details. The backend section is the part that changes between NFS, local disk, CSI, and test-only `hostPath`, but the contract fields stay recognizable. Treat those contract fields as the part that Kubernetes can reason about; the backend-specific fields tell a plugin or kubelet how to reach the storage after a match has been made.
+### PersistentVolume fields and volume plugins
+
+A [PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistent-volumes) pairs contract fields (`capacity`, `volumeMode`, `accessModes`, `persistentVolumeReclaimPolicy`, `storageClassName`, optional `mountOptions` and `nodeAffinity`) with one backend volume source:
 
 ```yaml
+# Example NFS-backed PersistentVolume (requires a reachable NFS server)
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -115,83 +104,57 @@ metadata:
     environment: production
 spec:
   capacity:
-    storage: 100Gi                    # Size of the volume
-  volumeMode: Filesystem              # Filesystem or Block
+    storage: 100Gi
+  volumeMode: Filesystem                # Filesystem (default) or Block
   accessModes:
-    - ReadWriteMany                   # Can be mounted by multiple nodes
-  persistentVolumeReclaimPolicy: Retain   # What happens when released
-  storageClassName: manual            # Must match PVC (or empty)
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain # Retain, Delete, or deprecated Recycle
+  storageClassName: manual              # Exact match with PVC (or "" for no class)
   mountOptions:
-    - hard
-    - nfsvers=4.1
-  nfs:                                # Backend-specific configuration
+  - hard
+  - nfsvers=4.1
+  nfs:
     path: /exports/data
     server: nfs-server.example.com
 ```
 
-`volumeMode` answers a different question from access mode. `Filesystem` means Kubernetes mounts a filesystem at a directory inside the container, which is the default and the right choice for most application data paths. `Block` exposes a raw block device to the container, which is useful for software that manages its own disk layout. A database using raw block mode is not "more persistent" than filesystem mode; it is simply receiving a different interface.
+In Kubernetes {{exam-version cka}}, [`mountOptions`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#mount-options) are supported for `csi` (including CSI-migrated volume types), `iscsi`, `nfs`, `fc`, and `local`. Kubernetes does not validate option syntax at creation time, so a bad mount option fails when a Pod mounts the volume—whereas specifying `mountOptions` on a `StorageClass` whose plugin does not support them fails dynamic provisioning ([StorageClass Mount Options](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#mount-options)). Nodes may also need helper tools such as `/sbin/mount.nfs`.
+
+### Volume modes (`Filesystem` vs `Block`)
+
+[`volumeMode`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#volume-mode) controls the interface presented to a container, not durability:
+
+- **`Filesystem`** (default when omitted) mounts a directory via `volumeMounts`. If a block device is empty, Kubernetes formats a filesystem before the first mount; usable space can be slightly smaller than `resources.requests.storage` because of filesystem metadata overhead.
+- **`Block`** ([Raw Block Volume Support](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#raw-block-volume-support)) exposes a raw block device without a filesystem via `volumeDevices` (`devicePath`). It is supported by `csi` (including migrated types), `fc`, `iscsi`, and `local` volumes for workloads such as databases that manage raw storage directly.
+
+PV and PVC `volumeMode` values must agree: omitted defaults to `Filesystem` and binds with `Filesystem`, while `Block` binds only with `Block` ([Binding Block Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#binding-block-volumes)).
+
+### Access modes
+
+[Access modes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes) describe how nodes or Pods may mount a volume:
+
+| Mode | Short | Meaning |
+|------|-------|---------|
+| `ReadWriteOnce` | `RWO` | Read-write by a **single node**; multiple Pods on that **same node** can still share the volume when the backend allows it. |
+| `ReadOnlyMany` | `ROX` | Read-only by **many nodes**. |
+| `ReadWriteMany` | `RWX` | Read-write by **many nodes**. |
+| `ReadWriteOncePod` | `RWOP` | Read-write by a **single Pod** across the entire cluster; supported for CSI volumes only. |
+
+Four access-mode rules matter in practice on Kubernetes {{exam-version cka}}:
+
+1. **Requested-mode containment:** the PV must list every access mode requested by the PVC. A PV advertising `[ReadWriteOnce, ReadWriteMany]` satisfies a PVC asking for `[ReadWriteOnce]`, whereas a PV advertising only `[ReadWriteMany]` will **not** bind to a PVC asking for `[ReadWriteOnce]`.
+2. **One active mode at a time:** a volume mounts using only one access mode at a time even if the PV advertises several.
+3. **Contract, not a filesystem permission lock:** `RWO`, `ROX`, and `RWX` govern matching and attachment, not permissions inside the backend (declaring `ROX` does not make an NFS export read-only by itself). `ReadWriteOncePod` is enforced to one Pod, and API validation forbids combining `RWOP` with any other mode on a PV or PVC.
+4. **Backend support varies:** supported [PersistentVolume plugins](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#types-of-persistent-volumes) are `csi` (modes depend on the CSI driver; migrated cloud block disks now run through CSI), `nfs` (`RWO`, `ROX`, `RWX`), `iscsi` and `fc` (`RWO`, `ROX`), `local` (node-local disk), single-node test-only `hostPath` (`RWO`), and deprecated `flexVolume`.
+
+### `hostPath` vs `local` PersistentVolumes
+
+A [`hostPath`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#types-of-persistent-volumes) PV maps a directory on a node's filesystem. It is **for single-node testing only**—on a multi-node cluster, a recreated Pod can land on a different node unless pinned with `nodeAffinity`. Two caveats apply: `Retain` leaves files on the node for manual cleanup, and the built-in test-only `hostPath` deleter rejects any path outside `/tmp/.+`, so `Delete` on `/mnt/data` leaves reclamation `Failed`.
+
+For real node-local disks on a multi-node cluster, use a [`local` PV](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#local) paired with a `StorageClass` using `volumeBindingMode: WaitForFirstConsumer` and `provisioner: kubernetes.io/no-provisioner` (`local` volumes do not support dynamic provisioning). The API server rejects any `local` PV without `spec.nodeAffinity` (`Local volume requires node affinity`), so set `nodeAffinity` when creating the PV ([Updates to node affinity](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#updates-to-node-affinity)).
 
 ```yaml
-spec:
-  volumeMode: Filesystem    # Default - mounted as directory
-  # OR
-  volumeMode: Block         # Raw block device (for databases)
-```
-
-Access modes describe how the volume may be mounted by nodes or, for `ReadWriteOncePod`, by a single Pod. They are used during PV/PVC matching, and in some cases they constrain attachment, but they are not a complete permission system. For example, `ReadOnlyMany` in the API does not magically make a misconfigured backend immutable after mount; the storage implementation still matters. For exam work, use the access mode to explain scheduling and binding behavior, then verify the backend supports the mode you selected.
-
-| Mode | Abbreviation | Description |
-|------|--------------|-------------|
-| ReadWriteOnce | RWO | Single node read-write |
-| ReadOnlyMany | ROX | Multiple nodes read-only |
-| ReadWriteMany | RWX | Multiple nodes read-write |
-| ReadWriteOncePod | RWOP | Single pod read-write, supported through CSI |
-
-Backend support varies. NFS commonly supports RWO, ROX, and RWX, making it useful for shared content. Cloud block disks such as AWS EBS and Azure Disk are usually RWO because a single disk attachment is coordinated to one node at a time. GCE Persistent Disk supports RWO and ROX in common Kubernetes tables. Local PVs are RWO because the path exists on one node, and `ReadWriteOncePod` is a CSI-oriented mode for enforcing a single writer Pod across the cluster.
-
-A `hostPath` PV is acceptable for a local learning lab, but it is not a production pattern for a multi-node cluster. It stores data on a node filesystem path, so the data is tied to that node and not protected by an external storage system. The Kubernetes storage docs call out `hostPath` as single-node testing material; when you need node-local production storage, use local PVs with explicit node affinity and a clear failure-domain story.
-
-```yaml
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: pv-hostpath
-spec:
-  capacity:
-    storage: 10Gi
-  accessModes:
-    - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: manual
-  hostPath:
-    path: /mnt/data
-    type: DirectoryOrCreate
-```
-
-When the claim is deleted, `Retain` leaves the PV `Released` and the data on the node. The administrator must verify who owns the data and arrange recovery or approved cleanup before reuse. The test-only `hostPath` deleter refuses `/mnt/data`, so choosing `Delete` here would leave reclamation unfinished.
-
-An NFS PV demonstrates a shared network filesystem. Multiple nodes can reach the same export, so RWX becomes possible when the NFS server and export permissions are configured correctly. The tradeoff is that the NFS server becomes part of the application dependency chain. A Kubernetes manifest can request RWX, but it cannot make a slow, unavailable, or incorrectly exported NFS server behave like resilient storage.
-
-```yaml
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: pv-nfs
-spec:
-  capacity:
-    storage: 50Gi
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: nfs
-  nfs:
-    server: 192.168.1.100
-    path: /exports/share
-```
-
-The API server rejects a `local` PV without `spec.nodeAffinity` at creation. Before submitting this manifest, verify that the node with `/mnt/disks/ssd1` has the label `kubernetes.io/hostname=worker-node-1`. The scheduler uses that label to place Pods that consume the volume. It cannot verify where you installed the disk.
-
-```yaml
+# Example local PersistentVolume (verify the node hostname label and disk mount first)
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -200,12 +163,12 @@ spec:
   capacity:
     storage: 200Gi
   accessModes:
-    - ReadWriteOnce
+  - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
   storageClassName: local-storage
   local:
     path: /mnt/disks/ssd1
-  nodeAffinity:                        # Required for local volumes!
+  nodeAffinity: # Required by API validation for local volumes
     required:
       nodeSelectorTerms:
       - matchExpressions:
@@ -215,64 +178,72 @@ spec:
           - worker-node-1
 ```
 
-The lifecycle of a PV is short to name but important to interpret. `Available` means the PV can still bind. `Bound` means it is linked to one PVC. `Released` means the PVC was deleted, but the PV still remembers that old claim and may still contain data. `Failed` means automated reclamation did not complete. The `Released` phase is the one that catches administrators, because a retained volume is not automatically safe for a new claim.
+The scheduler trusts `nodeAffinity` and cannot check whether `/mnt/disks/ssd1` is actually mounted on `worker-node-1`, so always verify the node label and mount first.
+
+### PersistentVolume phases
+
+A [PersistentVolume phase](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#phase) shows where the volume stands in its lifecycle (with `status.lastPhaseTransitionTime` recording each transition; [Phase transition timestamp](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#phase-transition-timestamp)):
+
+- **`Available`**: free and ready to bind (a brand-new PV starts briefly as `Pending` before becoming `Available`).
+- **`Bound`**: exclusively linked to one PVC.
+- **`Released`**: its PVC was deleted; the PV still remembers the old `claimRef` and holds the previous data until reclaimed.
+- **`Failed`**: automated reclamation (`Delete` or `Recycle`) did not complete.
 
 ```mermaid
 flowchart LR
     C[PV Created] --> A[Available]
-    A -->|PVC Created & Matched| B[Bound]
+    A -->|PVC Matched & Bound| B[Bound]
     B -->|PVC Deleted| R[Released]
-    R -->|Retain/Delete/Recycle| REC[Reclaim]
+    R -->|Retain / Delete / Recycle| REC[Reclaim Outcome]
 
     classDef phase fill:#f9f,color:#111,stroke:#333,stroke-width:2px;
     class A,B,R,REC phase;
 ```
 
-A PVC is smaller and more application-facing. It names the namespace, access mode, volume mode, requested capacity, StorageClass, and optional selectors. The `resources.requests.storage` value is a minimum, not an exact partition request, so a 50Gi claim can bind to a 100Gi PV. The `storageClassName` field is exact, including the important difference between an omitted field and an explicit empty string.
+### PersistentVolumeClaim matching rules
+
+A PVC lists the requirements a candidate PV must satisfy ([PersistentVolumeClaims](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolumeclaims)):
 
 ```yaml
+# Example PVC matching pv-nfs-data above
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: data-claim
-  namespace: production              # PVCs are namespaced!
+  namespace: production
 spec:
   accessModes:
-    - ReadWriteMany                  # Listed by pv-nfs-data
+  - ReadWriteMany                       # Every listed mode must exist on the PV
   volumeMode: Filesystem
   resources:
     requests:
-      storage: 50Gi                  # Minimum size needed
-  storageClassName: manual           # Match PV's storageClassName
-  selector:                          # Optional: target specific PVs
+      storage: 50Gi                     # Minimum capacity required
+  storageClassName: manual              # Must match the PV's storageClassName
+  selector:                             # Static binding only
     matchLabels:
       type: nfs
       environment: production
 ```
 
-Compare `data-claim` with `pv-nfs-data` above. Both use the `manual` class and `Filesystem` mode, the two labels match, and 100Gi covers the 50Gi request. The PV must explicitly list every requested access mode. Asking for `ReadWriteOnce` would exclude this PV even though it advertises `ReadWriteMany`. To mount it, replace `nfs-server.example.com` with a reachable NFSv4.1 server that exports `/exports/data` read-write to the consuming nodes.
-
-Kubernetes binds a PVC to a PV when the class, requested access mode, volume mode, capacity, and selector constraints are compatible. A selector can narrow the eligible PV set by label, and `volumeName` can ask for one PV by name. If the requested PV is already bound to another claim, the new claim remains pending because PV/PVC binding is one-to-one. Kubernetes will not steal a PV just because a newer claim is more specific.
-
 ```mermaid
 flowchart LR
     subgraph Request[PVC Request]
-        R1[50Gi RWO]
-        R2[50Gi RWX]
+        R1[50Gi RWO manual]
+        R2[50Gi RWX manual]
         R3[50Gi RWO manual]
-        R4[50Gi RWO]
+        R4[50Gi RWO manual]
     end
-    subgraph Available[PV Available]
-        A1[100Gi RWO]
-        A2[100Gi RWO]
+    subgraph Available[Available PV]
+        A1[100Gi RWO manual]
+        A2[100Gi RWO manual]
         A3[100Gi RWO fast]
-        A4[30Gi RWO]
+        A4[30Gi RWO manual]
     end
-    subgraph Match[Result]
-        M1[Size OK, mode OK]
-        M2[Access mode mismatch]
-        M3[StorageClass mismatch]
-        M4[Size too small]
+    subgraph Match[Outcome]
+        M1[Binds: size, class, mode OK]
+        M2[Pending: access mode mismatch]
+        M3[Pending: StorageClass mismatch]
+        M4[Pending: capacity too small]
     end
 
     R1 -.-> A1 -.-> M1
@@ -281,192 +252,26 @@ flowchart LR
     R4 -.-> A4 -.-> M4
 ```
 
-Before running this, what output do you expect from `kubectl get pvc` if no compatible PV exists and no dynamic provisioner can satisfy the claim? The claim should remain `Pending`, and `kubectl describe pvc` should show events that explain the missing match. Those events are often more useful than the YAML because they tell you which controller decision failed.
+### Selectors vs direct binding (`volumeName`)
 
-```bash
-# Quick way to create a PVC with explicit YAML.
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: my-claim
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
-  storageClassName: standard
-EOF
-```
+You can target specific static PVs in two **alternative** ways. Because binding is one-to-one, if two PVCs compete for one PV the winner is not guaranteed by apply order: a losing named claim stays `Pending` with `FailedBinding` (`volume "<name>" already bound to a different claim`), while a losing selector-only claim with no storage class reports `no persistent volumes available for this claim and no storage class is set`.
 
-After creating a claim, inspect it from both directions. The PVC status tells you whether the claim is bound, and the PV `CLAIM` column tells you which namespace and claim consumed the volume. If you only inspect the Pod, you may miss that the Pod is waiting on a claim that never bound. If you only inspect the PV, you may miss that the Pod is in the wrong namespace for the PVC it references.
-
-On kind and many Kubernetes 1.35 clusters, the default `standard` StorageClass sets `volumeBindingMode: WaitForFirstConsumer`, so a new PVC often stays `Pending` until a Pod references the claim. That is normal controller behavior, not a failed provision attempt.
-
-```bash
-# List PVCs right after creating the claim
-kubectl get pvc
-# NAME       STATUS    VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS   AGE
-# my-claim   Pending                                      standard       5s
-
-# Consumer Pod triggers binding/provisioning for WaitForFirstConsumer classes
-cat <<EOF | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: my-claim-consumer
-spec:
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ['sleep', '3600']
-    volumeMounts:
-    - name: data
-      mountPath: /data
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: my-claim
-EOF
-
-# After the Pod is scheduled, the claim should bind
-kubectl get pvc
-# NAME       STATUS   VOLUME   CAPACITY   ACCESS MODES   STORAGECLASS
-# my-claim   Bound    pv-xxx   10Gi       RWO            standard
-
-# Detailed view
-kubectl describe pvc my-claim
-
-# Check which PV it bound to
-kubectl get pvc my-claim -o jsonpath='{.spec.volumeName}'
-```
-
-## StorageClasses, Dynamic Provisioning, and Data Sources
-
-Static provisioning is explicit: someone creates the PV before the claim arrives. Dynamic provisioning is demand-driven: a PVC references a StorageClass, and the provisioner creates a PV that satisfies that claim. Dynamic provisioning is the normal production path for many cloud and CSI-backed clusters because it avoids maintaining piles of pre-sized PV objects and reduces wasted capacity from oversized static volumes.
-
-A StorageClass contains a `provisioner`, optional backend `parameters`, a `reclaimPolicy`, `allowVolumeExpansion`, and `volumeBindingMode`. The reclaim policy on dynamically created PVs comes from the StorageClass, so a StorageClass is also a data-retention policy surface. If the class says `Delete`, then deleting the PVC normally leads to deletion of the dynamically provisioned backend storage after protection and finalizer rules are satisfied.
-
-Defaulting behavior is a frequent exam trap. If a PVC omits `storageClassName` and a default StorageClass exists, the admission controller may assign the default class and trigger dynamic provisioning. If a PVC sets `storageClassName: ""`, it is asking for a no-class PV and should not be defaulted to the cluster default. The empty string is not decoration; it is how you opt into manual no-class binding.
-
-`volumeBindingMode` controls when binding or provisioning happens. The default `Immediate` mode binds or provisions as soon as the claim is created, before a consuming Pod is scheduled. `WaitForFirstConsumer` delays binding until a Pod exists, allowing node selectors, affinity, taints, topology zones, and local volume constraints to influence the decision. For local PVs and topology-aware CSI drivers, this delay can be the difference between a schedulable workload and a perfectly valid volume created in the wrong place.
-
-Snapshots and cloning extend the same claim model rather than replacing it. VolumeSnapshot and VolumeSnapshotContent are CustomResourceDefinitions served by the CSI snapshot ecosystem, not core PV objects. A PVC can be created from a snapshot through `dataSource` when the CSI driver and snapshot controller support it. A clone can use another PVC as a data source, with namespace and provisioner limitations. In Kubernetes 1.35, cross-namespace data sources remain a feature that requires explicit enablement and supporting objects such as ReferenceGrant, so do not design around it as a default assumption.
-
-Expansion is safer than shrinking because the API permits growth but not reduction below the current size. Stable PVC expansion has been available since Kubernetes v1.24 for supported drivers, and filesystem expansion applies to filesystems such as XFS, Ext3, and Ext4 when the storage backend allows it. Shrinking would require proving that every byte above the new boundary is unused and that the filesystem can contract safely, so Kubernetes does not offer it as a normal PVC edit.
-
-Which approach would you choose here and why: a manually created `Retain` PV for a database migration window, or a dynamically provisioned `Delete` PV from a default StorageClass? The answer depends on whether deletion safety or automation matters more for that workload. For production data migration, deliberate retention usually beats convenience. For disposable test data, dynamic provisioning with automatic cleanup may be the correct operational choice.
-
-## Consuming Claims from Pods and Workloads
-
-A Pod consumes storage by naming a PVC in `spec.volumes`, then mounting that volume into one or more containers. The Pod does not name the PV, the backend disk, or the StorageClass. This indirection is what lets application YAML remain stable while the cluster changes storage implementation. If the claim name is wrong or the namespace differs, the Pod cannot resolve the claim even if a matching cluster-scoped PV exists.
+- **Label selector (`spec.selector`):** filters available PVs by `matchLabels` and `matchExpressions` (`In`, `NotIn`, `Exists`, `DoesNotExist`), ANDing every condition ([Selector](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#selector)). A PVC with a non-empty `selector` cannot trigger dynamic provisioning ([Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)).
+- **Direct binding (`spec.volumeName`):** requests one PV by name (common when rebinding to a known retained volume). When the named PV has no `claimRef`, Kubernetes still verifies capacity, `storageClassName`, `volumeAttributesClassName` (optional [`VolumeAttributesClass`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/) for mutable CSI parameters like IOPS), `volumeMode`, and `accessModes`, while **bypassing `spec.selector` and `nodeAffinity` during binding**. To stop another PVC from claiming the PV before yours arrives, also pre-bind the PV with `spec.claimRef` (`name` and `namespace`, without `uid`; [Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)).
 
 ```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: app-with-storage
-spec:
-  containers:
-  - name: app
-    image: nginx:1.25
-    volumeMounts:
-    - name: data
-      mountPath: /usr/share/nginx/html
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: my-claim              # Reference the PVC name
-```
-
-Deployments add a scaling question. Multiple replicas can reference the same PVC, but the backend and access mode decide whether that is actually usable. A three-replica Deployment mounting one RWO block disk may work while all Pods happen to land on one node, then fail with a multi-attach error when another replica lands elsewhere. If all replicas must read and write the same files, use RWX-capable storage. If each replica needs its own stable disk, use a StatefulSet with `volumeClaimTemplates`.
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: web-app
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: web
-  template:
-    metadata:
-      labels:
-        app: web
-    spec:
-      containers:
-      - name: web
-        image: nginx:1.25
-        volumeMounts:
-        - name: shared-data
-          mountPath: /data
-      volumes:
-      - name: shared-data
-        persistentVolumeClaim:
-          claimName: shared-pvc        # Must be RWX for multi-replica
-```
-
-Read-only mounting is a Pod-level consumption choice. The PVC and PV still declare access modes for matching and attachment, but a Pod can request a read-only mount when it should not write to a shared dataset. This is useful for shared content, model files, or configuration snapshots where the storage administrator controls updates separately from application runtime behavior.
-
-```yaml
-volumes:
-- name: data
-  persistentVolumeClaim:
-    claimName: my-claim
-    readOnly: true                     # Mount as read-only
-```
-
-**Pause and predict:** you create a Deployment with three replicas, each mounting the same PVC with access mode `ReadWriteOnce`. Replica one starts on `node-1`. What happens when replica two is scheduled to `node-2`, and would `ReadWriteOncePod` make the sharing problem better or worse?
-
-<details>
-<summary>Reveal the prediction</summary>
-
-Replica two cannot attach or mount the storage while replica one is running on a different machine. RWO permits one node, while RWOP intentionally narrows the writer to one Pod, so RWOP is stricter and does not make a shared multi-replica writer design work.
-
-</details>
-
-Record your operational reasoning before expanding the solution, then evaluate how access mode flags constrain multi-replica application architectures across distributed hosting infrastructure.
-
-Selectors make static binding more deliberate. A PVC selector is not a scheduling selector and does not choose a node; it chooses eligible PV objects by label. This is useful when an administrator publishes several manual PVs with different performance or environment labels. The claim can then request `type: ssd` and `speed: fast` without hard-coding the PV name, preserving some flexibility while avoiding accidental binding to cheaper storage.
-
-```yaml
-# PV with labels
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: pv-fast-ssd
-  labels:
-    type: ssd
-    speed: fast
-    region: us-east
-spec:
-  capacity:
-    storage: 100Gi
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: ""                # Empty for manual binding
-  hostPath:
-    path: /mnt/ssd
-```
-
-When you combine `matchLabels` and `matchExpressions`, all constraints must be satisfied. That makes selectors powerful but easy to overconstrain. A typo in `region`, a class mismatch, or an access-mode mismatch all produce the same visible symptom at first: the PVC stays `Pending`. The fix is not to delete and recreate objects randomly; describe the PVC, inspect the events, then compare each declared constraint against the candidate PVs.
-
-```yaml
-# PVC selecting specific PV
+# Option A: bind by label selector (for a PV labeled type=ssd, speed=fast, region=us-east)
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: fast-storage-claim
 spec:
   accessModes:
-    - ReadWriteOnce
+  - ReadWriteOnce
   resources:
     requests:
       storage: 50Gi
-  storageClassName: ""                # Must match PV
+  storageClassName: ""       # Empty string = no class (manual binding)
   selector:
     matchLabels:
       type: ssd
@@ -475,198 +280,207 @@ spec:
     - key: region
       operator: In
       values:
-        - us-east
-        - us-west
-```
-
-Direct binding with `volumeName` is sharper. It tells Kubernetes which PV the claim wants, and it is valuable during recovery or carefully controlled migrations. It is also less flexible because a typo, incompatible field, or already-bound PV leaves the claim waiting. Use it when you need deterministic binding to a known retained volume, not as a default replacement for labels and StorageClasses.
-
-```yaml
+      - us-east
+      - us-west
+---
+# Option B: bind directly to a separate available PV by name
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: specific-pv-claim
 spec:
   accessModes:
-    - ReadWriteOnce
+  - ReadWriteOnce
   resources:
     requests:
       storage: 10Gi
   storageClassName: ""
-  volumeName: pv-fast-ssd             # Bind to this specific PV
+  volumeName: pv-fast-ssd-b
 ```
+
+## StorageClasses, Dynamic Provisioning, Expansion, and Snapshots
+
+With [dynamic provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/#background), a PVC names a [StorageClass](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#storageclass-objects) (or inherits the cluster default), and that class's `provisioner` creates a matching PV on demand.
+
+Four `StorageClass` fields control PV/PVC lifecycle:
+
+- **`provisioner`**: required driver name (for example a CSI driver, or `rancher.io/local-path` on `kind`).
+- **`reclaimPolicy`**: `Delete` (default when omitted) or `Retain`; dynamically created PVs inherit this policy ([Reclaim policy](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#reclaim-policy)). A StorageClass's `reclaimPolicy` is immutable and applies only to newly created PVs.
+- **`volumeBindingMode`**: controls **when** binding and provisioning happen ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)):
+  - `Immediate` (default) binds or provisions as soon as the PVC is created.
+  - `WaitForFirstConsumer` delays ordinary binding and provisioning until `kube-scheduler` picks a node for a consuming Pod (explicitly pre-bound PV/PVC pairs can still bind without a Pod). **Never set `spec.nodeName` on a Pod using a `WaitForFirstConsumer` PVC**—`nodeName` bypasses `kube-scheduler`, leaving the PVC `Pending` forever. Use `nodeSelector` (`kubernetes.io/hostname`) instead.
+- **`allowVolumeExpansion`**: when `true`, users can grow a bound PVC by raising `spec.resources.requests.storage`.
+
+### Omitted `storageClassName` vs `storageClassName: ""`
+
+This distinction is a classic CKA trap ([Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)):
+
+- **Omitted (`nil`):** if `DefaultStorageClass` admission is enabled and a StorageClass carries `storageclass.kubernetes.io/is-default-class: "true"`, Kubernetes assigns that default class (picking the newest if several defaults exist). Adding a default class later also [retroactively assigns it](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retroactive-default-storageclass-assignment) to eligible **unbound** PVCs that have `storageClassName` unset, no `volumeName`, and no matching classless PV.
+- **Explicit empty string (`storageClassName: ""`):** requests a PV with **no** class, disables dynamic provisioning for that claim, and is never overwritten by the default StorageClass.
+
+Once `storageClassName` is assigned on a PVC, it is **immutable**—you cannot edit it to `""` afterward. Run `kubectl get storageclass` before creating a PVC to see which classes exist and which one is marked `(default)`. On `kind` v0.33.0 with Kubernetes {{exam-version cka}}, the default class is `standard` (`rancher.io/local-path`, `WaitForFirstConsumer`, `Delete`).
+
+### Expanding PVCs and recovering from failed expansion
+
+[PVC expansion](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims) grows a bound PVC when its StorageClass sets `allowVolumeExpansion: true` and the CSI driver supports it. Kubernetes's Linux resize helper supports **XFS, Ext3, Ext4, and Btrfs** (exact filesystem and online-resizing support depends on the CSI driver), and filesystem expansion finishes while a Pod uses the PVC in ReadWrite mode ([Resizing a volume containing a file system](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#resizing-a-volume-containing-a-file-system)). Do not edit the PV's `spec.capacity.storage` directly before resizing the PVC, or Kubernetes assumes the volume was already resized externally and skips resizing. Shrinking below `.status.capacity` is unsupported; however, you can [recover from a failed expansion](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes) by lowering `.spec.resources.requests.storage` to a value still **greater than** `.status.capacity`.
+
+### Snapshots and cloning
+
+- **[Volume Snapshots](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#introduction)** use CRDs (`VolumeSnapshot`, `VolumeSnapshotContent`, `VolumeSnapshotClass`) and work **only with CSI drivers** plus the snapshot controller and `csi-snapshotter`. A new PVC restores from a snapshot via `spec.dataSource`; while a snapshot is in progress, snapshot-source protection postpones deleting the source PVC until the snapshot completes or aborts ([PVC as Snapshot Source Protection](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#persistent-volume-claim-as-snapshot-source-protection)).
+- **[CSI Volume Cloning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/#introduction)** duplicates an existing **bound, unused** PVC via `spec.dataSource` (`kind: PersistentVolumeClaim`) in the **same namespace**, with the **same `volumeMode`**, and a size at least as large as the source capacity (CSI dynamic provisioning only; the destination may use a different StorageClass).
+
+## Consuming Claims from Pods and Workloads
+
+A Pod references a PVC under `spec.volumes[].persistentVolumeClaim.claimName` and mounts it via `volumeMounts` (`Filesystem`) or `volumeDevices` (`Block`) ([Claims As Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#claims-as-volumes)). Setting `readOnly: true` on the PVC volume source mounts the filesystem read-only for that Pod even if the PV/PVC uses `RWO` or `RWX`.
+
+```yaml
+# Example Pod consuming a PVC
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app-with-storage
+spec:
+  containers:
+  - name: app
+    image: nginx:1.30
+    volumeMounts:
+    - name: data
+      mountPath: /usr/share/nginx/html
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: my-claim
+      # readOnly: true
+```
+
+### Multi-replica workloads: Deployment vs StatefulSet
+
+Multiple Pods in the **same namespace** can reference the same PVC ([A Note on Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#a-note-on-namespaces)), so match the workload controller to the storage backend:
+
+- **`ReadWriteOnce` (`RWO`)**: multiple Pods on the **same node** can share the volume when the backend supports it. On a single-attach CSI block disk, a replica scheduled onto a second node fails with a multi-attach error (note that non-attachable backends such as NFS are not fenced across nodes by `RWO` alone, and node-pinned `local` PVs block cross-node scheduling).
+- **`ReadWriteMany` (`RWX`)**: replicas across **multiple nodes** can mount and read/write the same shared filesystem concurrently (for example a `Deployment` mounting one `shared-pvc`).
+- **[`StatefulSet`](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/#volume-claim-templates) (`volumeClaimTemplates`)**: creates one dedicated PVC per replica (`data-db-0`, `data-db-1`), which is the right model for clustered databases and message brokers.
+
+**Pause and predict:** You deploy three replicas mounting one `ReadWriteOnce` single-attach CSI block PVC. Replica 1 runs on `node-1` and replica 2 schedules onto `node-2`. What happens to replica 2, and would switching to `ReadWriteOncePod` let it attach?
+
+<details>
+<summary>Reveal the prediction</summary>
+
+Replica 2 fails to attach the single-attach `RWO` block disk on `node-2` because it is already attached to `node-1`. Switching to `ReadWriteOncePod` makes access **stricter**, not looser: `RWOP` allows only one Pod across the entire cluster, even on the same node. To run writers across multiple nodes, use an `RWX` backend or give each replica its own PVC with a `StatefulSet`.
+
+</details>
 
 ## Diagnosing Pending Claims and Mount Failures
 
-Storage troubleshooting becomes much easier when you separate binding problems from mounting problems. A binding problem happens before a Pod can use the volume: the PVC is not `Bound`, so there is no selected PV to mount. A mounting problem happens after binding: the PVC is bound, but the kubelet or storage plugin cannot attach, stage, publish, or mount the backend on the chosen node. The visible symptom may still be a stuck Pod, but the object to inspect first is different.
+Separate storage failures into three layers—**binding**, **scheduling**, and **mounting**—and inspect events before editing manifests:
 
-Start with the PVC status and events. If the claim is `Pending`, Kubernetes has not found or created compatible storage. Compare `storageClassName`, requested capacity, access mode, volume mode, selector labels, and `volumeName` if present. Do not assume that a larger PV always matches; the class and access mode still have to line up. Also check whether the cluster defaulted the StorageClass, because an omitted class can silently turn a manual-binding exercise into a dynamic-provisioning request.
-
-Next inspect the PV candidates. A PV in `Available` can bind if its fields satisfy the claim. A PV in `Bound` is already reserved, even if the workload that originally used it is gone. A PV in `Released` is especially deceptive because it looks close to usable, yet the old `claimRef` usually prevents normal binding. If a learner sees `Released` and immediately patches away the reference, they may recover data correctly, or they may expose another workload's old files. That is why the data decision comes before the API cleanup.
-
-Then inspect the Pod only after you know the claim is bound. If the Pod is stuck in `Pending`, scheduling constraints may not be satisfiable with the selected volume. Local PVs and zonal disks make this common because the scheduler must place the Pod where the storage can be reached. If the Pod is stuck in `ContainerCreating`, look for attach and mount events. A multi-attach error points toward access mode or backend attachment limits, while a permission or path error points toward the storage backend or mount options.
-
-Namespace mistakes deserve their own mental check because they are easy to miss in a fast exam environment. `kubectl get pvc` without `-n` shows claims in the current namespace, not every namespace. A Pod in `backend` that references `claimName: data` is not asking for a PVC called `data` anywhere in the cluster; it is asking for `backend/data`. The PV may show `frontend/data` in its claim column and still be perfectly healthy. The Pod is failing because it is looking in the wrong namespace.
-
-Capacity mismatch is also more nuanced than "too small or big enough." The PVC request is a lower bound, so a larger PV may bind. However, once it binds, the entire PV is consumed by that claim. This matters when teams statically pre-create a few large PVs and then wonder why many small claims cannot share them. If the cluster needs many precisely sized volumes, dynamic provisioning is not just convenient; it is a capacity-management tool that reduces stranded space.
-
-Access mode mismatch often appears during scaling rather than during the first deployment. A single RWO claim may bind and mount successfully for one Pod, which makes the YAML look correct during a smoke test. The failure appears when the controller creates another replica on a different node and the storage backend refuses a second writer attachment. The fix is not to keep deleting Pods until they co-locate. The fix is to choose storage semantics that match the controller pattern: RWX for shared files, or per-replica claims for independent state.
-
-Volume mode mismatch is rarer in beginner labs but important in real systems. A claim requesting `Block` will not bind to a PV offering `Filesystem` mode, and a Pod that expects a mounted directory is not the same as a Pod that expects a raw device. When diagnosing specialized databases, look for the volume mode before assuming the access mode is the only interesting field. A correct block-mode claim can be essential for software that formats and manages the device internally, while a normal web application usually wants filesystem mode.
-
-StorageClass problems divide into three groups. The first is an exact-name mismatch between PV and PVC, which blocks static binding. The second is default class assignment when the PVC omitted `storageClassName`, which may create a different dynamic PV than expected. The third is provisioner failure, where the claim names a class correctly but the external provisioner cannot create storage because of quota, credentials, topology, missing driver components, or invalid parameters. The PVC events usually distinguish those cases if you read them closely.
-
-Selectors should be treated as filters, not preferences. If a PVC selector asks for `type: ssd` and `region In [us-east, us-west]`, a PV missing either label is invisible to that claim even if every other field matches. This is useful for guardrails, but it can produce frustrating pending claims when labels drift or when administrators rename label keys. In static storage pools, standardize label keys and document them the same way you document StorageClass names.
-
-Reclaim-policy diagnosis begins after deletion. If a dynamically provisioned PV disappears after the claim is deleted, inspect the StorageClass that created it and check whether `Delete` was expected. If a retained PV remains, inspect whether the backend asset still exists and whether the PV is meant for recovery or disposal. If finalizers keep an object in terminating state, do not remove them casually. Finalizers are usually telling you that a controller still needs to finish cleanup, and bypassing them can leave real storage in an uncertain state.
-
-For CKA-style work, practice stating the likely failure in one sentence before editing anything. "This claim is pending because it asks for RWX but only RWO PVs match the class." "This Pod is stuck because the RWO disk is already attached to another node." "This retained PV cannot rebind because the stale claim reference remains." That habit keeps troubleshooting grounded in Kubernetes object state instead of guesswork. It also makes your exam answer faster because each sentence maps directly to a command you can run and a field you can verify.
-
-There is one more practical habit that separates reliable storage debugging from random edits: always preserve the current object evidence before replacing manifests. A PVC event message can disappear after a successful bind, and a Pod mount error can change after the controller retries. Reading the current events, selected PV name, claim reference, StorageClass name, and node assignment gives you a timeline. That timeline matters when several controllers are acting at once, especially with dynamic provisioning where a PVC, PV, external provisioner, scheduler, attacher, and kubelet all participate.
-
-This timeline also helps you decide whether a problem belongs to Kubernetes matching logic or to the storage system outside Kubernetes. If the PVC never binds, stay inside the API fields and controller events. If the PVC binds and the Pod cannot mount, move outward toward node placement, CSI driver health, backend reachability, permissions, and mount options. A good administrator changes one layer at a time because storage failures often have multiple tempting symptoms and only one root cause.
+1. **Binding (`kubectl describe pvc <name> -n <ns>`):**
+   - **`WaitForFirstConsumer` / `WaitForPodScheduled`**: do not wait for the PVC to bind before checking the Pod. Create a consuming Pod or inspect its scheduling events immediately (if `spec.nodeName` is set, remove it from the Pod manifest or workload template and replace the Pod).
+   - **`FailedBinding` / `VolumeMismatch`**: compare `storageClassName` (omitted vs `""`), `accessModes` (requested-mode containment), `volumeMode`, `resources.requests.storage`, `selector`, and `volumeName` against `kubectl get pv` and `kubectl describe pv <name>`. Remember a `Released` PV keeps its old `claimRef` and will not bind automatically.
+   - **`ProvisioningFailed`**: check `kubectl get storageclass` and the provisioner controller logs for missing classes, bad parameters, quota, or driver errors.
+2. **Scheduling (`kubectl describe pod <name> -n <ns>`):**
+   - **`persistentvolumeclaim "<name>" not found`**: namespace or claim-name mismatch—run `kubectl get pvc -A` to find where the claim lives.
+   - **PVC `Bound` but Pod `Pending`**: check node affinity, topology zones, taints, or cordoned nodes (especially for `local` PVs).
+3. **Mounting (`ContainerCreating` with `FailedAttachVolume` / `FailedMount`):**
+   - Multi-attach errors point to an `RWO` block disk already attached to another node; mount errors point to invalid `mountOptions`, backend permissions, or missing node helpers such as `/sbin/mount.nfs`.
 
 ## Reclaim Policy, Protection, and Recovery
 
-Reclaim policy is where storage lifecycle becomes a business decision. `Retain` preserves the backend data after the PVC is deleted and requires an administrator to decide what happens next. `Delete` allows the PV and backing storage to be deleted automatically, which is convenient for dynamically provisioned ephemeral environments. `Recycle` performs a basic scrub for limited plugin types and is effectively a legacy option that modern clusters should avoid.
+A PV's [reclaim policy](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reclaiming) decides what happens after its PVC is deleted:
 
-| Policy | Behavior | Use Case |
-|--------|----------|----------|
-| Retain | PV preserved after PVC deletion | Production data, manual cleanup |
-| Delete | PV and underlying storage deleted | Dynamic provisioning, dev/test |
-| Recycle | Basic scrub (`rm -rf /data/*`) | Deprecated pattern, avoid for new designs |
-
-In Kubernetes 1.35, only `nfs` and `hostPath` volume types support the Recycle reclaim policy, and even there it is not the design you should reach for. The modern choice is usually between `Retain` and `Delete`. Select `Retain` when accidental deletion would be worse than manual cleanup. Select `Delete` when the storage is disposable or when the provisioner owns the full lifecycle and cleanup is part of the expected workflow.
-
-Storage object protection and finalizers reduce timing hazards, but they do not replace good policy. Kubernetes delays deletion of actively used PVCs and bound PVs until they are no longer in use. PersistentVolume deletion-protection finalizers became stable in v1.33 and help ensure PVs with a `Delete` reclaim policy are removed only after backing storage cleanup completes. That protects against orphaned or prematurely removed storage in supported paths, but it does not mean a deleted PVC with a `Delete` policy is recoverable by default.
+| Policy | After PVC Deletion | Typical Use |
+|--------|--------------------|-------------|
+| `Retain` | PV moves to `Released`; PV object and backend data stay intact for manual action. | Production data, migrations, manual recovery. |
+| `Delete` | PV object and backing storage are deleted automatically (default for dynamic PVs unless the StorageClass sets `Retain`). | Disposable data or automated CSI lifecycle. |
+| `Recycle` | **Deprecated.** Scrubs all mounted contents (including dotfiles), verifies emptiness, and marks PV `Available`. Only `nfs` and `hostPath` support it in Kubernetes {{exam-version cka}} ([Reclaim Policy](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reclaim-policy)). | Legacy only; use dynamic provisioning. |
 
 ```mermaid
 flowchart TD
-    A[PVC Deleted] --> B[PV status changes to Released]
+    A[PVC Deleted] --> B[PV transitions to Released]
     B --> C{Reclaim Policy}
-    C -->|Retain| D[Data kept, PV not reusable.<br>Admin must manually clean up.]
-    C -->|Delete| E[PV and storage deleted automatically.]
+    C -->|Retain| D[Data kept on backend.<br>PV stays Released until admin acts.]
+    C -->|Delete| E[Backing storage and PV deleted<br>after finalizers complete.]
 ```
 
-The `Released` state is deliberately cautious. A retained PV still contains the previous claimant's data and still has a `claimRef` pointing at the old PVC identity. That old identity includes more than the human-readable claim name, so creating a new PVC with the same name is not enough. The administrator must either delete and recreate the PV around the same backend storage after cleanup, or intentionally clear the old claim reference when reuse is safe.
+### Protection finalizers and `Unused` PVC tracking
+
+Kubernetes {{exam-version cka}} protects active storage with three mechanisms:
+
+1. **[Storage Object in Use Protection](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#storage-object-in-use-protection):** `kubernetes.io/pvc-protection` holds a deleted PVC in `Terminating` while any scheduled Pod uses it, and `kubernetes.io/pv-protection` holds a deleted PV while it is still `Bound`.
+2. **[PV deletion-protection finalizers](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#persistentvolume-deletion-protection-finalizer):** `external-provisioner.volume.kubernetes.io/finalizer` (CSI) and `kubernetes.io/pv-controller` (dynamically provisioned in-tree) ensure a `Delete`-policy PV is removed only after backend deletion finishes, whether the PV or PVC is deleted first.
+3. **[`Unused` PVC tracking](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#unused-pvc-tracking)** (beta and enabled by default in Kubernetes {{exam-version cka}}): for **`Bound` PVCs without a `deletionTimestamp`**, the PVC protection controller asynchronously sets an `Unused` condition—`True` (`NoPodsUsingPVC`) when no active Pod references it, and `False` (`PodUsingPVC`) when any active Pod (including `Pending`, excluding `Succeeded`/`Failed` and terminating Pods with no running containers) references it. Because it updates asynchronously and skips unbound or terminating PVCs, treat `Unused` and `lastTransitionTime` as an observation for cleanup audits rather than a lock.
+
+### Recovering a `Retain` volume
+
+When a PVC bound to a `Retain` PV is deleted, the PV enters `Released` with `spec.claimRef` still holding the old PVC's `name`, `namespace`, and **`uid`**. A new PVC with the same name will not bind because its UID differs.
+
+:::caution[Data Loss and Data Exposure Warning]
+- **Before deleting a PVC with valuable data**, check its bound PV's `persistentVolumeReclaimPolicy`: dynamically provisioned PVs default to `Delete`, and editing a `StorageClass` cannot change existing PVs—patch and verify `Retain` on the bound PV first.
+- **Never strip `pvc-protection` or `pv-protection` finalizers blindly** on a `Terminating` object; find the Pod or storage controller holding the finalizer first, or you can orphan backend disks or corrupt active writes.
+- **Never leave a `Retain` PV unreserved while old data remains on a shared cluster:** if you recreate the PV without `spec.claimRef` or clear `spec.claimRef` to `null` before scrubbing the backing storage, an unrelated pending PVC in another namespace can bind and read the previous tenant's files.
+:::
+
+Two supported administrator procedures recover a `Released` PV:
+
+- **Recreate the PV (recommended in [Retain](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retain)):** delete the old PV object (the backing storage stays intact), inspect or scrub the storage, and create a new PV pointing to it. Whenever retained data remains on a shared cluster, include `spec.claimRef` (`name` and `namespace`, without `uid`) in the recreated PV manifest so no other pending claim can take it before your recovery PVC binds ([Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)); leave `spec.claimRef` unset for general reuse only after scrubbing the backing storage.
+- **Update `claimRef` in place while keeping the reservation** ([Migrate to RWOP](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/#migrating-existing-persistentvolumes), [Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)): clear `spec.claimRef.uid` and `resourceVersion` while setting `name` and `namespace` to the intended recovery PVC. The controller returns the PV to `Available` **pre-bound** to that claim. Clearing `spec.claimRef` completely (`null`) is safe only after scrubbing the backing data or on an isolated single-tenant cluster.
 
 ```bash
-# Check PV status
-kubectl get pv pv-data
-# NAME      CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS     CLAIM
-# pv-data   100Gi      RWO            Retain           Released   default/old-claim
-
-# Remove the claim reference to make PV available again
-kubectl patch pv pv-data -p '{"spec":{"claimRef": null}}'
-
-# Verify it's Available
-kubectl get pv pv-data
-# STATUS: Available
+# Preview syntax (--dry-run=client makes no change): reserve in place, or switch a bound PV to Retain
+kubectl patch pv PV_NAME --type=merge -p '{"spec":{"claimRef":{"name":"RECOVERY_PVC","namespace":"NAMESPACE_NAME","uid":null,"resourceVersion":null}}}' --dry-run=client -o yaml
+kubectl patch pv PV_NAME --type=merge -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}' --dry-run=client -o yaml
 ```
-
-If you patch away `claimRef` without cleaning the backend, the next claim that binds can see the old data. Sometimes that is the goal, such as recovering a deleted database claim. Sometimes it is a data exposure incident waiting to happen, such as binding a new development workload to an old production export. Treat reclaim as a controlled procedure: identify the backend, decide whether to preserve or scrub, then make the API object reusable only after the data decision is complete.
-
-## Patterns & Anti-Patterns
-
-Good PV/PVC design starts by separating workload intent from storage implementation. The workload should ask for durability, capacity, and access semantics; the cluster should decide how those requirements map to provisioners and backend systems. When those concerns are mixed, application teams start depending on cloud disk IDs, administrators lose policy control, and recovery procedures become a hunt through unrelated manifests.
-
-| Pattern | When to Use It | Why It Works |
-|---------|----------------|--------------|
-| Dynamic provisioning with a named StorageClass | Most cloud or CSI-backed application storage | Claims create right-sized PVs and inherit provisioner policy consistently |
-| Static `Retain` PV for controlled migration or recovery | Importing existing data or protecting production datasets | The backend survives PVC deletion and can be recovered deliberately |
-| `WaitForFirstConsumer` for topology-aware storage | Local PVs and zonal CSI drivers | Pod scheduling constraints participate before binding or provisioning |
-| RWX backend for shared writer workloads | Multiple replicas need the same mounted filesystem | The storage backend, not just the manifest, supports multi-node access |
-
-The matching anti-pattern is treating PVCs as magic shared folders. A PVC does not make an RWO disk safe for three writers across three nodes. A StorageClass does not guarantee that retained data will be safe after someone deletes a claim. A selector does not fix a class mismatch. The API is precise, and most storage failures are caused by asking for a property the backend does not actually provide.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| One RWO PVC mounted by a scaled Deployment | Multi-attach errors or accidental single-node coupling | Use RWX storage or StatefulSet `volumeClaimTemplates` |
-| Omitted `storageClassName` for manual binding | Default class may trigger dynamic provisioning | Set `storageClassName: ""` on both no-class PV and PVC |
-| `Delete` reclaim policy on valuable data | Claim deletion can remove the backend storage | Use `Retain` and document the recovery workflow |
-| Creating a `local` PV without `spec.nodeAffinity` | The API server rejects the PV | Verify the disk's node and specify its hostname label in the manifest before retrying creation |
-
-Scaling considerations follow directly from these patterns. Shared filesystems simplify multi-reader or multi-writer workloads, but they centralize performance and availability around a network service. Block volumes deliver strong performance for a single writer, but they rarely solve shared write semantics. Local disks can be fast, but they tie data availability to node health. A strong design names the tradeoff instead of hiding it behind a generic claim.
 
 ## Decision Framework
 
-When storage design feels unclear, begin with the workload's data shape. Ask whether the data is disposable, reconstructable, or authoritative. Then ask whether one Pod writes it, many Pods read it, or many Pods write it. Finally, ask whether the storage may be created on demand or must point at existing data. These questions usually choose the PV/PVC pattern before you write any YAML.
-
-| Decision Point | Choose This | When the Answer Is |
-|----------------|-------------|--------------------|
-| Provisioning model | Dynamic StorageClass | The cluster may create new backend storage per claim |
-| Provisioning model | Static PV | Storage already exists or must be curated manually |
-| Reclaim policy | Retain | Data must survive accidental claim deletion |
-| Reclaim policy | Delete | Data is disposable or owned by automated lifecycle |
-| Access mode | RWO or RWOP | A single node or a single Pod should write |
-| Access mode | RWX | Multiple nodes must read and write the same filesystem |
-| Binding mode | WaitForFirstConsumer | Topology affects where storage can be attached |
-| Volume mode | Block | The application expects a raw device and manages layout |
-
-Use this mental flow during troubleshooting as well as design. If a claim is `Pending`, compare class, capacity, access mode, volume mode, selector, and binding mode. If a Pod is stuck in `ContainerCreating`, check attachment and mount events, especially for RWO disks used by multiple replicas. If a PV is `Released`, stop and decide whether you are recovering data or scrubbing data before you make the PV available again.
-
-## Did You Know?
-
-- **Fact 1:** The in-tree AWS Elastic Block Store and Azure Disk plugins were deprecated in Kubernetes v1.19, and their migration path moved production use toward CSI drivers rather than new in-tree plugins.
-- **Fact 2:** PVC expansion has been stable since Kubernetes v1.24 for supported drivers and filesystems such as XFS, Ext3, and Ext4, but Kubernetes does not support shrinking an existing PVC.
-- **Fact 3:** Cross-namespace volume data sources were introduced as an alpha feature in Kubernetes v1.26 and require explicit feature gates plus ReferenceGrant-style permission controls.
-- **Fact 4:** PersistentVolume deletion-protection finalizers reached stable status in Kubernetes v1.33, helping coordinate `Delete` reclaim policy cleanup with backend storage deletion.
-
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| PVC stays `Pending` even though a PV exists | The class, access mode, volume mode, capacity, or selector does not actually match | Run `kubectl describe pvc`, inspect Events, then compare every matching field against candidate PVs |
-| Manual PV ignored by a PVC | The claim omitted `storageClassName`, so the default StorageClass was applied | Set `storageClassName: ""` on the PVC and on the no-class PV |
-| Multi-replica Deployment fails with one RWO claim | RWO permits one node, not a shared multi-node writer design | Use RWX-capable storage or give each replica its own claim through a StatefulSet |
-| Valuable data disappears after claim deletion | The dynamically provisioned PV inherited `Delete` reclaim policy from the StorageClass | Use `Retain` for data that requires manual recovery, and document cleanup steps |
-| Released PV cannot bind to a new claim | The old `claimRef` still points at the deleted PVC identity | Verify data handling, then remove `claimRef` or recreate the PV around the backend |
-| Pod stays `Pending` with a bound local volume | The only node matching the PV's affinity is offline | Check Pod events, the PV's selector, and node readiness. Restore the node with its disk or involve the storage administrator in recovery |
-| Pod cannot find a claim that already exists elsewhere | PVCs are namespaced, while PVs are cluster-scoped | Create the Pod and PVC in the same namespace or create a separate claim for that namespace |
+| Decision | Choose | When |
+|----------|--------|------|
+| Provisioning | Dynamic `StorageClass` | The cluster can create backing storage per claim. |
+| Provisioning | Static `PV` (with `storageClassName: ""` or a manual class) | Storage already exists or must be curated manually. |
+| Reclaim policy | `Retain` | Data must survive accidental PVC deletion. |
+| Reclaim policy | `Delete` | Data is disposable or managed by automated lifecycle. |
+| Access mode | `RWO` or `RWOP` | One node (`RWO`) or strictly one Pod (`RWOP`, CSI only) writes. |
+| Access mode | `RWX` or `StatefulSet` | Multiple nodes share one filesystem (`RWX`) or each replica needs its own disk (`StatefulSet`). |
+| Binding mode | `WaitForFirstConsumer` | Storage is node-local or zone-constrained. |
+| Volume mode | `Block` | The application manages a raw block device directly via `volumeDevices`. |
 
 ## Quiz
 
 <details>
-<summary>Question 1: A developer creates a PVC in <code>frontend</code>, then mounts the same claim name from a Pod in <code>backend</code>. The PV is cluster-scoped and already bound. Why does the Pod fail, and what should you change?</summary>
+<summary>Question 1: A claim requests 20Gi from three static PVs sized 10Gi, 50Gi, and 100Gi, all with the same class and RWO mode. Which PV does it bind to, and can another claim use the remaining space?</summary>
 
-The Pod fails because it resolves the PVC name inside its own namespace. The PV being cluster-scoped does not let a Pod bypass the namespaced PVC lookup. Create the consuming Pod in the same namespace as the claim, or create a separate PVC in `backend` that can bind to its own compatible PV. This tests the design boundary between cluster-scoped storage capacity and namespaced storage consumption.
-
-</details>
-
-<details>
-<summary>Question 2: A claim requests 20Gi from three static PVs sized 10Gi, 50Gi, and 100Gi, all with the same class and RWO mode. It binds to the 50Gi PV. Can another claim use the remaining 30Gi?</summary>
-
-No. Kubernetes binds the entire PV to one PVC, even when the claim requested less than the PV capacity. The 10Gi PV is too small, and the 50Gi PV is the smallest compatible match, but the unused capacity is not split for another claim. Dynamic provisioning avoids much of this waste by creating a PV sized for the request.
+It binds to the **50Gi** PV because among equivalent unbound PVs that satisfy the claim, Kubernetes picks the smallest PV whose capacity is at least 20Gi. No other claim can use the remaining 30Gi: PV/PVC binding is strictly one-to-one.
 
 </details>
 
 <details>
-<summary>Question 3: A three-replica Deployment mounts one RWO PVC. One Pod runs on <code>node-a</code>, and another Pod on <code>node-b</code> reports a multi-attach error. What is the root cause, and what are two valid fixes?</summary>
+<summary>Question 2: A PV advertises only <code>ReadWriteMany</code>, and a PVC with the same class and smaller size requests <code>ReadWriteOnce</code>. Does the claim bind?</summary>
 
-The root cause is that the selected backend and RWO access mode do not support simultaneous read-write attachment from multiple nodes. One fix is to use storage that supports RWX, such as an appropriate shared filesystem, and request `ReadWriteMany`. Another fix is to redesign the workload as a StatefulSet with `volumeClaimTemplates` so each replica receives its own PVC and PV. `ReadWriteOncePod` would be stricter, not a solution for shared writers.
-
-</details>
-
-<details>
-<summary>Question 4: A production PVC is deleted, and its PV shows <code>Released</code> with <code>persistentVolumeReclaimPolicy: Retain</code>. A new claim with the same name remains <code>Pending</code>. What blocks recovery?</summary>
-
-The retained PV still has a `claimRef` to the old PVC identity, so it is not treated as freely available for the new claim. First verify whether the data should be preserved or scrubbed, because the backend still contains the old data. For recovery, remove the stale `claimRef` or recreate the PV around the same backend storage, then create a compatible PVC, often with `volumeName` to force the intended bind. The Retain policy preserved the data, but it did not automatically approve reuse.
+No. Kubernetes requires the PV to list **every** access mode requested by the PVC. Because `ReadWriteOnce` is not listed in the PV's `spec.accessModes`, the claim stays `Pending` even though `ReadWriteMany` sounds broader.
 
 </details>
 
 <details>
-<summary>Question 5: A cluster has a default StorageClass. An administrator creates a manual PV with <code>storageClassName: ""</code>, but a developer's PVC omits <code>storageClassName</code> and triggers dynamic provisioning. Why?</summary>
+<summary>Question 3: A production PVC is deleted, and its PV shows <code>Released</code> with <code>persistentVolumeReclaimPolicy: Retain</code>. A new claim with the same name remains <code>Pending</code>. What blocks recovery?</summary>
 
-Omitting `storageClassName` lets defaulting assign the cluster's default StorageClass when that admission behavior is enabled. An explicit empty string is different: it requests a no-class PV and prevents default class assignment. To bind to the manual PV, set `storageClassName: ""` on the PVC as well. This is one of the highest-value CKA storage distinctions because both manifests can look superficially reasonable.
+The retained PV's `spec.claimRef` still holds the old PVC's `uid`, so Kubernetes will not bind it to a newly created PVC even with the same name. First decide whether to recover or scrub the backend data. To recover retained data safely on a shared cluster, either delete and recreate the PV with `spec.claimRef` set to the intended recovery PVC's `namespace` and `name` (without `uid`), or update `spec.claimRef` in place to that claim with `uid` cleared, then bind the recovery PVC with `volumeName`. Leaving `spec.claimRef` unset for ordinary unclaimed reuse is safe only after scrubbing the backing storage or on an isolated cluster.
 
 </details>
 
 <details>
-<summary>Question 6: You submit a local PV for <code>/mnt/disks/ssd1</code> without <code>spec.nodeAffinity</code>. When does it fail? How would you target the disk on <code>worker-node-1</code>, and why can NFS work without this constraint?</summary>
+<summary>Question 4: A cluster has a default StorageClass. An administrator creates a manual PV with <code>storageClassName: ""</code>, but a developer's PVC omits <code>storageClassName</code> and triggers dynamic provisioning. Why, and how do you bind to the manual PV?</summary>
 
-The API server rejects the create request with `Local volume requires node affinity`. No PV exists for a claim to bind to. An NFS export can be reached over the network from any node with access. For the local disk, verify the hostname label and include this block under `spec` before resubmitting the PV.
+Omitting `storageClassName` (`nil`) lets `DefaultStorageClass` admission (or retroactive defaulting) assign the default StorageClass. Because `spec.storageClassName` is immutable once assigned, Kubernetes rejects editing the existing PVC to `""`. Instead, set `storageClassName: ""` in a new PVC manifest before creating it to bind to the manual no-class PV—and preserve or migrate any data on an existing dynamically bound claim before deleting it, since dynamic PVs usually default to `Delete`.
+
+</details>
+
+<details>
+<summary>Question 5: You submit a <code>local</code> PV for <code>/mnt/disks/ssd1</code> without <code>spec.nodeAffinity</code>. When does it fail, how do you target <code>worker-node-1</code>, and why can NFS work without it?</summary>
+
+The API server rejects the create request immediately with `Local volume requires node affinity`. NFS is reachable over the network from multiple nodes, whereas a `local` disk exists on one node. Verify that `worker-node-1` carries the hostname label and disk mount, then create the PV with `spec.nodeAffinity`:
 
 ```yaml
+# Under spec of a local PersistentVolume
 nodeAffinity:
   required:
     nodeSelectorTerms:
@@ -677,43 +491,60 @@ nodeAffinity:
         - worker-node-1
 ```
 
-If that node later goes offline, a new Pod using the bound claim can stay `Pending`. The hostname constraint is immutable by default, and pointing it at another node would not move the data. Preserve the disk and coordinate recovery with the storage administrator.
+If that node goes offline, existing Pods on the lost node can be marked `Failed`, and replacement Pods using the bound claim remain `Pending` until a schedulable node satisfies the PV's `nodeAffinity`.
 
 </details>
 
 <details>
-<summary>Question 7: A team creates a PVC from a VolumeSnapshot, but the claim remains <code>Pending</code>. The StorageClass uses an old in-tree style volume plugin. What should you investigate first?</summary>
+<summary>Question 6: A team creates a PVC with <code>dataSource</code> referencing a <code>VolumeSnapshot</code>, but the claim stays <code>Pending</code>. The StorageClass uses a legacy non-CSI plugin. What should you check first?</summary>
 
-Investigate whether the workload is actually using a CSI driver with snapshot support and the required snapshot CRDs and controllers installed. VolumeSnapshot support is part of the CSI snapshot ecosystem, not a universal feature of every legacy plugin. The PVC may be valid YAML while the provisioner cannot satisfy the `dataSource`. The fix is to use a supported CSI driver and snapshot setup, not to keep recreating the same claim.
+Check whether the StorageClass uses a **CSI driver** that supports snapshots and whether the VolumeSnapshot CRDs, snapshot controller, and `csi-snapshotter` sidecar are installed. VolumeSnapshots work only with CSI drivers, not legacy plugins.
 
 </details>
 
 <details>
-<summary>Question 8: An administrator tries to shrink a 500Gi PVC to 100Gi to save cost. The edit is accepted by their local file but the cluster does not reduce the backend volume. What rule explains this?</summary>
+<summary>Question 7: An administrator tries to shrink a 500Gi bound PVC to 100Gi. Why does Kubernetes refuse, and when is lowering <code>spec.resources.requests.storage</code> allowed?</summary>
 
-Kubernetes supports expanding PVCs for supported drivers, but it does not support shrinking an existing PVC below its current size. Shrinking can corrupt filesystems and application data because the platform cannot safely know what data lives beyond the smaller boundary. To reduce size, create a new smaller PVC, migrate the data deliberately, verify the application, and then clean up the old volume according to its reclaim policy.
+Kubernetes does not support shrinking a PVC below its current `.status.capacity` because contracting a live filesystem risks data corruption. To move to a smaller disk, provision a smaller PVC, migrate and verify the data, and retire the old volume. Lowering `.spec.resources.requests.storage` is intended for recovering from a **failed expansion**, and Kubernetes allows lowering the request on a bound PVC whenever the new request remains **strictly greater than** `.status.capacity`, without shrinking the underlying volume.
 
 </details>
 
-## Hands-On Exercise: Static PV Provisioning
+## Hands-On Exercise
 
-Exercise scenario: you will create a manual PV and PVC, mount the claim into a Pod, prove that data survives Pod deletion, and then observe the `Released` state after deleting the claim. The backend uses `hostPath` because it runs in simple lab clusters, but the operational lessons are the same for safer backends: class matching matters, claim namespace matters, and retained data remains on the backend until someone deliberately handles it.
+In this exercise, you create a disposable `kind` cluster (`kubedojo-cka42`) running Kubernetes {{exam-version cka}} and practice static PV/PVC binding, data persistence across Pod replacement, `Unused` PVC tracking, PVC deletion protection, safe `Retain` recovery, dynamic provisioning with `WaitForFirstConsumer`, and cross-namespace PVC diagnosis.
 
 ### Setup
 
-Create a namespace for the lab so the claim and Pod are isolated from the rest of the cluster. The PV remains cluster-scoped, which lets you see the namespace boundary clearly when the PV `CLAIM` column later shows `pv-lab/lab-pvc`.
+You need a disposable Docker environment, `kind` v0.33.0+, and `kubectl` within one minor version of Kubernetes {{exam-version cka}} ([Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)).
 
 ```bash
-# Create namespace
-kubectl create ns pv-lab
+kind get clusters            # kubedojo-cka42 must not be in the list, otherwise run Cleanup first
+export KUBECONFIG="$HOME/kubedojo-cka42.yaml"    # this terminal talks only to the practice cluster
+kind create cluster --name kubedojo-cka42 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl get nodes
 ```
 
-### Task 1: Create a PersistentVolume
+In another terminal, run the export line first. You should see `kubedojo-cka42-control-plane` in `Ready` status.
 
-Create a 1Gi manual PV with a `Retain` reclaim policy and a label that the PVC can select. The `hostPath` backend is intentionally simple for a lab, but do not treat it as a multi-node production storage design. Your goal is to observe matching and lifecycle behavior, not to build resilient storage on `/tmp`.
+---
+
+### Task 1: Create a Node-Pinned Static PersistentVolume
+
+**Goal:** Create namespace `pv-lab` and a cluster-scoped `PersistentVolume` named `lab-pv` with `1Gi` capacity, `ReadWriteOnce`, `Retain` reclaim policy, `storageClassName: manual`, label `lab: storage`, `hostPath` `/tmp/lab-pv-data` (`DirectoryOrCreate`), and `spec.nodeAffinity` pinning it to `kubedojo-cka42-control-plane`.
+
+<details>
+<summary>Hint</summary>
+
+Create `pv-lab` with `kubectl create namespace pv-lab`, then apply `lab-pv` with `spec.nodeAffinity.required.nodeSelectorTerms[].matchExpressions` matching `kubernetes.io/hostname` `In` `[kubedojo-cka42-control-plane]`.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
 
 ```bash
-cat <<EOF | kubectl apply -f -
+kubectl create namespace pv-lab
+kubectl apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolume
 metadata:
@@ -724,36 +555,62 @@ spec:
   capacity:
     storage: 1Gi
   accessModes:
-    - ReadWriteOnce
+  - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain
   storageClassName: manual
   hostPath:
     path: /tmp/lab-pv-data
     type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - kubedojo-cka42-control-plane
 EOF
 ```
 
-Verify that the PV exists before creating the claim. If it is not `Available`, inspect the manifest and events before continuing, because a claim cannot bind to a PV that is already reserved or invalid.
+</details>
+
+**Check Task 1:**
 
 ```bash
+kubectl get namespace pv-lab
 kubectl get pv lab-pv
-# STATUS should be "Available"
+kubectl describe pv lab-pv
 ```
 
-### Task 2: Create a PersistentVolumeClaim
+Expected output:
+`pv-lab` is `Active`; `lab-pv` shows `CAPACITY 1Gi`, `ACCESS MODES RWO`, `RECLAIM POLICY Retain`, `STATUS Available`, and `STORAGECLASS manual` (if it briefly shows `Pending`, wait a moment and rerun); `describe pv` shows `Labels: lab=storage`, `Source` `HostPath` `/tmp/lab-pv-data` (`DirectoryOrCreate`), and `Node Affinity` requiring `kubernetes.io/hostname` in `[kubedojo-cka42-control-plane]`.
+A wrong result reports `NotFound` for `pv-lab` or `lab-pv`, shows a different reclaim policy, label, or path, or requires a different node in `Node Affinity`.
 
-Create a namespaced PVC that requests 500Mi, matches `storageClassName: manual`, and selects the `lab: storage` label. The claim requests less than the PV capacity, which demonstrates that Kubernetes can bind a smaller request to a larger PV while still reserving the whole PV.
+---
+
+### Task 2: Bind a Smaller PVC via Label Selector
+
+**Goal:** In `pv-lab`, create a `PersistentVolumeClaim` named `lab-pvc` requesting `500Mi` with `ReadWriteOnce`, `storageClassName: manual`, and `selector.matchLabels: {lab: storage}`. Confirm `lab-pvc` binds exclusively to `lab-pv` and receives the full `1Gi` capacity.
+
+<details>
+<summary>Hint</summary>
+
+Apply `lab-pvc` with `-n pv-lab`, then inspect both `lab-pvc` and `lab-pv`.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
 
 ```bash
-cat <<EOF | kubectl apply -f -
+kubectl -n pv-lab apply -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: lab-pvc
-  namespace: pv-lab
 spec:
   accessModes:
-    - ReadWriteOnce
+  - ReadWriteOnce
   resources:
     requests:
       storage: 500Mi
@@ -764,32 +621,50 @@ spec:
 EOF
 ```
 
-Verify binding from both the namespaced claim and the cluster-scoped volume. The PVC should show `Bound`, and the PV should show a claim reference of `pv-lab/lab-pvc`.
+</details>
+
+**Check Task 2:**
 
 ```bash
-kubectl get pvc -n pv-lab
-# STATUS should be "Bound"
-
+kubectl -n pv-lab get pvc lab-pvc
 kubectl get pv lab-pv
-# CLAIM should show "pv-lab/lab-pvc"
 ```
 
-### Task 3: Use the PVC in a Pod
+Expected output:
+`lab-pvc` shows `STATUS Bound`, `VOLUME lab-pv`, `CAPACITY 1Gi`, `ACCESS MODES RWO`, and `STORAGECLASS manual`; `lab-pv` shows `STATUS Bound` and `CLAIM pv-lab/lab-pvc`.
+A wrong result leaves `lab-pvc` `Pending` (wrong class, mode, size, or selector) or returns `NotFound` in `pv-lab` while `kubectl get pv lab-pv` shows `lab-pv` bound to a claim in another namespace under `CLAIM`.
 
-Create a small BusyBox Pod that writes a timestamp into `/data/timestamp.txt`. The Pod references the PVC by claim name, not by PV name, because Pods consume claims. If the Pod stays pending or cannot mount, describe the Pod and PVC rather than changing the container command first.
+---
+
+### Task 3: Persist Data Across Pod Replacement
+
+**Goal:** Run a one-shot Pod `storage-pod` (`busybox:1.36`) in `pv-lab` mounting `lab-pvc` at `/data` that writes `written-by-storage-pod: <UTC timestamp>` to `/data/timestamp.txt` and prints it to stdout. Save that line in `TS` (stay in this terminal through Task 5, or copy `TS` before switching terminals), delete `storage-pod`, then create Pod `storage-pod-v2` mounting `lab-pvc` at `/data` that reads `/data/timestamp.txt` without overwriting it and stays running. Confirm `storage-pod-v2` reads back the exact line in `TS` and `lab-pvc` reports `Unused` `False`.
+
+<details>
+<summary>Hint</summary>
+
+Give `storage-pod` `restartPolicy: Never` and `tee /data/timestamp.txt`, wait for `Succeeded`, capture `TS=$(kubectl -n pv-lab logs storage-pod)`, delete `storage-pod`, and start `storage-pod-v2` with a command that prints `/data/timestamp.txt` and sleeps.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
 
 ```bash
-cat <<EOF | kubectl apply -f -
+kubectl -n pv-lab apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: storage-pod
-  namespace: pv-lab
 spec:
+  restartPolicy: Never
   containers:
   - name: writer
     image: busybox:1.36
-    command: ['sh', '-c', 'echo "Data written at \$(date)" > /data/timestamp.txt; sleep 3600']
+    command:
+    - sh
+    - -c
+    - 'echo "written-by-storage-pod: $(date -u +%Y-%m-%dT%H:%M:%SZ)" | tee /data/timestamp.txt'
     volumeMounts:
     - name: storage
       mountPath: /data
@@ -798,37 +673,22 @@ spec:
     persistentVolumeClaim:
       claimName: lab-pvc
 EOF
-```
-
-Wait for readiness before checking the file. A mount failure usually appears before the container reaches Ready, so this command gives you a clean signal that the PVC was usable by the Pod.
-
-```bash
-kubectl wait --for=condition=Ready pod/storage-pod -n pv-lab --timeout=60s
-```
-
-### Task 4: Verify Data Persistence
-
-Read the timestamp, delete the Pod, then recreate a second Pod that mounts the same claim. The original timestamp should still be present because the data lives on the PV backend, not in the old container filesystem. This is the practical difference between a persistent volume and ephemeral container storage.
-
-```bash
-# Check the written data
-kubectl exec -n pv-lab storage-pod -- cat /data/timestamp.txt
-
-# Delete the pod
-kubectl delete pod -n pv-lab storage-pod
-
-# Recreate pod
-cat <<EOF | kubectl apply -f -
+kubectl -n pv-lab wait --for=jsonpath='{.status.phase}'=Succeeded pod/storage-pod --timeout=120s
+TS=$(kubectl -n pv-lab logs storage-pod) && echo "$TS"
+kubectl -n pv-lab delete pod storage-pod
+kubectl -n pv-lab apply -f - <<'EOF'
 apiVersion: v1
 kind: Pod
 metadata:
   name: storage-pod-v2
-  namespace: pv-lab
 spec:
   containers:
   - name: reader
     image: busybox:1.36
-    command: ['sh', '-c', 'cat /data/timestamp.txt; sleep 3600']
+    command:
+    - sh
+    - -c
+    - 'cat /data/timestamp.txt && sleep 3600'
     volumeMounts:
     - name: storage
       mountPath: /data
@@ -837,157 +697,268 @@ spec:
     persistentVolumeClaim:
       claimName: lab-pvc
 EOF
-
-# Wait for pod to be ready
-kubectl wait --for=condition=Ready pod/storage-pod-v2 -n pv-lab --timeout=60s
-
-# Verify data persisted
-kubectl logs -n pv-lab storage-pod-v2
-# Should show the original timestamp
+kubectl -n pv-lab wait --for=condition=Ready pod/storage-pod-v2 --timeout=120s
 ```
 
-### Task 5: Test Released State
+</details>
 
-Delete the Pod before deleting the PVC, then observe that the PV moves to `Released` because its reclaim policy is `Retain`. Clearing `claimRef` makes the PV available again, but remember what the lab just proved: the backend data remains unless you remove it yourself.
+**Check Task 3:**
 
 ```bash
-# Delete the PVC (pod must be deleted first)
-kubectl delete pod -n pv-lab storage-pod-v2
-kubectl delete pvc -n pv-lab lab-pvc
-
-# Check PV status
-kubectl get pv lab-pv
-# STATUS should be "Released" (because of Retain policy)
-
-# Make PV available again
-kubectl patch pv lab-pv -p '{"spec":{"claimRef": null}}'
-
-kubectl get pv lab-pv
-# STATUS should be "Available"
+kubectl -n pv-lab get pods -o wide
+kubectl -n pv-lab describe pvc lab-pvc
+echo "original: $TS" && kubectl -n pv-lab logs storage-pod-v2 && kubectl -n pv-lab exec storage-pod-v2 -- cat /data/timestamp.txt
 ```
 
-### Card A — A Pod in another namespace can mount a PVC by using the same claim name.
+Expected output (with your captured UTC timestamp):
+only `storage-pod-v2` appears as `Running` on `kubedojo-cka42-control-plane`; `describe pvc lab-pvc` shows `Used By: storage-pod-v2` and, under `Conditions`, `Unused` with status `False` and reason `PodUsingPVC` (because `Unused` updates asynchronously, wait a few seconds and rerun if it briefly shows `True`); the third command prints `original: <TS>` followed by two matching lines (`logs` and `/data/timestamp.txt`). Any equivalent reader command (for example using `args` or a different sleep duration) is valid as long as `storage-pod-v2` stays `Running` and reads `/data/timestamp.txt` without overwriting it.
+A wrong result still lists `storage-pod`, shows `Used By: <none>` or `Unused` staying `True` after waiting, fails when `/data/timestamp.txt` is missing, or prints a blank `original:` or reader lines that differ from `original:`.
+
+---
+
+### Task 4: Observe PVC Protection Hold Deletion
+
+**Goal:** Request deletion of `lab-pvc` with `--wait=false` while `storage-pod-v2` is still running, and confirm `kubernetes.io/pvc-protection` holds `lab-pvc` in `Terminating` rather than deleting it.
 
 <details>
-<summary>Reveal the failure layer and next action</summary>
+<summary>Hint</summary>
 
-**False. Failure layer:** PersistentVolumeClaims are namespaced objects; a Pod can only mount a claim residing in its own namespace. **Next action:** create or reference a PVC in the same namespace as the consuming Pod, or deploy the Pod into the namespace containing the target claim.
+Run `kubectl -n pv-lab delete pvc lab-pvc --wait=false`, then inspect `lab-pvc` before deleting `storage-pod-v2`.
 
 </details>
 
-### Card B — ReadWriteOnce lets every replica mount the volume on a different node.
-
 <details>
-<summary>Reveal the failure layer and next action</summary>
+<summary>Show solution</summary>
 
-**False. Failure layer:** ReadWriteOnce permits volume mounting as read-write by only a single node at a time. **Next action:** verify node placement for replicas or migrate to a ReadWriteMany volume when multiple nodes must mount the same storage simultaneously.
+```bash
+kubectl -n pv-lab delete pvc lab-pvc --wait=false
+```
 
 </details>
 
-### Card C — ReadWriteOncePod is how three replicas share one volume.
+**Check Task 4:**
+
+```bash
+kubectl -n pv-lab get pvc lab-pvc
+kubectl -n pv-lab describe pvc lab-pvc
+```
+
+Expected output:
+`get pvc` shows `lab-pvc` with `STATUS Terminating`; `describe pvc` shows `Finalizers: [kubernetes.io/pvc-protection]`, `Status: Terminating`, and `Used By: storage-pod-v2`.
+A wrong result reports `NotFound` (no running Pod held the claim) or still shows `STATUS Bound` (deletion was not requested).
+
+---
+
+### Task 5: Recover a `Released` `Retain` Volume Safely
+
+**Goal:** Delete `storage-pod-v2` so `lab-pvc` finishes deleting and `lab-pv` moves to `Released`. Patch `lab-pv`'s `spec.claimRef` in place to reserve it for `pv-lab/lab-pvc-recovered` with `uid` and `resourceVersion` cleared, bind `lab-pvc-recovered` using `volumeName: lab-pv`, mount it in Pod `verify-recovery`, and confirm `/data/timestamp.txt` still matches `TS`.
 
 <details>
-<summary>Reveal the failure layer and next action</summary>
+<summary>Hint</summary>
 
-**False. Failure layer:** ReadWriteOncePod restricts read-write access to a single Pod across the entire cluster, preventing sharing among multiple replicas. **Next action:** use ReadWriteMany if replicas require shared access, or supply each replica with its own distinct PersistentVolumeClaim.
+Delete `storage-pod-v2`, wait for `lab-pvc` to disappear and `lab-pv` to reach `Released`, patch `lab-pv` with `{"spec":{"claimRef":{"name":"lab-pvc-recovered","namespace":"pv-lab","uid":null,"resourceVersion":null}}}`, then apply `lab-pvc-recovered` and `verify-recovery`.
 
 </details>
 
-### Card D — The Pod mounts the PersistentVolume directly, so the claim namespace does not matter.
-
 <details>
-<summary>Reveal the failure layer and next action</summary>
+<summary>Show solution</summary>
 
-**False. Failure layer:** Pods cannot reference cluster-scoped PersistentVolumes directly in their volume specifications; they must reference a namespaced PersistentVolumeClaim. **Next action:** define a PersistentVolumeClaim in the Pod's namespace that binds to the PersistentVolume, then reference that claim by name in the Pod spec.
+```bash
+kubectl -n pv-lab delete pod storage-pod-v2
+kubectl -n pv-lab wait --for=delete pvc/lab-pvc --timeout=60s
+kubectl wait --for=jsonpath='{.status.phase}'=Released pv/lab-pv --timeout=60s
+kubectl patch pv lab-pv --type=merge -p '{"spec":{"claimRef":{"name":"lab-pvc-recovered","namespace":"pv-lab","uid":null,"resourceVersion":null}}}'
+kubectl wait --for=jsonpath='{.status.phase}'=Available pv/lab-pv --timeout=60s
+kubectl -n pv-lab apply -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lab-pvc-recovered
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 500Mi
+  storageClassName: manual
+  volumeName: lab-pv
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: verify-recovery
+spec:
+  containers:
+  - name: reader
+    image: busybox:1.36
+    command:
+    - sh
+    - -c
+    - 'cat /data/timestamp.txt && sleep 3600'
+    volumeMounts:
+    - name: storage
+      mountPath: /data
+  volumes:
+  - name: storage
+    persistentVolumeClaim:
+      claimName: lab-pvc-recovered
+EOF
+kubectl -n pv-lab wait --for=condition=Ready pod/verify-recovery --timeout=120s
+```
 
 </details>
 
-**Success Criteria**: Confirm the persistent volume creation, claim binding, pod data persistence, and retained volume lifecycle demonstrated in this lab. Verify that each checklist step below matches your observed cluster state.
+**Check Task 5:**
 
-- [ ] PV created and shows `Available`.
-- [ ] PVC created in `pv-lab` and binds to `lab-pv`.
-- [ ] Pod can write data to the mounted claim.
-- [ ] Data persists after deleting and recreating the Pod.
-- [ ] PV shows `Released` after PVC deletion because the reclaim policy is `Retain`.
-- [ ] PV can be made `Available` again after deliberately clearing `claimRef`.
+```bash
+kubectl -n pv-lab get pvc,pod
+kubectl get pv lab-pv
+echo "original: $TS" && kubectl -n pv-lab logs verify-recovery && kubectl -n pv-lab exec verify-recovery -- cat /data/timestamp.txt
+```
+
+Expected output (with your captured UTC timestamp):
+`pv-lab` lists only `persistentvolumeclaim/lab-pvc-recovered` (`Bound`, `VOLUME lab-pv`) and `pod/verify-recovery` (`Running`); `lab-pv` shows `STATUS Bound` and `CLAIM pv-lab/lab-pvc-recovered`; the third command prints `original: <TS>` followed by two matching lines (`logs` and `/data/timestamp.txt`).
+A wrong result still lists `lab-pvc` or `storage-pod-v2`, leaves `lab-pv` in `Released`, fails when `/data/timestamp.txt` is missing, or prints reader lines that differ from `original:`.
+
+---
+
+### Task 6: Dynamic Provisioning with `WaitForFirstConsumer`
+
+**Goal:** Inspect the cluster's default `standard` StorageClass (`WaitForFirstConsumer`, `Delete`). Create PVC `dyn-pvc` in `pv-lab` requesting `100Mi` with `ReadWriteOnce` and **omit `storageClassName`** so `DefaultStorageClass` assigns `standard` while `dyn-pvc` waits in `Pending`. Then create Pod `dyn-pod` (`busybox:1.36`) mounting `dyn-pvc` at `/work` and writing `dynamic-ok` to `/work/check.txt`, and verify the dynamically provisioned `Delete`-policy PV binds.
+
+<details>
+<summary>Hint</summary>
+
+Run `kubectl get storageclass`, apply `dyn-pvc` without `storageClassName` (check `kubectl -n pv-lab describe pvc dyn-pvc` to see `WaitForFirstConsumer`), then apply `dyn-pod` and wait until it is `Ready`.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+kubectl get storageclass
+kubectl -n pv-lab apply -f - <<'EOF'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dyn-pvc
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
+EOF
+kubectl -n pv-lab get pvc dyn-pvc
+kubectl -n pv-lab apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dyn-pod
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command:
+    - sh
+    - -c
+    - 'echo dynamic-ok > /work/check.txt && sleep 3600'
+    volumeMounts:
+    - name: work
+      mountPath: /work
+  volumes:
+  - name: work
+    persistentVolumeClaim:
+      claimName: dyn-pvc
+EOF
+kubectl -n pv-lab wait --for=condition=Ready pod/dyn-pod --timeout=120s
+```
+
+</details>
+
+**Check Task 6:**
+
+```bash
+kubectl -n pv-lab get pvc dyn-pvc
+kubectl get pv
+kubectl -n pv-lab exec dyn-pod -- cat /work/check.txt
+```
+
+Expected output:
+`dyn-pvc` shows `STATUS Bound`, `VOLUME pvc-<id>`, `CAPACITY 100Mi`, `ACCESS MODES RWO`, and `STORAGECLASS standard`; `kubectl get pv` lists that `pvc-<id>` PV with `CAPACITY 100Mi`, `RECLAIM POLICY Delete`, `STATUS Bound`, `CLAIM pv-lab/dyn-pvc`, and `STORAGECLASS standard`; `cat /work/check.txt` prints `dynamic-ok`. (Any matching internal volume and mount name linking `dyn-pvc` to `/work` in `dyn-pod` is valid—`work` in the solution is an example.)
+A wrong result leaves `dyn-pvc` `Pending` (for example `dyn-pod` did not mount `dyn-pvc`), shows a different size or class, shows `Retain` instead of `Delete`, or prints something other than `dynamic-ok`.
+
+---
+
+### Challenge: Diagnose a Cross-Namespace PVC Failure
+
+**Goal:** Create namespace `pv-other` and Pod `cross-ns-pod` in `pv-other` referencing `claimName: dyn-pvc` (which exists only in `pv-lab`). Confirm `cross-ns-pod` stays `Pending` and find `kube-scheduler`'s `FailedScheduling` event showing that PVCs are namespaced.
+
+<details>
+<summary>Hint</summary>
+
+Create namespace `pv-other`, apply `cross-ns-pod` with `-n pv-other` referencing `claimName: dyn-pvc`, then run `kubectl -n pv-other describe pod cross-ns-pod` and check the `Events` section.
+
+</details>
+
+<details>
+<summary>Show solution</summary>
+
+```bash
+kubectl create namespace pv-other
+kubectl -n pv-other apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cross-ns-pod
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command:
+    - sleep
+    - "3600"
+    volumeMounts:
+    - name: data
+      mountPath: /data
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: dyn-pvc
+EOF
+```
+
+</details>
+
+**Check Challenge:**
+
+```bash
+kubectl -n pv-other get pod cross-ns-pod
+kubectl -n pv-other describe pod cross-ns-pod
+```
+
+Expected output:
+`get pod` shows `cross-ns-pod` in `Pending` status; `describe pod` shows a `PersistentVolumeClaim` volume with `ClaimName: dyn-pvc` and a `FailedScheduling` event containing `persistentvolumeclaim "dyn-pvc" not found` (if `Events` is still empty right after creation, wait a few seconds and rerun).
+A wrong result reports `NotFound`, shows a different `ClaimName`, shows `Running` (the Pod was created in `pv-lab` instead of `pv-other`), or shows no `FailedScheduling` event for `dyn-pvc` after waiting.
+
+---
 
 ### Cleanup
 
-Clean up the namespace and PV after the lab. In a real retained-storage workflow, you would also inspect and clean the backend data path before reuse or final removal.
-
 ```bash
-kubectl delete ns pv-lab
-kubectl delete pv lab-pv
+kind delete cluster --name kubedojo-cka42
+rm -f "$HOME/kubedojo-cka42.yaml"
 ```
-
-### Practice Drills
-
-Use these short drills to build speed after you complete the full lab. They are intentionally framed as tasks rather than full solutions so you practice translating storage requirements into manifests and inspection commands.
-
-```bash
-# Task: Create a 5Gi PV with RWO access, Retain policy, storageClassName "slow".
-# Backend: hostPath /mnt/data
-```
-
-```bash
-# Task: Create a PVC requesting 2Gi with RWO and storageClassName "slow".
-```
-
-```bash
-# Task: Verify the PVC bound to the correct PV.
-# Commands to consider: kubectl get pvc, kubectl get pv, and the CLAIM column.
-```
-
-```bash
-# Task: Create a PVC that only binds to PVs with label "tier: gold".
-# Use selector.matchLabels.
-```
-
-```bash
-# Task: Create a Pod mounting PVC "data-pvc" at /app/data.
-# Image: nginx:1.25
-```
-
-```bash
-# Given: a PVC is stuck in Pending.
-# Task: identify why it will not bind.
-# Check: kubectl describe pvc, then read the Events section.
-```
-
-```bash
-# Task: Make a Released PV available again after you have handled the data.
-# Command shape: kubectl patch pv <name> -p '{"spec":{"claimRef": null}}'
-```
-
-```bash
-# Task: Create a local PV that only works on node "worker-1".
-# Include the required nodeAffinity section.
-```
-
-## Learner check
-
-> On kind and many Kubernetes 1.35 clusters, the default `standard` StorageClass sets `volumeBindingMode: WaitForFirstConsumer`, so a new PVC often stays `Pending` until a Pod references the claim.
-
-Before you delete a `Pending` PVC on a lab cluster, what two objects should you verify exist (or create) so `WaitForFirstConsumer` can finish binding?
 
 ## Sources
 
-- [Kubernetes access-mode matching](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L346-L359)
-- [Kubernetes hostPath deletion check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L354-L359)
-- [Kubernetes local PV validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2215-L2225) and [node affinity update rules](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2316-L2319)
-- https://kubernetes.io/docs/concepts/storage/persistent-volumes/
-- https://v1-35.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/
-- https://kubernetes.io/docs/concepts/storage/storage-classes/
-- https://kubernetes.io/docs/concepts/storage/volumes/
-- https://kubernetes.io/docs/concepts/storage/dynamic-provisioning/
-- https://kubernetes.io/docs/concepts/storage/volume-snapshots/
-- https://kubernetes.io/docs/concepts/storage/volume-pvc-datasource/
-- https://kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/
-- https://kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/
-- https://kubernetes.io/docs/tasks/configure-pod-container/configure-volume-storage/
-- https://kubernetes-csi.github.io/docs/
-- https://github.com/container-storage-interface/spec/blob/master/spec.md
+Checked against Kubernetes v1.37 docs (`v1-37.docs.kubernetes.io`), Kubernetes `v1.37.0` source, and `kind` v0.33.0: <!-- exam-version-literal: example 1.37 -->
+
+- Docs: [Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/), [Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/), [Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/), [Dynamic Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/), [Volume Snapshots](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/), [CSI Volume Cloning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/), [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase), [StatefulSets](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/#volume-claim-templates), [Change Reclaim Policy](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/), [Migrate to RWOP](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/), [kubectl Version Skew](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl).
+- Kubernetes `v1.37.0` source: [`pv_helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L186-L359), [`pv_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L260-L476), [`host_path.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L351-L360), [`fc.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/fc/fc.go#L152), [`local.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/local/local.go#L586), [`resizefs_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/mount-utils/resizefs_linux.go#L58-L67), [`validation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2011-L2623), [`pvc_protection_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/pvcprotection/pvc_protection_controller.go#L271-L486), [`setdefault/admission.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/storageclass/setdefault/admission.go#L86-L120).
+- [`kind` v0.33.0 `const_storage.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_storage.go#L165-L173).
 
 ## Next Module
 
-Continue to [Module 4.3: StorageClasses & Dynamic Provisioning](../module-4.3-storageclasses/) to learn how to move past manual volume matching and enable automated, on-demand storage provisioning for your workloads.
+Continue to [Module 4.3: StorageClasses & Dynamic Provisioning](../module-4.3-storageclasses/) to learn how to move past manual volume matching and configure automated, policy-driven dynamic provisioning across cloud and local storage backends.

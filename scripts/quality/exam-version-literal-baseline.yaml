@@ -92,18 +92,6 @@ files:
     - {literal: "1.25", context: "been stable since Kubernetes 1.25, but their resource accountin", kind: historical}
     - {literal: "1.24", context: "(the default since Kubernetes 1.24 and what kind/minikube use) v", kind: example}
 
-  "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md":
-    - {literal: "1.35", context: "On kind and many Kubernetes 1.35 clusters, the default Storag", kind: example}
-    - {literal: "1.35", context: "er limitations. In Kubernetes 1.35, cross-namespace data sources", kind: claim}
-    - {literal: "v1.24", context: "en available since Kubernetes v1.24 for supported drivers, and fi", kind: historical}
-    - {literal: "1.35", context: "In Kubernetes 1.35, only and volume types supp", kind: claim}
-    - {literal: "v1.33", context: "n finalizers became stable in v1.33 and help ensure PVs with a r", kind: historical}
-    - {literal: "v1.19", context: "were deprecated in Kubernetes v1.19, and their migration path mov", kind: historical}
-    - {literal: "v1.24", context: "been stable since Kubernetes v1.24 for supported drivers and fil", kind: historical}
-    - {literal: "v1.26", context: "n alpha feature in Kubernetes v1.26 and require explicit feature", kind: historical}
-    - {literal: "v1.33", context: "d stable status in Kubernetes v1.33, helping coordinate reclaim", kind: historical}
-    - {literal: "1.35", context: "On kind and many Kubernetes 1.35 clusters, the default Storag", kind: example}
-
   "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md":
     - {literal: "1.35", context: "tice material. For Kubernetes 1.35-era production clusters, pref", kind: claim}
     - {literal: "1.27", context: "ner was removed in Kubernetes 1.27, so new clusters should use t", kind: historical}
