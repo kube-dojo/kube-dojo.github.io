@@ -1,46 +1,44 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
-  "page_sha256": "d5acf296f01ca24edf1079c60f916d7f7224a97b00f9f1afac8906c8f7310d4d",
+  "page_sha256": "6befe026f38878b80dfc6bd68f65eb9a816b08a099525566feb36bec8e40be0d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 618,
+      "line": 616,
       "lang": "bash",
-      "sha256": "0f67822d756876f0d10b9cf94ba81b4cde3f854647beb77541124a4388b83cd3",
-      "statements": 7,
+      "sha256": "ec73bcb61a5083dc07dbcc0f52817f332a56ebd8926c6ffb20205082644c4e76",
+      "statements": 13,
       "run": "required",
       "preconditions": [
-        "[[ -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_READY:-} ]]",
-        "set -e\nfor s in 1 2 3 4 5 6; do source \"$__lp_out/b1s${s}.sh\"; done\nfakebin=$(mktemp -d)\nfakebin_stop=$(mktemp -d)\nfakebin_fail=$(mktemp -d)\nfakebin_wrongd=$(mktemp -d)\nfakebin2=$(mktemp -d)\nleaked_dir=\ntrap 'rm -rf -- \"$fakebin\" \"$fakebin_stop\" \"$fakebin_fail\" \"$fakebin_wrongd\" \"$fakebin2\" \"${leaked_dir:-}\"' EXIT\nbefore=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l)\nif out=$(PATH=/nonexistent snaplab_setup 2>&1); then echo 'missing tool passed' >&2; exit 1; fi\n[[ $out == *'Missing required tool'* ]]\n[[ $(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l) == \"$before\" ]]\nprintf '#!/bin/sh\\necho \"Client Version: v1.35.0\"\\n' > \"$fakebin/kubectl\"\nchmod +x \"$fakebin/kubectl\"\nif out=$(PATH=\"$fakebin:$PATH\" snaplab_setup 2>&1); then echo 'old kubectl passed' >&2; exit 1; fi\n[[ $out == *'outside 1.36-1.38'* ]]\nprintf '#!/bin/sh\\nif [ \"$1\" = context ] && [ \"$2\" = show ]; then echo default; exit 0; fi\\nexit 1\\n' > \"$fakebin_stop/docker\"\nchmod +x \"$fakebin_stop/docker\"\nif out=$(PATH=\"$fakebin_stop:$PATH\" snaplab_setup 2>&1); then echo 'stopped docker passed' >&2; exit 1; fi\n[[ $out == *'running Docker daemon'* ]]\nif out=$(snaplab_drop_incomplete 2>&1); then echo 'empty-shell drop passed' >&2; exit 1; fi\n[[ $out == *'run the Setup block first'* ]]\nprintf '#!/bin/sh\\nif [ \"$1\" = get ] && [ \"$2\" = clusters ]; then exit 0; fi\\nkc=\"\"\\nwhile [ $# -gt 0 ]; do\\n  if [ \"$1\" = \"--kubeconfig\" ]; then kc=\"$2\"; shift 2; continue; fi\\n  shift\\ndone\\nd=$(dirname \"$kc\")\\nmkdir -p \"$d/cache\" && : > \"$kc\" && : > \"$kc.lock\"\\necho \"simulated kind create failure\" >&2\\nexit 1\\n' > \"$fakebin_fail/kind\"\nchmod +x \"$fakebin_fail/kind\"\nif PATH=\"$fakebin_fail:$PATH\" snaplab_setup >/dev/null 2>&1; then echo 'failed kind create passed' >&2; exit 1; fi\nleaked_dir=$SNAPLAB_DIR\n[[ -d $leaked_dir && -n ${SNAPLAB_CLUSTER:-} && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_READY:-} && ! -e $leaked_dir/cluster-node-id && -s $leaked_dir/docker-id && -s $leaked_dir/docker-target ]]\ndel_line=$(grep 'docker rm -f -v' \"$__lp_out/b18s1.sh\" | sed 's/ || return 1$//')\nrm_line=$(grep 'rm -rf --' \"$__lp_out/b18s1.sh\" | sed 's/ &&$//')\n[[ -n $del_line && -n $rm_line ]]\nif out=$(eval \"$del_line\" 2>&1); then echo 'delete line alone ran after refused Setup' >&2; exit 1; fi\n[[ $out == *'run snaplab_cleanup'* && -d $leaked_dir && -s $leaked_dir/docker-id ]]\nif out=$(eval \"$rm_line\" 2>&1); then echo 'rm line alone ran after refused Setup' >&2; exit 1; fi\n[[ $out == *'run snaplab_cleanup'* && -d $leaked_dir && -s $leaked_dir/docker-id ]]\nif out=$(snaplab get pods 2>&1); then echo 'snaplab ran on incomplete setup' >&2; exit 1; fi\n[[ $out == *'Setup ready'* ]]\nif out=$(snaplab_setup 2>&1); then echo 'second setup ran before recovery' >&2; exit 1; fi\n[[ $out == *'run snaplab_drop_incomplete'* ]]\nprintf '#!/bin/sh\\nif [ \"$1\" = info ]; then echo \"WRONG-DAEMON-ID\"; exit 0; fi\\nexit 0\\n' > \"$fakebin_wrongd/docker\"\nchmod +x \"$fakebin_wrongd/docker\"\nif out=$(PATH=\"$fakebin_wrongd:$PATH\" snaplab_drop_incomplete 2>&1); then echo 'drop ran on wrong daemon' >&2; exit 1; fi\n[[ $out == *'not answering from the daemon Setup used'* && -s $SNAPLAB_DIR/docker-id ]]\n: > \"$SNAPLAB_DIR/keep.txt\"\nif out=$(snaplab_drop_incomplete 2>&1); then echo 'drop removed unexpected file' >&2; exit 1; fi\n[[ $out == *'unexpected files'* && -s $SNAPLAB_DIR/docker-id && -s $SNAPLAB_DIR/docker-target ]]\nrm -f -- \"$SNAPLAB_DIR/keep.txt\"\nsnaplab_drop_incomplete\n[[ ! -e $leaked_dir && -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CLUSTER:-} && -z ${SNAPLAB_DOCKER_ID:-} && -z ${SNAPLAB_DOCKER_TARGET:-} && -z ${SNAPLAB_READY:-} ]]\nleaked_dir=\nreal_docker_id=$(command docker info --format '{{.ID}}')\nprintf '#!/bin/sh\\nif [ \"$1\" = context ] && [ \"$2\" = show ]; then echo default; exit 0; fi\\nif [ \"$1\" = info ]; then echo \"%s\"; exit 0; fi\\nif [ \"$1\" = ps ]; then echo \"fake-node-id-0001\"; exit 0; fi\\nexit 0\\n' \"$real_docker_id\" > \"$fakebin2/docker\"\nprintf '#!/bin/sh\\nexit 0\\n' > \"$fakebin2/kind\"\nprintf '#!/bin/sh\\nif [ \"$1\" = version ] && [ \"$2\" = --client ]; then echo \"Client Version: v1.37.0\"; exit 0; fi\\ncase \"$*\" in *rollout*) echo \"simulated rollout failure\" >&2; exit 1;; esac\\nexit 0\\n' > \"$fakebin2/kubectl\"\nchmod +x \"$fakebin2/docker\" \"$fakebin2/kind\" \"$fakebin2/kubectl\"\nif PATH=\"$fakebin2:$PATH\" snaplab_setup >/dev/null 2>&1; then echo 'failed rollout passed' >&2; exit 1; fi\nleaked_dir=$SNAPLAB_DIR\n[[ -n ${SNAPLAB_CREATED:-} && $SNAPLAB_CREATED == \"$SNAPLAB_CLUSTER\" && -z ${SNAPLAB_READY:-} && -s $leaked_dir/cluster-node-id ]]\nif out=$(eval \"$del_line\" 2>&1); then echo 'delete line alone ran with SNAPLAB_CREATED set' >&2; exit 1; fi\n[[ $out == *'run snaplab_cleanup'* && -d $leaked_dir && -s $leaked_dir/cluster-node-id ]]\nif out=$(eval \"$rm_line\" 2>&1); then echo 'rm line alone ran with SNAPLAB_CREATED set' >&2; exit 1; fi\n[[ $out == *'run snaplab_cleanup'* && -d $leaked_dir && -s $leaked_dir/cluster-node-id ]]\nif out=$(snaplab get pods 2>&1); then echo 'snaplab ran when SNAPLAB_READY unset' >&2; exit 1; fi\n[[ $out == *'Setup ready'* ]]\nif out=$(snaplab_drop_incomplete 2>&1); then echo 'drop ran on created cluster' >&2; exit 1; fi\n[[ $out == *'Use Cleanup for a created cluster'* ]]\nif out=$(snaplab_setup 2>&1); then echo 'setup ran over created cluster' >&2; exit 1; fi\n[[ $out == *'already records lab cluster'* ]]\nrm -rf -- \"$leaked_dir\"\nleaked_dir="
+        "set -e\n! kind get clusters 2>/dev/null | grep -qx kubedojo-cka44\n[[ ! -e $HOME/kubedojo-cka44.yaml ]]\n(\n  source \"$__lp_out/b1s1.sh\"\n  if out=$(kubectl get nodes 2>&1); then echo \"kubectl reached a cluster without Setup: $out\" >&2; exit 1; fi\n  source \"$__lp_out/b18s1.sh\"\n  source \"$__lp_out/b18s2.sh\"\n  [[ ! -e $HOME/kubedojo-cka44.yaml ]]\n)"
       ],
       "expect_output": [
-        "SNAPLAB_DIR=/tmp/cka-snaplab.",
-        "SNAPLAB_DOCKER_TARGET=",
-        "Server Version: v1.37.0",
-        "Setup ready: cka-snaplab-"
+        "kubedojo-cka44-control-plane",
+        "Ready",
+        "deployment \"snapshot-controller\" successfully rolled out",
+        "namespace/snapshot-lab created"
       ],
       "verify": [
-        "[[ -n ${SNAPLAB_CREATED:-} && $SNAPLAB_CREATED == \"$SNAPLAB_CLUSTER\" && ${SNAPLAB_READY:-} == true && -f $SNAPLAB_DIR/kubeconfig && -d $SNAPLAB_DIR/home && -s $SNAPLAB_DIR/docker-id && -s $SNAPLAB_DIR/docker-target && -s $SNAPLAB_DIR/cluster-node-id ]]",
-        "out=$(snaplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'already records lab cluster'* ]]",
-        "(unset SNAPLAB_READY; out=$(snaplab get pods 2>&1); rc=$?; [[ $rc -eq 2 && $out == *'Setup ready'* ]])",
-        "set -e\ntmp_rc=$(mktemp)\nfake_home=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp_rc\" \"$fake_home\"' EXIT\ncat > \"$tmp_rc\" <<'EOF'\napiVersion: kubectl.config.k8s.io/v1beta1\nkind: Preference\ndefaults:\n  - command: get\n    options:\n      - name: output\n        default: yaml\n  - command: version\n    options:\n      - name: output\n        default: json\n  - command: delete\n    options:\n      - name: interactive\n        default: \"true\"\nEOF\nmkdir -p \"$fake_home/.kube\"\nprintf 'apiVersion: v1\\nkind: Config\\n' > \"$fake_home/.kube/.kubeconfig\"\nns_out=$(HOME=\"$fake_home\" KUBERC=\"$tmp_rc\" KUBECTL_KUBERC=true snaplab_cluster get namespace snapshot-lab -o name)\n[[ $ns_out == namespace/snapshot-lab ]]\n[[ ! -e $fake_home/.kube/config ]]\nver_out=$(HOME=\"$fake_home\" KUBERC=\"$tmp_rc\" KUBECTL_KUBERC=true snaplab_cluster version --client)\n[[ $ver_out == *'Client Version: v1.'* && $ver_out != *'{'* && ! -e $fake_home/.kube/config ]]"
+        "[[ ${KUBECONFIG:-} == \"$HOME/kubedojo-cka44.yaml\" && -s $HOME/kubedojo-cka44.yaml ]]",
+        "kubectl wait --for=create serviceaccount/default -n snapshot-lab --timeout=30s >/dev/null",
+        "[[ $(kubectl get sts csi-hostpathplugin -n default -o jsonpath='{.status.readyReplicas}') == 1 ]] && kubectl get csidriver hostpath.csi.k8s.io >/dev/null && kubectl get storageclass csi-hostpath-sc >/dev/null"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
-      "line": 829,
+      "line": 652,
       "lang": "bash",
-      "sha256": "4add8da7818143aefa41c283b4bad3597409f0b2c6512a4ea5c0d65f445e9f4e",
-      "statements": 1,
+      "sha256": "dc48b312a50e566d876591715e156b3d5ee1f9fb3b725d34dc14174199556258",
+      "statements": 3,
       "run": "required",
       "preconditions": [
-        "absent=$(snaplab_cluster get volumesnapshotclass csi-hostpath-snapclass --ignore-not-found -o name) && [[ -z $absent ]]",
-        "set -e\ntrap 'snaplab_cluster delete volumesnapshotclass csi-hostpath-snapclass --ignore-not-found >/dev/null 2>&1 || true' EXIT\nprintf '%s\\n' 'apiVersion: snapshot.storage.k8s.io/v1' 'kind: VolumeSnapshotClass' 'metadata:' '  name: csi-hostpath-snapclass' '  annotations:' '    snapshot.storage.kubernetes.io/is-default-class: \"false\"' 'driver: hostpath.csi.k8s.io' 'deletionPolicy: Delete' | snaplab_cluster apply -f - >/dev/null\nout=$(source \"$__lp_out/b3s1.sh\" 2>&1)\nrow=$(grep '^csi-hostpath-snapclass ' <<<\"$out\")\n[[ $row == *'Delete'* && $row == *'false'* && $row != *'true'* ]]\nsnaplab_cluster delete volumesnapshotclass csi-hostpath-snapclass >/dev/null\ntrap - EXIT\necho \"Task 1 near-miss differed as expected: $row\""
+        "absent=$(kubectl get volumesnapshotclass csi-hostpath-snapclass --ignore-not-found -o name) && [[ -z $absent ]]",
+        "set -e\ntrap 'kubectl delete volumesnapshotclass csi-hostpath-snapclass --ignore-not-found >/dev/null 2>&1 || true' EXIT\nprintf '%s\\n' 'apiVersion: snapshot.storage.k8s.io/v1' 'kind: VolumeSnapshotClass' 'metadata:' '  name: csi-hostpath-snapclass' '  annotations:' '    snapshot.storage.kubernetes.io/is-default-class: \"false\"' 'driver: hostpath.csi.k8s.io' 'deletionPolicy: Delete' | kubectl apply -f - >/dev/null\nout=$({ for s in 1 2 3; do source \"$__lp_out/b3s${s}.sh\"; done; } 2>&1)\nrow=$(grep '^csi-hostpath-snapclass ' <<<\"$out\")\n[[ $row == *'Delete'* && $row == *'false'* && $row != *'true'* ]]\nkubectl delete volumesnapshotclass csi-hostpath-snapclass >/dev/null\ntrap - EXIT\necho \"Task 1 near-miss differed as expected: $row\""
       ],
       "expect_output": [
         "volumesnapshotclasses.snapshot.storage.k8s.io",
@@ -51,10 +49,10 @@
     {
       "n": 3,
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
-      "line": 851,
+      "line": 673,
       "lang": "bash",
-      "sha256": "c051818fd15ea7b9e55c5c34e7e350930aeffb8dc690fac8b0af14b4134c6ec6",
-      "statements": 1,
+      "sha256": "57f494288c78bf0a586398af475e6eaf749222dccac10f610990e7eb101561a0",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "snapshot-controller",
@@ -65,14 +63,13 @@
         "true"
       ],
       "verify": [
-        "[[ $(snaplab_cluster get volumesnapshotclass csi-hostpath-snapclass -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Delete|true' ]]",
-        "(unset SNAPLAB_READY; rc=0; { source \"$__lp_out/b3s1.sh\" >/dev/null 2>&1 || rc=$?; }; [[ $rc == 2 ]])"
+        "[[ $(kubectl get volumesnapshotclass csi-hostpath-snapclass -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Delete|true' ]]"
       ]
     },
     {
       "n": 4,
       "heading": "Task 1: Verify Snapshot Infrastructure and Create a Default VolumeSnapshotClass",
-      "line": 859,
+      "line": 681,
       "lang": "text",
       "sha256": "eb5d00e2bfa74210b4afab6d029f299060720da77b6c968a3bfd0ae5f3004357",
       "run": "skip",
@@ -81,19 +78,20 @@
     {
       "n": 5,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 886,
+      "line": 708,
       "lang": "bash",
-      "sha256": "d58eb09d87b6e4d26d90df354be5fcdce2a51d2cceb97872aec63a62e9f83912",
-      "statements": 1,
+      "sha256": "9c1ae07bd2b7ea2dfb9f1fb7a31a295b8497cb4bb808371d765a08d529b93784",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "absent=$(snaplab get pvc source-data --ignore-not-found -o name) && [[ -z $absent ]]",
-        "set -e\ntrap 'snaplab delete volumesnapshot source-snapshot --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; snaplab delete pod data-writer --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; snaplab delete pvc source-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nsnaplab apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: source-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 1Gi\n---\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshot\nmetadata:\n  name: source-snapshot\nspec:\n  source:\n    persistentVolumeClaimName: no-such-pvc\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: data-writer\nspec:\n  containers:\n    - name: writer\n      image: busybox:1.38.0\n      command: ['sh', '-c', 'printf \"original-v1\\n\" > /data/record.txt && while true; do sleep 3600; done']\n      volumeMounts:\n        - name: scratch\n          mountPath: /data\n  volumes:\n    - name: pvc-vol\n      persistentVolumeClaim:\n        claimName: source-data\n    - name: scratch\n      emptyDir: {}\nEOF\nsnaplab wait --for=condition=Ready pod/data-writer --timeout=120s >/dev/null\nout=$(source \"$__lp_out/b6s1.sh\" 2>&1)\nsnap_row=$(grep '^source-snapshot ' <<<\"$out\")\npod_row=$(grep '^data-writer ' <<<\"$out\")\n[[ $snap_row == *'no-such-pvc'* && $snap_row != *'true'* && $pod_row == *'pvc-vol'* && $pod_row == *'scratch'* ]]\nsnaplab delete volumesnapshot source-snapshot --wait=true --timeout=60s >/dev/null\nsnaplab delete pod data-writer --wait=true --timeout=60s >/dev/null\nsnaplab delete pvc source-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT\necho \"Task 2 near-miss differed as expected: $snap_row | $pod_row\""
+        "absent=$(kubectl get pvc source-data -n snapshot-lab --ignore-not-found -o name) && [[ -z $absent ]]",
+        "set -e\ntrap 'kubectl delete volumesnapshot source-snapshot -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pod data-writer -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pvc source-data -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -n snapshot-lab -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: source-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 1Gi\n---\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshot\nmetadata:\n  name: source-snapshot\nspec:\n  source:\n    persistentVolumeClaimName: no-such-pvc\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: data-writer\nspec:\n  containers:\n    - name: writer\n      image: busybox:1.38.0\n      command: ['sh', '-c', 'printf \"original-v1\\n\" > /data/record.txt && while true; do sleep 3600; done']\n      volumeMounts:\n        - name: scratch\n          mountPath: /data\n  volumes:\n    - name: pvc-vol\n      persistentVolumeClaim:\n        claimName: source-data\n    - name: scratch\n      emptyDir: {}\nEOF\nkubectl wait --for=condition=Ready pod/data-writer -n snapshot-lab --timeout=120s >/dev/null\nout=$({ for s in 1 2 3; do source \"$__lp_out/b6s${s}.sh\"; done; } 2>&1)\nsnap_row=$(grep '^source-snapshot ' <<<\"$out\")\npod_row=$(grep '^data-writer ' <<<\"$out\")\n[[ $snap_row == *'no-such-pvc'* && $snap_row != *'true'* && $pod_row == *'pvc-vol'* && $pod_row == *'scratch'* ]]\nkubectl delete volumesnapshot source-snapshot -n snapshot-lab --wait=true --timeout=60s >/dev/null\nkubectl delete pod data-writer -n snapshot-lab --wait=true --timeout=60s >/dev/null\nkubectl delete pvc source-data -n snapshot-lab --wait=true --timeout=60s >/dev/null\ntrap - EXIT\necho \"Task 2 near-miss differed as expected: $snap_row | $pod_row\""
       ],
       "expect_output": [
         "persistentvolumeclaim/source-data created",
         "pod/data-writer created",
         "pod/data-writer condition met",
+        "original-v1",
         "volumesnapshot.snapshot.storage.k8s.io/source-snapshot created",
         "volumesnapshot.snapshot.storage.k8s.io/source-snapshot condition met"
       ]
@@ -101,10 +99,10 @@
     {
       "n": 6,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 938,
+      "line": 756,
       "lang": "bash",
-      "sha256": "59bbab18f4d2dfb13c19636c12656f6d3a3c3e73a13434c34d156750cd757a00",
-      "statements": 1,
+      "sha256": "0e43b7a07e9e5ca098587cb472442d5de5ff90bacdfd296183deff27df54574d",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "source-snapshot",
@@ -119,15 +117,15 @@
         "original-v1"
       ],
       "verify": [
-        "[[ $(snaplab get pvc source-data -o jsonpath='{.status.phase}') == Bound ]]",
-        "[[ $(snaplab get pod data-writer -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"source-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
-        "vsc=$(snaplab get volumesnapshot source-snapshot -o jsonpath='{.status.boundVolumeSnapshotContentName}') && [[ -n $vsc ]] && snaplab_cluster get volumesnapshotcontent \"$vsc\" >/dev/null"
+        "[[ $(kubectl get pvc source-data -n snapshot-lab -o jsonpath='{.status.phase}') == Bound ]]",
+        "[[ $(kubectl get pod data-writer -n snapshot-lab -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"source-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
+        "vsc=$(kubectl get volumesnapshot source-snapshot -n snapshot-lab -o jsonpath='{.status.boundVolumeSnapshotContentName}') && [[ -n $vsc ]] && kubectl get volumesnapshotcontent \"$vsc\" >/dev/null"
       ]
     },
     {
       "n": 7,
       "heading": "Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot",
-      "line": 946,
+      "line": 764,
       "lang": "text",
       "sha256": "b581eeb572bf409881481965dd965280fb06167731f41b2bb9031953490cc85f",
       "run": "skip",
@@ -136,20 +134,27 @@
     {
       "n": 8,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 975,
+      "line": 793,
       "lang": "bash",
-      "sha256": "bcbc6db5bc38cfe65cc2010666bdb768bb256c5d960e2e64dd17a054edf6ec27",
-      "statements": 1,
+      "sha256": "30a451c70e2d67e7613c935964be0356852888e1a634463d6b6163fb6ab09321",
+      "statements": 9,
       "run": "required",
       "preconditions": [
-        "set -e\ntrap 'snaplab delete pod data-reader --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; snaplab delete pvc restored-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nsnaplab apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: restored-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 1Gi\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: data-reader\nspec:\n  containers:\n    - name: reader\n      image: busybox:1.38.0\n      command: ['sh', '-c', 'printf \"original-v1\\n\" > /data/record.txt && while true; do sleep 3600; done']\n      volumeMounts:\n        - name: scratch\n          mountPath: /data\n  volumes:\n    - name: pvc-vol\n      persistentVolumeClaim:\n        claimName: restored-data\n    - name: scratch\n      emptyDir: {}\nEOF\nsnaplab wait --for=jsonpath='{.status.phase}'=Bound pvc/restored-data --timeout=60s >/dev/null\nsnaplab wait --for=condition=Ready pod/data-reader --timeout=120s >/dev/null\nout=$(source \"$__lp_out/b9s1.sh\" 2>&1)\npvc_row=$(grep '^restored-data ' <<<\"$out\")\npod_row=$(grep '^data-reader ' <<<\"$out\")\n[[ $pvc_row == *'<none>'* && $pvc_row != *'VolumeSnapshot'* && $pod_row == *'pvc-vol'* && $pod_row == *'scratch'* ]]\nsnaplab delete pod data-reader --wait=true --timeout=60s >/dev/null\nsnaplab delete pvc restored-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT\necho \"Task 3 near-miss differed as expected: $pvc_row | $pod_row\""
+        "set -e\ntrap 'kubectl delete pvc too-small-proof -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -n snapshot-lab -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: too-small-proof\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 512Mi\n  dataSource:\n    name: source-snapshot\n    kind: VolumeSnapshot\n    apiGroup: snapshot.storage.k8s.io\nEOF\nuid=$(kubectl get pvc too-small-proof -n snapshot-lab -o jsonpath='{.metadata.uid}')\n[[ -n $uid ]]\nfound=0\nfor _ in $(seq 1 30); do\n  ev=$(kubectl get events -n snapshot-lab --field-selector \"type=Warning,involvedObject.kind=PersistentVolumeClaim,involvedObject.name=too-small-proof,involvedObject.uid=$uid,reason=ProvisioningFailed\" -o jsonpath='{.items[*].message}')\n  if [[ $ev == *'less than the size'* ]]; then found=1; echo \"Verified ProvisioningFailed: $ev\"; break; fi\n  sleep 2\ndone\n[[ $found -eq 1 ]]\nkubectl delete pvc too-small-proof -n snapshot-lab --wait=true --timeout=60s >/dev/null\ntrap - EXIT",
+        "set -e\ntrap 'kubectl delete pod data-reader -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pvc restored-data -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -n snapshot-lab -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: restored-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 1Gi\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: data-reader\nspec:\n  containers:\n    - name: reader\n      image: busybox:1.38.0\n      command: ['sh', '-c', 'printf \"original-v1\\n\" > /data/record.txt && while true; do sleep 3600; done']\n      volumeMounts:\n        - name: scratch\n          mountPath: /data\n  volumes:\n    - name: pvc-vol\n      persistentVolumeClaim:\n        claimName: restored-data\n    - name: scratch\n      emptyDir: {}\nEOF\nkubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/restored-data -n snapshot-lab --timeout=60s >/dev/null\nkubectl wait --for=condition=Ready pod/data-reader -n snapshot-lab --timeout=120s >/dev/null\nout=$({ for s in 1 2 3 4; do source \"$__lp_out/b9s${s}.sh\"; done; } 2>&1)\npvc_row=$(grep '^restored-data ' <<<\"$out\")\npod_row=$(grep '^data-reader ' <<<\"$out\")\n[[ $pvc_row == *'<none>'* && $pvc_row != *'VolumeSnapshot'* && $pod_row == *'pvc-vol'* && $pod_row == *'scratch'* ]]\nkubectl delete pod data-reader -n snapshot-lab --wait=true --timeout=60s >/dev/null\nkubectl delete pvc restored-data -n snapshot-lab --wait=true --timeout=60s >/dev/null\ntrap - EXIT\necho \"Task 3 near-miss differed as expected: $pvc_row | $pod_row\""
+      ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "spec is immutable"
+          ]
+        }
       ],
       "expect_output": [
         "corrupted-v2",
-        "Observed ProvisioningFailed:",
-        "less than the size",
-        "Failed as expected:",
-        "spec is immutable",
+        "persistentvolumeclaim/too-small-restore created",
+        "persistentvolumeclaim \"too-small-restore\" deleted",
         "persistentvolumeclaim/restored-data created",
         "pod/data-reader condition met",
         "original-v1"
@@ -158,10 +163,10 @@
     {
       "n": 9,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 1060,
+      "line": 856,
       "lang": "bash",
-      "sha256": "2af0fa636198ea815ea3ab520d483564f70590d3c66af2d0471168b889544b25",
-      "statements": 1,
+      "sha256": "df43a17aaa4a2867a839f7ca18291e5f5a5b8aa06ad28e88effc8e32b599c356",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "restored-data",
@@ -174,16 +179,16 @@
         "original-v1"
       ],
       "verify": [
-        "[[ -z $(snaplab get pvc too-small-restore --ignore-not-found -o name) ]]",
-        "[[ $(snaplab get pvc restored-data -o jsonpath='{.status.phase}|{.spec.dataSource.kind}|{.spec.dataSource.name}') == 'Bound|VolumeSnapshot|source-snapshot' ]]",
-        "[[ $(snaplab get pod data-reader -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"restored-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
-        "[[ $(snaplab exec data-writer -- cat /data/record.txt) == corrupted-v2 && $(snaplab exec data-reader -- cat /data/record.txt) == original-v1 ]]"
+        "[[ -z $(kubectl get pvc too-small-restore -n snapshot-lab --ignore-not-found -o name) ]]",
+        "[[ $(kubectl get pvc restored-data -n snapshot-lab -o jsonpath='{.status.phase}|{.spec.dataSource.kind}|{.spec.dataSource.name}') == 'Bound|VolumeSnapshot|source-snapshot' ]]",
+        "[[ $(kubectl get pod data-reader -n snapshot-lab -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"restored-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
+        "[[ $(kubectl exec -n snapshot-lab data-writer -- cat /data/record.txt) == corrupted-v2 && $(kubectl exec -n snapshot-lab data-reader -- cat /data/record.txt) == original-v1 ]]"
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data",
-      "line": 1069,
+      "line": 865,
       "lang": "text",
       "sha256": "8dd9e500c0b4b0a8e54357ba0645212a2bafd507f58ff7bfb513b74a9e245437",
       "run": "skip",
@@ -192,31 +197,30 @@
     {
       "n": 11,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1101,
+      "line": 897,
       "lang": "bash",
-      "sha256": "d7a824b4389cfdec604653849f612eb7b2a516c8259fdef9b01044f6c70de79d",
-      "statements": 1,
+      "sha256": "db70c4f306623ad926a865e89effe1e0a01f30f314ad40520eaa00e178a12628",
+      "statements": 5,
       "run": "required",
       "preconditions": [
-        "absent=$(snaplab get pvc cloned-data --ignore-not-found -o name) && [[ -z $absent ]]",
-        "set -e\ntrap 'snaplab delete pod clone-reader --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; snaplab delete pvc cloned-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nsnaplab apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cloned-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 1Gi\n  dataSource:\n    name: source-snapshot\n    kind: VolumeSnapshot\n    apiGroup: snapshot.storage.k8s.io\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: clone-reader\nspec:\n  containers:\n    - name: reader\n      image: busybox:1.38.0\n      command: ['sh', '-c', 'printf \"original-v1\\n\" > /data/record.txt && while true; do sleep 3600; done']\n      volumeMounts:\n        - name: scratch\n          mountPath: /data\n  volumes:\n    - name: pvc-vol\n      persistentVolumeClaim:\n        claimName: cloned-data\n    - name: scratch\n      emptyDir: {}\nEOF\nsnaplab wait --for=jsonpath='{.status.phase}'=Bound pvc/cloned-data --timeout=60s >/dev/null\nsnaplab wait --for=condition=Ready pod/clone-reader --timeout=120s >/dev/null\nout=$(source \"$__lp_out/b12s1.sh\" 2>&1)\npvc_row=$(grep '^cloned-data ' <<<\"$out\")\npod_row=$(grep '^clone-reader ' <<<\"$out\")\n[[ $pvc_row == *'VolumeSnapshot'* && $pvc_row != *'PersistentVolumeClaim'* && $pod_row == *'pvc-vol'* && $pod_row == *'scratch'* ]]\nsnaplab delete pod clone-reader --wait=true --timeout=60s >/dev/null\nsnaplab delete pvc cloned-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT\necho \"Task 4 near-miss differed as expected: $pvc_row | $pod_row\""
+        "absent=$(kubectl get pvc cloned-data -n snapshot-lab --ignore-not-found -o name) && [[ -z $absent ]]",
+        "set -e\ntrap 'kubectl delete pod clone-reader -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true; kubectl delete pvc cloned-data -n snapshot-lab --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -n snapshot-lab -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cloned-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources:\n    requests:\n      storage: 1Gi\n  dataSource:\n    name: source-snapshot\n    kind: VolumeSnapshot\n    apiGroup: snapshot.storage.k8s.io\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: clone-reader\nspec:\n  containers:\n    - name: reader\n      image: busybox:1.38.0\n      command: ['sh', '-c', 'printf \"original-v1\\n\" > /data/record.txt && while true; do sleep 3600; done']\n      volumeMounts:\n        - name: scratch\n          mountPath: /data\n  volumes:\n    - name: pvc-vol\n      persistentVolumeClaim:\n        claimName: cloned-data\n    - name: scratch\n      emptyDir: {}\nEOF\nkubectl wait --for=jsonpath='{.status.phase}'=Bound pvc/cloned-data -n snapshot-lab --timeout=60s >/dev/null\nkubectl wait --for=condition=Ready pod/clone-reader -n snapshot-lab --timeout=120s >/dev/null\nout=$({ for s in 1 2 3; do source \"$__lp_out/b12s${s}.sh\"; done; } 2>&1)\npvc_row=$(grep '^cloned-data ' <<<\"$out\")\npod_row=$(grep '^clone-reader ' <<<\"$out\")\n[[ $pvc_row == *'VolumeSnapshot'* && $pvc_row != *'PersistentVolumeClaim'* && $pod_row == *'pvc-vol'* && $pod_row == *'scratch'* ]]\nkubectl delete pod clone-reader -n snapshot-lab --wait=true --timeout=60s >/dev/null\nkubectl delete pvc cloned-data -n snapshot-lab --wait=true --timeout=60s >/dev/null\ntrap - EXIT\necho \"Task 4 near-miss differed as expected: $pvc_row | $pod_row\""
       ],
       "expect_output": [
         "pod \"data-reader\" deleted",
         "persistentvolumeclaim/cloned-data created",
         "pod/clone-reader condition met",
-        "original-v1",
         "persistentvolumeclaim \"restored-data\" deleted",
-        "Bound"
+        "original-v1"
       ]
     },
     {
       "n": 12,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1147,
+      "line": 940,
       "lang": "bash",
-      "sha256": "77a9a6e00b412f4960eba26ee015e63a7b32a42e97db45bed4921c8d9dfd8900",
-      "statements": 1,
+      "sha256": "edbd0162a883472e5d533e53ae91378da4a9178997c34619db9238d1a4d0699b",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "cloned-data",
@@ -228,16 +232,16 @@
         "original-v1"
       ],
       "verify": [
-        "[[ -z $(snaplab get pvc restored-data --ignore-not-found -o name) ]]",
-        "[[ $(snaplab get pvc cloned-data -o jsonpath='{.status.phase}|{.spec.dataSource.kind}|{.spec.dataSource.name}') == 'Bound|PersistentVolumeClaim|restored-data' ]]",
-        "[[ $(snaplab get pod clone-reader -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"cloned-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
-        "[[ $(snaplab exec clone-reader -- cat /data/record.txt) == original-v1 ]]"
+        "[[ -z $(kubectl get pvc restored-data -n snapshot-lab --ignore-not-found -o name) ]]",
+        "[[ $(kubectl get pvc cloned-data -n snapshot-lab -o jsonpath='{.status.phase}|{.spec.dataSource.kind}|{.spec.dataSource.name}') == 'Bound|PersistentVolumeClaim|restored-data' ]]",
+        "[[ $(kubectl get pod clone-reader -n snapshot-lab -o jsonpath='{.spec.volumes[?(@.persistentVolumeClaim.claimName==\"cloned-data\")].name}|{.spec.containers[*].volumeMounts[?(@.mountPath==\"/data\")].name}') == 'data|data' ]]",
+        "[[ $(kubectl exec -n snapshot-lab clone-reader -- cat /data/record.txt) == original-v1 ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Task 4: Clone a PVC Directly and Prove Clone Independence",
-      "line": 1155,
+      "line": 948,
       "lang": "text",
       "sha256": "786e0a47909bd09431993fa4b92514bc193781ecfaa50cfb3a2e2697c5fbcdce",
       "run": "skip",
@@ -246,30 +250,29 @@
     {
       "n": 14,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1186,
+      "line": 978,
       "lang": "bash",
-      "sha256": "1dd67f08901101f7e01753f55ed286615d72088e5c4c0380c92b52fbb07bda07",
-      "statements": 1,
+      "sha256": "f039a1c4487d916367773f42fa8638c730eb08ae37641e73a692c94061af821b",
+      "statements": 6,
       "run": "required",
       "preconditions": [
-        "absent=$(snaplab_cluster get volumesnapshotclass csi-hostpath-retain --ignore-not-found -o name) && [[ -z $absent ]]",
-        "set -e\ntrap 'snaplab_cluster delete volumesnapshotclass csi-hostpath-retain --ignore-not-found >/dev/null 2>&1 || true' EXIT\nprintf '%s\\n' 'apiVersion: snapshot.storage.k8s.io/v1' 'kind: VolumeSnapshotClass' 'metadata:' '  name: csi-hostpath-retain' '  annotations:' '    snapshot.storage.kubernetes.io/is-default-class: \"true\"' 'driver: hostpath.csi.k8s.io' 'deletionPolicy: Retain' | snaplab_cluster apply -f - >/dev/null\nout=$(source \"$__lp_out/b15s1.sh\" 2>&1)\ncls_row=$(grep '^csi-hostpath-retain ' <<<\"$out\")\n[[ $cls_row == *'true'* && $cls_row != *'<none>'* && $out == *'source-snapshot'* ]]\nsnaplab_cluster delete volumesnapshotclass csi-hostpath-retain >/dev/null\ntrap - EXIT\necho \"Task 5 near-miss differed as expected: $cls_row\""
+        "absent=$(kubectl get volumesnapshotclass csi-hostpath-retain --ignore-not-found -o name) && [[ -z $absent ]]",
+        "set -e\ntrap 'kubectl delete volumesnapshotclass csi-hostpath-retain --ignore-not-found >/dev/null 2>&1 || true' EXIT\nprintf '%s\\n' 'apiVersion: snapshot.storage.k8s.io/v1' 'kind: VolumeSnapshotClass' 'metadata:' '  name: csi-hostpath-retain' '  annotations:' '    snapshot.storage.kubernetes.io/is-default-class: \"true\"' 'driver: hostpath.csi.k8s.io' 'deletionPolicy: Retain' | kubectl apply -f - >/dev/null\nout=$({ for s in 1 2 3; do source \"$__lp_out/b15s${s}.sh\"; done; } 2>&1)\ncls_row=$(grep '^csi-hostpath-retain ' <<<\"$out\")\n[[ $cls_row == *'true'* && $cls_row != *'<none>'* && $out == *'source-snapshot'* ]]\nkubectl delete volumesnapshotclass csi-hostpath-retain >/dev/null\ntrap - EXIT\necho \"Task 5 near-miss differed as expected: $cls_row\""
       ],
       "expect_output": [
         "volumesnapshotclass.snapshot.storage.k8s.io/csi-hostpath-retain created",
         "volumesnapshot.snapshot.storage.k8s.io/retained-snapshot created",
         "volumesnapshot.snapshot.storage.k8s.io/retained-snapshot condition met",
-        "Retain",
-        "csi-hostpath-retain"
+        "condition met"
       ]
     },
     {
       "n": 15,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1218,
+      "line": 1007,
       "lang": "bash",
-      "sha256": "37f2c6ae110a23047b73ea30b37d61377e1aa225999a3ca16c98ddae3a9d96e7",
-      "statements": 1,
+      "sha256": "f4582ea3165a3e7f488b5b17c8adc0b0cef63d96c36851af0adcf5a5b0ec1218",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "csi-hostpath-retain",
@@ -281,16 +284,16 @@
         "true"
       ],
       "verify": [
-        "[[ $(snaplab_cluster get volumesnapshotclass csi-hostpath-retain -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Retain|' ]]",
-        "[[ -z $(snaplab get volumesnapshot -o name) ]]",
-        "[[ -z $(snaplab_cluster get volumesnapshotcontent \"$DELETE_VSC\" --ignore-not-found -o name) ]]",
-        "[[ $(snaplab_cluster get volumesnapshotcontent -o jsonpath='{.items[*].metadata.name}') == \"$RETAIN_VSC\" && $(snaplab_cluster get volumesnapshotcontent \"$RETAIN_VSC\" -o jsonpath='{.spec.deletionPolicy}') == Retain ]]"
+        "[[ $(kubectl get volumesnapshotclass csi-hostpath-retain -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Retain|' ]]",
+        "[[ -z $(kubectl get volumesnapshot -n snapshot-lab -o name) ]]",
+        "[[ -z $(kubectl get volumesnapshotcontent \"$DELETE_VSC\" --ignore-not-found -o name) ]]",
+        "[[ $(kubectl get volumesnapshotcontent -o jsonpath='{.items[*].spec.deletionPolicy}') == Retain ]]"
       ]
     },
     {
       "n": 16,
       "heading": "Task 5: Compare `Delete` vs `Retain` Snapshot Deletion Policies",
-      "line": 1226,
+      "line": 1015,
       "lang": "text",
       "sha256": "5ac305fbff41ef0df6017d1e6d5d3ea3911d2631534564ec4e9edd2188535767",
       "run": "skip",
@@ -299,31 +302,31 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1242,
+      "line": 1031,
       "lang": "bash",
-      "sha256": "42a22c06f58b51a6f51efb65b24846d9151dca8ab984a7b6c43bf56117212483",
+      "sha256": "f5c1db01ba10d0b4508d89dff384e860a5a828538255f561b3dd21177eacf5e8",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "volumesnapshots",
-        "Observed: spec.dataSourceRef was stripped to empty by DropDisabledFields"
+        "volumesnapshots"
+      ],
+      "verify": [
+        "out=$(source \"$__lp_out/b17s2.sh\") && [[ -z $out ]]"
       ]
     },
     {
       "n": 18,
       "heading": "Cleanup",
-      "line": 1285,
+      "line": 1070,
       "lang": "bash",
-      "sha256": "c44020b9aadd651594f00047cc826a92c8e8df106de2efde69fe7e8d38e7b179",
+      "sha256": "4f0694d688567caecdad45dafbced8d340d75d34e48fabccc4a809bc49039ee2",
       "statements": 2,
       "run": "required",
-      "expect_output": [
-        "Removed kind cluster cka-snaplab-"
-      ],
       "verify": [
-        "[[ -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_READY:-} && -z ${SNAPLAB_NODE_ID:-} && -z ${SNAPLAB_DOCKER_TARGET:-} && -z ${TOO_SMALL_UID:-} ]]",
-        "out=$(snaplab_cleanup 2>&1); rc=$?; [[ $rc -eq 1 && $out == *'did not create a lab cluster; nothing removed'* ]]",
-        "set -e\ntmp_dir=$(mktemp -d /tmp/cka-snaplab.XXXXXXXX)\nfakebin_cln=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp_dir\" \"$fakebin_cln\"' EXIT\nSNAPLAB_DOCKER_ID=$(command docker info --format '{{.ID}}')\nif [[ -n ${DOCKER_HOST:-} ]]; then SNAPLAB_DOCKER_TARGET=\"host:$DOCKER_HOST\"; else SNAPLAB_DOCKER_TARGET=\"context:$(command env -u DOCKER_HOST docker context show)\"; fi\nSNAPLAB_DIR=$tmp_dir\nSNAPLAB_CREATED=cka-snaplab-$(printf %s \"${SNAPLAB_DIR##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nprintf '%s\\n' \"$SNAPLAB_DOCKER_ID\" > \"$SNAPLAB_DIR/docker-id\"\nprintf '%s\\n' \"$SNAPLAB_DOCKER_TARGET\" > \"$SNAPLAB_DIR/docker-target\"\nif out=$(snaplab_cleanup 2>&1); then echo 'cleanup ran without cluster-node-id' >&2; exit 1; fi\n[[ $out == *'Missing or empty creation record'* && -d $tmp_dir ]]\n: > \"$SNAPLAB_DIR/cluster-node-id\"\nif out=$(snaplab_cleanup 2>&1); then echo 'cleanup ran with empty cluster-node-id' >&2; exit 1; fi\n[[ $out == *'Missing or empty creation record'* && -d $tmp_dir ]]\nprintf '%s\\n' 'recorded-node-id-0001' > \"$SNAPLAB_DIR/cluster-node-id\"\nprintf '#!/bin/sh\\nif [ \"$1\" = info ]; then echo \"%s\"; exit 0; fi\\nif [ \"$1\" = ps ]; then echo \"different-node-id-9999\"; exit 0; fi\\nexit 0\\n' \"$SNAPLAB_DOCKER_ID\" > \"$fakebin_cln/docker\"\nchmod +x \"$fakebin_cln/docker\"\nif out=$(PATH=\"$fakebin_cln:$PATH\" snaplab_cleanup 2>&1); then echo 'cleanup ran on mismatched node id' >&2; exit 1; fi\n[[ $out == *'do not match the creation record'* && -d $tmp_dir ]]\ndocker() { echo 'SHADOWED_DOCKER_FUNCTION' >&2; return 1; }\nkind() { echo 'SHADOWED_KIND_FUNCTION' >&2; return 1; }\nsnaplab_cleanup\n[[ ! -e $tmp_dir && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_DIR:-} ]]\ntrap - EXIT\nrm -rf -- \"$fakebin_cln\"\nsnaplab_setup\n[[ ${SNAPLAB_READY:-} == true && -n ${SNAPLAB_CREATED:-} && -s $SNAPLAB_DIR/cluster-node-id && -s $SNAPLAB_DIR/docker-target ]]\nsnaplab_cleanup\nunset -f docker kind\n[[ -z ${SNAPLAB_DIR:-} && -z ${SNAPLAB_CREATED:-} && -z ${SNAPLAB_READY:-} && -z ${SNAPLAB_DOCKER_TARGET:-} ]]"
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka44",
+        "[[ ! -e $HOME/kubedojo-cka44.yaml ]]",
+        "! kubectl get nodes >/dev/null 2>&1",
+        "source \"$__lp_out/b18s1.sh\" && source \"$__lp_out/b18s2.sh\""
       ]
     }
   ]

@@ -608,206 +608,29 @@ Create two `VolumeSnapshotClass` objects for the same CSI driver (making at most
 
 ## Hands-On Exercise
 
-In this exercise, you will build a disposable Kubernetes {{exam-version cka}} practice cluster on [`kind`](https://kind.sigs.k8s.io/) (`kindest/node:v1.37.0`) in a private temporary folder, leaving your own kubeconfig, clusters, and `~/.kube` directory untouched. Setup applies the [`external-snapshotter`](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.7.1) `v8.7.1` manifests (which run `snapshot-controller:v8.6.0`) and [`csi-driver-host-path`](https://github.com/kubernetes-csi/csi-driver-host-path/releases/tag/v1.19.0) `v1.19.0` manifests (which run `hostpathplugin:v1.18.0`, `csi-snapshotter:v8.7.0`, and `csi-provisioner:v6.4.0`), then creates the `snapshot-lab` namespace.
-
 ### Setup
 
-You need one Bash session with Docker running, `kind` (`v0.33.0`), a `kubectl` client from 1.36 to 1.38 (within one minor version of Kubernetes 1.37), and outbound internet access; expect about two minutes on first run while images pull. <!-- exam-version-literal: example 1.36 1.37 1.38 --> After Setup finishes, use `snaplab` for commands inside `snapshot-lab` and `snaplab_cluster` for cluster-wide commands. Continue to Task 1 only after Setup prints `Setup ready:`; if it stops earlier, follow the recovery steps directly below the block. Pods use `busybox:1.38.0` (a BusyBox release tag, not a Kubernetes version).
+This exercise creates a disposable Kubernetes {{exam-version cka}} practice cluster on [`kind`](https://kind.sigs.k8s.io/) with the [`external-snapshotter`](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.7.1) `v8.7.1` manifests (`snapshot-controller:v8.6.0`) and [`csi-driver-host-path`](https://github.com/kubernetes-csi/csi-driver-host-path/releases/tag/v1.19.0) `v1.19.0` manifests (`hostpathplugin:v1.18.0`, `csi-snapshotter:v8.7.0`, `csi-provisioner:v6.4.0`). You need Docker running, `kind`, `kubectl`, and internet access; expect about two minutes on first run while images pull. The first line points `KUBECONFIG` at a dedicated file so this terminal talks only to the practice cluster. You are ready for Task 1 once both rollouts complete and `snapshot-lab` is created.
 
 ```bash
-snaplab_raw() {
-  HOME="${SNAPLAB_DIR:?run the Setup block first}/home" KUBERC=off KUBECTL_KUBERC=false command kubectl \
-    --kubeconfig "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "${SNAPLAB_DIR:?run the Setup block first}/cache" \
-    --context "kind-${SNAPLAB_CLUSTER:?run the Setup block first}" "$@"
-}
-snaplab_cluster() {
-  [[ ${SNAPLAB_READY:-} == true ]] || { echo 'Run the Setup block until it prints Setup ready.' >&2; return 2; }
-  snaplab_raw "$@"
-}
-snaplab() {
-  snaplab_cluster --namespace snapshot-lab "$@"
-}
-snaplab_must_fail() { # usage: snaplab_must_fail '<expected text>' <command...>
-  local out
-  if out=$("${@:2}" 2>&1); then
-    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
-    return 1
-  elif [[ $out != *"$1"* ]]; then
-    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
-    return 1
-  fi
-  printf 'Failed as expected: %s\n' "$out"
-}
-snaplab_drop_incomplete() {
-  local kept_id target daemon live_nodes clusters extra drop_dir
-  local -a docker_env
-  [[ -z ${SNAPLAB_CREATED:-} && ! -e ${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id ]] || {
-    echo 'Use Cleanup for a created cluster (or confirm ownership first if cluster-node-id exists).' >&2
-    return 1
-  }
-  if [[ ! ${SNAPLAB_DIR:-} =~ ^/tmp/cka-snaplab\.[[:alnum:]]{8}$ ||
-    ${SNAPLAB_CLUSTER:-} != "cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo 'Refusing to remove a run directory that Setup did not create.' >&2
-    return 1
-  fi
-  if ! kept_id=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $kept_id || $kept_id != "${SNAPLAB_DOCKER_ID:-}" ]]; then
-    echo 'Missing or mismatched Docker daemon record; keeping the directory.' >&2
-    return 1
-  fi
-  if ! target=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-target") || [[ -z $target ]] || { [[ -n ${SNAPLAB_DOCKER_TARGET:-} && $target != "$SNAPLAB_DOCKER_TARGET" ]]; }; then
-    echo 'Missing or mismatched Docker target record; keeping the directory.' >&2
-    return 1
-  fi
-  case $target in
-    host:*) docker_env=(command env -u DOCKER_CONTEXT "DOCKER_HOST=${target#host:}") ;;
-    context:*) docker_env=(command env -u DOCKER_HOST "DOCKER_CONTEXT=${target#context:}") ;;
-    *) echo 'Invalid Docker target record; keeping the directory.' >&2; return 1 ;;
-  esac
-  if ! daemon=$("${docker_env[@]}" docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$kept_id" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($kept_id); keeping $SNAPLAB_DIR." >&2
-    return 1
-  fi
-  if ! live_nodes=$("${docker_env[@]}" docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CLUSTER:?run the Setup block first}") || [[ -n $live_nodes ]]; then
-    echo "Found container(s) for $SNAPLAB_CLUSTER on daemon $kept_id; verify ownership separately; keeping $SNAPLAB_DIR." >&2
-    return 1
-  fi
-  if ! clusters=$("${docker_env[@]}" KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$SNAPLAB_CLUSTER" <<<"$clusters"; then
-    echo "Cluster $SNAPLAB_CLUSTER is still listed or cannot be checked; keeping $SNAPLAB_DIR." >&2
-    return 1
-  fi
-  drop_dir=$SNAPLAB_DIR
-  rm -rf -- "${drop_dir:?run snaplab_drop_incomplete}/cache" "${drop_dir:?run snaplab_drop_incomplete}/home" &&
-    rm -f -- "${drop_dir:?run snaplab_drop_incomplete}/kubeconfig" "${drop_dir:?run snaplab_drop_incomplete}/kubeconfig.lock" "${drop_dir:?run snaplab_drop_incomplete}/cluster-node-id.tmp" || return 1
-  if ! extra=$(find "${drop_dir:?run snaplab_drop_incomplete}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name docker-target -print -quit) || [[ -n $extra ]]; then
-    echo "Kept $drop_dir because it holds unexpected files (${extra:-unreadable})." >&2
-    return 1
-  fi
-  rm -f -- "${drop_dir:?run snaplab_drop_incomplete}/docker-id" "${drop_dir:?run snaplab_drop_incomplete}/docker-target" &&
-    rmdir -- "${drop_dir:?run snaplab_drop_incomplete}" &&
-    unset SNAPLAB_READY SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID SNAPLAB_DOCKER_TARGET SNAPLAB_NODE_ID || {
-      printf '%s\n' "$kept_id" > "${drop_dir:?run snaplab_drop_incomplete}/docker-id"
-      printf '%s\n' "$target" > "${drop_dir:?run snaplab_drop_incomplete}/docker-target"
-      return 1
-    }
-  echo 'Removed incomplete Setup directory; you can run snaplab_setup again.' >&2
-}
-snaplab_setup() {
-  local minor tool ctx clusters
-  local -a docker_env
-  if [[ -n ${SNAPLAB_CREATED:-} ]]; then
-    echo "This shell already records lab cluster '$SNAPLAB_CREATED'; run Cleanup first." >&2
-    return 1
-  fi
-  if [[ -n ${SNAPLAB_DIR:-} ]]; then
-    echo "This shell records an incomplete Setup in '$SNAPLAB_DIR'; run snaplab_drop_incomplete (or Cleanup if the cluster exists) before running Setup again." >&2
-    return 1
-  fi
-  for tool in docker kind kubectl; do
-    if ! type -P "$tool" >/dev/null 2>&1; then
-      echo "Missing required tool: $tool. Install it and run Setup again." >&2
-      return 1
-    fi
-  done
-  minor=$(HOME=/nonexistent KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-  if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
-    echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2
-    return 1
-  fi
-  if [[ -n ${DOCKER_HOST:-} ]]; then
-    SNAPLAB_DOCKER_TARGET="host:$DOCKER_HOST"
-    docker_env=(command env -u DOCKER_CONTEXT "DOCKER_HOST=$DOCKER_HOST")
-  else
-    if ! ctx=$(command env -u DOCKER_HOST docker context show 2>/dev/null) || [[ -z $ctx ]]; then
-      echo 'Could not determine the active Docker context; check Docker and run Setup again.' >&2
-      return 1
-    fi
-    SNAPLAB_DOCKER_TARGET="context:$ctx"
-    docker_env=(command env -u DOCKER_HOST "DOCKER_CONTEXT=$ctx")
-  fi
-  if ! "${docker_env[@]}" docker info >/dev/null 2>&1; then
-    echo 'This lab needs a running Docker daemon; start it first.' >&2
-    unset SNAPLAB_DOCKER_TARGET
-    return 1
-  fi
-  if ! SNAPLAB_DOCKER_ID=$("${docker_env[@]}" docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SNAPLAB_DOCKER_ID ]]; then
-    echo 'Docker reported no daemon ID; Cleanup needs it to verify the daemon.' >&2
-    unset SNAPLAB_DOCKER_ID SNAPLAB_DOCKER_TARGET
-    return 1
-  fi
+export KUBECONFIG="$HOME/kubedojo-cka44.yaml"   # this terminal now talks only to the practice cluster
+kind create cluster --name kubedojo-cka44 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl get nodes
 
-  SNAPLAB_DIR=$(mktemp -d /tmp/cka-snaplab.XXXXXXXX) || { unset SNAPLAB_DOCKER_ID SNAPLAB_DOCKER_TARGET; return 1; }
-  SNAPLAB_CLUSTER=cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-  if ! clusters=$("${docker_env[@]}" KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null) || grep -qx -- "$SNAPLAB_CLUSTER" <<<"$clusters"; then
-    rmdir -- "${SNAPLAB_DIR:?run the Setup block first}" 2>/dev/null || true
-    echo "Cluster $SNAPLAB_CLUSTER already exists or kind could not list clusters; refusing to overwrite." >&2
-    unset SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID SNAPLAB_DOCKER_TARGET
-    return 1
-  fi
-  if ! { mkdir -p "${SNAPLAB_DIR:?run the Setup block first}/home" &&
-    printf '%s\n' "$SNAPLAB_DOCKER_ID" > "$SNAPLAB_DIR/docker-id" &&
-    printf '%s\n' "$SNAPLAB_DOCKER_TARGET" > "$SNAPLAB_DIR/docker-target"; }; then
-    rm -rf -- "${SNAPLAB_DIR:?run the Setup block first}/home" 2>/dev/null || true
-    rm -f -- "${SNAPLAB_DIR:?run the Setup block first}/docker-id" "${SNAPLAB_DIR:?run the Setup block first}/docker-target" 2>/dev/null || true
-    rmdir -- "${SNAPLAB_DIR:?run the Setup block first}" 2>/dev/null || true
-    unset SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID SNAPLAB_DOCKER_TARGET
-    return 1
-  fi
-  printf 'SNAPLAB_DIR=%s\nSNAPLAB_CLUSTER=%s\nSNAPLAB_DOCKER_ID=%s\nSNAPLAB_DOCKER_TARGET=%s\n' \
-    "$SNAPLAB_DIR" "$SNAPLAB_CLUSTER" "$SNAPLAB_DOCKER_ID" "$SNAPLAB_DOCKER_TARGET"
-
-  "${docker_env[@]}" KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SNAPLAB_CLUSTER:?run the Setup block first}" \
-    --kubeconfig "${SNAPLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
-  SNAPLAB_NODE_ID=$("${docker_env[@]}" docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CLUSTER:?run the Setup block first}") &&
-  SNAPLAB_NODE_ID=$(printf '%s\n' "$SNAPLAB_NODE_ID" | LC_ALL=C sort) &&
-  [[ -n $SNAPLAB_NODE_ID ]] &&
-  printf '%s\n' "$SNAPLAB_NODE_ID" > "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id.tmp" &&
-  mv -f -- "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id.tmp" "${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id" || return 1
-  SNAPLAB_CREATED=$SNAPLAB_CLUSTER
-
-  local snap_base=https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/v8.7.1
-  local hp_base=https://raw.githubusercontent.com/kubernetes-csi/csi-driver-host-path/v1.19.0
-  snaplab_raw apply \
-    -f "$snap_base/client/config/crd/snapshot.storage.k8s.io_volumesnapshotclasses.yaml" \
-    -f "$snap_base/client/config/crd/snapshot.storage.k8s.io_volumesnapshotcontents.yaml" \
-    -f "$snap_base/client/config/crd/snapshot.storage.k8s.io_volumesnapshots.yaml" &&
-  snaplab_raw wait --for=condition=Established \
-    crd/volumesnapshotclasses.snapshot.storage.k8s.io \
-    crd/volumesnapshotcontents.snapshot.storage.k8s.io \
-    crd/volumesnapshots.snapshot.storage.k8s.io --timeout=60s &&
-  snaplab_raw apply \
-    -f "$snap_base/deploy/kubernetes/snapshot-controller/rbac-snapshot-controller.yaml" \
-    -f "$snap_base/deploy/kubernetes/snapshot-controller/setup-snapshot-controller.yaml" &&
-  snaplab_raw apply \
-    -f https://raw.githubusercontent.com/kubernetes-csi/external-attacher/v4.13.0/deploy/kubernetes/rbac.yaml \
-    -f https://raw.githubusercontent.com/kubernetes-csi/external-provisioner/v6.4.0/deploy/kubernetes/rbac.yaml \
-    -f https://raw.githubusercontent.com/kubernetes-csi/external-resizer/v2.3.0/deploy/kubernetes/rbac.yaml \
-    -f "$snap_base/deploy/kubernetes/csi-snapshotter/rbac-csi-snapshotter.yaml" &&
-  snaplab_raw apply \
-    -f "$hp_base/deploy/kubernetes-1.35/hostpath/csi-hostpath-driverinfo.yaml" \
-    -f "$hp_base/deploy/kubernetes-1.35/hostpath/csi-hostpath-plugin.yaml" \
-    -f "$hp_base/examples/csi-storageclass.yaml" &&
-  snaplab_raw rollout status deployment/snapshot-controller -n kube-system --timeout=180s &&
-  snaplab_raw rollout status statefulset/csi-hostpathplugin -n default --timeout=180s &&
-  snaplab_raw get csidriver hostpath.csi.k8s.io &&
-  snaplab_raw get storageclass csi-hostpath-sc &&
-  snaplab_raw create namespace snapshot-lab &&
-  snaplab_raw wait --for=create serviceaccount/default -n snapshot-lab --timeout=30s &&
-  snaplab_raw get volumesnapshotclass >/dev/null &&
-  snaplab_raw version &&
-  SNAPLAB_READY=true &&
-  echo "Setup ready: $SNAPLAB_CLUSTER in $SNAPLAB_DIR"
-}
-snaplab_setup
+# Install external-snapshotter CRDs/controller and the hostpath CSI driver
+SNAP_BASE=https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/v8.7.1
+HP_BASE=https://raw.githubusercontent.com/kubernetes-csi/csi-driver-host-path/v1.19.0
+kubectl apply -f "$SNAP_BASE/client/config/crd/snapshot.storage.k8s.io_volumesnapshotclasses.yaml" -f "$SNAP_BASE/client/config/crd/snapshot.storage.k8s.io_volumesnapshotcontents.yaml" -f "$SNAP_BASE/client/config/crd/snapshot.storage.k8s.io_volumesnapshots.yaml"
+kubectl wait --for=condition=Established crd/volumesnapshotclasses.snapshot.storage.k8s.io crd/volumesnapshotcontents.snapshot.storage.k8s.io crd/volumesnapshots.snapshot.storage.k8s.io --timeout=60s
+kubectl apply -f "$SNAP_BASE/deploy/kubernetes/snapshot-controller/rbac-snapshot-controller.yaml" -f "$SNAP_BASE/deploy/kubernetes/snapshot-controller/setup-snapshot-controller.yaml"
+kubectl apply -f https://raw.githubusercontent.com/kubernetes-csi/external-attacher/v4.13.0/deploy/kubernetes/rbac.yaml -f https://raw.githubusercontent.com/kubernetes-csi/external-provisioner/v6.4.0/deploy/kubernetes/rbac.yaml -f https://raw.githubusercontent.com/kubernetes-csi/external-resizer/v2.3.0/deploy/kubernetes/rbac.yaml -f "$SNAP_BASE/deploy/kubernetes/csi-snapshotter/rbac-csi-snapshotter.yaml"
+kubectl apply -f "$HP_BASE/deploy/kubernetes-1.35/hostpath/csi-hostpath-driverinfo.yaml" -f "$HP_BASE/deploy/kubernetes-1.35/hostpath/csi-hostpath-plugin.yaml" -f "$HP_BASE/examples/csi-storageclass.yaml"
+kubectl rollout status deployment/snapshot-controller -n kube-system --timeout=180s
+kubectl rollout status statefulset/csi-hostpathplugin -n default --timeout=180s
+kubectl create namespace snapshot-lab
 ```
 
-**Recovery from a failed Setup:** Continue to Task 1 only when Setup prints `Setup ready:`.
-
-- **Preflight refusal (before `SNAPLAB_DIR` is printed):** No directory or cluster was created. Fix the missing tool, `kubectl` version, or stopped Docker daemon and run `snaplab_setup` again.
-- **Name collision or failed `kind create cluster` (no cluster created):** `cluster-node-id` was not written and `SNAPLAB_CREATED` is unset. Run `snaplab_drop_incomplete` (which verifies the live daemon against `docker-id` and confirms no containers or cluster exist for `$SNAPLAB_CLUSTER` before removing `$SNAPLAB_DIR`), then run `snaplab_setup` again for a new random name.
-- **Failure after `kind create cluster` succeeded (`cluster-node-id` is non-empty and `SNAPLAB_CREATED` was set before manifest apply or rollout failed):** Run [Cleanup](#cleanup) and then run `snaplab_setup` again.
-- **Interrupted `kind create cluster` or node-ID capture (`cluster-node-id` is absent or empty while containers for `$SNAPLAB_CLUSTER` may exist):** Do **not** run Cleanup or delete `$SNAPLAB_DIR` yet. Keep `$SNAPLAB_DIR` (with `docker-id` and `docker-target`) intact until you inspect containers on the recorded daemon and confirm ownership separately (for example by container creation time); only after confirming no unverified containers remain for that name should you remove the incomplete directory and retry `snaplab_setup`.
+In every other terminal, run the export line first. If creating fails because the cluster exists, run [Cleanup](#cleanup) and begin again.
 
 ---
 
@@ -818,7 +641,7 @@ snaplab_setup
 <details>
 <summary>Hint</summary>
 
-Inspect the installed CRDs with `snaplab_cluster get crd` and the StorageClass provisioner with `snaplab_cluster get sc csi-hostpath-sc -o jsonpath='{.provisioner}'`. Match `driver` to that provisioner name and set the annotation `snapshot.storage.kubernetes.io/is-default-class: "true"`.
+Inspect the installed CRDs with `kubectl get crd` and the StorageClass provisioner with `kubectl get sc csi-hostpath-sc -o jsonpath='{.provisioner}'`. Match `driver` to that provisioner name and set the annotation `snapshot.storage.kubernetes.io/is-default-class: "true"`.
 
 </details>
 
@@ -826,12 +649,11 @@ Inspect the installed CRDs with `snaplab_cluster get crd` and the StorageClass p
 <summary>Solution</summary>
 
 ```bash
-snaplab_cluster get crd \
-  volumesnapshotclasses.snapshot.storage.k8s.io \
+kubectl get crd volumesnapshotclasses.snapshot.storage.k8s.io \
   volumesnapshotcontents.snapshot.storage.k8s.io \
-  volumesnapshots.snapshot.storage.k8s.io &&
-snaplab_cluster get csidriver hostpath.csi.k8s.io &&
-cat <<'EOF' | snaplab_cluster apply -f -
+  volumesnapshots.snapshot.storage.k8s.io
+kubectl get csidriver hostpath.csi.k8s.io
+cat <<'EOF' | kubectl apply -f -
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
@@ -848,9 +670,9 @@ EOF
 **Check:** Show controller readiness, the CSI hostpath plugin, and your default `VolumeSnapshotClass`:
 
 ```bash
-snaplab_cluster get deploy snapshot-controller -n kube-system -o custom-columns='CONTROLLER:.metadata.name,AVAILABLE:.status.availableReplicas' &&
-  snaplab_cluster get sts csi-hostpathplugin -n default -o custom-columns='PLUGIN:.metadata.name,READY:.status.readyReplicas' &&
-  snaplab_cluster get volumesnapshotclass csi-hostpath-snapclass -o custom-columns='NAME:.metadata.name,DRIVER:.driver,POLICY:.deletionPolicy,DEFAULT:.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class'
+kubectl get deploy snapshot-controller -n kube-system -o custom-columns='CONTROLLER:.metadata.name,AVAILABLE:.status.availableReplicas'
+kubectl get sts csi-hostpathplugin -n default -o custom-columns='PLUGIN:.metadata.name,READY:.status.readyReplicas'
+kubectl get volumesnapshotclass csi-hostpath-snapclass -o custom-columns='NAME:.metadata.name,DRIVER:.driver,POLICY:.deletionPolicy,DEFAULT:.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class'
 ```
 
 Expected output:
@@ -870,12 +692,12 @@ A wrong answer fails with `NotFound` or shows `AVAILABLE`/`READY` below `1`, a `
 
 ### Task 2: Create a Source PVC, Write Data, and Capture a Ready VolumeSnapshot
 
-**Goal:** In namespace `snapshot-lab`, create a `1Gi` `ReadWriteOnce` PVC named `source-data` using `storageClassName: csi-hostpath-sc`. Mount it at `/data` in a non-writing Pod named `data-writer` (`busybox:1.38.0`), seed `/data/record.txt` with `original-v1` via `snaplab exec`, and assert its contents before creating a `VolumeSnapshot` named `source-snapshot` referencing `source-data` and **omitting** `spec.volumeSnapshotClassName` so the controller selects your default class for `hostpath.csi.k8s.io` automatically. Wait until `status.readyToUse` is `true` before moving on.
+**Goal:** In namespace `snapshot-lab`, create a `1Gi` `ReadWriteOnce` PVC named `source-data` using `storageClassName: csi-hostpath-sc`. Mount it at `/data` in a non-writing Pod named `data-writer` (`busybox:1.38.0`), seed `/data/record.txt` with `original-v1` via `kubectl exec`, and confirm its contents before creating a `VolumeSnapshot` named `source-snapshot` referencing `source-data` and **omitting** `spec.volumeSnapshotClassName` so the controller selects your default class automatically. Wait until `status.readyToUse` is `true` before moving on.
 
 <details>
 <summary>Hint</summary>
 
-Keep `data-writer`'s container command non-writing (a sleep loop) so a later container restart cannot overwrite `/data/record.txt` back to `original-v1` after Task 3 corrupts it. Wait for `pod/data-writer` to reach `condition=Ready`, seed `/data/record.txt` with `snaplab exec`, confirm `cat /data/record.txt` equals `original-v1`, and wait for `volumesnapshot/source-snapshot` to report `status.readyToUse=true`.
+Keep `data-writer`'s container command non-writing (a sleep loop) so a container restart cannot overwrite `/data/record.txt` back to `original-v1` after Task 3 corrupts it. Wait for `pod/data-writer` to become `Ready`, write `original-v1` via `kubectl exec`, and wait for `volumesnapshot/source-snapshot` to report `status.readyToUse=true`.
 
 </details>
 
@@ -883,14 +705,13 @@ Keep `data-writer`'s container command non-writing (a sleep loop) so a later con
 <summary>Solution</summary>
 
 ```bash
-cat <<'EOF' | snaplab apply -f - &&
+cat <<'EOF' | kubectl apply -n snapshot-lab -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: source-data
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   storageClassName: csi-hostpath-sc
   resources:
     requests:
@@ -913,10 +734,9 @@ spec:
       persistentVolumeClaim:
         claimName: source-data
 EOF
-snaplab wait --for=condition=Ready pod/data-writer --timeout=120s &&
-snaplab exec data-writer -- sh -c 'printf "original-v1\n" > /data/record.txt' &&
-[[ $(snaplab exec data-writer -- cat /data/record.txt) == original-v1 ]] &&
-cat <<'EOF' | snaplab apply -f - &&
+kubectl wait --for=condition=Ready pod/data-writer -n snapshot-lab --timeout=120s
+kubectl exec -n snapshot-lab data-writer -- sh -c 'printf "original-v1\n" > /data/record.txt && cat /data/record.txt'
+cat <<'EOF' | kubectl apply -n snapshot-lab -f -
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshot
 metadata:
@@ -925,19 +745,17 @@ spec:
   source:
     persistentVolumeClaimName: source-data
 EOF
-snaplab wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/source-snapshot --timeout=120s &&
-snaplab get volumesnapshot source-snapshot &&
-snaplab_cluster get volumesnapshotcontent
+kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/source-snapshot -n snapshot-lab --timeout=120s
 ```
 
 </details>
 
-**Check:** Show the snapshot status, match the volume name backing `source-data` (`PVC_VOL`) to the volume mounted at `/data` (`DATA_VOL`) on `data-writer`, and print `/data/record.txt` (Task 3's restore proves the snapshot actually captured that file):
+**Check:** Show the snapshot status, match the volume name backing `source-data` (`PVC_VOL`) to the volume mounted at `/data` (`DATA_VOL`) on `data-writer`, and print `/data/record.txt` (Task 3's restore proves the snapshot captured that file):
 
 ```bash
-snaplab get volumesnapshot source-snapshot -o custom-columns='SNAPSHOT:.metadata.name,SOURCE_PVC:.spec.source.persistentVolumeClaimName,CLASS:.spec.volumeSnapshotClassName,READY:.status.readyToUse,RESTORESIZE:.status.restoreSize,CONTENT:.status.boundVolumeSnapshotContentName' &&
-  snaplab get pod data-writer -o custom-columns='POD:.metadata.name,STATUS:.status.phase,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="source-data")].name,DATA_VOL:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name' &&
-  snaplab exec data-writer -- cat /data/record.txt
+kubectl get volumesnapshot source-snapshot -n snapshot-lab -o custom-columns='SNAPSHOT:.metadata.name,SOURCE_PVC:.spec.source.persistentVolumeClaimName,CLASS:.spec.volumeSnapshotClassName,READY:.status.readyToUse,RESTORESIZE:.status.restoreSize,CONTENT:.status.boundVolumeSnapshotContentName'
+kubectl get pod data-writer -n snapshot-lab -o custom-columns='POD:.metadata.name,STATUS:.status.phase,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="source-data")].name,DATA_VOL:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name'
+kubectl exec -n snapshot-lab data-writer -- cat /data/record.txt
 ```
 
 Expected output:
@@ -950,21 +768,21 @@ data-writer   Running   data      data
 original-v1
 ```
 
-A wrong answer shows `READY` as `false` or `<none>`, a `SOURCE_PVC` other than `source-data` or missing `CLASS`/`CONTENT`, `<none>` or mismatched volume names between `PVC_VOL` and `DATA_VOL` (which would mean `/data` is not mounted from `source-data`), or file contents other than `original-v1`.
+A wrong answer shows `READY` as `false` or `<none>`, a `SOURCE_PVC` other than `source-data` or missing `CLASS`/`CONTENT`, `<none>` or mismatched volume names between `PVC_VOL` and `DATA_VOL`, or file contents other than `original-v1`.
 
 ---
 
 ### Task 3: Corrupt the Source, Prove Restore Size & Immutability Rules, and Restore Clean Data
 
 **Goal:**
-1. Overwrite `/data/record.txt` inside `data-writer` with `corrupted-v2` and verify the corruption.
-2. Create a `512Mi` restore PVC named `too-small-restore` from `source-snapshot`, wait for a `Warning` `ProvisioningFailed` event matching that new claim's UID reporting that the requested size is smaller than the snapshot size, prove that patching `spec.resources.requests.storage` on that `Pending` PVC is rejected by the API server, and delete `too-small-restore`.
-3. Read `.status.restoreSize` from `source-snapshot`, create a restore PVC named `restored-data` requesting that size (`storageClassName: csi-hostpath-sc`), mount it at `/data` in a Pod named `data-reader` (`busybox:1.38.0`), and verify `/data/record.txt` in `data-reader` still contains `original-v1` (proving `source-snapshot` captured the pre-corruption file).
+1. Overwrite `/data/record.txt` inside `data-writer` with `corrupted-v2` and verify the change.
+2. Create a `512Mi` restore PVC named `too-small-restore` from `source-snapshot`, inspect its `ProvisioningFailed` event (give the provisioner a few seconds and repeat `kubectl events` if it has not appeared yet), observe the API server reject patching `spec.resources.requests.storage` on that `Pending` PVC, and delete `too-small-restore`.
+3. Read `.status.restoreSize` from `source-snapshot`, create a restore PVC named `restored-data` requesting that size (`storageClassName: csi-hostpath-sc`), mount it at `/data` in a Pod named `data-reader` (`busybox:1.38.0`), and verify `/data/record.txt` in `data-reader` still contains `original-v1`.
 
 <details>
 <summary>Hint</summary>
 
-Read the required restore size with `RESTORE_SIZE=$(snaplab get volumesnapshot source-snapshot -o jsonpath='{.status.restoreSize}')`. For the negative check, capture `TOO_SMALL_UID=$(snaplab get pvc too-small-restore -o jsonpath='{.metadata.uid}')`, filter `Warning` `ProvisioningFailed` events by `involvedObject.uid=$TOO_SMALL_UID` so events from an earlier deleted PVC cannot match, test `snaplab patch pvc too-small-restore ...` through `snaplab_must_fail`, and then delete `too-small-restore` before creating `restored-data`.
+Read the required size with `RESTORE_SIZE=$(kubectl get volumesnapshot source-snapshot -n snapshot-lab -o jsonpath='{.status.restoreSize}')`. Notice that `kubectl patch` on `too-small-restore` is **expected** to fail with `spec is immutable`—that proves you must delete and recreate a `Pending` restore PVC instead of patching it.
 
 </details>
 
@@ -972,15 +790,14 @@ Read the required restore size with `RESTORE_SIZE=$(snaplab get volumesnapshot s
 <summary>Solution</summary>
 
 ```bash
-snaplab exec data-writer -- sh -c 'printf "corrupted-v2\n" > /data/record.txt && cat /data/record.txt' &&
-cat <<'EOF' | snaplab apply -f - &&
+kubectl exec -n snapshot-lab data-writer -- sh -c 'printf "corrupted-v2\n" > /data/record.txt && cat /data/record.txt'
+cat <<'EOF' | kubectl apply -n snapshot-lab -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: too-small-restore
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   storageClassName: csi-hostpath-sc
   resources:
     requests:
@@ -990,42 +807,21 @@ spec:
     kind: VolumeSnapshot
     apiGroup: snapshot.storage.k8s.io
 EOF
-TOO_SMALL_UID=$(snaplab get pvc too-small-restore -o jsonpath='{.metadata.uid}') &&
-[[ -n $TOO_SMALL_UID ]] &&
-(
-  for _ in $(seq 1 30); do
-    if ! ev=$(snaplab get events \
-      --field-selector "type=Warning,involvedObject.kind=PersistentVolumeClaim,involvedObject.name=too-small-restore,involvedObject.uid=${TOO_SMALL_UID:?},reason=ProvisioningFailed" \
-      -o jsonpath='{.items[*].message}'); then
-      echo 'Failed to query events for too-small-restore.' >&2
-      exit 1
-    fi
-    if [[ $ev == *"less than the size"* ]]; then
-      printf 'Observed ProvisioningFailed: %s\n' "$ev"
-      exit 0
-    fi
-    sleep 2
-  done
-  echo 'Timed out waiting for ProvisioningFailed size error.' >&2
-  exit 1
-) &&
-snaplab_must_fail 'spec is immutable' \
-  snaplab patch pvc too-small-restore --type=merge -p '{"spec":{"resources":{"requests":{"storage":"1Gi"}}}}' &&
-snaplab delete pvc too-small-restore --timeout=60s &&
-RESTORE_SIZE=$(snaplab get volumesnapshot source-snapshot -o jsonpath='{.status.restoreSize}') &&
-[[ -n $RESTORE_SIZE ]] &&
-cat <<EOF | snaplab apply -f - &&
+kubectl events --for pvc/too-small-restore -n snapshot-lab
+kubectl patch pvc too-small-restore -n snapshot-lab --type=merge -p '{"spec":{"resources":{"requests":{"storage":"1Gi"}}}}'
+kubectl delete pvc too-small-restore -n snapshot-lab --timeout=60s
+RESTORE_SIZE=$(kubectl get volumesnapshot source-snapshot -n snapshot-lab -o jsonpath='{.status.restoreSize}')
+cat <<EOF | kubectl apply -n snapshot-lab -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: restored-data
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   storageClassName: csi-hostpath-sc
   resources:
     requests:
-      storage: ${RESTORE_SIZE:?}
+      storage: $RESTORE_SIZE
   dataSource:
     name: source-snapshot
     kind: VolumeSnapshot
@@ -1048,8 +844,8 @@ spec:
       persistentVolumeClaim:
         claimName: restored-data
 EOF
-snaplab wait --for=condition=Ready pod/data-reader --timeout=120s &&
-snaplab exec data-reader -- cat /data/record.txt
+kubectl wait --for=condition=Ready pod/data-reader -n snapshot-lab --timeout=120s
+kubectl exec -n snapshot-lab data-reader -- cat /data/record.txt
 ```
 
 </details>
@@ -1057,10 +853,10 @@ snaplab exec data-reader -- cat /data/record.txt
 **Check:** Show all PVCs in `snapshot-lab`, match `restored-data`'s volume name (`PVC_VOL`) to the `/data` mount (`DATA_VOL`) on `data-reader`, and print `/data/record.txt` inside `data-writer` and `data-reader`:
 
 ```bash
-snaplab get pvc -o custom-columns='PVC:.metadata.name,STATUS:.status.phase,DATASOURCE:.spec.dataSource.kind,SOURCE:.spec.dataSource.name' &&
-  snaplab get pod data-reader -o custom-columns='POD:.metadata.name,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="restored-data")].name,DATA_VOL:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name' &&
-  snaplab exec data-writer -- cat /data/record.txt &&
-  snaplab exec data-reader -- cat /data/record.txt
+kubectl get pvc -n snapshot-lab -o custom-columns='PVC:.metadata.name,STATUS:.status.phase,DATASOURCE:.spec.dataSource.kind,SOURCE:.spec.dataSource.name'
+kubectl get pod data-reader -n snapshot-lab -o custom-columns='POD:.metadata.name,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="restored-data")].name,DATA_VOL:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name'
+kubectl exec -n snapshot-lab data-writer -- cat /data/record.txt
+kubectl exec -n snapshot-lab data-reader -- cat /data/record.txt
 ```
 
 Expected output:
@@ -1082,7 +878,7 @@ A wrong answer still lists `too-small-restore`, shows `restored-data` as `Pendin
 ### Task 4: Clone a PVC Directly and Prove Clone Independence
 
 **Goal:**
-1. Delete `data-reader` so no Pod is reading or writing `restored-data` while the hostpath CSI driver copies it (a consistency precaution for this driver; `external-provisioner` checks only that the source PVC is `Bound` and not being deleted, while live-clone rules depend on the CSI driver and workload).
+1. Delete `data-reader` so no Pod is reading or writing `restored-data` while the hostpath CSI driver copies it (a consistency precaution for this driver; `external-provisioner` checks only that the source PVC is `Bound` and not being deleted).
 2. Create a cloned PVC named `cloned-data` in `snapshot-lab` (`storageClassName: csi-hostpath-sc`, `storage: 1Gi`) with `dataSource.kind: PersistentVolumeClaim` and `dataSource.name: restored-data`.
 3. Mount `cloned-data` in a Pod named `clone-reader` (`busybox:1.38.0`) and verify `/data/record.txt` equals `original-v1`.
 4. Delete `restored-data` and verify `cloned-data` stays `Bound` and `clone-reader` still reads `original-v1` (proving the clone is independent of its source).
@@ -1090,7 +886,7 @@ A wrong answer still lists `too-small-restore`, shows `restored-data` as `Pendin
 <details>
 <summary>Hint</summary>
 
-Delete `pod/data-reader` with `--ignore-not-found=true --wait=true --timeout=60s` so retrying after a partial run does not fail on `NotFound`. If an earlier attempt already deleted `restored-data` before `cloned-data` bound, recreate `restored-data` from `source-snapshot` (as in Task 3) before retrying Task 4. Remember that `PersistentVolumeClaim` is in the core API group, so omit `apiGroup` (or leave it empty) under `dataSource`.
+Pass `--ignore-not-found=true --wait=true --timeout=60s` when deleting `pod/data-reader` so retrying after a partial run does not stop on `NotFound`. If an earlier attempt already deleted `restored-data` before `cloned-data` bound, recreate `restored-data` from `source-snapshot` (as in Task 3) before retrying Task 4. Remember that `PersistentVolumeClaim` is in the core API group, so omit `apiGroup` under `dataSource`.
 
 </details>
 
@@ -1098,15 +894,14 @@ Delete `pod/data-reader` with `--ignore-not-found=true --wait=true --timeout=60s
 <summary>Solution</summary>
 
 ```bash
-snaplab delete pod data-reader --ignore-not-found=true --wait=true --timeout=60s &&
-cat <<'EOF' | snaplab apply -f - &&
+kubectl delete pod data-reader -n snapshot-lab --ignore-not-found=true --wait=true --timeout=60s
+cat <<'EOF' | kubectl apply -n snapshot-lab -f -
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: cloned-data
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   storageClassName: csi-hostpath-sc
   resources:
     requests:
@@ -1132,11 +927,9 @@ spec:
       persistentVolumeClaim:
         claimName: cloned-data
 EOF
-snaplab wait --for=condition=Ready pod/clone-reader --timeout=120s &&
-snaplab exec clone-reader -- cat /data/record.txt &&
-snaplab delete pvc restored-data --wait=true --timeout=60s &&
-snaplab get pvc cloned-data &&
-snaplab exec clone-reader -- cat /data/record.txt
+kubectl wait --for=condition=Ready pod/clone-reader -n snapshot-lab --timeout=120s
+kubectl delete pvc restored-data -n snapshot-lab --wait=true --timeout=60s
+kubectl exec -n snapshot-lab clone-reader -- cat /data/record.txt
 ```
 
 </details>
@@ -1144,9 +937,9 @@ snaplab exec clone-reader -- cat /data/record.txt
 **Check:** Show the remaining PVCs, match `cloned-data`'s volume name (`PVC_VOL`) to the `/data` mount (`DATA_VOL`) on `clone-reader`, and print the file still served after deleting `restored-data`:
 
 ```bash
-snaplab get pvc -o custom-columns='PVC:.metadata.name,STATUS:.status.phase,DATASOURCE:.spec.dataSource.kind,SOURCE:.spec.dataSource.name' &&
-  snaplab get pod clone-reader -o custom-columns='POD:.metadata.name,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="cloned-data")].name,DATA_VOL:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name' &&
-  snaplab exec clone-reader -- cat /data/record.txt
+kubectl get pvc -n snapshot-lab -o custom-columns='PVC:.metadata.name,STATUS:.status.phase,DATASOURCE:.spec.dataSource.kind,SOURCE:.spec.dataSource.name'
+kubectl get pod clone-reader -n snapshot-lab -o custom-columns='POD:.metadata.name,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="cloned-data")].name,DATA_VOL:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name'
+kubectl exec -n snapshot-lab clone-reader -- cat /data/record.txt
 ```
 
 Expected output:
@@ -1169,13 +962,12 @@ A wrong answer still lists `restored-data`, shows `cloned-data` as `Pending` or 
 **Goal:**
 1. Create a second `VolumeSnapshotClass` named `csi-hostpath-retain` (`driver: hostpath.csi.k8s.io`, `deletionPolicy: Retain`, **not** annotated as default).
 2. Create a `VolumeSnapshot` named `retained-snapshot` from `source-data` explicitly referencing `volumeSnapshotClassName: csi-hostpath-retain` and wait for `readyToUse=true`.
-3. Record the `boundVolumeSnapshotContentName` of `source-snapshot` (`DELETE_VSC`) and `retained-snapshot` (`RETAIN_VSC`).
-4. Delete both `VolumeSnapshot` objects, confirm `DELETE_VSC` disappears automatically, and confirm `RETAIN_VSC` remains in the cluster with `spec.deletionPolicy: Retain`.
+3. Record `source-snapshot`'s `boundVolumeSnapshotContentName` (`DELETE_VSC`), delete both `VolumeSnapshot` objects, confirm `DELETE_VSC` disappears automatically, and confirm the `Retain`-policy `VolumeSnapshotContent` remains.
 
 <details>
 <summary>Hint</summary>
 
-Do **not** mark `csi-hostpath-retain` as a default class—remember that two defaults for the same CSI driver break default selection. Pass `--timeout=60s` to `snaplab delete volumesnapshot ... --wait=true` so a stuck finalizer or unavailable sidecar cannot wait indefinitely; if deletion times out, inspect `metadata.finalizers` and events on the `VolumeSnapshot`, its bound `VolumeSnapshotContent`, and the `snapshot-controller` / `csi-snapshotter` logs.
+Do **not** mark `csi-hostpath-retain` as a default class—two defaults for the same CSI driver break default selection. Pass `--timeout=60s` to `kubectl delete volumesnapshot ... --wait=true` so a stuck finalizer cannot wait indefinitely; if deletion times out, inspect `metadata.finalizers` and events on the `VolumeSnapshot` and its bound `VolumeSnapshotContent`.
 
 </details>
 
@@ -1183,7 +975,7 @@ Do **not** mark `csi-hostpath-retain` as a default class—remember that two def
 <summary>Solution</summary>
 
 ```bash
-cat <<'EOF' | snaplab_cluster apply -f - &&
+cat <<'EOF' | kubectl apply -f -
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
@@ -1191,7 +983,7 @@ metadata:
 driver: hostpath.csi.k8s.io
 deletionPolicy: Retain
 EOF
-cat <<'EOF' | snaplab apply -f - &&
+cat <<'EOF' | kubectl apply -n snapshot-lab -f -
 apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshot
 metadata:
@@ -1201,13 +993,10 @@ spec:
   source:
     persistentVolumeClaimName: source-data
 EOF
-snaplab wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/retained-snapshot --timeout=120s &&
-DELETE_VSC=$(snaplab get volumesnapshot source-snapshot -o jsonpath='{.status.boundVolumeSnapshotContentName}') &&
-RETAIN_VSC=$(snaplab get volumesnapshot retained-snapshot -o jsonpath='{.status.boundVolumeSnapshotContentName}') &&
-[[ -n $DELETE_VSC && -n $RETAIN_VSC ]] &&
-snaplab delete volumesnapshot source-snapshot retained-snapshot --wait=true --timeout=60s &&
-snaplab_cluster wait --for=delete "volumesnapshotcontent/$DELETE_VSC" --timeout=60s &&
-snaplab_cluster get volumesnapshotcontent "$RETAIN_VSC"
+kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/retained-snapshot -n snapshot-lab --timeout=120s
+DELETE_VSC=$(kubectl get volumesnapshot source-snapshot -n snapshot-lab -o jsonpath='{.status.boundVolumeSnapshotContentName}')
+kubectl delete volumesnapshot source-snapshot retained-snapshot -n snapshot-lab --wait=true --timeout=60s
+kubectl wait --for=delete "volumesnapshotcontent/$DELETE_VSC" --timeout=60s
 ```
 
 </details>
@@ -1215,9 +1004,9 @@ snaplab_cluster get volumesnapshotcontent "$RETAIN_VSC"
 **Check:** Show the `csi-hostpath-retain` class (confirming it is not default), confirm no `VolumeSnapshot` objects remain in `snapshot-lab`, and confirm only the `Retain`-policy `VolumeSnapshotContent` survived:
 
 ```bash
-snaplab_cluster get volumesnapshotclass csi-hostpath-retain -o custom-columns='NAME:.metadata.name,DRIVER:.driver,POLICY:.deletionPolicy,DEFAULT:.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class' &&
-  snaplab get volumesnapshot &&
-  snaplab_cluster get volumesnapshotcontent -o custom-columns='NAME:.metadata.name,CLASS:.spec.volumeSnapshotClassName,POLICY:.spec.deletionPolicy,READY:.status.readyToUse'
+kubectl get volumesnapshotclass csi-hostpath-retain -o custom-columns='NAME:.metadata.name,DRIVER:.driver,POLICY:.deletionPolicy,DEFAULT:.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class'
+kubectl get volumesnapshot -n snapshot-lab
+kubectl get volumesnapshotcontent -o custom-columns='NAME:.metadata.name,CLASS:.spec.volumeSnapshotClassName,POLICY:.spec.deletionPolicy,READY:.status.readyToUse'
 ```
 
 Expected output:
@@ -1236,21 +1025,20 @@ A wrong answer shows `DEFAULT` as `true` on `csi-hostpath-retain`, still lists `
 
 ### Practice Drills
 
-Run these short drills inside your lab cluster to practice exam-speed API discovery and observe how Kubernetes {{exam-version cka}} handles a cross-namespace `dataSourceRef` when the alpha `CrossNamespaceVolumeDataSource` gate is disabled (the default).
+Run these two short drills inside your practice cluster to discover snapshot API resources and observe `kube-apiserver` stripping `spec.dataSourceRef` when `dataSourceRef.namespace` is set with the alpha `CrossNamespaceVolumeDataSource` gate off (the dry-run command prints an empty line):
 
 ```bash
 # Drill 1: Discover all snapshot API resources in the cluster
-snaplab_cluster api-resources | grep -i snapshot
+kubectl api-resources | grep -i snapshot
 
-# Drill 2: Prove DropDisabledFields drops the entire spec.dataSourceRef when dataSourceRef.namespace is set on a default 1.37 cluster (server dry-run)
-DROPPED_REF=$(cat <<'EOF' | snaplab create --dry-run=server -f - -o jsonpath='{.spec.dataSourceRef}'
+# Drill 2: Observe kube-apiserver strip spec.dataSourceRef when dataSourceRef.namespace is set (alpha gate off)
+cat <<'EOF' | kubectl create --dry-run=server -n snapshot-lab -f - -o jsonpath='{.spec.dataSourceRef}{"\n"}'
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: cross-ns-dryrun
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   storageClassName: csi-hostpath-sc
   resources:
     requests:
@@ -1261,9 +1049,6 @@ spec:
     name: some-snapshot
     namespace: other-namespace
 EOF
-) &&
-[[ -z $DROPPED_REF ]] &&
-echo "Observed: spec.dataSourceRef was stripped to empty by DropDisabledFields (alpha gate off)."
 ```
 
 **Success Criteria:**
@@ -1273,100 +1058,20 @@ echo "Observed: spec.dataSourceRef was stripped to empty by DropDisabledFields (
 - [ ] A `512Mi` restore PVC fails with `ProvisioningFailed`, patching that `Pending` PVC is rejected by the API server, and recreating `restored-data` at `restoreSize` recovers `original-v1` while `source-data` holds `corrupted-v2`.
 - [ ] `cloned-data` clones `restored-data` directly and keeps serving `original-v1` after `restored-data` is deleted.
 - [ ] Deleting `source-snapshot` removes its `VolumeSnapshotContent` automatically, while deleting `retained-snapshot` leaves its `Retain`-policy `VolumeSnapshotContent` intact.
-- [ ] Server dry-run confirms the entire `spec.dataSourceRef` field is silently stripped when `dataSourceRef.namespace` is set and `CrossNamespaceVolumeDataSource` is disabled.
+- [ ] Server dry-run confirms `spec.dataSourceRef` is silently stripped when `dataSourceRef.namespace` is set and `CrossNamespaceVolumeDataSource` is disabled.
 
 ---
 
 ### Cleanup
 
-Run the full Cleanup block (`snaplab_cleanup`) to remove only what Setup created: this run's verified `kind` node container ID(s) and their anonymous volumes (which removes every cluster resource, including any retained `VolumeSnapshotContent`) and the private `/tmp/cka-snaplab.*` directory. Cleanup verifies `$SNAPLAB_CREATED` against `$SNAPLAB_DIR`, pins the Docker target recorded in `$SNAPLAB_DIR/docker-target` while bypassing shell aliases/functions, verifies the live daemon against `$SNAPLAB_DIR/docker-id`, checks that live container IDs match `$SNAPLAB_DIR/cluster-node-id`, removes only those verified container IDs (never deleting by name), and removes `$SNAPLAB_DIR` only after a fresh absence check on that verified daemon succeeds. Do not copy inner delete or `rm` lines separately—both rely on function-local variables populated only after every check passes, so copying them alone aborts without deleting anything.
+Remove the practice cluster and its kubeconfig file:
 
 ```bash
-snaplab_cleanup() {
-  local target daemon recorded nodes live_nodes clusters extra verified_empty_dir
-  local -a docker_env verified_ids
-  [[ -n ${SNAPLAB_CREATED:-} && -d ${SNAPLAB_DIR:-} && -n ${SNAPLAB_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2
-    return 1
-  }
-  if [[ ! $SNAPLAB_DIR =~ ^/tmp/cka-snaplab\.[[:alnum:]]{8}$ ||
-    $SNAPLAB_CREATED != "cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$SNAPLAB_DIR and $SNAPLAB_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2
-    return 1
-  fi
-  if ! recorded=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$SNAPLAB_DOCKER_ID" ]]; then
-    echo "The daemon record $SNAPLAB_DIR/docker-id is missing or differs from SNAPLAB_DOCKER_ID; nothing removed." >&2
-    return 1
-  fi
-  if ! target=$(<"${SNAPLAB_DIR:?run the Setup block first}/docker-target") || [[ -z $target ]] || { [[ -n ${SNAPLAB_DOCKER_TARGET:-} && $target != "$SNAPLAB_DOCKER_TARGET" ]]; }; then
-    echo "The Docker target record $SNAPLAB_DIR/docker-target is missing or mismatched; nothing removed." >&2
-    return 1
-  fi
-  case $target in
-    host:*) docker_env=(command env -u DOCKER_CONTEXT "DOCKER_HOST=${target#host:}") ;;
-    context:*) docker_env=(command env -u DOCKER_HOST "DOCKER_CONTEXT=${target#context:}") ;;
-    *) echo "Invalid Docker target record in $SNAPLAB_DIR/docker-target; nothing removed." >&2; return 1 ;;
-  esac
-  if ! nodes=$(<"${SNAPLAB_DIR:?run the Setup block first}/cluster-node-id") || [[ -z $nodes ]]; then
-    echo "Missing or empty creation record $SNAPLAB_DIR/cluster-node-id; refusing to delete $SNAPLAB_CREATED." >&2
-    return 1
-  fi
-  if ! daemon=$("${docker_env[@]}" docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run snaplab_cleanup again." >&2
-    return 1
-  fi
-  if ! live_nodes=$("${docker_env[@]}" docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CREATED:?this lesson created no cluster}"); then
-    echo "Cannot inspect Docker containers for $SNAPLAB_CREATED; nothing removed." >&2
-    return 1
-  fi
-  live_nodes=$(printf '%s\n' "$live_nodes" | LC_ALL=C sort)
-  if [[ -n $live_nodes && $live_nodes != "$nodes" ]]; then
-    echo "Containers for $SNAPLAB_CREATED ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2
-    return 1
-  fi
-  if [[ -n $live_nodes ]]; then
-    mapfile -t verified_ids <<<"$live_nodes"
-    "${docker_env[@]:?run snaplab_cleanup}" docker rm -f -v -- "${verified_ids[@]:?run snaplab_cleanup}" >/dev/null || return 1
-  fi
-  if ! daemon=$("${docker_env[@]}" docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Lost verified Docker daemon ($recorded) before confirming deletion; kept $SNAPLAB_DIR." >&2
-    return 1
-  fi
-  if ! live_nodes=$("${docker_env[@]}" docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SNAPLAB_CREATED:?this lesson created no cluster}") || [[ -n $live_nodes ]]; then
-    echo "Containers for $SNAPLAB_CREATED still exist on daemon $recorded; kept $SNAPLAB_DIR." >&2
-    return 1
-  fi
-  if ! clusters=$("${docker_env[@]}" KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$SNAPLAB_CREATED" <<<"$clusters"; then
-    echo "Could not confirm deletion of $SNAPLAB_CREATED; kept $SNAPLAB_DIR." >&2
-    return 1
-  fi
-  verified_empty_dir=$SNAPLAB_DIR
-  rm -rf -- "${verified_empty_dir:?run snaplab_cleanup}/cache" "${verified_empty_dir:?run snaplab_cleanup}/home" &&
-    rm -f -- "${verified_empty_dir:?run snaplab_cleanup}/kubeconfig" "${verified_empty_dir:?run snaplab_cleanup}/kubeconfig.lock" &&
-    if ! extra=$(find "${verified_empty_dir:?run snaplab_cleanup}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name docker-target ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then
-      echo "Cluster is gone, but $verified_empty_dir holds unexpected files (${extra:-unreadable}); move them out and run Cleanup again." >&2
-      return 1
-    fi &&
-    rm -f -- "${verified_empty_dir:?run snaplab_cleanup}/docker-id" "${verified_empty_dir:?run snaplab_cleanup}/docker-target" "${verified_empty_dir:?run snaplab_cleanup}/cluster-node-id" &&
-    rmdir -- "${verified_empty_dir:?run snaplab_cleanup}" || {
-      printf '%s\n' "$recorded" > "${verified_empty_dir:?run snaplab_cleanup}/docker-id"
-      printf '%s\n' "$target" > "${verified_empty_dir:?run snaplab_cleanup}/docker-target"
-      printf '%s\n' "$nodes" > "${verified_empty_dir:?run snaplab_cleanup}/cluster-node-id"
-      return 1
-    }
-  echo "Removed kind cluster $SNAPLAB_CREATED and $SNAPLAB_DIR."
-  unset SNAPLAB_CREATED SNAPLAB_READY SNAPLAB_CLUSTER SNAPLAB_DIR SNAPLAB_DOCKER_ID SNAPLAB_DOCKER_TARGET SNAPLAB_NODE_ID RESTORE_SIZE TOO_SMALL_UID DELETE_VSC RETAIN_VSC DROPPED_REF
-}
-if ! snaplab_cleanup; then
-  echo 'snaplab_cleanup stopped before finishing; fix the reason above and run Cleanup again.' >&2
-  false
-fi
+kind delete cluster --name kubedojo-cka44
+rm -f "$HOME/kubedojo-cka44.yaml"
 ```
 
-Expected result: `snaplab_cleanup` prints `Removed kind cluster cka-snaplab-<suffix> and /tmp/cka-snaplab.<suffix>.` If you lose the Bash session before running Cleanup, recover in a new shell by setting `SNAPLAB_DIR` to the folder Setup printed (without a trailing slash; or list `/tmp/cka-snaplab.*`) and reading the daemon ID from Setup's own file only after confirming `SNAPLAB_DIR` is non-empty: `[[ -n ${SNAPLAB_DIR:-} ]] && SNAPLAB_DOCKER_ID=$(<"$SNAPLAB_DIR/docker-id")`—never from whatever daemon Docker selects now. Check whether `$SNAPLAB_DIR/cluster-node-id` is present and non-empty (`test -s "${SNAPLAB_DIR:?set SNAPLAB_DIR first}/cluster-node-id"`):
-
-- **If `$SNAPLAB_DIR/cluster-node-id` is present and non-empty** (Setup recorded the node container ID(s) it created), set `SNAPLAB_CREATED=cka-snaplab-$(printf %s "${SNAPLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')` and run the Cleanup block above; `snaplab_cleanup` reads `$SNAPLAB_DIR/docker-target`, verifies both `$SNAPLAB_DIR/docker-id` and `$SNAPLAB_DIR/cluster-node-id` against Docker, and removes only those verified container IDs before deleting `$SNAPLAB_DIR`.
-- **If `$SNAPLAB_DIR/cluster-node-id` is absent or empty** (Setup failed before confirming creation, such as on a name collision or an interrupted node-ID capture), do **not** set `SNAPLAB_CREATED` or run Cleanup, and keep `$SNAPLAB_DIR` (with `docker-id` and `docker-target`) intact until you inspect containers on the recorded daemon and confirm ownership separately (for example by container creation time). Only after confirming no unverified containers remain for that name should you remove the incomplete directory.
+Close this terminal.
 
 ---
 
