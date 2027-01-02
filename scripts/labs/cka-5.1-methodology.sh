@@ -81,11 +81,11 @@ def() {
 }
 def P-1 Preflight "kind v0.33.0" "v0.33.0"
 def P-2 Preflight "-" "-"
-def S-1 Setup "export KUBECONFIG=\"\$HOME/kubedojo-cka51.yaml\"" "kubedojo-cka51.yaml"
-def S-2 Setup "kind create cluster --name kubedojo-cka51" "kubedojo-cka51"
-def S-3 Setup "kubectl create namespace troubleshoot" "troubleshoot"
-def S-4 Setup "server \`v1.37.0\`" "v1.37.0"
-def S-5 Setup "kindest/node:v1.37.0" "kindest/node:v1.37.0"
+def S-1 Setup "the block printed the \`LAB_DIR=...\` and \`LAB_CLUSTER=...\` lines" "-"
+def S-2 Setup "kind reported the cluster ready" "-"
+def S-3 Setup "\`namespace/troubleshoot created\` appeared" "namespace/troubleshoot created"
+def S-4 Setup "\`lab version\` shows a server version of \`v1.37.0\`" "v1.37.0"
+def S-5 Setup "creates the cluster from the \`kindest/node:v1.37.0\` image pinned by digest" "kindest/node:v1.37.0"
 def S-6 Setup "-" "-"
 def T1-1 "Task 1" "Confirmed whether pods were created by the deployment." "-"
 def T1-2 "Task 1" "Confirmed whether the pods reached \`Running\` and \`Ready\`." "-"
@@ -93,7 +93,7 @@ def T1-3 "Task 1" "Confirmed whether the service has endpoints." "-"
 def T1-4 "Task 1" "Identified the most recent warning Events without changing any object." "-"
 def T2-1 "Task 2" "the Deployment uses \`nginx:latestt\`" "nginx:latestt"
 def T2-2 "Task 2" "Recorded the observed mount symptom and its relation to the missing \`nginx-config\`, or noted that the observation is still pending." "nginx-config"
-def T3-1 "Task 3" "kubectl set image deployment/broken-app app=nginx:1.27" "nginx:1.27"
+def T3-1 "Task 3" "lab set image deployment/broken-app app=nginx:1.27" "nginx:1.27"
 def T3-2 "Task 3" "Created the missing ConfigMap in the same namespace as the pod." "-"
 def T3-3 "Task 3" "Confirmed the deployment pods are \`Running\` and ready before moving to service validation." "-"
 def T4-1 "Task 4" "the Service selects \`app: broken-api\` instead of \`app: broken-app\`" "broken-api"
@@ -103,10 +103,10 @@ def T4-4 "Task 4" "The configured response is \`ok\` from nginx through the Serv
 def T5-1 "Task 5" "Recorded actual Pod/container state and a previous termination with exit code \`1\`" "1"
 def T5-2 "Task 5" "echo \"booting\"; sleep 30; echo \"configured failure\"; exit 1" "configured failure"
 def T5-3 "Task 5" "Retrieved the last exit code with JSONPath." "-"
-def C-1 Cleanup "kind delete cluster --name kubedojo-cka51" "kubedojo-cka51"
-def C-2 Cleanup "rm -f \"\$HOME/kubedojo-cka51.yaml\"" "kubedojo-cka51.yaml"
-def C-3 Cleanup "-" "-"
-def C-4 Cleanup "-" "-"
+def C-1 Cleanup "echo \"Removed kind cluster \$LAB_CLUSTER and \$LAB_DIR.\"" "Removed kind cluster"
+def C-2 Cleanup "confirms that kind no longer lists it" "-"
+def C-3 Cleanup "only then removes the kubeconfig file and the empty directory" "-"
+def C-4 Cleanup "It never touches another kind cluster or your usual kubeconfig." "-"
 
 FAILED_STEP="" STEP_FAILED=0 CUR_STEP=""
 declare -a STEP_ERRORS=()
@@ -142,9 +142,9 @@ await() {
     sleep 2
   done
 }
-# Assertion probes: plain kubectl using the KUBECONFIG exported by Setup,
+# Assertion probes: kubectl through the module's lab helper, each request
 # bounded so a stuck API call cannot outlast the deadline.
-probe() { kubectl --request-timeout=20s "$@"; }
+probe() { lab --request-timeout=20s "$@"; }
 oneline() { tr '\n' ' ' | sed 's/[[:space:]]\{1,\}/ /g; s/ $//' | cut -c1-400; }
 
 # ---------------------------------------------------------------------------
@@ -268,12 +268,13 @@ end_step
 step_setup() {
   begin_step "Setup"
   run_block "Setup|1" "Setup: create the lab cluster"
-  SAVED_KUBECONFIG=${KUBECONFIG:-} SAVED_CLUSTER="kubedojo-cka51"
-  [[ $SAVED_KUBECONFIG == "$HOME/kubedojo-cka51.yaml" && -s $SAVED_KUBECONFIG ]]
-  s=$?; verdict S-1 "$s" "KUBECONFIG=${SAVED_KUBECONFIG:-unset} exists=$([[ -s ${SAVED_KUBECONFIG:-} ]] && echo yes || echo no)"
-  kind get clusters 2>/dev/null | grep -qx -- "$SAVED_CLUSTER"
-  s=$?; verdict S-2 "$s" "kind clusters: $(kind get clusters 2>/dev/null | oneline)"
-  grep -qx -- "namespace/troubleshoot created" "$BLOCK_LOG"
+  SAVED_DIR=${LAB_DIR:-} SAVED_CLUSTER=${LAB_CLUSTER:-}
+  grep -qE '^LAB_DIR=/' "$BLOCK_LOG" && grep -qE '^LAB_CLUSTER=cka-method-' "$BLOCK_LOG" &&
+    [[ -n $SAVED_DIR && -n $SAVED_CLUSTER ]]
+  s=$?; verdict S-1 "$s" "LAB_DIR=${SAVED_DIR:-unset} LAB_CLUSTER=${SAVED_CLUSTER:-unset}"
+  [[ ${LAB_CREATED:-} == true ]] && kind get clusters 2>/dev/null | grep -qx -- "$SAVED_CLUSTER"
+  s=$?; verdict S-2 "$s" "LAB_CREATED=${LAB_CREATED:-unset}; kind clusters: $(kind get clusters 2>/dev/null | oneline)"
+  grep -qx -- "${VAL[S-3]}" "$BLOCK_LOG"
   s=$?; verdict S-3 "$s" "$(grep -m1 'namespace/' "$BLOCK_LOG" || echo 'no namespace line')"
   grep -qx -- "Server Version: ${VAL[S-4]}" "$BLOCK_LOG"
   s=$?; verdict S-4 "$s" "$(grep -m1 '^Server Version' "$BLOCK_LOG" || echo 'no Server Version line')"
@@ -344,7 +345,8 @@ step_task2() {
   image_events=$(pod_events | grep -E '^(Failed|BackOff|ErrImagePull|ImagePullBackOff|InspectFailed):' | oneline)
   record T2-2 "mount symptom $mount; image Events on the 1.37 run: ${image_events:-none observed}"
   run_block "Task 2: Isolate the First Failing Layer|2" "Task 2: check"
-  if ! block_ok || ! grep -qE "^${POD_NAME}[[:space:]]+nginx:latestt[[:space:]]+nginx-config[[:space:]]*\$" "$BLOCK_LOG"; then
+  if ! block_ok || ! grep -qxF "POD_NAME=$POD_NAME" "$BLOCK_LOG" ||
+     ! grep -qE "^${POD_NAME}[[:space:]]+nginx:latestt[[:space:]]+nginx-config[[:space:]]*\$" "$BLOCK_LOG"; then
     STEP_FAILED=1; STEP_ERRORS+=("Task 2 check block failed: $(block_summary)")
   fi
   end_step
@@ -368,9 +370,8 @@ step_task3() {
   await 60 all_ready
   verdict T3-3 $(( $? | b )) "Running+Ready pods on ${VAL[T3-1]}: $(ready_pods)/$REPLICAS; Task 3 block (rollout status): $(block_summary)"
   run_block "Task 3: Repair the Confirmed Startup Blockers|2" "Task 3: check"
-  if ! block_ok || ! grep -qE '^broken-app[[:space:]]+2[[:space:]]+nginx:1\.27[[:space:]]*$' "$BLOCK_LOG" ||
-     [[ $(grep -cE '^broken-app-[^[:space:]]+[[:space:]]+Running[[:space:]]+True[[:space:]]+nginx:1\.27[[:space:]]*$' "$BLOCK_LOG") -ne 2 ]] ||
-     ! grep -qxF 'ok' "$BLOCK_LOG" || ! grep -qxF 'ready' "$BLOCK_LOG"; then
+  if ! block_ok || ! grep -qE '^broken-app[[:space:]]+[0-9]+[[:space:]]+[0-9]+[[:space:]]+2[[:space:]]+2[[:space:]]+2[[:space:]]+nginx:1\.27[[:space:]]*$' "$BLOCK_LOG" ||
+     [[ $(grep -cE '^broken-app-[^[:space:]]+ /=ok /ready=ready$' "$BLOCK_LOG") -ne 2 ]]; then
     STEP_FAILED=1; STEP_ERRORS+=("Task 3 check block failed: $(block_summary)")
   fi
   end_step
@@ -462,9 +463,9 @@ step_task5() {
 
 step_cleanup() {
   begin_step "Cleanup"
-  run_block "Cleanup|1" "Cleanup: remove cluster and kubeconfig"
+  run_block "Cleanup|1" "Cleanup: lab_cleanup"
   local b; block_ok; b=$?
-  [[ $b == 0 ]]
+  [[ $b == 0 ]] && grep -qxF -- "${VAL[C-1]} $SAVED_CLUSTER and $SAVED_DIR." "$BLOCK_LOG"
   s=$?; verdict C-1 "$s" "$(last_line); $(block_summary)"
   local clusters_now kind_rc listed ctr_names docker_rc containers
   clusters_now=$(kind get clusters 2>/dev/null); kind_rc=$?
@@ -473,8 +474,9 @@ step_cleanup() {
   containers=$(grep -c . <<<"$ctr_names")
   [[ $kind_rc == 0 && $docker_rc == 0 && $listed == 0 && $containers == 0 ]]
   s=$?; verdict C-2 "$s" "kind lists $SAVED_CLUSTER: $listed; its containers left: $containers (kind exit $kind_rc, docker exit $docker_rc)"
-  [[ -n $SAVED_KUBECONFIG && ! -e $SAVED_KUBECONFIG ]]
-  s=$?; verdict C-3 "$s" "kubeconfig $SAVED_KUBECONFIG exists: $([[ -e $SAVED_KUBECONFIG ]] && echo yes || echo no)"
+  [[ -n $SAVED_DIR && ! -e $SAVED_DIR ]] && ! declare -F lab >/dev/null &&
+    [[ -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_CREATED+x} && -z ${LAB_READY+x} && -z ${LAB_DOCKER_HOST+x} && -z ${LAB_DOCKER_ID+x} ]]
+  s=$?; verdict C-3 "$s" "run directory $SAVED_DIR exists: $([[ -e $SAVED_DIR ]] && echo yes || echo no); lab helper defined: $(declare -F lab >/dev/null && echo yes || echo no); LAB_* unset: $([[ -z ${LAB_DIR+x}${LAB_CLUSTER+x}${LAB_CREATED+x}${LAB_READY+x}${LAB_DOCKER_HOST+x}${LAB_DOCKER_ID+x} ]] && echo yes || echo no)"
   local post_clusters post_kubeconfig
   post_clusters=$(sort <<<"$clusters_now")
   post_kubeconfig=$(kubeconfig_state)
