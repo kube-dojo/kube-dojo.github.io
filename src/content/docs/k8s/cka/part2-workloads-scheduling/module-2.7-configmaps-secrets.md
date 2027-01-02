@@ -964,7 +964,7 @@ Continue when Setup prints `namespace/config-demo created`, `serviceaccount/defa
 
 ### How to work each task
 
-Each task states a goal. Try solving it with `clab` before opening the hint or reference commands, then run the **Check** block. Every check fails when the cluster state does not match the goal.
+Each task states a goal. Try solving it with `clab` before opening the hint or reference commands, then run the **Check** block and compare its output with the expected output below it.
 
 ### Task 1: Create ConfigMaps from literals, a file, an env file, and a directory
 
@@ -1025,36 +1025,11 @@ EOF
 **Check:**
 
 ```bash
-lit_keys=$(clab get configmap app-settings -o 'go-template={{range $k, $_ := .data}}{{$k}}{{"\n"}}{{end}}' | LC_ALL=C sort) &&
-  literals=$(clab get configmap app-settings -o 'jsonpath={.data.LOG_LEVEL}{"|"}{.data.CACHE_TTL_SECONDS}{"|"}{.data.FEATURE_CHECKOUT_V2}') &&
-  [[ $lit_keys == $'CACHE_TTL_SECONDS\nFEATURE_CHECKOUT_V2\nLOG_LEVEL' && $literals == 'info|300|true' ]] &&
-  nginx_keys=$(clab get configmap nginx-config -o 'go-template={{range $k, $_ := .data}}{{$k}}{{"\n"}}{{end}}' | LC_ALL=C sort) &&
-  nginx_val=$(clab get configmap nginx-config -o 'go-template={{index .data "nginx.conf"}}' && printf x) &&
-  nginx_file=$(cat -- "${CLAB_DIR:?run Setup first}/nginx.conf" && printf x) &&
-  nginx_active=$(printf '%s' "${nginx_val%x}" | sed 's/#.*//') &&
-  [[ $nginx_keys == 'nginx.conf' && $nginx_val == "$nginx_file" ]] &&
-  grep -Eq 'listen[[:space:]]+80;' <<<"$nginx_active" &&
-  grep -Eq 'location[[:space:]]+/[[:space:]]*\{' <<<"$nginx_active" &&
-  grep -Eq "return[[:space:]]+200[[:space:]]+['\"]KubeDojo config demo\\\\n['\"];" <<<"$nginx_active" &&
-  grep -Eq 'location[[:space:]]+/health[[:space:]]*\{' <<<"$nginx_active" &&
-  grep -Eq "return[[:space:]]+200[[:space:]]+['\"]OK\\\\n['\"];" <<<"$nginx_active" &&
-  env_keys=$(clab get configmap app-env-config -o 'go-template={{range $k, $_ := .data}}{{$k}}{{"\n"}}{{end}}' | LC_ALL=C sort) &&
-  env_vals=$(clab get configmap app-env-config -o 'jsonpath={.data.LOG_LEVEL}{"|"}{.data.CACHE_TTL_SECONDS}{"|"}{.data.FEATURE_CHECKOUT_V2}') &&
-  [[ $env_keys == $'CACHE_TTL_SECONDS\nFEATURE_CHECKOUT_V2\nLOG_LEVEL' && $env_vals == 'debug|120|false' ]] &&
-  dir_keys=$(clab get configmap app-dir-config -o 'go-template={{range $k, $_ := .data}}{{$k}}{{"\n"}}{{end}}' | LC_ALL=C sort) &&
-  [[ $dir_keys == $'.env-hint\napp.yaml\nroutes.yaml' ]] &&
-  dot_val=$(clab get configmap app-dir-config -o 'go-template={{index .data ".env-hint"}}' && printf x) &&
-  dot_file=$(cat -- "${CLAB_DIR:?run Setup first}/import-dir/.env-hint" && printf x) &&
-  app_val=$(clab get configmap app-dir-config -o 'go-template={{index .data "app.yaml"}}' && printf x) &&
-  app_file=$(cat -- "${CLAB_DIR:?run Setup first}/import-dir/app.yaml" && printf x) &&
-  routes_val=$(clab get configmap app-dir-config -o 'go-template={{index .data "routes.yaml"}}' && printf x) &&
-  routes_file=$(cat -- "${CLAB_DIR:?run Setup first}/import-dir/routes.yaml" && printf x) &&
-  [[ $dot_val == "$dot_file" && $app_val == "$app_file" && $routes_val == "$routes_file" ]] &&
-  [[ ${dot_val%x} == *'DOTFILE_INCLUDED=yes'* && ${app_val%x} == *'port: 8080'* && ${routes_val%x} == *'/health'* ]] &&
-  printf 'Task 1 verified: key sets and file contents match (Task 3 verifies live NGINX HTTP responses).\n'
+clab get configmap app-settings app-env-config -o 'jsonpath={range .items[*]}{.metadata.name}: {.data}{"\n"}{end}' &&
+  clab describe configmap nginx-config app-dir-config
 ```
 
-Expect `Task 1 verified: key sets and file contents match (Task 3 verifies live NGINX HTTP responses).`
+Expect `app-settings: {"CACHE_TTL_SECONDS":"300","FEATURE_CHECKOUT_V2":"true","LOG_LEVEL":"info"}`, `app-env-config: {"CACHE_TTL_SECONDS":"120","FEATURE_CHECKOUT_V2":"false","LOG_LEVEL":"debug"}`, `nginx-config` with key `nginx.conf` serving `KubeDojo config demo\n` on `/` and `OK\n` on `/health`, and `app-dir-config` with keys `.env-hint` (`DOTFILE_INCLUDED=yes`), `app.yaml` (`port: 8080`), and `routes.yaml` (`path: /health`). A wrong solution shows a missing or extra key (for example, a single `app.env` key in `app-env-config` when `--from-file` was used instead of `--from-env-file`), omits `.env-hint`, or has different NGINX directives (Task 3 tests live HTTP serving).
 
 ### Task 2: Create a generic Secret and verify base64 validation
 
@@ -1091,14 +1066,8 @@ EOF
 **Check:**
 
 ```bash
-secret_type=$(clab get secret db-creds -o jsonpath='{.type}') &&
-  [[ $secret_type == Opaque ]] &&
-  raw_user=$(clab get secret db-creds -o jsonpath='{.data.username}') &&
-  raw_pass=$(clab get secret db-creds -o jsonpath='{.data.password}') &&
-  [[ $raw_user == 'b3JkZXJzX3VzZXI=' && $raw_pass == 'ZXhhbXBsZS1sYWItcGFzc3dvcmQ=' ]] &&
-  decoded_pass=$(printf '%s' "$raw_pass" | base64 -d && printf x) &&
-  [[ $decoded_pass == 'example-lab-passwordx' ]] &&
-  clab_must_fail 'illegal base64 data' create -f - <<'EOF' &&
+clab get secret db-creds -o 'jsonpath={.type} username={.data.username} password={.data.password}{"\n"}' &&
+  clab_must_fail 'illegal base64 data' create -f - <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -1107,11 +1076,9 @@ type: Opaque
 data:
   password: example-db-password
 EOF
-  clab_must_fail 'NotFound' get secret invalid-b64-secret &&
-  printf 'Task 2 verified: db-creds stored exact base64 bytes and invalid-b64-secret was rejected.\n'
 ```
 
-Expect `Failed as expected: Error from server (BadRequest): ... illegal base64 data at input byte 7` during creation and `Task 2 verified: db-creds stored exact base64 bytes and invalid-b64-secret was rejected.` from the check.
+Expect `Opaque username=b3JkZXJzX3VzZXI= password=ZXhhbXBsZS1sYWItcGFzc3dvcmQ=` and `Failed as expected: Error from server (BadRequest): ... illegal base64 data at input byte 7`. A wrong solution prints a different base64 value (such as one ending in `Cg==` from plain `echo`), shows a non-`Opaque` type, or fails to trigger the `illegal base64 data` rejection.
 
 ### Task 3: Deploy `webapp` with `envFrom`, `subPath`, a `0400` Secret volume, and a readiness probe
 
@@ -1187,58 +1154,14 @@ EOF
 **Check:**
 
 ```bash
-envfrom_spec=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].envFrom[0].configMapRef.name}{"|"}{.spec.containers[0].envFrom[0].prefix}') &&
-  env_override=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].env[*].name}') &&
-  [[ $envfrom_spec == 'app-settings|APP_' && $env_override != *APP_* ]] &&
-  env_out=$(clab exec webapp -- env | grep '^APP_' | sort) &&
-  printf '%s\n' "$env_out" &&
-  [[ $env_out == $'APP_CACHE_TTL_SECONDS=300\nAPP_FEATURE_CHECKOUT_V2=true\nAPP_LOG_LEVEL=info' ]] &&
-  probe_spec=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].readinessProbe.httpGet.path}{"|"}{.spec.containers[0].readinessProbe.httpGet.port}') &&
-  nginx_mount=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].name}{"|"}{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].subPath}{"|"}{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].readOnly}') &&
-  nginx_vol=${nginx_mount%%|*} &&
-  [[ $probe_spec == '/health|80' && -n $nginx_vol && ${nginx_mount#*|} == 'nginx.conf|true' ]] &&
-  nginx_cm=$(clab get pod webapp -o "jsonpath={.spec.volumes[?(@.name==\"$nginx_vol\")].configMap.name}") &&
-  [[ $nginx_cm == nginx-config ]] &&
-  sec_mount=$(clab get pod webapp -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/db-creds")].name}{"|"}{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/db-creds")].readOnly}') &&
-  sec_vol=${sec_mount%%|*} &&
-  [[ -n $sec_vol && ${sec_mount#*|} == true ]] &&
-  sec_spec=$(clab get pod webapp -o "jsonpath={.spec.volumes[?(@.name==\"$sec_vol\")].secret.secretName}{\"|\"}{.spec.volumes[?(@.name==\"$sec_vol\")].secret.defaultMode}") &&
-  [[ $sec_spec == 'db-creds|256' ]] &&
+clab get pod webapp -o 'jsonpath=envFrom={.spec.containers[0].envFrom[0].configMapRef.name}:{.spec.containers[0].envFrom[0].prefix} env={.spec.containers[0].env[*].name} probe={.spec.containers[0].readinessProbe.httpGet.path}:{.spec.containers[0].readinessProbe.httpGet.port} subPath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/default.conf")].subPath} secret={.spec.volumes[?(@.secret)].secret.secretName}:{.spec.volumes[?(@.secret)].secret.defaultMode}{"\n"}' &&
+  clab exec webapp -- sh -c "env | grep '^APP_' | sort && ls -l /etc/db-creds && ls -lL /etc/db-creds && awk '\$5 == \"/etc/db-creds\"' /proc/self/mountinfo" &&
   webapp_ip=$(clab get pod webapp -o jsonpath='{.status.podIP}') &&
-  [[ -n $webapp_ip ]] &&
-  clab delete pod http-check --ignore-not-found --wait=true --timeout=30s &&
-  clab run http-check --image="${CLAB_BUSYBOX:?run the Setup block first}" --restart=Never -- \
-    sh -c "wget -qO- -T 10 http://$webapp_ip/ && wget -qO- -T 10 http://$webapp_ip/health" &&
-  {
-    http_phase=''
-    for ((i=1; i<=30; i++)); do
-      http_phase=$(clab get pod http-check -o jsonpath='{.status.phase}') || { http_phase='Error'; break; }
-      [[ $http_phase == Succeeded || $http_phase == Failed ]] && break
-      sleep 2 || { http_phase='Interrupted'; break; }
-    done
-    http_body=$(clab logs http-check 2>&1 || true)
-    clab delete pod http-check --ignore-not-found --wait=true --timeout=30s >/dev/null &&
-      [[ $http_phase == Succeeded ]] || {
-        printf 'http-check ended in phase=%s:\n%s\n' "${http_phase:-unknown}" "$http_body" >&2
-        false
-      }
-  } &&
-  printf '%s\n' "$http_body" &&
-  [[ $http_body == $'KubeDojo config demo\nOK' ]] &&
-  symlink_ls=$(clab exec webapp -- ls -l /etc/db-creds) &&
-  deref_ls=$(clab exec webapp -- ls -lL /etc/db-creds) &&
-  pass_ls=$(clab exec webapp -- ls -lL /etc/db-creds/password) &&
-  user_ls=$(clab exec webapp -- ls -lL /etc/db-creds/username) &&
-  printf 'ls -l (symlinks):\n%s\nls -lL (target modes):\n%s\n' "$symlink_ls" "$deref_ls" &&
-  [[ $symlink_ls == *'lrwxrwxrwx'*'password -> ..data/password'* ]] &&
-  [[ $pass_ls == '-r--------'* && $user_ls == '-r--------'* ]] &&
-  mount_line=$(clab exec webapp -- awk '$5 == "/etc/db-creds" { print $0 }' /proc/self/mountinfo) &&
-  printf 'mountinfo: %s\n' "$mount_line" &&
-  [[ $mount_line == *' ro,'* && $mount_line == *' - tmpfs '* ]] &&
-  printf 'Task 3 verified: envFrom, NGINX subPath HTTP response, Secret defaultMode 0400, and ro tmpfs mount confirmed.\n'
+  clab run http-check --rm --attach --restart=Never --image="${CLAB_BUSYBOX:?run Setup first}" -- \
+    sh -c "wget -qO- -T 10 http://$webapp_ip/ && wget -qO- -T 10 http://$webapp_ip/health"
 ```
 
-Expect `APP_LOG_LEVEL=info`, HTTP responses `KubeDojo config demo` and `OK`, `lrwxrwxrwx` in `ls -l` versus `-r--------` in `ls -lL`, and `ro,` + `tmpfs` in `/proc/self/mountinfo`.
+Expect `envFrom=app-settings:APP_ env= probe=/health:80 subPath=nginx.conf secret=db-creds:256`, the three sorted `APP_*` variables (`APP_LOG_LEVEL=info`), `lrwxrwxrwx` symlinks in `ls -l` versus `-r--------` on both `password` and `username` in `ls -lL`, `ro,` and `- tmpfs` in `/proc/self/mountinfo`, and HTTP responses `KubeDojo config demo` and `OK`. A wrong solution shows empty `envFrom=` or names under `env=` (hardcoded env vars), `secret=db-creds:420` or `-rw-r--r--` (missing `defaultMode: 0400`), empty `probe=` or `subPath=`, or an HTTP error from `wget`.
 
 ### Task 4: Prove update behavior across env vars, full volume mounts, and `subPath`
 
@@ -1321,26 +1244,15 @@ clab_wait_vol_update() {
   echo 'Timed out waiting for full volume mount update.' >&2
   return 1
 }
-[[ -n ${WEBAPP_UID_BEFORE:?save starting webapp UID in WEBAPP_UID_BEFORE first} && ${WEBAPP_STALE_ENV:-} == info ]] &&
-  [[ ${WATCHER_FULL_BEFORE:-} == debug ]] &&
-  webapp_uid_after=$(clab get pod webapp -o jsonpath='{.metadata.uid}') &&
-  [[ -n $webapp_uid_after && $webapp_uid_after != "$WEBAPP_UID_BEFORE" ]] &&
-  full_vol=$(clab get pod vol-watcher -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/app-full")].name}') &&
-  sub_vol=$(clab get pod vol-watcher -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/app-subpath/LOG_LEVEL")].name}{"|"}{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/app-subpath/LOG_LEVEL")].subPath}') &&
-  [[ -n $full_vol && ${sub_vol#*|} == LOG_LEVEL ]] &&
-  full_cm=$(clab get pod vol-watcher -o "jsonpath={.spec.volumes[?(@.name==\"$full_vol\")].configMap.name}") &&
-  sub_cm=$(clab get pod vol-watcher -o "jsonpath={.spec.volumes[?(@.name==\"${sub_vol%%|*}\")].configMap.name}") &&
-  [[ $full_cm == app-settings && $sub_cm == app-settings ]] &&
-  clab_wait_vol_update &&
-  link_target=$(clab exec vol-watcher -- readlink /etc/app-full/LOG_LEVEL) &&
-  subpath_val=$(clab exec vol-watcher -- cat /etc/app-subpath/LOG_LEVEL) &&
-  restarted_env=$(clab exec webapp -- printenv APP_LOG_LEVEL) &&
-  printf 'full link=%s | subPath=%s | restarted webapp env=%s\n' "$link_target" "$subpath_val" "$restarted_env" &&
-  [[ $link_target == '..data/LOG_LEVEL' && $subpath_val == debug && $restarted_env == trace ]] &&
-  printf 'Task 4 verified: full volume updated from debug to trace on same UID, subPath stayed debug, recreated webapp env updated to trace.\n'
+clab_wait_vol_update &&
+  printf 'watcher full before=%s link=%s subPath=%s\n' "${WATCHER_FULL_BEFORE:?save initial full-volume value first}" \
+    "$(clab exec vol-watcher -- readlink /etc/app-full/LOG_LEVEL)" "$(clab exec vol-watcher -- cat /etc/app-subpath/LOG_LEVEL)" &&
+  printf 'webapp stale_env=%s restarted_env=%s uid_before=%s uid_after=%s\n' "${WEBAPP_STALE_ENV:?save stale env first}" \
+    "$(clab exec webapp -- printenv APP_LOG_LEVEL)" "${WEBAPP_UID_BEFORE:?save starting webapp UID first}" \
+    "$(clab get pod webapp -o jsonpath='{.metadata.uid}')"
 ```
 
-Expect `/etc/app-full/LOG_LEVEL` to update to `trace` via `..data/LOG_LEVEL` while `vol-watcher` keeps its UID, `/etc/app-subpath/LOG_LEVEL` to remain `debug`, and the recreated `webapp` to report `APP_LOG_LEVEL=trace`.
+Expect `/etc/app-full/LOG_LEVEL=trace` while `vol-watcher` keeps `WATCHER_UID`, `watcher full before=debug link=..data/LOG_LEVEL subPath=debug`, and `webapp stale_env=info restarted_env=trace` with two distinct `uid_before` and `uid_after` values. A wrong solution shows identical `uid_before` and `uid_after` with `restarted_env=info` (if `webapp` was not recreated), `subPath=trace` (if `/etc/app-subpath/LOG_LEVEL` was not mounted via `subPath`), or `before=trace` (if `vol-watcher` was created after the final patch).
 
 ### Task 5: Combine ConfigMap, Secret, and Downward API in a projected volume
 
@@ -1405,26 +1317,11 @@ EOF
 **Check:**
 
 ```bash
-mount_ro=$(clab get pod projected-demo -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/runtime")].readOnly}') &&
-  vol_name=$(clab get pod projected-demo -o 'jsonpath={.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/runtime")].name}') &&
-  [[ $mount_ro == true && -n $vol_name ]] &&
-  proj_cm=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].configMap.name}") &&
-  proj_sec=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].secret.name}") &&
-  proj_dapi=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].downwardAPI.items[*].fieldRef.fieldPath}") &&
-  proj_sec_item=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].secret.items[?(@.path==\"secrets/db-username\")].key}{\"|\"}{.spec.volumes[?(@.name==\"$vol_name\")].projected.sources[*].secret.items[?(@.path==\"secrets/db-username\")].mode}") &&
-  proj_def=$(clab get pod projected-demo -o "jsonpath={.spec.volumes[?(@.name==\"$vol_name\")].projected.defaultMode}") &&
-  [[ $proj_cm == app-settings && $proj_sec == db-creds && $proj_dapi == metadata.name && $proj_sec_item == 'username|256' && $proj_def != 256 ]] &&
-  p_log=$(clab exec projected-demo -- cat /etc/runtime/config/log-level) &&
-  p_user=$(clab exec projected-demo -- cat /etc/runtime/secrets/db-username) &&
-  p_pod=$(clab exec projected-demo -- cat /etc/runtime/pod/name) &&
-  p_mode=$(clab exec projected-demo -- ls -lL /etc/runtime/secrets/db-username) &&
-  p_log_mode=$(clab exec projected-demo -- ls -lL /etc/runtime/config/log-level) &&
-  printf 'log=%s | user=%s | pod=%s\n%s\n' "$p_log" "$p_user" "$p_pod" "$p_mode" &&
-  [[ $p_log == trace && $p_user == orders_user && $p_pod == projected-demo && $p_mode == '-r--------'* && $p_log_mode != '-r--------'* ]] &&
-  printf 'Task 5 verified: all three projected sources and per-item 0400 secret mode confirmed.\n'
+clab get pod projected-demo -o 'jsonpath=ro={.spec.containers[0].volumeMounts[0].readOnly} defaultMode={.spec.volumes[0].projected.defaultMode} secretItem={.spec.volumes[0].projected.sources[*].secret.items[*].path}:{.spec.volumes[0].projected.sources[*].secret.items[*].mode}{"\n"}' &&
+  clab exec projected-demo -- sh -c 'printf "log=%s user=%s pod=%s\n" "$(cat /etc/runtime/config/log-level)" "$(cat /etc/runtime/secrets/db-username)" "$(cat /etc/runtime/pod/name)" && ls -lL /etc/runtime/config/log-level /etc/runtime/secrets/db-username'
 ```
 
-Expect `log=trace | user=orders_user | pod=projected-demo` and `-r--------` for `/etc/runtime/secrets/db-username`.
+Expect `ro=true defaultMode=420 secretItem=secrets/db-username:256`, `log=trace user=orders_user pod=projected-demo`, `-rw-r--r--` on `/etc/runtime/config/log-level`, and `-r--------` on `/etc/runtime/secrets/db-username`. A wrong solution shows `defaultMode=256` and `-r--------` on `log-level` too (when `projected.defaultMode: 0400` was used instead of per-item `mode: 0400`), or leaves `defaultMode=` and `secretItem=` empty (when separate non-projected volumes were used).
 
 ### Task 6: Lock a ConfigMap with `immutable: true` and test data vs metadata patches
 
@@ -1471,17 +1368,14 @@ EOF
 ```bash
 clab_must_fail 'field is immutable' patch configmap app-config-v1 \
     --type merge -p '{"data":{"LOG_LEVEL":"debug"}}' &&
-  v1=$(clab get configmap app-config-v1 -o 'jsonpath={.immutable}{"|"}{.data.LOG_LEVEL}{"|"}{.metadata.labels.tier}') &&
-  v2=$(clab get configmap app-config-v2 -o 'jsonpath={.immutable}{"|"}{.data.LOG_LEVEL}') &&
-  [[ $v1 == 'true|info|backend' && $v2 == 'true|debug' ]] &&
-  printf 'Task 6 verified: immutable data rejected patch, metadata label succeeded, and app-config-v2 is ready.\n'
+  clab get configmap app-config-v1 app-config-v2 -o 'jsonpath={range .items[*]}{.metadata.name} immutable={.immutable} LOG_LEVEL={.data.LOG_LEVEL} tier={.metadata.labels.tier}{"\n"}{end}'
 ```
 
-Expect ``Failed as expected: The ConfigMap "app-config-v1" is invalid: data: Forbidden: field is immutable when `immutable` is set`` on the data patch and `Task 6 verified: immutable data rejected patch, metadata label succeeded, and app-config-v2 is ready.` from the check.
+Expect ``Failed as expected: The ConfigMap "app-config-v1" is invalid: data: Forbidden: field is immutable when `immutable` is set``, `app-config-v1 immutable=true LOG_LEVEL=info tier=backend`, and `app-config-v2 immutable=true LOG_LEVEL=debug tier=`. A wrong solution lets the patch succeed instead of failing with `field is immutable`, leaves `immutable=` empty, or omits `tier=backend` on `app-config-v1`.
 
 ### Task 7: Diagnose and recover `CreateContainerConfigError` from a missing key
 
-**Goal:** Create Pod `broken-webapp` (`$CLAB_BUSYBOX`) referencing nonexistent key `DOES_NOT_EXIST` in `app-settings` as environment variable `APP_REQUIRED_SETTING`. Wait explicitly until the container enters `CreateContainerConfigError`, wait for the missing-key event for that Pod UID, record `BROKEN_UID`, `BROKEN_REASON`, and `BROKEN_EVENT`, then patch `app-settings` to add `DOES_NOT_EXIST=now-present` and confirm the same Pod recovers to `Ready`.
+**Goal:** Create Pod `broken-webapp` (`$CLAB_BUSYBOX`) referencing nonexistent key `DOES_NOT_EXIST` in `app-settings` as environment variable `APP_REQUIRED_SETTING`. Wait explicitly until the container enters `CreateContainerConfigError` and the missing-key event appears for that Pod UID, then patch `app-settings` to add `DOES_NOT_EXIST=now-present` and confirm the same Pod recovers to `Ready`.
 
 <details>
 <summary>Hint</summary>
@@ -1543,22 +1437,13 @@ EOF
 **Check:**
 
 ```bash
-live_uid=$(clab get pod broken-webapp -o jsonpath='{.metadata.uid}') &&
-  [[ -n $live_uid && $live_uid == "${BROKEN_UID:?record broken-webapp UID before patching app-settings}" ]] &&
-  [[ ${BROKEN_REASON:-} == CreateContainerConfigError ]] &&
-  [[ ${BROKEN_EVENT:-} == *"couldn't find key DOES_NOT_EXIST in ConfigMap config-demo/app-settings"* ]] &&
-  live_events=$(clab get events --field-selector "involvedObject.uid=$live_uid" \
-    -o 'jsonpath={range .items[*]}{.message}{"\n"}{end}') &&
-  [[ $live_events == *"couldn't find key DOES_NOT_EXIST in ConfigMap config-demo/app-settings"* ]] &&
-  cm_key=$(clab get configmap app-settings -o jsonpath='{.data.DOES_NOT_EXIST}') &&
-  pod_ref=$(clab get pod broken-webapp -o 'jsonpath={.spec.containers[0].env[?(@.name=="APP_REQUIRED_SETTING")].valueFrom.configMapKeyRef.name}{"|"}{.spec.containers[0].env[?(@.name=="APP_REQUIRED_SETTING")].valueFrom.configMapKeyRef.key}') &&
-  recovered=$(clab exec broken-webapp -- printenv APP_REQUIRED_SETTING) &&
-  printf 'APP_REQUIRED_SETTING=%s\n' "$recovered" &&
-  [[ $cm_key == 'now-present' && $pod_ref == 'app-settings|DOES_NOT_EXIST' && $recovered == 'now-present' ]] &&
-  printf 'Task 7 verified: observed CreateContainerConfigError and missing-key event on Pod UID, then recovered after adding key.\n'
+clab get pod broken-webapp -o 'jsonpath=uid={.metadata.uid} ready={.status.conditions[?(@.type=="Ready")].status} ref={.spec.containers[0].env[?(@.name=="APP_REQUIRED_SETTING")].valueFrom.configMapKeyRef.name}:{.spec.containers[0].env[?(@.name=="APP_REQUIRED_SETTING")].valueFrom.configMapKeyRef.key}{"\n"}' &&
+  clab get events --field-selector "involvedObject.uid=$(clab get pod broken-webapp -o jsonpath='{.metadata.uid}')" \
+    -o 'jsonpath={range .items[*]}{.reason}: {.message}{"\n"}{end}' &&
+  clab exec broken-webapp -- printenv APP_REQUIRED_SETTING
 ```
 
-Expect `CreateContainerConfigError` and `couldn't find key DOES_NOT_EXIST in ConfigMap config-demo/app-settings` before the patch, followed by `APP_REQUIRED_SETTING=now-present` once repaired.
+Expect `ready=True ref=app-settings:DOES_NOT_EXIST` on `broken-webapp`'s UID, an event line containing `couldn't find key DOES_NOT_EXIST in ConfigMap config-demo/app-settings`, and `now-present`. A wrong solution shows an empty `ref=:` (if a literal env value was used), omits the missing-key event on that Pod UID (if the Pod was created after the key already existed), or prints `ready=False`.
 
 ### Task 8: Detect an invisible trailing newline in a Secret
 
@@ -1653,15 +1538,10 @@ EOF
 **Check:**
 
 ```bash
-tls_type=$(clab get secret web-tls -o jsonpath='{.type}') &&
-  tls_crt=$(clab get secret web-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d) &&
-  tls_key=$(clab get secret web-tls -o 'jsonpath={.data.tls\.key}' | base64 -d) &&
-  [[ $tls_type == 'kubernetes.io/tls' ]] &&
-  [[ $tls_crt == *'BEGIN CERTIFICATE'* && ( $tls_key == *'BEGIN PRIVATE KEY'* || $tls_key == *'BEGIN RSA PRIVATE KEY'* || $tls_key == *'BEGIN EC PRIVATE KEY'* ) ]] &&
-  crt_pub=$(printf '%s\n' "$tls_crt" | openssl x509 -pubkey -noout) &&
-  key_pub=$(printf '%s\n' "$tls_key" | openssl pkey -pubout 2>/dev/null) &&
-  [[ -n $crt_pub && $crt_pub == "$key_pub" ]] &&
-  clab_must_fail 'data[username]: Required value' create -f - <<'EOF' &&
+clab get secret web-tls -o 'jsonpath=type={.type}{"\n"}' &&
+  printf 'cert pubkey: %s\n' "$(clab get secret web-tls -o 'jsonpath={.data.tls\.crt}' | base64 -d | openssl x509 -pubkey -noout | openssl sha256)" &&
+  printf 'key  pubkey: %s\n' "$(clab get secret web-tls -o 'jsonpath={.data.tls\.key}' | base64 -d | openssl pkey -pubout | openssl sha256)" &&
+  clab_must_fail 'data[username]: Required value' create -f - <<'EOF'
 apiVersion: v1
 kind: Secret
 metadata:
@@ -1670,11 +1550,9 @@ type: kubernetes.io/basic-auth
 stringData:
   other: value
 EOF
-  clab_must_fail 'NotFound' get secret invalid-basic-auth &&
-  printf 'Extra CKA Drill verified: kubernetes.io/tls key pair matched and invalid basic-auth Secret rejected.\n'
 ```
 
-Expect `Extra CKA Drill verified: kubernetes.io/tls key pair matched and invalid basic-auth Secret rejected.`
+Expect `type=kubernetes.io/tls`, two identical public-key SHA-256 digests (matching for PKCS#8, PKCS#1 RSA, or EC private keys), and `Failed as expected: ... data[username]: Required value`. A wrong solution prints `type=Opaque`, shows two different public-key digests (when `tls.crt` and `tls.key` come from different key pairs), or fails to reject `invalid-basic-auth`.
 
 ### Cleanup
 
