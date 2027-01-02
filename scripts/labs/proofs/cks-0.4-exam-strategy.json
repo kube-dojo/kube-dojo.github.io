@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cks/part0-environment/module-0.4-exam-strategy.md",
-  "page_sha256": "d310fbd82838260b27e36476b337f313ff16821496486964d56d24fe5ad69211",
+  "page_sha256": "cb72d91b8479246a4504a884126db1ed8a85232c0d20e52d49db82aebbd5b0e7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 428,
+      "line": 357,
       "lang": "bash",
       "sha256": "8212222dc18dc60a5df065221251e9a7728e242dc5484c6d450b2266fee348b2",
       "statements": 4,
@@ -32,8 +32,8 @@
     },
     {
       "n": 2,
-      "heading": "Task 1 (Pass 1 \u2014 2 min): Namespace Isolation and Default-Deny Ingress",
-      "line": 450,
+      "heading": "Task 1 (2 min): Namespace Isolation and Default-Deny Ingress",
+      "line": 381,
       "lang": "bash",
       "sha256": "5183ff5231cb384b16d1011a720f74f5427c9fd8026a0d4dd82628add91c3abf",
       "statements": 2,
@@ -51,10 +51,10 @@
     },
     {
       "n": 3,
-      "heading": "Task 1 (Pass 1 \u2014 2 min): Namespace Isolation and Default-Deny Ingress",
-      "line": 468,
+      "heading": "Task 1 (2 min): Namespace Isolation and Default-Deny Ingress",
+      "line": 399,
       "lang": "bash",
-      "sha256": "055c14aef062fff596bfc7aa3936706d920b88b3f7ccff32c605f3c88d2a8f33",
+      "sha256": "9974a78692f760528b74c846b1b13a2f7c8fa9309f052e47f40582a9f65c7a14",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -62,13 +62,14 @@
         "PodSelector:",
         "<none>",
         "Policy Types:",
-        "Ingress"
+        "Ingress",
+        "Selected pods are isolated for ingress connectivity"
       ]
     },
     {
       "n": 4,
-      "heading": "Task 2 (Pass 1 \u2014 2 min): Least-Privilege RBAC Verified With `auth can-i`",
-      "line": 488,
+      "heading": "Task 2 (2 min): Least-Privilege RBAC Verified With `auth can-i`",
+      "line": 421,
       "lang": "bash",
       "sha256": "7684adcecf80b842e5946985bbf589963f50591aacbf907c4da4c0e3f9fadb3e",
       "statements": 3,
@@ -88,18 +89,20 @@
     },
     {
       "n": 5,
-      "heading": "Task 2 (Pass 1 \u2014 2 min): Least-Privilege RBAC Verified With `auth can-i`",
-      "line": 498,
+      "heading": "Task 2 (2 min): Least-Privilege RBAC Verified With `auth can-i`",
+      "line": 431,
       "lang": "bash",
-      "sha256": "b9a07ac80c932a8b741fc6a529d7a7db130cf3be82f270b9b179d99f1f73ec6f",
-      "statements": 2,
+      "sha256": "a8f3d8b305cd21308709edb90c22de9a933263aca6f87c9c9cc82f15b33daa26",
+      "statements": 3,
       "run": "required",
       "expect_output": [
+        "pods",
+        "[get list watch]",
         "yes"
       ],
       "expect_failures": [
         {
-          "statement": 2,
+          "statement": 3,
           "output": [
             "no"
           ]
@@ -112,8 +115,8 @@
     },
     {
       "n": 6,
-      "heading": "Task 3 (Pass 1 \u2014 2 min): Harden a Pod `securityContext` With Seccomp",
-      "line": 518,
+      "heading": "Task 3 (2 min): Harden a Pod `securityContext` With Seccomp",
+      "line": 454,
       "lang": "bash",
       "sha256": "649efd2e21eabfdbc024ea18036c4aa4e064037dbf5f142ed9cc7818fd2c3c88",
       "statements": 1,
@@ -131,13 +134,14 @@
     },
     {
       "n": 7,
-      "heading": "Task 3 (Pass 1 \u2014 2 min): Harden a Pod `securityContext` With Seccomp",
-      "line": 544,
+      "heading": "Task 3 (2 min): Harden a Pod `securityContext` With Seccomp",
+      "line": 480,
       "lang": "bash",
-      "sha256": "e005c05a431d3248275675fbb9c8f2d5d1e2d5c7bea8a5b2f8c37cae87b989b8",
-      "statements": 2,
+      "sha256": "0c96b2f5f789f641acad8d0163f5e01397a46c295c42583eb2f245272e3ebd2f",
+      "statements": 3,
       "run": "required",
       "expect_output": [
+        "pod/hardened-app condition met",
         "\"runAsNonRoot\":true",
         "\"runAsUser\":1000",
         "\"readOnlyRootFilesystem\":true",
@@ -153,8 +157,8 @@
     },
     {
       "n": 8,
-      "heading": "Task 4 (Pass 2 \u2014 4 min): Enforce Pod Security Admission on a Namespace",
-      "line": 564,
+      "heading": "Task 4 (4 min): Enforce Pod Security Admission on a Namespace",
+      "line": 503,
       "lang": "bash",
       "sha256": "ab942289f0419d1c2b85fb2b0d4ec650b5579521ebddbd47bdff343e4f64eea9",
       "statements": 2,
@@ -173,8 +177,8 @@
     },
     {
       "n": 9,
-      "heading": "Task 4 (Pass 2 \u2014 4 min): Enforce Pod Security Admission on a Namespace",
-      "line": 573,
+      "heading": "Task 4 (4 min): Enforce Pod Security Admission on a Namespace",
+      "line": 512,
       "lang": "bash",
       "sha256": "d2df7b19e5acfa29418d9930d9d47f187ed0f0b6cdf3f6b11c9212e4b6389c73",
       "statements": 2,
@@ -195,8 +199,8 @@
     },
     {
       "n": 10,
-      "heading": "Task 5 (Pass 2 \u2014 4 min): Inspect Labels First, Then Open One NetworkPolicy Path",
-      "line": 593,
+      "heading": "Task 5 (4 min): Inspect Labels First, Then Open One NetworkPolicy Path",
+      "line": 534,
       "lang": "bash",
       "sha256": "b683427a94d64afd01c0f302b4d247db0444a252c3fb0397ce80a6778db7fb8c",
       "statements": 4,
@@ -213,30 +217,37 @@
       ],
       "verify": [
         "kubectl -n secure wait --for=condition=Ready pod/web pod/client --timeout=180s",
-        "{ web_ip=$(kubectl -n secure get pod web -o jsonpath='{.status.podIP}'); [[ -n $web_ip ]]; ok=0; for _i in $(seq 1 20); do if kubectl -n secure exec client -- wget -q -O - -T 2 \"http://$web_ip\" | grep -q 'Welcome to nginx!'; then ok=1; break; fi; sleep 1; done; [[ $ok == 1 ]]; }",
-        "(\n  trap 'kubectl -n secure delete pod intruder --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n  kubectl -n secure run intruder --image=busybox:1.36 -- sleep 300 >/dev/null &&\n  kubectl -n secure wait --for=condition=Ready pod/intruder --timeout=120s >/dev/null &&\n  web_ip=$(kubectl -n secure get pod web -o jsonpath='{.status.podIP}') &&\n  if kubectl -n secure exec intruder -- wget -q -O /dev/null -T 2 \"http://$web_ip\" >/dev/null 2>&1; then\n    echo \"UNEXPECTED PASS: unlabeled intruder reached web despite deny-all\" >&2\n    exit 1\n  fi\n)"
+        "kubectl -n secure get networkpolicy allow-api-to-web -o json | jq -e '(.spec.podSelector.matchLabels.app == \"web\") and (.spec.policyTypes == [\"Ingress\"]) and (.spec.ingress | length == 1) and (.spec.ingress[0].from | length == 1) and (.spec.ingress[0].from[0].podSelector.matchLabels.app == \"api\") and (.spec.ingress[0].ports | length == 1) and (.spec.ingress[0].ports[0].port == 80) and (.spec.ingress[0].ports[0].protocol == \"TCP\")' >/dev/null",
+        "{ web_ip=$(kubectl -n secure get pod web -o jsonpath='{.status.podIP}'); [[ -n $web_ip ]]; ok=0; for _i in $(seq 1 20); do if kubectl -n secure exec client -- wget -qO- --timeout=2 \"http://$web_ip\" | grep -q 'Welcome to nginx!'; then ok=1; break; fi; sleep 1; done; [[ $ok == 1 ]]; }",
+        "{ web_ip=$(kubectl -n secure get pod web -o jsonpath='{.status.podIP}'); [[ -n $web_ip ]]; ok=0; for _i in $(seq 1 10); do out=$(kubectl -n secure exec hardened-app -- wget -qO- --timeout=2 \"http://$web_ip\" 2>&1); rc=$?; if [[ $rc -ne 0 && $out == *\"wget: download timed out\"* ]]; then ok=1; break; fi; sleep 1; done; [[ $ok == 1 ]]; }"
       ]
     },
     {
       "n": 11,
-      "heading": "Task 5 (Pass 2 \u2014 4 min): Inspect Labels First, Then Open One NetworkPolicy Path",
-      "line": 616,
+      "heading": "Task 5 (4 min): Inspect Labels First, Then Open One NetworkPolicy Path",
+      "line": 557,
       "lang": "bash",
-      "sha256": "3aed4924b0994e0bcbdd98bfe9af53dda7db20bba57ba1e88f549a751634355e",
-      "statements": 2,
+      "sha256": "f1d6b4837fcb4caada3f88baae320348e2215a02dd3269920f3c54aa90d5397d",
+      "statements": 4,
       "run": "required",
       "expect_output": [
-        "PodSelector:",
-        "app=web",
-        "80/TCP",
-        "app=api",
-        "<title>Welcome to nginx!</title>"
+        "pod/web condition met",
+        "pod/client condition met",
+        "Welcome to nginx!"
+      ],
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "wget: download timed out"
+          ]
+        }
       ]
     },
     {
       "n": 12,
-      "heading": "Challenge (Pass 3 \u2014 6 min): Audit and Repair Three Silent Exam Defects",
-      "line": 631,
+      "heading": "Challenge (6 min): Audit and Repair Three Silent Exam Defects",
+      "line": 574,
       "lang": "bash",
       "sha256": "f7df0756ceaab50aaea9d8d5ac2aa2fcfc53d1a7abc5863bffb9634ec0edaa16",
       "statements": 5,
@@ -259,8 +270,8 @@
     },
     {
       "n": 13,
-      "heading": "Challenge (Pass 3 \u2014 6 min): Audit and Repair Three Silent Exam Defects",
-      "line": 657,
+      "heading": "Challenge (6 min): Audit and Repair Three Silent Exam Defects",
+      "line": 602,
       "lang": "bash",
       "sha256": "31e1eabc272f09529654f413ac2bd2a98df1c775eb621a7eae4763932cba566a",
       "statements": 4,
@@ -273,29 +284,37 @@
       ],
       "verify": [
         "[[ $(kubectl -n triage get sa auditor -o jsonpath='{.automountServiceAccountToken}') == \"false\" ]]",
-        "kubectl -n triage get rolebinding auditor-cm -o json | jq -e '.subjects[0].namespace == \"triage\" and .subjects[0].name == \"auditor\"' >/dev/null",
+        "kubectl -n triage get rolebinding auditor-cm -o json | jq -e '(.subjects | length == 1) and (.subjects[0].namespace == \"triage\") and (.subjects[0].name == \"auditor\")' >/dev/null",
         "[[ $(kubectl -n triage get networkpolicy protect-web -o jsonpath='{.spec.podSelector.matchLabels.app}') == \"web\" ]]",
         "out=$(kubectl auth can-i list configmaps -n triage --as=system:serviceaccount:default:auditor 2>&1); rc=$?; [[ $rc -ne 0 && $out == \"no\" ]]"
       ]
     },
     {
       "n": 14,
-      "heading": "Challenge (Pass 3 \u2014 6 min): Audit and Repair Three Silent Exam Defects",
-      "line": 668,
+      "heading": "Challenge (6 min): Audit and Repair Three Silent Exam Defects",
+      "line": 613,
       "lang": "bash",
-      "sha256": "51bfd8e1c75092424fc436885e6046b1dd20265efbb6b837a14c450698d01bb3",
-      "statements": 3,
+      "sha256": "2b0ee3a7c401d303d5a7a5f84b6cdcadac159374232fff546100a7d9bee59db1",
+      "statements": 4,
       "run": "required",
       "expect_output": [
         "false",
         "yes",
         "web"
+      ],
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "no"
+          ]
+        }
       ]
     },
     {
       "n": 15,
       "heading": "Cleanup",
-      "line": 680,
+      "line": 626,
       "lang": "bash",
       "sha256": "69c4d7776b51700151dce51e629699618844b169e6f62f2505256ef344c7974e",
       "statements": 2,
