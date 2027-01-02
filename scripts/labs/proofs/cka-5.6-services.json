@@ -1,308 +1,270 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md",
-  "page_sha256": "c96ba1a5fc3877af94b4cfe94e0f0cfd0af50d97db994b3b5564e55b470d3f2e",
+  "page_sha256": "4370f4918c9ac89a2596bc38177177c921cf6c3bbe0f1897448eac93dbeb060d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 708,
+      "line": 712,
       "lang": "bash",
-      "sha256": "83d0343f140468d4d5edd0e2cb4f20985fc249f12a451df3d5f148996fd90080",
-      "statements": 10,
+      "sha256": "a8d09dde1b78f8fa5dd245540b8ea15e51d39a9cda7bc47cd441522553808347",
+      "statements": 13,
       "run": "required",
       "preconditions": [
-        "set -euo pipefail\ntmp_home=$(mktemp -d)\nmkdir -p \"$tmp_home/.kube\"\nprintf 'apiVersion: v1\\nkind: Config\\nclusters:\\n- name: learner-own\\n  cluster:\\n    server: https://127.0.0.1:1\\n' > \"$tmp_home/.kube/config\"\nbefore=$(sha256sum \"$tmp_home/.kube/config\")\n(\n  export HOME=\"$tmp_home\"\n  source \"$__lp_out/b1s1.sh\"\n  [[ $KUBECONFIG == \"$HOME/kubedojo-cka56.yaml\" ]]\n  ! kubectl get nodes --request-timeout=3s >/dev/null 2>&1\n  source \"$__lp_out/b25s1.sh\" >/dev/null 2>&1\n  source \"$__lp_out/b25s2.sh\" >/dev/null 2>&1\n)\nafter=$(sha256sum \"$tmp_home/.kube/config\")\nrm -rf -- \"$tmp_home\"\n[[ $before == \"$after\" ]]\necho 'Failed-Setup isolation verified: kubectl reaches nothing and Cleanup leaves learner kubeconfig untouched'"
+        "set -euo pipefail\n[[ -z ${SVCLAB_CREATED:-} && -z ${SVCLAB_READY:-} && -z ${SVCLAB_DIR:-} ]]\nrc=0; out=$( ( source \"$__lp_out/b23s1.sh\"; source \"$__lp_out/b23s2.sh\" ) 2>&1 ) || rc=$?\nprintf 'fresh-cleanup rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'This session did not create a lab cluster'* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null",
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\nbash_bin=$(command -v bash)\nnokind=$(mktemp -d)\nfor bin in docker kubectl mktemp grep sed tr find sort wc awk timeout env; do\n  p=$(command -v \"$bin\") && ln -s \"$p\" \"$nokind/$bin\"\ndone\nrc=0; out=$(PATH=\"$nokind\" \"$bash_bin\" -c 'source \"$1\"; source \"$2\"; source \"$3\"; source \"$4\"' _ \"$__lp_out/b1s10.sh\" \"$__lp_out/b1s11.sh\" \"$__lp_out/b1s12.sh\" \"$__lp_out/b1s13.sh\" 2>&1) || rc=$?\nrm -rf \"$nokind\"\nprintf 'missing-kind rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *\"needs 'kind' in PATH\"* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\nbadk=$(mktemp -d)\nprintf '#!/usr/bin/env bash\\necho \"Client Version: v1.34.0\"\\n' > \"$badk/kubectl\" && chmod +x \"$badk/kubectl\"\nrc=0; out=$( ( PATH=\"$badk:$PATH\"; for s in 10 11 12 13; do source \"$__lp_out/b1s$s.sh\"; done ) 2>&1 ) || rc=$?\nrm -rf \"$badk\"\nprintf 'bad-kubectl rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'outside 1.36-1.38'* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\nrc=0; out=$( ( docker() { return 1; }; for s in 10 11 12 13; do source \"$__lp_out/b1s$s.sh\"; done ) 2>&1 ) || rc=$?\nprintf 'no-docker rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'running Docker daemon'* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\nrc=0; out=$( ( mktemp() { command mkdir -p /tmp/cka-svclab.NetTest1 && echo /tmp/cka-svclab.NetTest1; }; docker() { [[ $1 == info ]] && { echo fake-daemon-id; return 0; }; [[ $1 == network && $2 == ls ]] && { echo cka-svclab-nettest1; return 0; }; echo DOCKER_MUTATOR >&2; return 99; }; kind() { echo KIND_MUTATOR >&2; return 99; }; for s in 10 11 12 13; do source \"$__lp_out/b1s$s.sh\"; done ) 2>&1 ) || rc=$?\nrmdir /tmp/cka-svclab.NetTest1 2>/dev/null || true\nprintf 'net-collision rc=%s: %s\\n' \"$rc\" \"$out\"\n[[ $rc -ne 0 && $out == *'Docker network cka-svclab-nettest1 already exists'* && $out != *KIND_MUTATOR* && $out != *DOCKER_MUTATOR* ]]\n! compgen -G '/tmp/cka-svclab.*' >/dev/null\necho 'All Setup pre-check failures left no cluster, network, or /tmp/cka-svclab.* directory'",
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\nd=$(mktemp -d /tmp/cka-svclab.XXXXXXXX)\nSVCLAB_DIR=$d\nSVCLAB_CLUSTER=cka-svclab-$(printf %s \"${d##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nsvclab_reset_setup\n[[ ! -e $d && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} ]]\nkind() {\n  if [[ ${1:-} == create && ${2:-} == cluster ]]; then echo 'simulated kind create failure' >&2; return 1; fi\n  command kind \"$@\"\n}\nfor s in 10 11 12; do source \"$__lp_out/b1s$s.sh\"; done\nrc=0; source \"$__lp_out/b1s13.sh\" || rc=$?\n[[ $rc -ne 0 && -d ${SVCLAB_DIR:-} && -z ${SVCLAB_CREATED:-} && -z ${SVCLAB_READY:-} ]]\ndir1=$SVCLAB_DIR\nrc=0; out=$(svclab get svc 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'Setup did not finish'* ]]\nrc=0; out=$(source \"$__lp_out/b1s13.sh\" 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'svclab_reset_setup'* ]]\nsvclab_reset_setup\n[[ ! -e $dir1 && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} && -z ${SVCLAB_DOCKER_ID+x} ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'No failed Setup directory'* ]]\nrc=0; out=$(SVCLAB_DIR=/tmp/not-a-lab SVCLAB_CLUSTER=cka-svclab-notalab svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'No failed Setup directory'* ]]\n: > kind_deletes\nkind() {\n  if [[ ${1:-} == create && ${2:-} == cluster ]]; then echo 'ERROR: node(s) already exist for a cluster with the name' >&2; return 1; fi\n  if [[ ${1:-} == get && ${2:-} == clusters ]]; then printf '%s\\n' \"$SVCLAB_CLUSTER\"; return 0; fi\n  if [[ ${1:-} == delete ]]; then echo \"$*\" >> kind_deletes; return 0; fi\n  command kind \"$@\"\n}\nrc=0; source \"$__lp_out/b1s13.sh\" || rc=$?\n[[ $rc -ne 0 && -d ${SVCLAB_DIR:-} ]]\ndir2=$SVCLAB_DIR\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'svclab_reset_setup --keep-cluster'* && -d $dir2 ]]\nsvclab_reset_setup --keep-cluster\n[[ ! -e $dir2 && ! -s kind_deletes && -z ${SVCLAB_DIR+x} ]]\nunset -f kind\necho 'Empty pre-kind dir, failed kind-create, and name-collision recovery verified; unsafe reset calls refused'",
+        "set -euo pipefail\nfor s in 1 2 3 4 5 6 7 8 9; do source \"$__lp_out/b1s$s.sh\"; done\neval \"$(declare -f _svclab_ctl | sed '1s/^_svclab_ctl/_orig_svclab_ctl/')\"\n_svclab_ctl() {\n  if [[ ${1:-} == wait && ${2:-} == --for=condition=Ready ]]; then\n    echo 'simulated post-create node readiness failure' >&2\n    return 1\n  fi\n  _orig_svclab_ctl \"$@\"\n}\nfor s in 10 11 12; do source \"$__lp_out/b1s$s.sh\"; done\nrc=0; source \"$__lp_out/b1s13.sh\" || rc=$?\n[[ $rc -ne 0 && ${SVCLAB_CREATED:-} == true && -z ${SVCLAB_READY:-} && -d ${SVCLAB_DIR:-} ]]\nfailed_cluster=$SVCLAB_CLUSTER\nfailed_dir=$SVCLAB_DIR\nrc=0; out=$(svclab get svc 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'Setup did not finish'* ]]\nrc=0; out=$(svclab_reset_setup 2>&1) || rc=$?\n[[ $rc -ne 0 && $out == *'run the Cleanup block below'* ]]\nsource \"$__lp_out/b23s1.sh\"\nsource \"$__lp_out/b23s2.sh\"\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters)\nnets=$(docker network ls --format '{{.Name}}')\n! grep -qx -- \"$failed_cluster\" <<<\"$clusters\"\n! grep -qx -- \"$failed_cluster\" <<<\"$nets\"\n[[ ! -e $failed_dir && -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_READY+x} && -z ${SVCLAB_DIR+x} ]]\necho \"Post-create Setup failure ($failed_cluster) locked tasks, cleaned cluster and network cleanly, and Block 1 now runs the second try\"",
+        "set -euo pipefail\nline=$(grep 'docker-id\" ||' \"$__lp_out/b1s13.sh\" | sed 's/ *&& *$//') && [[ -n $line ]]\nout=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; printf() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1) || true\n! grep -qE 'MUTATOR_CALLED|/docker-id' <<<\"$out\"\nline=$(grep 'kind create cluster' \"$__lp_out/b1s13.sh\" | sed 's/ *&& *$//') && [[ -n $line ]]\nout=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1) || true\n! grep -q MUTATOR_CALLED <<<\"$out\"\nline=$(grep 'kind get nodes' \"$__lp_out/b1s13.sh\" | sed 's/ *&& *$//') && [[ -n $line ]]\nout=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; eval \"$LINE\"' 2>&1) || true\n! grep -q MUTATOR_CALLED <<<\"$out\"\necho 'Single-line copy safety verified for Setup mutating/querying lines'"
       ],
       "expect_output": [
-        "kubedojo-cka56-control-plane",
-        "namespace/service-lab created",
+        "SVCLAB_DIR=/tmp/cka-svclab.",
+        "SVCLAB_CLUSTER=cka-svclab-",
+        "Server Version: v1.37.0",
         "deployment \"web\" successfully rolled out",
-        "pod/client condition met"
+        "pod/client condition met",
+        "READY: lab cluster cka-svclab-"
       ],
       "verify": [
-        "set -euo pipefail\n[[ $KUBECONFIG == \"$HOME/kubedojo-cka56.yaml\" && -s $KUBECONFIG ]]\ninit_proxy=$(kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o jsonpath='{.items[0].metadata.name}')\n[[ $init_proxy == kube-proxy-?* ]]\nprintf '%s\\n' \"$init_proxy\" > \"$__lp_out/init_proxy.txt\" ",
-        "set -euo pipefail\npython3 - <<'INNER_PY' | kubectl apply --dry-run=client -f -\nimport os, re\nfrom pathlib import Path\ntext = (Path(os.environ['GITHUB_WORKSPACE']) / 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md').read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nyamls = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nassert len(yamls) == 2, f'expected 2 theory yaml blocks, got {len(yamls)}'\nrep = {'SERVICE_NAME':'demo-svc','APP_LABEL':'demo','INGRESS_NAME':'demo-ing','INGRESS_CLASS':'contour','HOSTNAME':'app.example.com','BACKEND_SERVICE':'web'}\nout = []\nfor y in yamls:\n    for k, v in rep.items(): y = y.replace(k, v)\n    out.append(y.strip())\nprint('\\n---\\n'.join(out))\nINNER_PY\necho 'Both theory YAML manifests accepted by v1.37.0 client dry-run'"
+        "[[ $SVCLAB_CREATED == true && $SVCLAB_READY == true && $SVCLAB_INIT_PROXY == kube-proxy-?* && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]",
+        "nets=$(docker network ls --format '{{.Name}}') && grep -qx -- \"$SVCLAB_CLUSTER\" <<<\"$nets\" && [[ $(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' \"$SVCLAB_NODE\") == \"$SVCLAB_CLUSTER\" ]]",
+        "set -euo pipefail\nkf=$(mktemp)\nprintf 'invalid: [yaml\\n' > \"$kf\"\nKUBECONFIG=\"$PWD/ambient\" KUBERC=\"$kf\" svclab get node \"$SVCLAB_NODE\" -o name >/dev/null\ncat > \"$kf\" <<'EOF'\napiVersion: kubectl.config.k8s.io/v1beta1\nkind: Preference\ndefaults:\n- command: version\n  options:\n  - name: output\n    default: json\n- command: delete\n  options:\n  - name: interactive\n    default: \"true\"\nEOF\nKUBECONFIG=\"$PWD/ambient\" KUBERC=\"$kf\" svclab get node \"$SVCLAB_NODE\" -o name >/dev/null\nmin=$( ( export KUBERC=\"$kf\"; source \"$__lp_out/b1s12.sh\"; printf '%s\\n' \"$svclab_minor\" ) )\n[[ $min -ge 36 && $min -le 38 && ! -e $PWD/ambient ]]\nrm -f -- \"$kf\"\necho 'Ambient KUBECONFIG and KUBERC isolation verified'",
+        "set -euo pipefail\nrc=0; out=$( ( svclab() { if [[ $* == *'get service'* ]]; then [[ $* == *'jsonpath={.spec.ports[0].protocol}'* ]] && echo TCP || true; return 0; fi; printf 'SLICE\\nP|TCP|8080|\\nE|true|10.244.0.5\\nSLICE\\nP|TCP|80|\\n'; }; svclab_wait_endpoints web 1 80 1 ) 2>&1 ) || rc=$?\n[[ $rc -ne 0 && $out == *'ready=0'* ]]\nrc=0; out=$( ( svclab() { if [[ $* == *'get service'* ]]; then [[ $* == *'jsonpath={.spec.ports[0].protocol}'* ]] && echo TCP || true; return 0; fi; printf 'SLICE\\nP|TCP|80|\\nE|true|10.244.0.5\\nSLICE\\nP|TCP|80|\\nE|true|10.244.0.5\\n'; }; svclab_wait_endpoints web 2 80 1 ) 2>&1 ) || rc=$?\n[[ $rc -ne 0 && $out == *'ready=1'* ]]\necho 'Per-slice port matching and duplicate-endpoint deduplication verified'",
+        "set -euo pipefail\npython3 - <<'PY' | svclab apply --dry-run=client -f -\nimport os, re\nfrom pathlib import Path\ntext = (Path(os.environ['GITHUB_WORKSPACE']) / 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md').read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nyamls = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nassert len(yamls) == 2, f'expected 2 theory yaml blocks, got {len(yamls)}'\nrep = {'SERVICE_NAME':'demo-svc','APP_LABEL':'demo','INGRESS_NAME':'demo-ing','INGRESS_CLASS':'contour','HOSTNAME':'app.example.com','BACKEND_SERVICE':'web'}\nout = []\nfor y in yamls:\n    for k, v in rep.items(): y = y.replace(k, v)\n    out.append(y.strip())\nprint('\\n---\\n'.join(out))\nPY\necho 'Both theory YAML manifests accepted by v1.37.0 client dry-run'"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Create and Verify a ClusterIP Service",
-      "line": 739,
+      "line": 947,
       "lang": "bash",
-      "sha256": "84a7ec599f6eb2024c51b41c920272673f58af06715f4dae08c720590776b296",
-      "statements": 2,
+      "sha256": "2a6327f5c74944d34675f57c05f1563e27af524d2b2352bdfa8e52aa3dba65f4",
+      "statements": 1,
       "run": "required",
       "preconditions": [
         "out=$( ( set +e; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); rc=$?; printf 'Task 1 Check before Solution rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
       ],
       "expect_output": [
-        "service/web exposed",
+        "service/web created",
+        "ready=2 port=80",
+        "<title>Welcome to nginx!</title>",
         "v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice"
+      ],
+      "verify": [
+        "out=$(source \"$__lp_out/b2s1.sh\" 2>&1) && grep -q 'service/web unchanged' <<<\"$out\" && grep -q '<title>Welcome to nginx!</title>' <<<\"$out\""
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Create and Verify a ClusterIP Service",
-      "line": 750,
+      "line": 962,
       "lang": "bash",
-      "sha256": "fd1d7d05d8136ab2249fec8be2612591e27f9afe23de2e4b4ce0aae0caa72845",
+      "sha256": "1016635646ed8c7dd746692babc42bef19c04e25567060f80bea7b4e6366609e",
       "statements": 3,
       "run": "required",
-      "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:80'* ]]; then\n    url=\"http://web\"\n    if out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for web on port 80\" >&2\nexit 1"
-      ],
       "expect_output": [
         "ClusterIP",
         "10.96.",
+        "ready=2 port=80",
         "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "grep -Eq '^web +ClusterIP +10\\.96\\.[0-9]+\\.[0-9]+ +80 +80$' \"$__lp_out/b3s1.stdout\" && grep -Eq '80 +10\\.244\\.' \"$__lp_out/b3s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b3s3.stdout\"",
-        "out=$( ( kubectl() { printf 'NAME   TYPE       CLUSTER-IP   PORT   TARGET\\nweb    NodePort   10.96.0.10   80     80\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); ! grep -Eq '^web +ClusterIP ' <<<\"$out\" && grep -q 'NodePort' <<<\"$out\"",
-        "out=$( ( kubectl() { printf 'NAME   TYPE        CLUSTER-IP   PORT   TARGET\\nweb    ClusterIP   None         80     80\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); ! grep -Eq '^web +ClusterIP +10\\.96\\.' <<<\"$out\" && grep -q 'None' <<<\"$out\"",
-        "out=$( ( kubectl() { printf 'NAME   TYPE        CLUSTER-IP   PORT   TARGET\\nweb    ClusterIP   10.96.0.10   80     8080\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); ! grep -Eq '^web +ClusterIP +10\\.96\\.[0-9]+\\.[0-9]+ +80 +80$' <<<\"$out\" && grep -q '8080' <<<\"$out\""
+        "grep -Eq '^web +ClusterIP +10\\.96\\.[0-9]+\\.[0-9]+ +80 +(80|http)$' \"$__lp_out/b3s1.stdout\" && grep -Eq '^ready=2 port=80 addrs=10\\.244\\.[0-9.]+,10\\.244\\.[0-9.]+$' \"$__lp_out/b3s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b3s3.stdout\"",
+        "out=$( ( svclab() { printf 'NAME   TYPE       CLUSTER-IP   PORT   TARGET\\nweb    NodePort   10.96.0.10   80     80\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); ! grep -Eq '^web +ClusterIP +10\\.96\\.' <<<\"$out\" && grep -q 'NodePort' <<<\"$out\"",
+        "out=$( ( svclab() { printf 'NAME   TYPE        CLUSTER-IP   PORT   TARGET\\nweb    ClusterIP   None         80     80\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); ! grep -Eq '^web +ClusterIP +10\\.96\\.' <<<\"$out\" && grep -q 'None' <<<\"$out\"",
+        "out=$( ( svclab() { printf 'NAME   TYPE        CLUSTER-IP   PORT   TARGET\\nweb    ClusterIP   10.96.0.10   80     8080\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); ! grep -Eq '^web +ClusterIP +10\\.96\\.[0-9]+\\.[0-9]+ +80 +(80|http)$' <<<\"$out\" && grep -q '8080' <<<\"$out\"",
+        "out=$( ( svclab() { printf 'NAME   TYPE        CLUSTER-IP   PORT   TARGET\\nweb    ClusterIP   10.96.0.10   80     http\\n'; }; source \"$__lp_out/b3s1.sh\" ) 2>&1 ); grep -Eq '^web +ClusterIP +10\\.96\\.[0-9]+\\.[0-9]+ +80 +(80|http)$' <<<\"$out\""
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 763,
+      "line": 975,
       "lang": "bash",
-      "sha256": "ae7340ed79b459beec45ccda1ed3024754554ec7822bb23dac639ec248f1ffd7",
+      "sha256": "f3f9dd2dd9ebc1c692b3143348dad56b8a890e40d368a3a6a18db5c9756006b9",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "service/web patched"
+        "service/web patched",
+        "ready=0",
+        "<unset>",
+        "Failed as expected:",
+        "Connection refused"
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 769,
+      "line": 996,
       "lang": "bash",
-      "sha256": "cb720293d764bd27b354d0c982c5ed01e278fe849bbec7504c8bab476cd02415",
-      "statements": 2,
+      "sha256": "43c7d9c7baa0032e7a977ccf02d208c0d1043670e035e451b5e1b7bb2ea941ae",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  eps=$(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}{\"\\n\"}{end}')\n  if [[ -z $eps ]]; then\n    out=$(kubectl exec client -- wget -qO- --timeout=3 http://web 2>&1 || true)\n    if [[ $out == *'Connection refused'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho 'Timed out waiting for empty endpoints and Connection refused on web' >&2\nexit 1"
-      ],
-      "expect_failures": [
-        {
-          "statement": 2,
-          "output": [
-            "Connection refused"
-          ]
-        }
+        "out=$(source \"$__lp_out/b6s1.sh\" 2>&1); printf 'Task 2 Check on broken selector: %s\\n' \"$out\"; [[ $out == 'selector={\"app\":\"broken\"}' && $out != 'selector={\"app\":\"web\"}' ]] && ! svclab_wait_endpoints web 2 80 1 >/dev/null 2>&1"
       ],
       "expect_output": [
-        "<unset>"
+        "{\"app\":\"broken\"}",
+        "service/web patched",
+        "ready=2 port=80",
+        "<title>Welcome to nginx!</title>"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 788,
+      "line": 1009,
       "lang": "bash",
-      "sha256": "92bc68df98fda80a32c487ab01597a2d3fca1f1d718b998720f1c4d6f5eff787",
+      "sha256": "c536ae3884e1a7e0a96b618c63d16c15252bb8bcc601cf7e085e6304ee018222",
       "statements": 3,
       "run": "required",
-      "preconditions": [
-        "out=$(source \"$__lp_out/b7s1.sh\" 2>&1); [[ $out == 'selector={\"app\":\"broken\"}' ]]"
-      ],
       "expect_output": [
-        "{\"app\":\"broken\"}",
-        "service/web patched"
+        "selector={\"app\":\"web\"}",
+        "ready=2 port=80",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "grep -Fxq 'selector={\"app\":\"web\"}' \"$__lp_out/b6s1.stdout\" && grep -Eq '^ready=2 port=80 addrs=10\\.244\\.[0-9.]+,10\\.244\\.[0-9.]+$' \"$__lp_out/b6s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b6s3.stdout\"",
+        "out=$( ( svclab() { echo 'selector={\"app\":\"web\",\"tier\":\"api\"}'; }; source \"$__lp_out/b6s1.sh\" ) 2>&1 ); [[ $out != 'selector={\"app\":\"web\"}' && $out == *'\"tier\":\"api\"'* ]]"
       ]
     },
     {
       "n": 7,
-      "heading": "Task 2: Diagnose and Repair a Selector Mismatch",
-      "line": 798,
+      "heading": "Task 3: Expose and Verify a NodePort Service",
+      "line": 1034,
       "lang": "bash",
-      "sha256": "0120e46732f31ee4c37252177a94dc9dcddfca5029d1135e4a69dd92c752ebfa",
-      "statements": 3,
+      "sha256": "bfb4ccc011735745d138755b76fb854139a6f51247b97432fd9ffeb2c1145aea",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:80'* ]]; then\n    url=\"http://web\"\n    if out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for web on port 80\" >&2\nexit 1"
+        "out=$( ( set +e; source \"$__lp_out/b8s1.sh\" ) 2>&1 ); rc=$?; printf 'Task 3 Check before Solution rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
       ],
       "expect_output": [
-        "selector={\"app\":\"web\"}",
-        "<title>Welcome to nginx!</title>"
+        "service/web-nodeport created",
+        "ready=2 port=80",
+        "nodePort ",
+        "<title>Welcome to nginx!</title>",
+        "ext=Cluster int=Cluster"
       ],
       "verify": [
-        "grep -Fxq 'selector={\"app\":\"web\"}' \"$__lp_out/b7s1.stdout\" && grep -Eq '80 +10\\.244\\.' \"$__lp_out/b7s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b7s3.stdout\"",
-        "out=$( ( kubectl() { echo 'selector={\"app\":\"web\",\"tier\":\"api\"}'; }; source \"$__lp_out/b7s1.sh\" ) 2>&1 ); [[ $out != 'selector={\"app\":\"web\"}' && $out == *'\"tier\":\"api\"'* ]]"
+        "out=$(source \"$__lp_out/b7s1.sh\" 2>&1) && grep -q 'service/web-nodeport unchanged' <<<\"$out\" && grep -q '<title>Welcome to nginx!</title>' <<<\"$out\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Expose and Verify a NodePort Service",
-      "line": 823,
+      "line": 1048,
       "lang": "bash",
-      "sha256": "d3c4e0e3e11debbf92f3d7c1d931313f7f7b130f828ebf7438d23a8d794862ec",
-      "statements": 1,
-      "run": "required",
-      "preconditions": [
-        "out=$( ( set +e; source \"$__lp_out/b9s1.sh\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 ]]"
-      ],
-      "expect_output": [
-        "service/web-nodeport exposed"
-      ]
-    },
-    {
-      "n": 9,
-      "heading": "Task 3: Expose and Verify a NodePort Service",
-      "line": 831,
-      "lang": "bash",
-      "sha256": "d5c0c4b9cf55ab62c679f47bd3bf89f7100a2d6a6dd29e87e88800015e963e36",
+      "sha256": "ce8c95932c2d2521c35a1b8d762ee8aa327426a3e3b3b37e5558ce64542dd63a",
       "statements": 3,
       "run": "required",
-      "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=web-nodeport -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:80'* ]]; then\n    url=\"http://$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type==\"InternalIP\")].address}'):$(kubectl get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}')\"\n    if out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for web-nodeport on port 80\" >&2\nexit 1"
-      ],
       "expect_output": [
         "web-nodeport",
         "NodePort",
         "Cluster",
+        "ready=2 port=80",
         "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "np=$(kubectl get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ && $np -ge 30000 && $np -le 32767 ]] && grep -Eq \"^web-nodeport +NodePort +80 +80 +$np +Cluster +Cluster$\" \"$__lp_out/b9s1.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b9s3.stdout\"",
-        "out=$( ( kubectl() { printf 'NAME           TYPE        PORT   TARGET   NODEPORT   EXT       INT\\nweb-nodeport   ClusterIP   80     80       <none>     <none>    Cluster\\n'; }; source \"$__lp_out/b9s1.sh\" ) 2>&1 ); ! grep -Eq '^web-nodeport +NodePort ' <<<\"$out\" && grep -q 'ClusterIP' <<<\"$out\"",
-        "out=$( ( kubectl() { printf 'NAME           TYPE       PORT   TARGET   NODEPORT   EXT     INT\\nweb-nodeport   NodePort   80     80       31234      Local   Cluster\\n'; }; source \"$__lp_out/b9s1.sh\" ) 2>&1 ); ! grep -Eq 'Cluster +Cluster$' <<<\"$out\" && grep -q 'Local' <<<\"$out\""
+        "np=$(svclab get svc web-nodeport -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ && $np -ge 30000 && $np -le 32767 ]] && grep -Eq \"^web-nodeport +NodePort +80 +(80|http) +$np +Cluster +Cluster$\" \"$__lp_out/b8s1.stdout\" && grep -Eq '^ready=2 port=80 addrs=10\\.244\\.[0-9.]+,10\\.244\\.[0-9.]+$' \"$__lp_out/b8s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b8s3.stdout\"",
+        "out=$( ( svclab() { printf 'NAME           TYPE        PORT   TARGET   NODEPORT   EXT       INT\\nweb-nodeport   ClusterIP   80     80       <none>     <none>    Cluster\\n'; }; source \"$__lp_out/b8s1.sh\" ) 2>&1 ); ! grep -Eq '^web-nodeport +NodePort ' <<<\"$out\" && grep -q 'ClusterIP' <<<\"$out\"",
+        "out=$( ( svclab() { printf 'NAME           TYPE       PORT   TARGET   NODEPORT   EXT     INT\\nweb-nodeport   NodePort   80     80       31234      Local   Cluster\\n'; }; source \"$__lp_out/b8s1.sh\" ) 2>&1 ); ! grep -Eq 'Cluster +Cluster$' <<<\"$out\" && grep -q 'Local' <<<\"$out\"",
+        "out=$( ( svclab() { printf 'NAME           TYPE       PORT   TARGET   NODEPORT   EXT       INT\\nweb-nodeport   NodePort   80     80       29999      Cluster   Cluster\\n'; }; source \"$__lp_out/b8s1.sh\" ) 2>&1 ); grep -Eq '^web-nodeport +NodePort +80 +80 +29999 +Cluster +Cluster$' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
+      "line": 1061,
+      "lang": "bash",
+      "sha256": "65ce5e9117bd69c2a4575f16ed9f849f4347f7b3f0c74c35b8a10d8dcbbdbb16",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/wrong-port created",
+        "ready=2 port=8080",
+        "Connection refused",
+        "<title>Welcome to nginx!</title>"
       ]
     },
     {
       "n": 10,
       "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 844,
+      "line": 1096,
       "lang": "bash",
-      "sha256": "c3d0a08f508d5085f9cfe35505c0496e73594421d3b1da7581fe57d5925803c2",
+      "sha256": "e189d9f4275f6e5dd2896b7c4814ba033c8089d430e89e10391629a016918dff",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "out=$(source \"$__lp_out/b11s1.sh\" 2>&1); printf 'Task 4 Check on targetPort 8080: %s\\n' \"$out\"; grep -Eq '^wrong-port +80 +8080$' <<<\"$out\" && ! svclab_wait_endpoints wrong-port 2 80 1 >/dev/null 2>&1"
+      ],
       "expect_output": [
-        "service/wrong-port created"
+        "service/wrong-port patched",
+        "ready=2 port=80",
+        "<title>Welcome to nginx!</title>"
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 861,
+      "line": 1107,
       "lang": "bash",
-      "sha256": "3fd3708913fda6dfad3536d58f1702be35cf06a9e33d7d2907caa6a8b256bb13",
-      "statements": 5,
+      "sha256": "0e9f83269ddd5cb97974b1cec76e320a829497b29d8cfc6b3e25b50d554759ab",
+      "statements": 3,
       "run": "required",
-      "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=wrong-port -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:8080'* ]]; then\n    out=$(kubectl exec client -- wget -qO- --timeout=3 http://wrong-port 2>&1 || true)\n    if [[ $out == *'Connection refused'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho 'Timed out waiting for wrong-port endpoints on 8080 and Connection refused' >&2\nexit 1"
-      ],
-      "expect_failures": [
-        {
-          "statement": 2,
-          "output": [
-            "Connection refused"
-          ]
-        },
-        {
-          "statement": 5,
-          "output": [
-            "Connection refused"
-          ]
-        }
-      ],
       "expect_output": [
-        "8080",
+        "wrong-port",
+        "ready=2 port=80",
         "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "grep -Eq '^wrong-port +80 +(80|http)$' \"$__lp_out/b11s1.stdout\" && grep -Eq '^ready=2 port=80 addrs=10\\.244\\.[0-9.]+,10\\.244\\.[0-9.]+$' \"$__lp_out/b11s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b11s3.stdout\"",
+        "out=$( ( svclab() { printf 'NAME         PORT   TARGET\\nwrong-port   80     http-wrong\\n'; }; source \"$__lp_out/b11s1.sh\" ) 2>&1 ); ! grep -Eq '^wrong-port +80 +(80|http)$' <<<\"$out\" && grep -q 'http-wrong' <<<\"$out\"",
+        "out=$( ( svclab() { printf 'NAME         PORT   TARGET\\nwrong-port   80     http\\n'; }; source \"$__lp_out/b11s1.sh\" ) 2>&1 ); grep -Eq '^wrong-port +80 +(80|http)$' <<<\"$out\""
       ]
     },
     {
       "n": 12,
-      "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 883,
-      "lang": "bash",
-      "sha256": "c4f2c3d702c6e780622ddb3364b01ae1c71e0b3951b99e6b568f3c7386be5e65",
-      "statements": 1,
-      "run": "required",
-      "preconditions": [
-        "out=$(source \"$__lp_out/b13s1.sh\" 2>&1); grep -Eq '^wrong-port +80 +8080$' <<<\"$out\""
-      ],
-      "expect_output": [
-        "service/wrong-port patched"
-      ]
-    },
-    {
-      "n": 13,
-      "heading": "Task 4: Diagnose and Fix a Wrong `targetPort`",
-      "line": 891,
-      "lang": "bash",
-      "sha256": "211a287a49c071739fa4416718d2e981fdfe352fe99f18029e5af34b810dff9a",
-      "statements": 3,
-      "run": "required",
-      "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=wrong-port -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:80'* ]]; then\n    url=\"http://wrong-port\"\n    if out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for wrong-port on port 80\" >&2\nexit 1"
-      ],
-      "expect_output": [
-        "wrong-port",
-        "80",
-        "<title>Welcome to nginx!</title>"
-      ],
-      "verify": [
-        "grep -Eq '^wrong-port +80 +80$' \"$__lp_out/b13s1.stdout\" && grep -Eq '80 +10\\.244\\.' \"$__lp_out/b13s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b13s3.stdout\"",
-        "out=$( ( kubectl() { printf 'NAME         PORT   TARGET\\nwrong-port   80     8080\\n'; }; source \"$__lp_out/b13s1.sh\" ) 2>&1 ); ! grep -Eq '^wrong-port +80 +80$' <<<\"$out\" && grep -q '8080' <<<\"$out\""
-      ]
-    },
-    {
-      "n": 14,
       "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 904,
+      "line": 1120,
       "lang": "bash",
-      "sha256": "06f0da7a7cf071612bc2b648adbfe2c1620aae2ce62be0edce7f6ef3ac3e2ebe",
+      "sha256": "95bdfcffa0923c3da94b2553109fcef1186f3599104b59967233ff56df9b8d85",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "service/web-lb exposed"
-      ]
-    },
-    {
-      "n": 15,
-      "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 910,
-      "lang": "bash",
-      "sha256": "5e0781640839f6de001a7d317fcd4248b918a314a3f2edfc9efc4c5cfed9f8df",
-      "statements": 3,
-      "run": "required",
-      "preconditions": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=web-lb -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:80'* ]]; then\n    url=\"http://$NODE_IP:$(kubectl get svc web-lb -o jsonpath='{.spec.ports[0].nodePort}')\"\n    if out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for web-lb on port 80\" >&2\nexit 1"
-      ],
-      "expect_output": [
+        "service/web-lb created",
         "<pending>",
+        "ready=2 port=80",
         "class= status={}",
         "<title>Welcome to nginx!</title>"
       ]
     },
     {
-      "n": 16,
+      "n": 13,
       "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 930,
+      "line": 1144,
       "lang": "bash",
-      "sha256": "ba3497d4bff5b63d19eaaa363b14381a3d012c50d38b1573f21c3ad71dd9afb3",
+      "sha256": "361f35a622b610687e1abf247d398e6fb994439bef4e43f4a60f8b8cd5c2292e",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "out=$(source \"$__lp_out/b17s1.sh\" 2>&1); [[ $out == 'service/web-lb' ]]"
+        "out=$(source \"$__lp_out/b14s1.sh\" 2>&1); printf 'Task 5 Check while web-lb exists: %s\\n' \"$out\"; [[ $out == 'service/web-lb' ]]"
       ],
       "expect_output": [
-        "service \"web-lb\" deleted from service-lab namespace"
+        "service \"web-lb\" deleted from service-lab namespace",
+        "web-nodeport",
+        "wrong-port"
       ]
     },
     {
-      "n": 17,
+      "n": 14,
       "heading": "Task 5: Diagnose a Pending LoadBalancer and Clean It Up",
-      "line": 938,
+      "line": 1153,
       "lang": "bash",
-      "sha256": "b188ba957ef5b72450daa3e0af8a183a1b0a5670153ab51ad49dfa65e3731a4f",
+      "sha256": "5c92335c5e60d05cdca2dda5573a3c9185cd72d2d6752690b421defa190c2aff",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -313,39 +275,42 @@
         "wrong-port"
       ],
       "verify": [
-        "[[ ! -s $__lp_out/b17s1.stdout ]] && grep -Eq '^web +ClusterIP$' \"$__lp_out/b17s2.stdout\" && grep -Eq '^web-nodeport +NodePort$' \"$__lp_out/b17s2.stdout\" && grep -Eq '^wrong-port +ClusterIP$' \"$__lp_out/b17s2.stdout\"",
-        "rc=0; out=$( ( kubectl() { if [[ $* == *'web-lb'* ]]; then echo 'error: simulated API timeout' >&2; return 1; fi; command kubectl \"$@\"; }; source \"$__lp_out/b17s1.sh\" ) 2>&1 ) || rc=$?; [[ $rc -ne 0 && $out == *'simulated API timeout'* ]]",
-        "rc=0; out=$( ( kubectl() { if [[ $* == *'web web-nodeport wrong-port'* ]]; then echo 'Error from server (NotFound): services \"web\" not found' >&2; return 1; fi; command kubectl \"$@\"; }; source \"$__lp_out/b17s2.sh\" ) 2>&1 ) || rc=$?; [[ $rc -ne 0 && $out == *'NotFound'* ]]"
+        "[[ ! -s $__lp_out/b14s1.stdout ]] && grep -Eq '^web +ClusterIP$' \"$__lp_out/b14s2.stdout\" && grep -Eq '^web-nodeport +NodePort$' \"$__lp_out/b14s2.stdout\" && grep -Eq '^wrong-port +ClusterIP$' \"$__lp_out/b14s2.stdout\"",
+        "rc=0; out=$( ( svclab() { if [[ $* == *'web-lb'* ]]; then echo 'error: simulated API timeout' >&2; return 1; fi; _svclab_ctl --namespace service-lab \"$@\"; }; source \"$__lp_out/b14s1.sh\" ) 2>&1 ) || rc=$?; printf 'Task 5 API error rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'simulated API timeout'* ]]",
+        "rc=0; out=$( ( svclab() { if [[ $* == *'web web-nodeport wrong-port'* ]]; then echo 'Error from server (NotFound): services \"web\" not found' >&2; return 1; fi; _svclab_ctl --namespace service-lab \"$@\"; }; source \"$__lp_out/b14s2.sh\" ) 2>&1 ) || rc=$?; printf 'Task 5 missing web rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 && $out == *'NotFound'* ]]"
       ]
     },
     {
-      "n": 18,
+      "n": 15,
       "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
-      "line": 962,
+      "line": 1177,
       "lang": "bash",
-      "sha256": "20c1f02e249ff3d6e6db01d5691f71345e79a73614dcbeb5b0b8253337f3071c",
-      "statements": 5,
+      "sha256": "de4861a370d23049ec5ed7c70d1ced4739768cf8a6652136e492cd1c178839f6",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "rc=0; out=$( ( set +e; source \"$__lp_out/b19s2.sh\" ) 2>&1 ) || rc=$?; [[ $rc -ne 0 ]]"
+        "rc=0; out=$( ( set +e; source \"$__lp_out/b16s2.sh\" ) 2>&1 ) || rc=$?; printf 'Task 6 Check iptables before Solution rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]",
+        "out=$( ( SVCLAB_OLD_PROXY=pod/kube-proxy-fake; source \"$__lp_out/b16s1.sh\" ) 2>&1 ); printf 'Task 6 Check fake old pod: %s\\n' \"$out\"; grep -Eq \"^init=$SVCLAB_INIT_PROXY old=kube-proxy-fake$\" <<<\"$out\" && grep -Eq \"^$SVCLAB_INIT_PROXY +True +$SVCLAB_NODE$\" <<<\"$out\""
       ],
       "expect_output": [
         "deleted from kube-system namespace",
-        "service/proxy-check exposed"
+        "kube-proxy-",
+        "service/proxy-check created",
+        "ready=2 port=80",
+        "<title>Welcome to nginx!</title>",
+        "service-lab/proxy-check"
       ]
     },
     {
-      "n": 19,
+      "n": 16,
       "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
-      "line": 974,
+      "line": 1210,
       "lang": "bash",
-      "sha256": "65021bf2a0c43ac8eeb193db7d744431ed0674e3e2ee2e0be06f8396046b93f5",
+      "sha256": "287f0aeb2cb7179156b7f6c60e093d97aac51a4468f2f5b13594d61648559f54",
       "statements": 3,
       "run": "required",
-      "preconditions": [
-        "set -euo pipefail\ninit_proxy=$(<\"$__lp_out/init_proxy.txt\")\nfor i in $(seq 1 45); do\n  cur=$(kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o jsonpath='{range .items[*]}{.metadata.name} {.status.conditions[?(@.type==\"Ready\")].status}{\"\\n\"}{end}')\n  new_p=$(awk -v init=\"$init_proxy\" -v old=\"${OLD_PROXY#pod/}\" '$1 != init && $1 != old && $2 == \"True\" { print $1 }' <<<\"$cur\")\n  if [[ $new_p == kube-proxy-?* ]]; then\n    rules=$(docker exec kubedojo-cka56-control-plane iptables-save || true)\n    if grep -Eq 'service-lab/proxy-check.*KUBE-SVC-' <<<\"$rules\" && grep -Eq 'service-lab/proxy-check.*DNAT --to-destination' <<<\"$rules\"; then\n      out=$(kubectl exec client -- wget -qO- --timeout=3 http://proxy-check 2>&1 || true)\n      if [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n        exit 0\n      fi\n    fi\n  fi\n  sleep 1\ndone\necho 'Timed out waiting for replacement kube-proxy Pod and proxy-check forwarding rules' >&2\nexit 1"
-      ],
       "expect_output": [
+        "init=kube-proxy-",
         "old=kube-proxy-",
         "True",
         "service-lab/proxy-check",
@@ -354,18 +319,31 @@
         "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "init_proxy=$(<\"$__lp_out/init_proxy.txt\") && cur=$(kubectl -n kube-system get pods -l k8s-app=kube-proxy --field-selector spec.nodeName=kubedojo-cka56-control-plane -o jsonpath='{.items[0].metadata.name}') && [[ $cur == kube-proxy-?* && $cur != \"$init_proxy\" && $cur != \"${OLD_PROXY#pod/}\" ]] && grep -Eq \"^$cur +True +kubedojo-cka56-control-plane$\" \"$__lp_out/b19s1.stdout\" && grep -qF 'KUBE-SVC-' \"$__lp_out/b19s2.stdout\" && grep -qF 'DNAT --to-destination' \"$__lp_out/b19s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b19s3.stdout\"",
-        "bare=${OLD_PROXY#pod/}; out=$( ( OLD_PROXY=$bare; source \"$__lp_out/b19s1.sh\" ) 2>&1 ); grep -Fxq \"old=$bare\" <<<\"$out\"",
-        "out=$( ( kubectl() { printf 'NAME               READY   NODE\\nkube-proxy-new12   False   kubedojo-cka56-control-plane\\n'; }; source \"$__lp_out/b19s1.sh\" ) 2>&1 ); ! grep -Eq '^kube-proxy-new12 +True ' <<<\"$out\" && grep -q 'False' <<<\"$out\"",
-        "rc=0; out=$( ( docker() { printf '%s\\n' '-A KUBE-SERVICES -d 10.96.1.2/32 -p tcp -m comment --comment \"service-lab/proxy-check has no endpoints\" -j REJECT'; }; source \"$__lp_out/b19s2.sh\" ) 2>&1 ) || rc=$?; [[ $rc -ne 0 ]]"
+        "cur=$(svclab_cluster -n kube-system get pods -l k8s-app=kube-proxy --field-selector \"spec.nodeName=$SVCLAB_NODE\" -o jsonpath='{.items[0].metadata.name}') && [[ $cur == kube-proxy-?* && $cur != \"$SVCLAB_INIT_PROXY\" && $cur != \"${SVCLAB_OLD_PROXY#pod/}\" ]] && grep -Eq \"^$cur +True +$SVCLAB_NODE$\" \"$__lp_out/b16s1.stdout\" && grep -qF 'KUBE-SVC-' \"$__lp_out/b16s2.stdout\" && grep -qF 'DNAT --to-destination' \"$__lp_out/b16s2.stdout\" && grep -Fxq '<title>Welcome to nginx!</title>' \"$__lp_out/b16s3.stdout\"",
+        "bare=${SVCLAB_OLD_PROXY#pod/}; out=$( ( SVCLAB_OLD_PROXY=$bare; source \"$__lp_out/b16s1.sh\" ) 2>&1 ); grep -Fxq \"init=$SVCLAB_INIT_PROXY old=$bare\" <<<\"$out\"",
+        "out=$( ( svclab_cluster() { printf 'NAME               READY   NODE\\nkube-proxy-new12   False   %s\\n' \"$SVCLAB_NODE\"; }; source \"$__lp_out/b16s1.sh\" ) 2>&1 ); ! grep -Eq '^kube-proxy-new12 +True ' <<<\"$out\" && grep -q 'False' <<<\"$out\"",
+        "rc=0; out=$( ( docker() { printf '%s\\n' '-A KUBE-SERVICES -d 10.96.1.2/32 -p tcp -m comment --comment \"service-lab/proxy-check has no endpoints\" -j REJECT'; }; source \"$__lp_out/b16s2.sh\" ) 2>&1 ) || rc=$?; printf 'Task 6 reject-only iptables rc=%s: %s\\n' \"$rc\" \"$out\"; [[ $rc -ne 0 ]]"
       ]
     },
     {
-      "n": 20,
+      "n": 17,
       "heading": "Practice Drills",
-      "line": 987,
+      "line": 1223,
       "lang": "bash",
-      "sha256": "e7a1303791aea7c7ea4ef6004eea28a9b6237fad0088328d04f233c82b5efd7a",
+      "sha256": "19251db4c0da025836afa449a914161ed8592afb2ee402ff73ce9f4bf86b07c9",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "kind: Service",
+        "name: web"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Practice Drills",
+      "line": 1228,
+      "lang": "bash",
+      "sha256": "412554947d6a7b4f1ca6e123be0116d8070f7a3c107b8a58fdb317b79599a5f7",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -374,11 +352,11 @@
       ]
     },
     {
-      "n": 21,
+      "n": 19,
       "heading": "Practice Drills",
-      "line": 992,
+      "line": 1235,
       "lang": "bash",
-      "sha256": "0d6eaa38ea8734174660b3846822a6b429bbb74138d5a496f8d1245ec17a601a",
+      "sha256": "72977d5b8b4c2e5ba7e603a8f08ae2972e41424463dc8bd0fad362664ffaf943",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -387,64 +365,73 @@
       ]
     },
     {
-      "n": 22,
+      "n": 20,
       "heading": "Practice Drills",
-      "line": 997,
+      "line": 1241,
       "lang": "bash",
-      "sha256": "b191cea2ce854e47a6d704d82e261fae25958676b2870f4336c14ecb18120200",
-      "statements": 5,
+      "sha256": "a73703aa191a3692b1c482ff1990a919897a944997612285f5703dc59225c026",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "service/drill-selector created",
         "after strategic merge: {\"app\":\"web\",\"tier\":\"api\"}",
-        "after json replace: {\"app\":\"web\"}"
-      ],
-      "verify": [
-        "set -euo pipefail\nfor i in $(seq 1 30); do\n  ready=$(kubectl get endpointslices -l kubernetes.io/service-name=drill-selector -o jsonpath='{range .items[*]}{range .ports[*]}P:{.port} {end}{range .endpoints[*]}R:{.conditions.ready} {end}{end}')\n  if [[ $( (grep -o 'R:true' <<<\"$ready\" || true) | wc -l ) -eq 2 && $ready == *'P:80'* ]]; then\n    url=\"http://drill-selector\"\n    if out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1) && [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then\n      exit 0\n    fi\n  fi\n  sleep 1\ndone\necho \"Timed out waiting for drill-selector on port 80\" >&2\nexit 1"
+        "ready=0",
+        "after json replace: {\"app\":\"web\"}",
+        "ready=2 port=80",
+        "<title>Welcome to nginx!</title>"
       ]
     },
     {
-      "n": 23,
+      "n": 21,
       "heading": "Practice Drills",
-      "line": 1020,
+      "line": 1267,
       "lang": "bash",
-      "sha256": "39a0aa32d6a2863aec5c6b9bd30162bfc6bb0d67cdfc72210304eea7f7904b73",
-      "statements": 2,
+      "sha256": "911ab67b3d373529e220f6fb2c2ea305643745993da03608a6323924bdccbdba",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "kube-proxy-",
         "mode:",
         "iptables",
         "Using iptables Proxier"
       ]
     },
     {
-      "n": 24,
+      "n": 22,
       "heading": "Practice Drills",
-      "line": 1026,
+      "line": 1274,
       "lang": "bash",
-      "sha256": "6ef93a91f1abbf0d122b8266fad21b8f045c0e821a7ac6bdb46cd7fb5798c0e6",
-      "statements": 4,
+      "sha256": "58b45962617909bfbbb30917ef32bd18768dbb148d7c9fb678b9d1ad7fc93883",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "ingress.networking.k8s.io/drill-ingress created",
-        "No resources found",
         "drill-ingress",
+        "web:80",
         "ingress.networking.k8s.io \"drill-ingress\" deleted from service-lab namespace"
       ]
     },
     {
-      "n": 25,
+      "n": 23,
       "heading": "Cleanup",
-      "line": 1101,
+      "line": 1352,
       "lang": "bash",
-      "sha256": "0682ed7a7a444e4d3266fdebf7bef47a3c029fe5be5377b58096fbdf26773fa2",
+      "sha256": "68d28b5a98f8ef186363b8d92dc3f46fbeb5d872c4ee1783a8a4772642555c7d",
       "statements": 2,
       "run": "required",
+      "preconditions": [
+        "set -euo pipefail\nout=$( ( set +e; DOCKER_HOST=unix:///nonexistent; export DOCKER_HOST; source \"$__lp_out/b23s1.sh\"; source \"$__lp_out/b23s2.sh\"; exit \"$?\" ) 2>&1 ) || true\ngrep -q 'Docker is not answering from the daemon Setup used' <<<\"$out\"",
+        "set -euo pipefail\nline=$(grep 'kind delete cluster' \"$__lp_out/b23s1.sh\") && [[ -n $line ]]\nout=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; kind() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1) || true\n! grep -q MUTATOR_CALLED <<<\"$out\"\nline=$(grep 'docker network rm' \"$__lp_out/b23s1.sh\") && [[ -n $line ]]\nout=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; docker() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1) || true\n! grep -q MUTATOR_CALLED <<<\"$out\"\nline=$(grep 'rmdir --' \"$__lp_out/b23s1.sh\") && [[ -n $line ]]\nout=$(env -i PATH=\"$PATH\" LINE=\"$line\" bash -c 'set +e; rmdir() { echo MUTATOR_CALLED >&2; return 99; }; printf() { echo MUTATOR_CALLED >&2; return 99; }; f() { eval \"$LINE\"; }; f' 2>&1) || true\n! grep -qE 'MUTATOR_CALLED|/docker-id' <<<\"$out\"\necho 'Single-line copy safety verified for Cleanup mutating lines'",
+        "set -euo pipefail\nd=$(mktemp -d /tmp/cka-svclab.XXXXXXXX)\nc=cka-svclab-$(printf %s \"${d##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\nprintf '%s\\n' \"$SVCLAB_DOCKER_ID\" > \"$d/docker-id\"\n: > \"$d/stray\"\nrc=0; out=$( ( set +e; SVCLAB_DIR=$d SVCLAB_CLUSTER=$c SVCLAB_CREATED=true; source \"$__lp_out/b23s1.sh\"; source \"$__lp_out/b23s2.sh\"; exit \"$?\" ) 2>&1 ) || rc=$?\n[[ $rc -ne 0 && $out == *'holds files this lab did not create'* && -s $d/docker-id ]]\nrm -f -- \"$d/stray\"\n( SVCLAB_DIR=$d SVCLAB_CLUSTER=$c SVCLAB_CREATED=true; source \"$__lp_out/b23s1.sh\"; source \"$__lp_out/b23s2.sh\" ) >/dev/null\n[[ ! -e $d ]]\necho 'Files-only Cleanup resume after unexpected file verified'"
+      ],
       "expect_output": [
-        "Deleting cluster \"kubedojo-cka56\""
+        "Deleting cluster \"cka-svclab-",
+        "Removed kind cluster cka-svclab-",
+        "Docker network cka-svclab-"
       ],
       "verify": [
-        "clusters=$(kind get clusters) && ! grep -qx 'kubedojo-cka56' <<<\"$clusters\" && [[ ! -e $HOME/kubedojo-cka56.yaml ]]"
+        "[[ -z ${SVCLAB_CREATED+x} && -z ${SVCLAB_READY+x} && -z ${SVCLAB_DIR+x} && -z ${SVCLAB_CLUSTER+x} && -z ${SVCLAB_INIT_PROXY+x} && -z ${svclab_np+x} ]] && ! declare -F svclab >/dev/null && ! declare -F svclab_cluster >/dev/null && ! declare -F _svclab_probe >/dev/null && ! declare -F svclab_reset_setup >/dev/null && ! declare -F svclab_cleanup >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && nets=$(docker network ls --format '{{.Name}}') && ! grep -q '^cka-svclab-' <<<\"$clusters\" && ! grep -q '^cka-svclab-' <<<\"$nets\" && ! compgen -G '/tmp/cka-svclab.*' >/dev/null"
       ]
     }
   ]
