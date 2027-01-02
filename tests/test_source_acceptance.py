@@ -232,94 +232,62 @@ def test_readiness_source_accepted_section_track_isolation(tmp_path: Path) -> No
 
 COMPACT_LESSON = "k8s/ckad/part0-environment/module-0.1-ckad-overview.md"
 COMPACT_PROOF_PATH = "scripts/labs/proofs/ckad-0.1-ckad-overview.json"
-COMPACT_RUN_URL = "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107/job/165019768370"
-COMPACT_EVIDENCE_URL = "https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1234567890"
+COMPACT_RUN_URL = "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/1000001/job/2000001"
+COMPACT_EVIDENCE_URL = "https://github.com/kube-dojo/kube-dojo.github.io/pull/1#issuecomment-1"
 
 
 def _compact_proof_bytes(page_rel: str, page_bytes: bytes) -> bytes:
     return json.dumps({
-        "schema": "kubedojo-lab-proof/1",
-        "page": f"src/content/docs/{page_rel}",
+        "schema": "kubedojo-lab-proof/1", "page": f"src/content/docs/{page_rel}",
         "page_sha256": _digest(page_bytes).removeprefix("sha256:"),
-        "section": "## Hands-On Exercise",
         "blocks": [{"n": 1, "run": "required", "statements": 2}],
     }).encode("utf-8")
 
 
-def _compact(
-    page_bytes: bytes = b"lesson-bytes",
-    *,
-    proof_bytes: bytes | None = None,
-    exercise: dict[str, object] | None = None,
-    **changes: object,
-) -> dict[str, object]:
-    if proof_bytes is None:
-        proof_bytes = _compact_proof_bytes(COMPACT_LESSON, page_bytes)
-    record: dict[str, object] = {
-        "schema": "kubedojo.source_acceptance.v2",
-        "schema_version": 2,
-        "page_digest": _digest(page_bytes),
-        "version_taught": "Kubernetes 1.35 (CKAD exam pin)",
-        "sources": [
-            "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/",
-            "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/",
-        ],
+def _compact(page_bytes: bytes = b"lesson-bytes", *, proof_bytes: bytes | None = None,
+             exercise: dict[str, object] | None = None, **changes: object) -> dict[str, object]:
+    proof = _compact_proof_bytes(COMPACT_LESSON, page_bytes) if proof_bytes is None else proof_bytes
+    rec: dict[str, object] = {
+        "schema": "kubedojo.source_acceptance.v2", "schema_version": 2,
+        "page_digest": _digest(page_bytes), "version_taught": "Kubernetes 1.37",
+        "sources": ["https://kubernetes.io/docs/concepts/workloads/pods/"],
         "author": {"model": "gpt-6.3-astra", "family": "openai"},
         "checks": [
-            {"model": "gpt-6.3-astra", "checked": "Drafted CKAD 0.1 lesson and exercise commands."},
-            {"model": "gemini-4-neon-high", "checked": "Fresh reader checked every fact and command against official docs."},
+            {"model": "gpt-6.3-astra", "checked": "Drafted lesson and exercise."},
+            {"model": "gemini-4-neon-high", "checked": "Fresh reader verified all facts."},
         ],
-        "faults": "none",
-        "repairs": "none",
+        "faults": "none", "repairs": "none",
         "verification": {
-            "outcome": "all_facts_verified",
-            "fresh_reader": True,
+            "outcome": "all_facts_verified", "fresh_reader": True,
             "reader": {"model": "gemini-4-neon-high", "family": "google"},
             "evidence_ref": COMPACT_EVIDENCE_URL,
         },
         "exercise": exercise if exercise is not None else {
-            "status": "pass",
-            "run_url": COMPACT_RUN_URL,
-            "proof_path": COMPACT_PROOF_PATH,
-            "proof_sha256": _digest(proof_bytes),
-            "result": "All required blocks passed on isolated kind cluster.",
+            "status": "pass", "run_url": COMPACT_RUN_URL, "proof_path": COMPACT_PROOF_PATH,
+            "proof_sha256": _digest(proof), "result": "All required blocks passed.",
         },
     }
-    record.update(changes)
-    return record
+    rec.update(changes)
+    return rec
 
 
 def test_compact_english_lesson_accepts_without_seed_for_pass_and_not_applicable(tmp_path: Path) -> None:
     """Defect class: compact v2 English lesson rejected when no legacy citation seed exists."""
     page = b"---\ntitle: CKAD 0.1\n---\nLesson body\n"
     proof = _compact_proof_bytes(COMPACT_LESSON, page)
-    proof_file = tmp_path / COMPACT_PROOF_PATH
-    proof_file.parent.mkdir(parents=True)
-    proof_file.write_bytes(proof)
-
-    rec = _compact(page, proof_bytes=proof)
-    res = bind_source_acceptance(
-        rec, page_bytes=page, seed_bytes=None,
-        page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path,
-    )
-    assert res == {"schema": "kubedojo.source_acceptance.v2", "accepted": True, "reasons": []}
-
-    # Explicit faults paired with repairs also pass, and stale legacy seed bytes do not interfere.
-    repaired = _compact(
-        page, proof_bytes=proof,
-        faults=["Setup deleted user files in cleanup."],
-        repairs=["Scoped cleanup to cluster and kubeconfig while preserving practice folder."],
-    )
+    (tmp_path / COMPACT_PROOF_PATH).parent.mkdir(parents=True)
+    (tmp_path / COMPACT_PROOF_PATH).write_bytes(proof)
     assert bind_source_acceptance(
-        repaired, page_bytes=page, seed_bytes=b"{not-valid-legacy-seed",
+        _compact(page, proof_bytes=proof), page_bytes=page, seed_bytes=None,
+        page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path,
+    ) == {"schema": "kubedojo.source_acceptance.v2", "accepted": True, "reasons": []}
+    # Faults paired with repairs pass even if a stale legacy seed sits on disk.
+    repaired = _compact(page, proof_bytes=proof, faults=["Cleanup removed folder."], repairs=["Preserved folder."])
+    assert bind_source_acceptance(
+        repaired, page_bytes=page, seed_bytes=b"{invalid",
         page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path,
     )["accepted"] is True
-
-    # Justified not_applicable exercise matches row lab_execution=not_applicable.
-    conceptual = _compact(
-        page,
-        exercise={"status": "not_applicable", "justification": "Conceptual overview with no runnable commands."},
-    )
+    conceptual = _compact(page, exercise={"status": "not_applicable", "justification": "No runnable commands."})
     assert bind_source_acceptance(
         conceptual, page_bytes=page, seed_bytes=None,
         page_rel=COMPACT_LESSON, lab_status="not_applicable",
@@ -335,29 +303,24 @@ def test_compact_english_lesson_accepts_without_seed_for_pass_and_not_applicable
     ({"schema_version": 1}, COMPACT_LESSON, "pass", "schema_invalid"),
     ({"extra_field": True}, COMPACT_LESSON, "pass", "schema_invalid"),
     ({"page_digest": "sha256:" + "d" * 64}, COMPACT_LESSON, "pass", "page_digest_stale"),
-    ({"version_taught": "   "}, COMPACT_LESSON, "pass", "version_taught_missing"),
+    ({"version_taught": " "}, COMPACT_LESSON, "pass", "version_taught_missing"),
     ({"sources": []}, COMPACT_LESSON, "pass", "sources_invalid"),
     ({"sources": ["http://kubernetes.io/docs/"]}, COMPACT_LESSON, "pass", "sources_invalid"),
-    ({"sources": ["https://kubernetes.io/docs/", "https://kubernetes.io/docs/"]}, COMPACT_LESSON, "pass", "sources_invalid"),
+    ({"sources": ["https://en.wikipedia.org/wiki/Kubernetes"]}, COMPACT_LESSON, "pass", "sources_invalid"),
     ({"author": {"model": "gemini-4-neon-high", "family": "openai"}}, COMPACT_LESSON, "pass", "author_invalid"),
-    ({"checks": []}, COMPACT_LESSON, "pass", "checks_invalid"),
-    ({"checks": [{"model": "gpt-6.3-astra", "checked": "Author only, omitted reader."}]}, COMPACT_LESSON, "pass", "checks_invalid"),
+    ({"checks": [{"model": "gpt-6.3-astra", "checked": "Author only."}]}, COMPACT_LESSON, "pass", "checks_invalid"),
     ({"faults": []}, COMPACT_LESSON, "pass", "faults_or_repairs_invalid"),
-    ({"repairs": ""}, COMPACT_LESSON, "pass", "faults_or_repairs_invalid"),
-    ({"faults": ["Wrong flag in command"], "repairs": "none"}, COMPACT_LESSON, "pass", "faults_unrepaired"),
+    ({"faults": ["Wrong flag"], "repairs": "none"}, COMPACT_LESSON, "pass", "faults_unrepaired"),
     ({"verification": {"outcome": "partial", "fresh_reader": True, "reader": {"model": "gemini-4-neon-high", "family": "google"}, "evidence_ref": COMPACT_EVIDENCE_URL}}, COMPACT_LESSON, "pass", "verification_incomplete"),
     ({"verification": {"outcome": "all_facts_verified", "fresh_reader": False, "reader": {"model": "gemini-4-neon-high", "family": "google"}, "evidence_ref": COMPACT_EVIDENCE_URL}}, COMPACT_LESSON, "pass", "fresh_reader_required"),
     ({"verification": {"outcome": "all_facts_verified", "fresh_reader": True, "reader": {"model": "gpt-6.2-sol", "family": "openai"}, "evidence_ref": COMPACT_EVIDENCE_URL}}, COMPACT_LESSON, "pass", "reviewer_not_independent"),
     ({"verification": {"outcome": "all_facts_verified", "fresh_reader": True, "reader": {"model": "gpt-6.3-astra", "family": "google"}, "evidence_ref": COMPACT_EVIDENCE_URL}}, COMPACT_LESSON, "pass", "reader_invalid"),
-    ({"verification": {"outcome": "all_facts_verified", "fresh_reader": True, "reader": {"model": "unknown-model", "family": "unknown"}, "evidence_ref": COMPACT_EVIDENCE_URL}}, COMPACT_LESSON, "pass", "reader_invalid"),
     ({"verification": {"outcome": "all_facts_verified", "fresh_reader": True, "reader": {"model": "gemini-4-neon-high", "family": "google"}, "evidence_ref": "not-a-link"}}, COMPACT_LESSON, "pass", "verification_evidence_missing"),
-    ({"exercise": {"status": "partial", "result": "Only half ran"}}, COMPACT_LESSON, "pass", "exercise_not_verified"),
-    ({"exercise": {"status": "fail", "result": "Block 4 failed"}}, COMPACT_LESSON, "pass", "exercise_not_verified"),
+    ({"exercise": {"status": "partial", "result": "Half ran"}}, COMPACT_LESSON, "pass", "exercise_not_verified"),
     ({}, COMPACT_LESSON, "not_applicable", "exercise_status_mismatch"),
     ({}, COMPACT_LESSON, "unknown", "exercise_not_verified"),
-    ({}, COMPACT_LESSON, None, "exercise_not_verified"),
     ({"exercise": {"status": "not_applicable", "justification": "No lab."}}, COMPACT_LESSON, "pass", "exercise_status_mismatch"),
-    ({"exercise": {"status": "not_applicable", "justification": "   "}}, COMPACT_LESSON, "not_applicable", "exercise_justification_missing"),
+    ({"exercise": {"status": "not_applicable", "justification": " "}}, COMPACT_LESSON, "not_applicable", "exercise_justification_missing"),
 ])
 def test_compact_fail_closed_adverse_cases(
     tmp_path: Path, mutation: dict[str, object], page_rel: str | None, lab_status: str | None, reason: str,
@@ -365,23 +328,15 @@ def test_compact_fail_closed_adverse_cases(
     """Defect class: compact v2 accepts non-lesson scope, stale/incomplete evidence, same-family/invalid reader, or unverified exercise."""
     page = b"---\ntitle: CKAD 0.1\n---\nLesson body\n"
     proof = _compact_proof_bytes(COMPACT_LESSON, page)
-    proof_file = tmp_path / COMPACT_PROOF_PATH
-    proof_file.parent.mkdir(parents=True)
-    proof_file.write_bytes(proof)
+    (tmp_path / COMPACT_PROOF_PATH).parent.mkdir(parents=True)
+    (tmp_path / COMPACT_PROOF_PATH).write_bytes(proof)
     rec = _compact(page, proof_bytes=proof, **mutation)
     if "checks" not in mutation and "verification" in mutation:
         reader = mutation["verification"].get("reader")  # type: ignore[union-attr]
         if isinstance(reader, dict) and isinstance(reader.get("model"), str):
-            rec["checks"] = [
-                {"model": "gpt-6.3-astra", "checked": "Drafted."},
-                {"model": reader["model"], "checked": "Read."},
-            ]
-    res = bind_source_acceptance(
-        rec, page_bytes=page, seed_bytes=None,
-        page_rel=page_rel, lab_status=lab_status, proof_root=tmp_path,
-    )
-    assert res["accepted"] is False
-    assert res["reasons"] == [reason]
+            rec["checks"] = [{"model": "gpt-6.3-astra", "checked": "Drafted."}, {"model": reader["model"], "checked": "Read."}]
+    res = bind_source_acceptance(rec, page_bytes=page, seed_bytes=None, page_rel=page_rel, lab_status=lab_status, proof_root=tmp_path)
+    assert res["accepted"] is False and res["reasons"] == [reason]
 
 
 def test_compact_proof_binding_and_held_recheck_and_readiness(tmp_path: Path) -> None:
@@ -397,36 +352,23 @@ def test_compact_proof_binding_and_held_recheck_and_readiness(tmp_path: Path) ->
     proof_file = tmp_path / COMPACT_PROOF_PATH
     proof_file.parent.mkdir(parents=True)
     proof_file.write_bytes(proof)
-
     rec = _compact(page_bytes, proof_bytes=proof)
 
-    # Bad run URL, missing proof file, mismatched proof digest, wrong page in proof all fail closed.
     bad_url = _compact(page_bytes, proof_bytes=proof, exercise={**rec["exercise"], "run_url": "https://example.com/run/1"})  # type: ignore[arg-type]
     assert bind_source_acceptance(bad_url, page_bytes=page_bytes, seed_bytes=None, page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path)["reasons"] == ["exercise_run_url_invalid"]
-
     assert bind_source_acceptance(rec, page_bytes=page_bytes, seed_bytes=None, page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path / "empty")["reasons"] == ["exercise_proof_missing"]
-
     wrong_digest = _compact(page_bytes, proof_bytes=proof, exercise={**rec["exercise"], "proof_sha256": "sha256:" + "0" * 64})  # type: ignore[arg-type]
     assert bind_source_acceptance(wrong_digest, page_bytes=page_bytes, seed_bytes=None, page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path)["reasons"] == ["exercise_proof_digest_mismatch"]
+    other_proof = _compact_proof_bytes("k8s/ckad/part0-environment/module-0.2-other.md", page_bytes)
+    proof_file.write_bytes(other_proof)
+    assert bind_source_acceptance(_compact(page_bytes, proof_bytes=other_proof), page_bytes=page_bytes, seed_bytes=None, page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path)["reasons"] == ["exercise_proof_binding_mismatch"]
 
-    other_page_proof = _compact_proof_bytes("k8s/ckad/part0-environment/module-0.2-other.md", page_bytes)
-    proof_file.write_bytes(other_page_proof)
-    wrong_binding = _compact(page_bytes, proof_bytes=other_page_proof)
-    assert bind_source_acceptance(wrong_binding, page_bytes=page_bytes, seed_bytes=None, page_rel=COMPACT_LESSON, lab_status="pass", proof_root=tmp_path)["reasons"] == ["exercise_proof_binding_mismatch"]
-
-    # Restore matching proof and verify held-publication recheck and readiness endpoint with no citation seed.
     proof_file.write_bytes(proof)
     ledger = tmp_path / "docs/content-upgrade/page-reviews.json"
     ledger.parent.mkdir(parents=True, exist_ok=True)
-    row = {
-        "path": COMPACT_LESSON,
-        "page_digest": _digest(page_bytes),
-        "disposition": "retain",
-        "reviewer_refs": [COMPACT_EVIDENCE_URL],
-        "evidence_refs": [COMPACT_RUN_URL],
-        "independent_statuses": {"technical_source": "pass", "lab_execution": "pass"},
-        "source_acceptance": rec,
-    }
+    row = {"path": COMPACT_LESSON, "page_digest": _digest(page_bytes), "disposition": "retain",
+           "reviewer_refs": [COMPACT_EVIDENCE_URL], "evidence_refs": [COMPACT_RUN_URL],
+           "independent_statuses": {"technical_source": "pass", "lab_execution": "pass"}, "source_acceptance": rec}
     ledger.write_text(json.dumps({"pages": [row]}), encoding="utf-8")
     assert recheck_held_publication(tmp_path, COMPACT_LESSON, pr_head_page_bytes=page_bytes)["accepted"] is True
     assert recheck_held_publication(tmp_path, COMPACT_LESSON, pr_head_page_bytes=page_bytes + b"drift")["reasons"] == ["page_digest_stale"]

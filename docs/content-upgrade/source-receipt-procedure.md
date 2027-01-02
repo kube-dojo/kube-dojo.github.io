@@ -42,65 +42,53 @@ files — against losses and silent re-stamps. Because legacy rebind records in
 accepted seedless `v2` lesson uses the documented authorized reopen path
 (`docs/content-upgrade/reopened.json`) followed by fresh acceptance.
 
-### Working compact example (illustrative; not a live ledger entry)
+### Illustrative template (placeholders only — not a live ledger record)
+
+Replace every `<...>` placeholder with the actual verified values for the lesson
+being accepted:
+
+- `<page-sha256>`: exact 64-hex SHA-256 of the committed lesson bytes.
+- `<version-taught>`: version taught (for exam tracks, use `exam_pin.kubernetes_minor` in `docs/pins/kubernetes.yaml`).
+- `<official-doc-url-...>`: official HTTPS documentation URLs checked.
+- `<author-model>`, `<author-family>`, `<reader-model>`, `<reader-family>`: actual canonical model IDs and distinct families.
+- `<pr-number>`, `<comment-id>`: durable review link recording the fresh reader's all-facts verification.
+- `<run-id>`, `<job-id>`, `<proof-name>`, `<proof-sha256>`: hosted **Lab proofs on kind** run/job link and committed proof file bound to `<page-sha256>`.
+- `faults` / `repairs`: `"none"` when none were found, or a non-empty list of observed faults and corresponding repairs (non-empty `faults` require non-empty `repairs`).
 
 ```json
 {
   "schema": "kubedojo.source_acceptance.v2",
   "schema_version": 2,
-  "page_digest": "sha256:fc5100b7836f59ff450cffcc34aae3ccf729caa43de88248d2b7f83827d9b1a7",
-  "version_taught": "Kubernetes 1.35 (CKAD exam pin; kind v1.37.0 lab cluster)",
-  "sources": [
-    "https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/",
-    "https://v1-35.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
-    "https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/"
-  ],
-  "author": {
-    "model": "gpt-6.3-astra",
-    "family": "openai"
-  },
+  "page_digest": "sha256:<page-sha256>",
+  "version_taught": "<version-taught>",
+  "sources": ["<official-doc-url-1>", "<official-doc-url-2>"],
+  "author": {"model": "<author-model>", "family": "<author-family>"},
   "checks": [
-    {
-      "model": "gpt-6.3-astra",
-      "checked": "Drafted CKAD 0.1 lesson and Hands-On Exercise blocks against Kubernetes 1.35 docs and LF CKAD objectives."
-    },
-    {
-      "model": "gemini-4-neon-high",
-      "checked": "Fresh reader verified every technical claim, manifest, command, quiz answer, and link against the listed official documentation."
-    }
+    {"model": "<author-model>", "checked": "<what the author checked>"},
+    {"model": "<reader-model>", "checked": "<what the fresh reader checked against official docs>"}
   ],
-  "faults": [
-    "Initial cleanup deleted the learner's practice directory instead of preserving user files."
-  ],
-  "repairs": [
-    "Scoped cleanup to the disposable kind cluster and kubeconfig while leaving the learner's practice folder intact."
-  ],
+  "faults": "none",
+  "repairs": "none",
   "verification": {
     "outcome": "all_facts_verified",
     "fresh_reader": true,
-    "reader": {
-      "model": "gemini-4-neon-high",
-      "family": "google"
-    },
-    "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1234567890"
+    "reader": {"model": "<reader-model>", "family": "<reader-family>"},
+    "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/<pr-number>#issuecomment-<comment-id>"
   },
   "exercise": {
     "status": "pass",
-    "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107/job/165019768370",
-    "proof_path": "scripts/labs/proofs/ckad-0.1-ckad-overview.json",
-    "proof_sha256": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-    "result": "All 16 required blocks passed on isolated kind cluster, including wrong-answer diagnosis and cleanup preserving user files."
+    "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/<run-id>/job/<job-id>",
+    "proof_path": "scripts/labs/proofs/<proof-name>.json",
+    "proof_sha256": "sha256:<proof-sha256>",
+    "result": "<observed isolated run summary>"
   }
 }
 ```
 
-For a conceptual lesson with no runnable commands (`lab_execution: "not_applicable"`), replace `"exercise"` with:
+For a lesson with no runnable exercise (`lab_execution: "not_applicable"`), set `"exercise"` to:
 
 ```json
-{
-  "status": "not_applicable",
-  "justification": "Conceptual overview lesson with no runnable shell or cluster commands."
-}
+{"status": "not_applicable", "justification": "<why no runnable exercise applies>"}
 ```
 
 ---

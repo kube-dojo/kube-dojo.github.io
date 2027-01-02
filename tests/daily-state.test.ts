@@ -1,10 +1,9 @@
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { isAccepted, type PageReview } from '../src/scripts/public-status';
 import {
   DAILY_PACKS,
   DAILY_WITHDRAWN,
@@ -945,145 +944,24 @@ describe('Daily Dojo pack content and zero-analytics invariants (AC-01, AC-03, A
   });
 
   it("every registered pack's parent lesson is source-accepted in docs/content-upgrade/page-reviews.json, and the registered and withdrawn id sets are disjoint (defect class: a pack published for a non-green module, or an id both live and withdrawn)", () => {
-    const venvPython = resolve(repoRoot, '.venv/bin/python');
-    const pythonBin = existsSync(venvPython)
-      ? venvPython
-      : existsSync('/usr/bin/python3')
-        ? '/usr/bin/python3'
-        : 'python3';
-    const validator = resolve(repoRoot, 'scripts/quality/source_acceptance.py');
-
-    // Delegate to scripts/quality/source_acceptance.py so Daily Dojo uses the one canonical
-    // acceptance validator for both legacy v1 seeded rows and compact v2 seedless English lessons.
-    function checkLessons(root: string, lessons: readonly string[]): Record<string, string[]> {
-      const stdout = execFileSync(pythonBin, ['-I', '-B', validator], {
-        input: JSON.stringify({ repo_root: root, lessons }),
-        encoding: 'utf8',
-      });
-      return JSON.parse(stdout) as Record<string, string[]>;
+    const reviews = JSON.parse(readFileSync(resolve(repoRoot, 'docs/content-upgrade/page-reviews.json'), 'utf8')) as {
+      pages: PageReview[];
+    };
+    // Share src/scripts/public-status.ts isAccepted across status and Daily Dojo checks (v1 seeded and v2 compact).
+    function isLessonAccepted(lesson: string): boolean {
+      const pagePath = resolve(repoRoot, 'src/content/docs', lesson);
+      if (!existsSync(pagePath)) return false;
+      const seedPath = resolve(repoRoot, 'docs/citation-seeds', `${lesson.replace(/\.md$/, '').replace(/\//g, '-')}.json`);
+      const seed = existsSync(seedPath) ? readFileSync(seedPath) : null;
+      return isAccepted(reviews.pages, lesson, readFileSync(pagePath), seed, undefined, repoRoot);
     }
 
-    const liveLessons = DAILY_PACKS.map((pack) => `${pack.parentModulePath.replace(/^\/|\/$/g, '')}.md`);
-    const missingLesson = 'prerequisites/zero-to-terminal/no-such-lesson.md';
-    const liveResults = checkLessons(repoRoot, [...liveLessons, missingLesson]);
     for (const pack of DAILY_PACKS) {
       const lesson = `${pack.parentModulePath.replace(/^\/|\/$/g, '')}.md`;
-      expect(liveResults[lesson], `${pack.id} lesson ${lesson}`).toEqual([]);
+      expect(isLessonAccepted(lesson), `${pack.id} lesson ${lesson}`).toBe(true);
     }
     // A planted lesson with no acceptance record fails the same check.
-    expect(liveResults[missingLesson]).toEqual(['no review record']);
-
-    // Isolated synthetic check: a new seedless compact v2 English lesson passes without any citation
-    // seed, while stale/same-family/unverified-exercise/non-lesson compact rows fail closed.
-    const scratch = mkdtempSync(resolve(tmpdir(), 'daily-compact-'));
-    try {
-      const sha = (buf: Buffer) => `sha256:${createHash('sha256').update(buf).digest('hex')}`;
-      const lessonRel = 'k8s/ckad/part0-environment/module-0.1-ckad-overview.md';
-      const hubRel = 'k8s/ckad/part0-environment/index.md';
-      const proofRel = 'scripts/labs/proofs/ckad-0.1-ckad-overview.json';
-      const lessonBytes = Buffer.from('---\ntitle: CKAD 0.1\n---\nLesson body\n');
-      const hubBytes = Buffer.from('---\ntitle: CKAD Hub\n---\nHub body\n');
-      const proofBytes = Buffer.from(JSON.stringify({
-        schema: 'kubedojo-lab-proof/1',
-        page: `src/content/docs/${lessonRel}`,
-        page_sha256: sha(lessonBytes).slice(7),
-        blocks: [{ n: 1, run: 'required', statements: 1 }],
-      }));
-      mkdirSync(resolve(scratch, 'src/content/docs/k8s/ckad/part0-environment'), { recursive: true });
-      mkdirSync(resolve(scratch, 'scripts/labs/proofs'), { recursive: true });
-      mkdirSync(resolve(scratch, 'docs/content-upgrade'), { recursive: true });
-      writeFileSync(resolve(scratch, 'src/content/docs', lessonRel), lessonBytes);
-      writeFileSync(resolve(scratch, 'src/content/docs', hubRel), hubBytes);
-      writeFileSync(resolve(scratch, proofRel), proofBytes);
-
-      const compactRecord = (overrides: Record<string, unknown> = {}) => ({
-        schema: 'kubedojo.source_acceptance.v2',
-        schema_version: 2,
-        page_digest: sha(lessonBytes),
-        version_taught: 'Kubernetes 1.35 (CKAD exam pin)',
-        sources: ['https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/'],
-        author: { model: 'gpt-6.3-astra', family: 'openai' },
-        checks: [
-          { model: 'gpt-6.3-astra', checked: 'Drafted lesson.' },
-          { model: 'gemini-4-neon-high', checked: 'Fresh reader verified all facts.' },
-        ],
-        faults: 'none',
-        repairs: 'none',
-        verification: {
-          outcome: 'all_facts_verified',
-          fresh_reader: true,
-          reader: { model: 'gemini-4-neon-high', family: 'google' },
-          evidence_ref: 'https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1',
-        },
-        exercise: {
-          status: 'pass',
-          run_url: 'https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107/job/165019768370',
-          proof_path: proofRel,
-          proof_sha256: sha(proofBytes),
-          result: 'All required blocks passed.',
-        },
-        ...overrides,
-      });
-      const baseRow = (path: string, bytes: Buffer, sourceAcceptance: Record<string, unknown>, labStatus = 'pass') => ({
-        path,
-        page_digest: sha(bytes),
-        disposition: 'retain',
-        reviewer_refs: ['https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1'],
-        evidence_refs: ['https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107'],
-        acceptance_refs: ['lead:accepted'],
-        independent_statuses: {
-          page_presence: 'pass',
-          structural_checks: 'pass',
-          technical_source: 'pass',
-          editorial_review: 'pass',
-          deployed_smoke: 'pass',
-          lab_execution: labStatus,
-        },
-        source_acceptance: sourceAcceptance,
-      });
-
-      const writeLedger = (pages: unknown[]) =>
-        writeFileSync(resolve(scratch, 'docs/content-upgrade/page-reviews.json'), JSON.stringify({ pages }));
-
-      // Valid compact v2 English lesson with zero citation seeds passes.
-      writeLedger([
-        baseRow(lessonRel, lessonBytes, compactRecord()),
-        baseRow(hubRel, hubBytes, compactRecord({
-          page_digest: sha(hubBytes),
-          exercise: { status: 'not_applicable', justification: 'Hub.' },
-        }), 'not_applicable'),
-      ]);
-      const okCheck = checkLessons(scratch, [lessonRel, hubRel]);
-      expect(okCheck[lessonRel]).toEqual([]);
-      expect(okCheck[hubRel]).toContain('source_acceptance:compact_scope_ineligible');
-
-      // Adverse compact v2 cases fail closed: same-family reader, unverified exercise, stale digest.
-      writeLedger([baseRow(lessonRel, lessonBytes, compactRecord({
-        checks: [
-          { model: 'gpt-6.3-astra', checked: 'Drafted.' },
-          { model: 'gpt-6.2-sol', checked: 'Read.' },
-        ],
-        verification: {
-          outcome: 'all_facts_verified',
-          fresh_reader: true,
-          reader: { model: 'gpt-6.2-sol', family: 'openai' },
-          evidence_ref: 'https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1',
-        },
-      }))]);
-      expect(checkLessons(scratch, [lessonRel])[lessonRel]).toContain('source_acceptance:reviewer_not_independent');
-
-      writeLedger([baseRow(lessonRel, lessonBytes, compactRecord({
-        exercise: { status: 'partial', result: 'Only half passed.' },
-      }))]);
-      expect(checkLessons(scratch, [lessonRel])[lessonRel]).toContain('source_acceptance:exercise_not_verified');
-
-      writeLedger([baseRow(lessonRel, lessonBytes, compactRecord({
-        page_digest: `sha256:${'d'.repeat(64)}`,
-      }))]);
-      expect(checkLessons(scratch, [lessonRel])[lessonRel]).toContain('source_acceptance:page_digest_stale');
-    } finally {
-      rmSync(scratch, { recursive: true, force: true });
-    }
+    expect(isLessonAccepted('prerequisites/zero-to-terminal/no-such-lesson.md')).toBe(false);
 
     // Disjoint and complete: each published id either serves practice or is withdrawn, never both.
     const registered = new Set(DAILY_PACKS.map((pack) => pack.id));

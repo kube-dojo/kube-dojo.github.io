@@ -268,7 +268,7 @@ def test_malformed_split_packet_path_does_not_empty_coverage(tmp_path):
 
 def test_compact_english_lesson_accepted_without_seed_and_bounded_reasons(tmp_path):
     """Defect class: coverage denies a valid seedless compact v2 English lesson or hides its bounded failure reasons."""
-    from test_source_acceptance import COMPACT_LESSON, COMPACT_PROOF_PATH, _compact, _compact_proof_bytes
+    from test_source_acceptance import COMPACT_EVIDENCE_URL, COMPACT_LESSON, COMPACT_PROOF_PATH, COMPACT_RUN_URL, _compact, _compact_proof_bytes
 
     docs = tmp_path / "src/content/docs"
     lesson = docs / COMPACT_LESSON
@@ -276,41 +276,31 @@ def test_compact_english_lesson_accepted_without_seed_and_bounded_reasons(tmp_pa
     lesson.write_text("---\ntitle: CKAD 0.1\n---\nLesson body\n")
     page_bytes = lesson.read_bytes()
     proof = _compact_proof_bytes(COMPACT_LESSON, page_bytes)
-    proof_file = tmp_path / COMPACT_PROOF_PATH
-    proof_file.parent.mkdir(parents=True)
-    proof_file.write_bytes(proof)
+    (tmp_path / COMPACT_PROOF_PATH).parent.mkdir(parents=True)
+    (tmp_path / COMPACT_PROOF_PATH).write_bytes(proof)
 
     row = {
-        "path": COMPACT_LESSON,
-        "page_digest": _digest(page_bytes),
-        "disposition": "retain",
-        "reviewer_refs": ["https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1"],
-        "evidence_refs": ["https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107"],
-        "acceptance_refs": ["lead:accepted for exact digest"],
-        "independent_statuses": dict.fromkeys(EVIDENCE_LAYERS, "pass"),
+        "path": COMPACT_LESSON, "page_digest": _digest(page_bytes), "disposition": "retain",
+        "reviewer_refs": [COMPACT_EVIDENCE_URL], "evidence_refs": [COMPACT_RUN_URL],
+        "acceptance_refs": ["lead:accepted"], "independent_statuses": dict.fromkeys(EVIDENCE_LAYERS, "pass"),
         "source_acceptance": _compact(page_bytes, proof_bytes=proof),
     }
     ledger = tmp_path / "docs/content-upgrade/page-reviews.json"
     ledger.parent.mkdir(parents=True)
     ledger.write_text(json.dumps({"pages": [row]}))
-
     ok = build_coverage(tmp_path)
     assert ok["locales"]["en"]["acceptance_recorded"] == 1
-    page_row = next(p for p in ok["pages"] if p["path"] == COMPACT_LESSON)
-    assert page_row["acceptance_recorded"] is True and page_row["reasons"] == []
+    assert next(p for p in ok["pages"] if p["path"] == COMPACT_LESSON)["reasons"] == []
 
-    # Editorial and deployment gates remain mandatory even with a valid compact source record.
     no_smoke = json.loads(json.dumps(row))
     no_smoke["independent_statuses"]["deployed_smoke"] = "pending"
     ledger.write_text(json.dumps({"pages": [no_smoke]}))
     assert build_coverage(tmp_path)["locales"]["en"]["acceptance_recorded"] == 0
 
-    # Adverse compact failures withhold acceptance and emit bounded public reason codes.
-    bad_exercise = json.loads(json.dumps(row))
-    bad_exercise["source_acceptance"]["exercise"] = {"status": "partial", "result": "SYNTHETIC_SECRET"}
-    ledger.write_text(json.dumps({"pages": [bad_exercise]}))
+    bad = json.loads(json.dumps(row))
+    bad["source_acceptance"]["exercise"] = {"status": "partial", "result": "SYNTHETIC_SECRET"}
+    ledger.write_text(json.dumps({"pages": [bad]}))
     bad_report = build_coverage(tmp_path)
     bad_page = next(p for p in bad_report["pages"] if p["path"] == COMPACT_LESSON)
-    assert bad_page["acceptance_recorded"] is False
-    assert "source: exercise_not_verified" in bad_page["reasons"]
+    assert bad_page["acceptance_recorded"] is False and "source: exercise_not_verified" in bad_page["reasons"]
     assert "SYNTHETIC_SECRET" not in json.dumps(bad_report)

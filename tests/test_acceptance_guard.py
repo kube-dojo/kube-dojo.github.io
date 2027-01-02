@@ -1838,61 +1838,22 @@ def test_listed_page_set_to_pending_without_base_record_stays_a_loss(tmp_path):
     assert "pending_deployment_record_changed_in_candidate" in report["result"]["losses"][0]["reasons"]
 
 
-def _add_compact_lesson(
-    site: Site,
-    rel: str = "k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
-    *,
-    text: str | None = None,
-) -> Path:
-    proof_rel = "scripts/labs/proofs/ckad-0.1-ckad-overview.json"
+def _add_compact_lesson(site: Site, rel: str = "k8s/ckad/part0-environment/module-0.1-ckad-overview.md", *, text: str | None = None) -> Path:
+    from test_source_acceptance import COMPACT_EVIDENCE_URL, COMPACT_PROOF_PATH, COMPACT_RUN_URL, _compact, _compact_proof_bytes
+
     if text is not None or not site.page_path(rel).exists():
         site.page(rel, text if text is not None else page_text(rel))
     page_bytes = site.page_path(rel).read_bytes()
-    proof_bytes = json.dumps({
-        "schema": "kubedojo-lab-proof/1",
-        "page": f"src/content/docs/{rel}",
-        "page_sha256": digest(page_bytes).removeprefix("sha256:"),
-        "section": "## Hands-On Exercise",
-        "blocks": [{"n": 1, "run": "required", "statements": 2}],
-    }).encode("utf-8")
-    proof_path = site.root / proof_rel
+    proof_bytes = _compact_proof_bytes(rel, page_bytes)
+    proof_path = site.root / COMPACT_PROOF_PATH
     proof_path.parent.mkdir(parents=True, exist_ok=True)
     proof_path.write_bytes(proof_bytes)
     site.rows[rel] = {
-        "path": rel,
-        "page_digest": digest(page_bytes),
-        "disposition": "retain",
-        "reviewer_refs": ["https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1"],
-        "evidence_refs": ["https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107"],
+        "path": rel, "page_digest": digest(page_bytes), "disposition": "retain",
+        "reviewer_refs": [COMPACT_EVIDENCE_URL], "evidence_refs": [COMPACT_RUN_URL],
         "acceptance_refs": ["lead:ACCEPT compact v2"],
         "independent_statuses": {**dict.fromkeys(PASS_LAYERS, "pass"), "lab_execution": "pass"},
-        "source_acceptance": {
-            "schema": "kubedojo.source_acceptance.v2",
-            "schema_version": 2,
-            "page_digest": digest(page_bytes),
-            "version_taught": "Kubernetes 1.35 (CKAD exam pin)",
-            "sources": ["https://v1-35.docs.kubernetes.io/docs/concepts/workloads/pods/"],
-            "author": {"model": "gpt-6.3-astra", "family": "openai"},
-            "checks": [
-                {"model": "gpt-6.3-astra", "checked": "Drafted CKAD 0.1."},
-                {"model": "gemini-4-neon-high", "checked": "Fresh reader checked every fact against official docs."},
-            ],
-            "faults": "none",
-            "repairs": "none",
-            "verification": {
-                "outcome": "all_facts_verified",
-                "fresh_reader": True,
-                "reader": {"model": "gemini-4-neon-high", "family": "google"},
-                "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/5401#issuecomment-1",
-            },
-            "exercise": {
-                "status": "pass",
-                "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53286048107/job/165019768370",
-                "proof_path": proof_rel,
-                "proof_sha256": digest(proof_bytes),
-                "result": "All required blocks passed on isolated kind cluster.",
-            },
-        },
+        "source_acceptance": _compact(page_bytes, proof_bytes=proof_bytes),
     }
     return proof_path
 

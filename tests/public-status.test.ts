@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -112,6 +112,78 @@ describe('upgrade progress', () => {
       writeFileSync(malformed, JSON.stringify({ schema: 'kubedojo.split_modules.v1' }));
       expect(() => readSplitModules(malformed)).toThrow(/modules array/);
       expect(() => readSplitModules(join(dir, 'missing.json'))).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('accepts a seedless compact v2 English lesson with bound proof and rejects stale, mismatched, or non-lesson compact records (defect class: compact v2 lesson rejected without seed or accepted with missing/stale/mismatched evidence)', () => {
+    const lessonPath = 'k8s/ckad/part0-environment/module-0.1-ckad-overview.md';
+    const proofRel = 'scripts/labs/proofs/ckad-0.1-ckad-overview.json';
+    const lessonBytes = Buffer.from('---\ntitle: CKAD 0.1\n---\nLesson body\n');
+    const dir = mkdtempSync(join(tmpdir(), 'public-status-compact-'));
+    try {
+      const writeProof = (page = `src/content/docs/${lessonPath}`, sha = digest(lessonBytes).slice(7)) => {
+        const bytes = Buffer.from(JSON.stringify({
+          schema: 'kubedojo-lab-proof/1', page, page_sha256: sha, blocks: [{ n: 1, run: 'required' }],
+        }));
+        mkdirSync(join(dir, 'scripts/labs/proofs'), { recursive: true });
+        writeFileSync(join(dir, proofRel), bytes);
+        return bytes;
+      };
+      const proofBytes = writeProof();
+      const compact = (overrides: Record<string, unknown> = {}) => ({
+        schema: 'kubedojo.source_acceptance.v2', schema_version: 2,
+        page_digest: digest(lessonBytes), version_taught: 'Kubernetes 1.37',
+        sources: ['https://kubernetes.io/docs/concepts/workloads/pods/'],
+        author: { model: 'gpt-6.3-astra', family: 'openai' },
+        checks: [
+          { model: 'gpt-6.3-astra', checked: 'Drafted lesson.' },
+          { model: 'gemini-4-neon-high', checked: 'Fresh reader verified all facts.' },
+        ],
+        faults: 'none', repairs: 'none',
+        verification: {
+          outcome: 'all_facts_verified', fresh_reader: true,
+          reader: { model: 'gemini-4-neon-high', family: 'google' },
+          evidence_ref: 'https://github.com/kube-dojo/kube-dojo.github.io/pull/1#issuecomment-1',
+        },
+        exercise: {
+          status: 'pass',
+          run_url: 'https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/1000001/job/2000001',
+          proof_path: proofRel, proof_sha256: digest(proofBytes), result: 'All blocks passed.',
+        },
+        ...overrides,
+      });
+      const row = (sa: Record<string, unknown>, lab = 'pass', p = lessonPath, bytes = lessonBytes): PageReview => ({
+        path: p, page_digest: digest(bytes), disposition: 'retain', acceptance_refs: ['lead:accepted'],
+        independent_statuses: { ...layers, lab_execution: lab }, source_acceptance: sa,
+      });
+
+      // Valid compact v2 lesson passes without any citation seed (both lab=pass and lab=not_applicable).
+      expect(isAccepted([row(compact())], lessonPath, lessonBytes, null, [], dir)).toBe(true);
+      const naRow = row(compact({ exercise: { status: 'not_applicable', justification: 'No runnable commands.' } }), 'not_applicable');
+      expect(isAccepted([naRow], lessonPath, lessonBytes, null, [], dir)).toBe(true);
+
+      // Adverse cases: stale page, non-lesson scope, same-family/spoofed reader, incomplete outcome, unrepaired faults,
+      // bad source, mismatched lab status, missing/tampered/wrong-page proof all fail closed.
+      expect(isAccepted([row(compact())], lessonPath, Buffer.from('edited'), null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact({ exercise: { status: 'not_applicable', justification: 'Hub.' } }), 'not_applicable', 'k8s/ckad/index.md')], 'k8s/ckad/index.md', lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact({ exercise: { status: 'not_applicable', justification: 'UK.' } }), 'not_applicable', `uk/${lessonPath}`)], `uk/${lessonPath}`, lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact({
+        checks: [{ model: 'gpt-6.3-astra', checked: 'Draft.' }, { model: 'gpt-6.2-sol', checked: 'Read.' }],
+        verification: { outcome: 'all_facts_verified', fresh_reader: true, reader: { model: 'gpt-6.2-sol', family: 'openai' }, evidence_ref: 'https://github.com/kube-dojo/kube-dojo.github.io/pull/1#issuecomment-1' },
+      }))], lessonPath, lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact({ verification: { outcome: 'partial', fresh_reader: true, reader: { model: 'gemini-4-neon-high', family: 'google' }, evidence_ref: 'https://github.com/kube-dojo/kube-dojo.github.io/pull/1#issuecomment-1' } }))], lessonPath, lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact({ faults: ['Bad flag'], repairs: 'none' }))], lessonPath, lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact({ sources: ['https://en.wikipedia.org/wiki/Kubernetes'] }))], lessonPath, lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact(), 'not_applicable')], lessonPath, lessonBytes, null, [], dir)).toBe(false);
+      expect(isAccepted([row(compact())], lessonPath, lessonBytes, null, [], join(dir, 'missing'))).toBe(false);
+
+      // Tampering proof bytes or pointing proof at another lesson fails closed.
+      writeFileSync(join(dir, proofRel), Buffer.concat([proofBytes, Buffer.from(' ')]));
+      expect(isAccepted([row(compact())], lessonPath, lessonBytes, null, [], dir)).toBe(false);
+      const wrongPageProof = writeProof('src/content/docs/k8s/ckad/part0-environment/module-0.2-other.md');
+      expect(isAccepted([row(compact({ exercise: { ...compact().exercise as Record<string, unknown>, proof_sha256: digest(wrongPageProof) } }))], lessonPath, lessonBytes, null, [], dir)).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
