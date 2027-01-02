@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "51bd7bf03d47a8946c02b840765983541fd92c8cbe5de78a25cd2567e7184444",
+  "page_sha256": "35835ee036ee892170356957b87edd3587d3a636f3055a14a292d0cae81f32f1",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 489,
+      "line": 477,
       "lang": "bash",
       "sha256": "5a7a154996dcdb1b81425032aad5dc284b5a0a3c2a4a9d678012b3019c5a6547",
       "statements": 4,
@@ -30,7 +30,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 500,
+      "line": 488,
       "lang": "bash",
       "sha256": "4e8b22087ecfb08d39fb0f4057e37b48dce31786a2b79b6baab28886c9160953",
       "statements": 6,
@@ -54,7 +54,7 @@
     {
       "n": 3,
       "heading": "Task 1: Expose a ClusterIP Service and Verify DNS",
-      "line": 541,
+      "line": 529,
       "lang": "bash",
       "sha256": "8866c9039a4b579c9c76aef88a0ed954a07a52380f9e79a4f4c9c342af00901a",
       "statements": 1,
@@ -69,7 +69,7 @@
     {
       "n": 4,
       "heading": "Task 1: Expose a ClusterIP Service and Verify DNS",
-      "line": 549,
+      "line": 537,
       "lang": "bash",
       "sha256": "89ca018e81e91c907aa7aabf05cfa77642bcdc0cc6b3a5fa26bde839ffdf1402",
       "statements": 3,
@@ -96,7 +96,7 @@
     {
       "n": 5,
       "heading": "Task 2: Expose a NodePort Service and Reach It via the Node IP",
-      "line": 566,
+      "line": 554,
       "lang": "bash",
       "sha256": "24a475403cae14f3b86e24c82b11a0d856224ca1f4c8416a3e84fb001b2f79f6",
       "statements": 1,
@@ -111,7 +111,7 @@
     {
       "n": 6,
       "heading": "Task 2: Expose a NodePort Service and Reach It via the Node IP",
-      "line": 574,
+      "line": 562,
       "lang": "bash",
       "sha256": "b12e7f45d8fd48b5bd2ca4a31eee65ce457dbff9d4b743ee7203319da196c63f",
       "statements": 3,
@@ -132,7 +132,7 @@
     {
       "n": 7,
       "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
-      "line": 591,
+      "line": 579,
       "lang": "bash",
       "sha256": "91aabe8944e00a0c0138b6606f34ca2fa8c61815e41a6fa2c784c936f75c1f6c",
       "statements": 1,
@@ -147,7 +147,7 @@
     {
       "n": 8,
       "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
-      "line": 610,
+      "line": 598,
       "lang": "bash",
       "sha256": "25d0a907adebe60ab1b5e4d7a30105828d88584db18b280bb242eecbcba7b300",
       "statements": 2,
@@ -174,7 +174,7 @@
     {
       "n": 9,
       "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
-      "line": 620,
+      "line": 608,
       "lang": "bash",
       "sha256": "061c653d4f467a336c063de321750e4f14c0942670945d9fe9400fc778a69e59",
       "statements": 1,
@@ -189,7 +189,7 @@
     {
       "n": 10,
       "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
-      "line": 628,
+      "line": 616,
       "lang": "bash",
       "sha256": "425e4685e8535e50b29d9ff85769dd15e37a8aa7a027baeb420817b6c8e87a23",
       "statements": 3,
@@ -209,7 +209,7 @@
     {
       "n": 11,
       "heading": "Task 4: Build a Multi-Port Service with `ClientIP` Session Affinity",
-      "line": 645,
+      "line": 633,
       "lang": "bash",
       "sha256": "f8cfe5c85f11e73c8c7f1522a57420b6047228443174c540b9cce6f08de876ee",
       "statements": 1,
@@ -224,7 +224,7 @@
     {
       "n": 12,
       "heading": "Task 4: Build a Multi-Port Service with `ClientIP` Session Affinity",
-      "line": 672,
+      "line": 660,
       "lang": "bash",
       "sha256": "643c0b785d0d8c0df1e238219c72d3f8d43d1adb6197aa4ed573425839d7be48",
       "statements": 3,
@@ -249,7 +249,7 @@
     {
       "n": 13,
       "heading": "Task 5: Compare Headless DNS, `ExternalName` CNAME, and `LoadBalancer`",
-      "line": 693,
+      "line": 681,
       "lang": "bash",
       "sha256": "16429b1e10ee26734cce4743f16a7b6772a4522a327b056e38073dd74ded3361",
       "statements": 3,
@@ -266,7 +266,7 @@
     {
       "n": 14,
       "heading": "Task 5: Compare Headless DNS, `ExternalName` CNAME, and `LoadBalancer`",
-      "line": 703,
+      "line": 691,
       "lang": "bash",
       "sha256": "2fed8efb84ac92142e5b8bec92a73bfe2b07c5509822019a773ee344dd25e6a7",
       "statements": 3,
@@ -291,7 +291,7 @@
     {
       "n": 15,
       "heading": "Challenge: Cross-Namespace Service Access",
-      "line": 720,
+      "line": 708,
       "lang": "bash",
       "sha256": "c0766a72a8412440084d8f1b593322f77f743afb066ea66f430e8097a56995ba",
       "statements": 3,
@@ -308,7 +308,7 @@
     {
       "n": 16,
       "heading": "Challenge: Cross-Namespace Service Access",
-      "line": 730,
+      "line": 718,
       "lang": "bash",
       "sha256": "40b54a7449deb10c4b83a3bd13c3f72ea3ae7c587cbbe97ee14d18b81db36137",
       "statements": 2,
@@ -320,7 +320,7 @@
         {
           "statement": 1,
           "output": [
-            "bad address"
+            "wget: bad address 'web:80'"
           ]
         }
       ],
@@ -334,7 +334,7 @@
     {
       "n": 17,
       "heading": "Cleanup",
-      "line": 741,
+      "line": 729,
       "lang": "bash",
       "sha256": "799e251d4001db42f3a9837e68ed4df2b00b1b2b254a23a17e7a6b2bbda8df8d",
       "statements": 2,

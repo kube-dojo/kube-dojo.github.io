@@ -104,7 +104,7 @@ The `externalTrafficPolicy` field controls how a receiving node routes external 
 <details>
 <summary>Optional troubleshooting note: Local policy edge cases (terminating endpoints and zero global endpoints)</summary>
 
-Under `externalTrafficPolicy: Local`, if no local endpoint is `ready`, kube-proxy falls back to local terminating endpoints that are still `serving` during graceful shutdown ([Traffic to terminating endpoints](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-to-terminating-endpoints)). If the Service has no usable endpoints anywhere in the cluster, `iptables` and `nftables` modes reject packets instead of silently dropping them ([kube-proxy `topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L96-L123)).
+Under `externalTrafficPolicy: Local`, if no local endpoint is `ready`, kube-proxy falls back to local terminating endpoints that are still `serving` during graceful shutdown ([Traffic to terminating endpoints](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-to-terminating-endpoints), [kube-proxy `topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L96-L123)). If the Service has no usable endpoints anywhere in the cluster, `iptables` and `nftables` modes reject packets instead of silently dropping them ([`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1418-L1442)).
 
 </details>
 
@@ -276,7 +276,7 @@ Name ports after their protocol or purpose (`http`, `https`) rather than their n
 
 ### Session Affinity
 
-By default, `spec.sessionAffinity` is `None`, meaning kube-proxy distributes new connections across ready endpoints without stickiness ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)). Setting `sessionAffinity: ClientIP` routes connections from the same client IP to the same backend Pod using an inactivity timeout of `timeoutSeconds` (default `10800`, or 3 hours; valid range `1` to `86400`, or 1 day) ([Service API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/)). In `iptables` mode, subsequent connections from that client IP refresh the `recent` entry's timer, so an active client can remain pinned beyond a single `timeoutSeconds` interval ([`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L1236-L1242)).
+By default, `spec.sessionAffinity` is `None`, meaning kube-proxy distributes new connections across ready endpoints without stickiness ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)). Setting `sessionAffinity: ClientIP` routes connections from the same client IP to the same backend Pod using an inactivity timeout of `timeoutSeconds` (default `10800`, or 3 hours; valid range `1` to `86400`, or 1 day) ([Service API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/)). In `iptables` and `nftables` modes, subsequent connections from that client IP refresh the inactivity timer, so an active client can remain pinned beyond a single `timeoutSeconds` interval ([`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L1236-L1242), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1802-L1809)).
 
 ```yaml
 apiVersion: v1
@@ -403,18 +403,6 @@ In production reviews, separate object ownership from network isolation. An appl
 - **A ready EndpointSlice proves Pod readiness, not that every Service port is listening.** If a multi-port Service declares a second port where the container does not listen, the EndpointSlice still marks the Pod `ready: true` while connections to that port are refused.
 - **Services without selectors can still route traffic through manual EndpointSlices.** Leaving `.spec.selector` empty lets you point a Service VIP at an external IP address via a manually managed `EndpointSlice`, unlike `ExternalName` which only creates a DNS `CNAME` ([Services without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors)).
 
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Selector does not match Pod labels | The Service gets a VIP, but EndpointSlices have no endpoints | Compare `kubectl describe svc SERVICE_NAME` with `kubectl get pods --show-labels`, then fix the selector or Pod labels |
-| Wrong `targetPort` | Traffic arrives at the Service `port` and forwards to a port where nothing listens | Compare `TargetPort` on the Service with the container's listening port, then update `targetPort` |
-| Defining a port name only on the Service and referencing it in a probe | HTTP and TCP probes resolve named ports from `spec.containers[].ports[].name`, never from the Service | Add the matching `name` to the container's `ports` entry in the Pod template |
-| Using a Pod IP instead of Service DNS | Works until a rollout, eviction, or Pod replacement assigns a new Pod IP | Configure clients with `SERVICE_NAME` or `SERVICE_NAME.NAMESPACE.svc.cluster.local` |
-| Forgetting the namespace in cross-namespace DNS | Short names search only the calling Pod's own namespace first | Use `SERVICE_NAME.NAMESPACE` or `SERVICE_NAME.NAMESPACE.svc.cluster.local` |
-| Assuming `NodePort` fails on one node because the Deployment is broken | `externalTrafficPolicy: Local` on a node with no local endpoint, kube-proxy `nodePortAddresses`/proxy mode (`nftables` defaults to primary node IPs), or host firewalls can block traffic | Check `externalTrafficPolicy`, EndpointSlice node placement, kube-proxy mode and `nodePortAddresses`, and host firewalls on the receiving node |
-| Leaving ports unnamed on a multi-port Service | The API server rejects multi-port Services without unique DNS-label port names | Add a unique `name` such as `http` or `http-alt` to each entry in `spec.ports` |
-
 ## Quiz
 
 <details>
@@ -462,7 +450,7 @@ Adding unique DNS-label names (`http` and `metrics`) fixes the multi-port Servic
 <details>
 <summary>Question 7: A team enables <code>sessionAffinity: ClientIP</code> because users lose in-memory login state across Pods. What risks should you raise in review, and what stronger design fits Kubernetes?</summary>
 
-`ClientIP` affinity sticks traffic from the same client IP to one Pod using an inactivity timeout of `timeoutSeconds` (default `10800`, max `86400`; refreshed on subsequent connections in `iptables` mode; [Service API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/), [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L1236-L1242)). Many users behind one NAT gateway share one client IP and can overload a single Pod, and affinity still breaks whenever that Pod is replaced or fails readiness. Store session state outside the Pod (for example in a shared cache or database) so any healthy Pod can answer any request.
+`ClientIP` affinity sticks traffic from the same client IP to one Pod using an inactivity timeout of `timeoutSeconds` (default `10800`, max `86400`; refreshed on subsequent connections in `iptables` and `nftables` modes; [Service API reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/), [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L1236-L1242), [`nftables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1802-L1809)). Many users behind one NAT gateway share one client IP and can overload a single Pod, and affinity still breaks whenever that Pod is replaced or fails readiness. Store session state outside the Pod (for example in a shared cache or database) so any healthy Pod can answer any request.
 
 </details>
 
@@ -551,7 +539,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=web -o yaml
 kubectl exec client -- wget -qO- --timeout=3 http://web.ckad-svc-lab.svc.cluster.local:80
 ```
 
-Expected: `describe svc web` shows `Type: ClusterIP`, an allocated `IP` (not `None`), `Selector: app=web`, `Port: <unset> 80/TCP`, and `TargetPort: http/TCP`; the EndpointSlice YAML lists three `web-*` targets with `ready: true`, `serving: true`, and `terminating: false`; and `wget` prints `<title>Welcome to nginx!</title>`. A wrong result shows `IP: None`, no `ready: true` endpoints, or `wget: can't connect to remote host: Connection refused`.
+Expected: `describe svc web` shows `Type: ClusterIP`, an allocated `IP` (not `None`), `Selector: app=web`, `Port: <unset> 80/TCP`, and `TargetPort: http/TCP`; the EndpointSlice YAML lists three `web-*` targets with `ready: true`, `serving: true`, and `terminating: false`; and `wget` prints `<title>Welcome to nginx!</title>`. A wrong result shows `IP: None`, no `ready: true` endpoints, or `Connection refused`.
 
 ### Task 2: Expose a NodePort Service and Reach It via the Node IP
 
@@ -705,7 +693,7 @@ kubectl exec client -- nslookup web-headless.ckad-svc-lab.svc.cluster.local
 kubectl exec client -- nslookup web-alias.ckad-svc-lab.svc.cluster.local
 ```
 
-Expected: `web-headless` shows `CLUSTER-IP: None` and `nslookup` returns three `Address:` lines (the three `web` Pod IPs directly); `web-alias` shows `TYPE: ExternalName` and `nslookup` prints `canonical name = web.ckad-svc-lab.svc.cluster.local`; `web-lb` shows `TYPE: LoadBalancer` with `EXTERNAL-IP: <pending>` on a plain kind cluster with no load-balancer controller (a populated external address is valid if a controller such as Cloud Provider KIND runs on your host; inspect `.status.loadBalancer.ingress` directly with `kubectl get svc web-lb -o yaml`). A wrong result shows a single VIP for `web-headless` or `NXDOMAIN` / `can't resolve` for `web-alias`.
+Expected: `web-headless` shows `CLUSTER-IP: None` and `nslookup` returns three answer `Address:` lines (the three `web` Pod IPs directly, below the DNS server header); `web-alias` shows `TYPE: ExternalName` and `nslookup` prints `canonical name = web.ckad-svc-lab.svc.cluster.local`; `web-lb` shows `TYPE: LoadBalancer` with `EXTERNAL-IP: <pending>` on a plain kind cluster with no load-balancer controller (a populated external address is valid if a controller such as Cloud Provider KIND runs on your host; inspect `.status.loadBalancer.ingress` directly with `kubectl get svc web-lb -o yaml`). A wrong result shows a single VIP for `web-headless` or `NXDOMAIN` / `can't resolve` for `web-alias`.
 
 ### Challenge: Cross-Namespace Service Access
 
@@ -731,7 +719,7 @@ kubectl -n ckad-svc-client exec deploy/remote-client -- wget -qO- --timeout=3 ht
 kubectl -n ckad-svc-client exec deploy/remote-client -- wget -qO- --timeout=3 http://web.ckad-svc-lab:80
 ```
 
-Expected: the first command fails with `wget: bad address 'web'`, and the second command prints `<title>Welcome to nginx!</title>`. A wrong result resolves `http://web:80` (meaning you ran inside `ckad-svc-lab` instead of `ckad-svc-client`) or fails the qualified URL with `bad address`.
+Expected: the first command fails with `wget: bad address 'web:80'`, and the second command prints `<title>Welcome to nginx!</title>`. A wrong result resolves `http://web:80` (meaning you ran inside `ckad-svc-lab` instead of `ckad-svc-client`) or fails the qualified URL with `bad address`.
 
 ### Cleanup
 
@@ -757,7 +745,7 @@ rm -f "$HOME/kubedojo-ckad51.yaml"
 - [Kubernetes v1.37: Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) and [StatefulSets](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/) — Deployment selector immutability, StatefulSet `spec.serviceName`, and `podManagementPolicy`. <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) and [Ingress](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/) — Default cross-namespace reachability and Layer 7 HTTP routing above Services. <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37: kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/), [kubectl create service clusterip](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service_clusterip/), and [kubectl set selector](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_selector/) — `matchLabels`-only selector conversion, `create service` syntax, and full-selector replacement warning. <!-- exam-version-literal: example 1.37 -->
-- Kubernetes v1.37.0 source: [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go#L3127-L3207), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L891-L918), [`printers.go` (`getServiceExternalIP`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L1412-L1442), [`create_service.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go#L172-L195), [`topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L96-L123), and [`iptables/proxier.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L1236-L1242) — EndpointSlice `describe`/table formatting, `EXTERNAL-IP` formatting, default `app=<name>` selector, `Local` endpoint fallback, and ClientIP affinity timer refresh. <!-- exam-version-literal: example 1.37 -->
+- Kubernetes v1.37.0 source: [`describe.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go#L3127-L3207), [`printers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L891-L918), [`printers.go` (`getServiceExternalIP`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go#L1412-L1442), [`create_service.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go#L172-L195), [`topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L96-L123), [`iptables/proxier.go` (reject/drop)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L886-L916), [`iptables/proxier.go` (ClientIP refresh)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go#L1236-L1242), [`nftables/proxier.go` (reject/drop)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1418-L1442), and [`nftables/proxier.go` (ClientIP refresh)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go#L1802-L1809) — EndpointSlice `describe`/table formatting, `EXTERNAL-IP` formatting, default `app=<name>` selector, `Local` endpoint fallback and reject/drop rules, and ClientIP affinity timer refresh. <!-- exam-version-literal: example 1.37 -->
 - [CNCF CKAD Curriculum](https://github.com/cncf/curriculum) — Services and Networking domain (20%): "Provide and troubleshoot access to applications via services".
 
 ## Next Module
