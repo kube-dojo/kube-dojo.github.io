@@ -1,58 +1,351 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md",
-  "page_sha256": "7505893878a0fb9b50684308650a37c61f0b7d6a41c712f6faff184107cdb47e",
+  "page_sha256": "35835ee036ee892170356957b87edd3587d3a636f3055a14a292d0cae81f32f1",
   "section": "## Hands-On Exercise",
-  "timeout_seconds": 600,
+  "timeout_seconds": 900,
   "blocks": [
-    { "n": 1, "heading": "Setup", "line": 517, "lang": "bash",
-      "sha256": "8500b45c7bd8a8abb35f03964bfd4e43429d69098c87ef96b9348e01d8329945", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 2, "heading": "Part 1: ClusterIP Service", "line": 532, "lang": "bash",
-      "sha256": "7ce4d96bcdec88ad9b95949560e9f1d8bd243fe341ad42a4ab1d5430bbe3e5ed", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 3, "heading": "Part 2: NodePort Service", "line": 555, "lang": "bash",
-      "sha256": "b3f8e847448e98332691fe0b5f628b7220d367f52639bf30c46c6b0f0c4f487e", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 4, "heading": "Part 3: Debug No Endpoints", "line": 579, "lang": "bash",
-      "sha256": "38a5fbf01f2d38be142203a2bd3bdf80c119efef6078a1f18dfe4e8578f4d234", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 5, "heading": "Cleanup", "line": 612, "lang": "bash",
-      "sha256": "92ee8a9ea15dde5f3f7f57636ce1cecbd014c2ba16888417fd87f46a15f02358", "run": "skip",
-      "reason": "Main exercise outside the Drill 6 namespace safety check." },
-    { "n": 6, "heading": "Drill 1: Create ClusterIP Service (Target: 1 minute)", "line": 625, "lang": "bash",
-      "sha256": "f453426e127896315f103a5f970e21a89ef810d1bd4bb290c2cc9c8b874bcffc", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 7, "heading": "Drill 2: Create NodePort Service (Target: 2 minutes)", "line": 635, "lang": "bash",
-      "sha256": "2e3a63cac610c4e635e4ce3b1a2668397f624dd302d34a54788919df02af73e0", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 8, "heading": "Drill 3: Test DNS Resolution (Target: 2 minutes)", "line": 648, "lang": "bash",
-      "sha256": "e7fb9d2982ae4c7df980688a4b1f60d928216aad82cf406044c9cdfef68b6f05", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 9, "heading": "Drill 4: Service with Named Port (Target: 2 minutes)", "line": 660, "lang": "bash",
-      "sha256": "68b259d45ca20ce48b2e9ca9a4b1688e55e3161f3ac6a82d34cbe7ea81456cbb", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 10, "heading": "Drill 5: Debug Service Connectivity (Target: 3 minutes)", "line": 704, "lang": "bash",
-      "sha256": "17b577d690820db40f74e4c980726543bc68d5c6ca34e34e812d2208bbd32f5d", "run": "skip",
-      "reason": "Independent drill outside the Drill 6 namespace safety check." },
-    { "n": 11, "heading": "Drill 6: Cross-Namespace Service Access (Target: 3 minutes)", "line": 735, "lang": "bash",
-      "sha256": "69d346fa97be894081f9f1158bb55aeacea37111dccd73027b465f182cfa1b93", "statements": 1, "run": "required",
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 477,
+      "lang": "bash",
+      "sha256": "5a7a154996dcdb1b81425032aad5dc284b5a0a3c2a4a9d678012b3019c5a6547",
+      "statements": 4,
+      "run": "required",
       "preconditions": [
-        "[[ $GITHUB_ACTIONS == true && -n $RUNNER_TEMP && $PWD == \"$RUNNER_TEMP/proof-ckad-5.1-services/cwd\" && -z $KUBECONFIG ]]",
-        "kind create cluster --name ckad-services-proof --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 120s && [[ $(kubectl config current-context) == kind-ckad-services-proof ]]",
-        "kubectl version | grep -Fx 'Server Version: v1.37.0' && kubectl -n kube-system rollout status deployment/coredns --timeout=120s",
-        "kubectl create ns drill6 && kubectl -n drill6 create configmap sentinel --from-literal=value=keep && kubectl get ns -o custom-columns=NAME:.metadata.name,UID:.metadata.uid > before && kubectl -n drill6 get cm sentinel -o json > original"
+        "! kind get clusters | grep -Fxq kubedojo-ckad51",
+        "[[ ! -e \"$HOME/kubedojo-ckad51.yaml\" ]]"
       ],
       "expect_output": [
-        "deployment \"drill6-app\" successfully rolled out",
-        "<title>Welcome to nginx!</title>",
-        "-client\" deleted",
-        "-server\" deleted"
+        "kubedojo-ckad51-control-plane",
+        "Ready"
       ],
       "verify": [
-        "set -eo pipefail; kubectl get ns -o custom-columns=NAME:.metadata.name,UID:.metadata.uid | diff -u before -; kubectl -n drill6 get cm sentinel -o json | diff -u original -; echo 'Clean run preserved all previous namespace UIDs and sentinel'",
-        "set -eo pipefail\nkubectl() {\n  echo \"$*\" >> calls\n  if [[ ${3:-} == create && $4 == namespace && $5 == drill6-*-server && ! -e occupied ]]; then\n    echo \"$5\" > occupied\n    command kubectl create namespace \"$5\" || return 1\n    command kubectl -n \"$5\" create configmap sentinel --from-literal=value=keep || return 1\n    command kubectl get namespace \"$5\" -o jsonpath='{.metadata.uid}' > uid || return 1\n    command kubectl -n \"$5\" get cm sentinel -o json > sentinel || return 1\n  fi\n  command kubectl \"$@\"\n}\nexport -f kubectl\nrc=0\nbash \"$__lp_out/b11s1.sh\" > collision 2>&1 || rc=$?\nunset -f kubectl\ncat calls collision\necho \"collision exit=$rc\"\nns=$(<occupied)\n[[ $rc -ne 0 && $(wc -l < calls) == 2 && $(tail -1 calls) == \"--context kind-ckad-services-proof create namespace $ns\" ]]\ngrep -F \"(AlreadyExists): namespaces \\\"$ns\\\" already exists\" collision\nkubectl get namespace \"$ns\" -o jsonpath='{.metadata.uid}' | diff -u uid -\nkubectl -n \"$ns\" get cm sentinel -o json | diff -u sentinel -\necho \"Preserved $ns UID and sentinel, no calls after collision\"",
-        "kind delete cluster --name ckad-services-proof && clusters=$(kind get clusters) && ! grep -Fxq ckad-services-proof <<< \"$clusters\""
-      ] }
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad51.yaml\" && -s $KUBECONFIG && $(kubectl config current-context) == kind-kubedojo-ckad51 ]]",
+        "kubectl version | grep -Fx 'Server Version: v1.37.0'",
+        "kubectl -n kube-system rollout status deployment/coredns --timeout=120s"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Setup",
+      "line": 488,
+      "lang": "bash",
+      "sha256": "4e8b22087ecfb08d39fb0f4057e37b48dce31786a2b79b6baab28886c9160953",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get ns ckad-svc-lab --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "namespace/ckad-svc-lab created",
+        "deployment.apps/web created",
+        "deployment \"web\" successfully rolled out",
+        "pod/client created",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get deploy web -o jsonpath='{.status.readyReplicas}') == 3 ]]",
+        "set -euo pipefail\npage=\"${GITHUB_WORKSPACE:?set GITHUB_WORKSPACE to repo root}/src/content/docs/k8s/ckad/part5-networking/module-5.1-services.md\"\npython3 -I - \"$page\" <<'PY' | kubectl apply --dry-run=server -f -\nimport re, sys, pathlib\ntext = pathlib.Path(sys.argv[1]).read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nblocks = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nmanifests = [b for b in blocks if 'apiVersion:' in b]\nassert len(manifests) == 7, f'expected 7 theory YAML manifests, got {len(manifests)}'\nprint('\\n---\\n'.join(manifests))\nPY\necho 'All 7 theory YAML manifests accepted by v1.37.0 API server dry-run'",
+        "set -euo pipefail\nkubectl expose deployment web --name=preview-svc --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'targetPort: 8080'\nkubectl expose deployment web --name=preview-np --type=NodePort --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'type: NodePort'\nkubectl expose deployment web --name=preview-lb --type=LoadBalancer --port=80 --target-port=8080 --dry-run=client -o yaml | grep -q 'type: LoadBalancer'\nkubectl expose deployment web --name=preview-hl --cluster-ip=None --port=80 --dry-run=client -o yaml | grep -q 'clusterIP: None'\nkubectl create service externalname preview-ext --external-name=database.example.com --dry-run=client -o yaml | grep -q 'externalName: database.example.com'\nkubectl create service clusterip myservice --tcp=80:80 --dry-run=client -o yaml | grep -q 'app: myservice'\nkubectl exec client -- env | grep -q 'KUBERNETES_SERVICE_HOST='\necho 'All theory and Quick Reference preview commands verified against v1.37.0'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Expose a ClusterIP Service and Verify DNS",
+      "line": 529,
+      "lang": "bash",
+      "sha256": "8866c9039a4b579c9c76aef88a0ed954a07a52380f9e79a4f4c9c342af00901a",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get svc web 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'services \"web\" not found'* ]]"
+      ],
+      "expect_output": [
+        "service/web exposed"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Expose a ClusterIP Service and Verify DNS",
+      "line": 537,
+      "lang": "bash",
+      "sha256": "89ca018e81e91c907aa7aabf05cfa77642bcdc0cc6b3a5fa26bde839ffdf1402",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_dns() {\n  local host=$1 needle=$2 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- nslookup \"$host\" 2>&1 || true)\n    if grep -Fq -- \"$needle\" <<<\"$out\"; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: DNS $host did not contain '$needle'; last=$out\" >&2\n  return 1\n}\n\nwait_http() {\n  local url=$1 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1 || true)\n    if [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: $url did not return nginx page; last=$out\" >&2\n  return 1\n}\nwait_ready web 3 web\nvip=$(kubectl get svc web -o jsonpath='{.spec.clusterIP}')\n[[ -n $vip && $vip != None ]]\nwait_dns web.ckad-svc-lab.svc.cluster.local \"Address: $vip\"\nwait_http http://web.ckad-svc-lab.svc.cluster.local:80"
+      ],
+      "expect_output": [
+        "ClusterIP",
+        "app=web",
+        "http/TCP",
+        "ready: true",
+        "serving: true",
+        "terminating: false",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\nspec=$(kubectl get svc web -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}')\n[[ $spec == ClusterIP/80/http/TCP ]]\nvip=$(kubectl get svc web -o jsonpath='{.spec.clusterIP}')\n[[ -n $vip && $vip != None ]]\nwait_ready web 3 web\nkubectl exec client -- nslookup web.ckad-svc-lab.svc.cluster.local | grep -Fxq \"Address: $vip\"",
+        "out=$(kubectl get endpoints web 2>&1); grep -Fq 'v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice' <<<\"$out\"",
+        "set -euo pipefail\nout=$(kubectl run debug-probe --image=busybox:1.36 --rm -i --restart=Never -- nslookup web.ckad-svc-lab.svc.cluster.local 2>&1)\ngrep -Fq 'web.ckad-svc-lab.svc.cluster.local' <<<\"$out\"\nout2=$(kubectl get pod debug-probe 2>&1 || true); grep -Fq 'pods \"debug-probe\" not found' <<<\"$out2\"",
+        "set -euo pipefail\ntrap 'kubectl delete svc wrong-tp wrong-hl wrong-sel --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl expose deployment web --name=wrong-tp --port=80 --target-port=8080 >/dev/null\nkubectl expose deployment web --name=wrong-hl --cluster-ip=None --port=80 --target-port=http >/dev/null\nkubectl create service clusterip wrong-sel --tcp=80:80 >/dev/null\nkubectl describe svc wrong-tp | grep -Eq '^TargetPort:[[:space:]]+8080/TCP$'\nkubectl describe svc wrong-hl | grep -Eq '^IP:[[:space:]]+None$'\nfor i in $(seq 1 20); do kubectl exec client -- nslookup wrong-tp.ckad-svc-lab.svc.cluster.local >/dev/null 2>&1 && break; sleep 1; done\nout=$(kubectl exec client -- wget -qO- --timeout=3 http://wrong-tp:80 2>&1 || true)\ngrep -Fq 'Connection refused' <<<\"$out\"\n[[ -z $(kubectl get endpointslices -l kubernetes.io/service-name=wrong-sel -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]]\necho 'Task 1 wrong-answer cases (wrong targetPort, headless IP: None, wrong selector) distinguished'"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Expose a NodePort Service and Reach It via the Node IP",
+      "line": 554,
+      "lang": "bash",
+      "sha256": "24a475403cae14f3b86e24c82b11a0d856224ca1f4c8416a3e84fb001b2f79f6",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get svc web-np 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'services \"web-np\" not found'* ]]"
+      ],
+      "expect_output": [
+        "service/web-np exposed"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Expose a NodePort Service and Reach It via the Node IP",
+      "line": 562,
+      "lang": "bash",
+      "sha256": "b12e7f45d8fd48b5bd2ca4a31eee65ce457dbff9d4b743ee7203319da196c63f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_http() {\n  local url=$1 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1 || true)\n    if [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: $url did not return nginx page; last=$out\" >&2\n  return 1\n}\nwait_ready web-np 3 web\nnode_ip=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type==\"InternalIP\")].address}')\nnp=$(kubectl get svc web-np -o jsonpath='{.spec.ports[0].nodePort}')\n[[ $np -ge 30000 && $np -le 32767 ]]\nwait_http \"http://${node_ip}:${np}\""
+      ],
+      "expect_output": [
+        "NodePort",
+        "http/TCP",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\nspec=$(kubectl get svc web-np -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}')\n[[ $spec == NodePort/80/http/TCP ]]\nvip=$(kubectl get svc web-np -o jsonpath='{.spec.clusterIP}')\n[[ -n $vip && $vip != None ]]\nnp=$(kubectl get svc web-np -o jsonpath='{.spec.ports[0].nodePort}')\n[[ $np -ge 30000 && $np -le 32767 ]]\nwait_ready web-np 3 web",
+        "set -euo pipefail\ntrap 'kubectl delete svc wrong-np-tp --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl expose deployment web --name=wrong-np-tp --type=NodePort --port=80 --target-port=8080 >/dev/null\nnode_ip=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[?(@.type==\"InternalIP\")].address}')\nnp=$(kubectl get svc wrong-np-tp -o jsonpath='{.spec.ports[0].nodePort}')\nout=$(kubectl exec client -- wget -qO- --timeout=3 \"http://${node_ip}:${np}\" 2>&1 || true)\ngrep -Fq 'Connection refused' <<<\"$out\"\necho 'Task 2 wrong-answer case (wrong targetPort on NodePort) refused as expected'"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
+      "line": 579,
+      "lang": "bash",
+      "sha256": "91aabe8944e00a0c0138b6606f34ca2fa8c61815e41a6fa2c784c936f75c1f6c",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get svc broken-svc 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'services \"broken-svc\" not found'* ]]"
+      ],
+      "expect_output": [
+        "service/broken-svc created"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
+      "line": 598,
+      "lang": "bash",
+      "sha256": "25d0a907adebe60ab1b5e4d7a30105828d88584db18b280bb242eecbcba7b300",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_dns() {\n  local host=$1 needle=$2 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- nslookup \"$host\" 2>&1 || true)\n    if grep -Fq -- \"$needle\" <<<\"$out\"; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: DNS $host did not contain '$needle'; last=$out\" >&2\n  return 1\n}\nwait_ready broken-svc 0\nvip=$(kubectl get svc broken-svc -o jsonpath='{.spec.clusterIP}')\nwait_dns broken-svc.ckad-svc-lab.svc.cluster.local \"Address: $vip\"\nfor i in $(seq 1 20); do out=$(kubectl exec client -- wget -qO- --timeout=3 http://broken-svc:80 2>&1 || true); [[ $out == *'Connection refused'* ]] && break; sleep 1; done\n[[ $out == *'Connection refused'* ]]"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "Connection refused"
+          ]
+        }
+      ],
+      "expect_output": [
+        "<unset>"
+      ],
+      "verify": [
+        "[[ $(kubectl get svc broken-svc -o jsonpath='{.spec.selector.app}') == wrong-label ]]",
+        "[[ -z $(kubectl get endpointslices -l kubernetes.io/service-name=broken-svc -o jsonpath='{.items[*].endpoints[*].addresses[*]}') ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
+      "line": 608,
+      "lang": "bash",
+      "sha256": "061c653d4f467a336c063de321750e4f14c0942670945d9fe9400fc778a69e59",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "[[ $(kubectl get svc broken-svc -o jsonpath='{.spec.selector.app}') == wrong-label ]]"
+      ],
+      "expect_output": [
+        "service/broken-svc patched"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Debug a Broken Selector and Verify Recovery",
+      "line": 616,
+      "lang": "bash",
+      "sha256": "425e4685e8535e50b29d9ff85769dd15e37a8aa7a027baeb420817b6c8e87a23",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_http() {\n  local url=$1 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1 || true)\n    if [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: $url did not return nginx page; last=$out\" >&2\n  return 1\n}\nwait_ready broken-svc 3 web\nwait_http http://broken-svc:80"
+      ],
+      "expect_output": [
+        "app=web",
+        "ready: true",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n[[ $(kubectl get svc broken-svc -o jsonpath='{.spec.selector.app}') == web ]]\nwait_ready broken-svc 3 web"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Build a Multi-Port Service with `ClientIP` Session Affinity",
+      "line": 633,
+      "lang": "bash",
+      "sha256": "f8cfe5c85f11e73c8c7f1522a57420b6047228443174c540b9cce6f08de876ee",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "out=$(kubectl get svc web-multi 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'services \"web-multi\" not found'* ]]"
+      ],
+      "expect_output": [
+        "service/web-multi created"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Build a Multi-Port Service with `ClientIP` Session Affinity",
+      "line": 660,
+      "lang": "bash",
+      "sha256": "643c0b785d0d8c0df1e238219c72d3f8d43d1adb6197aa4ed573425839d7be48",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_dns() {\n  local host=$1 needle=$2 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- nslookup \"$host\" 2>&1 || true)\n    if grep -Fq -- \"$needle\" <<<\"$out\"; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: DNS $host did not contain '$needle'; last=$out\" >&2\n  return 1\n}\n\nwait_http() {\n  local url=$1 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1 || true)\n    if [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: $url did not return nginx page; last=$out\" >&2\n  return 1\n}\nwait_ready web-multi 3 web\nvip=$(kubectl get svc web-multi -o jsonpath='{.spec.clusterIP}')\n[[ -n $vip && $vip != None ]]\nwait_dns web-multi.ckad-svc-lab.svc.cluster.local \"Address: $vip\"\nwait_http http://web-multi:80\nwait_http http://web-multi:8080"
+      ],
+      "expect_output": [
+        "ClusterIP",
+        "ClientIP",
+        "http",
+        "http-alt",
+        "80/TCP",
+        "8080/TCP",
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\nvip=$(kubectl get svc web-multi -o jsonpath='{.spec.clusterIP}')\n[[ -n $vip && $vip != None ]]\naff=$(kubectl get svc web-multi -o jsonpath='{.spec.sessionAffinity}/{.spec.sessionAffinityConfig.clientIP.timeoutSeconds}')\n[[ $aff == ClientIP/10800 ]]\nmports=$(kubectl get svc web-multi -o jsonpath='{range .spec.ports[*]}{.name}:{.port}:{.targetPort}:{.protocol}{\"\\n\"}{end}' | sort | paste -sd, -)\n[[ $mports == 'http-alt:8080:http:TCP,http:80:http:TCP' ]]\nwait_ready web-multi 3 web",
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_dns() {\n  local host=$1 needle=$2 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- nslookup \"$host\" 2>&1 || true)\n    if grep -Fq -- \"$needle\" <<<\"$out\"; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: DNS $host did not contain '$needle'; last=$out\" >&2\n  return 1\n}\ntrap 'kubectl delete svc wrong-multi-9090 --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - <<'EOF' >/dev/null\napiVersion: v1\nkind: Service\nmetadata: { name: wrong-multi-9090 }\nspec:\n  selector: { app: web }\n  ports:\n  - { name: http, port: 80, targetPort: http }\n  - { name: metrics, port: 9090, targetPort: 9090 }\nEOF\nwait_ready wrong-multi-9090 3 web\nvip=$(kubectl get svc wrong-multi-9090 -o jsonpath='{.spec.clusterIP}')\nwait_dns wrong-multi-9090.ckad-svc-lab.svc.cluster.local \"Address: $vip\"\nout=$(kubectl exec client -- wget -qO- --timeout=3 http://wrong-multi-9090:9090 2>&1 || true)\ngrep -Fq 'Connection refused' <<<\"$out\"\necho 'Verified ready EndpointSlice does not prove nginx listens on undeclared port 9090'"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Compare Headless DNS, `ExternalName` CNAME, and `LoadBalancer`",
+      "line": 681,
+      "lang": "bash",
+      "sha256": "16429b1e10ee26734cce4743f16a7b6772a4522a327b056e38073dd74ded3361",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get svc web-headless web-alias web-lb --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "service/web-headless exposed",
+        "service/web-alias created",
+        "service/web-lb exposed"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Compare Headless DNS, `ExternalName` CNAME, and `LoadBalancer`",
+      "line": 691,
+      "lang": "bash",
+      "sha256": "2fed8efb84ac92142e5b8bec92a73bfe2b07c5509822019a773ee344dd25e6a7",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_dns() {\n  local host=$1 needle=$2 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- nslookup \"$host\" 2>&1 || true)\n    if grep -Fq -- \"$needle\" <<<\"$out\"; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: DNS $host did not contain '$needle'; last=$out\" >&2\n  return 1\n}\nwait_ready web-headless 3 web\nwait_ready web-lb 3 web\npod_ips=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{\"\\n\"}{end}')\nfor ip in $pod_ips; do wait_dns web-headless.ckad-svc-lab.svc.cluster.local \"Address: $ip\"; done\nwait_dns web-alias.ckad-svc-lab.svc.cluster.local 'canonical name = web.ckad-svc-lab.svc.cluster.local'"
+      ],
+      "expect_output": [
+        "web-headless",
+        "None",
+        "web-alias",
+        "ExternalName",
+        "web-lb",
+        "LoadBalancer",
+        "<pending>",
+        "canonical name = web.ckad-svc-lab.svc.cluster.local"
+      ],
+      "verify": [
+        "set -euo pipefail\n\nwait_ready() {\n  local svc=$1 want=$2 dep=${3:-} i out cnt ep pods p ok\n  for i in $(seq 1 60); do\n    out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{\"slice=\"}{.metadata.name}{\"\\n\"}{range .endpoints[*]}{.conditions.ready}:{.targetRef.name}{\"\\n\"}{end}{end}' 2>/dev/null || true)\n    if [[ -n $out ]]; then\n      cnt=$(grep -c '^true:' <<<\"$out\" || true)\n      if [[ $cnt -eq $want ]]; then\n        ok=true\n        if [[ -n $dep && $cnt -gt 0 ]]; then\n          ep=$(sed -n 's/^true://p' <<<\"$out\")\n          pods=$(kubectl get pods -l \"app=$dep\" -o jsonpath='{range .items[*]}{.metadata.name}{\"\\n\"}{end}' 2>/dev/null || true)\n          for p in $ep; do grep -Fxq \"$p\" <<<\"$pods\" || ok=false; done\n        fi\n        [[ $ok == true ]] && return 0\n      fi\n    fi\n    sleep 1\n  done\n  echo \"FAIL: $svc did not reach $want ready endpoints${dep:+ for app=$dep}; last=$out\" >&2\n  return 1\n}\n\nwait_http() {\n  local url=$1 i out\n  for i in $(seq 1 30); do\n    out=$(kubectl exec client -- wget -qO- --timeout=3 \"$url\" 2>&1 || true)\n    if [[ $out == *'<title>Welcome to nginx!</title>'* ]]; then return 0; fi\n    sleep 1\n  done\n  echo \"FAIL: $url did not return nginx page; last=$out\" >&2\n  return 1\n}\n[[ $(kubectl get svc web-headless -o jsonpath='{.spec.clusterIP}') == None ]]\nwait_ready web-headless 3 web\npod_ips=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{\"\\n\"}{end}' | sort)\n[[ $(grep -c . <<<\"$pod_ips\") -eq 3 ]]\ndns_hl=$(kubectl exec client -- nslookup web-headless.ckad-svc-lab.svc.cluster.local)\nfor ip in $pod_ips; do grep -Fxq \"Address: $ip\" <<<\"$dns_hl\"; done\nalias_spec=$(kubectl get svc web-alias -o jsonpath='{.spec.type}/{.spec.externalName}')\n[[ ${alias_spec%.} == ExternalName/web.ckad-svc-lab.svc.cluster.local ]]\nwait_http http://web-alias:80\nlb_spec=$(kubectl get svc web-lb -o jsonpath='{.spec.type}/{.spec.ports[0].port}/{.spec.ports[0].targetPort}/{.spec.ports[0].protocol}')\n[[ $lb_spec == LoadBalancer/80/http/TCP ]]\nlb_vip=$(kubectl get svc web-lb -o jsonpath='{.spec.clusterIP}')\n[[ -n $lb_vip && $lb_vip != None ]]\nwait_ready web-lb 3 web\n[[ -z $(kubectl get svc web-lb -o jsonpath='{.status.loadBalancer.ingress}') ]]\necho 'Task 5 verified: headless Pod IPs, ExternalName CNAME + HTTP, LoadBalancer pending on controller-free runner'"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: Cross-Namespace Service Access",
+      "line": 708,
+      "lang": "bash",
+      "sha256": "c0766a72a8412440084d8f1b593322f77f743afb066ea66f430e8097a56995ba",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get ns ckad-svc-client --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "namespace/ckad-svc-client created",
+        "deployment.apps/remote-client created",
+        "deployment \"remote-client\" successfully rolled out"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Cross-Namespace Service Access",
+      "line": 718,
+      "lang": "bash",
+      "sha256": "40b54a7449deb10c4b83a3bd13c3f72ea3ae7c587cbbe97ee14d18b81db36137",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "set -euo pipefail\nfor i in $(seq 1 30); do out=$(kubectl -n ckad-svc-client exec deploy/remote-client -- wget -qO- --timeout=3 http://web.ckad-svc-lab:80 2>&1 || true); [[ $out == *'<title>Welcome to nginx!</title>'* ]] && break; sleep 1; done\n[[ $out == *'<title>Welcome to nginx!</title>'* ]]"
+      ],
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "wget: bad address 'web:80'"
+          ]
+        }
+      ],
+      "expect_output": [
+        "<title>Welcome to nginx!</title>"
+      ],
+      "verify": [
+        "kubectl -n ckad-svc-client exec deploy/remote-client -- wget -qO- --timeout=3 http://web.ckad-svc-lab.svc.cluster.local:80 | grep -Fq '<title>Welcome to nginx!</title>'"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Cleanup",
+      "line": 729,
+      "lang": "bash",
+      "sha256": "799e251d4001db42f3a9837e68ed4df2b00b1b2b254a23a17e7a6b2bbda8df8d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-ckad51\""
+      ],
+      "verify": [
+        "! kind get clusters | grep -Fxq kubedojo-ckad51",
+        "[[ ! -e \"$HOME/kubedojo-ckad51.yaml\" ]]"
+      ]
+    }
   ]
 }
