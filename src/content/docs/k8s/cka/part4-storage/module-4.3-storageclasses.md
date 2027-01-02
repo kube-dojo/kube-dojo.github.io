@@ -249,7 +249,7 @@ On a fresh Kubernetes {{exam-version cka}} `kind` cluster, `kubectl get storagec
 
 ```text
 NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
-standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  20s
+standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  17s
 ```
 
 ### Explicit Opt-Out and Static PV Binding
@@ -365,7 +365,7 @@ In Kubernetes {{exam-version cka}}, `kubectl get pvc` includes the `VOLUMEATTRIB
 
 ```text
 NAME          STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
-dynamic-pvc   Bound    pvc-29490842-22e8-495e-8f45-bf83b3111f73   1Gi        RWO            fast-local     <unset>                 5s
+dynamic-pvc   Bound    pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            fast-local     <unset>                 7s
 ```
 
 ### Reading Expansion Conditions and Recovering from Failed Expansion
@@ -974,7 +974,7 @@ done
 info=$(sclab get pvc drill-data-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.resources.requests.storage}|{.spec.accessModes[*]}') &&
   ev=$(sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o jsonpath='{.items[*].reason}') &&
   [[ $info == "Pending|archive-retain|2Gi|ReadWriteOnce" && $ev == *WaitForFirstConsumer* ]] &&
-  echo "PASS Drill 2: $info ($ev)" || {
+  echo "PASS Drill 2: $info (WaitForFirstConsumer)" || {
     echo "FAIL Drill 2: info=${info:-?} event=${ev:-none}" >&2
     false
   }

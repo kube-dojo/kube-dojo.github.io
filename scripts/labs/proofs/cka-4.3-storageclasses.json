@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.3-storageclasses.md",
-  "page_sha256": "b1e8fe0fda2f6426ef0e27f4c3661fa5c56300fa96fc7a9c5555a96dfe5a27f4",
+  "page_sha256": "cbc3fb3faf2d2d8604bcab6381e30fdbb37a6015714be0845f87028b54406e99",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -73,7 +73,7 @@
       "statements": 4,
       "run": "required",
       "preconditions": [
-        "set -e\ntrap 'sclab delete pvc dynamic-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nfor case in 'nonexistent-sc|1Gi|ReadWriteOnce' 'fast-local|500Mi|ReadWriteOnce' 'fast-local|1Gi|ReadWriteMany'; do\n  IFS='|' read -r sc sz mode <<<\"$case\"\n  sclab create -f - <<EOF\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [$mode]\n  resources:\n    requests:\n      storage: $sz\n  storageClassName: $sc\nEOF\n  if [[ $sc == fast-local ]]; then\n    for _ in $(seq 1 15); do sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break; sleep 1; done\n  fi\n  out=$(source \"$__lp_out/b5s1.sh\" 2>&1) && { echo \"UNEXPECTED_PASS for $case\"; exit 1; } || [[ $out == *'FAIL Exercise 2'* ]]\n  echo \"Wrong-answer check 2 failed as expected ($case): $out\"\n  sclab delete pvc dynamic-pvc --wait=true >/dev/null\ndone"
+        "set -e\nns=sc-lab-neg-ex2\ntrap 'command kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" create namespace \"$ns\" >/dev/null\nsclab() { command kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" --namespace \"$ns\" \"$@\"; }\nfor case in 'nonexistent-sc|1Gi|ReadWriteOnce' 'fast-local|500Mi|ReadWriteOnce' 'fast-local|1Gi|ReadWriteMany'; do\n  IFS='|' read -r sc sz mode <<<\"$case\"\n  sclab create -f - <<EOF\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: dynamic-pvc\nspec:\n  accessModes: [$mode]\n  resources:\n    requests:\n      storage: $sz\n  storageClassName: $sc\nEOF\n  if [[ $sc == fast-local ]]; then\n    for _ in $(seq 1 15); do sclab get events --field-selector involvedObject.name=dynamic-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break; sleep 1; done\n  fi\n  out=$(source \"$__lp_out/b5s1.sh\" 2>&1) && { echo \"UNEXPECTED_PASS for $case\"; exit 1; } || [[ $out == *'FAIL Exercise 2'* ]]\n  echo \"Wrong-answer check 2 failed as expected ($case): $out\"\n  sclab delete pvc dynamic-pvc --wait=true >/dev/null\ndone"
       ],
       "expect_output": [
         "persistentvolumeclaim/dynamic-pvc created",
@@ -269,7 +269,7 @@
       "run": "required",
       "preconditions": [
         "! sclab get pvc drill-data-pvc >/dev/null 2>&1",
-        "set -e\ntrap 'sclab delete pvc drill-data-pvc --ignore-not-found --wait=true >/dev/null 2>&1 || true' EXIT\nsclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: drill-data-pvc\nspec:\n  accessModes: [ReadWriteMany]\n  resources:\n    requests:\n      storage: 2Gi\n  storageClassName: archive-retain\nEOF\nfor _ in $(seq 1 15); do sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break; sleep 1; done\nout=$(source \"$__lp_out/b17s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS for ReadWriteMany'; exit 1; } || [[ $out == *'FAIL Drill 2'* ]]\necho \"Wrong-answer drill 2 failed as expected (ReadWriteMany): $out\""
+        "set -e\nns=sc-lab-neg-d2\ntrap 'command kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" delete namespace \"$ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\ncommand kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" create namespace \"$ns\" >/dev/null\nsclab() { command kubectl --kubeconfig \"$SCLAB_DIR/kubeconfig\" --cache-dir \"$SCLAB_DIR/cache\" --context \"kind-$SCLAB_CLUSTER\" --namespace \"$ns\" \"$@\"; }\nsclab create -f - <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: drill-data-pvc\nspec:\n  accessModes: [ReadWriteMany]\n  resources:\n    requests:\n      storage: 2Gi\n  storageClassName: archive-retain\nEOF\nfor _ in $(seq 1 15); do sclab get events --field-selector involvedObject.name=drill-data-pvc,reason=WaitForFirstConsumer -o name | grep -q . && break; sleep 1; done\nout=$(source \"$__lp_out/b17s1.sh\" 2>&1) && { echo 'UNEXPECTED_PASS for ReadWriteMany'; exit 1; } || [[ $out == *'FAIL Drill 2'* ]]\necho \"Wrong-answer drill 2 failed as expected (ReadWriteMany): $out\""
       ],
       "expect_output": [
         "persistentvolumeclaim/drill-data-pvc created"
@@ -280,7 +280,7 @@
       "heading": "Practice Drills",
       "line": 974,
       "lang": "bash",
-      "sha256": "d5fdd86f43caaf0cffe25c6158b37b0764fcb1c34ed23d11f1b570125fd34666",
+      "sha256": "8d71fc029ee7200501b1bcc94dacee957dbfa368e2dd5979a65a78620389bf4e",
       "statements": 1,
       "run": "required",
       "expect_output": [
