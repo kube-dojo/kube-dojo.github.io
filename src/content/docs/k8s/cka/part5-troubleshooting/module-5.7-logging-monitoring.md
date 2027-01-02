@@ -46,50 +46,18 @@ Kubernetes splits observability across four layers because each component sees a
 
 ## Container Logs: Current, Previous, and Multi-Container Evidence
 
-Kubernetes expects containerized applications to write log messages to `stdout` and `stderr` rather than to private files inside the container filesystem ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/)). The container runtime handles and redirects both streams ([How nodes handle container logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#how-nodes-handle-container-logs)); by default, the **kubelet** directs the runtime to write log files under `/var/log/pods/` (configurable via `podLogsDir`, [Log location](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)), creates legacy symlinks under `/var/log/containers/` for node log agents when the target log file exists ([`kuberuntime_container.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L300-L310)), and serves those logs when you run `kubectl logs`. If legacy symlinks are missing on a node, check the configured `podLogsDir` or inspect CRI logs directly with `crictl`. <!-- exam-version-literal: example 1.37 -->
-
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                     CONTAINER LOGGING FLOW                         │
-│                                                                    │
-│   Application process inside a container                           │
-│     ├── stdout ──┐                                                 │
-│     └── stderr ──┼──▶ Container runtime (containerd / CRI-O)       │
-│                  │      writes log files under /var/log/pods/      │
-│                  ▼      (kubelet adds /var/log/containers/ links)  │
-│   Node filesystem                                                  │
-│     Actual files: /var/log/pods/<ns>_<pod>_<uid>/<container>/      │
-│     Symlinks:     /var/log/containers/<pod>_<ns>_<container>-...   │
-│                  │                                                 │
-│                  ▼                                                 │
-│   kubelet API ◀── API server ◀── kubectl logs                      │
-└────────────────────────────────────────────────────────────────────┘
-```
+Kubernetes expects containerized applications to write log messages to `stdout` and `stderr` rather than to private files inside the container filesystem ([Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/)). The container runtime handles and redirects both streams ([How nodes handle container logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#how-nodes-handle-container-logs)); by default, the **kubelet** directs the runtime to write log files under `/var/log/pods/` (`<ns>_<pod>_<uid>/<container>/`, configurable via `podLogsDir`, [Log location](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/#log-location-node)), creates legacy symlinks under `/var/log/containers/` for node log agents when the target log file exists ([`kuberuntime_container.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L300-L310)), and serves those logs through the API server when you run `kubectl logs`. If legacy symlinks are missing on a node, check the configured `podLogsDir` or inspect CRI logs directly with `crictl`. <!-- exam-version-literal: example 1.37 -->
 
 Because each log file belongs to one container instance—not to a whole Pod or Deployment—your first `kubectl logs` command must target the right container and the right instance ([kubectl logs](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)).
 
 ```bash
 # Syntax examples — replace NAMESPACE, POD_NAME, and CONTAINER_NAME
-# View logs from a single-container Pod
-kubectl logs -n NAMESPACE POD_NAME
-
-# View logs from one named container in a multi-container Pod
-kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME
-
-# Follow new log lines as they arrive (press Ctrl+C to stop)
-kubectl logs -n NAMESPACE POD_NAME -f
-
-# Show only the last 50 lines
-kubectl logs -n NAMESPACE POD_NAME --tail=50
-
-# Show logs newer than a relative duration (for example, 30m or 1h)
-kubectl logs -n NAMESPACE POD_NAME --since=30m
-
-# Show logs after an RFC3339 timestamp
+kubectl logs -n NAMESPACE POD_NAME                          # single-container Pod
+kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME        # one named container
+kubectl logs -n NAMESPACE POD_NAME -f                       # follow live stream (Ctrl+C to stop)
+kubectl logs -n NAMESPACE POD_NAME --tail=50 --timestamps   # last 50 lines with RFC3339 timestamps
+kubectl logs -n NAMESPACE POD_NAME --since=30m              # relative duration (e.g., 30m, 1h)
 kubectl logs -n NAMESPACE POD_NAME --since-time="2026-08-30T10:00:00Z"
-
-# Prepend an RFC3339 timestamp to every line
-kubectl logs -n NAMESPACE POD_NAME --tail=50 --timestamps
 ```
 
 **Pause and predict:** A Pod has two containers. You run `kubectl logs POD_NAME` without `-c`. Which container's logs do you get, and what evidence stays hidden?
@@ -108,14 +76,8 @@ Starting in Kubernetes 1.36, `kubectl logs -f` waits for containers in `Containe
 A Pod often includes more than one container: an application container, a helper **sidecar** (a secondary container that supports the main container, such as a proxy or log tailer), or an **init container** (a container that runs before regular application containers start). Inspect the container names first so you read the component that actually owns the symptom.
 
 ```bash
-# List regular containers and init containers in a Pod
 kubectl get pod -n NAMESPACE POD_NAME -o jsonpath='containers={.spec.containers[*].name} init={.spec.initContainers[*].name}{"\n"}'
-
-# Read logs from one specific regular or init container
-kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME
-kubectl logs -n NAMESPACE POD_NAME -c INIT_CONTAINER
-
-# Read logs from every container in the Pod, labeling each line with [pod/NAME/CONTAINER]
+kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME        # regular or init container
 kubectl logs -n NAMESPACE POD_NAME --all-containers=true --prefix
 ```
 
@@ -124,10 +86,7 @@ kubectl logs -n NAMESPACE POD_NAME --all-containers=true --prefix
 When a container crashes and kubelet restarts it repeatedly, the Pod enters `CrashLoopBackOff` (kubelet waits with an increasing backoff delay before starting the next attempt). Use `--previous` (`-p`) to target the last terminated container instance explicitly ([kubectl logs options](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/#options)).
 
 ```bash
-# Read logs from the last terminated instance of the container
 kubectl logs -n NAMESPACE POD_NAME --previous
-
-# Target a specific container's previous instance
 kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME --previous
 ```
 
@@ -150,16 +109,8 @@ You can target a Deployment or select multiple Pods by label, but four `kubectl 
 - **Unstarted Pods stop non-following queries:** Without `--ignore-errors=true`, a non-following multi-Pod query stops at the first container that cannot return logs (for example, a `Pending` Pod) before printing logs from later running Pods.
 
 ```bash
-# Logs from all Pods in a Deployment (every line prefixed with [pod/NAME/CONTAINER])
 kubectl logs -n NAMESPACE deployment/DEPLOY_NAME --all-pods=true
-
-# Logs from all Pods matching a label without the default 10-line cap
-kubectl logs -n NAMESPACE -l app=APP_LABEL --tail=-1 --prefix
-
-# Keep printing running Pods even if one matching Pod is still Pending
 kubectl logs -n NAMESPACE -l app=APP_LABEL --tail=-1 --prefix --ignore-errors=true
-
-# Follow more than 5 matching streams concurrently
 kubectl logs -n NAMESPACE -l app=APP_LABEL -f --max-log-requests=10 --prefix
 ```
 
@@ -203,17 +154,7 @@ You then read the bridged stream with `kubectl logs -n NAMESPACE LEGACY_APP -c l
 
 ## Kubernetes Events, Pod Phases, and Sandbox Conditions
 
-**Events** are Kubernetes API objects emitted by the scheduler, kubelet, controllers, and API server to report state transitions and failures. Events answer what Kubernetes observed from outside the container, which makes them the first place to look when a Pod is `Pending`, stuck in `ContainerCreating`, failing probes, or restarting before application code runs.
-
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                       KUBERNETES EVENTS                            │
-│                                                                    │
-│   Generated by: scheduler, kubelet, controllers, API server        │
-│   Types:        Normal (routine progress), Warning (needs review)  │
-│   Retention:    1 hour by default (--event-ttl=1h0m0s)             │
-└────────────────────────────────────────────────────────────────────┘
-```
+**Events** are Kubernetes API objects emitted by the scheduler, kubelet, controllers, and API server (`Normal` for routine progress, `Warning` for failures) to report state transitions. Events answer what Kubernetes observed from outside the container, which makes them the first place to look when a Pod is `Pending`, stuck in `ContainerCreating`, failing probes, or restarting before application code runs.
 
 The API server removes old Events after `--event-ttl`, which defaults to `1h0m0s` ([kube-apiserver options](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/#options)). Events are therefore a live diagnostic feed, not a durable incident archive.
 
@@ -222,20 +163,9 @@ The API server removes old Events after `--event-ttl`, which defaults to `1h0m0s
 Prefer `kubectl events` over `kubectl get events --sort-by='.lastTimestamp'` ([kubectl events](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/)). Modern Kubernetes components such as `kube-scheduler` emit `events.k8s.io/v1` Events that record `eventTime` (and `series.lastObservedTime` for repeated occurrences) while leaving the legacy `.lastTimestamp` field empty ([`events.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/events/events.go#L350-L374)). Sorting `kubectl get events` by `.lastTimestamp` puts Events with an empty `.lastTimestamp` first—so piping to `tail` can hide the newest `FailedScheduling` warning! `kubectl events` sorts properly across `eventTime`, `series.lastObservedTime`, and `lastTimestamp`. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
-# Chronologically sorted events in one namespace
-kubectl events -n NAMESPACE
-
-# Chronologically sorted events across all namespaces
-kubectl events -A
-
-# Only Warning events in a namespace
-kubectl events -n NAMESPACE --types=Warning
-
-# Events for one specific object
-kubectl events -n NAMESPACE --for pod/POD_NAME
-
-# Watch new events for one Pod as they happen
-kubectl events -n NAMESPACE --for pod/POD_NAME -w
+kubectl events -n NAMESPACE                    # chronological events in one namespace
+kubectl events -A --types=Warning              # Warning events across all namespaces
+kubectl events -n NAMESPACE --for pod/POD_NAME # events for one Pod (add -w to watch)
 ```
 
 **Pause and predict:** A Pod was created three days ago and has been restarting every few minutes since. Which Events can you still see today, and which ones are likely gone?
@@ -288,41 +218,16 @@ kubectl get pod -n NAMESPACE POD_NAME -o jsonpath='{.status.conditions[?(@.type=
 
 `kubectl top` shows recent CPU and memory usage for nodes and Pods by querying the Kubernetes **`metrics.k8s.io`** API ([Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-api)). In Kubernetes 1.37, the `metrics.k8s.io` API graduated from `v1beta1` to **Stable (`v1`)** with no schema changes (`NodeMetrics` and `PodMetrics`, [Kubernetes v1.37 release blog](https://kubernetes.io/blog/2026/08/26/kubernetes-v1-37-release/#the-metrics-k8s-io-api)). <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
 
-A Kubernetes 1.37 `kubectl top` client discovers the `metrics.k8s.io` group from the API server and supports both `v1` and `v1beta1` ([`top.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top.go#L37-L41), [lines 90–102](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top.go#L90-L102)). **Metrics Server** is the reference implementation that scrapes each kubelet's `/metrics/resource` endpoint and serves the Metrics API (for example, [Metrics Server v0.9.2](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.9.2) registers `v1beta1.metrics.k8s.io`), though any compliant extension API server—such as Prometheus Adapter—can serve `metrics.k8s.io` ([Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-server)). <!-- exam-version-literal: example 1.37 -->
-
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                    RESOURCE METRICS PIPELINE                       │
-│                                                                    │
-│   Node (kubelet + cAdvisor)                                        │
-│     exposes /metrics/resource                                      │
-│                  │                                                 │
-│                  ▼                                                 │
-│   Metrics API provider (Metrics Server or another adapter)         │
-│     collects and aggregates node & container CPU/memory            │
-│                  │                                                 │
-│                  ▼                                                 │
-│   API server (APIService: v1.metrics.k8s.io / v1beta1.metrics...)  │
-│                  │                                                 │
-│                  ▼                                                 │
-│   kubectl top / HorizontalPodAutoscaler / VerticalPodAutoscaler    │
-└────────────────────────────────────────────────────────────────────┘
-```
+A Kubernetes 1.37 `kubectl top` client discovers the `metrics.k8s.io` group from the API server and supports both `v1` and `v1beta1` ([`top.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top.go#L37-L41), [lines 90–102](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top.go#L90-L102)). **Metrics Server** is the reference implementation that scrapes each kubelet's `/metrics/resource` endpoint and serves the Metrics API through an `APIService` (`v1.metrics.k8s.io` or `v1beta1.metrics.k8s.io`, consumed by `kubectl top`, HPA, and VPA—for example, [Metrics Server v0.9.2](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.9.2) registers `v1beta1.metrics.k8s.io`), though any compliant extension API server—such as Prometheus Adapter—can serve `metrics.k8s.io` ([Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#metrics-server)). <!-- exam-version-literal: example 1.37 -->
 
 ### Diagnosing a Missing Metrics API
 
 When `kubectl top` returns `error: Metrics API not available`, check the Metrics API registration and provider before modifying any application manifest:
 
 ```bash
-# Check whether v1.metrics.k8s.io or v1beta1.metrics.k8s.io is registered and Available=True
-kubectl get apiservices | grep metrics
-
-# Check Metrics Server pods if Metrics Server is your provider
-kubectl -n kube-system get pods -l k8s-app=metrics-server
-
-# Query the registered Metrics API directly (use v1 or v1beta1 according to get apiservices)
-kubectl get --raw "/apis/metrics.k8s.io/v1beta1/nodes/NODE_NAME"
-kubectl get --raw "/apis/metrics.k8s.io/v1/nodes/NODE_NAME"
+kubectl get apiservices | grep metrics                       # check v1 or v1beta1 Available=True
+kubectl -n kube-system get pods -l k8s-app=metrics-server    # if Metrics Server is your provider
+kubectl get --raw "/apis/metrics.k8s.io/v1beta1/nodes/NODE_NAME" # or /v1/ per get apiservices
 ```
 
 ### Measuring Usage and Filtering by Node
@@ -330,17 +235,9 @@ kubectl get --raw "/apis/metrics.k8s.io/v1/nodes/NODE_NAME"
 Starting with a `kubectl` v1.37+ client, `kubectl top pod` honors `--field-selector` (such as `spec.nodeName=NODE_NAME`) by listing core `pods` in the requested scope and filtering the returned Pod metrics locally ([kubectl top pod](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/), [`top_pod.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_pod.go#L322-L350)). Because that local filter calls the core Pod API, you need RBAC `list` permission on core `pods` in the selected scope (cluster-wide when using `-A`) in addition to reading `metrics.k8s.io`. <!-- exam-version-literal: historical 1.37 --> <!-- exam-version-literal: example 1.37 -->
 
 ```bash
-# Node CPU and memory usage
 kubectl top nodes
-
-# Pod usage in one namespace, sorted by CPU or memory
-kubectl top pods -n NAMESPACE --sort-by=cpu
-kubectl top pods -n NAMESPACE --sort-by=memory
-
-# Per-container usage inside a Pod (essential for multi-container Pods)
-kubectl top pod -n NAMESPACE POD_NAME --containers
-
-# Top memory-using Pods on one specific node (v1.37+ kubectl + cluster-wide pods list RBAC)
+kubectl top pods -n NAMESPACE --sort-by=memory               # or --sort-by=cpu
+kubectl top pod -n NAMESPACE POD_NAME --containers           # per-container breakdown
 kubectl top pods -A --field-selector "spec.nodeName=NODE_NAME" --sort-by=memory
 ```
 
@@ -390,20 +287,12 @@ Even though the feature gate is locked on, **service log queries remain opt-in p
 On Linux nodes, kubelet checks `journald` first (`journalctl --field _SYSTEMD_UNIT`) and falls back to heuristic files under `/var/log/` (`/var/log/SERVICE_NAME`, `/var/log/SERVICE_NAME.log`, or `/var/log/SERVICE_NAME/SERVICE_NAME.log`) when the unit is absent from `journald` or the probe fails ([`kubelet_server_journal_linux.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal_linux.go#L34-L78), [`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L360-L392)). Filter options work only on native service loggers (`journald` on Linux); if a service falls back to file-backed logs while filter options are present, kubelet prints `try without specifying options`. Also note kubelet's 30-second query deadline ([`kubelet_server_journal.go`, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_server_journal.go#L275-L284)): when a `pattern=` scan finishes with zero matches, `journalctl` prints `-- No entries --`, whereas completely empty output can mean the deadline cut off the scan rather than proving zero matches. <!-- exam-version-literal: example 1.37 -->
 
 ```bash
-# Unfiltered kubelet service logs (works for journald or /var/log/ file fallback)
+# Syntax examples — journald / heuristic file queries on a node with enableSystemLogQuery: true
 kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=kubelet"
-
-# Last 50 lines of containerd logs (requires containerd in journald on Linux)
 kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=containerd&tailLines=50"
-
-# Regex filter on kubelet logs (validated with Go regexp/syntax Perl; PCRE2 in journalctl)
 kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=kubelet&pattern=error&tailLines=50"
-
-# RFC3339 time window (Linux kubelet strips the offset before passing --since/--until to journalctl)
 kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=kubelet&sinceTime=2026-08-30T10:00:00Z&untilTime=2026-08-30T10:30:00Z"
-
-# Read an explicit relative file under /var/log/ (must contain "/" without a leading "/"; adding filter options returns HTTP 406)
-kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=./LOG_FILE"
+kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=./LOG_FILE" # relative file under /var/log/ (no filter options)
 ```
 
 | Parameter | Purpose and Limits (`v1.37.0`) |
@@ -417,36 +306,13 @@ kubectl get --raw "/api/v1/nodes/NODE_NAME/proxy/logs/?query=./LOG_FILE"
 
 ### Direct Node Access and Control-Plane Logs
 
-When `enableSystemLogQuery` is disabled, `nodes/proxy` is not granted, or the API server is unreachable, inspect logs directly on the node ([System Logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-location), [Debugging Kubernetes Nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/#get-a-container-s-logs)).
-
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                    DIRECT NODE LOG LOCATIONS                       │
-│                                                                    │
-│   Container logs (actual):   /var/log/pods/<ns>_<pod>_<uid>/       │
-│   Container logs (symlinks): /var/log/containers/<pod>_...log      │
-│   kubelet / runtime journal: journalctl -u kubelet                 │
-│                              (or -u containerd / -u crio)          │
-│   CRI runtime CLI:           crictl ps -a ; crictl logs ID         │
-└────────────────────────────────────────────────────────────────────┘
-```
-
-These read-only syntax commands run on the node itself after SSH (do not edit or delete files in `/var/log/` during diagnosis):
+When `enableSystemLogQuery` is disabled, `nodes/proxy` is not granted, or the API server is unreachable, inspect logs directly on the node (`/var/log/pods/`, `/var/log/containers/` symlinks, `crictl`, or `journalctl` for `kubelet`/`containerd`/`crio`, [System Logs](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-location), [Debugging Kubernetes Nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/#get-a-container-s-logs)). These read-only syntax commands run on the node itself after SSH (do not edit or delete files in `/var/log/` during diagnosis):
 
 ```bash
 # Syntax examples on a Linux node — replace placeholders with exact verified names/IDs
-# Connect to the affected node
 ssh NODE_NAME
-
-# List /var/log/containers/ to identify the exact Pod, namespace, container, and container ID, then tail that one symlink
-ls /var/log/containers/
-tail -n 50 /var/log/containers/POD_NAME_NAMESPACE_CONTAINER_NAME-CONTAINER_ID.log
-
-# Inspect containers through CRI when the API server is down
-crictl ps -a
-crictl logs --tail=50 CONTAINER_ID
-
-# Inspect systemd journals for kubelet and container runtime (containerd or CRI-O)
+ls /var/log/containers/ && tail -n 50 /var/log/containers/POD_NAME_NAMESPACE_CONTAINER_NAME-CONTAINER_ID.log
+crictl ps -a && crictl logs --tail=50 CONTAINER_ID
 journalctl -u kubelet --since "10 minutes ago" --no-pager
 journalctl -u containerd --since "10 minutes ago" --no-pager
 journalctl -u crio --since "10 minutes ago" --no-pager
@@ -455,52 +321,22 @@ journalctl -u crio --since "10 minutes ago" --no-pager
 Control-plane logs depend on how the cluster was installed. In kubeadm clusters, `kube-apiserver`, `kube-scheduler`, and `kube-controller-manager` run as **static pods** (Pods managed directly by the kubelet from `/etc/kubernetes/manifests/`) in `kube-system`—and `etcd` runs there too in stacked-etcd topologies (in external-etcd topologies, inspect `etcd` logs on the external etcd hosts, [High Availability Topologies](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/)). When the API server is healthy you can read static-pod logs via `kubectl logs`; when it is down, SSH to the control-plane node and use `/var/log/containers/` or `crictl logs`. On clusters that run control-plane components as systemd services, use `journalctl -u SERVICE_NAME`.
 
 ```bash
-# Static-pod control plane (kubeadm, while API server is reachable)
+# Static-pod control plane (kubeadm, while API server is reachable; swap component for scheduler/controller-manager/etcd)
 kubectl -n kube-system logs kube-apiserver-NODE_NAME --tail=50
-kubectl -n kube-system logs kube-scheduler-NODE_NAME --tail=50
-kubectl -n kube-system logs kube-controller-manager-NODE_NAME --tail=50
-kubectl -n kube-system logs etcd-NODE_NAME --tail=50
-
 # Systemd-managed control plane (directly on the control-plane node)
 journalctl -u kube-apiserver --no-pager -n 50
-journalctl -u kube-scheduler --no-pager -n 50
-journalctl -u kube-controller-manager --no-pager -n 50
-journalctl -u etcd --no-pager -n 50
 ```
 
 ## Correlating Logs, Events, and Metrics into a Workflow
 
 **Lesson advice.** Use one consistent loop to narrow a failure without jumping straight to guesswork:
 
-```
-┌────────────────────────────────────────────────────────────────────┐
-│                    OBSERVABILITY TRIAGE LOOP                       │
-│                                                                    │
-│  1. Inspect Pod table + node placement (or cluster-wide health)    │
-│     kubectl get pods -n NAMESPACE -o wide                          │
-│     kubectl get pods -A --field-selector \                         │
-│       status.phase!=Running,status.phase!=Succeeded                │
-│                                                                    │
-│  2. Check chronological Events (and cluster-wide Warnings)         │
-│     kubectl events -n NAMESPACE --for pod/POD_NAME                 │
-│     kubectl events -A --types=Warning                              │
-│                                                                    │
-│  3. Check object state, Last State, and Pod conditions             │
-│     kubectl describe pod -n NAMESPACE POD_NAME                     │
-│     kubectl get pod -n NAMESPACE POD_NAME \                        │
-│       -o jsonpath='{.status.conditions}'                           │
-│                                                                    │
-│  4. Read the right container log instance                          │
-│     kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME           │
-│     kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME --previous│
-│                                                                    │
-│  5. Check live resource metrics (per container / per node)         │
-│     kubectl top nodes                                              │
-│     kubectl top pod -n NAMESPACE POD_NAME --containers             │
-│                                                                    │
-│  6. Escalate to NodeLogQuery or node journals only if needed       │
-└────────────────────────────────────────────────────────────────────┘
-```
+1. **Pod table & node placement:** `kubectl get pods -n NAMESPACE -o wide` (or cluster-wide non-running Pods with `kubectl get pods -A --field-selector status.phase!=Running,status.phase!=Succeeded`).
+2. **Chronological Events:** `kubectl events -n NAMESPACE --for pod/POD_NAME` and `kubectl events -A --types=Warning`.
+3. **Object state, `Last State`, & conditions:** `kubectl describe pod -n NAMESPACE POD_NAME` and `kubectl get pod -n NAMESPACE POD_NAME -o jsonpath='{.status.conditions}'`.
+4. **Right container log instance:** `kubectl logs -n NAMESPACE POD_NAME -c CONTAINER_NAME` and `--previous`.
+5. **Live resource metrics:** `kubectl top nodes` and `kubectl top pod -n NAMESPACE POD_NAME --containers`.
+6. **Node escalation only when needed:** `NodeLogQuery` or node `journalctl` / `crictl`.
 
 ### Worked Rollout Example
 
@@ -514,22 +350,12 @@ When previous logs point to an invalid ConfigMap or Secret value referenced as a
 
 ### Filtering and Time-Window Correlation
 
-Narrow logs by time first (`--since` or `--since-time` with `--timestamps`) before filtering with `grep`. Searching only for `error` can drop context lines or miss messages logged as `fatal`, `exception`, `panic`, or `failed`:
+Narrow logs by time first (`--since` or `--since-time` with `--timestamps`) before filtering with `grep` (searching only for `error` can drop context lines or miss `fatal`, `exception`, `panic`, or `failed`). To correlate Events with container logs, inspect Event timestamps (`eventTime`, `series.lastObservedTime`, or `lastTimestamp`) and pass an RFC3339 timestamp to `--since-time`:
 
 ```bash
-# Narrow by time window, preserve timestamps, then search multiple failure keywords
 kubectl logs -n NAMESPACE POD_NAME --since=10m --timestamps | grep -iE "error|fatal|exception|panic|failed"
-
-# Count matching lines inside a time window
 kubectl logs -n NAMESPACE POD_NAME --since=10m | grep -ci "error"
-
-# Exclude routine noise while keeping non-INFO lines
 kubectl logs -n NAMESPACE POD_NAME --since=10m | grep -v "INFO"
-```
-
-To correlate Events with container logs, inspect the Event timestamps (`eventTime`, `series.lastObservedTime`, or `lastTimestamp`) and pass an RFC3339 timestamp to `--since-time`:
-
-```bash
 kubectl events -n NAMESPACE --for pod/POD_NAME -o yaml
 kubectl logs -n NAMESPACE POD_NAME --since-time="2026-08-30T10:30:00Z" --timestamps
 ```
@@ -644,23 +470,26 @@ Although `NodeLogQuery` is GA and locked to `true` since Kubernetes 1.36, `enabl
 
 ## Hands-On Exercise: Log and Metric Analysis
 
-This exercise runs every workflow in a private, disposable single-node [kind](https://kind.sigs.k8s.io/) cluster running Kubernetes 1.37 (`kindest/node:v1.37.0` pinned by image digest, [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)). <!-- exam-version-literal: example 1.37 --> You will inspect live and timestamped container logs, filter streams deliberately, diagnose a crashing container with `--previous` and `Last State`, read chronological `kubectl events` and `PodReadyToStartContainers` conditions, query live `kubectl top` metrics (including Kubernetes 1.37 per-node `--field-selector` and `--containers`), bridge file logs with a native sidecar container, query `kubelet` and `containerd` logs via `NodeLogQuery`, run ten rapid practice drills, and clean up safely.
+This exercise runs every workflow in a private, disposable single-node [kind](https://kind.sigs.k8s.io/) cluster running Kubernetes 1.37 (`kindest/node:v1.37.0` pinned by image digest, [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)). <!-- exam-version-literal: example 1.37 --> You will inspect live and timestamped container logs, filter streams deliberately, diagnose a crashing container with `--previous` and `Last State`, read chronological `kubectl events` and `PodReadyToStartContainers` conditions, query live `kubectl top` metrics (including Kubernetes 1.37 per-node `--field-selector` and `--containers`), bridge file logs with a native sidecar container, query `kubelet` and `containerd` logs via `NodeLogQuery`, run two rapid synthesis drills, and clean up safely.
 
 ### Setup
 
-You need Docker with a running daemon on **cgroup v2** ([Cgroups v1 deprecation](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1)), [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), a `kubectl` client version `1.37` to `1.38` (within the [Version Skew Policy](https://kubernetes.io/releases/version-skew-policy/#kubectl) and supporting Kubernetes 1.37 `kubectl top pod --field-selector` in Task 5 and Drill 9), GNU `timeout`, `curl`, `sha256sum`, and internet access to pull the kind/busybox images and download Metrics Server `v0.9.2`. <!-- exam-version-literal: example 1.37 --> Open one fresh Bash shell and keep it open until Cleanup finishes.
+You need Docker with a running daemon on **cgroup v2** ([Cgroups v1 deprecation](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1)), [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), a `kubectl` client version `1.37` to `1.38` (within the [Version Skew Policy](https://kubernetes.io/releases/version-skew-policy/#kubectl) and supporting Kubernetes 1.37 `kubectl top pod --field-selector` in Task 5), GNU `timeout`, `curl`, `sha256sum`, and internet access to pull the kind/busybox images and download Metrics Server `v0.9.2`. <!-- exam-version-literal: example 1.37 --> Open one fresh Bash shell and keep it open until Cleanup finishes.
 
 Setup verifies every required tool before creating any directory or setting cluster variables. It creates a private directory under `/tmp` with `mktemp -d`, verifies the random cluster name does not collide with an existing kind cluster, records the Docker daemon ID in `docker-id`, writes a kind config enabling `enableSystemLogHandler: true` and `enableSystemLogQuery: true` on this disposable practice node only, creates the cluster with `--kubeconfig` inside the private directory, and **only after `kind create cluster` succeeds** records the node container ID in `cluster-node-id` and sets `LOGLAB_CREATED=$LOGLAB_CLUSTER`. Setup then creates namespace `logging-lab`, waits for its `default` ServiceAccount ([ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller)), downloads [Metrics Server v0.9.2](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.9.2) `components.yaml` and verifies its SHA-256 checksum, applies it with `--kubelet-insecure-tls` (strictly for this disposable test cluster), and sets `LOGLAB_READY=true` only after both `top nodes` and `top pods -n kube-system` return real metrics.
 
 Every exercise command uses `loglab` (plus `loglab_watch` and `loglab_wait_match` defined once here). All three helpers refuse to run unless Setup succeeded (`LOGLAB_READY=true`), disable personal `kuberc` defaults (`KUBERC=off KUBECTL_KUBERC=false`), and pin `--kubeconfig`, `--cache-dir`, and `--context` to this practice cluster—so copying an exercise command into another terminal fails fast without touching your own cluster. Save the `LOGLAB_DIR=`, `LOGLAB_CLUSTER=`, and `LOGLAB_DOCKER_ID=` lines printed by Setup in case your shell closes before Cleanup.
 
 ```bash
-loglab() {
-  [[ ${LOGLAB_READY:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
+_loglab_k() {
   KUBERC=off KUBECTL_KUBERC=false command kubectl \
     --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" \
     --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" \
     --context "kind-${LOGLAB_CLUSTER:?run Setup first}" "$@"
+}
+loglab() {
+  [[ ${LOGLAB_READY:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
+  _loglab_k "$@"
 }
 loglab_watch() {
   [[ ${LOGLAB_READY:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
@@ -777,21 +606,19 @@ YAML
        [[ -n $LOGLAB_NODE_ID ]] &&
        printf '%s\n' "$LOGLAB_NODE_ID" > "${LOGLAB_DIR:?run Setup first}/cluster-node-id" &&
        LOGLAB_CREATED=$LOGLAB_CLUSTER &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" create namespace logging-lab &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" -n logging-lab wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
+       _loglab_k create namespace logging-lab &&
+       _loglab_k -n logging-lab wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
        curl -fsSL -o "${LOGLAB_DIR:?run Setup first}/metrics-server.yaml" https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.2/components.yaml &&
        printf '2c8b89d78dadd8e0b73c8d00a684d5e5e067f622616ef0f6af9b0278638cf504  %s\n' "${LOGLAB_DIR:?run Setup first}/metrics-server.yaml" | sha256sum -c - &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" apply -f "${LOGLAB_DIR:?run Setup first}/metrics-server.yaml" &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" -n kube-system patch deployment metrics-server --type=json -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" -n kube-system rollout status deployment/metrics-server --timeout=180s &&
+       _loglab_k apply -f "${LOGLAB_DIR:?run Setup first}/metrics-server.yaml" &&
+       _loglab_k -n kube-system patch deployment metrics-server --type=json -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]' &&
+       _loglab_k -n kube-system rollout status deployment/metrics-server --timeout=180s &&
        for _ in $(seq 1 60); do
-         KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" top nodes >/dev/null 2>&1 &&
-           KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" top pods -n kube-system >/dev/null 2>&1 &&
-           break
+         _loglab_k top nodes >/dev/null 2>&1 && _loglab_k top pods -n kube-system >/dev/null 2>&1 && break
          sleep 2
        done &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" top nodes >/dev/null &&
-       KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${LOGLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${LOGLAB_DIR:?run Setup first}/cache" --context "kind-${LOGLAB_CLUSTER:?run Setup first}" top pods -n kube-system >/dev/null; then
+       _loglab_k top nodes >/dev/null &&
+       _loglab_k top pods -n kube-system >/dev/null; then
       LOGLAB_READY=true
       unset loglab_clusters
       loglab version
@@ -891,10 +718,10 @@ Expected output (timestamps and iteration numbers will differ):
 ```text
 NAME            READY   APP        CONTAINER
 log-generator   True    log-demo   logger
-2027-01-02 04:40:00 INFO: Log message 0
-2027-01-02 04:40:00 ERROR: Something went wrong at iteration 0
-2027-01-02 04:40:02 INFO: Log message 1
-2027-01-02T04:40:02.000000000Z 2027-01-02 04:40:02 INFO: Log message 1
+2027-01-02 05:51:29 INFO: Log message 0
+2027-01-02 05:51:29 ERROR: Something went wrong at iteration 0
+2027-01-02 05:51:31 INFO: Log message 1
+2027-01-02T05:51:35.686139611Z 2027-01-02 05:51:35 INFO: Log message 3
 ```
 
 A wrong answer shows `READY` other than `True`, `APP` not `log-demo`, `CONTAINER` not `logger`, missing `ERROR: Something went wrong` lines, or a final line without a leading RFC3339 timestamp.
@@ -935,18 +762,17 @@ task2_logs=$(loglab -n logging-lab logs log-generator) &&
 Expected output (counts and timestamps will differ):
 
 ```text
-2
-2027-01-02 04:40:00 ERROR: Something went wrong at iteration 0
-2027-01-02 04:40:10 ERROR: Something went wrong at iteration 5
-2027-01-02T04:40:10.000000000Z 2027-01-02 04:40:10 INFO: Log message 5
-2027-01-02T04:40:10.000000000Z 2027-01-02 04:40:10 ERROR: Something went wrong at iteration 5
+1
+2027-01-02 05:51:29 ERROR: Something went wrong at iteration 0
+2027-01-02T05:51:35.686139611Z 2027-01-02 05:51:35 INFO: Log message 3
+2027-01-02T05:51:37.687751610Z 2027-01-02 05:51:37 INFO: Log message 4
 ```
 
 A wrong answer exits non-zero (count `0` or failed `loglab` call), includes `INFO:` or non-`ERROR:` lines in the second block, or returns empty output from `--since=30s`.
 
 ### Task 3: Diagnose a Crashing Container with `--previous` and `Last State`
 
-**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (entering the 10-second restart backoff and recording a `Warning BackOff` Event after attempt 2 exits); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running` and `Ready` (used in Drill 3). Wait until kubelet records the UID-scoped `Warning BackOff` Event for `crashy-pod` so you can compare `get pod` `STATUS` (`Error` or `CrashLoopBackOff`) against `.status.phase` (`Running`), then wait for attempt 3 to become `Ready`, inspect `Last State` (`Reason: Error`, `Exit Code: 1`), and read `--previous` logs (attempt 2).
+**Goal:** Create a Pod named `crashy-pod` (container `crasher`, label `app=log-demo`, image `busybox:1.36`) in `logging-lab` backed by an `emptyDir` counter at `/state`. On attempts 1 and 2, it logs `Attempt N: starting up...`, pauses briefly, prints `FATAL: missing configuration (attempt N)` to `stderr`, and exits `1` (entering the 10-second restart backoff and recording a `Warning BackOff` Event after attempt 2 exits); on attempt 3 (after the 10-second backoff), it logs `Attempt 3: configuration loaded, running normally` and stays `Running` and `Ready` (used in Drill 1). Wait until kubelet records the UID-scoped `Warning BackOff` Event for `crashy-pod` so you can compare `get pod` `STATUS` (`Error` or `CrashLoopBackOff`) against `.status.phase` (`Running`), then wait for attempt 3 to become `Ready`, inspect `Last State` (`Reason: Error`, `Exit Code: 1`), and read `--previous` logs (attempt 2).
 
 <details>
 <summary>Hint</summary>
@@ -1066,8 +892,8 @@ Expected output (timestamps and UID will differ):
 
 ```text
 TYPE      REASON    OBJECT       MESSAGE
-Warning   BackOff   crashy-pod   Back-off restarting failed container crasher in pod crashy-pod_logging-lab(...)
-{"lastProbeTime":null,"lastTransitionTime":"2027-01-02T04:40:15Z","observedGeneration":1,"status":"True","type":"PodReadyToStartContainers"}
+Warning   BackOff   crashy-pod   Back-off restarting failed container crasher in pod crashy-pod_logging-lab(acdb9754-2e0b-4d4e-87f9-a40742deaff5)
+{"lastProbeTime":null,"lastTransitionTime":"2027-01-02T05:51:40Z","observedGeneration":1,"status":"True","type":"PodReadyToStartContainers"}
 ```
 
 A wrong answer prints only the `TYPE REASON OBJECT MESSAGE` header with no `Warning` `BackOff` row for container `crasher`, or shows `PodReadyToStartContainers` with `"status":"False"` or missing.
@@ -1108,13 +934,13 @@ loglab get apiservice v1beta1.metrics.k8s.io -o custom-columns='SERVICE:.metadat
 Expected output (CPU/memory values and cluster name will differ):
 
 ```text
-SERVICE                   AVAILABLE
-v1beta1.metrics.k8s.io    True
+SERVICE                  AVAILABLE
+v1beta1.metrics.k8s.io   True
 POD             NAME     CPU(cores)   MEMORY(bytes)
-log-generator   logger   1m           2Mi
+log-generator   logger   2m           0Mi
 NAMESPACE     NAME                                               CPU(cores)   MEMORY(bytes)
-kube-system   kube-apiserver-cka-loglab-xxxxxxxx-control-plane   45m          260Mi
-logging-lab   log-generator                                      1m           2Mi
+kube-system   kube-apiserver-cka-loglab-ps7rvsh3-control-plane   73m          205Mi
+logging-lab   log-generator                                      2m           0Mi
 ```
 
 A wrong answer shows `AVAILABLE` other than `True`, omits container `logger`, fails on `--field-selector` (such as with an older `kubectl` client), or omits `log-generator` from the node-filtered list.
@@ -1200,8 +1026,7 @@ Expected output (timestamps and counters will differ):
 NAME          APP        READY   MAIN       SIDECAR      POLICY
 file-logger   log-demo   True    main-app   log-tailer   Always
 main-app lines=0
-2027-01-02 04:40:30 file log 0
-2027-01-02 04:40:32 file log 1
+2027-01-02 05:52:01 file log 0
 ```
 
 A wrong answer shows `APP` not `log-demo`, `SIDECAR` or `POLICY` as `<none>` (regular container instead of a native sidecar), `main-app lines` greater than `0`, or no `file log` lines from `log-tailer`.
@@ -1245,8 +1070,8 @@ loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?quer
 Expected output (timestamps, node name, and PIDs will differ; the final command exits non-zero):
 
 ```text
-Jan 02 04:40:30.000000 cka-loglab-xxxxxxxx-control-plane kubelet[123]: ...
-Jan 02 04:40:30.000000 cka-loglab-xxxxxxxx-control-plane containerd[100]: ...
+Jan 02 05:52:04.023815 cka-loglab-ps7rvsh3-control-plane kubelet[741]: I0102 05:52:04.023781 ...
+Jan 02 05:52:04.019797 cka-loglab-ps7rvsh3-control-plane containerd[137]: time="2027-01-02T05:52:04..." level=info ...
 Error from server (NotAcceptable): query: Invalid value: ["./containers"]: cannot specify file with options
 ```
 
@@ -1254,21 +1079,9 @@ A wrong answer prints an HTML `<pre>` directory listing, `try without specifying
 
 ### Practice Drills
 
-Run all ten rapid drills against your live `logging-lab` Pods to build exam speed with the exact `kubectl` flags.
+Run these two synthesis drills against your live `logging-lab` Pods without repeating earlier tasks.
 
-#### Drill 1: Last 5 Log Lines (30 sec)
-
-```bash
-loglab -n logging-lab logs log-generator --tail=5
-```
-
-#### Drill 2: Logs with RFC3339 Timestamps (30 sec)
-
-```bash
-loglab -n logging-lab logs log-generator --tail=5 --timestamps
-```
-
-#### Drill 3: Current vs. Previous Container Logs After Recovery (30 sec)
+#### Drill 1: Current vs. Previous Container Logs After Recovery (30 sec)
 
 ```bash
 loglab -n logging-lab wait --for=condition=Ready pod/crashy-pod --timeout=45s &&
@@ -1276,50 +1089,12 @@ loglab -n logging-lab wait --for=condition=Ready pod/crashy-pod --timeout=45s &&
   loglab -n logging-lab logs crashy-pod --previous
 ```
 
-#### Drill 4: Multi-Container Discovery and Native Sidecar Logs (1 min)
-
-```bash
-loglab -n logging-lab get pod file-logger -o jsonpath='containers={.spec.containers[*].name} init={.spec.initContainers[*].name}{"\n"}' &&
-  loglab -n logging-lab logs file-logger -c log-tailer --tail=5
-```
-
-#### Drill 5: Multi-Pod Label Selection with Prefix (1 min)
+#### Drill 2: Multi-Pod Label Selection with Prefix (1 min)
 
 Use `--tail=2` here to inspect the latest lines from every matching container without drowning earlier Pods (pass `--tail=-1` instead of the default `10` when you need full multi-Pod history):
 
 ```bash
 loglab -n logging-lab logs -l app=log-demo --all-containers=true --tail=2 --prefix --ignore-errors=true
-```
-
-#### Drill 6: Chronological Namespace Events (30 sec)
-
-```bash
-loglab events -n logging-lab
-```
-
-#### Drill 7: Warning Events Only (30 sec)
-
-```bash
-loglab events -n logging-lab --types=Warning
-```
-
-#### Drill 8: Node and Per-Container Pod Metrics (30 sec)
-
-```bash
-loglab top nodes &&
-  loglab top pods -n logging-lab --containers
-```
-
-#### Drill 9: Per-Node Pod Metrics Sorted by Memory (30 sec)
-
-```bash
-loglab top pods -A --field-selector "spec.nodeName=${LOGLAB_NODE:?run Setup first}" --sort-by=memory
-```
-
-#### Drill 10: Node System Logs via `NodeLogQuery` (30 sec)
-
-```bash
-loglab get --raw "/api/v1/nodes/${LOGLAB_NODE:?run Setup first}/proxy/logs/?query=kubelet&tailLines=10"
 ```
 
 ### Prediction and Transfer Cards
@@ -1388,7 +1163,7 @@ Claim: Because the `NodeLogQuery` feature gate is GA and locked to `true` since 
 - [ ] Verified `metrics.k8s.io` APIService availability, per-container `kubectl top --containers`, and Kubernetes {{exam-version cka}} per-node `--field-selector`.
 - [ ] Bridged file-based logs using a native sidecar (`initContainers` + `restartPolicy: Always`) and verified Kubernetes 1.36+ invalid `-c` reporting. <!-- exam-version-literal: historical 1.36 -->
 - [ ] Queried `kubelet` and `containerd` logs via `NodeLogQuery` and confirmed HTTP `406` on a filtered file query.
-- [ ] Completed Drills 1–10 and verified Cleanup removed the disposable cluster and private directory.
+- [ ] Completed the rapid synthesis drills and verified Cleanup removed the disposable cluster and private directory.
 
 ### Cleanup
 
@@ -1399,7 +1174,7 @@ loglab_cleanup() {
   local clusters daemon recorded nodes live_nodes extra expected_cluster
   if [[ -z ${LOGLAB_READY:-} && -z ${LOGLAB_CREATED:-} && -z ${LOGLAB_CLUSTER:-} && -z ${LOGLAB_DIR:-} && -z ${LOGLAB_DOCKER_ID:-} ]]; then
     unset loglab_minor loglab_kind_ver LOGLAB_NODE LOGLAB_NODE_ID
-    unset -f loglab loglab_watch loglab_wait_match loglab_drop_incomplete
+    unset -f _loglab_k loglab loglab_watch loglab_wait_match loglab_drop_incomplete
     echo "Already clean."
     return 0
   fi
@@ -1462,7 +1237,7 @@ loglab_cleanup() {
     } || return
   echo "Removed kind cluster $LOGLAB_CREATED and $LOGLAB_DIR."
   unset LOGLAB_READY LOGLAB_CREATED LOGLAB_CLUSTER LOGLAB_DIR LOGLAB_DOCKER_ID LOGLAB_NODE LOGLAB_NODE_ID loglab_minor loglab_kind_ver
-  unset -f loglab loglab_watch loglab_wait_match loglab_drop_incomplete
+  unset -f _loglab_k loglab loglab_watch loglab_wait_match loglab_drop_incomplete
 }
 loglab_cleanup && loglab_cleanup
 ```
