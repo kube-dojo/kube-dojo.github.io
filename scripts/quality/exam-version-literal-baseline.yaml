@@ -148,14 +148,6 @@ files:
     - {literal: "1.35", context: "yment workflows on Kubernetes 1.35+", kind: claim}
     - {literal: "v1.35", context: "on CKAD page names Kubernetes v1.35 and lists deployment-strategy", kind: claim}
 
-  "src/content/docs/k8s/ckad/part3-observability/module-3.1-probes.md":
-    - {literal: "1.35", context: "Kubernetes 1.35 supports several probe mechan", kind: claim}
-    - {literal: "v1.35", context: "Kubernetes v1.35: Liveness, Readiness, and Sta", kind: example}
-    - {literal: "v1.35", context: "robes — This is the canonical v1.35 reference for probe semantics", kind: example}
-    - {literal: "v1.35", context: "— It shows the official CKAD v1.35 domain coverage, including pr", kind: claim}
-    - {literal: "v1.35", context: "Kubernetes v1.35: Pod Lifecycle — It documents", kind: example}
-    - {literal: "v1.35", context: "behavior behind the module’s v1.35 startup and liveness examples", kind: claim}
-
   "src/content/docs/k8s/ckad/part3-observability/module-3.2-logging.md":
     - {literal: "v1.29", context: "tive by default in Kubernetes v1.29, and Kubernetes v1.35 cluster", kind: historical}
     - {literal: "v1.35", context: "ernetes v1.29, and Kubernetes v1.35 clusters can still use ordina", kind: claim}

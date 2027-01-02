@@ -1,0 +1,330 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part3-observability/module-3.1-probes.md",
+  "page_sha256": "231055fc5270ebb4da3fe61871c8310ad9397482c1d806a146126a06cb6aa321",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 430,
+      "lang": "bash",
+      "sha256": "33d3cd66ad78d02b883995377b47f377ab60f828a779e6b3afc4ab4ea4e21c3a",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters | grep -qx kubedojo-ckad31 && [[ ! -e $HOME/kubedojo-ckad31.yaml ]]",
+        "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-ckad31.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-ckad31 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-ckad31.yaml\" && [[ ! -e \"$HOME/kubedojo-ckad31.yaml\" ]] && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
+      ],
+      "expect_output": [
+        "kubedojo-ckad31-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do ready=$(kubectl get --raw=/readyz 2>/dev/null || true); sa=$(kubectl get serviceaccount default -n default -o name 2>/dev/null || true); [[ $ready == ok && $sa == serviceaccount/default ]] && break; sleep 2; done && [[ $ready == ok && $sa == serviceaccount/default ]]",
+        "[[ $(kubectl config current-context) == \"kind-kubedojo-ckad31\" && -f $HOME/kubedojo-ckad31.yaml ]] && kubectl version | grep -Fq \"Server Version: v1.37.0\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Protect a Slow-Starting App With a Startup Probe",
+      "line": 455,
+      "lang": "bash",
+      "sha256": "c7f1727284efc06c128fe431501920138d34d99a32dced320a6ffd3a079b3deb",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod slow-web --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/slow-web created",
+        "pod/slow-web condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod slow-web -o jsonpath='{.status.containerStatuses[0].restartCount},{.spec.containers[0].startupProbe.httpGet.port},{.spec.containers[0].livenessProbe.httpGet.port},{.spec.containers[0].readinessProbe.httpGet.port}') == '0,http,http,http' ]]",
+        "trap 'kubectl delete pod slow-web-nostartup --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata: { name: slow-web-nostartup }' 'spec:' '  containers:' '  - name: web' '    image: nginx:1.27-alpine' '    command: [\"sh\", \"-c\", \"sleep 8 && exec nginx -g \\\"daemon off;\\\"\"]' '    ports: [{ name: http, containerPort: 80 }]' '    livenessProbe: { httpGet: { path: /, port: http }, periodSeconds: 2, failureThreshold: 2, terminationGracePeriodSeconds: 1 }' | kubectl apply -f - >/dev/null && rc=0 && for _ in $(seq 1 30); do restarts=$(kubectl get pod slow-web-nostartup -o jsonpath='{.status.containerStatuses[0].restartCount}' 2>/dev/null || echo 0); [[ ${restarts:-0} -ge 1 ]] && rc=1 && break; sleep 1; done && kubectl delete pod slow-web-nostartup --ignore-not-found >/dev/null && trap - EXIT && [[ $rc == 1 ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Protect a Slow-Starting App With a Startup Probe",
+      "line": 477,
+      "lang": "bash",
+      "sha256": "6897f144fbe7dfe3b64132f33845939fbf35fb67774b261675b5230d85e3d6ad",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "slow-web",
+        "1/1",
+        "Running",
+        "Startup:",
+        "Liveness:",
+        "Readiness:",
+        "http-get http://:http/"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod slow-web -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Observe Readiness Updating EndpointSlices Without Restarting",
+      "line": 500,
+      "lang": "bash",
+      "sha256": "141736ffd7d4ebc9674dfb7d2c7b92ebd3a96ef38d4a6bf77a2d1458cf811103",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod ready-demo --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/ready-demo created",
+        "service/ready-demo exposed",
+        "pod/ready-demo condition met"
+      ],
+      "verify": [
+        "for _ in $(seq 1 20); do state=$(kubectl get endpointslices -l kubernetes.io/service-name=ready-demo -o jsonpath='{.items[0].endpoints[0].conditions.ready},{.items[0].endpoints[0].conditions.serving}' 2>/dev/null || true); [[ $state == 'false,false' ]] && break; sleep 1; done && [[ $state == 'false,false' ]]",
+        "[[ $(kubectl get pod ready-demo -o jsonpath='{.status.phase},{.status.containerStatuses[0].restartCount},{.status.conditions[?(@.type==\"Ready\")].status}') == 'Running,0,False' ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Observe Readiness Updating EndpointSlices Without Restarting",
+      "line": 524,
+      "lang": "bash",
+      "sha256": "7348bc2eed3fafc71bccdb10ac536ac741df1bc8226d2c7929be273c75163aaf",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "ready-demo",
+        "0/1",
+        "Running",
+        "Ready:",
+        "false",
+        "Pod/ready-demo"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod ready-demo -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]] && kubectl get events --field-selector involvedObject.name=ready-demo,reason=Unhealthy -o jsonpath='{.items[*].message}' | grep -Fq 'Readiness probe failed'"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Trigger and Verify an Exec Liveness Restart",
+      "line": 547,
+      "lang": "bash",
+      "sha256": "4b5474ecf74ed1c93a2260d666959247908aae511226baa61822557d0cb59966",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod exec-live --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/exec-live created",
+        "pod/exec-live condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod exec-live -o jsonpath='{.status.containerStatuses[0].restartCount},{.spec.containers[0].livenessProbe.terminationGracePeriodSeconds}') == '1,1' ]] && kubectl exec exec-live -- test -f /tmp/healthy",
+        "for _ in $(seq 1 15); do ev=$(kubectl get events --field-selector involvedObject.name=exec-live,reason=Killing -o name 2>/dev/null || true); [[ -n $ev ]] && break; sleep 1; done && [[ -n $ev ]]",
+        "out=$(printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata: { name: bad-ready-grace }' 'spec:' '  containers:' '  - name: app' '    image: busybox:1.36' '    command: [\"sleep\", \"60\"]' '    readinessProbe: { exec: { command: [\"true\"] }, terminationGracePeriodSeconds: 1 }' | kubectl apply --dry-run=server -f - 2>&1) && exit 1 || grep -Fqi 'terminationGracePeriodSeconds' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Trigger and Verify an Exec Liveness Restart",
+      "line": 573,
+      "lang": "bash",
+      "sha256": "a053f7bdef1244a505b4c50642d9c209de4651de183a4a85efe0db7d9487a6c9",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "exec-live",
+        "1/1",
+        "Running",
+        "Restart Count:",
+        "Unhealthy",
+        "Killing"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod exec-live -o jsonpath='{.status.containerStatuses[0].restartCount}') == 1 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Probe a Non-HTTP Service With a TCP Socket Check",
+      "line": 596,
+      "lang": "bash",
+      "sha256": "300931e64545bd58081ff759e15baa9d0fdcab13945f7a748a6ea3ed40bf0d45",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod redis-tcp --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/redis-tcp created",
+        "pod/redis-tcp condition met"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod redis-tcp -o jsonpath='{.status.containerStatuses[0].restartCount},{.spec.containers[0].ports[0].containerPort},{.spec.containers[0].readinessProbe.tcpSocket.port},{.spec.containers[0].livenessProbe.tcpSocket.port}') == '0,6379,redis,redis' ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Probe a Non-HTTP Service With a TCP Socket Check",
+      "line": 616,
+      "lang": "bash",
+      "sha256": "d37624178fda72958af90851a86d4739839440490b41f6b74a0f6fcedcc6f83b",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "redis-tcp",
+        "1/1",
+        "Running",
+        "Liveness:",
+        "Readiness:",
+        "tcp-socket :redis"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod redis-tcp -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Require Consecutive Readiness Successes Across a Deployment",
+      "line": 639,
+      "lang": "bash",
+      "sha256": "2155ffec43c9496041b1db4259660965e6791e06003c9f99016e9cac6baef870",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get deploy web-ready --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/web-ready created",
+        "service/web-ready exposed",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "for _ in $(seq 1 20); do ready=$(kubectl get endpointslices -l kubernetes.io/service-name=web-ready -o jsonpath='{.items[*].endpoints[*].conditions.ready}' 2>/dev/null || true); [[ $ready == 'true true' ]] && break; sleep 1; done && [[ $ready == 'true true' ]]",
+        "[[ $(kubectl get deploy web-ready -o jsonpath='{.spec.template.spec.containers[0].readinessProbe.successThreshold}') == 2 ]]",
+        "out=$(printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata: { name: bad-live-success }' 'spec:' '  containers:' '  - name: app' '    image: busybox:1.36' '    command: [\"sleep\", \"60\"]' '    livenessProbe: { exec: { command: [\"true\"] }, successThreshold: 2 }' | kubectl apply --dry-run=server -f - 2>&1) && exit 1 || grep -Fqi 'successThreshold' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Require Consecutive Readiness Successes Across a Deployment",
+      "line": 664,
+      "lang": "bash",
+      "sha256": "a5fe9a913830827d4c47686c81c8f4645f309a5749041a7e4ecc3b977853d39c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "web-ready-",
+        "1/1",
+        "Running",
+        "Ready:",
+        "true"
+      ],
+      "verify": [
+        "[[ $(kubectl get endpointslices -l kubernetes.io/service-name=web-ready -o jsonpath='{.items[*].endpoints[*].conditions.ready}') == 'true true' ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge: Diagnose and Repair a Restart Loop and an Empty Service",
+      "line": 677,
+      "lang": "bash",
+      "sha256": "6314708a6be3a0f9c201c4db511022247f34d04777823949fe0786aa909f7a9f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get pod checkout-api catalog-api --ignore-not-found -o name) && -z $(kubectl get svc catalog-svc --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "pod/checkout-api created",
+        "pod/catalog-api created",
+        "service/catalog-svc created",
+        "pod/checkout-api condition met",
+        "pod/catalog-api condition met"
+      ],
+      "verify": [
+        "for _ in $(seq 1 15); do eps=$(kubectl get endpointslices -l kubernetes.io/service-name=catalog-svc -o name 2>/dev/null || true); addrs=$(kubectl get endpointslices -l kubernetes.io/service-name=catalog-svc -o jsonpath='{.items[*].endpoints[*].addresses[*]}' 2>/dev/null || true); [[ -n $eps && -z $addrs ]] && break; sleep 1; done && [[ -n $eps && -z $addrs ]]",
+        "for _ in $(seq 1 15); do ev=$(kubectl get events --field-selector involvedObject.name=checkout-api,reason=Killing -o name 2>/dev/null || true); [[ -n $ev ]] && break; sleep 1; done && [[ -n $ev && $(kubectl get pod checkout-api -o jsonpath='{.status.containerStatuses[0].restartCount}') -ge 1 ]]"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge: Diagnose and Repair a Restart Loop and an Empty Service",
+      "line": 710,
+      "lang": "bash",
+      "sha256": "d48d27b859a80aaaab907376496d7ee8e580baaecdc627e2687250a14d26ae3b",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "Restart Count:",
+        "Unhealthy",
+        "HTTP probe failed with statuscode: 404",
+        "Killing",
+        "catalog-api",
+        "app=catalog",
+        "Endpoints: <none>"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: Diagnose and Repair a Restart Loop and an Empty Service",
+      "line": 728,
+      "lang": "bash",
+      "sha256": "513801427f879209fec036e8bd64386c84ce1da1de8287e7d1118b296397ef28",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "pod \"checkout-api\" deleted",
+        "pod/checkout-api created",
+        "service/catalog-svc patched",
+        "pod/checkout-api condition met"
+      ],
+      "verify": [
+        "pod_ip=$(kubectl get pod catalog-api -o jsonpath='{.status.podIP}') && for _ in $(seq 1 20); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=catalog-svc -o jsonpath='{.items[0].endpoints[0].addresses[0]},{.items[0].endpoints[0].conditions.ready}' 2>/dev/null || true); [[ $ep == \"$pod_ip,true\" ]] && break; sleep 1; done && [[ $ep == \"$pod_ip,true\" ]]",
+        "sleep 7 && [[ $(kubectl get pod checkout-api -o jsonpath='{.status.containerStatuses[0].restartCount},{.status.conditions[?(@.type==\"Ready\")].status}') == '0,True' ]]",
+        "out=$(kubectl patch pod checkout-api --dry-run=server --type=strategic -p '{\"spec\":{\"containers\":[{\"name\":\"app\",\"livenessProbe\":{\"httpGet\":{\"path\":\"/other\",\"port\":80}}}]}}' 2>&1) && exit 1 || grep -Fqi 'may not change fields' <<<\"$out\""
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: Diagnose and Repair a Restart Loop and an Empty Service",
+      "line": 748,
+      "lang": "bash",
+      "sha256": "852af8596f77eaf7cba4bf624a19f375a9fc8f5ab444aea0076391cb61e8da1c",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "checkout-api",
+        "catalog-api",
+        "1/1",
+        "Running",
+        "Pod/catalog-api",
+        "Ready:",
+        "true"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod checkout-api -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 && $(kubectl get pod catalog-api -o jsonpath='{.status.containerStatuses[0].restartCount}') == 0 ]]"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Cleanup",
+      "line": 761,
+      "lang": "bash",
+      "sha256": "abc172b1f4c4564a9271e43c01843c5760fb8a2f88466b64a7b27603b36f474f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-ckad31\""
+      ],
+      "verify": [
+        "! kind get clusters | grep -qx kubedojo-ckad31 && [[ ! -e $HOME/kubedojo-ckad31.yaml ]]"
+      ]
+    }
+  ]
+}
