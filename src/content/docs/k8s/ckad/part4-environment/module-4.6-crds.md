@@ -133,43 +133,21 @@ Every field in a CRD changes what `kubectl` and the API server do. Learning the 
 
 ### Names, Scope, and Versions
 
-The `spec.names` block defines every name users and YAML manifests use to address the type ([API reference: CustomResourceDefinition](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/apiextensions/custom-resource-definition-v1/)):
-
-```yaml
-names:
-  plural: databases      # REST URL and list commands: kubectl get databases
-  singular: database     # CLI singular alias: kubectl get database
-  kind: Database         # Manifest kind: kind: Database
-  shortNames:
-  - db                   # Interactive shortcut: kubectl get db
-  categories:
-  - platform             # Group alias: kubectl get platform
-```
-
-Short names are handy at a terminal, but avoid them in automation unless you own the cluster, because another CRD can claim the same short name. Adding `all` to `categories` makes custom resources appear in `kubectl get all` ([Categories](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#categories)).
+The `spec.names` block defines the `plural` (REST URL and list commands), `singular` (CLI alias), `kind` (manifest `kind`), optional `shortNames` (interactive shortcuts such as `db`), and optional `categories` (group aliases such as `platform` for `kubectl get platform`, or `all` to include instances in `kubectl get all`; [API reference: CustomResourceDefinition](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/apiextensions/custom-resource-definition-v1/), [Categories](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#categories)). Avoid short names in automation unless you own the cluster, because another CRD can claim the same short name.
 
 Before serving a CRD, the API server checks for name collisions inside the same API group and records two status conditions ([naming controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/status/naming_controller.go), [custom resource handler](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go)):
 
-- **`NamesAccepted`**: `True` when `plural`, `singular`, `kind`, and `shortNames` do not collide with another CRD in the same group.
+- **`NamesAccepted`**: `True` when the requested names (`plural`, `singular`, `kind`, `listKind`, and `shortNames`) pass the API group's collision checks.
 - **`Established`**: `True` once the API server is serving the endpoint.
 
-If a brand-new CRD collides on names, `NamesAccepted` is `False` and `Established` stays `False`, so the type is never served. If an update to an already-established CRD introduces a conflicting name, `NamesAccepted` turns `False` while `Established` stays `True` and the server keeps answering under the previously accepted names (`status.acceptedNames`). Checking both conditions with `kubectl describe crd <name>` explains a CRD that exists yet refuses to answer to the name you typed.
+If a brand-new CRD collides on names, `NamesAccepted` is `False` and `Established` stays `False`, so the type is never served. If an update to an already-established CRD introduces a conflicting name, `NamesAccepted` turns `False` while `Established` stays `True` and the server keeps answering under the names currently recorded in `status.acceptedNames` (non-conflicting name changes can still be accepted individually). Checking both conditions with `kubectl describe crd <name>` explains a CRD that exists yet refuses to answer to the name you typed.
 
 `spec.scope` is either `Namespaced` or `Cluster` ([Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/)):
 
 - **`Namespaced`**: each instance belongs to one namespace, like a ConfigMap or Deployment. Use this for application-owned or tenant-owned intent so namespace RBAC and lifecycle isolation apply naturally.
 - **`Cluster`**: instances exist outside any namespace, like a Node or StorageClass. Use this only for shared cluster-wide infrastructure (for example a `ClusterIssuer` or `GatewayClass`). `kubectl` ignores `--namespace` when querying a cluster-scoped custom resource.
 
-`spec.versions` lets a CRD evolve without breaking existing manifests ([Versions in CustomResourceDefinitions](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/)):
-
-```yaml
-versions:
-- name: v1
-  served: true       # Clients can request this version
-  storage: true      # Persisted format in etcd (exactly one version must be true)
-```
-
-Multiple versions can have `served: true` during a migration (for example `v1beta1` alongside `v1`), while exactly one version has `storage: true` to define how objects are stored in etcd. If a manifest declares `apiVersion: example.com/v1beta1` when only `v1` is served, `kubectl` fails before the object reaches storage.
+`spec.versions` lets a CRD evolve without breaking existing manifests ([Versions in CustomResourceDefinitions](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/)). Multiple versions can set `served: true` during a migration (for example `v1beta1` alongside `v1`), while exactly one version must set `storage: true` to define how objects are persisted in etcd. If a manifest declares `apiVersion: example.com/v1beta1` when only `v1` is served, `kubectl` fails before the object reaches storage.
 
 ### Schema Validation, Defaults, and Unknown Fields
 
@@ -210,16 +188,7 @@ Whenever you see `The <Kind> "<name>" is invalid:`, inspect the manifest and the
 
 </details>
 
-Every Kubernetes {{exam-version ckad}} schema rejection follows a predictable pattern naming the kind, object name, field path, and rule ([kubectl error formatting](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go)):
-
-| Mistake on a `Cache` (`memoryLimit` required integer >= 128, `policy` enum `lru`/`lfu`) | Exact API-server rejection |
-|---|---|
-| `memoryLimit: "256"` (string, not integer) | `The Cache "bad-type" is invalid: spec.memoryLimit: Invalid value: "string": spec.memoryLimit in body must be of type integer: "string"` |
-| `memoryLimit: 64` | `The Cache "too-small" is invalid: spec.memoryLimit: Invalid value: 64: spec.memoryLimit in body should be greater than or equal to 128` |
-| `policy: fifo` | `The Cache "bad-policy" is invalid: spec.policy: Unsupported value: "fifo": supported values: "lru", "lfu"` |
-| `memoryLimit` omitted | `The Cache "no-limit" is invalid: spec.memoryLimit: Required value` |
-
-Notice the first row: a type error prints the received type (`"string"`), not the string value `"256"`.
+Every schema rejection follows the same pattern—`<Kind> "<name>" is invalid: <field path>: <rule>` ([kubectl error formatting](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go))—naming the field path and violated constraint, such as `must be of type integer`, `should be greater than or equal to 128`, `Unsupported value`, or `Required value`. Read the field path first, then check that rule in the CRD schema.
 
 What about a field the schema does **not** declare at all (like a typo `spec.polcy`)? That depends on server-side field validation ([API Concepts](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/), [Field pruning](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#field-pruning)):
 
@@ -233,8 +202,8 @@ What about a field the schema does **not** declare at all (like a typo `spec.pol
 Real-world CRDs add a few more fields under each version in `spec.versions[]`. Know what each does when you read `kubectl get crd <name> -o yaml`:
 
 - **`subresources.status`** exposes a separate `/status` endpoint so users own `spec` and controllers own `status` ([Subresources](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#subresources), [strategy.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/strategy.go), [status_strategy.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/status_strategy.go)). Without it, any non-`metadata` update (even a status write) increments `metadata.generation`. With `subresources.status` enabled, normal create/update/patch requests ignore `status` changes, and controller updates to `/status` change only `status` without incrementing `metadata.generation`. That lets a controller record `status.observedGeneration` so you can see whether it has reconciled the latest `metadata.generation`. (A CRD can also enable `subresources.scale` so `kubectl scale` and HorizontalPodAutoscaler work on custom resources.)
-- **`x-kubernetes-validations`** attaches Common Expression Language (CEL) rules to any schema node—for example enforcing that a `prod` database has at least two replicas ([Validation rules](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-rules), [CEL in Kubernetes](https://v1-37.docs.kubernetes.io/docs/reference/using-api/cel/)). Stable since Kubernetes 1.29. A failed rule reports `Invalid value:` followed by `message` (or `messageExpression`, or a custom `reason`). <!-- exam-version-literal: historical 1.29 -->
-- **Validation ratcheting** (stable and always on since Kubernetes 1.33) lets an update succeed when an already-stored invalid value stays unchanged, so tightening a CRD bound does not break unrelated edits to older objects; you still cannot write a new invalid value ([Validation ratcheting](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-ratcheting)). Exceptions that do **not** ratchet include adding a field to `required`, `allOf`/`oneOf`/`anyOf`/`not`, and CEL transition rules referencing `oldSelf`. Numeric format bounds (`int32`, `int64`, `float`, `double`) have also been enforced since Kubernetes 1.36, with ratcheting protecting pre-existing out-of-range objects ([v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md)). <!-- exam-version-literal: historical 1.33 1.36 -->
+- **`x-kubernetes-validations`** attaches Common Expression Language (CEL) rules to any schema node—for example enforcing that a `prod` database has at least two replicas ([Validation rules](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-rules), [CEL in Kubernetes](https://v1-37.docs.kubernetes.io/docs/reference/using-api/cel/)). Stable since Kubernetes 1.29. When a rule fails, `message` or `messageExpression` supplies the explanation text (falling back to the failed expression if neither is set) and `reason` selects the error category (default `FieldValueInvalid`, or `FieldValueForbidden`, `FieldValueRequired`, `FieldValueDuplicate`). <!-- exam-version-literal: historical 1.29 -->
+- **Validation ratcheting** (stable since Kubernetes 1.33) lets an update succeed when an already-stored invalid value stays unchanged, so tightening a schema does not break unrelated edits to older objects, while still rejecting new invalid values ([Validation ratcheting](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#validation-ratcheting)). <!-- exam-version-literal: historical 1.33 -->
 - **`additionalPrinterColumns`** defines the columns `kubectl get <resource>` displays using JSONPath expressions ([Additional printer columns](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#additional-printer-columns)). Adding any custom column replaces the default `AGE` column unless you include an `Age` entry pointing to `.metadata.creationTimestamp` ([tableconvertor.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/tableconvertor/tableconvertor.go)). Missing columns never mean missing fields—use `-o yaml` or JSONPath for the full object.
 - **`selectableFields`** (stable and always on since Kubernetes 1.32) lists extra fields that `kubectl get --field-selector` can filter server-side beyond the built-in `metadata.name` and `metadata.namespace` selectors ([Field selectors](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#field-selectors)). Filtering on any unlisted field fails with `field label not supported`. <!-- exam-version-literal: historical 1.32 -->
 
@@ -255,8 +224,8 @@ kubectl explain databases.spec --recursive         # read the published OpenAPI 
 
 Keep two discovery details in mind:
 
-1. **Do not confuse the CRD name with the resource name.** `databases.example.com` is the CRD object; `databases`, `database`, and `db` are the resource names for instances. If a name fails, check `kubectl api-resources --api-group=<group>` instead of guessing.
-2. **Wait for both `Established` and fresh discovery.** Right after creating a CRD, wait with `kubectl wait --for=condition=Established crd/<name> --timeout=60s` ([`kubectl wait`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/)). `kubectl` caches discovery data on disk for 6 hours ([config_flags.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go)); unknown-resource lookups refresh the cache automatically, and `kubectl api-resources` always fetches fresh discovery from the server unless you pass `--cached` ([apiresources.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go)). The OpenAPI schema for `kubectl explain` can lag a second or two behind discovery, so re-run `explain` once if a brand-new CRD is not listed immediately.
+1. **Distinguish the CRD definition from its instances.** `kubectl get crd databases.example.com` retrieves the CRD definition, whereas `kubectl get databases.example.com` lists `Database` instances using the fully qualified `<plural>.<group>` resource name (the reliable form when two API groups share a short name). Shorter names such as `databases`, `database`, and `db` are aliases for instances; check `kubectl api-resources --api-group=<group>` instead of guessing.
+2. **Wait for `Established` and fresh discovery.** Right after creating a CRD, wait with `kubectl wait --for=condition=Established crd/<name> --timeout=60s` ([`kubectl wait`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/)), confirm the resource in `kubectl api-resources --api-group=<group>`, and re-run `kubectl explain` once if the published schema lags a second behind.
 
 ### Patching Custom Resources
 
@@ -273,16 +242,16 @@ Use one of the three supported update mechanisms instead:
 - **Server-Side Apply (`kubectl apply --server-side`)**: tracks field ownership in `metadata.managedFields` so multiple controllers or tools do not silently clobber each other's fields ([Server-Side Apply](https://v1-37.docs.kubernetes.io/docs/reference/using-api/server-side-apply/)).
 
 ```bash
-# JSON merge patch (preferred for simple field updates)
-kubectl patch website my-blog --type=merge -p '{"spec":{"replicas":2}}'
+# JSON merge patch (preferred for simple field updates; drop --dry-run=server when editing a practice object)
+kubectl patch website my-blog --type=merge --dry-run=server -p '{"spec":{"replicas":2}}'
 
 # JSON patch (explicit operation on one path)
-kubectl patch website my-blog --type=json -p '[{"op":"replace","path":"/spec/replicas","value":3}]'
+kubectl patch website my-blog --type=json --dry-run=server -p '[{"op":"replace","path":"/spec/replicas","value":3}]'
 ```
 
 ### Recognizing Common Ecosystem CRDs
 
-A fresh cluster has no CRDs (`kubectl get crd` prints `No resources found`). In real clusters, you will often meet CRDs installed by well-known ecosystem projects:
+The plain `kind` cluster used in this exercise starts with no CRDs (`kubectl get crd` prints `No resources found`), though some Kubernetes distributions pre-install CRDs during bootstrap. In real clusters, you will often meet CRDs installed by well-known ecosystem projects:
 
 | Project | API group(s) | Common CRDs | Reference |
 |---|---|---|---|
@@ -291,11 +260,11 @@ A fresh cluster has no CRDs (`kubectl get crd` prints `No resources found`). In 
 | **Gateway API** | `gateway.networking.k8s.io` | `gatewayclasses` (cluster-scoped), `gateways`, `httproutes`, `grpcroutes`, `referencegrants` | [Gateway API overview](https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/) |
 
 > **Warning — Deleting a CRD deletes every custom resource of that type across the entire cluster:**
-> A CRD carries the `customresourcecleanup.apiextensions.k8s.io` finalizer ([CRD finalizer controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go)). Running `kubectl delete crd <name>` stops new writes, deletes **every stored instance in every namespace**, and then removes the API endpoint ([Delete a CustomResourceDefinition](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#delete-a-customresourcedefinition)). If an operator watches those instances, deleting the CRD can trigger mass deletion of real databases, TLS secrets, or persistent volumes. Always delete individual custom resources for routine cleanup, back up custom resources before administrative CRD changes, and restrict `delete` on `customresourcedefinitions` through RBAC.
+> A CRD carries the `customresourcecleanup.apiextensions.k8s.io` finalizer ([CRD finalizer controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go)). Running `kubectl delete crd <name>` blocks creation of new instances, deletes **every stored instance in every namespace**, and then removes the API endpoint ([Delete a CustomResourceDefinition](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#delete-a-customresourcedefinition)). If an operator watches those instances, deleting the CRD can trigger mass deletion of real databases, TLS secrets, or persistent volumes. Always delete individual custom resources for routine cleanup, back up custom resources before administrative CRD changes, and restrict `delete` on `customresourcedefinitions` through RBAC.
 
 ## Operators and the Reconciliation Boundary
 
-An Operator pairs a CRD with a controller running inside the cluster ([Controllers](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/controller/), [Operator pattern](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/operator/)). The CRD defines desired state; the controller runs a watch loop that drives actual cluster state toward that desired state and reports progress in `status`.
+An Operator pairs a CRD with a controller—usually running inside the cluster, though controllers can also run outside it ([Controllers](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/controller/#ways-of-running-controllers), [Operator pattern](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/operator/)). The CRD defines desired state; the controller runs a watch loop that drives actual cluster state toward that desired state and reports progress in `status`.
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -337,7 +306,7 @@ Four controller mechanisms show up when you operate or debug operator-managed cu
 - **Status conditions and `observedGeneration`**: mature controllers write `status.conditions` (`Ready`, `Reconciling`, `Degraded`) and copy the reconciled `metadata.generation` into `status.observedGeneration`. If `metadata.generation` is higher than `observedGeneration`, the controller has not finished processing your latest edit.
 - **Owner references**: when a controller attaches `metadata.ownerReferences` to generated StatefulSets, Services, or Secrets, Kubernetes garbage collection removes those child resources automatically when the parent custom resource is deleted ([Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/)).
 - **Finalizers**: when cleanup requires external work (such as flushing a cloud bucket or taking a final backup), the controller adds an entry to `metadata.finalizers` ([Finalizers](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/)). Kubernetes keeps the object in `Terminating` until the controller finishes and removes its finalizer. If the controller is down or broken, the custom resource stays stuck in `Terminating`—a controller-lifecycle issue, not a schema bug.
-- **Controller RBAC**: a controller may have permission to watch `Database` objects yet lack permission to create StatefulSets or Secrets. Events, status conditions, and `kubectl auth can-i` expose that gap quickly.
+- **Controller RBAC**: a controller may have permission to watch `Database` objects yet lack permission to create StatefulSets or Secrets. Events, status conditions, and `kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<namespace>:<account>` (when authorized to impersonate the operator's ServiceAccount; [`kubectl auth can-i`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/)) expose that gap quickly.
 
 > **Stop and think:** A `Database` CRD exists and `kubectl apply` accepts your `my-database` object, yet no StatefulSet or Pod appears. What is missing, and which command should you run before opening operator logs?
 
@@ -353,50 +322,25 @@ A working reconciliation loop is missing—the CRD only told the API server how 
 When a CRD workflow breaks, work through four layers in order instead of jumping straight to controller logs:
 
 1. **Discovery**: Does `kubectl get crd <name>` exist, are `NamesAccepted` and `Established` both `True` in `kubectl describe crd`, and does `kubectl api-resources --api-group=<group>` list the plural and scope? Applying a manifest before establishment fails with `no matches for kind ... ensure CRDs are installed first`.
-2. **Schema and field validation**: If `kubectl apply` fails with `The <Kind> "<name>" is invalid` or `strict decoding error: unknown field`, the API server rejected the request before any controller saw it. Check `kubectl explain <plural>.spec` or the CRD's `openAPIV3Schema` and CEL rules. For example, if a `KafkaTopic` manifest fails with `spec.partitions in body should be greater than or equal to 1`, restarting the Kafka operator will never help—fix the manifest or ask the CRD owner to update the schema.
+2. **Schema and field validation**: If `kubectl apply` fails with `The <Kind> "<name>" is invalid` or `strict decoding error: unknown field`, the API server rejected the request before any controller saw it. Check `kubectl explain <plural>.spec` or the CRD's `openAPIV3Schema` and CEL rules before touching the operator.
 3. **Scope and namespace**: If `kubectl get <plural>` returns nothing, check whether the CRD is `Namespaced` in `kubectl api-resources` and re-run with `-n <namespace>` or `-A`.
-4. **Reconciliation**: If the custom resource exists in the right namespace, run `kubectl describe <resource> <name>` to read `status` and namespaced events, then check the operator's Deployment, Pod logs, RBAC (`kubectl auth can-i`), and `metadata.finalizers` (if stuck terminating).
+4. **Reconciliation**: If the custom resource exists in the right namespace, run `kubectl describe <resource> <name>` to read `status` and namespaced events, then check the watching controller (usually an in-cluster Deployment and Pod logs), its ServiceAccount RBAC (`kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<namespace>:<account>`), and `metadata.finalizers` (if stuck terminating).
 
-When deciding whether a problem even needs a CRD, start from lifecycle rather than habit:
-
-```text
-Need to model new Kubernetes-facing desired state?
-  |
-  +-- No --> Use a built-in resource, ConfigMap, Secret, or app config.
-  |
-  +-- Yes
-       |
-       +-- Does a built-in Kubernetes API already fit?
-       |      +-- Yes --> Use the built-in API.
-       |      +-- No  --> Does something reconcile it continuously?
-       |                     +-- No  --> Storage-only CRD (document that clearly).
-       |                     +-- Yes --> CRD + Operator.
-```
+When deciding whether a problem needs a CRD, match the abstraction to the lifecycle it actually requires:
 
 | Choice | Fits Best When | Avoid When |
 |---|---|---|
 | **Built-in API** | Deployments, Services, Jobs, or standard workloads already express the need | Domain fields and custom status cannot fit cleanly |
-| **ConfigMap / Secret** | One workload only needs key-value configuration or credentials | You need schema validation, API discovery, status, or controller lifecycle |
-| **CRD without controller** | You want typed, RBAC-protected storage and discovery for custom intent | Users expect real infrastructure to appear automatically |
-| **CRD + Operator** | Many teams declare domain intent that a maintained controller reconciles continuously | No team can own controller upgrades, RBAC, and observability |
-
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---|---|---|
-| Confusing the CRD name with the resource name | Both work with `kubectl`, e.g. `databases.example.com` vs `databases` | Run `kubectl api-resources --api-group=<group>` to see the exact resource name and short names |
-| Deleting a CRD to clean up instances | `kubectl delete crd` looks like deleting one object | Delete individual custom resources instead; restrict `delete` on CRDs with RBAC |
-| Expecting a CRD alone to create workloads | The API server accepts and stores the custom resource cleanly | Check `describe` status/events, then verify the watching controller is running with valid RBAC |
-| Debugging operator logs for a schema rejection | The error appears during `kubectl apply`, before any watch event fires | Read the field path in the error and compare with `kubectl explain <plural>.spec` |
-| Using default `kubectl patch` on a custom resource | Default `--type=strategic` is unsupported for custom resources (HTTP 415) | Pass `--type=merge` or `--type=json`, or use `kubectl apply --server-side` |
-| Ignoring `Warning: unknown field` on `kubectl patch` | `kubectl patch` triggers server default `Warn`, pruning typos silently | Fix the misspelled field, re-run the patch, and read the object back with `-o yaml` |
+| **ConfigMap / Secret** | One workload only needs key-value configuration or credentials (e.g. app settings or API keys) | You need schema validation, API discovery, status, or controller lifecycle |
+| **CRD without controller** | You want typed, RBAC-protected storage and discovery for custom intent (e.g. a catalog record) | Users expect real infrastructure to appear automatically |
+| **CRD + Operator** | Many teams declare domain intent that a maintained controller reconciles continuously (e.g. `Database`, `Certificate`) | No team can own controller upgrades, RBAC, and observability |
 
 ## Quiz
 
 <details>
 <summary>Question 1: You install a <code>Database</code> CRD and apply a valid <code>Database</code> object, and <code>kubectl get database my-database</code> shows it, yet no StatefulSet or Service appears. What should you check next?</summary>
 
-The API server accepted and stored the object, so the gap is on the reconciliation side. Run `kubectl describe database my-database` to inspect its `status` and events, then verify whether a database operator Deployment and Pod are running with RBAC permissions to watch `Database` objects and create child resources. A CRD alone only extends storage and validation.
+The API server accepted and stored the object, so the gap is on the reconciliation side. Run `kubectl describe database my-database` to inspect its `status` and events, then verify whether a watching database controller (usually an in-cluster Deployment and Pod) is running with RBAC permissions to watch `Database` objects and create child resources. A CRD alone only extends storage and validation.
 
 </details>
 
@@ -424,7 +368,7 @@ The `Database` CRD has `scope: Namespaced`, so each custom resource lives inside
 <details>
 <summary>Question 5: <code>kubectl get crd databases.example.com</code> succeeds, yet <code>kubectl get database</code> fails with <code>error: the server doesn't have a resource type "database"</code>. What should you check?</summary>
 
-Run `kubectl api-resources --api-group=example.com` to see what resource names the server actually serves, and run `kubectl describe crd databases.example.com` to inspect its `NamesAccepted` and `Established` conditions plus `status.acceptedNames`. A new CRD with a name conflict never becomes `Established`, and an update conflict leaves an established CRD answering only under its earlier accepted names.
+Run `kubectl api-resources --api-group=example.com` to see what resource names the server actually serves, and run `kubectl describe crd databases.example.com` to inspect its `NamesAccepted` and `Established` conditions plus `status.acceptedNames`. A new CRD with a name conflict never becomes `Established`, and an update conflict leaves an established CRD answering under the names recorded in `status.acceptedNames`.
 
 </details>
 
@@ -510,7 +454,7 @@ kubectl api-resources --api-group=example.com
 kubectl explain websites.spec
 ```
 
-`get crd` shows `websites.example.com`, `Namespaced`, and `v1(storage)`; `api-resources` lists `websites` with short name `ws`, `example.com/v1`, `true`, and `Website`; `explain` lists `domain` (`-required-`) and `replicas`. If `api-resources` is empty, `kubectl describe crd websites.example.com` will show `NamesAccepted` or `Established` as `False`; if `api-resources` lists `websites` but `explain` lags for a second, re-run `explain` once.
+`get crd` shows `websites.example.com`, `Namespaced`, and `v1(storage)`; `api-resources` lists `websites` with short name `ws`, `example.com/v1`, `true`, and `Website`; `explain` lists `domain` (`-required-`) and `replicas`. If `api-resources` is empty, retry it once after a second while discovery catches up, then inspect `NamesAccepted` and `Established` with `kubectl describe crd websites.example.com` if `websites` stays absent; if `explain` lags for a second, re-run `explain` once.
 
 ### Task 2: Create Custom Resources, Observe Defaults, and Patch Safely
 
@@ -599,12 +543,27 @@ EOF
 **Check:**
 
 ```bash
-kubectl get caches
-kubectl apply -f - <<<'{"apiVersion":"drill.example.com/v1","kind":"Cache","metadata":{"name":"too-small"},"spec":{"memoryLimit":64}}'
-kubectl apply -f - <<<'{"apiVersion":"drill.example.com/v1","kind":"Cache","metadata":{"name":"typo"},"spec":{"memoryLimit":256,"polcy":"lru"}}'
+kubectl get caches -o custom-columns='NAME:.metadata.name,MEM:.spec.memoryLimit,POLICY:.spec.policy'
+kubectl apply --dry-run=server -f - <<'EOF'
+apiVersion: drill.example.com/v1
+kind: Cache
+metadata: { name: too-small }
+spec: { memoryLimit: 64 }
+---
+apiVersion: drill.example.com/v1
+kind: Cache
+metadata: { name: bad-policy }
+spec: { memoryLimit: 256, policy: fifo }
+---
+apiVersion: drill.example.com/v1
+kind: Cache
+metadata: { name: no-limit }
+spec: { policy: lru }
+EOF
+kubectl apply --dry-run=server -f - <<<'{"apiVersion":"drill.example.com/v1","kind":"Cache","metadata":{"name":"typo"},"spec":{"memoryLimit":256,"polcy":"lru"}}'
 ```
 
-`kubectl get caches` lists only `good-cache`; the second command fails with `spec.memoryLimit in body should be greater than or equal to 128`; and the third fails with `strict decoding error: unknown field "spec.polcy"`. If either invalid manifest prints `created`, your CRD schema is missing `minimum: 128` or `--validate` was disabled.
+`kubectl get caches` lists only `good-cache` with `MEM` `256` and `POLICY` `lru`; the second command rejects all three invalid manifests (`should be greater than or equal to 128`, `Unsupported value: "fifo"`, and `spec.memoryLimit: Required value`); and the third fails with `strict decoding error: unknown field "spec.polcy"`. If `good-cache` shows a different spec or any invalid manifest prints `(server dry run)` instead of an error, check your CRD schema (`required`, `minimum: 128`, `enum`) and confirm `--validate` was not disabled.
 
 ### Task 4: Compare a Cluster-Scoped CRD With a Namespaced One
 
@@ -657,14 +616,14 @@ EOF
 ```bash
 kubectl api-resources --api-group=drill.example.com --namespaced=false
 kubectl get drill
-kubectl get bp nightly -n kube-system -o jsonpath='namespace=[{.metadata.namespace}] schedule={.spec.schedule}{"\n"}'
+kubectl get bp nightly -n kube-system -o jsonpath='namespace=[{.metadata.namespace}] schedule={.spec.schedule} retention={.spec.retentionDays}{"\n"}'
 ```
 
-`api-resources` lists `backuppolicies` with `NAMESPACED` set to `false`; `kubectl get drill` lists `nightly` through its category; and the JSONPath prints `namespace=[] schedule=0 2 * * *` even when `-n kube-system` is passed, proving the object has no namespace. If `kubectl get bp nightly -n kube-system` returns `NotFound`, the CRD was created with `scope: Namespaced` instead of `Cluster`.
+`api-resources` lists `backuppolicies` with `NAMESPACED` set to `false`; `kubectl get drill` lists `nightly` through its category; and the JSONPath prints `namespace=[] schedule=0 2 * * * retention=7` even when `-n kube-system` is passed, proving the object has no namespace and kept `retentionDays`. If `kubectl get bp nightly -n kube-system` returns `NotFound` or `retention=` is empty, check that the CRD sets `scope: Cluster` and `spec.retentionDays`.
 
-### Task 5: Delete a CRD and Prove Its Custom Resources Vanish With It
+### Task 5: Delete a CRD and Confirm Endpoint Removal
 
-**Goal:** Confirm `my-blog` and `my-shop` still exist, then delete `crd/websites.example.com` on this practice cluster and prove that both custom resources and the API endpoint are gone. (Do not run `kubectl delete crd` like this on a shared or production cluster—as warned above, it removes every instance across all namespaces.)
+**Goal:** Confirm `my-blog` and `my-shop` still exist, then delete `crd/websites.example.com` on this practice cluster so its cleanup finalizer deletes both instances, and confirm the API endpoint is gone. (Do not run `kubectl delete crd` like this on a shared or production cluster—as warned above, it removes every instance across all namespaces.)
 
 **Hint:** List `websites` first, delete the CRD, then check `kubectl api-resources --api-group=example.com` and query `my-blog` with `kubectl get --raw`.
 
@@ -685,26 +644,54 @@ kubectl api-resources --api-group=example.com
 kubectl get --raw /apis/example.com/v1/namespaces/default/websites/my-blog
 ```
 
-`api-resources` prints only the header row with no resources under `example.com`, and `kubectl get --raw` fails with `Error from server (NotFound): the server could not find the requested resource`. If `get --raw` returns JSON for `my-blog`, the CRD is still terminating or was not deleted.
+`api-resources` prints only the header row with no resources under `example.com`, and `kubectl get --raw` fails with `Error from server (NotFound): the server could not find the requested resource`—proving the endpoint is gone after Kubernetes's `customresourcecleanup.apiextensions.k8s.io` finalizer deleted `my-blog` and `my-shop`. If `get --raw` returns JSON for `my-blog`, the CRD is still terminating or was not deleted.
 
 ### Challenge: Add a Status Subresource and CEL Rule to an Existing CRD
 
 **Goal:** Extend the existing `caches.drill.example.com` CRD in place—without deleting it—to enable `subresources.status`, add `status.phase` (string), and add a CEL rule (`x-kubernetes-validations`) on `spec` requiring caches with `memoryLimit >= 512` to set `policy: lru`. Then record `status.phase: Ready` on `good-cache` via the `/status` subresource.
 
-**Hint:** Use `kubectl patch crd caches.drill.example.com --type=json` to add `/spec/versions/0/subresources`, `status`, and `x-kubernetes-validations`, then run `kubectl patch cache good-cache --subresource=status --type=merge -p '{"status":{"phase":"Ready"}}'`.
+**Hint:** Add `subresources: { status: {} }`, `status.phase`, and `x-kubernetes-validations` under the `v1` version of the Task 3 CRD YAML and re-apply it with `kubectl apply`, then check `good-cache`'s `metadata.generation` right before patching `/status` with `--subresource=status --type=merge`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-kubectl patch crd caches.drill.example.com --type=json -p '[
-  {"op":"add","path":"/spec/versions/0/subresources","value":{"status":{}}},
-  {"op":"add","path":"/spec/versions/0/schema/openAPIV3Schema/properties/status","value":{"type":"object","properties":{"phase":{"type":"string"}}}},
-  {"op":"add","path":"/spec/versions/0/schema/openAPIV3Schema/properties/spec/x-kubernetes-validations","value":[{"rule":"self.memoryLimit < 512 || (has(self.policy) && self.policy == \"lru\")","message":"caches of 512 or more require policy lru"}]}
-]'
+kubectl apply -f - <<'EOF'
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata: { name: caches.drill.example.com }
+spec:
+  group: drill.example.com
+  scope: Namespaced
+  names: { plural: caches, singular: cache, kind: Cache }
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    subresources: { status: {} }                                      # added
+    schema:
+      openAPIV3Schema:
+        type: object
+        required: [spec]
+        properties:
+          spec:
+            type: object
+            required: [memoryLimit]
+            properties:
+              memoryLimit: { type: integer, minimum: 128 }
+              policy: { type: string, enum: [lru, lfu] }
+            x-kubernetes-validations:                                 # added
+            - rule: 'self.memoryLimit < 512 || (has(self.policy) && self.policy == "lru")'
+              message: "caches of 512 or more require policy lru"
+          status:                                                     # added
+            type: object
+            properties:
+              phase: { type: string }
+EOF
 ```
 
 ```bash
+kubectl get cache good-cache -o jsonpath='before-gen={.metadata.generation}{"\n"}'
 kubectl patch cache good-cache --subresource=status --type=merge -p '{"status":{"phase":"Ready"}}'
 ```
 
@@ -714,15 +701,26 @@ kubectl patch cache good-cache --subresource=status --type=merge -p '{"status":{
 
 ```bash
 kubectl get cache good-cache -o jsonpath='status=[{.status.phase}] gen={.metadata.generation}{"\n"}'
-kubectl apply -f - <<'EOF'
+kubectl apply --dry-run=server -f - <<'EOF'
+apiVersion: drill.example.com/v1
+kind: Cache
+metadata: { name: small-lfu }
+spec: { memoryLimit: 256, policy: lfu }
+EOF
+kubectl apply --dry-run=server -f - <<'EOF'
 apiVersion: drill.example.com/v1
 kind: Cache
 metadata: { name: big-lfu }
 spec: { memoryLimit: 512, policy: lfu }
+---
+apiVersion: drill.example.com/v1
+kind: Cache
+metadata: { name: big-nopolicy }
+spec: { memoryLimit: 512 }
 EOF
 ```
 
-The first command prints `status=[Ready] gen=1` (confirming `/status` updated without incrementing `metadata.generation`), and the second fails with `caches of 512 or more require policy lru`. If `status=[]` or `big-lfu` is created, check `kubectl get crd caches.drill.example.com -o yaml` for missing `subresources.status` or `x-kubernetes-validations`.
+The first command prints `status=[Ready]` with the same `gen=` value that `before-gen=` printed right before the `/status` patch (`gen=1` on a clean run), confirming `/status` updated without incrementing `metadata.generation`; the second prints `cache.drill.example.com/small-lfu created (server dry run)`; and the third rejects both `big-lfu` and `big-nopolicy` on `spec` (with the supplied solution's rule, both fail with `caches of 512 or more require policy lru`). If `status=[]`, `gen=` increased, `small-lfu` is rejected, or either `512` cache succeeds, check `kubectl get crd caches.drill.example.com -o yaml` for `subresources.status` and your `x-kubernetes-validations` rule.
 
 ### Cleanup
 
@@ -742,9 +740,9 @@ rm -f "$HOME/kubedojo-ckad46.yaml"
 - [Versions in CustomResourceDefinitions (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning/) — `served` and `storage` version flags. <!-- exam-version-literal: example 1.37 -->
 - [Update API Objects in Place Using kubectl patch (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch/) and [Server-Side Apply (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/using-api/server-side-apply/) — why strategic merge patch is unsupported on custom resources, JSON merge patch, JSON patch, and field ownership. <!-- exam-version-literal: example 1.37 -->
 - [API Concepts (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/) and [CEL in Kubernetes (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/using-api/cel/) — `fieldValidation` directives (`Strict`, `Warn`, `Ignore`) and CEL validation expressions. <!-- exam-version-literal: example 1.37 -->
-- [Operator pattern](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/operator/), [Controllers](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/controller/), [Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/), [Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/), and [Finalizers](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/) (Kubernetes v1.37). <!-- exam-version-literal: example 1.37 -->
-- Kubernetes v1.37.0 source: [CRD tableconvertor](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go), [custom resource tableconvertor](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/tableconvertor/tableconvertor.go), [custom resource strategy](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/strategy.go), [status strategy](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/status_strategy.go), [naming controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/status/naming_controller.go), [custom resource handler](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go), [CRD finalizer controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go), [kubectl patch](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/patch/patch.go), [kubectl helpers](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go), [kubectl api-resources](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/apiresources/apiresources.go), [request fieldValidation default](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/rest.go), and [kubectl discovery cache](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go). <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) (numeric format range enforcement with ratcheting) and [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) (new `kubectl get crd` columns). <!-- exam-version-literal: historical 1.36 1.37 -->
+- [Operator pattern](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/operator/), [Controllers](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/controller/), [`kubectl auth can-i`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/), [Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/), [Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/), and [Finalizers](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/) (Kubernetes v1.37). <!-- exam-version-literal: example 1.37 -->
+- Kubernetes v1.37.0 source: [CRD tableconvertor](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresourcedefinition/tableconvertor/tableconvertor.go), [custom resource tableconvertor](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/tableconvertor/tableconvertor.go), [custom resource strategy](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/strategy.go), [status strategy](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/registry/customresource/status_strategy.go), [naming controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/status/naming_controller.go), [custom resource handler](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_handler.go), [CRD discovery controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/customresource_discovery_controller.go), [CEL validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation.go), [CRD finalizer controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiextensions-apiserver/pkg/controller/finalizer/crd_finalizer.go), [resource argument parsing](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/runtime/schema/group_version.go), [kubectl patch](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/patch/patch.go), [kubectl helpers](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go), and [request fieldValidation default](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/handlers/rest.go). <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) (new `kubectl get crd` columns). <!-- exam-version-literal: historical 1.37 -->
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — pinned `kindest/node:v1.37.0` image digest.
 - Ecosystem CRD docs: [cert-manager Certificate](https://cert-manager.io/docs/usage/certificate/), [Prometheus Operator Introduction](https://prometheus-operator.dev/docs/getting-started/introduction/), and [Gateway API Overview](https://gateway-api.sigs.k8s.io/docs/concepts/api-overview/).
 
