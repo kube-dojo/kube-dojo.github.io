@@ -115,9 +115,6 @@ files:
     - {literal: "v1.26", context: "Cross-namespace is alpha (v1.26+); requires the gate and a", kind: historical}
     - {literal: "v1.26", context: "he feature gate (alpha since v1.26) plus the Gateway API CRDs.", kind: historical}
 
-  "src/content/docs/k8s/cka/part4-storage/module-4.5-troubleshooting.md":
-    - {literal: "1.13", context: "CSI support as stable in the 1.13 release cycle, which helped m", kind: historical}
-
   "src/content/docs/k8s/cka/part4-storage/part4-cumulative-quiz.md":
     - {literal: "1.35", context: "Target Kubernetes Version: 1.35+", kind: claim}
     - {literal: "1.20", context: "kubernetes.io: kubernetes 1.20 volume snapshot moves to ga —", kind: historical}

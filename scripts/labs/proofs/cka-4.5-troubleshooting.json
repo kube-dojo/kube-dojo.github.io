@@ -1,0 +1,336 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part4-storage/module-4.5-troubleshooting.md",
+  "page_sha256": "19cdf355ce9efcd207d35d914b36dde101d864271fa81304fbdb39896fcfb982",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 727,
+      "lang": "bash",
+      "sha256": "f2880141d638a53af5842ae16b70e6a30ea80327a0f7340b35dd54322f852712",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z ${STGLAB_DIR:-} && -z ${STGLAB_CREATED:-} && -z ${STGLAB_READY:-} ]]"
+      ],
+      "expect_output": [
+        "STGLAB_DIR=/tmp/cka-stglab.",
+        "namespace/storage-debug created",
+        "Server Version: v1.37.0",
+        "Setup ready: cka-stglab-"
+      ],
+      "verify": [
+        "[[ ${STGLAB_CREATED:-} == true && ${STGLAB_READY:-} == true && -d $STGLAB_DIR && -s $STGLAB_DIR/kubeconfig && $(<\"$STGLAB_DIR/docker-id\") == \"$STGLAB_DOCKER_ID\" ]]",
+        "stglab get sc standard -o jsonpath='{.volumeBindingMode}' | grep -Fx WaitForFirstConsumer",
+        "out=$(bash --noprofile --norc -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b21s1.sh\" \"$__lp_out/b21s2.sh\" 2>&1) && { echo 'UNEXPECTED: standalone Cleanup succeeded'; exit 1; } || grep -Fq 'This session did not create a lab cluster; nothing removed.' <<<\"$out\"",
+        "KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -Fxq \"$STGLAB_CLUSTER\"",
+        "set -eu\nbefore=$(find /tmp -maxdepth 1 -name 'cka-stglab.*' | sort)\nout=$(bash --noprofile --norc -c 'kind() { return 1; }; source \"$1\"; source \"$2\"; source \"$3\"' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" 2>&1) && { echo 'UNEXPECTED: Setup succeeded with broken kind'; exit 1; } || grep -Fq 'kind could not list clusters on Docker' <<<\"$out\"\nafter=$(find /tmp -maxdepth 1 -name 'cka-stglab.*' | sort)\n[[ $before == \"$after\" ]]\nout2=$(bash --noprofile --norc -c 'kind() { if [[ $1 == create ]]; then echo simulated-create-fail >&2; return 1; fi; command kind \"$@\"; }; source \"$1\"; source \"$2\"; source \"$3\"; stglab get pvc 2>&1 || true; [[ -z ${STGLAB_DIR:-} && -z ${STGLAB_READY:-} && -z ${STGLAB_CREATED:-} ]]' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" 2>&1)\ngrep -Fq 'No cluster was left behind' <<<\"$out2\"\ngrep -Fq 'Setup did not finish' <<<\"$out2\"\nafter2=$(find /tmp -maxdepth 1 -name 'cka-stglab.*' | sort)\n[[ $before == \"$after2\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)",
+      "line": 831,
+      "lang": "bash",
+      "sha256": "c4f1bd0e5f8244bc710b2311d1d26c6bce239fffd7f29b8d8981520fef9334a2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "broken-pvc-1",
+        "ProvisioningFailed",
+        "nonexistent-class",
+        "standard"
+      ],
+      "verify": [
+        "out=$( ( source \"$__lp_out/b4s1.sh\" && source \"$__lp_out/b4s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 1 check passed on nonexistent-class'; exit 1; } || grep -Fq \"expected 'standard'\" <<<\"$out\"",
+        "set -eu\nstglab delete pvc broken-pvc-1 --wait=true\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: broken-pvc-1\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 500Mi\n  storageClassName: standard\nYAML\nout=$( ( source \"$__lp_out/b4s1.sh\" && source \"$__lp_out/b4s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 1 check passed on 500Mi near miss'; exit 1; } || grep -Fq \"expected '1Gi'\" <<<\"$out\"\nstglab delete pvc broken-pvc-1 --wait=true\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: broken-pvc-1\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n  storageClassName: nonexistent-class\nYAML"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)",
+      "line": 861,
+      "lang": "bash",
+      "sha256": "4a4385c8a5ff32dfc2fa89c2f3e3ac5b45811e05a962cdaeae8b0e8aa0bb387a",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "WaitForFirstConsumer"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)",
+      "line": 889,
+      "lang": "bash",
+      "sha256": "5652e1caf6715ad93d7d9e8eeb76c3da0c681a54b6110a8a53536209018fc4fb",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 1"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Diagnose and Fix a Missing PVC Reference (`FailedScheduling`)",
+      "line": 919,
+      "lang": "bash",
+      "sha256": "94272df52083317a98f2c876ceee200106edc94c88ca03501ed7d406e25df503",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "broken-pod-1",
+        "FailedScheduling",
+        "wrong-pvc-name"
+      ],
+      "verify": [
+        "out=$( ( source \"$__lp_out/b7s1.sh\" && source \"$__lp_out/b7s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 2 check passed on wrong-pvc-name'; exit 1; } || grep -Fq 'FAIL:' <<<\"$out\"",
+        "set -eu\nstglab delete pod broken-pod-1 --wait=true\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: broken-pod-1\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n    - name: app\n      image: busybox:1.36.1\n      command: ['sleep', '3600']\n      volumeMounts:\n        - name: data\n          mountPath: /data\n  volumes:\n    - name: data\n      emptyDir: {}\nYAML\nstglab wait --for=condition=Ready pod/broken-pod-1 --timeout=120s\nout=$( ( source \"$__lp_out/b7s1.sh\" && source \"$__lp_out/b7s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 2 check passed on emptyDir shortcut'; exit 1; } || grep -Fq 'does not reference persistentVolumeClaim correct-pvc' <<<\"$out\"\nstglab delete pod broken-pod-1 --wait=true\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: broken-pod-1\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n    - name: app\n      image: busybox:1.36.1\n      command: ['sleep', '3600']\n      volumeMounts:\n        - name: data\n          mountPath: /data\n  volumes:\n    - name: data\n      persistentVolumeClaim:\n        claimName: wrong-pvc-name\nYAML"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 2: Diagnose and Fix a Missing PVC Reference (`FailedScheduling`)",
+      "line": 966,
+      "lang": "bash",
+      "sha256": "cc965a7d4f395402189d995fde9565a3f5bc605904298df799f8c9d5b707d3ab",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Bound",
+        "Running"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 2: Diagnose and Fix a Missing PVC Reference (`FailedScheduling`)",
+      "line": 996,
+      "lang": "bash",
+      "sha256": "92a2917e625983e8b3e091d52a1b8662563d501ee794a4ea27c5d187567f105f",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 2"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 3: Diagnose and Fix a `hostPath` Type Check Failure",
+      "line": 1022,
+      "lang": "bash",
+      "sha256": "b1ca1675218f958f6ee2147c50d2da77536c493536616ed8a0b876ffaa4038c8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "FailedMount",
+        "hostPath type check failed"
+      ],
+      "verify": [
+        "out=$( ( source \"$__lp_out/b10s1.sh\" && source \"$__lp_out/b10s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 3 check passed on Directory failure'; exit 1; } || grep -Fq 'FAIL:' <<<\"$out\"",
+        "set -eu\nstglab delete pod broken-pod-2 --wait=true\nstglab apply -f - <<YAML\napiVersion: v1\nkind: Pod\nmetadata:\n  name: broken-pod-2\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n    - name: app\n      image: busybox:1.36.1\n      command: ['sleep', '3600']\n      volumeMounts:\n        - name: data\n          mountPath: /data\n  volumes:\n    - name: data\n      hostPath:\n        path: /tmp/stglab-wrong-${STGLAB_SUFFIX}\n        type: DirectoryOrCreate\nYAML\nstglab wait --for=condition=Ready pod/broken-pod-2 --timeout=120s\nout=$( ( source \"$__lp_out/b10s1.sh\" && source \"$__lp_out/b10s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 3 check passed on wrong hostPath'; exit 1; } || grep -Fq 'hostPath.path is' <<<\"$out\"\nstglab delete pod broken-pod-2 --wait=true\nstglab apply -f - <<YAML\napiVersion: v1\nkind: Pod\nmetadata:\n  name: broken-pod-2\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n    - name: app\n      image: busybox:1.36.1\n      command: ['sleep', '3600']\n      volumeMounts:\n        - name: data\n          mountPath: /data\n  volumes:\n    - name: data\n      hostPath:\n        path: ${STGLAB_HOSTPATH}\n        type: Directory\nYAML"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 3: Diagnose and Fix a `hostPath` Type Check Failure",
+      "line": 1058,
+      "lang": "bash",
+      "sha256": "109afe3fd0c4c9a3508d65897863340d0d8664b2cd45d5b2d410d4d6db4777f4",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Running"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 3: Diagnose and Fix a `hostPath` Type Check Failure",
+      "line": 1088,
+      "lang": "bash",
+      "sha256": "a24746631bc6bd102b7cb9da2d9697291b86c1f3b745b469b658f3b1286a1ed5",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)",
+      "line": 1116,
+      "lang": "bash",
+      "sha256": "8b723e50c21c69b538be2a5306aa65a08a33d86f93c3295d08f92fafa7319ca2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Bound",
+        "Permission denied"
+      ],
+      "verify": [
+        "out=$( ( source \"$__lp_out/b13s1.sh\" && source \"$__lp_out/b13s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 4 check passed without fsGroup'; exit 1; } || grep -Fq \"expected '1000'\" <<<\"$out\"",
+        "set -eu\nstglab delete pod perm-pod --wait=true\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: perm-pod\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n    - name: app\n      image: busybox:1.36.1\n      securityContext:\n        runAsUser: 0\n      command: ['sh', '-c', 'echo root-write > /data/app.log && sleep 3600']\n      volumeMounts:\n        - name: data\n          mountPath: /data\n  volumes:\n    - name: data\n      persistentVolumeClaim:\n        claimName: perm-pvc\nYAML\nstglab wait --for=condition=Ready pod/perm-pod --timeout=120s\nout=$( ( source \"$__lp_out/b13s1.sh\" && source \"$__lp_out/b13s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 4 check passed on root container shortcut'; exit 1; } || grep -Fq \"fsGroup is\" <<<\"$out\"\nstglab exec perm-pod -- rm -f /data/app.log\nstglab delete pod perm-pod --wait=true\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: perm-pod\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n    - name: app\n      image: busybox:1.36.1\n      securityContext:\n        runAsUser: 1000\n        runAsNonRoot: true\n      command: ['sh', '-c', 'sleep 3600']\n      volumeMounts:\n        - name: data\n          mountPath: /data\n  volumes:\n    - name: data\n      persistentVolumeClaim:\n        claimName: perm-pvc\nYAML\nstglab wait --for=condition=Ready pod/perm-pod --timeout=120s"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)",
+      "line": 1213,
+      "lang": "bash",
+      "sha256": "7ebede70f5036ee4a28872ab14a00440611434b8cf73b02f405da17190423c5c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "uid=1000",
+        "started"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)",
+      "line": 1254,
+      "lang": "bash",
+      "sha256": "a4e525bbcb4af2b0aa919cf1166d44d571ec20e6b43b4f9ac482e712507fe216",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
+      "line": 1285,
+      "lang": "bash",
+      "sha256": "9f85c5ffc450752347d913271cbaa9bb05aa1e5869be18b7e42e07ea06f14d45",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "requests.storage",
+        "5Gi"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
+      "line": 1304,
+      "lang": "bash",
+      "sha256": "2aeef219d9c2d002e860de75154f44e8cab171b98a417e2787bdd8aa5c9e1cca",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 1,
+          "output": [
+            "Forbidden",
+            "exceeded quota"
+          ]
+        },
+        {
+          "statement": 2,
+          "output": [
+            "NotFound"
+          ]
+        }
+      ],
+      "verify": [
+        "out=$( ( source \"$__lp_out/b17s1.sh\" && source \"$__lp_out/b17s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 5 check passed with missing quota-pvc'; exit 1; } || grep -Fq 'quota-pvc not found' <<<\"$out\"",
+        "set -eu\nstglab apply -f - <<'YAML'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: quota-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 2Gi\n  storageClassName: standard\nYAML\nout=$( ( source \"$__lp_out/b17s1.sh\" && source \"$__lp_out/b17s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 5 check passed on 2Gi near miss'; exit 1; } || grep -Fq \"expected '1Gi'\" <<<\"$out\"\nstglab delete pvc quota-pvc --wait=true"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
+      "line": 1326,
+      "lang": "bash",
+      "sha256": "528d3c401befb3eba73e6039b36106694961a571e629a2ac02fa9604acbd2d67",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "quota-pvc",
+        "5Gi"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
+      "line": 1348,
+      "lang": "bash",
+      "sha256": "3b839558b1a9e5d3395862dd6a8500bd20ade2ae0792a3ba2332749eb6b56c03",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 5"
+      ]
+    },
+    {
+      "n": 18,
+      "heading": "Task 6: Live Storage Inspection Drills and Evidence Summary",
+      "line": 1374,
+      "lang": "bash",
+      "sha256": "0608f66d0bc5ca77c8935c6668e3cdbc4d63f18829bd3aceddaa46f5656f8140",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "broken-pvc-1",
+        "correct-pvc",
+        "perm-pvc",
+        "quota-pvc",
+        "perm-pv",
+        "standard",
+        "storage-cap",
+        "Conditions:"
+      ],
+      "verify": [
+        "out=$( ( source \"$__lp_out/b20s1.sh\" && source \"$__lp_out/b20s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 6 check passed with missing evidence.txt'; exit 1; } || grep -Fq 'missing or empty' <<<\"$out\"",
+        "set -eu\nvol=$(stglab get pvc correct-pvc -o jsonpath='{.spec.volumeName}')\nprintf 'correct_pvc_volume=%s\\nperm_pv_reclaim=Delete\\nstandard_binding_mode=WaitForFirstConsumer\\nquota_hard=5Gi\\nperm_pod_uid=1000\\n' \"$vol\" > \"$STGLAB_DIR/work/evidence.txt\"\nout=$( ( source \"$__lp_out/b20s1.sh\" && source \"$__lp_out/b20s2.sh\" ) 2>&1 ) && { echo 'UNEXPECTED: Task 6 check passed on wrong perm_pv_reclaim'; exit 1; } || grep -Fq 'wrong perm_pv_reclaim' <<<\"$out\"\nrm -f \"$STGLAB_DIR/work/evidence.txt\""
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 6: Live Storage Inspection Drills and Evidence Summary",
+      "line": 1401,
+      "lang": "bash",
+      "sha256": "86051759cc2f79e52a19fbe7b4f81437816345c131d797c48f2f07f46825abe8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "perm_pv_reclaim=Retain",
+        "standard_binding_mode=WaitForFirstConsumer",
+        "quota_hard=5Gi",
+        "perm_pod_uid=1000"
+      ]
+    },
+    {
+      "n": 20,
+      "heading": "Task 6: Live Storage Inspection Drills and Evidence Summary",
+      "line": 1416,
+      "lang": "bash",
+      "sha256": "f63997de35c67e60e082c0c1989d2f97c7c97a70aac016a3fac9ade3074bdc86",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 6"
+      ]
+    },
+    {
+      "n": 21,
+      "heading": "Cleanup",
+      "line": 1453,
+      "lang": "bash",
+      "sha256": "6e639d4fdebf5296c67b6361524feb294ba8efba140ccfd11d36c8e5a2796839",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster cka-stglab-"
+      ],
+      "verify": [
+        "[[ -z ${STGLAB_CREATED+x} && -z ${STGLAB_READY+x} && -z ${STGLAB_DIR+x} && -z ${STGLAB_CLUSTER+x} ]] && ! declare -F stglab >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-stglab-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-stglab.*' >/dev/null",
+        "out=$(stglab_cleanup 2>&1) && { echo 'UNEXPECTED: second Cleanup succeeded'; exit 1; } || grep -Fq 'This session did not create a lab cluster; nothing removed.' <<<\"$out\""
+      ]
+    }
+  ]
+}
