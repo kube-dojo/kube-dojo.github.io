@@ -35,7 +35,7 @@ After completing this module, you will be able to:
 
 Suppose you have just passed the Certified Kubernetes Administrator (CKA) exam. Your cluster operations habits are solid: you can repair a broken Deployment, rotate a certificate, and bring back a failed control plane. A product team then asks a harder question: would that same cluster survive a compromised container image, a workload running as `root` with an open network path, or a ServiceAccount token with broad API access? The Certified Kubernetes Security Specialist (CKS) exam lives in that gap between "the cluster runs" and "the cluster resists abuse."
 
-CKS is not a harder replay of CKA. It assumes you already move comfortably through `kubeadm` clusters, Pods, Services, RBAC, and `kubectl` debugging, then tests whether you can shrink attack surface across build, deployment, and runtime. A Deployment can sit cleanly at `3/3 Running` while running as UID `0`, talking to every Pod in the cluster, mounting an API token it never needs, and pulling an unscanned image.
+CKS is not a harder replay of CKA. It assumes you already move comfortably through `kubeadm` clusters, Pods, Services, RBAC, and `kubectl` debugging, then tests whether you can shrink attack surface across build, deployment, and runtime. A Deployment can sit cleanly at `3/3` ready replicas while its Pods run as UID `0`, talk to every Pod in the cluster, mount an API token they never need, and pull an unscanned image.
 
 This module lays out the map before you install tools or harden nodes. You will see how CKS differs from CKA and KCSA, read the official exam rules and allowed resources as practical engineering constraints, translate the six domain weights into a study plan, learn a three-pass execution routine, and run your first posture audit on a practice cluster.
 
@@ -47,33 +47,7 @@ The CKS exam environment currently runs **Kubernetes {{exam-version cks}}** ([Li
 
 CKA trains you to keep Kubernetes available under time pressure. You create workloads, wire networking, fix broken nodes, and restore failing control-plane components. CKS keeps every one of those operational skills active, but it changes the question you ask after `kubectl` reports success. Instead of stopping when a Pod reaches `Running`, you ask what that Pod could do if an attacker gained code execution inside it—and what evidence the cluster would leave behind.
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│              CKA → CKS PROGRESSION                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  CKA (Kubernetes Administrator)                             │
-│  ├── Build and maintain clusters                            │
-│  ├── Deploy and manage workloads                            │
-│  ├── Troubleshoot failures                                  │
-│  └── "Make it work"                                         │
-│                                                             │
-│            ↓ Foundation for ↓                               │
-│                                                             │
-│  CKS (Kubernetes Security Specialist)                       │
-│  ├── Harden clusters against attack                         │
-│  ├── Secure the software supply chain                       │
-│  ├── Detect and respond to runtime threats                  │
-│  └── "Make it resist abuse"                                 │
-│                                                             │
-│  Key shift:                                                 │
-│  CKA asks "Does it run?"                                    │
-│  CKS asks "What happens if it is compromised?"              │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-That progression explains why CKA is a mandatory prerequisite rather than paperwork. Hardening means narrowing permissions, network paths, and kernel calls in systems you already understand. If you cannot tell whether a ServiceAccount token is mounted, whether a NetworkPolicy label selector actually matches a Pod, or where static Pod manifests live on a control-plane node, security work turns into guesswork.
+That shift explains why CKA is a mandatory prerequisite rather than paperwork. Hardening means narrowing permissions, network paths, and kernel calls in systems you already understand. If you cannot tell whether a ServiceAccount token is mounted, whether a NetworkPolicy label selector actually matches a Pod, or where static Pod manifests live on a control-plane node, security work turns into guesswork.
 
 CKS also adds two layers that CKA barely touches:
 
@@ -106,10 +80,7 @@ The CKS exam (launched for general availability on November 17, 2020; [CNCF anno
 | **Prerequisite** | Must have taken and passed CKA prior to attempting CKS | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) |
 | **Exam Environment** | Kubernetes v{{exam-version cks}} | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) |
 
-Two operational consequences stand out immediately:
-
-1. **Time and partial credit:** Fifteen to twenty hands-on tasks in 120 minutes averages 6 to 8 minutes per task, including reading the prompt, switching contexts, editing manifests, and verifying results. A 67% pass mark means partial progress counts—if you can fix the RBAC piece of a multi-part question even when you are unsure about an audit rule, save the verified fix rather than abandoning the whole task.
-2. **Prerequisite nuance:** The Linux Foundation requires that you have taken and passed CKA before attempting CKS. Always check the [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) before booking for the latest prerequisite and CARE recertification rules.
+Fifteen to twenty hands-on tasks in 120 minutes averages 6 to 8 minutes per task, including reading the prompt, connecting to the task host, editing manifests, and verifying results. Save any verified work you complete on a task and move on rather than letting one unresolved step consume the clock.
 
 ### Remote Desktop Rules That Trip Candidates Up
 
@@ -117,7 +88,7 @@ Before exam day, read the [Important Instructions: CKS](https://docs.linuxfounda
 
 - You must take the exam on a physical workstation (not inside a virtual machine) in a private, closed room with a clear desk.
 - Inside the remote desktop, do not reboot the `base` node, and avoid `Ctrl+W` (which closes the browser tab—use `Ctrl+Alt+W` inside terminal workflows where needed). The `Insert` key is disabled; use standard Vim/Nano commands such as `i`.
-- Every task tells you which cluster context or host to use. Verify your context before making any change so you never edit the wrong cluster.
+- Complete each task on its designated SSH host (the `base` machine does not carry the exam tools): `ssh` from `base` to the host named in the task, verify your hostname and cluster context on that host before making changes, and `exit` back to `base` afterward.
 
 ### Official Allowed Resources
 
@@ -144,32 +115,6 @@ Build a mental navigation map during practice instead of a private cheat sheet y
 ## Domain Weights and Study Economics
 
 The official [CNCF CKS Curriculum](https://github.com/cncf/curriculum/blob/main/cks/README.md) divides the exam across six domains. Three domains account for **60% of the score**, while the remaining three split the other **40%**.
-
-```text
-┌───────────────────────────────────────────────────────────────────┐
-│              CKS DOMAIN WEIGHTS (OFFICIAL CNCF)                   │
-├───────────────────────────────────────────────────────────────────┤
-│                                                                   │
-│  Cluster Setup                              ██████░░░░░░░░ 15%    │
-│  Network policies, CIS benchmarks, Ingress TLS, metadata, binaries│
-│                                                                   │
-│  Cluster Hardening                          ██████░░░░░░░░ 15%    │
-│  RBAC, ServiceAccounts, API access, Kubernetes upgrades           │
-│                                                                   │
-│  System Hardening                           ████░░░░░░░░░░ 10%    │
-│  Host OS footprint, IAM, network access, AppArmor, seccomp        │
-│                                                                   │
-│  Minimize Microservice Vulnerabilities      ████████░░░░░░ 20%    │
-│  Pod Security Standards, Secrets, sandboxing, Pod-to-Pod mTLS/enc │
-│                                                                   │
-│  Supply Chain Security                      ████████░░░░░░ 20%    │
-│  Base images, SBOM, signing, registries, static analysis          │
-│                                                                   │
-│  Monitoring, Logging and Runtime Security   ████████░░░░░░ 20%    │
-│  Falco behavioral analytics, audit logs, immutability, forensics  │
-│                                                                   │
-└───────────────────────────────────────────────────────────────────┘
-```
 
 Here is what each domain tests according to the CNCF curriculum competencies, and how it maps to KubeDojo's CKS track:
 
@@ -271,9 +216,7 @@ CKS mixes two-minute configuration fixes with ten-minute investigations. Working
 └─────────────────────────────────────────────────────────────┘
 ```
 
-1. **Pass 1 (first 25–30 minutes):** Sweep through every task with clear, narrow acceptance criteria. Flag anything that requires reading long logs, editing `kube-apiserver` static Pod manifests (which trigger an API server restart), or writing custom Falco rules.
-2. **Pass 2 (next 45–55 minutes):** Tackle tool-driven tasks. Once the scanner or benchmark points to the specific finding the prompt asks for, make the exact fix and verify it—do not waste time fixing unrelated warnings the question never mentioned.
-3. **Pass 3 (final 35–45 minutes):** Return to flagged multi-step scenarios with a solid score base already banked. Always verify control-plane pods (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`) come back `Ready` after any static manifest edit.
+As a pacing example, aim to finish **Pass 1** at minute 25 (flagging long log investigations, `kube-apiserver` static Pod edits, and custom Falco rules) and **Pass 2** at minute 75 (fixing only the exact scanner or benchmark finding the prompt asks for), leaving 45 minutes for **Pass 3**—and always verify control-plane Pods (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`) return `Ready` after any static manifest edit.
 
 After every practice session, keep a tiny log of three items: which domain slowed you down, which doc page you needed, and what error caught you off guard. Two weeks of that feedback loop beats rereading generic checklists.
 
@@ -281,14 +224,14 @@ After every practice session, keep a tiny log of three items: which domain slowe
 
 ## Worked Example: Turning One Running Pod into Six Security Findings
 
-Consider a namespace running a healthy web Deployment. All replicas are `Running`, the Service routes HTTP traffic cleanly, and application logs show zero errors. A CKA check stops here. A CKS review walks through **six lenses** to turn that healthy workload into concrete findings:
+Consider a namespace running a healthy web Deployment. All Pods are `Running`, the Service routes HTTP traffic cleanly, and application logs show zero errors. A CKA check stops here. A CKS review walks through **six lenses** to turn that healthy workload into concrete findings:
 
-1. **Identity ([ServiceAccounts](https://kubernetes.io/docs/concepts/security/service-accounts/) and [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)):** Does the Pod use the `default` ServiceAccount with auto-mounted tokens, or a dedicated ServiceAccount with `automountServiceAccountToken: false`? Does `kubectl auth can-i --as=system:serviceaccount:<ns>:<sa>` reveal unexpected `get`/`list` rights on Secrets or cluster resources?
-2. **Process privilege ([Security Contexts](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) and [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)):** Are `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile.type: RuntimeDefault`, and `readOnlyRootFilesystem: true` set? Leaving them unset delegates security to whatever defaults the container image shipped with.
+1. **Identity ([ServiceAccounts](https://kubernetes.io/docs/concepts/security/service-accounts/) and [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)):** Does the Pod use the `default` ServiceAccount with auto-mounted tokens, or a dedicated ServiceAccount with `automountServiceAccountToken: false`? Does `kubectl auth can-i list secrets -n <ns> --as=system:serviceaccount:<ns>:<sa>` (or `--list`) reveal unexpected rights on Secrets or cluster resources?
+2. **Process privilege ([Security Contexts](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) and [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)):** Are `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile.type: RuntimeDefault`, and `readOnlyRootFilesystem: true` set? Leaving them unset leaves behavior to the relevant image, Kubernetes, and container runtime defaults.
 3. **Network reachability ([Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)):** By default in Kubernetes, Pods are non-isolated—all ingress and egress traffic is allowed unless a `NetworkPolicy` selects them (and a policy-enforcing CNI is installed). Ask whether ingress and egress are scoped to real dependencies, including DNS egress on UDP/TCP port 53 when egress is restricted.
 4. **Data exposure (Secrets):** Are Secrets mounted only into containers that need them, protected by least-privilege RBAC, and backed by encryption at rest in `etcd` where required?
 5. **Supply chain evidence:** Is the image pinned cleanly, minimal (no unneeded shell or package manager where avoidable), free of critical known CVEs in scope, and accompanied by an SBOM or signature when policy demands it?
-6. **Runtime and audit evidence ([Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) and Falco):** If someone spawns a shell inside the container or reads `/etc/shadow`, does `kube-apiserver` record the `exec` request in an audit log, and does a runtime detector flag the process behavior?
+6. **Runtime and audit evidence ([Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) and Falco):** If someone opens a session with `kubectl exec`, does `kube-apiserver` record the `pods/exec` API request in an audit log—and if a process inside the container spawns a shell or reads `/etc/shadow` without calling the Kubernetes API, does runtime monitoring flag it?
 
 Running those six lenses against one ordinary Pod is the core CKS habit. You will practice lenses 1, 2, 3, and 6 directly with plain `kubectl` in the Hands-On Exercise below, and build out lenses 4, 5, and full runtime tooling across Parts 1 through 6.
 
@@ -347,14 +290,14 @@ No. Pod Security Admission evaluates Pod creation and updates, not already-runni
 <details>
 <summary>6. Halfway through the exam, a runtime investigation has already taken 15 minutes while several shorter hardening tasks remain untouched. What should you do?</summary>
 
-Record any verified partial fix or notes you already have, flag the task, and move immediately to Pass 1 and Pass 2 tasks. Because CKS requires 67% across 15–20 tasks, finishing three or four narrow configuration tasks reliably earns more points than sinking half the exam into one open-ended investigation. Return to the flagged task in Pass 3.
+Record any verified work you already have, flag the task, and move immediately to Pass 1 and Pass 2 tasks. Moving on gives you more opportunities to finish tasks within the remaining time instead of sinking half the exam into one open-ended investigation. Return to the flagged task in Pass 3.
 
 </details>
 
 <details>
-<summary>7. You apply a default-deny ingress <code>NetworkPolicy</code> in a default <code>kind</code> cluster and confirm it exists with <code>kubectl describe</code>. Does that alone prove Pod traffic is blocked at the packet level?</summary>
+<summary>7. You apply a default-deny ingress <code>NetworkPolicy</code> in a cluster and confirm it exists with <code>kubectl describe</code>. Does that alone prove Pod traffic is blocked at the packet level?</summary>
 
-No. The Kubernetes API server stores and validates `NetworkPolicy` objects regardless of which CNI plugin runs on the nodes. `kind`'s default CNI (`kindnet`) does not enforce `NetworkPolicy` rules in the data plane; real traffic blocking requires a policy-enforcing CNI such as Calico or Cilium. Always separate "policy object exists" from "data plane enforces policy."
+No. The Kubernetes API server stores and validates `NetworkPolicy` objects regardless of which CNI plugin runs on the nodes. Even on a cluster with policy enforcement enabled (including current `kind` releases), `kubectl describe` only proves the API object exists, not that packets are actually blocked. Always separate "policy object exists" from a live traffic test.
 
 </details>
 
@@ -377,22 +320,21 @@ kubectl get nodes
 
 In another terminal, run the `export` line first.
 
-> **Warning:** Running cluster mutations or `kind delete cluster` against the wrong `KUBECONFIG` can destroy real workloads. Keep `KUBECONFIG` pointed at `$HOME/kubedojo-cks01.yaml` and confirm the cluster name `kubedojo-cks01` before deleting anything.
+> **Warning:** Running cluster mutations with the wrong `KUBECONFIG` can affect real workloads, and `kind delete cluster` deletes the named local cluster. Keep `KUBECONFIG` pointed at `$HOME/kubedojo-cks01.yaml` and confirm the cluster name `kubedojo-cks01` before deleting it.
 
 ---
 
 ### Task 1: Inspect the API Server's Admission and Audit Posture
 
-**Goal:** Check the `kube-apiserver` static Pod in `kube-system` to see which authorization modes and admission plugins are active, and verify whether API audit logging flags are configured.
+**Goal:** Check the `kube-apiserver` static Pod in `kube-system` to see which authorization modes and additional admission plugins are explicitly configured, and verify whether API audit logging flags are configured. (Default admission plugins such as `PodSecurity` are active without appearing in `--enable-admission-plugins`.)
 
-**Hint:** List the Pod labeled `component=kube-apiserver` in `kube-system`, then filter its YAML for `--authorization-mode`, `--enable-admission-plugins`, and `--audit-` flags.
+**Hint:** Describe the Pod labeled `component=kube-apiserver` in `kube-system`, or list it and filter its container command flags for `--authorization-mode`, `--enable-admission-plugins`, and `--audit-`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
-kubectl get pod -n kube-system -l component=kube-apiserver -o custom-columns=NAME:.metadata.name,STATUS:.status.phase
-kubectl get pod -n kube-system -l component=kube-apiserver -o yaml | grep -E -- '--(authorization-mode|enable-admission-plugins|audit-)'
+kubectl describe pod -n kube-system -l component=kube-apiserver
 ```
 
 </details>
@@ -400,16 +342,17 @@ kubectl get pod -n kube-system -l component=kube-apiserver -o yaml | grep -E -- 
 **Check:**
 
 ```bash
-kubectl get pod -n kube-system -l component=kube-apiserver -o yaml | grep -- '--audit-' | wc -l
+kubectl get pod -n kube-system -l component=kube-apiserver
+kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{range .items[0].spec.containers[0].command[*]}{.}{"\n"}{end}' | grep -E -- '--(authorization-mode|enable-admission-plugins|audit-)'
 ```
 
-The Solution output shows `kube-apiserver-kubedojo-cks01-control-plane` in `Running` phase with `--authorization-mode=Node,RBAC` and `--enable-admission-plugins=NodeRestriction`, and no `--audit-` flags; the Check prints `0`, confirming audit logging is disabled by default. A wrong result returns `No resources found` (meaning `KUBECONFIG` points to the wrong cluster or a managed control plane hides static Pods) or omits the `--authorization-mode` and `--enable-admission-plugins` lines.
+The Check lists `kube-apiserver-kubedojo-cks01-control-plane` as `1/1` `Running` and prints `--authorization-mode=Node,RBAC` and `--enable-admission-plugins=NodeRestriction` with no `--audit-` lines, confirming audit logging is disabled by default while default admission plugins like `PodSecurity` remain active. A wrong result prints `No resources found` (with an out-of-bounds `jsonpath` error on the second command) because `KUBECONFIG` points to the wrong cluster or a managed control plane hides static Pods, or omits the `--authorization-mode` and `--enable-admission-plugins` lines.
 
 ---
 
 ### Task 2: Audit NetworkPolicy Coverage and Add Default-Deny Ingress
 
-**Goal:** Verify that the fresh cluster starts with zero `NetworkPolicy` objects, create a `payments` namespace, and add a `default-deny-ingress` `NetworkPolicy` selecting all Pods in `payments`. Note that `kind`'s default CNI (`kindnet`) stores and validates `NetworkPolicy` objects via the API server without filtering packets; Module 1.1 installs a policy-enforcing CNI to test live packet blocking.
+**Goal:** Verify that the fresh cluster starts with zero `NetworkPolicy` objects, create a `payments` namespace, and add a `default-deny-ingress` `NetworkPolicy` selecting all Pods in `payments`. This task checks the policy object; Module 1.1 tests live traffic blocking on a cluster with `NetworkPolicy` enforcement enabled.
 
 **Hint:** Check `kubectl get networkpolicies -A`, create the namespace, and apply a `networking.k8s.io/v1` `NetworkPolicy` with `podSelector: {}` and `policyTypes: [Ingress]`.
 
@@ -446,9 +389,9 @@ The Check lists `default-deny-ingress` in `payments` and `describe` shows `PodSe
 
 ### Task 3: Find Privileged Containers and Unset `runAsNonRoot` Fields
 
-**Goal:** Deploy an unhardened Pod named `legacy-api` (`busybox:1.36`, `sleep 3600`) in `payments`, then inspect both privileged containers across all namespaces and unset `runAsNonRoot` fields in `payments`.
+**Goal:** Deploy an unhardened Pod named `legacy-api` (`busybox:1.36`, `sleep 3600`) in `payments`, then inspect both Pods with privileged regular containers across all namespaces and unset `runAsNonRoot` fields in `payments`.
 
-**Hint:** Use `kubectl run` and `kubectl wait --for=condition=Ready`, then query with `-o custom-columns` for `.spec.containers[*].securityContext.privileged` across `-A` and both Pod-level and container-level `runAsNonRoot` in `payments`.
+**Hint:** Use `kubectl run` and `kubectl wait --for=condition=Ready`, then query with single-quoted `-o 'custom-columns=...'` for `.spec.containers[*].securityContext.privileged` across `-A` and both Pod-level and container-level `runAsNonRoot` in `payments`.
 
 <details>
 <summary>Solution</summary>
@@ -456,8 +399,8 @@ The Check lists `default-deny-ingress` in `payments` and `describe` shows `PodSe
 ```bash
 kubectl run legacy-api -n payments --image=busybox:1.36 --restart=Never -- sleep 3600
 kubectl wait -n payments --for=condition=Ready pod/legacy-api --timeout=60s
-kubectl get pods -A -o custom-columns=NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged | grep true
-kubectl get pods -n payments -o custom-columns=POD:.metadata.name,POD_NONROOT:.spec.securityContext.runAsNonRoot,CTR_NONROOT:.spec.containers[*].securityContext.runAsNonRoot
+kubectl get pods -A -o 'custom-columns=NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged' | grep true
+kubectl get pods -n payments -o 'custom-columns=POD:.metadata.name,POD_NONROOT:.spec.securityContext.runAsNonRoot,CTR_NONROOT:.spec.containers[*].securityContext.runAsNonRoot'
 ```
 
 </details>
@@ -465,11 +408,11 @@ kubectl get pods -n payments -o custom-columns=POD:.metadata.name,POD_NONROOT:.s
 **Check:**
 
 ```bash
-kubectl get pod legacy-api -n payments -o custom-columns=STATUS:.status.phase,POD_NONROOT:.spec.securityContext.runAsNonRoot,CTR_NONROOT:.spec.containers[*].securityContext.runAsNonRoot
-kubectl get pods -A -o custom-columns=NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged | grep true | wc -l
+kubectl get pod legacy-api -n payments -o 'custom-columns=STATUS:.status.phase,POD_NONROOT:.spec.securityContext.runAsNonRoot,CTR_NONROOT:.spec.containers[*].securityContext.runAsNonRoot'
+kubectl get pods -A -o 'custom-columns=NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged' | grep true
 ```
 
-The first Check prints `Running`, `<none>`, and `<none>`—proving a `Running` Pod can omit non-root controls at both Pod and container levels—and the second Check prints at least `1` (from `kube-system/kube-proxy-*`). A wrong result shows `Pending` for `legacy-api`, or prints `0` privileged containers because you omitted `-A`.
+The first Check prints `Running`, `<none>`, and `<none>`—proving a `Running` Pod can omit non-root controls at both Pod and container levels—and the second Check lists `kube-system` and `kube-proxy-*` with `true`, identifying a Pod with a privileged regular container (this query checks regular containers only, not init or ephemeral containers). A wrong result shows `Pending` for `legacy-api`, or omits `kube-proxy-*` because you left off `-A`.
 
 ---
 
@@ -530,7 +473,7 @@ The Check prints `automount=false` and `no` (note that `kubectl auth can-i` exit
 
 ### Challenge: Replace the Unhardened Pod Under `restricted` Enforcement
 
-**Goal:** Delete `legacy-api` from `payments` and deploy a replacement Pod named `hardened-api` (`busybox:1.36`, `sleep 3600`) that passes `restricted` Pod Security Admission, uses `serviceAccountName: payments-reader`, runs as non-root UID `1000`, sets `seccompProfile.type: RuntimeDefault`, disables privilege escalation, drops `ALL` capabilities, and mounts its root filesystem read-only.
+**Goal:** Delete `legacy-api` from `payments` and deploy a replacement Pod named `hardened-api` (`busybox:1.36`, `sleep 3600`) that passes `restricted` Pod Security Admission, uses `serviceAccountName: payments-reader`, sets `runAsNonRoot: true`, `runAsUser: 1000`, and `seccompProfile.type: RuntimeDefault` in the Pod `securityContext`, and disables privilege escalation, drops `ALL` capabilities, and mounts its root filesystem read-only on the container.
 
 **Hint:** Place `runAsNonRoot`, `runAsUser`, and `seccompProfile` in Pod `spec.securityContext`, and place `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, and `capabilities.drop: ["ALL"]` in the container `securityContext`.
 
@@ -569,12 +512,12 @@ kubectl wait -n payments --for=condition=Ready pod/hardened-api --timeout=60s
 **Check:**
 
 ```bash
-kubectl get pod hardened-api -n payments -o jsonpath='{.status.phase} sa={.spec.serviceAccountName} nonRoot={.spec.securityContext.runAsNonRoot} seccomp={.spec.securityContext.seccompProfile.type} roRoot={.spec.containers[0].securityContext.readOnlyRootFilesystem} drop={.spec.containers[0].securityContext.capabilities.drop[*]}{"\n"}'
+kubectl get pods -n payments -o 'custom-columns=POD:.metadata.name,STATUS:.status.phase,SA:.spec.serviceAccountName,NONROOT:.spec.securityContext.runAsNonRoot,SECCOMP:.spec.securityContext.seccompProfile.type,ROROOT:.spec.containers[0].securityContext.readOnlyRootFilesystem,DROP:.spec.containers[0].securityContext.capabilities.drop[*]'
 kubectl exec -n payments hardened-api -- id -u
 kubectl exec -n payments hardened-api -- ls /var/run/secrets/kubernetes.io/serviceaccount
 ```
 
-The Check shows `Running sa=payments-reader nonRoot=true seccomp=RuntimeDefault roRoot=true drop=ALL`, prints UID `1000`, and fails `ls` with `No such file or directory` because no ServiceAccount token was mounted. A wrong result prints UID `0`, lists a `token` file under `/var/run/secrets/kubernetes.io/serviceaccount`, or leaves `roRoot=` or `drop=` empty.
+The first Check lists `hardened-api` as the only Pod in `payments` with `Running`, `payments-reader`, `true`, `RuntimeDefault`, `true`, and `ALL` (if you placed `runAsNonRoot` or `seccompProfile` on the container instead of the Pod, `restricted` admission still accepts it and those two Pod-level columns print `<none>`); the second prints UID `1000`; and the third fails with `No such file or directory` because no ServiceAccount token was mounted. A wrong result still lists `legacy-api`, prints UID `0`, lists a `token` file under `/var/run/secrets/kubernetes.io/serviceaccount`, or leaves `ROROOT` or `DROP` as `<none>`.
 
 ---
 

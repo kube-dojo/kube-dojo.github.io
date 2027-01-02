@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cks/part0-environment/module-0.1-cks-overview.md",
-  "page_sha256": "eda17a041dba33c827c6aafaf34662ddb060ad0aba6fdd3e83e8d5c289506a05",
+  "page_sha256": "37d907f8b6cae7a860f2bee0d291ed8a555521d2d0679926ed4173fd39ac2a4b",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 372,
+      "line": 315,
       "lang": "bash",
       "sha256": "db5daaddc6262e60b5c74c37a986de61cd58ce32afa9a45cae9a9dc0ef0ee7e7",
       "statements": 4,
@@ -31,10 +31,10 @@
     {
       "n": 2,
       "heading": "Task 1: Inspect the API Server's Admission and Audit Posture",
-      "line": 394,
+      "line": 337,
       "lang": "bash",
-      "sha256": "01f825fe07f007db338b9655de11d36fbd8898392b6ddcd68ed05ee4e92dc85e",
-      "statements": 2,
+      "sha256": "a4656b88a66832176a506292916df03a0ee361f64186e62ea332c01dc9bd11fa",
+      "statements": 1,
       "run": "required",
       "preconditions": [
         "kubectl get pod -n kube-system -l component=kube-apiserver -o name | grep -q 'kube-apiserver-kubedojo-cks01-control-plane'"
@@ -49,23 +49,29 @@
     {
       "n": 3,
       "heading": "Task 1: Inspect the API Server's Admission and Audit Posture",
-      "line": 403,
+      "line": 345,
       "lang": "bash",
-      "sha256": "d7dc3d3778a6a70360e9912be4c0ae9a16187f896857c5cf4b491b15bef14027",
-      "statements": 1,
+      "sha256": "c0584f0a8eaf2b2b30acc44b6be95b3bfda1a42066c9557279f82c1a7f539f30",
+      "statements": 2,
       "run": "required",
       "expect_output": [
-        "0"
+        "kube-apiserver-kubedojo-cks01-control-plane",
+        "1/1",
+        "Running",
+        "--authorization-mode=Node,RBAC",
+        "--enable-admission-plugins=NodeRestriction"
       ],
       "verify": [
-        "[[ $(tr -d '[:space:]' < \"$__lp_out/b3s1.stdout\") == '0' ]]",
-        "[[ $(printf '%s\\n' '- --audit-policy-file=/etc/kubernetes/audit.yaml' | grep -- '--audit-' | wc -l | tr -d '[:space:]') == '1' ]]"
+        "! grep -q -- '--audit-' \"$__lp_out/b3s2.stdout\"",
+        "grep -q -- '--authorization-mode=Node,RBAC' \"$__lp_out/b3s2.stdout\"",
+        "grep -q -- '--enable-admission-plugins=NodeRestriction' \"$__lp_out/b3s2.stdout\"",
+        "printf '%s\\n' '--authorization-mode=Node,RBAC' '--audit-policy-file=/etc/kubernetes/audit.yaml' | grep -E -- '--(authorization-mode|enable-admission-plugins|audit-)' | grep -q -- '--audit-policy-file'"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Audit NetworkPolicy Coverage and Add Default-Deny Ingress",
-      "line": 420,
+      "line": 363,
       "lang": "bash",
       "sha256": "2dee766fe6ddbb28a8d2beb2728ab7b98b35d8d2d4ca58ce3cc2844f6d70a7a5",
       "statements": 3,
@@ -83,7 +89,7 @@
     {
       "n": 5,
       "heading": "Task 2: Audit NetworkPolicy Coverage and Add Default-Deny Ingress",
-      "line": 439,
+      "line": 382,
       "lang": "bash",
       "sha256": "bbc04e238648acd2ad6bb58da69998811eb4866fdd4aea08e67eaad3c24752b5",
       "statements": 2,
@@ -105,9 +111,9 @@
     {
       "n": 6,
       "heading": "Task 3: Find Privileged Containers and Unset `runAsNonRoot` Fields",
-      "line": 457,
+      "line": 400,
       "lang": "bash",
-      "sha256": "737d6aa630bf8fc703015310f6cbcae8891eb7bdbb77e95e2acff1d932f4fdc2",
+      "sha256": "13e5095bbaa3d5a2b85d3d94cca837e2ca3179a094235af742cc307b657ccd78",
       "statements": 4,
       "run": "required",
       "preconditions": [
@@ -126,17 +132,20 @@
     {
       "n": 7,
       "heading": "Task 3: Find Privileged Containers and Unset `runAsNonRoot` Fields",
-      "line": 468,
+      "line": 411,
       "lang": "bash",
-      "sha256": "b5769d2eb88c6e01f7878ea45e66ae90abc477c661e3345cdff5a42e285e268e",
+      "sha256": "13c6a919d5eb2fbe29c8c3667967239159eb710555d629917ea2ab71fca945ba",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "Running",
-        "<none>"
+        "<none>",
+        "kube-system",
+        "kube-proxy-",
+        "true"
       ],
       "verify": [
-        "[[ $(tr -d '[:space:]' < \"$__lp_out/b7s2.stdout\") -ge 1 ]]",
+        "grep -q 'kube-proxy-' \"$__lp_out/b7s2.stdout\"",
         "[[ -z $(kubectl get pod legacy-api -n payments -o jsonpath='{.spec.securityContext.runAsNonRoot}{.spec.containers[0].securityContext.runAsNonRoot}') ]]",
         "[[ $(kubectl exec -n payments legacy-api -- id -u) == '0' ]]"
       ]
@@ -144,7 +153,7 @@
     {
       "n": 8,
       "heading": "Task 4: Test and Enforce `restricted` Pod Security Admission",
-      "line": 486,
+      "line": 429,
       "lang": "bash",
       "sha256": "24ada1e23b81fb5863ca9a89159c2ec3222933dc15320aeddc47f02c901edc6b",
       "statements": 3,
@@ -162,7 +171,7 @@
     {
       "n": 9,
       "heading": "Task 4: Test and Enforce `restricted` Pod Security Admission",
-      "line": 496,
+      "line": 439,
       "lang": "bash",
       "sha256": "38e1fe697e41b062db696db2b8b0f44b7b4e0d2fce39b1c796f7cd054c720139",
       "statements": 2,
@@ -189,7 +198,7 @@
     {
       "n": 10,
       "heading": "Task 5: Lock Down ServiceAccount Token Exposure and Verify RBAC",
-      "line": 514,
+      "line": 457,
       "lang": "bash",
       "sha256": "3904a129705750779f48d9fb5c7700b62e53c618d06547768a58197d016aab66",
       "statements": 2,
@@ -205,7 +214,7 @@
     {
       "n": 11,
       "heading": "Task 5: Lock Down ServiceAccount Token Exposure and Verify RBAC",
-      "line": 523,
+      "line": 466,
       "lang": "bash",
       "sha256": "1f1482dfb98acf8f0aa339db0a063576cd9d4a03dd54390e8291cb3e4bd041a9",
       "statements": 2,
@@ -228,7 +237,7 @@
     {
       "n": 12,
       "heading": "Challenge: Replace the Unhardened Pod Under `restricted` Enforcement",
-      "line": 541,
+      "line": 484,
       "lang": "bash",
       "sha256": "b4f21ce0becb06c025daebcbaaa138dcb6b2541acb6be04ce96370433525ba38",
       "statements": 3,
@@ -246,9 +255,9 @@
     {
       "n": 13,
       "heading": "Challenge: Replace the Unhardened Pod Under `restricted` Enforcement",
-      "line": 572,
+      "line": 515,
       "lang": "bash",
-      "sha256": "40b07cf2889aaef2a1fad8ab520813f5e78a5c6c70b35d5569f53daa17c3e2e0",
+      "sha256": "5f07362aea97ed9b81b12b971f2cebb081f8241c5214ef1c75f124ed5c682695",
       "statements": 3,
       "run": "required",
       "expect_failures": [
@@ -260,10 +269,17 @@
         }
       ],
       "expect_output": [
-        "Running sa=payments-reader nonRoot=true seccomp=RuntimeDefault roRoot=true drop=ALL",
+        "hardened-api",
+        "Running",
+        "payments-reader",
+        "RuntimeDefault",
+        "ALL",
         "1000"
       ],
       "verify": [
+        "[[ $(wc -l < \"$__lp_out/b13s1.stdout\" | tr -d '[:space:]') == '2' ]]",
+        "! grep -q 'legacy-api' \"$__lp_out/b13s1.stdout\"",
+        "grep -Eq '^hardened-api[[:space:]]+Running[[:space:]]+payments-reader[[:space:]]+true[[:space:]]+RuntimeDefault[[:space:]]+true[[:space:]]+ALL[[:space:]]*$' \"$__lp_out/b13s1.stdout\"",
         "! kubectl get pod legacy-api -n payments >/dev/null 2>&1",
         "out=$(kubectl exec -n payments hardened-api -- touch /ro-check 2>&1 || true); [[ $out == *'Read-only file system'* ]]",
         "out=$(printf 'apiVersion: v1\\nkind: Pod\\nmetadata:\\n  name: missing-seccomp\\nspec:\\n  securityContext:\\n    runAsNonRoot: true\\n    runAsUser: 1000\\n  containers:\\n  - name: app\\n    image: busybox:1.36\\n    command: [\"sleep\", \"3600\"]\\n    securityContext:\\n      allowPrivilegeEscalation: false\\n      capabilities:\\n        drop: [\"ALL\"]\\n' | kubectl apply -n payments --dry-run=server -f - 2>&1 || true); [[ $out == *'violates PodSecurity'* ]]"
@@ -272,7 +288,7 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 586,
+      "line": 529,
       "lang": "bash",
       "sha256": "aa2599a52509f2d0050608041a13529597e66990b445d961adccadf5535361d4",
       "statements": 2,
