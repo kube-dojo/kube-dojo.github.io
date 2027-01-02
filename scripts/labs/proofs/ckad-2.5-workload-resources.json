@@ -1,0 +1,294 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part2-deployment/module-2.5-workload-resources.md",
+  "page_sha256": "d316c573ccba1408bd7c94ebe039cc62c92d4aec2f446d957fb1cb8e3998f702",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 460,
+      "lang": "bash",
+      "sha256": "db2475ff33e41e453867cd96dc88d6c13981c912d67a871c33d28520b9580399",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-ckad25"
+      ],
+      "expect_output": [
+        "kubedojo-ckad25-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad25.yaml\" && -f $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-kubedojo-ckad25\" ]]",
+        "[[ $(kubectl get node kubedojo-ckad25-control-plane -o jsonpath='{.status.nodeInfo.kubeletVersion}') == \"v1.37.0\" ]]"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Deploy a node-targeted DaemonSet",
+      "line": 481,
+      "lang": "bash",
+      "sha256": "01882736c5963249756b730b0c78224e47c139c09d7f9d78f0661bb3dac11990",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get ns workloads-lab --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "namespace/workloads-lab created",
+        "node/kubedojo-ckad25-control-plane labeled",
+        "daemonset.apps/disk-watcher created",
+        "daemon set \"disk-watcher\" successfully rolled out"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Deploy a node-targeted DaemonSet",
+      "line": 508,
+      "lang": "bash",
+      "sha256": "46a03a46e3936fc1e7873f39fd4fcbb7750d8114a5c8ce0ccc80163ea10cec84",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "disk-watcher",
+        "kubedojo-ckad25-control-plane",
+        "Running"
+      ],
+      "verify": [
+        "[[ $(kubectl get ds disk-watcher -o jsonpath='{.status.desiredNumberScheduled},{.status.currentNumberScheduled},{.status.numberReady}') == \"1,1,1\" ]]",
+        "[[ $(kubectl get pods -l app=disk-watcher -o jsonpath='{.items[0].spec.nodeName}') == \"kubedojo-ckad25-control-plane\" ]]",
+        "rc=0; out=$(kubectl scale daemonset/disk-watcher --replicas=2 2>&1) || rc=$?; [[ $rc -ne 0 ]]",
+        "trap 'kubectl delete ds ds-unmatched --ignore-not-found >/dev/null 2>&1 || true' EXIT; printf '%s\\n' 'apiVersion: apps/v1' 'kind: DaemonSet' 'metadata: { name: ds-unmatched }' 'spec:' '  selector: { matchLabels: { app: ds-unmatched } }' '  template:' '    metadata: { labels: { app: ds-unmatched } }' '    spec:' '      nodeSelector: { no-such-label: \"yes\" }' '      containers: [{ name: c, image: busybox:1.36, command: [\"sleep\", \"60\"] }]' | kubectl apply -f - && for _ in $(seq 1 20); do gen=$(kubectl get ds ds-unmatched -o jsonpath='{.status.observedGeneration}'); [[ ${gen:-0} -ge 1 ]] && break; sleep 1; done && [[ $(kubectl get ds ds-unmatched -o jsonpath='{.status.desiredNumberScheduled},{.status.numberReady}') == \"0,0\" ]] && kubectl delete ds ds-unmatched"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Deploy a StatefulSet with a Headless Service and per-Pod PVCs",
+      "line": 529,
+      "lang": "bash",
+      "sha256": "ff338ffc35a91207c46287c25a3eca8677d49bb462450351f4515850a9082d18",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get sts state-app --ignore-not-found -o name) && -z $(kubectl get svc state-svc --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "service/state-svc created",
+        "statefulset.apps/state-app created"
+      ],
+      "verify": [
+        "[[ $(kubectl get sts state-app -o jsonpath='{.status.readyReplicas},{.status.updatedReplicas}') == \"2,2\" ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Deploy a StatefulSet with a Headless Service and per-Pod PVCs",
+      "line": 563,
+      "lang": "bash",
+      "sha256": "8d8b24dabd92abd037e5c8f2d3afbe81e32b82329be1cde3f7d52cd3f302101f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "for _ in $(seq 1 30); do ep=$(kubectl get endpointslices -l kubernetes.io/service-name=state-svc -o jsonpath='{range .items[*].endpoints[*]}{.hostname}={.conditions.ready} {end}'); [[ $ep == *\"state-app-0=true\"* && $ep == *\"state-app-1=true\"* ]] && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "state-app-0",
+        "state-app-1",
+        "www-state-app-0",
+        "www-state-app-1",
+        "Bound",
+        "host=state-app-0 ready=true",
+        "host=state-app-1 ready=true",
+        "Service Name:",
+        "state-svc",
+        "Pod Management Policy:",
+        "OrderedReady",
+        "WhenDeleted:",
+        "Delete",
+        "WhenScaled:",
+        "Retain"
+      ],
+      "verify": [
+        "[[ $(kubectl get svc state-svc -o jsonpath='{.spec.clusterIP}') == \"None\" ]]",
+        "[[ $(kubectl get pod state-app-0 -o 'go-template={{index .metadata.labels \"apps.kubernetes.io/pod-index\"}}') == \"0\" && $(kubectl get pod state-app-1 -o 'go-template={{index .metadata.labels \"apps.kubernetes.io/pod-index\"}}') == \"1\" ]]",
+        "rc=0; out=$(kubectl expose statefulset state-app --port=80 --dry-run=client 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"cannot expose\"* ]]",
+        "trap 'kubectl delete svc state-svc-bad --ignore-not-found >/dev/null 2>&1 || true' EXIT; printf '%s\\n' 'apiVersion: v1' 'kind: Service' 'metadata: { name: state-svc-bad }' 'spec: { clusterIP: None, selector: { app: wrong-label }, ports: [{ port: 80 }] }' | kubectl apply -f - && for _ in $(seq 1 15); do [[ -n $(kubectl get endpointslices -l kubernetes.io/service-name=state-svc-bad -o name) ]] && break; sleep 1; done && ep=$(kubectl get endpointslices -l kubernetes.io/service-name=state-svc-bad -o jsonpath='{.items[*].endpoints}') && [[ -z $ep ]] && kubectl delete svc state-svc-bad"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Stage a StatefulSet canary update with `partition`",
+      "line": 585,
+      "lang": "bash",
+      "sha256": "20ce5204a6b36f8764253a666044908ff7677c06563752aa3834da8ab9105f82",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "statefulset.apps/state-app patched",
+        "statefulset.apps/state-app image updated"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Stage a StatefulSet canary update with `partition`",
+      "line": 595,
+      "lang": "bash",
+      "sha256": "44c3f07e026e7b3c3ebd082ffa12ebc1c99c92ea4e3734f700eb4e4abd3a5ef7",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "state-app-0",
+        "nginx:1.27",
+        "state-app-1",
+        "nginx:1.27-alpine"
+      ],
+      "verify": [
+        "[[ $(kubectl get sts state-app -o jsonpath='{.spec.updateStrategy.rollingUpdate.partition}') == \"1\" ]]",
+        "[[ $(kubectl get pod state-app-0 -o jsonpath='{.status.containerStatuses[0].ready},{.spec.containers[0].image}') == \"true,nginx:1.27\" ]]",
+        "[[ $(kubectl get pod state-app-1 -o jsonpath='{.status.containerStatuses[0].ready},{.spec.containers[0].image}') == \"true,nginx:1.27-alpine\" ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Promote the rollout and verify sticky PVC retention",
+      "line": 615,
+      "lang": "bash",
+      "sha256": "ba1c88fcc5e4c916ea526b28f7c66b54ab7812cbdb3e216d6c9ee6c11b4173a9",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "statefulset.apps/state-app patched",
+        "statefulset.apps/state-app scaled",
+        "pod/state-app-1 condition met",
+        "www-state-app-1",
+        "Bound"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Promote the rollout and verify sticky PVC retention",
+      "line": 630,
+      "lang": "bash",
+      "sha256": "e9e011b142f1870fa3c6276f9d36c444d36580cac3b2e7231fd9883bf82b9788",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "state-app-0",
+        "state-app-1",
+        "nginx:1.27-alpine",
+        "ordinal-1-data"
+      ],
+      "verify": [
+        "[[ $(kubectl get sts state-app -o jsonpath='{.spec.updateStrategy.rollingUpdate.partition}') == \"0\" ]]",
+        "[[ $(kubectl get pod state-app-0 -o jsonpath='{.status.containerStatuses[0].ready},{.spec.containers[0].image}') == \"true,nginx:1.27-alpine\" ]]",
+        "[[ $(kubectl get pod state-app-1 -o jsonpath='{.status.containerStatuses[0].ready},{.spec.containers[0].image}') == \"true,nginx:1.27-alpine\" ]]",
+        "[[ $(kubectl exec state-app-1 -- cat /usr/share/nginx/html/ordinal.txt) == \"ordinal-1-data\" ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Imperative Deployment, `kubectl expose`, and CronJob-to-Job trigger",
+      "line": 651,
+      "lang": "bash",
+      "sha256": "74ff49abc455e50bd2a57ae15a6038c09b194a570f8d28e91bf49a7837bd00d8",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get deploy web-stateless --ignore-not-found -o name) && -z $(kubectl get cj heartbeat --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "deployment.apps/web-stateless created",
+        "service/web-stateless-svc exposed",
+        "deployment \"web-stateless\" successfully rolled out",
+        "cronjob.batch/heartbeat created",
+        "job.batch/heartbeat-now created",
+        "job.batch/heartbeat-now condition met"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Imperative Deployment, `kubectl expose`, and CronJob-to-Job trigger",
+      "line": 664,
+      "lang": "bash",
+      "sha256": "55621189ad371c4acf70da8dd666399a8adebcd696d36874350b904abccee071",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "for _ in $(seq 1 30); do cnt=$(kubectl get endpointslices -l kubernetes.io/service-name=web-stateless-svc -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready} {.targetRef.uid}{\"\\n\"}{end}' | awk '$1==\"true\" && $2!=\"\" && !seen[$2]++ {c++} END {print c+0}'); [[ $cnt -ge 2 ]] && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "web-stateless",
+        "2/2",
+        "ready=true",
+        "heartbeat-now",
+        "1/1"
+      ],
+      "verify": [
+        "cnt=$(kubectl get endpointslices -l kubernetes.io/service-name=web-stateless-svc -o jsonpath='{range .items[*].endpoints[*]}{.conditions.ready} {.targetRef.uid}{\"\\n\"}{end}' | awk '$1==\"true\" && $2!=\"\" && !seen[$2]++ {c++} END {print c+0}'); [[ $cnt -eq 2 ]]",
+        "[[ $(kubectl get cj heartbeat -o jsonpath='{.spec.schedule}') == \"*/5 * * * *\" ]]",
+        "out=$(kubectl logs job/heartbeat-now); [[ -n $out ]]",
+        "rc=0; out=$(printf '%s\\n' 'apiVersion: batch/v1' 'kind: Job' 'metadata: { name: bad-restart-job }' 'spec: { template: { spec: { restartPolicy: Always, containers: [{ name: c, image: busybox:1.36, command: [\"true\"] }] } } }' | kubectl apply --dry-run=server -f - 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"restartPolicy\"* && $out == *\"OnFailure\"* && $out == *\"Never\"* ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge: Prove why Deployments replace standalone ReplicaSets",
+      "line": 685,
+      "lang": "bash",
+      "sha256": "d450f70896d2b35ba91b1f06695c42e775695806ec94ab6ef0bc5b0675077a29",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get rs legacy-rs --ignore-not-found -o name) ]]"
+      ],
+      "expect_output": [
+        "replicaset.apps/legacy-rs created",
+        "replicaset.apps/legacy-rs condition met",
+        "replicaset.apps/legacy-rs image updated",
+        "nginx:1.27",
+        "deleted"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge: Prove why Deployments replace standalone ReplicaSets",
+      "line": 710,
+      "lang": "bash",
+      "sha256": "ad024b25507d3d5a689d4720e091726ed542a6951e84a21ce6040af6e11231ba",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "for _ in $(seq 1 30); do imgs=$(kubectl get pods -l app=legacy-rs -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready}={.spec.containers[0].image} {end}'); [[ $imgs == *\"true=nginx:1.27 \"* && $imgs == *\"true=nginx:1.27-alpine \"* ]] && exit 0; sleep 1; done; exit 1"
+      ],
+      "expect_output": [
+        "nginx:1.27",
+        "nginx:1.27-alpine",
+        "true"
+      ],
+      "verify": [
+        "old=$(kubectl get pods -l app=legacy-rs -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready},{.spec.containers[0].image}{\"\\n\"}{end}' | grep -cx 'true,nginx:1.27'); new=$(kubectl get pods -l app=legacy-rs -o jsonpath='{range .items[*]}{.status.containerStatuses[0].ready},{.spec.containers[0].image}{\"\\n\"}{end}' | grep -cx 'true,nginx:1.27-alpine'); [[ $old -eq 1 && $new -eq 1 ]]",
+        "[[ $(kubectl get rs legacy-rs -o jsonpath='{.spec.template.spec.containers[0].image}') == \"nginx:1.27-alpine\" ]]",
+        "trap 'kubectl delete rs expr-rs --ignore-not-found >/dev/null 2>&1 || true' EXIT; printf '%s\\n' 'apiVersion: apps/v1' 'kind: ReplicaSet' 'metadata: { name: expr-rs }' 'spec:' '  replicas: 0' '  selector:' '    matchLabels: { app: expr }' '    matchExpressions: [{ key: tier, operator: In, values: [web] }]' '  template:' '    metadata: { labels: { app: expr, tier: web } }' '    spec: { containers: [{ name: c, image: busybox:1.36 }] }' | kubectl apply -f - && rc=0 && { out=$(kubectl expose rs/expr-rs --port=80 --dry-run=client 2>&1) || rc=$?; } && kubectl delete rs expr-rs && [[ $rc -ne 0 && $out == *\"couldn't convert expressions\"* ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 718,
+      "lang": "bash",
+      "sha256": "988a17be6a9fcc7db1c2ab61fbf247731ecf14a2dc650026f64076fdcb6b9766",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-ckad25\""
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-ckad25",
+        "[[ ! -e \"$HOME/kubedojo-ckad25.yaml\" ]]"
+      ]
+    }
+  ]
+}
