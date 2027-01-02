@@ -56,7 +56,7 @@ Brendan Gregg created the [USE Method](https://www.brendangregg.com/usemethod.ht
 
 - **Utilization** is the average time a resource was busy servicing work, or the share of a capacity resource (such as RAM) currently in use ([USE Method definitions](https://www.brendangregg.com/usemethod.html)). High utilization is not automatically bad. A batch server at 90% CPU may be doing useful work efficiently.
 - **Saturation** is the degree to which a resource has extra work it cannot service right now, usually visible as a queue ([USE Method definitions](https://www.brendangregg.com/usemethod.html)). Queues turn demand into latency. Saturation is the boundary between "busy" and "backed up."
-- **Errors** is the count of error events reported by the resource ([USE Method definitions](https://www.brendangregg.com/usemethod.html)). A network card can sit at low utilization while dropping packets, and a disk can log I/O errors before throughput looks high. Always check errors, because a clean queue does not prove healthy hardware or drivers.
+- **Errors** is the count of error events reported by the resource ([USE Method definitions](https://www.brendangregg.com/usemethod.html)). A network card can sit at low utilization while dropping packets, and a disk can log I/O errors before throughput looks high. Check errors as part of the pass, because a clean queue does not prove healthy hardware or drivers.
 
 | Category | What It Measures | Example Signal |
 |---|---|---|
@@ -64,7 +64,7 @@ Brendan Gregg created the [USE Method](https://www.brendangregg.com/usemethod.ht
 | **S**aturation | Extra work waiting in a queue | CPU run queue (`r`), active swap (`si`/`so`), disk queue length (`aqu-sz`), TCP retransmits |
 | **E**rrors | Faults, drops, or resets | Kernel Machine Check Exceptions (MCE), Out-Of-Memory (OOM) kills, and disk I/O errors in `dmesg`; interface `errors`, `dropped`, and `missed` |
 
-Lesson advice. Always separate raw evidence from interpretation. "CPU is high" is incomplete. "CPU utilization is high, run queue `r` is at or below core count, and `dmesg` shows no CPU errors" tells the next engineer that the CPU is busy but not queueing work.
+Lesson advice. Separate raw evidence from interpretation. "CPU is high" is incomplete. "CPU utilization is high, run queue `r` is at or below core count, and `dmesg` shows no CPU errors" tells the next engineer that the CPU is busy but not queueing work.
 
 ```mermaid
 flowchart LR
@@ -84,14 +84,14 @@ flowchart LR
     end
 ```
 
-The [Linux USE checklist](https://www.brendangregg.com/USEmethod/use-linux.html) maps those three categories to standard Linux tools. The table below lists the tools available on Ubuntu 24.04 LTS and Ubuntu 26.04 LTS (using `iproute2`, `procps`, `util-linux`, and `sysstat`).
+The [Linux USE checklist](https://www.brendangregg.com/USEmethod/use-linux.html) maps those three categories to standard Linux tools. The table below lists the tools available on Ubuntu 24.04 LTS and Ubuntu 26.04 LTS (using `iproute2`, `procps`, `util-linux`, `sysstat`, `iftop`, and `smartmontools` for physical drives).
 
 | Resource | Utilization Tools | Saturation Tools | Errors Tools |
 |---|---|---|---|
 | CPU | `top`, `mpstat -P ALL` | `uptime`, `/proc/loadavg`, `vmstat` (`r`) | `sudo dmesg` |
-| Memory | `free -h`, `/proc/meminfo`, `ps` | `vmstat` (`si`/`so`), `swapon --show` | `sudo dmesg` (OOM, ECC) |
+| Memory | `free -h`, `/proc/meminfo`, `ps` | `vmstat` (`si`/`so`), `swapon --show` | `sudo dmesg` (OOM, Error Correcting Code (ECC)) |
 | Disk I/O | `iostat -xz -y` (`%util`, `r/s`, `w/s`) | `iostat -xz -y` (`aqu-sz`, `r_await`, `w_await`), `vmstat` (`b`, `wa`) | `sudo dmesg`, `smartctl` (physical drives) |
-| Network | `sar -n DEV`, `sudo iftop` | `ss -s`, `nstat -az` (`TcpRetransSegs`) | `ip -s link`, `sar -n EDEV`, `sudo dmesg` |
+| Network | `sar -n DEV`, `sudo iftop` | `ss -s`, `nstat -asz` (`TcpRetransSegs`) | `ip -s link`, `sar -n EDEV`, `sudo dmesg` |
 
 **Pause and predict:** Every utilization graph on a dashboard looks moderate, yet users see multi-second latency. Which USE category do you inspect next, and why?
 
@@ -112,7 +112,7 @@ CPU is easy to misread because high utilization often means healthy throughput. 
 
 ### Utilization: `top` and `mpstat`
 
-[`top(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/top.1.html) summarizes CPU time across eight states. Always request two batch samples (`-n 2 -d 1`) and read the second sample, because the first sample reflects averages since boot rather than the current second. [`mpstat(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/mpstat.1.html) (from the `sysstat` package) breaks CPU time down per core with `-P ALL`, which catches a single-threaded bottleneck that hides inside a multi-core average.
+[`top(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/top.1.html) summarizes CPU time across eight states. Request two batch samples (`-n 2 -d 1`) and read the second sample so you measure a full 1-second interval rather than `top`'s short startup refresh (or a since-boot average on older `top` versions). Prefixing `LC_ALL=C` forces standard English labels and `.` decimal separators so column parsing stays locale-safe. [`mpstat(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/mpstat.1.html) (from the `sysstat` package) breaks CPU time down per core with `-P ALL`, which catches a single-threaded bottleneck that hides inside a multi-core average.
 
 ```bash
 # Second sample gives live 1-second overall CPU breakdown
@@ -142,7 +142,7 @@ Per [`top(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/top.1.html)
 
 [`uptime(1)`](https://man7.org/linux/man-pages/man1/uptime.1.html) prints the 1-, 5-, and 15-minute load averages. On Linux, [`proc_loadavg(5)`](https://man7.org/linux/man-pages/man5/proc_loadavg.5.html) defines load average as the number of tasks in state `R` (**runnable**, running or waiting for CPU) **plus** tasks in state `D` (**uninterruptible sleep**, usually waiting for disk or NFS I/O).
 
-Because Linux includes blocked I/O tasks in load average, a load above your core count (`nproc`) does not automatically prove CPU saturation. Pair load average with [`vmstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/vmstat.8.html), which separates runnable tasks (`r`) from blocked tasks (`b`).
+Because Linux includes blocked I/O tasks in load average, a load above your core count (`nproc`) does not automatically prove CPU saturation. Pair load average with [`vmstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/vmstat.8.html), which separates runnable tasks (`r`) from tasks blocked waiting for I/O (`b`).
 
 ```bash
 uptime
@@ -163,18 +163,22 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
 
 Notice two crucial details from [`vmstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/vmstat.8.html):
 
-1. **The first data row is averages since boot.** Always skip row 1 and read rows 2 and 3 to see live 1-second activity.
-2. **Look at `r`, `b`, and `gu`.** Column `r` is runnable tasks; sustained `r` greater than `nproc` proves CPU queuing. Column `b` is tasks in uninterruptible sleep; high `b` with high `wa` points to disk or swap pressure. Column `gu` (present in `procps-ng 4.0` on Ubuntu 24.04 and 26.04) is CPU time spent running KVM guest code.
+1. **The first data row is averages since boot.** Skip row 1 and read rows 2 and 3 to see live 1-second activity.
+2. **Look at `r`, `b`, and `gu`.** Column `r` is runnable tasks; sustained `r` greater than `nproc` proves CPU queuing. Column `b` is processes blocked waiting for I/O to complete; high `b` with high `wa` points to disk or swap pressure. Because `/proc/loadavg` counts all tasks in uninterruptible sleep (state `D`) — including non-I/O kernel waits — load average can stay high even when `b` is `0`. Column `gu` (present in `procps-ng 4.0` on Ubuntu 24.04 and 26.04) is CPU time spent running KVM guest code.
 
 ### Errors: `dmesg`
 
 The kernel ring buffer records hardware faults such as **Machine Check Exceptions (MCE)** (hardware-reported CPU or bus errors) and thermal throttling events. On Ubuntu, [`kernel.dmesg_restrict`](https://docs.kernel.org/admin-guide/sysctl/kernel.html#dmesg-restrict) defaults to `1`, so reading [`dmesg(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/dmesg.1.html) requires `sudo` (the Linux capability `CAP_SYSLOG`).
 
 ```bash
-sudo dmesg | grep -iE "mce|machine check|thermal.*throttl|temperature above threshold|cpu.*error" || echo "No CPU hardware errors matched"
+if kernel_log=$(sudo dmesg); then
+  grep -iE "mce|machine check|thermal.*throttl|temperature above threshold|cpu.*error" <<< "$kernel_log" || echo "No CPU hardware errors matched"
+else
+  echo "Kernel log unavailable" >&2
+fi
 ```
 
-Hardware CPU errors are rare compared with saturation, but finding one changes your action immediately: stop tuning software and escalate to hardware or cloud infrastructure support.
+Hardware CPU errors are rare compared with saturation, but finding one changes your escalation path: stop tuning software and escalate to hardware or cloud infrastructure support.
 
 ## Memory Evidence
 
@@ -219,7 +223,11 @@ swapon --show
 When memory is exhausted and reclaim fails, the Linux **OOM (Out-Of-Memory) killer** terminates a process to keep the kernel alive. Server hardware with **ECC (Error Correcting Code)** RAM can also report correctable or uncorrectable memory errors to the kernel log.
 
 ```bash
-sudo dmesg | grep -iE "out of memory|oom-killer|killed process|ecc|memory.*error" || echo "No memory errors matched"
+if kernel_log=$(sudo dmesg); then
+  grep -iE "out of memory|oom-killer|killed process|ecc|memory.*error" <<< "$kernel_log" || echo "No memory errors matched"
+else
+  echo "Kernel log unavailable" >&2
+fi
 ```
 
 **Pause and predict:** `free -h` shows `100Mi` free and `8.0Gi` available, while live `vmstat 1 3` rows show `si=0` and `so=0`. Is the host experiencing memory saturation?
@@ -237,7 +245,7 @@ Disk I/O delays requests whenever an application waits synchronously for reads, 
 
 ### Utilization and Saturation: `iostat`
 
-[`iostat(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/iostat.1.html) (from `sysstat`) reports block device utilization and queue depth. Always pass `-x` for extended metrics and `-y` to omit the first since-boot report. Adding `-z` hides devices with zero activity during the interval.
+[`iostat(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/iostat.1.html) (from `sysstat`) reports block device utilization and queue depth. Pass `-x` for extended metrics and `-y` to omit the first since-boot report. Adding `-z` hides devices with zero activity during the interval.
 
 ```bash
 # Live 1-second extended disk statistics (2 samples, skipping since-boot row)
@@ -262,29 +270,34 @@ Note that older tutorials mention a `svctm` column. Modern `sysstat` (including 
 
 ### Errors and Capacity: `dmesg`, `df`, `findmnt`, `lsblk`, and `smartctl`
 
-Keep **I/O saturation** separate from **filesystem fullness**. A disk can be 99% full (`df -h`) with zero I/O wait, or 10% full with a 100 ms write queue. Check kernel I/O errors first, then check mounted filesystem capacity with [`df(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/df.1.html) and [`findmnt(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/findmnt.8.html), and list block devices with [`lsblk(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/lsblk.8.html).
+Keep **I/O saturation** separate from **filesystem fullness**. A disk can be 99% full (`df -h`) with zero I/O wait, or 10% full with a 100 ms write queue. Check kernel I/O errors first, then check mounted filesystem space with [`df(1)`](https://manpages.ubuntu.com/manpages/resolute/en/man1/df.1.html) (`df -h`), free **inodes** (file-metadata entries, which can run out even when free gigabytes remain) with `df -i`, root mount options with [`findmnt(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/findmnt.8.html), and block devices with [`lsblk(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/lsblk.8.html).
 
 ```bash
-sudo dmesg | grep -iE "i/o error|blk_update_request|ext4-fs error|xfs.*error" || echo "No disk errors matched"
+if kernel_log=$(sudo dmesg); then
+  grep -iE "i/o error|blk_update_request|ext4-fs error|xfs.*error" <<< "$kernel_log" || echo "No disk errors matched"
+else
+  echo "Kernel log unavailable" >&2
+fi
 df -h
+df -i
 findmnt /
 lsblk -d -o PATH,TYPE,SIZE
 ```
 
-On bare-metal servers or cloud hosts with physical/passthrough drives, [`smartctl(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/smartctl.8.html) (from the `smartmontools` package) reads **SMART** (Self-Monitoring, Analysis, and Reporting Technology) health and error logs directly from the drive. Virtualized disks such as KVM `virtio` (`/dev/vda`) do not expose SMART registers, so `smartctl` will report `Unable to detect device type` on most VMs. Replace `DISK` with a real physical block device (such as `sda` or `nvme0n1`):
+On bare-metal servers or cloud hosts with physical/passthrough drives, [`smartctl(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/smartctl.8.html) (from the `smartmontools` package) reads **SMART** (Self-Monitoring, Analysis, and Reporting Technology) health and error logs directly from the drive. Virtualized disks such as KVM `virtio` (`/dev/vda`) do not expose SMART registers, so `smartctl` will report `Unable to detect device type` on most VMs. Syntax (physical or passthrough drive only; replace `DISK` with a real drive name such as `sda` or `nvme0n1`):
 
 ```bash
-# Physical or passthrough drive only (replace DISK with a real drive name)
+# Syntax — physical or passthrough drive only (replace DISK with a real drive name)
 sudo smartctl -H /dev/DISK
 ```
 
-Lesson advice. If `dmesg` or `smartctl` reports storage errors, prioritize protecting data and draining workloads off the node before attempting performance tuning. Never run filesystem repair (`fsck`) on a mounted read-write root filesystem.
+Lesson advice. If `dmesg` or `smartctl` reports storage errors, prioritize protecting data and draining workloads off the node before attempting performance tuning. Do not run filesystem repair (`fsck`) on a mounted read-write filesystem (unmount the volume or use a maintenance rescue environment instead).
 
 ## Network Evidence
 
 A packet can stall inside the local network interface, inside kernel socket queues, or outside the host at a switch, firewall, load balancer, or remote service. A local network USE pass tells you whether your own host is busy, queuing, or dropping packets before you blame the wider network.
 
-### Detecting Your Interface (Never Hardcode `eth0`)
+### Detecting Your Interface (Avoid Hardcoding `eth0`)
 
 Ubuntu 24.04 and 26.04 use predictable network interface names such as `ens3`, `enp0s3`, or `ens5`. Hardcoding `eth0` fails with `Device "eth0" does not exist` on most VMs and bare-metal servers. Detect the default-route interface from the routing table instead, or list active interfaces with `ip -br link`:
 
@@ -313,9 +326,10 @@ Real `sar -n DEV 1 2` output from Ubuntu 26.04 LTS (`sysstat 12.7`):
 01:06:41         ens3      0.00      0.00      0.00      0.00      0.00      0.00      0.00      0.00
 ```
 
-When you need to see *which* remote hosts are driving bandwidth right now, [`iftop(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/iftop.8.html) (from the `iftop` package) listens on an interface and breaks traffic down by host pair. It requires `sudo` (the Linux capability `CAP_NET_RAW`). Use `-nN` to skip DNS and port lookups (so `iftop` does not generate extra DNS traffic), and use `-t -s 2` for a non-interactive 2-second text snapshot. Replace `INTERFACE` with your real interface name:
+When you need to see *which* remote hosts are driving bandwidth right now, [`iftop(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/iftop.8.html) (from the `iftop` package) listens on an interface, breaks traffic down by host pair, and accepts `-i INTERFACE`, `-nN` (skip DNS and port lookups so `iftop` does not generate extra DNS traffic), and `-t` (non-interactive text output). It requires `sudo` (the Linux capability `CAP_NET_RAW`). On Ubuntu 24.04 and 26.04 (`iftop 1.0~pre4`), adding `-s 2` (documented in `iftop -h`) prints one 2-second text snapshot and exits. Syntax (replace `INTERFACE` with your detected interface name):
 
 ```bash
+# Syntax — replace INTERFACE with your detected interface name
 sudo iftop -t -s 2 -nN -i INTERFACE
 ```
 
@@ -328,21 +342,25 @@ Network saturation shows up as growing socket queues, listen-queue drops, and TC
 ss -s
 ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c | sort -rn
 
-# Cumulative TCP retransmit and listen-queue drop counters (-a absolute, -z include zeros)
-nstat -az TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
+# Cumulative TCP retransmit and listen-queue drop counters (-a absolute, -s no history update, -z include zeros)
+nstat -asz TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
 ```
 
-Per [`nstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/nstat.8.html), running `nstat` without `-a` shows the **change since your previous `nstat` call**, which is ideal for spotting active retransmit growth over a 5-second window. Passing `-a` prints cumulative totals since boot without resetting the delta history, and `-z` ensures zero counters are still displayed.
+Per [`nstat(8)`](https://manpages.ubuntu.com/manpages/resolute/en/man8/nstat.8.html), running `nstat` without `-a` shows the **change since your previous `nstat` call**, which is ideal for spotting active retransmit growth over a 5-second window. Passing `-a` prints cumulative totals since boot, `-s` (`--noupdate`) leaves the saved delta history file untouched so a concurrent delta window is not overwritten, and `-z` ensures zero counters are still displayed.
 
 ### Errors: `ip -s link`, `sar -n EDEV`, and `dmesg`
 
-[`ip -s link`](https://manpages.ubuntu.com/manpages/resolute/en/man8/ip-link.8.html) prints cumulative receive (`RX`) and transmit (`TX`) error counters per interface. On Ubuntu 24.04 and 26.04 (`iproute2 6.x`), the `RX` row columns are `bytes`, `packets`, `errors`, `dropped`, `missed` (hardware ring-buffer overflows, labeled `overrun` in older tools), and `mcast`. The numeric counters appear on the line **immediately below** the `RX:` and `TX:` headers.
+[`ip -s link`](https://manpages.ubuntu.com/manpages/resolute/en/man8/ip-link.8.html) prints cumulative receive (`RX`) and transmit (`TX`) error counters per interface. On Ubuntu 24.04 and 26.04 (`iproute2 6.x`), the `RX` row columns are `bytes`, `packets`, `errors`, `dropped`, `missed` (hardware ring-buffer overflows, labeled `overrun` in older tools), and `mcast`. The numeric counters appear on the line **immediately below** the `RX:` and `TX:` headers. Syntax (replace `INTERFACE` with your detected interface name):
 
 ```bash
-# Replace INTERFACE with your detected interface name
+# Syntax — replace INTERFACE with your detected interface name
 ip -s link show dev INTERFACE
 sar -n EDEV 1 2
-sudo dmesg | grep -iE "link is down|carrier|tx unit hang|rx.*drop|netdev watchdog" || echo "No network errors matched"
+if kernel_log=$(sudo dmesg); then
+  grep -iE "link is down|carrier|tx unit hang|rx.*drop|netdev watchdog" <<< "$kernel_log" || echo "No network errors matched"
+else
+  echo "Kernel log unavailable" >&2
+fi
 ```
 
 Real `ip -s link` output from Ubuntu 24.04 LTS (`iproute2 6.x`; the interface name varies by host, such as `eth0` on Azure VMs or `ens3` on KVM):
@@ -357,7 +375,7 @@ Real `ip -s link` output from Ubuntu 24.04 LTS (`iproute2 6.x`; the interface na
        3882531   19695      0       0       0       0
 ```
 
-Lesson advice. A single snapshot of `ip -s link` or `nstat -az` shows cumulative totals since boot, which may include an old event from weeks ago. Always take two samples several seconds apart (or inspect `sar -n EDEV 1 2` and `nstat` deltas) to prove whether errors or drops are growing right now.
+Lesson advice. A single snapshot of `ip -s link` or `nstat -asz` shows cumulative totals since boot, which may include an old event from weeks ago. Take two samples several seconds apart (or inspect `sar -n EDEV 1 2` and `nstat` deltas) to verify whether errors or drops are growing right now.
 
 ## Kubernetes Connection
 
@@ -373,7 +391,7 @@ Kubernetes schedules and isolates workloads on top of Linux, so every node probl
 In Kubernetes 1.37, the kubelet reports [Node Status conditions](https://kubernetes.io/docs/concepts/architecture/nodes/#node-status) driven by [node-pressure eviction signals](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#node-conditions):
 
 ```bash
-# Optional cluster path (replace NODE_NAME with a node from: kubectl get nodes)
+# Syntax — optional cluster path (replace NODE_NAME with a node from: kubectl get nodes)
 alias k=kubectl
 k describe node NODE_NAME | grep -A 6 "^Conditions:"
 ```
@@ -381,7 +399,7 @@ k describe node NODE_NAME | grep -A 6 "^Conditions:"
 | Node Condition | What the Kubelet Watches ([Eviction Signals](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#eviction-signals)) | Linux USE Equivalent |
 |---|---|---|
 | `MemoryPressure` | Low `memory.available` on the node | Memory utilization near ceiling / reclaim and swap saturation |
-| `DiskPressure` | Low free bytes or free inodes on `nodefs` (root/kubelet filesystem) or `imagefs` (container image storage) | Filesystem capacity exhaustion (`df -h`, `df -i`) — **not** `iostat %util` |
+| `DiskPressure` | Low free bytes or free inodes on `nodefs` (root/kubelet filesystem), `imagefs` (container image storage), or `containerfs` (container writable-layer filesystem when configured separately) | Filesystem capacity exhaustion (`df -h`, `df -i`) — **not** `iostat %util` |
 | `PIDPressure` | Low `pid.available` (too many running tasks/threads) | Process-table saturation (`ps -eLf \| wc -l`, `kernel.pid_max`) |
 
 ### `kubectl top` Shows Utilization, Not Saturation
@@ -414,7 +432,7 @@ resources:
 - **CPU limit throttling** is container-layer **saturation**: the kernel pauses runnable threads until the next quota period and increments `nr_throttled` and `throttled_usec` in [`cpu.stat`](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files). The node's own `uptime` and `mpstat` can look completely calm while the pod is slow.
 - **Memory limit breach** produces a container-layer **error**: the kernel OOM-kills the container (exit code `137`, `OOMKilled`) and increments `oom_kill` in [`memory.events`](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files).
 
-Lesson advice. When comparing pod dashboards with CLI commands on a node, record timestamps. Metrics Server scrapes on a multi-second window, kubelet node conditions have transition periods to prevent flapping, and `vmstat 1 3` shows the exact second you ran it.
+Lesson advice. Raising a container's `limits.memory` without checking node-level `available` memory and swap or reclaim activity can delay one pod's OOMKill while making node-level reclaim worse for unrelated pods on the same node. When comparing pod dashboards with CLI commands on a node, record timestamps. Metrics Server scrapes on a multi-second window, kubelet node conditions have transition periods to prevent flapping, and `vmstat 1 3` shows the exact second you ran it.
 
 ## Building a Repeatable USE Checklist Script
 
@@ -425,9 +443,13 @@ Two common bugs break beginner USE scripts:
 1. **Printing `ip -s link` headers without the counter lines.** Filtering with `grep -E "^[0-9]:|errors"` matches the `RX: bytes packets errors ...` label line and discards the numeric line beneath it. Use `awk` to print each `RX:` or `TX:` line **and** the line that follows it (`getline; print`).
 2. **Reading since-boot averages as live state.** Running `iostat -x` without `-y 1 1` or `vmstat` without an interval prints averages since boot instead of what is happening right now.
 
+Lesson advice. Compare your script's output against manual commands periodically, because package upgrades or locale changes can shift column positions in `awk` one-liners without throwing an error.
+
 In **Task 5** of the Hands-On Exercise below, you will build, run, and verify a complete `use-check.sh` script that checks for required tools first, detects your active interface dynamically, prints live samples for all four resources, and displays the real `RX`/`TX` counter rows.
 
 ## Patterns & Anti-Patterns
+
+Lesson advice. At cluster or fleet scale, avoid letting a cluster-wide average hide a single saturated node: a pool dashboard can look calm while one host is queuing disk writes or swapping heavily. Apply USE at the layer where the symptom lives — the container and its node if one pod is slow, the node if co-located pods are slow, or shared capacity and upstream hops if an entire pool is slow.
 
 | Pattern | When to Use It | Why It Works |
 |---|---|---|
@@ -454,7 +476,7 @@ Lesson advice. Start with the symptom that matches the alert, collect the confir
 | High latency with load > `nproc` | CPU saturation vs blocked tasks | Live `vmstat r > nproc` and low `id` | Inspect runnable processes or cgroup CPU throttling (`cpu.stat`) |
 | High latency with high load and high `id` | Disk or memory saturation | Live `vmstat b > 0`, high `wa`, high `aqu-sz`/`w_await`, or nonzero `si`/`so` | Inspect storage queue or memory reclaim before adding CPU |
 | Node reports `MemoryPressure` | Memory utilization and saturation | Low `available`, active `si`/`so`, OOM or eviction events | Inspect top resident memory (RSS) workloads, right-size requests/limits, drain pressured node |
-| Node reports `DiskPressure` | Filesystem capacity | High usage in `df -h` or `df -i` on root/kubelet/imagefs | Clean up logs/images or expand volume (not an I/O queue fix) |
+| Node reports `DiskPressure` | Filesystem capacity | High usage in `df -h` or `df -i` on `nodefs`, `imagefs`, or `containerfs` | Clean up logs/images or expand volume (not an I/O queue fix) |
 | Intermittent timeouts or resets | Network errors and saturation | Rising `dropped`/`missed` in `ip -s link`, rising `TcpRetransSegs` in `nstat` | Inspect local interface, socket queues, and upstream hops |
 | Full USE pass is clean | Application or dependency layer | Low queues, healthy available RAM, zero growing errors | Move to application logs, traces, lock profiling, or DB query plans |
 
@@ -469,7 +491,7 @@ Lesson advice. Start with the symptom that matches the alert, collect the confir
 
 | Mistake | Why It Happens | How to Fix It |
 |---|---|---|
-| Focusing only on utilization | Utilization graphs are the default on dashboards | Always pair utilization with saturation and errors |
+| Focusing only on utilization | Utilization graphs are the default on dashboards | Pair utilization with saturation and errors |
 | Reading line 1 of `vmstat` or `iostat` | Line 1 prints immediately and looks like live data | Skip line 1 of `vmstat`, and pass `-y` to `iostat` |
 | Confusing `free` with `available` memory | The word "free" sounds like total spare memory | Read `available` (`MemAvailable`), `si`/`so`, and `dmesg` OOM lines |
 | Ignoring errors during a pass | Error counters live in `dmesg` and `ip -s link`, not CPU graphs | Check kernel errors and interface drops on every pass |
@@ -484,7 +506,7 @@ Work through each scenario before opening the answer.
 <details>
 <summary>Question 1: On an 8-core host, <code>uptime</code> shows load averages <code>14.52, 12.21, 9.18</code>. What does this prove, and what do you run next?</summary>
 
-It proves that an average of roughly 14.5 tasks were either runnable (`R`) or in uninterruptible sleep (`D`) over the last minute, which exceeds the 8 cores. It does **not** yet prove CPU saturation by itself. Run `vmstat 1 3` (skipping row 1) and `mpstat -P ALL 1 2` to check whether runnable tasks (`r`) are above 8 with low idle time (CPU saturation), or whether blocked tasks (`b`) and `%iowait` (`wa`) are high (disk or swap saturation).
+It proves that an average of roughly 14.5 tasks were either runnable (`R`) or in uninterruptible sleep (`D`) over the last minute, which exceeds the 8 cores. It does **not** yet prove CPU saturation by itself. Run `vmstat 1 3` (skipping row 1) and `mpstat -P ALL 1 2` to check whether runnable tasks (`r`) are above 8 with low idle time (CPU saturation), or whether I/O-blocked tasks (`b`) and `%iowait` (`wa`) are high (disk or swap saturation).
 
 </details>
 
@@ -532,7 +554,7 @@ Illustrative packet-drop transcript (Ubuntu 24.04/26.04 `iproute2 6` columns):
      987654321  854321      0       0       0       0
 ```
 
-This is active **network error/drop evidence**, even though the `errors` column is `0`. Taking two samples proved the drop counter is actively growing during the incident rather than sitting stale since boot. Check `nstat -az TcpRetransSegs TcpExtListenDrops`, `sar -n EDEV 1 2`, and `ss -s` next to see how those drops affect TCP retransmits and socket queues.
+This is active **network error/drop evidence**, even though the `errors` column is `0`. Taking two samples proved the drop counter is actively growing during the incident rather than sitting stale since boot. Check `nstat -asz TcpRetransSegs TcpExtListenDrops`, `sar -n EDEV 1 2`, and `ss -s` next to see how those drops affect TCP retransmits and socket queues.
 
 </details>
 
@@ -559,13 +581,13 @@ Because `ip -s link` prints the column names (`RX: bytes packets errors dropped 
 
 ## Hands-On Exercise
 
-Practice a complete USE pass on a disposable Ubuntu 24.04 or Ubuntu 26.04 VM with `sudo` access. Every command stays inside its own practice directory under `/tmp` created with `mktemp -d`, starts only short-lived practice workers that clean up after themselves, and leaves your existing files untouched.
+Practice a complete USE pass on a disposable Ubuntu 24.04 or Ubuntu 26.04 VM with `sudo` access. Avoid shared or production systems: Task 1 keeps three CPU cores busy for 8 seconds, and Setup installs `sysstat` and `iftop` system-wide (they remain installed after Clean Up). Aside from those packages, exercise files stay inside a private practice directory under `/tmp` created with `mktemp -d` (plus a temporary disk-backed probe directory under `/var/tmp` during Task 3 if `/tmp` is `tmpfs`), start short-lived practice workers that clean up after themselves, and leave your existing files untouched.
 
 All tasks below are host-only and need no Kubernetes cluster. If you have a cluster, use the optional fork in **Kubernetes Connection** above. Open one fresh Bash terminal for this exercise and keep it open through **Clean Up**.
 
 ### Setup
 
-First, make sure `sudo` works and install `sysstat` (which provides `iostat`, `mpstat`, and `sar`) and `iftop` if they are not already present:
+First, make sure `sudo` works and install `sysstat` (which provides `iostat`, `mpstat`, and `sar`) and `iftop` if they are not already present. Both packages remain installed on the host after Clean Up:
 
 ```bash
 sudo -v && sudo apt-get update && sudo apt-get install -y sysstat iftop
@@ -574,13 +596,13 @@ sudo -v && sudo apt-get update && sudo apt-get install -y sysstat iftop
 Next, define `use_guard` and `use_setup`, then run `use_setup`. Notice what `use_setup` checks **before** creating any folder or setting any variable:
 
 - It refuses if `USE_LAB` is already set in this terminal. (Recovery: run **Clean Up** first, or open a new terminal.)
-- It checks every required command — including `iostat`, `mpstat`, `sar` (`sysstat`), and `iftop` — before touching `/tmp`. (Recovery: run the `apt-get install` command above, then run `use_setup` again.)
+- It checks the required diagnostic commands — including `iostat`, `mpstat`, `sar` (`sysstat`), `iftop`, and `swapon` — before touching `/tmp`. (Recovery: run the `apt-get install` command above, then run `use_setup` again.)
 - It checks and refreshes `sudo` credentials with `sudo -v` before creating any folder. (Recovery: run `sudo -v`, then run `use_setup` again.)
-- It creates a private practice directory `/tmp/use-lab.XXXXXXXX` with a `.kubedojo-use51` marker file and detects your active network interface (`USE_IFACE`). If any creation step fails, a trap removes the partial directory and leaves `USE_LAB` unset.
+- It creates a private practice directory `/tmp/use-lab.XXXXXXXX`, writes a Cleanup marker (`.kubedojo-use51`), detects and verifies your active network interface (`USE_IFACE`), and writes a ready marker (`.ready`) only after that final check passes. If initialization fails or receives `INT`/`TERM`, a trap and failure branch remove the partial directory and leave `USE_LAB` unset.
 
 ```bash
 use_guard() {
-  if [[ ${USE_LAB:-} != /tmp/use-lab.???????? || ! -d "$USE_LAB" || -L "$USE_LAB" || ! -f "$USE_LAB/.kubedojo-use51" ]]; then
+  if [[ ${USE_LAB:-} != /tmp/use-lab.???????? || ! -d "$USE_LAB" || -L "$USE_LAB" || ! -f "$USE_LAB/.kubedojo-use51" || ! -f "$USE_LAB/.ready" ]]; then
     echo "STOP: run Setup in this terminal before running exercise commands." >&2
     return 1
   fi
@@ -592,7 +614,7 @@ use_setup() {
     echo "STOP: USE_LAB is already set ($USE_LAB). Run Clean Up first or open a new terminal." >&2
     return 1
   fi
-  for cmd in top free vmstat ps uptime nproc iostat mpstat sar iftop ip ss nstat df lsblk findmnt dmesg sudo; do
+  for cmd in top free vmstat ps uptime nproc swapon iostat mpstat sar iftop ip ss nstat df lsblk findmnt dmesg sudo; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       missing+=("$cmd")
     fi
@@ -614,15 +636,20 @@ use_setup() {
     iface="lo"
   fi
   dir=$(mktemp -d /tmp/use-lab.XXXXXXXX) || return 1
+  trap '[[ ${dir:-} == /tmp/use-lab.???????? && ! -L "$dir" ]] && rm -rf -- "$dir"; trap - INT TERM' INT TERM
   if ! (
     set -euo pipefail
     [[ $dir == /tmp/use-lab.???????? && -d "$dir" && ! -L "$dir" ]]
     printf 'linux-5.1-use-method\n' > "$dir/.kubedojo-use51"
+    ip link show dev "$iface" >/dev/null
+    printf 'ready\n' > "$dir/.ready"
   ); then
-    [[ $dir == /tmp/use-lab.???????? ]] && rm -rf -- "$dir"
-    echo "STOP: failed to initialize practice directory. Recovery: check /tmp space and permissions, then run use_setup." >&2
+    trap - INT TERM
+    [[ $dir == /tmp/use-lab.???????? && ! -L "$dir" ]] && rm -rf -- "$dir"
+    echo "STOP: failed to initialize practice directory. Recovery: check /tmp space, network interface, and permissions, then run use_setup." >&2
     return 1
   fi
+  trap - INT TERM
   USE_LAB="$dir"
   USE_IFACE="$iface"
   printf 'Lab directory: %s\nDetected interface: %s\n' "$USE_LAB" "$USE_IFACE"
@@ -631,7 +658,7 @@ use_setup() {
 use_setup
 ```
 
-**Check:** confirm the practice directory, marker file, and detected interface are ready:
+**Check:** confirm the practice directory, ready marker, and detected interface are ready:
 
 ```bash
 use_guard && [[ -n ${USE_IFACE:-} ]] && ip link show dev "$USE_IFACE" >/dev/null && printf 'Setup ready: dir=%s iface=%s\n' "$USE_LAB" "$USE_IFACE"
@@ -639,12 +666,12 @@ use_guard && [[ -n ${USE_IFACE:-} ]] && ip link show dev "$USE_IFACE" >/dev/null
 
 ### Task 1: Measure CPU Utilization, Saturation, and Errors Under Controlled Load
 
-**Goal:** Start three short-lived CPU practice workers (each exits on its own after 5 seconds), wait until all three processes exist in `/proc` before sampling (do not use a blind sleep), capture live `top`, `mpstat`, `uptime`, `/proc/loadavg`, `nproc`, `vmstat`, and `sudo dmesg` evidence into `$USE_LAB/cpu-report.txt`, confirm all three workers finished with zero remaining exercise jobs, and record your findings.
+**Goal:** Run this only on a disposable VM or idle machine you control — avoid shared or production systems. Start three short-lived CPU practice workers (each exits on its own after 8 seconds so they stay active through `top`, `mpstat`, and `vmstat`), wait until all three processes exist in `/proc` before sampling (do not use a blind sleep), capture live `top`, `mpstat`, `uptime`, `/proc/loadavg`, `nproc`, `vmstat`, and `sudo dmesg` evidence into `$USE_LAB/cpu-report.txt`, confirm all three workers finished with zero remaining exercise jobs, and record your findings.
 
 <details>
 <summary>Hint</summary>
 
-Run the load inside a dedicated `bash -e <<'CPU'` subshell with an `EXIT` trap that waits for all children and prints `jobs -lr` and `jobs -ls`. Wait until `/proc/$pid` exists for all three PIDs before running `top -b -n 2 -d 1 -p ...`. Remember to check `r` and `b` in the live rows of `vmstat 1 3`, not row 1.
+Run the load inside a dedicated `bash -euo pipefail <<'CPU'` subshell with an `EXIT` trap that waits for all children and prints `jobs -lr` and `jobs -ls`. Wait until `/proc/$pid` exists for all three PIDs before running `top -b -n 2 -d 1 -p ...`. Remember to check `r` and `b` in the live rows of `vmstat 1 3`, not row 1.
 
 </details>
 
@@ -654,7 +681,7 @@ Run the load inside a dedicated `bash -e <<'CPU'` subshell with an `EXIT` trap t
 ```bash
 use_guard && (
   set -euo pipefail
-  bash -e <<'CPU' | tee "$USE_LAB/cpu-report.txt"
+  bash -euo pipefail <<'CPU' | tee "${USE_LAB:?run Setup first}/cpu-report.txt"
 cleanup() {
     trap '' INT TERM HUP
     wait
@@ -669,7 +696,7 @@ trap 'exit 129' HUP
 
 pids=()
 for i in 1 2 3; do
-    bash -c 'while (( SECONDS < 5 )); do :; done' &
+    bash -c 'while (( SECONDS < 8 )); do :; done' &
     pids+=("$!")
     printf 'Worker %s PID %s\n' "$i" "$!"
 done
@@ -724,21 +751,26 @@ CPU
 
 </details>
 
-**Check:** verify that `$USE_LAB/cpu-report.txt` recorded all three worker PIDs, finished all three with zero remaining jobs, captured `mpstat` and live `vmstat` output, and recorded a CPU error verdict:
+**Check:** verify that `$USE_LAB/cpu-report.txt` recorded all three worker PIDs, finished all three with zero remaining jobs, captured `mpstat` and live `vmstat` rows (not just the since-boot average), and recorded a CPU error verdict:
 
 ```bash
 use_guard && (
   set -euo pipefail
-  f="$USE_LAB/cpu-report.txt"
+  f="${USE_LAB:?run Setup first}/cpu-report.txt"
   [[ -s "$f" ]]
   started=$(awk '/^Worker [123] PID [0-9]+$/ {print $4}' "$f" | sort)
   finished=$(awk '/^Finished PID [0-9]+$/ {print $3}' "$f" | sort)
   [[ $(wc -l <<< "$started") -eq 3 ]]
   [[ "$started" == "$finished" ]]
   grep -q '%idle' "$f" && grep -q '%steal' "$f"
-  grep -qE '^procs ' "$f"
-  grep -qE 'No CPU hardware errors matched|mce|throttl|temperature above threshold|error' "$f"
-  after=$(awk '/^Remaining exercise jobs:/{flag=1; next} flag && NF {print}' "$f")
+  vm_rows=$(awk '/^procs /{flag=1; next} flag && /^[[:space:]]*r[[:space:]]+b[[:space:]]/{next} flag && /^[[:space:]]*[0-9]+[[:space:]]+[0-9]+/{c++; next} flag{flag=0} END{print c+0}' "$f")
+  (( vm_rows >= 2 ))
+  grep -qx -- '--- CPU errors ---' "$f"
+  cpu_err=$(awk '/^--- CPU errors ---$/{flag=1; next} /^Remaining exercise jobs:$/{flag=0} flag && NF {print}' "$f")
+  [[ -n "$cpu_err" ]]
+  grep -qiE '^No CPU hardware errors matched$|mce|machine check|throttl|temperature above threshold|cpu.*error' <<< "$cpu_err"
+  grep -qx 'Remaining exercise jobs:' "$f"
+  after=$(awk '/^Remaining exercise jobs:$/{flag=1; next} flag && NF {print}' "$f")
   [[ -z "$after" ]]
   echo "Task 1 check passed."
 )
@@ -763,14 +795,15 @@ use_guard && (
   set -euo pipefail
   free -h
   grep -E "^(MemTotal|MemFree|MemAvailable|Buffers|Cached):" /proc/meminfo
-  vmstat 1 3
+  vm_out=$(vmstat 1 3)
+  printf '%s\n' "$vm_out"
   swapon --show
-  ps aux --sort=-%mem | head -n 6
+  ps aux --sort=-%mem | awk 'NR<=6'
 
   mem_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
   mem_free=$(awk '/^MemFree:/ {print $2}' /proc/meminfo)
   mem_avail=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-  read -r si so < <(vmstat 1 2 | awk 'END {print $7, $8}')
+  read -r si so < <(awk 'END {print $7, $8}' <<< "$vm_out")
   if kernel_log=$(sudo dmesg 2>/dev/null); then
     if grep -qiE "out of memory|oom-killer|killed process" <<< "$kernel_log"; then
       oom_status="events_found"
@@ -782,7 +815,7 @@ use_guard && (
     exit 1
   fi
 
-  cat > "$USE_LAB/mem-report.txt" <<EOF
+  cat > "${USE_LAB:?run Setup first}/mem-report.txt" <<EOF
 mem_total_kib=$mem_total
 mem_free_kib=$mem_free
 mem_avail_kib=$mem_avail
@@ -790,7 +823,7 @@ swap_si_kib_s=$si
 swap_so_kib_s=$so
 oom_status=$oom_status
 EOF
-  cat "$USE_LAB/mem-report.txt"
+  cat "${USE_LAB:?run Setup first}/mem-report.txt"
 )
 ```
 
@@ -801,7 +834,7 @@ EOF
 ```bash
 use_guard && (
   set -euo pipefail
-  f="$USE_LAB/mem-report.txt"
+  f="${USE_LAB:?run Setup first}/mem-report.txt"
   [[ -s "$f" ]]
   total=$(awk -F= '$1=="mem_total_kib"{print $2}' "$f")
   free_k=$(awk -F= '$1=="mem_free_kib"{print $2}' "$f")
@@ -811,7 +844,7 @@ use_guard && (
   oom=$(awk -F= '$1=="oom_status"{print $2}' "$f")
   live_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
   [[ "$total" =~ ^[1-9][0-9]*$ && "$total" == "$live_total" ]]
-  [[ "$free_k" =~ ^[0-9]+$ && "$avail" =~ ^[1-9][0-9]*$ && "$avail" -le "$total" ]]
+  [[ "$free_k" =~ ^[0-9]+$ && "$free_k" -le "$total" && "$avail" =~ ^[1-9][0-9]*$ && "$avail" -le "$total" ]]
   [[ "$si" =~ ^[0-9]+$ && "$so" =~ ^[0-9]+$ ]]
   [[ "$oom" == "none" || "$oom" == "events_found" ]]
   echo "Task 2 check passed."
@@ -820,12 +853,12 @@ use_guard && (
 
 ### Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity
 
-**Goal:** Write a bounded 32 MiB practice file inside `$USE_LAB/io-probe.bin` with `conv=fdatasync` while sampling live extended disk metrics (`iostat -x -y 1 2`), immediately remove `$USE_LAB/io-probe.bin`, then record `iostat`, `df -h`, `findmnt /`, `lsblk`, and kernel disk error output in `$USE_LAB/disk-report.txt`. Note that if `/tmp` is mounted on `tmpfs` (common on Ubuntu 26.04 VMs), writes under `$USE_LAB` stay in RAM rather than hitting the block disk; `findmnt -no FSTYPE -T "$USE_LAB"` tells you which filesystem backs `$USE_LAB`.
+**Goal:** Write a bounded 32 MiB practice file (`io-probe.bin`) with `conv=fdatasync` while sampling live extended disk metrics (`iostat -x -y 1 2`), remove the probe file afterward, then record `iostat`, `df -h`, `df -i`, `findmnt /`, `lsblk`, and kernel disk error output in `$USE_LAB/disk-report.txt`. On Ubuntu 26.04 LTS, `/tmp` is mounted on `tmpfs` (RAM) by default, so writes inside `/tmp` do not hit a block device; when `findmnt -no FSTYPE -T "$USE_LAB"` is `tmpfs`, place the temporary probe in a private guarded directory under `/var/tmp` (`/var/tmp/use-lab-io.XXXXXXXX`) and remove it on exit so `iostat` observes real block writes.
 
 <details>
 <summary>Hint</summary>
 
-Use `trap 'rm -f -- "$USE_LAB/io-probe.bin"' EXIT` inside a subshell so the temporary probe file is always removed even if interrupted. Pass `-y` to `iostat` so row 1 is not a since-boot average, and omit `-z` so block devices still appear if `/tmp` is `tmpfs`.
+Inside a subshell, define a cleanup trap on `EXIT`, `INT`, `TERM`, and `HUP` that checks the guarded probe path before deleting `io-probe.bin` (and any temporary `/var/tmp/use-lab-io.????????` directory). Wait until `/proc/$io_pid/comm` reports `iostat` plus a short settle pause before launching `dd`. Pass `-y` to `iostat` so row 1 is not a since-boot average, and omit `-z` so block devices still appear if no other disk is busy.
 
 </details>
 
@@ -835,27 +868,55 @@ Use `trap 'rm -f -- "$USE_LAB/io-probe.bin"' EXIT` inside a subshell so the temp
 ```bash
 use_guard && (
   set -euo pipefail
-  probe="$USE_LAB/io-probe.bin"
-  trap 'rm -f -- "$probe"' EXIT
+  lab_fs=$(findmnt -no FSTYPE -T "${USE_LAB:?run Setup first}")
+  if [[ $lab_fs == tmpfs && $(findmnt -no FSTYPE -T /var/tmp) != tmpfs ]]; then
+    probe_dir=$(mktemp -d /var/tmp/use-lab-io.XXXXXXXX)
+    printf 'linux-5.1-use-method\n' > "$probe_dir/.kubedojo-use51"
+  else
+    probe_dir="$USE_LAB"
+  fi
+  probe="$probe_dir/io-probe.bin"
+  probe_fs=$(findmnt -no TARGET,FSTYPE -T "$probe_dir")
+  cleanup_probe() {
+    trap '' INT TERM HUP
+    if [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]]; then
+      rm -f -- "$probe"
+    fi
+    if [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" && -f "$probe_dir/.kubedojo-use51" ]]; then
+      rm -rf -- "$probe_dir"
+    fi
+  }
+  trap cleanup_probe EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
 
-  LC_ALL=C iostat -x -y 1 2 > "$USE_LAB/iostat.out" &
+  LC_ALL=C iostat -x -y 1 2 > "${USE_LAB:?run Setup first}/iostat.out" &
   io_pid=$!
-  # Wait until iostat has started before generating the short write burst
+  # Wait until iostat has exec'd and read its initial baseline before generating writes
   for _ in $(seq 50); do
-    [[ -d "/proc/$io_pid" ]] && break
+    [[ -r "/proc/$io_pid/comm" && $(<"/proc/$io_pid/comm") == iostat ]] && break
     sleep 0.05
   done
-  dd if=/dev/zero of="$probe" bs=1M count=32 conv=fdatasync status=none
+  [[ -r "/proc/$io_pid/comm" && $(<"/proc/$io_pid/comm") == iostat ]] || { echo "iostat did not start" >&2; exit 1; }
+  sleep 0.2
+  dd if=/dev/zero of="${probe:?run Task 3 as a whole}" bs=1M count=32 conv=fdatasync status=none
   wait "$io_pid"
-  rm -f -- "$probe" && [[ ! -e "$probe" ]]
+  [[ ${probe:-} == /tmp/use-lab.????????/io-probe.bin || ${probe:-} == /var/tmp/use-lab-io.????????/io-probe.bin ]] && rm -f -- "$probe" && [[ ! -e "$probe" ]]
+  if [[ ${probe_dir:-} == /var/tmp/use-lab-io.???????? && -d "$probe_dir" && ! -L "$probe_dir" && -f "$probe_dir/.kubedojo-use51" ]]; then
+    rm -rf -- "$probe_dir" && [[ ! -e "$probe_dir" ]]
+  fi
 
   {
-    echo "=== Lab directory filesystem ==="
-    findmnt -no TARGET,FSTYPE -T "$USE_LAB"
+    echo "=== Probe location and filesystem ==="
+    printf 'Probe path: %s\n' "$probe"
+    printf '%s\n' "$probe_fs"
     echo "=== iostat (live) ==="
-    cat "$USE_LAB/iostat.out"
+    cat "${USE_LAB:?run Setup first}/iostat.out"
     echo "=== Filesystem capacity (df -h) ==="
     df -h
+    echo "=== Inode capacity (df -i) ==="
+    df -i
     echo "=== Root mount (findmnt /) ==="
     findmnt /
     echo "=== Block devices (lsblk) ==="
@@ -872,37 +933,44 @@ use_guard && (
       echo "Kernel log unavailable" >&2
       exit 1
     fi
-  } | tee "$USE_LAB/disk-report.txt"
+  } | tee "${USE_LAB:?run Setup first}/disk-report.txt"
 )
 ```
 
 </details>
 
-**Check:** verify that `$USE_LAB/io-probe.bin` is gone and `$USE_LAB/disk-report.txt` captures live `iostat` (`aqu-sz`, `r_await`, `w_await`, `%util`), `df -h` root filesystem capacity, `findmnt /`, `lsblk`, and a kernel error verdict:
+**Check:** verify that the probe file is gone and `$USE_LAB/disk-report.txt` captures live `iostat` (`aqu-sz`, `r_await`, `w_await`, `%util`), `df -h`, `df -i`, `findmnt /`, `lsblk`, and a scoped kernel error verdict:
 
 ```bash
 use_guard && (
   set -euo pipefail
-  f="$USE_LAB/disk-report.txt"
+  f="${USE_LAB:?run Setup first}/disk-report.txt"
   [[ ! -e "$USE_LAB/io-probe.bin" ]]
   [[ -s "$f" ]]
+  probe_path=$(awk '/^Probe path: /{print $3; exit}' "$f")
+  [[ $probe_path == /tmp/use-lab.????????/io-probe.bin || $probe_path == /var/tmp/use-lab-io.????????/io-probe.bin ]]
+  [[ ! -e "$probe_path" ]]
   grep -q 'aqu-sz' "$f" && grep -q '%util' "$f" && grep -q 'r_await' "$f" && grep -q 'w_await' "$f"
   grep -qE '[[:space:]]/$' "$f"
+  grep -q 'IUse%' "$f"
   grep -q 'TARGET' "$f" && grep -q 'FSTYPE' "$f"
   grep -q 'PATH' "$f"
-  grep -qE 'No disk errors matched|error' "$f"
+  grep -qx '=== Disk kernel errors ===' "$f"
+  disk_err=$(awk '/^=== Disk kernel errors ===$/{flag=1; next} flag && NF {print}' "$f")
+  [[ -n "$disk_err" ]]
+  grep -qiE '^No disk errors matched$|i/o error|blk_update_request|ext4-fs error|xfs.*error' <<< "$disk_err"
   echo "Task 3 check passed."
 )
 ```
 
 ### Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters
 
-**Goal:** Use your dynamically detected interface `$USE_IFACE` (never hardcode `eth0`) to collect live throughput (`sar -n DEV 1 2`, `sudo iftop -t -s 2 -nN -i "$USE_IFACE"`), socket and TCP retransmit metrics (`ss -s`, `ss -tan`, `nstat -az TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows`), and interface error counters (`ip -s link show dev "$USE_IFACE"` and `sar -n EDEV 1 2`), plus kernel network error messages (`sudo dmesg`), saving all evidence to `$USE_LAB/net-report.txt`.
+**Goal:** Use your dynamically detected interface `$USE_IFACE` (do not hardcode `eth0`) to collect live throughput (`sar -n DEV 1 2`, `sudo iftop -t -s 2 -nN -i "$USE_IFACE"`), socket and TCP retransmit metrics (`ss -s`, `ss -tan`, `nstat -asz TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows`), and interface error counters (`ip -s link show dev "$USE_IFACE"` and `sar -n EDEV 1 2`), plus kernel network error messages (`sudo dmesg`), saving all evidence to `$USE_LAB/net-report.txt`.
 
 <details>
 <summary>Hint</summary>
 
-`sar -n DEV 1 2` prints `rxkB/s`, `txkB/s`, and `%ifutil` (kibibytes per second, not Mbps). `ip -s link show dev "$USE_IFACE"` prints `RX:` and `TX:` headers with their numeric counter rows directly below them.
+`sar -n DEV 1 2` prints `rxkB/s`, `txkB/s`, and `%ifutil` (kibibytes per second, not Mbps). `ip -s link show dev "$USE_IFACE"` prints `RX:` and `TX:` headers with their numeric counter rows directly below them. Pass `-s` to `nstat -asz` so cumulative counters do not overwrite the delta history file.
 
 </details>
 
@@ -923,8 +991,8 @@ use_guard && (
     ss -s
     echo "=== TCP socket states (ss -tan) ==="
     ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c | sort -rn
-    echo "=== TCP retransmits & listen drops (nstat -az) ==="
-    nstat -az TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
+    echo "=== TCP retransmits & listen drops (nstat -asz) ==="
+    nstat -asz TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
     echo "=== Interface error rates (sar -n EDEV) ==="
     LC_ALL=C sar -n EDEV 1 2
     echo "=== Interface counters (ip -s link) ==="
@@ -941,18 +1009,18 @@ use_guard && (
       echo "Kernel log unavailable" >&2
       exit 1
     fi
-  } | tee "$USE_LAB/net-report.txt"
+  } | tee "${USE_LAB:?run Setup first}/net-report.txt"
 )
 ```
 
 </details>
 
-**Check:** verify that `$USE_LAB/net-report.txt` uses `$USE_IFACE`, includes `sar` `rxkB/s`/`txkB/s`/`%ifutil`, `iftop` summary lines, `ss -s`, `nstat` `TcpRetransSegs`, and actual numeric counter rows right below `RX:` and `TX:` (not header-only output!):
+**Check:** verify that `$USE_LAB/net-report.txt` uses `$USE_IFACE`, includes `sar` `rxkB/s`/`txkB/s`/`%ifutil`, `iftop` summary lines, `ss -s`, `nstat` `TcpRetransSegs`, actual numeric counter rows right below `RX:` and `TX:` (not header-only output), and a scoped kernel network error verdict:
 
 ```bash
 use_guard && (
   set -euo pipefail
-  f="$USE_LAB/net-report.txt"
+  f="${USE_LAB:?run Setup first}/net-report.txt"
   [[ -s "$f" ]]
   grep -qF "IFACE=$USE_IFACE" "$f"
   grep -q 'rxkB/s' "$f" && grep -q 'txkB/s' "$f" && grep -q '%ifutil' "$f"
@@ -963,6 +1031,10 @@ use_guard && (
   awk '/^[[:space:]]+RX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) rx=1}
        /^[[:space:]]+TX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) tx=1}
        END {exit !(rx && tx)}' "$f"
+  grep -qx '=== Network kernel errors ===' "$f"
+  net_err=$(awk '/^=== Network kernel errors ===$/{flag=1; next} flag && NF {print}' "$f")
+  [[ -n "$net_err" ]]
+  grep -qiE '^No network errors matched$|link is down|carrier|tx unit hang|rx.*drop|netdev watchdog' <<< "$net_err"
   echo "Task 4 check passed."
 )
 ```
@@ -971,15 +1043,15 @@ use_guard && (
 
 **Goal:** Write an executable script at `$USE_LAB/use-check.sh` that:
 
-1. Checks that its required commands (`mpstat`, `uptime`, `free`, `vmstat`, `iostat`, `df`, `sar`, `nstat`, `ip`, `sudo`, `dmesg`) exist and exits non-zero with a clear message if any is missing.
-2. Prints labeled **CPU**, **Memory**, **Disk**, **Network**, and **Recent Errors** sections covering utilization, saturation, and errors using live samples (skipping since-boot averages).
-3. Prints **both** the `RX:`/`TX:` headers **and** the numeric counter rows underneath them for every interface (fixing the header-only `grep` mistake).
+1. Checks that its required commands (`mpstat`, `uptime`, `free`, `vmstat`, `iostat`, `df`, `sar`, `nstat`, `ip`, `sudo`, `dmesg`) exist and exits non-zero with `Missing required command:` before printing any section if any is missing.
+2. Prints labeled **CPU**, **Memory**, **Disk**, **Network**, and **Recent Errors** sections covering utilization, saturation, and errors using live samples (skipping since-boot averages) and `nstat -asz` (preserving delta history).
+3. Detects your active default-route interface dynamically (`Default interface: ...`) and prints **both** the `RX:`/`TX:` headers **and** the numeric counter rows underneath them for every interface (fixing the header-only `grep` mistake).
 4. Runs cleanly and writes its output to `$USE_LAB/use-check.out`.
 
 <details>
 <summary>Hint</summary>
 
-Set `export LC_ALL=C` at the top so column headers and decimal separators stay consistent. For `ip -s link show`, use `awk '/^[0-9]+:/{print; next} /RX:|TX:/{print; getline; print}'` so each counter row stays attached to its header.
+Set `export LC_ALL=C` at the top so column headers and decimal separators stay consistent. For `sar -n DEV 1 1`, filter with `awk '/^Average:/'` to print one clean header and interface rows. For `ip -s link show`, use `awk '/^[0-9]+:/{print; next} /RX:|TX:/{print; getline; print}'` so each counter row stays attached to its header.
 
 </details>
 
@@ -987,7 +1059,7 @@ Set `export LC_ALL=C` at the top so column headers and decimal separators stay c
 <summary>Solution</summary>
 
 ```bash
-use_guard && cat > "$USE_LAB/use-check.sh" <<'SCRIPT'
+use_guard && cat > "${USE_LAB:?run Setup first}/use-check.sh" <<'SCRIPT'
 #!/usr/bin/env bash
 set -euo pipefail
 export LC_ALL=C
@@ -1022,10 +1094,18 @@ df -h /
 echo ""
 
 echo "=== Network ==="
+iface=$(ip route show default 2>/dev/null | awk 'NR==1 {for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}')
+if [[ -z $iface ]]; then
+  iface=$(ip -o link show up | awk -F': ' '$2 != "lo" {sub(/@.*/, "", $2); print $2; exit}')
+fi
+if [[ -z $iface ]]; then
+  iface="lo"
+fi
+printf 'Default interface: %s\n' "$iface"
 echo "Utilization (live 1s, KiB/s and %ifutil):"
-sar -n DEV 1 1 | awk '/IFACE/ || /^Average:/'
+sar -n DEV 1 1 | awk '/^Average:/'
 echo "Saturation (TCP retransmits & listen drops):"
-nstat -az TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
+nstat -asz TcpRetransSegs TcpExtListenDrops TcpExtListenOverflows
 echo "Interface Counters (headers + numeric rows):"
 ip -s link show | awk '/^[0-9]+:/{print; next} /RX:|TX:/{print; getline; print}'
 echo ""
@@ -1043,34 +1123,40 @@ else
   exit 1
 fi
 SCRIPT
-use_guard && ( set -euo pipefail; chmod +x "$USE_LAB/use-check.sh" && "$USE_LAB/use-check.sh" | tee "$USE_LAB/use-check.out" )
+use_guard && ( set -euo pipefail; chmod +x "${USE_LAB:?run Setup first}/use-check.sh" && "${USE_LAB:?run Setup first}/use-check.sh" | tee "${USE_LAB:?run Setup first}/use-check.out" )
 ```
 
 </details>
 
-**Check:** verify that `$USE_LAB/use-check.sh` passes `bash -n`, prints all five USE sections, displays real numeric counter rows beneath `RX:` and `TX:`, and exits non-zero when a required tool is missing:
+**Check:** verify that `$USE_LAB/use-check.sh` passes `bash -n`, prints all five USE sections, detects the default interface, displays real numeric counter rows beneath `RX:` and `TX:`, records a non-empty error verdict, and fails upfront before printing `=== CPU ===` when a required tool is missing:
 
 ```bash
 use_guard && (
   set -euo pipefail
-  s="$USE_LAB/use-check.sh"
-  out="$USE_LAB/use-check.out"
+  s="${USE_LAB:?run Setup first}/use-check.sh"
+  out="${USE_LAB:?run Setup first}/use-check.out"
   [[ -x "$s" ]]
   bash -n "$s"
   [[ -s "$out" ]]
   for heading in "=== CPU ===" "=== Memory ===" "=== Disk ===" "=== Network ===" "=== Recent Errors ==="; do
     grep -qF "$heading" "$out"
   done
+  grep -q '^Default interface: ' "$out"
   grep -q 'rxkB/s' "$out"
   grep -q 'TcpRetransSegs' "$out"
   awk '/^[[:space:]]+RX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) rx=1}
        /^[[:space:]]+TX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) tx=1}
        END {exit !(rx && tx)}' "$out"
-  # Confirm the script fails cleanly if a required tool is absent
-  if PATH=/nonexistent "$(command -v bash)" "$s" >/dev/null 2>&1; then
-    echo "FAIL: script did not fail when required tools were missing" >&2
-    exit 1
-  fi
+  recent_err=$(awk '/^=== Recent Errors ===$/{flag=1; next} flag && NF {print}' "$out")
+  [[ -n "$recent_err" ]]
+  # Confirm the script fails upfront with a clear message before printing === CPU ===
+  set +e
+  miss_out=$(PATH=/nonexistent "$(command -v bash)" "$s" 2>&1)
+  miss_rc=$?
+  set -e
+  (( miss_rc != 0 ))
+  grep -q 'Missing required command:' <<< "$miss_out"
+  ! grep -qF '=== CPU ===' <<< "$miss_out"
   echo "Task 5 check passed."
 )
 ```
@@ -1121,7 +1207,7 @@ This block removes only this terminal's marked practice directory under `/tmp/us
 
 ```bash
 if [[ ${USE_LAB:-} == /tmp/use-lab.???????? && -d "$USE_LAB" && ! -L "$USE_LAB" && -f "$USE_LAB/.kubedojo-use51" ]]; then
-  rm -rf -- "$USE_LAB" && [[ ! -e "$USE_LAB" ]] && unset USE_LAB USE_IFACE && echo "Clean up complete."
+  [[ ${USE_LAB:-} == /tmp/use-lab.???????? && -d "$USE_LAB" && ! -L "$USE_LAB" && -f "$USE_LAB/.kubedojo-use51" ]] && rm -rf -- "${USE_LAB:?run Setup first}" && [[ ! -e "$USE_LAB" ]] && unset USE_LAB USE_IFACE && echo "Clean up complete."
 else
   echo "Nothing to clean up in this terminal (USE_LAB is unset or already removed)."
 fi
