@@ -178,3 +178,31 @@ def test_lab_record_splits_stdout_and_stderr_per_statement(tmp_path: Path) -> No
     assert second["stdout"]["text"] == ""
     assert second["stderr"]["text"] == "second stderr\n"
     assert first["exit_status"] == second["exit_status"] == 0
+
+
+def test_wrong_command_that_exits_zero_fails_verify_and_stops_later_blocks(
+    tmp_path: Path,
+) -> None:
+    """Defect class: a wrong command exits 0 with the wrong state, so exit-code-only checks stay green."""
+    page = tmp_path / "lab.md"
+    page.write_text(
+        "# Wrong-result fixture\n\n## Hands-On Exercise\n\n"
+        "### Task 1: Write the selector\n\n"
+        "```bash\nprintf 'app=broken-ap\\n' > selector.txt\n```\n\n"
+        "### Task 2: Runs only after Task 1 passes\n\n"
+        "```bash\necho 'task 2 ran'\n```\n",
+        encoding="utf-8",
+    )
+    skeleton = _harness(tmp_path, "--root", str(tmp_path), "inventory", str(page))
+    assert skeleton.returncode == 0, skeleton.stderr
+    proof = json.loads(skeleton.stdout)
+    proof["blocks"][0]["verify"] = ["[[ $(<selector.txt) == app=broken-app ]]"]
+    path = tmp_path / "wrong-result.json"
+    path.write_text(json.dumps(proof), encoding="utf-8")
+
+    result = _harness(
+        tmp_path, "--root", str(tmp_path), "run", str(path), str(tmp_path / "run")
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "FAIL: block 1: verify 1 exited 1:" in result.stdout
+    assert "| 2 | Task 2: Runs only after Task 1 passes | 14 | 0/1 | NOT RUN |" in result.stdout

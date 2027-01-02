@@ -18,8 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "labs" / "select_proofs.py"
 PROOFS = "scripts/labs/proofs/"
 FIXTURE = "scripts/labs/fixtures/positive.json"
-PILOT_SCRIPT = "scripts/labs/cka-5.1-methodology.sh"
-PILOT_PAGE = "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md"
+CKA_5_1_PAGE = "src/content/docs/k8s/cka/part5-troubleshooting/module-5.1-methodology.md"
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -44,7 +43,7 @@ def repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-qb", "main")
-    _commit(repo, FIXTURE, PILOT_SCRIPT, PILOT_PAGE, *(f"{PROOFS}{n}.json" for n in "abcdefghijk"))
+    _commit(repo, FIXTURE, CKA_5_1_PAGE, *(f"{PROOFS}{n}.json" for n in "abcdefghijk"))
     _git(repo, "checkout", "-qb", "pr")
     return repo
 
@@ -68,7 +67,7 @@ def test_every_changed_proof_is_selected_with_the_control(repo, tmp_path, change
     """Defect class: a changed proof is left out, so its lab looks green without a run."""
     wanted = [f"{PROOFS}{n}.json" for n in changed]
     outputs, summary = _run(repo, tmp_path, _commit(repo, *wanted))
-    assert outputs == {"proofs": [FIXTURE, *wanted], "shards": shards, "pilot": False}
+    assert outputs == {"proofs": [FIXTURE, *wanted], "shards": shards}
     assert all(f"`{name}`: the pull request changed" in summary for name in wanted)
 
 
@@ -94,11 +93,10 @@ def test_a_renamed_proof_runs_and_a_deleted_one_does_not(repo, tmp_path):
     assert outputs["proofs"] == [FIXTURE, f"{PROOFS}new.json"]
 
 
-@pytest.mark.parametrize("name", [PILOT_SCRIPT, PILOT_PAGE])
-def test_the_pilot_runs_when_its_script_or_page_changed(repo, tmp_path, name):
-    """Defect class: a change to the CKA 5.1 lab does not start the pilot."""
-    outputs, _ = _run(repo, tmp_path, _commit(repo, name))
-    assert outputs == {"proofs": [FIXTURE], "shards": [1], "pilot": True}
+def test_a_page_change_without_its_proof_runs_only_the_control(repo, tmp_path):
+    """Defect class: a page outside scripts/labs/ still triggers a special-case output."""
+    outputs, _ = _run(repo, tmp_path, _commit(repo, CKA_5_1_PAGE))
+    assert outputs == {"proofs": [FIXTURE], "shards": [1]}
 
 
 @pytest.mark.parametrize("name", [
@@ -145,4 +143,4 @@ def test_an_unreadable_change_list_selects_every_proof(repo, tmp_path, case):
         head = "main"
     outputs, summary = _run(repo, tmp_path, head, base)
     assert outputs == {}
-    assert "Every lab proof and the CKA 5.1 pilot" in summary
+    assert "**Every lab proof**\n" in summary

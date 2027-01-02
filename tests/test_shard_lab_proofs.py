@@ -16,23 +16,22 @@ PROOFS = [FIXTURE, *(path.relative_to(ROOT).as_posix() for path in (ROOT / "scri
 NEW = [FIXTURE, *(f"scripts/labs/proofs/new-{n}.json" for n in range(3))]
 
 
-def _run(shard: int, shards: int, proofs: list[str], *flags: str) -> subprocess.CompletedProcess[str]:
+def _run(shard: int, shards: int, proofs: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-I", str(SCRIPT), "--shard", str(shard), "--shards", str(shards), *flags, *proofs],
+        [sys.executable, "-I", str(SCRIPT), "--shard", str(shard), "--shards", str(shards), *proofs],
         check=False, capture_output=True, text=True, timeout=60,
     )
 
 
-@pytest.mark.parametrize("flags", [(), ("--pilot",)])
 @pytest.mark.parametrize(("proofs", "shards"), [(PROOFS, 10), (PROOFS, 1), (NEW, 3), ([FIXTURE], 1)])
-def test_every_proof_runs_in_exactly_one_job(proofs, shards, flags):
+def test_every_proof_runs_in_exactly_one_job(proofs, shards):
     """Defect class: a proof that no job runs, or a job without work, while every job is green.
 
     Each job lists the files in its own order here, as a different locale could on a runner.
     """
     ran = Counter()
     for shard in range(1, shards + 1):
-        result = _run(shard, shards, proofs[shard:] + proofs[:shard], *flags)
+        result = _run(shard, shards, proofs[shard:] + proofs[:shard])
         assert result.returncode == 0, result.stderr
         assert result.stdout.splitlines()
         ran.update(result.stdout.splitlines())
