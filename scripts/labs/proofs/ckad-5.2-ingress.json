@@ -1,0 +1,338 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part5-networking/module-5.2-ingress.md",
+  "page_sha256": "7741cf20881b3cb038c63dcddf8618c985f23ed74af04083b621452e381a8879",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 402,
+      "lang": "bash",
+      "sha256": "cb586cd96204f8eb4c598a41a75edc44eed83a28eb3963caced96a83455d6927",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad52"
+      ],
+      "expect_output": [
+        "kubedojo-ckad52-control-plane",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ $PWD == \"$HOME/kubedojo-ckad52\" ]]",
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad52.yaml\" && -s $KUBECONFIG ]]",
+        "[[ $(kubectl config current-context) == \"kind-kubedojo-ckad52\" ]]",
+        "[[ ! -e \"$HOME/.kube/config\" ]] || ! grep -Fq kubedojo-ckad52 \"$HOME/.kube/config\""
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Install Traefik and Deploy Two Backends",
+      "line": 421,
+      "lang": "bash",
+      "sha256": "161ba9c215dba97ceaf3c596e588abad4de25d92a81473100355ed85ddc1e886",
+      "statements": 9,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get ingressclass -o name) ]]"
+      ],
+      "expect_output": [
+        "deployment \"traefik\" successfully rolled out",
+        "deployment \"web\" successfully rolled out",
+        "deployment \"api\" successfully rolled out",
+        "pod/client condition met"
+      ],
+      "verify": [
+        "for i in $(seq 1 30); do w=$(kubectl exec client -- curl -fsS --max-time 3 http://web 2>/dev/null) && a=$(kubectl exec client -- curl -fsS --max-time 3 http://api 2>/dev/null) && [[ $w == web && $a == api ]] && exit 0; sleep 1; done; echo \"backends did not return web/api: w='$w' a='$a'\" >&2; exit 1",
+        "ports=$(kubectl -n traefik get svc traefik -o jsonpath='{.spec.ports[*].port}') && [[ \" $ports \" == *\" 80 \"* && \" $ports \" == *\" 443 \"* ]]",
+        "kubectl -n traefik get deploy traefik -o jsonpath='{.spec.template.spec.containers[0].args[*]}' | grep -iq 'strictprefixmatching=true'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Install Traefik and Deploy Two Backends",
+      "line": 440,
+      "lang": "bash",
+      "sha256": "82c397cdb429c723a76407996d2e4d7b4257e8f5c3c2793e020df6286d194117",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "traefik (default)",
+        "traefik.io/ingress-controller",
+        "web",
+        "api"
+      ],
+      "verify": [
+        "[[ $(kubectl exec client -- curl -fsS http://web) == web && $(kubectl exec client -- curl -fsS http://api) == api ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Path-Based Routing and Element-Wise Prefix Matching",
+      "line": 459,
+      "lang": "bash",
+      "sha256": "bd7a7db9edb8000162801a903fe9ec8c748a711b51863ba1abdac393945a64b2",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get ingress path-ingress >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "ingress.networking.k8s.io/path-ingress created"
+      ],
+      "verify": [
+        "for i in $(seq 1 45); do a=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: app.local' http://traefik.traefik.svc.cluster.local/api/users 2>/dev/null) && w=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: app.local' http://traefik.traefik.svc.cluster.local/apix 2>/dev/null) && [[ $a == api && $w == web ]] && exit 0; sleep 1; done; echo \"path-ingress did not converge: /api/users='$a' /apix='$w'\" >&2; exit 1",
+        "[[ $(kubectl exec client -- curl -fsS -H 'Host: app.local' http://traefik.traefik.svc.cluster.local/api) == api && $(kubectl exec client -- curl -fsS -H 'Host: app.local' http://traefik.traefik.svc.cluster.local/) == web ]]",
+        "[[ $(kubectl exec client -- curl -sS -o /dev/null -w '%{http_code}' -H 'Host: unknown.local' http://traefik.traefik.svc.cluster.local/) == 404 ]]",
+        "out=$(printf 'apiVersion: networking.k8s.io/v1\\nkind: Ingress\\nmetadata:\\n  name: missing-pathtype\\nspec:\\n  ingressClassName: traefik\\n  rules:\\n  - http:\\n      paths:\\n      - path: /api\\n        backend:\\n          service:\\n            name: api\\n            port:\\n              number: 80\\n' | kubectl apply --dry-run=server -f - 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'pathType: Required value'* ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Path-Based Routing and Element-Wise Prefix Matching",
+      "line": 492,
+      "lang": "bash",
+      "sha256": "a33d389dbcbeb3611c22c398c08aa278cbaafbd8a6be0526bddc297f823e87b0",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "path-ingress",
+        "app.local",
+        "/api",
+        "api:80",
+        "web:80",
+        "api",
+        "web"
+      ],
+      "verify": [
+        "[[ $(kubectl exec client -- curl -fsS -H 'Host: app.local' http://traefik.traefik.svc.cluster.local/api/users) == api && $(kubectl exec client -- curl -fsS -H 'Host: app.local' http://traefik.traefik.svc.cluster.local/apix) == web ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Host-Based Routing with `kubectl create ingress`",
+      "line": 509,
+      "lang": "bash",
+      "sha256": "713a6964b57a072d73058b0a7474038cd867c0d13f8450fe1375d4f86e48813b",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get ingress host-ingress >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "ingress.networking.k8s.io/host-ingress created"
+      ],
+      "verify": [
+        "[[ $(kubectl get ingress host-ingress -o jsonpath='{.spec.rules[0].http.paths[0].pathType},{.spec.rules[1].http.paths[0].pathType}') == 'Prefix,Prefix' ]]",
+        "[[ $(kubectl create ingress exact-check --class=traefik --rule='exact.local/=web:80' --dry-run=client -o jsonpath='{.spec.rules[0].http.paths[0].pathType}') == 'Exact' ]]",
+        "for i in $(seq 1 45); do a=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: api.local' http://traefik.traefik.svc.cluster.local/v1/items 2>/dev/null) && w=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: web.local' http://traefik.traefik.svc.cluster.local/home 2>/dev/null) && [[ $a == api && $w == web ]] && exit 0; sleep 1; done; echo \"host-ingress did not converge: api.local='$a' web.local='$w'\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Host-Based Routing with `kubectl create ingress`",
+      "line": 520,
+      "lang": "bash",
+      "sha256": "6f6c047673997e7f8421f6a3cd54429eeebae423a0f22c0e39b5a8053d01317e",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "host-ingress",
+        "web.local",
+        "api.local",
+        "pathType: Prefix",
+        "api",
+        "web"
+      ],
+      "verify": [
+        "[[ $(kubectl exec client -- curl -sS -o /dev/null -w '%{http_code}' -H 'Host: unknown.local' http://traefik.traefik.svc.cluster.local/) == 404 ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Terminate TLS with a SAN Certificate",
+      "line": 537,
+      "lang": "bash",
+      "sha256": "88fdef3baa8f7799e2afb0532e287b65b3e4fca6c572e0afff1353cec0e7dbd5",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get secret secure-tls >/dev/null 2>&1 && ! kubectl get ingress tls-ingress >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "secret/secure-tls created",
+        "ingress.networking.k8s.io/tls-ingress created"
+      ],
+      "verify": [
+        "[[ -s \"$HOME/kubedojo-ckad52/tls.key\" && -s \"$HOME/kubedojo-ckad52/tls.crt\" ]]",
+        "[[ $(kubectl get secret secure-tls -o jsonpath='{.type}') == kubernetes.io/tls ]]",
+        "kubectl create secret tls secure-tls --cert=tls.crt --key=tls.key --dry-run=client -o yaml | kubectl apply -f - >/dev/null",
+        "for i in $(seq 1 45); do w=$(kubectl exec client -- curl -fsS --max-time 3 --cacert /tmp/tls.crt --connect-to secure.local:443:traefik.traefik.svc.cluster.local:443 https://secure.local/ 2>/dev/null) && [[ $w == web ]] && exit 0; sleep 1; done; echo \"tls-ingress did not converge: got '$w'\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Terminate TLS with a SAN Certificate",
+      "line": 573,
+      "lang": "bash",
+      "sha256": "ab94bf9279ff8de1f46b70ab6d816309895250f2ec77d2f73563b86cd6dbbf38",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "secure-tls",
+        "kubernetes.io/tls",
+        "tls-ingress",
+        "secure.local",
+        "web"
+      ],
+      "verify": [
+        "out=$(kubectl exec client -- curl -fsS --max-time 5 --connect-to secure.local:443:traefik.traefik.svc.cluster.local:443 https://secure.local/ 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'self-signed certificate'* ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Diagnose and Fix a 503 Backend Failure",
+      "line": 587,
+      "lang": "bash",
+      "sha256": "a5d86dd2fec88fd4ffd1751804b6b33d5ca2f212b9d3ebff1ff875dade500b84",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get svc broken-svc >/dev/null 2>&1 && ! kubectl get ingress broken-ingress >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "service/broken-svc exposed",
+        "ingress.networking.k8s.io/broken-ingress created"
+      ],
+      "verify": [
+        "for i in $(seq 1 45); do slice=$(kubectl get endpointslices -l kubernetes.io/service-name=broken-svc -o name 2>/dev/null) && code=$(kubectl exec client -- curl -sS --max-time 3 -o /dev/null -w '%{http_code}' -H 'Host: broken.local' http://traefik.traefik.svc.cluster.local/ 2>/dev/null) && body=$(kubectl exec client -- curl -sS --max-time 3 -H 'Host: broken.local' http://traefik.traefik.svc.cluster.local/ 2>/dev/null) && [[ -n $slice && $code == 503 && $body == *'no available server'* ]] && exit 0; sleep 1; done; echo \"broken-ingress did not return 503 no available server: slice='$slice' code='$code' body='$body'\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Diagnose and Fix a 503 Backend Failure",
+      "line": 594,
+      "lang": "bash",
+      "sha256": "d6306cbff167abd1c52fd72168b3501becc666c7a7871d798d3d89b028baa60d",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "<unset>",
+        "503"
+      ],
+      "verify": [
+        "[[ -z $(kubectl get endpointslices -l kubernetes.io/service-name=broken-svc -o jsonpath='{.items[*].endpoints[*].addresses}') ]]"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Diagnose and Fix a 503 Backend Failure",
+      "line": 606,
+      "lang": "bash",
+      "sha256": "1d0f85ac454746d62e758b49f0b5eae42fb21b87dc5e1a42bb1299607abd10d0",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/broken-svc patched"
+      ],
+      "verify": [
+        "for i in $(seq 1 45); do cond=$(kubectl get endpointslices -l kubernetes.io/service-name=broken-svc -o jsonpath='{.items[0].endpoints[*].conditions}' 2>/dev/null) && body=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: broken.local' http://traefik.traefik.svc.cluster.local/ 2>/dev/null) && [[ $cond == *'\"ready\":true'* && $body == api ]] && exit 0; sleep 1; done; echo \"broken-svc did not recover: cond='$cond' body='$body'\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Diagnose and Fix a 503 Backend Failure",
+      "line": 614,
+      "lang": "bash",
+      "sha256": "5d68187bfc7cad83e9b5a919abc010509f8a190c0a64db2eebfbde400ad1f8df",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "\"ready\":true",
+        "\"serving\":true",
+        "\"terminating\":false",
+        "api"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: `Exact` vs. `Prefix` and Class Isolation",
+      "line": 630,
+      "lang": "bash",
+      "sha256": "1b26187e15c74ad29a9c491b20ed47b1f7dc13c62bec0bcc93de100b03c7b6b6",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get ns shop >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "namespace/shop created",
+        "deployment \"store\" successfully rolled out",
+        "deployment \"health\" successfully rolled out"
+      ],
+      "verify": [
+        "for i in $(seq 1 30); do s=$(kubectl exec client -- curl -fsS --max-time 3 http://store.shop.svc.cluster.local 2>/dev/null) && h=$(kubectl exec client -- curl -fsS --max-time 3 http://health.shop.svc.cluster.local/healthz 2>/dev/null) && [[ $s == store && $h == health ]] && exit 0; sleep 1; done; echo \"shop backends not ready: s='$s' h='$h'\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: `Exact` vs. `Prefix` and Class Isolation",
+      "line": 639,
+      "lang": "bash",
+      "sha256": "7cad94b512e3ad932612d63dc8f2939c46d1ca6779b6064b8e5fc4113a874233",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "ingress.networking.k8s.io/shop-ingress created",
+        "ingress.networking.k8s.io/unclaimed-ingress created"
+      ],
+      "verify": [
+        "[[ $(kubectl -n shop get ingress unclaimed-ingress -o jsonpath='{.spec.ingressClassName}') == other-class ]]",
+        "for i in $(seq 1 45); do h=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/healthz 2>/dev/null) && s=$(kubectl exec client -- curl -fsS --max-time 3 -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/store/items 2>/dev/null) && [[ $h == health && $s == store ]] && exit 0; sleep 1; done; echo \"shop-ingress did not converge: health='$h' store='$s'\" >&2; exit 1"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: `Exact` vs. `Prefix` and Class Isolation",
+      "line": 673,
+      "lang": "bash",
+      "sha256": "67d20e073970c299130b4dad769879f8ebfd71e096fa6394f92df3f2032eb252",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "shop-ingress",
+        "traefik",
+        "shop.local",
+        "unclaimed-ingress",
+        "other-class",
+        "other.local",
+        "health",
+        "store",
+        "404 page not found"
+      ],
+      "verify": [
+        "[[ $(kubectl exec client -- curl -fsS -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/healthz) == health && $(kubectl exec client -- curl -fsS -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/store/items) == store && $(kubectl exec client -- curl -sS -o /dev/null -w '%{http_code}' -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/healthz/deep) == 404 && $(kubectl exec client -- curl -sS -o /dev/null -w '%{http_code}' -H 'Host: other.local' http://traefik.traefik.svc.cluster.local/) == 404 ]]"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Cleanup",
+      "line": 685,
+      "lang": "bash",
+      "sha256": "30210e977c580f255937e1534d9048085c5bac54f0db33c409bb1da877a668d5",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "kind get clusters | grep -Fxq kubedojo-ckad52 && [[ -s $HOME/kubedojo-ckad52.yaml && -d $HOME/kubedojo-ckad52 ]]"
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -Fxq kubedojo-ckad52",
+        "[[ ! -e $HOME/kubedojo-ckad52.yaml && ! -e $HOME/kubedojo-ckad52 ]]",
+        "! kubectl get nodes >/dev/null 2>&1"
+      ]
+    }
+  ]
+}
