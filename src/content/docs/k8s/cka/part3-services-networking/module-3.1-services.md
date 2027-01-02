@@ -1131,7 +1131,7 @@ svcx_wait_ready() {  # usage: svcx_wait_ready <service> <unique ready addresses>
     slices=$(svcx get endpointslices -l "kubernetes.io/service-name=$1" -o name) || rc=$?
     if [[ $rc -eq 0 && -n $slices ]]; then
       out=$(svcx get endpointslices -l "kubernetes.io/service-name=$1" \
-        -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{" "}{range .addresses[*]}{.}{" "}{end}{"\n"}{end}{end}') || rc=$?
+        -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{" "}{.addresses[*]}{"\n"}{end}{end}') || rc=$?
       if [[ $rc -eq 0 ]]; then
         count=$(awk '$1 == "true" { for (i = 2; i <= NF; i++) if (!seen[$i]++) n++ } END { print n + 0 }' <<<"$out") || rc=$?
         if [[ $rc -eq 0 && $count =~ ^[0-9]+$ && $count -eq $2 ]]; then
