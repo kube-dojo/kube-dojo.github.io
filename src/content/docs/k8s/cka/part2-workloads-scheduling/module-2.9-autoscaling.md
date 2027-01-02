@@ -112,11 +112,11 @@ desiredReplicas = ceil(currentReplicas * (currentMetricValue / desiredMetricValu
 With 3 ready Pods averaging `90%` CPU and a `50%` target, `ceil(3 * 90 / 50)` produces `ceil(5.4) = 6` replicas. In Kubernetes {{exam-version cka}}, the controller applies guards in a specific order ([replica calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go) and [HPA controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go)):
 
 1. **Filter Pods and handle startup readiness:** for per-Pod resource metrics, HPA ignores terminating Pods (those with a deletion timestamp) and discards failed Pods. For CPU metrics, Pods that are still initializing or whose latest sample predates readiness are set aside using two cluster-wide flags: `--horizontal-pod-autoscaler-cpu-initialization-period` (default `5m`) and `--horizontal-pod-autoscaler-initial-readiness-delay` (default `30s`) ([Pod readiness and autoscaling metrics](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#pod-readiness-and-autoscaling-metrics)).
-2. **Dampen missing and unready Pods:** if metrics are missing for some Pods, HPA recomputes conservatively—assuming `0%` usage during a scale-up and `100%` of request (or the target if above `100%`) during a scale-down. Unready Pods are also assumed at `0%` during scale-up. If this reverses the scaling direction, HPA skips scaling.
+2. **Dampen missing and unready Pods:** if metrics are missing for some Pods, HPA recomputes conservatively—for `Utilization` targets, assuming `0%` usage during a scale-up and `100%` of request (or the target if above `100%`) during a scale-down; for raw per-Pod targets (`AverageValue` resource targets and custom `Pods` metrics), assuming `0` during a scale-up and the raw target value during a scale-down. Unready Pods are also assumed at `0` during scale-up. If this reverses the scaling direction, HPA skips scaling.
 3. **Check tolerance during metric evaluation:** **tolerance** is the dead-band ratio around `1.0` inside which HPA ignores small metric fluctuations. The cluster-wide default is `0.1` (`10%`) via `--horizontal-pod-autoscaler-tolerance`. On Kubernetes {{exam-version cka}}, **configurable per-HPA tolerance** (`behavior.scaleUp.tolerance` and `behavior.scaleDown.tolerance`) is stable (`HPAConfigurableTolerance`, locked on since 1.37) ([Tolerance](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#tolerance)). If the ratio is within tolerance, the metric calculator immediately returns the current replica count before stabilization runs. <!-- exam-version-literal: historical 1.37 -->
 4. **Pick the largest recommendation across multiple metrics:** when an HPA lists several metrics, the controller evaluates each metric and chooses the highest proposed replica count. If any metric cannot be fetched and the remaining valid metrics recommend scaling down, HPA blocks scale-down; a valid metric can still trigger scale-up ([HPA algorithm](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#algorithm-details)).
 5. **Apply the stabilization window:** a **stabilization window** prevents **flapping** (also called thrashing—rapidly adding and removing Pods as metrics bounce). For scale-down, the controller looks back over `stabilizationWindowSeconds` (default `300s`, controlled cluster-wide by `--horizontal-pod-autoscaler-downscale-stabilization`) and keeps the **highest** recommendation recorded in that rolling window. For scale-up, the default stabilization window is `0s` ([Default behavior](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior)).
-6. **Apply scaling velocity policies and clamp to bounds:** HPA limits how fast replicas may change using `policies` of type `Pods` or `Percent` over `periodSeconds` (maximum `1800s`), selecting among multiple policies with `selectPolicy` (`Max`, `Min`, or `Disabled`). By default, scale-up allows at most `4` Pods or `100%` of current replicas every `15s` (`selectPolicy: Max`), and scale-down allows up to `100%` every `15s` ([Default behavior](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior)). Finally, the controller clamps the result between `minReplicas` and `maxReplicas` and updates the target's `scale` subresource.
+6. **Apply scaling velocity limits and clamp to bounds:** when `spec.behavior` is present, API defaulting fills in the 15-second velocity policies (`policies` of type `Pods` or `Percent` over `periodSeconds`, max `1800s`, chosen by `selectPolicy`: `Max`, `Min`, or `Disabled`): scale-up allows adding at most `4` Pods or `100%` of current replicas every `15s` (`selectPolicy: Max`), and scale-down allows removing up to `100%` every `15s` ([Default behavior](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#default-behavior), [behavior defaults source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/autoscaling/v2/defaults.go)). When `spec.behavior` is omitted (such as after `kubectl autoscale`), API defaulting does not populate those policies; the controller still applies the cluster-wide `300s` downscale stabilization window, applies no policy-window scale-down cap, and caps each scale-up step at a total of `max(2 * currentReplicas, 4)` replicas (for example, `4` total from `2` replicas, whereas a defaulted `behavior` block can add `4` to reach `6`) ([HPA controller source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go)). Finally, the controller clamps the result between `minReplicas` and `maxReplicas` and updates the target's `scale` subresource.
 
 ```mermaid
 flowchart TD
@@ -132,7 +132,7 @@ flowchart TD
 
 On Kubernetes {{exam-version cka}}, [scaling to and from zero](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#scaling-to-and-from-zero) (`HPAScaleToZero`) is Beta and enabled by default. You can set `spec.minReplicas: 0` only when the HPA defines at least one `Object` or `External` metric; the API server rejects `minReplicas: 0` for pure CPU or memory `Resource` metrics because resource usage can only be measured on running Pods. While HPA holds a workload at zero, it sets the `ScaledToZero` condition to `True` so it knows to scale back up when external demand returns.
 
-That differs from [implicit maintenance-mode deactivation](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation). If `minReplicas` is greater than `0` and an operator manually sets the Deployment's `spec.replicas` to `0`, HPA pauses scaling and sets `ScalingActive=False` with reason `ScalingDisabled` until an operator scales the target back above zero or changes `minReplicas`.
+That differs from [implicit maintenance-mode deactivation](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#implicit-maintenance-mode-deactivation). If `minReplicas` is greater than `0` and an operator manually sets the Deployment's `spec.replicas` to `0`, HPA pauses scaling and sets `ScalingActive=False` with reason `ScalingDisabled` until an operator sets the target's desired replicas back above zero; raising `minReplicas` above `0` wakes a zero-replica workload only when the HPA itself scaled it to zero (`ScaledToZero=True`) ([HPA controller source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go)).
 
 **Pause and predict:** an HPA has `minReplicas: 2`, `maxReplicas: 10`, and a `50%` average CPU target. After a traffic drop, 4 ready Pods average `25%` CPU. What raw replica count does the formula produce, and why can the live Deployment stay at 4 replicas for several minutes? Formulate your prediction before opening the explanation.
 
@@ -149,7 +149,7 @@ The formula computes `ceil(4 * 25 / 50) = 2`, which is outside the 10% tolerance
 
 The [resource metrics pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) moves CPU and memory readings from Linux cgroups through `cAdvisor` inside each `kubelet` (`/metrics/resource`), into [Metrics Server](https://github.com/kubernetes-sigs/metrics-server/blob/v0.8.1/README.md), and out through the API aggregation layer as the `metrics.k8s.io` API.
 
-Notice an important Kubernetes {{exam-version cka}} version detail: the `metrics.k8s.io/v1` API graduated to stable in 1.37 and `kubectl top` can query `v1` (falling back to `v1beta1`), whereas the **HPA controller still queries `metrics.k8s.io/v1beta1`** ([HPA metrics APIs](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#support-for-metrics-apis) and [HPA resource client source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go)). <!-- exam-version-literal: historical 1.37 --> A passing `kubectl top nodes` confirms node samples, so when troubleshooting HPA, also confirm that `/apis/metrics.k8s.io/v1beta1/nodes` answers and that the target Pods themselves report samples.
+Notice an important Kubernetes {{exam-version cka}} version detail: the `metrics.k8s.io/v1` API graduated to stable in 1.37 and `kubectl top` can query `v1` (falling back to `v1beta1`), whereas the **HPA controller still queries namespaced `PodMetrics` on `metrics.k8s.io/v1beta1`** ([HPA metrics APIs](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#support-for-metrics-apis) and [HPA resource client source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go)). <!-- exam-version-literal: historical 1.37 --> A passing `kubectl top nodes` confirms node samples, so when troubleshooting HPA, query the namespaced `v1beta1` PodMetrics path HPA reads (general syntax: `kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/NAMESPACE/pods`) alongside `kubectl top pods -l app=APP_NAME` for comparison. On a shared cluster, ask the cluster administrator to inspect the metrics provider and kubelet certificates rather than changing cluster-wide metrics flags yourself.
 
 ### Imperative Creation vs. Declarative `autoscaling/v2` YAML
 
@@ -158,7 +158,7 @@ Under exam time pressure, [`kubectl autoscale`](https://v1-37.docs.kubernetes.io
 - Percentage values such as `--cpu=80%` or `--memory=70%` create `Utilization` targets.
 - Quantity values such as `--cpu=500m` or `--memory=200Mi` create `AverageValue` targets.
 
-To preview the generated YAML without creating an object, run with `--dry-run=client -o yaml`. Note that `kubectl autoscale` still queries the API server (or a manifest passed with `-f`) to confirm that `MY_APP` exposes the `scale` subresource before printing the preview:
+To preview the generated YAML without creating an object, use the general `--dry-run=client -o yaml` syntax below (replace `MY_APP`). Note that `kubectl autoscale` still queries the API server (or a manifest passed with `-f`) to confirm that `MY_APP` exposes the `scale` subresource before printing the preview:
 
 ```bash
 kubectl autoscale deployment MY_APP --min=2 --max=10 --cpu=80% --dry-run=client -o yaml
@@ -218,7 +218,7 @@ Removing `spec.replicas` carelessly from a file used with Client-Side Apply can 
 On Kubernetes {{exam-version cka}}, `kubectl get hpa` prints seven columns: `NAME`, `REFERENCE`, `TARGETS`, `MINPODS`, `MAXPODS`, `REPLICAS`, and `AGE` ([table printer source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go)). Resource targets always carry a resource prefix such as `cpu: 0%/80%` or `cpu: <unknown>/80%`.
 
 - Immediately after creation, `TARGETS` can show `cpu: <unknown>/80%` and `REPLICAS` can show `0` until the first controller sync completes.
-- Idle Pods with valid samples report `cpu: 0%/80%`—a numeric `0%` means metrics are working, whereas `<unknown>` means the controller could not compute utilization.
+- Idle Pods with valid samples report a low numeric percentage such as `cpu: 0%/80%` or a few percent—any numeric percentage means metrics are working, whereas `<unknown>` means the controller could not compute utilization.
 - `REPLICAS` displays `status.currentReplicas`, the target count read at the start of the controller's sync cycle; compare it with the Deployment's `READY` column to see whether new Pods are running yet.
 - `kubectl describe hpa` shows all configured metrics (the compact table truncates when many metrics exist), `Conditions` (`AbleToScale`, `ScalingActive`, `ScalingLimited`, and `ScaledToZero` when applicable), and `Events`.
 
@@ -230,7 +230,7 @@ Because so many components participate, a flat replica count does not automatica
 
 1. **Did traffic actually reach the workload?** A background loop that silently ignores `wget` failures can run forever while the Deployment receives zero requests. Probe DNS and HTTP first with retries and a timeout.
 2. **Did CPU usage cross the target plus tolerance?** A lightweight static nginx response can burn too little CPU to exceed `50%` of a large CPU request. Compare `kubectl top pods -l app=APP_NAME` before and during load.
-3. **Did the scale-down stabilization window hold the higher count?** After load stops, CPU drops immediately on the next scrape while replicas stay elevated until higher recommendations expire from the rolling 300-second window.
+3. **Did the scale-down stabilization window hold the higher count?** After load stops, CPU usage is averaged over a metrics sample window, so early post-load readings can still reflect recent traffic before falling below target ([measuring resource usage](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/#measuring-resource-usage)). Wait for fresh samples that reflect the stopped traffic before interpreting the stabilization window, while replicas stay elevated until higher recommendations expire from the rolling 300-second window.
 
 Exercise scenario: suppose your HPA watch prints this row while users still report timeouts:
 
@@ -298,7 +298,7 @@ spec:
 
 ### In-Place Pod Resize
 
-[In-place Pod resize](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/) (`InPlacePodVerticalScaling`) is **stable since Kubernetes 1.35** (locked enabled on Kubernetes {{exam-version cka}}). <!-- exam-version-literal: historical 1.35 --> You can mutate CPU and memory requests and limits on a running Pod by targeting its `/resize` subresource:
+[In-place Pod resize](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/) (`InPlacePodVerticalScaling`) is **stable since Kubernetes 1.35** (locked enabled on Kubernetes {{exam-version cka}}). <!-- exam-version-literal: historical 1.35 --> You can mutate CPU and memory requests and limits on a running Pod by targeting its `/resize` subresource (general syntax—replace `MY_POD` and `APP_CONTAINER`):
 
 ```bash
 kubectl patch pod MY_POD --subresource=resize --patch \
@@ -335,7 +335,7 @@ Official caution: do not run VPA on DaemonSet Pods in clusters with Node autosca
 | Stateless web API under traffic bursts | HPA | Identical Pods behind a Service add horizontal capacity. |
 | Single-writer database or non-clustered cache | VPA (start in `Off`) | Extra independent Pods break state; right-sizing one Pod fits the workload. |
 | Unknown Pod sizing before rollout | VPA (`Off` mode) | Produces `target`, `lowerBound`, and `upperBound` without disrupting running Pods. |
-| Running Pod needs more CPU with zero restart | In-place Pod resize (or VPA `InPlaceOrRecreate`) | Mutates `/resize` subresource without recreating the Pod when capacity fits. |
+| Running Pod needs more CPU with zero restart | In-place Pod resize (`NotRequired`), or opt-in VPA `InPlace` (Alpha) | Mutates `/resize` without recreating the Pod when capacity fits; VPA `InPlace` (requires the VPA `InPlace` feature gate) retries deferred updates instead of falling back to eviction. |
 | Pods stay `Pending` after HPA scales up | Node autoscaling (Cluster Autoscaler or Karpenter) | Adds cluster Nodes when existing Nodes lack allocatable requests. |
 | Both traffic spikes and shifting per-Pod memory | HPA on custom traffic metric + VPA on CPU/memory | Separates the scaling signals so the two loops do not fight. |
 
@@ -344,7 +344,7 @@ Official caution: do not run VPA on DaemonSet Pods in clusters with Node autosca
 **Lesson advice.** Autoscaling failures almost always break at one link in a chain. Follow the chain in order instead of guessing controller flags:
 
 1. **Read HPA `Conditions` before `Events`** (`kubectl describe hpa MY_HPA`). Conditions summarize whether the controller can read and update the target (`AbleToScale`), whether metrics are valid (`ScalingActive`), and whether a bound or policy capped the result (`ScalingLimited`). Events give the time-ordered history (`SuccessfulRescale`, `FailedGetResourceMetric`, `FailedGetPodsMetric`, `FailedComputeMetricsReplicas`, `FailedRescale`).
-2. **Trace `TARGETS: cpu: <unknown>/80%`:** check whether `metrics.k8s.io/v1beta1` responds (`kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes`), check target Pod samples (`kubectl top pods -l app=APP_NAME`), verify Pod or container CPU requests exist, confirm Pods have passed startup readiness, and check for a second HPA triggering `AmbiguousSelector`.
+2. **Trace `TARGETS: cpu: <unknown>/80%`:** query the namespaced `v1beta1` PodMetrics endpoint that HPA actually reads (general syntax: `kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/NAMESPACE/pods`, or `.../pods/POD_NAME` for one target Pod), compare with `kubectl top pods -l app=APP_NAME` (and `/apis/metrics.k8s.io/v1beta1/nodes` to separate node vs. Pod metric issues), verify Pod or container CPU requests exist, confirm Pods have passed startup readiness, and check for a second HPA triggering `AmbiguousSelector`. On a shared cluster, ask the cluster administrator to inspect the metrics provider and kubelet certificates.
 3. **Trace HPA scaling up without new Ready Pods:** inspect the Deployment's desired replica count. If Pods exist but stay `Pending`, run `kubectl describe pod` for insufficient CPU/memory, image pull errors, or affinity rules. If **no new Pod appears at all**, describe the ReplicaSet for `FailedCreate` events—a [ResourceQuota](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/) rejects Pod creation at admission before any Pod object exists. A [PodDisruptionBudget](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-budgets) restricts voluntary evictions through the Eviction API and never blocks HPA scale-up.
 4. **Trace a Deployment stuck at `maxReplicas`:** do not assume sustained high load from the replica count alone. An unreadable metric blocks scale-down when multiple metrics exist, and a scale update error (`AbleToScale=False`, reason `FailedUpdateScale` / event `FailedRescale`) leaves the previous count unchanged ([HPA controller source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go)). Verify live metric readings, conditions, and events first.
 5. **Trace oscillation (flapping):** inspect noisy metrics, overly tight targets, short scale-down stabilization windows, Pods reporting Ready before warmup finishes, or HPA and VPA both acting on CPU. Smooth the signal, configure `startupProbe` / `readinessProbe`, or tune `behavior` (`stabilizationWindowSeconds`, `tolerance`, and `policies`).
@@ -439,7 +439,7 @@ Tune HPA  Check Node autoscaling, ResourceQuota, and scheduling rules
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Checking only `kubectl top` on Kubernetes {{exam-version cka}} | `kubectl top` can use `metrics.k8s.io/v1` while HPA still reads `metrics.k8s.io/v1beta1` | Verify `kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes` and `kubectl top pods -l app=APP_NAME`. |
+| Checking only `kubectl top` on Kubernetes {{exam-version cka}} | `kubectl top` can use `metrics.k8s.io/v1` while HPA still reads `metrics.k8s.io/v1beta1` PodMetrics | Query `kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/NAMESPACE/pods` alongside `kubectl top pods -l app=APP_NAME`. |
 | Using deprecated `--cpu-percent` | Older tutorials taught `--cpu-percent` before `--cpu` and `--memory` | Use `--cpu=80%` (utilization) or `--cpu=500m` (average value) with `kubectl autoscale`. |
 | Missing CPU requests with a `Utilization` target | Utilization has no denominator, so HPA shows `cpu: <unknown>/80%` | Set Pod-level or container CPU requests, or target `AverageValue`. |
 | Attaching two HPAs to one Deployment | Applying a second named HPA without deleting the first | Keep one HPA per selector; check `describe hpa` for `AmbiguousSelector`. |
@@ -452,14 +452,14 @@ Tune HPA  Check Node autoscaling, ResourceQuota, and scheduling rules
 <details>
 <summary>Question 1: Your HPA shows <code>TARGETS: cpu: &lt;unknown&gt;/80%</code> for a Deployment under load. What sequence do you follow before changing the target percentage?</summary>
 
-First verify the resource metrics API that HPA actually queries (`kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes`) and confirm target Pod samples exist with `kubectl top pods -l app=APP_NAME`. Next inspect the Deployment's Pod template for CPU requests (Pod-level or per container), because utilization percentages cannot be computed without requests. Then run `kubectl describe hpa MY_HPA` to read `Conditions` and `Events` for errors such as `AmbiguousSelector`, missing metrics, or Pods still inside their startup readiness period. **Lesson advice.** Changing the target percentage never fixes missing metric data.
+First verify the namespaced `v1beta1` PodMetrics endpoint that HPA actually queries (general syntax: `kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/NAMESPACE/pods`) and compare with `kubectl top pods -l app=APP_NAME` (on a shared cluster, escalate provider or kubelet-certificate errors to the cluster administrator). Next inspect the Deployment's Pod template for CPU requests (Pod-level or per container), because utilization percentages cannot be computed without requests. Then run `kubectl describe hpa MY_HPA` to read `Conditions` and `Events` for errors such as `AmbiguousSelector`, missing metrics, or Pods still inside their startup readiness period. **Lesson advice.** Changing the target percentage never fixes missing metric data.
 
 </details>
 
 <details>
 <summary>Question 2: A Deployment has 4 ready Pods averaging 90% CPU with a 50% target, <code>minReplicas: 2</code>, and <code>maxReplicas: 10</code>. What desired replica count does HPA calculate, and in what order are tolerance, stabilization, and rate policies applied?</summary>
 
-The ratio is `90 / 50 = 1.8`, which is outside the default `10%` tolerance band, so the metric calculator returns `ceil(4 * 1.8) = 8` replicas (within `[2, 10]`). In Kubernetes {{exam-version cka}}, tolerance is checked first during metric evaluation; then the controller applies the stabilization window (default `0s` for scale-up); then it applies scaling velocity policies (by default at most `4` Pods or `100%` of current replicas every `15s`, so scaling from 4 to 8 fits in one step) and clamps to `[minReplicas, maxReplicas]`. The visible Ready count can still lag behind due to the 15-second sync interval, metric scrape lag, and Pod startup or scheduling time.
+The ratio is `90 / 50 = 1.8`, which is outside the default `10%` tolerance band, so the metric calculator returns `ceil(4 * 1.8) = 8` replicas (within `[2, 10]`). In Kubernetes {{exam-version cka}}, tolerance is checked first during metric evaluation; then the controller applies the stabilization window (default `0s` for scale-up); then it applies scaling velocity limits—either the legacy `max(2 * current, 4)` cap when `spec.behavior` is omitted or the defaulted `4` Pods / `100%` per `15s` policies when `spec.behavior` is present (either path allows `4` to `8` in one step)—and clamps to `[minReplicas, maxReplicas]`. The visible Ready count can still lag behind due to the 15-second sync interval, metric scrape lag, and Pod startup or scheduling time.
 
 </details>
 
@@ -506,60 +506,66 @@ This exercise runs every workflow in a private, disposable single-node [kind](ht
 
 You need Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), a `kubectl` client within one minor version of `1.37` (1.36 to 1.38), and GNU `timeout`. <!-- exam-version-literal: example 1.36 1.38 --> Open one fresh Bash shell and keep it open until Cleanup finishes.
 
-Setup creates an isolated directory under `/tmp` with `mktemp -d`, records the Docker daemon ID in `docker-id` before creating the cluster, writes a private kubeconfig inside that directory, and defines the `hpalab` and `hpalab_watch` helper functions. Every exercise command uses `hpalab` (or `hpalab_watch` for timed `-w` watches), which refuses to run until Setup completes (`HPALAB_READY=true`) and pins `--kubeconfig`, `--cache-dir`, and `--context` to this practice cluster—so a command copied alone into another terminal can never touch your own cluster. Setup installs [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) inside this private cluster with `--kubelet-insecure-tls` (strictly for this disposable test cluster, never for a shared or production cluster) and waits until both `/apis/metrics.k8s.io/v1beta1/nodes` and `top nodes` return real samples. Save the `HPALAB_DIR=` and `HPALAB_CLUSTER=` lines printed by Setup in case your shell closes before Cleanup.
+Setup creates an isolated directory under `/tmp` with `mktemp -d`, checks that `docker` resolves directly to the executable `kind` uses (not a shell alias or function), records the Docker daemon ID in `docker-id` before creating the cluster, reserves a run-owned Docker bridge network (`KIND_EXPERIMENTAL_DOCKER_NETWORK`, which causes `kind` to print an experimental-network warning while keeping Setup away from pre-existing Docker networks), writes a private kubeconfig inside that directory, and defines the `hpalab` and `hpalab_watch` helper functions. Every exercise command uses `hpalab` (or `hpalab_watch` for timed `-w` watches), which refuses to run until Setup completes (`HPALAB_READY=true`), disables user [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/#disable-kuberc) defaults per command with `KUBERC=off`, and pins `--kubeconfig`, `--cache-dir`, and `--context` to this practice cluster—so a command copied alone into another terminal can never touch your own cluster. Setup installs [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) inside this private cluster with `--kubelet-insecure-tls` (strictly for this disposable test cluster, never for a shared or production cluster) and waits until both `/apis/metrics.k8s.io/v1beta1/nodes` and `top nodes` return real samples. Save the `HPALAB_DIR=` and `HPALAB_CLUSTER=` lines printed by Setup in case your shell closes before Cleanup.
 
 ```bash
 hpalab() {
   [[ ${HPALAB_READY:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
-  command kubectl --kubeconfig "${HPALAB_DIR:?run the Setup block first}/kubeconfig" \
+  KUBERC=off command kubectl --kubeconfig "${HPALAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "${HPALAB_DIR:?run the Setup block first}/cache" \
     --context "kind-${HPALAB_CLUSTER:?run the Setup block first}" "$@"
 }
 hpalab_watch() {
   [[ ${HPALAB_READY:-} == true ]] || { echo "Run Setup successfully first." >&2; return 1; }
-  timeout --verbose "$1" kubectl --kubeconfig "${HPALAB_DIR:?run the Setup block first}/kubeconfig" \
+  KUBERC=off command timeout --verbose "$1" kubectl --kubeconfig "${HPALAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "${HPALAB_DIR:?run the Setup block first}/cache" \
     --context "kind-${HPALAB_CLUSTER:?run the Setup block first}" "${@:2}"
 }
-hpalab_minor=$(command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+hpalab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${HPALAB_READY:-} || -n ${HPALAB_CREATED:-} || -n ${HPALAB_DIR:-} || -n ${HPALAB_CLUSTER:-} ]]; then
   echo "This shell already records lab cluster '${HPALAB_CLUSTER:-unknown}'. Run the Cleanup block first." >&2
   false
 elif [[ -z $hpalab_minor || $hpalab_minor -lt 36 || $hpalab_minor -gt 38 ]]; then
   echo "kubectl client minor '${hpalab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first." >&2
   false
-elif ! command -v kind >/dev/null || ! timeout --verbose 1 true >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+elif [[ $(type -t docker 2>/dev/null) != file ]]; then
+  echo "docker is missing or overridden by a shell alias or function; run Setup where docker resolves directly to the executable kind uses." >&2
+  false
+elif ! command -v kind >/dev/null || ! command timeout --verbose 1 true >/dev/null 2>&1 || ! command docker info >/dev/null 2>&1; then
   echo "This lab needs Docker, kind, and GNU timeout." >&2
   false
 elif ! HPALAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $HPALAB_DOCKER_ID ]]; then
   echo "Docker reported no daemon ID; Setup needs it so Cleanup refuses another daemon." >&2
   unset HPALAB_DOCKER_ID
   false
-elif ! hpalab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null); then
-  echo "Cannot list existing kind clusters; check Docker and kind, then retry Setup." >&2
-  unset HPALAB_DOCKER_ID hpalab_clusters
+elif ! hpalab_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters 2>/dev/null) ||
+     ! hpalab_nets=$(command docker network ls --format '{{.Name}}' 2>/dev/null); then
+  echo "Cannot list existing kind clusters or Docker networks; check Docker and kind, then retry Setup." >&2
+  unset HPALAB_DOCKER_ID hpalab_clusters hpalab_nets
   false
 elif ! HPALAB_DIR=$(mktemp -d /tmp/cka-hpalab.XXXXXXXX); then
-  unset HPALAB_DIR HPALAB_DOCKER_ID hpalab_clusters
+  unset HPALAB_DIR HPALAB_DOCKER_ID hpalab_clusters hpalab_nets
   false
 else
   HPALAB_CLUSTER=cka-hpalab-$(printf %s "${HPALAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
   if grep -Fxq -- "$HPALAB_CLUSTER" <<<"$hpalab_clusters" ||
+     grep -Fxq -- "$HPALAB_CLUSTER" <<<"$hpalab_nets" ||
      ! (set -C; : "${HPALAB_DIR:?run Setup}"; printf '%s\n' "${HPALAB_DOCKER_ID:?run Setup}" > "$HPALAB_DIR/docker-id"); then
-    echo "Could not reserve private run directory $HPALAB_DIR; retry Setup." >&2
+    echo "Could not reserve private run directory, cluster name, or Docker network $HPALAB_CLUSTER; retry Setup." >&2
     rmdir -- "${HPALAB_DIR:?run Setup}" 2>/dev/null || true
-    unset HPALAB_DIR HPALAB_CLUSTER HPALAB_DOCKER_ID hpalab_clusters
+    unset HPALAB_DIR HPALAB_CLUSTER HPALAB_DOCKER_ID hpalab_clusters hpalab_nets
     false
   else
-    unset hpalab_clusters
+    unset hpalab_clusters hpalab_nets HPALAB_RESIZE_UID
     HPALAB_CREATED=true
     _hpalab_ctl() {
-      command kubectl --kubeconfig "${HPALAB_DIR:?run Setup}/kubeconfig" \
+      KUBERC=off command kubectl --kubeconfig "${HPALAB_DIR:?run Setup}/kubeconfig" \
         --cache-dir "${HPALAB_DIR:?run Setup}/cache" \
         --context "kind-${HPALAB_CLUSTER:?run Setup}" "$@"
     }
     printf 'HPALAB_DIR=%s\nHPALAB_CLUSTER=%s\nHPALAB_DOCKER_ID=%s\n' "$HPALAB_DIR" "$HPALAB_CLUSTER" "$HPALAB_DOCKER_ID" &&
-      KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${HPALAB_CLUSTER:?run Setup}" \
+      KIND_EXPERIMENTAL_PROVIDER=docker KIND_EXPERIMENTAL_DOCKER_NETWORK="${HPALAB_CLUSTER:?run Setup}" \
+        command kind create cluster --name "${HPALAB_CLUSTER:?run Setup}" \
         --kubeconfig "${HPALAB_DIR:?run Setup}/kubeconfig" --wait 120s \
         --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
       _hpalab_ctl create namespace hpa-lab &&
@@ -613,27 +619,28 @@ hpalab get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '"usage"' &&
 
 </details>
 
-**Check:** confirms the `v1beta1` metrics endpoint, `Deployment/web` requests and readiness, the saved `autoscaling/v2` CPU preview file, and that no live HPA `web` exists yet.
+**Check:** confirms the `v1beta1` metrics endpoint, `Deployment/web` requests and readiness, the exact `autoscaling/v2` CPU preview fields (`scaleTargetRef`, bounds `2/10`, single `cpu` `Utilization` `80%` metric), and that no live HPA `web` exists yet.
 
 ```bash
 hpalab get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '"usage"' &&
   top_out=$(hpalab top nodes) && [[ $top_out == *"CPU(cores)"* ]] &&
   web_state=$(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}|{.spec.template.spec.containers[0].resources.requests.cpu}|{.spec.template.spec.containers[0].resources.requests.memory}|{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}') &&
   [[ $web_state == "2|100m|128Mi|200m|256Mi" ]] &&
-  preview=$(<"${HPALAB_DIR:?run Setup}/web-hpa-preview.yaml") &&
-  [[ $preview == *"apiVersion: autoscaling/v2"* && $preview == *"name: web"* && $preview == *"name: cpu"* && $preview == *"minReplicas: 2"* && $preview == *"maxReplicas: 10"* && $preview == *"averageUtilization: 80"* ]] &&
-  ! hpalab -n hpa-lab get hpa web >/dev/null 2>&1 &&
-  printf 'Task 1 check passed: metrics v1beta1 active, Deployment web ready, HPA preview saved.\n'
+  preview_spec=$(hpalab -n hpa-lab create --dry-run=client -f "${HPALAB_DIR:?run Setup}/web-hpa-preview.yaml" -o jsonpath='{.apiVersion}|{.kind}|{.metadata.name}|{.spec.scaleTargetRef.kind}|{.spec.scaleTargetRef.name}|{.spec.minReplicas}|{.spec.maxReplicas}|{range .spec.metrics[*]}{.type}:{.resource.name}:{.resource.target.type}:{.resource.target.averageUtilization};{end}') &&
+  [[ $preview_spec == "autoscaling/v2|HorizontalPodAutoscaler|web|Deployment|web|2|10|Resource:cpu:Utilization:80;" ]] &&
+  live_hpa=$(hpalab -n hpa-lab get hpa web --ignore-not-found -o name) &&
+  [[ -z $live_hpa ]] &&
+  printf 'Task 1 check passed: metrics v1beta1 active, Deployment web ready, exact HPA preview saved.\n'
 ```
 
 ### Task 2: Create a Live CPU HPA and Verify Numeric Metrics
 
-**Goal:** Attach a live HPA named `web` to `Deployment/web` in `hpa-lab` with `min=2`, `max=10`, and `--cpu=80%`. Wait until `ScalingActive=True`, then inspect `get hpa web` and `top pods -l app=web` to compare the HPA's reported percentage with live Pod CPU usage.
+**Goal:** Attach a live HPA named `web` to `Deployment/web` in `hpa-lab` with `min=2`, `max=10`, and `--cpu=80%`. Wait until `ScalingActive=True`, then verify the namespaced `v1beta1` PodMetrics endpoint HPA actually queries (`/apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods`) and compare `get hpa web` with `top pods -l app=web`.
 
 <details>
 <summary>Hint</summary>
 
-Run `hpalab -n hpa-lab autoscale deployment web --min=2 --max=10 --cpu=80%`, wait with `hpalab -n hpa-lab wait --for=condition=ScalingActive hpa/web --timeout=120s`, and inspect `get hpa web` alongside `top pods -l app=web`. Idle nginx should report `cpu: 0%/80%` (a valid numeric reading, not `<unknown>`).
+Run `hpalab -n hpa-lab autoscale deployment web --min=2 --max=10 --cpu=80%`, wait with `hpalab -n hpa-lab wait --for=condition=ScalingActive hpa/web --timeout=120s`, check `hpalab get --raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods`, and inspect `get hpa web` alongside `top pods -l app=web`. Idle nginx should report a low numeric percentage such as `cpu: 0%/80%` or a few percent (a valid numeric reading, not `<unknown>`).
 
 </details>
 
@@ -643,21 +650,23 @@ Run `hpalab -n hpa-lab autoscale deployment web --min=2 --max=10 --cpu=80%`, wai
 ```bash
 hpalab -n hpa-lab autoscale deployment web --min=2 --max=10 --cpu=80% &&
   hpalab -n hpa-lab wait --for=condition=ScalingActive hpa/web --timeout=120s &&
+  hpalab get --raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods | grep -q '"web-' &&
   hpalab -n hpa-lab get hpa web &&
   hpalab -n hpa-lab top pods -l app=web
 ```
 
 </details>
 
-**Check:** confirms `hpa/web` targets `Deployment/web` on `cpu` with bounds `2/10`, target `80%`, `AbleToScale=True`, `ScalingActive=True`, a numeric current CPU percentage, and `top pods` rows for `web`.
+**Check:** confirms `hpa/web` targets `Deployment/web` on `cpu` with bounds `2/10`, target `80%`, `AbleToScale=True`, `ScalingActive=True`, a numeric current CPU percentage, `v1beta1` PodMetrics samples for `web` in `hpa-lab`, and `top pods` rows for `web`.
 
 ```bash
 hpa_spec=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
   hpa_conds=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
   hpa_cpu=$(hpalab -n hpa-lab get hpa web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  pod_v1b1=$(hpalab get --raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods) &&
   pod_top=$(hpalab -n hpa-lab top pods -l app=web) &&
-  [[ $hpa_spec == "web/cpu/2/10/80" && $hpa_conds == "True/True" && $hpa_cpu =~ ^[0-9]+$ && $pod_top == *"web-"* ]] &&
-  printf 'Task 2 check passed: hpa/web active with numeric CPU (%s%%).\n' "$hpa_cpu"
+  [[ $hpa_spec == "web/cpu/2/10/80" && $hpa_conds == "True/True" && $hpa_cpu =~ ^[0-9]+$ && $pod_v1b1 == *'"web-'* && $pod_v1b1 == *'"usage"'* && $pod_top == *"web-"* ]] &&
+  printf 'Task 2 check passed: hpa/web active with numeric CPU (%s%%) and v1beta1 PodMetrics.\n' "$hpa_cpu"
 ```
 
 ### Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance
@@ -737,19 +746,19 @@ hpa_names=$(hpalab -n hpa-lab get hpa -o name) &&
 
 ### Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`
 
-**Goal:** Delete `hpa/web-hpa`, scale `Deployment/web` to 1 replica, expose it as Service `web` on port 80, verify Service DNS and HTTP with a retrying `probe` Pod (`busybox:1.36.1`), and attach a fresh HPA named `web-load` (`min=1`, `max=5`, `--cpu=50%`). Start a `load-generator` Pod (`busybox:1.36.1`) sending requests to `http://web`, verify the load test is running, watch `web-load` for 45 seconds, inspect `SuccessfulRescale` events for its UID, stop `load-generator`, watch 45 seconds more to observe stabilization, and delete `hpa/web-load`, `svc/web`, `pod/probe`, and `deployment/web` so `hpa-lab` is clean for Task 5.
+**Goal:** Delete `hpa/web-hpa`, scale `Deployment/web` to 1 replica, expose it as Service `web` on port 80, verify Service DNS and HTTP with a retrying `probe` Pod (`busybox:1.36.1`), and attach a fresh HPA named `web-load` (`min=1`, `max=5`, `--cpu=50%`). Start a `load-generator` Pod (`busybox:1.36.1`) sending requests to `http://web`, watch `web-load` for 45 seconds until HPA scales above the 1-replica baseline, and inspect `SuccessfulRescale` events for its UID. Then stop `load-generator`, watch 45 seconds more until fresh post-load CPU falls below target while `ScaleDownStabilized` holds the higher replica count, and finally delete `hpa/web-load`, `svc/web`, `pod/probe`, and `deployment/web` so `hpa-lab` is clean for Task 5.
 
 <details>
 <summary>Hint</summary>
 
-Using a fresh HPA name (`web-load`) keeps earlier recommendations out of this test. A newly created Service can take a few seconds before CoreDNS and kube-proxy propagate endpoints, so retry the `probe` Pod's `wget -T 5 http://web` call. Each `hpalab_watch 45s ... -w` runs `timeout --verbose 45s` and exits 124 after 45 seconds—that timeout is expected.
+Using a fresh HPA name (`web-load`) keeps earlier recommendations out of this test. A newly created Service can take a few seconds before CoreDNS and kube-proxy propagate endpoints, so retry the `probe` Pod's `wget -T 5 http://web` call. Each `hpalab_watch 45s ... -w` runs `timeout --verbose 45s` and exits 124 after 45 seconds—that timeout is expected. If one BusyBox loop keeps CPU below `50%` on a fast host, start one extra bounded generator (`hpalab -n hpa-lab run load-generator-2 --image=busybox:1.36.1 --restart=Never --command -- sh -c 'while true; do wget -qO /dev/null -T 5 http://web; done'`), watch 45 seconds more, and delete both load Pods when stopping load.
 
 </details>
 
 <details>
-<summary>Reference commands (part 1: start load)</summary>
+<summary>Reference commands (part 1: start load and observe scale-up)</summary>
 
-First replace `web-hpa` with `web-load`, verify `http://web`, and start `load-generator`:
+First replace `web-hpa` with `web-load`, verify `http://web`, start `load-generator`, watch for 45 seconds (expect timeout exit 124), wait up to 60 seconds more if needed for scale-up above 1 replica, and inspect `SuccessfulRescale` events:
 
 ```bash
 hpalab -n hpa-lab delete hpa web-hpa &&
@@ -765,38 +774,77 @@ hpalab -n hpa-lab delete hpa web-hpa &&
   hpalab -n hpa-lab run load-generator --image=busybox:1.36.1 --restart=Never --command -- \
     sh -c 'while true; do wget -qO /dev/null -T 5 http://web; done' &&
   hpalab -n hpa-lab wait --for=condition=Ready pod/load-generator --timeout=120s
+hpalab_watch 45s -n hpa-lab get hpa web-load -w
+for _i in $(seq 1 12); do
+  t4_d=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') &&
+    t4_r=$(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}') &&
+    [[ $t4_d =~ ^[0-9]+$ && $t4_r =~ ^[0-9]+$ && $t4_d -gt 1 && $t4_r -gt 1 ]] && break
+  sleep 5
+done &&
+  [[ ${t4_d:-} =~ ^[0-9]+$ && ${t4_r:-} =~ ^[0-9]+$ && $t4_d -gt 1 && $t4_r -gt 1 ]] &&
+  t4_uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}') &&
+  hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale"
 ```
 
 </details>
 
-**Check (during load):** confirms `web-load` is the sole HPA (`web`, `cpu`, `1/5/50`, `AbleToScale=True`, `ScalingActive=True`, numeric CPU), Service `web` exists, `probe` succeeded, and `load-generator` is `Running`.
+**Check (scale-up under load):** confirms `web-load` is the sole HPA (`web/cpu/1/5/50`, `AbleToScale=True`, `ScalingActive=True`, numeric CPU), Service `web` exists, `probe` succeeded, `load-generator` is `Running`, both HPA `desiredReplicas` and Deployment `readyReplicas` scaled above the 1-replica baseline, and a `SuccessfulRescale` event (`above target`) exists for `web-load`'s UID.
 
 ```bash
 t4_hpas=$(hpalab -n hpa-lab get hpa -o name) &&
   t4_spec=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
   t4_conds=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
   t4_cpu=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  t4_desired=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') &&
+  t4_ready=$(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}') &&
+  t4_uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}') &&
+  t4_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
   t4_probe=$(hpalab -n hpa-lab get pod probe -o jsonpath='{.status.phase}') &&
   t4_load=$(hpalab -n hpa-lab get pod load-generator -o jsonpath='{.status.phase}') &&
   hpalab -n hpa-lab get svc web >/dev/null &&
-  [[ $t4_hpas == "horizontalpodautoscaler.autoscaling/web-load" && $t4_spec == "web/cpu/1/5/50" && $t4_conds == "True/True" && $t4_cpu =~ ^[0-9]+$ && $t4_probe == "Succeeded" && $t4_load == "Running" ]] &&
-  printf 'Task 4 load check passed: web-load active (cpu=%s%%), probe succeeded, load-generator running.\n' "$t4_cpu"
+  [[ $t4_hpas == "horizontalpodautoscaler.autoscaling/web-load" && $t4_spec == "web/cpu/1/5/50" && $t4_conds == "True/True" && $t4_cpu =~ ^[0-9]+$ && $t4_desired =~ ^[0-9]+$ && $t4_ready =~ ^[0-9]+$ && $t4_desired -gt 1 && $t4_ready -gt 1 && $t4_rescale == *"above target"* && $t4_probe == "Succeeded" && $t4_load == "Running" ]] &&
+  printf 'Task 4 load check passed: web-load scaled above baseline (desired=%s, ready=%s, cpu=%s%%) with SuccessfulRescale.\n' "$t4_desired" "$t4_ready" "$t4_cpu"
 ```
 
 <details>
-<summary>Reference commands (part 2: watch, stop load, and clean up)</summary>
+<summary>Reference commands (part 2: stop load and observe stabilization)</summary>
 
-Next watch `web-load` under load for 45 seconds (expect timeout exit 124), inspect `SuccessfulRescale` events, delete `load-generator`, watch 45 seconds after load stops, and clean up the `web` workload:
+Next delete `load-generator`, watch 45 seconds after load stops (expect timeout exit 124), and wait until fresh post-load samples trigger `ScaleDownStabilized`:
 
 ```bash
-hpalab_watch 45s -n hpa-lab get hpa web-load -w
-hpalab -n hpa-lab get events --field-selector "involvedObject.uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}'),reason=SuccessfulRescale"
 hpalab -n hpa-lab delete pod load-generator --wait=true --timeout=60s
 hpalab_watch 45s -n hpa-lab get hpa web-load -w
-hpalab -n hpa-lab delete hpa web-load
-hpalab -n hpa-lab delete svc web
-hpalab -n hpa-lab delete pod probe
-hpalab -n hpa-lab delete deployment web --wait=true --timeout=60s
+hpalab -n hpa-lab wait --for='jsonpath={.status.conditions[?(@.type=="AbleToScale")].reason}=ScaleDownStabilized' hpa/web-load --timeout=90s &&
+  hpalab -n hpa-lab get hpa web-load
+```
+
+</details>
+
+**Check (post-load stabilization):** confirms `load-generator` is gone, fresh CPU fell below the `50%` target, `AbleToScale` reports `True/ScaleDownStabilized`, and `web-load` still holds more than 1 desired and ready replica after its `SuccessfulRescale`.
+
+```bash
+t4_left=$(hpalab -n hpa-lab get pod load-generator --ignore-not-found -o name) &&
+  t4_spec=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
+  t4_conds=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="AbleToScale")].reason}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
+  t4_cpu=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  t4_desired=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') &&
+  t4_ready=$(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}') &&
+  t4_uid=$(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.metadata.uid}') &&
+  t4_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${t4_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
+  [[ -z $t4_left && $t4_spec == "web/cpu/1/5/50" && $t4_conds == "True/ScaleDownStabilized/True" && $t4_cpu =~ ^[0-9]+$ && $t4_cpu -lt 50 && $t4_desired =~ ^[0-9]+$ && $t4_ready =~ ^[0-9]+$ && $t4_desired -gt 1 && $t4_ready -gt 1 && $t4_rescale == *"above target"* ]] &&
+  printf 'Task 4 stabilization check passed: CPU fell below target (%s%%) while ScaleDownStabilized held %s ready replicas.\n' "$t4_cpu" "$t4_ready"
+```
+
+<details>
+<summary>Reference commands (part 3: clean up web resources)</summary>
+
+Clean up the `web` workload before Task 5:
+
+```bash
+hpalab -n hpa-lab delete hpa web-load &&
+  hpalab -n hpa-lab delete svc web &&
+  hpalab -n hpa-lab delete pod probe &&
+  hpalab -n hpa-lab delete deployment web --wait=true --timeout=60s
 ```
 
 </details>
@@ -811,17 +859,17 @@ leftover=$(hpalab -n hpa-lab get deployment/web svc/web hpa/web-hpa hpa/web-load
 
 ### Task 5: Resize a Running Pod In-Place Without Restart
 
-**Goal:** Create a `Guaranteed` QoS Pod named `resize-demo` in `hpa-lab` using `nginx:alpine` with `cpu: 100m` and `memory: 64Mi` for both requests and limits, and `resizePolicy` setting `cpu` to `NotRequired` and `memory` to `RestartContainer`. Wait until it is `Ready`, then raise both its CPU request and CPU limit in-place to `150m` via `--subresource=resize` and wait until `status.containerStatuses[0].resources.requests.cpu` reports `150m`.
+**Goal:** Create a `Guaranteed` QoS Pod named `resize-demo` in `hpa-lab` using `nginx:alpine` with `cpu: 100m` and `memory: 64Mi` for both requests and limits, and `resizePolicy` setting `cpu` to `NotRequired` and `memory` to `RestartContainer`. Wait until it is `Ready`, verify the `100m` baseline and record its Pod UID, then raise both its CPU request and CPU limit in-place to `150m` via `--subresource=resize` and prove the **same** Pod actuated `150m` with `0` restarts.
 
 <details>
 <summary>Hint</summary>
 
-A `Guaranteed` Pod must keep `requests == limits` for both CPU and memory after resizing, so patch both `requests.cpu` and `limits.cpu` together with `hpalab -n hpa-lab patch pod resize-demo --subresource=resize --patch '...'`. Because `cpu` uses `restartPolicy: NotRequired`, `restartCount` should remain `0`.
+Run the baseline Check right after `resize-demo` becomes `Ready` so `HPALAB_RESIZE_UID` captures its live UID at `100m` CPU. A `Guaranteed` Pod must keep `requests == limits` for both CPU and memory after resizing, so patch both `requests.cpu` and `limits.cpu` together with `hpalab -n hpa-lab patch pod resize-demo --subresource=resize --patch '...'`. Because `cpu` uses `restartPolicy: NotRequired`, `restartCount` should remain `0` and the Pod UID should stay unchanged.
 
 </details>
 
 <details>
-<summary>Reference commands</summary>
+<summary>Reference commands (part 1: create resize-demo at 100m CPU)</summary>
 
 ```bash
 hpalab -n hpa-lab create -f - <<'YAML' &&
@@ -846,32 +894,52 @@ spec:
         cpu: 100m
         memory: 64Mi
 YAML
-  hpalab -n hpa-lab wait --for=condition=Ready pod/resize-demo --timeout=120s &&
-  hpalab -n hpa-lab patch pod resize-demo --subresource=resize \
-    --patch '{"spec":{"containers":[{"name":"web","resources":{"requests":{"cpu":"150m"},"limits":{"cpu":"150m"}}}]}}' &&
-  hpalab -n hpa-lab wait --for='jsonpath={.status.containerStatuses[0].resources.requests.cpu}=150m' pod/resize-demo --timeout=60s &&
-  hpalab -n hpa-lab get pod resize-demo -o jsonpath='qos={.status.qosClass} cpu_req={.status.containerStatuses[0].resources.requests.cpu} cpu_lim={.status.containerStatuses[0].resources.limits.cpu} restarts={.status.containerStatuses[0].restartCount}{"\n"}'
+  hpalab -n hpa-lab wait --for=condition=Ready pod/resize-demo --timeout=120s
 ```
 
 </details>
 
-**Check:** read-only check confirming the kubelet actuated `150m` CPU and `64Mi` memory requests and limits with `restartCount=0`, `Guaranteed` QoS, and the expected `resizePolicy` (`resize-demo` stays available for inspection until Cleanup).
+**Check (baseline, before resize):** read-only check confirming `resize-demo` is running with actuated `100m` CPU, `64Mi` memory, `Guaranteed` QoS, `0` restarts, and the expected `resizePolicy`, and recording its live UID in `HPALAB_RESIZE_UID` so the post-resize check can verify the same Pod changed in place.
 
 ```bash
-resize_state=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}') &&
+resize_base=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.metadata.uid}|{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}') &&
   resize_pol=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.spec.containers[0].resizePolicy[?(@.resourceName=="cpu")].restartPolicy}|{.spec.containers[0].resizePolicy[?(@.resourceName=="memory")].restartPolicy}') &&
-  [[ $resize_state == "Guaranteed|150m|150m|64Mi|64Mi|0" && $resize_pol == "NotRequired|RestartContainer" ]] &&
-  printf 'Task 5 check passed: resize-demo resized in-place to 150m CPU (64Mi memory, Guaranteed, 0 restarts).\n'
+  resize_uid=${resize_base%%|*} &&
+  resize_rest=${resize_base#*|} &&
+  [[ -n $resize_uid && $resize_rest == "Guaranteed|100m|100m|64Mi|64Mi|0" && $resize_pol == "NotRequired|RestartContainer" ]] &&
+  HPALAB_RESIZE_UID=$resize_uid &&
+  printf 'Task 5 baseline check passed: resize-demo (%s) running at 100m CPU (64Mi memory, Guaranteed, 0 restarts).\n' "$HPALAB_RESIZE_UID"
+```
+
+<details>
+<summary>Reference commands (part 2: resize in-place to 150m CPU)</summary>
+
+```bash
+hpalab -n hpa-lab patch pod resize-demo --subresource=resize \
+  --patch '{"spec":{"containers":[{"name":"web","resources":{"requests":{"cpu":"150m"},"limits":{"cpu":"150m"}}}]}}' &&
+  hpalab -n hpa-lab wait --for='jsonpath={.status.containerStatuses[0].resources.requests.cpu}=150m' pod/resize-demo --timeout=60s &&
+  hpalab -n hpa-lab get pod resize-demo -o jsonpath='uid={.metadata.uid} qos={.status.qosClass} cpu_req={.status.containerStatuses[0].resources.requests.cpu} cpu_lim={.status.containerStatuses[0].resources.limits.cpu} restarts={.status.containerStatuses[0].restartCount}{"\n"}'
+```
+
+</details>
+
+**Check (after resize):** read-only check confirming the **same** Pod UID captured in `HPALAB_RESIZE_UID` now reports actuated `150m` CPU and `64Mi` memory requests and limits with `restartCount=0`, `Guaranteed` QoS, and the expected `resizePolicy` (`resize-demo` stays available for inspection until Cleanup).
+
+```bash
+resize_state=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.metadata.uid}|{.status.qosClass}|{.status.containerStatuses[0].resources.requests.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].resources.requests.memory}|{.status.containerStatuses[0].resources.limits.memory}|{.status.containerStatuses[0].restartCount}') &&
+  resize_pol=$(hpalab -n hpa-lab get pod resize-demo -o jsonpath='{.spec.containers[0].resizePolicy[?(@.resourceName=="cpu")].restartPolicy}|{.spec.containers[0].resizePolicy[?(@.resourceName=="memory")].restartPolicy}') &&
+  [[ -n ${HPALAB_RESIZE_UID:-} && $resize_state == "${HPALAB_RESIZE_UID}|Guaranteed|150m|150m|64Mi|64Mi|0" && $resize_pol == "NotRequired|RestartContainer" ]] &&
+  printf 'Task 5 check passed: same Pod %s resized in-place from 100m to 150m CPU (64Mi memory, Guaranteed, 0 restarts).\n' "$HPALAB_RESIZE_UID"
 ```
 
 ### Task 6: Challenge — Auto-Scale `challenge-web` End to End
 
-**Goal:** Design a cautious autoscaling rollout (observable success measure + rollback path), then deploy `challenge-web` in `hpa-lab` starting at 2 replicas (`nginx:alpine`, requests `cpu=50m,memory=64Mi`, limits `cpu=100m,memory=128Mi`). Starting at 2 replicas ensures any replica increase comes from load rather than a `minReplicas` correction. Expose port 80, verify DNS and HTTP reachability with a retrying `challenge-probe` Pod (`busybox:1.36.1`), attach HPA `challenge-web` (`min=2`, `max=8`, `--cpu=50%`), verify the 2-replica baseline (`AbleToScale=True`, `ScalingActive=True`, numeric CPU), then run a `load` Pod (`busybox:1.36.1`), verify `load` reaches nginx, watch for 45 seconds, inspect `describe hpa challenge-web`, delete `load`, and watch 45 seconds more.
+**Goal:** Design a cautious autoscaling rollout (observable success measure + rollback path), then deploy `challenge-web` in `hpa-lab` starting at 2 replicas (`nginx:alpine`, requests `cpu=50m,memory=64Mi`, limits `cpu=100m,memory=128Mi`). Starting at 2 replicas ensures any replica increase comes from load rather than a `minReplicas` correction. Expose port 80, verify DNS and HTTP reachability with a retrying `challenge-probe` Pod (`busybox:1.36.1`), attach HPA `challenge-web` (`min=2`, `max=8`, `--cpu=50%`), verify the 2-replica baseline (`AbleToScale=True`, `ScalingActive=True`, numeric CPU), then run a `load` Pod (`busybox:1.36.1`), verify `load` reaches nginx, watch until HPA scales above the 2-replica baseline, compare the load readings against baseline using `describe hpa challenge-web` (`Conditions` and `SuccessfulRescale` events), delete `load`, and watch until fresh post-load CPU falls below target while `ScaleDownStabilized` holds the higher count.
 
 <details>
 <summary>Hint</summary>
 
-Start `challenge-web` with `--replicas=2` to match `minReplicas: 2`. Verify `http://challenge-web` with a retrying `challenge-probe` Pod before creating the HPA, wait for `condition=ScalingActive` before generating load, and test `hpalab -n hpa-lab exec load -- wget -qO- http://challenge-web` so you prove the generator can reach nginx. For `cpu: <unknown>/50%`, inspect Pod samples, requests, and HPA conditions; if desired replicas rise while Pods stay `Pending`, inspect scheduling events; if no Pod appears, inspect the ReplicaSet for quota errors.
+Start `challenge-web` with `--replicas=2` to match `minReplicas: 2`. Verify `http://challenge-web` with a retrying `challenge-probe` Pod before creating the HPA, wait for `condition=ScalingActive` before generating load, and test `hpalab -n hpa-lab exec load -- wget -qO- http://challenge-web` so you prove the generator can reach nginx. If one BusyBox loop keeps CPU below `50%` on a fast host, start one extra bounded generator (`hpalab -n hpa-lab run load-2 --image=busybox:1.36.1 --restart=Never --command -- sh -c 'while true; do wget -qO /dev/null -T 5 http://challenge-web; done'`), watch 45 seconds more, and delete both load Pods when stopping load. For `cpu: <unknown>/50%`, inspect `v1beta1` PodMetrics, requests, and HPA conditions; if desired replicas rise while Pods stay `Pending`, inspect scheduling events; if no Pod appears, inspect the ReplicaSet for quota errors.
 
 </details>
 
@@ -911,9 +979,9 @@ c_base=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.re
 ```
 
 <details>
-<summary>Reference commands (part 2: generate load and watch)</summary>
+<summary>Reference commands (part 2: generate load, watch scale-up, and inspect describe)</summary>
 
-Generate load, verify connectivity, watch under load, and inspect `describe`:
+Generate load, verify connectivity, watch for 45 seconds (expect timeout exit 124), wait up to 60 seconds more if needed for scale-up above the 2-replica baseline, and inspect `describe`:
 
 ```bash
 hpalab -n hpa-lab run load --image=busybox:1.36.1 --restart=Never --command -- \
@@ -921,47 +989,62 @@ hpalab -n hpa-lab run load --image=busybox:1.36.1 --restart=Never --command -- \
   hpalab -n hpa-lab wait --for=condition=Ready pod/load --timeout=120s &&
   hpalab -n hpa-lab exec load -- wget -qO- http://challenge-web
 hpalab_watch 45s -n hpa-lab get hpa challenge-web -w
-hpalab -n hpa-lab describe hpa challenge-web
+for _i in $(seq 1 12); do
+  c_d=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') &&
+    c_r=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') &&
+    [[ $c_d =~ ^[0-9]+$ && $c_r =~ ^[0-9]+$ && $c_d -gt 2 && $c_r -gt 2 ]] && break
+  sleep 5
+done &&
+  [[ ${c_d:-} =~ ^[0-9]+$ && ${c_r:-} =~ ^[0-9]+$ && $c_d -gt 2 && $c_r -gt 2 ]] &&
+  hpalab -n hpa-lab describe hpa challenge-web
 ```
 
 </details>
 
-**Check (under load):** confirms `load` is `Running` and `hpa/challenge-web` remains active with `challenge-web/cpu/2/8/50`, numeric CPU, and at least 2 ready replicas.
+**Check (scale-up under load):** confirms `load` is `Running`, `hpa/challenge-web` remains active with `challenge-web/cpu/2/8/50` and numeric CPU, both HPA `desiredReplicas` and Deployment `readyReplicas` grew above the 2-replica baseline, and a `SuccessfulRescale` event (`above target`) exists for `challenge-web`'s UID.
 
 ```bash
 c_load=$(hpalab -n hpa-lab get pod load -o jsonpath='{.status.phase}') &&
   c_spec=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
   c_conds=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
   c_cpu=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  c_desired=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') &&
   c_ready=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') &&
-  [[ $c_load == "Running" && $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/True" && $c_cpu =~ ^[0-9]+$ && $c_ready -ge 2 ]] &&
-  printf 'Task 6 load check passed: load pod running, challenge-web active (%s ready, cpu=%s%%).\n' "$c_ready" "$c_cpu"
+  c_uid=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.metadata.uid}') &&
+  c_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${c_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
+  [[ $c_load == "Running" && $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/True" && $c_cpu =~ ^[0-9]+$ && $c_desired =~ ^[0-9]+$ && $c_ready =~ ^[0-9]+$ && $c_desired -gt 2 && $c_ready -gt 2 && $c_rescale == *"above target"* ]] &&
+  printf 'Task 6 load check passed: challenge-web scaled above baseline (desired=%s, ready=%s, cpu=%s%%) with SuccessfulRescale.\n' "$c_desired" "$c_ready" "$c_cpu"
 ```
 
 <details>
 <summary>Reference commands (part 3: stop load and watch stabilization)</summary>
 
-Stop `load` and watch 45 seconds of stabilization:
+Stop `load`, watch 45 seconds of stabilization (expect timeout exit 124), wait until fresh post-load samples trigger `ScaleDownStabilized`, and inspect `describe`:
 
 ```bash
 hpalab -n hpa-lab delete pod load --wait=true --timeout=60s
 hpalab_watch 45s -n hpa-lab get hpa challenge-web -w
+hpalab -n hpa-lab wait --for='jsonpath={.status.conditions[?(@.type=="AbleToScale")].reason}=ScaleDownStabilized' hpa/challenge-web --timeout=90s &&
+  hpalab -n hpa-lab describe hpa challenge-web
 ```
 
 </details>
 
-**Check (after load stops):** confirms `load` is removed, `challenge-probe` succeeded, Service `challenge-web` exists, and `hpa/challenge-web` remains active with `challenge-web/cpu/2/8/50`, numeric CPU, and at least 2 ready replicas.
+**Check (post-load stabilization):** confirms `load` is removed, `challenge-probe` succeeded, Service `challenge-web` exists, `hpa/challenge-web` (`challenge-web/cpu/2/8/50`) reports `ScalingActive=True` and `AbleToScale` `True/ScaleDownStabilized`, fresh CPU fell below the `50%` target, and the higher replica count (`> 2` desired and ready) is still held after its `SuccessfulRescale`.
 
 ```bash
 c_spec=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') &&
-  c_conds=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
+  c_conds=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.conditions[?(@.type=="AbleToScale")].status}/{.status.conditions[?(@.type=="AbleToScale")].reason}/{.status.conditions[?(@.type=="ScalingActive")].status}') &&
   c_cpu=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.currentMetrics[?(@.resource.name=="cpu")].resource.current.averageUtilization}') &&
+  c_desired=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') &&
   c_ready=$(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') &&
+  c_uid=$(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.metadata.uid}') &&
+  c_rescale=$(hpalab -n hpa-lab get events --field-selector "involvedObject.uid=${c_uid},reason=SuccessfulRescale" -o jsonpath='{.items[*].message}') &&
   c_probe=$(hpalab -n hpa-lab get pod challenge-probe -o jsonpath='{.status.phase}') &&
   c_load=$(hpalab -n hpa-lab get pod load --ignore-not-found -o name) &&
   hpalab -n hpa-lab get svc challenge-web >/dev/null &&
-  [[ $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/True" && $c_cpu =~ ^[0-9]+$ && $c_ready -ge 2 && $c_probe == "Succeeded" && -z $c_load ]] &&
-  printf 'Task 6 post-load check passed: challenge-web active (%s ready, cpu=%s%%), challenge-probe succeeded, load pod removed.\n' "$c_ready" "$c_cpu"
+  [[ $c_spec == "challenge-web/cpu/2/8/50" && $c_conds == "True/ScaleDownStabilized/True" && $c_cpu =~ ^[0-9]+$ && $c_cpu -lt 50 && $c_desired =~ ^[0-9]+$ && $c_ready =~ ^[0-9]+$ && $c_desired -gt 2 && $c_ready -gt 2 && $c_rescale == *"above target"* && $c_probe == "Succeeded" && -z $c_load ]] &&
+  printf 'Task 6 post-load check passed: CPU fell below target (%s%%) while ScaleDownStabilized held %s ready replicas.\n' "$c_cpu" "$c_ready"
 ```
 
 ### Prediction and transfer cards
@@ -982,7 +1065,7 @@ For a Pod-wide `Resource` metric without Pod-level requests, HPA sums container 
 <details>
 <summary>Feedback for Card B</summary>
 
-On Kubernetes {{exam-version cka}}, scale-up stabilization defaults to `0s`, but the sync period (default `15s`), metric scrape lag, tolerance (default `10%` or per-HPA `behavior.scaleUp.tolerance`), bounds, and default rate policies (at most `4` Pods or `100%` every `15s`) can still delay or limit a rescale. `kubectl describe hpa` prints current and target values, conditions, and event ages; it does not print controller sync timestamps or metric sample timestamps, and it prints a `Behavior` section only when `spec.behavior` is explicitly set, even though default policies still apply ([HPA describe source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go)).
+On Kubernetes {{exam-version cka}}, scale-up stabilization defaults to `0s`, but the sync period (default `15s`), metric scrape lag, tolerance (default `10%` or per-HPA `behavior.scaleUp.tolerance`), bounds, and scale-up rate limits can still delay or limit a rescale. `kubectl describe hpa` prints current and target values, conditions, and event ages; it does not print controller sync timestamps or metric sample timestamps, and it prints a `Behavior:` section only when `spec.behavior` is explicitly set ([HPA describe source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go)). When `spec.behavior` is omitted (such as after `kubectl autoscale`), API defaulting does not populate the 15-second `Pods`/`Percent` policies—the controller instead caps each scale-up step at a total of `max(2 * currentReplicas, 4)` replicas (for example, `4` total from `2` replicas, rather than adding `4` to reach `6` under a defaulted `behavior` block) ([behavior defaults source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/autoscaling/v2/defaults.go), [HPA controller source](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go)).
 
 </details>
 
@@ -1006,21 +1089,21 @@ The default 300-second scale-down stabilization window is a rolling maximum of p
 
 **Success Criteria:**
 
-- [ ] Verified `/apis/metrics.k8s.io/v1beta1/nodes`, `top nodes`, and generated a dry-run `autoscaling/v2` preview before creating a live HPA.
-- [ ] Created a live CPU HPA and replaced it with a multi-metric HPA using Kubernetes {{exam-version cka}} `behavior.scaleUp.tolerance`, observing `FailedGetPodsMetric` without `AmbiguousSelector`.
-- [ ] Proved Service reachability, observed load-driven HPA metrics and stabilization, and cleaned up `web` resources before the challenge.
-- [ ] Resized a `Guaranteed` Pod in-place via `--subresource=resize` with `0` container restarts.
-- [ ] Designed a cautious autoscaling rollout for `challenge-web` with observable success criteria, safe minimums, realistic maximums, and rollback steps, completed the load test, and verified Cleanup removed the practice cluster and temporary directory.
+- [ ] Verified `/apis/metrics.k8s.io/v1beta1/nodes`, `top nodes`, and generated a dry-run `autoscaling/v2` preview with exact target and bounds before creating a live HPA.
+- [ ] Created a live CPU HPA, verified namespaced `v1beta1` PodMetrics alongside `top pods`, and replaced it with a multi-metric HPA using Kubernetes {{exam-version cka}} `behavior.scaleUp.tolerance`, observing `FailedGetPodsMetric` without `AmbiguousSelector`.
+- [ ] Proved Service reachability, observed load-driven scale-up (`SuccessfulRescale`) and post-load `ScaleDownStabilized`, and cleaned up `web` resources before the challenge.
+- [ ] Verified `resize-demo`'s `100m` baseline UID and resized that same `Guaranteed` Pod in-place via `--subresource=resize` to `150m` with `0` container restarts.
+- [ ] Designed a cautious autoscaling rollout for `challenge-web` with observable success criteria, safe minimums, realistic maximums, and rollback steps; compared load and post-load readings against the 2-replica baseline using HPA conditions and events (`SuccessfulRescale`, `ScaleDownStabilized`); and verified Cleanup removed the practice cluster, its run-owned Docker network, and temporary directory.
 
 ### Cleanup
 
-Cleanup deletes this run's kind cluster (removing `hpa-lab`, Metrics Server, and every exercise object—including any partial cluster left by a failed Setup) and removes the run's private directory under `/tmp`. It verifies that `HPALAB_CLUSTER` matches the suffix of `HPALAB_DIR`, reads the daemon ID recorded in `docker-id`, and refuses to delete unless `docker info --format '{{.ID}}'` still answers from that exact Docker daemon. It deletes using `--kubeconfig`, verifies `kind get clusters` succeeds and no longer lists the cluster, and writes `docker-id` back if removing the directory fails. Running Cleanup again after it finishes (or after a pre-flight Setup check fails before creating a cluster) prints `Already clean.` and exits `0`.
+Cleanup deletes this run's kind cluster (removing `hpa-lab`, Metrics Server, and every exercise object—including any partial cluster left by a failed Setup), removes only the run-owned Docker bridge network this run created, and removes the run's private directory under `/tmp`. It verifies that `HPALAB_CLUSTER` matches the suffix of `HPALAB_DIR`, reads the daemon ID recorded in `docker-id`, and refuses to delete unless `command docker info --format '{{.ID}}'` still answers from that exact Docker daemon. It deletes using `--kubeconfig`, verifies `command kind get clusters` and `command docker network ls` succeed and no longer list this run's cluster or network, and writes `docker-id` back if removing the directory fails. Running Cleanup again after it finishes (or after a pre-flight Setup check fails before creating a cluster) prints `Already clean.` and exits `0`.
 
 ```bash
 hpalab_cleanup() {
-  local clusters daemon recorded extra expected_cluster cleanup_dir
+  local clusters nets daemon recorded extra expected_cluster cleanup_dir
   if [[ -z ${HPALAB_READY:-} && -z ${HPALAB_CREATED:-} && -z ${HPALAB_CLUSTER:-} && -z ${HPALAB_DIR:-} && -z ${HPALAB_DOCKER_ID:-} ]]; then
-    unset hpalab_minor
+    unset hpalab_minor HPALAB_RESIZE_UID
     unset -f hpalab hpalab_watch
     echo "Already clean."
     return 0
@@ -1038,12 +1121,12 @@ hpalab_cleanup() {
     echo "The daemon record $HPALAB_DIR/docker-id is missing or differs from HPALAB_DOCKER_ID; nothing removed." >&2
     return 1
   fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+  if ! daemon=$(command docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); switch Docker back to it and run hpalab_cleanup again." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${HPALAB_CLUSTER:?run hpalab_cleanup}" --kubeconfig "${HPALAB_DIR:?run Setup}/kubeconfig" || return
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+  KIND_EXPERIMENTAL_PROVIDER=docker command kind delete cluster --name "${HPALAB_CLUSTER:?run hpalab_cleanup}" --kubeconfig "${HPALAB_DIR:?run Setup}/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters); then
     echo "Cannot list kind clusters; kept $HPALAB_DIR until deletion of $HPALAB_CLUSTER is confirmed." >&2
     return 1
   fi
@@ -1051,9 +1134,21 @@ hpalab_cleanup() {
     echo "kind still lists $HPALAB_CLUSTER; run hpalab_cleanup again." >&2
     return 1
   fi
+  if ! nets=$(command docker network ls --format '{{.Name}}'); then
+    echo "Cannot list Docker networks; kept $HPALAB_DIR until removal of network $HPALAB_CLUSTER is confirmed." >&2
+    return 1
+  fi
+  if grep -Fxq -- "$HPALAB_CLUSTER" <<<"$nets"; then
+    command docker network rm -- "${HPALAB_CLUSTER:?run hpalab_cleanup}" >/dev/null || return
+    if ! nets=$(command docker network ls --format '{{.Name}}') || grep -Fxq -- "$HPALAB_CLUSTER" <<<"$nets"; then
+      echo "Docker still lists network $HPALAB_CLUSTER; run hpalab_cleanup again." >&2
+      return 1
+    fi
+  fi
   cleanup_dir=$HPALAB_DIR
   if [[ -d ${cleanup_dir:?run hpalab_cleanup}/cache ]]; then rm -r -- "${cleanup_dir:?run hpalab_cleanup}/cache" || return; fi
   if [[ -f ${cleanup_dir:?run hpalab_cleanup}/kubeconfig ]]; then rm -- "${cleanup_dir:?run hpalab_cleanup}/kubeconfig" || return; fi
+  if [[ -f ${cleanup_dir:?run hpalab_cleanup}/kubeconfig.lock ]]; then rm -- "${cleanup_dir:?run hpalab_cleanup}/kubeconfig.lock" || return; fi
   if [[ -f ${cleanup_dir:?run hpalab_cleanup}/web-hpa-preview.yaml ]]; then rm -- "${cleanup_dir:?run hpalab_cleanup}/web-hpa-preview.yaml" || return; fi
   if ! extra=$(find "$HPALAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print) || [[ -n $extra ]]; then
     echo "Unexpected files remain in $HPALAB_DIR; inspect before retrying Cleanup." >&2
@@ -1062,7 +1157,7 @@ hpalab_cleanup() {
   rm -- "${cleanup_dir:?run hpalab_cleanup}/docker-id" && rmdir -- "${cleanup_dir:?run hpalab_cleanup}" ||
     { (set -C; : "${cleanup_dir:?run hpalab_cleanup}"; printf '%s\n' "$recorded" > "${cleanup_dir:?run hpalab_cleanup}/docker-id"); return 1; }
   printf 'Removed kind cluster %s and %s.\n' "$HPALAB_CLUSTER" "$HPALAB_DIR"
-  unset HPALAB_READY HPALAB_CREATED HPALAB_CLUSTER HPALAB_DIR HPALAB_DOCKER_ID hpalab_minor
+  unset HPALAB_READY HPALAB_CREATED HPALAB_CLUSTER HPALAB_DIR HPALAB_DOCKER_ID HPALAB_RESIZE_UID hpalab_minor
   unset -f hpalab hpalab_watch
 }
 hpalab_cleanup
@@ -1077,17 +1172,17 @@ If you lose the Bash session before Cleanup finishes, open a fresh Bash shell, r
 - [Certified Kubernetes Administrator (CKA)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) — CKA exam overview and environment.
 - [Horizontal Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/) — HPA algorithm, `ContainerResource`, configurable tolerance (stable in 1.37), `HPAScaleToZero` (beta in 1.37), default behavior, implicit deactivation, and `spec.replicas` migration. <!-- exam-version-literal: example 1.37 -->
 - [HorizontalPodAutoscaler v2 API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/autoscaling/horizontal-pod-autoscaler-v2/) — `autoscaling/v2` metrics, `behavior`, and `tolerance` Quantity schema.
-- [kubectl autoscale Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/) — `--cpu` and `--memory` utilization/quantity flags and `--dry-run=client`.
+- [kubectl autoscale Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/) and [kuberc User Preferences](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/#disable-kuberc) — `--cpu` and `--memory` utilization/quantity flags, `--dry-run=client`, and `KUBERC=off`.
 - [kube-controller-manager Reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/) — default HPA sync period (`15s`), tolerance (`0.1`), downscale stabilization (`5m0s`), CPU initialization period (`5m0s`), and initial readiness delay (`30s`).
 - [Vertical Pod Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/) — VPA CRD, Recommender/Updater/Admission Controller architecture, update modes (`Off`, `Initial`, `Recreate`, `InPlaceOrRecreate`, alpha `InPlace`, deprecated `Auto`), and `resourcePolicy`.
 - [Resize CPU and Memory Resources assigned to Containers](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/) — stable in-place Pod resize (`/resize` subresource, `resizePolicy`, `PodResizeInProgress`, `PodResizePending`, and QoS immutability).
 - [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/) — CPU throttling vs. memory OOM kill vs. eviction and Pod-level resource specification.
-- [Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) — cAdvisor, kubelet `/metrics/resource`, Metrics Server, and `metrics.k8s.io/v1` graduation to stable in 1.37. <!-- exam-version-literal: example 1.37 -->
+- [Resource Metrics Pipeline](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/) — cAdvisor, kubelet `/metrics/resource`, Metrics Server, sample-window CPU averaging, and `metrics.k8s.io/v1` graduation to stable in 1.37. <!-- exam-version-literal: example 1.37 -->
 - [Node Autoscaling](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/) — Node provisioning, consolidation, Cluster Autoscaler vs. Karpenter, and VPA/DaemonSet caution.
 - [Metrics Server v0.8.1](https://github.com/kubernetes-sigs/metrics-server/releases/tag/v0.8.1) and [Metrics Server README](https://github.com/kubernetes-sigs/metrics-server/blob/v0.8.1/README.md) — release manifest and testing-only `--kubelet-insecure-tls` flag.
 - [kind v0.33.0 Release Notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — pinned `kindest/node:v1.37.0` digest.
 - [Prometheus Adapter for Kubernetes Metrics APIs](https://github.com/kubernetes-sigs/prometheus-adapter) — example custom/external metrics adapter.
-- [Kubernetes v1.37.0 HPA Controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go) and [Replica Calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go) — tolerance-before-stabilization order, `AmbiguousSelector`, `FailedRescale`, `FailedUpdateScale`, `ScalingDisabled`, and Pod-level vs. container request selection. <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37.0 HPA Controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/horizontal.go), [Replica Calculator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/replica_calculator.go), and [Behavior Defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/autoscaling/v2/defaults.go) — tolerance-before-stabilization order, `AmbiguousSelector`, `FailedRescale`, `FailedUpdateScale`, `ScalingDisabled`, `ScaleDownStabilized`, omitted-behavior legacy cap vs. defaulted velocity policies, missing-sample fallbacks, and Pod-level vs. container request selection. <!-- exam-version-literal: example 1.37 -->
 - [Kubernetes v1.37.0 HPA Resource Client](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podautoscaler/metrics/client.go), [kubectl autoscale](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/autoscale/autoscale.go), [kubectl describe](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [kubectl top](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/top/top_node.go), and [Table Printer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go) — `metrics.k8s.io/v1beta1` client, `--cpu-percent` deprecation, conditional `Behavior:` output (omitting `tolerance`), and `cpu:` table formatting. <!-- exam-version-literal: example 1.37 -->
 - [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Pod Disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/), and [Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/) — `25%` default `maxSurge`, PDB eviction scope, and admission-time quota rejections.
 

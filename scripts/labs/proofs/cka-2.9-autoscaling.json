@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "6ab1d936da6382ac136ab23dc106e09a288e949a91d8f3e64f38e41ad53c2f6c",
+  "page_sha256": "934ac351c0d1351ea1cde1ec1092555313f3fe560bb511b266120c15b3722ccf",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 512,
       "lang": "bash",
-      "sha256": "ef110de00a7813ce1b42d0bf5a1052d83a10d24f25641f62416a35ac6f8fbea8",
+      "sha256": "91a70956a4077fe3bd3b8951c100c26d66746f08b733e096b25cfd87cd7d68d4",
       "statements": 4,
       "run": "required",
       "preconditions": [
@@ -28,6 +28,7 @@
       ],
       "verify": [
         "[[ $HPALAB_READY == true && $HPALAB_CREATED == true && -d $HPALAB_DIR && -f $HPALAB_DIR/kubeconfig && $(<\"$HPALAB_DIR/docker-id\") == \"$HPALAB_DOCKER_ID\" ]]",
+        "command docker network ls --format '{{.Name}}' | grep -Fxq -- \"$HPALAB_CLUSTER\"",
         "! declare -F _hpalab_ctl >/dev/null",
         "hpalab version | grep -Fx \"Server Version: v1.37.0\"",
         "hpalab get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '\"usage\"'",
@@ -39,7 +40,7 @@
     {
       "n": 2,
       "heading": "Task 1: Verify the Metrics API and Preview an HPA Manifest",
-      "line": 605,
+      "line": 611,
       "lang": "bash",
       "sha256": "7d02db790a1cf5c9ac2cf0ce188b7b0014ef2000ae7a376ac123bbdee7fcad77",
       "statements": 1,
@@ -51,27 +52,30 @@
       ],
       "verify": [
         "[[ -s $HPALAB_DIR/web-hpa-preview.yaml ]]",
-        "! hpalab -n hpa-lab get hpa web >/dev/null 2>&1"
+        "live_hpa=$(hpalab -n hpa-lab get hpa web --ignore-not-found -o name) && [[ -z $live_hpa ]]"
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Verify the Metrics API and Preview an HPA Manifest",
-      "line": 619,
+      "line": 625,
       "lang": "bash",
-      "sha256": "a8490d6b8d31a6d97e76a7421b58d46c1a7f8c9b793b5ad2c8e4c3322a656ee8",
+      "sha256": "9b8b41e2a0fe40428843809f82389ae7ebbb628cfaf2b5a2ca3818de80c81073",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 1 check passed:"
+      ],
+      "verify": [
+        "set -eu\nprobe=$(mktemp -d)\ntrap 'rm -rf \"$probe\"' EXIT\nln -s \"$HPALAB_DIR/kubeconfig\" \"$probe/kubeconfig\"\nln -s \"$HPALAB_DIR/cache\" \"$probe/cache\"\n\ncp \"$HPALAB_DIR/web-hpa-preview.yaml\" \"$probe/web-hpa-preview.yaml\"\n( HPALAB_DIR=\"$probe\"; source \"$__lp_out/b3s1.sh\" >/dev/null 2>&1 )\n\nsed 's/maxReplicas: 10$/maxReplicas: 100/' \"$HPALAB_DIR/web-hpa-preview.yaml\" >\"$probe/web-hpa-preview.yaml\"\n! ( HPALAB_DIR=\"$probe\"; source \"$__lp_out/b3s1.sh\" >/dev/null 2>&1 )\n\nawk '/scaleTargetRef:/{in_ref=1} in_ref && /name: web$/{sub(/name: web$/, \"name: other\"); in_ref=0} {print}' \"$HPALAB_DIR/web-hpa-preview.yaml\" >\"$probe/web-hpa-preview.yaml\"\n! ( HPALAB_DIR=\"$probe\"; source \"$__lp_out/b3s1.sh\" >/dev/null 2>&1 )\n\nsed 's/name: cpu$/name: memory/' \"$HPALAB_DIR/web-hpa-preview.yaml\" >\"$probe/web-hpa-preview.yaml\"\n! ( HPALAB_DIR=\"$probe\"; source \"$__lp_out/b3s1.sh\" >/dev/null 2>&1 )\n\nrm -f \"$probe/web-hpa-preview.yaml\"\n! ( HPALAB_DIR=\"$probe\"; source \"$__lp_out/b3s1.sh\" >/dev/null 2>&1 )\necho \"Task 1 live preview near-misses rejected\"\n"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Create a Live CPU HPA and Verify Numeric Metrics",
-      "line": 644,
+      "line": 651,
       "lang": "bash",
-      "sha256": "45023f81b1b5730113c25664b997cb9204199fb8cb0d5ed17e8914f70eeb122f",
+      "sha256": "3a1b5059c7e2834f086e0351a4a0694a61685b4ff9d2d7a651a91a4c56e9c67b",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -86,9 +90,9 @@
     {
       "n": 5,
       "heading": "Task 2: Create a Live CPU HPA and Verify Numeric Metrics",
-      "line": 655,
+      "line": 663,
       "lang": "bash",
-      "sha256": "9fcfac7cbb6cce4877f79fdeca1c3294fb5b1a84d18b06a2f0071d93bd87e9b4",
+      "sha256": "c8d6e47f16b270393b8d57db4b24b0b3dc85f66d5262e485a9938f08a38f6982",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -98,7 +102,7 @@
     {
       "n": 6,
       "heading": "Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
-      "line": 680,
+      "line": 689,
       "lang": "bash",
       "sha256": "ee5fb0b103cfc9cf6acd20c3358f029f7e7143cd05536932c825b311796c136c",
       "statements": 1,
@@ -114,7 +118,7 @@
     {
       "n": 7,
       "heading": "Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
-      "line": 728,
+      "line": 737,
       "lang": "bash",
       "sha256": "fe1d215d8956ff283d485b3f7c8766d7f496c225f56259adebf411287a59d69e",
       "statements": 1,
@@ -126,30 +130,45 @@
     {
       "n": 8,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 755,
+      "line": 764,
       "lang": "bash",
-      "sha256": "8486bcf172b21f1d8fa549489a72b9182e3e21c22cd657ab37f8b05bd538bf08",
-      "statements": 1,
+      "sha256": "f3b71ffae29887c4157bb1f7d82d9512569e8a14f49f745b29845d427a273332",
+      "statements": 3,
       "run": "required",
       "preconditions": [
         "! ( source \"$__lp_out/b9s1.sh\" >/dev/null 2>&1 )",
-        "! ( source \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 )"
+        "! ( source \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 )",
+        "! ( source \"$__lp_out/b13s1.sh\" >/dev/null 2>&1 )"
+      ],
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "cpu:",
+            "sending signal TERM",
+            "web-load"
+          ]
+        }
       ],
       "expect_output": [
-        "Welcome to nginx!"
+        "Welcome to nginx!",
+        "SuccessfulRescale",
+        "above target"
       ],
       "verify": [
         "[[ $(hpalab -n hpa-lab get hpa -o name) == horizontalpodautoscaler.autoscaling/web-load ]]",
         "[[ $(hpalab -n hpa-lab get pod load-generator -o jsonpath='{.status.phase}') == Running ]]",
-        "[[ $(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == web/cpu/1/5/50 ]]"
+        "[[ $(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') -gt 1 ]]",
+        "[[ $(hpalab -n hpa-lab get deployment web -o jsonpath='{.status.readyReplicas}') -gt 1 ]]",
+        "! ( source \"$__lp_out/b11s1.sh\" >/dev/null 2>&1 )"
       ]
     },
     {
       "n": 9,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 775,
+      "line": 794,
       "lang": "bash",
-      "sha256": "0d0052a5b56c3ce656ce897dcfebfa926683aca75c2b41a52544d426126d4bb6",
+      "sha256": "056e7deec990b764c2231bc20730285c060587b0c58a2a80930f584033d92d21",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -159,34 +178,58 @@
     {
       "n": 10,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 792,
+      "line": 815,
       "lang": "bash",
-      "sha256": "bcd79309078fea305a6894b36c6ae6a8be20ee45dddf4784ebd8103a8a62d2d0",
-      "statements": 8,
+      "sha256": "7b6ca07955e61eb50d7a5a489443ff1e00e4c7211996d17301cc0e906d1d27a1",
+      "statements": 3,
       "run": "required",
       "expect_failures": [
         {
-          "statement": 1,
-          "output": [
-            "cpu:",
-            "sending signal TERM",
-            "web-load"
-          ]
-        },
-        {
-          "statement": 4,
+          "statement": 2,
           "output": [
             "cpu:",
             "sending signal TERM",
             "web-load"
           ]
         }
+      ],
+      "expect_output": [
+        "condition met",
+        "Deployment/web"
+      ],
+      "verify": [
+        "pods=$(hpalab -n hpa-lab get pod load-generator --ignore-not-found -o name) && [[ -z $pods ]]",
+        "[[ $(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.status.desiredReplicas}') -gt 1 ]]"
       ]
     },
     {
       "n": 11,
       "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
-      "line": 807,
+      "line": 826,
+      "lang": "bash",
+      "sha256": "61ad0c3e2542fd587de36bfe6d02bd924aadc000dda2a6828f0a5f21fe06132e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Task 4 stabilization check passed:"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
+      "line": 844,
+      "lang": "bash",
+      "sha256": "640d5db334c11b2a2f3abb0db95c588ccedc5502ca1d3227030f0d7c1f907005",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "deleted"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
+      "line": 855,
       "lang": "bash",
       "sha256": "b8504e373eb6e92986cf032dc733a6a697a81585809d2a41c8aceb4c8eb52677",
       "statements": 1,
@@ -196,46 +239,78 @@
       ]
     },
     {
-      "n": 12,
+      "n": 14,
       "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
-      "line": 827,
+      "line": 875,
       "lang": "bash",
-      "sha256": "5d9ad81d9cad13c08c38ca148d7c7255c3672035d5eb3bb0e7dca0043113ef24",
+      "sha256": "8e170dea851ab661f9bc3f20e89c90e676a8bfdbc816bbeed45f67e3eb60079b",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "! ( source \"$__lp_out/b13s1.sh\" >/dev/null 2>&1 )"
+        "! ( source \"$__lp_out/b15s1.sh\" >/dev/null 2>&1 )",
+        "! ( source \"$__lp_out/b17s1.sh\" >/dev/null 2>&1 )"
       ],
+      "expect_output": [
+        "pod/resize-demo created",
+        "condition met"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
+      "line": 905,
+      "lang": "bash",
+      "sha256": "e61fdf3ab7a1b2c86d74ab2363a7d1b2a6b988f71c76ed2bb653e3c7f8c42639",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Task 5 baseline check passed:"
+      ],
+      "verify": [
+        "[[ -n ${HPALAB_RESIZE_UID:-} ]]",
+        "! ( source \"$__lp_out/b17s1.sh\" >/dev/null 2>&1 )"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
+      "line": 918,
+      "lang": "bash",
+      "sha256": "bbf636639f6b1d9e4fa93a4c45531c73051df64f85bfc893c8f90ef0a3aa224a",
+      "statements": 1,
+      "run": "required",
       "expect_output": [
         "qos=Guaranteed cpu_req=150m cpu_lim=150m restarts=0"
       ]
     },
     {
-      "n": 13,
+      "n": 17,
       "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
-      "line": 861,
+      "line": 929,
       "lang": "bash",
-      "sha256": "a62a0f894c3c41274dbcaf0023f69a1bfed74b38b35e1f2079250c0dcdcd7ab1",
+      "sha256": "a30e734aa345a70108394129c46c3f766ff71a1238a08f54d5afecd23a9a4522",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "Task 5 check passed:"
       ],
       "verify": [
-        "source \"$__lp_out/b13s1.sh\" | grep -q 'Task 5 check passed:'"
+        "source \"$__lp_out/b17s1.sh\" | grep -q 'Task 5 check passed:'",
+        "! ( HPALAB_RESIZE_UID=\"00000000-0000-0000-0000-000000000000\"; source \"$__lp_out/b17s1.sh\" >/dev/null 2>&1 )",
+        "! ( unset HPALAB_RESIZE_UID; source \"$__lp_out/b17s1.sh\" >/dev/null 2>&1 )"
       ]
     },
     {
-      "n": 14,
+      "n": 18,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 884,
+      "line": 952,
       "lang": "bash",
       "sha256": "67ef78525fa90c2af0a9d16d80d1019b49e2213f8c4d20aac9b9eb9c2de49835",
       "statements": 1,
       "run": "required",
       "preconditions": [
         "[[ $(hpalab -n hpa-lab get pods,services,deployments,hpa -l app=challenge-web -o name) == \"\" ]]",
-        "! ( source \"$__lp_out/b15s1.sh\" >/dev/null 2>&1 )"
+        "! ( source \"$__lp_out/b19s1.sh\" >/dev/null 2>&1 )"
       ],
       "expect_output": [
         "Welcome to nginx!",
@@ -247,13 +322,13 @@
         "[[ $(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') == 2 ]]",
         "[[ $(hpalab -n hpa-lab get pod challenge-probe -o jsonpath='{.status.phase}') == Succeeded ]]",
         "[[ $(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.metrics[0].resource.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == challenge-web/cpu/2/8/50 ]]",
-        "! ( source \"$__lp_out/b17s1.sh\" >/dev/null 2>&1 )"
+        "! ( source \"$__lp_out/b21s1.sh\" >/dev/null 2>&1 )"
       ]
     },
     {
-      "n": 15,
+      "n": 19,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 903,
+      "line": 971,
       "lang": "bash",
       "sha256": "04c7854ff17712b97fbbfda77cadae41bacb9c1284cddc4e480e6a8bc9f9ec74",
       "statements": 1,
@@ -263,11 +338,11 @@
       ]
     },
     {
-      "n": 16,
+      "n": 20,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 919,
+      "line": 987,
       "lang": "bash",
-      "sha256": "d9dde3320e1602b7b2d081b581111116e9231beb7e4cca1be95d31be9e784f76",
+      "sha256": "85ff8ac7c4791787f2770d477b2575d48875f222a917af2367a681f43a6819c3",
       "statements": 3,
       "run": "required",
       "expect_failures": [
@@ -282,18 +357,21 @@
       ],
       "expect_output": [
         "Welcome to nginx!",
-        "ScalingActive"
+        "ScalingActive",
+        "SuccessfulRescale"
       ],
       "verify": [
-        "! ( source \"$__lp_out/b19s1.sh\" >/dev/null 2>&1 )"
+        "[[ $(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') -gt 2 ]]",
+        "[[ $(hpalab -n hpa-lab get deployment challenge-web -o jsonpath='{.status.readyReplicas}') -gt 2 ]]",
+        "! ( source \"$__lp_out/b23s1.sh\" >/dev/null 2>&1 )"
       ]
     },
     {
-      "n": 17,
+      "n": 21,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 932,
+      "line": 1007,
       "lang": "bash",
-      "sha256": "808dd9cf51d8e8b9de8c47f94bd2e7c77ef46e52da7ed2de145f78d480a17830",
+      "sha256": "a8fecff40f540d6cdc474513b7cc4b0702dc5aaf7025e5f281708e0dc782c4a0",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -301,12 +379,12 @@
       ]
     },
     {
-      "n": 18,
+      "n": 22,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 947,
+      "line": 1025,
       "lang": "bash",
-      "sha256": "1102b2c93255cae5baba2e7e870a8e7193acc9a3d0eb7299f1871c45bc4004aa",
-      "statements": 2,
+      "sha256": "8f182b8600c8adfaea0e7b0a434e5d0f8230869cf14c52b1a6b7e30e12daada9",
+      "statements": 3,
       "run": "required",
       "expect_failures": [
         {
@@ -318,16 +396,21 @@
           ]
         }
       ],
+      "expect_output": [
+        "condition met",
+        "ScaleDownStabilized"
+      ],
       "verify": [
-        "pods=$(hpalab -n hpa-lab get pod load --ignore-not-found -o name) && [[ -z $pods ]]"
+        "pods=$(hpalab -n hpa-lab get pod load --ignore-not-found -o name) && [[ -z $pods ]]",
+        "[[ $(hpalab -n hpa-lab get hpa challenge-web -o jsonpath='{.status.desiredReplicas}') -gt 2 ]]"
       ]
     },
     {
-      "n": 19,
+      "n": 23,
       "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
-      "line": 956,
+      "line": 1036,
       "lang": "bash",
-      "sha256": "829986ac95157c9f4afb796067b73400d8456d046a7c94214b673aa783a4a32f",
+      "sha256": "8badb03548cca6731888975ea6afcfcb650269c11343abfd9824d9ce80264bf4",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -335,24 +418,25 @@
       ]
     },
     {
-      "n": 20,
+      "n": 24,
       "heading": "Cleanup",
-      "line": 1020,
+      "line": 1103,
       "lang": "bash",
-      "sha256": "18b163f37d22fb83974d15aa80133282bbe62e8978a18262da12c6a1ee96ea15",
+      "sha256": "e3bf36146e3c531f4cf20c38541cbc384640bdbda1efe6d00fc838f839c5d3b7",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "Removed kind cluster"
       ],
       "verify": [
-        "[[ -z ${HPALAB_READY:-} && -z ${HPALAB_CREATED:-} && -z ${HPALAB_DIR:-} && -z ${HPALAB_CLUSTER:-} && -z ${HPALAB_DOCKER_ID:-} ]]",
+        "[[ -z ${HPALAB_READY:-} && -z ${HPALAB_CREATED:-} && -z ${HPALAB_CLUSTER:-} && -z ${HPALAB_DIR:-} && -z ${HPALAB_DOCKER_ID:-} && -z ${HPALAB_RESIZE_UID:-} ]]",
         "! declare -F hpalab hpalab_watch _hpalab_ctl >/dev/null",
         "! compgen -G '/tmp/cka-hpalab.*' >/dev/null",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-hpalab-' <<<\"$clusters\"",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters) && ! grep -q '^cka-hpalab-' <<<\"$clusters\"",
+        "nets=$(command docker network ls --format '{{.Name}}') && ! grep -q '^cka-hpalab-' <<<\"$nets\"",
         "out=$(hpalab_cleanup) && [[ $out == \"Already clean.\" ]]",
-        "set -eu\nprobe=$(mktemp -d)\ntrap 'rm -rf \"$probe\"' EXIT\n\n# 1. Task 1 redirect line copied alone without HPALAB_DIR must fail before opening /web-hpa-preview.yaml\nline592=$(grep 'web-hpa-preview.yaml' \"$__lp_out/b2s1.sh\" | head -n 1 | sed 's/ &&$//')\nout=$(env -i PATH=\"$PATH\" bash --noprofile --norc -c \"hpalab() { echo ok; }; $line592\" 2>&1) && { echo \"ERR: redirect succeeded without HPALAB_DIR\"; exit 1; }\n[[ $out == *\"HPALAB_DIR: run Setup\"* ]] || { echo \"ERR: unexpected redirect output: $out\"; exit 1; }\necho \"guarded redirect verified: fails without HPALAB_DIR\"\n\nrun_check() {\n  local expect=$1 label=$2 blk=$3 mock=$4 env_assign=${5:-}\n  printf 'hpalab() {\\n%s\\n}\\n' \"$mock\" >\"$probe/mock.sh\"\n  if env HPALAB_DIR=\"$probe\" $env_assign bash --noprofile --norc -c 'source \"$1\"; source \"$2\"' _ \"$probe/mock.sh\" \"$__lp_out/b${blk}s1.sh\" >\"$probe/check.out\" 2>&1; then\n    rc=0\n  else\n    rc=$?\n  fi\n  if [[ $expect == pass && $rc -ne 0 ]]; then\n    echo \"ERR: control check '$label' failed (rc=$rc)\" >&2\n    cat \"$probe/check.out\" >&2\n    exit 1\n  elif [[ $expect == fail && $rc -eq 0 ]]; then\n    echo \"ERR: wrong-answer check '$label' unexpectedly passed\" >&2\n    cat \"$probe/check.out\" >&2\n    exit 1\n  fi\n  echo \"check ($expect): $label\"\n}\n\n# Task 1 Check (Block 3)\nwrite_preview() {\n  cat >\"$probe/web-hpa-preview.yaml\" <<EOF\napiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: web\nspec:\n  minReplicas: 2\n  maxReplicas: 10\n  metrics:\n  - type: Resource\n    resource:\n      name: $1\n      target:\n        type: Utilization\n        averageUtilization: 80\nEOF\n}\nt1_mock='\n  case \"$*\" in\n    *\"--raw /apis/metrics.k8s.io/v1beta1/nodes\"*) echo \"{\\\"items\\\":[{\\\"usage\\\":{\\\"cpu\\\":\\\"1m\\\"}}]}\" ;;\n    *\"top nodes\"*) echo \"NAME CPU(cores)\" ;;\n    *\"get deployment web\"*) echo \"2|100m|128Mi|200m|256Mi\" ;;\n    *\"get hpa web\"*) [ \"${LIVE_HPA:-no}\" = \"yes\" ] && echo \"hpa/web\" || return 1 ;;\n    *) return 1 ;;\n  esac\n'\nwrite_preview cpu\nrun_check pass \"Task 1 control\" 3 \"$t1_mock\"\nwrite_preview memory\nrun_check fail \"Task 1 memory preview instead of cpu\" 3 \"$t1_mock\"\nwrite_preview cpu\nrun_check fail \"Task 1 live hpa already exists\" 3 \"$t1_mock\" \"LIVE_HPA=yes\"\n\n# Task 2 Check (Block 5)\nt2_mock='\n  case \"$*\" in\n    *\"scaleTargetRef.name\"*) echo \"${T2_SPEC:-web/cpu/2/10/80}\" ;;\n    *\"AbleToScale\"*) echo \"True/True\" ;;\n    *\"currentMetrics\"*) echo \"0\" ;;\n    *\"top pods\"*) echo \"web-abc 1m 5Mi\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 2 control\" 5 \"$t2_mock\"\nrun_check fail \"Task 2 memory HPA instead of cpu\" 5 \"$t2_mock\" \"T2_SPEC=web/memory/2/10/80\"\nrun_check fail \"Task 2 wrong scaleTargetRef\" 5 \"$t2_mock\" \"T2_SPEC=other/cpu/2/10/80\"\n\n# Task 3 Check (Block 7)\nt3_mock='\n  case \"$*\" in\n    *\"get hpa -o name\"*) echo \"${T3_HPAS:-horizontalpodautoscaler.autoscaling/web-hpa}\" ;;\n    *\"scaleTargetRef.name\"*) echo \"${T3_SPEC:-web/2/10/80/85/packets-per-second/1k}\" ;;\n    *\"currentMetrics\"*) echo \"0/3\" ;;\n    *\"scaleUp.tolerance\"*) echo \"50m\" ;;\n    *\"stabilizationWindowSeconds\"*) echo \"120\" ;;\n    *\"describe hpa web-hpa\"*) echo \"Warning FailedGetPodsMetric packets-per-second\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 3 control\" 7 \"$t3_mock\"\nrun_check fail \"Task 3 wrong bounds 1/10\" 7 \"$t3_mock\" \"T3_SPEC=web/1/10/80/85/packets-per-second/1k\"\nrun_check fail \"Task 3 wrong cpu target 50\" 7 \"$t3_mock\" \"T3_SPEC=web/2/10/50/85/packets-per-second/1k\"\nrun_check fail \"Task 3 wrong pods target 500\" 7 \"$t3_mock\" \"T3_SPEC=web/2/10/80/85/packets-per-second/500\"\nrun_check fail \"Task 3 two HPAs left\" 7 \"$t3_mock\" \"T3_HPAS=two-hpas\"\n\n# Task 4 load Check (Block 9) & cleanup Check (Block 11)\nt4_mock='\n  case \"$*\" in\n    *\"get hpa -o name\"*) echo \"horizontalpodautoscaler.autoscaling/web-load\" ;;\n    *\"scaleTargetRef.name\"*) echo \"${T4_SPEC:-web/cpu/1/5/50}\" ;;\n    *\"AbleToScale\"*) echo \"True/True\" ;;\n    *\"currentMetrics\"*) echo \"0\" ;;\n    *\"get pod probe\"*) echo \"Succeeded\" ;;\n    *\"get pod load-generator\"*) [ \"${T4_LOAD:-Running}\" = \"MISSING\" ] && return 1 || echo \"${T4_LOAD:-Running}\" ;;\n    *\"get svc web\"*) echo \"web\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 4 load control\" 9 \"$t4_mock\"\nrun_check fail \"Task 4 load skipped (no load-generator)\" 9 \"$t4_mock\" \"T4_LOAD=MISSING\"\nrun_check fail \"Task 4 memory HPA instead of cpu\" 9 \"$t4_mock\" \"T4_SPEC=web/memory/1/5/50\"\nt4_clean_mock='[ -n \"${T4_LEFTOVER:-}\" ] && echo \"$T4_LEFTOVER\" || true'\nrun_check pass \"Task 4 cleanup control\" 11 \"$t4_clean_mock\"\nrun_check fail \"Task 4 cleanup leftover hpa/web-hpa\" 11 \"$t4_clean_mock\" \"T4_LEFTOVER=horizontalpodautoscaler.autoscaling/web-hpa\"\n\n# Task 5 Check (Block 13)\nt5_mock='\n  case \"$*\" in\n    *\"qosClass\"*) echo \"${T5_STATE:-Guaranteed|150m|150m|64Mi|64Mi|0}\" ;;\n    *\"resizePolicy\"*) echo \"${T5_POL:-NotRequired|RestartContainer}\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 5 control\" 13 \"$t5_mock\"\nrun_check fail \"Task 5 wrong memory\" 13 \"$t5_mock\" \"T5_STATE=Guaranteed|150m|150m|128Mi|128Mi|0\"\nrun_check fail \"Task 5 missing resizePolicy\" 13 \"$t5_mock\" \"T5_POL=|\"\nrun_check fail \"Task 5 non-zero restarts\" 13 \"$t5_mock\" \"T5_STATE=Guaranteed|150m|150m|64Mi|64Mi|1\"\n\n# Task 6 baseline Check (Block 15), load Check (Block 17), post-load Check (Block 19)\nt6_mock='\n  case \"$*\" in\n    *\"get deployment challenge-web\"*\"requests.cpu\"*) echo \"${T6_BASE:-2|50m|64Mi|100m|128Mi}\" ;;\n    *\"get deployment challenge-web\"*\"readyReplicas\"*) echo \"2\" ;;\n    *\"scaleTargetRef.name\"*) echo \"${T6_SPEC:-challenge-web/cpu/2/8/50}\" ;;\n    *\"AbleToScale\"*) echo \"True/True\" ;;\n    *\"currentMetrics\"*) echo \"0\" ;;\n    *\"get pod challenge-probe\"*) [ \"${T6_PROBE:-Succeeded}\" = \"MISSING\" ] && return 1 || echo \"${T6_PROBE:-Succeeded}\" ;;\n    *\"get pod load --ignore-not-found\"*) [ -n \"${T6_LOAD_LEFT:-}\" ] && echo \"$T6_LOAD_LEFT\" || true ;;\n    *\"get pod load -o jsonpath\"*) [ \"${T6_LOAD:-Running}\" = \"MISSING\" ] && return 1 || echo \"${T6_LOAD:-Running}\" ;;\n    *\"get svc challenge-web\"*) echo \"challenge-web\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 6 baseline control\" 15 \"$t6_mock\"\nrun_check fail \"Task 6 baseline readyReplicas != 2\" 15 \"$t6_mock\" \"T6_BASE=1|50m|64Mi|100m|128Mi\"\nrun_check fail \"Task 6 baseline memory HPA instead of cpu\" 15 \"$t6_mock\" \"T6_SPEC=challenge-web/memory/2/8/50\"\nrun_check fail \"Task 6 baseline missing challenge-probe\" 15 \"$t6_mock\" \"T6_PROBE=MISSING\"\nrun_check pass \"Task 6 load control\" 17 \"$t6_mock\"\nrun_check fail \"Task 6 load skipped (pod/load missing)\" 17 \"$t6_mock\" \"T6_LOAD=MISSING\"\nrun_check pass \"Task 6 post-load control\" 19 \"$t6_mock\"\nrun_check fail \"Task 6 post-load memory HPA instead of cpu\" 19 \"$t6_mock\" \"T6_SPEC=challenge-web/memory/2/8/50\"\nrun_check fail \"Task 6 post-load pod/load still present\" 19 \"$t6_mock\" \"T6_LOAD_LEFT=pod/load\"\n",
-        "set -eu\nprobe=$(mktemp -d)\ntrap 'rm -rf \"$probe\"' EXIT\nmkdir \"$probe/bin\" \"$probe/realbin\"\nREAL_TIMEOUT=$(command -v timeout)\nREAL_KUBECTL=$(command -v kubectl)\n: >\"$probe/clusters\"\n\ncat >\"$probe/bin/sleep\" <<'EOF'\n#!/bin/sh\nexit 0\nEOF\ncat >\"$probe/bin/docker\" <<'EOF'\n#!/bin/sh\nif [ \"$1\" = \"info\" ] && [ \"$2\" = \"--format\" ]; then\n  echo \"FAKE-DAEMON-1\"\n  exit 0\nfi\nexit 0\nEOF\ncat >\"$probe/bin/timeout\" <<EOF\n#!/bin/sh\nif [ \"\\${FAKE_FAIL:-}\" = \"bad_timeout\" ]; then\n  for a in \"\\$@\"; do\n    [ \"\\$a\" = \"--verbose\" ] && exit 125\n  done\nfi\nexec \"$REAL_TIMEOUT\" \"\\$@\"\nEOF\ncat >\"$probe/bin/kind\" <<EOF\n#!/bin/sh\nclusters_file=\"$probe/clusters\"\ncase \"\\$1 \\$2\" in\n  \"get clusters\")\n    cat \"\\$clusters_file\"\n    exit 0\n    ;;\n  \"create cluster\")\n    name=\"\"\n    kcfg=\"\"\n    while [ \\$# -gt 0 ]; do\n      case \"\\$1\" in\n        --name) name=\"\\$2\"; shift 2 ;;\n        --kubeconfig) kcfg=\"\\$2\"; shift 2 ;;\n        *) shift ;;\n      esac\n    done\n    [ \"\\${FAKE_FAIL:-}\" = \"kind_early\" ] && exit 1\n    echo \"\\$name\" >>\"\\$clusters_file\"\n    [ -n \"\\$kcfg\" ] && echo \"apiVersion: v1\" >\"\\$kcfg\"\n    [ \"\\${FAKE_FAIL:-}\" = \"kind_partial\" ] && exit 1\n    exit 0\n    ;;\n  \"delete cluster\")\n    name=\"\"\n    while [ \\$# -gt 0 ]; do\n      case \"\\$1\" in\n        --name) name=\"\\$2\"; shift 2 ;;\n        *) shift ;;\n      esac\n    done\n    grep -Fxv -- \"\\$name\" \"\\$clusters_file\" >\"\\$clusters_file.tmp\" || true\n    mv \"\\$clusters_file.tmp\" \"\\$clusters_file\"\n    echo \"Deleting cluster \\\"\\$name\\\" ...\"\n    exit 0\n    ;;\nesac\nexit 1\nEOF\ncat >\"$probe/bin/kubectl\" <<'EOF'\n#!/bin/sh\nif [ \"$1\" = \"version\" ] && [ \"$2\" = \"--client\" ]; then\n  if [ \"${FAKE_FAIL:-}\" = \"bad_kubectl\" ]; then\n    echo \"Client Version: v1.35.0\"\n  else\n    echo \"Client Version: v1.37.0\"\n  fi\n  exit 0\nfi\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --kubeconfig|--cache-dir|--context) shift 2 ;;\n    *) break ;;\n  esac\ndone\ncase \"$1\" in\n  create) echo \"namespace/hpa-lab created\"; exit 0 ;;\n  apply) [ \"${FAKE_FAIL:-}\" = \"metrics_apply\" ] && exit 1; exit 0 ;;\n  patch) exit 0 ;;\n  rollout) [ \"${FAKE_FAIL:-}\" = \"metrics_rollout\" ] && exit 1; exit 0 ;;\n  get) echo '{\"items\":[{\"usage\":{\"cpu\":\"1m\"}}]}'; exit 0 ;;\n  top)\n    [ \"${FAKE_FAIL:-}\" = \"top_nodes\" ] && exit 1\n    printf 'NAME CPU(cores)\\nnode 1m\\n'\n    exit 0\n    ;;\n  version) echo \"Server Version: v1.37.0\"; exit 0 ;;\nesac\nexit 1\nEOF\nchmod +x \"$probe/bin/\"*\n\nrun_setup_case() {\n  local mode=$1 expect_partial=$2\n  local log=$probe/$mode.log\n  if ! PATH=\"$probe/bin:$PATH\" FAKE_FAIL=$mode EXPECT_PARTIAL=$expect_partial LP_OUT=$__lp_out bash --noprofile --norc >\"$log\" 2>&1 <<'EOS'\nset -u\nsource_setup() {\n  local s\n  for s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; done\n}\nsource_cleanup() {\n  source \"$LP_OUT/b20s1.sh\"\n  source \"$LP_OUT/b20s2.sh\"\n}\nif source_setup; then echo \"ERR: setup succeeded in $FAKE_FAIL\"; exit 1; fi\nif hpalab version >/dev/null 2>&1; then echo \"ERR: hpalab allowed after failed setup\"; exit 1; fi\nif hpalab_watch 1s version >/dev/null 2>&1; then echo \"ERR: hpalab_watch allowed after failed setup\"; exit 1; fi\nif [[ $EXPECT_PARTIAL == yes ]]; then\n  if source_setup; then echo \"ERR: second setup allowed before cleanup\"; exit 1; fi\nfi\nsource_cleanup || { echo \"ERR: cleanup failed in $FAKE_FAIL\"; exit 1; }\nexport FAKE_FAIL=none\nsource_setup || { echo \"ERR: second setup failed after cleanup in $FAKE_FAIL\"; exit 1; }\nhpalab version | grep -Fx \"Server Version: v1.37.0\" || { echo \"ERR: hpalab failed after recovery\"; exit 1; }\nsource_cleanup || { echo \"ERR: final cleanup failed\"; exit 1; }\nout=$(source_cleanup) && [[ $out == \"Already clean.\" ]] || { echo \"ERR: second cleanup pass failed: $out\"; exit 1; }\nEOS\n  then\n    cat \"$log\" >&2\n    exit 1\n  fi\n  [[ ! -s $probe/clusters ]] || { echo \"ERR: leftover fake cluster in $mode\"; cat \"$probe/clusters\"; exit 1; }\n  ! compgen -G '/tmp/cka-hpalab.*' >/dev/null || { echo \"ERR: leftover dir in $mode\"; exit 1; }\n  echo \"failed-setup recovery + retry passed: $mode\"\n}\n\nrun_setup_case bad_kubectl no\nrun_setup_case bad_timeout no\nrun_setup_case kind_early yes\nrun_setup_case kind_partial yes\nrun_setup_case metrics_apply yes\nrun_setup_case metrics_rollout yes\nrun_setup_case top_nodes yes\n\n# Verify kubectl shell wrapper/function does not break Setup (command kubectl)\nPATH=\"$probe/bin:$PATH\" FAKE_FAIL=none LP_OUT=$__lp_out bash --noprofile --norc <<'EOS'\nset -eu\nkubectl() { echo \"broken wrapper\"; return 1; }\nfor s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; done\nhpalab version | grep -Fx \"Server Version: v1.37.0\"\nsource \"$LP_OUT/b20s1.sh\"\nsource \"$LP_OUT/b20s2.sh\"\nEOS\necho \"kubectl wrapper bypass verified\"\n\n# Real Docker + real kind failed-Setup recovery test (metrics-server apply blocked)\ncat >\"$probe/realbin/kubectl\" <<EOF\n#!/bin/sh\nfor a in \"\\$@\"; do\n  [ \"\\$a\" = \"apply\" ] && { echo \"simulated metrics-server download failure\" >&2; exit 1; }\ndone\nexec \"$REAL_KUBECTL\" \"\\$@\"\nEOF\nchmod +x \"$probe/realbin/kubectl\"\nreal_log=$probe/real-kind-fail.log\nif ! PATH=\"$probe/realbin:$PATH\" LP_OUT=$__lp_out bash --noprofile --norc >\"$real_log\" 2>&1 <<'EOS'\nset -u\nfor s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; rc=$?; done\n[[ $rc -ne 0 ]] || { echo \"ERR: real-kind setup unexpectedly passed\"; exit 1; }\nif hpalab version >/dev/null 2>&1; then echo \"ERR: hpalab allowed after real failed setup\"; exit 1; fi\nsource \"$LP_OUT/b20s1.sh\"\nsource \"$LP_OUT/b20s2.sh\" || { echo \"ERR: real-kind cleanup failed\"; exit 1; }\nEOS\nthen\n  cat \"$real_log\" >&2\n  exit 1\nfi\ngrep -q \"Setup failed. Run the Cleanup block, then run Setup again.\" \"$real_log\"\ngrep -q \"Removed kind cluster\" \"$real_log\"\n! compgen -G '/tmp/cka-hpalab.*' >/dev/null\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-hpalab-' <<<\"$clusters\"\necho \"real Docker + kind failed-Setup cleanup passed\"\n"
+        "set -eu\nprobe=$(mktemp -d)\ntrap 'rm -rf \"$probe\"' EXIT\n\n# 1. Task 1 redirect line copied alone without HPALAB_DIR must fail before opening /web-hpa-preview.yaml\nline_redir=$(grep 'web-hpa-preview.yaml' \"$__lp_out/b2s1.sh\" | head -n 1 | sed 's/ &&$//')\nout=$(env -i PATH=\"$PATH\" bash --noprofile --norc -c \"hpalab() { echo ok; }; $line_redir\" 2>&1) && { echo \"ERR: redirect succeeded without HPALAB_DIR\"; exit 1; }\n[[ $out == *\"HPALAB_DIR: run Setup\"* ]] || { echo \"ERR: unexpected redirect output: $out\"; exit 1; }\necho \"guarded redirect verified: fails without HPALAB_DIR\"\n\nrun_check() {\n  local expect=$1 label=$2 blk=$3 mock=$4 env_assign=${5:-}\n  printf 'hpalab() {\\n%s\\n}\\n' \"$mock\" >\"$probe/mock.sh\"\n  if env HPALAB_DIR=\"$probe\" $env_assign bash --noprofile --norc -c 'source \"$1\"; source \"$2\"' _ \"$probe/mock.sh\" \"$__lp_out/b${blk}s1.sh\" >\"$probe/check.out\" 2>&1; then\n    rc=0\n  else\n    rc=$?\n  fi\n  if [[ $expect == pass && $rc -ne 0 ]]; then\n    echo \"ERR: control check '$label' failed (rc=$rc)\" >&2\n    cat \"$probe/check.out\" >&2\n    exit 1\n  elif [[ $expect == fail && $rc -eq 0 ]]; then\n    echo \"ERR: wrong-answer check '$label' unexpectedly passed\" >&2\n    cat \"$probe/check.out\" >&2\n    exit 1\n  fi\n  echo \"check ($expect): $label\"\n}\n\n# Task 1 Check (Block 3): exact preview fields + fail-closed absence of live HPA\nt1_mock='\n  case \"$*\" in\n    *\"--raw /apis/metrics.k8s.io/v1beta1/nodes\"*) echo \"{\\\"items\\\":[{\\\"usage\\\":{\\\"cpu\\\":\\\"1m\\\"}}]}\" ;;\n    *\"top nodes\"*) echo \"NAME CPU(cores)\" ;;\n    *\"get deployment web\"*) echo \"2|100m|128Mi|200m|256Mi\" ;;\n    *\"create --dry-run=client\"*) [ \"${T1_PREVIEW:-}\" = \"MISSING\" ] && return 1 || echo \"${T1_PREVIEW:-autoscaling/v2|HorizontalPodAutoscaler|web|Deployment|web|2|10|Resource:cpu:Utilization:80;}\" ;;\n    *\"get hpa web --ignore-not-found -o name\"*)\n      case \"${LIVE_HPA:-no}\" in\n        yes) echo \"horizontalpodautoscaler.autoscaling/web\" ;;\n        err) return 1 ;;\n        *) true ;;\n      esac\n      ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 1 control\" 3 \"$t1_mock\"\nrun_check fail \"Task 1 preview maxReplicas 100\" 3 \"$t1_mock\" \"T1_PREVIEW=autoscaling/v2|HorizontalPodAutoscaler|web|Deployment|web|2|100|Resource:cpu:Utilization:80;\"\nrun_check fail \"Task 1 preview wrong scaleTargetRef\" 3 \"$t1_mock\" \"T1_PREVIEW=autoscaling/v2|HorizontalPodAutoscaler|web|Deployment|other|2|10|Resource:cpu:Utilization:80;\"\nrun_check fail \"Task 1 preview memory instead of cpu\" 3 \"$t1_mock\" \"T1_PREVIEW=autoscaling/v2|HorizontalPodAutoscaler|web|Deployment|web|2|10|Resource:memory:Utilization:80;\"\nrun_check fail \"Task 1 missing preview file\" 3 \"$t1_mock\" \"T1_PREVIEW=MISSING\"\nrun_check fail \"Task 1 live hpa already exists\" 3 \"$t1_mock\" \"LIVE_HPA=yes\"\nrun_check fail \"Task 1 API error on live hpa absence check\" 3 \"$t1_mock\" \"LIVE_HPA=err\"\n\n# Task 2 Check (Block 5): v1beta1 PodMetrics + HPA spec + top pods\nt2_mock='\n  case \"$*\" in\n    *\"scaleTargetRef.name\"*) echo \"${T2_SPEC:-web/cpu/2/10/80}\" ;;\n    *\"AbleToScale\"*) echo \"True/True\" ;;\n    *\"currentMetrics\"*) echo \"4\" ;;\n    *\"--raw /apis/metrics.k8s.io/v1beta1/namespaces/hpa-lab/pods\"*) [ \"${T2_V1B1:-ok}\" = \"ERR\" ] && return 1 || echo \"${T2_V1B1:-{\\\"items\\\":[{\\\"metadata\\\":{\\\"name\\\":\\\"web-abc\\\"},\\\"containers\\\":[{\\\"usage\\\":{\\\"cpu\\\":\\\"1m\\\"}}]}]}}\" ;;\n    *\"top pods\"*) echo \"web-abc 1m 5Mi\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 2 control\" 5 \"$t2_mock\"\nrun_check fail \"Task 2 memory HPA instead of cpu\" 5 \"$t2_mock\" \"T2_SPEC=web/memory/2/10/80\"\nrun_check fail \"Task 2 wrong scaleTargetRef\" 5 \"$t2_mock\" \"T2_SPEC=other/cpu/2/10/80\"\nrun_check fail \"Task 2 v1beta1 PodMetrics missing web pod\" 5 \"$t2_mock\" \"T2_V1B1={\\\"items\\\":[]}\"\nrun_check fail \"Task 2 v1beta1 PodMetrics API error\" 5 \"$t2_mock\" \"T2_V1B1=ERR\"\n\n# Task 3 Check (Block 7)\nt3_mock='\n  case \"$*\" in\n    *\"get hpa -o name\"*) echo \"${T3_HPAS:-horizontalpodautoscaler.autoscaling/web-hpa}\" ;;\n    *\"scaleTargetRef.name\"*) echo \"${T3_SPEC:-web/2/10/80/85/packets-per-second/1k}\" ;;\n    *\"currentMetrics\"*) echo \"4/3\" ;;\n    *\"scaleUp.tolerance\"*) echo \"50m\" ;;\n    *\"stabilizationWindowSeconds\"*) echo \"120\" ;;\n    *\"describe hpa web-hpa\"*) echo \"Warning FailedGetPodsMetric packets-per-second\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 3 control\" 7 \"$t3_mock\"\nrun_check fail \"Task 3 wrong bounds 1/10\" 7 \"$t3_mock\" \"T3_SPEC=web/1/10/80/85/packets-per-second/1k\"\nrun_check fail \"Task 3 wrong cpu target 50\" 7 \"$t3_mock\" \"T3_SPEC=web/2/10/50/85/packets-per-second/1k\"\nrun_check fail \"Task 3 wrong pods target 500\" 7 \"$t3_mock\" \"T3_SPEC=web/2/10/80/85/packets-per-second/500\"\nrun_check fail \"Task 3 two HPAs left\" 7 \"$t3_mock\" \"T3_HPAS=two-hpas\"\n\n# Task 4 load Check (Block 9), stabilization Check (Block 11), cleanup Check (Block 13)\nt4_mock='\n  case \"$*\" in\n    *\"get hpa -o name\"*) echo \"horizontalpodautoscaler.autoscaling/web-load\" ;;\n    *\"scaleTargetRef.name\"*) echo \"${T4_SPEC:-web/cpu/1/5/50}\" ;;\n    *\"AbleToScale\")].reason\"*) echo \"${T4_STAB_CONDS:-True/ScaleDownStabilized/True}\" ;;\n    *\"AbleToScale\"*) echo \"True/True\" ;;\n    *\"currentMetrics\"*) echo \"${T4_CPU:-87}\" ;;\n    *\"desiredReplicas\"*) echo \"${T4_DESIRED:-2}\" ;;\n    *\"readyReplicas\"*) echo \"${T4_READY:-2}\" ;;\n    *\"metadata.uid\"*) echo \"uid-web-load\" ;;\n    *\"get events\"*) echo \"${T4_RESCALE-New size: 2; reason: cpu resource utilization (percentage of request) above target}\" ;;\n    *\"get pod probe\"*) echo \"Succeeded\" ;;\n    *\"get pod load-generator --ignore-not-found\"*) [ -n \"${T4_LOAD_LEFT:-}\" ] && echo \"$T4_LOAD_LEFT\" || true ;;\n    *\"get pod load-generator -o jsonpath\"*) [ \"${T4_LOAD:-Running}\" = \"MISSING\" ] && return 1 || echo \"${T4_LOAD:-Running}\" ;;\n    *\"get svc web\"*) echo \"web\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 4 load control\" 9 \"$t4_mock\"\nrun_check fail \"Task 4 load flat baseline (desired=1 ready=1)\" 9 \"$t4_mock\" \"T4_DESIRED=1 T4_READY=1\"\nrun_check fail \"Task 4 load missing SuccessfulRescale event\" 9 \"$t4_mock\" \"T4_RESCALE=\"\nrun_check fail \"Task 4 load skipped (no load-generator)\" 9 \"$t4_mock\" \"T4_LOAD=MISSING\"\nrun_check fail \"Task 4 memory HPA instead of cpu\" 9 \"$t4_mock\" \"T4_SPEC=web/memory/1/5/50\"\n\nrun_check pass \"Task 4 stabilization control\" 11 \"$t4_mock\" \"T4_CPU=0\"\nrun_check fail \"Task 4 stabilization load-generator still running\" 11 \"$t4_mock\" \"T4_CPU=0 T4_LOAD_LEFT=pod/load-generator\"\nrun_check fail \"Task 4 stabilization not ScaleDownStabilized\" 11 \"$t4_mock\" \"T4_CPU=0 T4_STAB_CONDS=True/ReadyForNewScale/True\"\nrun_check fail \"Task 4 stabilization CPU still at/above target\" 11 \"$t4_mock\" \"T4_CPU=55\"\nrun_check fail \"Task 4 stabilization flat baseline count\" 11 \"$t4_mock\" \"T4_CPU=0 T4_DESIRED=1 T4_READY=1\"\nrun_check fail \"Task 4 stabilization missing SuccessfulRescale\" 11 \"$t4_mock\" \"T4_CPU=0 T4_RESCALE=\"\n\nt4_clean_mock='[ -n \"${T4_LEFTOVER:-}\" ] && echo \"$T4_LEFTOVER\" || true'\nrun_check pass \"Task 4 cleanup control\" 13 \"$t4_clean_mock\"\nrun_check fail \"Task 4 cleanup leftover hpa/web-hpa\" 13 \"$t4_clean_mock\" \"T4_LEFTOVER=horizontalpodautoscaler.autoscaling/web-hpa\"\n\n# Task 5 baseline Check (Block 15) & after-resize Check (Block 17)\nt5_mock='\n  case \"$*\" in\n    *\"qosClass\"*) echo \"${T5_STATE:-uid-resize-1|Guaranteed|100m|100m|64Mi|64Mi|0}\" ;;\n    *\"resizePolicy\"*) echo \"${T5_POL:-NotRequired|RestartContainer}\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 5 baseline control\" 15 \"$t5_mock\"\nrun_check fail \"Task 5 baseline already at 150m\" 15 \"$t5_mock\" \"T5_STATE=uid-resize-1|Guaranteed|150m|150m|64Mi|64Mi|0\"\nrun_check pass \"Task 5 after-resize control\" 17 \"$t5_mock\" \"HPALAB_RESIZE_UID=uid-resize-1 T5_STATE=uid-resize-1|Guaranteed|150m|150m|64Mi|64Mi|0\"\nrun_check fail \"Task 5 after-resize missing baseline UID\" 17 \"$t5_mock\" \"T5_STATE=uid-resize-1|Guaranteed|150m|150m|64Mi|64Mi|0\"\nrun_check fail \"Task 5 after-resize recreated Pod (different UID)\" 17 \"$t5_mock\" \"HPALAB_RESIZE_UID=uid-resize-1 T5_STATE=uid-resize-2|Guaranteed|150m|150m|64Mi|64Mi|0\"\nrun_check fail \"Task 5 after-resize wrong memory\" 17 \"$t5_mock\" \"HPALAB_RESIZE_UID=uid-resize-1 T5_STATE=uid-resize-1|Guaranteed|150m|150m|128Mi|128Mi|0\"\nrun_check fail \"Task 5 after-resize missing resizePolicy\" 17 \"$t5_mock\" \"HPALAB_RESIZE_UID=uid-resize-1 T5_STATE=uid-resize-1|Guaranteed|150m|150m|64Mi|64Mi|0 T5_POL=|\"\nrun_check fail \"Task 5 after-resize non-zero restarts\" 17 \"$t5_mock\" \"HPALAB_RESIZE_UID=uid-resize-1 T5_STATE=uid-resize-1|Guaranteed|150m|150m|64Mi|64Mi|1\"\n\n# Task 6 baseline Check (Block 19), load Check (Block 21), post-load Check (Block 23)\nt6_mock='\n  case \"$*\" in\n    *\"get deployment challenge-web\"*\"requests.cpu\"*) echo \"${T6_BASE:-2|50m|64Mi|100m|128Mi}\" ;;\n    *\"get deployment challenge-web\"*\"readyReplicas\"*) echo \"${T6_READY:-4}\" ;;\n    *\"scaleTargetRef.name\"*) echo \"${T6_SPEC:-challenge-web/cpu/2/8/50}\" ;;\n    *\"AbleToScale\")].reason\"*) echo \"${T6_STAB_CONDS:-True/ScaleDownStabilized/True}\" ;;\n    *\"AbleToScale\"*) echo \"True/True\" ;;\n    *\"currentMetrics\"*) echo \"${T6_CPU:-90}\" ;;\n    *\"desiredReplicas\"*) echo \"${T6_DESIRED:-4}\" ;;\n    *\"metadata.uid\"*) echo \"uid-challenge-web\" ;;\n    *\"get events\"*) echo \"${T6_RESCALE-New size: 4; reason: cpu resource utilization (percentage of request) above target}\" ;;\n    *\"get pod challenge-probe\"*) [ \"${T6_PROBE:-Succeeded}\" = \"MISSING\" ] && return 1 || echo \"${T6_PROBE:-Succeeded}\" ;;\n    *\"get pod load --ignore-not-found\"*) [ -n \"${T6_LOAD_LEFT:-}\" ] && echo \"$T6_LOAD_LEFT\" || true ;;\n    *\"get pod load -o jsonpath\"*) [ \"${T6_LOAD:-Running}\" = \"MISSING\" ] && return 1 || echo \"${T6_LOAD:-Running}\" ;;\n    *\"get svc challenge-web\"*) echo \"challenge-web\" ;;\n    *) return 1 ;;\n  esac\n'\nrun_check pass \"Task 6 baseline control\" 19 \"$t6_mock\" \"T6_CPU=0\"\nrun_check fail \"Task 6 baseline readyReplicas != 2\" 19 \"$t6_mock\" \"T6_BASE=1|50m|64Mi|100m|128Mi T6_CPU=0\"\nrun_check fail \"Task 6 baseline memory HPA instead of cpu\" 19 \"$t6_mock\" \"T6_SPEC=challenge-web/memory/2/8/50 T6_CPU=0\"\nrun_check fail \"Task 6 baseline missing challenge-probe\" 19 \"$t6_mock\" \"T6_PROBE=MISSING T6_CPU=0\"\n\nrun_check pass \"Task 6 load control\" 21 \"$t6_mock\"\nrun_check fail \"Task 6 load flat baseline (desired=2 ready=2 cpu=0)\" 21 \"$t6_mock\" \"T6_DESIRED=2 T6_READY=2 T6_CPU=0\"\nrun_check fail \"Task 6 load missing SuccessfulRescale event\" 21 \"$t6_mock\" \"T6_RESCALE=\"\nrun_check fail \"Task 6 load skipped (pod/load missing)\" 21 \"$t6_mock\" \"T6_LOAD=MISSING\"\n\nrun_check pass \"Task 6 post-load control\" 23 \"$t6_mock\" \"T6_CPU=0\"\nrun_check fail \"Task 6 post-load flat baseline (desired=2 ready=2)\" 23 \"$t6_mock\" \"T6_CPU=0 T6_DESIRED=2 T6_READY=2\"\nrun_check fail \"Task 6 post-load not ScaleDownStabilized\" 23 \"$t6_mock\" \"T6_CPU=0 T6_STAB_CONDS=True/ReadyForNewScale/True\"\nrun_check fail \"Task 6 post-load CPU still at/above target\" 23 \"$t6_mock\" \"T6_CPU=50\"\nrun_check fail \"Task 6 post-load missing SuccessfulRescale\" 23 \"$t6_mock\" \"T6_CPU=0 T6_RESCALE=\"\nrun_check fail \"Task 6 post-load memory HPA instead of cpu\" 23 \"$t6_mock\" \"T6_CPU=0 T6_SPEC=challenge-web/memory/2/8/50\"\nrun_check fail \"Task 6 post-load pod/load still present\" 23 \"$t6_mock\" \"T6_CPU=0 T6_LOAD_LEFT=pod/load\"\n",
+        "set -eu\nprobe=$(mktemp -d)\ntrap 'rm -rf \"$probe\"' EXIT\nmkdir \"$probe/bin\" \"$probe/realbin\"\nREAL_TIMEOUT=$(command -v timeout)\nREAL_KUBECTL=$(command -v kubectl)\n: >\"$probe/clusters\"\nprintf 'bridge\\nkind\\n' >\"$probe/networks\"\n\ncat >\"$probe/bin/sleep\" <<'EOF'\n#!/bin/sh\nexit 0\nEOF\ncat >\"$probe/bin/docker\" <<EOF\n#!/bin/sh\nnets_file=\"$probe/networks\"\nif [ \"\\$1\" = \"info\" ]; then\n  if [ \"\\$2\" = \"--format\" ]; then\n    echo \"\\${FAKE_DAEMON_ID:-FAKE-DAEMON-1}\"\n  fi\n  exit 0\nfi\nif [ \"\\$1\" = \"network\" ] && [ \"\\$2\" = \"ls\" ]; then\n  cat \"\\$nets_file\"\n  exit 0\nfi\nif [ \"\\$1\" = \"network\" ] && [ \"\\$2\" = \"rm\" ]; then\n  shift 2\n  [ \"\\${1:-}\" = \"--\" ] && shift\n  [ \"\\${FAKE_FAIL:-}\" = \"net_rm\" ] && exit 1\n  for n in \"\\$@\"; do\n    grep -Fxv -- \"\\$n\" \"\\$nets_file\" >\"\\$nets_file.tmp\" || true\n    mv \"\\$nets_file.tmp\" \"\\$nets_file\"\n  done\n  exit 0\nfi\nexit 0\nEOF\ncat >\"$probe/bin/timeout\" <<EOF\n#!/bin/sh\nif [ \"\\${FAKE_FAIL:-}\" = \"bad_timeout\" ]; then\n  for a in \"\\$@\"; do\n    [ \"\\$a\" = \"--verbose\" ] && exit 125\n  done\nfi\nexec \"$REAL_TIMEOUT\" \"\\$@\"\nEOF\ncat >\"$probe/bin/kind\" <<EOF\n#!/bin/sh\nclusters_file=\"$probe/clusters\"\nnets_file=\"$probe/networks\"\ncase \"\\$1 \\$2\" in\n  \"get clusters\")\n    cat \"\\$clusters_file\"\n    exit 0\n    ;;\n  \"create cluster\")\n    name=\"\"\n    kcfg=\"\"\n    while [ \\$# -gt 0 ]; do\n      case \"\\$1\" in\n        --name) name=\"\\$2\"; shift 2 ;;\n        --kubeconfig) kcfg=\"\\$2\"; shift 2 ;;\n        *) shift ;;\n      esac\n    done\n    [ \"\\${KIND_EXPERIMENTAL_DOCKER_NETWORK:-}\" = \"\\$name\" ] || { echo \"ERR: KIND_EXPERIMENTAL_DOCKER_NETWORK=\\${KIND_EXPERIMENTAL_DOCKER_NETWORK:-} != \\$name\" >&2; exit 1; }\n    [ \"\\${FAKE_FAIL:-}\" = \"kind_early\" ] && exit 1\n    echo \"\\$name\" >>\"\\$nets_file\"\n    echo \"\\$name\" >>\"\\$clusters_file\"\n    [ -n \"\\$kcfg\" ] && echo \"apiVersion: v1\" >\"\\$kcfg\"\n    [ \"\\${FAKE_FAIL:-}\" = \"kind_partial\" ] && exit 1\n    exit 0\n    ;;\n  \"delete cluster\")\n    name=\"\"\n    while [ \\$# -gt 0 ]; do\n      case \"\\$1\" in\n        --name) name=\"\\$2\"; shift 2 ;;\n        *) shift ;;\n      esac\n    done\n    grep -Fxv -- \"\\$name\" \"\\$clusters_file\" >\"\\$clusters_file.tmp\" || true\n    mv \"\\$clusters_file.tmp\" \"\\$clusters_file\"\n    echo \"Deleting cluster \\\"\\$name\\\" ...\"\n    exit 0\n    ;;\nesac\nexit 1\nEOF\ncat >\"$probe/bin/kubectl\" <<'EOF'\n#!/bin/sh\nif [ \"${KUBERC:-}\" != \"off\" ]; then\n  echo \"ERR: KUBERC not off (got '${KUBERC:-}')\" >&2\n  exit 1\nfi\nif [ \"$1\" = \"version\" ] && [ \"$2\" = \"--client\" ]; then\n  if [ \"${FAKE_FAIL:-}\" = \"bad_kubectl\" ]; then\n    echo \"Client Version: v1.35.0\"\n  else\n    echo \"Client Version: v1.37.0\"\n  fi\n  exit 0\nfi\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n    --kubeconfig|--cache-dir|--context) shift 2 ;;\n    *) break ;;\n  esac\ndone\ncase \"$1\" in\n  create) echo \"namespace/hpa-lab created\"; exit 0 ;;\n  apply) [ \"${FAKE_FAIL:-}\" = \"metrics_apply\" ] && exit 1; exit 0 ;;\n  patch) exit 0 ;;\n  rollout) [ \"${FAKE_FAIL:-}\" = \"metrics_rollout\" ] && exit 1; exit 0 ;;\n  get) echo '{\"items\":[{\"usage\":{\"cpu\":\"1m\"}}]}'; exit 0 ;;\n  top)\n    [ \"${FAKE_FAIL:-}\" = \"top_nodes\" ] && exit 1\n    printf 'NAME CPU(cores)\\nnode 1m\\n'\n    exit 0\n    ;;\n  version) echo \"Server Version: v1.37.0\"; exit 0 ;;\nesac\nexit 1\nEOF\nchmod +x \"$probe/bin/\"*\n\nrun_setup_case() {\n  local mode=$1 expect_partial=$2\n  local log=$probe/$mode.log\n  if ! PATH=\"$probe/bin:$PATH\" KUBERC=\"$probe/user-kuberc\" FAKE_FAIL=$mode EXPECT_PARTIAL=$expect_partial LP_OUT=$__lp_out bash --noprofile --norc >\"$log\" 2>&1 <<'EOS'\nset -u\nsource_setup() {\n  local s\n  for s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; done\n}\nsource_cleanup() {\n  source \"$LP_OUT/b24s1.sh\"\n  source \"$LP_OUT/b24s2.sh\"\n}\nif source_setup; then echo \"ERR: setup succeeded in $FAKE_FAIL\"; exit 1; fi\nif hpalab version >/dev/null 2>&1; then echo \"ERR: hpalab allowed after failed setup\"; exit 1; fi\nif hpalab_watch 1s version >/dev/null 2>&1; then echo \"ERR: hpalab_watch allowed after failed setup\"; exit 1; fi\nif [[ $EXPECT_PARTIAL == yes ]]; then\n  if source_setup; then echo \"ERR: second setup allowed before cleanup\"; exit 1; fi\nfi\nsource_cleanup || { echo \"ERR: cleanup failed in $FAKE_FAIL\"; exit 1; }\nexport FAKE_FAIL=none\nsource_setup || { echo \"ERR: second setup failed after cleanup in $FAKE_FAIL\"; exit 1; }\nhpalab version | grep -Fx \"Server Version: v1.37.0\" || { echo \"ERR: hpalab failed after recovery\"; exit 1; }\nhpalab_watch 5s version | grep -Fx \"Server Version: v1.37.0\" || { echo \"ERR: hpalab_watch failed after recovery\"; exit 1; }\n[[ $KUBERC == *\"/user-kuberc\" ]] || { echo \"ERR: caller KUBERC mutated: $KUBERC\"; exit 1; }\nsource_cleanup || { echo \"ERR: final cleanup failed\"; exit 1; }\nout=$(source_cleanup) && [[ $out == \"Already clean.\" ]] || { echo \"ERR: second cleanup pass failed: $out\"; exit 1; }\nEOS\n  then\n    cat \"$log\" >&2\n    exit 1\n  fi\n  [[ ! -s $probe/clusters ]] || { echo \"ERR: leftover fake cluster in $mode\"; cat \"$probe/clusters\"; exit 1; }\n  ! grep -q '^cka-hpalab-' \"$probe/networks\" || { echo \"ERR: leftover fake network in $mode\"; cat \"$probe/networks\"; exit 1; }\n  grep -Fxq 'kind' \"$probe/networks\" || { echo \"ERR: pre-existing kind network removed in $mode\"; exit 1; }\n  ! compgen -G '/tmp/cka-hpalab.*' >/dev/null || { echo \"ERR: leftover dir in $mode\"; exit 1; }\n  echo \"failed-setup recovery + retry + KUBERC=off + network isolation passed: $mode\"\n}\n\nrun_setup_case bad_kubectl no\nrun_setup_case bad_timeout no\nrun_setup_case kind_early yes\nrun_setup_case kind_partial yes\nrun_setup_case metrics_apply yes\nrun_setup_case metrics_rollout yes\nrun_setup_case top_nodes yes\n\n# Verify kubectl shell wrapper/function does not break Setup (command kubectl)\nPATH=\"$probe/bin:$PATH\" KUBERC=\"$probe/user-kuberc\" FAKE_FAIL=none LP_OUT=$__lp_out bash --noprofile --norc <<'EOS'\nset -eu\nkubectl() { echo \"broken wrapper\"; return 1; }\nfor s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; done\nhpalab version | grep -Fx \"Server Version: v1.37.0\"\n[[ $KUBERC == *\"/user-kuberc\" ]]\nsource \"$LP_OUT/b24s1.sh\"\nsource \"$LP_OUT/b24s2.sh\"\nEOS\necho \"kubectl wrapper bypass + KUBERC=off verified\"\n\n# Verify F9: Setup refuses when docker is shadowed by a shell function; Cleanup uses command docker\nPATH=\"$probe/bin:$PATH\" KUBERC=\"$probe/user-kuberc\" FAKE_FAIL=none LP_OUT=$__lp_out bash --noprofile --norc <<'EOS'\nset -u\ndocker() { echo \"WRONG-DAEMON\"; return 0; }\nfor s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; rc=$?; done\n[[ $rc -ne 0 ]] || { echo \"ERR: Setup succeeded with shadowed docker function\"; exit 1; }\n[[ -z ${HPALAB_CREATED:-} && -z ${HPALAB_DIR:-} ]] || { echo \"ERR: Setup created state with shadowed docker\"; exit 1; }\nunset -f docker\nfor s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; done || { echo \"ERR: clean Setup failed\"; exit 1; }\n# Now simulate default Docker context switch while a shell function lies and returns FAKE-DAEMON-1\ndocker() { echo \"FAKE-DAEMON-1\"; return 0; }\nexport FAKE_DAEMON_ID=OTHER-DAEMON\nsource \"$LP_OUT/b24s1.sh\"\nif source \"$LP_OUT/b24s2.sh\"; then echo \"ERR: Cleanup trusted shadowed docker function over real daemon\"; exit 1; fi\n[[ -f \"$HPALAB_DIR/docker-id\" ]] || { echo \"ERR: Cleanup dropped docker-id on daemon mismatch\"; exit 1; }\n# Switch real daemon back while shadowed docker function still exists: command docker sees FAKE-DAEMON-1\nexport FAKE_DAEMON_ID=FAKE-DAEMON-1\nsource \"$LP_OUT/b24s2.sh\" || { echo \"ERR: Cleanup failed after real daemon restored\"; exit 1; }\nEOS\necho \"docker function guard (Setup refusal + Cleanup command docker) verified\"\n\n# Real Docker + real kind failed-Setup recovery test (metrics-server apply blocked)\ncat >\"$probe/realbin/kubectl\" <<EOF\n#!/bin/sh\nfor a in \"\\$@\"; do\n  [ \"\\$a\" = \"apply\" ] && { echo \"simulated metrics-server download failure\" >&2; exit 1; }\ndone\nexec \"$REAL_KUBECTL\" \"\\$@\"\nEOF\nchmod +x \"$probe/realbin/kubectl\"\nreal_log=$probe/real-kind-fail.log\nif ! PATH=\"$probe/realbin:$PATH\" LP_OUT=$__lp_out bash --noprofile --norc >\"$real_log\" 2>&1 <<'EOS'\nset -u\nfor s in 1 2 3 4; do source \"$LP_OUT/b1s${s}.sh\"; rc=$?; done\n[[ $rc -ne 0 ]] || { echo \"ERR: real-kind setup unexpectedly passed\"; exit 1; }\nif hpalab version >/dev/null 2>&1; then echo \"ERR: hpalab allowed after real failed setup\"; exit 1; fi\nsource \"$LP_OUT/b24s1.sh\"\nsource \"$LP_OUT/b24s2.sh\" || { echo \"ERR: real-kind cleanup failed\"; exit 1; }\nEOS\nthen\n  cat \"$real_log\" >&2\n  exit 1\nfi\ngrep -q \"Setup failed. Run the Cleanup block, then run Setup again.\" \"$real_log\"\ngrep -q \"Removed kind cluster\" \"$real_log\"\n! compgen -G '/tmp/cka-hpalab.*' >/dev/null\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker command kind get clusters) && ! grep -q '^cka-hpalab-' <<<\"$clusters\"\nnets=$(command docker network ls --format '{{.Name}}') && ! grep -q '^cka-hpalab-' <<<\"$nets\"\necho \"real Docker + kind failed-Setup cleanup (cluster + run-owned network) passed\"\n"
       ]
     }
   ]
