@@ -35,7 +35,7 @@ After completing this module, you will be able to:
 
 Suppose your team ships a product made of three workloads: a web frontend, an API, and an admin interface. Each already has a `ClusterIP` Service, so traffic works inside the cluster. Now users outside the cluster need clean HTTPS URLs such as `app.example.com`, `api.example.com`, and `app.example.com/admin`.
 
-You could change each Service to type `LoadBalancer`, but that allocates a separate cloud load balancer and public IP for every Service—spreading cost, DNS records, and TLS certificates across objects that are harder to audit during an outage.
+You could change each Service to type `LoadBalancer`, but that can provision a separate load balancer for each Service—increasing cost and spreading DNS records and TLS certificates across objects that are harder to audit during an outage.
 
 **Ingress** (`networking.k8s.io/v1`) solves that by giving Kubernetes a single Layer 7 (HTTP/HTTPS) routing contract. One external entry point inspects each incoming request's `Host` header and URL path, terminates TLS if configured, and forwards the request to the matching internal Service.
 
@@ -188,13 +188,13 @@ spec:
               number: 80
 ```
 
-**How to choose:** prefer **host-based routing** when separate teams or products own the backends—each gets its own browser origin, cookie scope, CORS boundary, and certificate identity, and apps never break because of an unexpected path prefix. Choose **path-based routing** when one cohesive site naturally shares a hostname and the backend apps expect (or are configured for) their prefix. Remember that a standard Ingress forwards the original request path (`/api/users`) to the backend; stripping `/api` requires a controller-specific rewrite annotation or middleware.
+**How to choose:** prefer **host-based routing** when separate teams or products own the backends—each gets its own browser origin, CORS boundary, and certificate identity, and apps never break because of an unexpected path prefix. Choose **path-based routing** when one cohesive site naturally shares a hostname and the backend apps expect (or are configured for) their prefix. Remember that a standard Ingress forwards the original request path (`/api/users`) to the backend; stripping `/api` requires a controller-specific rewrite annotation or middleware.
 
 ### Special Cases Worth Knowing
 
-- **Omitting `host`:** a rule with no `host` field applies to **all** inbound HTTP traffic. That is handy for a quick demo, but in a shared cluster it can swallow requests intended for other hostnames.
+- **Omitting `host`:** a rule with no `host` field matches **any** hostname for its configured paths. That is handy for a quick demo, but in a shared cluster it can catch requests intended for other hostnames.
 - **Wildcard hosts:** `*.example.com` matches exactly **one** DNS label (`api.example.com`), and does **not** match the bare domain (`example.com`) or nested subdomains (`v2.api.example.com`).
-- **Default backend (`spec.defaultBackend`):** handles requests that match no rule. It can be declared alongside `rules` or on its own. Keep its response distinctive and logged so typos do not silently look like valid pages. (The API also accepts `backend.resource` instead of `backend.service` for non-Service objects in the same namespace, though general HTTP controllers rarely support it.)
+- **Default backend (`spec.defaultBackend`):** handles requests that match no rule. The Kubernetes API allows it alone or alongside `rules`, though controller support varies—Traefik's Kubernetes Ingress provider serves `defaultBackend` only on an Ingress with no `rules`. Keep its response distinctive so typos do not silently look like valid pages.
 - **Multiple Ingresses sharing a host:** controllers typically merge non-overlapping paths for the same host, but conflicting paths are implementation-specific—inspect `kubectl get ingress -A` (when permitted) if a route behaves unexpectedly.
 
 ### Fast Imperative Creation for the Exam
@@ -206,15 +206,20 @@ During timed CKAD tasks, [`kubectl create ingress`](https://v1-37.docs.kubernete
 kubectl create ingress app-ingress \
   --class=traefik \
   --rule="example.com/api*=api-service:80" \
-  --rule="example.com/health=api-service:80" \
+  --rule="example.com/healthz=api-service:80" \
   --rule="secure.example.com/*=web-service:80,tls=web-tls" \
+  --dry-run=client -o yaml
+
+# Standalone default backend (works with no --rule, including on Traefik)
+kubectl create ingress fallback-ingress \
+  --class=traefik \
   --default-backend=web-service:80 \
   --dry-run=client -o yaml
 ```
 
-Watch the trailing `*` closely: `--rule="example.com/api*=api-service:80"` produces `pathType: Prefix` with `path: /api`, whereas `--rule="example.com/api=api-service:80"` (no `*`) produces `pathType: Exact`, which will return `404` for `/api/users`.
+Watch the trailing `*` closely: `--rule="example.com/api*=api-service:80"` produces `pathType: Prefix` with `path: /api`, whereas `--rule="example.com/api=api-service:80"` (no `*`) produces `pathType: Exact`, so `/api/users` does not match that rule (and returns `404` only if no other rule or fallback handles it).
 
-## IngressClass, Controllers, and the Ingress NGINX Retirement
+## IngressClass and Controllers
 
 A cluster can run more than one Ingress controller—for example, an internal controller for private tools and an internet-facing controller for customer traffic. Each controller watches a named [`IngressClass`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/#ingress-class). Setting `spec.ingressClassName` tells Kubernetes which controller owns your Ingress. (The older `kubernetes.io/ingress.class` annotation is deprecated; do not use it in new manifests.)
 
@@ -224,23 +229,13 @@ Always inspect the cluster's classes first rather than guessing a name:
 kubectl get ingressclass
 ```
 
-Starting in Kubernetes 1.36, `kubectl get ingressclass` appends a `(default)` marker next to any class carrying the annotation `ingressclass.kubernetes.io/is-default-class: "true"`—for example, `traefik (default)`. <!-- exam-version-literal: historical 1.36 --> That marker is display-only: put the bare name (`traefik`) in `spec.ingressClassName`.
+Starting in Kubernetes 1.36, `kubectl get ingressclass` appends a `(default)` marker next to any class carrying `ingressclass.kubernetes.io/is-default-class: "true"`—for example, `traefik (default)`. <!-- exam-version-literal: historical 1.36 --> That marker is display-only: put the bare name (`traefik`) in `spec.ingressClassName`, and set it explicitly whenever a cluster runs more than one controller.
 
-Be careful with default classes in multi-controller clusters. The [Ingress concept documentation](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/#default-ingress-class) states that admission rejects new class-less Ingresses when more than one default class exists, whereas Kubernetes {{exam-version ckad}}'s `DefaultIngressClass` admission plugin actually assigns the **newest** default class (breaking creation-timestamp ties alphabetically). Installing a second controller whose Helm chart marks itself default can therefore silently redirect every new class-less Ingress. Naming `spec.ingressClassName` explicitly eliminates that ambiguity.
+### Controller-Specific Annotations
 
-### Controller-Specific Annotations Are Not Portable
+Because the standard Ingress API covers only hosts, paths, backends, and edge TLS, extra features—URL rewrites, HTTPS redirects, timeouts, and body-size limits—rely on controller-specific annotations or CRDs. Annotation support depends on the controller and provider: standard Kubernetes Ingress providers (including Traefik's standard `kubernetesIngress` provider used in this lab) ignore annotations written for another controller, such as `nginx.ingress.kubernetes.io/rewrite-target`, unless a separate compatibility provider is enabled. Check the running controller's documentation before adding annotations.
 
-Because the standard Ingress API covers only hosts, paths, backends, and edge TLS, extra features—URL rewrites, HTTPS redirects, timeouts, and body-size limits—rely on controller-specific annotations or CRDs. Annotations written for one controller (such as legacy `nginx.ingress.kubernetes.io/rewrite-target`) are silently ignored by another controller like Traefik or Contour. Keep portable spec fields clear, and check the running controller's documentation before adding annotations.
-
-### The Ingress NGINX Retirement
-
-Earlier tutorials and labs commonly installed the community **Ingress NGINX** controller (`kubernetes/ingress-nginx`). Kubernetes SIG Network and the Security Response Committee [retired Ingress NGINX on March 24, 2026](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/) ([retirement announcement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/), [Steering & Security statement](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)). Since that date it receives no releases, bug fixes, or security patches, even though older images and Helm charts remain downloadable.
-
-Three practical rules apply:
-
-- **Do not install `kubernetes/ingress-nginx` for new work.** Pick a maintained controller from the [Kubernetes Ingress controllers list](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress-controllers/) (this module's lab uses Traefik as one worked example, not an endorsement) or adopt [Gateway API](https://gateway-api.sigs.k8s.io/).
-- **Audit existing clusters** with `kubectl get pods -A -l app.kubernetes.io/name=ingress-nginx`.
-- **Do not confuse projects or assume drop-in swaps.** Community `kubernetes/ingress-nginx` is separate from F5's NGINX Ingress Controller ([migration guide](https://kubernetes.io/blog/2026/02/27/ingress-nginx-before-you-migrate/)). No alternative is a drop-in replacement for its annotations and defaults; for moving to Gateway API, SIG Network maintains [`ingress2gateway`](https://kubernetes.io/blog/2026/03/20/ingress2gateway-1-0-release/).
+> **Note on Ingress NGINX:** Community `kubernetes/ingress-nginx` was [retired on March 24, 2026](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/) ([announcement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)) and receives no further releases or security fixes. For new work, choose a maintained controller from the [Kubernetes Ingress controllers list](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress-controllers/) (this lab uses Traefik as a worked example) or [Gateway API](https://gateway-api.sigs.k8s.io/). Community `kubernetes/ingress-nginx` is separate from F5's NGINX Ingress Controller.
 
 ## TLS Termination and HTTPS Boundaries
 
@@ -251,7 +246,8 @@ Store the certificate and private key in a [`kubernetes.io/tls` Secret](https://
 ```bash
 kubectl create secret tls my-tls-secret \
   --cert=tls.crt \
-  --key=tls.key
+  --key=tls.key \
+  --dry-run=client -o yaml
 ```
 
 Then reference that Secret in `spec.tls`:
@@ -336,12 +332,11 @@ Ingress is only one way to expose Kubernetes workloads. Pick the smallest abstra
 | Mistake | Why It Breaks | Fix |
 |---|---|---|
 | Applying Ingress YAML with no controller | The API server stores the object, but nothing proxies traffic. | Check `kubectl get ingressclass` and confirm the controller Pods are Running. |
-| Installing retired `ingress-nginx` | Unmaintained and unpatched since March 24, 2026. | Use a maintained controller (such as Traefik, Contour, Kong, or Cilium) or Gateway API. |
-| Omitting `*` in `kubectl create ingress --rule` | Creates `pathType: Exact` instead of `Prefix`, so subpaths return `404`. | Write `--rule="app.local/api*=api:80"` when you want `Prefix`. |
+| Omitting `*` in `kubectl create ingress --rule` | Creates `pathType: Exact` instead of `Prefix`, so subpaths do not match that rule (and return `404` unless another route or fallback handles them). | Write `--rule="app.local/api*=api:80"` when you want `Prefix`. |
 | Pointing at the Pod's `targetPort` | Ingress connects to the Service's exposed `port`, not the container port. | Match `service.spec.ports[].port` (or its `name`). |
 | Putting the TLS Secret in another namespace | `spec.tls[].secretName` is namespace-scoped. | Create the `kubernetes.io/tls` Secret in the Ingress's namespace. |
 | Signing a test cert with `CN` only (no SAN) | Modern TLS clients reject certificates without a matching Subject Alternative Name. | Include `-addext "subjectAltName=DNS:..."` when generating test certs. |
-| Copying annotations from another controller | Annotations are controller-specific and silently ignored elsewhere. | Check the running controller's documentation for rewrites, redirects, and timeouts. |
+| Copying annotations from another controller | Annotation support depends on the controller and provider; standard providers ignore foreign keys. | Check the running controller and provider documentation for rewrites, redirects, and timeouts. |
 
 ## Quiz
 
@@ -385,19 +380,11 @@ Ingress is only one way to expose Kubernetes workloads. Pick the smallest abstra
 
    </details>
 
-6. **After migrating off retired Ingress NGINX to Traefik, an Ingress with `nginx.ingress.kubernetes.io/rewrite-target: /` routes traffic to the backend, but the URL path is no longer rewritten. Why?**
+6. **After switching to Traefik's standard Kubernetes Ingress provider, an Ingress with `nginx.ingress.kubernetes.io/rewrite-target: /` routes traffic to the backend, but the URL path is no longer rewritten. Why?**
    <details>
    <summary>Answer</summary>
 
-   Annotations are controller-specific extensions, not part of the portable Ingress contract. Traefik honors the standard host, path, backend, and TLS fields, and ignores Ingress NGINX annotations. Replace controller-specific annotations using the new controller's documentation (or migrate to Gateway API).
-
-   </details>
-
-7. **A teammate wants to install `kubernetes/ingress-nginx` from an old blog post and asks whether Ingress itself is being removed from Kubernetes. What do you tell them?**
-   <details>
-   <summary>Answer</summary>
-
-   `kubernetes/ingress-nginx` was retired on March 24, 2026 and gets no security fixes, so do not install it for new clusters. Choose a maintained Ingress controller or Gateway API. The Kubernetes Ingress API itself is frozen (no new features, and Gateway API is recommended for new designs), but it remains GA with no plans for removal.
+   Annotations are controller-specific extensions, not part of the portable Ingress contract. Traefik's standard `kubernetesIngress` provider honors the standard host, path, backend, and TLS fields and ignores Ingress NGINX annotations; supporting them requires enabling Traefik's separate Ingress NGINX compatibility provider or replacing them with native Traefik middleware or Gateway API.
 
    </details>
 
@@ -409,9 +396,10 @@ In this lab you create a throwaway `kind` cluster running Kubernetes `v1.37.0`, 
 
 ### Setup
 
-Create an isolated practice cluster pinned to the `v1.37.0` `kind` node image digest ([`kind` v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)). In another terminal, run the export line first.
+Create a dedicated practice folder (`$HOME/kubedojo-ckad52`), kubeconfig file, and cluster pinned to the `v1.37.0` `kind` node image digest ([`kind` v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)). In another terminal, run the `export` line first.
 
 ```bash
+mkdir -p "$HOME/kubedojo-ckad52" && cd "$HOME/kubedojo-ckad52"
 kind get clusters            # kubedojo-ckad52 must not be in the list, otherwise run Cleanup first
 export KUBECONFIG="$HOME/kubedojo-ckad52.yaml"    # this terminal talks only to the practice cluster
 kind create cluster --name kubedojo-ckad52 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
@@ -422,9 +410,9 @@ kubectl get nodes
 
 ### Task 1: Install Traefik and Deploy Two Backends
 
-**Goal:** Install Traefik (chart `43.4.0` from the [Traefik Helm chart releases](https://github.com/traefik/traefik-helm-chart/releases), which ships Traefik Proxy `v3.8.3` and enables `strictPrefixMatching=true` for Kubernetes element-wise `Prefix` matching), then create two `nginx:1.27-alpine` Deployments (`web` and `api`), expose each on port `80`, configure each to answer every path with its own name (`web` or `api`), and start an in-cluster `client` Pod (`curlimages/curl:8.23.0`) so you can send HTTP and HTTPS requests directly to `traefik.traefik.svc.cluster.local`.
+**Goal:** Install Traefik using chart `43.4.0` from the [Traefik Helm chart releases](https://github.com/traefik/traefik-helm-chart/releases) (which ships Traefik Proxy `v3.8.3`, where `strictPrefixMatching` defaults to `false`), explicitly enabling `strictPrefixMatching=true` for Kubernetes element-wise `Prefix` matching. Then deploy two `hashicorp/http-echo:1.0.0` backends (`web` and `api`, returning `web` and `api` on port `5678`), expose each Service on port `80` targeting `5678`, and start an in-cluster `client` Pod (`curlimages/curl:8.23.0`) to send HTTP and HTTPS requests directly to `traefik.traefik.svc.cluster.local`.
 
-**Hint:** Use `helm install traefik traefik --repo https://traefik.github.io/charts --version 43.4.0 --namespace traefik --create-namespace --set providers.kubernetesIngress.strictPrefixMatching=true`. For `curlimages/curl:8.23.0`, pass `--command -- sleep 3600` to override its `curl` entrypoint.
+**Hint:** Pass `--set providers.kubernetesIngress.strictPrefixMatching=true` to `helm install`. Pass `-- /http-echo -text=web` (and `-text=api`) to `kubectl create deployment`, then expose each with `--port=80 --target-port=5678`. For `curlimages/curl:8.23.0`, pass `--command -- sleep 3600` to override its `curl` entrypoint.
 
 <details>
 <summary>Solution</summary>
@@ -435,15 +423,13 @@ helm install traefik traefik \
   --namespace traefik --create-namespace \
   --set providers.kubernetesIngress.strictPrefixMatching=true
 kubectl -n traefik rollout status deployment/traefik --timeout=2m
-kubectl create deployment web --image=nginx:1.27-alpine
-kubectl create deployment api --image=nginx:1.27-alpine
-kubectl expose deployment web --port=80
-kubectl expose deployment api --port=80
+kubectl create deployment web --image=hashicorp/http-echo:1.0.0 -- /http-echo -text=web
+kubectl create deployment api --image=hashicorp/http-echo:1.0.0 -- /http-echo -text=api
+kubectl expose deployment web --port=80 --target-port=5678
+kubectl expose deployment api --port=80 --target-port=5678
 kubectl run client --image=curlimages/curl:8.23.0 --restart=Never --command -- sleep 3600
 kubectl rollout status deployment/web deployment/api --timeout=2m
 kubectl wait pod/client --for=condition=Ready --timeout=2m
-kubectl exec deploy/web -- sh -c 'printf "server { listen 80; location / { return 200 \"web\\n\"; } }\n" > /etc/nginx/conf.d/default.conf && nginx -s reload'
-kubectl exec deploy/api -- sh -c 'printf "server { listen 80; location / { return 200 \"api\\n\"; } }\n" > /etc/nginx/conf.d/default.conf && nginx -s reload'
 ```
 
 </details>
@@ -456,7 +442,7 @@ kubectl get endpointslices -l 'kubernetes.io/service-name in (web,api)'
 kubectl exec client -- curl -sS http://web http://api
 ```
 
-You should see `traefik (default)` with controller `traefik.io/ingress-controller`, Pod IPs listed for both `web` and `api`, and `web` followed by `api` from `curl`. If `ENDPOINTS` shows `<unset>` or `curl` prints the default NGINX welcome HTML, re-check the rollout and `nginx -s reload` commands before creating any Ingress.
+You should see `traefik (default)` with controller `traefik.io/ingress-controller`, Pod IPs listed for both `web` and `api`, and `web` followed by `api` from `curl`. If `ENDPOINTS` shows `<unset>` or `curl` fails to connect, re-check the Pod rollout and confirm each Service sets `--target-port=5678`.
 
 *(Note: Traefik updates routes asynchronously from API watch events. If a `curl` run immediately after `kubectl apply` returns `404` for a moment, wait a second and run it again.)*
 
@@ -531,29 +517,29 @@ kubectl create ingress host-ingress \
 **Check:** Confirm both host rules use `Prefix` and route subpaths to the right Service:
 
 ```bash
-kubectl describe ingress host-ingress
+kubectl get ingress host-ingress -o yaml
 kubectl exec client -- curl -sS -H 'Host: api.local' http://traefik.traefik.svc.cluster.local/v1/items
 kubectl exec client -- curl -sS -H 'Host: web.local' http://traefik.traefik.svc.cluster.local/home
 ```
 
-`describe` should list separate `web.local` and `api.local` hosts, and `curl` should return `api` then `web`. If `/v1/items` returns `404 page not found`, check `describe` for `Exact` instead of `Prefix`—that happens when the trailing `*` is omitted from `--rule`.
+`get ingress -o yaml` should list `web.local` and `api.local` with `pathType: Prefix` under `spec.rules[].http.paths[]`, and `curl` should return `api` then `web`. If `/v1/items` returns `404 page not found`, inspect `spec.rules[].http.paths[].pathType` for `Exact` instead of `Prefix`—that happens when the trailing `*` is omitted from `--rule`.
 
 ### Task 4: Terminate TLS with a SAN Certificate
 
-**Goal:** Generate a self-signed certificate with Subject Alternative Name `DNS:secure.local`, create a `kubernetes.io/tls` Secret named `secure-tls` in the `default` namespace, copy the public certificate into `/tmp/tls.crt` on the `client` Pod (removing the temporary host files afterward), and create `tls-ingress` for `secure.local` pointing to `web:80`. Verify HTTPS succeeds with `--cacert /tmp/tls.crt` (real certificate verification, without `-k`).
+**Goal:** In your practice folder (`$HOME/kubedojo-ckad52`), generate a self-signed certificate with Subject Alternative Name `DNS:secure.local`, create or update a `kubernetes.io/tls` Secret named `secure-tls` in the `default` namespace, copy the public certificate into `/tmp/tls.crt` on the `client` Pod, and create `tls-ingress` for `secure.local` pointing to `web:80`. Verify HTTPS succeeds with `--cacert /tmp/tls.crt` (real certificate verification, without `-k`).
 
-**Hint:** Pass `-addext "subjectAltName=DNS:secure.local"` to `openssl req -x509`, then test with `curl --cacert /tmp/tls.crt --connect-to secure.local:443:traefik.traefik.svc.cluster.local:443 https://secure.local/` so `curl` sends SNI and verifies the hostname while connecting to Traefik's Service on port `443`.
+**Hint:** Pass `-addext "subjectAltName=DNS:secure.local"` to `openssl req -x509`, pipe `kubectl create secret tls ... --dry-run=client -o yaml` into `kubectl apply -f -` so repeating the step updates the Secret cleanly, and test with `curl --cacert /tmp/tls.crt --connect-to secure.local:443:traefik.traefik.svc.cluster.local:443 https://secure.local/`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
 openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-  -keyout /tmp/ckad52-tls.key -out /tmp/ckad52-tls.crt \
+  -keyout tls.key -out tls.crt \
   -subj "/CN=secure.local" -addext "subjectAltName=DNS:secure.local"
-kubectl create secret tls secure-tls --cert=/tmp/ckad52-tls.crt --key=/tmp/ckad52-tls.key
-kubectl exec -i client -- sh -c 'cat > /tmp/tls.crt' < /tmp/ckad52-tls.crt
-rm -f /tmp/ckad52-tls.key /tmp/ckad52-tls.crt
+kubectl create secret tls secure-tls --cert=tls.crt --key=tls.key \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl exec -i client -- sh -c 'cat > /tmp/tls.crt' < tls.crt
 cat <<'EOF' | kubectl apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -589,7 +575,7 @@ kubectl describe ingress tls-ingress
 kubectl exec client -- curl -sS --cacert /tmp/tls.crt --connect-to secure.local:443:traefik.traefik.svc.cluster.local:443 https://secure.local/
 ```
 
-`get secret` should show `TYPE` `kubernetes.io/tls` with `DATA` `2`, `describe` should show `TLS: secure-tls terminates secure.local`, and `curl` should return `web`. If `curl` fails with an SSL certificate or subject alternative name error, the SAN or Secret name does not match `secure.local`.
+`get secret` should show `TYPE` `kubernetes.io/tls` with `DATA` `2`, `describe` should show `TLS: secure-tls terminates secure.local`, and `curl` should return `web`. If `curl` fails with an SSL certificate or subject alternative name error, check the certificate's SAN for `secure.local`, verify `spec.tls[].secretName` references `secure-tls`, and confirm `/tmp/tls.crt` on `client` matches the certificate served from `secure-tls`.
 
 ### Task 5: Diagnose and Fix a 503 Backend Failure
 
@@ -598,7 +584,7 @@ kubectl exec client -- curl -sS --cacert /tmp/tls.crt --connect-to secure.local:
 First create the broken Service and Ingress:
 
 ```bash
-kubectl expose deployment api --name=broken-svc --port=80 --selector=app=nobody
+kubectl expose deployment api --name=broken-svc --port=80 --target-port=5678 --selector=app=nobody
 kubectl create ingress broken-ingress --class=traefik --rule="broken.local/*=broken-svc:80"
 ```
 
@@ -629,26 +615,24 @@ kubectl get endpointslices -l kubernetes.io/service-name=broken-svc -o jsonpath=
 kubectl exec client -- curl -sS -H 'Host: broken.local' http://traefik.traefik.svc.cluster.local/
 ```
 
-You should see `{"ready":true,"serving":true,"terminating":false}` and `api`. If `curl` still prints `Service Unavailable` (`503`) or the conditions line is empty, `broken-svc`'s selector still does not match the `app=api` Pods.
+You should see `{"ready":true,"serving":true,"terminating":false}` and `api`. If `curl` still prints `no available server` (`503`) or the conditions line is empty, wait a moment for EndpointSlice and route reconciliation and retry; if it persists, check `broken-svc`'s selector and the `app=api` Pods' readiness.
 
 ### Challenge: `Exact` vs. `Prefix` and Class Isolation
 
-**Goal:** In a new namespace `shop`, deploy `store` and `health` (both `nginx:1.27-alpine` exposed on port `80`, answering `store` and `health`). Create `shop-ingress` (class `traefik`) for `shop.local` routing `/health` (`Exact`) to `health:80` and `/store` (`Prefix`) to `store:80`. Also create `unclaimed-ingress` with `ingressClassName: other-class` for `other.local` to confirm Traefik ignores an Ingress for another class.
+**Goal:** In a new namespace `shop`, deploy `store` and `health` (both `hashicorp/http-echo:1.0.0` returning `store` and `health`, exposed on port `80` targeting `5678`). Create `shop-ingress` (class `traefik`) for `shop.local` routing `/healthz` (`Exact`) to `health:80` and `/store` (`Prefix`) to `store:80`. Also create `unclaimed-ingress` with `ingressClassName: other-class` for `other.local` to confirm Traefik ignores an Ingress for another class.
 
-**Hint:** Create the backends and both Ingresses in namespace `shop`. With `Exact`, `/health` matches `health` while `/health/deep` returns `404`; with `Prefix`, `/store/items` still reaches `store`; and `other.local` returns `404` because no controller claims `other-class`.
+**Hint:** Create the backends and both Ingresses in namespace `shop`. With `Exact`, `/healthz` matches `health` while `/healthz/deep` matches no rule and returns `404`; with `Prefix`, `/store/items` still reaches `store`; and `other.local` returns `404` because no controller claims `other-class`.
 
 <details>
 <summary>Solution</summary>
 
 ```bash
 kubectl create namespace shop
-kubectl -n shop create deployment store --image=nginx:1.27-alpine
-kubectl -n shop create deployment health --image=nginx:1.27-alpine
-kubectl -n shop expose deployment store --port=80
-kubectl -n shop expose deployment health --port=80
+kubectl -n shop create deployment store --image=hashicorp/http-echo:1.0.0 -- /http-echo -text=store
+kubectl -n shop create deployment health --image=hashicorp/http-echo:1.0.0 -- /http-echo -text=health
+kubectl -n shop expose deployment store --port=80 --target-port=5678
+kubectl -n shop expose deployment health --port=80 --target-port=5678
 kubectl -n shop rollout status deployment/store deployment/health --timeout=2m
-kubectl -n shop exec deploy/store -- sh -c 'printf "server { listen 80; location / { return 200 \"store\\n\"; } }\n" > /etc/nginx/conf.d/default.conf && nginx -s reload'
-kubectl -n shop exec deploy/health -- sh -c 'printf "server { listen 80; location / { return 200 \"health\\n\"; } }\n" > /etc/nginx/conf.d/default.conf && nginx -s reload'
 ```
 
 ```bash
@@ -663,7 +647,7 @@ spec:
   - host: shop.local
     http:
       paths:
-      - path: /health
+      - path: /healthz
         pathType: Exact
         backend:
           service:
@@ -683,23 +667,24 @@ kubectl -n shop create ingress unclaimed-ingress --class=other-class --rule="oth
 
 </details>
 
-**Check:** Test all four cases—`Exact` hit, `Prefix` subpath hit, `Exact` subpath miss (`404`), and unclaimed class (`404`):
+**Check:** Confirm both Ingresses exist with the expected classes and hosts, then test all four cases—`Exact` hit, `Prefix` subpath hit, `Exact` subpath miss (`404`), and unclaimed class (`404`):
 
 ```bash
-kubectl exec client -- curl -sS -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/health http://traefik.traefik.svc.cluster.local/store/items
-kubectl exec client -- curl -sS -o /dev/null -w "%{http_code}\n" -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/health/deep
-kubectl exec client -- curl -sS -o /dev/null -w "%{http_code}\n" -H 'Host: other.local' http://traefik.traefik.svc.cluster.local/
+kubectl -n shop get ingress
+kubectl exec client -- curl -sS -H 'Host: shop.local' http://traefik.traefik.svc.cluster.local/healthz http://traefik.traefik.svc.cluster.local/store/items http://traefik.traefik.svc.cluster.local/healthz/deep
+kubectl exec client -- curl -sS -H 'Host: other.local' http://traefik.traefik.svc.cluster.local/
 ```
 
-You should see `health` and `store` on the first command, then `404` and `404`. If `/health/deep` returns `health`, `/health` was created as `Prefix` instead of `Exact`; if `other.local` returns `store`, `unclaimed-ingress` was created under `traefik` (or without a class so the default class claimed it).
+`get ingress` should list `shop-ingress` (`traefik`, `shop.local`) and `unclaimed-ingress` (`other-class`, `other.local`), the first `curl` should print `health`, `store`, and `404 page not found`, and the second `curl` should print `404 page not found`. If `/healthz/deep` returns `health`, `/healthz` was created as `Prefix` instead of `Exact`; if `other.local` returns `store`, `unclaimed-ingress` was created under `traefik` (or without a class so the default class claimed it).
 
 ### Cleanup
 
-Delete the practice cluster and its kubeconfig file when you finish:
+Delete the practice cluster, its kubeconfig file, and its folder when you finish:
 
 ```bash
 kind delete cluster --name kubedojo-ckad52
 rm -f "$HOME/kubedojo-ckad52.yaml"
+cd "$HOME" && rm -rf "$HOME/kubedojo-ckad52"
 ```
 
 ## Sources
@@ -716,12 +701,11 @@ rm -f "$HOME/kubedojo-ckad52.yaml"
 - [CNCF CKAD Curriculum](https://github.com/cncf/curriculum)
 - [Gateway API Documentation](https://gateway-api.sigs.k8s.io/)
 - [Ingress NGINX Retirement: What You Need to Know (Kubernetes blog, 2025-11-11)](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
-- [Ingress NGINX: Statement from the Kubernetes Steering and Security Response Committees (2026-01-29)](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/)
-- [Before You Migrate: Five Surprising Ingress-NGINX Behaviors You Need to Know (Kubernetes blog, 2026-02-27)](https://kubernetes.io/blog/2026/02/27/ingress-nginx-before-you-migrate/)
-- [Announcing Ingress2Gateway 1.0 (Kubernetes blog, 2026-03-20)](https://kubernetes.io/blog/2026/03/20/ingress2gateway-1-0-release/)
 - [Kubernetes v1.36 Release Announcement (Ingress NGINX retirement date)](https://kubernetes.io/blog/2026/04/22/kubernetes-v1-36-release/) <!-- exam-version-literal: example 1.36 -->
 - [Traefik Kubernetes Ingress Provider Documentation](https://doc.traefik.io/traefik/providers/kubernetes-ingress/)
+- [Traefik Kubernetes Ingress NGINX Compatibility Provider](https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/ingress-nginx/)
 - [Traefik Helm Chart Releases (v43.4.0)](https://github.com/traefik/traefik-helm-chart/releases/tag/v43.4.0)
+- [HashiCorp `http-echo`](https://github.com/hashicorp/http-echo)
 - [`kind` Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)
 - [`kind` v0.33.0 Release Notes (node images and digests)](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 
