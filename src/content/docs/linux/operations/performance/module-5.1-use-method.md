@@ -756,32 +756,36 @@ CPU
 
 </details>
 
-**Check:** verify that `$USE_LAB/cpu-report.txt` recorded all three worker PIDs, finished all three with zero remaining jobs, captured `mpstat` and two live `vmstat` rows (three data rows total, including the since-boot row), and recorded a CPU error verdict:
+**Check:** inspect `$USE_LAB/cpu-report.txt` for the three started and finished worker PIDs, `mpstat` `%idle`/`%steal`, the three `vmstat` data rows (one since-boot row plus two live rows), the CPU error verdict, and an empty `Remaining exercise jobs:` section:
 
 ```bash
-use_guard && (
-  set -euo pipefail
-  export LC_ALL=C
-  f="${USE_LAB:?run Setup first}/cpu-report.txt"
-  [[ -s "$f" ]]
-  started=$(awk '/^Worker [123] PID [0-9]+$/ {print $4}' "$f" | sort)
-  finished=$(awk '/^Finished PID [0-9]+$/ {print $3}' "$f" | sort)
-  [[ $(wc -l <<< "$started") -eq 3 ]]
-  [[ "$started" == "$finished" ]]
-  grep -q '%idle' "$f"
-  grep -q '%steal' "$f"
-  vm_rows=$(awk '/^procs /{flag=1; next} flag && /^[[:space:]]*r[[:space:]]+b[[:space:]]/{next} flag && /^[[:space:]]*[0-9]+[[:space:]]+[0-9]+/{c++; next} flag{flag=0} END{print c+0}' "$f")
-  (( vm_rows >= 3 ))
-  grep -qx -- '--- CPU errors ---' "$f"
-  cpu_err=$(awk '/^--- CPU errors ---$/{flag=1; next} /^Remaining exercise jobs:$/{flag=0} flag && NF {print}' "$f")
-  [[ -n "$cpu_err" ]]
-  grep -qiE '^No CPU hardware errors matched$|mce|machine check|throttl|temperature above threshold|cpu.*error' <<< "$cpu_err"
-  grep -qx 'Remaining exercise jobs:' "$f"
-  after=$(awk '/^Remaining exercise jobs:$/{flag=1; next} flag && NF {print}' "$f")
-  [[ -z "$after" ]]
-  echo "Task 1 check passed."
-)
+use_guard && grep -E '^(Worker [123] PID|Finished PID)|%idle' "${USE_LAB:?run Setup first}/cpu-report.txt"
+use_guard && grep -A 5 '^--- vmstat ---$' "${USE_LAB:?run Setup first}/cpu-report.txt"
+use_guard && sed -n '/^--- CPU errors ---$/,$p' "${USE_LAB:?run Setup first}/cpu-report.txt"
 ```
+
+Expected shape (PIDs and numbers vary by host):
+
+```text
+Worker 1 PID 1234
+Worker 2 PID 1235
+Worker 3 PID 1236
+12:00:01 AM  CPU    %usr   %nice    %sys %iowait    %irq   %soft  %steal  %guest  %gnice   %idle
+Finished PID 1234
+Finished PID 1235
+Finished PID 1236
+--- vmstat ---
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0      0 2978536  19852 728644    0    0     0     0  200  100  0  0 100  0  0  0
+ 3  0      0 2978000  19852 728644    0    0     0     0  500  200 75  0  25  0  0  0
+ 3  0      0 2978000  19852 728644    0    0     0     0  500  200 75  0  25  0  0  0
+--- CPU errors ---
+No CPU hardware errors matched
+Remaining exercise jobs:
+```
+
+A wrong result fails to find `cpu-report.txt`, has fewer than three matching `Worker`/`Finished PID` pairs, omits `%idle`/`%steal`, shows fewer than three numeric `vmstat` rows (for example `vmstat 1 2` prints only one live row after the since-boot row), leaves `--- CPU errors ---` blank, or lists leftover jobs under `Remaining exercise jobs:`.
 
 ### Task 2: Separate Free Memory from Available Memory and Check Swap Saturation
 
@@ -839,33 +843,30 @@ EOF
 
 </details>
 
-**Check:** verify that `$USE_LAB/mem-report.txt` matches `$USE_LAB/meminfo.snap` field by field (preventing `MemFree`/`MemAvailable` swaps while allowing `0` when reported), matches live `MemTotal`, captures integer `si`/`so` rates, and records `oom_status`:
+**Check:** compare `$USE_LAB/meminfo.snap` directly against `$USE_LAB/mem-report.txt`:
 
 ```bash
-use_guard && (
-  set -euo pipefail
-  export LC_ALL=C
-  f="${USE_LAB:?run Setup first}/mem-report.txt"
-  snap="${USE_LAB:?run Setup first}/meminfo.snap"
-  [[ -s "$f" && -s "$snap" ]]
-  total=$(awk -F= '$1=="mem_total_kib"{print $2}' "$f")
-  free_k=$(awk -F= '$1=="mem_free_kib"{print $2}' "$f")
-  avail=$(awk -F= '$1=="mem_avail_kib"{print $2}' "$f")
-  si=$(awk -F= '$1=="swap_si_kib_s"{print $2}' "$f")
-  so=$(awk -F= '$1=="swap_so_kib_s"{print $2}' "$f")
-  oom=$(awk -F= '$1=="oom_status"{print $2}' "$f")
-  live_total=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-  snap_total=$(awk '/^MemTotal:/ {print $2}' "$snap")
-  snap_free=$(awk '/^MemFree:/ {print $2}' "$snap")
-  snap_avail=$(awk '/^MemAvailable:/ {print $2}' "$snap")
-  [[ "$total" =~ ^[1-9][0-9]*$ && "$total" == "$live_total" && "$total" == "$snap_total" ]]
-  [[ "$free_k" =~ ^[0-9]+$ && "$free_k" -le "$total" && "$free_k" == "$snap_free" ]]
-  [[ "$avail" =~ ^[0-9]+$ && "$avail" -le "$total" && "$avail" == "$snap_avail" ]]
-  [[ "$si" =~ ^[0-9]+$ && "$so" =~ ^[0-9]+$ ]]
-  [[ "$oom" == "none" || "$oom" == "events_found" ]]
-  echo "Task 2 check passed."
-)
+use_guard && cat "${USE_LAB:?run Setup first}/meminfo.snap"
+use_guard && cat "${USE_LAB:?run Setup first}/mem-report.txt"
 ```
+
+Expected shape (KiB counts match between the two files; `mem_avail_kib` may be `0` under severe memory pressure):
+
+```text
+MemTotal:        3984588 kB
+MemFree:         2986236 kB
+MemAvailable:    3564120 kB
+Buffers:           19852 kB
+Cached:           728680 kB
+mem_total_kib=3984588
+mem_free_kib=2986236
+mem_avail_kib=3564120
+swap_si_kib_s=0
+swap_so_kib_s=0
+oom_status=none
+```
+
+A wrong result fails to open `meminfo.snap` or `mem-report.txt` (including after a failed re-run), swaps `mem_free_kib` and `mem_avail_kib` relative to `meminfo.snap`, disagrees with `MemTotal`, or leaves `swap_si_kib_s`, `swap_so_kib_s`, or `oom_status` (`none` or `events_found`) blank or invalid.
 
 ### Task 3: Measure Disk I/O Under Practice Writes and Separate It from Capacity
 
@@ -963,41 +964,33 @@ use_guard && (
 
 </details>
 
-**Check:** verify that the probe file is gone, the probe used a non-`tmpfs` filesystem, and `$USE_LAB/disk-report.txt` captures live `iostat` (`aqu-sz`, `r_await`, `w_await`, `%util`, plus at least one numeric device row), `df -h`, `df -i`, `findmnt /`, `lsblk`, and a scoped kernel error verdict:
+**Check:** confirm `io-probe.bin` is gone and inspect the probe filesystem, live `iostat` device rows, capacity headers (`df -h`, `df -i`, `findmnt /`, `lsblk`), and kernel disk error verdict in `$USE_LAB/disk-report.txt`:
 
 ```bash
-use_guard && (
-  set -euo pipefail
-  export LC_ALL=C
-  f="${USE_LAB:?run Setup first}/disk-report.txt"
-  [[ ! -e "$USE_LAB/io-probe.bin" ]]
-  [[ -s "$f" ]]
-  probe_path=$(awk '/^Probe path: /{print $3; exit}' "$f")
-  [[ $probe_path == /tmp/use-lab.????????/io-probe.bin || $probe_path == /var/tmp/use-lab-io.????????/io-probe.bin ]]
-  [[ ! -e "$probe_path" ]]
-  probe_fs=$(awk '/^Probe path: /{getline; print; exit}' "$f")
-  [[ -n "$probe_fs" && "$probe_fs" != *tmpfs* ]]
-  io_sec=$(awk '/^=== iostat \(live\) ===$/{flag=1; next} /^=== /{flag=0} flag {print}' "$f")
-  grep -q 'aqu-sz' <<< "$io_sec"
-  grep -q '%util' <<< "$io_sec"
-  grep -q 'r_await' <<< "$io_sec"
-  grep -q 'w_await' <<< "$io_sec"
-  awk '/^Device[[:space:]]/{in_dev=1; next}
-       in_dev && NF==0 {in_dev=0; next}
-       in_dev && $1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[0-9]+(\.[0-9]+)?$/ && $NF ~ /^[0-9]+(\.[0-9]+)?$/ {rows++}
-       END {exit !(rows >= 1)}' <<< "$io_sec"
-  grep -qE '[[:space:]]/$' "$f"
-  grep -q 'IUse%' "$f"
-  grep -q 'TARGET' "$f"
-  grep -q 'FSTYPE' "$f"
-  grep -q 'PATH' "$f"
-  grep -qx '=== Disk kernel errors ===' "$f"
-  disk_err=$(awk '/^=== Disk kernel errors ===$/{flag=1; next} flag && NF {print}' "$f")
-  [[ -n "$disk_err" ]]
-  grep -qiE '^No disk errors matched$|i/o error|blk_update_request|ext4-fs error|xfs.*error' <<< "$disk_err"
-  echo "Task 3 check passed."
-)
+use_guard && test ! -e "${USE_LAB:?run Setup first}/io-probe.bin" && sed -n '/^=== Probe location/,/^=== Filesystem capacity/p' "${USE_LAB:?run Setup first}/disk-report.txt"
+use_guard && grep -E '^(Filesystem|TARGET|PATH)|[[:space:]]/$|IUse%' "${USE_LAB:?run Setup first}/disk-report.txt"
+use_guard && sed -n '/^=== Disk kernel errors ===$/,$p' "${USE_LAB:?run Setup first}/disk-report.txt"
 ```
+
+Expected shape (device names and sizes vary by host; `iostat` shows numeric device rows under `Device ... aqu-sz %util`):
+
+```text
+=== Probe location and filesystem ===
+Probe path: /tmp/use-lab.XXXXXXXX/io-probe.bin
+/ ext4
+=== iostat (live) ===
+Device            r/s ... r_await ... w/s ... w_await ... aqu-sz  %util
+sda              0.00 ...    0.00 ... 12.00 ...  1.50 ...   0.02   1.20
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        72G   25G   47G  35% /
+Filesystem      Inodes  IUsed   IFree IUse% Mounted on
+TARGET SOURCE    FSTYPE OPTIONS
+PATH     TYPE SIZE
+=== Disk kernel errors ===
+No disk errors matched
+```
+
+A wrong result leaves `io-probe.bin` behind, records a `tmpfs` probe filesystem, prints an `iostat` header with no numeric device rows, omits `/` or `IUse%` or `TARGET`/`FSTYPE`/`PATH`, or prints nothing beneath `=== Disk kernel errors ===`.
 
 ### Task 4: Inspect Network Utilization, Queues, Retransmits, and Interface Counters
 
@@ -1055,32 +1048,33 @@ use_guard && (
 
 </details>
 
-**Check:** verify that `$USE_LAB/net-report.txt` uses `$USE_IFACE`, includes `sar` `rxkB/s`/`txkB/s`/`%ifutil`, `iftop` summary lines, `ss -s`, `nstat` `TcpRetransSegs`, actual numeric counter rows right below `RX:` and `TX:` (not header-only output), and a scoped kernel network error verdict:
+**Check:** inspect `$USE_LAB/net-report.txt` for `$USE_IFACE`, `sar` (`rxkB/s`, `txkB/s`, `%ifutil`, `rxerr/s`), `iftop` summary, `ss -s`, `nstat` `TcpRetransSegs`, numeric `RX:`/`TX:` counter rows, and the network kernel error verdict:
 
 ```bash
-use_guard && (
-  set -euo pipefail
-  export LC_ALL=C
-  f="${USE_LAB:?run Setup first}/net-report.txt"
-  [[ -s "$f" ]]
-  grep -qF "IFACE=$USE_IFACE" "$f"
-  grep -q 'rxkB/s' "$f"
-  grep -q 'txkB/s' "$f"
-  grep -q '%ifutil' "$f"
-  grep -q 'Total send and receive rate:' "$f"
-  grep -q '^TCP:' "$f"
-  grep -q '^TcpRetransSegs' "$f"
-  grep -q 'rxerr/s' "$f"
-  awk '/^[[:space:]]+RX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) rx=1}
-       /^[[:space:]]+TX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) tx=1}
-       END {exit !(rx && tx)}' "$f"
-  grep -qx '=== Network kernel errors ===' "$f"
-  net_err=$(awk '/^=== Network kernel errors ===$/{flag=1; next} flag && NF {print}' "$f")
-  [[ -n "$net_err" ]]
-  grep -qiE '^No network errors matched$|link is down|carrier|tx unit hang|rx.*drop|netdev watchdog' <<< "$net_err"
-  echo "Task 4 check passed."
-)
+use_guard && grep -E '^(IFACE=|Total send and receive rate:|TCP:|TcpRetransSegs)|rxkB/s|rxerr/s' "${USE_LAB:?run Setup first}/net-report.txt"
+use_guard && sed -n '/^=== Interface counters (ip -s link) ===$/,$p' "${USE_LAB:?run Setup first}/net-report.txt"
 ```
+
+Expected shape (interface name and counters vary by host):
+
+```text
+IFACE=eth0
+12:00:01 AM     IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   rxcmp/s   txcmp/s  rxmcst/s   %ifutil
+Total send and receive rate:      1.20Kb      1.20Kb      1.20Kb
+TCP:   12 (estab 3, closed 2, orphaned 0, timewait 2)
+TcpRetransSegs                  0                  0.0
+12:00:03 AM     IFACE   rxerr/s   txerr/s    coll/s  rxdrop/s  txdrop/s  txcarr/s  rxfram/s  rxfifo/s  txfifo/s
+=== Interface counters (ip -s link) ===
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> ...
+    RX:  bytes packets errors dropped  missed   mcast
+     124749113   21132      0       0       0       0
+    TX:  bytes packets errors dropped carrier collsns
+       3882531   19695      0       0       0       0
+=== Network kernel errors ===
+No network errors matched
+```
+
+A wrong result prints a hardcoded or mismatched interface on `IFACE=`, drops `rxkB/s`/`txkB/s`/`%ifutil` or `TcpRetransSegs`, shows `RX:`/`TX:` headers without the numeric rows directly beneath them, or leaves `=== Network kernel errors ===` blank.
 
 ### Task 5: Build and Verify Your Repeatable USE Checklist Script
 
@@ -1178,47 +1172,35 @@ use_guard && (
 
 </details>
 
-**Check:** verify that `$USE_LAB/use-check.sh` passes `bash -n`, prints all five USE sections, matches `$USE_IFACE` on the `Default interface:` line, displays real numeric counter rows beneath `RX:` and `TX:`, records a valid recent-errors verdict (rejecting `Kernel log unavailable`), and fails upfront before printing `=== CPU ===` when a required tool is missing:
+**Check:** check syntax and executable bit on `$USE_LAB/use-check.sh`, display `$USE_LAB/use-check.out`, and run `use-check.sh` with `PATH=/nonexistent` to confirm it fails upfront before printing `=== CPU ===`:
 
 ```bash
-use_guard && (
-  set -euo pipefail
-  export LC_ALL=C
-  s="${USE_LAB:?run Setup first}/use-check.sh"
-  out="${USE_LAB:?run Setup first}/use-check.out"
-  [[ -x "$s" ]]
-  bash -n "$s"
-  [[ -s "$out" ]]
-  for heading in "=== CPU ===" "=== Memory ===" "=== Disk ===" "=== Network ===" "=== Recent Errors ==="; do
-    grep -qF "$heading" "$out"
-  done
-  grep -qxF "Default interface: $USE_IFACE" "$out"
-  grep -q 'rxkB/s' "$out"
-  grep -q 'TcpRetransSegs' "$out"
-  awk '/^[[:space:]]+RX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) rx=1}
-       /^[[:space:]]+TX:/{getline; if ($1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/) tx=1}
-       END {exit !(rx && tx)}' "$out"
-  recent_err=$(awk '/^=== Recent Errors ===$/{flag=1; next} flag && NF {print}' "$out")
-  [[ -n "$recent_err" ]]
-  if grep -qiF 'Kernel log unavailable' <<< "$recent_err"; then
-    echo "FAIL: kernel log was unavailable" >&2
-    exit 1
-  fi
-  grep -qiE '^None in the last 50 kernel messages$|error|fail|oom|mce|drop' <<< "$recent_err"
-  # Confirm the script fails upfront with a clear message before printing === CPU ===
-  set +e
-  miss_out=$(PATH=/nonexistent "$(command -v bash)" "$s" 2>&1)
-  miss_rc=$?
-  set -e
-  (( miss_rc != 0 ))
-  grep -q 'Missing required command:' <<< "$miss_out"
-  if grep -qF '=== CPU ===' <<< "$miss_out"; then
-    echo "FAIL: use-check.sh printed === CPU === before exiting on a missing tool" >&2
-    exit 1
-  fi
-  echo "Task 5 check passed."
-)
+use_guard && bash -n "${USE_LAB:?run Setup first}/use-check.sh" && test -x "${USE_LAB:?run Setup first}/use-check.sh" && cat "${USE_LAB:?run Setup first}/use-check.out"
+use_guard && PATH=/nonexistent "$(command -v bash)" "${USE_LAB:?run Setup first}/use-check.sh"
 ```
+
+Expected shape (command 1 prints all five USE sections with `Default interface: <your interface>`, numeric `RX:`/`TX:` rows, and a recent-errors verdict; command 2 exits non-zero with only the missing-tool error):
+
+```text
+=== CPU ===
+...
+=== Memory ===
+...
+=== Disk ===
+...
+=== Network ===
+Default interface: eth0
+...
+    RX:  bytes packets errors dropped  missed   mcast
+     124749113   21132      0       0       0       0
+    TX:  bytes packets errors dropped carrier collsns
+       3882531   19695      0       0       0       0
+=== Recent Errors ===
+None in the last 50 kernel messages
+Missing required command: mpstat
+```
+
+A wrong result fails `bash -n`, shows an empty or hardcoded `Default interface:` instead of `$USE_IFACE`, drops the numeric rows beneath `RX:`/`TX:`, prints `Kernel log unavailable` under `=== Recent Errors ===`, or prints `=== CPU ===` before `Missing required command:` when `PATH=/nonexistent`.
 
 ### Task 6: Classify Four Frozen USE Transcripts
 
