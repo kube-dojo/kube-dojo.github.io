@@ -8,7 +8,7 @@ from pathlib import Path
 
 def command(args, cwd):
     try:
-        result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=15, check=False)
+        result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=30, check=False)
         return result.stdout if result.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -29,6 +29,43 @@ def inventory(repo):
         rows.append(row)
     return rows
 
+def fetch_github_prs(repo, needed_prs):
+    if not needed_prs:
+        return {}, True
+    prs = {}
+    for state_filter, limit in (("open", "100"), ("closed", "1000")):
+        if needed_prs <= prs.keys():
+            break
+        raw = command(
+            [
+                "gh",
+                "pr",
+                "list",
+                "--state",
+                state_filter,
+                "--limit",
+                limit,
+                "--json",
+                "number,state,headRefOid,headRefName",
+            ],
+            repo,
+        )
+        if raw is None:
+            return prs, False
+        try:
+            items = json.loads(raw)
+        except ValueError:
+            return prs, False
+        if not isinstance(items, list):
+            return prs, False
+        for item in items:
+            if isinstance(item, dict):
+                number = item.get("number")
+                if type(number) is int and number > 0:
+                    prs[number] = item
+    return prs, True
+
+
 def audit(repo, registry_path=None, github=False):
     issues = []
     rows = inventory(repo)
@@ -43,6 +80,16 @@ def audit(repo, registry_path=None, github=False):
         return {"ok": False, "issues": [f"registry unavailable or invalid: {exc}"], "worktrees": [], "artifacts": []}
     records = data["worktrees"]
     live = {row["worktree"]: row for row in rows[1:]}
+    github_prs, github_ok = {}, True
+    if github:
+        needed_prs = {
+            record["pr"]
+            for record in records.values()
+            if isinstance(record, dict) and type(record.get("pr")) is int and record["pr"] > 0
+        }
+        github_prs, github_ok = fetch_github_prs(repo, needed_prs)
+        if not github_ok:
+            issues.append("GitHub not read")
     for name in sorted(live.keys() | records.keys()):
         row, record = live.get(name), records.get(name)
         if row and ("prunable" in row or not Path(name).is_dir()):
@@ -72,19 +119,25 @@ def audit(repo, registry_path=None, github=False):
         if "pr" not in record or (pr is not None and (type(pr) is not int or pr <= 0)):
             issues.append(f"{name}: invalid or missing pr")
         elif github and pr is not None:
-            raw = command(["gh", "pr", "view", str(pr), "--json", "state,headRefOid,headRefName"], repo)
-            try:
-                info = json.loads(raw) if raw else None
-                if not isinstance(info, dict) or any(not info.get(k) for k in ("state", "headRefOid", "headRefName")):
-                    raise ValueError("incomplete PR evidence")
-                if info["headRefOid"] != record.get("head") or info["headRefName"] != record.get("branch"):
-                    issues.append(f"{name}: stale PR branch/head")
-                if info["state"] not in ("OPEN", "MERGED", "CLOSED"):
-                    raise ValueError("unknown PR state")
-                if info["state"] != "OPEN" and state == "active":
-                    issues.append(f"{name}: completed PR requires closeout")
-            except (ValueError, TypeError):
-                issues.append(f"{name}: GitHub evidence unavailable or invalid")
+            info = github_prs.get(pr)
+            if info is None:
+                if github_ok:
+                    issues.append(f"{name}: GitHub evidence unavailable or invalid")
+            else:
+                try:
+                    if any(
+                        not isinstance(info.get(k), str) or not info.get(k)
+                        for k in ("state", "headRefOid", "headRefName")
+                    ):
+                        raise ValueError("incomplete PR evidence")
+                    if info["headRefOid"] != record.get("head") or info["headRefName"] != record.get("branch"):
+                        issues.append(f"{name}: stale PR branch/head")
+                    if info["state"] not in ("OPEN", "MERGED", "CLOSED"):
+                        raise ValueError("unknown PR state")
+                    if info["state"] != "OPEN" and state == "active":
+                        issues.append(f"{name}: completed PR requires closeout")
+                except (ValueError, TypeError):
+                    issues.append(f"{name}: GitHub evidence unavailable or invalid")
     for name, record in data["artifacts"].items():
         if not isinstance(record, dict):
             issues.append(f"{name}: invalid artifact record")
