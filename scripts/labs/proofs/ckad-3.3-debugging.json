@@ -239,7 +239,7 @@
         "service/web-app-svc created"
       ],
       "verify": [
-        "for ((i=0; i<90; i++)); do states=$(kubectl get pods -l app=web-app -o jsonpath='{range .items[*]}{.status.phase}:{.status.conditions[?(@.type==\"Ready\")].status} {end}' 2>/dev/null || true); unhealthy=$(kubectl get events --field-selector reason=Unhealthy -o jsonpath='{.items[*].involvedObject.name}' 2>/dev/null || true); if [[ $states == 'Running:False Running:False ' && $unhealthy == *web-app* ]]; then break; fi; sleep 1; done; ready_eps=$(kubectl get endpointslices -l kubernetes.io/service-name=web-app-svc -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}'); [[ $states == 'Running:False Running:False ' && $unhealthy == *web-app* && -z $ready_eps ]]"
+        "for ((i=0; i<90; i++)); do states=$(kubectl get pods -l app=web-app -o jsonpath='{range .items[*]}{.status.phase}:{.status.conditions[?(@.type==\"Ready\")].status} {end}' 2>/dev/null || true); desc=$(kubectl describe pod -l app=web-app 2>/dev/null || true); if [[ $states == 'Running:False Running:False ' && $desc == *Readiness:* && $desc == *Unhealthy* ]]; then break; fi; sleep 1; done; ready_eps=$(kubectl get endpointslices -l kubernetes.io/service-name=web-app-svc -o jsonpath='{.items[*].endpoints[?(@.conditions.ready==true)].addresses[*]}'); [[ $states == 'Running:False Running:False ' && $desc == *Readiness:* && $desc == *Unhealthy* && -z $ready_eps ]]"
       ]
     },
     {
@@ -310,7 +310,7 @@
         "service/checkout-svc patched"
       ],
       "verify": [
-        "pod_ip=$(kubectl get pods -l app=checkout -o jsonpath='{.items[0].status.podIP}'); for ((i=0; i<30; i++)); do es_state=$(kubectl get endpointslices -l kubernetes.io/service-name=checkout-svc -o jsonpath='{.items[0].ports[0].port}:{.items[0].endpoints[0].addresses[0]}:{.items[0].endpoints[0].conditions.ready}' 2>/dev/null || true); [[ $es_state == \"80:$pod_ip:true\" ]] && break; sleep 1; done; [[ -n $pod_ip && $es_state == \"80:$pod_ip:true\" ]]"
+        "pod_ip=$(kubectl get pods -l app=checkout -o jsonpath='{.items[0].status.podIP}'); for ((i=0; i<30; i++)); do es_state=$(kubectl get endpointslices -l kubernetes.io/service-name=checkout-svc -o jsonpath='{.items[0].ports[0].port}:{.items[0].endpoints[0].addresses[0]}:{.items[0].endpoints[0].conditions.ready}' 2>/dev/null || true); [[ $es_state == \"80:$pod_ip:true\" ]] && break; sleep 1; done; [[ -n $pod_ip && $es_state == \"80:$pod_ip:true\" ]] && kubectl run checkout-sync --image=busybox:1.36 --rm -i --restart=Never -- sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do wget -qO- --timeout=2 http://checkout-svc.debug-lab.svc.cluster.local | grep -Fq \"<title>Welcome to nginx!</title>\" && exit 0; sleep 1; done; exit 1'"
       ]
     },
     {
