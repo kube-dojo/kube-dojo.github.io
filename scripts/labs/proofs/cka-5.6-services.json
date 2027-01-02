@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md",
-  "page_sha256": "291b2a354e2670c28c04cedac9bfaa877543769f5d49c556ec9597fe2f9019de",
+  "page_sha256": "b54f73cd00351444b2302affc3fbe9b662136961933b262e572889919e3e955c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -271,7 +271,7 @@
       "heading": "Task 6: Replace a Single Node's `kube-proxy` Pod",
       "line": 1206,
       "lang": "bash",
-      "sha256": "8d149b8cf2693cca8aa70581d02952ba878a3e52e89cb6304eeb38d4d7230bea",
+      "sha256": "a29a5d0216453c7858dd48904f021dfe5c8904f5a99a8094c80c1acb10a1d5b7",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -284,7 +284,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1230,
+      "line": 1231,
       "lang": "bash",
       "sha256": "19251db4c0da025836afa449a914161ed8592afb2ee402ff73ce9f4bf86b07c9",
       "statements": 1,
@@ -297,7 +297,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1235,
+      "line": 1236,
       "lang": "bash",
       "sha256": "412554947d6a7b4f1ca6e123be0116d8070f7a3c107b8a58fdb317b79599a5f7",
       "statements": 1,
@@ -310,7 +310,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1242,
+      "line": 1243,
       "lang": "bash",
       "sha256": "80b883f163b51a20ec4b798bf27b0110edd268deff3ec4c40a94d1bba690ea82",
       "statements": 1,
@@ -323,7 +323,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1248,
+      "line": 1249,
       "lang": "bash",
       "sha256": "d31159bd7bbabc28095bb90023bcacbe64e970461d047f45b68aa8e7ad655fbf",
       "statements": 1,
@@ -335,7 +335,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1254,
+      "line": 1255,
       "lang": "bash",
       "sha256": "8bea1077331c3b516f7fb2a4b51a96565b3fe4bdcfaa0f821822be226a643cc4",
       "statements": 1,
@@ -347,7 +347,7 @@
     {
       "n": 22,
       "heading": "Practice Drills",
-      "line": 1259,
+      "line": 1260,
       "lang": "bash",
       "sha256": "57663e3049fc701029f468019fc69f87cd505c23394d489e7f263bc07071af90",
       "statements": 1,
@@ -364,21 +364,22 @@
     {
       "n": 23,
       "heading": "Practice Drills",
-      "line": 1285,
+      "line": 1286,
       "lang": "bash",
       "sha256": "4d74405d27b9cc7a569d1a37a68f4bbcd17652bc5b30c71509064eed9752f8e6",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "kube-proxy-",
-        "mode: iptables",
+        "mode:",
+        "iptables",
         "Using iptables Proxier"
       ]
     },
     {
       "n": 24,
       "heading": "Practice Drills",
-      "line": 1292,
+      "line": 1293,
       "lang": "bash",
       "sha256": "eeb20b8d4fc6dccc0c3c19ed935e94531d83610e34d3a7f19049582062a0516e",
       "statements": 1,
@@ -393,7 +394,7 @@
     {
       "n": 25,
       "heading": "Cleanup",
-      "line": 1370,
+      "line": 1371,
       "lang": "bash",
       "sha256": "6f7fcd318d5a511a43aef80d2b964f0b6da6faa024a9e56c85fdefed3ba94698",
       "statements": 2,

@@ -1215,7 +1215,8 @@ Run the check block to verify Task 6:
   [[ $ready_pods == pod/kube-proxy-?* && $ready_pods != *$'\n'* && $ready_pods != "$SVCLAB_OLD_PROXY" ]] || {
     echo "FAIL: expected one new Ready kube-proxy Pod (not $SVCLAB_OLD_PROXY), got '${ready_pods:-none}'" >&2; exit 1
   }
-  docker exec "${SVCLAB_NODE:?run Setup first}" iptables-save | grep -qF 'default/kubernetes:https' || {
+  rules=$(docker exec "${SVCLAB_NODE:?run Setup first}" iptables-save)
+  grep -qF 'default/kubernetes:https' <<<"$rules" || {
     echo "FAIL: default/kubernetes:https rules missing on $SVCLAB_NODE" >&2; exit 1
   }
   echo "PASS: Task 6 verified (replaced $SVCLAB_OLD_PROXY with $ready_pods and confirmed iptables rules)"
