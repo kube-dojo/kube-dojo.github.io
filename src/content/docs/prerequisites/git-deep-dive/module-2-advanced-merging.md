@@ -47,7 +47,7 @@ git checkout main
 git merge --ff-only feature/add-metadata
 ```
 
-When a fast-forward is possible but you want a merge commit to retain branch context, use `git merge --no-ff`. Divergent histories already need a merge commit. If the incoming tip is already an ancestor of the current tip, Git reports that it is already up to date; `--no-ff` does not create a redundant merge. `git merge --ff-only` permits a fast-forward or an already-up-to-date no-op and refuses a divergent history. An annotated tag outside `refs/tags/` also suppresses fast-forward by default.
+When a fast-forward is possible but you want a merge commit to retain branch context, use `git merge --no-ff`. Divergent histories already need a merge commit. If the incoming tip is already an ancestor of the current tip, Git reports that it is already up to date; `--no-ff` does not create a redundant merge. `git merge --ff-only` permits a fast-forward or an already-up-to-date no-op and refuses a divergent history. Merging an annotated tag that is not stored under `refs/tags/` also suppresses fast-forward by default; to fast-forward to a tagged commit instead, pass `--ff-only` or unwrap the tag with `<tag>^0` (for example, `git merge v1.2.3^0`).
 
 **Lesson advice.** In automation, use `--ff-only` as a guardrail rather than a style preference. If a pipeline expects a deployment branch to stay an ancestor of a reviewed release branch, treat a refused fast-forward as a stop: find out why the merge was refused, for example because the branches have diverged, and make a deliberate integration decision instead of letting automation create a merge commit.
 
@@ -280,7 +280,7 @@ secretGenerator:
   - password=supersecret
 ```
 
-By default, Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. In the commands below, `pipefail` makes a failed rendering stop the chain before `git add`. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
+By default, Kustomize appends a content hash suffix to generated Secret names and replaces a Deployment's reference to the generator's name with the generated name, so compare the rendered Secret name with the Deployment's reference rather than the names in these fragments. In the commands below, `kubectl kustomize` renders the manifests, `kubeconform` validates each object against the Kubernetes schema (with `-strict` disallowing unknown fields or duplicate keys), and `pipefail` makes a failed rendering stop the chain before `git add`. **Lesson advice.** For a complete repository, render and validate before staging; the commands below are illustrative:
 
 ```bash
 (set -o pipefail; kubectl kustomize . | kubeconform -strict -kubernetes-version 1.37.0 -summary -) &&
@@ -391,6 +391,13 @@ For a GitOps repository, the controller's configured revision and sync policy de
 
 **Worked decision:** In a hypothetical team deploying twice a week, production is pinned to a reviewed commit and QA tracks a release branch. A new commit on `main` does not advance that production pin. **Lesson advice.** Name who promotes the revision, which checks gate promotion and how fixes reach both branches.
 
+<details>
+<summary>Compare your recommendation for the 12-engineer team</summary>
+
+**Lesson advice.** Start with GitHub flow or trunk-based development with short-lived review branches. The team deploys one production line twice a week rather than maintaining multiple explicitly versioned releases, so GitFlow's extra release and maintenance branches add coordination work without a matching need. Because automated tests sometimes produce false positives, keep changes small so reviewers can assess each pull request clearly, and define how the team triages flaky tests and gates promotion rather than turning checks off.
+
+</details>
+
 #### Platform Merge Methods
 
 GitHub and GitLab let repository administrators restrict which integration methods a repository accepts. The durable choices are the ones this module teaches: a merge commit that keeps both parents, a squash that records one new commit, and a rebase that replays commits to keep history linear. On GitHub, required status checks and required reviews are branch protection settings, separate from the merge method.
@@ -431,7 +438,9 @@ Git combines text, `kubectl kustomize` renders resources, and [kubeconform valid
 
 ## Decision Framework
 
-If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit. **Lesson advice.** If the branch is stale, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
+If your current branch tip is an ancestor of the incoming branch tip, a fast-forward moves the pointer without a merge commit.
+
+**Lesson advice.** In contrast, if an incoming branch has diverged from an old merge base, inspect its intent with `git diff <merge-base>..<branch>` and consider transplanting selected commits onto a fresh branch.
 
 A merge commit records its parents, so the history shows where lines of work were joined. A squash merge creates one commit with a single parent, so the branch's internal commit boundaries are gone, and `git bisect` can only narrow a regression down to that whole commit. GitHub's rebase and merge adds the non-empty commits one by one in a linear history, with new SHAs. **Lesson advice.** Pick the method from how your team debugs incidents, reviews changes and rolls back failed releases.
 
@@ -518,13 +527,15 @@ Both the kubeconform archive and the schemas kubeconform reads by default come f
 
 ### Setup
 
-Run this setup and every later block in order, in one Bash session. Create a practice repository with a fictional identity, the `diff3` conflict style, Git's default fast-forward rule and no hooks. Record the Git version it prints: this exercise needs Git 2.38 or later. Continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
+Run this setup and every later block in order, in one Bash session. Setup checks that your installed Git is 2.38 or later, defines a short guard function (`merge_cd`) for the later blocks, and creates a practice repository with a fictional identity, the `diff3` conflict style, Git's default fast-forward rule and no hooks. Record the Git version it prints, and continue when the last line starts with `Setup ready`. If it does not, use the table below the block.
 
 ```bash
 unset merge_repo &&
   git_names=$(git rev-parse --local-env-vars) && unset $git_names &&
+  git_ver=$(git --version) && echo "$git_ver" &&
+  { [[ $git_ver =~ ([0-9]+)\.([0-9]+) ]] && (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 38) )) || { echo "This exercise needs Git 2.38 or later." >&2; false; }; } &&
+  merge_cd() { [[ ! -L "$merge_root" && -d "$merge_root" && -O "$merge_root" ]] || { unset merge_root merge_repo; echo "Run the setup block again." >&2; return 1; }; cd -- "$1"; } &&
   merge_root=$(mktemp -d /tmp/gdd-merge.XXXXXX) &&
-  git --version &&
   git init --initial-branch=main "$merge_root/repo" &&
   cd "$merge_root/repo" &&
   git config --local user.name "Merge practice" &&
@@ -539,19 +550,20 @@ unset merge_repo &&
 
 Setup clears Git's repository variables, such as `GIT_DIR`, in this terminal. Left set, they could point these commands at another repository. Each `&&` runs the next command only if the one before it succeeded.
 
-Each later block starts with a `cd` line that contains `${variable:?message}` and ends with `&& {`. It changes to the directory the block needs. If the variable is missing or empty, Bash prints the message. If the directory is gone, `cd` reports an error. Either way, Bash skips the commands up to the closing `}`. Stay in this terminal until cleanup: a new terminal does not have these variables. Before you run setup again, run cleanup in this terminal to remove the previous practice directory.
+Each later block starts with `merge_cd "${variable:?message}" && {`. If the variable is missing or empty, Bash prints the message and skips the block before calling `merge_cd`. Otherwise `merge_cd` checks that `$merge_root` is still a real directory (not a symbolic link) owned by the current user before changing into the target directory; if that check fails, it clears `merge_root` and `merge_repo`, prints `Run the setup block again.` and skips the commands up to the closing `}`. Cleanup uses the same check before removing `$merge_root`. Stay in this terminal until cleanup: a new terminal does not have these variables. Before you run setup again, run cleanup in this terminal to remove the previous practice directory.
 
 | If you see | What to do |
 | --- | --- |
-| No `Setup ready` line after setup | Setup stopped early. If it shows an error, fix the cause. Run cleanup, then setup. |
+| No `Setup ready` line after setup | Setup stopped early. If it prints `This exercise needs Git 2.38 or later.`, upgrade Git before starting. For another error, fix the cause, then run cleanup and setup. |
 | `Run the setup block first` | Setup has not finished in this terminal, or cleanup has started. Run cleanup, then setup and every block after it in order. |
-| `No practice directory to remove` | This terminal has no saved practice directory, so you can run setup. If you ran setup in another terminal, run cleanup there. |
-| `No such file or directory` from `cd` | The directory this block needs is gone. Run cleanup once; it may show the same message. Then run setup and every block after it in order. |
+| `Run the setup block again.` | The practice directory is missing, is a symbolic link, or is no longer owned by your account. Both saved paths have been cleared; run setup and every block after it in order. |
+| `No practice directory to remove` | This terminal has no saved practice directory, so you can run setup. If you closed the terminal where you ran setup, see Cleanup for how to inspect and remove a leftover `/tmp/gdd-merge.*` directory you own. |
+| `No such file or directory` from `cd` | Only the `repo` subdirectory inside `$merge_root` is gone. Run cleanup to remove `$merge_root`, then run setup and every block after it in order. |
 
-Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if the archive's SHA-256 matches the digest the release page lists for it.
+Set `kc_platform` to the kubeconform v0.8.0 archive name that matches your operating system and processor: `linux-amd64` (the value below), `linux-arm64`, `darwin-amd64` or `darwin-arm64`. The block downloads that archive and installs kubeconform only if `curl` succeeds and the archive's SHA-256 matches the digest the release page lists for it.
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
+merge_cd "${merge_repo:?Run the setup block first}" && {
 kc_platform=linux-amd64
 case "$kc_platform" in
   linux-amd64) kc_expected=9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883 ;;
@@ -560,14 +572,16 @@ case "$kc_platform" in
   darwin-arm64) kc_expected=f84f4dfbebf4a6b0b230385fa065a39ea35e02608c2b50d025dcf64775a69d67 ;;
   *) kc_expected= ;;
 esac
-curl -fsSLo "$merge_root/kubeconform.tar.gz" "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-$kc_platform.tar.gz"
-kc_actual=$(shasum -a 256 "$merge_root/kubeconform.tar.gz" | awk '{ print $1 }')
-if test -n "$kc_expected" && test "$kc_actual" = "$kc_expected"; then
+if test -n "$kc_expected" &&
+  curl -fsSLo "$merge_root/kubeconform.tar.gz" "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-$kc_platform.tar.gz" &&
+  { kc_line=$(sha256sum "$merge_root/kubeconform.tar.gz" 2>/dev/null) || kc_line=$(shasum -a 256 "$merge_root/kubeconform.tar.gz"); } &&
+  kc_actual=${kc_line%% *} &&
+  test "$kc_actual" = "$kc_expected"; then
   mkdir -p "$merge_root/bin" &&
     tar -xzf "$merge_root/kubeconform.tar.gz" -C "$merge_root/bin" kubeconform &&
     "$merge_root/bin/kubeconform" -v
 else
-  echo "kubeconform was not installed: the download failed or the archive does not match the release digest." >&2
+  echo "kubeconform was not installed: check kc_platform, your network access to GitHub, and that sha256sum or shasum is installed." >&2
   false
 fi
 }
@@ -578,8 +592,8 @@ Continue when this block prints `v0.8.0`. If it reports an error instead, fix th
 Write and commit the baseline ConfigMap and Deployment:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-cat > configmap.yaml <<'EOF'
+merge_cd "${merge_repo:?Run the setup block first}" && {
+cat > configmap.yaml <<'EOF' &&
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -588,7 +602,7 @@ data:
   LOG_LEVEL: "info"
   FEATURE_MODE: "standard"
 EOF
-cat > deployment.yaml <<'EOF'
+cat > deployment.yaml <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -610,7 +624,7 @@ spec:
         - configMapRef:
             name: api-settings
 EOF
-git add configmap.yaml deployment.yaml
+git add configmap.yaml deployment.yaml &&
 git commit -m "chore: add baseline api manifests"
 }
 ```
@@ -651,14 +665,14 @@ A schema check validates each object alone. Compare the Deployment's `configMapR
 <summary>Show the Task 1 commands</summary>
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-git checkout -b feature/readme
-printf '# API manifests\n' > README.md
-git add README.md
-git commit -m "docs: describe the manifests"
-git checkout main
-git merge --ff-only feature/readme
-git log --oneline --graph
+merge_cd "${merge_repo:?Run the setup block first}" && {
+git checkout -b feature/readme &&
+  printf '# API manifests\n' > README.md &&
+  git add README.md &&
+  git commit -m "docs: describe the manifests" &&
+  git checkout main &&
+  git merge --ff-only feature/readme &&
+  git log --oneline --graph
 }
 ```
 
@@ -672,9 +686,9 @@ The merge prints `Fast-forward`, and the graph is one straight line of two commi
 <summary>Show the Task 2 commands</summary>
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-git checkout -b feature/harden-api main
-cat > configmap.yaml <<'EOF'
+merge_cd "${merge_repo:?Run the setup block first}" && {
+git checkout -b feature/harden-api main &&
+cat > configmap.yaml <<'EOF' &&
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -683,7 +697,7 @@ data:
   LOG_LEVEL: "info"
   FEATURE_MODE: "strict"
 EOF
-cat > deployment.yaml <<'EOF'
+cat > deployment.yaml <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -710,9 +724,9 @@ spec:
         - configMapRef:
             name: api-settings
 EOF
-git commit -am "feat: harden api readiness behavior"
-git checkout -b feature/scale-api main
-cat > configmap.yaml <<'EOF'
+git commit -am "feat: harden api readiness behavior" &&
+git checkout -b feature/scale-api main &&
+cat > configmap.yaml <<'EOF' &&
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -721,7 +735,7 @@ data:
   LOG_LEVEL: "info"
   FEATURE_MODE: "burst"
 EOF
-cat > deployment.yaml <<'EOF'
+cat > deployment.yaml <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -757,20 +771,21 @@ Before running the merge, predict which files conflict and which change Git can 
 <summary>Show the Task 3 commands</summary>
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-git checkout feature/harden-api
-git merge-base HEAD feature/scale-api
-git rev-parse main
-git merge feature/scale-api
-git status --short
-git ls-files -u
+merge_cd "${merge_repo:?Run the setup block first}" && {
+git checkout feature/harden-api &&
+  git merge-base HEAD feature/scale-api &&
+  git rev-parse main && {
+  git merge feature/scale-api
+  git status --short
+  git ls-files -u
+}
 }
 ```
 
 The merge base is the commit `main` points at, because both branches started there. The merge stops and reports a content conflict in `configmap.yaml` and in `deployment.yaml`. Both files show `UU`, and each has stages 1, 2 and 3. Print the replica count in each stage, then the conflicted Deployment:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
+merge_cd "${merge_repo:?Run the setup block first}" && {
 git show :1:deployment.yaml | grep 'replicas:'
 git show :2:deployment.yaml | grep 'replicas:'
 git show :3:deployment.yaml | grep 'replicas:'
@@ -790,8 +805,8 @@ The stages hold two, three and five replicas. In the working file, the `replicas
 In this lab, the release owner chooses five replicas for capacity and strict mode because hardening matters more than burst behavior. Write the resolved files and compare the ConfigMap with what Git first wrote:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-cat > configmap.yaml <<'EOF'
+merge_cd "${merge_repo:?Run the setup block first}" && {
+cat > configmap.yaml <<'EOF' &&
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -800,7 +815,7 @@ data:
   LOG_LEVEL: "info"
   FEATURE_MODE: "strict"
 EOF
-cat > deployment.yaml <<'EOF'
+cat > deployment.yaml <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -834,7 +849,7 @@ git diff AUTO_MERGE -- configmap.yaml
 `FEATURE_MODE` was the ConfigMap's only conflicting line, so the diff removes the marker lines and the `standard` base and `burst` incoming lines, and keeps `strict`. Validate, compare the reference, then record the merge. The commit runs only if every command before it succeeds:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
+merge_cd "${merge_repo:?Run the setup block first}" && {
 git diff --check &&
   "$merge_root/bin/kubeconform" -strict -kubernetes-version 1.37.0 -summary configmap.yaml deployment.yaml &&
   grep -Hn 'name: api-settings$' configmap.yaml &&
@@ -848,6 +863,8 @@ git diff --check &&
 
 `git diff --check` prints nothing, kubeconform reports two valid resources, and both files name `api-settings`. Neither manifest sets a namespace, so they must be applied to the same namespace. After `git add`, `git ls-files -u` prints nothing. `git commit --no-edit` uses Git's prepared merge message, and the new commit lists two parents.
 
+If `kubeconform` fails to download the Kubernetes 1.37.0 schemas from GitHub, the `&&` chain stops before `git add` and `git commit`, leaving your resolved files in place and the merge in progress. Restore network access to GitHub and run this block again, or pass `-schema-location` pointing to a local directory of schemas.
+
 </details>
 
 #### Task 5 solution: audit the merge and test the boundary
@@ -856,7 +873,7 @@ git diff --check &&
 <summary>Show the Task 5 commands</summary>
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
+merge_cd "${merge_repo:?Run the setup block first}" && {
 git show HEAD
 git show --diff-merges=separate --stat HEAD
 git show --remerge-diff HEAD
@@ -868,10 +885,10 @@ git show --remerge-diff HEAD
 Now create, outside the repository, a copy of the Deployment that names a ConfigMap this lab does not define:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-sed 's/name: api-settings/name: absent-settings/' deployment.yaml > "$merge_root/missing-reference.yaml"
-"$merge_root/bin/kubeconform" -strict -kubernetes-version 1.37.0 -summary "$merge_root/missing-reference.yaml"
-grep -n 'name: absent-settings' "$merge_root/missing-reference.yaml"
+merge_cd "${merge_repo:?Run the setup block first}" && {
+sed 's/name: api-settings/name: absent-settings/' deployment.yaml > "$merge_root/missing-reference.yaml" &&
+  "$merge_root/bin/kubeconform" -strict -kubernetes-version 1.37.0 -summary "$merge_root/missing-reference.yaml" &&
+  grep -n 'name: absent-settings' "$merge_root/missing-reference.yaml"
 }
 ```
 
@@ -887,44 +904,45 @@ kubeconform reports the Deployment as valid: the reference is still a string in 
 Create a `release` branch from the merge and three topic branches. Two add notes files; the third changes `LOG_LEVEL`, which `release` also changes:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-git branch release
-git checkout -b feature/ingress release
-printf 'Ingress rules: pending review\n' > ingress-notes.txt
-git add ingress-notes.txt
-git commit -m "docs: add ingress notes"
-git checkout -b feature/autoscaling release
-printf 'Autoscaling targets: pending review\n' > autoscaling-notes.txt
-git add autoscaling-notes.txt
-git commit -m "docs: add autoscaling notes"
-git checkout -b feature/log-level release
-sed 's/LOG_LEVEL: "info"/LOG_LEVEL: "debug"/' configmap.yaml > configmap.next
-mv configmap.next configmap.yaml
-git commit -am "chore: raise api log level to debug"
-git checkout release
-sed 's/LOG_LEVEL: "info"/LOG_LEVEL: "warn"/' configmap.yaml > configmap.next
-mv configmap.next configmap.yaml
-git commit -am "chore: lower api log level to warn"
+merge_cd "${merge_repo:?Run the setup block first}" && {
+git branch release &&
+  git checkout -b feature/ingress release &&
+  printf 'Ingress rules: pending review\n' > ingress-notes.txt &&
+  git add ingress-notes.txt &&
+  git commit -m "docs: add ingress notes" &&
+  git checkout -b feature/autoscaling release &&
+  printf 'Autoscaling targets: pending review\n' > autoscaling-notes.txt &&
+  git add autoscaling-notes.txt &&
+  git commit -m "docs: add autoscaling notes" &&
+  git checkout -b feature/log-level release &&
+  sed 's/LOG_LEVEL: "info"/LOG_LEVEL: "debug"/' configmap.yaml > configmap.next &&
+  mv configmap.next configmap.yaml &&
+  git commit -am "chore: raise api log level to debug" &&
+  git checkout release &&
+  sed 's/LOG_LEVEL: "info"/LOG_LEVEL: "warn"/' configmap.yaml > configmap.next &&
+  mv configmap.next configmap.yaml &&
+  git commit -am "chore: lower api log level to warn"
 }
 ```
 
 Merge with the conflicting branch last, inspect the state, then abort:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
-release_before=$(git rev-parse release) && echo "Before: $release_before"
-git merge feature/ingress feature/autoscaling feature/log-level
-git rev-parse release
-git status --short
-git merge --abort
-git status --short
+merge_cd "${merge_repo:?Run the setup block first}" && {
+release_before=$(git rev-parse release) && echo "Before: $release_before" && {
+  git merge feature/ingress feature/autoscaling feature/log-level
+  git rev-parse release
+  git status --short
+  git merge --abort
+  git status --short
+}
 }
 ```
 
 The merge stops after `Automatic merge failed; fix conflicts and then commit the result.` The `release` ref still equals `release_before`, `configmap.yaml` shows `UU`, and both notes files are staged as added. After `git merge --abort`, the status is empty. Now list the conflicting branch first:
 
 ```bash
-cd "${merge_repo:?Run the setup block first}" && {
+merge_cd "${merge_repo:?Run the setup block first}" && {
 git merge feature/log-level feature/ingress feature/autoscaling
 git status --short
 git rev-parse release
@@ -950,12 +968,14 @@ This time the merge prints `Should not be doing an octopus.` and `Merge with str
 Leave the practice directory and remove it:
 
 ```bash
-cd "${merge_root:?No practice directory to remove}/.." && {
+merge_cd "${merge_root:?No practice directory to remove}/.." && {
 unset merge_repo
 rm -rf -- "$merge_root"
-test ! -e "$merge_root" && unset merge_root && echo "Practice workspace removed."
+test ! -e "$merge_root" && unset merge_root && unset -f merge_cd && echo "Practice workspace removed."
 }
 ```
+
+If you already closed the terminal where you ran setup, `merge_root` is no longer set and cleanup cannot know which directory to remove. To clean up a leftover practice directory from a new terminal, inspect `/tmp/gdd-merge.*` with `ls -ld /tmp/gdd-merge.*`, confirm the owner and path are yours, and remove only that directory.
 
 **Transfer challenge:** Two branches change a Deployment's `spec.selector.matchLabels` and its Pod template labels in different hunks, and the merge completes without a conflict. How do you check the result, and which question still needs a target cluster?
 
