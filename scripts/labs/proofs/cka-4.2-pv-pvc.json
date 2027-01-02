@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "e1ee723e99675e32852d6e9bd609d1047c0078d8c7efa9fc6430e82043d27dc9",
+  "page_sha256": "ac1bf6e850776d96a1c6df187f5192d6d462176174b68ceddfd308439d92389a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [

@@ -654,7 +654,7 @@ echo "original: $TS" && kubectl -n pv-lab logs storage-pod-v2 && kubectl -n pv-l
 ```
 
 Expected output (with your captured UTC timestamp):
-one row `storage-pod-v2   Running   kubedojo-cka42-control-plane   lab-pvc   sh -c cat /data/timestamp.txt && sleep 3600`, then `pvc=lab-pvc Unused=False/PodUsingPVC`, then `original: <TS>` followed by two lines (`logs` and `cat`) identical to `<TS>` (starting with `written-by-storage-pod: `).
+one row `storage-pod-v2   Running   kubedojo-cka42-control-plane   lab-pvc   sh,-c,cat /data/timestamp.txt && sleep 3600`, then `pvc=lab-pvc Unused=False/PodUsingPVC`, then `original: <TS>` followed by two lines (`logs` and `cat`) identical to `<TS>` (starting with `written-by-storage-pod: `).
 A wrong result still lists `storage-pod`, prints a wrong `CLAIM`, shows `Unused=True/...`, fails when `/data/timestamp.txt` is missing, or prints a blank `original:` or reader lines that differ from `original:`.
 
 ---
