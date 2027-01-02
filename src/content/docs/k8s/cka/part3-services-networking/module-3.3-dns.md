@@ -14,11 +14,11 @@ lab:
 
 > **Complexity**: `[MEDIUM]` - Critical infrastructure component (Services and Networking)
 >
-> **Time to Complete**: 50-70 minutes — an unmeasured planning estimate for the reading and the exercise; lab cluster creation and image pulls are excluded.
+> **Time to Complete**: 50-70 minutes — a planning estimate for reading and the hands-on exercise, excluding cluster creation and first image pulls.
 >
-> **Prerequisites**: Module 3.1 (Services), Module 3.2 (Endpoints)
+> **Prerequisites**: [Module 3.1: Services](../module-3.1-services/), [Module 3.2: Endpoints & EndpointSlices](../module-3.2-endpoints/)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source, and the CoreDNS release that kubeadm 1.37 deploys, on 2026-12-02; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Every Kubernetes statement below was checked against the Kubernetes 1.37 documentation and `v1.37.0` source, CoreDNS `v1.14.6` documentation and source, and kind `v0.33.0`. <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
@@ -27,34 +27,32 @@ lab:
 After this module, you will be able to:
 
 - **Resolve** Service and Pod DNS names across namespaces using short names, fully qualified names, search domains, SRV records, headless answers, and ExternalName aliases.
-- **Diagnose** DNS failures by comparing application symptoms, Pod `/etc/resolv.conf`, CoreDNS health, CoreDNS logs, and the `kube-dns` EndpointSlices.
-- **Configure** CoreDNS safely for hosts entries, upstream forwarding, cache behavior, reload timing, and rollback.
+- **Diagnose** DNS failures by comparing application symptoms, Pod `/etc/resolv.conf`, CoreDNS health, CoreDNS logs, and `kube-dns` EndpointSlice readiness.
+- **Configure** CoreDNS safely for `hosts` entries, upstream forwarding, cache behavior, reload timing, and rollback.
 - **Evaluate** DNS policies for `ClusterFirst`, `Default`, `ClusterFirstWithHostNet`, and `None` when designing Pods.
 
 ---
 
 ## Why This Module Matters
 
-Hypothetical scenario: your team deploys a new API behind a Kubernetes Service, the readiness probes are green, and the Service has endpoints, but the frontend still reports `could not resolve host`. The application team asks for a firewall change because the symptom looks like connectivity, while the platform team sees healthy Pods and healthy Services. The fastest path out of that confusion is to separate three questions: did the name resolve, did it resolve to the expected address, and can packets reach the endpoint after resolution succeeds?
+Pods are replaced frequently, and each replacement gets a new IP address. Kubernetes DNS assigns stable names to Services so workloads can find each other by name instead of hardcoding IP addresses ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/)).
 
-Kubernetes DNS is the naming layer that lets workloads use stable Service names instead of chasing Pod IPs that change whenever Pods are replaced. Every request to a name such as `web-svc`, `web-svc.default`, or `web-svc.default.svc.cluster.local` depends on kubelet-written resolver settings, a ClusterIP Service named `kube-dns`, and CoreDNS Pods that answer Kubernetes-aware DNS queries. When this layer fails, many unrelated applications can appear broken at the same time because their first dependency lookup never reaches the network path you intended to test.
+When cluster DNS fails, many unrelated workloads fail at once with name-resolution errors that look like network outages. Lesson advice. Separate three layers before you change anything: did the name resolve, did it resolve to the expected address, and can packets reach the backend after resolution succeeds?
 
-This module treats DNS as an operational system rather than a magic lookup table. You will trace how a Pod receives DNS settings, how CoreDNS turns Service and Pod objects into records, why search domains make short names convenient but occasionally surprising, and how CoreDNS forwards external queries to upstream resolvers. You will also practice the CKA-style debugging habit of proving where a failure sits before changing cluster-wide DNS configuration.
-
-The phone book analogy is still useful if you keep its limits in mind. DNS is the cluster phone book, CoreDNS is the operator answering lookup calls, and the `kube-dns` Service is the stable phone number that Pods dial. Unlike a printed phone book, this one is rebuilt continuously from the Kubernetes API, cached for short periods by clients, and affected by each Pod's resolver policy.
+You can picture DNS as the cluster phone book: CoreDNS answers lookup calls, and the `kube-dns` Service is the stable phone number that Pods dial. Unlike a printed book, CoreDNS rebuilds answers continuously from the Kubernetes API, clients can cache replies briefly, and each Pod's resolver policy decides whether it calls CoreDNS at all.
 
 ---
 
 ## DNS Architecture in Kubernetes
 
-Kubernetes DNS begins before any application code runs. When kubelet creates a Pod sandbox, it writes resolver configuration into the Pod so normal libraries can call DNS without knowing anything about Kubernetes. Under the default `ClusterFirst` policy, that resolver configuration points to the cluster DNS Service and includes search domains that make short Service names expand into Kubernetes names. The application still calls `getaddrinfo`, `curl`, or a language runtime resolver, but the name lookup is steered into the cluster DNS path.
+DNS setup begins before your container starts. When the kubelet (the node agent that runs Pods) creates a Linux Pod sandbox, it writes `/etc/resolv.conf` inside the container according to the Pod's `dnsPolicy` ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#namespaces-of-services)). Under the default `ClusterFirst` policy, that file points to the cluster DNS Service IP and lists search domains that expand short Service names into Kubernetes names. (Windows nodes handle DNS differently; see [DNS resolution on Windows nodes](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#dns-windows).)
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
 │                   Kubernetes DNS Architecture                   │
 │                                                                 │
 │   ┌────────────────┐                                           │
-│   │     Pod        │                                           │
+│   │  Linux Pod     │                                           │
 │   │                │                                           │
 │   │ curl web-svc   │                                           │
 │   │      │         │                                           │
@@ -84,24 +82,21 @@ Kubernetes DNS begins before any application code runs. When kubelet creates a P
 └────────────────────────────────────────────────────────────────┘
 ```
 
-On a kubeadm cluster, CoreDNS runs as a Deployment named `coredns` in the `kube-system` namespace, fronted by a Service named `kube-dns` for compatibility with the older kube-dns add-on. The CoreDNS Pods carry the label `k8s-app=kube-dns` for the same reason. That compatibility name matters during troubleshooting because the running Pods are CoreDNS, but the Service clients use is still called `kube-dns`. kubeadm gives that Service the tenth address of the Service CIDR as its ClusterIP, which is why `10.96.0.10` is common on clusters that use the `10.96.0.0` range, and kubelet writes that IP as the `nameserver` for Pods that use cluster DNS.
+In a kubeadm cluster, CoreDNS runs as a Deployment named `coredns` (2 replicas by default) in the `kube-system` namespace ([kubeadm DNS add-on](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/dns.go), [kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)). Its Service is still named `kube-dns` and its Pods carry `k8s-app=kube-dns` for backward compatibility with the legacy `kube-dns` add-on ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#introduction), [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#check-if-the-dns-pod-is-running)). kubeadm assigns the tenth IP address of the Service CIDR to `kube-dns` — for example `10.96.0.10` when the Service range is `10.96.0.0/16` ([kubeadm constants](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go)). That numeric address is a convention of the cluster's Service CIDR, not a universal constant: kubelet passes the configured address via `--cluster-dns` ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#introduction)).
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| CoreDNS Deployment `coredns` | `kube-system` namespace | Runs CoreDNS Pods (kubeadm deploys two replicas) that answer DNS queries |
-| `kube-dns` Service | `kube-system` namespace | Provides a stable ClusterIP with ports 53/UDP, 53/TCP and 9153/TCP (metrics) |
+| CoreDNS Deployment `coredns` | `kube-system` namespace | Runs CoreDNS Pods (kubeadm default: 2 replicas) that answer DNS queries |
+| `kube-dns` Service | `kube-system` namespace | Provides a stable ClusterIP on ports `53/UDP`, `53/TCP`, and `9153/TCP` (metrics) |
 | `coredns` ConfigMap | `kube-system` namespace | Stores the Corefile, the CoreDNS plugin configuration |
-| Pod `/etc/resolv.conf` | Every Pod | Points resolver libraries toward CoreDNS and defines search behavior |
+| Pod `/etc/resolv.conf` | Linux Pods | Configures the nameserver, search domains, and resolver options for container processes |
 
-The important operational detail is that DNS lookups are ordinary UDP or TCP requests to the `kube-dns` Service IP, but CoreDNS answers Kubernetes names from watches on the Kubernetes API: Services, EndpointSlices, and Namespaces, plus Pods only when its `pods` mode is `verified`, which the kubeadm Corefile below does not use. If the CoreDNS Pods are down, the Service has no useful backends. If the Pods are up but cannot list and watch the API, Kubernetes names fail while external forwarding can look normal. If kubelet writes an unexpected `resolv.conf`, a single Pod can fail DNS even while the cluster DNS system is healthy for everyone else.
+CoreDNS answers cluster names by watching Kubernetes API objects through its `kubernetes` plugin: Services, EndpointSlices, and Namespaces — plus Pods when `pods verified` is configured, which the kubeadm Corefile does not use ([CoreDNS kubernetes controller](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go)). A normal ClusterIP Service gets its DNS record from the Service object itself, so CoreDNS returns the ClusterIP even when the Service selects zero ready Pods. A headless Service (`clusterIP: None`) has no ClusterIP, so its DNS answers come from ready endpoint addresses in EndpointSlices ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#a-aaaa-records)).
 
-The CoreDNS Pods themselves run with `dnsPolicy: Default`, so their own `/etc/resolv.conf` is the node's resolver configuration. That is the file the default `forward . /etc/resolv.conf` line reads, which means external names leave the cluster through whatever resolvers the node uses.
+The kubeadm `coredns` Deployment sets `dnsPolicy: Default` on the CoreDNS Pods ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)). Each CoreDNS Pod therefore receives the node's `/etc/resolv.conf`, which is the file `forward . /etc/resolv.conf` reads when forwarding external queries upstream.
 
-```bash
-# Inside any Pod that uses the default ClusterFirst policy
-cat /etc/resolv.conf
-
-# Typical output on a cluster with the 10.96.0.0 Service range:
+```text
+# Typical /etc/resolv.conf inside a Linux Pod using ClusterFirst (10.96.0.0/16 Service CIDR):
 search default.svc.cluster.local svc.cluster.local cluster.local
 nameserver 10.96.0.10
 options ndots:5
@@ -109,47 +104,39 @@ options ndots:5
 
 | Field | Purpose |
 |-------|---------|
-| `nameserver` | IP address of the `kube-dns` Service |
-| `search` | `<namespace>.svc.<cluster-domain>`, `svc.<cluster-domain>`, `<cluster-domain>`, then any search domains from the node's own resolver file |
-| `ndots:5` | Treats names with fewer than five dots as relative first, so search domains are tried before the final absolute query |
+| `nameserver` | IP address of the cluster DNS Service (`kube-dns`) |
+| `search` | `<namespace>.svc.<cluster-domain>`, `svc.<cluster-domain>`, `<cluster-domain>`, followed by deduplicated search domains from the node |
+| `ndots:5` | Tells the Linux resolver to try the `search` list first for any relative name containing fewer than five dots |
 
-kubelet builds that search list itself: the Pod's namespace domain, the `svc` domain, and the cluster domain come first, and the node's search domains follow with duplicates removed. A merged search list is capped at 32 domains and 2048 characters, and a resolver file holds at most three nameservers, so kubelet trims longer node lists and records a warning event.
+Kubelet writes `options ndots:5` by default and merges the cluster search domains ahead of the node's search domains ([kubelet DNS configurer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/network/dns/dns.go)). Kubernetes enforces limits of 3 nameservers, 32 search domains, and 2048 total search-list characters (including spaces); kubelet trims longer merged lists and emits a warning event ([DNS search domain list limits](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#dns-search-domain-list-limits), [kubelet DNS configurer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/network/dns/dns.go)).
 
-The `ndots:5` setting surprises people because a name like `api.example.com` has dots, but not enough dots to be tried as absolute first. The resolver may first query `api.example.com.default.svc.cluster.local`, then `api.example.com.svc.cluster.local`, then `api.example.com.cluster.local`, and only afterward try `api.example.com` itself. That behavior improves short-name ergonomics inside the cluster, but it can add latency for external names if the application performs many fresh DNS lookups. A trailing dot (`api.example.com.`) marks a name as absolute and skips the search list.
+Because `ndots:5` counts dots, an external name such as `api.example.com` (two dots, fewer than five) is tried against each search suffix first (`api.example.com.default.svc.cluster.local`, then `svc.cluster.local`, then `cluster.local`) before the final absolute lookup succeeds. Adding a trailing dot (`api.example.com.`) marks the name as a fully qualified domain name (FQDN) and skips the search list.
 
-**Pause and predict:** if a Pod can resolve `kubernetes.default.svc.cluster.local` but cannot resolve `example.com`, which part of the DNS path is already proven healthy, and which part still needs investigation? Decide where you would collect evidence before opening the explanation.
+**Pause and predict:** If a Pod resolves `kubernetes.default.svc.cluster.local` but cannot resolve `example.com`, which part of DNS is already working and where do you look next?
 
 <details>
 <summary>Check your prediction</summary>
 
-The Kubernetes plugin path is working for at least one in-cluster Service, so your next checks should move toward the `forward` plugin, the node resolvers it reads, network policy or firewall rules from CoreDNS to upstream DNS, and any CoreDNS log entries for external queries.
+The path from the Pod to `kube-dns` and the CoreDNS `kubernetes` plugin works for at least that cluster Service. Investigate the CoreDNS `forward` plugin, the node's `/etc/resolv.conf`, CoreDNS logs, and egress NetworkPolicy or firewall rules to upstream DNS servers.
 
 </details>
 
-The next section is a troubleshooting path that turns this prediction into a sequence of checks, starting with the Pod resolver configuration and then comparing the DNS Service with its backing Pods.
-
-For CKA troubleshooting, start by respecting the layers. A failed HTTP request by name may be a DNS failure, a Service selector failure, an endpoint readiness failure, a NetworkPolicy denial, an application port mismatch, or a timeout after resolution. DNS debugging is powerful because it can quickly remove the first layer from suspicion, but it does not prove the whole service path is healthy.
+Use these read-only inspection commands (general syntax; the Hands-On Exercise runs them against your disposable lab cluster) to verify the DNS Service, its EndpointSlices, and the backing CoreDNS Pods:
 
 ```bash
-# Check the DNS Service and the CoreDNS Pods that back it.
+# General syntax (read-only): inspect the DNS Service, EndpointSlices, and CoreDNS Pods.
 kubectl get svc kube-dns -n kube-system
-kubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns
+kubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns -o wide
 kubectl get pods -n kube-system -l k8s-app=kube-dns -o wide
 ```
 
-If the Service has no endpoints, do not waste time changing application YAML. The Pod resolver can point at the right ClusterIP all day, but a Service without ready endpoints has nowhere useful to send the DNS packet. Read EndpointSlices rather than the deprecated `Endpoints` API. If the endpoints exist and CoreDNS Pods are ready, the next meaningful question is whether CoreDNS understands the name you asked for and whether the client Pod is asking the name you think it is asking.
-
-CoreDNS also sits in a trust boundary that is easy to overlook. Application teams rarely have permission to edit the `kube-system` namespace, but every application depends on the results produced there. That means DNS incidents often require coordination between workload owners, cluster operators, and sometimes network administrators who manage upstream resolvers. Good evidence shortens that coordination: show the exact name, the client namespace, the resolver file, the DNS response type, and whether a known cluster name resolves.
-
-The API watch behind CoreDNS is another reason to separate object state from DNS state. A Service object can exist while its selector matches no Pods, and CoreDNS still returns the Service ClusterIP because ClusterIP DNS records are tied to the Service, not to endpoint readiness. A headless Service behaves differently because its DNS answers are built directly from ready endpoint addresses. When you know which Service type you are testing, the DNS answer becomes a clue instead of a confusing surprise.
-
-Remember that the `kube-dns` Service IP is not special because it is `10.96.0.10`; that address follows from one Service CIDR and one installer's convention. The stable fact is that kubelet writes the cluster DNS IP from its own configuration (`clusterDNS`) into Pod resolver files according to each Pod's DNS policy. In real environments, read the Service and the Pod resolver file before assuming a numeric address from a tutorial or another cluster.
+Read EndpointSlices rather than the deprecated `Endpoints` API ([Service: EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpointslices)). Check that CoreDNS Pods are `1/1 Running` and that the EndpointSlice endpoints are ready (`conditions.ready: true`), not merely listed.
 
 ---
 
 ## Service Names, Search Domains, and Records
 
-Kubernetes Service DNS names follow a predictable hierarchy: Service name, namespace, the fixed `svc` label, and the cluster domain. The default cluster domain is `cluster.local`, but clusters can be configured differently, so diagnostic habits should focus on reading the actual Pod search list and not memorizing one domain as universal. In most training clusters, `web-svc.production.svc.cluster.local` means the Service named `web-svc` in namespace `production`.
+A Service's fully qualified domain name (FQDN) combines four labels: `<service>.<namespace>.svc.<cluster-domain>` ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#a-aaaa-records)). The default cluster domain is `cluster.local`, though an administrator can configure another domain with kubelet's `--cluster-domain` flag ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#introduction)).
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -167,22 +154,7 @@ Kubernetes Service DNS names follow a predictable hierarchy: Service name, names
 └────────────────────────────────────────────────────────────────┘
 ```
 
-The shortest name that works depends on the client Pod's namespace and search domains. From a Pod in `default`, `web-svc` expands first to `web-svc.default.svc.cluster.local`, so it reaches the `default` namespace if that Service exists. To reach a Service in another namespace, use `api.production` or the full name `api.production.svc.cluster.local`. Short names are convenient for same-namespace traffic, but explicit names are safer in shared libraries, Helm values, and cross-namespace integrations.
-
-```bash
-# From a Pod in the "default" namespace, reaching "web-svc" in "default":
-curl web-svc
-curl web-svc.default
-curl web-svc.default.svc
-curl web-svc.default.svc.cluster.local
-
-# From a Pod in "default", reaching "api" in "production":
-curl api
-curl api.production
-curl api.production.svc.cluster.local
-```
-
-The first cross-namespace command above is deliberately suspicious: `curl api` does not mean "find the API wherever it lives." It means "try this relative name through my search list," so `api.default.svc.cluster.local` is tried before anything else. If a local `api` Service exists, the request reaches that local Service. If none exists, the resolver keeps trying search suffixes and eventually may ask an external resolver for `api`, which is still not the same as `api.production`.
+Because `<caller-namespace>.svc.<cluster-domain>` is first in a `ClusterFirst` Pod's search list, a bare name such as `web-svc` expands in the caller's own namespace first ([Namespaces of Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#namespaces-of-services)). To reach a Service in another namespace, qualify it with the namespace (`api.production`) or use the full FQDN (`api.production.svc.cluster.local`).
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -198,53 +170,51 @@ The first cross-namespace command above is deliberately suspicious: `curl api` d
 │   If not found:                                                │
 │   Step 2: Try web-svc.svc.cluster.local                        │
 │   Step 3: Try web-svc.cluster.local                            │
-│   Step 4: Try web-svc (external DNS)                           │
+│   Step 4: Try web-svc (forwarded upstream)                     │
 │                                                                 │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Pause and predict:** a Pod in namespace `staging` runs `curl api-service`, and the cluster has an `api-service` in both `staging` and `production`. Which one does the Pod reach, and why? Decide before opening the explanation.
+**Pause and predict:** A Pod in namespace `staging` requests `api-service`, and Services named `api-service` exist in both `staging` and `production`. Which Service does the Pod reach?
 
 <details>
 <summary>Check your prediction</summary>
 
-The Pod reaches `api-service.staging.svc.cluster.local` because its namespace-specific search domain is tried first. That is useful isolation when teams own their own namespaces, but it becomes a risk when application configuration relies on ambiguous Service names.
+The Pod reaches `api-service.staging.svc.cluster.local` because its own namespace search domain (`staging.svc.cluster.local`) is tried first. Lesson advice. Use `service.namespace` or the full FQDN for cross-namespace calls so a same-name local Service cannot shadow the intended target.
 
 </details>
 
-The next part is a closer look at the record types Kubernetes DNS publishes, which helps explain when a short Service name is useful and when a more explicit name matters.
+### DNS Record Types
 
-| Object | Record name | Answer |
+Kubernetes DNS publishes different record shapes depending on the Service type, port naming, and Pod fields ([DNS Records](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#dns-records)):
+
+| Object | Record Name | Answer |
 |--------|-------------|--------|
-| ClusterIP Service | `my-svc.my-ns.svc.cluster.local` | A and/or AAAA records with the Service ClusterIP, by the Service's IP families |
-| Headless Service (`clusterIP: None`) | `my-svc.my-ns.svc.cluster.local` | A and/or AAAA records with the IPs of the ready Pods behind it |
-| Named Service port | `_port-name._protocol.my-svc.my-ns.svc.cluster.local` | SRV records: port plus a target name |
-| ExternalName Service | `my-svc.my-ns.svc.cluster.local` | A CNAME to the `externalName` value |
-| Pod (by IP) | `10-244-1-5.my-ns.pod.cluster.local` | An A record for that IP, depending on the CoreDNS `pods` mode |
-| Pod behind a Service | `10-244-1-5.my-svc.my-ns.svc.cluster.local` | A service-scoped A record that CoreDNS provides for endpoints |
+| ClusterIP Service | `my-svc.my-ns.svc.cluster.local` | A and/or AAAA records containing the Service ClusterIP, by the Service's IP families |
+| Headless Service (`clusterIP: None`) | `my-svc.my-ns.svc.cluster.local` | A and/or AAAA records containing the IPs of ready Pods selected by the Service |
+| Named Service port | `_port-name._protocol.my-svc.my-ns.svc.cluster.local` | SRV records returning priority, weight, port, and target name |
+| ExternalName Service | `my-svc.my-ns.svc.cluster.local` | CNAME record pointing to `spec.externalName` |
+| Pod (by IP) | `10-244-1-5.my-ns.pod.cluster.local` | A record for that IP, controlled by CoreDNS `pods` mode (`disabled`, `insecure`, or `verified`) |
+| Endpoint behind a Service | `<endpoint-host>.my-svc.my-ns.svc.cluster.local` | Service-scoped A/AAAA record where `<endpoint-host>` is the endpoint's `hostname` if set, otherwise its dashed IP (or Pod name when `endpoint_pod_names` is enabled) |
 
-Pod DNS records also exist, although Services should remain the normal stable target for most applications. A Pod IP such as `10.244.1.5` in namespace `default` can be written as `10-244-1-5.default.pod.cluster.local`. What CoreDNS does with that name depends on the `pods` option of its `kubernetes` plugin: `disabled` (the plugin's own default) answers `NXDOMAIN`, `insecure` (what kubeadm writes) returns the IP encoded in the name without checking that such a Pod exists, and `verified` answers only when a Pod with that IP exists in that namespace, at the cost of watching every Pod. Treat these names as identities for tools that need them, not as proof a Pod exists.
+Two endpoint details frequently surprise operators ([CoreDNS `endpointHostname`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/kubernetes.go), [Pod's hostname and subdomain fields](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-hostname-and-subdomain-field)):
 
-```text
-┌────────────────────────────────────────────────────────────────┐
-│                   Pod DNS Names                                 │
-│                                                                 │
-│   Pod IP: 10.244.1.5                                           │
-│   DNS: 10-244-1-5.default.pod.cluster.local                    │
-│        ──────────  ───────  ───  ─────────────                 │
-│          IP with   namespace pod  cluster domain               │
-│          dashes                                                 │
-│                                                                 │
-│   For StatefulSet Pods with headless Service:                  │
-│   DNS: web-0.web-svc.default.svc.cluster.local                 │
-│        ─────  ───────  ───────  ───                            │
-│        pod    headless  namespace                              │
-│        name   service                                          │
-│                                                                 │
-└────────────────────────────────────────────────────────────────┘
-```
+1. **Hostname beats dashed IP:** When an endpoint has a `hostname` (for example, a StatefulSet Pod or a Pod with `spec.hostname` and `spec.subdomain`), CoreDNS registers `<hostname>.<service>.<ns>.svc.<domain>` and does **not** register the dashed-IP service-scoped name for that endpoint — querying the dashed-IP form returns `NXDOMAIN`.
+2. **Readiness gates endpoint records:** An unready Pod is omitted from headless Service answers and from its `<hostname>.<service>.<ns>.svc.<domain>` record unless the Service sets `publishNotReadyAddresses: true`. Stateful workloads whose peers must discover each other before passing readiness probes rely on `publishNotReadyAddresses: true`.
 
-Headless Services deserve special attention because they intentionally remove the single ClusterIP abstraction. When `clusterIP: None` is set, DNS returns the ready backing Pod IPs instead of a virtual Service IP, which is useful for peer discovery and StatefulSet workloads. Not-ready Pods are left out unless the Service sets `publishNotReadyAddresses: true`. The tradeoff is that clients now see more of the workload topology, so they must handle multiple returned addresses, endpoint churn, and connection behavior that a normal ClusterIP Service would usually hide.
+### Pod IP Records, Hostnames, and StatefulSets
+
+For `<dashed-ip>.<namespace>.pod.<cluster-domain>` queries, CoreDNS behavior depends on the `pods` directive in the `kubernetes` plugin ([CoreDNS kubernetes plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/README.md)):
+
+- `pods disabled` (the plugin's own default): returns `NXDOMAIN`.
+- `pods insecure` (kubeadm's default): converts the dashed IP directly into an A record without checking whether any Pod has that IP. Do not use it as proof that a Pod exists.
+- `pods verified`: returns an A record only if a Pod with that IP exists in that namespace, at the cost of watching all Pods in the cluster.
+
+By default, a Pod's in-container hostname equals `metadata.name`. Setting both `spec.hostname` and `spec.subdomain` gives the Pod an internal FQDN `<hostname>.<subdomain>.<namespace>.svc.<cluster-domain>`, and when a headless Service with the same name as `spec.subdomain` exists in that namespace, DNS publishes A/AAAA records for that FQDN ([Pod's hostname and subdomain fields](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-hostname-and-subdomain-field)). StatefulSets use this mechanism to give replicas stable peer names such as `web-0.web-svc.default.svc.cluster.local` ([StatefulSet: Stable Network ID](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/#stable-network-id)). Setting `setHostnameAsFQDN: true` makes `hostname` inside the container return the full FQDN instead of the short hostname; on Linux, if that FQDN exceeds the kernel's 64-character hostname limit, the Pod fails to start ([Pod's setHostnameAsFQDN field](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-sethostnameasfqdn-field)).
+
+### Headless, SRV, and ExternalName Services
+
+A **headless Service** sets `spec.clusterIP: None` explicitly, so Kubernetes allocates no virtual IP and `kube-proxy` does not load-balance it; clients receive the ready Pod IPs directly from DNS ([Headless Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#headless-services)).
 
 ```yaml
 apiVersion: v1
@@ -261,63 +231,46 @@ spec:
     targetPort: 8080
 ```
 
-SRV records add port information to the DNS answer, which is useful when clients discover both a name and a port. Kubernetes creates SRV records for named Service ports using the shape `_<port-name>._<protocol>.<service>.<namespace>.svc.<cluster-domain>`. For a ClusterIP Service, the answer carries the Service port and the Service name as its target. For a headless Service, there is one answer per ready endpoint, carrying the endpoint's port (the resolved `targetPort`) and a per-endpoint target name: the endpoint's hostname when one is set, otherwise its IP written with dashes.
+**SRV records** are created for named ports on regular and headless Services ([SRV records](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#srv-records)). For a ClusterIP Service, the SRV answer carries the Service port and the Service FQDN. For a headless Service, CoreDNS returns one SRV record per ready endpoint, sharing a total weight of 100 across equal-priority answers ([CoreDNS SRV weights](https://github.com/coredns/coredns/blob/v1.14.6/plugin/backend_lookup.go)), with each endpoint's `targetPort` and its endpoint hostname (or dashed IP if no hostname is set).
 
 ```bash
-# Query SRV records for a named Service port.
-# From a Pod with dig, such as the dnsutils Pod from the Kubernetes DNS debugging guide:
-dig +short SRV _http._tcp.web-svc.default.svc.cluster.local
-
-# ClusterIP Service: priority, weight, Service port, Service name
-# 0 100 80 web-svc.default.svc.cluster.local.
-# Headless Service with two ready Pods: one line per endpoint, targetPort, per-endpoint name
-# 0 50 8080 10-244-0-7.web-svc.default.svc.cluster.local.
-# 0 50 8080 10-244-0-8.web-svc.default.svc.cluster.local.
+# General syntax inside a Pod with dig: query SRV records for a named Service port.
+dig +short SRV _PORT_NAME._tcp.SERVICE_NAME.NAMESPACE.svc.cluster.local
 ```
 
-An ExternalName Service has no selector and no ClusterIP. CoreDNS answers its name with a CNAME to the `externalName` value, so `kubectl create service externalname billing --external-name billing.example.com --dry-run=client -o yaml` previews a Service that would make `billing.<namespace>.svc.cluster.local` an alias that clients follow to the external name. Nothing proxies the traffic: the client connects to whatever the CNAME target resolves to, and TLS or HTTP `Host` checks see the name the client used.
+An **ExternalName Service** has no selector and no ClusterIP; CoreDNS answers its name with a CNAME to `spec.externalName` ([type: ExternalName](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#externalname)). Kubernetes does not proxy the traffic, so TLS certificate checks and HTTP `Host` headers see the name the client connected to. Do not put an IPv4 address string in `spec.externalName`: DNS treats it as an all-digit hostname rather than an IP address. Use a selectorless Service with a custom EndpointSlice to point at an external IP ([Services without selectors](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#services-without-selectors)).
+
+```bash
+# Preview an ExternalName Service manifest (dry-run only; changes nothing).
+kubectl create service externalname billing \
+  --external-name billing.example.com --dry-run=client -o yaml
+```
 
 | Name Form | Example | Best Use | Operational Risk |
 |-----------|---------|----------|------------------|
-| Short Service name | `web-svc` | Same-namespace calls where names are unambiguous | Can resolve to the wrong namespace-local Service |
-| Service plus namespace | `web-svc.default` | Cross-namespace calls in application config | Depends on the `svc.cluster.local` search suffix |
-| Full Service FQDN | `web-svc.default.svc.cluster.local` | Debugging, shared config, and explicit dependencies | More verbose and cluster-domain specific |
-| Headless Service name | `web-svc.default.svc.cluster.local` | Stateful peer discovery and direct endpoint answers | Clients must tolerate multiple changing IPs |
-| SRV record | `_http._tcp.web-svc.default.svc.cluster.local` | Discovering a named port and target together | Only works when Service ports are named |
-| ExternalName alias | `billing.default.svc.cluster.local` | A stable in-cluster name for an external dependency | Only a CNAME: no proxying, ports, or health checks |
-
-Before running this, what output do you expect from a headless Service with three ready Pods: one IP, multiple IPs, or no IP? The correct expectation is three endpoint IPs when the selector matches ready Pods and the DNS query asks for the Service name. If you see no answer, check the Service selector and EndpointSlices before blaming CoreDNS.
-
-Search domains are convenience features, but they are also a form of hidden context. The same application container image can resolve the same bare name differently when it runs in two namespaces, even if the command inside the container is identical. That is why production configuration should make ownership boundaries explicit. A library default of `db` may look harmless in a development namespace, then become dangerous in a cluster where each team owns a local `db` Service.
-
-Fully qualified names are not always necessary, but they are excellent diagnostic tools. When a short name fails, ask for the full Service FQDN and compare the result. If the full name works and the short name fails, the Service probably exists and CoreDNS probably knows it, so the bug is in search behavior, the client configuration, or the lookup tool. If both forms fail, move toward Service existence, namespace spelling, CoreDNS health, or client resolver settings.
-
-The cluster domain is another place where assumptions can leak into manifests. Many examples use `cluster.local`, and most training clusters do too, but Kubernetes allows a different cluster domain. Application configuration that hardcodes a full `cluster.local` name is explicit, but it is also less portable than `service.namespace` when the search list is trustworthy. During exams and incident response, use the full FQDN to remove ambiguity; during product design, decide whether portability or explicitness matters more.
+| Short Service name | `web-svc` | Same-namespace calls where names are unambiguous | Can resolve to a same-name Service in the caller's namespace |
+| Service plus namespace | `web-svc.default` | Cross-namespace calls in application config | Depends on the `svc.<cluster-domain>` search suffix |
+| Full Service FQDN | `web-svc.default.svc.cluster.local` | Diagnostics and explicit cross-namespace references | Tied to the cluster domain (`cluster.local` by default) |
+| Headless Service name | `web-svc.default.svc.cluster.local` | StatefulSets and direct peer discovery | Clients must handle multiple changing IPs and readiness delays |
+| SRV record | `_http._tcp.web-svc.default.svc.cluster.local` | Discovering a named port and target together | Created only for named ports; clients must query SRV explicitly |
+| ExternalName alias | `billing.default.svc.cluster.local` | Stable in-cluster CNAME for an external hostname | No proxying, ports, or health checks; not for raw IPv4 literals |
 
 ---
 
 ## CoreDNS Configuration and Customization
 
-CoreDNS is configured through a ConfigMap named `coredns` in `kube-system`. The Corefile inside that ConfigMap defines server blocks, and each server block lists the plugins that handle, modify, observe, cache, or forward a query for its zones. The plugin model keeps the whole DNS behavior in one readable place: one Corefile shows how Kubernetes names, external names, caching, and health endpoints are handled.
+CoreDNS reads its plugin configuration (the **Corefile**) from the `coredns` ConfigMap in `kube-system` ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#coredns-configmap-options)).
 
 ```bash
-# Check CoreDNS pods.
-kubectl get pods -n kube-system -l k8s-app=kube-dns
-
-# Check the CoreDNS Deployment and the image it runs.
+# General syntax (read-only): inspect CoreDNS Deployment, Service, and Corefile.
 kubectl get deployment coredns -n kube-system -o wide
-
-# Check the DNS Service. kubeadm names it "kube-dns" for compatibility.
 kubectl get svc kube-dns -n kube-system
-
-# View CoreDNS configuration.
-kubectl get configmap coredns -n kube-system -o yaml
+kubectl get configmap coredns -n kube-system -o jsonpath='{.data.Corefile}'
 ```
 
-The Corefile below is the one kubeadm 1.37 writes for the cluster domain `cluster.local`. Other installers and managed services start from similar plugins, but read your own cluster's ConfigMap before you edit anything. A Corefile error or a careless plugin change can affect every Pod in the cluster, so treat CoreDNS changes like infrastructure changes, not like editing one application's ConfigMap. <!-- exam-version-literal: example 1.37 -->
+The Corefile below is the exact configuration kubeadm 1.37 writes for CoreDNS `v1.14.6` with cluster domain `cluster.local` ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go), [kubeadm constants](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go)). <!-- exam-version-literal: example 1.37 -->
 
 ```yaml
-# CoreDNS ConfigMap written by kubeadm
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -352,27 +305,28 @@ data:
 
 | Plugin | Purpose | Troubleshooting Clue |
 |--------|---------|----------------------|
-| `kubernetes` | Answers Service, endpoint, and Pod names for `cluster.local` and reverse lookups for the Service and Pod ranges, with a 30-second TTL here | Cluster names fail when API access, the cluster domain, or plugin settings are wrong |
-| `forward` | Sends other queries to the resolvers in the CoreDNS Pod's `/etc/resolv.conf` (the node's), with at most 1000 concurrent upstream queries | External names fail when upstream resolvers or egress paths are broken |
-| `cache` | Caches answers for up to 30 seconds, but not for `cluster.local`: kubeadm disables both positive and negative caching for the cluster zone | Cluster answers follow API changes immediately; external answers can stay cached briefly |
-| `errors` | Logs query errors | CoreDNS logs become more useful during failures |
-| `health` | Serves `/health` on port 8080 for the liveness probe; `lameduck 5s` keeps answering for five seconds during shutdown | Liveness failures restart the CoreDNS container |
-| `ready` | Serves `/ready` on port 8181 once plugins such as `kubernetes` have synced | Not-ready Pods drop out of the `kube-dns` EndpointSlices |
-| `prometheus` | Exposes metrics on port 9153 | Query rates, errors, and latency can be scraped for observability |
-| `loop` | Detects forwarding loops at startup | A loop stops CoreDNS, so the Pod ends in `CrashLoopBackOff` |
-| `reload` | Checks the Corefile every 30 seconds, plus or minus up to 15 seconds of jitter, and reloads gracefully when it changed | Edits apply without a restart; a broken Corefile is rejected and the old one keeps running |
-| `loadbalance` | Shuffles the order of A, AAAA, and MX records in an answer | Clients avoid always choosing the first returned address |
+| `kubernetes` | Answers Service, EndpointSlice, and Pod names for `cluster.local` and reverse lookups, with a 30-second response TTL here | Cluster names fail when API permissions, cluster domain, or plugin options are wrong |
+| `forward` | Sends unmatched queries to resolvers in the CoreDNS Pod's `/etc/resolv.conf` (the node's), capped at 1000 concurrent upstream queries | External names fail when upstream resolvers or egress paths fail; exceeding `max_concurrent` returns `REFUSED` |
+| `cache` | Caches upstream replies up to 30 seconds; kubeadm disables both positive (`success`) and negative (`denial`) caching for `cluster.local` | CoreDNS serves cluster names from its live API watch rather than its cache; clients may still cache for the 30-second TTL |
+| `errors` | Logs query errors to stdout | Primary source for CoreDNS query failures when `log` is not enabled |
+| `health` | Serves `/health` on port 8080 for the liveness probe; `lameduck 5s` delays shutdown by 5 seconds | Liveness probe failures restart the CoreDNS container |
+| `ready` | Serves `/ready` on port 8181 once plugins such as `kubernetes` finish their initial API sync | Unready Pods have `conditions.ready: false` in `kube-dns` EndpointSlices |
+| `prometheus` | Exposes Prometheus/OpenMetrics metrics on port 9153 | Tracks query volume, rcodes, cache hits, and reload failures |
+| `loop` | Detects simple forwarding loops at startup and halts CoreDNS | Causes `CrashLoopBackOff` when node `/etc/resolv.conf` loops back to CoreDNS |
+| `reload` | Checks the Corefile every 30 seconds (±15 seconds jitter) and reloads gracefully on changes | Applies ConfigMap edits without restarting Pods; see the listener-change caveat below |
+| `loadbalance` | Randomizes the order of A, AAAA, and MX records in each reply | Spreads connections across multiple returned IPs |
 
-The `kubernetes` plugin is the piece that makes a Service object appear as a DNS answer. It watches Kubernetes resources and responds for the configured zones, here `cluster.local`, `in-addr.arpa`, and `ip6.arpa`. The `fallthrough in-addr.arpa ip6.arpa` line tells CoreDNS to pass reverse lookups the plugin cannot answer to later plugins, normally `forward`, instead of returning `NXDOMAIN`. Names under `cluster.local` never fall through: a missing Service is an authoritative `NXDOMAIN` from the plugin.
+### Key Behaviors in the kubeadm Corefile
 
-The `cache` stanza explains a behavior many older guides get wrong. Because kubeadm disables caching for `cluster.local`, CoreDNS answers cluster names from its live API watch, so a new or changed Service shows up in DNS as soon as the watch delivers the change. Clients can still hold an answer for its TTL, 30 seconds with this Corefile, and external names are cached by CoreDNS for up to 30 seconds. kubeadm has written this stanza since its 1.32 release. <!-- exam-version-literal: historical 1.32 -->
+- **Cluster zone caching is disabled:** Since kubeadm 1.32 ([kubeadm PR #128359](https://github.com/kubernetes/kubernetes/pull/128359)), kubeadm writes `disable success cluster.local` and `disable denial cluster.local` inside `cache 30` ([CoreDNS cache plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/cache/README.md)). CoreDNS answers cluster names from its live API watch once the informer receives the update, while external replies are cached for up to 30 seconds. <!-- exam-version-literal: historical 1.32 -->
+- **Fallthrough on `kubernetes`:** With kubeadm's `fallthrough in-addr.arpa ip6.arpa`, reverse lookups that `kubernetes` cannot answer pass to `forward`, while missing names under `cluster.local` return an authoritative `NXDOMAIN` from `kubernetes` without falling through ([CoreDNS kubernetes plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/README.md)).
+- **Plugin execution order:** CoreDNS executes plugins in the fixed order compiled into `plugin.cfg`, **not** the order written in the Corefile ([CoreDNS `plugin.cfg`](https://github.com/coredns/coredns/blob/v1.14.6/plugin.cfg)). In standard CoreDNS `v1.14.6`, `hosts` runs before `kubernetes`, and `kubernetes` runs before `forward`, regardless of where you place those blocks. The exception is multiple `forward` directives in one server block, which are evaluated in listed order ([CoreDNS forward plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/forward/README.md)).
 
-Plugin order is a common source of confusion. CoreDNS runs the plugins of a server block in an order fixed when CoreDNS was built, not in the order you write them in the Corefile. In the standard build, `hosts` runs before `kubernetes`, and `kubernetes` before `forward`, wherever those lines sit in the block. The one ordering you control is between several `forward` lines in one block: they are evaluated in the order listed, so a more specific domain must come before `forward .`.
+### Custom `hosts` Entries and Stub Domains
 
-Custom entries are sometimes needed for legacy systems, split-horizon names, or lab environments. The safest pattern is to add a narrow `hosts` entry or a specific forwarding rule while preserving normal Kubernetes resolution. The dangerous pattern is a plugin that stops queries for names it does not know, because then the rest of the plugin chain never gets a chance to answer cluster Service names.
+To map a custom internal hostname cluster-wide or send one private domain to a dedicated DNS server, add an inline `hosts` block with `fallthrough` or a separate stub-domain server block ([CoreDNS hosts plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/README.md), [Configuration of Stub-domain and upstream nameserver](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#configuration-of-stub-domain-and-upstream-nameserver-using-coredns)):
 
 ```yaml
-# Add custom DNS entries and a stub domain.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -414,191 +368,145 @@ data:
     }
 ```
 
-The `fallthrough` inside the `hosts` block is not decorative. Without a zone, `hosts` is authoritative for every zone of its server block, which here is the root zone `.`, and it runs before `kubernetes`. Without `fallthrough`, an A or AAAA lookup for a name that has no address in the `hosts` data stops at the `hosts` plugin instead of continuing to the Kubernetes plugin or the general forwarder, and that includes every Service name. The client gets `SERVFAIL`, not `NXDOMAIN`: the `hosts` plugin has no SOA record to build a proper negative answer. The `hosts` data is the inline entries plus the CoreDNS container's own `/etc/hosts`, so `localhost` still answers, and reverse (PTR) lookups that `hosts` cannot answer are passed on even without `fallthrough`; do not read either as proof that the block is harmless. That one missing line can turn a small custom mapping into a cluster-wide Service discovery outage, which is why CoreDNS edits should be reviewed and rolled out with a quick rollback command ready.
+**Why `fallthrough` inside `hosts` is critical:** Without explicit zones, `hosts` is authoritative for the entire server block (`.` here) and runs before `kubernetes` in build order. If you omit `fallthrough`, any A or AAAA lookup not present in `hosts` stops at the `hosts` plugin instead of reaching `kubernetes` or `forward` — breaking cluster Service discovery. Because `hosts` has no SOA record to construct an `NXDOMAIN`, it returns `SERVFAIL` ([CoreDNS `hosts.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/hosts.go)). Note two traps: `hosts` still reads the CoreDNS container's `/etc/hosts` (so `localhost` still answers) and passes unmatched PTR lookups on even without `fallthrough`. Do not take either as proof that a missing `fallthrough` is harmless. Also, `hosts` can appear only once per server block ([CoreDNS hosts plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/README.md)).
 
-The second server block, `corp.example.com:53`, is a stub domain: CoreDNS picks the server block with the most specific matching zone, so queries under `corp.example.com` go to `10.0.0.53` while everything else uses the first block. The Kubernetes documentation writes stub domains this way. A `forward corp.example.com 10.0.0.53` line placed before `forward .` in the first block also works, because several `forward` lines are evaluated in order.
+For a **stub domain** (`corp.example.com:53`), CoreDNS routes queries to the server block with the most specific matching zone, sending `corp.example.com` queries to `10.0.0.53` (CoreDNS requires IP addresses, not FQDNs, for stub-domain nameservers in the documented Kubernetes configuration ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#example))).
+
+### Reload Timing, Safety Limits, and Rollout Restarts
+
+After you update the `coredns` ConfigMap, kubelet updates the mounted file on its periodic sync ([Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)), and each CoreDNS replica's `reload` plugin checks the Corefile every 30 seconds (±15 seconds jitter) ([CoreDNS reload plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/README.md)). The Kubernetes documentation advises allowing up to two minutes for changes to take effect ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#coredns-configmap-options)).
 
 ```bash
-# After editing, the reload plugin applies the change without a restart.
-# Wait for the kubelet to update the mounted ConfigMap and for the reload check:
-# the Kubernetes documentation says to allow up to two minutes.
+# General syntax (read-only): check CoreDNS logs for reload hash or parse errors.
 kubectl logs -n kube-system -l k8s-app=kube-dns --tail=20
 ```
 
-Reload is graceful in both directions. When the new Corefile parses, each CoreDNS Pod logs a new `Running configuration SHA512 = ...` line and switches over. When it does not, the Pod logs `Corefile parse failed` or `Corefile changed but reload failed` and keeps serving the previous configuration. That safety net disappears when a Pod restarts: a new CoreDNS container reads the broken Corefile at startup and fails. A `kubectl rollout restart deployment DEPLOYMENT -n kube-system` after a bad edit replaces working Pods with failing ones, so check the logs for the new hash before you restart anything.
+When a Corefile parses cleanly, each replica logs `Running configuration SHA512 = ...` ([CoreDNS `reload.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go)). When a new Corefile has a syntax error, `reload` logs `Corefile parse failed` or `Corefile changed but reload failed` and keeps serving the old configuration. Two caveats apply:
 
-Exercise scenario: you need `legacy-api.internal` to resolve to `10.0.5.100` for every Pod while ordinary Service names continue working. A `hosts` block can solve that requirement, but the cluster-wide blast radius means you should save the previous Corefile, change only the minimum lines, verify `kubernetes.default.svc.cluster.local`, verify the new legacy name, and check CoreDNS logs. If either verification fails, put the saved Corefile back before troubleshooting application teams one by one.
+1. **Listener changes during failed reload:** As documented under [CoreDNS `reload` Bugs](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/README.md#bugs), if an edit changes a listener port (such as `health` or `prometheus`) and the new port fails to bind, CoreDNS has already closed the old listener before aborting the reload. DNS queries continue, but `/health` or `/metrics` fails, which can then cause liveness probe restarts.
+2. **Do not blindly restart after a bad edit:** A new CoreDNS container reads the broken Corefile at startup and crashes. On a kubeadm cluster (`replicas: 2`, `RollingUpdate` with `maxUnavailable: 1` ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go))), running general syntax `kubectl rollout restart deployment DEPLOYMENT_NAME -n kube-system` after a syntax error creates crashing replacement Pods and stalls the rollout while leaving one old healthy replica serving. That cuts DNS capacity in half and removes redundancy; on a single-replica cluster or if the remaining old replica is restarted, cluster DNS stops completely. Lesson advice. Save the working Corefile before editing, confirm the new `SHA512` hash in logs, and never restart CoreDNS to work around a parse error.
 
-In Task 7 you’ll save the original Corefile, change it and restore it from the copy. In the examples before the exercise, uppercase names such as `DNS_TEST` stand for names you supply.
+In Task 6 and Task 7 of the Hands-On Exercise, you will save `Corefile.before`, apply a `hosts` block with `fallthrough`, verify every replica directly, and restore `Corefile.before`.
 
-Do not use CoreDNS customizations to hide poor Service naming. If a team keeps confusing `db` in multiple namespaces, adding a global DNS alias may make the next outage harder to diagnose because the name no longer reflects ownership or namespace. Prefer explicit application configuration, stable naming conventions, and namespace-qualified Service references before you reach for cluster-wide DNS rewrites.
+### NodeLocal DNSCache
 
-Treat the Corefile like executable infrastructure code. A small indentation mistake may not matter to YAML if the block scalar still parses, but a malformed Corefile is rejected by every reload and breaks every CoreDNS Pod that restarts. Before editing, capture the current ConfigMap, make one conceptual change, and verify both a known cluster name and the custom behavior you intended. If your environment has change control, include the exact rollback command in the change record.
-
-Caching is another reason DNS changes can appear inconsistent for a short time. CoreDNS caches external answers according to its `cache` plugin settings, and client libraries or language runtimes can maintain their own caches as well. If you change a Service, the Corefile, or an upstream record and one process still sees the old answer briefly, check TTLs and client behavior before assuming the cluster ignored your change. For critical migrations, design a transition period rather than relying on instant DNS convergence.
-
-Forwarding rules deserve the same narrowness as firewall rules. A broad `forward .` sends everything not handled earlier to upstream resolvers, while a stub domain such as `corp.example.com:53` affects only a chosen suffix. When a private corporate zone must resolve inside Pods, a narrow stub domain is usually easier to reason about than replacing every upstream resolver. It also makes failure isolation clearer when only one external suffix fails.
-
-Observability turns CoreDNS from a black box into a debuggable service. Logs help during acute failures, but metrics are better for spotting rising query volume, error rates, and latency before users complain. Because every Pod depends on DNS, CoreDNS saturation can look like a random application slowdown across many namespaces. In production, alerting on CoreDNS availability and error patterns is a practical part of service discovery reliability, not an optional extra.
-
-Large clusters often add NodeLocal DNSCache, a caching agent that runs as a DaemonSet on every node. Pods send queries to the agent on their own node, which answers from its cache and forwards cluster names to CoreDNS. The documented benefits are fewer conntrack entries and races for UDP DNS, and connections to CoreDNS that can be upgraded to TCP. It is a performance and reliability layer on top of CoreDNS, not a replacement, and it adds one more hop to check when DNS misbehaves.
+Large clusters can add **NodeLocal DNSCache**, a caching agent running as a DaemonSet on every node ([Using NodeLocal DNSCache](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/#motivation)). Pods query the local node agent instead of traversing `iptables` DNAT for UDP DNS, reducing `conntrack` table pressure and races, and the agent can upgrade connections to CoreDNS to TCP. It complements CoreDNS rather than replacing it, and adds one more hop to check during DNS incidents.
 
 ---
 
 ## Debugging DNS Failures
 
-DNS debugging should start from a real client Pod or from a temporary Pod in the same namespace. Testing on your laptop proves almost nothing about cluster search domains, DNS policies, NetworkPolicy, or the cluster DNS IP written by kubelet. A temporary debug Pod gives you the same resolver configuration an application gets, and that makes your evidence much more useful during an incident or an exam task.
+Start DNS diagnosis by separating **one affected Pod** from **cluster-wide DNS**. Testing from your laptop proves nothing about cluster search domains, Pod `dnsPolicy`, or cluster NetworkPolicies.
 
-The Kubernetes "Debugging DNS Resolution" guide uses a `dnsutils` Pod built from `registry.k8s.io/e2e-test-images/agnhost:2.39`. That image carries BIND's `dig`, `nslookup`, and `host`, plus `curl`, so its lookups follow the Pod's search list and `ndots` the way application resolvers do. Because the image's entrypoint is the `agnhost` binary, add `--command` when you pass a lookup command to `kubectl run`.
+The Kubernetes [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#create-a-simple-pod-to-use-as-a-test-environment) guide uses `registry.k8s.io/e2e-test-images/agnhost:2.39` (`dnsutils`). That image includes BIND's `dig`, `nslookup`, and `host`, plus `curl` ([agnhost Dockerfile](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/images/agnhost/Dockerfile)). Because its container entrypoint is `/agnhost` (with default command `pause`), pass `--command` when overriding the command in `kubectl run`.
 
 ```text
 DNS Issue?
     │
-    ├── Step 1: Test from inside a Pod in the affected namespace
-    │   kubectl run DNS_TEST -n NAMESPACE --rm -i --restart=Never \
-    │     --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- nslookup SERVICE
+    ├── Step 1: Check the AFFECTED Pod first, then compare with a same-namespace debug Pod
+    │   - Inspect affected Pod: /etc/resolv.conf, dnsPolicy, dnsConfig, hostNetwork, egress NetworkPolicies
+    │   - Test from a fresh debug Pod in the SAME namespace
     │       │
-    │       ├── Works? -> DNS is fine, issue is elsewhere
-    │       │
-    │       └── Fails? -> Continue debugging
+    │       ├── Affected Pod works too? -> DNS works for that name; check endpoints, ports, policy, app
+    │       ├── Fresh debug Pod works, affected Pod fails?
+    │       │     -> CoreDNS works; fix affected Pod's dnsPolicy/dnsConfig, hostNetwork, or label-selected NetworkPolicy
+    │       └── Both fail? -> Continue to Step 2
     │
-    ├── Step 2: Check CoreDNS is running and has endpoints
-    │   kubectl get pods -n kube-system -l k8s-app=kube-dns
-    │   kubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns
+    ├── Step 2: Check CoreDNS Pods AND kube-dns EndpointSlice readiness
+    │   - CoreDNS Pods 1/1 Running?
+    │   - kube-dns EndpointSlices have endpoints with conditions.ready == true?
     │       │
-    │       └── Not running or no endpoints? -> Fix the CoreDNS Deployment
+    │       └── Not ready or no ready endpoints? -> Check CoreDNS logs, Corefile, and system:coredns RBAC
     │
-    ├── Step 3: Check CoreDNS logs
-    │   kubectl logs -n kube-system -l k8s-app=kube-dns
-    │       │
-    │       └── Errors? -> Check the Corefile and the system:coredns ClusterRole
+    ├── Step 3: Check CoreDNS logs and system:coredns ClusterRole
+    │   - Look for Corefile parse errors, loop errors, or RBAC list/watch errors
+    │   - Remember: unsynced CoreDNS fails /ready (Service queries time out; direct Pod query returns SERVFAIL)
     │
-    ├── Step 4: Check Pod resolv.conf
-    │   kubectl exec POD -n NAMESPACE -- cat /etc/resolv.conf
-    │       │
-    │       └── Wrong nameserver? -> Check kubelet clusterDNS and Pod DNS policy
-    │
-    └── Step 5: Test external DNS
-        kubectl run DNS_TEST -n NAMESPACE --rm -i --restart=Never \
-          --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- nslookup example.com
+    └── Step 4: Separate cluster names from external names
+        - Resolve kubernetes.default.svc.cluster.local vs an external name
             │
-            └── Fails? -> Check the forward plugin and upstream reachability
+            ├── Cluster works, external fails -> Check forward plugin, node resolv.conf, upstream egress
+            └── Both fail -> Check kube-dns reachability, CNI, NetworkPolicy port 53 (UDP & TCP)
 ```
 
-The workflow separates symptoms that sound similar. `NXDOMAIN` means the DNS server answered that the name does not exist, which points toward spelling, namespace, Service existence, or search behavior. A timeout means the query did not get an answer, which points toward CoreDNS reachability, NetworkPolicy, CNI problems, or upstream DNS failure. `SERVFAIL` means a DNS server responded but could not complete the lookup, which often sends you to CoreDNS logs, its API permissions, or upstream resolver health.
+Why Step 1 checks the affected Pod before trusting a fresh debug Pod: a fresh debug Pod in the same namespace gets `ClusterFirst`, default labels, and no custom `dnsConfig`. If the affected Pod sets `dnsPolicy: None`, runs with `hostNetwork: true` without `ClusterFirstWithHostNet`, or matches a label-selected egress `NetworkPolicy` that omits port 53, the fresh debug Pod will resolve names cleanly while the affected Pod still fails ([Pod's DNS Policy](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy), [The NetworkPolicy resource](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#networkpolicy-resource)).
+
+Why Step 2 checks `conditions.ready` on `kube-dns` EndpointSlices: CoreDNS's `/ready` probe returns ready only after `k.APIConn.HasSynced()` is true ([CoreDNS `ready.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/ready.go)). If CoreDNS loses `list`/`watch` RBAC permissions at startup (for example on `services`, `endpointslices.discovery.k8s.io`, or `namespaces`), its Pod stays unready, so its IP can appear in a `kube-dns` EndpointSlice with `conditions.ready: false` while `kube-proxy` routes no Service traffic to it (causing timeouts through `kube-dns`). Querying that unsynced CoreDNS Pod IP directly — or hitting a Pod that synced earlier and lost permissions — returns `SERVFAIL` ([CoreDNS `handler.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/handler.go), [Does CoreDNS have sufficient permissions?](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#does-coredns-have-sufficient-permissions)).
+
+### Lookup Tools: `dig`, `nslookup`, and BusyBox Caveats
+
+- **`dig` skips `/etc/resolv.conf` search domains unless you pass `+search`.** Running `dig web-svc` asks for the top-level name `web-svc.` and gets no cluster answer; `dig +search web-svc` applies the search list. `nslookup` and `host` apply the search list by default.
+- **BusyBox `nslookup` ignores `ndots` and skips search domains for any name with a dot.** In BusyBox `1.36.1` (`add_query_with_search` in [`networking/nslookup.c`](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c)), `strchr(dname, '.')` bypasses `search` completely. From a `busybox:1.36` Pod, `nslookup web` can succeed while `nslookup web.default` returns `NXDOMAIN` even though cluster DNS is healthy and `wget -O - http://web.default/` succeeds via the C library resolver. Retest dotted short names with the full FQDN or with `agnhost:2.39`.
 
 ```bash
-# Test DNS from inside the cluster.
-kubectl run DNS_TEST --rm -i --restart=Never \
-  --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- nslookup kubernetes
+# General syntax: preview creating a debug Pod (dry-run only; changes nothing).
+kubectl run DNS_TEST -n NAMESPACE --restart=Never --dry-run=client -o yaml \
+  --image=registry.k8s.io/e2e-test-images/agnhost:2.39
 
-# Test a specific Service FQDN.
-kubectl run DNS_TEST --rm -i --restart=Never \
-  --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- \
-  nslookup web-svc.default.svc.cluster.local
+# General syntax (read-only) against an existing Pod named POD_NAME in NAMESPACE:
+kubectl exec -n NAMESPACE POD_NAME -- cat /etc/resolv.conf
+kubectl exec -n NAMESPACE POD_NAME -- dig +search SERVICE_NAME
+kubectl exec -n NAMESPACE POD_NAME -- dig SERVICE_NAME.NAMESPACE.svc.cluster.local
+kubectl exec -n NAMESPACE POD_NAME -- nslookup kubernetes.default.svc.cluster.local
 
-# Test with the DNS Service IP explicitly.
-kubectl run DNS_TEST --rm -i --restart=Never \
-  --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- \
-  nslookup web-svc.default.svc.cluster.local "$(kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}')"
+# General syntax: preview deleting a temporary debug Pod (dry-run only).
+kubectl delete pod DNS_TEST -n NAMESPACE --dry-run=client
 ```
 
-Those three tests answer different questions. The first asks whether the default resolver path in the temporary Pod can resolve a known cluster Service through the search list. The second removes namespace ambiguity by using the full Service name. The third bypasses the Pod's `nameserver` setting and sends the query to the current DNS Service IP, which helps identify whether `/etc/resolv.conf` is wrong or CoreDNS itself is not answering correctly.
-
-BusyBox images need one extra caution, because BusyBox's `nslookup` is its own small DNS client rather than the C library resolver. In the BusyBox 1.36 source, it appends the `search` domains only to a name with no dot at all, and it ignores `ndots`. So from a `busybox:1.36` Pod, `nslookup web` can succeed while `nslookup web.default` returns `NXDOMAIN` even though cluster DNS is healthy, and `wget -O - http://web.default/` in the same Pod can still print the response to the terminal because `wget` uses the C library resolver. Treat a BusyBox `NXDOMAIN` on a dotted short name as a tool limit, not a DNS failure: repeat it with the FQDN, or use the `dnsutils` Pod. <!-- exam-version-literal: example 1.36 -->
-
 ```bash
-# Check resolver configuration in an existing Pod.
-kubectl exec my-app-pod -- cat /etc/resolv.conf
-
-# Check CoreDNS logs.
+# General syntax (read-only): inspect CoreDNS logs, ClusterRole, and EndpointSlice readiness.
 kubectl logs -n kube-system -l k8s-app=kube-dns --tail=50
-
-# Confirm CoreDNS can still list and watch what it needs.
 kubectl describe clusterrole system:coredns
+kubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns -o yaml
 ```
 
-When you need to see whether queries reach CoreDNS at all, the debugging guide adds the `log` plugin to the Corefile for a short time, which logs every query with its response code. Remove it again afterward: on a busy cluster it produces a log line per query. A `system:coredns` ClusterRole that lost `list` and `watch` on Services, EndpointSlices, or Namespaces shows up as `SERVFAIL` answers and errors in the CoreDNS logs. kubeadm's ClusterRole also grants Pods, but CoreDNS starts a Pod watch only under `pods verified`, so with the default `pods insecure` Corefile a missing Pods rule is not the cause of a `SERVFAIL`.
+To verify whether queries reach CoreDNS at all, the [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#are-dns-queries-being-received-processed) guide temporarily adds the `log` plugin inside `.:53 { ... }` in the `coredns` ConfigMap. Remember to remove `log` afterward because it logs every DNS query.
 
-Keep a debug Pod running when you need repeated interactive tests. In restricted environments, a small image that is already cached on the nodes may be more reliable than a tool-heavy image that must be pulled during a failure.
+Note that `kubeadm`'s `system:coredns` ClusterRole grants `list` and `watch` on `endpoints`, `services`, `pods`, `namespaces`, and `endpointslices.discovery.k8s.io` ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)). Under the default `pods insecure`, CoreDNS does not start a Pod informer, so missing `pods` RBAC alone does not cause `SERVFAIL` unless you switch to `pods verified` ([CoreDNS kubernetes controller](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go)).
 
-```bash
-# Create a debug Pod with dig, nslookup, host, and curl (the documented dnsutils image).
-kubectl run dnsutils --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --restart=Never --dry-run=client -o yaml  # Checks below need an existing dnsutils Pod.
+### Documented Known Issues in Kubernetes {{exam-version cka}}
 
-# Wait for the Pod to be ready.
-kubectl wait --for=condition=Ready pod/dnsutils --timeout=60s
+Two host/container pitfalls are documented in [Debugging DNS Resolution: Known issues](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#known-issues):
 
-# Use it for DNS debugging.
-kubectl exec dnsutils -- dig +search web-svc
-kubectl exec dnsutils -- dig web-svc.default.svc.cluster.local
-kubectl exec dnsutils -- host web-svc
-kubectl exec dnsutils -- nslookup web-svc
+- **`systemd-resolved` forwarding loops:** On Linux nodes running `systemd-resolved`, `/etc/resolv.conf` can point at a local stub (`127.0.0.53`), triggering CoreDNS's `loop` plugin to halt the Pod (`CrashLoopBackOff`). On real nodes, operators configure kubelet's `--resolv-conf` flag to point at the upstream resolver file (such as `/run/systemd/resolve/resolv.conf`, which `kubeadm` detects automatically).
+- **Old Alpine base images (`<= 3.17`):** Before musl `1.24` (Alpine `3.18+`), musl's stub resolver lacked TCP fallback for DNS responses larger than 512 bytes. Upgrade affected container images to Alpine `3.18` or newer.
 
-# Cleanup.
-kubectl delete pod dnsutils --dry-run=client
-```
+### Symptom-to-Cause Diagnostic Table
 
-`dig` is the exception among these tools: it does not use the search list unless you pass `+search`, so `dig web-svc` asks for the single-label name `web-svc.` and gets no Kubernetes answer. `nslookup` and `host` apply the search list by default.
+| Symptom | Likely Cause | How to Confirm | Next Step |
+|---------|--------------|----------------|-----------|
+| `NXDOMAIN` | Wrong Service name, wrong namespace, search-domain mismatch, unready headless Pod, or BusyBox `nslookup` dot limit | Query the full FQDN with `dig` and list Services and EndpointSlices in the target namespace | Fix the name, qualify with namespace, check readiness, or retest with `agnhost:2.39` |
+| Timeout | CoreDNS unreachable, unready `kube-dns` endpoints (`conditions.ready: false`), NetworkPolicy blocking port 53, or CNI failure | Check CoreDNS Pod `READY`, `kube-dns` EndpointSlice `conditions.ready`, and query a ready CoreDNS Pod IP directly | Repair CoreDNS readiness/RBAC, add UDP+TCP port 53 egress rule, or inspect CNI |
+| `SERVFAIL` | Missing `fallthrough` in custom `hosts`, unsynced CoreDNS queried directly, API RBAC failure after sync, or failing upstream resolver | Read CoreDNS logs, inspect the Corefile, and compare `kubernetes.default.svc.cluster.local` against an external name | Restore `fallthrough`, fix `system:coredns` RBAC, or fix upstream forwarders |
+| Wrong IP returned | Same-name Service shadowing in caller namespace, headless multi-IP answer, or stale client cache | Compare resolved IP against `kubectl get svc` and `kubectl get endpointslices` | Qualify the Service with its namespace or account for client TTL/connection pooling |
+| External domains fail while cluster names work | Broken `forward` plugin, node `/etc/resolv.conf`, or blocked upstream egress | Confirm `kubernetes.default.svc.cluster.local` works while `example.com` fails; check CoreDNS logs | Inspect CoreDNS `forward`, node resolvers, and egress firewall/NetworkPolicy |
 
-When DNS succeeds, keep going until you prove the next layer. A successful lookup of `web-svc.default.svc.cluster.local` only proves name resolution. It does not prove that the Service selects ready endpoints, that the target port is correct, that NetworkPolicy allows traffic, or that the application is listening. Follow DNS with `kubectl get endpointslices`, `kubectl describe service`, and an actual connection test when the reported symptom is an application timeout.
-
-| Symptom | Likely Cause | How to Confirm | Better Next Step |
-|---------|--------------|----------------|------------------|
-| `NXDOMAIN` | Service name, namespace, or search path mismatch | Query the full FQDN and list Services in the namespace | Correct the name or use namespace-qualified config |
-| Timeout | DNS packet is not answered | Query the `kube-dns` Service IP directly and check network policy | Inspect CoreDNS reachability, CNI, and policy rules |
-| `SERVFAIL` | CoreDNS or upstream resolver cannot complete the query, or a custom `hosts` block without `fallthrough` | Check CoreDNS logs, the Corefile, and query a known cluster name | Separate Kubernetes plugin failures from forwarding failures and recent Corefile edits |
-| Wrong IP returned | Unexpected Service, stale client cache, or headless endpoint behavior | Compare the DNS answer to the Service ClusterIP and EndpointSlices | Fix selectors or wait for TTL/client cache expiration |
-| External domains fail | Forwarding path or upstream DNS is broken | Resolve cluster Service names and then test external names | Check Corefile `forward`, node DNS, and egress rules |
-
-Stop and think: a Pod reports `connection timed out` when calling another Service by name. Is this necessarily a DNS problem? No. First resolve the name from the same namespace, then connect to the resolved target or Service name with the expected port, then inspect Service endpoints. DNS is only one layer, and changing CoreDNS before proving a name lookup failure can create a wider incident than the one you started with.
-
-The exam-friendly habit is to write down the smallest fact each command proves. `kubectl get pods -n kube-system -l k8s-app=kube-dns` proves Pods exist, not that they answer correctly. `kubectl logs` proves whether CoreDNS saw or reported errors, not that every client can reach it. `cat /etc/resolv.conf` proves the client's configured resolver path, not that the resolver is healthy. That discipline prevents random command hopping under time pressure.
-
-Namespace placement matters even for temporary debug Pods. If the affected application runs in `staging`, a debug Pod in `default` has a different first search domain and may miss the exact ambiguity causing the failure. Create the diagnostic Pod in the same namespace unless you are deliberately comparing namespaces. That one habit catches many mistakes where `api` means one Service to the application and another Service to the engineer running ad hoc commands.
-
-Do not ignore negative evidence from successful lookups. If a full FQDN resolves and the returned IP matches the Service ClusterIP, DNS has done its job for that name at that moment. Continuing to restart CoreDNS after that point wastes time and can disrupt other workloads. Move to Service selectors, EndpointSlices, target ports, readiness, and policies. DNS troubleshooting is most valuable when it tells you when to stop troubleshooting DNS.
-
-Client behavior can complicate clean laboratory reasoning. Some applications cache DNS answers longer than the DNS TTL, some retry with their own resolver libraries, and some connection pools keep using old addresses until connections are recycled. When command-line tools show a corrected answer but the application still fails, compare the application runtime's DNS behavior, connection reuse, and rollout timing. The cluster DNS layer may already be fixed while the workload process still needs a restart or configuration reload.
-
-CoreDNS logs should be interpreted with query volume in mind. A quiet log is not proof that clients are not querying; the default Corefile has `errors` but not `log`, so successful queries are not logged. A noisy log during a failure can be useful, but repeated messages from one namespace may hide a broader pattern. Pair logs with targeted queries from a debug Pod and object inspection from the Kubernetes API so you are not reading isolated log lines as the whole story.
+When DNS returns the right IP, stop troubleshooting DNS and inspect the next layers: Service selector, EndpointSlice readiness, `port` vs `targetPort`, NetworkPolicy, and client-side DNS caches or long-lived connection pools.
 
 ```bash
-# Inspect Service and EndpointSlice state after DNS succeeds.
-kubectl get svc web-svc -n default
-kubectl get endpointslices -n default -l kubernetes.io/service-name=web-svc
-kubectl describe svc web-svc -n default
+# General syntax (read-only): inspect Service and EndpointSlices after DNS succeeds.
+kubectl get svc SERVICE_NAME -n NAMESPACE
+kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME -o wide
+kubectl describe svc SERVICE_NAME -n NAMESPACE
 ```
 
 ---
 
-## DNS Policies, Pod Records, and SRV Lookups
+## DNS Policies and Custom `dnsConfig`
 
-Pod DNS policy decides what kubelet writes into the Pod resolver file. A Pod without a `dnsPolicy` gets `ClusterFirst`, which sends every query to cluster DNS; CoreDNS answers cluster names and forwards the rest upstream. `Default` is not the default: it means the Pod inherits the node's resolver settings, which is useful for rare host-like workloads but usually wrong for applications that need Service names. `None` means you supply the DNS configuration yourself through `dnsConfig`.
+A Pod's `spec.dnsPolicy` controls what kubelet writes into `/etc/resolv.conf` ([Pod's DNS Policy](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy)):
 
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: dns-policy-demo
-spec:
-  dnsPolicy: ClusterFirst
-  containers:
-  - name: app
-    image: nginx
-```
+| Policy | Behavior | When to Use |
+|--------|----------|-------------|
+| `ClusterFirst` | Sends queries to cluster DNS (default when `dnsPolicy` is omitted). **Falls back to `Default` behavior when `hostNetwork: true` is set.** | Standard application Pods |
+| `Default` | Inherits the node's resolver settings (**not** the default `dnsPolicy`) | Node-level workloads that intentionally follow host DNS (such as CoreDNS itself) |
+| `ClusterFirstWithHostNet` | Uses cluster DNS even when `hostNetwork: true` is set (Linux only; unsupported on Windows) | Host-networked agents that still need Kubernetes Service discovery |
+| `None` | Ignores Kubernetes DNS settings; uses only `spec.dnsConfig`, which must list at least one `nameservers` entry | Custom nameservers, search lists, or resolver options without cluster defaults |
 
-| Policy | Behavior | Use Carefully When |
-|--------|----------|--------------------|
-| `ClusterFirst` | Uses cluster DNS, which answers cluster names and forwards external names; on a `hostNetwork: true` Pod it falls back to `Default` behavior | Default for ordinary Pods |
-| `Default` | Uses the node's DNS settings | A Pod intentionally should behave like the node resolver |
-| `ClusterFirstWithHostNet` | Uses cluster DNS even when `hostNetwork: true` | Host-networked Pods still need Service discovery |
-| `None` | Uses only the DNS settings you provide in `dnsConfig`, which must list at least one nameserver | You need custom nameservers, searches, or resolver options |
-
-Host-networked Pods are a common DNS trap because they share the node network namespace. A `hostNetwork: true` Pod that keeps the default `ClusterFirst` policy silently gets the node's resolver, the same as `Default`. External names may then work through the node resolver while Kubernetes Service names fail. That asymmetry is a clue: the Pod can resolve public names, but it is not asking CoreDNS for `*.svc.cluster.local` names.
+**Immutability note:** `spec.dnsPolicy` and `spec.dnsConfig` cannot be patched on a running Pod ([Pod update and replacement](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement)). For controller-managed Pods (Deployments, DaemonSets, StatefulSets), update the Pod template so replacement Pods receive the new policy; for a standalone Pod, delete and recreate it, then verify `/etc/resolv.conf` on the replacement Pod.
 
 ```yaml
-# Pod using host network while still using cluster DNS.
+# Host-networked Pod that still resolves Kubernetes Services.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -611,9 +519,7 @@ spec:
     image: nginx
 ```
 
-`dnsConfig` works with every policy. Its `nameservers` (at most three), `searches` (at most 32 domains and 2048 characters, counting the spaces), and `options` are merged into what the policy generates, with duplicates removed, and with `None` they are the whole configuration. That makes a narrow change possible: keep `ClusterFirst` and add one option, such as a lower `ndots`, instead of replacing the whole resolver path.
-
-Custom DNS settings are valid, but they should be narrow and intentional. Setting `dnsPolicy: None` with public nameservers such as `1.1.1.1` or `8.8.8.8` can make external DNS work while breaking Service discovery because those public resolvers do not know your Kubernetes cluster domain.
+`spec.dnsConfig` works with **any** `dnsPolicy` ([Pod's DNS Config](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-dns-config)). With `ClusterFirst`, `Default`, or `ClusterFirstWithHostNet`, its `nameservers` (at most 3), `searches` (at most 32 domains and 2048 total characters), and `options` are merged with the policy's base settings (duplicates removed). With `None`, `dnsConfig` is the entire resolver configuration and must include at least one nameserver. You can therefore keep `ClusterFirst` and lower `ndots` without replacing CoreDNS, or use `None` to take complete control:
 
 ```yaml
 apiVersion: v1
@@ -624,8 +530,7 @@ spec:
   dnsPolicy: "None"
   dnsConfig:
     nameservers:
-    - 1.1.1.1
-    - 8.8.8.8
+    - 192.0.2.1
     searches:
     - custom.local
     - svc.cluster.local
@@ -637,137 +542,79 @@ spec:
     image: nginx
 ```
 
-What would happen if you set `dnsPolicy: Default` on a Pod and then tried to resolve `my-service.default.svc.cluster.local`? It depends on the node's resolver, but the safe expectation is failure unless the node resolver has been configured to forward cluster domains into CoreDNS. Ordinary nodes usually do not know Kubernetes Service records, so `Default` moves the Pod away from the cluster DNS path that makes Service discovery work.
+Beware of pointing `dnsPolicy: None` solely at public resolvers such as `1.1.1.1`: external lookups succeed, while `*.svc.cluster.local` Service names fail because public resolvers know nothing about your cluster.
 
-A Pod's own name can also matter. By default the hostname inside a Pod is its `metadata.name`. Setting `spec.hostname` and `spec.subdomain` gives the Pod a fully qualified name such as `busybox-1.busybox-subdomain.my-namespace.svc.cluster.local`, and DNS publishes an A or AAAA record for that name when a headless Service with the same name as the subdomain exists in the namespace. StatefulSets use exactly this mechanism to give `web-0` and `web-1` stable names through their headless Service. `setHostnameAsFQDN: true` makes `hostname` inside the container return the full name, and a Pod whose FQDN would exceed the 64-character kernel hostname limit then fails to start.
-
-Named ports and SRV records connect DNS to port discovery. A Service with `name: http` on a TCP port produces an SRV answer under `_http._tcp.<service>.<namespace>.svc.cluster.local`. Many HTTP applications still use normal A or AAAA lookups plus configured ports, but SRV records are useful in systems that discover peers and ports dynamically. For the CKA, know how to recognize the record shape, why the named port is required, and that a headless Service answers with each endpoint's target port.
-
-```yaml
-# Service with a named port.
-apiVersion: v1
-kind: Service
-metadata:
-  name: web-svc
-spec:
-  selector:
-    app: web
-  ports:
-  - name: http
-    port: 80
-    targetPort: 8080
-```
-
-```bash
-# SRV record format:
-# _<port-name>._<protocol>.<service>.<namespace>.svc.cluster.local
-# From a Pod with dig:
-dig +short SRV _http._tcp.web-svc.default.svc.cluster.local
-```
-
-There is a design tradeoff hiding behind every DNS policy change. Lowering `ndots` can reduce wasted search-domain attempts for external names, but it can also change lookup order for relative names that applications already rely on. Replacing nameservers can satisfy a special compliance or network requirement, but it can remove CoreDNS from the path. Using host networking can be necessary for node-level agents, but it forces you to choose `ClusterFirstWithHostNet` when the agent also needs Service discovery.
-
-The safest default is to leave ordinary workloads on `ClusterFirst`. Most application Pods need Service discovery more than they need direct access to the node's resolver behavior, and CoreDNS can still forward external names. Reach for `Default` only when the workload intentionally behaves like software on the node, and document that cluster Service names may not resolve. Reach for `None` only when you can state every nameserver, search suffix, and option you are taking responsibility for.
-
-DNS policy also interacts with security controls. A NetworkPolicy may allow application traffic but accidentally block UDP and TCP port 53 from Pods to CoreDNS, or it may block CoreDNS egress to upstream resolvers. The symptom changes depending on which leg is blocked: cluster names may time out from selected namespaces, or external names may fail while Service names work. When policies are in play, include DNS traffic in the allowed paths deliberately instead of assuming it is always exempt.
-
-For StatefulSets, DNS identity is part of the workload contract. A database member or queue broker may need to know peer names such as `web-0` and `web-1`, and a headless Service gives those identities a stable DNS form. That does not mean every StatefulSet client should bypass Services completely. Use stable Pod names for peer protocols that require them, and use normal Services when clients simply need to reach any healthy instance.
-
-SRV records are powerful precisely because they include more than an address, but many applications do not query them by default. If a system expects SRV discovery, ensure the Service port has a stable name and the client is actually asking the SRV record shape. If a system expects a normal A record, adding a named port will not magically teach the client to discover ports. DNS can publish information only in formats the client knows how to read.
+**NetworkPolicy interaction:** When an egress `NetworkPolicy` isolates a Pod, it blocks DNS too unless you explicitly allow UDP and TCP port 53 to CoreDNS ([Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#networkpolicy-resource)). Allow both UDP and TCP port 53, because large DNS responses (such as headless Services with many endpoints) fall back to TCP.
 
 ---
 
 ## Patterns & Anti-Patterns
 
-Use DNS names as part of an explicit service contract. A same-namespace application can use short names when the namespace is the ownership boundary, but shared platform components and cross-namespace clients should prefer namespace-qualified names. This pattern works because it makes the dependency visible in configuration, reduces accidental shadowing by same-name Services, and gives reviewers a clear place to evaluate whether namespace coupling is intentional.
+Lesson advice. Keep DNS predictable by scoping overrides narrowly and making cross-namespace dependencies explicit.
 
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---------|----------------|--------------|-----------------------|
-| Namespace-qualified Service names | Shared dependencies and cross-team calls | Avoids accidental same-namespace resolution | Document the owning namespace and lifecycle |
-| Full FQDNs in diagnostics | Incident response and CKA tasks | Removes search-domain ambiguity | Adjust if the cluster domain is not `cluster.local` |
-| Headless Service for stable peers | StatefulSets and peer discovery | Returns endpoint identities instead of one virtual IP | Clients must handle multiple addresses and churn |
-| CoreDNS change with rollback | Cluster-wide DNS customization | Limits blast radius and improves recovery | Keep the previous Corefile and verify core names immediately |
-| Node-local DNS caching | Large clusters with heavy DNS load | Shortens the query path and reduces conntrack pressure | One more component to monitor and upgrade |
-
-Another strong pattern is to debug DNS from the namespace where the workload runs. Search domains are namespace-sensitive, so a lookup from `default` can prove the wrong thing for an application in `payments`, `staging`, or `team-a`. Create the temporary Pod in the target namespace, resolve the same name the application uses, and then resolve the full FQDN to compare ambiguity against explicit intent.
-
-```bash
-kubectl run DNS_TEST -n staging --rm -i --restart=Never \
-  --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- nslookup api-service
-
-kubectl run DNS_TEST -n staging --rm -i --restart=Never \
-  --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- \
-  nslookup api-service.production.svc.cluster.local
-```
-
-Avoid treating CoreDNS as the first place to patch every connectivity problem. Teams fall into this anti-pattern because the error message mentions a host name, and DNS is easier to change centrally than application configuration. The better alternative is to classify the failure by response: `NXDOMAIN`, timeout, `SERVFAIL`, wrong IP, or post-resolution connection failure. That classification tells you whether to inspect names, CoreDNS, network reachability, upstream forwarding, Service selectors, or application ports.
+| Pattern | When to Use It | Why It Works | Tradeoff |
+|---------|----------------|--------------|----------|
+| Namespace-qualified Service names (`svc.ns`) | Shared dependencies and cross-namespace calls | Prevents same-name local Services from shadowing the target | Depends on `svc.<cluster-domain>` in the search list |
+| Full FQDNs in diagnostics | Incident response and CKA tasks | Eliminates search-domain and `ndots` ambiguity | Tied to the cluster domain (`cluster.local` by default) |
+| Headless Service for stable peers | StatefulSets and peer-to-peer protocols | Exposes individual Pod identities instead of one virtual IP | Clients must handle multiple changing IPs and readiness (`publishNotReadyAddresses` if needed) |
+| CoreDNS edit with saved rollback | Cluster-wide `hosts` rules or stub domains | Protects cluster discovery if a Corefile edit misbehaves | Requires verifying reload across every CoreDNS replica |
+| NodeLocal DNSCache | High-QPS clusters with UDP conntrack pressure | Answers cached queries locally and upgrades upstream queries to TCP | Adds a DaemonSet hop to monitor and troubleshoot |
 
 | Anti-Pattern | What Goes Wrong | Better Alternative |
 |--------------|-----------------|--------------------|
-| Using `Default` DNS policy for ordinary Pods | Service names stop resolving because the node resolver is used | Keep `ClusterFirst` unless the Pod truly needs node DNS behavior |
-| Relying on short names across namespaces | Clients can reach a same-name local Service unexpectedly | Use `service.namespace` or the full FQDN |
-| Editing CoreDNS without rollback | One typo can break cluster-wide discovery at the next CoreDNS restart | Save the Corefile first and verify immediately after the reload |
-| Removing `fallthrough` from custom plugins | Unmatched names stop before Kubernetes or forwarding plugins answer | Preserve fallthrough where later plugins must handle misses |
-| Restarting CoreDNS to "apply" an edit | A broken Corefile kills Pods that reload had kept running on the old config | Wait for the reload log line, then verify; restart only a known-good config |
-| Debugging from the wrong namespace | Search-domain results do not match the affected workload | Run temporary debug Pods in the workload namespace |
-| Assuming DNS success proves app connectivity | The request can still fail on Service selectors, ports, policy, or app health | Follow resolution with endpoint and connection checks |
-
-The most reliable operating model is conservative: use Kubernetes-native Service names for normal discovery, keep custom CoreDNS rules small, monitor CoreDNS health and errors, and reserve DNS policy overrides for workloads that genuinely need them. That does not make DNS boring. It makes DNS predictable, which is exactly what you want from the system every microservice depends on before it can call anything else.
+| Setting `dnsPolicy: Default` on app Pods | Pod uses the node resolver, which normally cannot resolve `*.svc.cluster.local` | Keep `ClusterFirst` unless the Pod intentionally needs node DNS |
+| Keeping `ClusterFirst` with `hostNetwork: true` | `ClusterFirst` silently falls back to `Default`, breaking Service discovery | Set `dnsPolicy: ClusterFirstWithHostNet` in the Pod template and replace the Pod |
+| Bare short names across namespaces | A same-name local Service shadows the intended target | Use `service.namespace` or the full FQDN |
+| Omitting `fallthrough` in a CoreDNS `hosts` block | Unmatched A/AAAA lookups (including cluster Services) fail with `SERVFAIL` | Include `fallthrough` inside `hosts { ... }` |
+| Restarting CoreDNS after a broken Corefile edit | Replacement Pods crash and stall the rollout, cutting healthy replicas in half (or to zero on 1 replica) | Fix or revert the ConfigMap, wait for the `SHA512` reload log line, and verify |
+| Stopping DNS diagnosis after a fresh debug Pod works | Misses per-Pod `dnsPolicy`, `dnsConfig`, `hostNetwork`, or label-selected egress NetworkPolicy faults | Check the affected Pod's `/etc/resolv.conf` and policies too |
+| Trusting BusyBox `nslookup` on `service.namespace` | BusyBox `nslookup` skips the search list for any name containing a dot | Retest with the full FQDN or `agnhost:2.39` |
+| Changing CoreDNS when DNS already resolves the right IP | Risks cluster-wide impact without fixing Service selectors, ports, NetworkPolicy, or app timeouts | Verify EndpointSlices, ports, and connectivity next |
 
 ---
 
 ## Decision Framework
 
-Choose the narrowest DNS change that solves the actual problem you proved. If the problem is an ambiguous name, change application configuration to a namespace-qualified name. If the problem is a missing Service record, fix the Service or namespace. If the problem is external forwarding, inspect the Corefile `forward` plugin and upstream reachability. If the problem is one Pod's resolver file, inspect `dnsPolicy`, `dnsConfig`, and whether host networking changed the expected behavior.
+Lesson advice. Choose the smallest change that matches the layer you proved is broken.
 
 ```text
-Start with the failing name
+Start with the failing name in the affected Pod
     │
-    ├── Does the full Service FQDN resolve from the affected namespace?
-    │       │
-    │       ├── Yes -> Short-name/search behavior, lookup tool, or app config is suspect
-    │       └── No  -> Check Service existence, namespace, endpoints, and CoreDNS
+    ├── Does the full FQDN work in the affected Pod?
+    │       ├── Yes -> Short-name shadowing, search list, ndots, or lookup tool (e.g. BusyBox)
+    │       └── No  -> Compare with a fresh debug Pod in the same namespace
+    │
+    ├── Does the fresh debug Pod resolve the full FQDN?
+    │       ├── Yes -> Fault is local to the affected Pod (dnsPolicy, dnsConfig, hostNetwork, NetworkPolicy)
+    │       └── No  -> Test kubernetes.default.svc.cluster.local from the debug Pod
     │
     ├── Does kubernetes.default.svc.cluster.local resolve?
-    │       │
-    │       ├── Yes -> CoreDNS Kubernetes path works for at least one known Service
-    │       └── No  -> Check CoreDNS Pods, kube-dns EndpointSlices, logs, and client resolv.conf
+    │       ├── Yes -> CoreDNS kubernetes plugin works; check target Service, namespace, EndpointSlices
+    │       └── No  -> Check CoreDNS Pods, kube-dns EndpointSlice readiness, logs, Corefile, RBAC
     │
-    ├── Do external names fail while cluster names work?
-    │       │
-    │       ├── Yes -> Check CoreDNS forward plugin and upstream DNS egress
-    │       └── No  -> Continue testing the application path after DNS
-    │
-    └── Is only one Pod affected?
-            │
-            ├── Yes -> Inspect dnsPolicy, dnsConfig, hostNetwork, and resolv.conf
-            └── No  -> Treat CoreDNS, Service naming, or network policy as shared suspects
+    └── Do external names fail while cluster names work?
+            ├── Yes -> Check CoreDNS forward plugin, node resolv.conf, upstream egress
+            └── No  -> DNS is healthy; move to Service ports, EndpointSlices, NetworkPolicy, app
 ```
 
 | Situation | Prefer This | Avoid This | Reason |
 |-----------|-------------|------------|--------|
-| Same-namespace app-to-app call | Short Service name | Full domain everywhere by habit | Short names are readable when namespace ownership is clear |
-| Cross-namespace dependency | `service.namespace` or full FQDN | Bare Service name | Search domains try the caller's namespace first |
-| Host-networked agent needs Services | `ClusterFirstWithHostNet` | `ClusterFirst` or `Default` | Host networking makes `ClusterFirst` fall back to the node resolver |
-| External name latency from many search attempts | Review `ndots` and trailing-dot behavior | Replacing CoreDNS wholesale | The issue may be lookup order, not DNS failure |
-| Legacy internal name for all Pods | Small CoreDNS `hosts` rule or stub domain with rollback | Per-Pod hardcoded hacks | Cluster-wide rule is maintainable when narrowly scoped |
-| Stable alias for an external dependency | ExternalName Service | Hardcoded external names in every app | One in-cluster name can be repointed later |
-| Stateful peer identity | Headless Service plus StatefulSet naming | Random Pod IP references | Stable DNS identity matches workload semantics |
-
-This framework is intentionally practical for Kubernetes {{exam-version cka}} and the CKA style of troubleshooting. You are usually not asked to design a global enterprise DNS architecture during an exam; you are asked to prove why a Service name does or does not resolve and fix the smallest broken part. The same approach scales to production because it avoids broad changes until the evidence points at a shared DNS component.
-
-When you are under time pressure, prefer questions that divide the problem space cleanly. "Can this Pod resolve `kubernetes.default.svc.cluster.local`?" separates the basic cluster DNS path from the application-specific name. "Can it resolve the full FQDN?" separates Service existence from search-domain behavior. "Does the Service have EndpointSlices?" separates DNS from traffic delivery. These questions are faster than memorizing long command sequences because each answer changes your next move.
-
-For design reviews, write DNS decisions in the same language you use for ownership and failure domains. A short name says the dependency is local to the namespace. A namespace-qualified name says another namespace owns the dependency. A headless Service says clients are allowed to see individual endpoints. A CoreDNS customization says the platform owns a cluster-wide naming rule. Making those meanings explicit prevents DNS from becoming an accidental architecture diagram that nobody agreed to maintain.
+| Same-namespace call | Short Service name | Hardcoding `cluster.local` everywhere | Readable when namespace ownership is clear |
+| Cross-namespace call | `service.namespace` or full FQDN | Bare Service name | Search domains try the caller's namespace first |
+| Host-networked agent needing Services | `ClusterFirstWithHostNet` | `ClusterFirst` or `Default` | `ClusterFirst` falls back to `Default` under `hostNetwork: true` |
+| Slow external lookups from search attempts | Trailing dot or scoped `dnsConfig` `ndots` | Replacing CoreDNS cluster-wide | Avoids extra search-domain queries without affecting other workloads |
+| Cluster-wide custom hostname | Small CoreDNS `hosts` block with `fallthrough` (or stub domain) + saved rollback | Per-Pod `/etc/hosts` hacks | Central, versionable, and reversible |
+| Alias for an external hostname | `type: ExternalName` Service | Duplicating external hostnames in every app | One in-cluster CNAME target (never use raw IPv4 literals) |
+| Stateful peer discovery | Headless Service + StatefulSet (`publishNotReadyAddresses: true` if peers bootstrap before Ready) | Hardcoded Pod IPs | Stable peer DNS identities survive Pod rescheduling |
 
 ---
 
 ## Did You Know?
 
-- **CoreDNS reached general availability for Kubernetes cluster DNS in 1.11, when kubeadm made it its default, and became the default DNS server for Kubernetes in 1.13**: kube-dns, the original add-on, ran several containers per Pod, while CoreDNS brought a single plugin-based server that is easier to extend and inspect through a Corefile. <!-- exam-version-literal: historical 1.11 1.13 -->
-- **The DNS Service is still named `kube-dns` and the CoreDNS Pods still carry `k8s-app=kube-dns`**: those compatibility names keep older assumptions working, so troubleshooting commands should check the Service name and the backing CoreDNS Pods together.
-- **kubelet writes `ndots:5` into every `ClusterFirst` Pod's `/etc/resolv.conf`**: names with fewer than five dots are tried through the cluster search domains before the final absolute query, which can affect external DNS latency.
-- **kubeadm's Corefile does not cache `cluster.local` answers**: the `cache` plugin skips the cluster zone, so CoreDNS serves Service names from its live API watch, while external answers are still cached for up to 30 seconds.
+- **CoreDNS reached GA for Kubernetes cluster DNS in 1.11 (when kubeadm made it the default) and became the default Kubernetes DNS server in 1.13** ([CoreDNS GA blog](https://kubernetes.io/blog/2018/07/10/coredns-ga-for-kubernetes-cluster-dns/), [Kubernetes 1.13 announcement](https://kubernetes.io/blog/2018/12/03/kubernetes-1-13-release-announcement/)), replacing the multi-container `kube-dns` Pod with a single plugin-driven binary. <!-- exam-version-literal: historical 1.11 1.13 -->
+- **The DNS Service is still named `kube-dns` and CoreDNS Pods still carry `k8s-app=kube-dns`** ([Customizing DNS Service](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/#introduction)), preserving compatibility with scripts and policies written for the original add-on.
+- **Kubelet writes `options ndots:5` by default into Linux `ClusterFirst` Pods** (unless overridden by `dnsConfig` or bypassed via `hostNetwork: true` fallback to `Default`) ([kubelet DNS configurer](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/network/dns/dns.go)), causing two-dot external names like `api.example.com` to walk the search list first.
+- **kubeadm's Corefile disables caching for `cluster.local`** ([kubeadm CoreDNS manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go)), so CoreDNS serves cluster names from its live API watch while still caching external replies for up to 30 seconds.
 
 ---
 
@@ -775,73 +622,73 @@ For design reviews, write DNS decisions in the same language you use for ownersh
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Using a bare Service name for a cross-namespace dependency | Search domains try the caller's namespace first, so a same-name local Service can shadow the intended target | Use `service.namespace` or the full FQDN in cross-namespace configuration |
-| Assuming CoreDNS is healthy because Pods are running | A ready-looking Pod can still have Corefile errors, API watch issues, or no useful Service endpoints | Test a known cluster name, inspect the `kube-dns` EndpointSlices, and read CoreDNS logs |
-| Setting `dnsPolicy: Default` on ordinary application Pods | The Pod inherits node resolver behavior and may stop resolving `*.svc.cluster.local` names | Keep `ClusterFirst` unless you intentionally need node DNS settings |
-| Forgetting `ClusterFirstWithHostNet` for host-networked Pods | `ClusterFirst` on a `hostNetwork: true` Pod falls back to the node resolver, so external names work while Service names fail | Set `dnsPolicy: ClusterFirstWithHostNet` when host-networked Pods still need cluster DNS |
-| Editing the CoreDNS ConfigMap without preserving `fallthrough` | A custom plugin can stop queries before later plugins see them; a `hosts` block without `fallthrough` makes normal cluster names fail with `SERVFAIL` | Keep `fallthrough` where unresolved names must continue through the plugin chain |
-| Restarting CoreDNS right after an edit | `reload` keeps a working config when the new Corefile is broken, but restarted Pods cannot start with it | Read the logs for the new configuration hash or a parse error before restarting |
-| Trusting a BusyBox `NXDOMAIN` for `service.namespace` | BusyBox `nslookup` skips the search list for names with a dot | Retest with the FQDN or the `dnsutils` Pod |
-| Treating a timeout as proof of DNS failure | Timeouts can happen after DNS resolution due to selectors, ports, NetworkPolicy, or application health | Resolve the name first, then check EndpointSlices, Service ports, and actual connectivity |
-| Replacing cluster nameservers in `dnsConfig` casually | Public or node resolvers do not know Kubernetes Service records | Preserve the CoreDNS path or document why the Pod must opt out of cluster discovery |
+| Using a bare Service name across namespaces | Search domains try the caller's namespace first, so a local Service shadows the target | Use `service.namespace` or the full FQDN |
+| Checking only that CoreDNS Pods exist or that IPs appear in EndpointSlices | An unsynced CoreDNS Pod can fail `/ready` and sit in EndpointSlices with `conditions.ready: false` | Check Pod `READY`, EndpointSlice `conditions.ready`, CoreDNS logs, and a live lookup |
+| Trusting a fresh debug Pod as proof the affected Pod's DNS works | The affected Pod may have custom `dnsPolicy`/`dnsConfig`, `hostNetwork: true`, or a label-selected egress NetworkPolicy | Inspect the affected Pod's `/etc/resolv.conf`, spec, and matching NetworkPolicies |
+| Setting `dnsPolicy: Default` on ordinary Pods | `Default` is not the default; it inherits node DNS, which normally cannot resolve cluster Services | Use `ClusterFirst` unless host-like DNS is intended |
+| Patching `spec.dnsPolicy` on a running Pod | `spec.dnsPolicy` is immutable on an existing Pod | Update the controller's Pod template (or recreate a standalone Pod) and check the replacement Pod |
+| Omitting `fallthrough` in a CoreDNS `hosts` block | `hosts` runs before `kubernetes` and returns `SERVFAIL` for unmatched A/AAAA lookups (including cluster Services) | Keep `fallthrough` inside `hosts { ... }` and test a cluster Service immediately |
+| Restarting CoreDNS right after a broken Corefile edit | New Pods crash at startup and stall the rollout, leaving fewer healthy replicas (or none if single-replica) | Fix or revert the ConfigMap, wait up to 2 minutes for reload logs, and verify before restarting |
+| Assuming dashed-IP service records work for StatefulSet Pods | CoreDNS registers `<hostname>.<svc>.<ns>.svc.<domain>` when an endpoint has a `hostname`, and unready Pods need `publishNotReadyAddresses: true` | Query `<pod-hostname>.<headless-svc>.<ns>.svc.cluster.local` and check readiness |
+| Trusting BusyBox `nslookup` `NXDOMAIN` for `service.namespace` | BusyBox `nslookup` skips the search list for any name containing a dot | Retest with the full FQDN or `agnhost:2.39` |
 
 ---
 
 ## Quiz
 
 <details>
-<summary>Question 1: Your team reports that <code>curl api</code> from namespace <code>team-a</code> reaches the wrong application after another team created an <code>api</code> Service locally. What should you check and change?</summary>
+<summary>Question 1: Your team reports that <code>curl api</code> from namespace <code>team-a</code> reaches the wrong application after another team created a local <code>api</code> Service. What should you check and change?</summary>
 
-Start by confirming the caller namespace and the search domains in the affected Pod's `/etc/resolv.conf`, because `api` is a relative name. The resolver will try `api.team-a.svc.cluster.local` before any other namespace-qualified form, so the local Service can shadow the intended dependency. Change the application configuration to `api.shared` or `api.shared.svc.cluster.local`, then verify the resolved address from a debug Pod in `team-a`. Do not patch CoreDNS for this first, because the DNS system is behaving according to normal search-domain rules.
-
-</details>
-
-<details>
-<summary>Question 2: After a cluster upgrade, applications cannot resolve Service names, but <code>kubectl get pods -n kube-system -l k8s-app=kube-dns</code> shows running CoreDNS Pods. What is your next diagnostic path?</summary>
-
-Running Pods are only one fact, so test whether CoreDNS answers a known name such as `kubernetes.default.svc.cluster.local` from inside the cluster. Then inspect the `kube-dns` EndpointSlices, CoreDNS logs, and a failing Pod's `/etc/resolv.conf` to verify the client is using the expected nameserver. If CoreDNS logs show Corefile errors or API permission errors, focus on configuration and the `system:coredns` ClusterRole. If the known name resolves, move toward the specific Service name, namespace, and EndpointSlice state instead of restarting DNS blindly.
+Confirm the caller namespace and `/etc/resolv.conf` in the affected Pod. Because `api` is a bare relative name, the resolver expands `api.team-a.svc.cluster.local` first, so the local Service shadows `api` in another namespace. Update the client configuration to `api.shared` (or `api.shared.svc.cluster.local`) and verify from `team-a`. Do not edit CoreDNS: search-domain expansion is working as designed.
 
 </details>
 
 <details>
-<summary>Question 3: You added a CoreDNS <code>hosts</code> entry for <code>legacy-api.internal</code>, and suddenly normal Service names fail with <code>SERVFAIL</code>. You wrote the <code>hosts</code> block below the <code>kubernetes</code> block. What went wrong?</summary>
+<summary>Question 2: After a cluster change, Pods time out resolving Service names even though <code>kubectl get pods -n kube-system -l k8s-app=kube-dns</code> shows CoreDNS Pods present. What do you check next?</summary>
 
-The custom `hosts` block lacks `fallthrough`. Its position in the Corefile does not matter: CoreDNS runs plugins in an order fixed at build time, and `hosts` runs before `kubernetes`. Without a zone, `hosts` is authoritative for the whole server block, so it answers the one name you added and stops the A and AAAA lookups for names it has no address for, including every Service name; because it has no SOA record to build an `NXDOMAIN`, it reports `SERVFAIL` instead. That is also why the symptom points at CoreDNS rather than at a misspelled name. Put the saved Corefile back or add `fallthrough`, wait for the reload log line, and immediately verify both `legacy-api.internal` and `kubernetes.default.svc.cluster.local`. A narrow custom rule still sits in the shared cluster DNS path.
-
-</details>
-
-<details>
-<summary>Question 4: A host-networked monitoring agent with no <code>dnsPolicy</code> set resolves <code>example.com</code> but cannot resolve <code>kubernetes.default.svc.cluster.local</code>. Why, and what do you change?</summary>
-
-Without `dnsPolicy`, the Pod gets `ClusterFirst`, and kubelet treats `ClusterFirst` on a `hostNetwork: true` Pod as `Default`: the Pod uses the node's resolver. External DNS works through the node resolver while cluster Service names fail, because the node resolver does not normally know Kubernetes DNS records. Set `dnsPolicy: ClusterFirstWithHostNet` when the agent needs host networking and cluster service discovery. After changing it, inspect the Pod's `/etc/resolv.conf` to prove the `kube-dns` Service IP and the cluster search domains are present.
+Check the `READY` column on the CoreDNS Pods and `conditions.ready` in the `kube-dns` EndpointSlices (an unsynced CoreDNS Pod can still appear in EndpointSlices with `conditions.ready: false`, so `kube-proxy` sends it no traffic). Then read CoreDNS logs and `kubectl describe clusterrole system:coredns` for Corefile, `loop`, or RBAC `list`/`watch` errors, and test `kubernetes.default.svc.cluster.local` both through `kube-dns` and directly against a CoreDNS Pod IP.
 
 </details>
 
 <details>
-<summary>Question 5: A Pod resolves <code>web.default.svc.cluster.local</code> successfully, but HTTP requests to <code>web:8080</code> time out. Why should you avoid changing CoreDNS first?</summary>
+<summary>Question 3: You added a CoreDNS <code>hosts</code> block for <code>legacy-api.internal</code> below the <code>kubernetes</code> block, and normal Service lookups now return <code>SERVFAIL</code>. Why?</summary>
 
-Successful resolution proves DNS is not the first broken layer for that name. The timeout may be caused by a Service port or `targetPort` mismatch, empty or unready endpoints, NetworkPolicy, or an application that is not listening on the expected port. Check the Service, EndpointSlices, selected Pods, and a direct connection test before touching CoreDNS. Changing DNS after a successful lookup risks adding a cluster-wide problem without addressing the actual network or application failure.
-
-</details>
-
-<details>
-<summary>Question 6: External lookups such as <code>api.example.com</code> are slow from Pods, while cluster Service lookups are fast. What resolver behavior should you investigate?</summary>
-
-Investigate search-domain expansion and the `ndots` option in the Pod's `/etc/resolv.conf`. With kubelet's `ndots:5`, a name like `api.example.com` is tried through the cluster search domains before the final absolute query succeeds. Depending on the application and resolver library, using a trailing dot for absolute names or adding `dnsConfig.options` with a lower `ndots` to the affected Pods may reduce wasted lookups. Keep the fix scoped, because lowering `ndots` changes the lookup order for relative names too.
+The `hosts` block is missing `fallthrough`. Its position in the Corefile does not change execution order: CoreDNS runs plugins in the build-time order from `plugin.cfg`, where `hosts` runs before `kubernetes`. Without explicit zones, `hosts` is authoritative for `.` and stops unmatched A/AAAA lookups; because it has no SOA record to construct an `NXDOMAIN`, it returns `SERVFAIL`. Add `fallthrough` (or restore your saved Corefile), wait for the reload log line, and verify both `legacy-api.internal` and `kubernetes.default.svc.cluster.local`.
 
 </details>
 
 <details>
-<summary>Question 7: A StatefulSet needs each replica to discover stable peer identities instead of one shared ClusterIP. Which DNS pattern fits, and what must clients handle?</summary>
+<summary>Question 4: A host-networked monitoring agent with no <code>dnsPolicy</code> resolves <code>example.com</code> but cannot resolve <code>kubernetes.default.svc.cluster.local</code>. Why, and how do you apply the fix?</summary>
 
-Use a headless Service with the StatefulSet so each Pod receives a predictable DNS identity such as `web-0.web-svc.default.svc.cluster.local`. This pattern fits peer discovery because DNS exposes individual endpoint identities instead of one virtual Service IP, and SRV queries for a named port return one answer per ready Pod with its target port. Clients must handle multiple addresses, endpoint changes, and the possibility that a peer is not ready yet. For ordinary stateless traffic, a normal ClusterIP Service is usually simpler because it hides those details.
+Omitting `dnsPolicy` selects `ClusterFirst`, and kubelet makes `ClusterFirst` fall back to `Default` (the node's resolver) when `hostNetwork: true` is set. Because `spec.dnsPolicy` is immutable on a running Pod, update the workload controller's Pod template (for example, the DaemonSet) to set `dnsPolicy: ClusterFirstWithHostNet` — or delete and recreate the Pod if it is standalone — then inspect `/etc/resolv.conf` on the replacement Pod to confirm the `kube-dns` IP and cluster search domains.
 
 </details>
 
 <details>
-<summary>Question 8: You edited the <code>coredns</code> ConfigMap, a typo broke the Corefile, and DNS still works. A teammate wants to run <code>kubectl rollout restart deployment DEPLOYMENT -n kube-system</code> to "make the change apply". What do you tell them?</summary>
+<summary>Question 5: A Pod resolves <code>web.default.svc.cluster.local</code> to the right ClusterIP, but HTTP requests to <code>web:8080</code> time out. Why should you leave CoreDNS alone?</summary>
 
-Do not restart. The `reload` plugin found the changed Corefile, failed to parse it, logged `Corefile parse failed` or `Corefile changed but reload failed`, and kept serving the previous configuration, which is why DNS still works. New CoreDNS containers read the broken Corefile at startup and fail, so a restart turns a harmless typo into a cluster-wide DNS outage. Fix or revert the ConfigMap, wait up to about two minutes for the kubelet update and the reload check, confirm a new `Running configuration SHA512` line in the logs, and verify a cluster name and the intended change.
+DNS has already done its job for that name. The timeout belongs to a later layer: a Service `port`/`targetPort` mismatch, unready or empty EndpointSlices, a `NetworkPolicy`, or an application not listening on that port. Inspect the Service, EndpointSlices, and Pod readiness before touching shared cluster DNS.
+
+</details>
+
+<details>
+<summary>Question 6: External lookups such as <code>api.example.com</code> are slow from Linux Pods, while Service lookups are fast. What resolver setting should you inspect?</summary>
+
+Check `options ndots:5` and the `search` list in `/etc/resolv.conf`. With `ndots:5`, `api.example.com` (two dots) is tried against the search domains in `/etc/resolv.conf` before the final absolute lookup. Where appropriate, use a trailing dot (`api.example.com.`) in application configuration or add a scoped `dnsConfig.options` entry with a lower `ndots` value on the affected workload, keeping in mind that lowering `ndots` also changes relative-name expansion.
+
+</details>
+
+<details>
+<summary>Question 7: A StatefulSet needs peers to discover each other by stable DNS names such as <code>db-0.db-headless.default.svc.cluster.local</code>, including while initializing before passing readiness probes. What Service settings do you need?</summary>
+
+Create a headless Service (`clusterIP: None`) matching `spec.serviceName` so each Pod receives `<pod-name>.<service>.<ns>.svc.cluster.local` (and SRV records for any named ports). Because Kubernetes omits unready Pods from headless DNS answers by default, also set `publishNotReadyAddresses: true` on the headless Service so peers can resolve each other during bootstrap before becoming Ready.
+
+</details>
+
+<details>
+<summary>Question 8: After a typo broke the CoreDNS Corefile, cluster DNS still answers. A teammate suggests running general syntax <code>kubectl rollout restart deployment DEPLOYMENT_NAME -n kube-system</code> to force the update. What happens if they do, and what should you do instead?</summary>
+
+Do not restart. The `reload` plugin failed to parse the new Corefile, logged `Corefile parse failed` (or `Corefile changed but reload failed`), and kept serving the previous working configuration. Starting new Pods forces them to boot with the broken Corefile and crash. On a default kubeadm 2-replica Deployment (`maxUnavailable: 1`), the rollout stalls with crashing replacement Pods and leaves only one old replica serving (losing redundancy — and a 1-replica cluster or eviction of the last old replica causes a complete DNS outage). Fix or restore the ConfigMap instead, wait up to two minutes for `Running configuration SHA512 = ...` in the logs, and verify resolution.
 
 </details>
 
@@ -849,32 +696,32 @@ Do not restart. The `reload` plugin found the changed Corefile, failed to parse 
 
 ## Hands-On Exercise
 
-In this exercise you build a disposable kind cluster, read the DNS components kubeadm installed, then prove short-name, namespace-qualified, and FQDN lookups, same-name shadowing across namespaces, headless, SRV, Pod, and ExternalName records, a `dnsPolicy: None` Pod with `dnsConfig`, and one CoreDNS Corefile change that you restore and verify restored. Every client and server Pod uses `registry.k8s.io/e2e-test-images/agnhost:2.39`, the image the Kubernetes DNS debugging guide uses for its `dnsutils` Pod: it carries BIND's `dig` and `nslookup` plus `curl`, so lookups follow the Pod's search list and `ndots`, and its `netexec` mode serves HTTP for the backends. The image is pinned by tag because its publisher documents the tag, not a digest. kind pulls it from `registry.k8s.io` the first time, so the cluster needs internet access.
+In this exercise you create an isolated kind cluster pinned to Kubernetes `v1.37.0` (CoreDNS `v1.14.6`), inspect the cluster DNS baseline, test short-name, namespace-qualified, FQDN, headless, SRV, Pod, and ExternalName lookups, override a Pod's resolver with `dnsPolicy: None`, and perform a safe Corefile edit with full rollback verification. Every Pod runs `registry.k8s.io/e2e-test-images/agnhost:2.39` — the image documented in [Debugging DNS Resolution](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/#create-a-simple-pod-to-use-as-a-test-environment) — which includes BIND `dig`, `nslookup`, `curl`, and the `netexec` HTTP server. First-time image pulls require internet access.
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37, CoreDNS `v1.14.6`, and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+Every exercise block below is verified in CI by **Lab proofs on kind** (`scripts/labs/proofs/cka-3.3-dns.json`). Try each task from its **Goal** and **Hint** before opening **Solution**, then run the **Check** block to verify your work.
 
 ### Setup
 
-You need Docker with a running daemon, kind v0.33.0, and a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+You need a fresh Bash session with `docker` (running daemon), `kind` (`v0.33.0`), `kubectl` (client minor `1.36` to `1.38`, within the one-minor [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes `1.37`), `mktemp`, `awk`, `diff`, `grep`, `sed`, and `tr`.
 
-Open a new Bash terminal for this exercise and close it after Cleanup. The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks the `kubectl` client minor and stops outside 1.36 to 1.38, checks that Docker answers, and records the ID of the Docker daemon that answered, writes it to a `docker-id` file in the run directory before creating the cluster, and so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each refusal prints its reason and leaves the block with a non-zero exit status, so a script or an `&&` chain that runs the exercise stops there instead of going on without a cluster. It makes a private, empty directory with `mktemp -d` and derives a per-run cluster name from that directory's random suffix, and kind refuses a name already in use. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`) and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. <!-- exam-version-literal: example 1.36 1.38 -->
-
-The block defines three helpers. Task 7 uses `dnslab_must_fail` to check the Corefile diff. `dnslab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, and a `kubectl` cache directory inside the run directory on every call, so discovery and HTTP caches for this cluster never land in your home directory; every task names its namespace with `--namespace`. `dnslab_until <seconds> is|not <value> <command...>` repeats a command every 5 seconds until it passes or the time runs out. `is` passes only when the command exits 0 and its output equals the value; `not` passes only when the command exits 0 and its output does not contain the value. A failing command, such as an `exec` into a Pod that is gone or a `dig` that gets no reply, never passes either check.
+Setup checks every tool and prerequisite **before** creating a directory or setting any `DNSLAB_*` variable. Once prerequisites pass, it creates a private folder under `/tmp/cka-dnslab.*`, derives a unique kind cluster name from that folder's suffix, writes the Docker daemon ID to `docker-id` before creating the cluster, and sets `DNSLAB_CLEANUP` so the Cleanup block can remove a partial cluster if anything fails partway. Setup sets `DNSLAB_READY` and unlocks `dnslab` **only** after the cluster reports server version `v1.37.0`, CoreDNS rolls out, and `kube-dns` exposes 2 ready endpoints. Your default kubeconfig and `kubectl` cache are never touched.
 
 ```bash
 dnslab() {
-  [[ -n ${DNSLAB_CREATED:-} && $DNSLAB_CREATED == "$DNSLAB_CLUSTER" ]] || { echo "Run Setup first." >&2; return 1; }
-  command kubectl --kubeconfig "${DNSLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "$DNSLAB_DIR/cache" \
-    --context "kind-${DNSLAB_CLUSTER:?run the Setup block first}" "$@"
+  [[ -n ${DNSLAB_READY:-} && $DNSLAB_READY == "${DNSLAB_CLUSTER:-}" && -d ${DNSLAB_DIR:-} ]] || {
+    echo "Run Setup and wait for DNSLAB_READY first." >&2; return 1;
+  }
+  command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" \
+    --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
+    --context "kind-${DNSLAB_CLUSTER:?run Setup first}" "$@"
 }
-dnslab_until() {  # usage: dnslab_until <seconds> is|not <value> <command...>
+dnslab_until() {  # usage: dnslab_until <seconds> is|not|contains <value> <command...>
   local limit=$1 mode=$2 want=$3 out rc waited=0
   shift 3
   while :; do
     rc=0
     out=$("$@") || rc=$?
-    if [[ $rc -eq 0 && ( ( $mode == is && $out == "$want" ) || ( $mode == not && $out != *"$want"* ) ) ]]; then
+    if [[ $rc -eq 0 && ( ( $mode == is && $out == "$want" ) || ( $mode == not && $out != *"$want"* ) || ( $mode == contains && $out == *"$want"* ) ) ]]; then
       echo "PASS ($mode '$want') after ${waited}s: $*"
       return 0
     fi
@@ -882,8 +729,8 @@ dnslab_until() {  # usage: dnslab_until <seconds> is|not <value> <command...>
       echo "FAIL: expected output that $mode '$want', got exit $rc and output '$out': $*" >&2
       return 1
     fi
-    sleep 5
-    waited=$((waited + 5))
+    sleep 2
+    waited=$((waited + 2))
   done
 }
 dnslab_must_fail() {  # usage: dnslab_must_fail '<text the error must contain>' <command...>
@@ -897,67 +744,145 @@ dnslab_must_fail() {  # usage: dnslab_must_fail '<text the error must contain>' 
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-dnslab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${DNSLAB_CREATED:-} || -n ${DNSLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${DNSLAB_CLUSTER:-unknown}'; run dnslab_cleanup first." >&2; false
-elif [[ -z $dnslab_minor || $dnslab_minor -lt 36 || $dnslab_minor -gt 38 ]]; then
-  echo "kubectl client minor '${dnslab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
-elif ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2; false
-elif ! DNSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $DNSLAB_DOCKER_ID ]]; then
-  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
-  unset DNSLAB_DOCKER_ID; false
-else
-  DNSLAB_DIR=$(mktemp -d /tmp/cka-dnslab.XXXXXXXX) &&
-    DNSLAB_CLUSTER=cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id" &&
-    printf 'DNSLAB_DIR=%s\nDNSLAB_CLUSTER=%s\nDNSLAB_DOCKER_ID=%s\n' "$DNSLAB_DIR" "$DNSLAB_CLUSTER" "$DNSLAB_DOCKER_ID" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${DNSLAB_CLUSTER:?run Setup first}" \
-      --kubeconfig "$DNSLAB_DIR/kubeconfig" \
-      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    DNSLAB_CREATED=$DNSLAB_CLUSTER &&
-    printf 'DNSLAB_CREATED=%s\n' "$DNSLAB_CREATED" &&
-    dnslab version
-fi
+_dnslab_setup() {
+  local tool missing="" minor dir cluster
+  if [[ -n ${DNSLAB_CLEANUP:-} || -n ${DNSLAB_READY:-} || -n ${DNSLAB_DIR:-} ]]; then
+    echo "This shell already records lab cluster '${DNSLAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2
+    return 1
+  fi
+  for tool in docker kind kubectl mktemp awk diff grep sed tr; do
+    command -v "$tool" >/dev/null 2>&1 || missing+="$tool "
+  done
+  if [[ -n $missing ]]; then
+    echo "Missing required tool(s): ${missing% }; install them and re-run Setup." >&2
+    return 1
+  fi
+  minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+  if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
+    echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client and re-run Setup." >&2
+    return 1
+  fi
+  if ! docker info >/dev/null 2>&1; then
+    echo 'This lab needs a running Docker daemon; start Docker and re-run Setup.' >&2
+    return 1
+  fi
+  if ! DNSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $DNSLAB_DOCKER_ID ]]; then
+    unset DNSLAB_DOCKER_ID
+    echo 'Docker reported no daemon ID; check your Docker context and re-run Setup.' >&2
+    return 1
+  fi
+  if ! dir=$(mktemp -d /tmp/cka-dnslab.XXXXXXXX); then
+    unset DNSLAB_DOCKER_ID
+    return 1
+  fi
+  cluster="cka-dnslab-$(printf %s "${dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+  DNSLAB_DIR=$dir
+  DNSLAB_CLUSTER=$cluster
+  DNSLAB_CLEANUP=$cluster
+  unset DNSLAB_READY
+  : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$DNSLAB_DOCKER_ID" > "$DNSLAB_DIR/docker-id" || {
+    echo "Failed to write docker-id; run the Cleanup block, then re-run Setup." >&2
+    return 1
+  }
+  printf 'DNSLAB_DIR=%s\nDNSLAB_CLUSTER=%s\nDNSLAB_DOCKER_ID=%s\n' "$DNSLAB_DIR" "$DNSLAB_CLUSTER" "$DNSLAB_DOCKER_ID"
+  if ! KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster \
+      --name "${DNSLAB_CLUSTER:?run Setup first}" \
+      --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" \
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
+    echo "Cluster creation failed; run the Cleanup block, then re-run Setup." >&2
+    return 1
+  fi
+  if ! command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
+      --context "kind-${DNSLAB_CLUSTER:?run Setup first}" version | grep -Fx 'Server Version: v1.37.0' >/dev/null ||
+     ! command kubectl --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" --cache-dir "${DNSLAB_DIR:?run Setup first}/cache" \
+      --context "kind-${DNSLAB_CLUSTER:?run Setup first}" -n kube-system rollout status deployment/coredns --timeout=180s ||
+     ! dnslab_until 120 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}"; then
+    echo "Cluster DNS did not become ready; run the Cleanup block, then re-run Setup." >&2
+    return 1
+  fi
+  DNSLAB_READY=$DNSLAB_CLUSTER
+  printf 'DNSLAB_READY=%s\n' "$DNSLAB_READY"
+}
+_dnslab_setup
 ```
 
-Continue only when you see `DNSLAB_CREATED=...` and server version `v1.37.0`. Save all four `DNSLAB_...` lines for Cleanup. If the name is taken, leave the existing cluster alone and start in a new terminal. On other failures keep the directory and inspect `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. A partial cluster can survive a failed creation. Its name alone does not establish ownership. `dnslab: command not found` means you haven’t run Setup in this terminal.
+Continue only when you see `DNSLAB_READY=cka-dnslab-...`. Save the `DNSLAB_DIR`, `DNSLAB_CLUSTER`, and `DNSLAB_DOCKER_ID` lines for Cleanup.
 
+- **If Setup stops before printing `DNSLAB_DIR=...`:** fix the missing tool, `kubectl` version, or Docker daemon, then re-run Setup directly (nothing was created).
+- **If Setup stops after printing `DNSLAB_DIR=...`:** run the [Cleanup](#cleanup) block to remove the partial cluster and folder, then re-run Setup.
 
-### Task 1: Read the Cluster DNS Baseline
+---
 
-Wait for CoreDNS to roll out (it needs the node's network plugin first), then read the Service, its EndpointSlices, the Deployment, and the Corefile kubeadm wrote.
+### Task 1: Read the Cluster DNS Baseline and Start a Client Pod
+
+**Goal:** Inspect the `kube-dns` Service, its EndpointSlices, the `coredns` Deployment (`v1.14.6`, `dnsPolicy: Default`), and the `coredns` Corefile. Then create namespace `dns-lab`, run a Pod named `client` using `registry.k8s.io/e2e-test-images/agnhost:2.39` (which pauses by default), wait until it is Ready, and inspect its `/etc/resolv.conf`.
+
+<details>
+<summary>Hint</summary>
+
+Use `dnslab --namespace kube-system get ...` to inspect `service kube-dns`, `endpointslices -l kubernetes.io/service-name=kube-dns`, `deployment coredns`, and `configmap coredns`. Create `dns-lab` with `dnslab create namespace dns-lab`, create `client` with `dnslab --namespace dns-lab run client --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --restart=Never`, and wait with `dnslab --namespace dns-lab wait --for=condition=Ready pod/client --timeout=180s`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-dnslab --namespace kube-system rollout status deployment/coredns --timeout=180s
-dnslab --namespace kube-system get service kube-dns
-dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
+dnslab --namespace kube-system get service kube-dns &&
+dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns &&
 dnslab --namespace kube-system get deployment coredns \
-  -o jsonpath='{.spec.replicas} {.spec.template.spec.containers[0].image} {.spec.template.spec.dnsPolicy}{"\n"}'
-dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}'
-```
-
-Expected results: the rollout reports `deployment "coredns" successfully rolled out`. The `kube-dns` Service is type `ClusterIP` with CLUSTER-IP `10.96.0.10` (kind uses the Service CIDR `10.96.0.0/16`, and kubeadm takes its tenth address) and PORT(S) `53/UDP,53/TCP,9153/TCP`. One IPv4 EndpointSlice lists ports 53 and 9153 and two endpoint addresses from the Pod range `10.244.0.0/16`. The Deployment line reads `2 registry.k8s.io/coredns/coredns:v1.14.6 Default`: two replicas, the CoreDNS version kubeadm 1.37 deploys, and the node's resolver for CoreDNS itself. The Corefile matches the kubeadm Corefile in the CoreDNS Configuration section of this lesson, including the `cache 30` block with `disable success cluster.local` and `disable denial cluster.local`. <!-- exam-version-literal: example 1.37 -->
-
-### Task 2: Read a Pod's Resolver File
-
-Create the lab namespace and a long-running client Pod. Without arguments, the agnhost image runs its `pause` mode and simply waits, which makes it a good target for `exec`.
-
-```bash
-dnslab create namespace dns-lab
-dnslab --namespace dns-lab run client --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --restart=Never
-dnslab --namespace dns-lab wait --for=condition=Ready pod/client --timeout=180s
+  -o jsonpath='{.spec.replicas} {.spec.template.spec.containers[0].image} {.spec.template.spec.dnsPolicy}{"\n"}' &&
+dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' &&
+dnslab create namespace dns-lab &&
+dnslab --namespace dns-lab run client --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --restart=Never &&
+dnslab --namespace dns-lab wait --for=condition=Ready pod/client --timeout=180s &&
 dnslab --namespace dns-lab exec client -- cat /etc/resolv.conf
 ```
 
-Expected results: `namespace/dns-lab created`, `pod/client created`, and `pod/client condition met`. The resolver file has three lines: `search dns-lab.svc.cluster.local svc.cluster.local cluster.local`, possibly followed by search domains your Docker host passes to the kind node; `nameserver 10.96.0.10`; and `options ndots:5`. The first search domain names the Pod's namespace, which is what makes short names namespace-local.
+</details>
 
-### Task 3: Resolve One Service by Short, Namespace-Qualified, and Full Names
-
-Write a small Deployment and Service manifest into the run directory, apply it, and resolve the Service in three forms. The backends run agnhost's `netexec` HTTP server on a named container port `http`, and the Service maps its named port `http` from 80 to that port.
+**Check:** Verify the `kube-dns` Service ports, 2 ready CoreDNS endpoints, `coredns` Deployment baseline, Ready `client` Pod, and `/etc/resolv.conf` contents.
 
 ```bash
-cat > "${DNSLAB_DIR:?run Setup first}/web.yaml" <<'EOF'
+( set -o pipefail
+  dns_ip=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read kube-dns Service" >&2; exit 1; }
+  [[ -n $dns_ip ]] || { echo "FAIL: empty kube-dns ClusterIP" >&2; exit 1; }
+  ports=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{range .spec.ports[*]}{.port}/{.protocol}{" "}{end}') || { echo "FAIL: cannot read kube-dns ports" >&2; exit 1; }
+  [[ $ports == *"53/UDP"* && $ports == *"53/TCP"* && $ports == *"9153/TCP"* ]] || { echo "FAIL: unexpected kube-dns ports: $ports" >&2; exit 1; }
+  ready_eps=$(dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns \
+    -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .) || { echo "FAIL: cannot count ready kube-dns endpoints" >&2; exit 1; }
+  [[ $ready_eps -eq 2 ]] || { echo "FAIL: expected 2 ready kube-dns endpoints, got $ready_eps" >&2; exit 1; }
+  deploy=$(dnslab --namespace kube-system get deployment coredns \
+    -o jsonpath='{.spec.replicas} {.spec.template.spec.containers[0].image} {.spec.template.spec.dnsPolicy}') || { echo "FAIL: cannot read coredns Deployment" >&2; exit 1; }
+  [[ $deploy == "2 registry.k8s.io/coredns/coredns:v1.14.6 Default" ]] || { echo "FAIL: unexpected coredns Deployment: $deploy" >&2; exit 1; }
+  ready=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') || { echo "FAIL: client Pod missing in dns-lab" >&2; exit 1; }
+  [[ $ready == "True" ]] || { echo "FAIL: client Pod is not Ready (status=${ready:-empty})" >&2; exit 1; }
+  resolv=$(dnslab --namespace dns-lab exec client -- cat /etc/resolv.conf) || { echo "FAIL: cannot read client /etc/resolv.conf" >&2; exit 1; }
+  grep -Eq "^nameserver[[:space:]]+${dns_ip//./\\.}$" <<<"$resolv" || { echo "FAIL: nameserver $dns_ip missing from resolv.conf" >&2; exit 1; }
+  grep -Eq '^search[[:space:]].*dns-lab\.svc\.cluster\.local' <<<"$resolv" || { echo "FAIL: dns-lab search domain missing from resolv.conf" >&2; exit 1; }
+  grep -Eq '^options[[:space:]].*ndots:5' <<<"$resolv" || { echo "FAIL: ndots:5 missing from resolv.conf" >&2; exit 1; }
+  echo "PASS: Task 1 baseline and client Pod verified (kube-dns=$dns_ip)"
+)
+```
+
+---
+
+### Task 2: Resolve a Service by Short, Namespace-Qualified, and Full Names
+
+**Goal:** In namespace `dns-lab`, create a 2-replica Deployment named `web` (label `app: web`) running `registry.k8s.io/e2e-test-images/agnhost:2.39` with args `["netexec", "--http-port=8080"]`, container port `http` on `8080`, and an HTTP readiness probe on `/` port `http`. Expose it with a ClusterIP Service named `web` mapping named port `http` from `80` to `targetPort: http`. Verify that from `client`, `web`, `web.dns-lab`, and `web.dns-lab.svc.cluster.local` all resolve to `web`'s ClusterIP, `dig +short web` without `+search` returns nothing, and `curl -sS --max-time 3 http://web.dns-lab/hostname` returns a `web-` Pod name.
+
+<details>
+<summary>Hint</summary>
+
+Save the Deployment and Service YAML under `"${DNSLAB_DIR:?run Setup first}/web.yaml"` so you can reuse the exact manifest in Task 3. Wait for `rollout status deployment/web`, then test lookups from `client` with `dig +short +search` and `curl`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+cat > "${DNSLAB_DIR:?run Setup first}/web.yaml" <<'EOF' &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -996,42 +921,112 @@ spec:
     port: 80
     targetPort: http
 EOF
-dnslab --namespace dns-lab apply -f "$DNSLAB_DIR/web.yaml"
-dnslab --namespace dns-lab rollout status deployment/web --timeout=180s
+dnslab --namespace dns-lab apply -f "${DNSLAB_DIR:?run Setup first}/web.yaml" &&
+dnslab --namespace dns-lab rollout status deployment/web --timeout=180s &&
 dnslab_web_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') &&
-  echo "dns-lab web ClusterIP: $dnslab_web_ip"
-dnslab --namespace dns-lab exec client -- dig +short +search web
-dnslab --namespace dns-lab exec client -- dig +short +search web.dns-lab
-dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
-dnslab --namespace dns-lab exec client -- dig +short web
+echo "dns-lab web ClusterIP: $dnslab_web_ip" &&
+dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web &&
+dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web.dns-lab &&
+dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local &&
+dnslab --namespace dns-lab exec client -- dig +short web &&
 dnslab --namespace dns-lab exec client -- curl -sS --max-time 3 http://web.dns-lab/hostname
 ```
 
-Expected results: `deployment.apps/web created`, `service/web created`, and a successful rollout. The echo prints a ClusterIP from `10.96.0.0/16`. The three lookups that use the search list or the full name each print exactly that ClusterIP: `web` matched the first search domain, `web.dns-lab` (one dot, fewer than five) was expanded through the search list until `web.dns-lab.svc.cluster.local` matched, and the FQDN needed no expansion. `dig +short web` without `+search` prints no address, because `dig` asked for the single-label name `web.`, which nothing in the cluster answers. The `curl` line prints the name of one `web` Pod (`web-` followed by two generated suffixes), proving an application-style resolver reached the Service by its namespace-qualified name.
+</details>
 
-### Task 4: See Same-Name Shadowing Across Namespaces
-
-Create a second namespace with its own Service called `web`, then resolve both from the client in `dns-lab`.
+**Check:** Verify `web` has 2 ready endpoints, all three search/FQDN lookups return `web`'s ClusterIP, `dig +short web` without `+search` returns empty, and HTTP to `http://web.dns-lab/hostname` reaches a `web-` Pod.
 
 ```bash
-dnslab create namespace dns-other
-dnslab --namespace dns-other apply -f "$DNSLAB_DIR/web.yaml"
-dnslab --namespace dns-other rollout status deployment/web --timeout=180s
-dnslab_other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') &&
-  echo "dns-other web ClusterIP: $dnslab_other_ip"
-dnslab --namespace dns-lab exec client -- dig +short +search web
-dnslab --namespace dns-lab exec client -- dig +short +search web.dns-other
-dnslab --namespace dns-lab exec client -- dig +short web.dns-other.svc.cluster.local
+( set -o pipefail
+  web_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: Service web missing in dns-lab" >&2; exit 1; }
+  [[ $web_ip =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "FAIL: web is not a ClusterIP Service (got '${web_ip:-empty}')" >&2; exit 1; }
+  eps=$(dnslab --namespace dns-lab get endpointslices -l kubernetes.io/service-name=web \
+    -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .) || { echo "FAIL: cannot count ready endpoints for web" >&2; exit 1; }
+  [[ $eps -eq 2 ]] || { echo "FAIL: expected 2 ready endpoints for dns-lab/web, got $eps" >&2; exit 1; }
+  for q in "+search web" "+search web.dns-lab" "web.dns-lab.svc.cluster.local"; do
+    ans=$(dnslab --namespace dns-lab exec client -- dig +short $q) || { echo "FAIL: dig $q failed" >&2; exit 1; }
+    [[ $ans == "$web_ip" ]] || { echo "FAIL: dig $q returned '${ans:-empty}', expected '$web_ip'" >&2; exit 1; }
+  done
+  bare=$(dnslab --namespace dns-lab exec client -- dig +short web) || { echo "FAIL: bare dig web failed" >&2; exit 1; }
+  [[ -z $bare ]] || { echo "FAIL: expected empty answer for dig +short web without +search, got '$bare'" >&2; exit 1; }
+  host=$(dnslab --namespace dns-lab exec client -- curl -sS --max-time 5 http://web.dns-lab/hostname) || { echo "FAIL: curl http://web.dns-lab/hostname failed" >&2; exit 1; }
+  [[ $host == web-* ]] || { echo "FAIL: expected hostname starting with 'web-', got '${host:-empty}'" >&2; exit 1; }
+  echo "PASS: Task 2 verified (web=$web_ip, hostname=$host)"
+)
 ```
 
-Expected results: the echo prints a second, different ClusterIP. From the client in `dns-lab`, `web` still resolves to the `dns-lab` ClusterIP from Task 3, because the client's own namespace comes first in its search list, while `web.dns-other` and the full `dns-other` FQDN both print the `dns-other` ClusterIP. Same name, two Services: only the namespace in the name, or the caller's namespace, decides which one a client reaches.
+---
 
-### Task 5: Read Headless, SRV, Pod, and ExternalName Records
+### Task 3: Observe Same-Name Shadowing Across Namespaces
 
-Add a headless Service for the same `web` Pods and an ExternalName alias, then query the records Kubernetes DNS publishes for them.
+**Goal:** Create a second namespace `dns-other` and deploy the same `web` Deployment and `web` Service into it. Prove that from `client` in `dns-lab`, the short name `web` still resolves to `dns-lab`'s ClusterIP while `web.dns-other` and `web.dns-other.svc.cluster.local` resolve to `dns-other`'s distinct ClusterIP.
+
+<details>
+<summary>Hint</summary>
+
+Apply `"$DNSLAB_DIR/web.yaml"` into `dns-other`, wait for `deployment/web` to roll out, read `dns-other`'s ClusterIP, and compare `dig +short +search web` against `dig +short +search web.dns-other` from `dns-lab/client`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-dnslab --namespace dns-lab apply -f - <<'EOF'
+dnslab create namespace dns-other &&
+dnslab --namespace dns-other apply -f "${DNSLAB_DIR:?run Setup first}/web.yaml" &&
+dnslab --namespace dns-other rollout status deployment/web --timeout=180s &&
+dnslab_other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') &&
+echo "dns-other web ClusterIP: $dnslab_other_ip" &&
+dnslab_until 60 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short +search web &&
+dnslab_until 60 is "$dnslab_other_ip" dnslab --namespace dns-lab exec client -- dig +short +search web.dns-other &&
+dnslab_until 60 is "$dnslab_other_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-other.svc.cluster.local
+```
+
+</details>
+
+**Check:** Verify `dns-lab/web` and `dns-other/web` have distinct ClusterIPs, `dns-other/web` has 2 ready endpoints, `web` resolves to `dns-lab`'s IP, and `web.dns-other` plus the FQDN resolve to `dns-other`'s IP.
+
+```bash
+( set -o pipefail
+  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: dns-lab/web missing" >&2; exit 1; }
+  other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: dns-other/web missing" >&2; exit 1; }
+  [[ -n $lab_ip && -n $other_ip && $lab_ip != "$other_ip" ]] || { echo "FAIL: expected distinct ClusterIPs (lab='${lab_ip:-empty}', other='${other_ip:-empty}')" >&2; exit 1; }
+  eps=$(dnslab --namespace dns-other get endpointslices -l kubernetes.io/service-name=web \
+    -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{"\n"}{end}' | grep -c .) || { echo "FAIL: cannot count dns-other/web endpoints" >&2; exit 1; }
+  [[ $eps -eq 2 ]] || { echo "FAIL: expected 2 ready endpoints for dns-other/web, got $eps" >&2; exit 1; }
+  got_short=$(dnslab --namespace dns-lab exec client -- dig +short +search web) || { echo "FAIL: dig web failed" >&2; exit 1; }
+  got_ns=$(dnslab --namespace dns-lab exec client -- dig +short +search web.dns-other) || { echo "FAIL: dig web.dns-other failed" >&2; exit 1; }
+  got_fqdn=$(dnslab --namespace dns-lab exec client -- dig +short web.dns-other.svc.cluster.local) || { echo "FAIL: dig web.dns-other FQDN failed" >&2; exit 1; }
+  [[ $got_short == "$lab_ip" ]] || { echo "FAIL: short name web resolved to '${got_short:-empty}', expected dns-lab IP '$lab_ip'" >&2; exit 1; }
+  [[ $got_ns == "$other_ip" && $got_fqdn == "$other_ip" ]] || { echo "FAIL: dns-other lookups returned ns='${got_ns:-empty}', fqdn='${got_fqdn:-empty}', expected '$other_ip'" >&2; exit 1; }
+  echo "PASS: Task 3 shadowing verified (web=$lab_ip, web.dns-other=$other_ip)"
+)
+```
+
+---
+
+### Task 4: Verify Headless, SRV, ExternalName, and Pod Records
+
+**Goal:** In `dns-lab`, create a headless Service `web-headless` (`clusterIP: None`, selector `app: web`, named port `http` mapping `80` to `http`) and an ExternalName Service `api-alias` pointing to `kubernetes.default.svc.cluster.local`. Wait for the `web-headless` EndpointSlice to publish both ready `web` Pod IPs, then verify:
+
+- `web-headless.dns-lab.svc.cluster.local` returns both `web` Pod IPs.
+- `_http._tcp.web.dns-lab.svc.cluster.local` returns `0 100 80 web.dns-lab.svc.cluster.local.`.
+- `_http._tcp.web-headless.dns-lab.svc.cluster.local` returns 2 SRV records on port `8080` pointing to dashed-IP targets under `web-headless.dns-lab.svc.cluster.local.`.
+- `api-alias.dns-lab.svc.cluster.local` returns a CNAME to `kubernetes.default.svc.cluster.local.` and its ClusterIP.
+- Both `client`'s own dashed-IP Pod record and the nonexistent `10-0-0-99.dns-lab.pod.cluster.local` resolve (demonstrating `pods insecure`).
+
+<details>
+<summary>Hint</summary>
+
+Because the EndpointSlice controller reconciles asynchronously after Service creation, wait with `dnslab_until` for 2 ready endpoints on `web-headless` and for CoreDNS to serve `web-headless` before running the SRV and A assertions.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+dnslab --namespace dns-lab apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Service
 metadata:
@@ -1046,28 +1041,72 @@ spec:
     targetPort: http
 EOF
 dnslab --namespace dns-lab create service externalname api-alias \
-  --external-name kubernetes.default.svc.cluster.local
-dnslab --namespace dns-lab get endpointslices -l kubernetes.io/service-name=web-headless
-dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local
-dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local
-dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local
-dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local
+  --external-name kubernetes.default.svc.cluster.local &&
+dnslab_until 60 is 2 sh -c 'kubectl --kubeconfig "$1/kubeconfig" --cache-dir "$1/cache" --context "kind-$2" -n dns-lab get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath="{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\n\"}{end}" | grep -c .' _ "${DNSLAB_DIR:?run Setup first}" "${DNSLAB_CLUSTER:?run Setup first}" &&
+dnslab_until 60 contains . dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local &&
+dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local &&
+dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local &&
+dnslab_until 60 contains kubernetes.default.svc.cluster.local. dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local &&
 dnslab_pod_ip=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.podIP}') &&
-  echo "client Pod IP: $dnslab_pod_ip"
-dnslab --namespace dns-lab exec client -- dig +short "${dnslab_pod_ip//./-}.dns-lab.pod.cluster.local"
+echo "client Pod IP: $dnslab_pod_ip" &&
+dnslab --namespace dns-lab exec client -- dig +short "${dnslab_pod_ip//./-}.dns-lab.pod.cluster.local" &&
 dnslab --namespace dns-lab exec client -- dig +short 10-0-0-99.dns-lab.pod.cluster.local
 ```
 
-Expected results: `service/web-headless created` and `service/api-alias created`. The headless EndpointSlice lists port 8080 and the two `web` Pod IPs, and the headless lookup prints those same two IPs (in either order, because `loadbalance` shuffles answers) instead of a ClusterIP. The ClusterIP SRV query prints one line, `0 100 80 web.dns-lab.svc.cluster.local.`: priority, weight, the Service port, and the Service name. The headless SRV query prints two lines of the form `0 50 8080 10-244-0-N.web-headless.dns-lab.svc.cluster.local.`: the weight is shared between the two endpoints, the port is the endpoint's target port, and the target is each Pod IP with dashes. The ExternalName lookup prints the CNAME target `kubernetes.default.svc.cluster.local.` followed by `10.96.0.1`, the `kubernetes` Service ClusterIP that CoreDNS resolved for you. The Pod record lookup prints the client's own IP, and `10-0-0-99.dns-lab.pod.cluster.local` prints `10.0.0.99` even though no Pod has that address: that is what `pods insecure` means.
+</details>
 
-### Task 6: Replace a Pod's Resolver With dnsPolicy None
+**Check:** Verify `web-headless` has `clusterIP: None` and returns the exact sorted set of `web` Pod IPs, verify ClusterIP and headless SRV answers, verify `api-alias` CNAME and resolved `kubernetes` IP, and verify Pod A records under `pods insecure`.
 
-Create a Pod that ignores the policy-generated settings and supplies its own: the cluster DNS server, but a search list that names `dns-other` instead of the Pod's own namespace, and `ndots:2`. The manifest reads the `kube-dns` ClusterIP into a variable first, and the heredoc is unquoted so the shell fills it in; `:?` stops the command if the variable is empty.
+```bash
+( set -o pipefail
+  hl_ip=$(dnslab --namespace dns-lab get service web-headless -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: web-headless Service missing" >&2; exit 1; }
+  [[ $hl_ip == "None" ]] || { echo "FAIL: web-headless clusterIP is '${hl_ip:-empty}', expected 'None'" >&2; exit 1; }
+  want_ips=$(dnslab --namespace dns-lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{"\n"}{end}' | sort) || { echo "FAIL: cannot read web Pod IPs" >&2; exit 1; }
+  [[ $(grep -c . <<<"$want_ips") -eq 2 ]] || { echo "FAIL: expected 2 web Pod IPs" >&2; exit 1; }
+  got_ips=$(dnslab --namespace dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local | sort) || { echo "FAIL: dig web-headless failed" >&2; exit 1; }
+  [[ $got_ips == "$want_ips" ]] || { echo "FAIL: headless IPs '$got_ips' do not match Pod IPs '$want_ips'" >&2; exit 1; }
+  srv_cip=$(dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web.dns-lab.svc.cluster.local) || { echo "FAIL: ClusterIP SRV lookup failed" >&2; exit 1; }
+  [[ $srv_cip == "0 100 80 web.dns-lab.svc.cluster.local." ]] || { echo "FAIL: unexpected ClusterIP SRV: '${srv_cip:-empty}'" >&2; exit 1; }
+  srv_hl=$(dnslab --namespace dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local) || { echo "FAIL: headless SRV lookup failed" >&2; exit 1; }
+  srv_hl_count=$(grep -Ec '^0 [0-9]+ 8080 [0-9]+-[0-9]+-[0-9]+-[0-9]+\.web-headless\.dns-lab\.svc\.cluster\.local\.$' <<<"$srv_hl" || true)
+  [[ $srv_hl_count -eq 2 ]] || { echo "FAIL: expected 2 headless SRV records on port 8080, got: '${srv_hl:-empty}'" >&2; exit 1; }
+  k8s_ip=$(dnslab --namespace default get service kubernetes -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read default/kubernetes ClusterIP" >&2; exit 1; }
+  ext=$(dnslab --namespace dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local) || { echo "FAIL: api-alias lookup failed" >&2; exit 1; }
+  grep -Fxq 'kubernetes.default.svc.cluster.local.' <<<"$ext" && grep -Fxq "$k8s_ip" <<<"$ext" || { echo "FAIL: unexpected api-alias answer: '${ext:-empty}'" >&2; exit 1; }
+  client_ip=$(dnslab --namespace dns-lab get pod client -o jsonpath='{.status.podIP}') || { echo "FAIL: cannot read client Pod IP" >&2; exit 1; }
+  got_pod=$(dnslab --namespace dns-lab exec client -- dig +short "${client_ip//./-}.dns-lab.pod.cluster.local") || { echo "FAIL: client Pod DNS lookup failed" >&2; exit 1; }
+  got_fake=$(dnslab --namespace dns-lab exec client -- dig +short 10-0-0-99.dns-lab.pod.cluster.local) || { echo "FAIL: synthetic Pod DNS lookup failed" >&2; exit 1; }
+  [[ $got_pod == "$client_ip" && $got_fake == "10.0.0.99" ]] || { echo "FAIL: Pod DNS returned pod='${got_pod:-empty}', fake='${got_fake:-empty}'" >&2; exit 1; }
+  echo "PASS: Task 4 headless, SRV, ExternalName, and Pod records verified"
+)
+```
+
+---
+
+### Task 5: Replace a Pod's Resolver with `dnsPolicy: None`
+
+**Goal:** In `dns-lab`, create a Pod named `custom-dns` (`registry.k8s.io/e2e-test-images/agnhost:2.39`) with `dnsPolicy: None` and `dnsConfig` containing:
+
+- `nameservers`: the `kube-dns` ClusterIP
+- `searches`: `["dns-other.svc.cluster.local"]`
+- `options`: `ndots: "2"`
+
+Prove that `/etc/resolv.conf` contains only those settings, short name `web` resolves to `dns-other`'s ClusterIP even though `custom-dns` lives in `dns-lab`, and the full FQDN `web.dns-lab.svc.cluster.local` still resolves to `dns-lab`'s ClusterIP.
+
+<details>
+<summary>Hint</summary>
+
+Read the `kube-dns` ClusterIP into a variable first (`dnslab --namespace kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}'`) and expand it in an unquoted heredoc with `${dnslab_dns_ip:?...}`. Wait for `pod/custom-dns` to become Ready before checking `/etc/resolv.conf` and `dig`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 dnslab_dns_ip=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}') &&
-  echo "kube-dns ClusterIP: $dnslab_dns_ip"
-dnslab --namespace dns-lab apply -f - <<EOF
+echo "kube-dns ClusterIP: $dnslab_dns_ip" &&
+dnslab --namespace dns-lab apply -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1086,175 +1125,250 @@ spec:
   - name: client
     image: registry.k8s.io/e2e-test-images/agnhost:2.39
 EOF
-dnslab --namespace dns-lab wait --for=condition=Ready pod/custom-dns --timeout=180s
-dnslab --namespace dns-lab exec custom-dns -- cat /etc/resolv.conf
-dnslab --namespace dns-lab exec custom-dns -- dig +short +search web
+dnslab --namespace dns-lab wait --for=condition=Ready pod/custom-dns --timeout=180s &&
+dnslab --namespace dns-lab exec custom-dns -- cat /etc/resolv.conf &&
+dnslab --namespace dns-lab exec custom-dns -- dig +short +search web &&
 dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster.local
 ```
 
-Expected results: `kube-dns ClusterIP: 10.96.0.10`, `pod/custom-dns created`, and `pod/custom-dns condition met`. The resolver file holds exactly `search dns-other.svc.cluster.local`, `nameserver 10.96.0.10`, and `options ndots:2`: with `None`, nothing from the namespace, the cluster, or the node is added. Although this Pod runs in `dns-lab`, `web` now resolves to the `dns-other` ClusterIP from Task 4, because the search list, not the Pod's namespace, decides the expansion. The FQDN still prints the `dns-lab` ClusterIP, because the nameserver is still CoreDNS. Replace the nameserver with a public resolver and the FQDN would fail as well.
+</details>
 
-### Task 7: Change the Corefile, Then Restore It
+**Check:** Verify `custom-dns` uses `dnsPolicy: None`, its `/etc/resolv.conf` has the exact custom search domain, nameserver, and `ndots:2` without any default `dns-lab` search entry, `web` resolves to `dns-other/web`, and the FQDN resolves to `dns-lab/web`.
 
-Add a `hosts` entry for `legacy-api.internal`, prove it and the normal Service names both resolve, then put the saved Corefile back and prove the restore. The first successful read saves `Corefile.before`. Retries use that same copy, so even after a failed lookup you can still restore the original. Check the four lines that `diff` shows after `ready`. `dnslab_corefile` replaces the `coredns` ConfigMap with one built from a Corefile file; `kubectl edit configmap CONFIGMAP -n kube-system` does the same interactively in the exam.
+```bash
+( set -o pipefail
+  pol=$(dnslab --namespace dns-lab get pod custom-dns -o jsonpath='{.spec.dnsPolicy}') || { echo "FAIL: Pod custom-dns missing in dns-lab" >&2; exit 1; }
+  [[ $pol == "None" ]] || { echo "FAIL: expected dnsPolicy None, got '${pol:-empty}'" >&2; exit 1; }
+  dns_ip=$(dnslab --namespace kube-system get service kube-dns -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read kube-dns IP" >&2; exit 1; }
+  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-lab/web IP" >&2; exit 1; }
+  other_ip=$(dnslab --namespace dns-other get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-other/web IP" >&2; exit 1; }
+  resolv=$(dnslab --namespace dns-lab exec custom-dns -- cat /etc/resolv.conf) || { echo "FAIL: cannot read custom-dns /etc/resolv.conf" >&2; exit 1; }
+  grep -Fxq "search dns-other.svc.cluster.local" <<<"$resolv" || { echo "FAIL: expected exact search line 'search dns-other.svc.cluster.local'" >&2; exit 1; }
+  grep -Fxq "nameserver $dns_ip" <<<"$resolv" || { echo "FAIL: expected nameserver $dns_ip" >&2; exit 1; }
+  grep -Fxq "options ndots:2" <<<"$resolv" || { echo "FAIL: expected exact options line 'options ndots:2'" >&2; exit 1; }
+  ! grep -q 'dns-lab\.svc\.cluster\.local' <<<"$resolv" || { echo "FAIL: unexpected default dns-lab search domain present" >&2; exit 1; }
+  got_web=$(dnslab --namespace dns-lab exec custom-dns -- dig +short +search web) || { echo "FAIL: dig +search web failed" >&2; exit 1; }
+  got_fqdn=$(dnslab --namespace dns-lab exec custom-dns -- dig +short web.dns-lab.svc.cluster.local) || { echo "FAIL: dig FQDN failed" >&2; exit 1; }
+  [[ $got_web == "$other_ip" ]] || { echo "FAIL: short name web returned '${got_web:-empty}', expected dns-other IP '$other_ip'" >&2; exit 1; }
+  [[ $got_fqdn == "$lab_ip" ]] || { echo "FAIL: FQDN returned '${got_fqdn:-empty}', expected dns-lab IP '$lab_ip'" >&2; exit 1; }
+  echo "PASS: Task 5 dnsPolicy None verified (web->$other_ip, FQDN->$lab_ip)"
+)
+```
+
+---
+
+### Task 6: Add a CoreDNS `hosts` Entry and Verify Every Replica
+
+**Goal:** Save the original `coredns` Corefile into `"$DNSLAB_DIR/Corefile.before"` without ever overwriting an existing backup on retry. Insert a `hosts` block with `10.0.5.100 legacy-api.internal` and `fallthrough` directly after the `ready` line, verify the diff contains `legacy-api.internal`, update the `coredns` ConfigMap, and prove that **every** CoreDNS replica (queried directly by its Pod IP) returns `10.0.5.100` for `legacy-api.internal` while `web.dns-lab.svc.cluster.local` still resolves to `dns-lab`'s ClusterIP.
+
+In the exam, general syntax `kubectl edit configmap CONFIGMAP_NAME -n kube-system` edits the ConfigMap interactively; here a helper replaces the ConfigMap from a file so the diff is repeatable.
+
+<details>
+<summary>Hint</summary>
+
+Protect the original backup by reading into `Corefile.live`, checking `grep -qx ' *ready'`, and moving it with `mv -n` into `Corefile.before` only when `Corefile.before` does not exist yet. Generate `Corefile.new` from `Corefile.before` (never from the live ConfigMap), check the diff with `dnslab_must_fail 'legacy-api.internal' diff ...`, replace the ConfigMap, and poll every CoreDNS Pod IP with `dnslab_until 180 is 10.0.5.100 ...`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
 dnslab_corefile() {  # usage: dnslab_corefile <Corefile path>
   dnslab --namespace kube-system create configmap coredns --from-file=Corefile="$1" \
     --dry-run=client -o yaml > "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" &&
-    dnslab --namespace kube-system replace -f "$DNSLAB_DIR/coredns-configmap.yaml"
+    dnslab --namespace kube-system replace -f "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml"
 }
 if [[ ! -e "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]]; then
   dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
-  grep -qx ' *ready' "$DNSLAB_DIR/Corefile.live" &&
-  mv -n "${DNSLAB_DIR:?run Setup first}/Corefile.live" "$DNSLAB_DIR/Corefile.before"
+  grep -qx ' *ready' "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
+  mv -n "${DNSLAB_DIR:?run Setup first}/Corefile.live" "${DNSLAB_DIR:?run Setup first}/Corefile.before"
 fi &&
-  grep -qx ' *ready' "$DNSLAB_DIR/Corefile.before" &&
-  awk '{ print } /^ *ready$/ { print "    hosts {"; print "       10.0.5.100 legacy-api.internal"; print "       fallthrough"; print "    }" }' \
-    "$DNSLAB_DIR/Corefile.before" > "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
-  dnslab_must_fail 'legacy-api.internal' diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" &&
-  dnslab_corefile "$DNSLAB_DIR/Corefile.new" &&
+grep -qx ' *ready' "${DNSLAB_DIR:?run Setup first}/Corefile.before" &&
+awk '{ print } /^ *ready$/ { print "    hosts {"; print "       10.0.5.100 legacy-api.internal"; print "       fallthrough"; print "    }" }' \
+  "${DNSLAB_DIR:?run Setup first}/Corefile.before" > "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
+dnslab_must_fail 'legacy-api.internal' diff "${DNSLAB_DIR:?run Setup first}/Corefile.before" "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
+dnslab_corefile "${DNSLAB_DIR:?run Setup first}/Corefile.new" &&
 dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
-( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
-    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
-  [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
-    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
-  dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
-    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
-    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
-  set -f -- $dnslab_pods
-  [[ $# -eq $dnslab_want ]] ||
-    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
-  for dnslab_pod; do
-    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
-    dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
-  done ) &&
-dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
 dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=5
 ```
 
-`dnslab_must_fail` passes only when `diff` fails and its output contains `legacy-api.internal`, so identical files or another error print `UNEXPECTED:`. The difference is the normal path and does not end a shell that has `errexit` set. Expected results: `diff` prints the four added lines (`hosts {`, the `10.0.5.100 legacy-api.internal` entry, `fallthrough`, and `}`) after the `ready` line, and nothing else. The replace prints `configmap/coredns replaced`. The first wait passes within about two minutes, once the kubelet has updated the mounted ConfigMap and the CoreDNS replica that answered that lookup has reloaded. Each replica runs its own `reload` check on its own jittered timer, so the other replica can still answer from the old Corefile for a while, and that first wait proves only one of them. The block in parentheses first checks that the number of CoreDNS Pods matches the `coredns` Deployment's replica count, then asks each Pod directly by its Pod IP and prints one `PASS` line per Pod once that Pod returns the new entry; it stops at the first `FAIL`, including a Pod that has no IP yet. The three checks are joined with `&&`, so the first `FAIL` stops the rest of the chain; the `logs` line after it runs either way, so judge the step by its `PASS` and `FAIL` lines, not by the block's final exit status. The Service-name wait passes at once, because `fallthrough` lets Service names continue to the `kubernetes` plugin. The logs show a `plugin/reload` line `Running configuration SHA512 = ...` with a new hash for each Pod that has reloaded; treat them as a hint, because the per-Pod lookups are the proof. If the first wait fails, read those logs: a `Corefile parse failed` line means the old configuration is still running, so restore the saved Corefile with the next block.
+</details>
 
-Now restore the saved Corefile and verify the restore, first in the API and then in DNS.
+**Check:** Wait until every CoreDNS replica (matching the Deployment's `spec.replicas`) directly returns `10.0.5.100` for `legacy-api.internal`, confirm `fallthrough` is present in the live Corefile and `Corefile.before` exists without `legacy-api.internal`, and confirm `web.dns-lab.svc.cluster.local` still resolves.
 
 ```bash
-dnslab_corefile "$DNSLAB_DIR/Corefile.before" &&
-  dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' \
-    > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
-  diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" &&
-  echo 'coredns ConfigMap matches the saved Corefile' &&
-dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal &&
-( dnslab_want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') ||
-    { echo 'FAIL: cannot read the coredns Deployment replica count' >&2; exit 1; }
-  [[ $dnslab_want =~ ^[1-9][0-9]*$ ]] ||
-    { echo "FAIL: expected a positive coredns Deployment replica count, got '${dnslab_want}'" >&2; exit 1; }
-  dnslab_pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns \
-    -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') ||
-    { echo 'FAIL: cannot list CoreDNS Pods' >&2; exit 1; }
-  set -f -- $dnslab_pods
-  [[ $# -eq $dnslab_want ]] ||
-    { echo "FAIL: expected $dnslab_want CoreDNS Pods, found $#" >&2; exit 1; }
-  for dnslab_pod; do
-    [[ -n ${dnslab_pod#*=} ]] || { echo "FAIL: ${dnslab_pod%=} has no Pod IP yet" >&2; exit 1; }
-    dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@${dnslab_pod#*=}" legacy-api.internal || exit 1
-  done ) &&
-dnslab_until 30 is "$dnslab_web_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local
+( set -o pipefail
+  [[ -s "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]] || { echo "FAIL: Corefile.before backup missing" >&2; exit 1; }
+  ! grep -q 'legacy-api\.internal' "$DNSLAB_DIR/Corefile.before" || { echo "FAIL: Corefile.before already contains legacy-api.internal (backup corrupted)" >&2; exit 1; }
+  live=$(dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}') || { echo "FAIL: cannot read coredns ConfigMap" >&2; exit 1; }
+  grep -q '10\.0\.5\.100 legacy-api\.internal' <<<"$live" && grep -qE '^[[:space:]]*fallthrough$' <<<"$live" || { echo "FAIL: live Corefile missing hosts entry or fallthrough" >&2; exit 1; }
+  want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') || { echo "FAIL: cannot read coredns replica count" >&2; exit 1; }
+  [[ $want =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: invalid coredns replica count '${want:-empty}'" >&2; exit 1; }
+  pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') || { echo "FAIL: cannot list CoreDNS Pods" >&2; exit 1; }
+  set -f -- $pods
+  [[ $# -eq $want ]] || { echo "FAIL: expected $want CoreDNS Pods, found $#" >&2; exit 1; }
+  for pod; do
+    ip=${pod#*=}
+    [[ -n $ip ]] || { echo "FAIL: ${pod%=*} has no Pod IP" >&2; exit 1; }
+    dnslab_until 180 is 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@$ip" legacy-api.internal || exit 1
+  done
+  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-lab/web IP" >&2; exit 1; }
+  dnslab_until 30 is "$lab_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local || exit 1
+  echo "PASS: Task 6 verified across all $want CoreDNS replicas"
+)
 ```
 
-Expected results: `configmap/coredns replaced`, no `diff` output, and `coredns ConfigMap matches the saved Corefile`. The first wait passes once the CoreDNS replica that answered has reloaded the original Corefile and `legacy-api.internal` no longer returns `10.0.5.100`; the name then goes to the upstream resolvers, which answer that it does not exist, so `dig` prints nothing. The block in parentheses then asks every CoreDNS Pod directly and prints one `PASS` line per Pod once that Pod no longer returns `10.0.5.100`, so a replica that has not reloaded yet cannot hide behind one that has. A Pod still running the old Corefile answers that name from its `hosts` block, so any other answer, an empty `NXDOMAIN` from upstream or a `SERVFAIL` from the forwarder, shows that the Pod has dropped the entry. If your Docker host has no working upstream DNS, `dig` can time out instead, the first wait reports `FAIL` with exit 9 and the chain stops there. The restore can still be correct, but without upstream DNS this lab cannot prove it for every replica: the API check above proves the stored Corefile, and each Pod's latest `Running configuration SHA512` line in `dnslab --namespace kube-system logs <pod>` is only a hint, because a replica that restarted logs whichever Corefile it started with. Run the last line on its own to prove Service names still resolve, and record the restore as not proven in DNS. The last wait proves Service names still resolve after the restore.
+---
 
-**Card A: Resolving `kubernetes.default.svc.cluster.local` proves that `example.com` will resolve.** A learner sees one successful cluster lookup and assumes every external name must follow the same working DNS path.
+### Task 7: Restore the Original Corefile and Verify Rollback
+
+**Goal:** Restore `"$DNSLAB_DIR/Corefile.before"` into the `coredns` ConfigMap, verify the live ConfigMap matches `Corefile.before` with zero `diff`, and verify that every CoreDNS replica drops `10.0.5.100` for `legacy-api.internal` while `web.dns-lab.svc.cluster.local` continues to resolve.
+
+<details>
+<summary>Hint</summary>
+
+Call `dnslab_corefile "$DNSLAB_DIR/Corefile.before"`, dump the live Corefile to `Corefile.live`, confirm `diff "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live"` exits 0, and wait for every CoreDNS Pod IP to stop returning `10.0.5.100`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+dnslab_corefile "${DNSLAB_DIR:?run Setup first}/Corefile.before" &&
+dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' \
+  > "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
+diff "${DNSLAB_DIR:?run Setup first}/Corefile.before" "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
+echo 'coredns ConfigMap matches the saved Corefile' &&
+dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short legacy-api.internal
+```
+
+</details>
+
+**Check:** Verify `Corefile.before` matches the live `coredns` ConfigMap byte for byte, every CoreDNS replica stops answering `10.0.5.100` for `legacy-api.internal`, and `web.dns-lab.svc.cluster.local` still resolves. (If your Docker host has no upstream DNS, `dig` can time out with exit 9; in that offline case verify the ConfigMap diff and run the Service lookup line on its own.)
+
+```bash
+( set -o pipefail
+  [[ -s "${DNSLAB_DIR:?run Setup first}/Corefile.before" ]] || { echo "FAIL: Corefile.before missing" >&2; exit 1; }
+  dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' > "${DNSLAB_DIR:?run Setup first}/Corefile.live" || { echo "FAIL: cannot read live Corefile" >&2; exit 1; }
+  diff -q "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.live" >/dev/null || { echo "FAIL: live Corefile differs from Corefile.before" >&2; exit 1; }
+  want=$(dnslab --namespace kube-system get deployment coredns -o jsonpath='{.spec.replicas}') || { echo "FAIL: cannot read coredns replica count" >&2; exit 1; }
+  [[ $want =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: invalid coredns replica count '${want:-empty}'" >&2; exit 1; }
+  pods=$(dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o jsonpath='{range .items[*]}{.metadata.name}={.status.podIP}{" "}{end}') || { echo "FAIL: cannot list CoreDNS Pods" >&2; exit 1; }
+  set -f -- $pods
+  [[ $# -eq $want ]] || { echo "FAIL: expected $want CoreDNS Pods, found $#" >&2; exit 1; }
+  for pod; do
+    ip=${pod#*=}
+    [[ -n $ip ]] || { echo "FAIL: ${pod%=*} has no Pod IP" >&2; exit 1; }
+    dnslab_until 180 not 10.0.5.100 dnslab --namespace dns-lab exec client -- dig +short "@$ip" legacy-api.internal || exit 1
+  done
+  lab_ip=$(dnslab --namespace dns-lab get service web -o jsonpath='{.spec.clusterIP}') || { echo "FAIL: cannot read dns-lab/web IP" >&2; exit 1; }
+  dnslab_until 30 is "$lab_ip" dnslab --namespace dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local || exit 1
+  echo "PASS: Task 7 restore verified across all $want CoreDNS replicas"
+)
+```
+
+---
+
+### Prediction Cards
+
+**Card A: Resolving `kubernetes.default.svc.cluster.local` proves `example.com` will resolve.**
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: cluster name resolution versus external forwarding. Next action: test the external name separately, then inspect CoreDNS forwarding configuration, upstream resolver reachability, and relevant logs; a working Kubernetes Service lookup proves only that part of the path.
+False. A working lookup of `kubernetes.default.svc.cluster.local` proves the Pod-to-CoreDNS `kubernetes` plugin path, not external forwarding. Test an external name separately and inspect the `forward` plugin, node `/etc/resolv.conf`, CoreDNS logs, and egress rules.
 
 </details>
 
-**Card B: From namespace `staging`, `curl api-service` reaches the `production` Service when both exist.** A learner expects the shared short name to select the production endpoint despite a same-named local Service.
+**Card B: From namespace `staging`, `curl api-service` reaches `api-service` in `production` when both namespaces define `api-service`.**
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: short-name expansion in the caller's namespace. Next action: inspect the Pod's `/etc/resolv.conf` and resolve the namespace-qualified names separately; the local `api-service.staging.svc.cluster.local` is selected first when both Services exist, exactly as `web` stayed in `dns-lab` in Task 4.
+False. The caller's namespace search domain (`staging.svc.cluster.local`) is tried first, so `api-service` resolves to `staging`, just as `web` stayed in `dns-lab` in Task 3.
 
 </details>
 
-**Card C: Under `ndots:5`, `api.example.com` is queried as an absolute name first.** A learner sees dots in the name and assumes the resolver skips the configured suffixes.
+**Card C: Under `ndots:5`, `api.example.com` is queried as an absolute name first.**
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: resolver search order versus the name's dot count. Next action: inspect `/etc/resolv.conf` and compare the expanded queries with a trailing-dot absolute lookup; with fewer than five dots, the resolver tries the search suffixes first.
+False. `api.example.com` has two dots (fewer than five), so the Linux resolver tries the configured search domains before the final absolute lookup unless you add a trailing dot (`api.example.com.`).
 
 </details>
 
-**Card D: `dnsPolicy: Default` still sends Service names to CoreDNS.** A learner changes the policy and assumes the Pod retains cluster DNS even when the node uses another resolver.
+**Card D: `dnsPolicy: Default` keeps sending Service names to CoreDNS.**
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: Pod DNS policy versus resolver destination. Next action: read the Pod's `/etc/resolv.conf` and compare it with the node resolver settings; `Default` inherits the node configuration and does not guarantee queries reach CoreDNS.
+False. `Default` inherits the node's resolver configuration, which does not normally know cluster Service records. Inspect `/etc/resolv.conf` to verify which nameserver the Pod actually uses.
 
 </details>
 
-**Success Criteria**:
+**Success Criteria:**
 
 - [ ] Resolve Service and Pod DNS names using short names, namespace-qualified names, FQDNs, headless Service answers, SRV records, and ExternalName aliases.
-- [ ] Diagnose DNS failures by comparing CoreDNS Pods, the `kube-dns` EndpointSlices, CoreDNS logs, Pod `/etc/resolv.conf`, Service objects, and EndpointSlices.
-- [ ] Configure CoreDNS safely with a saved Corefile, a `hosts` entry with `fallthrough`, verification after reload, and a verified restore.
+- [ ] Diagnose DNS failures by comparing CoreDNS Pods, `kube-dns` EndpointSlice readiness, CoreDNS logs, Pod `/etc/resolv.conf`, Service objects, and EndpointSlices.
+- [ ] Configure CoreDNS safely with a saved Corefile backup, a `hosts` entry with `fallthrough`, per-replica reload verification, and a verified restore.
 - [ ] Evaluate `ClusterFirst`, `Default`, `ClusterFirstWithHostNet`, and `None` DNS policies for ordinary Pods, host-networked Pods, and custom resolver cases.
 - [ ] Explain when DNS has been proven healthy and when the remaining failure belongs to Service selectors, ports, NetworkPolicy, or application behavior.
 
+---
+
 ### Optional Speed Drills
 
-These drills are optional and run on the same lab cluster. They build command muscle memory without replacing the reasoning workflow above.
+These optional drills run inside the same isolated lab cluster (`dnslab`) to build CKA troubleshooting speed.
 
 ```bash
 # Drill 1: CoreDNS health in one pass.
-dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o wide
-dnslab --namespace kube-system get deployment coredns
-dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns
+dnslab --namespace kube-system get pods -l k8s-app=kube-dns -o wide &&
+dnslab --namespace kube-system get deployment coredns &&
+dnslab --namespace kube-system get endpointslices -l kubernetes.io/service-name=kube-dns &&
 dnslab --namespace kube-system logs -l k8s-app=kube-dns --tail=10
 ```
 
 ```bash
-# Drill 2: Find the Corefile lines that matter.
+# Drill 2: Find the Corefile lines that matter (after Task 7 restore, no hosts line appears).
 dnslab --namespace kube-system get configmap coredns -o jsonpath='{.data.Corefile}' |
   grep -nE 'kubernetes|forward|cache|hosts'
 ```
 
 ```bash
-# Drill 3: A throwaway lookup from a fresh Pod in another namespace.
+# Drill 3: Throwaway lookup Pod from dns-other comparing local vs cross-namespace web.
 dnslab --namespace dns-other run probe --rm -i --restart=Never \
   --image=registry.k8s.io/e2e-test-images/agnhost:2.39 --command -- \
   sh -c 'cat /etc/resolv.conf; dig +short +search web; dig +short +search web.dns-lab'
 ```
 
-Expected results: Drill 1 shows two `Running` CoreDNS Pods, `2/2` ready replicas, the EndpointSlice from Task 1, and recent log lines. Drill 2 prints the numbered `kubernetes`, `forward`, and `cache` lines and no `hosts` line after the Task 7 restore. Drill 3 prints a resolver file whose first search domain is `dns-other.svc.cluster.local`, then the `dns-other` ClusterIP for `web` and the `dns-lab` ClusterIP for `web.dns-lab`, and finally a line confirming that the `probe` Pod was deleted.
+---
 
 ### Cleanup
 
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `DNSLAB_CLUSTER` is the name Setup derives from the `mktemp` directory in `DNSLAB_DIR`, so a directory and a name restored by hand from two different runs, or a mistyped name, cannot point it at a cluster this run did not create. It also refuses, keeping everything, unless Docker still answers from the daemon Setup recorded, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by its per-run name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory, the manifests and Corefile copies, the kubeconfig, and the now empty directory. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+Cleanup removes only this run's kind cluster and private `/tmp/cka-dnslab.*` directory. Copied alone into a new terminal with no session variables set, it prints a refusal and touches nothing. It verifies that `DNSLAB_DIR` matches `/tmp/cka-dnslab.<8 chars>`, that `DNSLAB_CLUSTER` matches the lowercase suffix of `DNSLAB_DIR`, and that Docker is still answering from the exact daemon ID Setup wrote to `docker-id`. It deletes the cluster through the run's `--kubeconfig`, confirms `kind get clusters` no longer lists it, and only then removes the run files (writing `docker-id` back if `rmdir` fails due to extra files).
 
 ```bash
 dnslab_cleanup() {
   local clusters daemon recorded extra
-  [[ ${DNSLAB_CREATED:-} == "$DNSLAB_CLUSTER" && -n ${DNSLAB_CLUSTER:-} && -d ${DNSLAB_DIR:-} && -n ${DNSLAB_DOCKER_ID:-} ]] || {
+  [[ ${DNSLAB_CLEANUP:-} == "${DNSLAB_CLUSTER:-}" && -n ${DNSLAB_CLUSTER:-} && -d ${DNSLAB_DIR:-} && -n ${DNSLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
   if [[ ! $DNSLAB_DIR =~ ^/tmp/cka-dnslab\.[[:alnum:]]{8}$ ||
     $DNSLAB_CLUSTER != "cka-dnslab-$(printf %s "${DNSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo "$DNSLAB_DIR and $DNSLAB_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2; return 1
   fi
-  if ! recorded=$(<"$DNSLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$DNSLAB_DOCKER_ID" ]]; then
+  if ! recorded=$(<"${DNSLAB_DIR:?run Setup first}/docker-id") || [[ -z $recorded || $recorded != "$DNSLAB_DOCKER_ID" ]]; then
     echo "The daemon record $DNSLAB_DIR/docker-id is missing or differs from DNSLAB_DOCKER_ID; nothing removed." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run dnslab_cleanup again." >&2; return 1
   fi
-  : "${DNSLAB_CREATED:?run Setup first}" && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$DNSLAB_CLUSTER" --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" || return
+  : "${DNSLAB_CLEANUP:?run Setup first}" && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster \
+    --name "${DNSLAB_CLUSTER:?run Setup first}" \
+    --kubeconfig "${DNSLAB_DIR:?run Setup first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $DNSLAB_DIR until deletion of $DNSLAB_CLUSTER is confirmed." >&2; return 1
   fi
@@ -1262,45 +1376,44 @@ dnslab_cleanup() {
     echo "kind still lists $DNSLAB_CLUSTER; run dnslab_cleanup again." >&2; return 1
   fi
   rm -rf -- "${DNSLAB_DIR:?run Setup first}/cache" &&
-    rm -f -- "${DNSLAB_DIR:?run Setup first}/kubeconfig" "$DNSLAB_DIR/web.yaml" "$DNSLAB_DIR/coredns-configmap.yaml" \
-      "$DNSLAB_DIR/Corefile.before" "$DNSLAB_DIR/Corefile.new" "$DNSLAB_DIR/Corefile.live" &&
-    if ! extra=$(find "${DNSLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $DNSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$DNSLAB_DIR/docker-id" && rmdir -- "$DNSLAB_DIR" || { : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$recorded" > "$DNSLAB_DIR/docker-id"; false; } || return
+    rm -f -- "${DNSLAB_DIR:?run Setup first}/kubeconfig" "${DNSLAB_DIR:?run Setup first}/web.yaml" "${DNSLAB_DIR:?run Setup first}/coredns-configmap.yaml" \
+      "${DNSLAB_DIR:?run Setup first}/Corefile.before" "${DNSLAB_DIR:?run Setup first}/Corefile.new" "${DNSLAB_DIR:?run Setup first}/Corefile.live" &&
+    if ! extra=$(find "${DNSLAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $DNSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${DNSLAB_DIR:?run Setup first}/docker-id" && rmdir -- "${DNSLAB_DIR:?run Setup first}" || { : "${DNSLAB_DIR:?run Setup first}" && printf '%s\n' "$recorded" > "$DNSLAB_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $DNSLAB_CLUSTER and $DNSLAB_DIR."
-  unset DNSLAB_CREATED DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_minor dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
-  unset -f dnslab dnslab_must_fail dnslab_until dnslab_corefile
+  unset DNSLAB_CLEANUP DNSLAB_READY DNSLAB_CLUSTER DNSLAB_DIR DNSLAB_DOCKER_ID dnslab_web_ip dnslab_other_ip dnslab_dns_ip dnslab_pod_ip
+  unset -f dnslab dnslab_must_fail dnslab_until dnslab_corefile _dnslab_setup
 }
 if ! dnslab_cleanup; then
   echo "dnslab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
 fi
 ```
 
-Expected result: kind prints `Deleting cluster "cka-dnslab-..."`, then the final line reads `Removed kind cluster cka-dnslab-<suffix> and /tmp/cka-dnslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. Deleting the cluster also ends every namespace, Pod, Service, and Corefile change the tasks made, because they exist only inside this run's cluster. If you lose the Bash session, paste the `DNSLAB_DIR=...` and `DNSLAB_CLUSTER=...` lines Setup printed into a fresh Bash terminal. Read the daemon ID Setup recorded in this run's `docker-id` file with `DNSLAB_DOCKER_ID=$(<"$DNSLAB_DIR/docker-id")`. If the file is missing, unreadable or empty, stop. If you saved the `DNSLAB_DOCKER_ID=...` line, compare its value with the output of `printf '%s\n' "$DNSLAB_DOCKER_ID"` and stop if they differ. Run `DNSLAB_CREATED=$DNSLAB_CLUSTER` and then the Cleanup block. `dnslab_cleanup` compares the recorded ID with the ID Docker reports now. If they differ, it stops before removing anything. Switch back to the daemon Setup used and run the Cleanup block again. Move any extra files out of the directory and retry Cleanup.
+If you lose the Bash session, paste the `DNSLAB_DIR=...` and `DNSLAB_CLUSTER=...` lines Setup printed into a fresh Bash terminal. Read the daemon ID Setup recorded in this run's `docker-id` file with `DNSLAB_DOCKER_ID=$(<"$DNSLAB_DIR/docker-id")`. If the file is missing, unreadable, or empty, stop. If you saved the `DNSLAB_DOCKER_ID=...` line, compare its value with `printf '%s\n' "$DNSLAB_DOCKER_ID"` and stop if they differ. Run `DNSLAB_CLEANUP=$DNSLAB_CLUSTER` and then the Cleanup block. `dnslab_cleanup` compares the recorded ID with the ID Docker reports now and stops without removing anything if they differ. Move any extra files out of the directory and retry Cleanup.
 
 ---
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; CoreDNS behaviour against the CoreDNS `v1.14.6` plugin documentation and source; kind behaviour against the kind v0.33.0 release notes and source. <!-- exam-version-literal: historical 1.35 1.37 -->
+Kubernetes behavior was checked against the `v1-37.docs.kubernetes.io` documentation snapshot and `v1.37.0` source tree; CoreDNS behavior against `v1.14.6`; kind defaults against `v0.33.0`.
 
-- [CKA product page (Linux Foundation)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) and [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Understand and use CoreDNS" under Services and Networking (20%). <!-- exam-version-literal: example 1.37 -->
-- [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — namespace-relative queries and the kubelet search list, A/AAAA records for ClusterIP and headless Services, SRV records for named ports on both, Pod A records and the service-scoped form CoreDNS adds, `hostname` and `subdomain`, the readiness and `publishNotReadyAddresses` note, `setHostnameAsFQDN` and the 64-character limit, the four DNS policies with `ClusterFirst` falling back to `Default` on `hostNetwork` Pods, "Default is not the default DNS policy", `dnsConfig` merging and its limits (three nameservers, 32 search domains, 2048 characters).
-- [Customizing DNS Service](https://kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — the plugin descriptions (`health` on 8080 with `lameduck`, `ready` on 8181, `prometheus` on 9153, `pods insecure`, `verified` and `disabled`, the `kubernetes` `ttl`), "allow two minutes" after a ConfigMap edit, and stub domains as separate server blocks.
-- [Debugging DNS Resolution](https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) and its [dnsutils manifest](https://k8s.io/examples/admin/dns/dnsutils.yaml) — the `registry.k8s.io/e2e-test-images/agnhost:2.39` debug Pod, the resolver-file, Pod, Service and EndpointSlice checks, the `k8s-app=kube-dns` label and `kube-dns` Service name kept for compatibility, the temporary `log` plugin, and the `system:coredns` permissions.
-- [Using CoreDNS for Service Discovery](https://kubernetes.io/docs/tasks/administer-cluster/coredns/) — CoreDNS as the cluster DNS add-on installed by kubeadm.
-- [Service](https://kubernetes.io/docs/concepts/services-networking/service/) — headless Services (`clusterIP: None`) and `type: ExternalName`.
-- [ConfigMaps: mounted ConfigMaps are updated automatically](https://kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) — kubelet refreshing a mounted ConfigMap on its periodic sync, the delay before the reload plugin can see an edit.
-- [Using NodeLocal DNSCache in Kubernetes Clusters](https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) — the per-node caching DaemonSet, fewer conntrack races, and TCP upgrade to CoreDNS.
-- [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) and [StatefulSet](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/) — DNS traffic as a policy path, and stable Pod identities through a headless Service.
-- [kubeadm CoreDNS manifests, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go) and [kubeadm DNS add-on, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/dns.go) — the Corefile kubeadm writes (including the `cache 30` block that disables success and denial caching for the cluster domain), the `kube-dns` Service ports, the `coredns` Deployment with two replicas, its probes on 8080 and 8181, `dnsPolicy: Default`, and the `system:coredns` ClusterRole. [kubeadm constants, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go) — `CoreDNSVersion = "v1.14.6"` and the tenth Service CIDR address as the DNS IP. [kubeadm PR #128359](https://github.com/kubernetes/kubernetes/pull/128359) — the cache change, first released in kubeadm 1.32. <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.32 -->
-- [kubelet DNS configurer, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/network/dns/dns.go) and [Pod validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go) — `ndots:5`, the generated search list with node domains appended, the `ClusterFirst` fallback for `hostNetwork` Pods, `None` starting from empty settings, and the `MaxDNSNameservers`, `MaxDNSSearchPaths` and `MaxDNSSearchListChars` limits with the required nameserver for `None`. <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) and [v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — the CoreDNS updates kubeadm took in these releases, ending at `v1.14.6` (#140497), and no change to Pod DNS policy or `dnsConfig` behaviour. <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
-- [CoreDNS kubernetes plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/README.md) and [source](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/kubernetes.go) — `pods disabled|insecure|verified`, `fallthrough` with zones, `ttl`, headless endpoint names from the hostname or the dashed IP, endpoint ports in headless SRV answers, and ExternalName CNAMEs; the Pod cache is enabled only for `pods verified`. [CoreDNS kubernetes controller](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go) — the Service, EndpointSlice and Namespace informers, and the Pod informer started only when that cache is enabled. [SRV weights](https://github.com/coredns/coredns/blob/v1.14.6/plugin/backend_lookup.go) — weight 100 shared across answers of equal priority.
-- [CoreDNS plugin order (plugin.cfg)](https://github.com/coredns/coredns/blob/v1.14.6/plugin.cfg), [hosts](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/README.md), [forward](https://github.com/coredns/coredns/blob/v1.14.6/plugin/forward/README.md), [cache](https://github.com/coredns/coredns/blob/v1.14.6/plugin/cache/README.md), [reload](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/README.md) and [reload source](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go), [loop](https://github.com/coredns/coredns/blob/v1.14.6/plugin/loop/README.md) — the build-time plugin order (`hosts` before `kubernetes` before `forward`), `fallthrough` in `hosts` and, from the [hosts source](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/hosts.go), `SERVFAIL` without it for an A or AAAA lookup of a name that has no address, unanswered PTR lookups passed on regardless, and `/etc/hosts` as the default file beside inline entries, several `forward` plugins evaluated in listed order, `disable success|denial`, the 30-second interval with 15-second jitter, graceful reload that keeps the old config on errors and its log messages, and loop detection stopping the process.
-- [CoreDNS GA for Kubernetes Cluster DNS](https://kubernetes.io/blog/2018/07/10/coredns-ga-for-kubernetes-cluster-dns/) and [Kubernetes 1.13 release announcement](https://kubernetes.io/blog/2018/12/03/kubernetes-1-13-release-announcement/) — CoreDNS GA and kubeadm default in 1.11, default DNS server in 1.13. <!-- exam-version-literal: historical 1.11 1.13 -->
-- [agnhost image, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/images/agnhost/Dockerfile) — `bind-tools` (`dig`, `nslookup`, `host`) and `curl` in the image, `ENTRYPOINT ["/agnhost"]` with `CMD ["pause"]`, and the `netexec` HTTP server with its `/hostname` path. <!-- exam-version-literal: example 1.37 -->
-- [BusyBox `nslookup` source, 1.36.1](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — search domains appended only to names without a dot, and no `ndots` handling. <!-- exam-version-literal: example 1.36 -->
-- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`) and "You *must* use the `@sha256` digest"; [kind cluster defaults, v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/internal/apis/config/default.go) — the `10.244.0.0/16` Pod subnet and `10.96.0.0/16` Service subnet.
+- [CKA product page (Linux Foundation)](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) and [CKA Curriculum v1.37 (CNCF)](https://github.com/cncf/curriculum/blob/main/CKA_Curriculum_v1.37.pdf) — "Understand and use CoreDNS" under Services and Networking. <!-- exam-version-literal: example 1.37 -->
+- [DNS for Services and Pods (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/) — namespace search lists, ClusterIP and headless A/AAAA records, SRV records, Pod A records, `hostname`/`subdomain`, `publishNotReadyAddresses`, `setHostnameAsFQDN` 64-character limit, DNS policies (`ClusterFirst`, `Default`, `ClusterFirstWithHostNet`, `None`), `dnsConfig` merging and limits (3 nameservers, 32 search domains, 2048 characters), and Windows notes. <!-- exam-version-literal: example 1.37 -->
+- [Customizing DNS Service (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-custom-nameservers/) — `kube-dns` Service compatibility name, `--cluster-dns`, `--cluster-domain`, CoreDNS plugins, 2-minute reload guidance, and stub-domain server blocks. <!-- exam-version-literal: example 1.37 -->
+- [Debugging DNS Resolution (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/) — `registry.k8s.io/e2e-test-images/agnhost:2.39` (`dnsutils`), `k8s-app=kube-dns`, EndpointSlice checks, temporary `log` plugin, `system:coredns` permissions, and Known Issues (`systemd-resolved` loop, Alpine/musl TCP fallback). <!-- exam-version-literal: example 1.37 -->
+- [Using CoreDNS for Service Discovery (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/coredns/) — CoreDNS add-on overview. <!-- exam-version-literal: example 1.37 -->
+- [Service (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) — EndpointSlices, headless Services (`clusterIP: None`), `type: ExternalName` (and IPv4 literal caveat), and selectorless Services. <!-- exam-version-literal: example 1.37 -->
+- [ConfigMaps: mounted ConfigMaps are updated automatically (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically) — periodic kubelet sync of mounted ConfigMaps. <!-- exam-version-literal: example 1.37 -->
+- [Pods: Pod update and replacement (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/#pod-update-and-replacement) — immutability of Pod fields such as `spec.dnsPolicy`. <!-- exam-version-literal: example 1.37 -->
+- [Using NodeLocal DNSCache (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/) — DaemonSet local cache, reduced conntrack races, and TCP upgrade to CoreDNS. <!-- exam-version-literal: example 1.37 -->
+- [Network Policies (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) and [StatefulSet (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/) — DNS port 53 egress policy and stable StatefulSet network IDs. <!-- exam-version-literal: example 1.37 -->
+- [kubeadm CoreDNS manifests (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/manifests.go), [kubeadm DNS add-on (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/dns/dns.go), [kubeadm constants (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go), and [kubeadm PR #128359](https://github.com/kubernetes/kubernetes/pull/128359) — `CoreDNSVersion = "v1.14.6"`, 2 replicas with `maxUnavailable: 1`, `dnsPolicy: Default`, `system:coredns` ClusterRole, tenth Service CIDR IP, and disabled `cluster.local` cache since kubeadm 1.32. <!-- exam-version-literal: historical 1.32 -->
+- [kubelet DNS configurer (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/network/dns/dns.go) — `ndots:5`, search list merging, and limit trimming with warning events.
+- [CoreDNS `v1.14.6` plugin.cfg](https://github.com/coredns/coredns/blob/v1.14.6/plugin.cfg), [kubernetes plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/README.md) ([`kubernetes.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/kubernetes.go), [`handler.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/handler.go), [`ready.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/ready.go), [`controller.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/kubernetes/controller.go)), [hosts plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/README.md) ([`hosts.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/hosts/hosts.go)), [forward plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/forward/README.md), [cache plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/cache/README.md), [reload plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/README.md) ([`reload.go`](https://github.com/coredns/coredns/blob/v1.14.6/plugin/reload/reload.go)), [loop plugin](https://github.com/coredns/coredns/blob/v1.14.6/plugin/loop/README.md), and [SRV weights](https://github.com/coredns/coredns/blob/v1.14.6/plugin/backend_lookup.go).
+- [CoreDNS GA for Kubernetes Cluster DNS](https://kubernetes.io/blog/2018/07/10/coredns-ga-for-kubernetes-cluster-dns/) and [Kubernetes 1.13 release announcement](https://kubernetes.io/blog/2018/12/03/kubernetes-1-13-release-announcement/) — CoreDNS GA in 1.11 and default DNS server in 1.13. <!-- exam-version-literal: historical 1.11 1.13 -->
+- [agnhost Dockerfile (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/images/agnhost/Dockerfile) — `bind-tools`, `curl`, `ENTRYPOINT ["/agnhost"]`, `CMD ["pause"]`, and `netexec`.
+- [BusyBox `nslookup.c` (`1.36.1`)](https://github.com/mirror/busybox/blob/1_36_1/networking/nslookup.c) — `add_query_with_search` skipping search domains when a name contains `.`.
+- [Version Skew Policy: kubectl (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — `kubectl` ±1 minor version skew (`1.36` to `1.38` for `1.37`). <!-- exam-version-literal: example 1.37 -->
+- [kind `v0.33.0` release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kind cluster defaults (`v0.33.0`)](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/internal/apis/config/default.go) — pinned `kindest/node:v1.37.0` digest and default `10.244.0.0/16` Pod / `10.96.0.0/16` Service subnets.
 
 ---
 
@@ -1312,4 +1425,4 @@ Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-02 a
 
 ## Learner check
 
-> DNS debugging should start from a real client Pod or from a temporary Pod in the same namespace.
+> DNS debugging should start from the affected Pod (inspecting its `/etc/resolv.conf`, `dnsPolicy`, and policies) and compare it against a temporary debug Pod in the same namespace.
