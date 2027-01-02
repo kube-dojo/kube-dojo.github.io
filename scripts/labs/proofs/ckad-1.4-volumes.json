@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part1-design-build/module-1.4-volumes.md",
-  "page_sha256": "f289b28b1030bf64d0f1a8e084e4da2deee06275c25134940f0fc310b29be4d2",
+  "page_sha256": "5189e48a1367817743e17e0e4205301fd2c03eb1d287274fcbf4ef63f9dfdfc9",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 458,
       "lang": "bash",
-      "sha256": "5df9e224516958c122b5aaf0e3a525dee84a7aa152e44941e3912b7bab1831c8",
+      "sha256": "056662c321733a7c9a3c31e167f78f830830b50e3fb9e4ae2891bdd671f72e45",
       "statements": 5,
       "run": "required",
       "preconditions": [
@@ -70,9 +70,9 @@
     {
       "n": 4,
       "heading": "Task 2: Deploy a four-source Pod and check permissions and isolation",
-      "line": 520,
+      "line": 522,
       "lang": "bash",
-      "sha256": "4bd2286aed11db40fa7fd7a4d44d1251ccc8191090ec9cece23e67e3b1c5e1a6",
+      "sha256": "9d966026a9fac775dc5586568a93988b43c48dfd5c33d168b12ecd264532e90f",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -80,13 +80,13 @@
         "pod/report-stack condition met"
       ],
       "verify": [
-        "[[ -f \"$HOME/kubedojo-ckad14/report-stack.yaml\" ]] && [[ $(kubectl get pvc report-audit-pvc -o jsonpath=\"{.status.phase}\") == Bound ]] && [[ $(kubectl get pod report-stack -o jsonpath=\"{.status.conditions[?(@.type==\\\"PodReadyToStartContainers\\\")].status}\") == True ]]"
+        "[[ -f \"$HOME/kubedojo-ckad14/report-stack-solution.yaml\" && ! -e \"$HOME/kubedojo-ckad14/report-stack.yaml\" ]] && [[ $(kubectl get pvc report-audit-pvc -o jsonpath=\"{.status.phase}\") == Bound ]] && [[ $(kubectl get pod report-stack -o jsonpath=\"{.status.conditions[?(@.type==\\\"PodReadyToStartContainers\\\")].status}\") == True ]]"
       ]
     },
     {
       "n": 5,
       "heading": "Task 2: Deploy a four-source Pod and check permissions and isolation",
-      "line": 563,
+      "line": 565,
       "lang": "bash",
       "sha256": "e248704f5389f49a0e9588c077d6f388d6e22aa7feedec62d5eb5aab48ed8666",
       "statements": 3,
@@ -103,13 +103,13 @@
         "uid=$(kubectl get pod report-stack -o jsonpath=\"{.metadata.uid}\") && file_body=$(kubectl exec report-stack -c web -- cat /usr/share/nginx/html/index.html) && http_body=$(kubectl exec report-stack -c web -- wget -qO- http://127.0.0.1/index.html) && [[ $file_body == \"mode=training refresh=60s bytes=13\" && $http_body == \"$file_body\" ]] && kubectl exec report-stack -c web -- grep -Fxq \"pod-uid=$uid\" /audit/runs.log",
         "mounts=$(kubectl get pod report-stack -o jsonpath=\"{.spec.containers[?(@.name==\\\"web\\\")].volumeMounts[*].name}\") && mounts=$(printf \"%s\\n\" $mounts | LC_ALL=C sort | tr \"\\n\" \" \") && [[ ${mounts% } == \"audit site\" ]] && [[ $(kubectl get pod report-stack -o jsonpath=\"{.spec.volumes[?(@.name==\\\"audit\\\")].persistentVolumeClaim.claimName}\") == report-audit-pvc ]] && [[ $(kubectl get pod report-stack -o jsonpath=\"{.spec.volumes[?(@.name==\\\"secret\\\")].secret.defaultMode}\") == 256 ]]",
         "logs=$(kubectl logs report-stack -c write-report) && [[ $logs == *\"..data/token\"* && $logs != *lab-token-123* ]] && grep -Eq \"^-r--r-----[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+1000[[:space:]]+.*/secret/token$\" <<<\"$logs\"",
-        "trap 'kubectl delete pod report-stack-leak report-stack-wrong-gid --ignore-not-found >/dev/null 2>&1 || true' EXIT && kubectl patch --local --dry-run=client -f report-stack.yaml --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-leak\"},\"spec\":{\"containers\":[{\"name\":\"web\",\"volumeMounts\":[{\"name\":\"secret\",\"mountPath\":\"/extra\",\"readOnly\":true}]}],\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-leak --timeout=120s >/dev/null && leak_mounts=$(kubectl get pod report-stack-leak -o jsonpath=\"{.spec.containers[?(@.name==\\\"web\\\")].volumeMounts[*].name}\") && [[ $leak_mounts == *secret* ]] && kubectl patch --local --dry-run=client -f report-stack.yaml --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-wrong-gid\"},\"spec\":{\"securityContext\":{\"fsGroup\":2000},\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-wrong-gid --timeout=120s >/dev/null && wrong_logs=$(kubectl logs report-stack-wrong-gid -c write-report) && grep -Eq \"^-r--r-----[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+2000[[:space:]]+.*/secret/token$\" <<<\"$wrong_logs\" && kubectl delete pod report-stack-leak report-stack-wrong-gid >/dev/null && trap - EXIT"
+        "trap 'kubectl delete pod report-stack-leak report-stack-wrong-gid --ignore-not-found >/dev/null 2>&1 || true' EXIT && kubectl patch --local --dry-run=client -f report-stack-solution.yaml --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-leak\"},\"spec\":{\"containers\":[{\"name\":\"web\",\"volumeMounts\":[{\"name\":\"secret\",\"mountPath\":\"/extra\",\"readOnly\":true}]}],\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-leak --timeout=120s >/dev/null && leak_mounts=$(kubectl get pod report-stack-leak -o jsonpath=\"{.spec.containers[?(@.name==\\\"web\\\")].volumeMounts[*].name}\") && [[ $leak_mounts == *secret* ]] && kubectl patch --local --dry-run=client -f report-stack-solution.yaml --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-wrong-gid\"},\"spec\":{\"securityContext\":{\"fsGroup\":2000},\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-wrong-gid --timeout=120s >/dev/null && wrong_logs=$(kubectl logs report-stack-wrong-gid -c write-report) && grep -Eq \"^-r--r-----[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+2000[[:space:]]+.*/secret/token$\" <<<\"$wrong_logs\" && kubectl delete pod report-stack-leak report-stack-wrong-gid >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 6,
       "heading": "Task 3: Compare directory overlay against `subPath`",
-      "line": 585,
+      "line": 587,
       "lang": "bash",
       "sha256": "01e2eaa55c82a293b71ef1cac68cfbd7874efe05a01d5c6ca1d1d66d42ffa7e9",
       "statements": 3,
@@ -125,7 +125,7 @@
     {
       "n": 7,
       "heading": "Task 3: Compare directory overlay against `subPath`",
-      "line": 613,
+      "line": 615,
       "lang": "bash",
       "sha256": "c6a72fc2abde2784d4edf42ef2d29752d7a74ad05346c4dea5a1127ee29f55a1",
       "statements": 3,
@@ -146,7 +146,7 @@
     {
       "n": 8,
       "heading": "Task 4: Combine sources in a `projected` volume and mount a read-only `hostPath`",
-      "line": 635,
+      "line": 637,
       "lang": "bash",
       "sha256": "d2586da8bd9142642be4f8541ef8f25df03152c39ce32c2bacb1fbba981dc873",
       "statements": 2,
@@ -161,13 +161,13 @@
     {
       "n": 9,
       "heading": "Task 4: Combine sources in a `projected` volume and mount a read-only `hostPath`",
-      "line": 668,
+      "line": 670,
       "lang": "bash",
-      "sha256": "750aa2b23a8f21c2108faba634efeaed5a4f6f2f5ee5ccd8b85d6ee33eeaa935",
-      "statements": 3,
+      "sha256": "57a599bbd1c040d993d1c0d7e3c0719623d194328c672e4047d6c418b91f8768",
+      "statements": 4,
       "run": "required",
       "expect_output": [
-        "mounts=/projected projected=[",
+        "/projected=inputs projected=[",
         "report-config",
         "report-token",
         "metadata.labels",
@@ -180,15 +180,16 @@
       "verify": [
         "spec=$(kubectl get pod projected-demo -o jsonpath=\"{.spec.volumes}\") && [[ $spec == *\"\\\"projected\\\":{\"* && $spec == *\"report-config\"* && $spec == *\"report-token\"* && $spec == *\"metadata.labels\"* ]]",
         "node=$(kubectl get pod hostpath-demo -o jsonpath=\"{.spec.nodeName}\") && host_file=$(kubectl exec hostpath-demo -c inspector -- cat /node-hostname) && [[ -n $node && $host_file == \"$node\" ]] && mountinfo=$(kubectl exec hostpath-demo -c inspector -- grep \" /node-hostname \" /proc/self/mountinfo) && awk '$5==\"/node-hostname\"{found=1; if ($6 ~ /(^|,)ro(,|$)/) ro=1} END{exit(found && ro ? 0 : 1)}' <<<\"$mountinfo\" && hspec=$(kubectl get pod hostpath-demo -o jsonpath=\"{.spec.containers[0].volumeMounts[0]} {.spec.volumes[0]}\") && [[ $hspec == *\"\\\"readOnly\\\":true\"* && $hspec == *\"\\\"path\\\":\\\"/etc/hostname\\\"\"* && $hspec == *\"\\\"type\\\":\\\"File\\\"\"* ]]",
-        "trap 'kubectl delete pod hostpath-rw-demo --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata: { name: hostpath-rw-demo }\" \"spec:\" \"  automountServiceAccountToken: false\" \"  containers:\" \"  - { name: inspector, image: busybox:1.36, command: [\\\"sleep\\\", \\\"3600\\\"], volumeMounts: [{ name: host, mountPath: /node-hostname }] }\" \"  volumes: [{ name: host, hostPath: { path: /etc/hostname, type: File } }]\" | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/hostpath-rw-demo --timeout=120s >/dev/null && rw_mi=$(kubectl exec hostpath-rw-demo -c inspector -- grep \" /node-hostname \" /proc/self/mountinfo) && awk '$5==\"/node-hostname\"{found=1; if ($6 ~ /(^|,)rw(,|$)/) rw=1} END{exit(found && rw ? 0 : 1)}' <<<\"$rw_mi\" && kubectl delete pod hostpath-rw-demo >/dev/null && trap - EXIT"
+        "trap 'kubectl delete pod hostpath-rw-demo --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata: { name: hostpath-rw-demo }\" \"spec:\" \"  automountServiceAccountToken: false\" \"  containers:\" \"  - { name: inspector, image: busybox:1.36, command: [\\\"sleep\\\", \\\"3600\\\"], volumeMounts: [{ name: host, mountPath: /node-hostname }] }\" \"  volumes: [{ name: host, hostPath: { path: /etc/hostname, type: File } }]\" | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/hostpath-rw-demo --timeout=120s >/dev/null && rw_mi=$(kubectl exec hostpath-rw-demo -c inspector -- grep \" /node-hostname \" /proc/self/mountinfo) && awk '$5==\"/node-hostname\"{found=1; if ($6 ~ /(^|,)rw(,|$)/) rw=1} END{exit(found && rw ? 0 : 1)}' <<<\"$rw_mi\" && kubectl delete pod hostpath-rw-demo >/dev/null && trap - EXIT",
+        "trap 'kubectl delete pod projected-sa-demo --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf \"%s\\n\" \"apiVersion: v1\" \"kind: Pod\" \"metadata: { name: projected-sa-demo, labels: { app: projected-demo } }\" \"spec:\" \"  automountServiceAccountToken: true\" \"  containers:\" \"  - { name: app, image: busybox:1.36, command: [\\\"sleep\\\", \\\"3600\\\"], volumeMounts: [{ name: inputs, mountPath: /projected, readOnly: true }] }\" \"  volumes:\" \"  - name: inputs\" \"    projected:\" \"      sources:\" \"      - configMap: { name: report-config, items: [{ key: mode, path: config/mode }] }\" \"      - secret: { name: report-token, items: [{ key: token, path: secret/token }] }\" \"      - downwardAPI: { items: [{ path: pod/labels, fieldRef: { fieldPath: metadata.labels } }] }\" | kubectl apply -f - >/dev/null && kubectl wait --for=condition=Ready pod/projected-sa-demo --timeout=120s >/dev/null && sa_mounts=$(kubectl get pod projected-sa-demo -o jsonpath=\"{.spec.containers[0].volumeMounts[*].mountPath}\") && [[ $sa_mounts == */var/run/secrets/kubernetes.io/serviceaccount* ]] && pv=$(kubectl get pod projected-sa-demo -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath==\"/projected\")].name}') && out=$(kubectl get pod projected-sa-demo -o jsonpath=\"/projected=$pv projected={.spec.volumes[?(@.name=='$pv')].projected.sources}{'\\n'}\") && [[ $out == \"/projected=inputs projected=[\"* && $out == *report-config* && $out == *report-token* && $out == *metadata.labels* && $out != *serviceAccountToken* ]] && kubectl delete pod projected-sa-demo >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 10,
       "heading": "Task 5: Prove persistence across Pod replacement",
-      "line": 690,
+      "line": 695,
       "lang": "bash",
-      "sha256": "d8e717ef1ea3da59c693f2835bda9cc8ba4838c4e81d454792523ccf10268aad",
+      "sha256": "de81a5d5e98cab68bf10fbe65f03591bceacc1f7126e563423e4bb5783b7cc21",
       "statements": 5,
       "run": "required",
       "expect_output": [
@@ -205,7 +206,7 @@
     {
       "n": 11,
       "heading": "Task 5: Prove persistence across Pod replacement",
-      "line": 702,
+      "line": 707,
       "lang": "bash",
       "sha256": "cccc9f677e5fea73fcd2c3d7315409f86ca4b02c2100c4e1e984ee2b62d3afb0",
       "statements": 3,
@@ -218,15 +219,15 @@
       ],
       "verify": [
         "uid2=$(kubectl get pod report-stack -o jsonpath=\"{.metadata.uid}\") && ! kubectl exec report-stack -c web -- test -e /usr/share/nginx/html/sentinel.txt && [[ $(kubectl exec report-stack -c web -- cat /audit/sentinel.txt) == \"$uid1\" ]] && runs=$(kubectl exec report-stack -c web -- cat /audit/runs.log) && grep -Fxq \"pod-uid=$uid1\" <<<\"$runs\" && grep -Fxq \"pod-uid=$uid2\" <<<\"$runs\"",
-        "trap 'kubectl delete pod report-stack-ephemeral --ignore-not-found >/dev/null 2>&1 || true' EXIT && eph=$(mktemp) && trap 'rm -f \"$eph\"; kubectl delete pod report-stack-ephemeral --ignore-not-found >/dev/null 2>&1 || true' EXIT && kubectl patch --local --dry-run=client -f report-stack.yaml --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-ephemeral\"},\"spec\":{\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml > \"$eph\" && kubectl apply -f \"$eph\" >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-ephemeral --timeout=120s >/dev/null && e1=$(kubectl get pod report-stack-ephemeral -o jsonpath=\"{.metadata.uid}\") && kubectl exec report-stack-ephemeral -c web -- sh -c \"echo $e1 > /audit/sentinel.txt\" && kubectl delete pod report-stack-ephemeral >/dev/null && kubectl apply -f \"$eph\" >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-ephemeral --timeout=120s >/dev/null && e2=$(kubectl get pod report-stack-ephemeral -o jsonpath=\"{.metadata.uid}\") && [[ $e1 != \"$e2\" ]] && ! kubectl exec report-stack-ephemeral -c web -- test -e /audit/sentinel.txt && eruns=$(kubectl exec report-stack-ephemeral -c web -- cat /audit/runs.log) && ! grep -Fxq \"pod-uid=$e1\" <<<\"$eruns\" && grep -Fxq \"pod-uid=$e2\" <<<\"$eruns\" && kubectl delete pod report-stack-ephemeral >/dev/null && rm -f \"$eph\" && trap - EXIT"
+        "trap 'kubectl delete pod report-stack-ephemeral --ignore-not-found >/dev/null 2>&1 || true' EXIT && eph=$(mktemp) && trap 'rm -f \"$eph\"; kubectl delete pod report-stack-ephemeral --ignore-not-found >/dev/null 2>&1 || true' EXIT && kubectl patch --local --dry-run=client -f report-stack-solution.yaml --type=strategic -p '{\"metadata\":{\"name\":\"report-stack-ephemeral\"},\"spec\":{\"volumes\":[{\"name\":\"audit\",\"persistentVolumeClaim\":null,\"emptyDir\":{}}]}}' -o yaml > \"$eph\" && kubectl apply -f \"$eph\" >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-ephemeral --timeout=120s >/dev/null && e1=$(kubectl get pod report-stack-ephemeral -o jsonpath=\"{.metadata.uid}\") && kubectl exec report-stack-ephemeral -c web -- sh -c \"echo $e1 > /audit/sentinel.txt\" && kubectl delete pod report-stack-ephemeral >/dev/null && kubectl apply -f \"$eph\" >/dev/null && kubectl wait --for=condition=Ready pod/report-stack-ephemeral --timeout=120s >/dev/null && e2=$(kubectl get pod report-stack-ephemeral -o jsonpath=\"{.metadata.uid}\") && [[ $e1 != \"$e2\" ]] && ! kubectl exec report-stack-ephemeral -c web -- test -e /audit/sentinel.txt && eruns=$(kubectl exec report-stack-ephemeral -c web -- cat /audit/runs.log) && ! grep -Fxq \"pod-uid=$e1\" <<<\"$eruns\" && grep -Fxq \"pod-uid=$e2\" <<<\"$eruns\" && kubectl delete pod report-stack-ephemeral >/dev/null && rm -f \"$eph\" && trap - EXIT"
       ]
     },
     {
       "n": 12,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 726,
+      "line": 731,
       "lang": "bash",
-      "sha256": "bad88e8853f1836764468affbdee86690761215299366be3621b00dad8d24b1e",
+      "sha256": "be1a06c078c4dd27ac53f3ffc4c962a72482c1e024d22ed23ea671428f20d32e",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -235,13 +236,13 @@
         "pod/uploads-api created"
       ],
       "verify": [
-        "grep -q report-config-missing report-stack-broken.yaml && ! grep -q report-config-missing report-stack.yaml"
+        "grep -q report-config-missing report-stack-broken-solution.yaml && ! grep -q report-config-missing report-stack-solution.yaml && [[ ! -e report-stack.yaml && ! -e report-stack-broken.yaml ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 744,
+      "line": 749,
       "lang": "bash",
       "sha256": "e9d465867ed3dc5347f12fe6872ad762ff20ee0fed7872837daf950288bfa64a",
       "statements": 2,
@@ -263,9 +264,9 @@
     {
       "n": 14,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 751,
+      "line": 756,
       "lang": "bash",
-      "sha256": "d2f74187ec7919f5debd967e39a1849ee15b43ca721bfde66e45620606414d52",
+      "sha256": "016531cf10f034036208b2bb5e66343b419c9d9090e85215d4b5fb5bfeac935b",
       "statements": 4,
       "run": "required",
       "expect_output": [
@@ -279,7 +280,7 @@
     {
       "n": 15,
       "heading": "Challenge: Diagnose `FailedMount` and `FailedScheduling`, then recover",
-      "line": 769,
+      "line": 774,
       "lang": "bash",
       "sha256": "ed77f4e1093f69fe473a1236982afa4720cdbc70c2eaaa2ba85f3c0b3cdaa899",
       "statements": 2,
@@ -300,13 +301,13 @@
     {
       "n": 16,
       "heading": "Cleanup",
-      "line": 780,
+      "line": 785,
       "lang": "bash",
-      "sha256": "54f48becc38bb08b3c7ceefe2ab3b00dab58b1d2f12b0a38984f7ecee95d69b3",
-      "statements": 3,
+      "sha256": "93694f6a49e66f7f20cead58c58fea3d7eaa7c5f725162443cb7b44370dcfacb",
+      "statements": 2,
       "run": "required",
       "verify": [
-        "! kind get clusters | grep -qx kubedojo-ckad14 && [[ ! -e $HOME/kubedojo-ckad14.yaml && ! -e $HOME/kubedojo-ckad14 ]]"
+        "! kind get clusters | grep -qx kubedojo-ckad14 && [[ ! -e $HOME/kubedojo-ckad14.yaml && -d $HOME/kubedojo-ckad14 && -f $HOME/kubedojo-ckad14/report-stack-solution.yaml && -f $HOME/kubedojo-ckad14/report-stack-broken-solution.yaml ]]"
       ]
     }
   ]
