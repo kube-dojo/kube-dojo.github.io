@@ -252,10 +252,6 @@ files:
     - {literal: "1.35", context: "the baseline for a Kubernetes 1.35 practice cluster. The goal is", kind: claim}
     - {literal: "1.35", context: "Audit Kubernetes 1.35 cluster configuration with ku", kind: claim}
 
-  "src/content/docs/k8s/cks/part0-environment/module-0.4-exam-strategy.md":
-    - {literal: "1.35", context: "nd examples assume Kubernetes 1.35 or newer behavior where relev", kind: claim}
-    - {literal: "1.35", context: "op-level page. For Kubernetes 1.35 and newer, pay particular att", kind: claim}
-
   "src/content/docs/k8s/cks/part1-cluster-setup/module-1.1-network-policies.md":
     - {literal: "v1.35", context: "microservices in a Kubernetes v1.35+ cluster.", kind: claim}
     - {literal: "v1.35", context: "In a Kubernetes v1.35+ cluster, the native NetworkP", kind: claim}
