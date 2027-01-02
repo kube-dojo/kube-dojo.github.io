@@ -80,19 +80,6 @@ The responsibility split stays clear across the object chain:
 
 Keep the four objects in order when reading a storage setup: a `StorageClass` defines policy and dynamic provisioning, a `PersistentVolume` represents the backing capacity, a `PersistentVolumeClaim` reserves one PV in a namespace, and a `Pod` mounts the PVC by name.
 
-```text
-+-------------------+      +-------------------+      +-------------------+
-| StorageClass      | ---> | PersistentVolume  | ---> | Backend storage   |
-| driver + policy   |      | capacity + modes  |      | CSI, NFS, local   |
-+-------------------+      +-------------------+      +-------------------+
-          ^                         ^
-          |                         |
-+-------------------+      +-------------------+
-| PersistentVolume  | ---> | Pod volume mount  |
-| Claim (namespaced)|      | container path    |
-+-------------------+      +-------------------+
-```
-
 **Pause and predict:** a PVC named `reports` exists in the `frontend` namespace and is already `Bound` to a cluster-scoped PV. A Pod in the `backend` namespace references `claimName: reports`. With the default scheduler, which component rejects the Pod first and what happens to the Pod?
 
 <details>
@@ -112,25 +99,15 @@ A [PersistentVolume specification](https://v1-37.docs.kubernetes.io/docs/concept
 # Example manifest (not run in kind; requires a reachable NFS server)
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: pv-nfs-data
-  labels:
-    type: nfs
-    environment: production
+metadata: {name: pv-nfs-data, labels: {type: nfs, environment: production}}
 spec:
-  capacity:
-    storage: 100Gi                      # Total volume capacity
+  capacity: {storage: 100Gi}
   volumeMode: Filesystem                # Filesystem (default) or Block
-  accessModes:
-    - ReadWriteMany                     # Modes advertised by this PV
+  accessModes: [ReadWriteMany]
   persistentVolumeReclaimPolicy: Retain # Retain, Delete, or deprecated Recycle
   storageClassName: manual              # Exact match with PVC (or "" for no class)
-  mountOptions:
-    - hard
-    - nfsvers=4.1
-  nfs:                                  # Backend-specific section
-    path: /exports/data
-    server: nfs-server.example.com
+  mountOptions: [hard, nfsvers=4.1]
+  nfs: {path: /exports/data, server: nfs-server.example.com}
 ```
 
 Three rules apply to `mountOptions` ([Mount Options](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#mount-options), [StorageClass Mount Options](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#mount-options)):
@@ -174,18 +151,13 @@ A [`hostPath`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent
 # Example manifest for single-node testing (not for production multi-node clusters)
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: pv-hostpath
+metadata: {name: pv-hostpath}
 spec:
-  capacity:
-    storage: 10Gi
-  accessModes:
-    - ReadWriteOnce
+  capacity: {storage: 10Gi}
+  accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: manual
-  hostPath:
-    path: /mnt/data
-    type: DirectoryOrCreate
+  hostPath: {path: /mnt/data, type: DirectoryOrCreate}
 ```
 
 Notice two critical warnings for `hostPath`:
@@ -199,25 +171,17 @@ When you need node-local storage on a multi-node cluster, use a [`local` PV](htt
 # Example manifest (verify worker-node-1 label and disk mount before applying)
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: pv-local
+metadata: {name: pv-local}
 spec:
-  capacity:
-    storage: 200Gi
-  accessModes:
-    - ReadWriteOnce
+  capacity: {storage: 200Gi}
+  accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: local-storage
-  local:
-    path: /mnt/disks/ssd1
+  local: {path: /mnt/disks/ssd1}
   nodeAffinity: # Required by API validation for local volumes
     required:
       nodeSelectorTerms:
-      - matchExpressions:
-        - key: kubernetes.io/hostname
-          operator: In
-          values:
-          - worker-node-1
+      - matchExpressions: [{key: kubernetes.io/hostname, operator: In, values: [worker-node-1]}]
 ```
 
 Before applying a `local` PV, verify that the target node actually carries the hostname label and has `/mnt/disks/ssd1` mounted; the scheduler trusts the label and cannot verify where you physically attached the disk.
@@ -250,21 +214,13 @@ A PVC specifies the requirements a candidate PV must satisfy ([PersistentVolumeC
 # Example manifest matching pv-nfs-data above
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: data-claim
-  namespace: production
+metadata: {name: data-claim, namespace: production}
 spec:
-  accessModes:
-    - ReadWriteMany          # Every listed mode must exist on the PV
+  accessModes: [ReadWriteMany]          # Every listed mode must exist on the PV
   volumeMode: Filesystem
-  resources:
-    requests:
-      storage: 50Gi          # Minimum capacity required
-  storageClassName: manual   # Must match PV's storageClassName
-  selector:                  # Optional label filter (static binding only)
-    matchLabels:
-      type: nfs
-      environment: production
+  resources: {requests: {storage: 50Gi}} # Minimum capacity required
+  storageClassName: manual              # Must match PV's storageClassName
+  selector: {matchLabels: {type: nfs, environment: production}} # Static binding only
 ```
 
 Compare `data-claim` with `pv-nfs-data`: both specify `storageClassName: manual` and `volumeMode: Filesystem`, the `type` and `environment` labels match, `ReadWriteMany` is listed on the PV, and 100Gi satisfies the 50Gi minimum.
@@ -306,20 +262,12 @@ Suppose an administrator creates two static PVs (`pv-fast-ssd-a` and `pv-fast-ss
 # Example static PV with labels for manual binding
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: pv-fast-ssd-a
-  labels:
-    type: ssd
-    speed: fast
-    region: us-east
+metadata: {name: pv-fast-ssd-a, labels: {type: ssd, speed: fast, region: us-east}}
 spec:
-  capacity:
-    storage: 100Gi
-  accessModes:
-    - ReadWriteOnce
+  capacity: {storage: 100Gi}
+  accessModes: [ReadWriteOnce]
   storageClassName: ""       # Empty string = no class (manual binding)
-  hostPath:
-    path: /tmp/ssd-a
+  hostPath: {path: /tmp/ssd-a}
 ```
 
 **Option A — Label selector (`spec.selector`):** filters available PVs by `matchLabels` and `matchExpressions` (valid operators: `In`, `NotIn`, `Exists`, `DoesNotExist`), ANDing every requirement together ([Selector](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#selector)). Note that a PVC with a non-empty `selector` cannot trigger dynamic provisioning ([Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)).
@@ -328,25 +276,14 @@ spec:
 # Alternative A: bind by label selector (only matches an unbound PV with all labels)
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: fast-storage-claim
+metadata: {name: fast-storage-claim}
 spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 50Gi
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 50Gi}}
   storageClassName: ""
   selector:
-    matchLabels:
-      type: ssd
-      speed: fast
-    matchExpressions:
-    - key: region
-      operator: In
-      values:
-        - us-east
-        - us-west
+    matchLabels: {type: ssd, speed: fast}
+    matchExpressions: [{key: region, operator: In, values: [us-east, us-west]}]
 ```
 
 **Option B — Direct binding (`spec.volumeName`):** asks for one specific PV by name (useful when rebinding to a known retained volume). Look carefully at how Kubernetes {{exam-version cka}} evaluates `volumeName`: when the named PV has no `claimRef`, the controller runs [`checkVolumeSatisfyClaim`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L260-L303) ([named-volume branch](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L411-L453)), which checks deletion timestamp, capacity, `storageClassName`, `volumeAttributesClassName` (optional [`VolumeAttributesClass`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/) for mutable CSI parameters such as IOPS or throughput), `volumeMode`, and `accessModes` — and **bypasses `spec.selector` and `nodeAffinity` during binding** ([Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)). To prevent other PVCs from grabbing a PV before your claim arrives, pre-bind the PV by setting `spec.claimRef` (`name` and `namespace`, without `uid`) on the PV as well.
@@ -355,14 +292,10 @@ spec:
 # Alternative B: direct binding to a separate available PV by name
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: specific-pv-claim
+metadata: {name: specific-pv-claim}
 spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 10Gi}}
   storageClassName: ""
   volumeName: pv-fast-ssd-b
 ```
@@ -418,20 +351,10 @@ A Pod consumes a PVC by naming it under `spec.volumes[].persistentVolumeClaim.cl
 # Example Pod manifest consuming a PVC
 apiVersion: v1
 kind: Pod
-metadata:
-  name: app-with-storage
+metadata: {name: app-with-storage}
 spec:
-  containers:
-  - name: app
-    image: nginx:1.30
-    volumeMounts:
-    - name: data
-      mountPath: /usr/share/nginx/html
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: my-claim
-      # readOnly: true  # Optional Pod-level read-only mount
+  containers: [{name: app, image: nginx:1.30, volumeMounts: [{name: data, mountPath: /usr/share/nginx/html}]}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: my-claim}}] # Optional: readOnly: true
 ```
 
 Adding `readOnly: true` on the Pod's `persistentVolumeClaim` volume source mounts the filesystem read-only for that Pod even if the underlying PV/PVC uses `ReadWriteOnce` or `ReadWriteMany`.
@@ -448,28 +371,15 @@ Multiple Pods can reference the same PVC **within the same namespace** ([A Note 
 # Example Deployment sharing one PVC across replicas on multiple nodes
 apiVersion: apps/v1
 kind: Deployment
-metadata:
-  name: web-app
+metadata: {name: web-app}
 spec:
   replicas: 3
-  selector:
-    matchLabels:
-      app: web
+  selector: {matchLabels: {app: web}}
   template:
-    metadata:
-      labels:
-        app: web
+    metadata: {labels: {app: web}}
     spec:
-      containers:
-      - name: web
-        image: nginx:1.30
-        volumeMounts:
-        - name: shared-data
-          mountPath: /data
-      volumes:
-      - name: shared-data
-        persistentVolumeClaim:
-          claimName: shared-pvc # Needs RWX when replicas spread across multiple nodes (RWO allows same-node sharing only)
+      containers: [{name: web, image: nginx:1.30, volumeMounts: [{name: shared-data, mountPath: /data}]}]
+      volumes: [{name: shared-data, persistentVolumeClaim: {claimName: shared-pvc}}] # RWX across nodes (RWO: same node only)
 ```
 
 **Pause and predict:** you create a three-replica Deployment mounting one `ReadWriteOnce` single-attach CSI block PVC. Replica 1 runs on `node-1` and replica 2 schedules onto `node-2`. What happens to replica 2, and would switching the PVC to `ReadWriteOncePod` allow replica 2 to attach?
@@ -540,17 +450,11 @@ Two supported administrator procedures exist:
 - **Recreate the PV (recommended in [Retain](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#retain)):** delete the old PV object (the external storage asset stays intact), inspect or clean the backing storage, then create a new PV pointing to the same storage asset (and optionally pre-bind with `claimRef` or bind with `volumeName`).
 - **Update `claimRef` in place while keeping the PV reserved** (used in [Change the Access Mode of a PersistentVolume to ReadWriteOncePod](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/#migrating-existing-persistentvolumes) and [Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)): clear `spec.claimRef.uid` (and `resourceVersion`) while keeping `name` and `namespace` pointing to the intended recovery PVC. The controller transitions the PV back to `Available` **pre-bound** to that claim ([`pv_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L587-L596)), so no other pending PVC can bind to it first. Clearing `spec.claimRef` completely (`{"spec":{"claimRef":null}}`) leaves the PV unreserved and is safe only after scrubbing the backing data or on an isolated single-tenant cluster.
 
-Before running either patch below without `--dry-run=client`, verify your active cluster with `kubectl config current-context` (read-only syntax).
+Before running either patch below without `--dry-run=client`, verify your active cluster with `kubectl config current-context` (read-only syntax). The second command changes a bound dynamically provisioned PV from `Delete` to `Retain` before deleting its PVC ([Change the Reclaim Policy of a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/#changing-the-reclaim-policy-of-a-persistentvolume)):
 
 ```bash
-# Preview syntax only (replace PV_NAME, RECOVERY_PVC, and NAMESPACE_NAME; --dry-run=client makes no change)
+# Preview syntax only (replace uppercase placeholders; --dry-run=client makes no change)
 kubectl patch pv PV_NAME --type=merge -p '{"spec":{"claimRef":{"name":"RECOVERY_PVC","namespace":"NAMESPACE_NAME","uid":null,"resourceVersion":null}}}' --dry-run=client -o yaml
-```
-
-To change a bound dynamically provisioned PV from `Delete` to `Retain` before deleting its PVC ([Change the Reclaim Policy of a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/#changing-the-reclaim-policy-of-a-persistentvolume)):
-
-```bash
-# Preview syntax only (replace PV_NAME; verify kubectl config current-context before dropping --dry-run=client)
 kubectl patch pv PV_NAME --type=merge -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}' --dry-run=client -o yaml
 ```
 
@@ -744,83 +648,60 @@ You need Bash, a running Docker daemon (every `kind` command uses `KIND_EXPERIME
 Setup checks every required tool (`docker`, `kind` version, `kubectl` version, live Docker daemon ID, and `kind get clusters`) **before** creating a directory or setting any run variables. It uses two flags: `PVL_CREATED` is set to this run's cluster name **only after** `kind create cluster` succeeds (so Cleanup's delete line refuses to run after any failed or refused Setup), and `PVL_READY=true` is set **only** after the final Setup check succeeds (both nodes `Ready`, `local-path-provisioner` `Available`, `standard` StorageClass verified with `WaitForFirstConsumer`, namespaces `pv-lab` and `pv-other` created, and server version verified as `v1.37.0`). The `pvl` helper and wait helpers refuse to run unless `PVL_READY` equals `true`, so tasks cannot run on a half-built cluster.
 
 ```bash
+_pvl_k() {
+  KUBERC=off KUBECTL_KUBERC=false command kubectl \
+    --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
+    --context "kind-${PVL_CREATED:?this lesson created no cluster}" "$@"
+}
 pvl() {
   [[ ${PVL_READY:-} == true ]] || { echo "Setup did not finish; fix Setup before running tasks" >&2; return 1; }
-  KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-    --context "kind-${PVL_CREATED:?this lesson created no cluster}" --namespace pv-lab "$@"
+  _pvl_k --namespace pv-lab "$@"
 }
-pvl_wait_pv_phase() {  # usage: pvl_wait_pv_phase <pv-name> <expected-phase>
+_pvl_wait() {  # usage: _pvl_wait <kind> <name> <phase> <tries> [ns]
   [[ ${PVL_READY:-} == true ]] || { echo "Setup did not finish; fix Setup before running tasks" >&2; return 1; }
-  local phase="" attempt
-  for attempt in {1..30}; do
-    phase=$(pvl get pv "$1" -o jsonpath='{.status.phase}' 2>/dev/null || true)
-    if [[ $phase == "$2" ]]; then
-      echo "pv/$1 phase=$2"
-      return 0
-    fi
+  local phase="" i args=(get "$1" "$2" -o jsonpath='{.status.phase}')
+  [[ -n ${5:-} ]] && args=(-n "$5" "${args[@]}")
+  for ((i = 1; i <= $4; i++)); do
+    phase=$(pvl "${args[@]}" 2>/dev/null || true)
+    [[ $phase == "$3" ]] && { echo "${1}/${5:+$5/}$2 phase=$3"; return 0; }
     sleep 1
   done
-  echo "FAIL: pv/$1 phase is '${phase:-missing}', expected '$2'" >&2
+  echo "FAIL: ${1}/${5:+$5/}$2 phase is '${phase:-missing}', expected '$3'" >&2
   return 1
 }
-pvl_wait_pvc_phase() {  # usage: pvl_wait_pvc_phase <pvc-name> <expected-phase> [namespace]
-  [[ ${PVL_READY:-} == true ]] || { echo "Setup did not finish; fix Setup before running tasks" >&2; return 1; }
-  local ns=${3:-pv-lab} phase="" attempt
-  for attempt in {1..45}; do
-    phase=$(pvl -n "$ns" get pvc "$1" -o jsonpath='{.status.phase}' 2>/dev/null || true)
-    if [[ $phase == "$2" ]]; then
-      echo "pvc/$ns/$1 phase=$2"
-      return 0
-    fi
-    sleep 1
-  done
-  echo "FAIL: pvc/$ns/$1 phase is '${phase:-missing}', expected '$2'" >&2
-  return 1
-}
-pvl_must_fail() {  # usage: pvl_must_fail '<text the error must contain>' <command...>
+pvl_wait_pv_phase() { _pvl_wait pv "$1" "$2" 30; }
+pvl_wait_pvc_phase() { _pvl_wait pvc "$1" "$2" 45 "${3:-pv-lab}"; }
+pvl_must_fail() {  # usage: pvl_must_fail '<required error text>' <command...>
   local out
   if out=$("${@:2}" 2>&1); then
-    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
-    return 1
+    printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2; return 1
   elif [[ $out != *"$1"* ]]; then
-    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2
-    return 1
+    printf 'UNEXPECTED: the command failed without "%s":\n%s\n' "$1" "$out" >&2; return 1
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
 pvl_reset_failed_setup() {  # remove an incomplete Setup directory when no cluster was created
   local cluster kept_id daemon clusters extra
-  if [[ -n ${PVL_CREATED:-} ]]; then
-    echo "PVL_CREATED is set ($PVL_CREATED); run the Cleanup block instead of pvl_reset_failed_setup." >&2
-    return 1
-  fi
-  if [[ ! ${PVL_DIR:-} =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ || ! -d ${PVL_DIR:-} ]]; then
-    echo "No incomplete Setup directory to reset; nothing removed." >&2
-    return 1
-  fi
+  [[ -z ${PVL_CREATED:-} ]] || { echo "PVL_CREATED is set ($PVL_CREATED); run Cleanup instead." >&2; return 1; }
+  [[ ${PVL_DIR:-} =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ && -d ${PVL_DIR:-} ]] || { echo "No incomplete Setup directory to reset; nothing removed." >&2; return 1; }
   cluster="cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
   if ! kept_id=$(<"$PVL_DIR/docker-id") || [[ -z $kept_id || $kept_id != "${PVL_DOCKER_ID:-}" ]]; then
-    echo "The daemon record $PVL_DIR/docker-id is missing or differs from PVL_DOCKER_ID; nothing removed." >&2
-    return 1
+    echo "The daemon record $PVL_DIR/docker-id is missing or differs from PVL_DOCKER_ID; nothing removed." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$kept_id" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($kept_id); nothing removed." >&2
-    return 1
+    echo "Docker is not answering from Setup's daemon ($kept_id); nothing removed." >&2; return 1
   fi
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null); then
-    echo "Cannot list kind clusters; kept $PVL_DIR until you verify no cluster exists." >&2
-    return 1
+    echo "Cannot list kind clusters; kept $PVL_DIR." >&2; return 1
   fi
   if grep -qx -- "$cluster" <<<"$clusters"; then
-    echo "kind lists $cluster; verify its containers belong to this run before setting PVL_CREATED=$cluster for Cleanup (if another process created it, do not delete it)." >&2
-    return 1
+    echo "kind lists $cluster; verify its containers belong to this run before setting PVL_CREATED=$cluster for Cleanup (if another process created it, do not delete it)." >&2; return 1
   fi
   rm -rf -- "${PVL_DIR:?run the Setup block first}/cache" &&
     rm -f -- "${PVL_DIR:?run the Setup block first}/kubeconfig" "${PVL_DIR:?run the Setup block first}/kubeconfig.lock" "${PVL_DIR:?run the Setup block first}/kind-config.yaml" &&
     if ! extra=$(find "${PVL_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Kept $PVL_DIR because unexpected files exist (${extra:-unreadable})." >&2
-      return 1
+      echo "Kept $PVL_DIR because unexpected files exist (${extra:-unreadable})." >&2; return 1
     fi &&
     : "${PVL_DIR:?run the Setup block first}" && rm -f -- "$PVL_DIR/docker-id" && rmdir -- "${PVL_DIR:?run the Setup block first}" || { : "${PVL_DIR:?run the Setup block first}" && printf '%s\n' "$kept_id" > "$PVL_DIR/docker-id"; return 1; } &&
     unset PVL_DIR PVL_DOCKER_ID PVL_CP PVL_WORKER PVL_READY &&
@@ -828,75 +709,41 @@ pvl_reset_failed_setup() {  # remove an incomplete Setup directory when no clust
 }
 pvl_setup() {
   local kver kmaj kmin minor clusters dir cluster tool
-  if [[ -n ${PVL_CREATED:-} || -n ${PVL_DIR:-} ]]; then
-    echo "This shell already records lab state (${PVL_CREATED:-$PVL_DIR}); run Cleanup (or pvl_reset_failed_setup if Setup failed before cluster creation) before retrying Setup." >&2
-    return 1
-  fi
+  [[ -z ${PVL_CREATED:-} && -z ${PVL_DIR:-} ]] || { echo "This shell already records lab state (${PVL_CREATED:-$PVL_DIR}); run Cleanup or pvl_reset_failed_setup first." >&2; return 1; }
   for tool in docker kind kubectl; do
-    if ! command -v "$tool" >/dev/null 2>&1; then
-      echo "Missing required tool '$tool'; install it and retry Setup." >&2
-      return 1
-    fi
+    command -v "$tool" >/dev/null 2>&1 || { echo "Missing required tool '$tool'; install it and retry Setup." >&2; return 1; }
   done
   kver=$(command kind version 2>/dev/null | sed -n 's/^kind v\([0-9][0-9]*\)\.\([0-9][0-9]*\)\..*/\1 \2/p')
   read -r kmaj kmin <<<"$kver"
-  if [[ -z $kmaj || ( $kmaj -eq 0 && $kmin -lt 33 ) ]]; then
-    echo "kind version '${kver:-unknown}' is older than v0.33.0; install kind v0.33.0 or newer and retry Setup." >&2
-    return 1
-  fi
+  [[ -n $kmaj && ( $kmaj -gt 0 || $kmin -ge 33 ) ]] || { echo "kind version '${kver:-unknown}' is older than v0.33.0; install kind v0.33.0+ and retry." >&2; return 1; }
   minor=$(KUBERC=off KUBECTL_KUBERC=false command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-  if [[ -z $minor || $minor -lt 36 || $minor -gt 38 ]]; then
-    echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client and retry Setup." >&2
-    return 1
-  fi
-  if ! PVL_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $PVL_DOCKER_ID ]]; then
-    unset PVL_DOCKER_ID
-    echo "Docker is not answering or returned no daemon ID; start Docker and retry Setup." >&2
-    return 1
-  fi
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null); then
-    unset PVL_DOCKER_ID
-    echo "kind could not list clusters on Docker; verify kind and Docker, then retry Setup." >&2
-    return 1
-  fi
+  [[ -n $minor && $minor -ge 36 && $minor -le 38 ]] || { echo "kubectl client minor '${minor:-unknown}' is outside 1.36-1.38; install a supported client and retry." >&2; return 1; }
+  PVL_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) && [[ -n $PVL_DOCKER_ID ]] || { unset PVL_DOCKER_ID; echo "Docker is not answering or returned no daemon ID; start Docker and retry." >&2; return 1; }
+  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null) || { unset PVL_DOCKER_ID; echo "kind could not list clusters on Docker; verify kind and Docker and retry." >&2; return 1; }
   dir=$(mktemp -d /tmp/cka-pvl.XXXXXXXX) || { unset PVL_DOCKER_ID; return 1; }
   cluster=cka-pvl-$(printf %s "${dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
   if grep -qx -- "$cluster" <<<"$clusters"; then
-    rmdir -- "${dir:?}" 2>/dev/null || true
-    unset PVL_DOCKER_ID
-    echo "Cluster name '$cluster' already exists; retry Setup for a fresh name." >&2
-    return 1
+    rmdir -- "${dir:?}" 2>/dev/null || true; unset PVL_DOCKER_ID
+    echo "Cluster name '$cluster' already exists; retry Setup for a fresh name." >&2; return 1
   fi
   PVL_DIR=$dir
   if ! { : "${PVL_DIR:?run the Setup block first}" && printf '%s\n' "${PVL_DOCKER_ID:?run the Setup block first}" > "$PVL_DIR/docker-id" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' '- role: control-plane' '- role: worker' > "${PVL_DIR:?run the Setup block first}/kind-config.yaml"; }; then
     rm -f -- "${PVL_DIR:?run the Setup block first}/docker-id" "${PVL_DIR:?run the Setup block first}/kind-config.yaml" 2>/dev/null || true
-    rmdir -- "${PVL_DIR:?run the Setup block first}" 2>/dev/null || true
-    unset PVL_DIR PVL_DOCKER_ID
-    return 1
+    rmdir -- "${PVL_DIR:?run the Setup block first}" 2>/dev/null || true; unset PVL_DIR PVL_DOCKER_ID; return 1
   fi
   printf 'PVL_DIR=%s\nPVL_DOCKER_ID=%s\n' "$PVL_DIR" "$PVL_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${cluster:?run the Setup block first}" \
       --config "${PVL_DIR:?run the Setup block first}/kind-config.yaml" --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    PVL_CREATED=$cluster &&
-    printf 'PVL_CREATED=%s\n' "$PVL_CREATED" &&
-    PVL_CP=$PVL_CREATED-control-plane &&
-    PVL_WORKER=$PVL_CREATED-worker &&
-    KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" wait --for=condition=Ready "node/$PVL_CP" "node/$PVL_WORKER" --timeout=180s &&
-    KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=180s &&
-    [[ $(KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" get storageclass standard -o jsonpath='{.volumeBindingMode}') == WaitForFirstConsumer ]] &&
-    KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" create namespace pv-lab &&
-    KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" create namespace pv-other &&
-    KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" version | grep -qx 'Server Version: v1\.37\.0' &&
-    PVL_READY=true &&
-    pvl version &&
+    PVL_CREATED=$cluster && printf 'PVL_CREATED=%s\n' "$PVL_CREATED" &&
+    PVL_CP=$PVL_CREATED-control-plane && PVL_WORKER=$PVL_CREATED-worker &&
+    _pvl_k wait --for=condition=Ready "node/$PVL_CP" "node/$PVL_WORKER" --timeout=180s &&
+    _pvl_k -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=180s &&
+    [[ $(_pvl_k get storageclass standard -o jsonpath='{.volumeBindingMode}') == WaitForFirstConsumer ]] &&
+    _pvl_k create namespace pv-lab && _pvl_k create namespace pv-other &&
+    _pvl_k version | grep -qx 'Server Version: v1\.37\.0' &&
+    PVL_READY=true && pvl version &&
     echo "Practice cluster ready ($PVL_CREATED on worker $PVL_WORKER)"
 }
 pvl_setup
@@ -936,28 +783,17 @@ Use `pvl apply -f -` with a YAML heredoc. Put `kubernetes.io/hostname` with `ope
 pvl apply -f - <<EOF &&
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: lab-pv
-  labels:
-    lab: storage
+metadata: {name: lab-pv, labels: {lab: storage}}
 spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteOnce
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: manual
-  hostPath:
-    path: /tmp/lab-pv-data
-    type: DirectoryOrCreate
+  hostPath: {path: /tmp/lab-pv-data, type: DirectoryOrCreate}
   nodeAffinity:
     required:
       nodeSelectorTerms:
-      - matchExpressions:
-        - key: kubernetes.io/hostname
-          operator: In
-          values:
-          - ${PVL_WORKER:?run the Setup block first}
+      - matchExpressions: [{key: kubernetes.io/hostname, operator: In, values: [${PVL_WORKER:?run the Setup block first}]}]
 EOF
 pvl_wait_pv_phase lab-pv Available &&
 pvl get pv lab-pv
@@ -996,22 +832,14 @@ Create the PVC with `pvl apply -f -` (which targets namespace `pv-lab`), wait fo
 pvl apply -f - <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: lab-pvc
+metadata: {name: lab-pvc}
 spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 500Mi
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 500Mi}}
   storageClassName: manual
-  selector:
-    matchLabels:
-      lab: storage
+  selector: {matchLabels: {lab: storage}}
 EOF
-pvl_wait_pvc_phase lab-pvc Bound &&
-pvl get pvc lab-pvc &&
-pvl get pv lab-pv
+pvl_wait_pvc_phase lab-pvc Bound && pvl get pvc lab-pvc && pvl get pv lab-pv
 ```
 
 </details>
@@ -1052,43 +880,30 @@ Quote the heredoc (`<<'EOF'`) so `$(date -u +%Y-%m-%dT%H:%M:%SZ)` runs inside th
 pvl apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
-metadata:
-  name: storage-pod
+metadata: {name: storage-pod}
 spec:
   containers:
   - name: writer
     image: busybox:1.36
     command: ['sh', '-c', 'echo "written-by-storage-pod: $(date -u +%Y-%m-%dT%H:%M:%SZ)" > /data/timestamp.txt && sleep 3600']
-    volumeMounts:
-    - name: storage
-      mountPath: /data
-  volumes:
-  - name: storage
-    persistentVolumeClaim:
-      claimName: lab-pvc
+    volumeMounts: [{name: storage, mountPath: /data}]
+  volumes: [{name: storage, persistentVolumeClaim: {claimName: lab-pvc}}]
 EOF
 pvl wait --for=condition=Ready pod/storage-pod --timeout=120s &&
 PVL_T3_LINE=$(pvl exec storage-pod -- sh -c 'for i in $(seq 1 15); do [ -s /data/timestamp.txt ] && cat /data/timestamp.txt && exit 0; sleep 1; done; exit 1') &&
 [[ $PVL_T3_LINE =~ ^written-by-storage-pod:\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] &&
-printf '%s\n' "$PVL_T3_LINE" &&
-pvl delete pod storage-pod --wait=true &&
+printf '%s\n' "$PVL_T3_LINE" && pvl delete pod storage-pod --wait=true &&
 pvl apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
-metadata:
-  name: storage-pod-v2
+metadata: {name: storage-pod-v2}
 spec:
   containers:
   - name: reader
     image: busybox:1.36
     command: ['sh', '-c', 'cat /data/timestamp.txt && sleep 3600']
-    volumeMounts:
-    - name: storage
-      mountPath: /data
-  volumes:
-  - name: storage
-    persistentVolumeClaim:
-      claimName: lab-pvc
+    volumeMounts: [{name: storage, mountPath: /data}]
+  volumes: [{name: storage, persistentVolumeClaim: {claimName: lab-pvc}}]
 EOF
 pvl wait --for=condition=Ready pod/storage-pod-v2 --timeout=120s &&
 for attempt in {1..15}; do
@@ -1145,43 +960,26 @@ pvl delete pod storage-pod-v2 --wait=true &&
 pvl wait --for=delete pvc/lab-pvc --timeout=60s &&
 pvl_wait_pv_phase lab-pv Released &&
 [[ $(pvl get pv lab-pv -o jsonpath='{.spec.claimRef.uid}') == "$PVL_T4_OLD_UID" ]] &&
-pvl get pv lab-pv &&
 pvl patch pv lab-pv --type=merge -p '{"spec":{"claimRef":{"name":"lab-pvc-recovered","namespace":"pv-lab","uid":null,"resourceVersion":null}}}' &&
 pvl_wait_pv_phase lab-pv Available &&
 pvl apply -f - <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: lab-pvc-recovered
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 500Mi
-  storageClassName: manual
-  volumeName: lab-pv
+metadata: {name: lab-pvc-recovered}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 500Mi}}, storageClassName: manual, volumeName: lab-pv}
 ---
 apiVersion: v1
 kind: Pod
-metadata:
-  name: verify-recovery
+metadata: {name: verify-recovery}
 spec:
   containers:
   - name: reader
     image: busybox:1.36
     command: ['sh', '-c', 'cat /data/timestamp.txt && sleep 3600']
-    volumeMounts:
-    - name: storage
-      mountPath: /data
-  volumes:
-  - name: storage
-    persistentVolumeClaim:
-      claimName: lab-pvc-recovered
+    volumeMounts: [{name: storage, mountPath: /data}]
+  volumes: [{name: storage, persistentVolumeClaim: {claimName: lab-pvc-recovered}}]
 EOF
-pvl_wait_pvc_phase lab-pvc-recovered Bound &&
-pvl wait --for=condition=Ready pod/verify-recovery --timeout=120s &&
-pvl logs verify-recovery
+pvl_wait_pvc_phase lab-pvc-recovered Bound && pvl wait --for=condition=Ready pod/verify-recovery --timeout=120s && pvl logs verify-recovery
 ```
 
 </details>
@@ -1222,14 +1020,8 @@ pvl get storageclass &&
 pvl apply -f - <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: dyn-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 100Mi
+metadata: {name: dyn-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 100Mi}}}
 EOF
 for attempt in {1..15}; do
   pvl describe pvc dyn-pvc | grep -q WaitForFirstConsumer && break
@@ -1240,23 +1032,16 @@ pvl describe pvc dyn-pvc | grep WaitForFirstConsumer &&
 pvl apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
-metadata:
-  name: dyn-pod
+metadata: {name: dyn-pod}
 spec:
   containers:
   - name: app
     image: busybox:1.36
     command: ['sh', '-c', 'echo dynamic-ok > /work/check.txt && sleep 3600']
-    volumeMounts:
-    - name: work
-      mountPath: /work
-  volumes:
-  - name: work
-    persistentVolumeClaim:
-      claimName: dyn-pvc
+    volumeMounts: [{name: work, mountPath: /work}]
+  volumes: [{name: work, persistentVolumeClaim: {claimName: dyn-pvc}}]
 EOF
-pvl_wait_pvc_phase dyn-pvc Bound &&
-pvl wait --for=condition=Ready pod/dyn-pod --timeout=120s &&
+pvl_wait_pvc_phase dyn-pvc Bound && pvl wait --for=condition=Ready pod/dyn-pod --timeout=120s &&
 pvl exec dyn-pod -- sh -c 'for i in $(seq 1 15); do [ -s /work/check.txt ] && cat /work/check.txt && exit 0; sleep 1; done; exit 1' &&
 pvl get pv "$(pvl get pvc dyn-pvc -o jsonpath='{.spec.volumeName}')"
 ```
@@ -1299,133 +1084,55 @@ Use `pvl_must_fail 'Local volume requires node affinity'` around a `pvl create -
 pvl_must_fail 'Local volume requires node affinity' pvl create -f - <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: local-pv-invalid
-spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: local-storage
-  local:
-    path: /tmp/local-drill
+metadata: {name: local-pv-invalid}
+spec: {capacity: {storage: 1Gi}, accessModes: [ReadWriteOnce], storageClassName: local-storage, local: {path: /tmp/local-drill}}
 EOF
 pvl apply -f - <<EOF &&
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: local-pv-drill
+metadata: {name: local-pv-drill}
 spec:
-  capacity:
-    storage: 1Gi
-  accessModes:
-    - ReadWriteOnce
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteOnce]
   persistentVolumeReclaimPolicy: Retain
   storageClassName: local-storage
-  local:
-    path: /tmp/local-drill
-  nodeAffinity:
-    required:
-      nodeSelectorTerms:
-      - matchExpressions:
-        - key: kubernetes.io/hostname
-          operator: In
-          values:
-          - ${PVL_WORKER:?run the Setup block first}
+  local: {path: /tmp/local-drill}
+  nodeAffinity: {required: {nodeSelectorTerms: [{matchExpressions: [{key: kubernetes.io/hostname, operator: In, values: [${PVL_WORKER:?run the Setup block first}]}]}]}}
 ---
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: mode-pv
-  labels:
-    drill: mode-mismatch
-spec:
-  capacity:
-    storage: 2Gi
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: ""
-  hostPath:
-    path: /tmp/mode-pv-data
-    type: DirectoryOrCreate
+metadata: {name: mode-pv, labels: {drill: mode-mismatch}}
+spec: {capacity: {storage: 2Gi}, accessModes: [ReadWriteMany], persistentVolumeReclaimPolicy: Retain, storageClassName: "", hostPath: {path: /tmp/mode-pv-data, type: DirectoryOrCreate}}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: rwo-mismatch-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-  storageClassName: ""
-  selector:
-    matchLabels:
-      drill: mode-mismatch
+metadata: {name: rwo-mismatch-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: "", selector: {matchLabels: {drill: mode-mismatch}}}
 ---
 apiVersion: v1
 kind: PersistentVolume
-metadata:
-  name: named-pv
-  labels:
-    tier: silver
-spec:
-  capacity:
-    storage: 2Gi
-  accessModes:
-    - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: ""
-  hostPath:
-    path: /tmp/named-pv-data
-    type: DirectoryOrCreate
+metadata: {name: named-pv, labels: {tier: silver}}
+spec: {capacity: {storage: 2Gi}, accessModes: [ReadWriteOnce], persistentVolumeReclaimPolicy: Retain, storageClassName: "", hostPath: {path: /tmp/named-pv-data, type: DirectoryOrCreate}}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata:
-  name: named-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
-  storageClassName: ""
-  volumeName: named-pv
-  selector:
-    matchLabels:
-      tier: gold
+metadata: {name: named-pvc}
+spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}, storageClassName: "", volumeName: named-pv, selector: {matchLabels: {tier: gold}}}
 EOF
 pvl -n pv-other apply -f - <<'EOF' &&
 apiVersion: v1
 kind: Pod
-metadata:
-  name: cross-ns-pod
-  namespace: pv-other
+metadata: {name: cross-ns-pod, namespace: pv-other}
 spec:
-  containers:
-  - name: app
-    image: busybox:1.36
-    command: ['sleep', '3600']
-    volumeMounts:
-    - name: data
-      mountPath: /data
-  volumes:
-  - name: data
-    persistentVolumeClaim:
-      claimName: dyn-pvc
+  containers: [{name: app, image: busybox:1.36, command: ['sleep', '3600'], volumeMounts: [{name: data, mountPath: /data}]}]
+  volumes: [{name: data, persistentVolumeClaim: {claimName: dyn-pvc}}]
 EOF
-pvl_wait_pv_phase local-pv-drill Available &&
-pvl_wait_pv_phase mode-pv Available &&
-pvl_wait_pvc_phase named-pvc Bound &&
+pvl_wait_pv_phase local-pv-drill Available && pvl_wait_pv_phase mode-pv Available && pvl_wait_pvc_phase named-pvc Bound &&
 for attempt in {1..20}; do
   pvl -n pv-other describe pod cross-ns-pod | grep -q 'persistentvolumeclaim "dyn-pvc" not found' && break
   sleep 1
 done &&
-pvl -n pv-other describe pod cross-ns-pod | grep 'persistentvolumeclaim "dyn-pvc" not found' &&
-pvl get pvc rwo-mismatch-pvc named-pvc
+pvl -n pv-other describe pod cross-ns-pod | grep 'persistentvolumeclaim "dyn-pvc" not found' && pvl get pvc rwo-mismatch-pvc named-pvc
 ```
 
 </details>
@@ -1440,8 +1147,8 @@ pvl -n pv-other get events --field-selector involvedObject.name=cross-ns-pod,rea
 
 Expected output (with your run's worker node name in place of `<PVL_WORKER>`):
 - PVs: `local-pv-drill` (`Available`, `1Gi`, `ReadWriteOnce`, `local-storage`, `LOCAL=/tmp/local-drill`, `AFFINITY=kubernetes.io/hostname`, `OP=In`, `NODE=<PVL_WORKER>`), `mode-pv` (`Available`, `2Gi`, `ReadWriteMany`, `CLASS=<none>`), and `named-pv` (`Bound`, `2Gi`, `ReadWriteOnce`, `CLASS=<none>`, `TIER=silver`).
-- PVCs: `rwo-mismatch-pvc` (`Pending`, `1Gi`, `ReadWriteOnce`, `CLASS=<none>`, `SEL_DRILL=mode-mismatch`) and `named-pvc` (`Bound`, `1Gi`, `ReadWriteOnce`, `CLASS=<none>`, `VOL=named-pv`, `SEL_TIER=gold`).
-- Events: `cross-ns-pod`, `FailedScheduling`, `... persistentvolumeclaim "dyn-pvc" not found`.
+- PVCs: `rwo-mismatch-pvc` (`Pending`, `1Gi`, `ReadWriteOnce`, blank `CLASS`, `SEL_DRILL=mode-mismatch`) and `named-pvc` (`Bound`, `1Gi`, `ReadWriteOnce`, blank `CLASS`, `VOL=named-pv`, `SEL_TIER=gold`).
+- Events: `cross-ns-pod`, `FailedScheduling`, `0/2 nodes are available: persistentvolumeclaim "dyn-pvc" not found. ...`.
 A wrong solution shows `<none>` in `LOCAL` (used `hostPath`), `OP=NotIn`, more than one node in `NODE`, a non-empty `CLASS` on `rwo-mismatch-pvc` or `named-pvc`, `TIER=gold` on `named-pv`, or no `FailedScheduling` event with `persistentvolumeclaim "dyn-pvc" not found`.
 
 ---
@@ -1462,38 +1169,29 @@ Remove only what Setup created: this run's `kind` cluster (named in `PVL_CREATED
 ```bash
 pvl_cleanup() {
   local clusters daemon recorded extra
-  [[ -n ${PVL_CREATED:-} && -d ${PVL_DIR:-} && -n ${PVL_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2
-    return 1
-  }
-  if [[ ! $PVL_DIR =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ ||
-    $PVL_CREATED != "cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$PVL_DIR and $PVL_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2
-    return 1
+  [[ -n ${PVL_CREATED:-} && -d ${PVL_DIR:-} && -n ${PVL_DOCKER_ID:-} ]] || { echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1; }
+  if [[ ! $PVL_DIR =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ || $PVL_CREATED != "cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$PVL_DIR and $PVL_CREATED do not match; nothing removed." >&2; return 1
   fi
   if ! recorded=$(<"$PVL_DIR/docker-id") || [[ -z $recorded || $recorded != "$PVL_DOCKER_ID" ]]; then
-    echo "The daemon record $PVL_DIR/docker-id is missing or differs from PVL_DOCKER_ID; nothing removed." >&2
-    return 1
+    echo "The daemon record $PVL_DIR/docker-id is missing or differs; nothing removed." >&2; return 1
   fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run pvl_cleanup again." >&2
-    return 1
+    echo "Docker is not answering from Setup's daemon ($recorded); nothing removed." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${PVL_CREATED:?this lesson created no cluster}" --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${PVL_CREATED:?this lesson created no cluster}" --kubeconfig "${PVL_DIR:?run Setup first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$PVL_CREATED" <<<"$clusters"; then
-    echo "Could not confirm deletion of $PVL_CREATED; kept $PVL_DIR. Run pvl_cleanup again." >&2
-    return 1
+    echo "Could not confirm deletion of $PVL_CREATED; kept $PVL_DIR." >&2; return 1
   fi
-  rm -rf -- "${PVL_DIR:?run the Setup block first}/cache" &&
-    rm -f -- "${PVL_DIR:?run the Setup block first}/kubeconfig" "${PVL_DIR:?run the Setup block first}/kubeconfig.lock" "${PVL_DIR:?run the Setup block first}/kind-config.yaml" &&
-    if ! extra=$(find "${PVL_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Cluster is gone, but $PVL_DIR holds extra files (${extra:-unreadable}); move them out and run Cleanup again." >&2
-      return 1
+  rm -rf -- "${PVL_DIR:?run Setup first}/cache" &&
+    rm -f -- "${PVL_DIR:?run Setup first}/kubeconfig" "${PVL_DIR:?run Setup first}/kubeconfig.lock" "${PVL_DIR:?run Setup first}/kind-config.yaml" &&
+    if ! extra=$(find "${PVL_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+      echo "Cluster is gone, but $PVL_DIR holds extra files (${extra:-unreadable})." >&2; return 1
     fi &&
-    : "${PVL_DIR:?run the Setup block first}" && rm -f -- "$PVL_DIR/docker-id" && rmdir -- "${PVL_DIR:?run the Setup block first}" || { : "${PVL_DIR:?run the Setup block first}" && printf '%s\n' "$recorded" > "$PVL_DIR/docker-id"; return 1; }
+    : "${PVL_DIR:?run Setup first}" && rm -f -- "$PVL_DIR/docker-id" && rmdir -- "${PVL_DIR:?run Setup first}" || { : "${PVL_DIR:?run Setup first}" && printf '%s\n' "$recorded" > "$PVL_DIR/docker-id"; return 1; }
   echo "Removed kind cluster $PVL_CREATED and $PVL_DIR."
   unset PVL_CREATED PVL_READY PVL_DIR PVL_DOCKER_ID PVL_CP PVL_WORKER PVL_T3_LINE PVL_T4_OLD_UID
-  unset -f pvl pvl_wait_pv_phase pvl_wait_pvc_phase pvl_must_fail pvl_reset_failed_setup pvl_setup pvl_cleanup
+  unset -f _pvl_k _pvl_wait pvl pvl_wait_pv_phase pvl_wait_pvc_phase pvl_must_fail pvl_reset_failed_setup pvl_setup pvl_cleanup
 }
 pvl_cleanup
 ```
@@ -1504,21 +1202,11 @@ If you lose the Bash session before Cleanup, open a new Bash shell, set `PVL_DIR
 
 ## Sources
 
-Every Kubernetes behavior on this page was checked against the Kubernetes v1.37 documentation snapshot (`v1-37.docs.kubernetes.io`), the Kubernetes `v1.37.0` source tree, and `kind` v0.33.0. <!-- exam-version-literal: example 1.37 -->
+Checked against Kubernetes v1.37 docs (`v1-37.docs.kubernetes.io`), Kubernetes `v1.37.0` source, and `kind` v0.33.0: <!-- exam-version-literal: example 1.37 -->
 
-- [Persistent Volumes (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/) — PV/PVC contract, lifecycle, binding, access modes, volume modes, `Storage Object in Use Protection`, PV deletion-protection finalizers (stable v1.33), `Retain`/`Delete`/`Recycle`, `Reserving a PersistentVolume`, PVC expansion (stable v1.24) and failed-expansion recovery, Volume Snapshots (stable v1.20), `hostPath` single-node limitation, `MutablePVNodeAffinity` (alpha v1.35), `Retroactive default StorageClass assignment` (stable v1.28), and `Unused` PVC tracking (beta default-on v1.37). <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.20 1.24 1.28 1.33 1.35 1.37 -->
-- [Feature Gates (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) — graduation and default states for `AnyVolumeDataSource` (stable v1.33), failed-expansion recovery (stable v1.34), `CrossNamespaceVolumeDataSource` (alpha v1.26, disabled by default), and `MutablePVNodeAffinity` (alpha v1.35, disabled by default). <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.26 1.33 1.34 1.35 -->
-- [Storage Classes (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/) — `provisioner`, `reclaimPolicy`, `allowVolumeExpansion`, `mountOptions`, `volumeBindingMode` (`Immediate` vs `WaitForFirstConsumer`, including the `spec.nodeName` scheduler-bypass warning), `local` StorageClass (`kubernetes.io/no-provisioner`), and AWS EBS / Azure Disk v1.19 deprecation history. <!-- exam-version-literal: example 1.37 --> <!-- exam-version-literal: historical 1.19 -->
-- [Volume Attributes Classes (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/) — mutable CSI storage parameters (`volumeAttributesClassName`). <!-- exam-version-literal: example 1.37 -->
-- [Dynamic Volume Provisioning (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/) — `storageClassName`, default StorageClass annotation, and topology awareness. <!-- exam-version-literal: example 1.37 -->
-- [Volume Snapshots (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/) — CSI CRDs (`VolumeSnapshot`, `VolumeSnapshotContent`, `VolumeSnapshotClass`), snapshot controller, and PVC snapshot-source protection. <!-- exam-version-literal: example 1.37 -->
-- [CSI Volume Cloning (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/) — same-namespace, same-`volumeMode`, CSI-only dynamic cloning via `dataSource`. <!-- exam-version-literal: example 1.37 -->
-- [Volume Populators and Data Sources (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-populators-and-data-sources/) — `dataSourceRef` (`AnyVolumeDataSource`) and `CrossNamespaceVolumeDataSource` (alpha, disabled by default) with `ReferenceGrant`. <!-- exam-version-literal: example 1.37 -->
-- [StatefulSets (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/#volume-claim-templates) — per-replica PVCs via `volumeClaimTemplates`. <!-- exam-version-literal: example 1.37 -->
-- [Change the Reclaim Policy of a PersistentVolume (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/) and [Change the Access Mode to ReadWriteOncePod (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/) — patching `persistentVolumeReclaimPolicy`, clearing `claimRef.uid`, and migrating `RWO` to `RWOP`. <!-- exam-version-literal: example 1.37 -->
-- [Version Skew Policy: kubectl (v1.37)](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) and [kubectl kuberc (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) — supported `kubectl` client skew (1.36–1.38 for a 1.37 API server) and `KUBERC=off` / `KUBECTL_KUBERC=false` isolation. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-- Kubernetes `v1.37.0` source: [`index.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/index.go#L150-L168) (fewer-access-mode-first ordering), [`pv_helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L186-L359) (`FindMatchingVolume`, `CheckVolumeModeMismatches`, `CheckAccessModes`), [`pv_controller.go` L260–L476](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L260-L476) (`checkVolumeSatisfyClaim`, `emitEventForUnboundDelayBindingClaim`, named-volume and mutual-prebound binding, `FailedBinding`) and [L587–L662](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L587-L662) (pre-bound `claimRef` reservation and `Released` UID check), [`default_plugins.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/apis/config/v1/default_plugins.go#L44-L46), [`volume_restrictions.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumerestrictions/volume_restrictions.go#L261-L268), and [`volume_binding.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/volume_binding.go#L304-L359) (scheduler `PreFilter` missing-PVC checks), [`host_path.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L351-L360) (`/tmp/.+` deleter guard), [`fc.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/fc/fc.go#L152) and [`local.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/local/local.go#L586) (`mountOptions`), [`resizefs_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/mount-utils/resizefs_linux.go#L58-L67) (Linux filesystem resize helper), [`validation.go` L2011–L2025](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2011-L2025) (PV `RWOP` exclusivity), [L2221–L2319](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2221-L2319) (`local` `nodeAffinity` requirement and mutability rules), [L2501–L2515](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2501-L2515) (PVC `RWOP` exclusivity), and [L2596–L2623](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2596-L2623) (PVC lower-request validation above `.status.capacity`), [`pvc_protection_controller.go` L271–L281](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/pvcprotection/pvc_protection_controller.go#L271-L281) and [L457–L486](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/pvcprotection/pvc_protection_controller.go#L457-L486) (deletion vs `Unused` condition checks), and [`setdefault/admission.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/storageclass/setdefault/admission.go#L86-L120) (`DefaultStorageClass` admission).
-- [`kind` v0.33.0 `const_storage.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_storage.go#L165-L173) — default `standard` StorageClass (`rancher.io/local-path`, `WaitForFirstConsumer`, `Delete`).
+- Docs: [Persistent Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/), [Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), [Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/), [Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/), [Dynamic Provisioning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/dynamic-provisioning/), [Volume Snapshots](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/), [CSI Volume Cloning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/), [Volume Populators](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-populators-and-data-sources/), [StatefulSets](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/statefulset/#volume-claim-templates), [Change Reclaim Policy](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-reclaim-policy/), [Migrate to RWOP](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-pv-access-mode-readwriteoncepod/), [kubectl Version Skew](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl), [kuberc](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/).
+- Kubernetes `v1.37.0` source: [`index.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/index.go#L150-L168), [`pv_helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go#L186-L359), [`pv_controller.go` L260–L476](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L260-L476) & [L587–L662](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/persistentvolume/pv_controller.go#L587-L662), [`default_plugins.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/apis/config/v1/default_plugins.go#L44-L46), [`volume_restrictions.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumerestrictions/volume_restrictions.go#L261-L268), [`volume_binding.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/volumebinding/volume_binding.go#L304-L359), [`host_path.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/hostpath/host_path.go#L351-L360), [`fc.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/fc/fc.go#L152), [`local.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/local/local.go#L586), [`resizefs_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/mount-utils/resizefs_linux.go#L58-L67), [`validation.go` L2011–L2025](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2011-L2025) / [L2221–L2319](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2221-L2319) / [L2501–L2515](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2501-L2515) / [L2596–L2623](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L2596-L2623), [`pvc_protection_controller.go` L271–L281](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/pvcprotection/pvc_protection_controller.go#L271-L281) & [L457–L486](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/volume/pvcprotection/pvc_protection_controller.go#L457-L486), [`setdefault/admission.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/storageclass/setdefault/admission.go#L86-L120).
+- [`kind` v0.33.0 `const_storage.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/build/nodeimage/const_storage.go#L165-L173).
 
 ## Next Module
 

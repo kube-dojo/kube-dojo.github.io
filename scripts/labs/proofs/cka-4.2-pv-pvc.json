@@ -1,22 +1,22 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "7cb1827cbb67cdce474e679e7bdeb2694813d8463f3ff34cd86d569c15da323a",
+  "page_sha256": "6723f3965d8021f427f8e9184d08c6c9290205438da455f0dddb30b541640777",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 747,
+      "line": 651,
       "lang": "bash",
-      "sha256": "4e452e6a5fd5d78c540938d1cd3d2936d71dca29368ce919e7143b39e38ce67a",
-      "statements": 7,
+      "sha256": "f43a0409da049e88b6c6e1cfa3b2742be6d23305c4cb410aaff38d74b21f4e51",
+      "statements": 9,
       "run": "required",
       "preconditions": [
         "[[ -z ${PVL_DIR:-} && -z ${PVL_CREATED:-} && -z ${PVL_READY:-} ]]",
-        "out=$(PATH=/nonexistent \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s6.sh\" \"$__lp_out/b1s7.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Missing required tool\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
-        "fakebin=$(mktemp -d /tmp/pvl-fakebin.XXXXXXXX) && trap 'rm -rf -- \"$fakebin\"' EXIT && { printf '#!/bin/sh\\necho \"kind v0.29.0 go1.24 linux/amd64\"\\n' > \"$fakebin/kind\" && chmod +x \"$fakebin/kind\" && out=$(PATH=\"$fakebin:$PATH\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s6.sh\" \"$__lp_out/b1s7.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"older than v0.33.0\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null; } && rm -rf -- \"$fakebin\" && trap - EXIT"
+        "out=$(PATH=/nonexistent \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s8.sh\" \"$__lp_out/b1s9.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Missing required tool\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
+        "fakebin=$(mktemp -d /tmp/pvl-fakebin.XXXXXXXX) && trap 'rm -rf -- \"$fakebin\"' EXIT && { printf '#!/bin/sh\\necho \"kind v0.29.0 go1.24 linux/amd64\"\\n' > \"$fakebin/kind\" && chmod +x \"$fakebin/kind\" && out=$(PATH=\"$fakebin:$PATH\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b1s8.sh\" \"$__lp_out/b1s9.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"older than v0.33.0\"* ]] && ! compgen -G '/tmp/cka-pvl.*' >/dev/null; } && rm -rf -- \"$fakebin\" && trap - EXIT"
       ],
       "expect_output": [
         "namespace/pv-lab created",
@@ -39,9 +39,9 @@
     {
       "n": 2,
       "heading": "Task 1: Create a Node-Pinned Static PersistentVolume",
-      "line": 936,
+      "line": 783,
       "lang": "bash",
-      "sha256": "ab8607468e172688dc190cf08c12a1e90fffbc9b413303375e6d28ced9dd1aaa",
+      "sha256": "add9fb7698818fb07b5e985f5fb91bd3c3a5ccbb9b8b2ce9ccb5be93e1ce957d",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -56,7 +56,7 @@
     {
       "n": 3,
       "heading": "Task 1: Create a Node-Pinned Static PersistentVolume",
-      "line": 971,
+      "line": 807,
       "lang": "bash",
       "sha256": "7230a06cdf1f17cfa4db4311b0838a09981103e139ed7d1f1c423a402ef916b5",
       "statements": 1,
@@ -76,9 +76,9 @@
     {
       "n": 4,
       "heading": "Task 2: Bind a Smaller PVC via Label Selector",
-      "line": 996,
+      "line": 832,
       "lang": "bash",
-      "sha256": "f6eb0f1a4a69bccf7e0ea9e3702922c592d41b324929a031c9d5cfc5442945ff",
+      "sha256": "5daa6c6f68950a0095370a22d2b861843d741470563ecfaf276491da18116066",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -94,7 +94,7 @@
     {
       "n": 5,
       "heading": "Task 2: Bind a Smaller PVC via Label Selector",
-      "line": 1022,
+      "line": 850,
       "lang": "bash",
       "sha256": "53a987c0db3a02bbfed8f2e5538fccd3c4713633934f63e3aeec26e51a81cf88",
       "statements": 1,
@@ -111,9 +111,9 @@
     {
       "n": 6,
       "heading": "Task 3: Persist Data Across Pod Replacement and Inspect `Unused` Tracking",
-      "line": 1052,
+      "line": 880,
       "lang": "bash",
-      "sha256": "6f4d2265168fcbcc79052f174c486c3d9339b3f40d7914235d612819a9dbbd54",
+      "sha256": "be475409f5ac17852821c61eafadc4b79bf731c8baf1535c28a4579f5eb8d253",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -130,7 +130,7 @@
     {
       "n": 7,
       "heading": "Task 3: Persist Data Across Pod Replacement and Inspect `Unused` Tracking",
-      "line": 1107,
+      "line": 922,
       "lang": "bash",
       "sha256": "5511624a400397da633abe1044fc0b7aaa490ea6873f1daba88783ad40ab7141",
       "statements": 1,
@@ -152,9 +152,9 @@
     {
       "n": 8,
       "heading": "Task 4: Observe PVC Protection, `Released` Phase, and Safe Recovery",
-      "line": 1136,
+      "line": 951,
       "lang": "bash",
-      "sha256": "9aa95ca8e5406efb58054ae9980302eb8a244e20e2737b7569dd8b152c14bc9a",
+      "sha256": "84825081c14a2b49fdca99fc69c4bd1bd3883f10142b071734b89e0d0ad1a436",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -172,7 +172,7 @@
     {
       "n": 9,
       "heading": "Task 4: Observe PVC Protection, `Released` Phase, and Safe Recovery",
-      "line": 1192,
+      "line": 990,
       "lang": "bash",
       "sha256": "e6597b87bc3e4c085a5c724adc732f6f20c115be782442ba0bfdc808a2317c15",
       "statements": 1,
@@ -192,9 +192,9 @@
     {
       "n": 10,
       "heading": "Task 5: Dynamic Provisioning with `WaitForFirstConsumer`",
-      "line": 1221,
+      "line": 1019,
       "lang": "bash",
-      "sha256": "eaa15a6d305657d787cad34ac334b5cd4c3d2e9114fa40d374810d4ab31a9795",
+      "sha256": "81e4740238d128ad16b294d501727b5c0234681aafb7182e71c44a958045949d",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -211,7 +211,7 @@
     {
       "n": 11,
       "heading": "Task 5: Dynamic Provisioning with `WaitForFirstConsumer`",
-      "line": 1269,
+      "line": 1054,
       "lang": "bash",
       "sha256": "5d585f0e313e573d81506b1d0af8e8616230af09a5ac6135afa74f5980a3fb15",
       "statements": 1,
@@ -229,9 +229,9 @@
     {
       "n": 12,
       "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
-      "line": 1299,
+      "line": 1084,
       "lang": "bash",
-      "sha256": "885566d8fc9fa78c1c495bf89fde195cf3af9d7f09f6d497dc08924b269e3ad5",
+      "sha256": "e0619d0dfc2769c3f971aee1f18ccafe035e3f19b660861bc34f791b9b389de5",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -250,7 +250,7 @@
     {
       "n": 13,
       "heading": "Task 6: CKA Speed Drills — Four Storage Edge Cases Live",
-      "line": 1436,
+      "line": 1143,
       "lang": "bash",
       "sha256": "474f0c48c17fa04a6da7f503a281cfe333624147b954f505695ea3aef2394b64",
       "statements": 1,
@@ -280,9 +280,9 @@
     {
       "n": 14,
       "heading": "Cleanup",
-      "line": 1463,
+      "line": 1170,
       "lang": "bash",
-      "sha256": "90925f57a99c84684ab746bf269f1cd31d3b58182d6aa15950afacb4b3fd7e7b",
+      "sha256": "c6b747c91028804757822258ae14f590fbb1694ce227b21f3fa39daf88c765dd",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -292,7 +292,7 @@
         "[[ -z ${PVL_CREATED+x} && -z ${PVL_READY+x} && -z ${PVL_DIR+x} && -z ${PVL_DOCKER_ID+x} && -z ${PVL_T3_LINE+x} && -z ${PVL_T4_OLD_UID+x} ]] && ! declare -F pvl >/dev/null && ! declare -F pvl_cleanup >/dev/null",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-pvl-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
         "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b14s1.sh\" \"$__lp_out/b14s2.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]",
-        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"' 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]]"
+        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run Setup first}/kubeconfig\"' 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]]"
       ]
     }
   ]
