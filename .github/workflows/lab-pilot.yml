@@ -523,9 +523,18 @@ jobs:
           systemctl is-active auditd || systemctl status auditd --no-pager || true
 
           echo "=== PHASE 2 (with auditd): L449 S2, L365 S3, Exercise Parts 4-5 + Cleanup ==="
-          sudo -u ubuntu -H bash --noprofile --norc -s <<'P2'
+          cat > /opt/replay/run44_p2.sh <<'P2'
+          #!/bin/bash
           export LC_ALL=C
           B=/opt/replay/blocks44
+
+          run_tty_cap() {
+            local tag=$1 file=$2 head_n=$3
+            local rc=0 out=""
+            out=$(script -qec "bash --noprofile --norc '$file'" /dev/null 2>&1) || rc=$?
+            echo "${tag}_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
+            printf '%s\n' "$out" | head -n "$head_n"
+          }
 
           echo "=== 4.4 L449 S2 (ausyscall 157) ==="
           rc=0; bash --noprofile --norc "$B/L449_S2.sh" || rc=$?; echo "L449_S2_RC=$rc"
@@ -537,14 +546,10 @@ jobs:
           source "$B/L698_S1.sh"; echo "L698_S1_RC=$?"
           source "$B/L698_S2.sh"; echo "L698_S2_RC=$?"
           sleep 1
-          rc=0; out=$(bash --noprofile --norc "$B/L698_S3.sh" 2>&1) || rc=$?
-          echo "L698_S3_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
-          printf '%s\n' "$out" | head -n 12
+          run_tty_cap "L698_S3" "$B/L698_S3.sh" 12
 
           echo "=== 4.4 L365 S3 (sudo ausearch -m SECCOMP) ==="
-          rc=0; out=$(bash --noprofile --norc "$B/L365_S3.sh" 2>&1) || rc=$?
-          echo "L365_S3_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
-          printf '%s\n' "$out" | head -n 8
+          run_tty_cap "L365_S3" "$B/L365_S3.sh" 8
 
           echo "=== 4.4 Exercise Part 5 (L720) ==="
           source "$B/L720_S1.sh"; echo "L720_S1_RC=$?"
@@ -552,15 +557,17 @@ jobs:
           source "$B/L720_S3.sh"; echo "L720_S3_RC=$?"
           source "$B/L720_S4.sh"; echo "L720_S4_RC=$?"
           sleep 1
-          rc=0; out=$(bash --noprofile --norc "$B/L720_S5.sh" 2>&1) || rc=$?
-          echo "L720_S5_RC=$rc lines=$(printf '%s\n' "$out" | grep -c . || true)"
-          printf '%s\n' "$out" | head -n 12
+          run_tty_cap "L720_S5" "$B/L720_S5.sh" 12
 
           echo "=== 4.4 Exercise Cleanup (L748) ==="
           source "$B/L748_S1.sh"; echo "L748_S1_RC=$?"
           test ! -e "$seccomp_lab" && echo "SECCOMP_LAB_REMOVED=yes" || echo "SECCOMP_LAB_REMOVED=no"
           echo "LEFTOVER_CONTAINERS=$(docker ps -aq | wc -l)"
+          echo "PHASE2_DONE=yes"
           P2
+          chmod a+rx /opt/replay/run44_p2.sh
+          sudo -u ubuntu -H bash --noprofile --norc /opt/replay/run44_p2.sh
+          test ! -e "$(cat /tmp/kd44_labdir)" || exit 1
           exit 0
           GUEST
 
@@ -586,6 +593,7 @@ jobs:
           timeout 900 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 4096 -nic user,model=virtio-net-pci -display none -no-reboot \
             -smbios type=1,product=KD44 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
             -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^PHASE2_DONE=yes' transcript
           grep -q '^TRIAL_44_FINISHED rc=0' transcript
           VM
 
