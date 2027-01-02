@@ -1,61 +1,64 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.8-scheduler-lifecycle-theory.md",
-  "page_sha256": "990563dc50ddc1d2677ce0bfb3cb9d1098bffe34aca996321394f757c1c34a77",
+  "page_sha256": "7653cbdedf8e8368b8cc9f06b1f2ed7a79b4584563e7fa87ab61a47d2beddfaa",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 840,
+      "line": 417,
       "lang": "bash",
-      "sha256": "fb53eeccbd68d9abe102b2210efcbbe548afebda90601f523879475617613c60",
-      "statements": 3,
+      "sha256": "f77c131caf6509f49f6871cde3d3767dbacb9e9cf01ed4aec7f928dae660daed",
+      "statements": 6,
       "run": "required",
       "preconditions": [
-        "[[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} ]]"
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka28",
+        "[[ ! -e $HOME/kubedojo-cka28.yaml ]]"
       ],
       "expect_output": [
-        "LCLAB_DIR=/tmp/cka-lclab.",
-        "LCLAB_CLUSTER=cka-lclab-",
         "namespace/scheduler-lab created",
-        "serviceaccount/default condition met",
-        "Server Version: v1.37.0"
+        "kubedojo-cka28-control-plane",
+        "kubedojo-cka28-worker",
+        "kubedojo-cka28-worker2",
+        "Ready"
       ],
       "verify": [
-        "[[ $LCLAB_CREATED == \"$LCLAB_CLUSTER\" && $LCLAB_READY == true && -f $LCLAB_DIR/kubeconfig && $(<\"$LCLAB_DIR/docker-id\") == \"$LCLAB_DOCKER_ID\" && -s $LCLAB_DIR/nodes && $(wc -l < \"$LCLAB_DIR/nodes\") -eq 3 ]]",
-        "live=$(docker ps -aq --no-trunc --filter \"label=io.x-k8s.kind.cluster=$LCLAB_CLUSTER\") && [[ $(wc -l <<<\"$live\") -eq 3 ]] && while IFS= read -r id; do grep -Fxq -- \"$id\" \"$LCLAB_DIR/nodes\"; done <<<\"$live\"",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$LCLAB_CLUSTER\" <<<\"$clusters\"",
-        "[[ $(lclab get nodes -o name | wc -l) -eq 3 ]]",
-        "bad_rc=$(mktemp) && trap 'rm -f -- \"$bad_rc\"' EXIT && printf 'not: [valid: kuberc\\n' > \"$bad_rc\" && out=$(KUBERC=\"$bad_rc\" lclab get ns scheduler-lab -o name) && [[ $out == namespace/scheduler-lab ]]"
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka28.yaml\" && -f $KUBECONFIG ]]",
+        "kubectl wait --for=condition=Ready nodes --all --timeout=120s && kubectl wait --for=create serviceaccount/default --timeout=60s",
+        "[[ $(kubectl get nodes -o name | wc -l) -eq 3 ]]",
+        "[[ $(kubectl version -o json | jq -r '.serverVersion.gitVersion') == v1.37.0 ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
-      "line": 978,
+      "line": 442,
       "lang": "bash",
-      "sha256": "b795725145f14dbcbe91ab557ca1f7b27465d2da122ae54fdf5b99c0e638a7ab",
-      "statements": 1,
+      "sha256": "b0423678124ab0225b763852b29b30d6a1fb738b2cae330076afb8e7359750fb",
+      "statements": 3,
       "run": "required",
       "preconditions": [
-        "! ( source \"$__lp_out/b3s1.sh\" )",
-        "! ( source \"$__lp_out/b5s1.sh\" )",
-        "set -euo pipefail\ntrap 'lclab delete pod filter-demo --ignore-not-found --wait=true --timeout=60s --request-timeout=65s >/dev/null 2>&1 || true' EXIT\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: filter-demo\nspec:\n  nodeSelector:\n    dedicated: missing-label\n  containers:\n  - name: app\n    image: $LCLAB_NGINX\nEOF\nlclab wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/filter-demo --timeout=30s --request-timeout=40s\nout=$(source \"$__lp_out/b3s1.sh\")\n[[ $out != *'worker1: dedicated=special taints=dedicated=special:NoSchedule'* && $out != *'2 node(s) had untolerated taint(s)'* ]]"
+        "! ( source \"$__lp_out/b3s2.sh\" )",
+        "set -euo pipefail\ntrap 'kubectl delete pod filter-demo --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: filter-demo}\nspec:\n  nodeSelector: {dedicated: missing-label}\n  containers: [{name: app, image: nginx:1.30.8}]\nEOF\nkubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/filter-demo --timeout=30s\nout=$(source \"$__lp_out/b3s1.sh\"; source \"$__lp_out/b3s2.sh\")\n[[ $out != *'worker1: dedicated=special taints=dedicated=special:NoSchedule'* && $out != *'2 node(s) had untolerated taint(s)'* ]]"
       ]
     },
     {
       "n": 3,
       "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
-      "line": 999,
+      "line": 459,
       "lang": "bash",
-      "sha256": "ac930833b5cbc88b315259f1424f760c24c631e66f6cb100037771d8936971e2",
-      "statements": 1,
+      "sha256": "41e4f55e8fb0d82008dc4c235e79dce8d1880ecbf565f67c76af6b80f92b2f50",
+      "statements": 2,
       "run": "required",
+      "preconditions": [
+        "kubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/filter-demo --timeout=30s"
+      ],
       "expect_output": [
         "worker1: dedicated=special taints=dedicated=special:NoSchedule",
         "selector={\"dedicated\":\"special\"}",
+        "status=False",
         "reason=Unschedulable",
         "2 node(s) had untolerated taint(s)"
       ]
@@ -63,53 +66,53 @@
     {
       "n": 4,
       "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
-      "line": 1019,
+      "line": 478,
       "lang": "bash",
-      "sha256": "b33380ec57a92f34c3fe1c8ecbff16738de206105bfb6486820832b5bcf8e754",
-      "statements": 1,
+      "sha256": "347729ced4d5b2a7d1af9a75d95f7766170f0a470852ff772b34c4a82f458fbe",
+      "statements": 2,
       "run": "required"
     },
     {
       "n": 5,
       "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
-      "line": 1028,
+      "line": 487,
       "lang": "bash",
-      "sha256": "0b9831955c87e96fec1246aa4fb9171f6ad301d3e4cd62e9f44d5d5ae9fc49ff",
-      "statements": 1,
+      "sha256": "5f9e5ca44565770fca065a8045ab0de7353e6f62234e4e264d89b6c2a4df6eb5",
+      "statements": 2,
       "run": "required",
       "expect_output": [
         "worker1: dedicated=special taints=dedicated=special:NoSchedule",
-        "phase=Running",
+        "node=kubedojo-cka28-worker phase=Running",
         "selector={\"dedicated\":\"special\"}",
         "\"key\":\"dedicated\""
       ],
       "verify": [
-        "[[ $(lclab get pod filter-demo -o jsonpath=\"{.spec.nodeName}\") == \"$LCLAB_WORKER1\" ]]"
+        "[[ $(kubectl get pod filter-demo -o jsonpath=\"{.spec.nodeName}\") == kubedojo-cka28-worker ]]"
       ]
     },
     {
       "n": 6,
       "heading": "Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node",
-      "line": 1038,
+      "line": 496,
       "lang": "bash",
-      "sha256": "ef2432edc3b784f2ae966ad91195e3f5e365dbe3f5941183f4270b42ae7618de",
-      "statements": 1,
+      "sha256": "03659d5735b8140745d462b78c6bddcc32818c5e58752cd17d55e01de8516657",
+      "statements": 2,
       "run": "required",
       "preconditions": [
-        "set -euo pipefail\ntrap 'lclab taint nodes \"$LCLAB_WORKER1\" dedicated=special:NoSchedule --overwrite >/dev/null 2>&1 || true' EXIT\n# Near miss 1: hardcoded nodeName without selector/affinity -> selector and affinity both blank.\nlclab delete pod filter-demo --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: filter-demo\nspec:\n  nodeName: $LCLAB_WORKER1\n  tolerations:\n  - key: dedicated\n    operator: Equal\n    value: special\n    effect: NoSchedule\n  containers:\n  - name: app\n    image: $LCLAB_NGINX\nEOF\nlclab wait --for=condition=Ready pod/filter-demo --timeout=120s --request-timeout=130s\nout=$(source \"$__lp_out/b5s1.sh\")\n[[ $out == *'selector= affinity= '* && $out != *'selector={\"dedicated\":\"special\"}'* ]]\n\n# Near miss 2: two OR-ed nodeSelectorTerms (one for dedicated=special, one permitting worker2) -> leaks extra term in affinity output and schedules on worker2 without toleration.\nlclab delete pod filter-demo --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: filter-demo\nspec:\n  affinity:\n    nodeAffinity:\n      requiredDuringSchedulingIgnoredDuringExecution:\n        nodeSelectorTerms:\n        - matchExpressions:\n          - key: dedicated\n            operator: In\n            values: [\"special\"]\n        - matchExpressions:\n          - key: kubernetes.io/hostname\n            operator: In\n            values: [\"$LCLAB_WORKER2\"]\n  containers:\n  - name: app\n    image: $LCLAB_NGINX\nEOF\nlclab wait --for=condition=Ready pod/filter-demo --timeout=120s --request-timeout=130s\nout=$(source \"$__lp_out/b5s1.sh\")\n[[ $out == *\"node=$LCLAB_WORKER2\"* && $out == *'kubernetes.io/hostname'* ]]\n\n# Near miss 3: wrong taint value (dedicated=general:NoSchedule) with valid Exists toleration -> Check exposes dedicated=general:NoSchedule instead of dedicated=special:NoSchedule.\nlclab taint nodes \"$LCLAB_WORKER1\" dedicated=general:NoSchedule --overwrite\nlclab delete pod filter-demo --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: filter-demo\nspec:\n  nodeSelector:\n    dedicated: special\n  tolerations:\n  - operator: Exists\n  containers:\n  - name: app\n    image: $LCLAB_NGINX\nEOF\nlclab wait --for=condition=Ready pod/filter-demo --timeout=120s --request-timeout=130s\nout=$(source \"$__lp_out/b5s1.sh\")\n[[ $out == *'worker1: dedicated=special taints=dedicated=general:NoSchedule'* && $out != *'taints=dedicated=special:NoSchedule'* ]]\n\n# Positive check: valid keyless Exists toleration with restored dedicated=special:NoSchedule taint succeeds cleanly on worker1.\nlclab taint nodes \"$LCLAB_WORKER1\" dedicated=special:NoSchedule --overwrite\nout=$(source \"$__lp_out/b5s1.sh\")\n[[ $out == *'worker1: dedicated=special taints=dedicated=special:NoSchedule'* && $out == *\"node=$LCLAB_WORKER1 phase=Running selector={\\\"dedicated\\\":\\\"special\\\"}\"* && $out == *'\"operator\":\"Exists\"'* ]]"
+        "set -euo pipefail\ntrap 'kubectl taint nodes kubedojo-cka28-worker dedicated=special:NoSchedule --overwrite >/dev/null 2>&1 || true' EXIT\n# Near miss 1: hardcoded nodeName without selector/affinity -> selector and affinity both blank.\nkubectl delete pod filter-demo --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: filter-demo}\nspec:\n  nodeName: kubedojo-cka28-worker\n  tolerations: [{key: dedicated, operator: Equal, value: special, effect: NoSchedule}]\n  containers: [{name: app, image: nginx:1.30.8}]\nEOF\nkubectl wait --for=condition=Ready pod/filter-demo --timeout=120s\nout=$(source \"$__lp_out/b5s1.sh\"; source \"$__lp_out/b5s2.sh\")\n[[ $out == *'selector= affinity= '* && $out != *'selector={\"dedicated\":\"special\"}'* ]]\n\n# Near miss 2: two OR-ed nodeSelectorTerms permitting worker2 -> lands on worker2 and exposes extra term.\nkubectl delete pod filter-demo --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: filter-demo}\nspec:\n  affinity:\n    nodeAffinity:\n      requiredDuringSchedulingIgnoredDuringExecution:\n        nodeSelectorTerms:\n        - matchExpressions: [{key: dedicated, operator: In, values: [\"special\"]}]\n        - matchExpressions: [{key: kubernetes.io/hostname, operator: In, values: [\"kubedojo-cka28-worker2\"]}]\n  containers: [{name: app, image: nginx:1.30.8}]\nEOF\nkubectl wait --for=condition=Ready pod/filter-demo --timeout=120s\nout=$(source \"$__lp_out/b5s1.sh\"; source \"$__lp_out/b5s2.sh\")\n[[ $out == *'node=kubedojo-cka28-worker2'* && $out == *'kubernetes.io/hostname'* ]]\n\n# Near miss 3 (task1-taint-value-hidden): wrong taint value with valid Exists toleration -> Check exposes dedicated=general:NoSchedule.\nkubectl taint nodes kubedojo-cka28-worker dedicated=general:NoSchedule --overwrite\nkubectl delete pod filter-demo --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: filter-demo}\nspec:\n  nodeSelector: {dedicated: special}\n  tolerations: [{operator: Exists}]\n  containers: [{name: app, image: nginx:1.30.8}]\nEOF\nkubectl wait --for=condition=Ready pod/filter-demo --timeout=120s\nout=$(source \"$__lp_out/b5s1.sh\"; source \"$__lp_out/b5s2.sh\")\n[[ $out == *'worker1: dedicated=special taints=dedicated=general:NoSchedule'* && $out != *'taints=dedicated=special:NoSchedule'* ]]\n\n# Positive check: keyless Exists toleration with restored dedicated=special:NoSchedule taint passes Check B.\nkubectl taint nodes kubedojo-cka28-worker dedicated=special:NoSchedule --overwrite\nout=$(source \"$__lp_out/b5s1.sh\"; source \"$__lp_out/b5s2.sh\")\n[[ $out == *'worker1: dedicated=special taints=dedicated=special:NoSchedule'* && $out == *'node=kubedojo-cka28-worker phase=Running selector={\"dedicated\":\"special\"}'* && $out == *'\"operator\":\"Exists\"'* ]]"
       ],
       "verify": [
-        "out=$(lclab get pod filter-demo --ignore-not-found -o name) && [[ -z $out ]]",
-        "clean=$(lclab get node \"$LCLAB_WORKER1\" -o json | jq -r '((.metadata.labels.dedicated // \"\") == \"\") and (any(.spec.taints[]?; .key == \"dedicated\") | not)') && [[ $clean == true ]]"
+        "out=$(kubectl get pod filter-demo --ignore-not-found -o name) && [[ -z $out ]]",
+        "clean=$(kubectl get node kubedojo-cka28-worker -o json | jq -r '((.metadata.labels.dedicated // \"\") == \"\") and (any(.spec.taints[]?; .key == \"dedicated\") | not)') && [[ $clean == true ]]"
       ]
     },
     {
       "n": 7,
-      "heading": "Task 2: Classify Container-Level and Pod-Level QoS and Inspect `oom_score_adj`",
-      "line": 1065,
+      "heading": "Task 2: Compare Container-Level and Pod-Level QoS and `oom_score_adj`",
+      "line": 515,
       "lang": "bash",
-      "sha256": "43a9ad26972f5c758090e4057f86585501da5e9112e3be8fa3c2e1529223cdda",
-      "statements": 1,
+      "sha256": "f04a72bd91dd17f116c71dad531aaccc9253fedbefd306856cecf855f8f65a34",
+      "statements": 3,
       "run": "required",
       "preconditions": [
         "! ( source \"$__lp_out/b8s1.sh\" )"
@@ -117,11 +120,11 @@
     },
     {
       "n": 8,
-      "heading": "Task 2: Classify Container-Level and Pod-Level QoS and Inspect `oom_score_adj`",
-      "line": 1133,
+      "heading": "Task 2: Compare Container-Level and Pod-Level QoS and `oom_score_adj`",
+      "line": 546,
       "lang": "bash",
-      "sha256": "ce16d930bf192d89cfec9eb59801a9281430bc21d2c68dab4cdaf66abd295041",
-      "statements": 1,
+      "sha256": "48a335f4706bad7e3cf04a82488670983e649ccfe4c86dce500de6f0fc45f782",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "qos-guaranteed",
@@ -138,33 +141,33 @@
         "False"
       ],
       "verify": [
-        "grep -Eq '^qos-guaranteed[[:space:]]+Guaranteed[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+map\\[' \"$__lp_out/b8s1.stdout\" && grep -Eq '^qos-burstable[[:space:]]+Burstable[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+map\\[' \"$__lp_out/b8s1.stdout\" && grep -Eq '^qos-besteffort[[:space:]]+BestEffort[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+map\\[\\][[:space:]]*$' \"$__lp_out/b8s1.stdout\" && grep -Eq '^qos-pod-level[[:space:]]+Guaranteed[[:space:]]+map\\[cpu:150m memory:96Mi\\][[:space:]]+map\\[cpu:150m memory:96Mi\\][[:space:]]+map\\[\\],map\\[\\][[:space:]]*$' \"$__lp_out/b8s1.stdout\"",
-        "oom_b=$(lclab exec qos-burstable -- cat /proc/1/oom_score_adj) && [[ $oom_b =~ ^[0-9]+$ && oom_b -ge 3 && oom_b -le 999 ]]",
-        "pressures=$(lclab get nodes -o json | jq -r '.items[].status.conditions[] | select(.type==\"MemoryPressure\" or .type==\"DiskPressure\" or .type==\"PIDPressure\") | .status' | sort -u) && [[ $pressures == False ]]"
+        "grep -Eq '^qos-guaranteed[[:space:]]+Guaranteed[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+map\\[' \"$__lp_out/b8s1.stdout\" && grep -Eq '^qos-burstable[[:space:]]+Burstable[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+map\\[' \"$__lp_out/b8s1.stdout\" && grep -Eq '^qos-besteffort[[:space:]]+BestEffort[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+map\\[\\][[:space:]]*$' \"$__lp_out/b8s1.stdout\" && grep -Eq '^qos-pod-level[[:space:]]+Guaranteed[[:space:]]+map\\[cpu:150m memory:96Mi\\][[:space:]]+map\\[cpu:150m memory:96Mi\\][[:space:]]+map\\[\\],map\\[\\][[:space:]]*$' \"$__lp_out/b8s1.stdout\" ",
+        "oom_b=$(kubectl exec qos-burstable -- cat /proc/1/oom_score_adj) && [[ $oom_b =~ ^[0-9]+$ && oom_b -ge 3 && oom_b -le 999 ]]",
+        "pressures=$(kubectl get nodes -o json | jq -r '.items[].status.conditions[] | select(.type==\"MemoryPressure\" or .type==\"DiskPressure\" or .type==\"PIDPressure\") | .status' | sort -u) && [[ $pressures == False ]]"
       ]
     },
     {
       "n": 9,
-      "heading": "Task 2: Classify Container-Level and Pod-Level QoS and Inspect `oom_score_adj`",
-      "line": 1149,
+      "heading": "Task 2: Compare Container-Level and Pod-Level QoS and `oom_score_adj`",
+      "line": 556,
       "lang": "bash",
-      "sha256": "dd20b17ddb3486ee3b24ec7d2ae607077349b9fb93b6239ca2af1910e4a08175",
+      "sha256": "13e50ffbd776fbca57488d49ed372007d9adf9e5b587c0bee441f22ccc568e01",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -euo pipefail\nlclab delete pod qos-pod-level --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: qos-pod-level\nspec:\n  containers:\n  - name: app\n    image: $LCLAB_NGINX\n    resources:\n      requests:\n        cpu: 100m\n        memory: 64Mi\n      limits:\n        cpu: 100m\n        memory: 64Mi\n  - name: sidecar\n    image: $LCLAB_BUSYBOX\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\n    resources:\n      requests:\n        cpu: 50m\n        memory: 32Mi\n      limits:\n        cpu: 50m\n        memory: 32Mi\nEOF\nlclab wait --for=condition=Ready pod/qos-pod-level --timeout=120s --request-timeout=130s\nout=$(source \"$__lp_out/b8s1.sh\")\n[[ $out != *'map[cpu:150m memory:96Mi]'* ]]\ngrep -Eq '^qos-pod-level[[:space:]]+Guaranteed[[:space:]]+<none>' <<<\"$out\""
+        "set -euo pipefail\n# Near miss: qos-pod-level using container-level resources instead of spec.resources -> POD_REQ/POD_LIM show <none>.\nkubectl delete pod qos-pod-level --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: qos-pod-level}\nspec:\n  containers:\n  - {name: app, image: nginx:1.30.8, resources: {requests: {cpu: 100m, memory: 64Mi}, limits: {cpu: 100m, memory: 64Mi}}}\n  - {name: sidecar, image: busybox:1.38.0, command: [\"sh\", \"-c\", \"sleep 3600\"], resources: {requests: {cpu: 50m, memory: 32Mi}, limits: {cpu: 50m, memory: 32Mi}}}\nEOF\nkubectl wait --for=condition=Ready pod/qos-pod-level --timeout=120s\nout=$(source \"$__lp_out/b8s1.sh\")\n[[ $out != *'map[cpu:150m memory:96Mi]'* ]]\ngrep -Eq '^qos-pod-level[[:space:]]+Guaranteed[[:space:]]+<none>' <<<\"$out\" "
       ],
       "verify": [
-        "out=$(lclab get pods -o name) && [[ -z $out ]]"
+        "out=$(kubectl get pods -o name) && [[ -z $out ]]"
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1175,
+      "line": 574,
       "lang": "bash",
-      "sha256": "286a025892165573599b31668abd47942c83d8311188b49125a9327d7ee6bd93",
-      "statements": 1,
+      "sha256": "870dc67b007df1fd0e28ac19eeb82f3e4d6a8d0126817f54b6ee6a0e6593f61f",
+      "statements": 10,
       "run": "required",
       "preconditions": [
         "! ( source \"$__lp_out/b11s1.sh\" )"
@@ -173,13 +176,15 @@
     {
       "n": 11,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1260,
+      "line": 609,
       "lang": "bash",
-      "sha256": "9fdd21bfc55140fb882d3261d97111c67b32b150779b470ee427fea8392a6775",
-      "statements": 1,
+      "sha256": "f7427c1eb6253a9cd9c34aed1e017bfc59adc06b80e76981c9ba4077d53902d7",
+      "statements": 2,
       "run": "required",
+      "preconditions": [
+        "kubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/hold-nopreempt --timeout=30s"
+      ],
       "expect_output": [
-        "worker2 allocatable cpu=",
         "low-batch: desired=2 ready=2",
         "hold-nopreempt",
         "Pending",
@@ -189,34 +194,37 @@
         "preemptionPolicy=Never"
       ],
       "verify": [
-        "set -euo pipefail\nto_m() { if [[ $1 == *m ]]; then printf '%s' \"${1%m}\"; else printf '%s' \"$(( $1 * 1000 ))\"; fi; }\nalloc_m=$(to_m \"$(lclab get node \"$LCLAB_WORKER2\" -o jsonpath='{.status.allocatable.cpu}')\")\nbatch_m=$(to_m \"$(lclab get deployment low-batch -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}')\")\ncrit_m=$(to_m \"$(lclab get pod hold-nopreempt -o jsonpath='{.spec.containers[0].resources.requests.cpu}')\")\n(( 2 * batch_m + crit_m > alloc_m ))\n(( batch_m + crit_m <= alloc_m ))\n[[ $(lclab get deployment low-batch -o jsonpath='{.status.readyReplicas}') == 2 ]]"
+        "set -euo pipefail\nto_m() { if [[ $1 == *m ]]; then printf '%s' \"${1%m}\"; else printf '%s' \"$(( $1 * 1000 ))\"; fi; }\nalloc_m=$(to_m \"$(kubectl get node kubedojo-cka28-worker2 -o jsonpath='{.status.allocatable.cpu}')\")\nbatch_m=$(to_m \"$(kubectl get deployment low-batch -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}')\")\ncrit_m=$(to_m \"$(kubectl get pod hold-nopreempt -o jsonpath='{.spec.containers[0].resources.requests.cpu}')\")\n(( 2 * batch_m + crit_m > alloc_m ))\n(( batch_m + crit_m <= alloc_m ))\n[[ $(kubectl get deployment low-batch -o jsonpath='{.status.readyReplicas}') == 2 ]]"
       ]
     },
     {
       "n": 12,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1281,
+      "line": 628,
       "lang": "bash",
-      "sha256": "62601262a8d2dd0c8694abbd9498d0be07a67723e621236245c0e2be82342226",
-      "statements": 1,
+      "sha256": "75d8c1eabef65ca10e84e3504df0134bff75c46ca8fe2b815f1ff4fa9df4a97c",
+      "statements": 3,
       "run": "required",
       "preconditions": [
-        "! ( source \"$__lp_out/b13s1.sh\" )",
-        "set -euo pipefail\n# Near miss 1: right PriorityClass (high-nopreempt) and worker2 selector, but oversized 999 CPU -> fails counterfactual check.\nlclab delete pod hold-nopreempt --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: hold-nopreempt\nspec:\n  priorityClassName: high-nopreempt-$LCLAB_CLUSTER\n  nodeSelector:\n    kubernetes.io/hostname: $LCLAB_WORKER2\n  containers:\n  - name: app\n    image: $LCLAB_BUSYBOX\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\n    resources:\n      requests:\n        cpu: \"999\"\nEOF\nlclab wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/hold-nopreempt --timeout=30s --request-timeout=40s\nout=$(source \"$__lp_out/b11s1.sh\")\ngrep -Eq '^hold-nopreempt[[:space:]]+Pending[[:space:]]+10000[[:space:]]+Never[[:space:]]+[^[:space:]]+[[:space:]]+999[[:space:]]' <<<\"$out\"\n[[ $out != *\"$LCLAB_CRIT_CPU\"* ]]\n\n# Near miss 2: missing PriorityClass (priority 0, PreemptLowerPriority).\nlclab delete pod hold-nopreempt --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: hold-nopreempt\nspec:\n  nodeSelector:\n    kubernetes.io/hostname: $LCLAB_WORKER2\n  containers:\n  - name: app\n    image: $LCLAB_BUSYBOX\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\n    resources:\n      requests:\n        cpu: $LCLAB_CRIT_CPU\nEOF\nlclab wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/hold-nopreempt --timeout=30s --request-timeout=40s\nout=$(source \"$__lp_out/b11s1.sh\")\n[[ $out != *'10000'* && $out != *'preemptionPolicy=Never'* ]]"
+        "set -euo pipefail\n# Near miss 1: oversized cpu 999 on hold-nopreempt -> Check A exposes 999 instead of $CRIT_CPU.\nkubectl delete pod hold-nopreempt --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: hold-nopreempt}\nspec:\n  priorityClassName: high-nopreempt\n  nodeSelector: {kubernetes.io/hostname: kubedojo-cka28-worker2}\n  containers: [{name: app, image: busybox:1.38.0, command: [\"sh\", \"-c\", \"sleep 3600\"], resources: {requests: {cpu: \"999\"}}}]\nEOF\nkubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/hold-nopreempt --timeout=30s\nout=$(source \"$__lp_out/b11s1.sh\"; source \"$__lp_out/b11s2.sh\")\ngrep -Eq '^hold-nopreempt[[:space:]]+Pending[[:space:]]+10000[[:space:]]+Never[[:space:]]+999[[:space:]]' <<<\"$out\"\n[[ $out != *\"$CRIT_CPU\"* ]]\n\n# Near miss 2: missing priorityClassName (priority 0, PreemptLowerPriority).\nkubectl delete pod hold-nopreempt --wait=true --timeout=60s\nkubectl apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata: {name: hold-nopreempt}\nspec:\n  nodeSelector: {kubernetes.io/hostname: kubedojo-cka28-worker2}\n  containers: [{name: app, image: busybox:1.38.0, command: [\"sh\", \"-c\", \"sleep 3600\"], resources: {requests: {cpu: $CRIT_CPU}}}]\nEOF\nkubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/hold-nopreempt --timeout=30s\nout=$(source \"$__lp_out/b11s1.sh\"; source \"$__lp_out/b11s2.sh\")\n[[ $out != *'10000'* && $out != *'preemptionPolicy=Never'* ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1311,
+      "line": 643,
       "lang": "bash",
-      "sha256": "0c72bd62fc8b94456f2cf75e8ae028ed4f694fd30475ae1d6360be42fbfe5965",
-      "statements": 1,
+      "sha256": "328942ea4b2d92d7f3c9087ad969dae0c63053f6e7142b1e4b35bb37547c7d18",
+      "statements": 3,
       "run": "required",
+      "preconditions": [
+        "set -euo pipefail\nok=false\nfor _ in $(seq 1 30); do\n  r=$(kubectl get deployment low-batch -o jsonpath='{.spec.replicas}|{.status.readyReplicas}')\n  p=$(kubectl get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l)\n  e=$(kubectl get events --field-selector reason=Preempted -o name | wc -l)\n  if [[ $r == '2|1' && p -ge 1 && e -ge 1 ]]; then ok=true; break; fi\n  sleep 1\ndone\n[[ $ok == true ]]"
+      ],
       "expect_output": [
         "low-batch: desired=2 ready=1",
         "critical-service",
         "Running",
+        "kubedojo-cka28-worker2",
         "10000",
         "PreemptLowerPriority",
         "Pending",
@@ -224,76 +232,97 @@
         "Preempted by"
       ],
       "verify": [
-        "set -euo pipefail\nto_m() { if [[ $1 == *m ]]; then printf '%s' \"${1%m}\"; else printf '%s' \"$(( $1 * 1000 ))\"; fi; }\nalloc_m=$(to_m \"$(lclab get node \"$LCLAB_WORKER2\" -o jsonpath='{.status.allocatable.cpu}')\")\nbatch_m=$(to_m \"$(lclab get deployment low-batch -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}')\")\ncrit_m=$(to_m \"$(lclab get pod critical-service -o jsonpath='{.spec.containers[0].resources.requests.cpu}')\")\n(( batch_m + crit_m <= alloc_m ))\n[[ $(lclab get pod critical-service -o jsonpath='{.spec.nodeName}|{.spec.priority}|{.spec.preemptionPolicy}|{.spec.priorityClassName}') == \"$LCLAB_WORKER2|10000|PreemptLowerPriority|high-preempt-$LCLAB_CLUSTER\" ]]\n[[ $(lclab get deployment low-batch -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == '2|1' ]]\n[[ $(lclab get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l) -ge 1 ]]"
+        "set -euo pipefail\n[[ $(kubectl get pod critical-service -o jsonpath='{.spec.nodeName}|{.spec.priority}|{.spec.preemptionPolicy}|{.spec.priorityClassName}') == 'kubedojo-cka28-worker2|10000|PreemptLowerPriority|high-preempt' ]]\n[[ $(kubectl get deployment low-batch -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') == '2|1' ]]\n[[ $(kubectl get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l) -ge 1 ]]"
       ]
     },
     {
       "n": 14,
       "heading": "Task 3: Prove `preemptionPolicy: Never` vs. Live Preemption",
-      "line": 1322,
+      "line": 653,
       "lang": "bash",
-      "sha256": "77b8861fb0002144431c3e742ecd783b1ab99ecfbd9fe57fe27ff53bd4a07d6a",
-      "statements": 1,
+      "sha256": "249d6a42299026ee9f37093b8e627dbf7b084957af6d7db56bb6e5f996fbf454",
+      "statements": 2,
       "run": "required",
       "preconditions": [
-        "set -euo pipefail\n# Near miss 1: scaling low-batch down to 1 hides the Pending replacement and changes desired=2 to desired=1.\nlclab scale deployment low-batch --replicas=1\nlclab wait --for=jsonpath='{.spec.replicas}'=1 deployment/low-batch --timeout=30s --request-timeout=40s\nfor _ in $(seq 1 20); do\n  [[ $(lclab get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l) -eq 0 ]] && break\n  sleep 1\ndone\nout=$(source \"$__lp_out/b13s1.sh\")\n[[ $out == *'low-batch: desired=1 ready=1'* && $out != *'low-batch: desired=2 ready=1'* && $out != *'Pending'* ]]\n\n# Near miss 2: Running-but-unready low-batch Pod (failing readinessProbe) still looks Running in Pod phase, but Check shows ready= blank instead of ready=1.\nlclab patch deployment low-batch --type=strategic -p '{\"spec\":{\"replicas\":2,\"strategy\":{\"type\":\"RollingUpdate\",\"rollingUpdate\":{\"maxUnavailable\":\"100%\",\"maxSurge\":0}},\"template\":{\"spec\":{\"containers\":[{\"name\":\"worker\",\"readinessProbe\":{\"exec\":{\"command\":[\"false\"]},\"initialDelaySeconds\":0,\"periodSeconds\":1,\"failureThreshold\":1}}]}}}}'\nok=false\nfor _ in $(seq 1 60); do\n  ready=$(lclab get deployment low-batch -o jsonpath='{.status.readyReplicas}')\n  updated=$(lclab get deployment low-batch -o jsonpath='{.status.updatedReplicas}')\n  running_unready=$(lclab get pods -l app=low-batch -o json | jq '[.items[] | select(.metadata.deletionTimestamp == null and .status.phase == \"Running\" and any(.status.conditions[]?; .type == \"Ready\" and .status == \"False\"))] | length')\n  pending=$(lclab get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l)\n  if [[ -z $ready && $updated == 2 && $running_unready -eq 1 && $pending -ge 1 ]]; then ok=true; break; fi\n  sleep 1\ndone\n[[ $ok == true ]]\nout=$(source \"$__lp_out/b13s1.sh\")\ngrep -Eq '^low-batch: desired=2 ready=$' <<<\"$out\"\ngrep -Eq '^low-batch-[^[:space:]]+[[:space:]]+Running[[:space:]]' <<<\"$out\"\n[[ $out != *'low-batch: desired=2 ready=1'* ]]"
+        "set -euo pipefail\n# Near miss 1: scaling low-batch to 1 drops Pending replacement and changes desired=2 to desired=1.\nkubectl scale deployment low-batch --replicas=1\nkubectl wait --for=jsonpath='{.spec.replicas}'=1 deployment/low-batch --timeout=30s\nfor _ in $(seq 1 20); do\n  [[ $(kubectl get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l) -eq 0 ]] && break\n  sleep 1\ndone\nout=$(source \"$__lp_out/b13s1.sh\"; source \"$__lp_out/b13s2.sh\")\n[[ $out == *'low-batch: desired=1 ready=1'* && $out != *'low-batch: desired=2 ready=1'* && $out != *'Pending'* ]]\n\n# Near miss 2 (task3-replica-readiness-hidden): Running-but-unready low-batch Pod exposes blank ready= instead of ready=1.\nkubectl patch deployment low-batch --type=strategic -p '{\"spec\":{\"replicas\":2,\"strategy\":{\"type\":\"RollingUpdate\",\"rollingUpdate\":{\"maxUnavailable\":\"100%\",\"maxSurge\":0}},\"template\":{\"spec\":{\"containers\":[{\"name\":\"worker\",\"readinessProbe\":{\"exec\":{\"command\":[\"false\"]},\"initialDelaySeconds\":0,\"periodSeconds\":1,\"failureThreshold\":1}}]}}}}'\nok=false\nfor _ in $(seq 1 60); do\n  ready=$(kubectl get deployment low-batch -o jsonpath='{.status.readyReplicas}')\n  updated=$(kubectl get deployment low-batch -o jsonpath='{.status.updatedReplicas}')\n  running_unready=$(kubectl get pods -l app=low-batch -o json | jq '[.items[] | select(.metadata.deletionTimestamp == null and .status.phase == \"Running\" and any(.status.conditions[]?; .type == \"Ready\" and .status == \"False\"))] | length')\n  pending=$(kubectl get pods -l app=low-batch --field-selector status.phase=Pending -o name | wc -l)\n  if [[ -z $ready && $updated == 2 && $running_unready -eq 1 && $pending -ge 1 ]]; then ok=true; break; fi\n  sleep 1\ndone\n[[ $ok == true ]]\nout=$(source \"$__lp_out/b13s1.sh\"; source \"$__lp_out/b13s2.sh\")\ngrep -Eq '^low-batch: desired=2 ready=$' <<<\"$out\"\ngrep -Eq '^low-batch-[^[:space:]]+[[:space:]]+Running[[:space:]]' <<<\"$out\"\n[[ $out != *'low-batch: desired=2 ready=1'* ]]"
       ],
       "verify": [
-        "out=$(lclab get pods -o name) && [[ -z $out ]]",
-        "dep=$(lclab get deployment low-batch --ignore-not-found -o name) && [[ -z $dep ]]",
-        "pcs=$(lclab get priorityclass \"low-batch-$LCLAB_CLUSTER\" \"high-nopreempt-$LCLAB_CLUSTER\" \"high-preempt-$LCLAB_CLUSTER\" --ignore-not-found -o name) && [[ -z $pcs ]]"
+        "out=$(kubectl get pods -o name) && [[ -z $out ]]",
+        "dep=$(kubectl get deployment low-batch --ignore-not-found -o name) && [[ -z $dep ]]",
+        "pcs=$(kubectl get priorityclass low-batch high-nopreempt high-preempt --ignore-not-found -o name) && [[ -z $pcs ]]"
       ]
     },
     {
       "n": 15,
       "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
-      "line": 1342,
+      "line": 674,
       "lang": "bash",
-      "sha256": "43a4964ba188313aeec06a96bc7af4d33c28c7428c4c9d7ce1b5d32e54e35c75",
-      "statements": 1,
+      "sha256": "d221c27558d0b7403d64a203931a563443602600d79157721ec8521c34a5a797",
+      "statements": 8,
       "run": "required",
-      "preconditions": [
-        "! ( source \"$__lp_out/b16s1.sh\" )"
+      "expect_output": [
+        "deployment.apps/web-pdb created",
+        "poddisruptionbudget.policy/web-pdb created",
+        "pod/web-pdb-",
+        "evicted",
+        "uncordoned"
+      ],
+      "verify": [
+        "[[ $DRAIN_NODE == kubedojo-cka28-worker || $DRAIN_NODE == kubedojo-cka28-worker2 ]]",
+        "[[ $(grep -Ec \"^pod/web-pdb-[^ ]+ evicted$\" \"$__lp_out/b15s6.stdout\") -ge 2 ]]",
+        "kubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s"
       ]
     },
     {
       "n": 16,
       "heading": "Task 4: Drain a Worker Protected by a PodDisruptionBudget",
-      "line": 1393,
+      "line": 689,
       "lang": "bash",
-      "sha256": "2b82a6b0dd445f2cc83d4ec7de391b08349f03488ddbb45678e4b0e6386c903e",
-      "statements": 1,
+      "sha256": "9a017cc476c3bad9d3fc318a5154e96e1bb8134c5649579713eba6d342086eed",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "Running",
-        "pdb: minAvailable=2 selector={\"matchLabels\":{\"app\":\"web-pdb\"}} healthy=3 allowed=1",
-        "pod/web-pdb-",
-        "evicted"
+        "minAvailable=2 selector={\"matchLabels\":{\"app\":\"web-pdb\"}} healthy=3 allowed=1",
+        "kubedojo-cka28-worker",
+        "kubedojo-cka28-worker2"
       ],
       "verify": [
-        "set -euo pipefail\n[[ ${LCLAB_DRAIN_NODE:-} == \"$LCLAB_WORKER1\" || ${LCLAB_DRAIN_NODE:-} == \"$LCLAB_WORKER2\" ]]\nif [[ $LCLAB_DRAIN_NODE == \"$LCLAB_WORKER1\" ]]; then other_worker=$LCLAB_WORKER2; else other_worker=$LCLAB_WORKER1; fi\n[[ $(grep -Ec '^pod/web-pdb-[^ ]+ evicted$' \"$LCLAB_DIR/cache/task4-drain.log\") -ge 2 ]]\nno_pin=$(lclab get deployment web-pdb -o json | jq -r '(.spec.template.spec.nodeSelector // {} | length == 0) and (.spec.template.spec.nodeName // \"\") == \"\"')\non_drained=$(lclab get pods -l app=web-pdb --field-selector \"spec.nodeName=$LCLAB_DRAIN_NODE\" -o name)\non_other=$(lclab get pods -l app=web-pdb --field-selector \"spec.nodeName=$other_worker,status.phase=Running\" -o name | wc -l)\nunsched=$(lclab get node \"$LCLAB_WORKER1\" \"$LCLAB_WORKER2\" -o jsonpath='{.items[*].spec.unschedulable}')\n[[ $no_pin == true && -z $on_drained && $on_other -eq 3 && -z $unsched ]]",
-        "set -euo pipefail\n# Near miss 1: direct deletion via --disable-eviction prints 'deleted' (not 'evicted'), so Task 4 Check fails.\nif [[ $LCLAB_DRAIN_NODE == \"$LCLAB_WORKER1\" ]]; then other_worker=$LCLAB_WORKER2; else other_worker=$LCLAB_WORKER1; fi\nsaved_log=$(mktemp)\ncp -- \"$LCLAB_DIR/cache/task4-drain.log\" \"$saved_log\"\nrestore_all() {\n  cp -- \"$saved_log\" \"$LCLAB_DIR/cache/task4-drain.log\" 2>/dev/null || true\n  rm -f -- \"$saved_log\"\n  lclab uncordon \"$other_worker\" >/dev/null 2>&1 || true\n  lclab delete pdb web-pdb --ignore-not-found --wait=true --timeout=60s --request-timeout=65s >/dev/null 2>&1 || true\n  lclab apply -f - >/dev/null 2>&1 <<'YAML' || true\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata:\n  name: web-pdb\nspec:\n  minAvailable: 2\n  selector:\n    matchLabels:\n      app: web-pdb\nYAML\n  lclab rollout status deployment/web-pdb --timeout=120s --request-timeout=130s >/dev/null 2>&1 || true\n  lclab wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s --request-timeout=65s >/dev/null 2>&1 || true\n}\ntrap restore_all EXIT\n( set -o pipefail\n  trap 'lclab uncordon \"$other_worker\" >/dev/null 2>&1 || true' EXIT\n  lclab drain \"$other_worker\" --pod-selector=app=web-pdb --disable-eviction --timeout=120s --request-timeout=130s > \"$LCLAB_DIR/cache/task4-drain.log\" &&\n    lclab rollout status deployment/web-pdb --timeout=120s --request-timeout=130s\n)\ngrep -Eq '^pod/web-pdb-[^ ]+ deleted$' \"$LCLAB_DIR/cache/task4-drain.log\"\n! ( source \"$__lp_out/b16s1.sh\" )\n\n# Near miss 2: empty policy/v1 PDB selector ({}) prints selector={} instead of a workload-scoped selector.\ncp -- \"$saved_log\" \"$LCLAB_DIR/cache/task4-drain.log\"\nlclab delete pdb web-pdb --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<'YAML'\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata:\n  name: web-pdb\nspec:\n  minAvailable: 2\n  selector: {}\nYAML\nlclab wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s --request-timeout=65s\nout=$(source \"$__lp_out/b16s1.sh\")\n[[ $out == *'selector={}'* && $out != *'selector={\"matchLabels\":{\"app\":\"web-pdb\"}}'* ]]\n\n# Positive check: equivalent matchExpressions In selector for app=web-pdb produces healthy=3 allowed=1 with the workload-scoped selector.\nlclab delete pdb web-pdb --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<'YAML'\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata:\n  name: web-pdb\nspec:\n  minAvailable: 2\n  selector:\n    matchExpressions:\n    - key: app\n      operator: In\n      values:\n      - web-pdb\nYAML\nlclab wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s --request-timeout=65s\nout=$(source \"$__lp_out/b16s1.sh\")\n[[ $out == *'pdb: minAvailable=2 selector={\"matchExpressions\":[{\"key\":\"app\",\"operator\":\"In\",\"values\":[\"web-pdb\"]}]} healthy=3 allowed=1'* ]]"
+        "set -euo pipefail\nif [[ $DRAIN_NODE == kubedojo-cka28-worker ]]; then other_worker=kubedojo-cka28-worker2; else other_worker=kubedojo-cka28-worker; fi\nno_pin=$(kubectl get deployment web-pdb -o json | jq -r '(.spec.template.spec.nodeSelector // {} | length == 0) and (.spec.template.spec.nodeName // \"\") == \"\"')\non_drained=$(kubectl get pods -l app=web-pdb --field-selector \"spec.nodeName=$DRAIN_NODE\" -o name)\non_other=$(kubectl get pods -l app=web-pdb --field-selector \"spec.nodeName=$other_worker,status.phase=Running\" -o name | wc -l)\nunsched=$(kubectl get node kubedojo-cka28-worker kubedojo-cka28-worker2 -o jsonpath='{.items[*].spec.unschedulable}')\n[[ $no_pin == true && -z $on_drained && $on_other -eq 3 && -z $unsched ]]",
+        "set -euo pipefail\n# Near miss 1: --disable-eviction prints 'deleted' instead of 'evicted'.\nif [[ $DRAIN_NODE == kubedojo-cka28-worker ]]; then other_worker=kubedojo-cka28-worker2; else other_worker=kubedojo-cka28-worker; fi\nrestore_all() {\n  kubectl uncordon \"$other_worker\" >/dev/null 2>&1 || true\n  kubectl delete pdb web-pdb --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true\n  kubectl create poddisruptionbudget web-pdb --selector=app=web-pdb --min-available=2 >/dev/null 2>&1 || true\n  kubectl rollout status deployment/web-pdb --timeout=120s >/dev/null 2>&1 || true\n  kubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s >/dev/null 2>&1 || true\n}\ntrap restore_all EXIT\ndrain_out=$(kubectl drain \"$other_worker\" --pod-selector=app=web-pdb --disable-eviction --timeout=120s)\nkubectl rollout status deployment/web-pdb --timeout=120s\nkubectl uncordon \"$other_worker\"\ngrep -Eq '^pod/web-pdb-[^ ]+ deleted$' <<<\"$drain_out\"\n! grep -Eq '^pod/web-pdb-[^ ]+ evicted$' <<<\"$drain_out\"\n\n# Near miss 2: empty selector ({}) prints selector={} instead of a workload-scoped selector.\nkubectl delete pdb web-pdb --wait=true --timeout=60s\nkubectl apply -f - <<'YAML'\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata: {name: web-pdb}\nspec: {minAvailable: 2, selector: {}}\nYAML\nkubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s\nout=$(source \"$__lp_out/b16s2.sh\")\n[[ $out == *'selector={}'* && $out != *'selector={\"matchLabels\":{\"app\":\"web-pdb\"}}'* ]]\n\n# Positive check (task4-equivalent-pdb-selector): matchExpressions In selector for app=web-pdb works cleanly.\nkubectl delete pdb web-pdb --wait=true --timeout=60s\nkubectl apply -f - <<'YAML'\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata: {name: web-pdb}\nspec:\n  minAvailable: 2\n  selector:\n    matchExpressions: [{key: app, operator: In, values: [web-pdb]}]\nYAML\nkubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s\nout=$(source \"$__lp_out/b16s2.sh\")\n[[ $out == *'minAvailable=2 selector={\"matchExpressions\":[{\"key\":\"app\",\"operator\":\"In\",\"values\":[\"web-pdb\"]}]} healthy=3 allowed=1'* ]]"
       ]
     },
     {
       "n": 17,
-      "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1420,
+      "heading": "Task 5: Prove Graceful Termination and a `preStop` Hook With Persistent Evidence",
+      "line": 715,
       "lang": "bash",
-      "sha256": "188b826990b2fd485bb092930168a23b1715634c323abd9f034a7ffb1a0f127a",
-      "statements": 1,
+      "sha256": "010f2d3a06816e34299e31bb2235bbe945aa7dede5aeec305e3b1ce7f06f7bb2",
+      "statements": 2,
       "run": "required",
       "preconditions": [
-        "! ( source \"$__lp_out/b18s1.sh\" )"
+        "out=$(kubectl get pod graceful-app --ignore-not-found -o name) && [[ -z $out ]]"
       ]
     },
     {
       "n": 18,
-      "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1499,
+      "heading": "Task 5: Prove Graceful Termination and a `preStop` Hook With Persistent Evidence",
+      "line": 747,
       "lang": "bash",
-      "sha256": "f5c7d173d67fa50d4f5254f09117d9a751fa0f82561bd32c695f1f6bae7212e7",
-      "statements": 1,
+      "sha256": "72016c8f266faeac8c0c94c4e8c24ce3c1dc00af5c372aebd714cc4b8a73159b",
+      "statements": 5,
+      "run": "required",
+      "verify": [
+        "[[ -n ${GRACEFUL_UID:-} ]]"
+      ]
+    },
+    {
+      "n": 19,
+      "heading": "Task 5: Prove Graceful Termination and a `preStop` Hook With Persistent Evidence",
+      "line": 764,
+      "lang": "bash",
+      "sha256": "6bf2c90634b52e6e627b3ac45b1887c9bcaf3a5f93bf25251bfa246ca7643c3d",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "pvc=prestop-log",
@@ -301,138 +330,95 @@
         ":term-handled"
       ],
       "verify": [
-        "[[ -n ${LCLAB_GRACEFUL_UID:-} ]]",
-        "graceful_gone=$(lclab get pod graceful-app --ignore-not-found -o name) && [[ -z $graceful_gone ]]",
-        "[[ $(lclab get pvc prestop-log -o jsonpath=\"{.status.phase}\") == Bound ]]",
-        "logs=$(lclab logs log-reader) && [[ $logs == \"$(printf '%s:prestop-ran\\n%s:term-handled' \"$LCLAB_GRACEFUL_UID\" \"$LCLAB_GRACEFUL_UID\")\" ]]"
-      ]
-    },
-    {
-      "n": 19,
-      "heading": "Task 5: Prove Graceful Termination and a PreStop Hook With Persistent Evidence",
-      "line": 1510,
-      "lang": "bash",
-      "sha256": "92cf9939aa0e5a8ab3826a7a25abb1b27c5127c1c495c175ba9e4cba2e84db73",
-      "statements": 1,
-      "run": "required",
-      "preconditions": [
-        "set -euo pipefail\ntrap 'lclab delete pod graceful-app --ignore-not-found --wait=true --timeout=60s --request-timeout=65s >/dev/null 2>&1 || true' EXIT\n\n# Near miss 1: working preStop WITHOUT a TERM trap -> logs contain :prestop-ran ONLY, missing :term-handled.\nlclab delete pod log-reader --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: graceful-app\nspec:\n  terminationGracePeriodSeconds: 3\n  containers:\n  - name: app\n    image: $LCLAB_BUSYBOX\n    env:\n    - name: POD_UID\n      valueFrom:\n        fieldRef:\n          fieldPath: metadata.uid\n    command: [\"/bin/sh\", \"-c\", \": > /var/log/shutdown/hook.log && sleep 3600\"]\n    lifecycle:\n      preStop:\n        exec:\n          command: [\"/bin/sh\", \"-c\", 'printf \"%s:prestop-ran\\n\" \"\\$POD_UID\" >> /var/log/shutdown/hook.log']\n    volumeMounts:\n    - name: shutdown-log\n      mountPath: /var/log/shutdown\n  volumes:\n  - name: shutdown-log\n    persistentVolumeClaim:\n      claimName: prestop-log\nEOF\nlclab wait --for=condition=Ready pod/graceful-app --timeout=120s --request-timeout=130s\nnm_uid=$(lclab get pod graceful-app -o jsonpath='{.metadata.uid}')\nlclab delete pod graceful-app --grace-period=3 --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: log-reader\nspec:\n  restartPolicy: Never\n  containers:\n  - name: reader\n    image: $LCLAB_BUSYBOX\n    command: [\"cat\", \"/var/log/shutdown/hook.log\"]\n    volumeMounts:\n    - name: shutdown-log\n      mountPath: /var/log/shutdown\n  volumes:\n  - name: shutdown-log\n    persistentVolumeClaim:\n      claimName: prestop-log\nEOF\nout=$(LCLAB_GRACEFUL_UID=$nm_uid source \"$__lp_out/b18s1.sh\")\n[[ $out == *\"$nm_uid:prestop-ran\"* && $out != *\"$nm_uid:term-handled\"* ]]\n\n# Positive retry check: rerunning the whole Task 5 Reference block while the failed attempt's Succeeded log-reader still exists recreates log-reader and passes Check with the new UID.\nsource \"$__lp_out/b17s1.sh\"\nout=$(source \"$__lp_out/b18s1.sh\")\n[[ $LCLAB_GRACEFUL_UID != \"$nm_uid\" && $out == *\"expected_uid=$LCLAB_GRACEFUL_UID pvc=prestop-log\"* && $out == *\"$LCLAB_GRACEFUL_UID:prestop-ran\"* && $out == *\"$LCLAB_GRACEFUL_UID:term-handled\"* ]]\n\n# Near miss 2: stale marker left on same PVC by earlier Pod while new Pod lacks both truncate and hook/trap -> UID mismatch.\nlclab delete pod log-reader --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: graceful-app\nspec:\n  terminationGracePeriodSeconds: 2\n  containers:\n  - name: app\n    image: $LCLAB_BUSYBOX\n    command: [\"/bin/sh\", \"-c\", \"sleep 3600\"]\n    volumeMounts:\n    - name: shutdown-log\n      mountPath: /var/log/shutdown\n  volumes:\n  - name: shutdown-log\n    persistentVolumeClaim:\n      claimName: prestop-log\nEOF\nlclab wait --for=condition=Ready pod/graceful-app --timeout=120s --request-timeout=130s\nstale_uid=$(lclab get pod graceful-app -o jsonpath='{.metadata.uid}')\nlclab delete pod graceful-app --grace-period=2 --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: log-reader\nspec:\n  restartPolicy: Never\n  containers:\n  - name: reader\n    image: $LCLAB_BUSYBOX\n    command: [\"cat\", \"/var/log/shutdown/hook.log\"]\n    volumeMounts:\n    - name: shutdown-log\n      mountPath: /var/log/shutdown\n  volumes:\n  - name: shutdown-log\n    persistentVolumeClaim:\n      claimName: prestop-log\nEOF\nout=$(LCLAB_GRACEFUL_UID=$stale_uid source \"$__lp_out/b18s1.sh\")\n[[ $out == *\"expected_uid=$stale_uid\"* && $out != *\"$stale_uid:prestop-ran\"* && $out != *\"$stale_uid:term-handled\"* ]]\n\n# Near miss 3: log-reader prints fake markers without mounting prestop-log PVC -> pvc= blank.\nlclab delete pod log-reader --wait=true --timeout=60s --request-timeout=65s\nlclab run log-reader --image=\"$LCLAB_BUSYBOX\" --restart=Never -- printf '%s:prestop-ran\n%s:term-handled\n' \"$LCLAB_GRACEFUL_UID\" \"$LCLAB_GRACEFUL_UID\"\nout=$(source \"$__lp_out/b18s1.sh\")\n[[ $out != *'pvc=prestop-log'* ]]"
-      ],
-      "verify": [
-        "out=$(lclab get pod log-reader --ignore-not-found -o name) && [[ -z $out ]]",
-        "pvc=$(lclab get pvc prestop-log --ignore-not-found -o name) && [[ -z $pvc ]]"
+        "[[ -n ${GRACEFUL_UID:-} ]]",
+        "out=$(kubectl get pod graceful-app --ignore-not-found -o name) && [[ -z $out ]]",
+        "[[ $(kubectl get pvc prestop-log -o jsonpath=\"{.status.phase}\") == Bound ]]",
+        "logs=$(kubectl logs log-reader) && [[ $logs == \"$(printf '%s:prestop-ran\\n%s:term-handled' \"$GRACEFUL_UID\" \"$GRACEFUL_UID\")\" ]]"
       ]
     },
     {
       "n": 20,
-      "heading": "Extra CKA Drills",
-      "line": 1529,
+      "heading": "Task 5: Prove Graceful Termination and a `preStop` Hook With Persistent Evidence",
+      "line": 774,
       "lang": "bash",
-      "sha256": "69ce18d35c778371c053a88fb1fa4a8d10dea984e06c7a25b4e5655f5bd5fe81",
+      "sha256": "947078173ad02d4fb458ef0759dbf6ec7d0d68e7fbe4d90740862f49b03a95a6",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "! ( source \"$__lp_out/b21s1.sh\" )",
-        "[[ $(lclab get pdb web-pdb -o jsonpath='{.spec.minAvailable}|{.spec.maxUnavailable}') == '2|' ]]"
+        "set -euo pipefail\ntrap 'kubectl delete pod graceful-app --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\n\n# Near miss 1: working preStop WITHOUT TERM trap -> logs contain :prestop-ran only, missing :term-handled.\nkubectl delete pod log-reader --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: graceful-app}\nspec:\n  terminationGracePeriodSeconds: 3\n  containers:\n  - name: app\n    image: busybox:1.38.0\n    env: [{name: POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}]\n    command: [\"/bin/sh\", \"-c\", \": > /var/log/shutdown/hook.log && sleep 3600\"]\n    lifecycle: {preStop: {exec: {command: [\"/bin/sh\", \"-c\", 'printf \"%s:prestop-ran\n\" \"$POD_UID\" >> /var/log/shutdown/hook.log']}}}\n    volumeMounts: [{name: shutdown-log, mountPath: /var/log/shutdown}]\n  volumes: [{name: shutdown-log, persistentVolumeClaim: {claimName: prestop-log}}]\nEOF\nkubectl wait --for=condition=Ready pod/graceful-app --timeout=120s\nnm_uid=$(kubectl get pod graceful-app -o jsonpath='{.metadata.uid}')\nkubectl delete pod graceful-app --grace-period=3 --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: log-reader}\nspec:\n  restartPolicy: Never\n  containers: [{name: reader, image: busybox:1.38.0, command: [\"cat\", \"/var/log/shutdown/hook.log\"], volumeMounts: [{name: shutdown-log, mountPath: /var/log/shutdown}]}]\n  volumes: [{name: shutdown-log, persistentVolumeClaim: {claimName: prestop-log}}]\nEOF\nkubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/log-reader --timeout=120s\nout=$(GRACEFUL_UID=$nm_uid bash -c 'source \"$1\"; source \"$2\"; source \"$3\"' _ \"$__lp_out/b19s1.sh\" \"$__lp_out/b19s2.sh\" \"$__lp_out/b19s3.sh\")\n[[ $out == *\"$nm_uid:prestop-ran\"* && $out != *\"$nm_uid:term-handled\"* ]]\n\n# Positive retry check (task5-reader-retry): rerunning Blocks 17 & 18 while old Succeeded log-reader exists recreates log-reader and passes Check with the new UID.\nsource \"$__lp_out/b17s1.sh\"\nsource \"$__lp_out/b17s2.sh\"\nsource \"$__lp_out/b18s1.sh\"\nsource \"$__lp_out/b18s2.sh\"\nsource \"$__lp_out/b18s3.sh\"\nsource \"$__lp_out/b18s4.sh\"\nsource \"$__lp_out/b18s5.sh\"\nout=$(source \"$__lp_out/b19s1.sh\"; source \"$__lp_out/b19s2.sh\"; source \"$__lp_out/b19s3.sh\")\n[[ $GRACEFUL_UID != \"$nm_uid\" && $out == *\"expected_uid=$GRACEFUL_UID pvc=prestop-log\"* && $out == *\"$GRACEFUL_UID:prestop-ran\"* && $out == *\"$GRACEFUL_UID:term-handled\"* ]]\n\n# Near miss 2: stale marker left on PVC without truncate/hook/trap -> UID mismatch.\nkubectl delete pod log-reader --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: graceful-app}\nspec:\n  terminationGracePeriodSeconds: 2\n  containers: [{name: app, image: busybox:1.38.0, command: [\"/bin/sh\", \"-c\", \"sleep 3600\"], volumeMounts: [{name: shutdown-log, mountPath: /var/log/shutdown}]}]\n  volumes: [{name: shutdown-log, persistentVolumeClaim: {claimName: prestop-log}}]\nEOF\nkubectl wait --for=condition=Ready pod/graceful-app --timeout=120s\nstale_uid=$(kubectl get pod graceful-app -o jsonpath='{.metadata.uid}')\nkubectl delete pod graceful-app --grace-period=2 --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: log-reader}\nspec:\n  restartPolicy: Never\n  containers: [{name: reader, image: busybox:1.38.0, command: [\"cat\", \"/var/log/shutdown/hook.log\"], volumeMounts: [{name: shutdown-log, mountPath: /var/log/shutdown}]}]\n  volumes: [{name: shutdown-log, persistentVolumeClaim: {claimName: prestop-log}}]\nEOF\nkubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/log-reader --timeout=120s\nout=$(GRACEFUL_UID=$stale_uid bash -c 'source \"$1\"; source \"$2\"; source \"$3\"' _ \"$__lp_out/b19s1.sh\" \"$__lp_out/b19s2.sh\" \"$__lp_out/b19s3.sh\")\n[[ $out == *\"expected_uid=$stale_uid\"* && $out != *\"$stale_uid:prestop-ran\"* && $out != *\"$stale_uid:term-handled\"* ]]\n\n# Near miss 3: fake log-reader without mounting prestop-log PVC -> pvc= blank.\nkubectl delete pod log-reader --wait=true --timeout=60s\nkubectl run log-reader --image=busybox:1.38.0 --restart=Never -- printf '%s:prestop-ran\n%s:term-handled\n' \"$GRACEFUL_UID\" \"$GRACEFUL_UID\"\nkubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/log-reader --timeout=120s\nout=$(source \"$__lp_out/b19s2.sh\")\n[[ $out != *'pvc=prestop-log'* ]]"
       ],
-      "expect_output": [
-        "Failed as expected:",
-        "Cannot evict pod as it would violate the pod's disruption budget."
+      "verify": [
+        "out=$(kubectl get pod log-reader --ignore-not-found -o name) && [[ -z $out ]]",
+        "pvc=$(kubectl get pvc prestop-log --ignore-not-found -o name) && [[ -z $pvc ]]"
       ]
     },
     {
       "n": 21,
-      "heading": "Extra CKA Drills",
-      "line": 1546,
+      "heading": "Challenge: Separate a Blocked PDB Drain, an Image-Pull Pending Pod, and an Oversized CPU Request",
+      "line": 798,
       "lang": "bash",
-      "sha256": "6aa97f93dee9cb99dc9256074379cf86f8ea7dcc2be8188abd23dbc6c44801de",
-      "statements": 1,
+      "sha256": "d112e20f826c943d19815a6ff09391f38feabaddbcf581aa0c6954efb1908b3d",
+      "statements": 4,
       "run": "required",
-      "expect_output": [
-        "pdb: minAvailable= maxUnavailable=1 allowed=1",
-        "Cannot evict pod as it would violate the pod's disruption budget."
+      "preconditions": [
+        "[[ $(kubectl get pdb web-pdb -o jsonpath='{.spec.minAvailable}|{.spec.maxUnavailable}') == '2|' ]]"
       ],
-      "verify": [
-        "unsched=$(lclab get node \"$LCLAB_WORKER1\" \"$LCLAB_WORKER2\" -o jsonpath=\"{.items[*].spec.unschedulable}\") && [[ -z $unsched ]]",
-        "set -euo pipefail\n# Near miss 1: skipping the minAvailable=3 refusal experiment (missing drill1-refusal.log) fails Drill 1 Check.\nsaved_refusal=$(mktemp)\ncp -- \"$LCLAB_DIR/cache/drill1-refusal.log\" \"$saved_refusal\"\ntrap 'cp -- \"$saved_refusal\" \"$LCLAB_DIR/cache/drill1-refusal.log\" 2>/dev/null || true; rm -f -- \"$saved_refusal\"; lclab uncordon \"$LCLAB_WORKER1\" >/dev/null 2>&1 || true' EXIT\nrm -f -- \"$LCLAB_DIR/cache/drill1-refusal.log\"\n! ( source \"$__lp_out/b21s1.sh\" )\ncp -- \"$saved_refusal\" \"$LCLAB_DIR/cache/drill1-refusal.log\"\n\n# Near miss 2: leaving a worker cordoned shows UNSCHEDULABLE=true.\nlclab cordon \"$LCLAB_WORKER1\"\nout=$(source \"$__lp_out/b21s1.sh\")\ngrep -Eq \"^$LCLAB_WORKER1[[:space:]]+true\" <<<\"$out\""
+      "expect_failures": [
+        {
+          "statement": 4,
+          "output": [
+            "Cannot evict pod as it would violate the pod's disruption budget."
+          ]
+        }
       ]
     },
     {
       "n": 22,
-      "heading": "Extra CKA Drills",
-      "line": 1567,
+      "heading": "Challenge: Separate a Blocked PDB Drain, an Image-Pull Pending Pod, and an Oversized CPU Request",
+      "line": 807,
       "lang": "bash",
-      "sha256": "4aa0ee635e75dbb3f0a78255686ad91d554760cfca91ecf310bbc3e4c70d654b",
-      "statements": 1,
-      "run": "required",
-      "preconditions": [
-        "! ( source \"$__lp_out/b23s1.sh\" )",
-        "set -euo pipefail\ntrap 'lclab delete pod img-pending --ignore-not-found --wait=true --timeout=60s --request-timeout=65s >/dev/null 2>&1 || true' EXIT\nlclab run img-pending --image=\"$LCLAB_BUSYBOX\" --restart=Never -- sh -c 'sleep 3600'\nlclab wait --for=condition=Ready pod/img-pending --timeout=60s --request-timeout=65s\nout=$(source \"$__lp_out/b23s1.sh\")\n[[ $out == *'phase=Running scheduled=True'* && $out != *'ErrImagePull'* && $out != *'ImagePullBackOff'* ]]"
-      ]
+      "sha256": "601d1acd962012f6684367a5d62f325604cb7c73dd98d788db3b8f48c8839f9f",
+      "statements": 4,
+      "run": "required"
     },
     {
       "n": 23,
-      "heading": "Extra CKA Drills",
-      "line": 1575,
+      "heading": "Challenge: Separate a Blocked PDB Drain, an Image-Pull Pending Pod, and an Oversized CPU Request",
+      "line": 818,
       "lang": "bash",
-      "sha256": "23aba25d520e8aad8b962d1d7056f274d9c21ef479c07fe7df9b1d38b2ff5c71",
-      "statements": 1,
+      "sha256": "85da184fc93e9abd25977a0267d721ee9c4fb18177e4339098960bbccfab622b",
+      "statements": 3,
       "run": "required",
+      "preconditions": [
+        "kubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=1 pdb/web-pdb --timeout=60s",
+        "set -euo pipefail\nkubectl wait --for=condition=PodScheduled pod/img-pending --timeout=30s\nok=false\nfor _ in $(seq 1 30); do\n  r=$(kubectl get pod img-pending -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}')\n  if [[ $r == ErrImagePull || $r == ImagePullBackOff ]]; then ok=true; break; fi\n  sleep 2\ndone\n[[ $ok == true ]]",
+        "kubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/too-big --timeout=30s"
+      ],
       "expect_output": [
-        "phase=Pending scheduled=True node="
+        "minAvailable= maxUnavailable=1 allowed=1",
+        "phase=Pending scheduled=True node=",
+        "req_cpu=999 scheduled=False reason=Unschedulable",
+        "Insufficient cpu"
       ],
       "verify": [
-        "r=$(lclab get pod img-pending -o jsonpath=\"{.status.containerStatuses[0].state.waiting.reason}\") && [[ $r == ErrImagePull || $r == ImagePullBackOff ]]"
+        "unsched=$(kubectl get node kubedojo-cka28-worker kubedojo-cka28-worker2 -o jsonpath=\"{.items[*].spec.unschedulable}\") && [[ -z $unsched ]]",
+        "r=$(kubectl get pod img-pending -o jsonpath=\"{.status.containerStatuses[0].state.waiting.reason}\") && [[ $r == ErrImagePull || $r == ImagePullBackOff ]]",
+        "set -euo pipefail\nto_m() { if [[ $1 == *m ]]; then printf '%s' \"${1%m}\"; else printf '%s' \"$(( $1 * 1000 ))\"; fi; }\nreq_m=$(to_m \"$(kubectl get pod too-big -o jsonpath='{.spec.containers[0].resources.requests.cpu}')\")\nfor n in kubedojo-cka28-worker kubedojo-cka28-worker2; do\n  a_m=$(to_m \"$(kubectl get node \"$n\" -o jsonpath='{.status.allocatable.cpu}')\")\n  (( req_m > a_m ))\ndone",
+        "set -euo pipefail\n# Near misses: bad nodeSelector on too-big omits Insufficient cpu; valid image on img-pending reaches Running.\ntrap 'kubectl uncordon kubedojo-cka28-worker >/dev/null 2>&1 || true' EXIT\nkubectl delete pod too-big --wait=true --timeout=60s\nkubectl apply -f - <<'EOF'\napiVersion: v1\nkind: Pod\nmetadata: {name: too-big}\nspec:\n  nodeSelector: {nope: nope}\n  containers: [{name: app, image: busybox:1.38.0, command: [\"sh\", \"-c\", \"sleep 3600\"]}]\nEOF\nkubectl wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/too-big --timeout=30s\nout=$(source \"$__lp_out/b23s3.sh\")\n[[ $out != *'Insufficient cpu'* && $out != *'req_cpu=999'* ]]"
       ]
     },
     {
       "n": 24,
-      "heading": "Extra CKA Drills",
-      "line": 1599,
-      "lang": "bash",
-      "sha256": "f4971d76ec6800c3b333dccc8740fef7e5e1ed1905ed75aa9202f179759914cf",
-      "statements": 1,
-      "run": "required",
-      "preconditions": [
-        "! ( source \"$__lp_out/b25s1.sh\" )",
-        "set -euo pipefail\ntrap 'lclab delete pod too-big --ignore-not-found --wait=true --timeout=60s --request-timeout=65s >/dev/null 2>&1 || true' EXIT\n\n# Near miss 1: request equal to worker1 allocatable CPU fails with Insufficient cpu (due to DaemonSets) without exceeding node capacity.\nalloc_cpu=$(lclab get node \"$LCLAB_WORKER1\" -o jsonpath='{.status.allocatable.cpu}')\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: too-big\nspec:\n  containers:\n  - name: app\n    image: $LCLAB_BUSYBOX\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\n    resources:\n      requests:\n        cpu: \"$alloc_cpu\"\nEOF\nlclab wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/too-big --timeout=30s --request-timeout=40s\nout=$(source \"$__lp_out/b25s1.sh\")\n[[ $out == *'Insufficient cpu'* && $out != *'req_cpu=999'* ]]\n\n# Near miss 2: bad nodeSelector fails Unschedulable without Insufficient cpu or req_cpu=999.\nlclab delete pod too-big --wait=true --timeout=60s --request-timeout=65s\nlclab apply -f - <<EOF\napiVersion: v1\nkind: Pod\nmetadata:\n  name: too-big\nspec:\n  nodeSelector:\n    nope: nope\n  containers:\n  - name: app\n    image: $LCLAB_BUSYBOX\n    command: [\"sh\", \"-c\", \"sleep 3600\"]\nEOF\nlclab wait --for=jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}'=False pod/too-big --timeout=30s --request-timeout=40s\nout=$(source \"$__lp_out/b25s1.sh\")\n[[ $out != *'Insufficient cpu'* && $out != *'req_cpu=999'* ]]"
-      ]
-    },
-    {
-      "n": 25,
-      "heading": "Extra CKA Drills",
-      "line": 1620,
-      "lang": "bash",
-      "sha256": "c08c7a1d85b495b984eb870704090fc9fc7c8c272fe3cab48dd10705a766c0e3",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "ALLOC_CPU",
-        "req_cpu=999",
-        "reason=Unschedulable",
-        "Insufficient cpu"
-      ],
-      "verify": [
-        "set -euo pipefail\nto_m() { if [[ $1 == *m ]]; then printf '%s' \"${1%m}\"; else printf '%s' \"$(( $1 * 1000 ))\"; fi; }\nreq_m=$(to_m \"$(lclab get pod too-big -o jsonpath='{.spec.containers[0].resources.requests.cpu}')\")\nfor n in \"$LCLAB_WORKER1\" \"$LCLAB_WORKER2\"; do\n  a_m=$(to_m \"$(lclab get node \"$n\" -o jsonpath='{.status.allocatable.cpu}')\")\n  (( req_m > a_m ))\ndone"
-      ]
-    },
-    {
-      "n": 26,
       "heading": "Cleanup",
-      "line": 1632,
+      "line": 828,
       "lang": "bash",
-      "sha256": "e3c7a742d3a71a7583fc3e714f5e82e0a0a8f87fa0d15b7c33f559c9b70093eb",
+      "sha256": "5e960cd313590bf20d2a79be128858c06cd58eecc68a4111ad504d6b0ad949be",
       "statements": 2,
       "run": "required",
-      "expect_output": [
-        "Removed kind cluster cka-lclab-"
-      ],
       "verify": [
-        "[[ -z ${LCLAB_DIR+x} && -z ${LCLAB_CLUSTER+x} && -z ${LCLAB_CREATED+x} && -z ${LCLAB_READY+x} ]] && ! declare -F lclab >/dev/null && ! declare -F lclab_must_fail >/dev/null && ! declare -F lclab_cleanup >/dev/null",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-lclab-\" <<<\"$clusters\"",
-        "live=$(docker ps -aq --no-trunc --filter \"label=io.x-k8s.kind.cluster\") && ! grep -q \".\" <<<\"$live\"",
-        "! compgen -G '/tmp/cka-lclab.*' >/dev/null",
-        "set -euo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\n\n# 1. Cleanup copied alone in a new terminal fails cleanly and touches nothing.\nbefore_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null || true)\nif out=$(bash --noprofile --norc -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\" 2>&1); then\n  echo \"UNEXPECTED: Cleanup alone succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"This session has no confirmed run cluster.\"* ]]\nafter_clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null || true)\n[[ $before_clusters == \"$after_clusters\" ]]\n! compgen -G '/tmp/cka-lclab.*' >/dev/null\n\n# 2. A task block copied alone in a new terminal refuses and touches nothing.\nif out=$(bash --noprofile --norc \"$__lp_out/b2s1.sh\" 2>&1); then\n  echo \"UNEXPECTED: Task 1 alone succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"lclab: command not found\"* ]]\n\n# 3. Guarded Setup inline recovery command copied alone in a new terminal fails cleanly and touches nothing.\ninline_recovery='[[ ${LCLAB_DIR:?run the Setup block first} =~ ^/tmp/cka-lclab\\.[[:alnum:]]{8}$ && -d $LCLAB_DIR && ! -L $LCLAB_DIR ]] && kept_id=$(<\"${LCLAB_DIR:?run the Setup block first}/docker-id\") && [[ -n $kept_id ]] && { rm -rf -- \"${LCLAB_DIR:?run the Setup block first}/cache\" && rm -f -- \"${LCLAB_DIR:?run the Setup block first}/kubeconfig\" \"${LCLAB_DIR:?run the Setup block first}/kubeconfig.lock\" \"${LCLAB_DIR:?run the Setup block first}/docker-id\" && rmdir -- \"${LCLAB_DIR:?run the Setup block first}\" && unset LCLAB_DIR LCLAB_CLUSTER LCLAB_CREATED LCLAB_READY LCLAB_DOCKER_ID || { printf \"%s\\n\" \"$kept_id\" > \"${LCLAB_DIR:?run the Setup block first}/docker-id\"; false; }; }'\nif out=$(bash --noprofile --norc -c \"$inline_recovery\" 2>&1); then\n  echo \"UNEXPECTED: Inline recovery alone succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"run the Setup block first\"* ]]\n\n# 4. Setup checks kind presence before creating any directory or setting variables.\nno_kind=\"$tmp/no-kind\"\nmkdir -p \"$no_kind\"\nfor tool in bash kubectl docker jq mktemp tr rm rmdir grep printf cat find wc; do\n  p=$(command -v \"$tool\") && ln -s \"$p\" \"$no_kind/$tool\"\ndone\nif out=$(PATH=\"$no_kind\" bash --noprofile --norc -c '\n  source \"$1\" && source \"$2\" && source \"$3\"\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" 2>&1); then\n  echo \"UNEXPECTED: Setup without kind succeeded: $out\" >&2; exit 1\nfi\n[[ $out == *\"Install kind v0.33.0 or newer before running Setup.\"* ]]\n! compgen -G '/tmp/cka-lclab.*' >/dev/null\n\n# 5. Stubbed Setup & Cleanup security/recovery tests.\nstubs=\"$tmp/stubs\"\nmkdir -p \"$stubs\"\ncat > \"$stubs/docker\" <<'STUB'\n#!/usr/bin/env bash\nstate=\"${STUB_STATE:?}\"\nif [[ $1 == info && $3 == '{{.CgroupVersion}}' ]]; then echo 2; exit 0; fi\nif [[ $1 == info && $3 == '{{.NCPU}}' ]]; then cat \"$state/ncpu\"; exit 0; fi\nif [[ $1 == info && $3 == '{{.ID}}' ]]; then echo \"STUB-DAEMON-ID\"; exit 0; fi\nif [[ $1 == ps ]]; then\n  [[ -f $state/containers ]] && cat \"$state/containers\" || true\n  exit 0\nfi\nexit 0\nSTUB\ncat > \"$stubs/kubectl\" <<'STUB'\n#!/usr/bin/env bash\nstate=\"${STUB_STATE:?}\"\n[[ ${KUBERC:-} == off ]] || { echo \"ERROR: KUBERC was not off\" >&2; exit 1; }\nif [[ $* == *\"version --client\"* ]]; then echo \"Client Version: v1.37.3\"; exit 0; fi\nif [[ $* == *\" version\"* ]]; then echo \"Server Version: v1.37.0\"; exit 0; fi\nif [[ $* == *\"create namespace scheduler-lab\"* ]]; then\n  if [[ $(<\"$state/ns_fail\") == yes ]]; then echo \"ERROR: simulated namespace create failure\" >&2; exit 1; fi\n  echo \"namespace/scheduler-lab created\"; exit 0\nfi\nif [[ $* == *\"serviceaccount/default\"* ]]; then echo \"serviceaccount/default condition met\"; exit 0; fi\nexit 0\nSTUB\ncat > \"$stubs/kind\" <<'STUB'\n#!/usr/bin/env bash\nstate=\"${STUB_STATE:?}\"\nif [[ $1 == version ]]; then cat \"$state/kind_ver\"; exit 0; fi\nmode=$(<\"$state/mode\")\nif [[ $1 == create && $2 == cluster ]]; then\n  name=\"\"\n  while (( $# )); do\n    if [[ $1 == --name ]]; then name=$2; shift 2; continue; fi\n    shift\n  done\n  case $mode in\n    clash)\n      echo \"ERROR: failed to create cluster: node(s) already exist for a cluster with the name \\\"$name\\\"\" >&2\n      exit 1 ;;\n    partial)\n      printf '%s\\n' \"$name\" > \"$state/cluster\"\n      printf '%064x\\n' 1 > \"$state/containers\"\n      echo \"ERROR: failed during partial create\" >&2\n      exit 1 ;;\n    ok)\n      printf '%s\\n' \"$name\" > \"$state/cluster\"\n      printf '%064x\\n%064x\\n%064x\\n' 11 12 13 > \"$state/containers\"\n      echo \"Creating cluster \\\"$name\\\" ...\"\n      exit 0 ;;\n  esac\nelif [[ $1 == get && $2 == clusters ]]; then\n  [[ -f $state/cluster ]] && cat \"$state/cluster\" || true\n  exit 0\nelif [[ $1 == delete && $2 == cluster ]]; then\n  rm -f \"$state/cluster\" \"$state/containers\"\n  echo \"Deleting cluster\"\n  exit 0\nfi\nexit 0\nSTUB\nchmod +x \"$stubs/docker\" \"$stubs/kubectl\" \"$stubs/kind\"\nmkdir -p \"$tmp/state\"\necho 4 > \"$tmp/state/ncpu\"\necho 'kind v0.33.0 go1.26.0 linux/amd64' > \"$tmp/state/kind_ver\"\necho no > \"$tmp/state/ns_fail\"\n\n# 5a. Old kind version (< 0.33) and < 2 Docker vCPUs both refuse before creating any directory.\necho 'kind v0.32.0 go1.25.0 linux/amd64' > \"$tmp/state/kind_ver\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"old kind should fail\" >&2; exit 1; fi\n  [[ $(<\"$STUB_STATE/out\") == *\"Install kind v0.33.0 or newer before running Setup.\"* ]]\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\"\necho 'kind v0.33.0 go1.26.0 linux/amd64' > \"$tmp/state/kind_ver\"\necho 1 > \"$tmp/state/ncpu\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"1 vCPU should fail\" >&2; exit 1; fi\n  [[ $(<\"$STUB_STATE/out\") == *\"Allocate at least 2 vCPUs to Docker before running Setup.\"* ]]\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\"\necho 4 > \"$tmp/state/ncpu\"\n! compgen -G '/tmp/cka-lclab.*' >/dev/null\n\n# 5b. Name clash (refused Setup) -> delete line alone fails and deletes nothing -> cleans dir, unsets vars -> second try succeeds -> Cleanup removes it.\necho clash > \"$tmp/state/mode\"\nprintf 'existing-cluster\\n' > \"$tmp/state/cluster\"\nprintf '%064x\\n' 7 > \"$tmp/state/containers\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"clash should fail\" >&2; exit 1; fi\n  out=$(<\"$STUB_STATE/out\")\n  [[ $out == *\"A cluster with this name already existed. Leaving it alone.\"* ]]\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && ${LCLAB_READY:-} == false ]]\n  # Lead rule proof: refused Setup, then the delete line alone -> fails and deletes nothing.\n  if del_out=$( ( KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${LCLAB_CREATED:?this lesson created no cluster}\" --kubeconfig \"${LCLAB_DIR:?run the Setup block first}/kubeconfig\" ) 2>&1 ); then\n    echo \"delete line alone after refused Setup must fail\" >&2; exit 1\n  fi\n  [[ $del_out == *\"this lesson created no cluster\"* && $(<\"$STUB_STATE/cluster\") == existing-cluster && -s $STUB_STATE/containers ]]\n  rm -f \"$STUB_STATE/cluster\" \"$STUB_STATE/containers\"\n  echo ok > \"$STUB_STATE/mode\"\n  source \"$3\"\n  [[ ${LCLAB_CREATED:-} == \"$LCLAB_CLUSTER\" && ${LCLAB_READY:-} == true && -d ${LCLAB_DIR:-} && -s $LCLAB_DIR/nodes ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n\n# 5c. Partial cluster -> LCLAB_CREATED unset even though LCLAB_DIR/LCLAB_CLUSTER are set -> delete line alone fails and deletes nothing -> Cleanup refuses without nodes -> confirmed IDs allow Cleanup -> second try succeeds.\necho partial > \"$tmp/state/mode\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"partial should fail\" >&2; exit 1; fi\n  out=$(<\"$STUB_STATE/out\")\n  [[ $out == *\"without a recorded nodes list\"* ]]\n  [[ -z ${LCLAB_CREATED:-} && ${LCLAB_READY:-} == false && -d ${LCLAB_DIR:-} && ! -e $LCLAB_DIR/nodes ]]\n  if task_out=$(lclab get pods 2>&1); then echo \"lclab should refuse before ready\" >&2; exit 1; fi\n  [[ $task_out == *\"Complete Setup first.\"* ]]\n  # Lead rule proof even when LCLAB_DIR and LCLAB_CLUSTER exist after partial create failure: delete line alone refuses.\n  if del_out=$( ( KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${LCLAB_CREATED:?this lesson created no cluster}\" --kubeconfig \"${LCLAB_DIR:?run the Setup block first}/kubeconfig\" ) 2>&1 ); then\n    echo \"delete line alone after partial Setup must fail\" >&2; exit 1\n  fi\n  [[ $del_out == *\"this lesson created no cluster\"* && -s $STUB_STATE/containers ]]\n  # Even if someone forces LCLAB_CREATED=\"$LCLAB_CLUSTER\" without recording nodes, Cleanup refuses and preserves containers.\n  LCLAB_CREATED=\"$LCLAB_CLUSTER\"\n  source \"$4\"\n  if cl_out=$(source \"$5\" 2>&1); then echo \"Cleanup without nodes should fail\" >&2; exit 1; fi\n  [[ $cl_out == *\"Missing container ID record\"* && -s $STUB_STATE/containers ]]\n  # After confirming ownership and recording verified container IDs in nodes, Cleanup removes the partial run.\n  cp -- \"$STUB_STATE/containers\" \"$LCLAB_DIR/nodes\"\n  source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} && ! -e $STUB_STATE/containers ]]\n  echo ok > \"$STUB_STATE/mode\"\n  source \"$1\"; source \"$2\"; source \"$3\"\n  [[ ${LCLAB_CREATED:-} == \"$LCLAB_CLUSTER\" && ${LCLAB_READY:-} == true && -d ${LCLAB_DIR:-} ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n\n# 5d. Unexpected live container ID (e.g. cluster recreated under same name) -> Cleanup refuses and preserves live containers.\necho ok > \"$tmp/state/mode\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"; source \"$3\"\n  orig=$(<\"$STUB_STATE/containers\")\n  printf \"%064x\\n%064x\\n%064x\\n\" 91 92 93 > \"$STUB_STATE/containers\"\n  source \"$4\"\n  if cl_out=$(source \"$5\" 2>&1); then echo \"Cleanup on unexpected container ID must fail\" >&2; exit 1; fi\n  [[ $cl_out == *\"Unexpected container\"* && -s $STUB_STATE/containers ]]\n  printf \"%s\\n\" \"$orig\" > \"$STUB_STATE/containers\"\n  source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} && ! -e $STUB_STATE/containers ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n\n# 5e. Refused repeat Setup clears LCLAB_READY (blocking tasks) while preserving run vars for Cleanup.\necho ok > \"$tmp/state/mode\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"; source \"$3\"\n  [[ ${LCLAB_READY:-} == true ]]\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"repeat Setup should fail\" >&2; exit 1; fi\n  rep_out=$(<\"$STUB_STATE/out\")\n  [[ $rep_out == *\"already records lab cluster\"* && ${LCLAB_READY:-} == false && ${LCLAB_CREATED:-} == \"$LCLAB_CLUSTER\" ]]\n  if task_out=$(lclab get pods 2>&1); then echo \"lclab must refuse after repeat Setup refusal\" >&2; exit 1; fi\n  [[ $task_out == *\"Complete Setup first.\"* ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n\n# 5f. Post-create check failure (namespace creation fails) -> nodes + LCLAB_CREATED set, LCLAB_READY=false -> tasks blocked, Cleanup works -> second try succeeds.\necho ok > \"$tmp/state/mode\"\necho yes > \"$tmp/state/ns_fail\"\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" bash --noprofile --norc -c '\n  set -u\n  source \"$1\"; source \"$2\"\n  if source \"$3\" >\"$STUB_STATE/out\" 2>&1; then echo \"ns_fail should fail\" >&2; exit 1; fi\n  [[ ${LCLAB_CREATED:-} == \"$LCLAB_CLUSTER\" && ${LCLAB_READY:-} == false && -d ${LCLAB_DIR:-} && -s $LCLAB_DIR/nodes ]]\n  if task_out=$(lclab get pods 2>&1); then echo \"lclab should refuse after post-create fail\" >&2; exit 1; fi\n  [[ $task_out == *\"Complete Setup first.\"* ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} ]]\n  echo no > \"$STUB_STATE/ns_fail\"\n  source \"$1\"; source \"$2\"; source \"$3\"\n  [[ ${LCLAB_CREATED:-} == \"$LCLAB_CLUSTER\" && ${LCLAB_READY:-} == true && -d ${LCLAB_DIR:-} ]]\n  source \"$4\"; source \"$5\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CREATED:-} && -z ${LCLAB_READY:-} ]]\n' _ \"$__lp_out/b1s1.sh\" \"$__lp_out/b1s2.sh\" \"$__lp_out/b1s3.sh\" \"$__lp_out/b26s1.sh\" \"$__lp_out/b26s2.sh\"\n\n# 5g. Guarded inline directory recovery works (including cache/).\nPATH=\"$stubs:$PATH\" STUB_STATE=\"$tmp/state\" INLINE_RECOVERY=\"$inline_recovery\" bash --noprofile --norc -c '\n  set -euo pipefail\n  LCLAB_DIR=$(mktemp -d /tmp/cka-lclab.XXXXXXXX)\n  LCLAB_CLUSTER=$(printf \"cka-lclab-%s\" \"${LCLAB_DIR##*.}\" | LC_ALL=C tr \"[:upper:]\" \"[:lower:]\")\n  LCLAB_DOCKER_ID=STUB-DAEMON-ID\n  mkdir -p \"$LCLAB_DIR/cache\"\n  printf \"%s\\n\" \"$LCLAB_DOCKER_ID\" > \"$LCLAB_DIR/docker-id\"\n  touch \"$LCLAB_DIR/kubeconfig\" \"$LCLAB_DIR/kubeconfig.lock\"\n  eval \"$INLINE_RECOVERY\"\n  [[ -z ${LCLAB_DIR:-} && -z ${LCLAB_CLUSTER:-} && -z ${LCLAB_DOCKER_ID:-} ]]\n'\n! compgen -G '/tmp/cka-lclab.*' >/dev/null\necho \"All Setup recovery, delete-line-alone guard, container-ID ownership, repeat-Setup refusal, KUBERC isolation, and standalone Cleanup proofs passed.\""
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka28",
+        "live=$(docker ps -aq --filter \"label=io.x-k8s.kind.cluster=kubedojo-cka28\") && [[ -z $live ]]",
+        "[[ ! -e $HOME/kubedojo-cka28.yaml ]]"
       ]
     }
   ]
