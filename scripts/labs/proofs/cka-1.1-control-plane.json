@@ -338,14 +338,14 @@
       "run": "required",
       "preconditions": [
         "out=$(kubectl -n cplab-work get pod recovery-test --ignore-not-found --request-timeout=10s -o name) && [[ -z $out ]]",
-        "api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && sched=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && renew=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}') && [[ -n $api && -n $sched && -n $renew ]] && printf 'PRE_API=%s\\nPRE_SCHED=%s\\nPRE_NODE_RENEW=%s\\n' \"$api\" \"$sched\" \"$renew\" > /tmp/cka11-proof-t6"
+        "api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && sched=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-scheduler -q) && kpid=$(docker exec kubedojo-cka11-control-plane systemctl show -p MainPID --value kubelet) && renew=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}') && [[ -n $api && -n $sched && $kpid =~ ^[1-9][0-9]*$ && -n $renew ]] && printf 'PRE_API=%s\\nPRE_SCHED=%s\\nPRE_KUBELET_PID=%s\\nPRE_NODE_RENEW=%s\\n' \"$api\" \"$sched\" \"$kpid\" \"$renew\" > /tmp/cka11-proof-t6"
       ],
       "expect_output": [
         "active",
         "kube-apiserver before="
       ],
       "verify": [
-        "source /tmp/cka11-proof-t6 && renewed=0 && for _i in $(seq 1 30); do cur=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}' 2>/dev/null) && hz=$(docker exec kubedojo-cka11-control-plane curl -fsS http://127.0.0.1:10248/healthz 2>/dev/null || true); if [[ $hz == ok && -n $cur && $cur != \"$PRE_NODE_RENEW\" ]]; then renewed=1; break; fi; sleep 1; done && [[ $renewed == 1 ]]",
+        "source /tmp/cka11-proof-t6 && reg=0 && for _i in $(seq 1 30); do npid=$(docker exec kubedojo-cka11-control-plane systemctl show -p MainPID --value kubelet 2>/dev/null || true) && hz=$(docker exec kubedojo-cka11-control-plane curl -fsS http://127.0.0.1:10248/healthz 2>/dev/null || true); if [[ $npid =~ ^[1-9][0-9]*$ && $npid != \"$PRE_KUBELET_PID\" && $hz == ok ]] && docker exec kubedojo-cka11-control-plane journalctl -u kubelet _PID=\"$npid\" --no-pager 2>/dev/null | grep -q 'Successfully registered node'; then reg=1; break; fi; sleep 1; done && [[ $reg == 1 ]] && reg_renew=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}') && [[ -n $reg_renew ]] && renewed=0 && for _i in $(seq 1 30); do cur=$(kubectl -n kube-node-lease get lease kubedojo-cka11-control-plane --request-timeout=10s -o jsonpath='{.spec.renewTime}' 2>/dev/null); if [[ -n $cur && $cur != \"$reg_renew\" ]]; then renewed=1; break; fi; sleep 1; done && [[ $renewed == 1 ]]",
         "source /tmp/cka11-proof-t6 && live_api=$(docker exec kubedojo-cka11-control-plane crictl ps --name kube-apiserver -q) && [[ $API_BEFORE == \"$PRE_API\" && $API_AFTER == \"$PRE_API\" && $live_api == \"$PRE_API\" ]]"
       ]
     },
