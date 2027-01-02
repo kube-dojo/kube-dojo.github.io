@@ -2,8 +2,23 @@ name: Extensions in sync
 
 # Verify that a clean checkout can materialize and verify the complete plan
 # using the same pinned release as the consumer.
+# Not a required status check: lesson-only pull requests skip this workflow via
+# paths-ignore, while merge_group and push to main keep the full check.
 on:
   pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'src/content/docs/**/*.md'
+      - 'src/content/docs/**/*.mdx'
+      - '!src/content/docs/**/AGENTS.md'
+      - '!src/content/docs/**/CLAUDE.md'
+      - '!src/content/docs/**/GEMINI.md'
+      - '!src/content/docs/**/copilot-instructions.md'
+      - 'scripts/labs/proofs/**/*.json'
+      - 'scripts/quality/exam-version-literal-baseline.yaml'
+  merge_group:
+  push:
     branches:
       - main
 

@@ -6,8 +6,21 @@ name: Supply-chain detection
 # reports dependency provenance/signature status. Prevention (.npmrc) stops the
 # hook from running; this surfaces a newly-introduced hook so a human reviews it.
 
+# Not a required status check: lesson-only pull requests skip this workflow via
+# paths-ignore (while keeping agent-config filenames in scope); merge_group and
+# push to main always run the full check.
 on:
   pull_request:
+    paths-ignore:
+      - 'src/content/docs/**/*.md'
+      - 'src/content/docs/**/*.mdx'
+      - '!src/content/docs/**/AGENTS.md'
+      - '!src/content/docs/**/CLAUDE.md'
+      - '!src/content/docs/**/GEMINI.md'
+      - '!src/content/docs/**/copilot-instructions.md'
+      - 'scripts/labs/proofs/**/*.json'
+      - 'scripts/quality/exam-version-literal-baseline.yaml'
+  merge_group:
   push:
     branches:
       - main
@@ -45,9 +58,10 @@ jobs:
 
       - name: Lockfile-integrity tripwire
         env:
-          LOCKFILE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LOCKFILE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ]; then
             python3 scripts/security/check_lockfile_integrity.py --three-dot
           else
             python3 scripts/security/check_lockfile_integrity.py
