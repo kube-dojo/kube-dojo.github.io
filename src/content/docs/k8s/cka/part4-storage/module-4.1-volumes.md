@@ -324,7 +324,7 @@ volumes:
     defaultMode: 0400
 ```
 
-### Projected Volumes and Kubernetes {{exam-version cka}} Identity Sources
+### Projected Volumes and Workload Identity Sources
 
 Instead of scattering four separate `volumeMounts` across a Pod, a **`projected`** volume maps multiple sources into one read-only directory ([Projected Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/#introduction)).
 
