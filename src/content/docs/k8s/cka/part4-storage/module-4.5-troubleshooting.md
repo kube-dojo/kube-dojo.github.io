@@ -558,7 +558,7 @@ Storage symptom
   |         or ExternalProvisioning driver error.
   |
   +-- PVC is Bound, but Pod stays ContainerCreating?
-  |     +-- Check Events: FailedAttachVolume (Multi-Attach / VolumeAttachment),
+  |     +-- Check Events: FailedAttachVolume (Waiting for detach / Multi-Attach / VolumeAttachment),
   |         FailedMount (hostPath type, NFS/mount auth, timeout), Node conditions, CSI logs.
   |
   +-- Pod is Running, but application cannot write?
@@ -570,7 +570,7 @@ Storage symptom
 Suppose a Pod named `api-0` will not start, a PVC named `api-data` exists, and a `StorageClass` named `fast-block` is configured. Lesson advice. Resist inspecting everything at once; ask what the Pod already knows.
 
 1. If `kubectl describe pod api-0 -n backend` reports `persistentvolumeclaim "api-data" not found`, yet `kubectl get pvc` in your default shell shows `api-data`, the contradiction points directly to **namespace scope**: a claim in `default` cannot satisfy a Pod in `backend`.
-2. If the Pod references the right PVC in `backend` and `api-data` is `Pending`, read `kubectl describe pvc api-data -n backend`. A `storageclass.storage.k8s.io "fast-block" not found` event means the class name is wrong; a `WaitForFirstConsumer` event means Kubernetes is waiting for `api-0` to schedule. The same `Pending` status requires completely different actions depending on the event.
+2. If the Pod references the right PVC in `backend` and `api-data` is `Pending`, read `kubectl describe pvc api-data -n backend`. A `storageclass.storage.k8s.io "fast-block" not found` event means the class name is wrong; a `WaitForFirstConsumer` event means Kubernetes is waiting for the scheduler to pick a node for `api-0` before binding. The same `Pending` status requires completely different actions depending on the event.
 3. If `api-data` is `Bound` while `api-0` stays in `ContainerCreating`, stop modifying the PVC. Binding for that claim is complete; inspect `kubectl describe pod api-0 -n backend` events to establish whether the remaining stall is storage-related (`FailedAttachVolume`, `FailedMount`, `hostPath`, or CSI node health) or an unrelated Pod startup issue such as image pull or network setup.
 4. If `api-0` is `Running` and its logs report `Permission denied` or `No space left on device`, inspect the live container with `id`, `ls -ld`, and `df -h` before changing manifests. That separates a full filesystem (expand or clean disposable files) from a UID/GID mismatch (`fsGroup` on a replacement Pod or StatefulSet template).
 
@@ -710,18 +710,11 @@ The API server rejects PVC creation at admission with HTTP `403 Forbidden` citin
 
 ## Hands-On Exercise: Storage Troubleshooting Scenarios
 
-This exercise runs in an isolated, disposable [kind](https://kind.sigs.k8s.io/) cluster (Kubernetes v1.37.0 on kind v0.33.0) with its own dedicated Docker network, kubeconfig, `kubectl` cache, and `/tmp` directory on your Docker daemon, without modifying your existing clusters, default kubeconfig, or personal files. <!-- exam-version-literal: example 1.37 -->
-
-You need **Bash 4 or later**, a running **Docker** daemon, **kind** (tested with v0.33.0), and a **kubectl** client between 1.36 and 1.38 (within one minor version of the 1.37 node image). Use **one** Bash terminal for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+This exercise creates a disposable single-node [kind](https://kind.sigs.k8s.io/) cluster (Kubernetes v1.37.0) with its own kubeconfig, Docker network, and temporary folder so your own clusters and files stay untouched. You need **Bash 4+**, a running **Docker** daemon, **kind** (tested with v0.33.0), and **kubectl** 1.36–1.38, in **one** Bash terminal; Setup usually takes 1–2 minutes. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
 ### Setup
 
-Setup checks Bash 4+, `docker`, `kind`, `kubectl` minor 1.36–1.38, a live Docker daemon ID, `kind get clusters`, and `docker network ls` **before** creating any folder or setting any variable. It defines a `stglab` wrapper that sets `KUBERC=off KUBECTL_KUBERC=false` (so personal [kuberc](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults or aliases never hijack lab calls) and targets only the lab kubeconfig, context, and `storage-debug` namespace. It creates a private `/tmp/cka-stglab.XXXXXXXX` directory, derives a unique cluster and dedicated Docker network name (`KIND_EXPERIMENTAL_DOCKER_NETWORK`) from that suffix, writes the Docker daemon ID to `$STGLAB_DIR/docker-id` before calling `kind create cluster`, and boots the digest-pinned `v1.37.0` image from [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0). <!-- exam-version-literal: example 1.36 1.38 -->
-
-Two flags control safety:
-
-- `STGLAB_CREATED=true` is set **only after** `kind create cluster` succeeds so [Cleanup](#cleanup) can remove it.
-- `STGLAB_READY=true` is set **only after** the final readiness checks pass (`storage-debug` namespace, `default` ServiceAccount, `standard` StorageClass, `local-path-provisioner` Deployment `Available`, and `Server Version: v1.37.0`). `stglab` refuses to run until `STGLAB_READY=true`.
+Run the block below to start the practice cluster and define the `stglab` helper (which runs `kubectl` against only this lab's `storage-debug` namespace). Move on to Task 1 once it prints `Setup ready: ...`; if it stops early, follow the recovery note right below the block before retrying.
 
 ```bash
 _stglab_ctl() {

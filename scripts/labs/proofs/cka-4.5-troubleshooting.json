@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.5-troubleshooting.md",
-  "page_sha256": "b74fc27a362970ca49b69790bc46a144337400cec1f3b355512a5bfde6e4fa16",
+  "page_sha256": "3a8dced1b6068767df8a36c38b1838a84667abdefd7705a72aeabd9ba153a837",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 727,
+      "line": 720,
       "lang": "bash",
       "sha256": "a203fbcfe856d3fbd31570a178aa44b0ec79b160143b955218adaa252ce3a995",
       "statements": 5,
@@ -44,7 +44,7 @@
     {
       "n": 2,
       "heading": "Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)",
-      "line": 832,
+      "line": 825,
       "lang": "bash",
       "sha256": "065700b2e9c1622e93d435640e38ea76c6ee911618662ddc61ac78d1a4922413",
       "statements": 1,
@@ -63,7 +63,7 @@
     {
       "n": 3,
       "heading": "Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)",
-      "line": 854,
+      "line": 847,
       "lang": "bash",
       "sha256": "7aee62ca0c2a4c45f78d60b640528d7d0d7ba0f33423b78f1710ca7d320f2530",
       "statements": 1,
@@ -75,7 +75,7 @@
     {
       "n": 4,
       "heading": "Task 1: Diagnose and Fix a Missing StorageClass (and Verify `WaitForFirstConsumer`)",
-      "line": 875,
+      "line": 868,
       "lang": "bash",
       "sha256": "b1219307b47e1349d7e1f8a2a8733866eaa36cace2c2aa0ea47204528b44114c",
       "statements": 2,
@@ -95,7 +95,7 @@
     {
       "n": 5,
       "heading": "Task 2: Diagnose and Fix a Missing PVC Reference (`FailedScheduling`)",
-      "line": 890,
+      "line": 883,
       "lang": "bash",
       "sha256": "497f9941636af327f1e8e4e3ee8e4a82d075fe1e7fd77777be9d56325e03372f",
       "statements": 1,
@@ -114,7 +114,7 @@
     {
       "n": 6,
       "heading": "Task 2: Diagnose and Fix a Missing PVC Reference (`FailedScheduling`)",
-      "line": 926,
+      "line": 919,
       "lang": "bash",
       "sha256": "7542be8bc13ad7f2fd6aa152d2b92cc8990485946ff6b95a4acc7abcb1b482cd",
       "statements": 1,
@@ -127,7 +127,7 @@
     {
       "n": 7,
       "heading": "Task 2: Diagnose and Fix a Missing PVC Reference (`FailedScheduling`)",
-      "line": 953,
+      "line": 946,
       "lang": "bash",
       "sha256": "3f7b51043090a728a2314115e6e014433849e321393ea33b1b572b28e9a31b6a",
       "statements": 3,
@@ -148,7 +148,7 @@
     {
       "n": 8,
       "heading": "Task 3: Diagnose and Fix a `hostPath` Type Check Failure",
-      "line": 969,
+      "line": 962,
       "lang": "bash",
       "sha256": "59e471ebc10a0f7a08ad390b913d94510e3497654ab865cc6eadcbc08c0c0584",
       "statements": 1,
@@ -166,7 +166,7 @@
     {
       "n": 9,
       "heading": "Task 3: Diagnose and Fix a `hostPath` Type Check Failure",
-      "line": 997,
+      "line": 990,
       "lang": "bash",
       "sha256": "5f6282067e21f13452e23ca65d852c86c7d2372987d80ccab15c7a328c41139e",
       "statements": 1,
@@ -178,7 +178,7 @@
     {
       "n": 10,
       "heading": "Task 3: Diagnose and Fix a `hostPath` Type Check Failure",
-      "line": 1023,
+      "line": 1016,
       "lang": "bash",
       "sha256": "d1149757c7b838b516184170e8f10801fbd8f2c44a42326a109a98a47c499769",
       "statements": 2,
@@ -199,7 +199,7 @@
     {
       "n": 11,
       "heading": "Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)",
-      "line": 1038,
+      "line": 1031,
       "lang": "bash",
       "sha256": "75cacc16e45554c0e75d90a6352db368a5345516ece121eeab00a69413f0031e",
       "statements": 1,
@@ -217,7 +217,7 @@
     {
       "n": 12,
       "heading": "Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)",
-      "line": 1119,
+      "line": 1112,
       "lang": "bash",
       "sha256": "c71f908b17a5b68bbbddb47037c43e01ddee74941b5d7314192bad777a316b2a",
       "statements": 1,
@@ -230,7 +230,7 @@
     {
       "n": 13,
       "heading": "Task 4: Diagnose and Fix a Non-Root Write Permission Error (`fsGroup`)",
-      "line": 1156,
+      "line": 1149,
       "lang": "bash",
       "sha256": "e874b3c932d4325c6491309daa7213ddef524b4a16506cfb97ffc7f75a0d8dda",
       "statements": 2,
@@ -253,7 +253,7 @@
     {
       "n": 14,
       "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
-      "line": 1171,
+      "line": 1164,
       "lang": "bash",
       "sha256": "624600e51e2bbe58a8d34633e42700db687a8e9fcc99417ff0ecec5dbf66f07e",
       "statements": 1,
@@ -266,7 +266,7 @@
     {
       "n": 15,
       "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
-      "line": 1189,
+      "line": 1182,
       "lang": "bash",
       "sha256": "fd8f3e56d49a8b12e6c95fb5871c86568c53ac43220fdc1034bc6ca1a921e523",
       "statements": 2,
@@ -294,7 +294,7 @@
     {
       "n": 16,
       "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
-      "line": 1208,
+      "line": 1201,
       "lang": "bash",
       "sha256": "211bdca7275e74f814e3b2fba2a64543f68ca9f419fa56f30b6c9bc1718eb77e",
       "statements": 1,
@@ -308,7 +308,7 @@
     {
       "n": 17,
       "heading": "Task 5: Diagnose a Storage `ResourceQuota` Admission Rejection",
-      "line": 1228,
+      "line": 1221,
       "lang": "bash",
       "sha256": "ce517171b1445d857b190935ae8403a968136b93904401eaebef0bce2f8cf059",
       "statements": 2,
@@ -330,7 +330,7 @@
     {
       "n": 18,
       "heading": "Task 6: Cross-Layer Inspection Drill and Evidence Summary",
-      "line": 1243,
+      "line": 1236,
       "lang": "bash",
       "sha256": "a93c2a31e0088d4ddfd99bb252cebc9c67cfb70fe522443afd4e5394e5706fa4",
       "statements": 1,
@@ -347,7 +347,7 @@
     {
       "n": 19,
       "heading": "Task 6: Cross-Layer Inspection Drill and Evidence Summary",
-      "line": 1259,
+      "line": 1252,
       "lang": "bash",
       "sha256": "41b7e4f1abc14ca3cd3639c14ab7e83c02d9c4580a82e060d4c2778e33abc922",
       "statements": 1,
@@ -362,7 +362,7 @@
     {
       "n": 20,
       "heading": "Task 6: Cross-Layer Inspection Drill and Evidence Summary",
-      "line": 1277,
+      "line": 1270,
       "lang": "bash",
       "sha256": "e83f2ab59a36030a45b6e21d0b3ed1627829cd12f595ec6a3fe503eb786085f9",
       "statements": 2,
@@ -383,7 +383,7 @@
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1299,
+      "line": 1292,
       "lang": "bash",
       "sha256": "e9fc05dd6e7c732aeb747604e7e9feb4ac7cd681db891af50dcbc81f6622cac7",
       "statements": 2,
