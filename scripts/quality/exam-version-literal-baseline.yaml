@@ -238,11 +238,6 @@ files:
     - {literal: "1.35", context: "ck are written for Kubernetes 1.35+ behavior where Kubernetes AP", kind: claim}
     - {literal: "1.35", context: "se scenario: use a Kubernetes 1.35+ practice cluster or lab envi", kind: claim}
 
-  "src/content/docs/k8s/cks/part0-environment/module-0.2-security-lab.md":
-    - {literal: "1.35", context: "Configure Kubernetes 1.35+ nodes and API server setting", kind: claim}
-    - {literal: "1.35", context: "focused lab around Kubernetes 1.35+ concepts while preserving th", kind: claim}
-    - {literal: "1.35", context: "-wide objects. For Kubernetes 1.35+ practice, the API surface ma", kind: claim}
-
   "src/content/docs/k8s/cks/part0-environment/module-0.3-security-tools.md":
     - {literal: "1.35", context: "ion thresholds for Kubernetes 1.35 workloads.", kind: claim}
     - {literal: "1.35", context: "Audit Kubernetes 1.35 cluster configuration with ku", kind: claim}
