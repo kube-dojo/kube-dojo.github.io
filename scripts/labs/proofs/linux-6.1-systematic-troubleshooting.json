@@ -1,0 +1,96 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/linux/operations/troubleshooting/module-6.1-systematic-troubleshooting.md",
+  "page_sha256": "022a1ecc6e913ba43b607c62980809bc27187d00b8c2094457ff238a2b6ea2fe",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 120,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Practicing Systematic Troubleshooting",
+      "line": 536,
+      "lang": "bash",
+      "sha256": "dbdc59adcd8645ca89755108080f5154b53f04c46fd3de44e80c6f3a3fa40fe5",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test \"$(id -u)\" = 1000 && test \"$(cat /sys/class/dmi/id/product_name)\" = KD6162"
+      ],
+      "expect_output": [
+        "=== System Triage",
+        "--- Uptime & Load ---",
+        "--- Memory ---",
+        "--- Disk ---",
+        "--- Recent Errors ---",
+        "--- Failed Services ---",
+        "--- Top Processes ---",
+        "--- Network Listeners ---"
+      ],
+      "verify": [
+        "! compgen -G '/tmp/kubedojo-triage.*'"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Practicing Systematic Troubleshooting",
+      "line": 583,
+      "lang": "bash",
+      "sha256": "e6f179eada02fc42d4e74add3e812f3129f1b05a91b3009667a9051754a26b4d",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "--- baseline write probe ---",
+        "write_exit=0",
+        "--- bounded allocation: 256 KiB ---",
+        "allocation_exit=0",
+        "--- post_allocation write probe ---",
+        "post_probe_succeeded=observed_in_this_run",
+        "cleanup=removed_this_run_directory"
+      ],
+      "verify": [
+        "! compgen -G '/tmp/kubedojo-storage.*'"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Practicing Systematic Troubleshooting",
+      "line": 690,
+      "lang": "bash",
+      "sha256": "72bca60713c9f88c0da093e4f425cf6a56b65dd4bfe84fd3900855d997067f7d",
+      "statements": 4,
+      "run": "required"
+    },
+    {
+      "n": 4,
+      "heading": "Practicing Systematic Troubleshooting",
+      "line": 728,
+      "lang": "bash",
+      "sha256": "da18f3c34356673f54e5485b4178ca37cb895fb83f55752468c884e6e2887709",
+      "statements": 5,
+      "run": "required",
+      "expect_output": [
+        "H1: Loopback ICMP replied",
+        "H3: ",
+        "H4: "
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Practicing Systematic Troubleshooting",
+      "line": 762,
+      "lang": "bash",
+      "sha256": "358b777156b72b5b94826482c886cadaaf523db73373cb868110235667bed9e2",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Starting investigation: high load average",
+        "Written prediction: ",
+        "One change: copy the control timeout into the affected fixture",
+        "Result: configs now match; no service was run, so recovery is unproven"
+      ],
+      "verify": [
+        "! compgen -G '/tmp/kubedojo-notes.*'"
+      ]
+    }
+  ]
+}

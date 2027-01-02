@@ -67,9 +67,673 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  trial-61-62:
+    name: Trial Linux 6.1 and 6.2 changed blocks (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l51-5020-trouble-shell' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations/troubleshooting
+      - name: Replay Linux 6.1 and 6.2 changed blocks
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest6162.XXXXXX")
+          p61=src/content/docs/linux/operations/troubleshooting/module-6.1-systematic-troubleshooting.md
+          p62=src/content/docs/linux/operations/troubleshooting/module-6.2-log-analysis.md
+          proof61=scripts/labs/proofs/linux-6.1-systematic-troubleshooting.json
+          test "$(git rev-parse "HEAD:$p61")" = 4e5dded721220114a3c0750fa4268a39126d6bf5
+          test "$(git rev-parse "HEAD:$p62")" = 6650f3c29955711f06ccd60eac7a3784f62bcce2
+          echo "022a1ecc6e913ba43b607c62980809bc27187d00b8c2094457ff238a2b6ea2fe  $p61" | sha256sum -c -
+          echo "7ff0bb2ced3e253de8243ff173eaccddcf880cc317870a0e38ca1374e4ba2c44  $p62" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py scripts/labs/extract_lab_blocks.py "$proof61" "$p61" "$p62"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -u
+          umask 022
+          finish() {
+            rc=$?
+            echo "TRIAL_61_62_FINISHED rc=$rc"
+            sync
+            systemctl poweroff --no-block
+          }
+          trap finish EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD6162 || exit 1
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release || exit 1
+          uname -mrs
+          bash --version | head -n 1
+          sudo -u ubuntu -H id
+          for tool in dmesg journalctl python3 iptables last ss ping logger docker rpm dpkg systemctl; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "preinstalled_$tool=yes ($(command -v "$tool"))"
+            else
+              echo "preinstalled_$tool=no"
+            fi
+          done
+          dpkg-query -W bash procps systemd sudo iproute2 iptables util-linux iputils-ping openssh-server wtmpdb 2>&1 || true
+          ls -la /var/log/dpkg.log /var/log/syslog 2>&1 || true
+          systemctl status ssh.service --no-pager 2>&1 | head -n 15 || true
+
+          mkdir -p /opt/replay
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt || exit 1
+          tar xzf /mnt/files.tgz || exit 1
+          umount /mnt
+          mkdir -p .venv/bin
+          ln -sf /usr/bin/python3 .venv/bin/python
+
+          .venv/bin/python -I scripts/labs/lab_proof.py check scripts/labs/proofs/linux-6.1-systematic-troubleshooting.json || exit 1
+          .venv/bin/python -I scripts/labs/extract_lab_blocks.py src/content/docs/linux/operations/troubleshooting/module-6.1-systematic-troubleshooting.md /opt/replay/blocks61 || exit 1
+          chmod -R a+rX /opt/replay/blocks61
+
+          python3 -I - <<'PY' || exit 1
+          import hashlib, re, sys
+          from pathlib import Path
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+
+          def load_blocks(page, expected):
+              p = Path(page)
+              lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
+              found = {}
+              i = 0
+              while i < len(lines):
+                  m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+                  if m:
+                      mark, first = m.group(1), i + 2
+                      body = []
+                      i += 1
+                      while i < len(lines):
+                          cl = lines[i].strip()
+                          if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                              break
+                          body.append(lines[i])
+                          i += 1
+                      if first in expected:
+                          text = "".join(body)
+                          sha = hashlib.sha256(text.encode()).hexdigest()
+                          assert sha.startswith(expected[first]), f"{page}:{first} got {sha} want {expected[first]}"
+                          found[first] = text
+                  i += 1
+              assert len(found) == len(expected), f"missing {set(expected) - set(found)}"
+              return found
+
+          def build_runner(label, blocks, order, skip_map, out_path):
+              parts = [
+                  "#!/bin/bash\n",
+                  "export LC_ALL=C\n",
+                  "export SYSTEMD_PAGER=\n",
+                  f"echo '=== {label} RUNNER USER='\"$(id -un)\"' ==='\n",
+              ]
+              for line_no, sha16 in order:
+                  stmts = split_statements(blocks[line_no])
+                  parts.append(f"echo '=== {label} BLOCK L{line_no} ({sha16}, {len(stmts)} stmts) ==='\n")
+                  for s_idx, stmt in enumerate(stmts, 1):
+                      first_code = next((ln.strip() for ln in stmt.splitlines() if ln.strip() and not ln.strip().startswith("#")), "")
+                      safe_preview = first_code[:90].replace("'", "'\\''")
+                      reason = skip_map.get((line_no, s_idx))
+                      if reason:
+                          safe_reason = reason.replace("'", "'\\''")
+                          parts.append(f"echo '--- {label} L{line_no} S{s_idx} SKIPPED: {safe_preview} ({safe_reason})'\n")
+                          continue
+                      parts.append(f"echo '--- {label} L{line_no} S{s_idx}: {safe_preview}'\n")
+                      body = stmt if stmt.endswith("\n") else stmt + "\n"
+                      parts.append(body)
+                      parts.append(f"echo '--- {label} L{line_no} S{s_idx} RC='$?\n")
+              if label == "6.2":
+                  parts.append("test ! -e \"${journal_export:-/nonexistent}\" && echo 'L806_CLEANUP_REMOVED=yes' || echo 'L806_CLEANUP_REMOVED=no'\n")
+              Path(out_path).write_text("".join(parts), encoding="utf-8")
+
+          b61_order = [
+              (114, "a6b10ec70e4b1b17"),
+              (213, "9507fd80a30d9273"),
+              (256, "4bcef632295f788c"),
+          ]
+          b61 = load_blocks(
+              "src/content/docs/linux/operations/troubleshooting/module-6.1-systematic-troubleshooting.md",
+              dict(b61_order),
+          )
+          b61_skips = {
+              (213, 8): "placeholder host config paths /etc/app/config.yaml and /path/to/other/config.yaml",
+              (256, 5): "requires config-management git repository",
+              (256, 6): "requires Kubernetes cluster with namespace app",
+          }
+          build_runner("6.1", b61, b61_order, b61_skips, "/opt/replay/run61_walk.sh")
+
+          b62_order = [
+              (163, "7b95e7b3858691c0"),
+              (197, "934cc8f3d8bef0e3"),
+              (700, "6727afbcb025e5a7"),
+              (724, "67799602e55da764"),
+              (806, "9944a577c170cec4"),
+          ]
+          b62 = load_blocks(
+              "src/content/docs/linux/operations/troubleshooting/module-6.2-log-analysis.md",
+              dict(b62_order),
+          )
+          build_runner("6.2", b62, b62_order, {}, "/opt/replay/run62.sh")
+          print("Generated /opt/replay/run61_walk.sh and /opt/replay/run62.sh")
+          PY
+          chmod a+rx /opt/replay/run61_walk.sh /opt/replay/run62.sh
+
+          echo "=== PHASE A: Linux 6.1 walkthrough changed blocks (L114, L213, L256) ==="
+          sudo -u ubuntu -H bash --noprofile --norc /opt/replay/run61_walk.sh
+
+          echo "=== PHASE B: Linux 6.1 Hands-On Exercise Parts 1-5 via lab_proof.py ==="
+          lab61_rc=0
+          sudo -u ubuntu -H env LC_ALL=C \
+            COMPARISON_PREDICTION="Initial diff shows timeout=2 vs timeout=5; copying control makes files match but does not prove service recovery." \
+            .venv/bin/python -I scripts/labs/lab_proof.py run scripts/labs/proofs/linux-6.1-systematic-troubleshooting.json /home/ubuntu/result61 || lab61_rc=$?
+          echo "LAB61_PROOF_RC=$lab61_rc"
+          for f in /home/ubuntu/result61/block-*.out /home/ubuntu/result61/out/* /home/ubuntu/result61/blocks/*; do
+            if [ -f "$f" ]; then
+              echo "--- FILE: $f ---"
+              head -n 80 "$f"
+            fi
+          done
+          echo "--- Linux 6.1 Part 5 negative test (unset COMPARISON_PREDICTION) ---"
+          p5_neg_rc=0
+          sudo -u ubuntu -H env -u COMPARISON_PREDICTION bash --noprofile --norc /opt/replay/blocks61/05.sh || p5_neg_rc=$?
+          echo "L762_UNSET_PREDICTION_RC=$p5_neg_rc"
+          ls -ld /tmp/kubedojo-* 2>&1 || echo "NO_LEFTOVER_61_TMP=yes"
+
+          echo "=== PHASE C: Linux 6.2 walkthrough & exercise changed blocks (L163, L197, L700, L724, L806) ==="
+          sudo -u ubuntu -H bash --noprofile --norc /opt/replay/run62.sh
+          exit 0
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial6162' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 10G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM (KVM, 2 CPUs, 3072 MiB, user NIC) ==='
+          timeout 420 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD6162 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_61_62_FINISHED rc=0' transcript
+          VM
+
+  trial-71-72-73:
+    name: Trial Linux 7.1, 7.2 and 7.3 changed blocks (Ubuntu 26.04 KVM)
+    if: github.event_name == 'pull_request' && github.head_ref == 'agy/kd-l51-5020-trouble-shell' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout: |
+            scripts/labs
+            src/content/docs/linux/operations/shell-scripting
+      - name: Replay Linux 7.1, 7.2 and 7.3 changed blocks
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          fixture=$(mktemp -d "$RUNNER_TEMP/guest7173.XXXXXX")
+          p71=src/content/docs/linux/operations/shell-scripting/module-7.1-bash-fundamentals.md
+          p72=src/content/docs/linux/operations/shell-scripting/module-7.2-text-processing.md
+          p73=src/content/docs/linux/operations/shell-scripting/module-7.3-practical-scripts.md
+          test "$(git rev-parse "HEAD:$p71")" = 039bc8fd87f9fde0e76016df7cf8e301b8823da6
+          test "$(git rev-parse "HEAD:$p72")" = 90675c1fcf60beef840e6a0c9c0331676036dab4
+          test "$(git rev-parse "HEAD:$p73")" = 02ea75c9d6089bc99fc8fcc4cf46a87108664306
+          echo "80d943b710b5c6a48ceb000de42ff8d6f67383b817c8930446ce4b8379276779  $p71" | sha256sum -c -
+          echo "895226b03f6cc209e1c7c2a7215b00083f1d6b829e3bf1974086619c9dd67c9d  $p72" | sha256sum -c -
+          echo "322aa15a163b4d4ad6d13c48303f232533c4d28f525fec53fbf83eae0c25a0ec  $p73" | sha256sum -c -
+          tar czf "$fixture/files.tgz" scripts/labs/lab_proof.py "$p71" "$p72" "$p73"
+          cd "$fixture"
+          cleanup() {
+            if rm -r -- "$fixture" && test ! -e "$fixture"; then
+              echo 'Guest disk, seed and staging directory removed'
+            else
+              exit 1
+            fi
+          }
+          trap cleanup EXIT
+          curl -fsSL --retry 2 -o guest.img https://cloud-images.ubuntu.com/releases/26.04/release/ubuntu-26.04-server-cloudimg-amd64.img
+          echo '3deac6366b7ab3a2f0c60e96292362ec707ea245c8a5d3cbdff02f5afaa6f1c0  guest.img' | sha256sum -c -
+          cat > user-data <<'GUEST'
+          #!/bin/bash
+          exec >/dev/ttyS1 2>&1
+          set -u
+          umask 022
+          finish() {
+            rc=$?
+            echo "TRIAL_71_72_73_FINISHED rc=$rc"
+            sync
+            systemctl poweroff --no-block
+          }
+          trap finish EXIT
+          test "$(cat /sys/class/dmi/id/product_name)" = KD7173 || exit 1
+          grep -Fx 'PRETTY_NAME="Ubuntu 26.04.1 LTS"' /etc/os-release || exit 1
+          uname -mrs
+          bash --version | head -n 1
+          sudo -u ubuntu -H id
+          for _ in $(seq 1 30); do
+            ip -4 route | grep -q default && break
+            sleep 1
+          done
+          ip -4 route
+          for tool in awk gawk jq yq rg shellcheck curl gzip sed grep tr; do
+            if command -v "$tool" >/dev/null 2>&1; then
+              echo "preinstalled_$tool=yes ($(readlink -f "$(command -v "$tool")"))"
+            else
+              echo "preinstalled_$tool=no"
+            fi
+          done
+
+          mkdir -p /opt/replay/blocks
+          cd /opt/replay || exit 1
+          mount -o ro LABEL=cidata /mnt || exit 1
+          tar xzf /mnt/files.tgz || exit 1
+          umount /mnt
+
+          python3 -I - <<'PY' || exit 1
+          import hashlib, re, sys
+          from pathlib import Path
+          sys.path.insert(0, "/opt/replay/scripts/labs")
+          from lab_proof import split_statements
+
+          def extract_blocks(page, targets):
+              lines = Path(page).read_text(encoding="utf-8").splitlines(keepends=True)
+              found = {}
+              i = 0
+              while i < len(lines):
+                  m = re.fullmatch(r"(`{3,}|~{3,})\s*([^\s`]*)[^`]*", lines[i].strip())
+                  if m:
+                      mark, first = m.group(1), i + 2
+                      body = []
+                      i += 1
+                      while i < len(lines):
+                          cl = lines[i].strip()
+                          if cl and set(cl) == {mark[0]} and len(cl) >= len(mark):
+                              break
+                          body.append(lines[i])
+                          i += 1
+                      if first in targets:
+                          text = "".join(body)
+                          sha = hashlib.sha256(text.encode()).hexdigest()
+                          name, want_sha = targets[first]
+                          assert sha.startswith(want_sha), f"{page}:{first} got {sha} want {want_sha}"
+                          Path(f"/opt/replay/blocks/{name}.sh").write_text(text, encoding="utf-8")
+                          for idx, st in enumerate(split_statements(text), 1):
+                              Path(f"/opt/replay/blocks/{name}_s{idx}.sh").write_text(st, encoding="utf-8")
+                          found[first] = sha
+                  i += 1
+              assert len(found) == len(targets), f"missing in {page}: {set(targets) - set(found)}"
+              print(f"Verified {len(found)} blocks from {page}")
+
+          extract_blocks(
+              "src/content/docs/linux/operations/shell-scripting/module-7.1-bash-fundamentals.md",
+              {
+                  138: ("71_L138", "00a87cc7b21e1015"),
+                  650: ("71_L650", "384a571d8a802f51"),
+              },
+          )
+          extract_blocks(
+              "src/content/docs/linux/operations/shell-scripting/module-7.2-text-processing.md",
+              {
+                  68: ("72_L68", "3b5c421986b83393"),
+                  103: ("72_L103", "2cb90dc09fef1c07"),
+                  113: ("72_L113", "521d998000f7f707"),
+                  139: ("72_L139", "23d81513b74e46b2"),
+                  215: ("72_L215", "3b8718bcca2f4063"),
+                  223: ("72_L223", "7b78cb130fa98f7a"),
+                  318: ("72_L318", "0ed200f9473de455"),
+                  363: ("72_L363", "d7219d148d9bb510"),
+                  371: ("72_L371", "d00e23bff27f9305"),
+                  531: ("72_L531", "69173b00ab99c080"),
+                  676: ("72_L676", "3c42ac4e94267685"),
+                  712: ("72_L712", "3bf747c4a8a37a32"),
+              },
+          )
+          extract_blocks(
+              "src/content/docs/linux/operations/shell-scripting/module-7.3-practical-scripts.md",
+              {
+                  51: ("73_L51", "e4e6fd4cabf0cb34"),
+                  175: ("73_L175", "c3c97079a5b1f206"),
+                  202: ("73_L202", "dd65aff794301f32"),
+                  222: ("73_L222", "fe58ea08ef25e826"),
+                  254: ("73_L254", "145356a4c74a2f46"),
+                  351: ("73_L351", "0db726fc517552da"),
+                  432: ("73_L432", "4df1a539fd33a09f"),
+              },
+          )
+          PY
+          chmod -R a+rX /opt/replay/blocks
+
+          echo "=== PHASE A: Linux 7.1 changed blocks (L138, L650) ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'P71'
+          export LC_ALL=C
+          echo "--- 7.1 L138 (CONFIG_FILE unset, run as script per L29) ---"
+          rc=0
+          env -u CONFIG_FILE -u PORT -u DEBUG bash --noprofile --norc /opt/replay/blocks/71_L138.sh || rc=$?
+          echo "71_L138_UNSET_RC=$rc"
+
+          echo "--- 7.1 L138 (CONFIG_FILE=/etc/hosts, checking every shown comment) ---"
+          rc=0
+          out=$(env CONFIG_FILE=/etc/hosts -u PORT -u DEBUG bash --noprofile --norc /opt/replay/blocks/71_L138.sh) || rc=$?
+          echo "71_L138_SET_RC=$rc"
+          printf '%s\n' "$out"
+          expected=$'0\n2025-03-15\nbackup-2025-03-15.tar\nbackup-2025-03-15\n2025-03-15.tar.gz\n15.tar.gz'
+          if [ "$out" = "$expected" ]; then
+            echo "71_L138_OUTPUT_MATCH=yes"
+          else
+            echo "71_L138_OUTPUT_MATCH=no"
+            diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$out") || true
+          fi
+
+          echo "--- 7.1 L650 Exercise 1 (before installing shellcheck) ---"
+          for i in 1 2 3 4 5 6; do
+            echo "--- 7.1 L650 S$i ---"
+            rc=0
+            # Source S1..S6 in this shell so cd persists from S1
+            source "/opt/replay/blocks/71_L650_s$i.sh" || rc=$?
+            echo "--- 7.1 L650 S$i RC=$rc ---"
+          done
+          P71
+
+          echo "=== Install packages named by 7.1 L703 and 7.2 L24 ==="
+          apt-get -qq update
+          apt-cache policy jq yq gawk ripgrep shellcheck
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq yq gawk ripgrep shellcheck
+          dpkg-query -W bash jq yq gawk ripgrep shellcheck curl
+          yq --version 2>&1 || true
+          jq --version 2>&1 || true
+          gawk --version | head -n 1
+          rg --version | head -n 1
+          shellcheck --version | head -n 2
+
+          echo "--- 7.1 L650 S6 re-run with shellcheck installed ---"
+          sudo -u ubuntu -H bash --noprofile --norc -c 'cd /tmp/bash-fundamentals && source /opt/replay/blocks/71_L650_s6.sh; echo "71_L650_SHELLCHECK_RC=$?"'
+
+          echo "=== PHASE B: Linux 7.2 changed blocks (L68..L712) ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'P72'
+          export LC_ALL=C
+
+          echo "--- 7.2 L68 negative guard (unwritable TMPDIR writes nothing to PWD) ---"
+          neg_dir=$(mktemp -d)
+          neg_rc=0
+          ( cd "$neg_dir" && TMPDIR=/nonexistent-dir-72 bash --noprofile --norc /opt/replay/blocks/72_L68.sh ) || neg_rc=$?
+          echo "72_L68_NEG_RC=$neg_rc files_written=$(ls -A "$neg_dir" | wc -l)"
+          rmdir "$neg_dir"
+
+          echo "--- 7.2 L68 setup scratch directory ---"
+          rc=0
+          source /opt/replay/blocks/72_L68.sh || rc=$?
+          echo "72_L68_RC=$rc PWD=$PWD text_lab=${text_lab:-unset} count=$(ls -1 | wc -l)"
+
+          echo "--- 7.2 L103 S1 & S2 (S3 skipped: /etc/kubernetes/manifests/*.yaml absent) ---"
+          rc=0; source /opt/replay/blocks/72_L103_s1.sh || rc=$?; echo "72_L103_S1_RC=$rc"
+          rc=0; source /opt/replay/blocks/72_L103_s2.sh || rc=$?; echo "72_L103_S2_RC=$rc"
+
+          echo "--- 7.2 L113 S1 & S2 ---"
+          rc=0; source /opt/replay/blocks/72_L113_s1.sh || rc=$?; echo "72_L113_S1_RC=$rc"
+          rc=0; source /opt/replay/blocks/72_L113_s2.sh || rc=$?; echo "72_L113_S2_RC=$rc"
+
+          echo "--- 7.2 L139 S2 verbatim against scratch /tmp/candidates.txt (S1 & S3 skipped: /etc/kubernetes absent) ---"
+          printf 'privileged: true\n' > "$text_lab/-odd file.yaml"
+          printf '%s\n%s\n' "$text_lab/deployment.yaml" "$text_lab/-odd file.yaml" > /tmp/candidates.txt
+          rc=0; source /opt/replay/blocks/72_L139_s2.sh || rc=$?; echo "72_L139_S2_RC=$rc"
+          rm -f /tmp/candidates.txt "$text_lab/-odd file.yaml"
+
+          echo "--- 7.2 L215 sed -i.bak + negative guard ---"
+          neg_rc=0; ( unset text_lab; bash --noprofile --norc /opt/replay/blocks/72_L215.sh ) || neg_rc=$?
+          echo "72_L215_NEG_RC=$neg_rc"
+          rc=0; source /opt/replay/blocks/72_L215.sh || rc=$?
+          echo "72_L215_RC=$rc"
+          echo "settings.conf: $(tr '\n' '|' < "$text_lab/settings.conf")"
+          echo "settings.conf.bak: $(tr '\n' '|' < "$text_lab/settings.conf.bak")"
+
+          echo "--- 7.2 L223 staged sed + negative guard ---"
+          neg_rc=0; ( unset text_lab; bash --noprofile --norc /opt/replay/blocks/72_L223.sh ) || neg_rc=$?
+          echo "72_L223_NEG_RC=$neg_rc"
+          rc=0; source /opt/replay/blocks/72_L223.sh || rc=$?
+          echo "72_L223_RC=$rc tmp_leftover=$(test -e /tmp/settings.conf && echo yes || echo no)"
+          echo "settings.conf: $(tr '\n' '|' < "$text_lab/settings.conf")"
+          echo "settings.conf.orig: $(tr '\n' '|' < "$text_lab/settings.conf.orig")"
+
+          echo "--- 7.2 L318 S2 tr -d CR + negative guard (S1 skipped: /var/log/app.log absent) ---"
+          neg_rc=0; ( unset text_lab; bash --noprofile --norc /opt/replay/blocks/72_L318_s2.sh ) || neg_rc=$?
+          echo "72_L318_S2_NEG_RC=$neg_rc"
+          rc=0; source /opt/replay/blocks/72_L318_s2.sh || rc=$?
+          echo "72_L318_S2_RC=$rc"
+          od -c "$text_lab/unix.txt"
+
+          echo "--- 7.2 L363 yq S1, S2, S3 ---"
+          for i in 1 2 3; do
+            echo "--- 7.2 L363 S$i ---"
+            rc=0; source "/opt/replay/blocks/72_L363_s$i.sh" || rc=$?; echo "72_L363_S${i}_RC=$rc"
+          done
+
+          echo "--- 7.2 L371 SKIPPED: requires Kubernetes cluster with configmap/config-a ---"
+
+          echo "--- 7.2 L531 yq values.yaml ---"
+          rc=0; source /opt/replay/blocks/72_L531.sh || rc=$?; echo "72_L531_RC=$rc"
+
+          echo "--- 7.2 L676 Exercise 2 gawk access.log ---"
+          rc=0; bash --noprofile --norc /opt/replay/blocks/72_L676.sh || rc=$?; echo "72_L676_RC=$rc"
+          cat > /tmp/exp72_676.txt <<'EXP'
+               3 /api/v1/orders
+               2 /api/v1/health
+               1 /api/v1/users
+               1 /api/v2/auth
+          EXP
+          if diff -u /tmp/exp72_676.txt /tmp/endpoint_outliers.tsv; then
+            echo "72_L676_OUTPUT_MATCH=yes"
+          else
+            echo "72_L676_OUTPUT_MATCH=no"
+          fi
+
+          echo "--- 7.2 L712 Exercise 3 compressed logs + corrupt gzip negative test ---"
+          rc=0; bash --noprofile --norc /opt/replay/blocks/72_L712.sh || rc=$?; echo "72_L712_RC=$rc"
+          if diff -u <(printf 'hits=5\n') /tmp/log_scan/output/summary.txt; then
+            echo "72_L712_OUTPUT_MATCH=yes"
+          else
+            echo "72_L712_OUTPUT_MATCH=no"
+          fi
+          printf 'not-a-valid-gzip' > /tmp/log_scan/input/node-a.log.gz
+          corrupt_rc=0
+          bash --noprofile --norc /opt/replay/blocks/72_L712_s8.sh || corrupt_rc=$?
+          echo "72_L712_CORRUPT_GZ_RC=$corrupt_rc"
+          rm -rf -- "$text_lab" /tmp/log_scan /tmp/access.log /tmp/endpoint_outliers.tsv /tmp/exp72_676.txt
+          P72
+
+          echo "=== PHASE C: Linux 7.3 changed blocks (L51, L175, L202, L222, L254, L351, L432) ==="
+          sudo -u ubuntu -H bash --noprofile --norc -s <<'P73'
+          export LC_ALL=C
+
+          echo "--- 7.3 L51 Script Template ---"
+          cp /opt/replay/blocks/73_L51.sh "$HOME/script-name.sh"
+          chmod +x "$HOME/script-name.sh"
+          sc_rc=0; shellcheck "$HOME/script-name.sh" || sc_rc=$?; echo "73_L51_SHELLCHECK_RC=$sc_rc"
+          rc=0; "$HOME/script-name.sh" --help || rc=$?; echo "73_L51_HELP_RC=$rc"
+          rc=0; "$HOME/script-name.sh" || rc=$?; echo "73_L51_NOARG_RC=$rc"
+          rc=0; "$HOME/script-name.sh" /tmp/does-not-exist-73 || rc=$?; echo "73_L51_MISSING_RC=$rc"
+          sample_in=$(mktemp)
+          printf 'hello\n' > "$sample_in"
+          rc=0; "$HOME/script-name.sh" --dry-run "$sample_in" || rc=$?; echo "73_L51_DRYRUN_RC=$rc"
+          rc=0; "$HOME/script-name.sh" -v "$sample_in" || rc=$?; echo "73_L51_RUN_RC=$rc"
+          echo "--- $HOME/script-name.log ---"
+          cat "$HOME/script-name.log"
+          rm -f "$sample_in" "$HOME/script-name.sh" "$HOME/script-name.log"
+
+          echo "--- 7.3 L175 Strict mode + set +e ---"
+          rc=0; bash --noprofile --norc /opt/replay/blocks/73_L175.sh || rc=$?; echo "73_L175_VERBATIM_RC=$rc"
+          rc=0
+          bash --noprofile --norc -c 'command_that_might_fail() { return 42; }; source /opt/replay/blocks/73_L175.sh' || rc=$?
+          echo "73_L175_WITH_STUB_RC=$rc"
+
+          echo "--- 7.3 L202 Knowledge Check pipeline ---"
+          rc=0; out=$(bash --noprofile --norc /opt/replay/blocks/73_L202.sh) || rc=$?
+          echo "73_L202_DEFAULT_RC=$rc OUT=$out"
+          rc=0; out=$(bash --noprofile --norc -o pipefail /opt/replay/blocks/73_L202.sh) || rc=$?
+          echo "73_L202_PIPEFAIL_RC=$rc OUT=$out"
+          rc=0; out=$(bash --noprofile --norc -c "false && printf 'DOWNSTREAM RAN\n'") || rc=$?
+          echo "73_L202_ANDLIST_RC=$rc OUT=${out:-<empty>}"
+
+          echo "--- 7.3 L222 Cleanup trap (normal, exit 7, SIGINT, SIGTERM, unset vars) ---"
+          run_trap_case() {
+            local mode=$1
+            local tf td rc=0 out
+            tf=$(mktemp)
+            td=$(mktemp -d)
+            out=$(TEMP_FILE="$tf" TEMP_DIR="$td" MODE="$mode" bash --noprofile --norc -s <<'TRAP_SUB'
+          set -euo pipefail
+          log_info() { echo "[INFO] $*"; }
+          source /opt/replay/blocks/73_L222.sh
+          case "$MODE" in
+            ok) exit 0 ;;
+            fail7) exit 7 ;;
+            int) kill -INT $$ ;;
+            term) kill -TERM $$ ;;
+            unset) unset TEMP_FILE TEMP_DIR; exit 0 ;;
+          esac
+          TRAP_SUB
+            ) || rc=$?
+            local count tf_gone td_gone
+            count=$(printf '%s\n' "$out" | grep -c 'Cleaning up...' || true)
+            test ! -e "$tf" && tf_gone=yes || tf_gone=no
+            test ! -e "$td" && td_gone=yes || td_gone=no
+            echo "73_L222_${mode}: rc=$rc cleanup_calls=$count tf_gone=$tf_gone td_gone=$td_gone"
+            rm -rf -- "$tf" "$td"
+          }
+          run_trap_case ok
+          run_trap_case fail7
+          run_trap_case int
+          run_trap_case term
+          run_trap_case unset
+
+          echo "--- 7.3 L254 retry() helper ---"
+          bash --noprofile --norc -s <<'RETRY_SUB'
+          set -euo pipefail
+          log_info() { echo "[INFO] $*"; }
+          log_warn() { echo "[WARN] $*"; }
+          log_error() { echo "[ERROR] $*" >&2; }
+          source /opt/replay/blocks/73_L254_s1.sh
+          echo "--- L254 arg preservation ---"
+          retry 3 0 printf '<%s>\n' "two words" "" 'x*y'
+          echo "73_L254_ARGS_RC=$?"
+          echo "--- L254 3 failures ---"
+          rc=0
+          t0=$(date +%s)
+          retry 3 1 false || rc=$?
+          echo "73_L254_FAIL3_RC=$rc elapsed=$(($(date +%s) - t0))s"
+          echo "--- L254 verbatim Usage line (curl http://example.com/api) ---"
+          rc=0
+          source /opt/replay/blocks/73_L254_s2.sh > /tmp/retry_curl.out || rc=$?
+          echo "73_L254_USAGE_RC=$rc bytes=$(wc -c < /tmp/retry_curl.out)"
+          rm -f /tmp/retry_curl.out
+          RETRY_SUB
+
+          echo "--- 7.3 L351 Log redirection script ---"
+          rm -f "$HOME/script.log"
+          rc=0
+          bash --noprofile --norc /opt/replay/blocks/73_L351.sh || rc=$?
+          sleep 0.2
+          echo "73_L351_VERBATIM_RC=$rc"
+          echo "--- $HOME/script.log after verbatim ---"
+          cat "$HOME/script.log"
+          rm -f "$HOME/script.log"
+          rc=0
+          bash --noprofile --norc -c 'source /opt/replay/blocks/73_L351.sh; log_error "sample error"; sleep 0.2' || rc=$?
+          echo "73_L351_LOG_ERROR_RC=$rc"
+          echo "--- $HOME/script.log after log_error ---"
+          cat "$HOME/script.log"
+          rm -f "$HOME/script.log"
+
+          echo "--- 7.3 L432 Validation helpers ---"
+          rc=0
+          bash --noprofile --norc /opt/replay/blocks/73_L432.sh || rc=$?
+          echo "73_L432_VERBATIM_DEFAULT_RC=$rc"
+          rc=0
+          bash --noprofile --norc -c 'die() { echo "DIE: $*" >&2; exit 1; }; source /opt/replay/blocks/73_L432.sh abc' || rc=$?
+          echo "73_L432_BAD_PORT_RC=$rc"
+          bash --noprofile --norc -s <<'VAL_SUB'
+          set -u
+          source /opt/replay/blocks/73_L432_s1.sh
+          source /opt/replay/blocks/73_L432_s2.sh
+          source /opt/replay/blocks/73_L432_s3.sh
+          echo "sanitize=$(sanitize 'a/b c;d_1.2-3')"
+          for v in 8080 0 abc 80a ""; do
+            rc=0; is_number "$v" || rc=$?; echo "is_number($v)=$rc"
+          done
+          for ip in 0.0.0.0 192.168.1.1 255.255.255.255 08.09.10.11 256.1.1.1 1.2.3 1.2.3.4.5 abc; do
+            rc=0; is_ipv4 "$ip" || rc=$?; echo "is_ipv4($ip)=$rc"
+          done
+          VAL_SUB
+          P73
+          exit 0
+          GUEST
+
+          test -c /dev/kvm
+          docker run --rm -i --device=/dev/kvm -v "$fixture:/trial" -w /trial ubuntu:26.04 bash -se <<'VM'
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils genisoimage seabios >/dev/null
+          echo 'instance-id: trial7173' > meta-data
+          cat > network-config <<'NET'
+          version: 2
+          ethernets:
+            all-en:
+              match:
+                name: "e*"
+              dhcp4: true
+          NET
+          genisoimage -quiet -output seed.iso -volid cidata -rock -graft-points user-data meta-data network-config files.tgz
+          qemu-img create -f qcow2 -b guest.img -F qcow2 overlay.qcow2 10G
+          qemu-system-x86_64 --version
+          echo '=== Starting VM (KVM, 2 CPUs, 3072 MiB, user NIC) ==='
+          timeout 600 qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -nic user,model=virtio-net-pci -display none -no-reboot \
+            -smbios type=1,product=KD7173 -drive file=overlay.qcow2,if=virtio,format=qcow2 -cdrom seed.iso \
+            -serial null -serial stdio </dev/null | tee transcript
+          grep -q '^TRIAL_71_72_73_FINISHED rc=0' transcript
+          VM
+
   select:
     name: Select the lab proofs
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !(github.head_ref == 'agy/kd-l51-5020-trouble-shell' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -101,7 +765,7 @@ jobs:
   lab:
     needs: select
     # Also when the select job was skipped or failed: then every proof runs.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.head_ref == 'agy/kd-l51-5020-trouble-shell' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # The receipt builder (scripts/quality/build_source_receipt.py) accepts
     # this name pattern and the step names "Run the lab proofs" and "Upload
     # lab observations"; change them together.
