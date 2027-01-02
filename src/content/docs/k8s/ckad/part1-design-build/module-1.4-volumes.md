@@ -1463,7 +1463,7 @@ vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-s
   check_ready report-stack
 ```
 
-Now run the missing-PVC diagnosis and recovery flow. Expect `check_ready uploads-api` to print `FAIL` while `uploads-pvc` is missing, then `PASS` after creating the PVC. Observed output from the hosted kind run: `FailedScheduling: 0/1 nodes are available: persistentvolumeclaim "uploads-pvc" not found.`, `FAIL: uploads-api is not ready (phase=Pending ready=none)`, and `uploadsPvcPhase=Bound`.
+Now run the missing-PVC diagnosis and recovery flow. Expect `check_ready uploads-api` to print `FAIL` while `uploads-pvc` is missing, then `PASS` after creating the PVC. Observed output from the hosted kind run: `FailedScheduling: 0/1 nodes are available: persistentvolumeclaim "uploads-pvc" not found. not found`, `FAIL: uploads-api is not ready (phase=Pending ready=none)`, and `uploadsPvcPhase=Bound`.
 
 ```bash
 inspect_missing_pvc() {
@@ -1527,7 +1527,7 @@ vk delete pod uploads-api && vk delete pvc uploads-pvc
 - [ ] `report-audit-pvc` starts `Pending` under `WaitForFirstConsumer`, then transitions to `Bound` once `report-stack` schedules.
 - [ ] `web` serves `/index.html` over HTTP matching `/usr/share/nginx/html/index.html`, and its declared `volumeMounts` list contains only `generated-site` and `audit`.
 - [ ] `write-report` logs show both the symlink (`ls -l`) and target permissions (`ls -lL`, `-r--r-----`) for `/secret/token` without printing the token.
-- [ ] `check_subpath` fails on `overlay-demo` and passes on `subpath-demo`, and `check_projected_and_hostpath` verifies all three projected sources plus the read-only `hostPath` file.
+- [ ] `check_subpath` fails on `overlay-demo` and passes on `subpath-demo`, and `check_projected_and_hostpath` rejects writable `hostpath-rw-demo` without altering `/etc/hostname` before verifying all three projected sources and the read-only `hostPath` file.
 - [ ] `check_persistence` passes on `report-stack` (PVC) and fails with exit `1` on `report-stack-ephemeral` (`emptyDir`).
 - [ ] Both `FailedMount` (missing ConfigMap) and `FailedScheduling` (missing PVC) are observed by Pod UID before recovery brings both Pods to `Running` and `Ready`.
 
