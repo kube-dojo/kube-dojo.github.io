@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
-  "page_sha256": "c3adba9602968069b5540b541dabc35d98a87b887c96085b4d680b576f3bcea9",
+  "page_sha256": "7a9961574361880091c69f33d6ff02dd9718fda5a4c3d9368d27f8ab34bf44c7",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 670,
+      "line": 668,
       "lang": "bash",
       "sha256": "60e0193d74b66f8db7d35da090991fda44fb856d0f586c3cc9f3b2e2ee238345",
       "statements": 6,
@@ -36,7 +36,7 @@
     {
       "n": 2,
       "heading": "Task 1: Verify Your Identity and Build Least-Privilege App RBAC",
-      "line": 832,
+      "line": 830,
       "lang": "bash",
       "sha256": "9c1e0aafd2687b373e2aa1a2074f3f82a44c1d298142d705635df9cfa3fdbc57",
       "statements": 1,
@@ -62,7 +62,7 @@
     {
       "n": 3,
       "heading": "Task 1: Verify Your Identity and Build Least-Privilege App RBAC",
-      "line": 882,
+      "line": 880,
       "lang": "bash",
       "sha256": "3879999365662ed00d15866c850929aad2f5280cc131bf81bf35288cdd41aa1c",
       "statements": 3,
@@ -70,7 +70,7 @@
       "expect_output": [
         "ServiceAccount/app-reader:",
         "Role/config-and-pod-reader:",
-        "RoleBinding/app-reader-binding: roleRef=Role/config-and-pod-reader",
+        "RoleBinding/app-reader-binding: rules= roleRef=Role/config-and-pod-reader",
         "system:serviceaccount:auth-lab:app-reader",
         "system:serviceaccounts:auth-lab"
       ],
@@ -84,7 +84,7 @@
     {
       "n": 4,
       "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability",
-      "line": 910,
+      "line": 908,
       "lang": "bash",
       "sha256": "b7311cb7ee348ee77210870fb68b01e614b11f1643f761af7679f704e4433487",
       "statements": 1,
@@ -107,7 +107,7 @@
     {
       "n": 5,
       "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability",
-      "line": 947,
+      "line": 945,
       "lang": "bash",
       "sha256": "61979bb093287b6931151a3c49e75a0cb4610855e5cfe8326c5aadad6aea54f3",
       "statements": 3,
@@ -130,7 +130,7 @@
     {
       "n": 6,
       "heading": "Task 3: Enforce PSA `restricted:v1.37` and Diagnose a Blocked Deployment",
-      "line": 978,
+      "line": 976,
       "lang": "bash",
       "sha256": "40fbdc250e940537510ec28a7f6567d023bf886397488a33c6c1ec2396febcac",
       "statements": 1,
@@ -148,7 +148,7 @@
     {
       "n": 7,
       "heading": "Task 3: Enforce PSA `restricted:v1.37` and Diagnose a Blocked Deployment",
-      "line": 1045,
+      "line": 1043,
       "lang": "bash",
       "sha256": "0e059e0224f40281a4ad3aa92f8f15806ea14ce36ccb36ad4bbbcfd4a3e6a36a",
       "statements": 3,
@@ -166,7 +166,7 @@
     {
       "n": 8,
       "heading": "Task 4: Remediate the Deployment to Pass `restricted` and Start Non-Root",
-      "line": 1075,
+      "line": 1073,
       "lang": "bash",
       "sha256": "7fc2a9f9cf0912982d287346e26b8b6a7779a76b78027d6671e3f0299e3cf3fb",
       "statements": 1,
@@ -184,7 +184,7 @@
     {
       "n": 9,
       "heading": "Task 4: Remediate the Deployment to Pass `restricted` and Start Non-Root",
-      "line": 1117,
+      "line": 1115,
       "lang": "bash",
       "sha256": "f0687729298a3dc1f27a7772959fd169dad7fb54acfde9db8a876f3968820f4d",
       "statements": 3,
@@ -203,7 +203,7 @@
     {
       "n": 10,
       "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
-      "line": 1145,
+      "line": 1143,
       "lang": "bash",
       "sha256": "6ecb827fa81f715d68410171aac469ea1189ceb26db1860500396d5c7cc53b9e",
       "statements": 1,
@@ -224,7 +224,7 @@
     {
       "n": 11,
       "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
-      "line": 1204,
+      "line": 1202,
       "lang": "bash",
       "sha256": "caa2a29da0dd0a4d727eb18eab336007127c047e72bf17bcc3368d81923f9b7c",
       "statements": 3,
@@ -245,7 +245,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 1218,
+      "line": 1216,
       "lang": "bash",
       "sha256": "20314a1cdd870baac8605e78714f97e1143b726dc81a25c5dc4b7c8ca4c7ace0",
       "statements": 2,
