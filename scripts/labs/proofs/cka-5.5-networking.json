@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md",
-  "page_sha256": "efc28bc8fc2c0a069d5f125fd5057e39c48989a46239356d6f1bf4af1e0070cc",
+  "page_sha256": "7eeea490323910993066df6194d1f7a80fe0d8174eb0bd6e67091364ddbe763a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 647,
+      "line": 643,
       "lang": "bash",
       "sha256": "711c03eb62ddc0ae7b8990c9d587229891539324fea094026c5b04780c6d211b",
       "statements": 8,
@@ -41,7 +41,7 @@
     {
       "n": 2,
       "heading": "Task 1: Establish the Baseline and Prove DNS vs Resolver Behavior",
-      "line": 828,
+      "line": 824,
       "lang": "bash",
       "sha256": "6457316b50b13fb8a6f775856694a8d52fcfd66cbb10d235bff24dd4ecf44fbd",
       "statements": 1,
@@ -56,7 +56,7 @@
     {
       "n": 3,
       "heading": "Task 1: Establish the Baseline and Prove DNS vs Resolver Behavior",
-      "line": 844,
+      "line": 840,
       "lang": "bash",
       "sha256": "f82ec5f84b1c7289c95869d4aa61eb789b36be8d88d90cfe1c34f29c86191400",
       "statements": 1,
@@ -75,7 +75,7 @@
     {
       "n": 4,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
-      "line": 858,
+      "line": 854,
       "lang": "bash",
       "sha256": "c10efc2fbb02e928fd981d0dbeb6b61f25b5f0533c48e93ef4f120242a664afe",
       "statements": 1,
@@ -93,7 +93,7 @@
     {
       "n": 5,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
-      "line": 885,
+      "line": 881,
       "lang": "bash",
       "sha256": "008fb3799c83ab66e7ec42b51876e139f8a5bf68ec80c27244b58d2e82cb17d8",
       "statements": 1,
@@ -106,7 +106,7 @@
     {
       "n": 6,
       "heading": "Task 2: Diagnose and Repair a Selector Mismatch and Wrong `targetPort`",
-      "line": 899,
+      "line": 895,
       "lang": "bash",
       "sha256": "d16fc858dc8fa070980b20f03e1205646c533950761418ff9437f94348ea33ca",
       "statements": 1,
@@ -126,7 +126,7 @@
     {
       "n": 7,
       "heading": "Task 3: Isolate Ingress, Prove Enforcement, and Allow Only `client`",
-      "line": 914,
+      "line": 910,
       "lang": "bash",
       "sha256": "bbddd6b12be51fc98cb2dc25c20eb0c65bef0533c744ba987e79f7169e1854a7",
       "statements": 1,
@@ -144,7 +144,7 @@
     {
       "n": 8,
       "heading": "Task 3: Isolate Ingress, Prove Enforcement, and Allow Only `client`",
-      "line": 948,
+      "line": 944,
       "lang": "bash",
       "sha256": "1fe95a8a7617b9ae050979649557755a2c582501fa4e469cadd8701476bd97a2",
       "statements": 1,
@@ -157,7 +157,7 @@
     {
       "n": 9,
       "heading": "Task 3: Isolate Ingress, Prove Enforcement, and Allow Only `client`",
-      "line": 976,
+      "line": 972,
       "lang": "bash",
       "sha256": "664872467813e34ceb286fc9777c2287b79e0dc6c3b485e16813d28b9ed1bd9d",
       "statements": 1,
@@ -179,7 +179,7 @@
     {
       "n": 10,
       "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
-      "line": 988,
+      "line": 984,
       "lang": "bash",
       "sha256": "b65816ee182b1a46a23d46c7b2a6c892dd8f0d54953410f3ece1fb6cd4f5fc10",
       "statements": 1,
@@ -197,7 +197,7 @@
     {
       "n": 11,
       "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
-      "line": 1022,
+      "line": 1018,
       "lang": "bash",
       "sha256": "c82e8d5f3f0b3e27287176f331e6aee9e8e40a5bbdf15e78c51041ca1051b0c6",
       "statements": 1,
@@ -210,7 +210,7 @@
     {
       "n": 12,
       "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
-      "line": 1062,
+      "line": 1058,
       "lang": "bash",
       "sha256": "bfc75d75dd2af21c66057681b90f61fae37bcfa92597fe62280d604b9ca995ce",
       "statements": 1,
@@ -239,7 +239,7 @@
     {
       "n": 13,
       "heading": "Task 4: Isolate Client Egress and Repair DNS + App Reachability",
-      "line": 1072,
+      "line": 1068,
       "lang": "bash",
       "sha256": "dd6d63c32e41b28475ab4516efd978d5da3f4d5ecd6283f4ea42ab6a50d825ec",
       "statements": 1,
@@ -256,7 +256,7 @@
     {
       "n": 14,
       "heading": "Task 5: Trace Node Plumbing and Capture Live Packets with an Ephemeral Container",
-      "line": 1094,
+      "line": 1090,
       "lang": "bash",
       "sha256": "22b0a7617cba9da15d67211e84b4c63bd472e6d10300ece8a45caffed2cf9d75",
       "statements": 1,
@@ -271,7 +271,7 @@
     {
       "n": 15,
       "heading": "Task 5: Trace Node Plumbing and Capture Live Packets with an Ephemeral Container",
-      "line": 1112,
+      "line": 1108,
       "lang": "bash",
       "sha256": "21d2155ca6df9450e5ee972c544bd70a010f5f6184f4f72af473abd7deb36c9f",
       "statements": 1,
@@ -298,7 +298,7 @@
     {
       "n": 16,
       "heading": "Practice Drill: Rapid Three-Layer Triage",
-      "line": 1125,
+      "line": 1121,
       "lang": "bash",
       "sha256": "76624c00995e2b2684480972cd1f4285a6923e89e8e061d148ebaf3faeef96fa",
       "statements": 1,
@@ -324,7 +324,7 @@
     {
       "n": 17,
       "heading": "Cleanup",
-      "line": 1183,
+      "line": 1177,
       "lang": "bash",
       "sha256": "3daa33f68e11caba7e88694727e31293251dd9da671fc3b6be8ee7683f6e52db",
       "statements": 2,
