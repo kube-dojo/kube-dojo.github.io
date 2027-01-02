@@ -18,7 +18,7 @@ lab:
 >
 > **Prerequisites**: [Module 2.1 (Pods)](../module-2.1-pods/), [Module 2.2 (Deployments)](../module-2.2-deployments/)
 >
-> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Lesson checked against the Kubernetes 1.37 documentation, release notes and source on 2026-12-03; the hands-on lab pins a Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
+> **Exam environment**: The CKA exam environment runs Kubernetes {{exam-version cka}}. Every statement on this page was checked against the Kubernetes 1.37 documentation and `v1.37.0` source on 2027-01-02; the hands-on lab runs on a pinned Kubernetes 1.37 kind node image. <!-- exam-version-literal: historical 1.37 -->
 
 ---
 
@@ -35,21 +35,19 @@ After this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: a team launches a new API into a shared Kubernetes cluster with no resource requests and no namespace quota. The pods start quickly in a quiet test namespace, so the manifests look harmless, but during the first busy morning the containers grow until the node enters memory pressure. Other workloads that did reserve memory are now competing with pods that reserved nothing, the kubelet starts evicting the pods that use the most memory above their requests, and the incident feels random because the failing application is not the only application that made the original mistake.
+Hypothetical scenario: a team launches a new API into a shared Kubernetes cluster with no resource requests and no namespace quota. The pods start quickly in a quiet test namespace, so the manifests look harmless. During the first busy morning, the containers grow until the node enters memory pressure. Other workloads that did reserve memory are now competing with pods that reserved nothing, the kubelet starts evicting pods whose memory use exceeds their requests, and the incident feels random because the failing application is not the only one that omitted its resource fields.
 
-Resource management turns that kind of surprise into a set of explicit promises. A request tells the scheduler what capacity a pod needs before it is placed. A limit tells the kubelet and the container runtime where to enforce a boundary after the pod is running. A LimitRange gives a namespace reasonable defaults and guardrails, while a ResourceQuota limits the total amount a team can consume. The point is not to memorize YAML fields; the point is to design resource contracts that make scheduling, failures, and ownership predictable.
+Resource management turns that kind of surprise into explicit promises. A **request** tells the scheduler how much CPU or memory a pod needs before placement ([Requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits)). A **limit** tells the kubelet and container runtime where to enforce a ceiling after the pod starts ([How Kubernetes applies resource requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-limits-are-run)). A **LimitRange** sets per-container, per-pod, or per-PVC defaults and guardrails inside one namespace ([Limit Ranges](https://v1-37.docs.kubernetes.io/docs/concepts/policy/limit-range/)). A **ResourceQuota** caps aggregate consumption across a namespace ([Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/)).
 
-The CKA exam tests this because the same mechanics show up in production triage. A Pending pod may not be broken at all; it may simply ask for more CPU or memory than any node can provide after existing requests are counted. A restarting pod may not have an application exception; it may be crossing a cgroup memory limit and receiving a SIGKILL from the kernel. A slow pod may not be unhealthy; it may be hitting CPU throttling because a low limit prevents short bursts. In this module you will connect those symptoms to the Kubernetes objects that created them, then practice the commands that prove the diagnosis.
+**Lesson advice.** The CKA exam tests this because the same mechanics show up in daily troubleshooting. A `Pending` pod may be waiting for capacity rather than crashing. A restarting pod may be crossing a memory limit rather than hitting a code bug. A slow pod may be throttled by a tight CPU limit even though its probes pass. Connecting each symptom to the Kubernetes component that produced it saves time under exam pressure.
 
-The hotel-room analogy is still useful if you keep its limits in mind. A node is like a hotel, requests are reservations, and limits are occupancy rules. The scheduler assigns rooms based on reservations, not on guesses about who might show up later. Once the guests arrive, memory limits are strict fire-code boundaries, while CPU limits behave more like a time-share rule that slows a noisy guest instead of evicting them.
+Think of a node like a hotel, requests like reservations, and limits like room-occupancy rules. The scheduler assigns rooms based on reservations, not on guesses about how many guests are in the lobby right now. Once guests arrive, a memory limit works like a hard fire-code cap that ends the process if crossed, while a CPU limit works like a time-share rule that slows a busy guest without killing it.
 
 ## Resource Contracts: Requests, Limits, and Units
 
-Kubernetes resource management begins with a split between scheduling intent and runtime enforcement. A request is the amount of CPU or memory Kubernetes uses when deciding whether a node has enough allocatable capacity for a pod. A limit is the maximum amount a container may consume after it starts. Those fields sit next to each other in a manifest, but they answer different questions, and confusing them is the source of many exam mistakes and production outages.
+Kubernetes splits resource management into scheduling intent and runtime enforcement ([Requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits)). A **request** is the amount of CPU or memory the scheduler reserves when choosing a node for a pod. A **limit** is the maximum amount a container may consume while running. Both fields sit together under `resources`, but they answer different questions.
 
-The simplest manifest shows the shape of the contract. This pod asks the scheduler to reserve `100m` of CPU and `128Mi` of memory, but it allows the container to burst up to `500m` CPU and `256Mi` memory while it is running. The scheduler uses only the request for placement, so a small request can make placement easier, but an unrealistically small request also makes the pod more vulnerable during node pressure because the pod is using capacity it did not reserve.
-
-Think of the request as the amount of capacity you are willing to make unavailable to other pods even when your container is quiet. That may sound wasteful, but it is the foundation for predictable placement. If ten pods each request `100m`, the scheduler can reason about one CPU core of committed work before any process starts. If those same pods omit requests, the scheduler has no declared baseline and may pack them onto a node that looks acceptable only because the busiest moment has not arrived yet.
+The manifest below shows a standard container contract. It reserves `100m` of CPU and `128Mi` of memory for scheduling, while permitting the container to burst up to `500m` of CPU and `256Mi` of memory at runtime. The default scheduler reads only the request when placing the pod ([How Pods with resource requests are scheduled](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled)). Setting a tiny request makes placement easier, but it also leaves the pod exposed during node memory pressure because any memory used above the request counts as borrowed capacity.
 
 ```yaml
 apiVersion: v1
@@ -69,23 +67,23 @@ spec:
         cpu: "500m"
 ```
 
-A request can also appear without you writing it. If a container sets a limit for a resource but no request, the API server's defaulting copies that limit into the request when it decodes the pod, before any admission plugin runs, so a LimitRange `defaultRequest` never replaces it. A container with `limits: {cpu: 500m, memory: 256Mi}` and no `requests` block is therefore stored with requests of `500m` and `256Mi`. The reverse is not true: a request without a limit leaves the limit unset.
+A request can appear even when you did not write a `requests` block. When a container sets a limit for a resource without a matching request, the API server's pod defaulting (`SetDefaults_Pod`) copies that limit into the request as it decodes the pod, before any admission plugin runs ([pod defaulting (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go)). Because defaulting runs before admission, a LimitRange `defaultRequest` does not replace a request already copied from a limit for that resource. A container with `limits: {cpu: 500m, memory: 256Mi}` and no `requests` block is therefore stored with requests of `500m` and `256Mi`. The reverse does not happen: setting only a request leaves the limit unset ([Unspecified and zero limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#unspecified-and-zero-limits)).
 
-**Pause and predict:** Suppose a pod requests `100m` CPU and `128Mi` memory alongside a `256Mi` memory limit without setting any CPU limit. Which value governs node scheduling, which threshold triggers process termination, and which compute resource can burst above its initial reservation?
+**Pause and predict:** Suppose a pod requests `100m` CPU and `128Mi` memory alongside a `256Mi` memory limit without setting any CPU limit. Which value governs node scheduling, which threshold can terminate the process, and which resource can burst above its reservation?
 
 <details>
 <summary>Check your prediction</summary>
 
-Requests are what the scheduler uses for placement decisions, calculating whether the candidate node has sufficient allocatable capacity. The memory limit is what can OOMKill the container when its memory use crosses that ceiling. CPU with no limit can burst above its request whenever the node has spare CPU time, while the memory limit cannot be crossed without the kernel killing a process in the container.
+Requests (`100m` CPU and `128Mi` memory) are what the default scheduler checks against each node's allocatable capacity during placement. The `256Mi` memory limit is the runtime ceiling that can trigger an `OOMKilled` termination if the container tries to exceed it. CPU has no limit set, so the container can burst above `100m` whenever spare CPU time is available on the node.
 
 | Aspect | Requests | Limits |
 |--------|----------|--------|
-| Purpose | Reservation used for placement | Hard cap while running |
-| Read by | Scheduler, quota, eviction ranking | Kubelet and container runtime (cgroups) |
-| Unused share | Other pods may use the slack | Not applicable |
-| Exceeded | Allowed when the node has spare capacity | Memory: OOM kill; CPU: throttling |
+| Purpose | Reservation used for placement | Ceiling enforced while running |
+| Read by | Default scheduler, quota, eviction ranking | Kubelet and container runtime (cgroups) |
+| Unused share | Other pods may use idle capacity | Not applicable |
+| Exceeded | Allowed when spare node capacity exists | Memory: kernel OOM kill; CPU: throttling |
 
-The diagram below captures the most important operational distinction. Memory and CPU both have requests and limits, but they do not fail in the same way when a container crosses the limit. Memory cannot be taken back from a process without killing it, so a container that crosses its memory limit is killed and reported as `OOMKilled`. CPU can be sliced over time, so a container that reaches its CPU limit is throttled and continues running more slowly.
+The diagram below shows why CPU and memory behave differently at their limits. Memory is **incompressible**: the kernel cannot pause a process and take back memory it already allocated without killing a process. CPU is **compressible**: the kernel can slice time and delay execution without ending the container.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -108,40 +106,47 @@ The diagram below captures the most important operational distinction. Memory an
 
 </details>
 
-CPU units are easy to misread under exam pressure. Kubernetes lets you write CPU in whole cores or millicores, where `1000m` means one core and `100m` means one tenth of a core. Dropping or keeping the `m` suffix changes the number by a factor of one thousand. Kubernetes does not accept CPU quantities finer than `1m`, which is why the documentation recommends the millicore form below one CPU: `5m` is easy to read, while the invalid `0.0005` is easy to miss.
+CPU is measured in **CPU units**, where `1` equals one physical or virtual core on the node and `1000m` (one thousand millicpu, often called millicores) also equals one core ([CPU resource units](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#meaning-of-cpu)). Dropping or adding the `m` suffix changes the quantity by a factor of 1,000. Kubernetes does not allow CPU quantities finer than `1m`, so write `5m` instead of `0.005`, and never write invalid fractions such as `0.0005`.
 
 | Value | Meaning |
 |-------|---------|
 | `1` | 1 CPU core |
 | `1000m` | 1 CPU core, written in millicores |
-| `100m` | 0.1 CPU core, or 100 millicores |
-| `500m` | 0.5 CPU core |
+| `100m` | 0.1 CPU core (100 millicores) |
+| `500m` | 0.5 CPU core (500 millicores) |
 
-Memory units have a separate trap because Kubernetes accepts both decimal and binary suffixes. `Mi` means mebibytes, based on powers of two, while `M` means megabytes, based on powers of ten. The difference is small enough to miss in a casual review and large enough to matter when you set tight limits across many pods. The case of the suffix matters too: a lowercase `m` means milli, so a memory request of `400m` asks for 0.4 bytes, not 400 mebibytes. In manifests, use `Mi` and `Gi` consistently unless you have a deliberate reason to use decimal units.
+Memory is measured in **bytes** and accepts both binary suffixes (`Ki`, `Mi`, `Gi`, powers of 1,024) and decimal suffixes (`k`, `M`, `G`, powers of 1,000) ([Memory resource units](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#meaning-of-memory)). Case matters: uppercase `M` means megabytes, whereas lowercase `m` means milli (1/1000 of a byte), so `400m` of memory means 0.4 bytes rather than 400 mebibytes. **Lesson advice.** Standardize on binary units (`Mi`, `Gi`) in your manifests so reviewers do not confuse `M`, `Mi`, and `m`.
 
 | Value | Meaning |
 |-------|---------|
-| `128Mi` | 128 mebibytes, or 128 × 1024² bytes |
-| `1Gi` | 1 gibibyte |
-| `256M` | 256 megabytes, or 256 × 1000² bytes |
-| `400m` | 0.4 bytes: almost certainly a typo for `400Mi` |
+| `128Mi` | 128 mebibytes (`128 × 1024²` bytes) |
+| `1Gi` | 1 gibibyte (`1024³` bytes) |
+| `256M` | 256 megabytes (`256 × 1000²` bytes) |
+| `400m` | 0.4 bytes — almost certainly a typo for `400Mi` |
 
-Requests and limits also interact with multi-container pods. Kubernetes schedules the pod as a unit: the pod's effective request is the sum of its app containers' requests or the largest request of any ordinary init container, whichever is higher, because ordinary init containers run one at a time before the app containers start. Sidecar containers (init containers with `restartPolicy: Always`) keep running, so their requests are added to the app containers' sum and to every init container that starts after them. A sidecar with missing or mismatched resources can change both scheduling pressure and the QoS class. In real reviews, do not stop after checking the first container named `app`; inspect every container in the pod template because the scheduler and kubelet evaluate the combined pod.
+### Multi-Container Pods and Pod-Level Resources
+
+Kubernetes schedules a pod as one unit using its **effective** requests and limits ([Resource requests and limits of Pod and container](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#resource-requests-and-limits-of-pod-and-container)).
+
+- **Container-level aggregate:** Regular **init containers** run one at a time before application containers start, so their effective contribution is the largest single init container request, not their sum. Native **sidecar containers** (init containers with `restartPolicy: Always`) stay running alongside application containers, so their requests add to the application containers' sum and to every subsequent init container. The effective pod request is the higher of the running-containers sum and the peak init-container phase, plus any Pod overhead.
+- **Pod-level resources (`spec.resources`):** Enabled by default in Kubernetes 1.37 (Beta since 1.34 via `PodLevelResources`), you can set CPU, memory, and hugepages requests and limits directly on the Pod (`spec.resources`) so containers inside the Pod share a single budget ([Pod-level resource specification](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification)). When `spec.resources` names a resource, that pod-level value replaces the container aggregate for scheduling, quota accounting, and QoS classification ([Assign Pod-level CPU and memory resources](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/)). <!-- exam-version-literal: historical 1.34 1.37 -->
+
+**Lesson advice.** During a manifest review, inspect `spec.resources` as well as every container under `spec.containers` and `spec.initContainers` — checking only the first container named `app` misses sidecars and pod-level budgets.
 
 ## Scheduling, Pending Pods, and Node Pressure
 
-The scheduler does not place pods by watching live CPU and memory usage. It sums the requests of pods already assigned to a node, compares that total against the node's allocatable resources, and checks whether the new pod's requests fit. Allocatable is not the same as raw capacity because the node can reserve resources for the operating system, the kubelet, and the hard eviction threshold. This is why a node with four CPU cores may expose less than four cores as allocatable to pods.
+The default Kubernetes scheduler does not place pods by reading live CPU or memory utilization ([How Pods with resource requests are scheduled](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled)). Instead, it sums the effective requests of pods already assigned to a candidate node and compares that total plus the new pod's request against the node's **Allocatable** resources.
+
+**Allocatable** is the share of a node's raw **Capacity** available for normal pods after subtracting reservations for the operating system (`system-reserved`), Kubernetes daemons (`kube-reserved`), and the hard eviction threshold ([Node Allocatable](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)). A 4-CPU node can therefore expose fewer than 4 cores as allocatable.
 
 ```bash
-# NODE holds the name of a node, for example from: kubectl get nodes
-# Compare a node's capacity, allocatable resources and the requests already placed on it
-kubectl describe node "$NODE" | grep -A7 -E '^(Capacity|Allocatable):'
-kubectl describe node "$NODE" | grep -A10 'Allocated resources'
+# Syntax — replace NODE_NAME with a node name from: kubectl get nodes
+# Compare capacity, allocatable resources, and already-allocated requests on one node
+kubectl describe node NODE_NAME | grep -A7 -E '^(Capacity|Allocatable):'
+kubectl describe node NODE_NAME | grep -A10 'Allocated resources'
 ```
 
-The placement decision is conservative by design. Kubernetes would rather leave a pod Pending than place it on a node where the requested resources cannot be promised. That does not mean the cluster has no idle CPU at that instant; it means the requested reservations no longer fit according to the scheduler's accounting. On a busy cluster, this distinction is useful because it separates capacity planning problems from application startup problems.
-
-This is why a Pending pod is often a capacity signal instead of an application bug. The container has not pulled an image, started a process, or emitted application logs because the scheduler has not bound it to a node. When you see `Pending`, read the pod's `PodScheduled` condition and events before changing the image or restarting controllers. A `FailedScheduling` message that names insufficient memory tells you to inspect requests, node allocatable capacity, and placement constraints; it does not tell you to debug the application binary.
+The scheduler is conservative: if no node has enough remaining allocatable capacity for the pod's requests, the pod stays in phase `Pending` instead of being over-placed.
 
 ```text
 ┌────────────────────────────────────────────────────────────────┐
@@ -153,7 +158,7 @@ This is why a Pending pod is often a capacity signal instead of an application b
 │                                                                │
 │   Pod A requests 2Gi memory                                    │
 │   → Does not fit (2Gi > 1Gi)                                   │
-│   → Pod stays Pending                                          │
+│   → Pod stays Pending (PodScheduled=False)                     │
 │                                                                │
 │   Pod B requests 500Mi memory                                  │
 │   → Fits (500Mi ≤ 1Gi)                                         │
@@ -162,79 +167,71 @@ This is why a Pending pod is often a capacity signal instead of an application b
 └────────────────────────────────────────────────────────────────┘
 ```
 
-You can create the failure mode directly by asking for a large amount of memory. The pod is valid, and the container image is ordinary, but the scheduler cannot bind it if no node has enough remaining allocatable memory after requests are considered. In an exam, the fastest path is the pod's `PodScheduled` condition or the Events section of `kubectl describe pod`, because the scheduler's message tells you whether the issue is insufficient CPU, insufficient memory, taints, affinity, or another placement constraint.
+Be careful not to assume every `Pending` pod is unscheduled. Per the [Pod phase](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase) definition, `Pending` means the cluster accepted the pod, but one or more containers have not been set up and made ready to run — which covers **both** time spent waiting to be scheduled (`PodScheduled=False`) **and** time spent pulling container images after binding (`PodScheduled=True`).
+
+- If `PodScheduled` is `False` (for example `Unschedulable: 0/1 nodes are available: 1 Insufficient memory`), no container ever reached a node and container logs do not exist yet. Inspect requests, node allocatable capacity, taints, and affinity.
+- If `PodScheduled` is `True` while the pod is still `Pending`, the scheduler already bound the pod to a node. Read the container's `state.waiting.reason` and pod events to diagnose image pulls, volume mounts, or init containers.
 
 ```bash
-# Create a pod whose memory request no node can satisfy
-kubectl create -f - <<'EOF' &&
-apiVersion: v1
-kind: Pod
-metadata:
-  name: big-pod
-spec:
-  containers:
-  - name: nginx
-    image: nginx:1.30.8
-    resources:
-      requests:
-        memory: "64Ti"
-EOF
-
-kubectl get pod big-pod
-# NAME      READY   STATUS    RESTARTS   AGE
-# big-pod   0/1     Pending   0          10s
-
-# Read the scheduler's reason from the pod's condition
-kubectl get pod big-pod -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}'
-# 0/3 nodes are available: 3 Insufficient memory. preemption: ...
+# Syntax — replace POD_NAME and NAMESPACE with your target pod
+# Read the PodScheduled condition first to distinguish scheduling failure from image pull
+kubectl get pod POD_NAME -n NAMESPACE \
+  -o jsonpath='{.status.phase} {.status.conditions[?(@.type=="PodScheduled")].status} {.status.conditions[?(@.type=="PodScheduled")].reason}: {.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}'
 ```
 
-Node pressure is different from scheduling failure because it happens after pods are already running. A node reports `MemoryPressure`, `DiskPressure`, or `PIDPressure` when the kubelet sees an eviction signal cross its threshold. On Linux the kubelet's default hard eviction thresholds are `memory.available<100Mi`, `nodefs.available<10%`, `imagefs.available<15%`, `nodefs.inodesFree<5%`, and `imagefs.inodesFree<5%`, and they apply only when none of them is overridden. When a threshold is crossed, the kubelet first reclaims node-level resources, then evicts pods. Scheduling protected the initial placement; eviction protects the node when runtime conditions have changed.
+You will create an oversized pod and inspect its live `PodScheduled` condition in [Task 5](#task-5-diagnose-a-pending-pod-with-an-oversized-memory-request).
 
-The difference matters because the fix happens at a different layer. If a pod cannot be scheduled, you either lower its request, add capacity, change placement constraints, or free requested capacity by moving other workloads. If a node is under pressure, you inspect which running pods are using more than they reserved, whether requests reflect reality, and whether eviction thresholds are being crossed. Treating both symptoms as "the cluster is out of memory" hides the useful evidence that Kubernetes already gives you.
+**Node-pressure eviction** is separate from scheduling failure because it happens after pods are already running. The kubelet watches eviction signals and sets node conditions (`MemoryPressure`, `DiskPressure`, `PIDPressure`) when thresholds are crossed ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). On Linux nodes, the kubelet's default **hard eviction thresholds** — which terminate pods with no grace period — are ([Hard eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#hard-eviction-thresholds), [defaults_linux.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/defaults_linux.go)):
+
+- `memory.available<100Mi` (on Windows nodes, `500Mi`)
+- `nodefs.available<10%`
+- `imagefs.available<15%`
+- `nodefs.inodesFree<5%`
+- `imagefs.inodesFree<5%`
+
+By default (`mergeDefaultEvictionSettings: false` in the kubelet configuration), overriding any single hard eviction threshold sets all unspecified thresholds to `0`, so you must specify every threshold you want to keep. If an administrator sets `mergeDefaultEvictionSettings: true`, any threshold left out inherits its default value instead of `0` ([Hard eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#hard-eviction-thresholds), [kubelet configuration (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go)).
+
+When a hard threshold is crossed, the kubelet first attempts to reclaim node-level resources (such as unused container images or dead containers) and then evicts pods to protect the node.
 
 ```bash
-# Read the node's pressure conditions, NODE as above
-kubectl get node "$NODE" \
+# Syntax — replace NODE_NAME with a node name from: kubectl get nodes
+# Inspect node pressure conditions
+kubectl get node NODE_NAME \
   -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{"\n"}{end}'
-# MemoryPressure=False KubeletHasSufficientMemory
-# DiskPressure=False KubeletHasNoDiskPressure
-# PIDPressure=False KubeletHasSufficientPID
-# Ready=True KubeletReady
 ```
 
-Before running this in a real cluster, what output do you expect from a Pending pod that requested too much memory: a container status reason, a scheduler message, or an application log line? The correct answer shapes your command order. If the pod never reached a node, container logs do not exist yet; the scheduler's message is the evidence that the pod was never bound.
+**Lesson advice.** Keep scheduling failures and node-pressure evictions mentally distinct: scheduling failures are fixed by lowering inflated requests, freeing reservations, or adding nodes; node-pressure evictions are fixed by aligning requests with real usage, tuning workloads, or configuring node reservations and eviction thresholds.
 
 ## Runtime Enforcement: CPU Throttling and OOMKilled
 
-Once a pod is running, the kubelet translates its limits into Linux control group (cgroup) settings, and the kernel enforces them. CPU and memory are both written under `resources.limits`, but they do not behave symmetrically. CPU is compressible because the kernel can delay execution and hand out fewer CPU time slices. Memory is not: a process that cannot get memory it has already been promised by the kernel must be killed to free it.
+Once a pod starts on a Linux node, the kubelet passes container requests and limits to the container runtime, which programs Linux **control groups (cgroups)** — kernel accounting groups that isolate and cap process resource consumption ([About cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/#cgroup-v2), [How Kubernetes applies resource requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-limits-are-run)).
 
-On a cgroup v2 node, a CPU limit becomes a CFS quota in the container's `cpu.max` file: the kubelet converts the limit into microseconds of CPU time per 100 ms period. A `500m` limit is written as `50000 100000`, meaning the container may run for 50 ms in every 100 ms window, spread over any number of cores. A container with no CPU limit shows `max 100000`. A memory limit becomes the cgroup's `memory.max` in bytes, so `256Mi` is `268435456`. The Kubernetes 1.37 kubelet refuses to start on a cgroup v1 host unless an administrator sets `failCgroupV1: false`, so the nodes you meet on a current cluster use cgroup v2. <!-- exam-version-literal: historical 1.37 -->
+In Kubernetes 1.37, the kubelet sets `failCgroupV1: true` by default and refuses to start on a cgroup v1 host unless an administrator explicitly disables that check ([Deprecation of cgroup v1](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1), [kubelet configuration (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go)). On cgroup v2 nodes: <!-- exam-version-literal: historical 1.37 -->
 
-CPU throttling is subtle because averages can hide it. `kubectl top pod` might show modest average CPU usage while an application still experiences latency spikes, especially if the process is bursty and uses up its quota early in each 100 ms period. This is why some production teams set CPU requests carefully but avoid CPU limits for latency-sensitive services, while others keep limits for stronger multi-tenant isolation. The right answer depends on workload behavior and cluster policy, not on a universal ratio.
+- **CPU limit (`cpu.max`):** The kubelet converts the CPU limit into a **CFS (Completely Fair Scheduler) quota** in microseconds per 100 ms (`100000` µs) period ([kubelet cgroup helpers (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/cm/helpers_linux.go)). A `500m` limit becomes `50000 100000` (50 ms of CPU time per 100 ms period across all cores). A container with no CPU limit shows `max 100000`.
+- **Memory limit (`memory.max`):** The kubelet writes the memory limit in bytes, so `256Mi` becomes `268435456` and an unset limit shows `max`.
 
-The exam does not require you to tune kernel counters, but it does expect you to know the symptom pattern. A throttled service may look healthy from a restart-count perspective because the container stays alive. Readiness probes might pass between bursts, yet users see slow responses during peak traffic. If the resource contract has a low CPU limit, raising only the request will not remove the runtime cap, while raising only the limit will not change scheduling reservations. The useful fix depends on whether placement honesty or runtime headroom is the real problem.
+**CPU throttling** is subtle because time-averaged metrics hide it. `kubectl top pod` may report modest average CPU while a bursty service suffers tail-latency spikes because it burns through its 100 ms quota early and waits for the next period. A throttled container stays alive with zero restarts and often passes readiness probes between bursts. **Lesson advice.** Raising only the CPU request does not lift a throttling ceiling (only changing or removing the CPU limit does), while raising only the CPU limit does not reserve more CPU during scheduling.
 
-Memory limits produce a more visible symptom. When the processes in a container use more memory than the cgroup's `memory.max` allows and the kernel cannot reclaim enough, the kernel's OOM killer kills them, and Kubernetes reports the container as terminated with reason `OOMKilled`. On cgroup v2 nodes the kubelet by default makes the whole container the OOM unit, so every process in the container is killed together. Exit code `137` (128 + SIGKILL) usually accompanies the reason, but any forced kill produces `137`, so read the `reason`. The application may have no stack trace because the kill happened outside its normal error path.
+**Memory limits** fail loudly. When processes in a container exceed `memory.max` and the kernel cannot reclaim enough pages, the kernel's **OOM (Out Of Memory) killer** sends **SIGKILL** (signal 9) and Kubernetes records the container's termination with `reason: OOMKilled` and usually exit code `137` (`128 + 9`). On cgroup v2 nodes, kubelet defaults `singleProcessOOMKill` to `false`, marking the container cgroup as one OOM unit so every process in the container is killed together ([kubelet configuration (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go), [kubelet container cgroup settings (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container_linux.go)).
+
+Because any forced `SIGKILL` produces exit code `137`, check `reason` (`OOMKilled`), not exit code `137` alone:
 
 ```bash
-# POD holds the name of the pod; read the previous termination of its first container
-kubectl get pod "$POD" \
+# Syntax — replace POD_NAME and NAMESPACE with your target pod
+# Read the previous termination reason and exit code of the first container
+kubectl get pod POD_NAME -n NAMESPACE \
   -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason} {.status.containerStatuses[0].lastState.terminated.exitCode}{"\n"}'
-# OOMKilled 137
 
-kubectl describe pod "$POD" | grep -A5 'Last State'
-#    Last State:     Terminated
-#      Reason:       OOMKilled
-#      Exit Code:    137
+kubectl describe pod POD_NAME -n NAMESPACE | grep -A5 'Last State'
 ```
 
-The following pod deliberately allocates more memory than its limit, so you can watch the failure mode in a disposable namespace. BusyBox `dd` with a 64 MiB block size allocates a buffer the size of one block and fills it from `/dev/zero`, so the process needs about 64 MiB while its limit is `20Mi`; the Kubernetes node end-to-end tests use the same technique. The cgroup limit caps how much host memory the probe can take, so it cannot pressure the node. Do not run this kind of workload in a shared production namespace; it is a teaching probe that is supposed to cross the boundary and get killed.
+An `OOMKilled` reason does not always mean the container crossed its own `memory.max`. When the entire node runs out of memory faster than the kubelet can evict pods, the kernel OOM killer picks a victim by its OOM score (`oom_score_adj`), so even a container with no memory limit can be killed ([Node out of memory behavior](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#node-out-of-memory-behavior)). Moreover, because the kubelet polls cAdvisor periodically, a rapid memory spike can trigger a node-wide kernel OOM before the node condition flips to `MemoryPressure=True` ([kubelet may not observe memory pressure right away](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#kubelet-may-not-observe-memory-pressure-right-away)). Seeing `MemoryPressure=False` therefore does **not** rule out a fast node-wide OOM; compare the container's memory usage against its limit, check node events, and inspect node kernel logs when investigating.
 
-Memory troubleshooting is also where requests and limits are most often confused. A memory request does not protect a container from being killed when it crosses its own memory limit. A memory limit does not guarantee that the pod will be scheduled onto a node with enough reserved capacity for normal operation. You need both sides of the contract: the request should represent what the workload needs to run reliably, and the limit should represent the maximum you are willing to allow before containment is safer than continued growth.
+The probe manifest below uses BusyBox `dd` with a 64 MiB block size inside a `20Mi` memory limit — the same allocation probe used in the [Kubernetes node OOM killer tests (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/e2e_node/oomkiller_linux_test.go). Because the cgroup limit caps host memory at `20Mi`, the probe cannot starve the node. **Lesson advice.** Never run an OOM probe in a shared production namespace; run it only in your isolated lab in [Task 4](#task-4-reproduce-and-prove-an-oom-kill-from-laststate).
 
 ```yaml
-# Pod that will be OOMKilled
+# Teaching probe manifest (executed in Task 4 inside the isolated lab cluster)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -246,28 +243,29 @@ spec:
     command: ['sh', '-c', 'sleep 5 && dd if=/dev/zero of=/dev/null bs=64M']
     resources:
       limits:
-        memory: "20Mi"     # dd needs about 64Mi for its block buffer
+        memory: "20Mi"     # dd allocates a ~64Mi buffer and crosses memory.max
 ```
 
-An `OOMKilled` reason does not always mean the container hit its own limit. When the whole node runs out of memory before the kubelet can evict anything, the kernel picks a victim by OOM score, and the kubelet biases that score by QoS class (covered next), so a container without any limit can be killed too. Correlate the reason with the container's memory use against its limit and with the node's `MemoryPressure` condition and eviction events before you change a limit.
-
-Hypothetical scenario: a web container restarts every few minutes, the application logs end abruptly, and the deployment controller keeps the pod running with a growing restart count. If the container's last state shows `Reason: OOMKilled`, the first fix is not to restart the deployment again. You need to decide whether the limit is too low for legitimate traffic, the request is too low for honest scheduling, or the application has a leak that will eventually exceed any reasonable limit.
+Hypothetical scenario: a web container restarts every few minutes with abrupt log endings and `Last State: Terminated, Reason: OOMKilled`. Restarting the Deployment again will not fix it. Decide whether legitimate traffic needs a higher memory limit (and matching realistic request) or whether the application has a memory leak that will eventually cross any limit.
 
 ## Quality of Service Classes and Eviction Behavior
 
-Kubernetes assigns every pod a QoS class from its resource configuration and records it in `status.qosClass` when the pod is created; the class never changes for the life of the pod. The class does not replace priority classes, preemption, or eviction thresholds. The kubelet uses it to set each container's out-of-memory score and to place the pod in a QoS cgroup on the node. Guaranteed pods made the strongest promise because every container has CPU and memory limits with requests equal to them. BestEffort pods made no CPU or memory promise at all. Burstable pods sit between those cases.
+Kubernetes assigns every pod a **Quality of Service (QoS) class** (`status.qosClass`) at creation, and that class never changes for the life of the pod ([Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/), [QoS computation (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go)). Only CPU and memory affect QoS; `ephemeral-storage` does not.
 
-| QoS Class | Condition (every container, init containers included) | `oom_score_adj` set by the kubelet |
-|-----------|-----------|-----------|
-| **Guaranteed** | CPU and memory limits set, and each request equals its limit | `-997`, the least likely to be killed in a node-wide OOM |
-| **Burstable** | Not Guaranteed, and at least one container has a CPU or memory request or limit | Between `2` and `999`; a larger memory request gives a lower score |
-| **BestEffort** | No CPU or memory requests or limits in any container | `1000`, the most likely to be killed in a node-wide OOM |
+How Kubernetes computes `status.qosClass` depends on whether the pod uses **pod-level resources** (`spec.resources`, Beta and on by default in Kubernetes 1.37) or **container-level resources** ([Guaranteed criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed), [Burstable criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#burstable), [BestEffort criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#besteffort)): <!-- exam-version-literal: historical 1.37 -->
 
-Guaranteed is more restrictive than many learners expect. Every container in the pod, including init containers, must have both CPU and memory limits, and the request must equal the limit for each resource; a request left out is copied from the limit, so limits alone are enough. If one side is missing or one value differs, the pod is not Guaranteed. This strictness matters because a sidecar without matching resources makes the whole pod Burstable. Only CPU and memory count: an `ephemeral-storage` request does not change the class.
+| QoS Class | Container-level rule (when `spec.resources` is unset; all app and init containers) | Pod-level rule (when `spec.resources` sets CPU or memory) | Kubelet `oom_score_adj` |
+|-----------|------------------------------------------------------------------------------------|------------------------------------------------------------|-------------------------|
+| **Guaranteed** | Every container has non-zero CPU and memory limits, and each request equals its limit | `spec.resources` has non-zero CPU and memory limits, and each request equals its limit | `-997` (least likely to be killed in a node-wide OOM) |
+| **Burstable** | Does not meet Guaranteed, and at least one container sets a CPU or memory request or limit | Does not meet Guaranteed, and `spec.resources` sets at least one CPU or memory request or limit | `2` to `999` (larger memory request gives a lower score) |
+| **BestEffort** | No container sets any CPU or memory request or limit | Neither `spec.resources` nor any container sets CPU or memory requests or limits | `1000` (most likely to be killed in a node-wide OOM) |
 
-Guaranteed should therefore be a deliberate choice rather than a formatting habit. It gives the pod the strongest resource promise, but it can reduce cluster utilization because every replica reserves its full limit. That tradeoff may be appropriate for a component that must survive pressure, but it is wasteful for a workload that normally uses a small baseline and only occasionally bursts. The design question is whether the cost of eviction or throttled burst behavior is higher than the cost of reserving more capacity.
+The `oom_score_adj` formula for Burstable containers is `min(max(2, 1000 - (1000 × memoryRequestBytes) / machineMemoryCapacityBytes), 999)` ([Node out of memory behavior](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#node-out-of-memory-behavior)).
+
+When `spec.resources` is unset, Guaranteed is strict: every app container and every init container must have matching non-zero CPU and memory requests and limits (omitting `requests` still works when both `limits` are set because pod defaulting copies each limit into its missing request). Leaving CPU or memory off a single sidecar drops the whole pod to Burstable. When `spec.resources` **is** set with matching non-zero CPU and memory requests and limits, Kubernetes 1.37 classifies the pod as `Guaranteed` even if individual containers leave their resource blocks empty ([QoS computation (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go)) — you will verify this live in [Task 8](#task-8-verify-pod-level-resources-qos-and-terminal-pods-under-quota). <!-- exam-version-literal: historical 1.37 -->
 
 ```yaml
+# Guaranteed (container-level)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -281,19 +279,12 @@ spec:
         memory: "128Mi"
         cpu: "100m"
       limits:
-        memory: "128Mi"    # Same as request
-        cpu: "100m"        # Same as request
+        memory: "128Mi"    # Equals request
+        cpu: "100m"        # Equals request
 ```
-
-```bash
-# Read the QoS class the API server recorded
-kubectl get pod guaranteed-pod -o jsonpath='{.status.qosClass}{"\n"}'
-# Guaranteed
-```
-
-Burstable is the normal class for many services because teams often want a realistic request and some headroom above it. That tradeoff improves utilization, but it also means the pod is using unreserved capacity when it runs above its request. During node memory pressure, a pod using more memory than it requested is a stronger eviction candidate than one still below its request, because the first pod is consuming more than it reserved.
 
 ```yaml
+# Burstable (request < limit, or only one resource set)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -306,14 +297,11 @@ spec:
       requests:
         memory: "128Mi"
       limits:
-        memory: "256Mi"    # Different from request
+        memory: "256Mi"    # Higher than request
 ```
 
-BestEffort pods are easy to create accidentally because a pod with no resources section gets that class unless a LimitRange adds defaults. They are useful for quick experiments in a disposable namespace, but they are poor citizens in shared production clusters. The scheduler can place them without reserving CPU or memory, and because their request is zero, any memory they use is above their request.
-
-Burstable is where most nuanced decisions live. A Burstable pod can be well designed when the request is honest and the limit gives safe headroom. It can also be badly designed when the request is tiny, the limit is huge, and the workload normally consumes far more than it reserved. The label alone is not enough to judge quality. Compare actual usage with the request, then decide whether the pod is borrowing a little capacity responsibly or depending on unreserved capacity as its normal operating model.
-
 ```yaml
+# BestEffort (no CPU or memory requests or limits at pod or container level)
 apiVersion: v1
 kind: Pod
 metadata:
@@ -322,42 +310,60 @@ spec:
   containers:
   - name: app
     image: nginx:1.30.8
-    # No resources section
 ```
 
-The kubelet does not rank pods for node-pressure eviction by QoS class. Under memory pressure it orders candidates by whether the pod's usage exceeds its requests, then by pod priority, then by how far usage exceeds requests. The QoS class is still a good predictor of the result, because the rules that define the classes decide who can be above their requests:
+```bash
+# Syntax — replace POD_NAME and NAMESPACE with your target pod
+kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.qosClass}{"\n"}'
+```
+
+**How the kubelet actually ranks pods for node-pressure eviction:** The kubelet does **not** sort eviction candidates by QoS class name ([Pod selection for kubelet eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), [kubelet eviction ranking (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go)). Under **memory pressure**, it ranks pods by three keys in order:
+
+1. **Whether usage exceeds requests** — pods using more memory than requested (every BestEffort pod using any memory, plus Burstable pods above their memory request) come first.
+2. **Pod Priority** (`PriorityClass`) — lower-priority pods are evicted before higher-priority pods in the same group ([Interactions between Pod priority and QoS](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#interactions-of-pod-priority-and-qos)). Note that DaemonSet pods are not immune to eviction; protect critical DaemonSets with a high `priorityClassName` ([DaemonSets and node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#daemonset)).
+3. **Excess over request** — among pods of equal priority in the exceeding group, the pod farthest above its memory request is evicted first.
 
 ```text
 Node memory pressure: kubelet eviction order (first to last)
 1. Pods whose memory usage exceeds their requests
-   (every BestEffort pod that uses any memory, and Burstable pods above their requests),
-   lower priority first, then the largest excess first
-2. Pods whose usage is within their requests
-   (Guaranteed pods, and Burstable pods below their requests), lower priority first
+   (BestEffort pods using any memory, and Burstable pods above request)
+   → lower Priority first, then largest usage minus request
+2. Pods whose memory usage is at or below their requests
+   (Guaranteed pods, and Burstable pods within request)
+   → lower Priority first (evicted last, when group 1 cannot reclaim enough)
 ```
 
-A Guaranteed pod, or a Burstable pod within its requests, is evicted for memory only when system daemons use more than the node reserved for them and nothing else is left to evict. Disk pressure is different because QoS classes do not cover `ephemeral-storage`: for disk space and inode signals alike, the kubelet ranks pods first by whether their usage exceeds their request for that resource (a pod cannot request inodes, so any inode use counts as exceeding), then by priority, then by their usage minus their `ephemeral-storage` request.
+Under **disk pressure** (`nodefs` or `imagefs` space or inodes), QoS classes do not apply because QoS ignores `ephemeral-storage`. The kubelet ranks pods by whether usage exceeds the request for that disk resource (pods cannot request inodes, so any inode use counts as exceeding), then by priority, then by usage minus request ([Pod selection for kubelet eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), `rankDiskPressureFunc` in [helpers.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go)).
 
-**Pause and predict:** Consider a pod configured with requests of `100m` CPU and `128Mi` memory, alongside a memory limit of `256Mi` and no CPU limit. Which QoS class does Kubernetes assign to this pod, and what happens if the container attempts to allocate `300Mi` of memory during operation?
+**Pause and predict:** Consider a pod with container requests of `100m` CPU and `128Mi` memory, a memory limit of `256Mi`, no CPU limit, and no `spec.resources`. What QoS class does Kubernetes assign, and what happens if the container tries to allocate `300Mi` of memory?
 
 <details>
 <summary>Check your prediction</summary>
 
-The pod is Burstable because it has requests but no CPU limit, and its memory request does not equal its memory limit, so it fails both parts of the Guaranteed rule. If the process tries to use `300Mi` of memory, the `256Mi` memory limit makes the kernel kill it, whatever the QoS class: a Guaranteed pod is killed at its limit too. The class does not set the kubelet's eviction order or whether a container may cross its own limit; it sets each container's OOM score, which orders kills when the whole node runs out of memory.
+The pod is `Burstable` because it has no CPU limit and its memory request (`128Mi`) does not equal its memory limit (`256Mi`). If the container tries to allocate `300Mi`, crossing its `256Mi` cgroup `memory.max` makes the kernel OOM-kill it regardless of QoS class — even a `Guaranteed` pod is OOM-killed when it crosses its own memory limit.
 
 </details>
 
-The next section moves from individual pods to the namespace, where administrators set defaults and budgets that every pod must pass before it is stored.
-
 ## Namespace Governance with LimitRanges and ResourceQuotas
 
-Individual pod settings are necessary, but they are not enough in a cluster where several teams create workloads independently. Namespace policy gives platform operators a place to set defaults and ceilings without editing every application manifest. LimitRange applies constraints to individual objects at admission time, while ResourceQuota caps aggregate consumption across the namespace. Used together, they prevent both accidental BestEffort pods and namespace-level resource hoarding.
+Per-pod manifests alone cannot govern a shared cluster where multiple teams deploy independently. Namespace policy pairs **LimitRange** (per-object defaults and bounds) with **ResourceQuota** (aggregate namespace budgets).
 
-A LimitRange can set default requests and limits when a container omits them. It can also define minimum and maximum values and a maximum limit-to-request ratio, so a pod cannot request absurdly tiny or huge amounts. The LimitRanger admission plugin runs before the ResourceQuota admission plugin, so the defaults are already in the pod when quota is checked; this is what lets a quota that requires requests admit pods whose manifests name none. The object is namespace-scoped, so each team can have a policy that matches its workload profile.
+### LimitRange: Admission-Time Defaults and Guardrails
 
-Defaulting fills only what is missing. A container that already sets a value for a resource keeps it, and because the API server copies a missing request from the limit before admission runs, a container that sets only a limit gets that limit as its request, not the LimitRange's `defaultRequest`. The plugin records what it added in the pod's `kubernetes.io/limit-ranger` annotation, which starts `LimitRanger plugin set:`.
+A **LimitRange** is a namespace-scoped object enforced by the `LimitRanger` **admission plugin** — a module inside the API server that mutates or validates requests before storing them in etcd ([Limit Ranges](https://v1-37.docs.kubernetes.io/docs/concepts/policy/limit-range/), [Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#limitranger)).
 
-Defaults should be conservative enough to protect the namespace without pretending to know every workload. A default request that is too high wastes quota and makes small pods appear expensive. A default request that is too low recreates the overcommit problem under a more official-looking policy. Many teams start with small defaults for ordinary web services, require explicit resources for heavier workloads, and review exceptions through normal platform processes. The key is that the namespace now has a predictable baseline instead of relying on every manifest author to remember the same fields.
+- **Defaulting:** `default` sets limits and `defaultRequest` sets requests only for fields a container omits. Because API server pod defaulting copies a limit into a missing request before admission runs, a container specifying only `limits.memory: 256Mi` receives `requests.memory: 256Mi`, not the LimitRange's `defaultRequest` ([pod defaulting (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go)). `LimitRanger` records every field it injected in the pod annotation `kubernetes.io/limit-ranger` (`LimitRanger plugin set: ...`) ([LimitRanger (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/limitranger/admission.go)).
+- **Ordering:** `LimitRanger` runs before `ResourceQuota` in the API server admission chain ([admission plugin order (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go)). Defaults are therefore already populated when quota admission evaluates a new pod.
+- **Consistency caveat:** `LimitRanger` does not cross-check whether an injected default limit is lower than an explicit request a developer wrote; if a developer writes `requests.memory: 512Mi` and omits limits while the LimitRange `default.memory` is `256Mi`, the resulting pod fails validation ([LimitRange and admission checks for Pods](https://v1-37.docs.kubernetes.io/docs/concepts/policy/limit-range/#limitrange-and-admission-checks-for-pods)).
+- **Scope and lifecycle:** A LimitRange validates new pods and later in-place `resize` requests, and never rewrites already-running pods retroactively ([LimitRanger (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/limitranger/admission.go)).
+
+| LimitRange `type` | What it checks |
+|-------------------|----------------|
+| `Container` | Each app container and init container individually: `default`, `defaultRequest`, `min`, `max`, `maxLimitRequestRatio` |
+| `Pod` | The pod's **effective** requests and limits (not a blind sum of every container): `min`, `max`, `maxLimitRequestRatio` |
+| `PersistentVolumeClaim` | Storage requests on each PVC: `min`, `max` |
+
+Why the `type: Pod` distinction matters: in `PodValidateLimitFunc`, `LimitRanger` calculates effective pod requests and limits the same way the scheduler does — taking the higher of the running-containers sum and any sequential non-sidecar init container, or using `spec.resources` when pod-level resources are set ([LimitRanger (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/limitranger/admission.go)). A pod with two sequential `128Mi` init containers and one `64Mi` app container therefore has an effective memory limit of `128Mi` (not `320Mi`) and passes a `type: Pod` maximum of `200Mi`.
 
 ```yaml
 apiVersion: v1
@@ -374,40 +380,23 @@ spec:
     defaultRequest:    # Requests for containers that set none
       cpu: "100m"
       memory: "128Mi"
-    min:               # Smallest allowed
+    min:               # Smallest allowed per container
       cpu: "50m"
       memory: "64Mi"
-    max:               # Largest allowed
+    max:               # Largest allowed per container
       cpu: "1"
       memory: "1Gi"
 ```
 
-```bash
-# Apply the LimitRange
-kubectl create namespace development &&
-kubectl wait -n development --for=create serviceaccount/default --timeout=30s &&
-kubectl create -n development -f limitrange.yaml &&
+When setting up a LimitRange in a new namespace, create the namespace first (and wait for its `default` ServiceAccount) before creating the LimitRange and pods ([Create a namespace](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/manage-resources/cpu-default-namespace/#create-a-namespace)). You will run this complete workflow live in [Task 7](#task-7-enforce-namespace-policy-with-limitrange-and-resourcequota).
 
-# Create a pod without resources
-kubectl run test --image=nginx:1.30.8 -n development
+### ResourceQuota: Aggregate Namespace Budgets
 
-# The stored pod carries the defaults and the annotation that records them
-kubectl get pod test -n development -o jsonpath='{.spec.containers[0].resources}{"\n"}{.metadata.annotations.kubernetes\.io/limit-ranger}{"\n"}'
-# {"limits":{"cpu":"500m","memory":"256Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}
-# LimitRanger plugin set: cpu, memory request for container test; cpu, memory limit for container test
-```
+A **ResourceQuota** limits total compute consumption and object counts across an entire namespace ([Resource Quotas](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/)).
 
-A container that breaks a minimum or maximum is refused before it is stored, with a message such as `maximum memory usage per Container is 1Gi, but limit is 2Gi`. LimitRange can apply to more than individual containers. A `Container` policy is the most common for CPU and memory defaults, a `Pod` policy caps the sum across containers, and a `PersistentVolumeClaim` policy governs storage requests. A LimitRange is admission-time policy: it changes or rejects new pods and later in-place resize requests, but creating or editing one never rewrites pods that already exist.
-
-| Type | Applies To |
-|------|------------|
-| `Container` | Each container: defaults, min, max, ratio |
-| `Pod` | Sum across the pod's containers: min, max, ratio |
-| `PersistentVolumeClaim` | Storage requests: min, max |
-
-ResourceQuota is the aggregate side of the same governance story. Instead of saying one container may not exceed a maximum, a quota says the namespace as a whole may not exceed a total. It can cap requested CPU, requested memory, limits, pod count, PVC count, and other object counts. A quota's `scopes` or `scopeSelector` can narrow it to a subset of pods, for example `BestEffort` or `NotBestEffort` pods, or pods of a given PriorityClass. This gives each team a budget and keeps a noisy namespace from consuming the entire cluster by accident.
-
-Quota design should mirror how you want teams to make tradeoffs. A `requests.cpu` quota controls reserved CPU and therefore scheduling footprint. A `limits.memory` quota controls the maximum memory blast radius if every container grows to its limit. A pod-count quota prevents a namespace from creating thousands of tiny objects even when each object has small resources. These dimensions answer different questions, so a useful namespace policy often combines compute quotas with object-count quotas instead of relying on only one hard value.
+- **Compute keys** (`requests.cpu`, `requests.memory`, `limits.cpu`, `limits.memory`, `hugepages-<size>`, and shorthands `cpu` and `memory` for requests) sum across all **non-terminal** pods in the namespace ([Quota for infrastructure resources](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/#compute-resource-quota)).
+- **Pod count keys (`pods` vs `count/pods`):** The `pods` key tracks only **non-terminal** pods (pods whose phase is not `Succeeded` or `Failed`). To cap **every** Pod object stored in etcd regardless of phase — including completed or failed Job pods — use the generic object-count key `count/pods` ([Quota on object count](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/#quota-on-object-count), [pod quota evaluator (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/quota/v1/evaluator/core/pods.go)).
+- **Scopes:** `scopes` or `scopeSelector` narrows a quota to a subset of pods, such as `BestEffort`, `NotBestEffort`, `Terminating`, `NotTerminating`, or a specific `PriorityClass` ([Quota scopes](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/#quota-scopes)).
 
 ```yaml
 apiVersion: v1
@@ -417,118 +406,79 @@ metadata:
   namespace: development
 spec:
   hard:
-    requests.cpu: "4"           # Total CPU requests
-    requests.memory: "8Gi"      # Total memory requests
-    limits.cpu: "8"             # Total CPU limits
-    limits.memory: "16Gi"       # Total memory limits
-    pods: "10"                  # Total number of pods
-    persistentvolumeclaims: "5" # Total PVCs
+    requests.cpu: "4"           # Total CPU requests (non-terminal pods)
+    requests.memory: "8Gi"      # Total memory requests (non-terminal pods)
+    limits.cpu: "8"             # Total CPU limits (non-terminal pods)
+    limits.memory: "16Gi"       # Total memory limits (non-terminal pods)
+    pods: "10"                  # Maximum non-terminal pods
+    count/pods: "20"            # Maximum stored Pod objects in any phase
+    persistentvolumeclaims: "5" # Maximum PVCs
 ```
 
 ```bash
-# View quota usage
-kubectl get resourcequota -n development
-
-# Detailed view
-kubectl describe resourcequota compute-quota -n development
-# Name:                   compute-quota
-# Namespace:              development
-# Resource                Used  Hard
-# --------                ----  ----
-# limits.cpu              2     8
-# limits.memory           4Gi   16Gi
-# persistentvolumeclaims  0     5
-# pods                    5     10
-# requests.cpu            1     4
-# requests.memory         2Gi   8Gi
+# Syntax — replace NAMESPACE and QUOTA_NAME with your target namespace and quota
+kubectl get resourcequota -n NAMESPACE
+kubectl describe resourcequota QUOTA_NAME -n NAMESPACE
 ```
 
-Quota failures are admission failures, not runtime failures. If a namespace has already used all allowed pod slots, the next pod creation is rejected before the scheduler ever sees it. The API server answers `Forbidden`, and the message names the quota and what was requested, used, and allowed. This behavior is helpful because it gives a clear error at the point of change, but it also means developers need to read which quota dimension they exceeded.
+Quota checks fail at **admission time** (`Forbidden`), before the scheduler sees the pod. When a quota tracks a compute resource such as `requests.cpu`, every new pod must specify that resource on every container (unless a LimitRange supplies defaults, or the pod sets pod-level `spec.resources` covering that resource), otherwise the API server rejects it with `failed quota: ... must specify requests.cpu` ([pod quota evaluator (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/quota/v1/evaluator/core/pods.go)).
 
-```bash
-# When the quota is exhausted
-kubectl run new-pod --image=nginx:1.30.8 -n development --dry-run=server
-# Error from server (Forbidden): pods "new-pod" is forbidden: exceeded quota: compute-quota, requested: pods=1, used: pods=10, limited: pods=10
-```
-
-Stop and think: you create a ResourceQuota in a namespace with `pods: 10` and `requests.cpu: 4`. A developer tries to create a pod without specifying any CPU request. Because the quota tracks `requests.cpu`, every container must state a CPU request, so the pod is refused with a message such as `failed quota: compute-quota: must specify requests.cpu for: app`, unless a LimitRange supplies a default during admission. The exception is a pod that sets pod-level resources, listed in the snapshot below: the quota then no longer requires a request on every container. The better design is to pair the quota with a LimitRange so ordinary workloads get sane defaults and unusual workloads must declare their needs explicitly.
+**Lesson advice.** Whenever you add a compute ResourceQuota to a shared namespace, pair it with a LimitRange so ordinary manifests receive sensible defaults while heavy workloads declare explicit budgets.
 
 ## Right-Sizing, Monitoring, and In-Place Resize
 
-Choosing resource values is a measurement problem before it is a YAML problem. If you set requests below normal usage, the scheduler overcommits the node and the pod becomes an early eviction candidate during pressure. If you set requests far above normal usage, the scheduler packs fewer pods per node and the cluster looks full while real usage is low. The practical goal is to reserve enough for steady operation, allow appropriate bursts, and keep limits from hiding design problems.
-
-A good first pass is to observe the workload under a representative test, then separate baseline from burst. Baseline is the level you would be uncomfortable losing during normal operation, so it belongs near the request. Burst is temporary headroom that may be useful but should not define scheduling capacity unless it is constant. Memory deserves extra caution because it is often sticky: a process that allocates memory may not return it quickly, and a too-low limit can create restart loops that look like application instability.
+**Lesson advice.** Choosing resource values is a measurement exercise before it is a YAML edit. Requests below steady usage cause overcommitment and early evictions; requests far above steady usage waste cluster capacity and leave nodes looking full while mostly idle. Follow a four-step loop:
 
 ```text
-1. Profile the application under representative load in a test environment.
-2. Set requests near steady-state usage plus modest headroom, so placement is honest.
-3. Set limits where the failure behavior is acceptable: headroom for bursts, protection for the node.
-4. Re-measure after each change; promote the values into the version-controlled manifest.
+1. Profile the workload under representative load in a non-production environment.
+2. Set requests near steady-state usage plus modest headroom for honest placement.
+3. Set limits where runtime failure behavior is acceptable (headroom for bursts, containment for leaks).
+4. Re-measure after each change and commit the final values to version control.
 ```
 
-The ratios below are not universal rules; they are starting points for conversation. A web server with short spikes might use a small CPU request and a higher CPU limit. A database usually needs more conservative memory because eviction or OOMKilled behavior is expensive and stateful recovery can be slow. A cache may care more about memory sizing than CPU burst. Always combine these patterns with measurements from a test or staging environment.
+**Lesson advice.** The table below gives starting-point discussion profiles, not universal rules — always replace them with measured numbers from your own workload.
 
-| Application Type | Request | Limit | Ratio (CPU, memory) |
-|-----------------|---------|-------|-------|
+| Application Type | Starting Request | Starting Limit | Ratio (CPU, Memory) |
+|------------------|------------------|----------------|---------------------|
 | Web server | 100m CPU, 128Mi | 500m CPU, 512Mi | 1:5, 1:4 |
 | Background worker | 200m CPU, 256Mi | 1 CPU, 1Gi | 1:5, 1:4 |
 | Database | 500m CPU, 1Gi | 2 CPU, 4Gi | 1:4, 1:4 |
-| Cache | 100m CPU, 512Mi | 200m CPU, 1Gi | 1:2, 1:2 |
+| In-memory cache | 100m CPU, 512Mi | 200m CPU, 1Gi | 1:2, 1:2 |
 
-You can set resources directly in a manifest or use `kubectl set resources` against an existing workload. For long-lived systems, prefer declarative manifests in version control because the resource contract is part of the workload design. For an exam or a quick repair, `kubectl set resources` is useful because it changes a controller's pod template, and the controller then replaces its pods with ones that carry the new values.
+### Updating Workload Resources and Reading Metrics
+
+For controller-managed workloads such as a Deployment, [`kubectl set resources`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_resources/) edits the pod template, causing the controller to roll out replacement pods with the new contract. The local preview below uses `--dry-run=client` and `--local`, so it touches no cluster:
 
 ```bash
+# Safe local preview (touches no cluster)
 kubectl create deployment nginx --image=nginx:1.30.8 --dry-run=client -o yaml |
 kubectl set resources --local -f - -o yaml \
   -c nginx \
   --requests=cpu=100m,memory=128Mi \
   --limits=cpu=500m,memory=256Mi
-
-# This preview is local. Task 6 applies a change to a live Deployment.
-# The Deployment rolls out new pods; the old ones are replaced, not changed
 ```
 
-Monitoring commands help you compare declared intent with observed behavior. `kubectl describe node` shows capacity, allocatable resources, and allocated requests and limits. `kubectl top` shows recent usage when metrics-server is installed and healthy; a cluster without it, such as a default kind cluster, answers with an error that the metrics API is not available. Neither command is enough alone. The declared values tell you what the scheduler and quota system believe, while usage metrics tell you whether the workload actually uses the contract you gave it.
-
-When numbers disagree, trust each tool for the thing it is designed to report. `kubectl top` can tell you that a pod currently uses much less memory than its request, which may indicate over-reservation. `kubectl describe node` can tell you that requested memory is already high enough to block new placements, even if live usage is lower right now. ResourceQuota output can tell you the namespace budget is exhausted before any node-level issue appears. Good diagnosis is the habit of lining up these views instead of treating one command as authoritative.
+For live usage, [`kubectl top`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_top/) queries the Metrics API served by [Metrics Server](https://github.com/kubernetes-sigs/metrics-server). On a cluster without Metrics Server (such as a default kind cluster), `kubectl top` returns an error stating that the Metrics API is not available. Compare `kubectl top` (recent usage) with `kubectl describe node` (declared reservations) and `kubectl describe resourcequota` (namespace budget) instead of trusting any one view alone.
 
 ```bash
-# Recent usage (requires metrics-server)
+# Syntax — requires Metrics Server; replace NAMESPACE, POD_NAME, and NODE_NAME
 kubectl top nodes
-kubectl top pods -n kube-system
-kubectl top pod "$POD" --containers
-
-# Declared requests and limits on a node
-kubectl describe node "$NODE" | grep -A10 'Allocated resources'
+kubectl top pods -n NAMESPACE
+kubectl top pod POD_NAME -n NAMESPACE --containers
+kubectl describe node NODE_NAME | grep -A10 'Allocated resources'
 ```
 
-In-place resize lets you change the CPU and memory requests and limits of a running pod's containers without replacing the pod. You send the new values to the pod's `resize` subresource; an ordinary update of `spec.containers[].resources` is still refused. The container's `resizePolicy` decides how each resource is applied: `NotRequired`, the default, changes the running container's cgroup limits, and `RestartContainer` restarts that container with the new values, which suits applications that size heaps or thread pools only at startup. A pod whose `restartPolicy` is `Never` may only use `NotRequired`.
+### In-Place Pod Resize
 
-In-place resize is especially useful for closing the gap between observation and correction. Before this capability, vertical changes meant replacing pods, which mixed the resource fix with rollout behavior. With resize, an operator can adjust a running pod, observe whether pressure clears, and then promote the new values into the owning workload template. That workflow is still disciplined: the direct change is evidence and mitigation, while the template or manifest update is the durable configuration.
+**In-place Pod resize** lets you update CPU and memory requests and limits on a running pod without recreating it, by patching the pod's `resize` subresource ([Resize CPU and Memory Resources assigned to Containers](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)). An ordinary update to `spec.containers[].resources` is still rejected.
 
-```bash
-# Desired values live in spec; what the kubelet applied lives in status
-kubectl get pod web -o jsonpath='{.spec.containers[0].resources}{"\n"}{.status.containerStatuses[0].resources}{"\n"}'
+Each container's `resizePolicy` controls how the kubelet applies changes per resource ([Container resize policies](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/#container-resize-policies)):
 
-# Preview the resize on a practice pod with container app. Task 3 applies a real resize.
-kubectl patch pod web --dry-run=server -o yaml --subresource resize --patch '
-{
-  "spec": {
-    "containers": [{
-      "name": "app",
-      "resources": {
-        "requests": {"cpu": "200m", "memory": "256Mi"},
-        "limits": {"cpu": "500m", "memory": "512Mi"}
-      }
-    }]
-  }
-}'
+- `NotRequired` (default): update the running container's cgroups without restarting it.
+- `RestartContainer`: restart that container to apply the new resource values (useful for runtimes that size heaps or thread pools only at startup).
+- If the pod's overall `spec.restartPolicy` is `Never`, every container `resizePolicy` must be `NotRequired`. Non-sidecar init containers also cannot use `RestartContainer` ([validation.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go)).
 
-# Read current status. The preview leaves it unchanged.
-kubectl get pod web -o jsonpath='{.status.containerStatuses[0].resources.limits.cpu} restarts={.status.containerStatuses[0].restartCount}{"\n"}'
-kubectl get pod web -o jsonpath='{range .status.conditions[?(@.type=="PodResizePending")]}{.type} {.reason}: {.message}{"\n"}{end}{range .status.conditions[?(@.type=="PodResizeInProgress")]}{.type} {.reason}{"\n"}{end}'
-# No output from the last command means no resize is pending or in progress.
-```
+Start with a pod manifest that defines its `resizePolicy`:
 
 ```yaml
 apiVersion: v1
@@ -553,159 +503,182 @@ spec:
       restartPolicy: RestartContainer # Memory changes restart this container
 ```
 
-A resize is checked twice. The API server validates it like any change: only CPU and memory can be resized, requests and limits cannot be removed once set, and the change may not alter the pod's QoS class, so making a Burstable pod's requests equal its limits is refused with `Pod QOS Class may not change as a result of resizing`. The LimitRanger and ResourceQuota admission plugins check resize requests too, and a resize larger than the node's allocatable capacity is refused at admission. The kubelet then decides whether and when it can apply an accepted resize. While it cannot, the pod carries a `PodResizePending` condition: reason `Deferred` means the resize fits on this node but not right now, for example because other pods hold the CPU or memory, and the kubelet retries it; reason `Infeasible` means the kubelet rejected it and will not re-evaluate it, for example a Guaranteed pod on a node whose static CPU Manager policy forbids resize. While the kubelet applies the change, the pod carries `PodResizeInProgress`. Lowering a memory limit below what the container is using is not forced: the kubelet checks usage on a best-effort basis and leaves the resize in progress instead of OOM-killing the container. Read `status.containerStatuses[].resources` to prove what is applied, because `spec` holds the desired values even before the kubelet acts.
+Then patch the `resize` subresource and verify the applied resources in **`status`**, not only in `spec` (which holds desired values even before the kubelet acts):
 
-> **Feature snapshot — as of 2026-12, for Kubernetes 1.37.** Feature stages change between minors; check the feature-gate reference for your cluster's version before relying on a row. <!-- exam-version-literal: example 1.37 -->
+```bash
+# Syntax — replace POD_NAME, NAMESPACE, and CONTAINER_NAME (Task 3 runs a live resize)
+kubectl patch pod POD_NAME -n NAMESPACE --subresource resize --patch '{
+  "spec": {
+    "containers": [{
+      "name": "CONTAINER_NAME",
+      "resources": {
+        "requests": {"cpu": "200m", "memory": "256Mi"},
+        "limits": {"cpu": "500m", "memory": "512Mi"}
+      }
+    }]
+  }
+}'
 
-| Capability | Field or command | Stage in this release | Feature gate |
-|------------|------------------|-------|--------------|
-| In-place resize of container CPU and memory | `kubectl patch pod ... --subresource resize` | Stable since 1.35, locked on <!-- exam-version-literal: historical 1.35 --> | `InPlacePodVerticalScaling` |
-| In-place resize of running non-sidecar init containers | same subresource | Stable in 1.37, locked on <!-- exam-version-literal: historical 1.37 --> | `InPlacePodVerticalScalingInitContainers` |
-| Resize refused at admission when it exceeds the node's allocatable | `PodResizeValidator` admission plugin | Since 1.36 <!-- exam-version-literal: historical 1.36 --> | none (admission plugin) |
-| Pod-level resources (QoS and quota then read the pod-level values) | `spec.resources` | Beta since 1.34, on by default <!-- exam-version-literal: historical 1.34 --> | `PodLevelResources` |
-| In-place resize of pod-level resources | same subresource | Beta since 1.36, on by default <!-- exam-version-literal: historical 1.36 --> | `InPlacePodLevelResourcesVerticalScaling` |
-| Scheduler preemption to make room for a `Deferred` resize | none | Alpha in 1.37, off <!-- exam-version-literal: historical 1.37 --> | `InPlacePodVerticalScalingSchedulerPreemption` |
-| Memory QoS on cgroup v2 (`memory.high` throttling, `memory.min`/`memory.low` protection) | kubelet `memoryThrottlingFactor` and `memoryReservationPolicy` | Beta in 1.37, on by default; both kubelet settings default to off, so neither cgroup value is set unless an administrator configures them <!-- exam-version-literal: historical 1.37 --> | `MemoryQoS` |
+# Compare desired (spec) vs allocated and applied (status) and inspect resize conditions
+kubectl get pod POD_NAME -n NAMESPACE \
+  -o jsonpath='{.spec.containers[0].resources}{"\n"}{.status.containerStatuses[0].allocatedResources}{"\n"}{.status.containerStatuses[0].resources}{"\n"}'
+kubectl get pod POD_NAME -n NAMESPACE \
+  -o jsonpath='{range .status.conditions[?(@.type=="PodResizePending")]}{.type} {.reason}: {.message}{"\n"}{end}{range .status.conditions[?(@.type=="PodResizeInProgress")]}{.type} {.reason}{"\n"}{end}'
+```
+
+A resize request passes through two layers of checks ([Limitations](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/#limitations), [Pod resize status](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/#pod-resize-status)):
+
+1. **API server validation and admission:**
+   - By default in Kubernetes 1.37, only CPU and memory can be resized; requests and limits cannot be removed once set, ephemeral containers cannot be resized, and Windows pods are not supported. <!-- exam-version-literal: historical 1.37 -->
+   - The resize cannot alter the pod's QoS class. Making a Burstable pod's requests equal its limits for both CPU and memory is refused with `Pod QOS Class may not change as a result of resizing` ([validation.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go)).
+   - `LimitRanger` and `ResourceQuota` validate resize requests too.
+   - `PodResizeValidator` rejects a resize at admission if the pod's resulting CPU or memory **requests** exceed the node's allocatable capacity, or if the node is not Linux ([PodResizeValidator (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podresize/admission.go)). Raising only a *limit* above node allocatable is not rejected by that request-vs-allocatable check.
+2. **Kubelet actuation:**
+   - If the kubelet cannot immediately grant an accepted resize, it sets `PodResizePending` with reason `Deferred` (fits on the node in principle, not right now because other pods hold the capacity; kubelet retries) or `Infeasible` (impossible on this node, e.g. under a static CPU or Memory Manager policy; kubelet will not re-evaluate) ([allocation handlers (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/allocation/handlers.go)).
+   - While applying an accepted resize, the pod carries `PodResizeInProgress`.
+   - When lowering a container's memory limit with memory `resizePolicy: NotRequired` (or omitted), the kubelet performs a best-effort check against current memory usage and leaves the resize `InProgress` rather than forcing an immediate OOM kill ([Limitations](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/#limitations), [kuberuntime_manager.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go)). When memory `resizePolicy` is `RestartContainer`, that usage wait does not apply — the container restarts with the lower limit.
+
+> **Feature snapshot — verified for Kubernetes 1.37** ([feature gates (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), [Feature Gates reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)). Stages change across minor releases; verify your cluster's version before relying on a row. <!-- exam-version-literal: example 1.37 -->
+
+| Capability | Field or command | Stage in 1.37 <!-- exam-version-literal: example 1.37 --> | Feature gate |
+|------------|------------------|---------------|--------------|
+| In-place resize of container CPU and memory | `kubectl patch pod POD_NAME --subresource resize` | Stable since 1.35, locked on <!-- exam-version-literal: historical 1.35 --> | `InPlacePodVerticalScaling` |
+| In-place resize of running non-sidecar init containers | `kubectl patch pod POD_NAME --subresource resize` | Stable in 1.37, locked on <!-- exam-version-literal: historical 1.37 --> | `InPlacePodVerticalScalingInitContainers` |
+| Admission refusal when resized requests exceed node allocatable | `PodResizeValidator` admission plugin | Enabled since 1.36 <!-- exam-version-literal: historical 1.36 --> | none (admission plugin) |
+| Pod-level resources (`spec.resources` for scheduling, quota, QoS) | `spec.resources` | Beta since 1.34, on by default <!-- exam-version-literal: historical 1.34 --> | `PodLevelResources` |
+| In-place resize of pod-level resources | `kubectl patch pod POD_NAME --subresource resize` | Beta since 1.36, on by default <!-- exam-version-literal: historical 1.36 --> | `InPlacePodLevelResourcesVerticalScaling` |
+| Scheduler preemption for a `Deferred` resize | Scheduler preemption | Alpha in 1.37, off by default <!-- exam-version-literal: historical 1.37 --> | `InPlacePodVerticalScalingSchedulerPreemption` |
+| In-place resize of memory-backed `emptyDir` volumes | `spec.volumes[].emptyDir.sizeLimit` | Alpha in 1.37, off by default <!-- exam-version-literal: historical 1.37 --> | `InPlacePodVerticalScalingMemoryBackedVolumes` |
+| Memory QoS on cgroup v2 (`memory.high` throttling, `memory.min`/`memory.low`) | kubelet `memoryThrottlingFactor` and `memoryReservationPolicy` | Beta in 1.37, on by default; both kubelet settings default to off (`None`/unset) until configured <!-- exam-version-literal: historical 1.37 --> | `MemoryQoS` |
 
 :::caution[Kubernetes 1.38 difference]
-The CKA exam environment runs Kubernetes {{exam-version cka}}, so the table above is what an exam cluster shows. In Kubernetes 1.38, [pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L476) and [in-place resize of pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474) are Stable and always on. [Scheduler preemption for a `Deferred` resize](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L344) is Beta and on by default: the scheduler can evict lower-priority pods from the node to make room for a higher-priority pod's resize. It sets a [`SchedulerEvaluationCompleted`](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L348) condition on the pod once the resize fits. On 1.37 that gate is off, so a `Deferred` resize only waits until room appears. <!-- exam-version-literal: historical 1.37 1.38 -->
+The CKA exam environment runs Kubernetes {{exam-version cka}}, so the table above matches an exam cluster. In Kubernetes 1.38, [pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L476) and [in-place resize of pod-level resources](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L474) are Stable and locked on. [Scheduler preemption for a `Deferred` resize](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L344) is Beta and on by default: the scheduler can evict lower-priority pods on the node to make room for a higher-priority pod's resize and sets a [`SchedulerEvaluationCompleted`](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L348) condition once the resize fits. On 1.37 that gate is off, so a `Deferred` resize waits until room appears. <!-- exam-version-literal: historical 1.37 1.38 -->
 
-On cgroup v2 nodes whose kubelet sets `swapBehavior: LimitedSwap`, 1.38 also changes swap: a pod whose pod-level memory request equals its pod-level memory limit gets no swap, even if one of its containers requests less memory than its limit ([1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L432), [1.38 release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#pod-level-resources-swap)). On 1.37 the kubelet [decides swap per container](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container_linux.go#L303-L328), so that container can still get some. <!-- exam-version-literal: historical 1.37 1.38 -->
+On cgroup v2 nodes whose kubelet sets `swapBehavior: LimitedSwap`, 1.38 also changes swap: a pod whose pod-level memory request equals its pod-level memory limit gets no swap, even if one of its containers requests less memory than its limit ([1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L432), [1.38 release blog](https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/#pod-level-resources-swap)). On 1.37 the kubelet [decides swap per container](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container_linux.go#L303-L328), so that container can still receive swap. <!-- exam-version-literal: historical 1.37 1.38 -->
 :::
 
-Which approach would you choose here and why: resize one running pod through its `resize` subresource, change the owning Deployment with `kubectl set resources`, or update the manifest in version control and let your delivery system roll it out? For an unmanaged debug pod, direct resize can be appropriate. For a Deployment, the durable fix belongs on the pod template, because the next rollout or replacement pod is created from the template and drifts back to the old contract.
+**Lesson advice.** Choose the right scope when changing resources: patch `--subresource resize` for immediate mitigation on a running pod, run `kubectl set resources` on a Deployment to replace all replicas consistently during an exam or incident, and update the version-controlled manifest so future deployments do not revert your change.
 
 ## Patterns & Anti-Patterns
 
-Use the request-first pattern for most stateless services. Start by measuring steady-state CPU and memory, set requests close to normal usage plus modest headroom, and then decide whether limits are needed for isolation. This works because the scheduler only has requests to reason about. If those values are realistic, the cluster can pack workloads efficiently without pretending every burst is permanent.
+**Lesson advice.** The operational patterns below apply the Kubernetes mechanics above to shared clusters.
 
-The request-first pattern also makes incident communication clearer. When a service cannot schedule, you can point to a declared reservation and compare it with available allocatable resources. When a namespace hits quota, you can show which workloads are consuming the budget through their requests. Without requests, every conversation becomes a live-usage argument, and live usage changes from minute to minute. Stable resource contracts give teams a shared language for capacity, ownership, and fairness.
-
-Use namespace guardrails for shared clusters. A LimitRange should provide defaults and reasonable min or max values, while a ResourceQuota should cap the namespace budget. This pattern scales better than relying on every developer to remember resource fields by hand, and it produces clearer admission errors when a namespace exceeds its budget. The scaling consideration is policy ownership: platform teams should publish defaults and teach application teams how to request exceptions.
-
-Use QoS intentionally for critical workloads. Some components deserve Guaranteed QoS because eviction or a node-wide OOM kill would be more expensive than lower utilization. Other workloads are better as Burstable because a little extra headroom improves cost efficiency. Pair the class with a PriorityClass when eviction order matters, because the kubelet ranks by priority within each eviction group. The pattern is to choose these as a reliability decision, not as an accidental result of whatever fields happened to be omitted from the manifest.
-
-Avoid limits-only configuration when you meant Burstable. It looks like a cap with no reservation, but the API server copies each limit into the missing request, so the pod reserves its full limit and may become Guaranteed. The better alternative is to set explicit requests and then choose limits only where the failure behavior is acceptable.
-
-Avoid copying ratios across workload types without measurement. A CPU-heavy batch worker, a latency-sensitive API, a JVM service, and an in-memory cache do not have the same burst pattern or memory risk. Teams fall into this because a single example manifest is easy to standardize. The better alternative is to publish starting profiles, then require teams to confirm them with metrics from their workload.
-
-Avoid treating `kubectl top` as a capacity planner by itself. It shows recent usage, not scheduler reservations, quota usage, or throttling counters. A pod with low average CPU can still be throttled during short bursts, and a node with low current memory can still be unable to schedule a pod because requests already fill allocatable capacity. The better alternative is to compare `kubectl top`, `kubectl describe node`, pod conditions and events, and quota output before deciding what to change.
-
-Another anti-pattern is using resource policy as punishment instead of as a contract. If platform teams set tiny defaults to force developers to ask for more, workloads fail in confusing ways and developers learn to bypass the policy. If application teams set inflated requests to avoid future conversations, the cluster becomes artificially full. Better resource management is a negotiation with evidence: defaults handle the ordinary case, metrics justify exceptions, and quotas make the shared boundary explicit.
+- **Use request-first sizing for stateless services:** Measure steady CPU and memory, set requests near normal usage plus modest headroom, and choose limits based on acceptable failure modes. Honest requests make both scheduling capacity and namespace quota conversations objective.
+- **Pair LimitRange with ResourceQuota in every shared namespace:** Give ordinary workloads sensible defaults and per-container ceilings with LimitRange, while capping total namespace consumption with ResourceQuota.
+- **Choose QoS and PriorityClass deliberately:** Reserve `Guaranteed` (paired with a high `PriorityClass` when eviction order matters) for workloads where eviction is expensive, and use `Burstable` for services that benefit from higher cluster utilization.
+- **Avoid limits-only manifests when you meant Burstable:** Pod defaulting copies each limit into its missing request, reserving the full limit and potentially turning the pod `Guaranteed`.
+- **Avoid copying ratios blindly across workload types:** Web APIs, batch workers, JVM services, and in-memory caches have very different burst and memory profiles.
+- **Avoid using `kubectl top` as a standalone capacity planner:** Low average usage does not rule out short-burst CPU throttling or an allocatable-capacity scheduling block.
+- **Avoid punitive defaults:** Artificially tiny LimitRange defaults break ordinary deploys, while inflated requests from frustrated developers make the cluster appear artificially full.
 
 ## Decision Framework
 
-Start with the symptom, then choose the resource-management lever that matches the failure point. If the pod is Pending and never starts, inspect its `PodScheduled` condition and node allocatable resources first. If the pod starts and restarts with reason `OOMKilled`, inspect memory limits, observed memory usage, and whether the application has a leak. If the pod runs but latency spikes under load, inspect CPU limits and throttling risk before assuming the application is unhealthy.
+**Lesson advice.** Read resource failures in the order Kubernetes processes a pod so you inspect the right layer first:
 
-For namespace design, decide whether the problem is missing defaults, excessive individual pod size, or excessive aggregate consumption. Missing defaults point to a LimitRange with `defaultRequest` and `default`. Oversized individual pods point to LimitRange `max` values or review policy. Aggregate overuse points to ResourceQuota. When both defaults and aggregate caps are required, create the LimitRange first, or together with the quota, so ordinary pods receive resource fields before quota admission evaluates them.
-
-For troubleshooting, read failures in the order Kubernetes encounters them. Admission errors happen before scheduling, so ResourceQuota and LimitRange messages appear when the API server rejects the object. Scheduling errors happen after admission, so they show up in the pod's `PodScheduled` condition and events while the pod remains Pending. Runtime enforcement happens after the pod is bound and containers start, so OOMKilled, restarts, and throttling symptoms appear in container status, events, and metrics. This timeline keeps you from debugging the wrong layer.
-
-For right-sizing, separate emergency repair from durable configuration. The `resize` subresource can be useful when one running pod needs an immediate CPU or memory adjustment and its QoS class can stay the same. A Deployment-level change is better when every replica should share the new contract. A version-controlled manifest update is the durable answer when the change must survive rollouts, reviews, and future reconciliations.
-
-For reliability, compare the cost of eviction against the cost of lower utilization. Guaranteed QoS may be appropriate for critical control-plane-adjacent services or stateful workloads where eviction has high impact. Burstable is often appropriate for stateless services that benefit from efficient packing and can tolerate occasional pressure behavior. BestEffort should usually be limited to experiments, throwaway jobs, or namespaces where eviction is acceptable.
-
-For exam execution, convert that framework into a quick command sequence. If creation fails, read the error and check namespace policy. If the pod exists but is Pending, read its scheduling condition and events. If the pod runs and restarts, read the container's last state, its reason and exit code, and the limits. If the pod runs but is slow, compare CPU limits, requests, and observed usage. This sequence is faster than guessing because each step follows the Kubernetes lifecycle.
+1. **Admission layer (API server rejects creation or resize):** Read the `Forbidden` or `Invalid` error directly — check `LimitRange`, `ResourceQuota`, `PodResizeValidator`, or QoS-immutability validation.
+2. **Scheduling layer (Pod exists in `Pending` with `PodScheduled=False`):** Read `PodScheduled` message and `kubectl describe node` (`Allocatable` vs `Allocated resources`). If `PodScheduled=True` while `Pending`, inspect container waiting reasons and events (image pull, volume mount, init containers).
+3. **Runtime layer (Pod bound and containers started):**
+   - Container restarting with `Last State: Terminated, Reason: OOMKilled`: compare memory usage against `limits.memory`, check for memory leaks, and check node events / kernel logs (remembering `MemoryPressure=False` does not rule out a rapid node-wide OOM).
+   - Container running with latency spikes under load: inspect `limits.cpu` for CFS throttling even if `kubectl top` averages look low.
+   - In-place resize not taking effect: read `status.containerStatuses[].resources`, `allocatedResources`, and `PodResizePending` / `PodResizeInProgress` conditions rather than `spec`.
 
 ## Did You Know?
 
-- **In-place resize is stable and always on**: Since Kubernetes 1.35 the `InPlacePodVerticalScaling` gate is locked on, so every current cluster accepts CPU and memory changes through a pod's `resize` subresource, subject to validation, admission, and the kubelet's own checks. <!-- exam-version-literal: historical 1.35 -->
-- **CPU and memory limits fail differently**: CPU overuse is throttled through the cgroup's CFS quota, while memory overuse makes the kernel kill the container, reported as `OOMKilled` and commonly exit code 137.
-- **Guaranteed QoS is all-or-nothing**: Every container in the pod, init containers included, needs CPU and memory limits with requests equal to them; one incomplete sidecar makes the whole pod Burstable.
-- **The kubelet does not rank evictions by QoS class**: Under memory pressure it ranks by usage above requests, then priority, then the size of the excess; the class is a predictor, and it directly sets each container's OOM score for node-wide OOM kills.
+- **In-place resize is stable and locked on:** Since Kubernetes 1.35, `InPlacePodVerticalScaling` is GA and locked on, so every Kubernetes 1.37 cluster accepts CPU and memory resize requests through the `resize` subresource, subject to validation, admission, and kubelet checks ([feature gates (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go)). <!-- exam-version-literal: historical 1.35 1.37 -->
+- **CPU and memory limits fail differently:** Crossing a CPU limit throttles execution via the cgroup's CFS quota (`cpu.max`), whereas crossing a memory limit (`memory.max`) triggers the kernel OOM killer (`OOMKilled`, usually exit code `137`) ([How Kubernetes applies resource requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-limits-are-run)).
+- **Guaranteed QoS has two paths in 1.37:** Without pod-level resources, every app and init container must set matching non-zero CPU and memory requests and limits; with pod-level `spec.resources` set (Beta, on by default in 1.37), matching non-zero pod-level CPU and memory requests and limits make the pod `Guaranteed` even if individual containers omit resource fields ([Guaranteed criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed)). <!-- exam-version-literal: historical 1.37 -->
+- **Kubelet eviction ranking does not sort by QoS label:** Under memory pressure, the kubelet sorts by usage-above-requests, then pod priority, then excess over request; QoS class sets `oom_score_adj` for kernel node-wide OOM kills and predicts eviction order because of how requests are configured ([Pod selection for kubelet eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction)).
 
 ## Common Mistakes
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| No requests set | The manifest works in a quiet test namespace, so the team forgets the scheduler has no reservation to use | Set realistic CPU and memory requests, or use a LimitRange to apply defaults |
-| Limits too low | A copied example value becomes a production boundary without workload profiling | Measure real usage, raise the memory limit when legitimate, and fix leaks when usage grows without bound |
-| Requests equal limits everywhere | Teams chase Guaranteed QoS without considering burst tolerance or utilization | Reserve Guaranteed QoS for workloads that need it, and use Burstable contracts for services that can safely burst |
-| Using `M` or `m` instead of `Mi` | Decimal, milli, and binary suffixes look similar in a fast review | Standardize on `Mi` and `Gi` for memory manifests; `400m` of memory is 0.4 bytes |
-| Quota without LimitRange defaults | ResourceQuota requires fields that ordinary pod manifests omit | Create LimitRange defaults before or with compute quotas so admission can populate missing requests |
-| Looking only at `kubectl top` | Recent usage is easier to read than scheduler reservations and events | Compare usage with `describe node`, pod conditions and events, ResourceQuota output, and resource specs |
-| Proving a resize from `spec` | `spec` holds the desired values even when the kubelet has not applied them | Read `status.containerStatuses[].resources` and the pod's resize conditions |
-| Resizing one pod owned by a Deployment | Direct pod changes feel fast during an incident, but the controller template still has old resources | Change the controller or version-controlled manifest for durable changes, and use pod resize only when direct repair is intended |
+| Assuming every `Pending` pod failed scheduling | `Pending` also covers pods bound to a node that are still pulling images | Check `PodScheduled` first; debug capacity only when `PodScheduled=False` |
+| No requests set | The manifest works in a quiet test namespace, hiding the missing reservation | Set measured CPU and memory requests, or configure LimitRange defaults |
+| Using `M` or `m` instead of `Mi` | Decimal, milli, and binary suffixes look similar in a fast review | Standardize on `Mi` and `Gi` for memory; `400m` of memory is 0.4 bytes |
+| Confusing `pods` with `count/pods` in ResourceQuota | Expecting `pods` to cap completed Job pods | Use `pods` for non-terminal pods and `count/pods` for all stored Pod objects |
+| Treating `type: Pod` LimitRange as a sum of all containers | Adding sequential init containers to app containers by hand | Compute effective pod resources (peak sequential init vs running containers sum, or `spec.resources`) |
+| Quota without LimitRange defaults | A compute ResourceQuota requires every container (or `spec.resources`) to declare that resource | Pair compute quotas with LimitRange defaults so ordinary manifests are admitted |
+| Reading `MemoryPressure=False` as proof against node-wide OOM | Kubelet polls cAdvisor periodically, so fast spikes can OOM before the condition flips | Correlate container memory usage vs limit, node events, and kernel OOM logs |
+| Proving an in-place resize from `spec` | `spec` stores desired values even while the resize is `Deferred` or `InProgress` | Read `status.containerStatuses[].resources`, `allocatedResources`, and resize conditions |
+| Resizing one pod owned by a Deployment | Direct pod resize feels fast during an incident, leaving the Deployment template stale | Update the Deployment (`kubectl set resources`) and version-controlled manifest for durable changes |
 
 ## Quiz
 
 <details>
-<summary>Question 1: A pod is Pending after a deploy. The image exists, the namespace is correct, and the pod's <code>PodScheduled</code> condition says <code>0/3 nodes are available: 3 Insufficient memory.</code> What should you check and change first?</summary>
+<summary>Question 1: A pod is Pending after a deploy. Its <code>PodScheduled</code> condition says <code>False</code> with <code>0/3 nodes are available: 3 Insufficient memory.</code> What should you check and change first?</summary>
 
-Check the pod's memory request and compare it with node allocatable resources and the memory already requested on each node. The scheduler uses requests, not current live usage, so the pod can remain Pending even when a node looks quiet in `kubectl top`. If the request is accidentally too large, reduce it to a measured value; if the request is legitimate, add capacity or move lower-priority workloads. Changing the memory limit alone will not solve placement if the request still cannot fit.
+Check the pod's effective memory request (both container-level requests and any pod-level `spec.resources.requests.memory`) and compare it with each node's `Allocatable` and `Allocated resources` in `kubectl describe node NODE_NAME`. The default scheduler checks requests rather than live `kubectl top` usage. Lower an inflated request to a measured value, or free reservations / add capacity if the request is legitimate. Raising or lowering only the memory limit will not fix scheduling unless the request also changes.
 
 </details>
 
 <details>
-<summary>Question 2: A container restarts with exit code 137, no application error, and <code>Last State: Terminated, Reason: OOMKilled</code>. How do you diagnose whether to raise the limit or fix the application?</summary>
+<summary>Question 2: A container restarts with exit code 137, no application stack trace, and <code>Last State: Terminated, Reason: OOMKilled</code>. The node currently reports <code>MemoryPressure=False</code>. How do you diagnose the cause?</summary>
 
-Start by confirming the container's memory limit and checking observed memory growth with available metrics, and check the node's `MemoryPressure` condition to rule out a node-wide OOM. If usage rises steadily without returning to a stable level, suspect a leak and treat a higher limit as temporary containment rather than the final fix. If usage spikes only during valid traffic and then stabilizes, the limit may be too low for normal operation. Also check the request, because a request below real usage makes the pod an early eviction candidate under node pressure.
+Confirm the container's `limits.memory`, inspect observed memory usage over time, and do **not** assume `MemoryPressure=False` rules out a node-wide OOM — because the kubelet polls cAdvisor periodically, a fast spike can trigger a kernel node-wide OOM before `MemoryPressure` flips to `True` ([kubelet may not observe memory pressure right away](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#kubelet-may-not-observe-memory-pressure-right-away)). Check node events and kernel logs alongside container usage against its limit. If container usage climbs steadily without stabilizing, investigate a memory leak rather than only raising the limit; if usage stabilizes during legitimate load, raise both the limit and request appropriately.
 
 </details>
 
 <details>
 <summary>Question 3: Your API has a CPU request of <code>100m</code>, a CPU limit of <code>200m</code>, and latency spikes under peak traffic even though average CPU in <code>kubectl top</code> looks low. What resource issue could explain the symptom?</summary>
 
-The container may be CPU throttled during short bursts even though the average over the metrics window is low. A `200m` limit becomes a CFS quota of 20 ms of CPU time per 100 ms period, so a request-handling burst can use up the quota early in a period and wait for the next one while the longer average still appears modest. You can test this by raising or removing the CPU limit in a controlled environment and comparing latency. The request should still be sized realistically so scheduling remains honest.
+The container may be hitting **CPU throttling** during short bursts. A `200m` limit becomes a CFS quota of `20000 100000` (20 ms of CPU time per 100 ms period). A burst can exhaust its 20 ms slice early and wait for the next period while the longer metrics average still looks modest. Test raising or removing the CPU limit in a controlled environment while keeping a realistic CPU request for scheduling.
 
 </details>
 
 <details>
-<summary>Question 4: A namespace has a ResourceQuota for <code>requests.cpu</code> and <code>pods</code>, but developers frequently create pods without resource fields and get errors that contain <code>must specify requests.cpu</code>. What object should you add and why?</summary>
+<summary>Question 4: A namespace has a ResourceQuota for <code>requests.cpu</code> and <code>pods</code>. Developers create pods without resource fields and receive <code>failed quota: ... must specify requests.cpu</code>. What object should you add, and why does it work?</summary>
 
-Add a LimitRange that supplies `defaultRequest` values for CPU and memory, and usually default limits as well. A quota that tracks `requests.cpu` requires every container to state a CPU request so the namespace usage can be counted at admission time. The LimitRanger admission plugin runs before the quota check and fills in missing values, which lets ordinary pods be admitted while still counting against the namespace budget. You should also set reasonable min and max values if individual pod size needs guardrails.
-
-</details>
-
-<details>
-<summary>Question 5: During node memory pressure, you see a Guaranteed pod, a Burstable pod using much more memory than its request, and a BestEffort pod using 50Mi. All three have the same priority. Which pods are candidates first, and what resource design lesson follows?</summary>
-
-The BestEffort pod and the Burstable pod above its request are both in the first group, because both use more memory than they requested (the BestEffort pod requested nothing). Within that group, at equal priority, the kubelet evicts the pod with the larger excess over its request first. The Guaranteed pod is within its requests, so it is in the last group. The design lesson is that requests are not paperwork: they decide both scheduling and who the kubelet treats as using borrowed capacity under pressure. Critical workloads should not run as BestEffort because a resources section was omitted.
+Add a `LimitRange` with `defaultRequest` (and usually `default`) values for CPU and memory. A quota tracking `requests.cpu` requires every container (or pod-level `spec.resources`) to declare a CPU request. Because the `LimitRanger` admission plugin runs before `ResourceQuota`, it fills missing requests first so ordinary pods are admitted and still counted against the namespace budget.
 
 </details>
 
 <details>
-<summary>Question 6: You resize a running pod with the <code>resize</code> subresource, and the change works. Why might that still be the wrong long-term fix for a Deployment?</summary>
+<summary>Question 5: During node memory pressure, a node runs a Guaranteed pod, a Burstable pod using more memory than its request, and a BestEffort pod using 50Mi, all at the same PriorityClass. Which pods are evicted first, and why?</summary>
 
-A direct pod resize changes the running Pod object, but a Deployment creates pods from its template. If the template still contains the old resources, future replacement pods return to the old request and limit values. For durable controller-managed workloads, change the Deployment's template, for example with `kubectl set resources`, or update the version-controlled manifest that owns it. In-place resize is useful for immediate repair and right-sizing, but ownership and reconciliation still matter.
+Both the BestEffort pod (whose request is 0, so 50Mi exceeds its request) and the Burstable pod exceeding its memory request belong to the first eviction group. Within that group, at equal priority, the kubelet evicts whichever pod has the larger excess (`usage - request`) first ([Pod selection for kubelet eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction)). The Guaranteed pod is within its requests and sits in the last group.
 
 </details>
 
 <details>
-<summary>Question 7: A Burstable pod needs more CPU now. You send a resize that makes its CPU and memory requests equal their limits, and the API server refuses it. Why, and what resize would succeed?</summary>
+<summary>Question 6: You resize a running pod owned by a Deployment using <code>--subresource resize</code>, and the resize succeeds. Why is that not enough as a permanent fix?</summary>
 
-Requests equal to limits for both CPU and memory would turn the pod Guaranteed, and a resize may not change the QoS class, so validation refuses it with `Pod QOS Class may not change as a result of resizing`. Raise the CPU request and limit while keeping at least one request different from its limit, so the pod stays Burstable. If the pod really should be Guaranteed, change the owning template and let the controller replace the pod.
+Patching `--subresource resize` modifies only the live Pod object, not the Deployment's pod template. The next rollout, scale-up, or pod replacement creates new pods from the unchanged template with the old resource contract. Update the Deployment template (for example via `kubectl set resources` during triage) and commit the change to your version-controlled manifest.
+
+</details>
+
+<details>
+<summary>Question 7: A Burstable pod needs more CPU. You send an in-place resize that makes both CPU and memory requests equal their limits, and the API server rejects it. Why, and what change succeeds?</summary>
+
+Making both CPU and memory requests equal their limits would change the pod's QoS class from `Burstable` to `Guaranteed`, which in-place resize forbids (`Pod QOS Class may not change as a result of resizing`). Raise the CPU request and limit while keeping at least one resource's request different from its limit (or omitting one limit) so the pod stays `Burstable`. If the workload should become `Guaranteed`, update the owning controller template and replace the pod.
 
 </details>
 
 ## Hands-On Exercise
 
-Exercise scenario: in a one-node kind cluster that this exercise creates and deletes, you create a pod in each QoS class and read the class and the requests the API server stored, read the CPU quota and memory limit that the kubelet wrote into each container's cgroup, resize a running pod in place and prove the change from its status and from inside the container, watch the API server refuse a resize that would change the QoS class, drive a container into an OOM kill and prove it from its last state, leave an oversized pod Pending and read the scheduler's message, change a Deployment's resources and prove its pods were replaced, and let a LimitRange and a ResourceQuota decide which pods the API server admits.
+In this exercise you create an isolated one-node Kubernetes 1.37 `kind` cluster, keep all practice files inside a private `/tmp` directory, and prove eight resource-management behaviors end to end: QoS classification and limit-to-request defaulting, cgroup v2 `cpu.max` and `memory.max` enforcement, in-place CPU resize and QoS-change refusal, `OOMKilled` diagnosis from `lastState`, `Pending` `Unschedulable` scheduling diagnosis, Deployment pod replacement via `set resources`, LimitRange + ResourceQuota admission enforcement, and Kubernetes 1.37 pod-level resources QoS plus `pods` vs `count/pods` quota accounting. <!-- exam-version-literal: example 1.37 -->
 
-This exercise was NOT EXECUTED for this revision of the lesson. Each task states the expected result, derived from the Kubernetes 1.37 and kind v0.33.0 behaviour cited in Sources, not from a recorded run: record what your cluster actually shows, and when it differs, treat the difference as the thing to explain. <!-- exam-version-literal: example 1.37 -->
+### How to work each task
 
-Read each task as a miniature troubleshooting lab, not just a typing exercise. Predict the output before you run each block, and after each command ask which component (API server, admission plugin, scheduler, kubelet, or kernel) produced the answer.
+Each task gives a **Goal**, a collapsible **Hint**, a collapsible **Solution**, and a read-only **Check** block. Try solving each goal yourself with `qoslab` before opening the solution, then run the **Check** block. Every check fails closed when an object is missing, a command errors, or a value does not match the goal.
 
 ### Setup
 
-Use a local Docker daemon with access to `/tmp`. Keep the daemon and cluster exclusively for this run through Cleanup. Save the three `QOSLAB_...` assignments outside the terminal as soon as Setup prints them. You may need them before kind finishes writing the kubeconfig.
-You need Docker with a running daemon on a cgroup v2 host, kind v0.33.0, a `kubectl` client from 1.36 to 1.38, which keeps it inside the one-minor version skew of the Kubernetes 1.37 node image, and network access to Docker Hub for the BusyBox image. The Kubernetes 1.37 kubelet refuses to start on cgroup v1 by default, so the block checks the cgroup version Docker reports. The cluster runs one node container. Use one Bash session for the whole exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
+**Requirements:** a running Docker daemon on a cgroup v2 Linux host, `kind` v0.33.0, `kubectl` client `v1.36` to `v1.38` (within the one-minor [kubectl version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes 1.37), standard POSIX shell tools (`mktemp`, `awk`, `cut`, `grep`, `sed`, `sort`, `tr`), and network access to pull `kindest/node:v1.37.0` and `busybox:1.38.0`. Use one Bash session from Setup through Cleanup. Save the three `QOSLAB_...` lines Setup prints in case your terminal closes unexpectedly. <!-- exam-version-literal: example 1.37 -->
 
-The block first refuses to run if this shell already records a lab cluster, so a second Setup cannot overwrite the first run's names. It checks that `kubectl` answers with a client minor from 1.36 to 1.38, checks that Docker answers and reports cgroup version 2, and records the ID of the Docker daemon that answered, so Cleanup can later refuse to run if your Docker context or `DOCKER_HOST` now points at a different daemon. Each failed check prints why and ends the block with a non-zero status. It makes a private, empty directory with `mktemp -d`, derives a per-run cluster name from that directory's random suffix, so two runs never share a name, and writes the daemon ID into a `docker-id` file in that directory before it creates anything, so the record survives a lost shell. It creates the cluster with the Docker provider from the `kindest/node:v1.37.0` image pinned by digest (the digest the kind v0.33.0 release notes publish for that image, recorded in `docs/pins/kubernetes.yaml`), waits up to 180 seconds for the node to be ready, and writes the cluster's kubeconfig only into the run's directory, so your usual kubeconfig is not changed. It then creates the `qos-lab` namespace and compares the server version with `v1.37.0`. <!-- exam-version-literal: example 1.36 1.38 -->
-
-The block defines three functions. `qoslab` runs `kubectl` with this run's kubeconfig, its context `kind-<cluster name>`, the `qos-lab` namespace, a `kubectl` cache directory inside the run directory, and a 30-second limit on each API request, so discovery and HTTP caches for this cluster never land in your home directory and no request can hang a block; `wait`, `rollout status` and `delete` keep their own `--timeout` deadlines. For cluster-scoped objects such as nodes and the namespace itself, `kubectl` ignores the namespace. `qoslab_must_fail` runs a `qoslab` command that the task expects to fail, inside an `if`: it passes only when the command fails and its error contains the text the task names, and otherwise prints an `UNEXPECTED:` line and returns a non-zero status. `qoslab_limits` runs a shell in a pod's `app` container and prints the container's own cgroup `cpu.max` and `memory.max` files; it finds them through `/proc/self/cgroup`, so it works whether or not the container has its own cgroup namespace.
-
-The lab runs one image, `busybox:1.38.0`, pinned by tag and by its Docker Hub index digest as checked on 2026-12-03; the tag is the BusyBox release, not a Kubernetes version. It is small, its shell can trap the stop signal so pods stop quickly, and it carries `dd`, `sed`, `cat` and `timeout`. Every command run inside a container goes through `timeout 20`, so a stuck command ends with a non-zero status instead of hanging the session.
+Setup checks every required tool (including `kind`, `kubectl`, and Docker cgroup v2) **before** creating a directory or setting variables. It writes the Docker daemon ID to `$QOSLAB_DIR/docker-id` before creating the cluster, pins `kindest/node:v1.37.0` by its [kind v0.33.0 release digest](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), waits for the node, creates namespace `qos-lab`, waits for the `default` ServiceAccount ([ServiceAccount controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller), [ServiceAccount admission controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller)), and confirms server version `v1.37.0`. Only after that final check passes does Setup set `QOSLAB_READY=true` to unlock the `qoslab` helper (`QOSLAB_CREATED=true` is set earlier so Cleanup works even if a later Setup step fails).
 
 ```bash
 qoslab() {
-  [[ ${QOSLAB_CREATED:-} == true && ( ${qoslab_ready:-} == "$QOSLAB_DIR" ||
-     "$1 ${2:-}" == "create namespace" || $1 == wait || $1 == version || $1 == get ) ]] || return 1
+  [[ ${QOSLAB_CREATED:-} == true && ${QOSLAB_READY:-} == true && -n ${QOSLAB_DIR:-} && -f $QOSLAB_DIR/kubeconfig ]] || {
+    echo 'Lab cluster is not ready; run Setup until PASS before running tasks.' >&2
+    return 1
+  }
   command kubectl --kubeconfig "${QOSLAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "$QOSLAB_DIR/cache" --request-timeout=30s \
-    --context "kind-${QOSLAB_CLUSTER:?run the Setup block first}" --namespace qos-lab "$@"
+    --cache-dir "${QOSLAB_DIR:?run the Setup block first}/cache" --request-timeout=30s \
+    --context "kind-${QOSLAB_CLUSTER:?run the Setup block first}" --namespace "${QOSLAB_NS:-qos-lab}" "$@"
 }
-qoslab_must_fail() {  # usage: qoslab_must_fail '<text the error must contain>' <qoslab arguments...>
+qoslab_must_fail() {  # usage: qoslab_must_fail '<expected text>' <qoslab args...>
   local out
   if out=$(qoslab "${@:2}" 2>&1); then
     printf 'UNEXPECTED: the command succeeded:\n%s\n' "$out" >&2
@@ -716,68 +689,113 @@ qoslab_must_fail() {  # usage: qoslab_must_fail '<text the error must contain>' 
   fi
   printf 'Failed as expected: %s\n' "$out"
 }
-qoslab_limits() {  # usage: qoslab_limits <pod>; prints the app container's cgroup cpu.max and memory.max
-  qoslab exec "$1" -c app -- timeout 20 sh -c \
+qoslab_limits() {  # usage: qoslab_limits <pod>; prints container 0 cgroup cpu.max and memory.max
+  qoslab exec "$1" -- timeout 20 sh -c \
     'p=$(sed -n "s/^0:://p" /proc/self/cgroup) && cat "/sys/fs/cgroup${p%/}/cpu.max" "/sys/fs/cgroup${p%/}/memory.max"'
 }
-QOSLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
-if [[ -n ${QOSLAB_CREATED:-} || -n ${QOSLAB_DIR:-} ]]; then
-  echo "This shell already records lab cluster '${QOSLAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2
-  false
-elif ! qoslab_client=$(command kubectl version --client 2>/dev/null) ||
-     [[ ! $qoslab_client =~ (^|[[:space:]])Client[[:space:]]Version:[[:space:]]v1\.(36|37|38)\.[0-9]+ ]]; then
-  echo 'Install a kubectl client from 1.36 to 1.38 before running Setup.' >&2
-  false
-elif ! qoslab_cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null); then
-  echo 'This lab needs a running Docker daemon; start it first.' >&2
-  false
-elif [[ $qoslab_cgroup != 2 ]]; then
-  echo "Docker reports cgroup version '${qoslab_cgroup}'; the Kubernetes 1.37 kubelet needs a cgroup v2 host." >&2
-  false
-elif ! QOSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $QOSLAB_DOCKER_ID ]]; then
-  echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
-  unset QOSLAB_DOCKER_ID
-  false
-else
-  unset qoslab_ready qoslab_pods_dir qoslab_policy_dir
-  QOSLAB_DIR=$(mktemp -d /tmp/cka-qoslab.XXXXXXXX) &&
-    QOSLAB_CLUSTER=cka-qoslab-$(printf %s "${QOSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
+qoslab_setup() {
+  local tool client cgroup existing server
+  if [[ -n ${QOSLAB_CREATED:-} || -n ${QOSLAB_DIR:-} ]]; then
+    echo "This shell already records lab cluster '${QOSLAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2
+    return 1
+  fi
+  for tool in kind docker kubectl mktemp awk cut grep sed sort tr; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      echo "Missing required tool '$tool'; install it and run Setup again." >&2
+      return 1
+    fi
+  done
+  if ! client=$(command kubectl version --client 2>/dev/null) ||
+     [[ ! $client =~ (^|[[:space:]])Client[[:space:]]Version:[[:space:]]v1\.(36|37|38)\.[0-9]+ ]]; then
+    echo 'Install a kubectl client from v1.36 to v1.38 before running Setup.' >&2
+    return 1
+  fi
+  if ! cgroup=$(docker info --format '{{.CgroupVersion}}' 2>/dev/null); then
+    echo 'This lab needs a running Docker daemon; start Docker and run Setup again.' >&2
+    return 1
+  fi
+  if [[ $cgroup != 2 ]]; then
+    echo "Docker reports cgroup version '${cgroup}'; Kubernetes 1.37 kubelet requires a cgroup v2 host." >&2
+    return 1
+  fi
+  if ! QOSLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $QOSLAB_DOCKER_ID ]]; then
+    echo 'Docker reported no daemon ID; start a healthy Docker daemon and run Setup again.' >&2
+    unset QOSLAB_DOCKER_ID
+    return 1
+  fi
+  if ! existing=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters 2>/dev/null); then
+    echo 'Could not list kind clusters on this Docker daemon; verify kind and Docker, then run Setup again.' >&2
+    unset QOSLAB_DOCKER_ID
+    return 1
+  fi
+  QOSLAB_READY=false
+  QOSLAB_BUSYBOX=busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+  QOSLAB_DIR=$(mktemp -d /tmp/cka-qoslab.XXXXXXXX) || { unset QOSLAB_DOCKER_ID QOSLAB_READY QOSLAB_BUSYBOX; return 1; }
+  QOSLAB_CLUSTER=cka-qoslab-$(printf %s "${QOSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if grep -qx -- "$QOSLAB_CLUSTER" <<<"$existing"; then
+    echo "Cluster '$QOSLAB_CLUSTER' already exists on this daemon; removing empty run directory — run Setup again for a new name." >&2
+    rmdir -- "$QOSLAB_DIR"
+    unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID QOSLAB_READY QOSLAB_BUSYBOX
+    return 1
+  fi
+  mkdir -p "$QOSLAB_DIR/outputs" &&
     printf '%s\n' "$QOSLAB_DOCKER_ID" > "$QOSLAB_DIR/docker-id" &&
     printf 'QOSLAB_DIR=%s\nQOSLAB_CLUSTER=%s\nQOSLAB_DOCKER_ID=%s\n' "$QOSLAB_DIR" "$QOSLAB_CLUSTER" "$QOSLAB_DOCKER_ID" &&
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$QOSLAB_CLUSTER" \
       --config <(printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n  extraMounts: [{hostPath: %s/docker-id, containerPath: /qoslab-%s, readOnly: true}]\n' "$QOSLAB_DIR" "${QOSLAB_DIR##*.}") \
       --kubeconfig "$QOSLAB_DIR/kubeconfig" --wait 180s \
-      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    QOSLAB_CREATED=true &&
-    qoslab create namespace qos-lab &&
-    qoslab wait --for=create serviceaccount/default --timeout=30s --request-timeout=5s &&
-    qoslab_server=$(qoslab version) &&
-    if [[ $qoslab_server =~ (^|[[:space:]])Server[[:space:]]Version:[[:space:]]v1\.37\.0($|[[:space:]]) ]]; then
-      qoslab_ready=$QOSLAB_DIR
-      echo 'PASS: the lab cluster runs Kubernetes v1.37.0.'
-    else
-      printf 'FAIL: expected server version v1.37.0, got:\n%s\n' "$qoslab_server" >&2
-      false
-    fi
-fi
+      --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 || return 1
+  QOSLAB_CREATED=true
+  command kubectl --kubeconfig "$QOSLAB_DIR/kubeconfig" --cache-dir "$QOSLAB_DIR/cache" \
+    --request-timeout=30s --context "kind-$QOSLAB_CLUSTER" create namespace qos-lab &&
+    command kubectl --kubeconfig "$QOSLAB_DIR/kubeconfig" --cache-dir "$QOSLAB_DIR/cache" \
+      --request-timeout=30s --context "kind-$QOSLAB_CLUSTER" --namespace qos-lab \
+      wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
+    command kubectl --kubeconfig "$QOSLAB_DIR/kubeconfig" --cache-dir "$QOSLAB_DIR/cache" \
+      --request-timeout=30s --context "kind-$QOSLAB_CLUSTER" \
+      wait "node/${QOSLAB_CLUSTER}-control-plane" --for=condition=Ready --timeout=60s &&
+    server=$(command kubectl --kubeconfig "$QOSLAB_DIR/kubeconfig" --cache-dir "$QOSLAB_DIR/cache" \
+      --request-timeout=30s --context "kind-$QOSLAB_CLUSTER" version) || return 1
+  if [[ $server =~ (^|[[:space:]])Server[[:space:]]Version:[[:space:]]v1\.37\.0($|[[:space:]]) ]]; then
+    QOSLAB_READY=true
+    echo 'PASS: the lab cluster runs Kubernetes v1.37.0 and qos-lab is ready.'
+  else
+    printf 'FAIL: expected server version v1.37.0, got:\n%s\n' "$server" >&2
+    return 1
+  fi
+}
+qoslab_setup
 ```
 
-Continue only when the block printed the `QOSLAB_DIR=...`, `QOSLAB_CLUSTER=...` and `QOSLAB_DOCKER_ID=...` lines, kind reported the cluster ready, `namespace/qos-lab created` and then `serviceaccount/default condition met` appeared, and the last line is `PASS: the lab cluster runs Kubernetes v1.37.0.` Stop if `kind create cluster` fails. If kind reports that nodes already exist for a cluster with this name, that cluster is not this run's, so do not use or delete it: remove the run directory with `kept_id=$(<"$QOSLAB_DIR/docker-id"); rm -f "$QOSLAB_DIR/docker-id" && rmdir "$QOSLAB_DIR" && unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$QOSLAB_DIR/docker-id"; false; }`, and run Setup again for a new name.
-> **Interrupted Setup?** Wait for kind to stop. An interruption or [failed export](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go#L133-L161) can leave a node running without a kubeconfig. For any creation error except a name collision, use the original private directory and [saved assignments](#cleanup). Stop and keep the directory if any check fails or ownership is uncertain. Verify that `docker info --format '{{.ID}}'` matches both `$QOSLAB_DOCKER_ID` and `cat "$QOSLAB_DIR/docker-id"`. Find the exact saved `QOSLAB_CLUSTER` name in `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If listed, `docker ps -a --filter "label=io.x-k8s.kind.cluster=$QOSLAB_CLUSTER" --format '{{.Names}}'` must show only `${QOSLAB_CLUSTER}-control-plane`. Run `docker container inspect -f '{{range .Mounts}}{{println .Type .RW .Destination}}{{end}}' "$QOSLAB_CLUSTER-control-plane"` and find the exact line printed by `echo "bind false /qoslab-${QOSLAB_DIR##*.}"`. This checks the [read-only mount inside the node](https://docs.docker.com/engine/storage/bind-mounts/#use-a-read-only-bind-mount) using the suffix exactly as printed, even if Docker rewrites the host path. Only then set `QOSLAB_CREATED=true` and run [Cleanup](#cleanup) immediately. Use the directory-only step below solely when `kind get clusters` succeeded on the verified daemon and omitted this name.
-If the listing succeeds and does not show the name, remove the run's directory with `rm -rf "$QOSLAB_DIR/cache"; rm -f "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock"; kept_id=$(<"$QOSLAB_DIR/docker-id"); rm -f "$QOSLAB_DIR/docker-id" && rmdir "$QOSLAB_DIR" && unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$QOSLAB_DIR/docker-id"; false; }`.
+**If Setup fails (recovery paths):**
 
-Setup waits up to 30 seconds for the namespace's `default` ServiceAccount. A [controller](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-controller) creates that account shortly after the namespace, and [Pod admission](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller) rejects a Pod while the account is missing. If a wait fails, do not start Task 1. Run `qoslab get serviceaccount default --request-timeout=5s` to see whether the account is still missing or the API reports an access or connection problem. Then run [Cleanup](#cleanup) in this shell, resolve any access or connection problem, and run Setup again.
-
-Use one Bash session and keep the cluster exclusively for this exercise. Setup must pass before you can create workloads. The tasks use [create](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/) so a name collision cannot update an existing object. If a create or readiness wait fails, some objects may already exist. Run [Cleanup](#cleanup) for this private cluster and restart from Setup instead of repeating the failed task.
-
-Every command this exercise expects to be refused runs through `qoslab_must_fail`, which keeps the command inside an `if`, so the refusal is the normal path and does not end a shell that has `errexit` set. Each task block chains its steps with `&&`, so a failed step stops the block with a non-zero status before any later check can run, and each block compares the values its proof depends on and prints a `PASS:` line, or a `FAIL:` line with a non-zero status. A value is read into a variable first and compared only when the command that produced it succeeded, so a failed command can never pass a comparison. Tasks that create a throwaway object delete it in a separate step that runs even when an observation failed, and report both results. An `UNEXPECTED:` or `FAIL:` line, or a block that stops early, means something was accepted, refused for another reason, or did not answer: stop and explain the difference before going on. Status columns and log lines are hints; every claim the tasks make is proved from object state or from a command run in a container.
+- **Missing tool, wrong `kubectl` minor, or cgroup v1:** Setup created no directory and left no variables set. Fix the tool or host prerequisite and run Setup again.
+- **Shell already records an active run:** Run [Cleanup](#cleanup), then run Setup again.
+- **Failed after `kind create cluster` (namespace, ServiceAccount, node readiness, or version check):** `QOSLAB_READY` stayed `false` and `QOSLAB_CREATED` is `true`, so tasks stay locked while Cleanup works immediately. Run [Cleanup](#cleanup) in this shell, fix the error reported, and run Setup again.
+- **Interrupted during `kind create cluster`:** Wait for `kind` to exit. An interruption or [failed kubeconfig export](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go#L133-L161) can leave a node container running before `QOSLAB_CREATED=true` is set. Verify `docker info --format '{{.ID}}'` matches both `$QOSLAB_DOCKER_ID` and `cat "${QOSLAB_DIR:?run Setup first}/docker-id"`, and check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` for `$QOSLAB_CLUSTER`.
+  - If listed, verify `docker ps -a --filter "label=io.x-k8s.kind.cluster=$QOSLAB_CLUSTER" --format '{{.Names}}'` shows only `${QOSLAB_CLUSTER}-control-plane` and `docker container inspect -f '{{range .Mounts}}{{println .Type .RW .Destination}}{{end}}' "${QOSLAB_CLUSTER}-control-plane"` includes the exact [read-only mount](https://docs.docker.com/engine/storage/bind-mounts/#use-a-read-only-bind-mount) `bind false /qoslab-${QOSLAB_DIR##*.}`. Only then set `QOSLAB_CREATED=true` and run [Cleanup](#cleanup).
+  - If `kind get clusters` succeeded on that verified daemon and omitted `$QOSLAB_CLUSTER`, remove the run directory with `[[ ${QOSLAB_DIR:-} =~ ^/tmp/cka-qoslab\.[A-Za-z0-9]{8}$ && ! -L $QOSLAB_DIR ]] && kept_id=$(<"$QOSLAB_DIR/docker-id") && [[ -n $kept_id ]] && { rm -rf -- "$QOSLAB_DIR/cache" "$QOSLAB_DIR/outputs" && rm -f -- "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock" "$QOSLAB_DIR/docker-id" && rmdir -- "$QOSLAB_DIR" && unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID QOSLAB_READY QOSLAB_BUSYBOX || { printf '%s\n' "$kept_id" > "$QOSLAB_DIR/docker-id"; false; }; }`, then run Setup again.
 
 ### Task 1: Create One Pod in Each QoS Class
 
-Create three long-running pods: `guaranteed` sets only CPU and memory limits, `burstable` sets requests below its limits, and `besteffort` sets nothing. Predict each class, and predict the requests the API server stores for `guaranteed`, whose manifest has no `requests` block.
+**Goal:** In `qos-lab`, create three running Ready pods using `$QOSLAB_BUSYBOX` (or any long-running image):
+
+1. `guaranteed`: set **only** `limits: {cpu: 100m, memory: 64Mi}` (omit `requests` so you observe API server limit-to-request defaulting).
+2. `burstable`: set `requests: {cpu: 50m, memory: 32Mi}` and `limits: {cpu: 100m, memory: 64Mi}`.
+3. `besteffort`: omit all CPU and memory requests and limits.
+
+<details>
+<summary>Hint</summary>
+
+Use `qoslab create -f -` (so a name clash cannot silently modify an existing object) with a multi-document YAML manifest, trap `TERM` in BusyBox (`trap "exit 0" TERM; sleep 86400 & wait`) so pods stop promptly when deleted, and wait with `qoslab wait pod/guaranteed pod/burstable pod/besteffort --for=condition=Ready --timeout=180s`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-unset qoslab_pods_dir && qoslab create -f - <<EOF &&
+qoslab create -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -786,7 +804,7 @@ spec:
   terminationGracePeriodSeconds: 5
   containers:
   - name: app
-    image: $QOSLAB_BUSYBOX
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
     command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
     resources:
       limits:
@@ -801,7 +819,7 @@ spec:
   terminationGracePeriodSeconds: 5
   containers:
   - name: app
-    image: $QOSLAB_BUSYBOX
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
     command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
     resources:
       requests:
@@ -819,117 +837,179 @@ spec:
   terminationGracePeriodSeconds: 5
   containers:
   - name: app
-    image: $QOSLAB_BUSYBOX
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
     command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
 EOF
-  qoslab_pods_dir=$QOSLAB_DIR &&
-  qoslab wait pod/guaranteed pod/burstable pod/besteffort --for=condition=Ready --timeout=180s &&
-  qoslab_g=$(qoslab get pod guaranteed -o jsonpath='{.status.qosClass} {.spec.containers[0].resources.requests.cpu} {.spec.containers[0].resources.requests.memory}') &&
-  qoslab_b=$(qoslab get pod burstable -o jsonpath='{.status.qosClass}') &&
-  qoslab_e=$(qoslab get pod besteffort -o jsonpath='{.status.qosClass}') &&
-  if [[ $qoslab_g != 'Guaranteed 100m 64Mi' ]]; then
-    echo "FAIL: guaranteed reads '$qoslab_g', not 'Guaranteed 100m 64Mi'." >&2
-    false
-  elif [[ $qoslab_b != Burstable || $qoslab_e != BestEffort ]]; then
-    echo "FAIL: burstable is '$qoslab_b' and besteffort is '$qoslab_e', not Burstable and BestEffort." >&2
-    false
-  else
-    echo 'PASS: guaranteed is Guaranteed with copied requests 100m and 64Mi; burstable is Burstable; besteffort is BestEffort.'
-  fi
+  qoslab wait pod/guaranteed pod/burstable pod/besteffort --for=condition=Ready --timeout=180s
 ```
 
-Expected results: `pod/guaranteed created`, `pod/burstable created`, `pod/besteffort created`, three `condition met` lines, and the `PASS:` line. `guaranteed` has requests you never wrote: the API server copied each limit into the missing request, which made every request equal its limit. If the `wait` times out, `qoslab describe pod <name>` shows whether an image pull or scheduling problem is the cause.
+</details>
 
-- [ ] Predicted all three classes before reading them.
-- [ ] Explained why `guaranteed` is Guaranteed without a `requests` block in its manifest.
-
-### Task 2: Read the Limits the Kubelet Wrote Into the Cgroups
-
-Read the cgroup files of `guaranteed` and `besteffort` from inside each container. Predict both lines for each pod: the CPU quota and period, and the memory limit in bytes.
+**Check:**
 
 ```bash
-qoslab_g=$(qoslab_limits guaranteed) &&
-  qoslab_e=$(qoslab_limits besteffort) &&
-  if [[ $qoslab_g != $'10000 100000\n67108864' ]]; then
-    printf 'FAIL: guaranteed reads\n%s\nnot 10000 100000 and 67108864.\n' "$qoslab_g" >&2
-    false
-  elif [[ $qoslab_e != $'max 100000\nmax' ]]; then
-    printf 'FAIL: besteffort reads\n%s\nnot max 100000 and max.\n' "$qoslab_e" >&2
-    false
-  else
-    echo 'PASS: guaranteed may run 10000 of every 100000 microseconds and use 67108864 bytes; besteffort has no CPU quota and no memory limit.'
+qoslab_check_t1() {
+  local g b e
+  g=$(qoslab get pod guaranteed -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.status.qosClass}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.spec.containers[0].resources.limits.cpu}|{.spec.containers[0].resources.limits.memory}') || return 1
+  b=$(qoslab get pod burstable -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.status.qosClass}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.spec.containers[0].resources.limits.cpu}|{.spec.containers[0].resources.limits.memory}') || return 1
+  e=$(qoslab get pod besteffort -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.status.qosClass}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.spec.containers[0].resources.limits.cpu}|{.spec.containers[0].resources.limits.memory}') || return 1
+  if [[ $g != 'True|Guaranteed|100m|64Mi|100m|64Mi' ]]; then
+    echo "FAIL: guaranteed reads '$g', expected 'True|Guaranteed|100m|64Mi|100m|64Mi'." >&2
+    return 1
+  elif [[ $b != 'True|Burstable|50m|32Mi|100m|64Mi' ]]; then
+    echo "FAIL: burstable reads '$b', expected 'True|Burstable|50m|32Mi|100m|64Mi'." >&2
+    return 1
+  elif [[ $e != 'True|BestEffort||||' ]]; then
+    echo "FAIL: besteffort reads '$e', expected 'True|BestEffort||||'." >&2
+    return 1
   fi
+  echo 'PASS: guaranteed is Guaranteed with copied requests 100m and 64Mi; burstable is Burstable; besteffort is BestEffort.'
+}
+qoslab_check_t1
 ```
 
-Expected result: the `PASS:` line. The `100m` CPU limit became a CFS quota of 10 ms of CPU time in every 100 ms period, and the `64Mi` memory limit became `memory.max` of 67108864 bytes. `besteffort` shows the kernel's defaults, `max 100000` and `max`: without limits, nothing but node pressure stops it. If `qoslab_limits` fails with `No such file or directory`, the node is not on cgroup v2.
+Expect `PASS: guaranteed is Guaranteed with copied requests 100m and 64Mi; burstable is Burstable; besteffort is BestEffort.` Notice that `guaranteed` stores requests of `100m` and `64Mi` even though you wrote only `limits`.
 
-- [ ] Converted `100m` into the quota value before reading it.
-- [ ] Explained why a CPU limit throttles while a memory limit kills.
+### Task 2: Read the Cgroup v2 Limits Written by the Kubelet
 
-### Task 3: Resize a Running Pod In Place, Then Watch a Resize Be Refused
+**Goal:** Read the cgroup v2 `cpu.max` and `memory.max` files from inside `guaranteed` and `besteffort`, and save each two-line output to `$QOSLAB_DIR/outputs/task2-guaranteed.txt` and `$QOSLAB_DIR/outputs/task2-besteffort.txt`. Predict both values before running the commands (`100m` CPU -> `10000 100000`; `64Mi` memory -> `67108864` bytes).
 
-Raise the CPU request of `burstable` to `100m` and its CPU limit to `200m` through the pod's `resize` subresource. Prove the change from the pod's status, from the absence of resize conditions, and from inside the container. Predict the restart count. Then try a resize that would make every request equal its limit.
+<details>
+<summary>Hint</summary>
+
+Use the `qoslab_limits` helper defined by Setup (`qoslab_limits guaranteed` and `qoslab_limits besteffort`) or inspect `/proc/self/cgroup` inside each container with `qoslab exec` and redirect stdout into `"${QOSLAB_DIR:?run the Setup block first}/outputs/task2-guaranteed.txt"` and `task2-besteffort.txt`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
 
 ```bash
-[[ -n ${qoslab_pods_dir:-} && $qoslab_pods_dir == "$QOSLAB_DIR" ]] &&
-qoslab patch pod burstable --subresource resize \
+: "${QOSLAB_DIR:?run the Setup block first}" &&
+  qoslab_limits guaranteed > "$QOSLAB_DIR/outputs/task2-guaranteed.txt" &&
+  qoslab_limits besteffort > "$QOSLAB_DIR/outputs/task2-besteffort.txt" &&
+  cat "$QOSLAB_DIR/outputs/task2-guaranteed.txt" "$QOSLAB_DIR/outputs/task2-besteffort.txt"
+```
+
+</details>
+
+**Check:**
+
+```bash
+qoslab_check_t2() {
+  local gf bf g_file b_file g_live b_live
+  gf="${QOSLAB_DIR:?run the Setup block first}/outputs/task2-guaranteed.txt"
+  bf="${QOSLAB_DIR:?run the Setup block first}/outputs/task2-besteffort.txt"
+  [[ -f $gf && -f $bf ]] || { echo 'FAIL: save both cgroup outputs under $QOSLAB_DIR/outputs/ first.' >&2; return 1; }
+  g_file=$(<"$gf") && b_file=$(<"$bf") || return 1
+  g_live=$(qoslab_limits guaranteed) && b_live=$(qoslab_limits besteffort) || return 1
+  if [[ $g_live != $'10000 100000\n67108864' || $g_file != "$g_live" ]]; then
+    printf 'FAIL: guaranteed cgroup file/live mismatch.\nfile:\n%s\nlive:\n%s\n' "$g_file" "$g_live" >&2
+    return 1
+  elif [[ $b_live != $'max 100000\nmax' || $b_file != "$b_live" ]]; then
+    printf 'FAIL: besteffort cgroup file/live mismatch.\nfile:\n%s\nlive:\n%s\n' "$b_file" "$b_live" >&2
+    return 1
+  fi
+  echo 'PASS: guaranteed has cpu.max=10000 100000 and memory.max=67108864; besteffort has max 100000 and max.'
+}
+qoslab_check_t2
+```
+
+Expect `PASS: guaranteed has cpu.max=10000 100000 and memory.max=67108864; besteffort has max 100000 and max.`
+
+### Task 3: Resize a Running Pod In Place, Then Prove QoS-Change Refusal
+
+**Goal:**
+
+1. Patch running pod `burstable` through `--subresource resize` so container `app` requests `100m` CPU and has a `200m` CPU limit (keeping memory at `32Mi`/`64Mi`), and wait until the kubelet applies `200m` in `status.containerStatuses[0].resources.limits.cpu` and clears any `PodResizePending` / `PodResizeInProgress` condition.
+2. Attempt a second `--subresource resize` on `burstable` that sets `requests.cpu=200m` and `requests.memory=64Mi` (matching both limits), verify the API server refuses it, and save the refusal message to `$QOSLAB_DIR/outputs/task3-refusal.txt`.
+
+<details>
+<summary>Hint</summary>
+
+Use `qoslab patch pod burstable --subresource resize --patch '...'`, wait with `qoslab wait pod/burstable --for=jsonpath='{.status.containerStatuses[0].resources.limits.cpu}'=200m --timeout=120s`, then poll until both resize conditions are empty. For the refused resize, run `qoslab_must_fail 'Pod QOS Class may not change as a result of resizing' patch pod burstable --subresource resize --patch '...'` and save its output to `$QOSLAB_DIR/outputs/task3-refusal.txt`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+qoslab_t3_solve() {
+  local i cond
+  : "${QOSLAB_DIR:?run the Setup block first}" || return 1
+  qoslab patch pod burstable --subresource resize \
     --patch '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"100m"},"limits":{"cpu":"200m"}}}]}}' &&
-  qoslab wait pod/burstable --timeout=120s \
-    --for=jsonpath='{.status.containerStatuses[0].resources.limits.cpu}'=200m &&
-  qoslab_resize=unread &&
-  for qoslab_i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    if ! qoslab_resize=$(qoslab get pod burstable -o jsonpath='{.status.conditions[?(@.type=="PodResizePending")].type}{.status.conditions[?(@.type=="PodResizeInProgress")].type}'); then
-      qoslab_resize=unread
-      break
-    elif [[ -z $qoslab_resize ]]; then
+    qoslab wait pod/burstable --timeout=120s \
+      --for=jsonpath='{.status.containerStatuses[0].resources.limits.cpu}'=200m || return 1
+  cond=unread
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if ! cond=$(qoslab get pod burstable -o jsonpath='{.status.conditions[?(@.type=="PodResizePending")].type}{.status.conditions[?(@.type=="PodResizeInProgress")].type}'); then
+      return 1
+    elif [[ -z $cond ]]; then
       break
     fi
     sleep 5
-  done &&
-  qoslab_state=$(qoslab get pod burstable -o jsonpath='{.spec.containers[0].resources.requests.cpu} {.status.containerStatuses[0].allocatedResources.cpu} {.status.containerStatuses[0].resources.limits.cpu} {.status.containerStatuses[0].restartCount} {.status.qosClass}') &&
-  qoslab_b=$(qoslab_limits burstable) &&
-  if [[ -n $qoslab_resize ]]; then
-    echo "FAIL: after a minute the pod still reports '$qoslab_resize' (unread means the read failed)." >&2
-    false
-  elif [[ $qoslab_state != '100m 100m 200m 0 Burstable' ]]; then
-    echo "FAIL: spec request, allocated request, applied limit, restarts and class read '$qoslab_state'." >&2
-    false
-  elif [[ $qoslab_b != $'20000 100000\n67108864' ]]; then
-    printf 'FAIL: the container cgroup reads\n%s\nnot 20000 100000 and 67108864.\n' "$qoslab_b" >&2
-    false
-  else
-    echo 'PASS: the kubelet applied 100m and 200m to the running container without a restart, and its cgroup now allows 20000 of every 100000 microseconds.'
-  fi
-```
-
-Expected results: `pod/burstable patched`, `pod/burstable condition met` once the kubelet reports the new CPU limit in the container's status, and the `PASS:` line. `allocatedResources` is the request the kubelet accepted for the container, and `resources` is what it applied to the running container. The container kept running, with a restart count of 0, because the default `resizePolicy` for CPU is `NotRequired`. The loop reads the two resize conditions up to twelve times, five seconds apart, and checks each read's exit status before it looks at the value, so a failed read can never look like "no condition". If the check fails with a condition name, `qoslab get pod burstable -o jsonpath='{.status.conditions}'` shows its reason and message.
-
-```bash
-[[ -n ${qoslab_pods_dir:-} && $qoslab_pods_dir == "$QOSLAB_DIR" ]] &&
-qoslab_must_fail 'Pod QOS Class may not change as a result of resizing' \
+  done
+  [[ -z $cond ]] || { echo "FAIL: resize condition still present: $cond" >&2; return 1; }
+  qoslab_must_fail 'Pod QOS Class may not change as a result of resizing' \
     patch pod burstable --subresource resize \
-    --patch '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"200m","memory":"64Mi"}}}]}}' &&
-  qoslab_after=$(qoslab get pod burstable -o jsonpath='{.spec.containers[0].resources.requests.cpu} {.spec.containers[0].resources.requests.memory} {.status.qosClass}') &&
-  if [[ $qoslab_after != '100m 32Mi Burstable' ]]; then
-    echo "FAIL: after the refused resize the pod reads '$qoslab_after', not '100m 32Mi Burstable'." >&2
-    false
-  else
-    echo 'PASS: the refused resize stored nothing; burstable still requests 100m and 32Mi.'
-  fi
+    --patch '{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"200m","memory":"64Mi"}}}]}}' \
+    > "$QOSLAB_DIR/outputs/task3-refusal.txt" &&
+    cat "$QOSLAB_DIR/outputs/task3-refusal.txt"
+}
+qoslab_t3_solve
 ```
 
-Expected results: `Failed as expected:` followed by an error that names the pod `burstable` as invalid and contains `Pod QOS Class may not change as a result of resizing`, then the `PASS:` line. Requests of `200m` and `64Mi` would equal the limits of `200m` and `64Mi`, which would make the pod Guaranteed, and a resize may not change the class.
+</details>
 
-- [ ] Proved the resize from `status` and from the container's cgroup, not only from `spec`.
-- [ ] Named the validation rule that refused the second resize, and a resize that would pass.
-
-### Task 4: Prove an OOM Kill From the Container's Last State
-
-Create a pod whose container waits five seconds and then runs `dd` with a 64 MiB block size under a `20Mi` memory limit. Predict the termination reason, the exit code, and what the pod's restart policy does next. The block deletes the pod afterwards even when an observation fails, so a failed step never leaves it crashing.
+**Check:**
 
 ```bash
-qoslab_observed=true
-qoslab create -f - <<EOF && {
+qoslab_check_t3() {
+  local state cond cgroup rf refusal
+  rf="${QOSLAB_DIR:?run the Setup block first}/outputs/task3-refusal.txt"
+  [[ -f $rf ]] || { echo 'FAIL: save the refused resize output to $QOSLAB_DIR/outputs/task3-refusal.txt.' >&2; return 1; }
+  refusal=$(<"$rf") || return 1
+  state=$(qoslab get pod burstable -o jsonpath='{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.status.containerStatuses[0].allocatedResources.cpu}|{.status.containerStatuses[0].resources.limits.cpu}|{.status.containerStatuses[0].restartCount}|{.status.qosClass}') || return 1
+  cond=$(qoslab get pod burstable -o jsonpath='{.status.conditions[?(@.type=="PodResizePending")].type}{.status.conditions[?(@.type=="PodResizeInProgress")].type}') || return 1
+  cgroup=$(qoslab_limits burstable) || return 1
+  if [[ -n $cond ]]; then
+    echo "FAIL: pod still has resize condition '$cond'." >&2
+    return 1
+  elif [[ $state != '100m|32Mi|100m|200m|0|Burstable' ]]; then
+    echo "FAIL: burstable state reads '$state', expected '100m|32Mi|100m|200m|0|Burstable'." >&2
+    return 1
+  elif [[ $cgroup != $'20000 100000\n67108864' ]]; then
+    printf 'FAIL: burstable cgroup reads:\n%s\nexpected 20000 100000 and 67108864.\n' "$cgroup" >&2
+    return 1
+  elif [[ $refusal != *'Pod QOS Class may not change as a result of resizing'* ]]; then
+    echo "FAIL: $rf does not contain the QoS-change refusal message." >&2
+    return 1
+  fi
+  echo 'PASS: burstable resized in place to 100m/200m with 0 restarts, cgroup updated to 20000 100000, and QoS-change resize was refused.'
+}
+qoslab_check_t3
+```
+
+Expect `PASS: burstable resized in place to 100m/200m with 0 restarts, cgroup updated to 20000 100000, and QoS-change resize was refused.`
+
+### Task 4: Reproduce and Prove an OOM Kill From `lastState`
+
+**Goal:** Create pod `memory-hog` in `qos-lab` with `limits.memory: 20Mi` that waits 5 seconds and runs `dd if=/dev/zero of=/dev/null bs=64M`, then wait until the container has been OOM-killed and restarted so `status.containerStatuses[0].lastState.terminated.reason` equals `OOMKilled`.
+
+<details>
+<summary>Hint</summary>
+
+Create `memory-hog` with `qoslab create -f -` using `$QOSLAB_BUSYBOX` and `command: ['sh', '-c', 'sleep 5 && dd if=/dev/zero of=/dev/null bs=64M']`, then wait with `qoslab wait pod/memory-hog --timeout=180s --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'=OOMKilled`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+qoslab create -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -938,49 +1018,56 @@ spec:
   terminationGracePeriodSeconds: 5
   containers:
   - name: app
-    image: $QOSLAB_BUSYBOX
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
     command: ['sh', '-c', 'sleep 5 && dd if=/dev/zero of=/dev/null bs=64M']
     resources:
       limits:
         memory: 20Mi
 EOF
   qoslab wait pod/memory-hog --timeout=180s \
-    --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'=OOMKilled &&
-  qoslab_last=$(qoslab get pod memory-hog -o jsonpath='{.status.containerStatuses[0].lastState.terminated.reason} {.status.containerStatuses[0].lastState.terminated.exitCode}') &&
-  if [[ $qoslab_last != 'OOMKilled 137' ]]; then
-    echo "FAIL: the last termination reads '$qoslab_last', not 'OOMKilled 137'." >&2
-    false
-  else
-    echo 'PASS: the previous run of memory-hog ended with reason OOMKilled and exit code 137.'
-  fi ||
-  qoslab_observed=false
-qoslab_restored=true
-qoslab delete pod memory-hog --ignore-not-found --timeout=60s ||
-  qoslab_restored=false
-if [[ $qoslab_restored != true ]]; then
-  echo 'FAIL: memory-hog may still exist; run: qoslab delete pod memory-hog --ignore-not-found --timeout=60s' >&2
-  false
-elif [[ $qoslab_observed != true ]]; then
-  echo 'FAIL: an observation step failed (see above); memory-hog was deleted anyway.' >&2
-  false
-else
-  echo 'PASS: the drill passed, and memory-hog is deleted.'
-fi
-}
+    --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.reason}'=OOMKilled
 ```
 
-Expected results: `pod/memory-hog created`, then `pod/memory-hog condition met` once the container has been killed and restarted at least once (usually within a minute), then `PASS: the previous run of memory-hog ended with reason OOMKilled and exit code 137.`, then `pod "memory-hog" deleted from qos-lab namespace` and the final `PASS:` line. The wait reads the container's previous termination from the pod's status, so the comparison runs only when the reason really is `OOMKilled`. While the pod runs, `qoslab get pod memory-hog` shows a status such as `OOMKilled` or `CrashLoopBackOff` and a growing restart count: the default `restartPolicy` of a pod is `Always`, so the kubelet restarts the container with a growing back-off. Treat that column as a hint and the `reason` field as the proof.
+</details>
 
-- [ ] Recorded the reason and exit code from the container's last state.
-- [ ] Explained why exit code `137` alone would not prove an OOM kill.
-
-### Task 5: Read the Scheduler's Message for an Oversized Request
-
-Create a pod that requests 64 TiB of memory and read why it stays Pending. Predict the first words of the scheduler's message. The block deletes the pod afterwards even when an observation fails.
+**Check:**
 
 ```bash
-qoslab_observed=true
-qoslab create -f - <<EOF && {
+qoslab_check_t4() {
+  local info
+  info=$(qoslab get pod memory-hog -o jsonpath='{.spec.containers[0].resources.limits.memory}|{.status.containerStatuses[0].lastState.terminated.reason}|{.status.containerStatuses[0].lastState.terminated.exitCode}') || return 1
+  if [[ $info != '20Mi|OOMKilled|137' ]]; then
+    echo "FAIL: memory-hog reads '$info', expected '20Mi|OOMKilled|137'." >&2
+    return 1
+  fi
+  echo 'PASS: memory-hog has limit 20Mi and lastState terminated with reason OOMKilled and exit code 137.'
+}
+qoslab_check_t4
+```
+
+Expect `PASS: memory-hog has limit 20Mi and lastState terminated with reason OOMKilled and exit code 137.` Remove `memory-hog` after verifying so it does not keep crash-looping during later tasks:
+
+```bash
+qoslab delete pod memory-hog --ignore-not-found --timeout=60s &&
+  qoslab wait --for=delete pod/memory-hog --timeout=60s
+```
+
+### Task 5: Diagnose a Pending Pod With an Oversized Memory Request
+
+**Goal:** Create pod `too-big` in `qos-lab` requesting `10m` CPU and `64Ti` memory, and wait until its `PodScheduled` condition reports `False`.
+
+<details>
+<summary>Hint</summary>
+
+Create `too-big` with `requests: {cpu: 10m, memory: 64Ti}`, then wait with `qoslab wait pod/too-big --for=condition=PodScheduled=false --timeout=120s`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+qoslab create -f - <<EOF &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -989,49 +1076,62 @@ spec:
   terminationGracePeriodSeconds: 5
   containers:
   - name: app
-    image: $QOSLAB_BUSYBOX
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
     command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
     resources:
       requests:
         cpu: 10m
         memory: 64Ti
 EOF
-  qoslab wait pod/too-big --for=condition=PodScheduled=false --timeout=120s &&
-  qoslab_sched=$(qoslab get pod too-big -o jsonpath='{.status.phase}|{.status.conditions[?(@.type=="PodScheduled")].reason}|{.status.conditions[?(@.type=="PodScheduled")].message}') &&
-  if [[ $qoslab_sched != 'Pending|Unschedulable|0/1 nodes are available: 1 Insufficient memory.'* ]]; then
-    echo "FAIL: phase, reason and message read '$qoslab_sched'." >&2
-    false
-  else
-    echo "PASS: too-big is Pending and Unschedulable: ${qoslab_sched##*|}"
-  fi ||
-  qoslab_observed=false
-qoslab_restored=true
-qoslab delete pod too-big --ignore-not-found --timeout=60s ||
-  qoslab_restored=false
-if [[ $qoslab_restored != true ]]; then
-  echo 'FAIL: too-big may still exist; run: qoslab delete pod too-big --ignore-not-found --timeout=60s' >&2
-  false
-elif [[ $qoslab_observed != true ]]; then
-  echo 'FAIL: an observation step failed (see above); too-big was deleted anyway.' >&2
-  false
-else
-  echo 'PASS: the drill passed, and too-big is deleted.'
-fi
-}
+  qoslab wait pod/too-big --for=condition=PodScheduled=false --timeout=120s
 ```
 
-Expected results: `pod/too-big created`, `pod/too-big condition met`, and a `PASS:` line whose message starts `0/1 nodes are available: 1 Insufficient memory.` and continues with what preemption found; the `FailedScheduling` event in `qoslab describe pod too-big` carries the same message. Then `pod "too-big" deleted from qos-lab namespace` and the final `PASS:` line. No container ever started, so the pod has no logs. To see the numbers the scheduler compared, run `qoslab describe node "$QOSLAB_CLUSTER-control-plane"` and read `Allocatable` and `Allocated resources`: a request larger than allocatable can never fit, however idle the node is.
+</details>
 
-- [ ] Recorded the `Unschedulable` reason and the first sentence of the message.
-- [ ] Explained why raising a limit could not make this pod schedule.
-
-### Task 6: Change a Deployment's Resources and Prove Its Pods Were Replaced
-
-Create a two-replica Deployment without resources, then give its pod template requests and limits with `kubectl set resources`. Predict whether the existing pods are resized in place or replaced, and the class of the new pods. The block deletes the Deployment afterwards even when an observation fails, so the next task starts with an empty namespace budget.
+**Check:**
 
 ```bash
-qoslab_observed=true
-qoslab create -f - <<EOF && {
+qoslab_check_t5() {
+  local sched
+  sched=$(qoslab get pod too-big -o jsonpath='{.spec.containers[0].resources.requests.memory}|{.status.phase}|{.status.conditions[?(@.type=="PodScheduled")].status}|{.status.conditions[?(@.type=="PodScheduled")].reason}|{.status.conditions[?(@.type=="PodScheduled")].message}') || return 1
+  if [[ $sched != '64Ti|Pending|False|Unschedulable|0/1 nodes are available: 1 Insufficient memory.'* ]]; then
+    echo "FAIL: too-big reads '$sched'." >&2
+    return 1
+  fi
+  echo "PASS: too-big is Pending and Unschedulable: ${sched##*|}"
+}
+qoslab_check_t5
+```
+
+Expect `PASS: too-big is Pending and Unschedulable: 0/1 nodes are available: 1 Insufficient memory...`. Clean up `too-big` before Task 6:
+
+```bash
+qoslab delete pod too-big --ignore-not-found --timeout=60s &&
+  qoslab wait --for=delete pod/too-big --timeout=60s
+```
+
+### Task 6: Update a Deployment's Resources and Prove Pod Replacement
+
+**Goal:**
+
+1. Create a 2-replica Deployment `web` (`app: web`) in `qos-lab` with no resource requests or limits, wait for its rollout, and save its initial `pod-template-hash` to `$QOSLAB_DIR/outputs/task6-old-hash.txt`.
+2. Update `deployment/web` with `qoslab set resources` to `requests: cpu=50m,memory=32Mi` and `limits: cpu=100m,memory=64Mi`, wait for the new rollout to complete, and wait for the old template's pods to terminate.
+
+<details>
+<summary>Hint</summary>
+
+Read the initial template hash with `qoslab get pods -l app=web -o jsonpath='{.items[0].metadata.labels.pod-template-hash}'` before running `qoslab set resources deployment/web --requests=cpu=50m,memory=32Mi --limits=cpu=100m,memory=64Mi`, then wait for `qoslab rollout status deployment/web --timeout=180s` and `qoslab wait --for=delete pod -l "app=web,pod-template-hash=$old_hash" --timeout=120s`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+qoslab_t6_solve() {
+  local old_hash
+  : "${QOSLAB_DIR:?run the Setup block first}" || return 1
+  qoslab create -f - <<EOF &&
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1049,56 +1149,82 @@ spec:
       terminationGracePeriodSeconds: 5
       containers:
       - name: app
-        image: $QOSLAB_BUSYBOX
+        image: ${QOSLAB_BUSYBOX:?run the Setup block first}
         command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
 EOF
-  qoslab rollout status deployment/web --timeout=180s &&
-  qoslab_hash=$(qoslab get pods -l app=web -o jsonpath='{.items[0].metadata.labels.pod-template-hash}') &&
-  qoslab set resources deployment/web --requests=cpu=50m,memory=32Mi --limits=cpu=100m,memory=64Mi &&
-  qoslab rollout status deployment/web --timeout=180s &&
-  qoslab wait --for=delete pod -l "app=web,pod-template-hash=$qoslab_hash" --timeout=120s &&
-  qoslab_pods=$(qoslab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.labels.pod-template-hash} {.status.qosClass} {.spec.containers[0].resources.requests.memory}{"\n"}{end}') &&
-  qoslab_new=$(awk 'NF' <<<"$qoslab_pods" | cut -d' ' -f1 | LC_ALL=C sort -u) &&
-  if [[ -z $qoslab_hash || -z $qoslab_new || $qoslab_new == *$'\n'* || $qoslab_new == "$qoslab_hash" ]]; then
-    printf 'FAIL: the old template hash is %s and the pods now read\n%s\n' "${qoslab_hash:-unread}" "$qoslab_pods" >&2
-    false
-  elif [[ $qoslab_pods != "$qoslab_new Burstable 32Mi"$'\n'"$qoslab_new Burstable 32Mi" ]]; then
-    printf 'FAIL: the pods read\n%s\nnot two Burstable pods requesting 32Mi.\n' "$qoslab_pods" >&2
-    false
-  else
-    echo "PASS: both pods were replaced by template $qoslab_new, are Burstable, and request 32Mi."
-  fi ||
-  qoslab_observed=false
-qoslab_restored=true
-qoslab delete deployment web --ignore-not-found --timeout=60s &&
-  qoslab wait --for=delete pod -l app=web --timeout=120s ||
-  qoslab_restored=false
-if [[ $qoslab_restored != true ]]; then
-  echo 'FAIL: web may still have pods; run: qoslab delete deployment web --ignore-not-found --timeout=60s && qoslab wait --for=delete pod -l app=web --timeout=120s' >&2
-  false
-elif [[ $qoslab_observed != true ]]; then
-  echo 'FAIL: an observation step failed (see above); web was deleted anyway.' >&2
-  false
-else
-  echo 'PASS: the drill passed, and web and its pods are gone.'
-fi
+    qoslab rollout status deployment/web --timeout=180s &&
+    old_hash=$(qoslab get pods -l app=web -o jsonpath='{.items[0].metadata.labels.pod-template-hash}') &&
+    [[ -n $old_hash ]] &&
+    printf '%s\n' "$old_hash" > "$QOSLAB_DIR/outputs/task6-old-hash.txt" &&
+    qoslab set resources deployment/web --requests=cpu=50m,memory=32Mi --limits=cpu=100m,memory=64Mi &&
+    qoslab rollout status deployment/web --timeout=180s &&
+    qoslab wait --for=delete pod -l "app=web,pod-template-hash=$old_hash" --timeout=120s
 }
+qoslab_t6_solve
 ```
 
-Expected results: `deployment.apps/web created`, a `successfully rolled out` line, `deployment.apps/web resource requirements updated`, a second rollout that ends `successfully rolled out`, a `condition met` line for each old pod (or none, if they were already gone), and `PASS: both pods were replaced by template <hash>, are Burstable, and request 32Mi.` Changing the template created a new ReplicaSet with a new `pod-template-hash`, and the Deployment replaced the old BestEffort pods with new ones instead of resizing them. Deleting the Deployment prints `deployment.apps "web" deleted from qos-lab namespace`, the wait confirms its pods are gone, and the last line is the final `PASS:`.
+</details>
 
-- [ ] Explained why `kubectl set resources` replaced pods while Task 3's resize kept the same pod.
-- [ ] Named the change you would make so the new values survive the next rollout.
-
-### Task 7: Let a LimitRange and a ResourceQuota Decide
-
-Delete the Task 1 pods so the namespace starts empty. Create a LimitRange that sets container defaults and a `128Mi` memory maximum, and a ResourceQuota that allows `48Mi` of memory requests in total. Then create a pod without resources and read what the API server stored. Predict the stored requests and limits, and the class.
+**Check:**
 
 ```bash
-unset qoslab_policy_dir && [[ -n ${qoslab_pods_dir:-} && $qoslab_pods_dir == "$QOSLAB_DIR" ]] &&
-qoslab delete pod guaranteed burstable besteffort --ignore-not-found --timeout=60s &&
+qoslab_check_t6() {
+  local hf old_hash ready pods new_hash expected
+  hf="${QOSLAB_DIR:?run the Setup block first}/outputs/task6-old-hash.txt"
+  [[ -f $hf ]] || { echo 'FAIL: save the pre-update pod-template-hash to $QOSLAB_DIR/outputs/task6-old-hash.txt.' >&2; return 1; }
+  old_hash=$(<"$hf") || return 1
+  [[ -n $old_hash && $old_hash != *$'\n'* ]] || { echo "FAIL: invalid old hash '$old_hash'." >&2; return 1; }
+  ready=$(qoslab get deployment web -o jsonpath='{.spec.replicas}|{.status.readyReplicas}') || return 1
+  pods=$(qoslab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.labels.pod-template-hash}|{.status.conditions[?(@.type=="Ready")].status}|{.status.qosClass}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.spec.containers[0].resources.limits.cpu}|{.spec.containers[0].resources.limits.memory}{"\n"}{end}') || return 1
+  new_hash=$(awk -F'|' 'NF {print $1}' <<<"$pods" | LC_ALL=C sort -u)
+  expected="${new_hash}|True|Burstable|50m|32Mi|100m|64Mi"$'\n'"${new_hash}|True|Burstable|50m|32Mi|100m|64Mi"
+  if [[ $ready != '2|2' ]]; then
+    echo "FAIL: deployment/web replicas/ready reads '$ready', expected '2|2'." >&2
+    return 1
+  elif [[ -z $new_hash || $new_hash == *$'\n'* || $new_hash == "$old_hash" ]]; then
+    printf 'FAIL: pods were not replaced from hash %s; got:\n%s\n' "$old_hash" "$pods" >&2
+    return 1
+  elif [[ $pods != "$expected" ]]; then
+    printf 'FAIL: web pods read:\n%s\nexpected two Ready Burstable pods with 50m/32Mi requests and 100m/64Mi limits.\n' "$pods" >&2
+    return 1
+  fi
+  echo "PASS: deployment/web replaced both pods (hash $old_hash -> $new_hash) as Ready Burstable pods with 50m/32Mi requests and 100m/64Mi limits."
+}
+qoslab_check_t6
+```
+
+Expect `PASS: deployment/web replaced both pods (hash <old> -> <new>) as Ready Burstable pods with 50m/32Mi requests and 100m/64Mi limits.` Remove `deployment/web` before Task 7 so `qos-lab` has room for the quota check:
+
+```bash
+qoslab delete deployment web --ignore-not-found --timeout=60s &&
+  qoslab wait --for=delete pod -l app=web --timeout=120s
+```
+
+### Task 7: Enforce Namespace Policy With LimitRange and ResourceQuota
+
+**Goal:**
+
+1. Delete the Task 1 pods (`guaranteed`, `burstable`, `besteffort`) and wait until no pods remain in `qos-lab`.
+2. Create LimitRange `container-defaults` (`type: Container`, `default: {cpu: 200m, memory: 64Mi}`, `defaultRequest: {cpu: 100m, memory: 32Mi}`, `max: {memory: 128Mi}`) and ResourceQuota `compute-quota` (`requests.memory: 48Mi`, `pods: "5"`), and wait until `status.hard.pods` reports `5`.
+3. Create pod `defaulted` with **no** resources block and wait for it to become Ready.
+4. Confirm `LimitRanger` rejects pod `too-large` (`limits.memory: 256Mi`) and save the refusal to `$QOSLAB_DIR/outputs/task7-limitrange-refusal.txt`.
+5. Confirm `ResourceQuota` rejects a second resource-free pod `defaulted-2` (defaulted to `32Mi`, pushing requests to `64Mi > 48Mi`) and save the refusal to `$QOSLAB_DIR/outputs/task7-quota-refusal.txt`.
+
+<details>
+<summary>Hint</summary>
+
+After creating the LimitRange and ResourceQuota, wait with `qoslab wait resourcequota/compute-quota --for=jsonpath='{.status.hard.pods}'=5 --timeout=60s` before creating `defaulted` (until the quota controller initializes `status`, admission rejects pods). Use `qoslab_must_fail` to verify and capture both refusal messages.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+: "${QOSLAB_DIR:?run the Setup block first}" &&
+  qoslab delete pod guaranteed burstable besteffort --ignore-not-found --timeout=60s &&
   qoslab wait --for=delete pod --all --timeout=120s &&
-  unset qoslab_pods_dir && qoslab create -f - <<'EOF' &&
+  qoslab create -f - <<'EOF' &&
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -1125,27 +1251,9 @@ spec:
     pods: "5"
 EOF
   qoslab wait resourcequota/compute-quota --for=jsonpath='{.status.hard.pods}'=5 --timeout=60s &&
-  qoslab run defaulted --restart=Never --image="$QOSLAB_BUSYBOX" -- sleep 86400 &&
-  qoslab_defaults=$(qoslab get pod defaulted -o jsonpath='{.spec.containers[0].resources.requests.cpu} {.spec.containers[0].resources.requests.memory} {.spec.containers[0].resources.limits.cpu} {.spec.containers[0].resources.limits.memory} {.status.qosClass}') &&
-  qoslab_note=$(qoslab get pod defaulted -o jsonpath='{.metadata.annotations.kubernetes\.io/limit-ranger}') &&
-  if [[ $qoslab_defaults != '100m 32Mi 200m 64Mi Burstable' ]]; then
-    echo "FAIL: defaulted stores '$qoslab_defaults', not '100m 32Mi 200m 64Mi Burstable'." >&2
-    false
-  elif [[ $qoslab_note != 'LimitRanger plugin set: cpu, memory request for container defaulted; cpu, memory limit for container defaulted' ]]; then
-    echo "FAIL: the limit-ranger annotation reads '$qoslab_note'." >&2
-    false
-  else
-    qoslab_policy_dir=$QOSLAB_DIR
-    echo 'PASS: the LimitRange gave defaulted requests 100m and 32Mi and limits 200m and 64Mi, and recorded it.'
-  fi
-```
-
-Expected results: three `deleted from qos-lab namespace` lines (the pods were created in Task 1), the wait for deletion succeeds, `limitrange/container-defaults created`, `resourcequota/compute-quota created`, and `resourcequota/compute-quota condition met` once the quota controller has recorded the quota's limits (until then, quota admission refuses pods because the quota's status is unknown). Then `pod/defaulted created` and the `PASS:` line: the LimitRanger admission plugin filled in every missing value before the pod was stored, and the pod is Burstable because its requests are below its limits.
-
-Now try two pods the API server should refuse: one whose memory limit is above the LimitRange maximum, and a second pod without resources, which would receive the same `32Mi` default request as `defaulted`. Predict which admission plugin refuses each one.
-
-```bash
-[[ -n ${qoslab_policy_dir:-} && $qoslab_policy_dir == "$QOSLAB_DIR" ]] && qoslab_must_fail 'maximum memory usage per Container is 128Mi, but limit is 256Mi' create -f - <<EOF &&
+  qoslab run defaulted --restart=Never --image="${QOSLAB_BUSYBOX:?run the Setup block first}" -- sh -c 'trap "exit 0" TERM; sleep 86400 & wait' &&
+  qoslab wait pod/defaulted --for=condition=Ready --timeout=120s &&
+  qoslab_must_fail 'maximum memory usage per Container is 128Mi, but limit is 256Mi' create -f - <<EOF > "$QOSLAB_DIR/outputs/task7-limitrange-refusal.txt" &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1153,162 +1261,304 @@ metadata:
 spec:
   containers:
   - name: app
-    image: $QOSLAB_BUSYBOX
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
     command: ['sleep', '86400']
     resources:
       limits:
         memory: 256Mi
 EOF
   qoslab_must_fail 'exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi' \
-    run defaulted-2 --restart=Never --image="$QOSLAB_BUSYBOX" -- sleep 86400 &&
-  qoslab_used=$(qoslab get resourcequota compute-quota -o jsonpath='{.status.used.pods} {.status.used.requests\.memory}') &&
-  qoslab_names=$(qoslab get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') &&
-  if [[ $qoslab_used != '1 32Mi' ]]; then
-    echo "FAIL: the quota counts pods and requests.memory as '$qoslab_used', not '1 32Mi'." >&2
-    false
-  elif [[ $qoslab_names != defaulted ]]; then
-    echo "FAIL: the namespace holds [$qoslab_names], not only defaulted." >&2
-    false
-  else
-    echo 'PASS: both refused pods were never stored; the quota still counts one pod and 32Mi.'
-  fi
+    run defaulted-2 --restart=Never --image="${QOSLAB_BUSYBOX:?run the Setup block first}" -- sleep 86400 \
+    > "$QOSLAB_DIR/outputs/task7-quota-refusal.txt" &&
+  cat "$QOSLAB_DIR/outputs/task7-limitrange-refusal.txt" "$QOSLAB_DIR/outputs/task7-quota-refusal.txt"
 ```
 
-Expected results: `Failed as expected:` with an error containing `pods "too-large" is forbidden: maximum memory usage per Container is 128Mi, but limit is 256Mi`, from the LimitRanger plugin. Then `Failed as expected:` with an error containing `pods "defaulted-2" is forbidden: exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi`, from the ResourceQuota plugin: the LimitRange gave the pod the same `32Mi` request as `defaulted`, and two of them would need `64Mi`. The last line is the `PASS:`. Neither refused pod reached the scheduler.
+</details>
 
-- [ ] Matched each refusal to the admission plugin that produced it.
-- [ ] Explained why the quota could count `defaulted` even though its command named no resources.
-
-### Success Criteria
-
-- [ ] Read each QoS class from `status.qosClass` and explained the requests the API server copied from limits
-- [ ] Read the CPU quota and memory limit from the container's own cgroup files
-- [ ] Resized a running pod in place, proved it from status and the cgroup, and explained the refused resize
-- [ ] Proved an OOM kill from the container's last state, not from the status column or exit code alone
-- [ ] Read the scheduler's `Unschedulable` message for a request no node can satisfy
-- [ ] Changed a Deployment's resources and proved its pods were replaced
-- [ ] Matched LimitRange defaults and both admission refusals to the plugin that produced them
-- [ ] Removed the lab cluster and its run directory with the ownership-checked cleanup
-
-### Cleanup
-
-Remove only what Setup created: this run's kind cluster (which also removes every exercise object) and the run's private directory. The function refuses to run unless this session created the cluster and `QOSLAB_DIR` names an existing `/tmp/cka-qoslab.<8 characters>` run directory of the shape Setup creates. It derives the cluster name from that directory's suffix, exactly as Setup did, and refuses when `QOSLAB_CLUSTER` names a different cluster, so a directory from one run can never be paired with another run's cluster. It refuses unless the run directory still holds the `docker-id` record Setup wrote, with the same ID as `QOSLAB_DOCKER_ID`, and then refuses, keeping everything, unless Docker still answers from that daemon, because kind finds and deletes nodes on whichever daemon the Docker CLI currently selects and reports success when that daemon has no such cluster. It deletes the cluster by the derived name with the Docker provider and the run's kubeconfig, confirms that kind can list clusters and no longer lists this one, and only then removes the run's `kubectl` cache directory and kubeconfig. It removes the daemon record and the directory last, only when nothing else is left in the directory, and writes the record back if the directory cannot be removed, so a rerun still finds it. It never touches another kind cluster, your usual kubeconfig, or your own `kubectl` cache.
+**Check:**
 
 ```bash
-qoslab_cleanup() {
-  local clusters cluster daemon recorded extra
-  [[ ${QOSLAB_CREATED:-} == true && ${QOSLAB_DIR:-} =~ ^/tmp/cka-qoslab\.[A-Za-z0-9]{8}$ && -d $QOSLAB_DIR && -n ${QOSLAB_DOCKER_ID:-} ]] || {
-    echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
-  }
-  cluster=cka-qoslab-$(printf %s "${QOSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
-  if [[ -n ${QOSLAB_CLUSTER:-} && $QOSLAB_CLUSTER != "$cluster" ]]; then
-    echo "QOSLAB_CLUSTER '$QOSLAB_CLUSTER' does not belong to $QOSLAB_DIR (expected '$cluster'); nothing removed." >&2; return 1
+qoslab_check_t7() {
+  local def note used names lr_file q_file lr_out q_out
+  lr_file="${QOSLAB_DIR:?run the Setup block first}/outputs/task7-limitrange-refusal.txt"
+  q_file="${QOSLAB_DIR:?run the Setup block first}/outputs/task7-quota-refusal.txt"
+  [[ -f $lr_file && -f $q_file ]] || { echo 'FAIL: save both admission refusal outputs under $QOSLAB_DIR/outputs/.' >&2; return 1; }
+  lr_out=$(<"$lr_file") && q_out=$(<"$q_file") || return 1
+  def=$(qoslab get pod defaulted -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.requests.memory}|{.spec.containers[0].resources.limits.cpu}|{.spec.containers[0].resources.limits.memory}|{.status.qosClass}') || return 1
+  note=$(qoslab get pod defaulted -o jsonpath='{.metadata.annotations.kubernetes\.io/limit-ranger}') || return 1
+  used=$(qoslab get resourcequota compute-quota -o "jsonpath={.status.used.pods}|{.status.used['requests.memory']}") || return 1
+  names=$(qoslab get pods -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || return 1
+  if [[ $def != 'True|100m|32Mi|200m|64Mi|Burstable' ]]; then
+    echo "FAIL: defaulted reads '$def', expected 'True|100m|32Mi|200m|64Mi|Burstable'." >&2
+    return 1
+  elif [[ $note != 'LimitRanger plugin set:'* ]]; then
+    echo "FAIL: missing LimitRanger annotation on defaulted (got '$note')." >&2
+    return 1
+  elif [[ $used != '1|32Mi' ]]; then
+    echo "FAIL: compute-quota used reads '$used', expected '1|32Mi'." >&2
+    return 1
+  elif [[ $names != defaulted ]]; then
+    echo "FAIL: qos-lab holds [$names], expected only defaulted." >&2
+    return 1
+  elif [[ $lr_out != *'maximum memory usage per Container is 128Mi, but limit is 256Mi'* ]]; then
+    echo "FAIL: $lr_file does not contain the LimitRanger max-memory refusal." >&2
+    return 1
+  elif [[ $q_out != *'exceeded quota: compute-quota'* ]]; then
+    echo "FAIL: $q_file does not contain the ResourceQuota refusal." >&2
+    return 1
   fi
-  [[ -O $QOSLAB_DIR && ! -L $QOSLAB_DIR && -f $QOSLAB_DIR/docker-id && -O $QOSLAB_DIR/docker-id && ! -L $QOSLAB_DIR/docker-id ]] || return 1
-  if ! recorded=$(<"$QOSLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$QOSLAB_DOCKER_ID" ]]; then
-    echo "The daemon record $QOSLAB_DIR/docker-id is missing or differs from QOSLAB_DOCKER_ID; nothing removed." >&2; return 1
-  fi
-  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
-    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run the Cleanup block again." >&2; return 1
-  fi
-  clusters=$(docker ps -a --filter "label=io.x-k8s.kind.cluster=$cluster" --format '{{.Names}}') || return
-  [[ -z $clusters ]] || { [[ $clusters == "$cluster-control-plane" ]] && extra=$(docker container inspect -f '{{range .Mounts}}{{println .Type .RW .Destination}}{{end}}' "$clusters") &&
-    grep -Fxq "bind false /qoslab-${QOSLAB_DIR##*.}" <<<"$extra"; } || { echo 'Cannot verify this run’s single node and read-only mount. Nothing removed.' >&2; return 1; }
-  [[ -z $clusters ]] ||
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$QOSLAB_DIR/kubeconfig" || return
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $QOSLAB_DIR until deletion of $cluster is confirmed." >&2; return 1
-  fi
-  if grep -qx -- "$cluster" <<<"$clusters"; then
-    echo "kind still lists $cluster; run the Cleanup block again." >&2; return 1
-  fi
-  rm -rf -- "$QOSLAB_DIR/cache" &&
-    rm -f -- "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock" || return
-  if ! extra=$(find "$QOSLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-    echo "Cluster $cluster is gone, but $QOSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
-  fi
-  rm -f -- "$QOSLAB_DIR/docker-id" && rmdir -- "$QOSLAB_DIR" || { printf '%s\n' "$recorded" > "$QOSLAB_DIR/docker-id"; false; } || return
-  echo "Removed kind cluster $cluster and $QOSLAB_DIR."
-  unset QOSLAB_CREATED QOSLAB_CLUSTER QOSLAB_DIR QOSLAB_DOCKER_ID QOSLAB_BUSYBOX \
-    qoslab_client qoslab_cgroup qoslab_server qoslab_g qoslab_b qoslab_e qoslab_resize qoslab_i qoslab_state \
-    qoslab_after qoslab_observed qoslab_restored qoslab_last qoslab_sched qoslab_hash qoslab_pods qoslab_new \
-    qoslab_defaults qoslab_note qoslab_used qoslab_names
-  unset qoslab_ready qoslab_pods_dir qoslab_policy_dir
-  unset -f qoslab qoslab_must_fail qoslab_limits
+  echo 'PASS: LimitRanger defaulted pod defaulted, recorded the annotation, and LimitRanger and ResourceQuota each refused their oversized pod.'
 }
-if ! qoslab_cleanup; then
-  echo "qoslab_cleanup stopped before it finished; this shell keeps the run variables, so fix the reason above and run the Cleanup block again." >&2
-  false
-fi
+qoslab_check_t7
 ```
 
-Expected result: kind prints `Deleting cluster "cka-qoslab-..."`, then the final line reads `Removed kind cluster cka-qoslab-<suffix> and /tmp/cka-qoslab.<suffix>.` There is no automatic EXIT cleanup: interrupting the exercise must not silently delete it. If Cleanup reports that the run directory holds files this lab did not create, you saved other files there: move them out of the run directory, keep this shell and its variables, and run the Cleanup block again; the daemon record is still in place, the cluster is already gone, the block skips deletion when no nodes remain and re-checks the listing before it removes the record and the empty directory and clears the variables. Do not remove the run directory by hand, because the run's variables would stay set, the next Setup would refuse to start, and the Cleanup block could no longer find its state. If kind reports `failed to update kubeconfig`, it could not read or lock the run's kubeconfig, for example after a Setup whose kubeconfig export failed part-way, and the block stopped before it checked anything: remove that file and its lock with `rm -f "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock"` and run the Cleanup block again. kind reads a missing kubeconfig as empty, and the block still confirms that kind no longer lists the cluster before it removes anything else. If Cleanup reports that Docker is not answering from the daemon Setup used, switch your Docker context or `DOCKER_HOST` back to that daemon (`docker info --format '{{.ID}}'` must print the recorded ID) and run the Cleanup block again. If any other step fails, fix the cause it reports and run the Cleanup block again. If you lose the Bash session, even before `PASS`, copy the saved `QOSLAB_DIR` and `QOSLAB_CLUSTER` assignments into a fresh Bash shell. Use only your own original private directory. Read `QOSLAB_DOCKER_ID=$(<"$QOSLAB_DIR/docker-id")` and compare it with the printed ID. Stop if the assignments are missing, the read fails or the IDs differ. Follow the [Setup recovery checks](#setup) before setting `QOSLAB_CREATED`, even after a successful run. Cleanup checks the mount again on every retry and refuses unexpected nodes.
+Expect `PASS: LimitRanger defaulted pod defaulted, recorded the annotation, and LimitRanger and ResourceQuota each refused their oversized pod.`
+
+### Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota
+
+**Goal:** In a fresh practice namespace `podlevel-lab` inside this same lab cluster:
+
+1. Create ResourceQuota `pod-count-quota` tracking both `pods: "2"` (non-terminal pods) and `count/pods: "2"` (all stored Pod objects), and wait for its `status.hard.pods` to equal `2`.
+2. Create pod `pod-level-guaranteed` with **no** container-level `resources` block, setting pod-level `spec.resources` with matching `requests` and `limits` (`cpu: 100m, memory: 64Mi`), and wait for it to be Ready.
+3. Run a one-shot pod `done-once` (`restartPolicy: Never`, `command: ['true']`) and wait until its phase becomes `Succeeded`.
+4. Confirm that `pod-level-guaranteed` has `status.qosClass == Guaranteed`, and that `pod-count-quota` reports `used.pods == 1` (non-terminal only) while `used['count/pods'] == 2` (all stored pods).
+
+<details>
+<summary>Hint</summary>
+
+Set `QOSLAB_NS=podlevel-lab` per command so `qoslab` targets `podlevel-lab` without touching `qos-lab`. Create the namespace and wait for `serviceaccount/default` first, then create the quota and pods. Wait for `done-once` to reach `Succeeded` with `QOSLAB_NS=podlevel-lab qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s`, and wait for `pod-count-quota` to reflect `used.pods=1` and `used['count/pods']=2`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+qoslab create namespace podlevel-lab &&
+  QOSLAB_NS=podlevel-lab qoslab wait --for=create serviceaccount/default --timeout=60s &&
+  QOSLAB_NS=podlevel-lab qoslab create -f - <<'EOF' &&
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: pod-count-quota
+spec:
+  hard:
+    pods: "2"
+    count/pods: "2"
+EOF
+  QOSLAB_NS=podlevel-lab qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.hard.pods}'=2 --timeout=60s &&
+  QOSLAB_NS=podlevel-lab qoslab create -f - <<EOF &&
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-level-guaranteed
+spec:
+  terminationGracePeriodSeconds: 5
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+  containers:
+  - name: app
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
+    command: ['sh', '-c', 'trap "exit 0" TERM; sleep 86400 & wait']
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: done-once
+spec:
+  restartPolicy: Never
+  containers:
+  - name: job
+    image: ${QOSLAB_BUSYBOX:?run the Setup block first}
+    command: ['true']
+EOF
+  QOSLAB_NS=podlevel-lab qoslab wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s &&
+  QOSLAB_NS=podlevel-lab qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s &&
+  QOSLAB_NS=podlevel-lab qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.used.pods}'=1 --timeout=60s &&
+  QOSLAB_NS=podlevel-lab qoslab wait resourcequota/pod-count-quota --for="jsonpath={.status.used['count/pods']}"=2 --timeout=60s
+```
+
+</details>
+
+**Check:**
+
+```bash
+qoslab_check_t8() {
+  local ns pl done_phase q_used
+  ns="${QOSLAB_NS:-podlevel-lab}"
+  pl=$(QOSLAB_NS=$ns qoslab get pod pod-level-guaranteed -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}|{.status.qosClass}|{.spec.resources.requests.cpu}|{.spec.resources.requests.memory}|{.spec.resources.limits.cpu}|{.spec.resources.limits.memory}|{.spec.containers[0].resources.requests.cpu}|{.spec.containers[0].resources.limits.memory}') || return 1
+  done_phase=$(QOSLAB_NS=$ns qoslab get pod done-once -o jsonpath='{.status.phase}') || return 1
+  q_used=$(QOSLAB_NS=$ns qoslab get resourcequota pod-count-quota -o "jsonpath={.status.used.pods}|{.status.used['count/pods']}") || return 1
+  if [[ $pl != 'True|Guaranteed|100m|64Mi|100m|64Mi||' ]]; then
+    echo "FAIL: pod-level-guaranteed reads '$pl', expected 'True|Guaranteed|100m|64Mi|100m|64Mi||'." >&2
+    return 1
+  elif [[ $done_phase != Succeeded ]]; then
+    echo "FAIL: done-once phase is '$done_phase', expected 'Succeeded'." >&2
+    return 1
+  elif [[ $q_used != '1|2' ]]; then
+    echo "FAIL: pod-count-quota used pods|count/pods reads '$q_used', expected '1|2'." >&2
+    return 1
+  fi
+  echo 'PASS: pod-level spec.resources gave Guaranteed QoS with empty container resources, and quota counts pods=1 (non-terminal) vs count/pods=2 (all stored).'
+}
+qoslab_check_t8
+```
+
+Expect `PASS: pod-level spec.resources gave Guaranteed QoS with empty container resources, and quota counts pods=1 (non-terminal) vs count/pods=2 (all stored).`
 
 ### Prediction Cards
 
-Each card states a common misconception. Decide why it is wrong before you open the answer.
+Each card states a common misconception. Decide why it is wrong before opening the answer.
 
 **Card A: The scheduler places a pod by watching live CPU and memory usage, so a quiet node in `kubectl top` can always take another pod.** An administrator observes low instantaneous utilization on a worker node and expects the scheduler to bind incoming workloads there regardless of existing pod resource reservations.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: confusing live node utilization with request accounting. Next action: run `kubectl describe node` and read `Allocatable` and `Allocated resources`; the scheduler compares requests with allocatable capacity, so a node with low live usage still refuses a pod once the requests already placed there leave too little room.
+Failure layer: confusing live node utilization with request accounting. Next action: run `kubectl describe node NODE_NAME` and compare `Allocatable` with `Allocated resources`; the default scheduler compares effective requests against allocatable capacity, so a node with low live usage still refuses a pod once existing requests fill the budget.
 
 </details>
 
-**Card B: A memory request prevents OOMKilled. Only a missing memory limit can kill the container.** A developer configures memory requests for an application and assumes the container cannot be terminated as long as the cluster has free memory available on the host.
+**Card B: A memory request prevents `OOMKilled`. Only a missing memory limit can kill the container.** A developer configures memory requests for an application and assumes the container cannot be terminated as long as the host has free memory.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: mistaking a scheduling reservation for a runtime boundary. Next action: read the container's memory limit and its last termination; the kernel kills the container whenever its memory use crosses the cgroup's `memory.max`, however large the request, and a container without a limit can still be killed in a node-wide OOM.
+Failure layer: mistaking a scheduling reservation for a runtime ceiling. Next action: check the container's `limits.memory` and `lastState.terminated`; the kernel kills the container whenever its memory crosses the cgroup's `memory.max`, regardless of request size, and a container with no limit can still be killed in a node-wide OOM.
 
 </details>
 
-**Card C: With no CPU limit, the container is killed when it uses more CPU than its request.** A platform engineer worries that an unconstrained process consuming spare CPU beyond its configured request during traffic spikes will be terminated by the runtime.
+**Card C: With no CPU limit, the container is killed when it uses more CPU than its request.** A platform engineer worries that an unconstrained process bursting above its CPU request during traffic spikes will be terminated by the runtime.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: treating CPU like memory. Next action: read the container's `cpu.max`; without a CPU limit it is `max 100000`, so the container may use any spare CPU on the node, and its request only sets its share when CPU is contended. CPU use above the request never kills a container; a CPU limit only throttles it.
+Failure layer: treating compressible CPU like incompressible memory. Next action: inspect the container's `cpu.max`; without a CPU limit it reads `max 100000`, so the container may use spare CPU on the node and its request sets relative weight only under contention. CPU use above a request never kills a container, and a CPU limit only throttles it.
 
 </details>
 
-**Card D: A pod with a memory limit and no CPU limit is Guaranteed because a limit is set.** An operator defines a memory limit on a container and assumes Kubernetes grants the strongest eviction protection because an explicit upper bound exists.
+**Card D: A pod with a memory limit and no CPU limit (and no pod-level `spec.resources`) is Guaranteed because a limit is set.** An operator defines a memory limit on a container and assumes Kubernetes grants the strongest eviction protection because an explicit upper bound exists.
 
 <details>
 <summary>Check your prediction</summary>
 
-Failure layer: misreading the QoS rules. Next action: read `status.qosClass`; Guaranteed requires CPU and memory limits, with requests equal to them, on every container in the pod, so a pod without a CPU limit is Burstable, and the kubelet treats it as using borrowed capacity whenever its memory use exceeds its request.
+Failure layer: misreading the QoS criteria. Next action: read `status.qosClass`; without pod-level `spec.resources`, `Guaranteed` requires non-zero CPU and memory limits with matching requests on every app and init container (or matching non-zero CPU and memory requests and limits in `spec.resources`). A pod omitting a CPU limit is `Burstable`.
 
 </details>
+
+### Success Criteria
+
+- [ ] Read each QoS class from `status.qosClass` and explained the requests the API server copied from limits
+- [ ] Read the CPU quota and memory limit from each container's cgroup v2 files
+- [ ] Resized a running pod in place, proved it from `status` and the container's cgroup, and verified the QoS-change refusal
+- [ ] Proved an OOM kill from `lastState.terminated.reason` and exit code `137`
+- [ ] Diagnosed a `Pending` pod from `PodScheduled=False` (`Unschedulable`, `Insufficient memory`)
+- [ ] Updated a Deployment with `kubectl set resources` and proved its pods were replaced by a new `pod-template-hash`
+- [ ] Matched LimitRange defaulting and both LimitRanger / ResourceQuota refusals to the admission plugin that produced them
+- [ ] Verified pod-level `spec.resources` Guaranteed QoS and `pods` vs `count/pods` quota accounting on a terminal pod
+- [ ] Removed the lab cluster and run directory with the ownership-checked Cleanup block
+
+### Cleanup
+
+Remove only what Setup created: this run's `kind` cluster and its private `/tmp/cka-qoslab.*` directory. Copied alone into a new terminal where Setup never ran, Cleanup touches nothing and exits cleanly. When a session is active, Cleanup derives the cluster name from `QOSLAB_DIR`, verifies `QOSLAB_CLUSTER`, compares the live Docker daemon ID against both `QOSLAB_DOCKER_ID` and `$QOSLAB_DIR/docker-id`, checks the single node container and its read-only mount, deletes the cluster through `--kubeconfig "$QOSLAB_DIR/kubeconfig"`, confirms `kind get clusters` omits it, removes lab-owned files (`cache`, `outputs`, `kubeconfig`), restores `docker-id` if `rmdir` fails, and unsets all run variables and helpers.
+
+```bash
+qoslab_cleanup() {
+  local clusters cluster daemon recorded extra
+  if [[ -z ${QOSLAB_CREATED:-} && -z ${QOSLAB_DIR:-} ]]; then
+    echo 'No active qoslab session in this shell; nothing removed.'
+    return 0
+  fi
+  [[ ${QOSLAB_CREATED:-} == true && ${QOSLAB_DIR:-} =~ ^/tmp/cka-qoslab\.[A-Za-z0-9]{8}$ && -d $QOSLAB_DIR && -n ${QOSLAB_DOCKER_ID:-} ]] || {
+    echo 'This session has incomplete lab state; nothing removed. Check Setup recovery before retrying.' >&2
+    return 1
+  }
+  cluster=cka-qoslab-$(printf %s "${QOSLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  if [[ -n ${QOSLAB_CLUSTER:-} && $QOSLAB_CLUSTER != "$cluster" ]]; then
+    echo "QOSLAB_CLUSTER '$QOSLAB_CLUSTER' does not belong to $QOSLAB_DIR (expected '$cluster'); nothing removed." >&2
+    return 1
+  fi
+  [[ -O $QOSLAB_DIR && ! -L $QOSLAB_DIR && -f $QOSLAB_DIR/docker-id && -O $QOSLAB_DIR/docker-id && ! -L $QOSLAB_DIR/docker-id ]] || return 1
+  if ! recorded=$(<"$QOSLAB_DIR/docker-id") || [[ -z $recorded || $recorded != "$QOSLAB_DOCKER_ID" ]]; then
+    echo "The daemon record $QOSLAB_DIR/docker-id is missing or differs from QOSLAB_DOCKER_ID; nothing removed." >&2
+    return 1
+  fi
+  if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
+    echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run Cleanup again." >&2
+    return 1
+  fi
+  clusters=$(docker ps -a --filter "label=io.x-k8s.kind.cluster=$cluster" --format '{{.Names}}') || return 1
+  [[ -z $clusters ]] || {
+    [[ $clusters == "$cluster-control-plane" ]] &&
+      extra=$(docker container inspect -f '{{range .Mounts}}{{println .Type .RW .Destination}}{{end}}' "$clusters") &&
+      grep -Fxq "bind false /qoslab-${QOSLAB_DIR##*.}" <<<"$extra"
+  } || {
+    echo "Cannot verify this run's single node and read-only mount. Nothing removed." >&2
+    return 1
+  }
+  [[ -z $clusters ]] ||
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$cluster" --kubeconfig "$QOSLAB_DIR/kubeconfig" || return 1
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
+    echo "Cannot list kind clusters; kept $QOSLAB_DIR until deletion of $cluster is confirmed." >&2
+    return 1
+  fi
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    echo "kind still lists $cluster; run the Cleanup block again." >&2
+    return 1
+  fi
+  rm -rf -- "$QOSLAB_DIR/cache" "$QOSLAB_DIR/outputs" &&
+    rm -f -- "$QOSLAB_DIR/kubeconfig" "$QOSLAB_DIR/kubeconfig.lock" || return 1
+  if ! extra=$(find "$QOSLAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster $cluster is gone, but $QOSLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run Cleanup again." >&2
+    return 1
+  fi
+  rm -f -- "$QOSLAB_DIR/docker-id" && rmdir -- "$QOSLAB_DIR" || { printf '%s\n' "$recorded" > "$QOSLAB_DIR/docker-id"; false; } || return 1
+  echo "Removed kind cluster $cluster and $QOSLAB_DIR."
+  unset QOSLAB_CREATED QOSLAB_READY QOSLAB_CLUSTER QOSLAB_DIR QOSLAB_DOCKER_ID QOSLAB_BUSYBOX QOSLAB_NS
+  unset -f qoslab qoslab_must_fail qoslab_limits qoslab_setup qoslab_t3_solve qoslab_t6_solve \
+    qoslab_check_t1 qoslab_check_t2 qoslab_check_t3 qoslab_check_t4 qoslab_check_t5 \
+    qoslab_check_t6 qoslab_check_t7 qoslab_check_t8
+}
+if ! qoslab_cleanup; then
+  echo 'qoslab_cleanup stopped before it finished; run variables were kept so you can fix the error above and run Cleanup again.' >&2
+  false
+fi
+```
+
+Expect `Deleting cluster "cka-qoslab-..."` followed by `Removed kind cluster cka-qoslab-<suffix> and /tmp/cka-qoslab.<suffix>.`
+
+**Cleanup recovery notes:**
+
+- **Unexpected files in `$QOSLAB_DIR`:** Move your own files out of `$QOSLAB_DIR` and run Cleanup again; `docker-id` and your variables remain intact.
+- **`failed to update kubeconfig`:** Remove only the lab kubeconfig and its lock (`rm -f -- "${QOSLAB_DIR:?run Setup first}/kubeconfig" "${QOSLAB_DIR:?run Setup first}/kubeconfig.lock"`) and run Cleanup again.
+- **Wrong Docker daemon:** Switch your Docker context or `DOCKER_HOST` back to the daemon Setup used and run Cleanup again.
+- **If you lose the Bash session**, copy the saved `QOSLAB_DIR` and `QOSLAB_CLUSTER` assignments into a fresh Bash shell using only your own original private directory. Read `QOSLAB_DOCKER_ID=$(<"$QOSLAB_DIR/docker-id")` and compare it with your saved ID. Stop if the assignments are missing, the read fails, or the IDs differ. Follow the [Setup recovery checks](#setup) before setting `QOSLAB_CREATED=true`, then run Cleanup again.
 
 ## Sources
 
-Each entry names what it backs. Kubernetes behaviour was checked on 2026-12-03 against the current kubernetes.io pages (which serve the Kubernetes 1.37 documentation), the v1.37.0 source tag, and the 1.35 to 1.37 changelogs; where the documentation and the v1.37.0 source disagree, the lesson follows the source. kind behaviour was checked against the kind v0.33.0 release notes and source, and the image tags and digests against Docker Hub, on the same date. <!-- exam-version-literal: historical 1.35 1.37 -->
+Every technical statement above was verified on 2027-01-02 against the Kubernetes 1.37 documentation (`v1-37.docs.kubernetes.io`) and the `v1.37.0` source tree; where prose and source differ, this lesson follows the source. <!-- exam-version-literal: historical 1.37 -->
 
-- [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) — requests and limits, CPU and memory units including the `1m` precision limit and the `400m` memory trap, the limit copied into a missing request, and how the kubelet enforces limits; [pod defaulting, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go) — `SetDefaults_Pod` copying each missing request from its limit when the pod is decoded, before admission. <!-- exam-version-literal: example 1.37 -->
-- [Pod Quality of Service Classes](https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/) — the Guaranteed, Burstable and BestEffort rules and how the class is used.
-- [QoS computation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go) — init and app containers both count, only CPU and memory count, and pod-level resources decide the class when set. <!-- exam-version-literal: example 1.37 -->
-- [Node-pressure Eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) and [kubelet eviction ranking, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go) — the default hard thresholds (also in [defaults_linux.go, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/defaults_linux.go)), the memory ranking by usage above requests, priority, and excess, the disk ranking (`rankDiskPressureFunc`, for space and inode signals), the note that the kubelet does not rank by QoS class, and the `oom_score_adj` values per class. <!-- exam-version-literal: example 1.37 -->
-- [Reserve Compute Resources for System Daemons](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/) — node capacity versus allocatable.
-- [About cgroup v2](https://kubernetes.io/docs/concepts/architecture/cgroups/) and [kubelet cgroup helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/cm/helpers_linux.go) — cgroup v2 on current nodes and the conversion of a CPU limit into a CFS quota over a 100 ms period. <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes node OOM killer tests, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/e2e_node/oomkiller_linux_test.go) — BusyBox `dd` with a large block size as the OOM probe. <!-- exam-version-literal: example 1.37 -->
-- [Limit Ranges](https://kubernetes.io/docs/concepts/policy/limit-range/) and [LimitRanger admission plugin, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/limitranger/admission.go) — defaults filling only missing values, the `kubernetes.io/limit-ranger` annotation, the minimum and maximum messages, and the plugin also handling the `resize` subresource. <!-- exam-version-literal: example 1.37 -->
-- [Resource Quotas](https://kubernetes.io/docs/concepts/policy/resource-quotas/), the [ResourceQuota admission controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/admission/plugin/resourcequota/controller.go) and the [pod quota evaluator, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/quota/v1/evaluator/core/pods.go) — quota scopes, the `exceeded quota` and `failed quota: ... must specify` messages, and the pod-level resources exception. <!-- exam-version-literal: example 1.37 -->
-- [Admission Control](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) and [admission plugin order, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go) — LimitRanger running before ResourceQuota, and the `PodResizeValidator` plugin. <!-- exam-version-literal: example 1.37 -->
-- [Resize CPU and Memory Resources assigned to Containers](https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/), [Resize CPU and Memory Resources assigned to Pods](https://kubernetes.io/docs/tasks/configure-pod-container/resize-pod-resources/) and [Assign Pod-level CPU and memory resources](https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/) — the `resize` subresource, `resizePolicy`, the resize conditions and their reasons, desired versus applied resources, and pod-level resources.
-- [Pod validation, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go), the [kubelet resize manager, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go), the [kubelet container status, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go) and the [PodResizeValidator plugin, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podresize/admission.go) — `Pod QOS Class may not change as a result of resizing`, requests and limits that cannot be removed, `NotRequired` as the only policy for `restartPolicy: Never`, the best-effort check before lowering a memory limit, and the node-allocatable check at admission. The [Pod API types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/types.go), the [kubelet status manager, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/status/status_manager.go) and the [kubelet resize admit handlers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/allocation/handlers.go) define `Deferred` (fits on the node, not possible now; every pending reason other than `Infeasible` is stored as `Deferred`) and `Infeasible` (rejected, not re-evaluated, for example under a static CPU or Memory Manager policy). <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.37.0 feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), the [feature gate reference](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) and the [kubelet configuration, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go) — every stage in the feature snapshot, `memoryThrottlingFactor` and `memoryReservationPolicy` defaulting to off, `failCgroupV1` defaulting to `true`, and `singleProcessOOMKill` defaulting to `false` on cgroup v2, which makes the container one OOM unit ([kubelet container cgroup settings, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container_linux.go)). <!-- exam-version-literal: example 1.37 -->
-- [Kubernetes v1.35 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md), [v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md) and [v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md) — `InPlacePodVerticalScaling` to stable (#134949, 1.35) and resize limited to CPU and memory (#135084, 1.35); resize refused at admission above node allocatable (#136043, 1.36), pod-level resize to beta (#137684, 1.36) and non-sidecar init container resize (#137352, 1.36); `MemoryQoS` to beta with `memoryThrottlingFactor` defaulting to unset (#140007, 1.37) and resize preemption alpha (#140000, 1.37). <!-- exam-version-literal: historical 1.35 1.36 1.37 -->
-- [kubectl set resources](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_resources/) and [kubectl top](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/) — the command forms used here; [Kubernetes Metrics Server](https://github.com/kubernetes-sigs/metrics-server) — the source of `kubectl top` data.
-- [Pod API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/), [LimitRange API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/limit-range-v1/) and [ResourceQuota API reference](https://kubernetes.io/docs/reference/kubernetes-api/core/resource-quota-v1/) — the spec and status fields the lesson and the lab read.
-- [Pod Priority and Preemption](https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/) and [Vertical Pod Autoscaling](https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/) — priority in eviction ranking, and automated right-sizing beyond this module.
-- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — the `kindest/node:v1.37.0` digest used by the lab (also in `docs/pins/kubernetes.yaml`); the [kind v0.33.0 create implementation](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go) — the name-clash check and the best-effort node deletion after a failed create.
-- [Version Skew Policy: kubectl](https://kubernetes.io/releases/version-skew-policy/#kubectl) — kubectl is supported within one minor version of `kube-apiserver`, so 1.36 to 1.38 for the 1.37 lab cluster. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
-- Image snapshot, checked 2026-12-03: [busybox on Docker Hub](https://hub.docker.com/_/busybox) — `busybox:1.38.0`, pinned in the lab by its index digest; [nginx on Docker Hub](https://hub.docker.com/_/nginx) — `nginx:1.30.8`, the current stable-branch release, used in the prose examples.
-- Consistent with the renewed [CKAD Module 4.3](../../../ckad/part4-environment/module-4.3-resources/) (QoS, OOM kill, resize and admission facts) and [CKA Module 5.4](../../part5-troubleshooting/module-5.4-worker-nodes/) (eviction thresholds and node pressure).
+- [Resource Management for Pods and Containers (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/) and [pod defaulting (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go) — requests, limits, CPU/memory units, effective pod resources, pod-level `spec.resources`, and `SetDefaults_Pod`. <!-- exam-version-literal: example 1.37 -->
+- [Pod Lifecycle — Pod phase (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase) — `Pending` covers both waiting to be scheduled and downloading container images. <!-- exam-version-literal: example 1.37 -->
+- [Pod Quality of Service Classes (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/) and [QoS computation (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go) — Guaranteed, Burstable, and BestEffort rules for both container-level and pod-level resources. <!-- exam-version-literal: example 1.37 -->
+- [Node-pressure Eviction (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), [defaults_linux.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/defaults_linux.go), and [helpers.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go) — default hard eviction thresholds, `mergeDefaultEvictionSettings`, memory/disk eviction ranking, `oom_score_adj`, DaemonSets, and periodic polling delay before `MemoryPressure`. <!-- exam-version-literal: example 1.37 -->
+- [Reserve Compute Resources for System Daemons (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable) — node `Capacity` vs `Allocatable`. <!-- exam-version-literal: example 1.37 -->
+- [About cgroup v2 (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/#cgroup-v2), [kubelet cgroup helpers (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/cm/helpers_linux.go), and [kubelet container cgroup settings (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container_linux.go) — cgroup v2 requirement (`failCgroupV1`), CFS quota (`cpu.max`), `memory.max`, and container-level OOM kill (`singleProcessOOMKill`). <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes node OOM killer tests (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/test/e2e_node/oomkiller_linux_test.go) — BusyBox `dd` block-buffer OOM probe.
+- [Limit Ranges (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/policy/limit-range/), [Configure Default CPU Requests and Limits (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/manage-resources/cpu-default-namespace/#create-a-namespace), and [LimitRanger (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/limitranger/admission.go) — defaulting, `kubernetes.io/limit-ranger` annotation, effective pod resource checks for `type: Pod`, and resize validation. <!-- exam-version-literal: example 1.37 -->
+- [Resource Quotas (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/policy/resource-quotas/) and [pod quota evaluator (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/quota/v1/evaluator/core/pods.go) — compute quotas, `pods` (non-terminal) vs `count/pods` (all stored), scopes, and pod-level resources exception. <!-- exam-version-literal: example 1.37 -->
+- [Admission Controllers (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) and [admission plugin order (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go) — `LimitRanger` before `ResourceQuota`, and `PodResizeValidator`. <!-- exam-version-literal: example 1.37 -->
+- [Resize CPU and Memory Resources assigned to Containers (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/), [Resize Pod-level Resources (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/resize-pod-resources/), [Assign Pod-level Resources (v1.37)](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/), [validation.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go), [PodResizeValidator (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podresize/admission.go), [kuberuntime_manager.go (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go), and [allocation handlers (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/allocation/handlers.go) — resize validation, `PodResizeValidator` requests-vs-allocatable check, `Deferred`/`Infeasible` conditions, and `NotRequired` vs `RestartContainer` memory-decrease behavior. <!-- exam-version-literal: example 1.37 -->
+- [Feature Gates (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), [Feature Gates Reference (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), and [kubelet configuration (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go) — feature stages and default kubelet flags. <!-- exam-version-literal: example 1.37 -->
+- [kubectl set resources (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_resources/), [kubectl top (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_top/), [kubectl create (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/), and [Metrics Server](https://github.com/kubernetes-sigs/metrics-server). <!-- exam-version-literal: example 1.37 -->
+- [Pod API Reference (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/), [LimitRange API Reference (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/policy-resources/limit-range-v1/), [ResourceQuota API Reference (v1.37)](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/policy-resources/resource-quota-v1/), [Pod Priority and Preemption (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#interactions-of-pod-priority-and-qos), and [Vertical Pod Autoscaling (v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/). <!-- exam-version-literal: example 1.37 -->
+- [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [kind v0.33.0 create.go](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go), and [kubectl Version Skew Policy (v1.37)](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl). <!-- exam-version-literal: example 1.37 -->
+- Container images: `busybox:1.38.0` pinned by index digest (`sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4`) in the lab; `nginx:1.30.8` in theory examples.
 
 ## Next Module
 
