@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "ca4be601d493428464ed7a8d8ba311001d66d945a5678912e492fac04da17573",
+  "page_sha256": "adc3e771eacdc74360cfb1b5312f3d5ac0b85dac6c49da218ecde2d6fa7cbfce",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 747,
       "lang": "bash",
-      "sha256": "a8bd87cb70fa99371011d1b1387b1108986524c5555293d13ae49c954c197426",
+      "sha256": "ae2b1afb07150f6f9341552b6828333e7231b35fe51ede1c853dea6286602703",
       "statements": 7,
       "run": "required",
       "preconditions": [
@@ -25,13 +25,15 @@
         "Practice cluster ready ("
       ],
       "verify": [
-        "[[ $PVL_CREATED == true && $PVL_READY == true && -f $PVL_DIR/kubeconfig && $(<\"$PVL_DIR/docker-id\") == \"$PVL_DOCKER_ID\" ]]",
+        "[[ $PVL_CREATED == cka-pvl-* && $PVL_READY == true && -f $PVL_DIR/kubeconfig && $(<\"$PVL_DIR/docker-id\") == \"$PVL_DOCKER_ID\" ]]",
         "fk=$(mktemp /tmp/pvl-kuberc.XXXXXXXX) && trap 'rm -f -- \"$fk\"' EXIT && { printf 'apiVersion: kubectl.config.k8s.io/v1beta1\\nkind: Preference\\ndefaults:\\n- command: version\\n  options:\\n  - name: output\\n    default: json\\n' > \"$fk\" && out=$(KUBERC=\"$fk\" pvl version 2>&1) && [[ $out == *\"Server Version: v1.37.0\"* && $out != *'\"serverVersion\"'* ]]; } && rm -f -- \"$fk\" && trap - EXIT",
         "{ out=$(unset PVL_READY; pvl get nodes 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Setup did not finish\"* ]]; } && { out=$(unset PVL_READY; pvl_wait_pv_phase lab-pv Available 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Setup did not finish\"* ]]; }",
-        "out=$(pvl_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab cluster\"* ]]",
-        "out=$(pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"PVL_CREATED=true\"* && -f $PVL_DIR/kubeconfig ]]",
-        "out=$(unset PVL_CREATED PVL_READY; pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"kind lists $PVL_CLUSTER\"* && -f $PVL_DIR/docker-id ]]",
-        "fake=$(mktemp -d /tmp/cka-pvl.XXXXXXXX) && trap 'rm -rf -- \"$fake\"' EXIT && fake_cluster=\"cka-pvl-$(printf %s \"${fake##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]')\" && printf '%s\\n' \"$PVL_DOCKER_ID\" > \"$fake/docker-id\" && printf 'kind: Cluster\\n' > \"$fake/kind-config.yaml\" && { out=$(unset PVL_CREATED PVL_READY; PVL_DIR=$fake PVL_CLUSTER=$fake_cluster; pvl_reset_failed_setup 2>&1 && [[ -z ${PVL_DIR:-} && -z ${PVL_CLUSTER:-} && -z ${PVL_DOCKER_ID:-} ]]) && [[ $out == *\"Reset incomplete Setup directory.\"* && ! -e $fake ]]; } && trap - EXIT"
+        "out=$(pvl_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab state\"* ]]",
+        "out=$(pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"PVL_CREATED is set\"* && -f $PVL_DIR/kubeconfig ]]",
+        "out=$(unset PVL_CREATED PVL_READY; pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"kind lists $PVL_CREATED\"* && -f $PVL_DIR/docker-id ]]",
+        "out=$(unset PVL_CREATED PVL_READY PVL_DIR PVL_DOCKER_ID; PATH=/nonexistent pvl_setup >/dev/null 2>&1 || true; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
+        "out=$(unset PVL_CREATED PVL_READY; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
+        "fake=$(mktemp -d /tmp/cka-pvl.XXXXXXXX) && trap 'rm -rf -- \"$fake\"' EXIT && printf '%s\\n' \"$PVL_DOCKER_ID\" > \"$fake/docker-id\" && printf 'kind: Cluster\\n' > \"$fake/kind-config.yaml\" && { out=$(unset PVL_CREATED PVL_READY; PVL_DIR=$fake; pvl_reset_failed_setup 2>&1 && [[ -z ${PVL_DIR:-} && -z ${PVL_DOCKER_ID:-} ]]) && [[ $out == *\"Reset incomplete Setup directory.\"* && ! -e $fake ]]; } && trap - EXIT"
       ]
     },
     {
@@ -103,7 +105,7 @@
         "lab-pv phase=Bound claim=pv-lab/lab-pvc"
       ],
       "verify": [
-        "trap 'pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: lab-pvc' '  namespace: pv-other' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 200Mi' '  storageClassName: manual' | pvl -n pv-other apply -f - >/dev/null && { out=$(sleep() { :; }; pvl() { local a=(); while [[ $# -gt 0 ]]; do if [[ $1 == -n ]]; then shift 2; continue; fi; a+=(\"$1\"); shift; done; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$PVL_DIR/kubeconfig\" --cache-dir \"$PVL_DIR/cache\" --context \"kind-$PVL_CLUSTER\" --namespace pv-other \"${a[@]}\"; }; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"phase is 'Pending'\"* && $out != *\"pv-lab/lab-pvc phase=Bound\"* ]]; } && pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null && trap - EXIT"
+        "trap 'pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null 2>&1 || true' EXIT && printf '%s\\n' 'apiVersion: v1' 'kind: PersistentVolumeClaim' 'metadata:' '  name: lab-pvc' '  namespace: pv-other' 'spec:' '  accessModes: [ReadWriteOnce]' '  resources:' '    requests:' '      storage: 200Mi' '  storageClassName: manual' | pvl -n pv-other apply -f - >/dev/null && { out=$(sleep() { :; }; pvl() { local a=(); while [[ $# -gt 0 ]]; do if [[ $1 == -n ]]; then shift 2; continue; fi; a+=(\"$1\"); shift; done; KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig \"$PVL_DIR/kubeconfig\" --cache-dir \"$PVL_DIR/cache\" --context \"kind-$PVL_CREATED\" --namespace pv-other \"${a[@]}\"; }; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"phase is 'Pending'\"* && $out != *\"pv-lab/lab-pvc phase=Bound\"* ]]; } && pvl -n pv-other delete pvc lab-pvc --ignore-not-found >/dev/null && trap - EXIT"
       ]
     },
     {
@@ -278,17 +280,17 @@
       "heading": "Cleanup",
       "line": 1443,
       "lang": "bash",
-      "sha256": "abb1f4606764b1649b0ae780d2cb5958d9fcce562c30377bbc5bc2762c360fee",
+      "sha256": "e71d0553498a11e9bd834b7711b390e4d9b6c4ae99df7b8e28056927c8ff3d72",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "Removed kind cluster cka-pvl-"
       ],
       "verify": [
-        "[[ -z ${PVL_CREATED+x} && -z ${PVL_READY+x} && -z ${PVL_CLUSTER+x} && -z ${PVL_DIR+x} && -z ${PVL_DOCKER_ID+x} ]] && ! declare -F pvl >/dev/null && ! declare -F pvl_cleanup >/dev/null",
+        "[[ -z ${PVL_CREATED+x} && -z ${PVL_READY+x} && -z ${PVL_DIR+x} && -z ${PVL_DOCKER_ID+x} ]] && ! declare -F pvl >/dev/null && ! declare -F pvl_cleanup >/dev/null",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-pvl-' <<<\"$clusters\" && ! compgen -G '/tmp/cka-pvl.*' >/dev/null",
         "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'source \"$1\" && source \"$2\"' _ \"$__lp_out/b14s1.sh\" \"$__lp_out/b14s2.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]",
-        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CLUSTER:?run the Setup block first}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"' 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"run the Setup block first\"* ]]"
+        "out=$(env -i PATH=\"$PATH\" HOME=\"$HOME\" \"$BASH\" -c 'KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"' 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]]"
       ]
     }
   ]

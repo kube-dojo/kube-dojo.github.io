@@ -741,14 +741,14 @@ Every cluster command in Tasks 1–6 runs against your private cluster via the `
 
 You need Bash, a running Docker daemon (every `kind` command uses `KIND_EXPERIMENTAL_PROVIDER=docker`), `kind` v0.33.0 or newer, and a `kubectl` client from 1.36 to 1.38 (within the one-minor [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes 1.37). Use one Bash terminal for the entire exercise. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup checks every required tool (`docker`, `kind` version, `kubectl` version, live Docker daemon ID, and `kind get clusters`) **before** creating a directory or setting any run variables. It uses two flags: `PVL_CREATED=true` is set once `kind create cluster` runs (so Cleanup knows a cluster belongs to this run), and `PVL_READY=true` is set **only** after the final Setup check succeeds (both nodes `Ready`, `local-path-provisioner` `Available`, `standard` StorageClass verified with `WaitForFirstConsumer`, and namespaces `pv-lab` and `pv-other` created). The `pvl` helper and wait helpers refuse to run unless `PVL_READY=true`, so tasks cannot run on a half-built cluster.
+Setup checks every required tool (`docker`, `kind` version, `kubectl` version, live Docker daemon ID, and `kind get clusters`) **before** creating a directory or setting any run variables. It uses two flags: `PVL_CREATED` is set to this run's cluster name **only after** `kind create cluster` succeeds (so Cleanup's delete line refuses to run after any failed or refused Setup), and `PVL_READY=true` is set **only** after the final Setup check succeeds (both nodes `Ready`, `local-path-provisioner` `Available`, `standard` StorageClass verified with `WaitForFirstConsumer`, and namespaces `pv-lab` and `pv-other` created). The `pvl` helper and wait helpers refuse to run unless `PVL_READY=true`, so tasks cannot run on a half-built cluster.
 
 ```bash
 pvl() {
   : "${PVL_READY:?Setup did not finish; fix Setup before running tasks}"
   KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-    --context "kind-${PVL_CLUSTER:?run the Setup block first}" --namespace pv-lab "$@"
+    --context "kind-${PVL_CREATED:?this lesson created no cluster}" --namespace pv-lab "$@"
 }
 pvl_wait_pv_phase() {  # usage: pvl_wait_pv_phase <pv-name> <expected-phase>
   : "${PVL_READY:?Setup did not finish; fix Setup before running tasks}"
@@ -790,16 +790,16 @@ pvl_must_fail() {  # usage: pvl_must_fail '<text the error must contain>' <comma
   printf 'Failed as expected: %s\n' "$out"
 }
 pvl_reset_failed_setup() {  # remove an incomplete Setup directory when no cluster was created
-  local kept_id daemon clusters extra
-  if [[ ${PVL_CREATED:-} == true ]]; then
-    echo "PVL_CREATED=true; run the Cleanup block instead of pvl_reset_failed_setup." >&2
+  local cluster kept_id daemon clusters extra
+  if [[ -n ${PVL_CREATED:-} ]]; then
+    echo "PVL_CREATED is set ($PVL_CREATED); run the Cleanup block instead of pvl_reset_failed_setup." >&2
     return 1
   fi
-  if [[ ! ${PVL_DIR:-} =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ || ! -d ${PVL_DIR:-} ||
-    ${PVL_CLUSTER:-} != "cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+  if [[ ! ${PVL_DIR:-} =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ || ! -d ${PVL_DIR:-} ]]; then
     echo "No incomplete Setup directory to reset; nothing removed." >&2
     return 1
   fi
+  cluster="cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
   if ! kept_id=$(<"$PVL_DIR/docker-id") || [[ -z $kept_id || $kept_id != "${PVL_DOCKER_ID:-}" ]]; then
     echo "The daemon record $PVL_DIR/docker-id is missing or differs from PVL_DOCKER_ID; nothing removed." >&2
     return 1
@@ -812,8 +812,8 @@ pvl_reset_failed_setup() {  # remove an incomplete Setup directory when no clust
     echo "Cannot list kind clusters; kept $PVL_DIR until you verify no cluster exists." >&2
     return 1
   fi
-  if grep -qx -- "$PVL_CLUSTER" <<<"$clusters"; then
-    echo "kind lists $PVL_CLUSTER; set PVL_CREATED=true and run the Cleanup block instead." >&2
+  if grep -qx -- "$cluster" <<<"$clusters"; then
+    echo "kind lists $cluster; set PVL_CREATED=$cluster and run the Cleanup block instead." >&2
     return 1
   fi
   rm -rf -- "${PVL_DIR:?run the Setup block first}/cache" &&
@@ -823,13 +823,13 @@ pvl_reset_failed_setup() {  # remove an incomplete Setup directory when no clust
       return 1
     fi &&
     : "${PVL_DIR:?run the Setup block first}" && rm -f -- "$PVL_DIR/docker-id" && rmdir -- "${PVL_DIR:?run the Setup block first}" || { : "${PVL_DIR:?run the Setup block first}" && printf '%s\n' "$kept_id" > "$PVL_DIR/docker-id"; return 1; } &&
-    unset PVL_DIR PVL_CLUSTER PVL_DOCKER_ID PVL_CP PVL_WORKER PVL_READY &&
+    unset PVL_DIR PVL_DOCKER_ID PVL_CP PVL_WORKER PVL_READY &&
     echo "Reset incomplete Setup directory."
 }
 pvl_setup() {
   local kver kmaj kmin minor clusters dir cluster tool
   if [[ -n ${PVL_CREATED:-} || -n ${PVL_DIR:-} ]]; then
-    echo "This shell already records lab cluster '${PVL_CLUSTER:-unknown}'; run Cleanup (or pvl_reset_failed_setup if Setup failed before cluster creation) before retrying Setup." >&2
+    echo "This shell already records lab state (${PVL_CREATED:-$PVL_DIR}); run Cleanup (or pvl_reset_failed_setup if Setup failed before cluster creation) before retrying Setup." >&2
     return 1
   fi
   for tool in docker kind kubectl; do
@@ -868,29 +868,29 @@ pvl_setup() {
     return 1
   fi
   PVL_DIR=$dir
-  PVL_CLUSTER=$cluster
   : "${PVL_DIR:?run the Setup block first}" && printf '%s\n' "${PVL_DOCKER_ID:?run the Setup block first}" > "$PVL_DIR/docker-id" &&
-    printf 'PVL_DIR=%s\nPVL_CLUSTER=%s\nPVL_DOCKER_ID=%s\n' "$PVL_DIR" "$PVL_CLUSTER" "$PVL_DOCKER_ID" &&
+    printf 'PVL_DIR=%s\nPVL_DOCKER_ID=%s\n' "$PVL_DIR" "$PVL_DOCKER_ID" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' '- role: control-plane' '- role: worker' > "${PVL_DIR:?run the Setup block first}/kind-config.yaml" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${PVL_CLUSTER:?run the Setup block first}" \
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${cluster:?run the Setup block first}" \
       --config "${PVL_DIR:?run the Setup block first}/kind-config.yaml" --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    PVL_CREATED=true &&
-    PVL_CP=$PVL_CLUSTER-control-plane &&
-    PVL_WORKER=$PVL_CLUSTER-worker &&
+    PVL_CREATED=$cluster &&
+    printf 'PVL_CREATED=%s\n' "$PVL_CREATED" &&
+    PVL_CP=$PVL_CREATED-control-plane &&
+    PVL_WORKER=$PVL_CREATED-worker &&
     KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CLUSTER:?run the Setup block first}" wait --for=condition=Ready "node/$PVL_CP" "node/$PVL_WORKER" --timeout=180s &&
+      --context "kind-${PVL_CREATED:?this lesson created no cluster}" wait --for=condition=Ready "node/$PVL_CP" "node/$PVL_WORKER" --timeout=180s &&
     KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CLUSTER:?run the Setup block first}" -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=180s &&
+      --context "kind-${PVL_CREATED:?this lesson created no cluster}" -n local-path-storage wait --for=condition=Available deployment/local-path-provisioner --timeout=180s &&
     [[ $(KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CLUSTER:?run the Setup block first}" get storageclass standard -o jsonpath='{.volumeBindingMode}') == WaitForFirstConsumer ]] &&
+      --context "kind-${PVL_CREATED:?this lesson created no cluster}" get storageclass standard -o jsonpath='{.volumeBindingMode}') == WaitForFirstConsumer ]] &&
     KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CLUSTER:?run the Setup block first}" create namespace pv-lab &&
+      --context "kind-${PVL_CREATED:?this lesson created no cluster}" create namespace pv-lab &&
     KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CLUSTER:?run the Setup block first}" create namespace pv-other &&
+      --context "kind-${PVL_CREATED:?this lesson created no cluster}" create namespace pv-other &&
     PVL_READY=true &&
     pvl version &&
-    echo "Practice cluster ready ($PVL_CLUSTER on worker $PVL_WORKER)"
+    echo "Practice cluster ready ($PVL_CREATED on worker $PVL_WORKER)"
 }
 pvl_setup
 ```
@@ -899,8 +899,8 @@ Continue only when you see `Server Version: v1.37.0` and `Practice cluster ready
 
 **If Setup fails, use one short recovery path before retrying:**
 - **A pre-check failed** (`Missing required tool`, `kind version`, `kubectl client minor`, `Docker is not answering`, or `kind could not list clusters`): Setup created no folder and set no variables. Fix the tool and rerun the Setup block.
-- **Cluster creation failed before `PVL_CREATED=true`:** run `pvl_reset_failed_setup`. It verifies the recorded Docker daemon ID and checks `kind get clusters`; if no partial cluster exists, it removes `$PVL_DIR` (preserving `$PVL_DIR/docker-id` if `rmdir` fails) and clears the session variables so you can rerun Setup. If `pvl_reset_failed_setup` reports that `kind` lists `$PVL_CLUSTER`, set `PVL_CREATED=true`, run the **Cleanup** block below, and then rerun Setup.
-- **A post-create wait failed after `PVL_CREATED=true`:** run the **Cleanup** block below, then rerun Setup.
+- **Cluster creation failed before `PVL_CREATED` was set:** run `pvl_reset_failed_setup`. It verifies the recorded Docker daemon ID and checks `kind get clusters`; if no partial cluster exists, it removes `$PVL_DIR` (preserving `$PVL_DIR/docker-id` if `rmdir` fails) and clears the session variables so you can rerun Setup. If `pvl_reset_failed_setup` reports that `kind` lists the partial cluster name, set `PVL_CREATED` to that printed name, run the **Cleanup** block below, and then rerun Setup.
+- **A post-create wait failed after `PVL_CREATED` was set:** run the **Cleanup** block below, then rerun Setup.
 
 ---
 
@@ -1437,18 +1437,18 @@ A wrong solution shows `<none>` in `LOCAL` (used `hostPath`), `OP=NotIn`, a non-
 
 ### Cleanup
 
-Remove only what Setup created: this run's `kind` cluster (which deletes all exercise objects inside it) and the run's private `/tmp/cka-pvl.*` directory. Copied alone into a new terminal, this block refuses to run and touches nothing. Before deleting, it verifies that `PVL_CLUSTER` matches the name derived from `PVL_DIR` and that Docker still answers from the exact daemon ID Setup wrote to `$PVL_DIR/docker-id`, and it passes `--kubeconfig "${PVL_DIR:?...}/kubeconfig"` so your usual kubeconfig is never touched.
+Remove only what Setup created: this run's `kind` cluster (named in `PVL_CREATED`, which Setup sets only after `kind create cluster` succeeds) and the run's private `/tmp/cka-pvl.*` directory. Copied alone into a new terminal or after a refused Setup, both Cleanup and its delete line refuse and touch nothing. Before deleting, Cleanup verifies `PVL_CREATED` matches the name derived from `PVL_DIR` and that Docker still answers from Setup's recorded daemon ID, and passes `--kubeconfig "${PVL_DIR:?...}/kubeconfig"` so your usual kubeconfig is never touched.
 
 ```bash
 pvl_cleanup() {
   local clusters daemon recorded extra
-  [[ ${PVL_CREATED:-} == true && -n ${PVL_CLUSTER:-} && -d ${PVL_DIR:-} && -n ${PVL_DOCKER_ID:-} ]] || {
+  [[ -n ${PVL_CREATED:-} && -d ${PVL_DIR:-} && -n ${PVL_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2
     return 1
   }
   if [[ ! $PVL_DIR =~ ^/tmp/cka-pvl\.[[:alnum:]]{8}$ ||
-    $PVL_CLUSTER != "cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
-    echo "$PVL_DIR and $PVL_CLUSTER are not a run directory and cluster name Setup made together; nothing removed." >&2
+    $PVL_CREATED != "cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
+    echo "$PVL_DIR and $PVL_CREATED are not a run directory and cluster name Setup made together; nothing removed." >&2
     return 1
   fi
   if ! recorded=$(<"$PVL_DIR/docker-id") || [[ -z $recorded || $recorded != "$PVL_DOCKER_ID" ]]; then
@@ -1459,24 +1459,20 @@ pvl_cleanup() {
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run pvl_cleanup again." >&2
     return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${PVL_CLUSTER:?run the Setup block first}" --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" || return
-  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-    echo "Cannot list kind clusters; kept $PVL_DIR until deletion of $PVL_CLUSTER is confirmed." >&2
-    return 1
-  fi
-  if grep -qx -- "$PVL_CLUSTER" <<<"$clusters"; then
-    echo "kind still lists $PVL_CLUSTER; run pvl_cleanup again." >&2
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${PVL_CREATED:?this lesson created no cluster}" --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" || return
+  if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || grep -qx -- "$PVL_CREATED" <<<"$clusters"; then
+    echo "Could not confirm deletion of $PVL_CREATED; kept $PVL_DIR. Run pvl_cleanup again." >&2
     return 1
   fi
   rm -rf -- "${PVL_DIR:?run the Setup block first}/cache" &&
     rm -f -- "${PVL_DIR:?run the Setup block first}/kubeconfig" "${PVL_DIR:?run the Setup block first}/kubeconfig.lock" "${PVL_DIR:?run the Setup block first}/kind-config.yaml" &&
     if ! extra=$(find "${PVL_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
-      echo "Cluster is gone, but $PVL_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run Cleanup again." >&2
+      echo "Cluster is gone, but $PVL_DIR holds extra files (${extra:-unreadable}); move them out and run Cleanup again." >&2
       return 1
     fi &&
     : "${PVL_DIR:?run the Setup block first}" && rm -f -- "$PVL_DIR/docker-id" && rmdir -- "${PVL_DIR:?run the Setup block first}" || { : "${PVL_DIR:?run the Setup block first}" && printf '%s\n' "$recorded" > "$PVL_DIR/docker-id"; return 1; }
-  echo "Removed kind cluster $PVL_CLUSTER and $PVL_DIR."
-  unset PVL_CREATED PVL_READY PVL_CLUSTER PVL_DIR PVL_DOCKER_ID PVL_CP PVL_WORKER
+  echo "Removed kind cluster $PVL_CREATED and $PVL_DIR."
+  unset PVL_CREATED PVL_READY PVL_DIR PVL_DOCKER_ID PVL_CP PVL_WORKER
   unset -f pvl pvl_wait_pv_phase pvl_wait_pvc_phase pvl_must_fail pvl_reset_failed_setup pvl_setup pvl_cleanup
 }
 pvl_cleanup
@@ -1484,7 +1480,7 @@ pvl_cleanup
 
 Expected result: `Removed kind cluster cka-pvl-<suffix> and /tmp/cka-pvl.<suffix>.` Running the block a second time prints `This session did not create a lab cluster; nothing removed.` and exits non-zero.
 
-If you lose the Bash session before Cleanup, open a new Bash shell, set `PVL_DIR` to the `/tmp/cka-pvl.<suffix>` directory Setup printed (or find it with `ls -d /tmp/cka-pvl.*`), derive `PVL_CLUSTER=cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, read the original daemon ID from Setup's file with `PVL_DOCKER_ID=$(<"$PVL_DIR/docker-id")` (never from whatever daemon Docker selects now; a directory without that record was not created by Setup), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$PVL_CLUSTER`, set `PVL_CREATED=true`, and run the Cleanup block above. If `kind` reports `failed to update kubeconfig`, remove only `$PVL_DIR/kubeconfig` and `$PVL_DIR/kubeconfig.lock` and rerun Cleanup. Do this only for a run directory and cluster you know this exercise created.
+If you lose the Bash session before Cleanup, open a new Bash shell, set `PVL_DIR` to the `/tmp/cka-pvl.<suffix>` directory Setup printed (or find it with `ls -d /tmp/cka-pvl.*`), derive `PVL_CREATED=cka-pvl-$(printf %s "${PVL_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')`, read the original daemon ID from Setup's file with `PVL_DOCKER_ID=$(<"$PVL_DIR/docker-id")` (never from whatever daemon Docker selects now; a directory without that record was not created by Setup), confirm that `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$PVL_CREATED`, and run the Cleanup block above. If `kind` reports `failed to update kubeconfig`, remove only `$PVL_DIR/kubeconfig` and `$PVL_DIR/kubeconfig.lock` and rerun Cleanup. Do this only for a run directory and cluster you know this exercise created.
 
 ## Sources
 
