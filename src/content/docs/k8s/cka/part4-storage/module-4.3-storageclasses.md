@@ -388,7 +388,7 @@ Distinguish quota accounting from completed backend and filesystem growth before
 
 Kubernetes does **not** support shrinking a PVC below its current `.status.capacity` ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)). However, if an expansion request **failed** (for example, you requested a size above backend quota), Kubernetes {{exam-version cka}} allows you to lower `.spec.resources.requests.storage` to a smaller target that is still **greater than `.status.capacity`** so the resizer retries with a valid size ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
 
-If a cluster administrator must cancel a stuck resize manually instead, protect the data first: verify a backup, stop Pods using the PVC, and patch the bound PV's `persistentVolumeReclaimPolicy` to `Retain` before deleting the old PVC ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)). Do **not** remove `spec.claimRef` completely in a shared cluster—that makes the PV `Available` to any matching pending PVC in another namespace; instead, replace the stale `spec.claimRef` with a reservation naming only the intended replacement `namespace` and `name` (omitting `uid`), create the replacement PVC with `spec.volumeName` pointing to that PV, and verify the intended PVC is `Bound` before restoring the PV's original reclaim policy ([Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)).
+If a failed expansion cannot be resolved by retrying a smaller target above `.status.capacity`, the claim stays stuck with the failed resize request until the PVC is replaced against the underlying PV. Cancelling a stuck resize on a real volume is work for the storage administrator: getting the order of volume protection, workload shutdown, claim deletion, or replacement binding wrong can delete the backing disk or expose the volume to another claim. Follow the official recovery procedure in [Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes).
 
 ### Parameters and Mount Options
 
@@ -485,7 +485,7 @@ When `storageClassName` is omitted, the `DefaultStorageClass` admission controll
 <details>
 <summary>Q3: A database PVC is resized from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe pvc</code> shows both <code>Resizing=True</code> and <code>FileSystemResizePending=True</code>. What stage is the resize in, and should you delete the PVC?</summary>
 
-Do not delete the PVC. When `FileSystemResizePending=True` appears (even alongside a retained `Resizing=True`), the backend controller resize has already finished and the node is waiting to expand the filesystem when a Pod mounts or restarts with the volume ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)). Check Pod events and `.status.allocatedResourceStatuses`. If an expansion failed due to an oversized request, first try lowering `.spec.resources.requests.storage` to a value still above `.status.capacity`; if admin recovery via PVC deletion is ever required, verify a backup, stop consumers, patch the bound PV's reclaim policy to `Retain` before deleting the claim, and keep `spec.claimRef` reserved for the intended replacement namespace and claim until it binds ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes), [Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)).
+Do not delete the PVC. When `FileSystemResizePending=True` appears (even alongside a retained `Resizing=True`), the backend controller resize has already finished and the node is waiting to expand the filesystem when a Pod mounts or restarts with the volume ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)). Check Pod events and `.status.allocatedResourceStatuses`. If an expansion failed because of an oversized request, first try lowering `.spec.resources.requests.storage` to a smaller target still above `.status.capacity`. If that cannot clear the failure, cancelling a stuck resize on a real volume is work for the storage administrator because acting in the wrong order can delete the backing disk; follow the official recovery procedure in [Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes).
 
 </details>
 
@@ -529,18 +529,18 @@ Cloud provider StorageClasses (AWS EBS, GCP Persistent Disk, Azure Disk) cannot 
 
 You need a running Docker daemon, `kind` `v0.33.0`, and `kubectl` (`1.36`–`1.38`) in one Bash session.
 
-The Setup block refuses to run if this shell already records a lab cluster or incomplete Setup, checks that `kind` `v0.33.0`, a supported `kubectl` client, and a running Docker daemon are available before creating any files, writes the Docker daemon ID into `$SCLAB_DIR/docker-id` before creating the cluster, creates a unique `kind` cluster with a private kubeconfig, sets `SCLAB_CREATED=true` to unlock Cleanup, creates namespace `sc-lab`, waits until `local-path-provisioner` and the default `standard` StorageClass answer, and sets `SCLAB_READY=true` only after its final check passes so `sclab` commands stay locked until Setup finishes cleanly.
+The Setup block refuses to run if this shell already records a lab cluster or incomplete Setup, checks that `kind` `v0.33.0`, a supported `kubectl` client, and a running Docker daemon are available before creating any files, writes the Docker daemon ID into `$SCLAB_DIR/docker-id` before creating the cluster, creates a unique `kind` cluster with a private kubeconfig, records the created node container ID(s) in `$SCLAB_DIR/cluster-node-id` and sets `SCLAB_CREATED=true` to unlock Cleanup, creates namespace `sc-lab`, waits until `local-path-provisioner` and the default `standard` StorageClass answer, and sets `SCLAB_READY=true` only after its final check passes so `sclab` commands (which set `KUBERC=off` so personal `kuberc` defaults or aliases never alter lab calls) stay locked until Setup finishes cleanly.
 
 ```bash
 sclab() {
   : "${SCLAB_READY:?run the Setup block until it finishes}"
-  command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" \
+  KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" \
     --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
     --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" --namespace sc-lab "$@"
 }
 sclab_drop_incomplete() {
   local kept_id extra
-  [[ -z ${SCLAB_CREATED:-} ]] || { echo 'Use Cleanup for a created cluster.' >&2; return 1; }
+  [[ -z ${SCLAB_CREATED:-} && ! -e ${SCLAB_DIR:?run the Setup block first}/cluster-node-id ]] || { echo 'Use Cleanup for a created cluster.' >&2; return 1; }
   if [[ ! ${SCLAB_DIR:-} =~ ^/tmp/cka-sclab\.[[:alnum:]]{8}$ ||
     ${SCLAB_CLUSTER:-} != "cka-sclab-$(printf %s "${SCLAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" ]]; then
     echo 'Refusing to remove a run directory that Setup did not create.' >&2; return 1
@@ -552,10 +552,10 @@ sclab_drop_incomplete() {
   if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
     echo "Kept $SCLAB_DIR because it holds unexpected files (${extra:-unreadable})." >&2; return 1
   fi
-  rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" && unset SCLAB_READY SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID sclab_minor sclab_kind_ver || { printf '%s\n' "$kept_id" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; return 1; }
+  rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" && unset SCLAB_READY SCLAB_DIR SCLAB_CLUSTER SCLAB_DOCKER_ID SCLAB_NODE_ID SCLAB_DRILL3_UID sclab_minor sclab_kind_ver || { printf '%s\n' "$kept_id" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; return 1; }
   echo 'Removed incomplete Setup directory; you can run Setup again.' >&2
 }
-sclab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+sclab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 sclab_kind_ver=$(kind version 2>/dev/null | sed -n 's/^kind v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
 if [[ -n ${SCLAB_CREATED:-} ]]; then
   echo "This shell already records lab cluster '${SCLAB_CLUSTER:-unknown}'; run Cleanup first." >&2; false
@@ -580,24 +580,28 @@ else
     KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SCLAB_CLUSTER:?run the Setup block first}" \
       --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --wait 120s \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
+    SCLAB_NODE_ID=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SCLAB_CLUSTER:?run the Setup block first}") &&
+    SCLAB_NODE_ID=$(printf '%s\n' "$SCLAB_NODE_ID" | LC_ALL=C sort) &&
+    test -n "$SCLAB_NODE_ID" &&
+    test -d "${SCLAB_DIR:?run the Setup block first}" && printf '%s\n' "$SCLAB_NODE_ID" > "$SCLAB_DIR/cluster-node-id" &&
     SCLAB_CREATED=true &&
-    command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
       --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" create namespace sc-lab &&
-    command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
       --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" -n local-path-storage rollout status deployment/local-path-provisioner --timeout=120s &&
     for _ in $(seq 1 30); do
-      command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+      KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
         --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get storageclass standard >/dev/null 2>&1 &&
-        command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+        KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
           --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get namespace sc-lab >/dev/null 2>&1 &&
         break
       sleep 2
     done &&
-    command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
       --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get storageclass standard >/dev/null &&
-    command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
       --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" get namespace sc-lab >/dev/null &&
-    command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
+    KUBERC=off command kubectl --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SCLAB_DIR:?run the Setup block first}/cache" \
       --context "kind-${SCLAB_CLUSTER:?run the Setup block first}" version &&
     SCLAB_READY=true
 fi
@@ -610,9 +614,10 @@ If you copy any `sclab` command into another terminal without running Setup ther
 **Recovering from a failed Setup:**
 
 - **Preflight refusal (`kind`, `kubectl`, or Docker check failed):** No directory or cluster was created. Fix the missing tool or daemon and run Setup again.
-- **Name collision (`kind create cluster` reports nodes already exist for `$SCLAB_CLUSTER`):** Leave those nodes alone. Run `sclab_drop_incomplete` in the same shell, then run Setup again for a new random name.
+- **Name collision (`kind create cluster` reports nodes already exist for `$SCLAB_CLUSTER`):** Leave those nodes alone (`$SCLAB_DIR/cluster-node-id` was not written). Run `sclab_drop_incomplete` in the same shell, then run Setup again for a new random name.
 - **Creation failed and left no cluster:** Confirm `docker info --format '{{.ID}}'` still prints `$SCLAB_DOCKER_ID`, then check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. If the listing succeeds and does not show `$SCLAB_CLUSTER`, run `sclab_drop_incomplete`, then run Setup again.
-- **Failure after the cluster was created** (either `SCLAB_CREATED=true` was already set before namespace or rollout checks failed, or you confirmed this run created the listed `$SCLAB_CLUSTER` on `$SCLAB_DOCKER_ID`): if `SCLAB_CREATED` is unset, run `SCLAB_CREATED=true`, then run the Cleanup block below, and run Setup again.
+- **Failure after `kind create cluster` succeeded** (`$SCLAB_DIR/cluster-node-id` and `SCLAB_CREATED=true` were recorded before namespace or rollout checks failed): run the Cleanup block below, then run Setup again.
+- **Partial failure inside `kind create cluster`** (`$SCLAB_DIR/cluster-node-id` is absent, yet `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SCLAB_CLUSTER`): do **not** run Cleanup against it; verify container ownership separately (for example, by container creation time) before removing any cluster, then run `sclab_drop_incomplete` and run Setup again.
 
 ### Exercise 1: Inspect StorageClasses and Create `fast-local`
 
@@ -746,22 +751,26 @@ EOF
 
 </details>
 
-**Check Exercise 3:** This check fails unless `dynamic-pod` is Ready, its container mounts `dynamic-pvc` at `/data`, `dynamic-pvc` is `Bound`, the dynamically created PV belongs to `fast-local` with `Delete` reclaim policy, and `/data/message` holds `Dynamically provisioned!`.
+**Check Exercise 3:** This check fails unless `dynamic-pod` is Ready, a container in `dynamic-pod` mounts `dynamic-pvc` at `/data`, `dynamic-pvc` is `Bound`, the dynamically created PV belongs to `fast-local` with `Delete` reclaim policy, and `/data/message` in that container holds `Dynamically provisioned!`.
 
 ```bash
 ready=$(sclab get pod dynamic-pod -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') &&
-  c0=$(sclab get pod dynamic-pod -o jsonpath='{.spec.containers[0].name}') &&
-  vol_name=$(sclab get pod dynamic-pod -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/data")].name}') &&
-  [[ -n $c0 && $vol_name =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] &&
-  claim_name=$(sclab get pod dynamic-pod -o jsonpath="{.spec.volumes[?(@.name==\"$vol_name\")].persistentVolumeClaim.claimName}") &&
+  vols=$(sclab get pod dynamic-pod -o jsonpath='{range .spec.volumes[?(@.persistentVolumeClaim.claimName=="dynamic-pvc")]}{.name}{"\n"}{end}') &&
+  mounts=$(sclab get pod dynamic-pod -o jsonpath='{range .spec.containers[*]}{.name}:{range .volumeMounts[?(@.mountPath=="/data")]}{.name}{end}{"\n"}{end}') &&
+  c_name='' &&
+  while IFS=: read -r cname mvol; do
+    if [[ -n $cname && -n $mvol && -n $vols ]] && grep -Fxq -- "$mvol" <<<"$vols"; then
+      c_name=$cname; break
+    fi
+  done <<<"$mounts" &&
   phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}') &&
   pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
-  [[ $ready == True && $claim_name == dynamic-pvc && $phase == Bound && -n $pv ]] &&
+  [[ $ready == True && -n $c_name && $phase == Bound && -n $pv ]] &&
   pv_info=$(sclab get pv "$pv" -o jsonpath='{.spec.storageClassName}|{.spec.persistentVolumeReclaimPolicy}') &&
-  msg=$(sclab exec dynamic-pod -c "$c0" -- cat /data/message) &&
+  msg=$(sclab exec dynamic-pod -c "$c_name" -- cat /data/message) &&
   [[ $pv_info == "fast-local|Delete" && $msg == "Dynamically provisioned!" ]] &&
-  echo "PASS Exercise 3: PV=$pv ($pv_info), /data->$claim_name, Ready=$ready, message=$msg" || {
-    echo "FAIL Exercise 3: ready=${ready:-?} container=${c0:-?} mount_vol=${vol_name:-none} claim=${claim_name:-none} phase=${phase:-?} pv=${pv:-none} pv_info=${pv_info:-?} msg=${msg:-?}" >&2
+  echo "PASS Exercise 3: PV=$pv ($pv_info), $c_name:/data->dynamic-pvc, Ready=$ready, message=$msg" || {
+    echo "FAIL Exercise 3: ready=${ready:-?} container=${c_name:-none} phase=${phase:-?} pv=${pv:-none} pv_info=${pv_info:-?} msg=${msg:-?}" >&2
     false
   }
 ```
@@ -1072,13 +1081,16 @@ EOF
 
 </details>
 
-**Check Drill 3 (before patch):** Confirms `expand-toggle` exists with `allowVolumeExpansion: false` before patching.
+**Check Drill 3 (before patch):** Confirms `expand-toggle` exists with `allowVolumeExpansion: false` and records its `.metadata.uid` so the after-patch check proves the same StorageClass object was mutated in place.
 
 ```bash
-got=$(sclab get storageclass expand-toggle -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
-  [[ $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|false" ]] &&
-  echo "PASS Drill 3 (before): expand-toggle = $got" || {
-    echo "FAIL Drill 3 (before): expected rancher.io/local-path|Delete|WaitForFirstConsumer|false, got '${got:-missing}'" >&2
+uid=$(sclab get storageclass expand-toggle -o jsonpath='{.metadata.uid}') &&
+  got=$(sclab get storageclass expand-toggle -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
+  [[ -n $uid && $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|false" ]] &&
+  SCLAB_DRILL3_UID=$uid &&
+  echo "PASS Drill 3 (before): expand-toggle = $got (uid=$uid)" || {
+    unset SCLAB_DRILL3_UID
+    echo "FAIL Drill 3 (before): expected rancher.io/local-path|Delete|WaitForFirstConsumer|false, got '${got:-missing}' (uid=${uid:-none})" >&2
     false
   }
 ```
@@ -1092,13 +1104,14 @@ sclab patch storageclass expand-toggle -p '{"allowVolumeExpansion":true}'
 
 </details>
 
-**Check Drill 3 (after patch):** Confirms `expand-toggle` now reports `allowVolumeExpansion: true`.
+**Check Drill 3 (after patch):** Confirms `expand-toggle` now reports `allowVolumeExpansion: true` with the same `.metadata.uid` recorded by the before-patch check (deleting and recreating the class fails).
 
 ```bash
-got=$(sclab get storageclass expand-toggle -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
-  [[ $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|true" ]] &&
-  echo "PASS Drill 3 (after): expand-toggle = $got" || {
-    echo "FAIL Drill 3 (after): expected rancher.io/local-path|Delete|WaitForFirstConsumer|true, got '${got:-missing}'" >&2
+uid=$(sclab get storageclass expand-toggle -o jsonpath='{.metadata.uid}') &&
+  got=$(sclab get storageclass expand-toggle -o jsonpath='{.provisioner}|{.reclaimPolicy}|{.volumeBindingMode}|{.allowVolumeExpansion}') &&
+  [[ -n ${SCLAB_DRILL3_UID:-} && $uid == "$SCLAB_DRILL3_UID" && $got == "rancher.io/local-path|Delete|WaitForFirstConsumer|true" ]] &&
+  echo "PASS Drill 3 (after): expand-toggle = $got (same uid=$uid)" || {
+    echo "FAIL Drill 3 (after): expected rancher.io/local-path|Delete|WaitForFirstConsumer|true with uid=${SCLAB_DRILL3_UID:-run-before-check-first}, got '${got:-missing}' (uid=${uid:-none})" >&2
     false
   }
 ```
@@ -1205,11 +1218,11 @@ pvc_uid=$(sclab get pvc selector-pvc -o jsonpath='{.metadata.uid}') &&
 
 ### Cleanup
 
-Remove only what Setup created: this run's `kind` cluster (which deletes every namespace, Pod, PVC, PV, and StorageClass created during the lab) and its private directory under `/tmp`. The function refuses to run unless this session created the cluster, `$SCLAB_CLUSTER` matches `$SCLAB_DIR`, and Docker still answers from the daemon ID Setup recorded in `$SCLAB_DIR/docker-id`.
+Remove only what Setup created: this run's `kind` cluster (which deletes every namespace, Pod, PVC, PV, and StorageClass created during the lab) and its private directory under `/tmp`. The function refuses to run unless this session created the cluster, `$SCLAB_CLUSTER` matches `$SCLAB_DIR`, Docker still answers from the daemon ID in `$SCLAB_DIR/docker-id`, and the cluster's node container ID(s) match `$SCLAB_DIR/cluster-node-id`.
 
 ```bash
 sclab_cleanup() {
-  local clusters daemon recorded extra
+  local clusters daemon recorded nodes live_nodes extra
   [[ ${SCLAB_CREATED:-} == true && -n ${SCLAB_CLUSTER:-} && -d ${SCLAB_DIR:-} && -n ${SCLAB_DOCKER_ID:-} ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1220,8 +1233,18 @@ sclab_cleanup() {
   if ! recorded=$(<"${SCLAB_DIR:?run the Setup block first}/docker-id") || [[ -z $recorded || $recorded != "$SCLAB_DOCKER_ID" ]]; then
     echo "The daemon record $SCLAB_DIR/docker-id is missing or differs from SCLAB_DOCKER_ID; nothing removed." >&2; return 1
   fi
+  if ! nodes=$(<"${SCLAB_DIR:?run the Setup block first}/cluster-node-id") || [[ -z $nodes ]]; then
+    echo "Missing creation record $SCLAB_DIR/cluster-node-id; refusing to delete $SCLAB_CLUSTER. Remove only the private directory if this run did not create the cluster." >&2; return 1
+  fi
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run sclab_cleanup again." >&2; return 1
+  fi
+  if ! live_nodes=$(docker ps -aq --no-trunc --filter "label=io.x-k8s.kind.cluster=${SCLAB_CLUSTER:?run the Setup block first}"); then
+    echo "Cannot inspect Docker containers for $SCLAB_CLUSTER; nothing removed." >&2; return 1
+  fi
+  live_nodes=$(printf '%s\n' "$live_nodes" | LC_ALL=C sort)
+  if [[ -n $live_nodes && $live_nodes != "$nodes" ]]; then
+    echo "Containers for $SCLAB_CLUSTER ($live_nodes) do not match the creation record ($nodes); refusing to delete." >&2; return 1
   fi
   KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SCLAB_CLUSTER:?run the Setup block first}" --kubeconfig "${SCLAB_DIR:?run the Setup block first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
@@ -1232,9 +1255,9 @@ sclab_cleanup() {
   fi
   rm -rf -- "${SCLAB_DIR:?run the Setup block first}/cache" &&
     rm -f -- "${SCLAB_DIR:?run the Setup block first}/kubeconfig" &&
-    if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; false; } || return
+    if ! extra=$(find "${SCLAB_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id ! -name cluster-node-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SCLAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "${SCLAB_DIR:?run the Setup block first}/docker-id" "${SCLAB_DIR:?run the Setup block first}/cluster-node-id" && rmdir -- "${SCLAB_DIR:?run the Setup block first}" || { printf '%s\n' "$recorded" > "${SCLAB_DIR:?run the Setup block first}/docker-id"; printf '%s\n' "$nodes" > "${SCLAB_DIR:?run the Setup block first}/cluster-node-id"; false; } || return
   echo "Removed kind cluster $SCLAB_CLUSTER and $SCLAB_DIR."
-  unset SCLAB_READY SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID sclab_minor sclab_kind_ver
+  unset SCLAB_READY SCLAB_CREATED SCLAB_CLUSTER SCLAB_DIR SCLAB_DOCKER_ID SCLAB_NODE_ID SCLAB_DRILL3_UID sclab_minor sclab_kind_ver
   unset -f sclab sclab_drop_incomplete
 }
 if ! sclab_cleanup; then
@@ -1243,7 +1266,10 @@ if ! sclab_cleanup; then
 fi
 ```
 
-If you lose the Bash session before running Cleanup, recover in a new shell with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, and `SCLAB_DOCKER_ID=...` lines Setup printed (or list `/tmp/cka-sclab.*`, derive `SCLAB_CLUSTER` as `cka-sclab-` plus the directory suffix in lower case, and read `SCLAB_DOCKER_ID=$(<"$SCLAB_DIR/docker-id")`). Confirm `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` lists `$SCLAB_CLUSTER`, set `SCLAB_CREATED=true`, and run the Cleanup block above.
+If you lose the Bash session before running Cleanup, recover in a new shell with the `SCLAB_DIR=...`, `SCLAB_CLUSTER=...`, and `SCLAB_DOCKER_ID=...` lines Setup printed (or list `/tmp/cka-sclab.*`, derive `SCLAB_CLUSTER` as `cka-sclab-` plus the directory suffix in lower case, and read `SCLAB_DOCKER_ID=$(<"$SCLAB_DIR/docker-id")`). Check whether `$SCLAB_DIR/cluster-node-id` exists:
+
+- **If `$SCLAB_DIR/cluster-node-id` is present** (Setup recorded the node container ID(s) it created), set `SCLAB_CREATED=true` and run the Cleanup block above; Cleanup verifies both `$SCLAB_DIR/docker-id` and `$SCLAB_DIR/cluster-node-id` against Docker before deleting `$SCLAB_CLUSTER`.
+- **If `$SCLAB_DIR/cluster-node-id` is absent** (Setup failed before confirming creation, such as on a name collision), do **not** run `kind delete cluster` from this recovery path because any listed `$SCLAB_CLUSTER` may be a pre-existing cluster. Identify cluster ownership separately, and limit lab recovery to removing the incomplete private directory `$SCLAB_DIR` on the daemon recorded in `$SCLAB_DOCKER_ID`.
 
 ---
 
