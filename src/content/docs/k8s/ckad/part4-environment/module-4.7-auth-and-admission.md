@@ -45,7 +45,7 @@ Each failure came from a different gate in the API server request pipeline, and 
 
 ## The Kubernetes API Request Pipeline
 
-Every API request from `kubectl`, an in-cluster application client, or a controller talks to `kube-apiserver` (the Kubernetes API server) over HTTPS secured with TLS, on port `6443` by default ([Transport security](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/#transport-security)). Before `kube-apiserver` persists any live write to `etcd` (the cluster's key-value backing store), the request passes through an ordered chain of gates ([Controlling Access to the Kubernetes API](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/)). Reading the exact order turns cryptic error messages into a fast checklist.
+Every API request from `kubectl`, an in-cluster application client, or a controller talks to `kube-apiserver` (the Kubernetes API server) over HTTPS secured with **TLS** (Transport Layer Security), on port `6443` by default ([Transport security](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/#transport-security)). Before `kube-apiserver` persists any live write to `etcd` (the cluster's key-value backing store), the request passes through an ordered chain of gates ([Controlling Access to the Kubernetes API](https://v1-37.docs.kubernetes.io/docs/concepts/security/controlling-access/)). Reading the exact order turns cryptic error messages into a fast checklist.
 
 ```text
 Client (kubectl, Pod client, Controller)
@@ -148,7 +148,7 @@ Kubernetes recognizes two categories of authenticated identities: **normal users
 | Authentication Method | Typical Caller | How Identity Is Derived | Developer Relevance |
 |---|---|---|---|
 | **ServiceAccount JWTs** | Pods calling the API | Signed short-lived **JSON Web Token (JWT)** (`system:serviceaccount:<ns>:<name>`) projected into the Pod by the **kubelet** (the node agent) ([Service account tokens](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authentication/#service-account-tokens)) | Configured via `spec.serviceAccountName` and projected volumes ([Module 4.5](../module-4.5-serviceaccounts/)). |
-| **X.509 Client Certificates** | `kubectl` users, control-plane components | TLS certificate `CN` (Common Name) becomes the username; each `O` (Organization) becomes a group ([X.509 client certificates](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authentication/#x509-client-certificates)) | Stored in `kubeconfig`; Kubernetes does not support certificate revocation, so a signed cert stays valid until it expires. |
+| **X.509 Client Certificates** | `kubectl` users, control-plane components | Public-key TLS identity certificate signed by the cluster CA: `CN` (Common Name) becomes the username; each `O` (Organization) becomes a group ([X.509 client certificates](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authentication/#x509-client-certificates)) | Stored in `kubeconfig`; Kubernetes does not support certificate revocation, so a signed cert stays valid until it expires. |
 | **OpenID Connect (OIDC) / JWT** | Enterprise single sign-on (SSO) users | Signed JWT verified against an external identity provider ([JSON Web Token authentication](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authentication/#json-web-token-authentication)) | Expired SSO tokens trigger `401 Unauthorized` when no other authenticator verifies the request. |
 | **Webhook Token / Authenticating Proxy** | Cloud IAM, reverse proxies | External service or TLS-authenticated proxy supplies username, groups, and extra attributes ([External integrations](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/authentication/#external-integrations)) | Dynamic group mappings make identity inspection essential before debugging RBAC. |
 
@@ -162,12 +162,13 @@ kubectl auth whoami
 kubectl auth whoami -o yaml
 ```
 
-Illustrative output for a cluster-admin context (such as the `kind` lab cluster in this module):
+Output from a Kubernetes `v1.37.0` `kind` lab cluster (the `X509SHA256` digest varies per cluster):
 
 ```text
-ATTRIBUTE   VALUE
-Username    kubernetes-admin
-Groups      [kubeadm:cluster-admins system:authenticated]
+ATTRIBUTE                                           VALUE
+Username                                            kubernetes-admin
+Groups                                              [kubeadm:cluster-admins system:authenticated]
+Extra: authentication.kubernetes.io/credential-id   [X509SHA256=<cert-sha256>]
 ```
 
 If `kubectl auth whoami` itself returns `error: You must be logged in to the server (Unauthorized)` (`HTTP 401`), stop debugging RBAC. Your credentials failed at step 1 before Authorization ran—check your active context, client certificate expiry, OIDC login, or ServiceAccount token.
@@ -193,7 +194,7 @@ Pay special attention to the middle row. A `RoleBinding` in namespace `payments`
 
 ### Writing Least-Privilege Application RBAC
 
-Every RBAC rule lists `apiGroups`, `resources`, and `verbs` (plus optional `resourceNames` to target individual named objects) ([Referring to resources](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)). Three mistakes cause most application RBAC bugs:
+Every resource RBAC rule lists `apiGroups`, `resources`, and `verbs` (plus optional `resourceNames` to target individual named objects; `ClusterRole` objects can also carry separate `nonResourceURLs` rules for paths like `/healthz`) ([Referring to resources](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/#referring-to-resources)). Three mistakes cause most application RBAC bugs:
 
 - **Wrong `apiGroups`:** Core resources (`pods`, `services`, `configmaps`, `secrets`, `serviceaccounts`) use the empty string `""`. `endpointslices` belongs to `"discovery.k8s.io"`, not `""`. Workloads such as `deployments` and `replicasets` belong to `"apps"`, and `jobs` and `cronjobs` belong to `"batch"`. Lesson advice: run `kubectl api-resources` whenever you are unsure of a resource's exact API group rather than guessing.
 - **Missing or over-scoped subresources:** A **subresource** is a nested API endpoint attached to a parent resource, such as `pods/log`, `pods/exec`, or `deployments/scale`. Fetching Pod logs sends `GET` to `/api/v1/namespaces/{namespace}/pods/{name}/log`, so give `pods/log` its own rule with `verbs: ["get"]` instead of bundling it with `list` and `watch`. Interactive streaming commands (`kubectl exec`, `kubectl attach`, `kubectl port-forward`) require `create` on `pods/exec`, `pods/attach`, or `pods/portforward` (and in Kubernetes {{exam-version ckad}}, WebSocket upgrades also enforce `create` via `AuthorizePodWebsocketUpgradeCreatePermission`).
@@ -314,7 +315,7 @@ Because mutating admission runs **before** validating admission, defaults inject
 
 ## Pod Security Admission (PSA) for Application Developers
 
-**Pod Security Admission (PSA)** is the built-in admission controller (stable since Kubernetes `v1.25`) that enforces the **Pod Security Standards (PSS)** per namespace using standard labels ([Pod Security Admission](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-admission/)). Every Pod created in a labeled namespace is evaluated against one of three cumulative profiles ([Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/)):
+**Pod Security Admission (PSA)** is the built-in admission controller (stable since Kubernetes `v1.25`) that enforces the **Pod Security Standards (PSS)** per namespace using standard labels ([Pod Security Admission](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-admission/)). Every non-exempt Pod created in a labeled namespace is evaluated against one of three cumulative profiles ([Pod Security Standards](https://v1-37.docs.kubernetes.io/docs/concepts/security/pod-security-standards/)):
 
 | Profile | Security Posture | Key Rules Developers Must Know |
 |---|---|---|

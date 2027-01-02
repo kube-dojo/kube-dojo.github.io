@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part4-environment/module-4.7-auth-and-admission.md",
-  "page_sha256": "cb9150a0638e6521b8c406ece06c916b3849bf690072cf094a3345c37e532675",
+  "page_sha256": "c171b3457051e46f5134893da7d14d406d908b83caa0d72cba4d0c203c1274f3",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 665,
+      "line": 666,
       "lang": "bash",
       "sha256": "8c93a90da9b17008f2a71b5196cdd39a7e4a68464f16cb104c01bf723fe41b27",
       "statements": 6,
@@ -35,7 +35,7 @@
     {
       "n": 2,
       "heading": "Task 1: Verify Your Identity and Build Least-Privilege App RBAC",
-      "line": 811,
+      "line": 812,
       "lang": "bash",
       "sha256": "70f84896b934902ba35fdc00477c7e81a8eab0afcca5b2a57f8a9e22a5302641",
       "statements": 1,
@@ -57,7 +57,7 @@
     {
       "n": 3,
       "heading": "Task 1: Verify Your Identity and Build Least-Privilege App RBAC",
-      "line": 845,
+      "line": 846,
       "lang": "bash",
       "sha256": "fa61975cd674b14f3d49645b2beaa34098ee3133eca406d750f3cecacb3c927f",
       "statements": 1,
@@ -69,7 +69,7 @@
     {
       "n": 4,
       "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability",
-      "line": 890,
+      "line": 891,
       "lang": "bash",
       "sha256": "b65bc3e2043c65bd174df4aebf09f100b6f1f2f8d1be9eafbfa9ea3221db1b62",
       "statements": 1,
@@ -89,7 +89,7 @@
     {
       "n": 5,
       "heading": "Task 2: Scope a `ClusterRole` to One Namespace and Observe `roleRef` Immutability",
-      "line": 909,
+      "line": 910,
       "lang": "bash",
       "sha256": "b70af6aef62ceab3dd039d073931c59308737a1c3096eb9605619017b3755cd1",
       "statements": 1,
@@ -101,7 +101,7 @@
     {
       "n": 6,
       "heading": "Task 3: Enforce PSA `restricted:v1.37` and Diagnose a Blocked Deployment",
-      "line": 952,
+      "line": 953,
       "lang": "bash",
       "sha256": "40fbdc250e940537510ec28a7f6567d023bf886397488a33c6c1ec2396febcac",
       "statements": 1,
@@ -119,7 +119,7 @@
     {
       "n": 7,
       "heading": "Task 3: Enforce PSA `restricted:v1.37` and Diagnose a Blocked Deployment",
-      "line": 1019,
+      "line": 1020,
       "lang": "bash",
       "sha256": "7461b003d757c9146cac75e11acfe24e1d9bf747689ebaa70305fed4ea96c3c4",
       "statements": 1,
@@ -131,7 +131,7 @@
     {
       "n": 8,
       "heading": "Task 4: Remediate the Deployment to Pass `restricted` and Start Non-Root",
-      "line": 1066,
+      "line": 1067,
       "lang": "bash",
       "sha256": "7fc2a9f9cf0912982d287346e26b8b6a7779a76b78027d6671e3f0299e3cf3fb",
       "statements": 1,
@@ -149,7 +149,7 @@
     {
       "n": 9,
       "heading": "Task 4: Remediate the Deployment to Pass `restricted` and Start Non-Root",
-      "line": 1108,
+      "line": 1109,
       "lang": "bash",
       "sha256": "4e74fc52b27a540fe9ca025e5fba209f2afeb92cd77918dddb09dfcd3bdfdcd0",
       "statements": 1,
@@ -161,7 +161,7 @@
     {
       "n": 10,
       "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
-      "line": 1152,
+      "line": 1153,
       "lang": "bash",
       "sha256": "6ecb827fa81f715d68410171aac469ea1189ceb26db1860500396d5c7cc53b9e",
       "statements": 1,
@@ -182,7 +182,7 @@
     {
       "n": 11,
       "heading": "Task 5: Enforce a `ValidatingAdmissionPolicy` on Direct Deployment Writes",
-      "line": 1211,
+      "line": 1212,
       "lang": "bash",
       "sha256": "5b2ce1c1453fb98030e214fc44662fbe77b39231ad68fbc1106b05fb09751ca4",
       "statements": 1,
@@ -194,7 +194,7 @@
     {
       "n": 12,
       "heading": "Cleanup",
-      "line": 1240,
+      "line": 1241,
       "lang": "bash",
       "sha256": "fc33660cb62c77da759ee06c6d6f499003235cdc32184ebfec2651f82a321fd6",
       "statements": 2,
