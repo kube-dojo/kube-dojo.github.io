@@ -1,0 +1,334 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.3-dns.md",
+  "page_sha256": "977baa29b9687dd8108bf935e4506f8e74ab598884a7b15b6deeec84b6558994",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 1200,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 542,
+      "lang": "bash",
+      "sha256": "b27195af1acbab7f4b38a53ac7545183c7cdc32a386e345cc10c21bbf6d9481d",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka33",
+        "! test -e \"$HOME/kubedojo-cka33\""
+      ],
+      "expect_output": [
+        "kubedojo-cka33-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-cka33.yaml\" && -s $KUBECONFIG ]]",
+        "kubectl version | grep -Fx 'Server Version: v1.37.0'",
+        "kubectl -n kube-system rollout status deployment/coredns --timeout=180s",
+        "for _ in $(seq 1 60); do n=$(kubectl -n kube-system get endpointslices -l kubernetes.io/service-name=kube-dns -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\\n\"}{end}' | grep -c . || true); [[ $n -eq 2 ]] && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Inspect Cluster DNS and Start a Client Pod",
+      "line": 567,
+      "lang": "bash",
+      "sha256": "7dfc0dc39a8b4ae67a30feaf8537cdcf63668356e7a7b848142e2520da2c0f7a",
+      "statements": 8,
+      "run": "required",
+      "expect_output": [
+        "kube-dns",
+        "registry.k8s.io/coredns/coredns:v1.14.6",
+        "namespace/dns-lab created",
+        "pod/client condition met",
+        "options ndots:5"
+      ],
+      "verify": [
+        "[[ $(kubectl -n kube-system get deploy coredns -o jsonpath='{.spec.replicas} {.spec.template.spec.dnsPolicy}') == \"2 Default\" ]]"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Inspect Cluster DNS and Start a Client Pod",
+      "line": 582,
+      "lang": "bash",
+      "sha256": "dfd5bc6174639074bc704c0bd08f391519a7cfb13a002dba70f5076c1749823a",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "kube-dns",
+        "53/UDP,53/TCP,9153/TCP",
+        "true,true",
+        "search dns-lab.svc.cluster.local svc.cluster.local cluster.local",
+        "options ndots:5"
+      ],
+      "verify": [
+        "dns_ip=$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}') && grep -Eq \"^nameserver[[:space:]]+${dns_ip//./\\\\.}$\" \"$__lp_out/b3s3.stdout\"",
+        "( kubectl() { if [[ $* == *\"endpointslices\"* ]]; then printf \"READY        ADDRS\\ntrue,false   10.244.0.2,10.244.0.3\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b3s2.sh\" 2>&1); [[ $? -eq 0 && $out == *\"true,false\"* && $out != *\"true,true\"* ]] )",
+        "( kubectl() { if [[ $* == *\"cat /etc/resolv.conf\"* ]]; then printf \"search dns-lab.svc.cluster.local\\nnameserver 10.96.0.10\\noptions ndots:2\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b3s3.sh\" 2>&1); [[ $? -eq 0 && $out == *\"options ndots:2\"* && $out != *\"options ndots:5\"* ]] )"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Resolve Services Across Namespaces",
+      "line": 606,
+      "lang": "bash",
+      "sha256": "6c6ae9557c60d97ce122979b4bf6c280c70adc5a9c14d252e122fad67da84e94",
+      "statements": 6,
+      "run": "required",
+      "expect_output": [
+        "namespace/dns-other created",
+        "deployment.apps/web created",
+        "service/web created",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "[[ ! -e web-svc.yaml ]]"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Resolve Services Across Namespaces",
+      "line": 645,
+      "lang": "bash",
+      "sha256": "6be86ea833bd3a6463750a17353872691cbe27e82f3742fa4e4b68e8866aeb77",
+      "statements": 6,
+      "run": "required",
+      "preconditions": [
+        "for _ in $(seq 1 30); do n1=$(kubectl -n dns-lab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\\n\"}{end}' | grep -c . || true); n2=$(kubectl -n dns-other get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\\n\"}{end}' | grep -c . || true); lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}'); other_ip=$(kubectl -n dns-other get svc web -o jsonpath='{.spec.clusterIP}'); s1=$(kubectl -n dns-lab exec client -- dig +short +search web 2>/dev/null || true); s2=$(kubectl -n dns-lab exec client -- dig +short +search web.dns-other 2>/dev/null || true); h=$(kubectl -n dns-lab exec client -- curl -fsS --max-time 3 http://web/hostname 2>/dev/null || true); [[ $n1 -eq 2 && $n2 -eq 2 && $s1 == \"$lab_ip\" && $s2 == \"$other_ip\" && $h == web-* ]] && exit 0; sleep 2; done; exit 1"
+      ],
+      "expect_output": [
+        ";web.",
+        "web-"
+      ],
+      "verify": [
+        "lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && other_ip=$(kubectl -n dns-other get svc web -o jsonpath='{.spec.clusterIP}') && [[ $lab_ip =~ ^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$ && $other_ip =~ ^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$ && $lab_ip != \"$other_ip\" ]] && grep -Fxq \"$lab_ip\" \"$__lp_out/b5s2.stdout\" && grep -Fxq \"$other_ip\" \"$__lp_out/b5s3.stdout\" && grep -Fxq \"$other_ip\" \"$__lp_out/b5s4.stdout\" && grep -Eq '^;web\\.[[:space:]]+IN[[:space:]]+A[[:space:]]*$' \"$__lp_out/b5s5.stdout\" && ! grep -q 'svc\\.cluster\\.local' \"$__lp_out/b5s5.stdout\" && grep -Eq '^web-' \"$__lp_out/b5s6.stdout\"",
+        "( lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}'); other_ip=$(kubectl -n dns-other get svc web -o jsonpath='{.spec.clusterIP}'); kubectl() { if [[ $* == *\"web.dns-other\"* ]]; then printf \"%s\\n\" \"$lab_ip\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b5s3.sh\" 2>&1); [[ $? -eq 0 ]] && ! grep -Fxq \"$other_ip\" <<<\"$out\" )",
+        "( kubectl() { if [[ $* == *\"curl\"* ]]; then printf \"wrong-pod-123\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b5s6.sh\" 2>&1); [[ $? -eq 0 ]] && ! grep -Eq \"^web-\" <<<\"$out\" )"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Query Headless, SRV, ExternalName, and Pod IP Records",
+      "line": 672,
+      "lang": "bash",
+      "sha256": "6ca517de603299c1470822c71986ed4a3df00dbfa6262658999abe6b5921540a",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "service/web-headless created",
+        "service/api-alias created"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Query Headless, SRV, ExternalName, and Pod IP Records",
+      "line": 695,
+      "lang": "bash",
+      "sha256": "49e2624a5d96f040a003c6680c976a83f5b9345335e942df30f47e04d9b59e3a",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "for _ in $(seq 1 30); do ep=$(kubectl -n dns-lab get endpointslices -l kubernetes.io/service-name=web-headless -o jsonpath='{range .items[*].endpoints[?(@.conditions.ready==true)]}{.addresses[0]}{\"\\n\"}{end}' | grep -c . || true); ha=$(kubectl -n dns-lab exec client -- dig +short web-headless.dns-lab.svc.cluster.local 2>/dev/null | grep -c . || true); srv=$(kubectl -n dns-lab exec client -- dig +short SRV _http._tcp.web-headless.dns-lab.svc.cluster.local 2>/dev/null | grep -c . || true); cn=$(kubectl -n dns-lab exec client -- dig +short api-alias.dns-lab.svc.cluster.local 2>/dev/null || true); [[ $ep -eq 2 && $ha -eq 2 && $srv -eq 2 && $cn == *kubernetes.default.svc.cluster.local.* ]] && exit 0; sleep 2; done; exit 1"
+      ],
+      "expect_output": [
+        "0 100 80 web.dns-lab.svc.cluster.local.",
+        " 8080 ",
+        "kubernetes.default.svc.cluster.local.",
+        "10.0.0.99"
+      ],
+      "verify": [
+        "want_ips=$(kubectl -n dns-lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.podIP}{\"\\n\"}{end}' | sort) && [[ $(grep -c . <<<\"$want_ips\") -eq 2 ]] && [[ $(head -n 2 \"$__lp_out/b7s1.stdout\") == \"$want_ips\" && $(tail -n 2 \"$__lp_out/b7s1.stdout\") == \"$want_ips\" ]] && grep -Fxq \"0 100 80 web.dns-lab.svc.cluster.local.\" \"$__lp_out/b7s2.stdout\" && [[ $(grep -Ec '^0 [0-9]+ 8080 [0-9]+-[0-9]+-[0-9]+-[0-9]+\\.web-headless\\.dns-lab\\.svc\\.cluster\\.local\\.$' \"$__lp_out/b7s2.stdout\") -eq 2 ]] && k8s_ip=$(kubectl -n default get svc kubernetes -o jsonpath='{.spec.clusterIP}') && grep -Fxq \"kubernetes.default.svc.cluster.local.\" \"$__lp_out/b7s3.stdout\" && grep -Fxq \"$k8s_ip\" \"$__lp_out/b7s3.stdout\" && grep -Fxq \"10.0.0.99\" \"$__lp_out/b7s3.stdout\" && client_ip=$(kubectl -n dns-lab get pod client -o jsonpath='{.status.podIP}') && [[ $(kubectl -n dns-lab exec client -- dig +short \"${client_ip//./-}.dns-lab.pod.cluster.local\") == \"$client_ip\" ]]",
+        "( kubectl() { if [[ $* == *\"_http._tcp.web-headless\"* ]]; then echo \"0 100 80 web-headless.dns-lab.svc.cluster.local.\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b7s2.sh\" 2>&1); [[ $? -eq 0 && $out != *\" 8080 \"* ]] )"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Override a Pod's Resolver with `dnsPolicy: None`",
+      "line": 719,
+      "lang": "bash",
+      "sha256": "cc51695a0c8662d22cacd9c37a4beababd98c6e07fe55d2682d4bafcfeed5988",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "pod/custom-dns created",
+        "pod/custom-dns condition met"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Override a Pod's Resolver with `dnsPolicy: None`",
+      "line": 747,
+      "lang": "bash",
+      "sha256": "6d72d8037785c5dc3305f7d5927469c73fa6cc7a8fc11ed6a11bdca83afd5b3f",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "custom-dns",
+        "None",
+        "True",
+        "search dns-other.svc.cluster.local",
+        "options ndots:2"
+      ],
+      "verify": [
+        "dns_ip=$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}') && lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && other_ip=$(kubectl -n dns-other get svc web -o jsonpath='{.spec.clusterIP}') && grep -Fxq \"nameserver $dns_ip\" \"$__lp_out/b9s2.stdout\" && ! grep -q 'dns-lab\\.svc\\.cluster\\.local' \"$__lp_out/b9s2.stdout\" && grep -Fxq \"$other_ip\" \"$__lp_out/b9s3.stdout\" && grep -Fxq \"$lab_ip\" \"$__lp_out/b9s4.stdout\"",
+        "( kubectl() { if [[ $* == *\"get pod custom-dns\"* ]]; then printf \"NAME         DNSPOLICY      READY\\ncustom-dns   ClusterFirst   True\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b9s1.sh\" 2>&1); [[ $? -eq 0 && $out == *\"ClusterFirst\"* && $out != *\"None\"* ]] )",
+        "( kubectl() { if [[ $* == *\"cat /etc/resolv.conf\"* ]]; then printf \"search dns-other.svc.cluster.local\\nnameserver 10.96.0.10\\noptions ndots:5\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b9s2.sh\" 2>&1); [[ $? -eq 0 && $out == *\"options ndots:5\"* && $out != *\"options ndots:2\"* ]] )"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Add a CoreDNS `hosts` Entry with `fallthrough`",
+      "line": 772,
+      "lang": "bash",
+      "sha256": "acec6a5bfa68d1bc7e4b83ae5cbad781c6c7cfb59c53a01b6320e91a5933d670",
+      "statements": 5,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "10.0.5.100 legacy-api.internal",
+            "fallthrough"
+          ]
+        }
+      ],
+      "expect_output": [
+        "configmap/coredns patched"
+      ],
+      "verify": [
+        "[[ -s \"$HOME/kubedojo-cka33/Corefile.before\" ]] && ! grep -q 'legacy-api\\.internal' \"$HOME/kubedojo-cka33/Corefile.before\" && grep -q '10\\.0\\.5\\.100 legacy-api\\.internal' \"$HOME/kubedojo-cka33/Corefile.new\" && grep -q 'fallthrough' \"$HOME/kubedojo-cka33/Corefile.new\" && [[ ! -e Corefile.before && ! -e Corefile.new && ! -e Corefile.tmp ]]",
+        "kubectl -n kube-system get cm coredns -o jsonpath='{.data.Corefile}' | diff -u \"$HOME/kubedojo-cka33/Corefile.new\" -",
+        "! . \"$__lp_out/b10s1.sh\" 2>/dev/null && ! grep -q 'legacy-api\\.internal' \"$HOME/kubedojo-cka33/Corefile.before\""
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Add a CoreDNS `hosts` Entry with `fallthrough`",
+      "line": 786,
+      "lang": "bash",
+      "sha256": "ce3d86ef8c7117f493265060775f669af0292a9f767701fa9a2ace9552d34520",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "want=$(kubectl -n kube-system get deploy coredns -o jsonpath='{.spec.replicas}') && [[ $want =~ ^[1-9][0-9]*$ ]] && for _ in $(seq 1 90); do pods=$(kubectl -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); set -f -- $pods; if [[ $# -eq $want ]]; then ok=1; for ip; do [[ $(kubectl -n dns-lab exec client -- dig +short \"@$ip\" legacy-api.internal 2>/dev/null || true) == 10.0.5.100 ]] || ok=0; done; (( ok )) && exit 0; fi; sleep 2; done; exit 1"
+      ],
+      "expect_output": [
+        "hosts {",
+        "10.0.5.100 legacy-api.internal",
+        "fallthrough",
+        "status: NOERROR",
+        "10.0.5.100"
+      ],
+      "verify": [
+        "want=$(kubectl -n kube-system get deploy coredns -o jsonpath='{.spec.replicas}') && lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && [[ $(grep -Ec '^=== CoreDNS [0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+ ===$' \"$__lp_out/b11s2.stdout\") -eq $want ]] && [[ $(grep -Ec 'status: NOERROR' \"$__lp_out/b11s2.stdout\") -eq $(( want * 2 )) ]] && ! grep -Eq 'status: (SERVFAIL|NXDOMAIN)' \"$__lp_out/b11s2.stdout\" && [[ $(grep -Ec '^legacy-api\\.internal\\.[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A[[:space:]]+10\\.0\\.5\\.100[[:space:]]*$' \"$__lp_out/b11s2.stdout\") -eq $want ]] && [[ $(grep -Ec \"^web\\.dns-lab\\.svc\\.cluster\\.local\\.[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A[[:space:]]+${lab_ip//./\\\\.}[[:space:]]*$\" \"$__lp_out/b11s2.stdout\") -eq $want ]]",
+        "( kubectl() { if [[ $* == *\"get cm coredns\"* ]]; then printf \".:53 {\\n    ready\\n    hosts {\\n       10.0.5.100 legacy-api.internal\\n    }\\n    kubernetes cluster.local {\\n       fallthrough in-addr.arpa\\n    }\\n}\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b11s1.sh\" 2>&1); [[ $? -eq 0 && $out == *\"legacy-api.internal\"* && $out != *\"fallthrough\"* ]] )"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 6: Restore the Original Corefile and Verify Rollback",
+      "line": 812,
+      "lang": "bash",
+      "sha256": "7f0808de13c3670f4810137d51f509903159a8774f7d8e8e8f0f386e686028fb",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "configmap/coredns patched"
+      ],
+      "verify": [
+        "! kubectl -n kube-system get cm coredns -o jsonpath='{.data.Corefile}' | grep -q 'legacy-api\\.internal'",
+        "kubectl -n kube-system get cm coredns -o jsonpath='{.data.Corefile}' | diff -u \"$HOME/kubedojo-cka33/Corefile.before\" -"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Restore the Original Corefile and Verify Rollback",
+      "line": 823,
+      "lang": "bash",
+      "sha256": "6f5f55f4cac0248f3f8bd21d22e3f7c70ed4482281f3e295fa0fd348250c1a8a",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "want=$(kubectl -n kube-system get deploy coredns -o jsonpath='{.spec.replicas}') && [[ $want =~ ^[1-9][0-9]*$ ]] && for _ in $(seq 1 90); do pods=$(kubectl -n kube-system get pods -l k8s-app=kube-dns -o jsonpath='{.items[*].status.podIP}'); set -f -- $pods; if [[ $# -eq $want ]]; then ok=1; for ip; do out=$(kubectl -n dns-lab exec client -- dig +short \"@$ip\" legacy-api.internal 2>/dev/null) || { ok=0; continue; }; [[ $out != *10.0.5.100* ]] || ok=0; done; (( ok )) && exit 0; fi; sleep 2; done; exit 1"
+      ],
+      "expect_output": [
+        "Corefile restored",
+        "=== CoreDNS ",
+        "web.dns-lab.svc.cluster.local.",
+        "status: NOERROR"
+      ],
+      "verify": [
+        "want=$(kubectl -n kube-system get deploy coredns -o jsonpath='{.spec.replicas}') && lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && [[ $(grep -Ec '^=== CoreDNS [0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+ ===$' \"$__lp_out/b13s2.stdout\") -eq $want ]] && ! grep -q '10\\.0\\.5\\.100' \"$__lp_out/b13s2.stdout\" && ! grep -q 'status: SERVFAIL' \"$__lp_out/b13s2.stdout\" && [[ $(grep -Ec '^;legacy-api\\.internal\\.[[:space:]]+IN[[:space:]]+A[[:space:]]*$' \"$__lp_out/b13s2.stdout\") -eq $want ]] && [[ $(grep -Ec 'status: (NXDOMAIN|NOERROR)' \"$__lp_out/b13s2.stdout\") -eq $(( want * 2 )) ]] && [[ $(grep -Ec \"^web\\.dns-lab\\.svc\\.cluster\\.local\\.[[:space:]]+[0-9]+[[:space:]]+IN[[:space:]]+A[[:space:]]+${lab_ip//./\\\\.}[[:space:]]*$\" \"$__lp_out/b13s2.stdout\") -eq $want ]]",
+        "( kubectl() { if [[ $* == *\"get cm coredns\"* ]]; then cat \"$HOME/kubedojo-cka33/Corefile.new\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b13s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"+    hosts {\"* && $out != *\"Corefile restored\"* ]] )",
+        "( kubectl() { if [[ $* == *\"legacy-api.internal\"* ]]; then printf \";; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 1\\n;legacy-api.internal. IN A\\nlegacy-api.internal. 3600 IN A 10.0.5.100\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b13s2.sh\" 2>&1); [[ $? -eq 0 && $out == *\"10.0.5.100\"* ]] )",
+        "( kubectl() { if [[ $* == *\"legacy-api.internal\"* ]]; then printf \";; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 1\\n;legacy-api.internal. IN A\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b13s2.sh\" 2>&1); [[ $? -eq 0 && $out == *\"status: SERVFAIL\"* ]] )"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: Diagnose and Fix a Broken Host-Network Workload",
+      "line": 839,
+      "lang": "bash",
+      "sha256": "8f5216b86a6b61ad7363c986dd6bb966be1effc0dc9c1c3cc38258515a2d9551",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/reporter created",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && [[ $(kubectl -n dns-lab get deploy reporter -o jsonpath='{.spec.template.spec.hostNetwork} {.spec.template.spec.dnsPolicy}') == \"true ClusterFirst\" ]] && [[ $(kubectl -n dns-lab exec client -- dig +short web.dns-lab.svc.cluster.local) == \"$lab_ip\" ]] && ! kubectl -n dns-lab exec deploy/reporter -- cat /etc/resolv.conf | grep -q \"dns-lab\\.svc\\.cluster\\.local\" && [[ -z $(kubectl -n dns-lab exec deploy/reporter -- dig +short web.dns-lab.svc.cluster.local) ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: Diagnose and Fix a Broken Host-Network Workload",
+      "line": 878,
+      "lang": "bash",
+      "sha256": "6f379b33b7090a5c89a22a66ed98f882906f6dfdcfe93b55b32c43ccf0d9e5ee",
+      "statements": 4,
+      "run": "required",
+      "expect_output": [
+        "deployment.apps/reporter patched",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && grep -Fxq \"$lab_ip\" \"$__lp_out/b15s4.stdout\""
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Challenge: Diagnose and Fix a Broken Host-Network Workload",
+      "line": 890,
+      "lang": "bash",
+      "sha256": "338ba891597bffeb73d30fbb8f2c1441f1abf32596c9a84073ced7420a7a13b5",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "true ClusterFirstWithHostNet",
+        "search dns-lab.svc.cluster.local"
+      ],
+      "verify": [
+        "dns_ip=$(kubectl -n kube-system get svc kube-dns -o jsonpath='{.spec.clusterIP}') && lab_ip=$(kubectl -n dns-lab get svc web -o jsonpath='{.spec.clusterIP}') && grep -Eq \"^nameserver[[:space:]]+${dns_ip//./\\\\.}$\" \"$__lp_out/b16s2.stdout\" && grep -Fxq \"$lab_ip\" \"$__lp_out/b16s3.stdout\"",
+        "( kubectl() { if [[ $* == *\"get deploy reporter\"* ]]; then printf \"true ClusterFirst\\n\"; else command kubectl \"$@\"; fi; }; out=$(. \"$__lp_out/b16s1.sh\" 2>&1); [[ $? -eq 0 && $out == *\"ClusterFirst\"* && $out != *\"ClusterFirstWithHostNet\"* ]] )"
+      ]
+    },
+    {
+      "n": 17,
+      "heading": "Cleanup",
+      "line": 902,
+      "lang": "bash",
+      "sha256": "e412d6c37dca183fc4b7741a33ceea2ae862666a2f1c4eade6af740885bc44cf",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cka33\""
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx kubedojo-cka33",
+        "[[ ! -e $HOME/kubedojo-cka33.yaml && ! -e $HOME/kubedojo-cka33 ]]"
+      ]
+    }
+  ]
+}
