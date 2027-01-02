@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md",
-  "page_sha256": "0e388135ff8812c9ca687b1a6b5f6715d121909ad775fd65c352788139b3c3f4",
+  "page_sha256": "291b2a354e2670c28c04cedac9bfaa877543769f5d49c556ec9597fe2f9019de",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -29,7 +29,7 @@
       ],
       "verify": [
         "[[ $SVCLAB_CREATED == true && $SVCLAB_READY == true && -s $SVCLAB_DIR/kubeconfig && $(<\"$SVCLAB_DIR/docker-id\") == \"$SVCLAB_DOCKER_ID\" ]]",
-        "set -euo pipefail\npython3 - <<'PY' | svclab apply --dry-run=client -f -\nimport os, re\nfrom pathlib import Path\ntext = Path(os.environ['GITHUB_WORKSPACE']) / 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md'.read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nyamls = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nassert len(yamls) == 2, f'expected 2 theory yaml blocks, got {len(yamls)}'\nrep = {'SERVICE_NAME':'demo-svc','APP_LABEL':'demo','INGRESS_NAME':'demo-ing','INGRESS_CLASS':'contour','HOSTNAME':'app.example.com','BACKEND_SERVICE':'web'}\nout = []\nfor y in yamls:\n    for k, v in rep.items(): y = y.replace(k, v)\n    out.append(y.strip())\nprint('\\n---\\n'.join(out))\nPY\necho 'Both theory YAML manifests accepted by v1.37.0 client dry-run'"
+        "set -euo pipefail\npython3 - <<'PY' | svclab apply --dry-run=client -f -\nimport os, re\nfrom pathlib import Path\ntext = (Path(os.environ['GITHUB_WORKSPACE']) / 'src/content/docs/k8s/cka/part5-troubleshooting/module-5.6-services.md').read_text()\ntheory = text.split('## Hands-On Exercise')[0]\nyamls = re.findall(r'```yaml\\n(.*?)```', theory, re.S)\nassert len(yamls) == 2, f'expected 2 theory yaml blocks, got {len(yamls)}'\nrep = {'SERVICE_NAME':'demo-svc','APP_LABEL':'demo','INGRESS_NAME':'demo-ing','INGRESS_CLASS':'contour','HOSTNAME':'app.example.com','BACKEND_SERVICE':'web'}\nout = []\nfor y in yamls:\n    for k, v in rep.items(): y = y.replace(k, v)\n    out.append(y.strip())\nprint('\\n---\\n'.join(out))\nPY\necho 'Both theory YAML manifests accepted by v1.37.0 client dry-run'"
       ]
     },
     {
