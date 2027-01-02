@@ -129,7 +129,7 @@ jobs:
         # or exercise deployed hooks under .claude/ and .codex/. Install the
         # hash-pinned consumer lock first, then layer the hash-pinned project
         # runtime and dev dependencies from uv.lock (--require-hashes --no-build).
-        # Lesson-only pull requests run only the acceptance guard and the three
+        # Lesson-only pull requests run only the acceptance guard and the eight
         # tests that read lesson pages or lab proofs, none of which use lu_machinery.
         env:
           UV_PYTHON_DOWNLOADS: never
@@ -215,8 +215,13 @@ jobs:
           if [[ "$LESSON_ONLY" == "true" ]]; then
             .venv/bin/python -m pytest -q -ra \
               tests/test_cert_hub_exam_facts.py \
+              tests/test_content_coverage_api.py \
+              tests/test_k8s_138_impact_map.py \
+              tests/test_kubectl_basics_lab_helper.py \
               tests/test_module_sections.py \
-              tests/test_shard_lab_proofs.py
+              tests/test_section_source_discovery.py \
+              tests/test_shard_lab_proofs.py \
+              tests/test_uk_translation_state.py
           else
             .venv/bin/python -m pytest -q -ra tests/
           fi
