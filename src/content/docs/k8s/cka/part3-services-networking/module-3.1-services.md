@@ -1111,7 +1111,7 @@ First confirm the cluster's kube-proxy mode (from the `kube-proxy` ConfigMap or 
 
 ## Hands-On Exercise
 
-In this exercise you build every Service type taught in this module against one small nginx workload, break a selector and repair it, and watch `internalTrafficPolicy: Local` drop traffic on a node with no local backend. Every task has a clear goal, a hint, a hidden solution, and a check that fails if your work is incomplete or wrong.
+In this exercise you build every Service type taught in this module against one small nginx workload, break a selector and repair it, and watch `internalTrafficPolicy: Local` drop traffic on a node with no local backend. Every task has a clear goal, a hint, a hidden solution, and a check showing the live state and expected output to confirm your work.
 
 Each expected result is checked on Kubernetes 1.37 and kind v0.33.0. <!-- exam-version-literal: example 1.37 -->
 
@@ -1347,38 +1347,15 @@ svcx wait --for=condition=Ready pod/client-worker pod/client-cp --timeout=180s
 
 </details>
 
-**Check**: verify `deployment/web` (2 desired and available replicas), placement, ClusterIP, named `targetPort` resolution in EndpointSlices, DNS resolution, HTTP reachability, and the `ServiceCIDR`/`IPAddress` allocation record:
+**Check**: inspect `deployment/web`, Pod placement, Service `web` (`ClusterIP`, `targetPort: http`, and resolved endpoints), and HTTP reachability from `client-cp`:
 
 ```bash
-dep_rep=$(svcx get deployment web -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
-[[ $dep_rep == "2:2" ]] &&
-svcx get pods -o wide &&
-svcx get svc web &&
-cw_node=$(svcx get pod client-worker -o jsonpath='{.spec.nodeName}') &&
-[[ $cw_node == "$SVCX_WORKER" ]] &&
-cp_node=$(svcx get pod client-cp -o jsonpath='{.spec.nodeName}') &&
-[[ $cp_node == "$SVCX_CP" ]] &&
-web_nodes=$(svcx get pods -l app=web -o jsonpath='{.items[*].spec.nodeName}') &&
-[[ -n $web_nodes ]] &&
-{ ok=true; n=0; for node in $web_nodes; do (( ++n )); [[ $node == "$SVCX_WORKER" ]] || ok=false; done; (( n == 2 )) && $ok; } &&
-web_spec=$(svcx get svc web -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
-[[ $web_spec == "ClusterIP:80:http" ]] &&
-svcx_wait_ready web 2 &&
-svcx get endpointslices -l kubernetes.io/service-name=web &&
-SVCX_WEB_IP=$(svcx get svc web -o jsonpath='{.spec.clusterIP}') &&
-[[ -n $SVCX_WEB_IP ]] &&
-dns_out=$(svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local.) &&
-printf '%s\n' "$dns_out" &&
-grep -Fx "Address: $SVCX_WEB_IP" <<<"$dns_out" &&
-svcx_wait_http client-cp http://web &&
-svcx get servicecidrs kubernetes &&
-ip_ref=$(svcx get ipaddresses "$SVCX_WEB_IP" -o jsonpath='{.spec.parentRef.resource}/{.spec.parentRef.namespace}/{.spec.parentRef.name}') &&
-printf 'IPAddress %s -> %s\n' "$SVCX_WEB_IP" "$ip_ref" &&
-[[ $ip_ref == "services/services-lab/web" ]] &&
-echo "PASS: Task 1 verified" || { echo "FAIL: Task 1 check failed" >&2; false; }
+svcx get deploy/web,pods -o wide &&
+svcx describe svc web &&
+svcx_wait_http client-cp http://web
 ```
 
-Expected: `web` shows type `ClusterIP` with a `10.96.x.y` address; `PASS: web has 2 ready endpoints`; EndpointSlice `PORTS` shows `80` (resolved from `http`); DNS prints `Address: $SVCX_WEB_IP`; `svcx_wait_http` prints `<title>Welcome to nginx!</title>`; `IPAddress` points to `services/services-lab/web`; and `PASS: Task 1 verified`.
+Expected: `deployment.apps/web` shows `2/2` ready (`nginx:1.30`, `app=web`), both `web` Pods and `client-worker` run on `$SVCX_WORKER` while `client-cp` runs on `$SVCX_CP`, `describe svc web` shows `Type: ClusterIP`, `Port: web 80/TCP`, `TargetPort: http/TCP`, and two `:80` endpoints, and `svcx_wait_http` prints `<title>Welcome to nginx!</title>`. A wrong answer omits `deployment.apps/web` (or shows `not found`), places a Pod on the wrong `NODE`, shows `TargetPort: 80/TCP` instead of `http/TCP`, or leaves `Endpoints: <none>` and fails `wget`.
 
 ### Task 2: Break a Selector With `kubectl create service`, Then Repair It
 
@@ -1400,7 +1377,7 @@ svcx create service clusterip web-broken --tcp=80:80
 
 </details>
 
-**Check (Part A)**: confirm the broken selector, zero ready endpoints, `<unset>` in the EndpointSlice table, an exact `Connection refused` from `web-broken`'s ClusterIP, and record `SVCX_BROKEN_UID` for Part B:
+**Check (Part A)**: confirm the broken selector, zero ready endpoints, `<unset>` in the EndpointSlice table, an exact `Connection refused` from `web-broken`'s ClusterIP, and print its initial UID and ClusterIP for Part B:
 
 ```bash
 broken_spec=$(svcx get svc web-broken -o jsonpath='{.spec.selector.app}:{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
@@ -1410,11 +1387,12 @@ svcx get endpointslices -l kubernetes.io/service-name=web-broken &&
 SVCX_BROKEN_IP=$(svcx get svc web-broken -o jsonpath='{.spec.clusterIP}') &&
 SVCX_BROKEN_UID=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}') &&
 [[ -n $SVCX_BROKEN_IP && -n $SVCX_BROKEN_UID ]] &&
+printf 'web-broken UID=%s CLUSTER-IP=%s\n' "$SVCX_BROKEN_UID" "$SVCX_BROKEN_IP" &&
 svcx_wait_http client-cp http://web-broken refused "$SVCX_BROKEN_IP" &&
 echo "PASS: Task 2A verified" || { echo "FAIL: Task 2A check failed" >&2; false; }
 ```
 
-Expected: selector is `web-broken`, `PASS: web-broken has 0 ready endpoints`, EndpointSlice shows `ENDPOINTS` `<unset>`, and `wget` fails with `wget: can't connect to remote host ($SVCX_BROKEN_IP): Connection refused` because kube-proxy iptables mode rejects traffic for a Service with zero endpoints.
+Expected: selector is `web-broken`, `PASS: web-broken has 0 ready endpoints`, EndpointSlice shows `ENDPOINTS` `<unset>`, `UID` and `CLUSTER-IP` are printed, and `wget` fails with `wget: can't connect to remote host ($SVCX_BROKEN_IP): Connection refused` because kube-proxy iptables mode rejects traffic for a Service with zero endpoints.
 
 **Goal (Part B — Repair)**: Update `web-broken`'s selector in place to `app=web` without deleting the Service.
 
@@ -1434,17 +1412,15 @@ svcx set selector service web-broken app=web
 
 </details>
 
-**Check (Part B)**: confirm the same `web-broken` Service (`SVCX_BROKEN_UID`) now selects `app=web` on `80:80`, two ready endpoints appear, and `client-cp` receives the nginx welcome page:
+**Check (Part B)**: test HTTP reachability and inspect `web-broken`'s UID, ClusterIP, selector, and EndpointSlice:
 
 ```bash
-broken_state=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}:{.spec.selector.app}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
-[[ -n ${SVCX_BROKEN_UID:-} && $broken_state == "$SVCX_BROKEN_UID:web:80:80" ]] &&
-svcx_wait_ready web-broken 2 &&
 svcx_wait_http client-cp http://web-broken &&
-echo "PASS: Task 2B verified" || { echo "FAIL: Task 2B check failed" >&2; false; }
+svcx get svc web-broken -o custom-columns=NAME:.metadata.name,UID:.metadata.uid,CLUSTER-IP:.spec.clusterIP,SELECTOR:.spec.selector.app &&
+svcx get endpointslices -l kubernetes.io/service-name=web-broken
 ```
 
-Expected: `PASS: web-broken has 2 ready endpoints`, `<title>Welcome to nginx!</title>`, and `PASS: Task 2B verified`.
+Expected: `<title>Welcome to nginx!</title>`, `web-broken` keeps the same `UID` and `CLUSTER-IP` printed in Part A with `SELECTOR` `web`, and `ENDPOINTS` lists two Pod IPs on port `80`. A wrong answer still refuses connections with `<unset>` endpoints, or prints a new `UID` if `web-broken` was deleted and recreated instead of repaired in place.
 
 ### Task 3: NodePort, Automatic and Fixed
 
@@ -1466,22 +1442,14 @@ svcx expose deployment web --type=NodePort --name=web-np --port=80 --target-port
 
 </details>
 
-**Check (Part A)**: confirm `web-np` is `NodePort` on `port: 80` and `targetPort: http`, has a `nodePort` in the dynamic band (`30086-32767`), has 2 ready endpoints, and record its UID (`SVCX_NP_UID`) for Part B (the live Service stores only the port number, so confirm automatic allocation by omitting `nodePort` in your create command or manifest; this check verifies dynamic-band membership):
+**Check (Part A)**: inspect `web-np` and save its UID (`SVCX_NP_UID`) for Part B (confirm automatic allocation by omitting `nodePort` in your create command or manifest; the live Service shows only the resulting port number):
 
 ```bash
-svcx get svc web-np &&
-np_spec=$(svcx get svc web-np -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
-[[ $np_spec == "NodePort:80:http" ]] &&
-dyn_np=$(svcx get svc web-np -o jsonpath='{.spec.ports[0].nodePort}') &&
-printf 'dynamic-band NodePort=%s\n' "$dyn_np" &&
-[[ $dyn_np =~ ^[0-9]+$ ]] && (( dyn_np >= 30086 && dyn_np <= 32767 )) &&
-svcx_wait_ready web-np 2 &&
-SVCX_NP_UID=$(svcx get svc web-np -o jsonpath='{.metadata.uid}') &&
-[[ -n $SVCX_NP_UID ]] &&
-echo "PASS: Task 3A verified" || { echo "FAIL: Task 3A check failed" >&2; false; }
+svcx describe svc web-np &&
+SVCX_NP_UID=$(svcx get svc web-np -o jsonpath='{.metadata.uid}')
 ```
 
-Expected: a `nodePort` in the dynamic band `30086-32767` (`dynamic-band NodePort=...`), `PASS: web-np has 2 ready endpoints`, and `PASS: Task 3A verified`.
+Expected: `Type: NodePort`, `Port: 80/TCP`, `TargetPort: http/TCP`, a `NodePort` in the dynamic band `30086-32767`, and two `:80` endpoints. A wrong answer shows a static-band port (`30000-30085`), `TargetPort: 80/TCP` instead of `http/TCP`, or `Endpoints: <none>`.
 
 **Goal (Part B — Fixed NodePort in Place)**: Patch `web-np` in place so its `nodePort` becomes `30080` (in the static band `30000-30085`) without recreating the Service.
 
@@ -1732,7 +1700,7 @@ echo "PASS: Task 7B verified" || { echo "FAIL: Task 7B check failed" >&2; false;
 <details>
 <summary>Hint</summary>
 
-Use `svcx create deployment challenge-app --image=nginx:1.30 --replicas=3 --port=80` and `svcx expose deployment challenge-app --port=80`, then run Check (Part A) to verify the 3-replica `ClusterIP` state and record `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID`.
+Use `svcx create deployment challenge-app --image=nginx:1.30 --replicas=3 --port=80`, `svcx expose deployment challenge-app --port=80`, and wait for the rollout before running Check (Part A) to note the Service's initial `UID` and `CLUSTER-IP`.
 
 </details>
 
@@ -1741,32 +1709,28 @@ Use `svcx create deployment challenge-app --image=nginx:1.30 --replicas=3 --port
 
 ```bash
 svcx create deployment challenge-app --image=nginx:1.30 --replicas=3 --port=80 &&
-svcx expose deployment challenge-app --port=80
+svcx expose deployment challenge-app --port=80 &&
+svcx rollout status deployment/challenge-app --timeout=180s
 ```
 
 </details>
 
-**Check (Part A)**: verify Deployment `challenge-app` has 3 desired and available replicas, Service `challenge-app` is `ClusterIP` on `80:80` with 3 ready endpoints, and record `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID` for Part B:
+**Check (Part A)**: inspect the 3-replica Deployment, the `ClusterIP` Service (note its `CLUSTER-IP` and `UID` for Part B), and its EndpointSlice:
 
 ```bash
-svcx rollout status deployment/challenge-app --timeout=180s &&
-ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
-[[ $ch_rep == "3:3" ]] &&
-ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
-[[ $ch_spec == "ClusterIP:80:80" ]] &&
-svcx_wait_ready challenge-app 3 &&
-SVCX_CHALLENGE_IP=$(svcx get svc challenge-app -o jsonpath='{.spec.clusterIP}') &&
-SVCX_CHALLENGE_UID=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}') &&
-[[ -n $SVCX_CHALLENGE_IP && -n $SVCX_CHALLENGE_UID ]] &&
-echo "PASS: Task 8A verified" || { echo "FAIL: Task 8A check failed" >&2; false; }
+svcx get deploy challenge-app &&
+svcx get svc challenge-app -o custom-columns=NAME:.metadata.name,TYPE:.spec.type,CLUSTER-IP:.spec.clusterIP,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort,UID:.metadata.uid &&
+svcx get endpointslices -l kubernetes.io/service-name=challenge-app
 ```
 
-**Goal (Part B — Scale to 5 and Switch Type in Place)**: Scale `deployment/challenge-app` to 5 replicas and patch Service `challenge-app` in place to `type: NodePort` (keeping the Service UID and ClusterIP recorded in Part A).
+Expected: `challenge-app` shows `3/3` ready replicas, `TYPE` `ClusterIP` on `PORT` `80` / `TARGET` `80` with a `10.96.x.y` `CLUSTER-IP` and `UID`, and three Pod IPs in `ENDPOINTS`. A wrong answer shows `NodePort` already, a replica count other than `3/3`, or fewer than three endpoints.
+
+**Goal (Part B — Scale to 5 and Switch Type in Place)**: Scale `deployment/challenge-app` to 5 replicas and patch Service `challenge-app` in place to `type: NodePort` (keeping the Service UID and ClusterIP shown in Part A).
 
 <details>
 <summary>Hint</summary>
 
-Scale with `svcx scale deployment challenge-app --replicas=5` and patch `{"spec":{"type":"NodePort"}}` without deleting the Service.
+Scale with `svcx scale deployment challenge-app --replicas=5`, patch `{"spec":{"type":"NodePort"}}` without deleting the Service, and wait for the rollout.
 
 </details>
 
@@ -1775,27 +1739,21 @@ Scale with `svcx scale deployment challenge-app --replicas=5` and patch `{"spec"
 
 ```bash
 svcx scale deployment challenge-app --replicas=5 &&
-svcx patch svc challenge-app -p '{"spec":{"type":"NodePort"}}'
+svcx patch svc challenge-app -p '{"spec":{"type":"NodePort"}}' &&
+svcx rollout status deployment/challenge-app --timeout=180s
 ```
 
 </details>
 
-**Check (Part B)**: verify 5 desired and available replicas, type `NodePort` on `port: 80` and `targetPort: 80`, unchanged Service UID and ClusterIP (`SVCX_CHALLENGE_UID` and `SVCX_CHALLENGE_IP` from Part A), 5 ready endpoints, and a NodePort in `30000-32767`:
+**Check (Part B)**: inspect the scaled Deployment, the patched `NodePort` Service (compare `CLUSTER-IP` and `UID` with Part A), and its EndpointSlice:
 
 ```bash
-svcx rollout status deployment/challenge-app --timeout=180s &&
-ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
-[[ $ch_rep == "5:5" ]] &&
-ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
-[[ $ch_spec == "NodePort:80:80" ]] &&
-ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') &&
-[[ -n ${SVCX_CHALLENGE_UID:-} && -n ${SVCX_CHALLENGE_IP:-} && $ch_id == "$SVCX_CHALLENGE_UID:$SVCX_CHALLENGE_IP" ]] &&
-svcx_wait_ready challenge-app 5 &&
-np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') &&
-printf 'challenge-app NodePort=%s\n' "$np" &&
-[[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 )) &&
-echo "PASS: Task 8B verified" || { echo "FAIL: Task 8B check failed" >&2; false; }
+svcx get deploy challenge-app &&
+svcx get svc challenge-app -o custom-columns=NAME:.metadata.name,TYPE:.spec.type,CLUSTER-IP:.spec.clusterIP,PORT:.spec.ports[0].port,TARGET:.spec.ports[0].targetPort,NODEPORT:.spec.ports[0].nodePort,UID:.metadata.uid &&
+svcx get endpointslices -l kubernetes.io/service-name=challenge-app
 ```
+
+Expected: `challenge-app` shows `5/5` ready replicas, `TYPE` `NodePort` on `80:80` with a `NODEPORT` in `30000-32767`, the exact same `CLUSTER-IP` and `UID` from Part A, and five Pod IPs in `ENDPOINTS`. A wrong answer still shows `ClusterIP` or `3/3`, has fewer than five endpoints, or prints a new `UID` because the Service was deleted and recreated.
 
 **Goal (Part C — Delete Challenge Resources)**: Delete Deployment `challenge-app` and Service `challenge-app`.
 
@@ -1903,7 +1861,7 @@ svcx_cleanup() {
     rm -f -- "${SVCX_DIR:?run the Setup block first}/kubeconfig" "${SVCX_DIR:?run the Setup block first}/kind-config.yaml" &&
     if ! extra=$(find "${SVCX_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && : "${SVCX_DIR:?run the Setup block first}" && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "${SVCX_DIR:?run the Setup block first}" || { : "${SVCX_DIR:?run the Setup block first}" && printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SVCX_CLUSTER and $SVCX_DIR."
-  unset SVCX_CREATED SVCX_READY SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_WEB_IP SVCX_BROKEN_IP SVCX_BROKEN_UID SVCX_NP_UID SVCX_CP_IP SVCX_WORKER_IP SVCX_CHALLENGE_IP SVCX_CHALLENGE_UID svcx_minor
+  unset SVCX_CREATED SVCX_READY SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_BROKEN_IP SVCX_BROKEN_UID SVCX_NP_UID SVCX_CP_IP SVCX_WORKER_IP svcx_minor
   unset -f svcx svcx_must_fail svcx_wait_ready svcx_wait_http svcx_reset_failed_setup svcx_cleanup
 }
 svcx_cleanup
