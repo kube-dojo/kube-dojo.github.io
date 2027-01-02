@@ -1,0 +1,292 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/cks/part0-environment/module-0.1-cks-overview.md",
+  "page_sha256": "eda17a041dba33c827c6aafaf34662ddb060ad0aba6fdd3e83e8d5c289506a05",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 600,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 372,
+      "lang": "bash",
+      "sha256": "db5daaddc6262e60b5c74c37a986de61cd58ce32afa9a45cae9a9dc0ef0ee7e7",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters 2>/dev/null | grep -qx 'kubedojo-cks01'"
+      ],
+      "expect_output": [
+        "kubedojo-cks01-control-plane",
+        "Ready",
+        "v1.37.0"
+      ],
+      "verify": [
+        "[[ -f \"$HOME/kubedojo-cks01.yaml\" && $KUBECONFIG == \"$HOME/kubedojo-cks01.yaml\" ]]",
+        "kubectl version -o yaml | grep -q 'gitVersion: v1.37.0'",
+        "kubectl wait -n kube-system --for=condition=Ready pod -l component=kube-apiserver --timeout=60s >/dev/null",
+        "kubectl wait -n kube-system --for=condition=Ready pod -l k8s-app=kube-proxy --timeout=60s >/dev/null"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Inspect the API Server's Admission and Audit Posture",
+      "line": 394,
+      "lang": "bash",
+      "sha256": "01f825fe07f007db338b9655de11d36fbd8898392b6ddcd68ed05ee4e92dc85e",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kubectl get pod -n kube-system -l component=kube-apiserver -o name | grep -q 'kube-apiserver-kubedojo-cks01-control-plane'"
+      ],
+      "expect_output": [
+        "kube-apiserver-kubedojo-cks01-control-plane",
+        "Running",
+        "--authorization-mode=Node,RBAC",
+        "--enable-admission-plugins=NodeRestriction"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Inspect the API Server's Admission and Audit Posture",
+      "line": 403,
+      "lang": "bash",
+      "sha256": "d7dc3d3778a6a70360e9912be4c0ae9a16187f896857c5cf4b491b15bef14027",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "0"
+      ],
+      "verify": [
+        "[[ $(tr -d '[:space:]' < \"$__lp_out/b3s1.stdout\") == '0' ]]",
+        "[[ $(printf '%s\\n' '- --audit-policy-file=/etc/kubernetes/audit.yaml' | grep -- '--audit-' | wc -l | tr -d '[:space:]') == '1' ]]"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Audit NetworkPolicy Coverage and Add Default-Deny Ingress",
+      "line": 420,
+      "lang": "bash",
+      "sha256": "2dee766fe6ddbb28a8d2beb2728ab7b98b35d8d2d4ca58ce3cc2844f6d70a7a5",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get namespace payments >/dev/null 2>&1",
+        "[[ $(kubectl get networkpolicies -A --no-headers 2>/dev/null | wc -l | tr -d '[:space:]') == '0' ]]"
+      ],
+      "expect_output": [
+        "No resources found",
+        "namespace/payments created",
+        "networkpolicy.networking.k8s.io/default-deny-ingress created"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Audit NetworkPolicy Coverage and Add Default-Deny Ingress",
+      "line": 439,
+      "lang": "bash",
+      "sha256": "bbc04e238648acd2ad6bb58da69998811eb4866fdd4aea08e67eaad3c24752b5",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "payments",
+        "default-deny-ingress",
+        "PodSelector:",
+        "<none>",
+        "Policy Types:",
+        "Ingress"
+      ],
+      "verify": [
+        "[[ $(kubectl get networkpolicy default-deny-ingress -n payments -o jsonpath='{.spec.podSelector}') == '{}' ]]",
+        "[[ $(kubectl get networkpolicy default-deny-ingress -n payments -o jsonpath='{.spec.policyTypes[*]}') == 'Ingress' ]]",
+        "trap 'kubectl patch networkpolicy default-deny-ingress -n payments --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/podSelector\\\",\\\"value\\\":{}}]\" >/dev/null 2>&1 || true' EXIT && kubectl patch networkpolicy default-deny-ingress -n payments --type=merge -p '{\"spec\":{\"podSelector\":{\"matchLabels\":{\"app\":\"only-one\"}}}}' >/dev/null && out=$(kubectl describe networkpolicy default-deny-ingress -n payments) && [[ $out == *'app=only-one'* ]] && ! grep -q 'PodSelector:[[:space:]]*<none>' <<<\"$out\" && kubectl patch networkpolicy default-deny-ingress -n payments --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/podSelector\",\"value\":{}}]' >/dev/null && [[ $(kubectl get networkpolicy default-deny-ingress -n payments -o jsonpath='{.spec.podSelector}') == '{}' ]] && trap - EXIT"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Find Privileged Containers and Unset `runAsNonRoot` Fields",
+      "line": 457,
+      "lang": "bash",
+      "sha256": "737d6aa630bf8fc703015310f6cbcae8891eb7bdbb77e95e2acff1d932f4fdc2",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get pod legacy-api -n payments >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "pod/legacy-api created",
+        "pod/legacy-api condition met",
+        "kube-system",
+        "kube-proxy-",
+        "true",
+        "legacy-api",
+        "<none>"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Find Privileged Containers and Unset `runAsNonRoot` Fields",
+      "line": 468,
+      "lang": "bash",
+      "sha256": "b5769d2eb88c6e01f7878ea45e66ae90abc477c661e3345cdff5a42e285e268e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Running",
+        "<none>"
+      ],
+      "verify": [
+        "[[ $(tr -d '[:space:]' < \"$__lp_out/b7s2.stdout\") -ge 1 ]]",
+        "[[ -z $(kubectl get pod legacy-api -n payments -o jsonpath='{.spec.securityContext.runAsNonRoot}{.spec.containers[0].securityContext.runAsNonRoot}') ]]",
+        "[[ $(kubectl exec -n payments legacy-api -- id -u) == '0' ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Test and Enforce `restricted` Pod Security Admission",
+      "line": 486,
+      "lang": "bash",
+      "sha256": "24ada1e23b81fb5863ca9a89159c2ec3222933dc15320aeddc47f02c901edc6b",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "[[ -z $(kubectl get namespace payments -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/enforce}') ]]",
+        "kubectl run pre-psa-check -n payments --image=busybox:1.36 --restart=Never --dry-run=server -- sleep 3600 >/dev/null"
+      ],
+      "expect_output": [
+        "Warning: existing pods in namespace \"payments\" violate the new PodSecurity enforce level \"restricted:latest\"",
+        "legacy-api",
+        "namespace/payments labeled"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Test and Enforce `restricted` Pod Security Admission",
+      "line": 496,
+      "lang": "bash",
+      "sha256": "38e1fe697e41b062db696db2b8b0f44b7b4e0d2fce39b1c796f7cd054c720139",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "Forbidden",
+            "violates PodSecurity \"restricted:latest\""
+          ]
+        }
+      ],
+      "expect_output": [
+        "payments",
+        "restricted"
+      ],
+      "verify": [
+        "[[ $(kubectl get namespace payments -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/enforce}') == 'restricted' ]]",
+        "[[ $(kubectl get namespace payments -o jsonpath='{.metadata.labels.pod-security\\.kubernetes\\.io/warn}') == 'restricted' ]]",
+        "trap 'kubectl label --overwrite namespace payments pod-security.kubernetes.io/enforce=restricted >/dev/null 2>&1 || true' EXIT && kubectl label namespace payments pod-security.kubernetes.io/enforce- >/dev/null && kubectl run blocked-test -n payments --image=busybox:1.36 --restart=Never --dry-run=server -- sleep 3600 | grep -q 'created (server dry run)' && kubectl label --overwrite namespace payments pod-security.kubernetes.io/enforce=restricted >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Lock Down ServiceAccount Token Exposure and Verify RBAC",
+      "line": 514,
+      "lang": "bash",
+      "sha256": "3904a129705750779f48d9fb5c7700b62e53c618d06547768a58197d016aab66",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get serviceaccount payments-reader -n payments >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "serviceaccount/payments-reader created",
+        "serviceaccount/payments-reader patched"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Lock Down ServiceAccount Token Exposure and Verify RBAC",
+      "line": 523,
+      "lang": "bash",
+      "sha256": "1f1482dfb98acf8f0aa339db0a063576cd9d4a03dd54390e8291cb3e4bd041a9",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "no"
+          ]
+        }
+      ],
+      "expect_output": [
+        "automount=false"
+      ],
+      "verify": [
+        "trap 'kubectl delete rolebinding tmp-list-secrets -n payments --ignore-not-found >/dev/null 2>&1; kubectl delete role tmp-list-secrets -n payments --ignore-not-found >/dev/null 2>&1' EXIT && kubectl create role tmp-list-secrets -n payments --verb=list --resource=secrets >/dev/null && kubectl create rolebinding tmp-list-secrets -n payments --role=tmp-list-secrets --serviceaccount=payments:payments-reader >/dev/null && [[ $(kubectl auth can-i list secrets -n payments --as=system:serviceaccount:payments:payments-reader) == 'yes' ]] && kubectl delete rolebinding tmp-list-secrets -n payments >/dev/null && kubectl delete role tmp-list-secrets -n payments >/dev/null && trap - EXIT"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Challenge: Replace the Unhardened Pod Under `restricted` Enforcement",
+      "line": 541,
+      "lang": "bash",
+      "sha256": "b4f21ce0becb06c025daebcbaaa138dcb6b2541acb6be04ce96370433525ba38",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "kubectl get pod legacy-api -n payments >/dev/null 2>&1",
+        "! kubectl get pod hardened-api -n payments >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "pod \"legacy-api\" deleted",
+        "pod/hardened-api created",
+        "pod/hardened-api condition met"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Challenge: Replace the Unhardened Pod Under `restricted` Enforcement",
+      "line": 572,
+      "lang": "bash",
+      "sha256": "40b07cf2889aaef2a1fad8ab520813f5e78a5c6c70b35d5569f53daa17c3e2e0",
+      "statements": 3,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 3,
+          "output": [
+            "No such file or directory"
+          ]
+        }
+      ],
+      "expect_output": [
+        "Running sa=payments-reader nonRoot=true seccomp=RuntimeDefault roRoot=true drop=ALL",
+        "1000"
+      ],
+      "verify": [
+        "! kubectl get pod legacy-api -n payments >/dev/null 2>&1",
+        "out=$(kubectl exec -n payments hardened-api -- touch /ro-check 2>&1 || true); [[ $out == *'Read-only file system'* ]]",
+        "out=$(printf 'apiVersion: v1\\nkind: Pod\\nmetadata:\\n  name: missing-seccomp\\nspec:\\n  securityContext:\\n    runAsNonRoot: true\\n    runAsUser: 1000\\n  containers:\\n  - name: app\\n    image: busybox:1.36\\n    command: [\"sleep\", \"3600\"]\\n    securityContext:\\n      allowPrivilegeEscalation: false\\n      capabilities:\\n        drop: [\"ALL\"]\\n' | kubectl apply -n payments --dry-run=server -f - 2>&1 || true); [[ $out == *'violates PodSecurity'* ]]"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Cleanup",
+      "line": 586,
+      "lang": "bash",
+      "sha256": "aa2599a52509f2d0050608041a13529597e66990b445d961adccadf5535361d4",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kind get clusters 2>/dev/null | grep -qx 'kubedojo-cks01'"
+      ],
+      "expect_output": [
+        "Deleting cluster \"kubedojo-cks01\""
+      ],
+      "verify": [
+        "! kind get clusters 2>/dev/null | grep -qx 'kubedojo-cks01'",
+        "[[ ! -e \"$HOME/kubedojo-cks01.yaml\" ]]"
+      ]
+    }
+  ]
+}
