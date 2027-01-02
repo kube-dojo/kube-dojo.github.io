@@ -607,7 +607,9 @@ cleanup_lab() {
   [[ $dep_dir =~ ^/tmp/ckad-dep\.[[:alnum:]]{8}$ ]] || { echo "Unexpected lab directory. Nothing removed." >&2; return 1; }
   cluster=dep-$(printf %s "${dep_dir##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')
   [[ $dep_name == "$cluster" ]] || { echo "Cluster name changed. Nothing removed." >&2; return 1; }
-  [[ -n $dep_daemon && $(docker info --format '{{.ID}}') == "$dep_daemon" ]] || { echo "Reconnect to the original Docker daemon." >&2; return 1; }
+  if [[ -z $dep_daemon || $(docker info --format '{{.ID}}') != "$dep_daemon" ]]; then
+    echo "Reconnect to the original Docker daemon." >&2; return 1
+  fi
   names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
   if grep -Fxq "$dep_name" <<<"$names"; then
     [[ -n ${dep_node:-} && $(docker inspect --format '{{.Id}}' "$dep_name-control-plane") == "$dep_node" ]] || { echo "No matching node ID. Nothing removed. See recovery below." >&2; return 1; }
