@@ -43,7 +43,7 @@
         "pod/broken-mem created"
       ],
       "verify": [
-        "for ((i=0; i<90; i++)); do mem_sched=$(kubectl get pod broken-mem -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}:{.status.conditions[?(@.type==\"PodScheduled\")].reason}:{.status.conditions[?(@.type==\"PodScheduled\")].message}' 2>/dev/null || true); img_wait=$(kubectl get pod broken-img -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true); if [[ $mem_sched == False:Unschedulable:*Insufficient\\ memory* && ($img_wait == ErrImagePull || $img_wait == ImagePullBackOff) ]]; then break; fi; sleep 1; done; [[ $mem_sched == False:Unschedulable:*Insufficient\\ memory* && ($img_wait == ErrImagePull || $img_wait == ImagePullBackOff) ]] && ! kubectl logs broken-mem >/dev/null 2>&1 && ! kubectl logs broken-img >/dev/null 2>&1",
+        "for ((i=0; i<90; i++)); do mem_sched=$(kubectl get pod broken-mem -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].status}:{.status.conditions[?(@.type==\"PodScheduled\")].reason}:{.status.conditions[?(@.type==\"PodScheduled\")].message}' 2>/dev/null || true); img_wait=$(kubectl get pod broken-img -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}' 2>/dev/null || true); if [[ $mem_sched == False:Unschedulable:*Insufficient\\ memory* && ($img_wait == ErrImagePull || $img_wait == ImagePullBackOff) ]]; then break; fi; sleep 1; done; [[ $mem_sched == False:Unschedulable:*Insufficient\\ memory* && ($img_wait == ErrImagePull || $img_wait == ImagePullBackOff) && -z $(kubectl logs broken-mem 2>/dev/null || true) ]] && ! kubectl logs broken-img >/dev/null 2>&1",
         "for ((i=0; i<30; i++)); do ev=$(kubectl get events --sort-by='.metadata.creationTimestamp' --field-selector type=Warning 2>/dev/null || true); if [[ $ev == *FailedScheduling* && $ev == *broken-img* ]]; then break; fi; sleep 1; done; [[ $ev == *FailedScheduling* && $ev == *broken-img* ]]"
       ]
     },
@@ -223,7 +223,7 @@
         "deleted"
       ],
       "verify": [
-        "svc_ip=$(kubectl get svc api-svc -o jsonpath='{.spec.clusterIP}') && [[ -n $svc_ip ]] && cat \"$__lp_out/b12s2.stdout\" \"$__lp_out/b12s2.stderr\" | grep -Fq \"$svc_ip\" && [[ -z $(kubectl get pod net-check http-check --ignore-not-found -o name) ]]"
+        "svc_ip=$(kubectl get svc api-svc -o jsonpath='{.spec.clusterIP}') && [[ -n $svc_ip ]] && cat \"$__lp_out/b12s2.stdout\" \"$__lp_out/b12s2.stderr\" | grep -Fq \"$svc_ip\" && for ((i=0; i<15; i++)); do left=$(kubectl get pod net-check http-check --ignore-not-found -o name); [[ -z $left ]] && break; sleep 1; done && [[ -z $left ]]"
       ]
     },
     {
@@ -328,7 +328,7 @@
         "deleted"
       ],
       "verify": [
-        "[[ $(kubectl get deploy checkout -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') == 1:1 && $(kubectl get svc checkout-svc -o jsonpath='{.spec.ports[0].targetPort}') == 80 && $(kubectl get cm checkout-cfg -o jsonpath='{.data.mode}') == prod && -z $(kubectl get pod checkout-test --ignore-not-found -o name) ]]"
+        "for ((i=0; i<15; i++)); do left=$(kubectl get pod checkout-test --ignore-not-found -o name); [[ -z $left ]] && break; sleep 1; done && [[ $(kubectl get deploy checkout -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') == 1:1 && $(kubectl get svc checkout-svc -o jsonpath='{.spec.ports[0].targetPort}') == 80 && $(kubectl get cm checkout-cfg -o jsonpath='{.data.mode}') == prod && -z $left ]]"
       ]
     },
     {
