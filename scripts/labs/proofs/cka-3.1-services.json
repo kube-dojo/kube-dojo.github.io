@@ -1,17 +1,17 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md",
-  "page_sha256": "74f62cd51b4fe5b1b44762d374b3e2cad092dcb976c3a1981557b00d0b0071d2",
+  "page_sha256": "e2bead6d7dc5305cd34f4c912335f8db942f9617dc7d9d948562a9e35c702e8f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 699,
+      "line": 636,
       "lang": "bash",
-      "sha256": "f95a47df4fa7d1f587b083dcd977d42dd032e4cc67ca1e322da8cfd1f67ce05e",
-      "statements": 6,
+      "sha256": "489a4e879973a1f276ee7c6cce8e88b4a792f97a12c5e07530522e949629aaa3",
+      "statements": 7,
       "run": "required",
       "preconditions": [
         "clusters=$(kind get clusters) && ! grep -qx kubedojo-cka31 <<<\"$clusters\""
@@ -19,16 +19,19 @@
       "expect_output": [
         "kubedojo-cka31-control-plane",
         "kubedojo-cka31-worker",
+        "Ready",
+        "v1.37.0",
         "namespace/services-lab created"
       ],
       "verify": [
+        "grep -Eq '^kubedojo-cka31-control-plane[[:space:]]+Ready[[:space:]]' \"$__lp_out/b1s5.stdout\" && grep -Eq '^kubedojo-cka31-worker[[:space:]]+Ready[[:space:]]' \"$__lp_out/b1s5.stdout\"",
         "[[ $KUBECONFIG == \"$HOME/kubedojo-cka31.yaml\" && -f $KUBECONFIG ]] && kubectl wait --for=condition=Ready node/kubedojo-cka31-control-plane node/kubedojo-cka31-worker --timeout=180s && kubectl -n kube-system wait --for=condition=Available deployment/coredns --timeout=180s && kubectl version | grep -Fq \"Server Version: v1.37.0\" && [[ $(kubectl config view --minify -o jsonpath='{..namespace}') == services-lab ]] && kubectl get node kubedojo-cka31-control-plane -o jsonpath='{.spec.taints[*].key}:{.spec.taints[*].effect}' | grep -Fq \"node-role.kubernetes.io/control-plane:NoSchedule\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Expose a Workload as `ClusterIP` With a Named `targetPort`",
-      "line": 732,
+      "line": 670,
       "lang": "bash",
       "sha256": "fd79f018c428f0ebe76306647d44957ac73801ba0facc9d384755fe8a2c94c22",
       "statements": 5,
@@ -48,7 +51,7 @@
     {
       "n": 3,
       "heading": "Task 1: Expose a Workload as `ClusterIP` With a Named `targetPort`",
-      "line": 765,
+      "line": 703,
       "lang": "bash",
       "sha256": "d548d0a0acd679c4db5f0b57fd517a3a00224975f345092201fc367fe0ca3ba1",
       "statements": 3,
@@ -74,7 +77,7 @@
     {
       "n": 4,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 787,
+      "line": 725,
       "lang": "bash",
       "sha256": "aba2a4b52f5e3359cec409ecef9765232bc012b45b4d6b8896ca589570482d45",
       "statements": 1,
@@ -89,7 +92,7 @@
     {
       "n": 5,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 795,
+      "line": 733,
       "lang": "bash",
       "sha256": "8837eeebeaad935e4ed272362139acf9056cf10f8da8c45950e8e88bbaa0e8be",
       "statements": 3,
@@ -116,7 +119,7 @@
     {
       "n": 6,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 815,
+      "line": 753,
       "lang": "bash",
       "sha256": "b3eb9af43abd10a79c560a3bb30afff163f4ad1b5d812b58fe00c93ae55923a8",
       "statements": 1,
@@ -131,7 +134,7 @@
     {
       "n": 7,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 823,
+      "line": 761,
       "lang": "bash",
       "sha256": "8837eeebeaad935e4ed272362139acf9056cf10f8da8c45950e8e88bbaa0e8be",
       "statements": 3,
@@ -151,7 +154,7 @@
     {
       "n": 8,
       "heading": "Task 3: Expose a `NodePort` \u2014 Automatic Band, Then Fixed Port",
-      "line": 845,
+      "line": 783,
       "lang": "bash",
       "sha256": "235ecd5c38bfa4110c7426c86ca0315306e12825d3f69925331a43620eb3d83f",
       "statements": 1,
@@ -166,7 +169,7 @@
     {
       "n": 9,
       "heading": "Task 3: Expose a `NodePort` \u2014 Automatic Band, Then Fixed Port",
-      "line": 853,
+      "line": 791,
       "lang": "bash",
       "sha256": "7e1542a95057dc6d4d954aeadbdde4a047c7009b1ba88f117c3f634c7cd64724",
       "statements": 1,
@@ -189,7 +192,7 @@
     {
       "n": 10,
       "heading": "Task 3: Expose a `NodePort` \u2014 Automatic Band, Then Fixed Port",
-      "line": 871,
+      "line": 809,
       "lang": "bash",
       "sha256": "f7eda3a34f566aa62bbe44086e40dc919ef31ae1f41037b2943683373fb9d74e",
       "statements": 1,
@@ -204,10 +207,10 @@
     {
       "n": 11,
       "heading": "Task 3: Expose a `NodePort` \u2014 Automatic Band, Then Fixed Port",
-      "line": 879,
+      "line": 817,
       "lang": "bash",
-      "sha256": "e07b94604ef4e02294096c38e4a3f86809ae279af3bc8c790a85a2f14ea4f945",
-      "statements": 3,
+      "sha256": "1c05453e323549925c1e7952f41259305c51ef035be5029d8e25f4be8f58ac0e",
+      "statements": 2,
       "run": "required",
       "preconditions": [
         "wait_http() { local pod=$1 url=$2 mode=${3:-ok} exp_ip=${4:-} out i; for i in {1..20}; do if out=$(kubectl exec \"$pod\" -- wget -qO- --timeout=3 \"$url\" 2>&1); then [[ $mode == ok && $out == *'<title>Welcome to nginx!</title>'* ]] && return 0; elif [[ $mode == timeout && $out == *'wget: download timed out'* ]]; then return 0; elif [[ $mode == refused && $out == *\"wget: can't connect to remote host ($exp_ip): Connection refused\"* ]]; then return 0; fi; sleep 1; done; printf '%s\\n' \"$out\" >&2; return 1; }; cp_ip=$(kubectl get node kubedojo-cka31-control-plane -o jsonpath='{.status.addresses[?(@.type==\"InternalIP\")].address}') && wk_ip=$(kubectl get node kubedojo-cka31-worker -o jsonpath='{.status.addresses[?(@.type==\"InternalIP\")].address}') && [[ -n $cp_ip && -n $wk_ip && $cp_ip != \"$wk_ip\" ]] && wait_http client \"http://$cp_ip:30080\" && wait_http client \"http://$wk_ip:30080\""
@@ -215,20 +218,19 @@
       "expect_output": [
         "80:30080/TCP",
         "kubedojo-cka31-control-plane",
-        "kubedojo-cka31-worker",
-        "<title>Welcome to nginx!</title>"
+        "kubedojo-cka31-worker"
       ],
       "verify": [
-        "wait_http() { local pod=$1 url=$2 mode=${3:-ok} exp_ip=${4:-} out i; for i in {1..20}; do if out=$(kubectl exec \"$pod\" -- wget -qO- --timeout=3 \"$url\" 2>&1); then [[ $mode == ok && $out == *'<title>Welcome to nginx!</title>'* ]] && return 0; elif [[ $mode == timeout && $out == *'wget: download timed out'* ]]; then return 0; elif [[ $mode == refused && $out == *\"wget: can't connect to remote host ($exp_ip): Connection refused\"* ]]; then return 0; fi; sleep 1; done; printf '%s\\n' \"$out\" >&2; return 1; }; [[ $(kubectl get svc web-np -o jsonpath='{.metadata.uid}') == \"$(<\"$__lp_out/np-uid.txt\")\" ]] && [[ $(kubectl get svc web-np -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}:{.spec.ports[0].nodePort}:{.spec.externalTrafficPolicy}:{.spec.internalTrafficPolicy}') == \"NodePort:80:http:30080:Cluster:Cluster\" ]] && wk_ip=$(kubectl get node kubedojo-cka31-worker -o jsonpath='{.status.addresses[?(@.type==\"InternalIP\")].address}') && wait_http client \"http://$wk_ip:30080\"",
+        "wait_http() { local pod=$1 url=$2 mode=${3:-ok} exp_ip=${4:-} out i; for i in {1..20}; do if out=$(kubectl exec \"$pod\" -- wget -qO- --timeout=3 \"$url\" 2>&1); then [[ $mode == ok && $out == *'<title>Welcome to nginx!</title>'* ]] && return 0; elif [[ $mode == timeout && $out == *'wget: download timed out'* ]]; then return 0; elif [[ $mode == refused && $out == *\"wget: can't connect to remote host ($exp_ip): Connection refused\"* ]]; then return 0; fi; sleep 1; done; printf '%s\\n' \"$out\" >&2; return 1; }; [[ $(kubectl get svc web-np -o jsonpath='{.metadata.uid}') == \"$(<\"$__lp_out/np-uid.txt\")\" ]] && [[ $(kubectl get svc web-np -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}:{.spec.ports[0].nodePort}:{.spec.externalTrafficPolicy}:{.spec.internalTrafficPolicy}') == \"NodePort:80:http:30080:Cluster:Cluster\" ]] && cp_ip=$(kubectl get node kubedojo-cka31-control-plane -o jsonpath='{.status.addresses[?(@.type==\"InternalIP\")].address}') && wk_ip=$(kubectl get node kubedojo-cka31-worker -o jsonpath='{.status.addresses[?(@.type==\"InternalIP\")].address}') && wait_http client \"http://$cp_ip:30080\" && wait_http client \"http://$wk_ip:30080\"",
         "trap 'kubectl patch svc web-np --type=json -p '\\''[{\"op\":\"replace\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]'\\'' >/dev/null 2>&1 || true' EXIT && kubectl patch svc web-np --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30081}]' >/dev/null && nm=$(source \"$__lp_out/b11s1.sh\") && ! grep -Fq \"80:30080/TCP\" <<<\"$nm\" && kubectl patch svc web-np --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 12,
       "heading": "Task 4: DNS Without a ClusterIP \u2014 Headless and `ExternalName`",
-      "line": 901,
+      "line": 838,
       "lang": "bash",
-      "sha256": "e0499be1e107addb670e4abaef28212942e4f82803b11861342de3e5755db8ff",
+      "sha256": "7b59c918f9919e4a1f2831af58575cd72800dd7821e8994d3fc01aae43ee8d4f",
       "statements": 1,
       "run": "required",
       "preconditions": [
@@ -241,7 +243,7 @@
     {
       "n": 13,
       "heading": "Task 4: DNS Without a ClusterIP \u2014 Headless and `ExternalName`",
-      "line": 909,
+      "line": 846,
       "lang": "bash",
       "sha256": "046f4ce558839c0e03fcd8387a484309b9e07a29c72f126891099cdfed475a4c",
       "statements": 3,
@@ -254,13 +256,13 @@
         "web-headless.services-lab.svc.cluster.local"
       ],
       "verify": [
-        "[[ $(kubectl get svc web-headless -o jsonpath='{.spec.clusterIP}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') == \"None:80:http\" ]] && pod_ips=$(kubectl get pods -l app=web -o jsonpath='{.items[*].status.podIP}') && dns=$(<\"$__lp_out/b13s3.stdout\") && { ok=true; n=0; for ip in $pod_ips; do (( ++n )); grep -Fxq \"Address: $ip\" <<<\"$dns\" || ok=false; done; (( n == 2 )) && $ok; }"
+        "[[ $(kubectl get svc web-headless -o jsonpath='{.spec.clusterIP}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') == \"None:80:80\" ]] && pod_ips=$(kubectl get pods -l app=web -o jsonpath='{.items[*].status.podIP}') && dns=$(<\"$__lp_out/b13s3.stdout\") && { ok=true; n=0; for ip in $pod_ips; do (( ++n )); grep -Fxq \"Address: $ip\" <<<\"$dns\" || ok=false; done; (( n == 2 )) && $ok; }"
       ]
     },
     {
       "n": 14,
       "heading": "Task 4: DNS Without a ClusterIP \u2014 Headless and `ExternalName`",
-      "line": 929,
+      "line": 866,
       "lang": "bash",
       "sha256": "1131e86dcc81437580d7044276aaf869956d50d4c7815fd0cb8f759fb72a4363",
       "statements": 1,
@@ -275,7 +277,7 @@
     {
       "n": 15,
       "heading": "Task 4: DNS Without a ClusterIP \u2014 Headless and `ExternalName`",
-      "line": 937,
+      "line": 874,
       "lang": "bash",
       "sha256": "f4e5a4c48d17de7c96868a2c647b8c537c33ecc7baa2a26d4266200616b812da",
       "statements": 3,
@@ -295,7 +297,7 @@
     {
       "n": 16,
       "heading": "Task 5: Observe `internalTrafficPolicy: Local`, Then Restore `Cluster`",
-      "line": 959,
+      "line": 896,
       "lang": "bash",
       "sha256": "c120b0b0ebfc922b432a1208aedc9b9de0683f6e79efc3d36d0d85ffcab2c65b",
       "statements": 3,
@@ -312,7 +314,7 @@
     {
       "n": 17,
       "heading": "Task 5: Observe `internalTrafficPolicy: Local`, Then Restore `Cluster`",
-      "line": 985,
+      "line": 922,
       "lang": "bash",
       "sha256": "5d64a796c6ac58b3f46cef902083d411ee5e8597637edafe2fd1f022a9d956c0",
       "statements": 3,
@@ -339,7 +341,7 @@
     {
       "n": 18,
       "heading": "Task 5: Observe `internalTrafficPolicy: Local`, Then Restore `Cluster`",
-      "line": 1005,
+      "line": 942,
       "lang": "bash",
       "sha256": "ce8d8fd99e418c5c1b84e2ee92c2322bfa8348c29d3e8d1da2720bf89b9c52f4",
       "statements": 1,
@@ -354,7 +356,7 @@
     {
       "n": 19,
       "heading": "Task 5: Observe `internalTrafficPolicy: Local`, Then Restore `Cluster`",
-      "line": 1013,
+      "line": 950,
       "lang": "bash",
       "sha256": "a2b1c5ff9b60d24449e2832bf6a7ee2f28c48bbc165de5ac30aa616f65206d05",
       "statements": 2,
@@ -370,7 +372,7 @@
     {
       "n": 20,
       "heading": "Challenge: Scale, Switch Type in Place, and Inspect `LoadBalancer`",
-      "line": 1034,
+      "line": 971,
       "lang": "bash",
       "sha256": "8bbd924967e4e73cf72981b2d2541de1a586379824e27ed0e48e763b0fa68e37",
       "statements": 3,
@@ -387,7 +389,7 @@
     {
       "n": 21,
       "heading": "Challenge: Scale, Switch Type in Place, and Inspect `LoadBalancer`",
-      "line": 1044,
+      "line": 981,
       "lang": "bash",
       "sha256": "a9dc6eae4ea2d7f0ffb1a5a2c5e6e2441c262653b5956de8879dfa8dc07d115b",
       "statements": 3,
@@ -408,7 +410,7 @@
     {
       "n": 22,
       "heading": "Challenge: Scale, Switch Type in Place, and Inspect `LoadBalancer`",
-      "line": 1064,
+      "line": 1001,
       "lang": "bash",
       "sha256": "8299353ae9768cf29a765cb4661b14525cf93bbb7b3d878dafaec8fa32c34ebe",
       "statements": 3,
@@ -425,27 +427,26 @@
     {
       "n": 23,
       "heading": "Challenge: Scale, Switch Type in Place, and Inspect `LoadBalancer`",
-      "line": 1074,
+      "line": 1011,
       "lang": "bash",
-      "sha256": "2e5cde1d9a5cf6ac4e140ec1a94cbface1f278bf73bfb8b18be34b80125271d0",
+      "sha256": "f7a83530c6041df4f675f4e1007ffb06f57bb4a85817208f3930e3ef38491305",
       "statements": 3,
       "run": "required",
       "preconditions": [
         "wait_ready() { local svc=$1 want=$2 slices out count i; for i in {1..30}; do slices=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o name 2>/dev/null || true); if [[ -n $slices ]]; then out=$(kubectl get endpointslices -l \"kubernetes.io/service-name=$svc\" -o jsonpath='{range .items[*]}{range .endpoints[*]}{.conditions.ready}{\" \"}{.addresses[*]}{\"\\n\"}{end}{end}') || return 1; count=$(awk '$1 == \"true\" { for (j=2; j<=NF; j++) if (!seen[$j]++) n++ } END { print n+0 }' <<<\"$out\"); [[ $count -eq $want ]] && return 0; fi; sleep 2; done; return 1; }; wait_ready challenge-app 5"
       ],
       "expect_output": [
-        "nginx:1.30",
-        "NodePort",
-        "+ 2 more..."
+        "5/5",
+        "NodePort"
       ],
       "verify": [
-        "dep=$(kubectl get deploy challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}:{.spec.template.spec.containers[0].image}:{.spec.template.spec.containers[0].ports[0].containerPort}') && [[ $dep == \"5:5:nginx:1.30:80\" ]] && [[ $(kubectl get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') == \"NodePort:80:80\" ]] && [[ $(kubectl get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') == \"$(<\"$__lp_out/challenge-id.txt\")\" ]] && np=$(kubectl get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 ))"
+        "saved=$(<\"$__lp_out/challenge-id.txt\") && [[ $(tr -d '\\r\\n' < \"$__lp_out/b23s3.stdout\") == \"${saved%%:*}\" ]] && dep=$(kubectl get deploy challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}:{.spec.template.spec.containers[0].image}:{.spec.template.spec.containers[0].ports[0].containerPort}') && [[ $dep == \"5:5:nginx:1.30:80\" ]] && [[ $(kubectl get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') == \"NodePort:80:80\" ]] && [[ $(kubectl get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') == \"$(<\"$__lp_out/challenge-id.txt\")\" ]] && np=$(kubectl get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 ))"
       ]
     },
     {
       "n": 24,
       "heading": "Challenge: Scale, Switch Type in Place, and Inspect `LoadBalancer`",
-      "line": 1094,
+      "line": 1031,
       "lang": "bash",
       "sha256": "d8191d0dca09eb6909142dfcbfa1846d06db5db4107ba45faaca564c7c144f32",
       "statements": 1,
@@ -460,9 +461,9 @@
     {
       "n": 25,
       "heading": "Challenge: Scale, Switch Type in Place, and Inspect `LoadBalancer`",
-      "line": 1102,
+      "line": 1039,
       "lang": "bash",
-      "sha256": "0d2f17d53863ac63f934e2afbc8fdf8fc0380a2becbcb926aff2aada30e81533",
+      "sha256": "acd8d7a06b9700a5740aa98de4642800e2f02f02fb466ce42c3e0424367430c7",
       "statements": 3,
       "run": "required",
       "preconditions": [
@@ -471,7 +472,7 @@
       "expect_output": [
         "LoadBalancer",
         "<pending>",
-        "class= ingress=",
+        "ingress=",
         "<title>Welcome to nginx!</title>"
       ],
       "verify": [
@@ -487,7 +488,7 @@
     {
       "n": 26,
       "heading": "Cleanup",
-      "line": 1142,
+      "line": 1079,
       "lang": "bash",
       "sha256": "f634401f714558a130c72eb11601ae421d2631d6e55fdf510d50984b74fbfda5",
       "statements": 2,
