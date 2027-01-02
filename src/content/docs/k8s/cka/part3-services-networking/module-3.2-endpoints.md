@@ -414,12 +414,13 @@ Practice the Service-to-EndpointSlice chain in a disposable Kubernetes 1.37 kind
 You need Docker, `kind`, and `kubectl` installed locally. Run Setup in one terminal:
 
 ```bash
+kind get clusters
 export KUBECONFIG="$HOME/kubedojo-cka32.yaml"   # this terminal now talks only to the practice cluster
 kind create cluster --name kubedojo-cka32 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
 kubectl get nodes
 ```
 
-In every other terminal, run the `export` line first. If creating fails because the cluster exists, run [Cleanup](#cleanup) and begin again.
+If the list already shows `kubedojo-cka32`, it is left from an earlier run of this lesson: run [Cleanup](#cleanup) first. In every other terminal, run the `export` line first.
 
 ### Task 1: Build a Deployment and Service, and Inspect the EndpointSlice
 
