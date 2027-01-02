@@ -1,16 +1,16 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management.md",
-  "page_sha256": "2c76090b9517725087ddb89c8290215098b17af7f175e32d5ca93411399f8850",
+  "page_sha256": "dc481a9b8e3f9223bda3fd9abb603f078a6ca897500e1b04300bb009e2bba00d",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1500,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 672,
+      "line": 673,
       "lang": "bash",
-      "sha256": "8b889734197822e02c1b1bc2b729a2fb27d07a320a545adfa7839b254ba5085b",
+      "sha256": "caa8f684efaa82c55e81e56da086a679d3fb96bbafbbead9899779d57ac2c913",
       "statements": 5,
       "run": "required",
       "preconditions": [
@@ -26,16 +26,19 @@
       "verify": [
         "[[ $QOSLAB_CREATED == true && $QOSLAB_READY == true && -d $QOSLAB_DIR && -d $QOSLAB_DIR/outputs && -f $QOSLAB_DIR/kubeconfig && $(<\"$QOSLAB_DIR/docker-id\") == \"$QOSLAB_DOCKER_ID\" ]]",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$QOSLAB_CLUSTER\" <<<\"$clusters\"",
-        "if out=$(qoslab_setup 2>&1); then exit 1; fi; [[ $out == *'already records'* ]]",
-        "(unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; before=$(compgen -G '/tmp/cka-qoslab.*' || true); fakebin=$(mktemp -d); trap '/bin/rm -rf -- \"$fakebin\"' EXIT; for t in docker kubectl mktemp awk cut grep sed sort tr; do ln -s \"$(command -v \"$t\")\" \"$fakebin/$t\"; done; PATH=\"$fakebin\"; if out=$(qoslab_setup 2>&1); then exit 1; fi; after=$(compgen -G '/tmp/cka-qoslab.*' || true); [[ $out == *\"Missing required tool 'kind'\"* && -z ${QOSLAB_DIR:-} && $before == \"$after\" ]])",
+        "if out=$(qoslab_setup 2>&1); then exit 1; fi; [[ $out == *'already records a created lab cluster'* ]]",
+        "(unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; before=$(compgen -G '/tmp/cka-qoslab.*' || true); fakebin=$(mktemp -d); trap '/bin/rm -rf -- \"$fakebin\"' EXIT; for t in docker kubectl mktemp awk cut find grep sed sort tr; do ln -s \"$(command -v \"$t\")\" \"$fakebin/$t\"; done; PATH=\"$fakebin\"; if out=$(qoslab_setup 2>&1); then exit 1; fi; after=$(compgen -G '/tmp/cka-qoslab.*' || true); [[ $out == *\"Missing required tool 'kind'\"* && -z ${QOSLAB_DIR:-} && $before == \"$after\" ]])",
+        "(unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; before=$(compgen -G '/tmp/cka-qoslab.*' || true); fakebin=$(mktemp -d); trap '/bin/rm -rf -- \"$fakebin\"' EXIT; for t in kind docker kubectl mktemp awk cut grep sed sort tr; do ln -s \"$(command -v \"$t\")\" \"$fakebin/$t\"; done; PATH=\"$fakebin\"; if out=$(qoslab_setup 2>&1); then exit 1; fi; after=$(compgen -G '/tmp/cka-qoslab.*' || true); [[ $out == *\"Missing required tool 'find'\"* && -z ${QOSLAB_DIR:-} && $before == \"$after\" ]])",
+        "(krc=$(mktemp); trap 'rm -f -- \"$krc\"' EXIT; printf 'apiVersion: kubectl.config.k8s.io/v1beta1\\nkind: Preference\\ndefaults:\\n- command: version\\n  options:\\n  - name: output\\n    default: json\\n- command: delete\\n  options:\\n  - name: interactive\\n    default: \"true\"\\n' > \"$krc\"; raw=$(KUBERC=\"$krc\" KUBECTL_KUBERC=true command kubectl version --client) && [[ $raw == *'\"clientVersion\"'* ]]; out=$(KUBERC=\"$krc\" KUBECTL_KUBERC=true qoslab version) && [[ $out == *'Server Version: v1.37.0'* && $out != *'\"serverVersion\"'* ]]; unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; docker() { return 1; }; out=$(KUBERC=\"$krc\" KUBECTL_KUBERC=true qoslab_setup 2>&1 || true); [[ $out == *'running Docker daemon'* ]])",
+        "(unset QOSLAB_CREATED QOSLAB_READY QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID; . \"$__lp_out/b21s1.sh\"; tmpout=$(mktemp); trap 'rm -f -- \"$tmpout\"' EXIT; call_n=0; kind() { if [[ $1 == get ]]; then command kind \"$@\"; return $?; fi; call_n=$((call_n + 1)); if [[ $call_n -eq 1 ]]; then return 1; fi; echo 'SECOND_TRY_REACHED' >&2; return 99; }; if qoslab_setup >/dev/null 2>&1; then exit 1; fi; [[ -z ${QOSLAB_CREATED:-} && -n ${QOSLAB_DIR:-} && -d $QOSLAB_DIR ]]; dir1=\"$QOSLAB_DIR\"; if out=$(qoslab_setup 2>&1); then exit 1; fi; [[ $out == *'holds incomplete Setup state'* ]]; if out=$(qoslab_cleanup 2>&1); then exit 1; fi; [[ $out == *'incomplete lab state'* && -d $dir1 ]]; [[ ${QOSLAB_DIR:-} =~ ^/tmp/cka-qoslab\\.[A-Za-z0-9]{8}$ && ! -L $QOSLAB_DIR && -f $QOSLAB_DIR/docker-id ]] && kept_id=$(<\"$QOSLAB_DIR/docker-id\") && [[ -n $kept_id ]] && { rm -f -- \"${QOSLAB_DIR:?run the Setup block first}/kubeconfig\" \"${QOSLAB_DIR:?run the Setup block first}/kubeconfig.lock\" && { [[ ! -d $QOSLAB_DIR/outputs ]] || rmdir -- \"${QOSLAB_DIR:?run the Setup block first}/outputs\"; } && rm -f -- \"$QOSLAB_DIR/docker-id\" && rmdir -- \"$QOSLAB_DIR\" && unset QOSLAB_DIR QOSLAB_CLUSTER QOSLAB_DOCKER_ID QOSLAB_READY QOSLAB_BUSYBOX kept_id || { [[ -d ${QOSLAB_DIR:-} && -n ${kept_id:-} ]] && printf '%s\\n' \"$kept_id\" > \"$QOSLAB_DIR/docker-id\"; false; }; }; [[ ! -e $dir1 && -z ${QOSLAB_DIR:-} ]]; qoslab_setup >\"$tmpout\" 2>&1 || true; [[ $(<\"$tmpout\") == *'SECOND_TRY_REACHED'* ]]; [[ -n ${QOSLAB_DIR:-} && -d $QOSLAB_DIR ]] && rm -f -- \"$QOSLAB_DIR/docker-id\" && rmdir -- \"$QOSLAB_DIR/outputs\" \"$QOSLAB_DIR\")",
         "(QOSLAB_READY=false; if out=$(qoslab get pods 2>&1); then exit 1; fi; [[ $out == *'Lab cluster is not ready'* ]])",
-        "preview=$(command kubectl create deployment nginx --image=nginx:1.30.8 --dry-run=client -o yaml | command kubectl set resources --local -f - -o yaml -c nginx --requests=cpu=100m,memory=128Mi --limits=cpu=500m,memory=256Mi) && [[ $preview == *'cpu: 100m'* && $preview == *'memory: 128Mi'* && $preview == *'cpu: 500m'* && $preview == *'memory: 256Mi'* ]]"
+        "preview=$(KUBERC=off KUBECTL_KUBERC=false command kubectl create deployment nginx --image=nginx:1.30.8 --dry-run=client -o yaml | KUBERC=off KUBECTL_KUBERC=false command kubectl set resources --local -f - -o yaml -c nginx --requests=cpu=100m,memory=128Mi --limits=cpu=500m,memory=256Mi) && [[ $preview == *'cpu: 100m'* && $preview == *'memory: 128Mi'* && $preview == *'cpu: 500m'* && $preview == *'memory: 256Mi'* ]]"
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Create One Pod in Each QoS Class",
-      "line": 798,
+      "line": 811,
       "lang": "bash",
       "sha256": "5484927e1fe09f8df49e134b5e94152fa0465e894f4a0c2207e1aaff0628d518",
       "statements": 1,
@@ -44,48 +47,59 @@
     {
       "n": 3,
       "heading": "Task 1: Create One Pod in Each QoS Class",
-      "line": 851,
+      "line": 864,
       "lang": "bash",
-      "sha256": "e64946a7e295d386a2c20d055714b8562d173b406a0d37d519f0dbb906f7542b",
-      "statements": 2,
+      "sha256": "4076d19dbfa12f16236c71247f869b43e0e99e97207805de0b5c008f128e164e",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: guaranteed is Guaranteed with copied requests 100m and 64Mi; burstable is Burstable; besteffort is BestEffort."
+        "NAME",
+        "guaranteed",
+        "Guaranteed",
+        "burstable",
+        "Burstable",
+        "besteffort",
+        "BestEffort"
       ],
       "verify": [
-        "set -u\nneg_ns=neg-t1\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null || exit 1\n# Near-miss 1a: missing pods in empty namespace must FAIL\nif QOSLAB_NS=$neg_ns qoslab_check_t1 >/dev/null 2>&1; then\n  echo \"ERROR: check_t1 passed on empty namespace\" >&2; exit 1\nfi\n# Near-miss 1b: right names, but guaranteed omits CPU limit (becomes Burstable)\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      limits:\n        memory: 64Mi\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: burstable\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 50m, memory: 32Mi}\n      limits: {cpu: 100m, memory: 64Mi}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: besteffort\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/guaranteed pod/burstable pod/besteffort --for=condition=Ready --timeout=120s >/dev/null || exit 1\nif QOSLAB_NS=$neg_ns qoslab_check_t1 >/dev/null 2>&1; then\n  echo \"ERROR: check_t1 passed when guaranteed omitted CPU limit\" >&2; exit 1\nfi"
+        "grep -Eq '^guaranteed[[:space:]]+True[[:space:]]+Guaranteed[[:space:]]+app[[:space:]]+100m[[:space:]]+64Mi[[:space:]]+100m[[:space:]]+64Mi[[:space:]]*$' \"$__lp_out/b3s1.stdout\" && grep -Eq '^burstable[[:space:]]+True[[:space:]]+Burstable[[:space:]]+app[[:space:]]+50m[[:space:]]+32Mi[[:space:]]+100m[[:space:]]+64Mi[[:space:]]*$' \"$__lp_out/b3s1.stdout\" && grep -Eq '^besteffort[[:space:]]+True[[:space:]]+BestEffort[[:space:]]+app[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+<none>[[:space:]]+<none>[[:space:]]*$' \"$__lp_out/b3s1.stdout\"",
+        "set -u\nneg_ns=neg-t1\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null || exit 1\n# Near-miss 1a: missing pods in empty namespace must exit non-zero\nif ( QOSLAB_NS=$neg_ns; . \"$__lp_out/b3s1.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 1 check succeeded on empty namespace\" >&2; exit 1\nfi\n# Near-miss 1b: right names, but guaranteed omits CPU limit -> output shows Burstable instead of Guaranteed\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      limits:\n        memory: 64Mi\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: burstable\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 50m, memory: 32Mi}\n      limits: {cpu: 100m, memory: 64Mi}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: besteffort\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/guaranteed pod/burstable pod/besteffort --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b3s1.sh\" ) || exit 1\n! grep -Eq '^guaranteed[[:space:]]+True[[:space:]]+Guaranteed[[:space:]]' <<<\"$out\" && grep -Eq '^guaranteed[[:space:]]+True[[:space:]]+Burstable[[:space:]]' <<<\"$out\""
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Read the Cgroup v2 Limits Written by the Kubelet",
-      "line": 888,
+      "line": 886,
       "lang": "bash",
-      "sha256": "3bf4c36402f3fae44e364b753d19a258e43d046d68ff33f5b47c2d84dd1670a0",
+      "sha256": "17cd5b8d0e3dde2b1acd3b94011a5a0dd1be309d2846efb35e0e2bcca54e6d0a",
       "statements": 1,
       "run": "required"
     },
     {
       "n": 5,
       "heading": "Task 2: Read the Cgroup v2 Limits Written by the Kubelet",
-      "line": 899,
+      "line": 896,
       "lang": "bash",
-      "sha256": "0271488eb7f2309c6c85b3b97653f131c82f82310c23cc86648fb6ba2bd2c102",
+      "sha256": "54bf50f41dd21e194461e60253320a9405df9e20929356b04115aebada98d3c5",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "PASS: guaranteed has cpu.max=10000 100000 and memory.max=67108864; besteffort has max 100000 and max."
+        "10000 100000",
+        "67108864",
+        "max 100000",
+        "max"
       ],
       "verify": [
-        "set -u\nneg_dir=$(mktemp -d)\ntrap 'rm -rf -- \"$neg_dir\"' EXIT\nln -s \"$QOSLAB_DIR/kubeconfig\" \"$neg_dir/kubeconfig\" &&\n  ln -s \"$QOSLAB_DIR/cache\" \"$neg_dir/cache\" &&\n  mkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 2a: missing saved file must FAIL\nif QOSLAB_DIR=$neg_dir qoslab_check_t2 >/dev/null 2>&1; then\n  echo \"ERROR: check_t2 passed with missing output files\" >&2; exit 1\nfi\n# Near-miss 2b: right filenames, off-by-one byte count must FAIL\nprintf '10000 100000\\n67108865\\n' > \"$neg_dir/outputs/task2-guaranteed.txt\" &&\n  printf 'max 100000\\nmax\\n' > \"$neg_dir/outputs/task2-besteffort.txt\" || exit 1\nif QOSLAB_DIR=$neg_dir qoslab_check_t2 >/dev/null 2>&1; then\n  echo \"ERROR: check_t2 passed with wrong memory.max byte count\" >&2; exit 1\nfi"
+        "expected=$'10000 100000\\n67108864\\nmax 100000\\nmax' && [[ $(<\"$__lp_out/b5s1.stdout\") == \"$expected\" && $(<\"$__lp_out/b5s2.stdout\") == \"$expected\" ]]",
+        "set -u\nneg_dir=$(mktemp -d)\ntrap 'rm -rf -- \"$neg_dir\"' EXIT\nmkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 2a: missing saved files must exit non-zero\nif ( QOSLAB_DIR=$neg_dir; . \"$__lp_out/b5s2.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 2 check cat succeeded with missing files\" >&2; exit 1\nfi\n# Near-miss 2b: off-by-one byte count produces output differing from live cgroup output\nprintf '10000 100000\\n67108865\\n' > \"$neg_dir/outputs/task2-guaranteed.txt\" &&\n  printf 'max 100000\\nmax\\n' > \"$neg_dir/outputs/task2-besteffort.txt\" || exit 1\nout=$( QOSLAB_DIR=$neg_dir; . \"$__lp_out/b5s2.sh\" ) || exit 1\n[[ $out != \"$(<\"$__lp_out/b5s1.stdout\")\" ]]"
       ]
     },
     {
       "n": 6,
       "heading": "Task 3: Resize a Running Pod In Place, Then Prove QoS-Change Refusal",
-      "line": 938,
+      "line": 922,
       "lang": "bash",
-      "sha256": "fe261e84cccf3d9fc1ca684b8bef6455d36bb15496fdcb62a32dd269b4526046",
+      "sha256": "57f53156b796a2b97d549bbe66aec68b1f50ab999cd446d6c586d4440b7e59de",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -96,46 +110,51 @@
     {
       "n": 7,
       "heading": "Task 3: Resize a Running Pod In Place, Then Prove QoS-Change Refusal",
-      "line": 969,
+      "line": 954,
       "lang": "bash",
-      "sha256": "9621e8f7e2fa0a3c6917e111ee4bccace9306f623975149c51d6433cae5d7f8e",
-      "statements": 2,
+      "sha256": "2ba4496cca2cd9ab4014ba9cac9af9bf0a828295d88ef9e96171fe7cb67a540d",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "PASS: burstable resized in place to 100m/200m with 0 restarts, cgroup updated to 20000 100000, and QoS-change resize was refused."
+        "qos=Burstable req=100m/32Mi alloc=100m applied=100m/200m cond=",
+        "20000 100000",
+        "67108864",
+        "Pod QOS Class may not change as a result of resizing"
       ],
       "verify": [
-        "set -u\nneg_dir=$(mktemp -d)\nneg_ns=neg-t3\ntrap 'rm -rf -- \"$neg_dir\"; qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nln -s \"$QOSLAB_DIR/kubeconfig\" \"$neg_dir/kubeconfig\" &&\n  ln -s \"$QOSLAB_DIR/cache\" \"$neg_dir/cache\" &&\n  mkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 3a: missing refusal file must FAIL\nif QOSLAB_DIR=$neg_dir qoslab_check_t3 >/dev/null 2>&1; then\n  echo \"ERROR: check_t3 passed with missing refusal file\" >&2; exit 1\nfi\n# Near-miss 3b: wrong error text in refusal file must FAIL\nprintf 'Error from server (NotFound): pods \"burstable\" not found\\n' > \"$neg_dir/outputs/task3-refusal.txt\" || exit 1\nif QOSLAB_DIR=$neg_dir qoslab_check_t3 >/dev/null 2>&1; then\n  echo \"ERROR: check_t3 passed with wrong refusal text\" >&2; exit 1\nfi\n# Near-miss 3c: unresized burstable pod (100m limit instead of 200m) with valid refusal file must FAIL\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: burstable\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 50m, memory: 32Mi}\n      limits: {cpu: 100m, memory: 64Mi}\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/burstable --for=condition=Ready --timeout=120s >/dev/null || exit 1\nif QOSLAB_NS=$neg_ns qoslab_check_t3 >/dev/null 2>&1; then\n  echo \"ERROR: check_t3 passed on unresized burstable pod\" >&2; exit 1\nfi"
+        "before=$(<\"$QOSLAB_DIR/outputs/task3-before.txt\") && [[ -n $before ]] && [[ $(<\"$__lp_out/b7s1.stdout\") == \"${before} qos=Burstable req=100m/32Mi alloc=100m applied=100m/200m cond=\" ]] && [[ $(<\"$__lp_out/b7s2.stdout\") == $'20000 100000\\n67108864' ]] && grep -Fq '\"burstable\"' \"$__lp_out/b7s3.stdout\" && grep -Fq 'Pod QOS Class may not change as a result of resizing' \"$__lp_out/b7s3.stdout\"",
+        "set -u\nneg_dir=$(mktemp -d)\nneg_ns=neg-t3\ntrap 'rm -rf -- \"$neg_dir\"; qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nmkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 3a: missing refusal file must exit non-zero\ncp \"$QOSLAB_DIR/outputs/task3-before.txt\" \"$neg_dir/outputs/task3-before.txt\"\nif ( QOSLAB_DIR=$neg_dir; . \"$__lp_out/b7s3.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 3 check cat succeeded with missing refusal file\" >&2; exit 1\nfi\n# Near-miss 3b: refusal for wrong pod name lacks '\"burstable\"' and different UID differs from live pod\nprintf 'uid=00000000-0000-0000-0000-000000000000 restarts=0\\n' > \"$neg_dir/outputs/task3-before.txt\" &&\n  printf 'Failed as expected: The Pod \"other\" is invalid: Forbidden: Pod QOS Class may not change as a result of resizing\\n' > \"$neg_dir/outputs/task3-refusal.txt\" || exit 1\nout3=$( QOSLAB_DIR=$neg_dir; . \"$__lp_out/b7s3.sh\" ) || exit 1\n! grep -Fq '\"burstable\"' <<<\"$out3\" && [[ $(head -n 1 <<<\"$out3\") != \"$(<\"$QOSLAB_DIR/outputs/task3-before.txt\")\" ]]\n# Near-miss 3c: unresized burstable pod shows applied=50m/100m and 10000 100000\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: burstable\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 50m, memory: 32Mi}\n      limits: {cpu: 100m, memory: 64Mi}\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/burstable --for=condition=Ready --timeout=120s >/dev/null || exit 1\nout1=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b7s1.sh\" ) && out2=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b7s2.sh\" ) || exit 1\n[[ $out1 != *'applied=100m/200m'* && $out2 == $'10000 100000\\n67108864' ]]"
       ]
     },
     {
       "n": 8,
       "heading": "Task 4: Reproduce and Prove an OOM Kill From `lastState`",
-      "line": 1012,
+      "line": 977,
       "lang": "bash",
-      "sha256": "63f7958ee518dc4d8aeea60e14d5717da0fa968b06cd9e295ca6cef97c3dc228",
-      "statements": 1,
+      "sha256": "a8b4600df2bc0691b101cd06155089b912dacabcf18f19a374a642ab3b1a2be8",
+      "statements": 2,
       "run": "required"
     },
     {
       "n": 9,
       "heading": "Task 4: Reproduce and Prove an OOM Kill From `lastState`",
-      "line": 1036,
+      "line": 1014,
       "lang": "bash",
-      "sha256": "9b80e8763975dcb11484822ed4ea3ee6507bbeaa1ee23ab11e6cb2ce41dd31b7",
-      "statements": 2,
+      "sha256": "55e7c52fa44716bf35b4db628ac84ec0b7eaec79a0a2920960d9ae86b08312ad",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: memory-hog has limit 20Mi and lastState terminated with reason OOMKilled and exit code 137."
+        "limit=20Mi reason=OOMKilled exit=137 restarts="
       ],
       "verify": [
-        "set -u\nneg_ns=neg-t4\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null || exit 1\n# Near-miss 4a: missing pod must FAIL\nif QOSLAB_NS=$neg_ns qoslab_check_t4 >/dev/null 2>&1; then\n  echo \"ERROR: check_t4 passed with missing memory-hog\" >&2; exit 1\nfi\n# Near-miss 4b: memory-hog exits 137 via SIGKILL (reason Error, NOT OOMKilled) must FAIL\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: memory-hog\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'sleep 2 && exit 137']\n    resources:\n      limits:\n        memory: 20Mi\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/memory-hog --timeout=120s --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=137 >/dev/null || exit 1\nif QOSLAB_NS=$neg_ns qoslab_check_t4 >/dev/null 2>&1; then\n  echo \"ERROR: check_t4 passed on exit 137 without OOMKilled\" >&2; exit 1\nfi"
+        "[[ $(<\"$__lp_out/b9s1.stdout\") =~ ^limit=20Mi[[:space:]]reason=OOMKilled[[:space:]]exit=137[[:space:]]restarts=[1-9][0-9]*$ ]]",
+        "set -u\nneg_ns=neg-t4\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null || exit 1\n# Near-miss 4a: missing pod must exit non-zero\nif ( QOSLAB_NS=$neg_ns; . \"$__lp_out/b9s1.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 4 check succeeded with missing memory-hog\" >&2; exit 1\nfi\n# Near-miss 4b: memory-hog exits 137 (reason Error, NOT OOMKilled) produces different output\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: memory-hog\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'sleep 2 && exit 137']\n    resources:\n      limits:\n        memory: 20Mi\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/memory-hog --timeout=120s --for=jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'=137 >/dev/null || exit 1\nout=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b9s1.sh\" ) || exit 1\n[[ $out == *'reason=Error exit=137'* && $out != *'reason=OOMKilled'* ]]"
       ]
     },
     {
       "n": 10,
       "heading": "Task 4: Reproduce and Prove an OOM Kill From `lastState`",
-      "line": 1051,
+      "line": 1021,
       "lang": "bash",
       "sha256": "9ce7506e0c2020509496ff85780ce4565f2ec5209a5c49d45f8f9e3fa5c6ad4a",
       "statements": 1,
@@ -147,7 +166,7 @@
     {
       "n": 11,
       "heading": "Task 5: Diagnose a Pending Pod With an Oversized Memory Request",
-      "line": 1070,
+      "line": 1040,
       "lang": "bash",
       "sha256": "363a85d8272f8b8bc6823975c5a29ce4e7eee4f6efded5e1a5c6f7859f79afc9",
       "statements": 1,
@@ -156,22 +175,24 @@
     {
       "n": 12,
       "heading": "Task 5: Diagnose a Pending Pod With an Oversized Memory Request",
-      "line": 1094,
+      "line": 1064,
       "lang": "bash",
-      "sha256": "ba4f5e5b357885554b549226ec208d5b106eebd4c742e25dd58018dcf3999cf6",
-      "statements": 2,
+      "sha256": "fcf265ebf8ab956e1b8d78b9e5b103f5f3f40950e66e545dac7a721f00b79254",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: too-big is Pending and Unschedulable: 0/1 nodes are available: 1 Insufficient memory."
+        "req=10m/64Ti phase=Pending scheduled=False reason=Unschedulable msg=",
+        "Insufficient memory"
       ],
       "verify": [
-        "set -u\nneg_ns=neg-t5\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null || exit 1\n# Near-miss 5a: missing pod must FAIL\nif QOSLAB_NS=$neg_ns qoslab_check_t5 >/dev/null 2>&1; then\n  echo \"ERROR: check_t5 passed with missing too-big\" >&2; exit 1\nfi\n# Near-miss 5b: Pending + Unschedulable from nodeSelector mismatch (NOT Insufficient memory) must FAIL\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: too-big\nspec:\n  nodeSelector:\n    nonexistent-label: \"yes\"\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sleep', '86400']\n    resources:\n      requests:\n        cpu: 10m\n        memory: 64Mi\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/too-big --for=condition=PodScheduled=false --timeout=60s >/dev/null || exit 1\nif QOSLAB_NS=$neg_ns qoslab_check_t5 >/dev/null 2>&1; then\n  echo \"ERROR: check_t5 passed on nodeSelector Unschedulable pod\" >&2; exit 1\nfi"
+        "out=$(<\"$__lp_out/b12s1.stdout\") && [[ $out == 'req=10m/64Ti phase=Pending scheduled=False reason=Unschedulable msg='*'Insufficient memory'* ]]",
+        "set -u\nneg_ns=neg-t5\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null || exit 1\n# Near-miss 5a: missing pod must exit non-zero\nif ( QOSLAB_NS=$neg_ns; . \"$__lp_out/b12s1.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 5 check succeeded with missing too-big\" >&2; exit 1\nfi\n# Near-miss 5b: Pending + Unschedulable from nodeSelector mismatch (NOT Insufficient memory)\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: too-big\nspec:\n  nodeSelector:\n    nonexistent-label: \"yes\"\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sleep', '86400']\n    resources:\n      requests:\n        cpu: 10m\n        memory: 64Mi\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/too-big --for=condition=PodScheduled=false --timeout=60s >/dev/null || exit 1\nout=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b12s1.sh\" ) || exit 1\n[[ $out != *'Insufficient memory'* ]]\n# Near-miss 5c: omitted 10m CPU request shows req=/64Ti instead of req=10m/64Ti\nQOSLAB_NS=$neg_ns qoslab delete pod too-big --force --grace-period=0 >/dev/null 2>&1 || true\nQOSLAB_NS=$neg_ns qoslab wait --for=delete pod/too-big --timeout=60s >/dev/null 2>&1 || true\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: too-big\nspec:\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sleep', '86400']\n    resources:\n      requests:\n        memory: 64Ti\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/too-big --for=condition=PodScheduled=false --timeout=60s >/dev/null || exit 1\nout2=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b12s1.sh\" ) || exit 1\n[[ $out2 == 'req=/64Ti '* && $out2 != 'req=10m/64Ti '* ]]"
       ]
     },
     {
       "n": 13,
       "heading": "Task 5: Diagnose a Pending Pod With an Oversized Memory Request",
-      "line": 1109,
+      "line": 1071,
       "lang": "bash",
       "sha256": "bb37e6c9c05aa4a9dceb0b7e82a4503717fedd947304476256af5f8f6057da97",
       "statements": 1,
@@ -183,31 +204,38 @@
     {
       "n": 14,
       "heading": "Task 6: Update a Deployment's Resources and Prove Pod Replacement",
-      "line": 1131,
+      "line": 1093,
       "lang": "bash",
-      "sha256": "9f0bd050ae3a4b558dddcf8d94da84c74df06f555adc6fc212b8f88a9af7652f",
+      "sha256": "230af5c9d644e0f547fdd20797be1db16afeb9d1ad1051bc4de1cbe8c3136d40",
       "statements": 2,
       "run": "required"
     },
     {
       "n": 15,
       "heading": "Task 6: Update a Deployment's Resources and Prove Pod Replacement",
-      "line": 1171,
+      "line": 1132,
       "lang": "bash",
-      "sha256": "dbbc366a53731dccd30ca3d9d3539982994c9abeac8af1fa450353764486e808",
-      "statements": 2,
+      "sha256": "a8a010fe5043cc75aa84dc8dada7ebaa1c275f5b2095cc962528754405008b48",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "PASS: deployment/web replaced both pods"
+        "replicas=2/2",
+        "owner=Deployment/web old_res={} replicas=0",
+        "Burstable",
+        "50m",
+        "32Mi",
+        "100m",
+        "64Mi"
       ],
       "verify": [
-        "set -u\nneg_dir=$(mktemp -d)\ntrap 'rm -rf -- \"$neg_dir\"' EXIT\nln -s \"$QOSLAB_DIR/kubeconfig\" \"$neg_dir/kubeconfig\" &&\n  ln -s \"$QOSLAB_DIR/cache\" \"$neg_dir/cache\" &&\n  mkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 6a: missing old-hash file must FAIL\nif QOSLAB_DIR=$neg_dir qoslab_check_t6 >/dev/null 2>&1; then\n  echo \"ERROR: check_t6 passed with missing old hash file\" >&2; exit 1\nfi\n# Near-miss 6b: old hash equals current hash (no pod replacement occurred) must FAIL\ncur_hash=$(qoslab get pods -l app=web -o jsonpath='{.items[0].metadata.labels.pod-template-hash}') &&\n  printf '%s\\n' \"$cur_hash\" > \"$neg_dir/outputs/task6-old-hash.txt\" || exit 1\nif QOSLAB_DIR=$neg_dir qoslab_check_t6 >/dev/null 2>&1; then\n  echo \"ERROR: check_t6 passed when old hash equaled current hash\" >&2; exit 1\nfi"
+        "old_hash=$(<\"$QOSLAB_DIR/outputs/task6-old-hash.txt\") && [[ $(<\"$__lp_out/b15s1.stdout\") =~ ^gen=[2-9][0-9]*[[:space:]]replicas=2/2$ ]] && [[ $(<\"$__lp_out/b15s2.stdout\") == \"old_rs=web-${old_hash} owner=Deployment/web old_res={} replicas=0\" ]] && rows=$(awk 'NR>1 && NF' \"$__lp_out/b15s3.stdout\") && [[ $(wc -l <<<\"$rows\") -eq 2 ]] && ! grep -Fq \"$old_hash\" <<<\"$rows\" && [[ $(grep -Ec '^[a-z0-9]+[[:space:]]+True[[:space:]]+Burstable[[:space:]]+50m[[:space:]]+32Mi[[:space:]]+100m[[:space:]]+64Mi[[:space:]]*$' <<<\"$rows\") -eq 2 ]]",
+        "set -u\nneg_dir=$(mktemp -d)\nneg_ns=neg-t6\ntrap 'rm -rf -- \"$neg_dir\"; qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nln -s \"$QOSLAB_DIR/kubeconfig\" \"$neg_dir/kubeconfig\" &&\n  ln -s \"$QOSLAB_DIR/cache\" \"$neg_dir/cache\" &&\n  mkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 6a: fabricated old hash on a gen-1 Deployment created directly with final resources\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      terminationGracePeriodSeconds: 1\n      containers:\n      - name: app\n        image: $QOSLAB_BUSYBOX\n        command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n        resources:\n          requests: {cpu: 50m, memory: 32Mi}\n          limits: {cpu: 100m, memory: 64Mi}\nEOF\n  QOSLAB_NS=$neg_ns qoslab rollout status deployment/web --timeout=120s >/dev/null || exit 1\nprintf 'deadbeef00\\n' > \"$neg_dir/outputs/task6-old-hash.txt\"\nout1=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b15s1.sh\" ) && out2=$( QOSLAB_NS=$neg_ns QOSLAB_DIR=$neg_dir; . \"$__lp_out/b15s2.sh\" ) || exit 1\n[[ $out1 == 'gen=1 replicas=2/2' && -z $out2 ]]\n# Near-miss 6b: old hash equals current hash -> old_res is non-empty and replicas=2\ncur_hash=$(qoslab get pods -l app=web -o jsonpath='{.items[0].metadata.labels.pod-template-hash}') &&\n  printf '%s\\n' \"$cur_hash\" > \"$neg_dir/outputs/task6-old-hash.txt\" || exit 1\nout2b=$( QOSLAB_DIR=$neg_dir; . \"$__lp_out/b15s2.sh\" ) || exit 1\n[[ $out2b != *'old_res={} replicas=0'* ]]"
       ]
     },
     {
       "n": 16,
       "heading": "Task 6: Update a Deployment's Resources and Prove Pod Replacement",
-      "line": 1199,
+      "line": 1141,
       "lang": "bash",
       "sha256": "3841be0fe3b77d4e2775c298ef183b6fca22b6aeb3c088749029e79864571b0b",
       "statements": 1,
@@ -219,35 +247,40 @@
     {
       "n": 17,
       "heading": "Task 7: Enforce Namespace Policy With LimitRange and ResourceQuota",
-      "line": 1224,
+      "line": 1166,
       "lang": "bash",
-      "sha256": "0af408cfb498be0402ce292ee38303c3df02e62692677508388e581d94465b75",
+      "sha256": "ef3ce450326396e43ea601c06d536d88d4821a2ce61a7cc96e225e2a63aa8290",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "maximum memory usage per Container is 128Mi, but limit is 256Mi",
-        "exceeded quota: compute-quota"
+        "exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi"
       ]
     },
     {
       "n": 18,
       "heading": "Task 7: Enforce Namespace Policy With LimitRange and ResourceQuota",
-      "line": 1281,
+      "line": 1224,
       "lang": "bash",
-      "sha256": "2ee2f363cde7cfaf721ce7c291ab3ee3296fe92718ce43342e91413900afe3a5",
-      "statements": 2,
+      "sha256": "543539f3cc84c0007b04bf5ce410f21da220dd5f9930e5b4ea7094003d3b8526",
+      "statements": 3,
       "run": "required",
       "expect_output": [
-        "PASS: LimitRanger defaulted pod defaulted, recorded the annotation, and LimitRanger and ResourceQuota each refused their oversized pod."
+        "lr=Container def=200m/64Mi defReq=100m/32Mi maxMem=128Mi",
+        "hard=5/48Mi used=1/32Mi",
+        "defaulted ready=True req=100m/32Mi lim=200m/64Mi qos=Burstable note=LimitRanger plugin set:",
+        "maximum memory usage per Container is 128Mi, but limit is 256Mi",
+        "exceeded quota: compute-quota, requested: requests.memory=32Mi, used: requests.memory=32Mi, limited: requests.memory=48Mi"
       ],
       "verify": [
-        "set -u\nneg_dir=$(mktemp -d)\nneg_ns=neg-t7\ntrap 'rm -rf -- \"$neg_dir\"; qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nln -s \"$QOSLAB_DIR/kubeconfig\" \"$neg_dir/kubeconfig\" &&\n  ln -s \"$QOSLAB_DIR/cache\" \"$neg_dir/cache\" &&\n  mkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 7a: missing refusal files must FAIL\nif QOSLAB_DIR=$neg_dir qoslab_check_t7 >/dev/null 2>&1; then\n  echo \"ERROR: check_t7 passed with missing refusal files\" >&2; exit 1\nfi\n# Near-miss 7b: swapped/wrong refusal text in quota file must FAIL\ncp \"$QOSLAB_DIR/outputs/task7-limitrange-refusal.txt\" \"$neg_dir/outputs/task7-limitrange-refusal.txt\" &&\n  cp \"$QOSLAB_DIR/outputs/task7-limitrange-refusal.txt\" \"$neg_dir/outputs/task7-quota-refusal.txt\" || exit 1\nif QOSLAB_DIR=$neg_dir qoslab_check_t7 >/dev/null 2>&1; then\n  echo \"ERROR: check_t7 passed with wrong quota refusal text\" >&2; exit 1\nfi\n# Near-miss 7c: defaulted pod created with explicit resources (no LimitRange annotation) must FAIL\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: ResourceQuota\nmetadata:\n  name: compute-quota\nspec:\n  hard:\n    requests.memory: 48Mi\n    pods: \"5\"\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait resourcequota/compute-quota --for=jsonpath='{.status.hard.pods}'=5 --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: defaulted\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: defaulted\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 100m, memory: 32Mi}\n      limits: {cpu: 200m, memory: 64Mi}\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/defaulted --for=condition=Ready --timeout=120s >/dev/null || exit 1\nif QOSLAB_NS=$neg_ns qoslab_check_t7 >/dev/null 2>&1; then\n  echo \"ERROR: check_t7 passed without LimitRanger annotation\" >&2; exit 1\nfi"
+        "[[ $(<\"$__lp_out/b18s1.stdout\") == $'lr=Container def=200m/64Mi defReq=100m/32Mi maxMem=128Mi\\nhard=5/48Mi used=1/32Mi' ]] && [[ $(wc -l < \"$__lp_out/b18s2.stdout\") -eq 1 ]] && grep -Fq 'defaulted ready=True req=100m/32Mi lim=200m/64Mi qos=Burstable note=LimitRanger plugin set:' \"$__lp_out/b18s2.stdout\"",
+        "set -u\nneg_dir=$(mktemp -d)\nneg_ns=neg-t7\ntrap 'rm -rf -- \"$neg_dir\"; qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nmkdir -p \"$neg_dir/outputs\" || exit 1\n# Near-miss 7a: missing refusal files must exit non-zero\nif ( QOSLAB_DIR=$neg_dir; . \"$__lp_out/b18s3.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 7 check cat succeeded with missing refusal files\" >&2; exit 1\nfi\n# Near-miss 7b: wrong hard quota (pods: 1, requests.memory: 480Mi) and explicit resources (no LimitRange)\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: ResourceQuota\nmetadata:\n  name: compute-quota\nspec:\n  hard:\n    requests.memory: 480Mi\n    pods: \"1\"\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait resourcequota/compute-quota --for=jsonpath='{.status.hard.pods}'=1 --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: defaulted\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: defaulted\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 100m, memory: 32Mi}\n      limits: {cpu: 200m, memory: 64Mi}\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/defaulted --for=condition=Ready --timeout=120s >/dev/null || exit 1\nif ( QOSLAB_NS=$neg_ns; . \"$__lp_out/b18s1.sh\" ) >/dev/null 2>&1; then\n  echo \"ERROR: Task 7 check s1 succeeded without LimitRange\" >&2; exit 1\nfi\nout2=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b18s2.sh\" ) || exit 1\n[[ $out2 == *'note=' && $out2 != *'LimitRanger plugin set:'* ]]\n# Adding LimitRange still shows wrong hard=1/480Mi instead of hard=5/48Mi\nQOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<'EOF' || exit 1\napiVersion: v1\nkind: LimitRange\nmetadata:\n  name: container-defaults\nspec:\n  limits:\n  - type: Container\n    default: {cpu: 200m, memory: 64Mi}\n    defaultRequest: {cpu: 100m, memory: 32Mi}\n    max: {memory: 128Mi}\nEOF\nout1=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b18s1.sh\" ) || exit 1\n[[ $out1 == *'hard=1/480Mi used=1/32Mi'* && $out1 != *'hard=5/48Mi'* ]]"
       ]
     },
     {
       "n": 19,
       "heading": "Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota",
-      "line": 1337,
+      "line": 1252,
       "lang": "bash",
       "sha256": "6502a83a24523e7f9ea8371930590fe1d1fdcb7bc1bd3b2e96258966a87cc35e",
       "statements": 1,
@@ -256,34 +289,39 @@
     {
       "n": 20,
       "heading": "Task 8: Verify Pod-Level Resources QoS and Terminal Pods Under Quota",
-      "line": 1391,
+      "line": 1306,
       "lang": "bash",
-      "sha256": "5fd69aafe5e111ce93dbd7c02bc396a6403d847f4207ab4a053a289bd0d15d35",
+      "sha256": "55e4d37568916431fd2eacc895b23c8446b86c7be0fc99d472ecf1877421fa8c",
       "statements": 2,
       "run": "required",
       "expect_output": [
-        "PASS: pod-level spec.resources gave Guaranteed QoS with empty container resources, and quota counts pods=1 (non-terminal) vs count/pods=2 (all stored)."
+        "pod-level-guaranteed phase=Running ready=True qos=Guaranteed",
+        "ctrRes={}",
+        "done-once phase=Succeeded",
+        "hard=2/2 used=1/2"
       ],
       "verify": [
-        "set -u\nneg_ns=neg-t8\ntrap 'qoslab delete namespace \"$neg_ns\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: ResourceQuota\nmetadata:\n  name: pod-count-quota\nspec:\n  hard:\n    pods: \"2\"\n    count/pods: \"2\"\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.hard.pods}'=2 --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: pod-level-guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 100m, memory: 64Mi}\n      limits: {cpu: 100m, memory: 64Mi}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: done-once\nspec:\n  restartPolicy: Never\n  containers:\n  - name: job\n    image: $QOSLAB_BUSYBOX\n    command: ['true']\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s >/dev/null || exit 1\n# Near-miss 8a: Guaranteed via container-level resources instead of pod-level spec.resources must FAIL real qoslab_check_t8\nif QOSLAB_NS=$neg_ns qoslab_check_t8 >/dev/null 2>&1; then\n  echo \"ERROR: check_t8 accepted container-level Guaranteed instead of pod-level\" >&2; exit 1\nfi"
+        "pl_line=$(grep '^pod-level-guaranteed ' \"$__lp_out/b20s1.stdout\") && [[ $pl_line == *'phase=Running ready=True qos=Guaranteed podRes='*'\"cpu\":\"100m\"'*'\"memory\":\"64Mi\"'*' ctrRes={}' ]] && grep -Fq 'done-once phase=Succeeded ' \"$__lp_out/b20s1.stdout\" && [[ $(<\"$__lp_out/b20s2.stdout\") == 'hard=2/2 used=1/2' ]]",
+        "set -u\nneg_ns=neg-t8\nneg_ns2=neg-t8b\ntrap 'qoslab delete namespace \"$neg_ns\" \"$neg_ns2\" --ignore-not-found --wait=false >/dev/null 2>&1 || true' EXIT\n# Near-miss 8a: container-level Guaranteed (empty podRes, non-empty ctrRes)\nqoslab create namespace \"$neg_ns\" >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: ResourceQuota\nmetadata:\n  name: pod-count-quota\nspec:\n  hard:\n    pods: \"2\"\n    count/pods: \"2\"\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.hard.pods}'=2 --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: pod-level-guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {cpu: 100m, memory: 64Mi}\n      limits: {cpu: 100m, memory: 64Mi}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: done-once\nspec:\n  restartPolicy: Never\n  containers:\n  - name: job\n    image: $QOSLAB_BUSYBOX\n    command: ['true']\nEOF\n  QOSLAB_NS=$neg_ns qoslab wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s >/dev/null &&\n  QOSLAB_NS=$neg_ns qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s >/dev/null || exit 1\nout8a=$( QOSLAB_NS=$neg_ns; . \"$__lp_out/b20s1.sh\" ) || exit 1\n[[ $(grep '^pod-level-guaranteed ' <<<\"$out8a\") != *'ctrRes={}'* ]]\n# Near-miss 8b: pod-level Guaranteed with extra container resource field and wrong hard caps (3/3)\nqoslab create namespace \"$neg_ns2\" >/dev/null &&\n  QOSLAB_NS=$neg_ns2 qoslab wait --for=create serviceaccount/default --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns2 qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: ResourceQuota\nmetadata:\n  name: pod-count-quota\nspec:\n  hard:\n    pods: \"3\"\n    count/pods: \"3\"\nEOF\n  QOSLAB_NS=$neg_ns2 qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.hard.pods}'=3 --timeout=60s >/dev/null &&\n  QOSLAB_NS=$neg_ns2 qoslab create -f - >/dev/null <<EOF &&\napiVersion: v1\nkind: Pod\nmetadata:\n  name: pod-level-guaranteed\nspec:\n  terminationGracePeriodSeconds: 1\n  resources:\n    requests: {cpu: 100m, memory: 64Mi}\n    limits: {cpu: 100m, memory: 64Mi}\n  containers:\n  - name: app\n    image: $QOSLAB_BUSYBOX\n    command: ['sh', '-c', 'trap \"exit 0\" TERM; sleep 86400 & wait']\n    resources:\n      requests: {memory: 16Mi}\n---\napiVersion: v1\nkind: Pod\nmetadata:\n  name: done-once\nspec:\n  restartPolicy: Never\n  containers:\n  - name: job\n    image: $QOSLAB_BUSYBOX\n    command: ['true']\nEOF\n  QOSLAB_NS=$neg_ns2 qoslab wait pod/pod-level-guaranteed --for=condition=Ready --timeout=120s >/dev/null &&\n  QOSLAB_NS=$neg_ns2 qoslab wait pod/done-once --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s >/dev/null &&\n  QOSLAB_NS=$neg_ns2 qoslab wait resourcequota/pod-count-quota --for=jsonpath='{.status.used.pods}'=1 --timeout=60s >/dev/null || exit 1\nout8b1=$( QOSLAB_NS=$neg_ns2; . \"$__lp_out/b20s1.sh\" ) && out8b2=$( QOSLAB_NS=$neg_ns2; . \"$__lp_out/b20s2.sh\" ) || exit 1\n[[ $(grep '^pod-level-guaranteed ' <<<\"$out8b1\") != *'ctrRes={}'* && $out8b2 == 'hard=3/3 used=1/2' ]]"
       ]
     },
     {
       "n": 21,
       "heading": "Cleanup",
-      "line": 1471,
+      "line": 1370,
       "lang": "bash",
-      "sha256": "3ff56b030a2107f01e934c9c9cea142fb9eb7346dd529fcedfac6a779523cd25",
+      "sha256": "2c3fd81a30c26c70b2f70e316b5879824d708b74922ca342e690ea55d5f8d10b",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "Removed kind cluster cka-qoslab-"
       ],
       "verify": [
-        "[[ -z ${QOSLAB_DIR+x} && -z ${QOSLAB_CLUSTER+x} && -z ${QOSLAB_CREATED+x} && -z ${QOSLAB_READY+x} ]] && ! declare -F qoslab >/dev/null && ! declare -F qoslab_must_fail >/dev/null && ! declare -F qoslab_limits >/dev/null",
+        "[[ -z ${QOSLAB_DIR+x} && -z ${QOSLAB_CLUSTER+x} && -z ${QOSLAB_CREATED+x} && -z ${QOSLAB_READY+x} ]] && ! declare -F qoslab >/dev/null && ! declare -F qoslab_must_fail >/dev/null && ! declare -F qoslab_limits >/dev/null && ! declare -F qoslab_t4_solve >/dev/null",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q '^cka-qoslab-' <<<\"$clusters\"",
         "! compgen -G '/tmp/cka-qoslab.*' >/dev/null",
-        "out=$(qoslab_cleanup 2>&1) && [[ $out == *'No active qoslab session in this shell; nothing removed.'* ]]"
+        "out=$(qoslab_cleanup 2>&1) && [[ $out == *'No active qoslab session in this shell; nothing removed.'* ]]",
+        "(d=$(mktemp -d /tmp/cka-qoslab.XXXXXXXX); trap 'rm -rf -- \"$d\"' EXIT; did=$(docker info --format '{{.ID}}'); cl=cka-qoslab-$(printf %s \"${d##*.}\" | LC_ALL=C tr '[:upper:]' '[:lower:]'); mkdir -p \"$d/outputs\"; printf '%s\\n' \"$did\" > \"$d/docker-id\"; printf 'keep\\n' > \"$d/outputs/learner-note.txt\"; QOSLAB_CREATED=true QOSLAB_DIR=\"$d\" QOSLAB_CLUSTER=\"$cl\" QOSLAB_DOCKER_ID=\"$did\"; if out=$(qoslab_cleanup 2>&1); then exit 1; fi; [[ $out == *'unexpected entries'* && -f $d/outputs/learner-note.txt && -f $d/docker-id ]]; rm -f -- \"$d/outputs/learner-note.txt\"; qoslab_cleanup >/dev/null && [[ ! -e $d ]])"
       ]
     }
   ]
