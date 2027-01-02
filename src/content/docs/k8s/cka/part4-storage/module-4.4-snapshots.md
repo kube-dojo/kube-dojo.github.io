@@ -412,7 +412,7 @@ spec:
     name: source-pvc
 ```
 
-### Kubernetes {{exam-version cka}} CSI Volume Cloning Rules
+### CSI Volume Cloning Rules
 
 Every condition below comes directly from [CSI Volume Cloning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/#introduction) and [`getPVCSource` in external-provisioner `v6.4.1`](https://github.com/kubernetes-csi/external-provisioner/blob/v6.4.1/pkg/controller/controller.go#L1198-L1285):
 

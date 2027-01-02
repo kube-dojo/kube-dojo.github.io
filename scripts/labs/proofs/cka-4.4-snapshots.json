@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
-  "page_sha256": "20eba9af8bf3c637f1aacef29ff16b8a27444ebb6519f10c3898da6685125434",
+  "page_sha256": "17d99ccb70151f9c12ca816498ec59ea834d09be104202c72707b4730dab9654",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -25,7 +25,7 @@
         "[[ ${SNAPLAB_CREATED:-} == true && ${SNAPLAB_READY:-} == true && -f $SNAPLAB_DIR/kubeconfig && -s $SNAPLAB_DIR/docker-id ]]",
         "out=$(snaplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *'already records lab cluster'* ]]",
         "(unset SNAPLAB_READY; out=$(snaplab get pods 2>&1); rc=$?; [[ $rc -eq 2 && $out == *'Setup ready'* ]])",
-        "(unset SNAPLAB_CREATED SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID SNAPLAB_READY; before=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l); PATH=/nonexistent out=$(snaplab_setup 2>&1); rc=$?; after=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l); [[ $rc -ne 0 && $out == *'Missing required tool'* && $before == \"$after\" ]])"
+        "(unset SNAPLAB_CREATED SNAPLAB_DIR SNAPLAB_CLUSTER SNAPLAB_DOCKER_ID SNAPLAB_READY; before=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l); out=$(PATH=/nonexistent snaplab_setup 2>&1); rc=$?; after=$(ls -d /tmp/cka-snaplab.* 2>/dev/null | wc -l); [[ $rc -ne 0 && $out == *'Missing required tool'* && $before == \"$after\" ]])"
       ]
     },
     {
