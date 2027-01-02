@@ -137,9 +137,9 @@ kubectl apply --dry-run=client -f MANIFEST_FILE.yaml
 kubectl logs -f POD_NAME -c reader
 ```
 
-By default, an `emptyDir` uses the node's backing disk or SSD and counts against node **ephemeral storage** (node-local disk shared with container logs and writable layers) ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). For a disk-backed `emptyDir`, `emptyDir.sizeLimit` is a kubelet eviction threshold checked against measured usage rather than a hard mount cap, so writes can briefly exceed the threshold before kubelet evicts the Pod.
+By default, an `emptyDir` uses the node's backing disk or SSD and counts against node **ephemeral storage** (node-local disk shared with container logs and writable layers) ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). For a disk-backed `emptyDir`, a positive `emptyDir.sizeLimit` acts as a kubelet eviction threshold checked against measured usage rather than a hard mount cap, so writes can briefly exceed the threshold before kubelet evicts the Pod; setting `sizeLimit: 0` is admitted by the API but ignored, leaving the volume subject to the Pod's and node's other ephemeral-storage limits.
 
-Setting `emptyDir.medium: Memory` mounts a **`tmpfs`** (a fast, RAM-backed filesystem) instead of disk ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Kubelet sizes the `tmpfs` mount to the smallest applicable limit among node allocatable memory, any positive effective Pod memory limit, and `emptyDir.sizeLimit` (when set), and files written to it count against the writing container's memory limit ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Resource management](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)). Because process memory and `tmpfs` writes share that budget, a writing container can still hit its memory limit and suffer an **OOM kill** (out-of-memory termination by the Linux kernel) before the `tmpfs` capacity fills. Lesson advice. Size `sizeLimit` and container memory limits together so memory-backed cache usage stays within what the Pod and node can absorb.
+Setting `emptyDir.medium: Memory` mounts a **`tmpfs`** (a fast, RAM-backed filesystem) instead of disk ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Kubelet sizes the `tmpfs` mount to the smallest applicable positive limit among node allocatable memory, any effective Pod memory limit, and `emptyDir.sizeLimit` (setting `sizeLimit: 0` is ignored and leaves the volume subject to those other memory limits), and files written to it count against the writing container's memory limit ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Resource management](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)). Because process memory and `tmpfs` writes share that budget, a writing container can still hit its memory limit and suffer an **OOM kill** (out-of-memory termination by the Linux kernel) before the `tmpfs` capacity fills. Lesson advice. Size `sizeLimit` and container memory limits together so memory-backed cache usage stays within what the Pod and node can absorb.
 
 ```yaml
 # Pattern manifest: memory-cache-demo.yaml
@@ -841,7 +841,7 @@ On a fresh private Kubernetes {{exam-version ckad}} cluster, you will:
 4. Prove volume lifetimes across Pod replacement (PVC survives while `emptyDir` clears).
 5. Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover both Pods.
 
-**Requirements:** A new Bash shell, Docker, `kind` (Kubernetes in Docker) v0.33.0, a `kubectl` within one minor version of Kubernetes {{exam-version ckad}} ([Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), and Docker Hub access. Every exercise command uses the `vk` wrapper (which sets `KUBERC=off` so personal [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults do not alter lab output, and passes the lab's `--kubeconfig` and `--context` on each call) and `${vol_dir:?...}` / `${vol_cluster:?...}` guards defined in Setup. Kubernetes and `kind` settings stay command-scoped so Setup and Cleanup never export or unset your shell's `KUBECONFIG` or `KIND_EXPERIMENTAL_PROVIDER`. Run each bash block as a unit in order (never paste lines from inside YAML manifests on their own) and finish with Cleanup; copying any single shell command line into another terminal stops without touching your own cluster or files.
+**Requirements:** A new Bash shell, Docker, `kind` (Kubernetes in Docker) v0.33.0, a `kubectl` within one minor version of Kubernetes {{exam-version ckad}} ([Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), and Docker Hub access. Every exercise command uses the `vk` wrapper (which sets `KUBERC=off` so personal [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults do not alter lab output, and passes the lab's `--kubeconfig` and `--context` on each call) and `${vol_dir:?...}` / `${vol_cluster:?...}` guards defined in Setup. Kubernetes and `kind` settings stay command-scoped so Setup and Cleanup never export or unset your shell's `KUBECONFIG` or `KIND_EXPERIMENTAL_PROVIDER`. Run each bash block as a unit in order (never paste lines from inside YAML manifests on their own) and finish with Cleanup; copying any single shell command line into another terminal stops without touching your own cluster or files. Lesson advice. Draft your own commands or manifests and predict the outcome before opening each Solution.
 
 ### Setup
 
@@ -902,7 +902,7 @@ cleanup_volumes() {
   names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
   if [[ $'\n'$names$'\n' == *$'\n'"$vol_cluster"$'\n'* ]]; then
     node=$(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane") && [[ -n $node && $node == "${vol_node:-}" ]] || { echo "No matching node ID. Nothing removed. Follow recovery below." >&2; return 1; }
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${vol_cluster:?Run Setup first.}" --kubeconfig "${vol_dir:?Run Setup first.}/config" || { echo "Cluster deletion failed. Retry cleanup." >&2; return 1; }
+    [[ -n ${vol_daemon:-} && -n ${vol_node:-} && $(docker info --format '{{.ID}}') == "$vol_daemon" && $(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane") == "$vol_node" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${vol_cluster:?Run Setup first.}" --kubeconfig "${vol_dir:?Run Setup first.}/config" || return 1
     names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $'\n'$names$'\n' != *$'\n'"$vol_cluster"$'\n'* ]] || return 1
   fi
   [[ ${vol_dir:-} =~ ^/tmp/ckad-vol\.[[:alnum:]]{8}$ ]] && rm -r -- "${vol_dir:?Run Setup first.}" || { echo "Cannot remove the lab directory. Check permissions." >&2; return 1; }
@@ -958,12 +958,12 @@ EOF
 
 </details>
 
-**Check (try a wrong PVC name first, then your real claim):** Expect the first `check_step1 missing-pvc` call to print `FAIL` and exit `1`, confirming the check catches a missing claim (it also verifies the active namespace `volumes-lab`, admitted `standard` StorageClass, and requested `1Gi` size, and returns `2` on API errors instead of masking them as `FAIL`); expect the second call to print `PASS`. Observed output from the hosted kind run: `binding=WaitForFirstConsumer`, `phase=Pending`, and `PASS: volumes-lab inputs and Pending 1Gi standard PVC report-audit-pvc verified`.
+**Check (try a wrong PVC name first, then your real claim):** Expect the first `check_step1 missing-pvc` call to print `FAIL` and exit `1`, confirming the check catches a missing claim (it also verifies the active namespace `volumes-lab`, exact synthetic `report-token` value without printing it, admitted `standard` StorageClass, and requested `1Gi` size, and returns `2` on API errors instead of masking them as `FAIL`); expect the second call to print `PASS`. Observed output from the hosted kind run: `binding=WaitForFirstConsumer`, `phase=Pending`, and `PASS: volumes-lab inputs and Pending 1Gi standard PVC report-audit-pvc verified`.
 
 ```bash
 check_step1() {
   vol_ready || return 2
-  local pvc=${1:-report-audit-pvc} ns cm tok bind pvc_state
+  local pvc=${1:-report-audit-pvc} ns cm tok tok_state bind pvc_state
   ns=$(vk config view --minify -o jsonpath='{..namespace}') || return 2
   bind=$(vk get storageclass standard -o jsonpath='{.volumeBindingMode}') || return 2
   if ! cm=$(vk get configmap report-config -o jsonpath='{.data.mode},{.data.refresh_seconds}' 2>&1); then
@@ -972,14 +972,20 @@ check_step1() {
   if ! tok=$(vk get secret report-token -o jsonpath='{.data.token}' 2>&1); then
     [[ $tok == *"(NotFound)"* ]] && tok="" || { echo "$tok" >&2; return 2; }
   fi
+  tok_state=mismatch
+  if [[ -z $tok ]]; then
+    tok_state=missing
+  elif [[ $tok == bGFiLXRva2VuLTEyMw== ]]; then
+    tok_state=ok
+  fi
   if ! pvc_state=$(vk get pvc "$pvc" -o jsonpath='{.status.phase},{.spec.storageClassName},{.spec.accessModes[0]},{.spec.resources.requests.storage}' 2>&1); then
     [[ $pvc_state == *"(NotFound)"* ]] && pvc_state=missing || { echo "$pvc_state" >&2; return 2; }
   fi
-  if [[ $ns == volumes-lab && $cm == "training,60" && -n $tok && $bind == WaitForFirstConsumer && $pvc_state == "Pending,standard,ReadWriteOnce,1Gi" ]]; then
+  if [[ $ns == volumes-lab && $cm == "training,60" && $tok_state == ok && $bind == WaitForFirstConsumer && $pvc_state == "Pending,standard,ReadWriteOnce,1Gi" ]]; then
     echo "PASS: volumes-lab inputs and Pending 1Gi standard PVC $pvc verified"
     return 0
   fi
-  echo "FAIL: expected ns=volumes-lab + training,60 + token + WaitForFirstConsumer + Pending,standard,ReadWriteOnce,1Gi for $pvc (got ns=$ns cm=$cm bind=$bind pvc=$pvc_state)" >&2
+  echo "FAIL: expected ns=volumes-lab + training,60 + token=ok + WaitForFirstConsumer + Pending,standard,ReadWriteOnce,1Gi for $pvc (got ns=$ns cm=$cm token=$tok_state bind=$bind pvc=$pvc_state)" >&2
   return 1
 }
 check_step1 missing-pvc
@@ -1078,12 +1084,12 @@ EOF
 
 If the HTTP request fails, compare it with `vk exec report-stack -c web -- cat /usr/share/nginx/html/index.html`: a correct file points toward `nginx`, while an empty or missing file points toward mounts, init logs, source keys, or permissions.
 
-**Check (try a wrong Pod that leaks the Secret at `/extra` first, then check `report-stack`):** Because `check_step2` sorts and inspects `web`'s declared `volumeMounts` list, verifies that `audit` backs onto the Bound PVC `report-audit-pvc`, and checks `/usr/share/nginx/html/index.html` before HTTP, it accepts either mount order and catches a Secret mounted at any path or an ephemeral `audit` volume. Expect `FAIL` on `report-stack-leak` and `PASS` on `report-stack`. Observed output from the hosted kind run: `phase=Bound`, `readyToStart=True`, `lrwxrwxrwx 1 root 1000 12 ... /secret/token -> ..data/token` followed by `-r--r----- 1 root 1000 13 ... /secret/token` (`0440` because `fsGroup: 1000` adds group read to `defaultMode: 0400`), `webMounts=generated-site audit`, and `FAIL: report-stack-leak web mounts are 'audit generated-site report-token', expected only 'audit generated-site'`.
+**Check (try a wrong Pod that leaks the Secret at `/extra` first, then check `report-stack`):** Because `check_step2` sorts and inspects `web`'s declared `volumeMounts` list, verifies that `audit` backs onto the Bound PVC `report-audit-pvc`, checks `/usr/share/nginx/html/index.html` before HTTP, confirms `pod-uid=<UID>` was written to `/audit/runs.log`, and verifies target `/secret/token` permissions show mode `0440` with numeric GID `1000`, it accepts either mount order and catches a Secret mounted at any path, a missing audit record, a wrong `fsGroup`, or an ephemeral `audit` volume. Expect `FAIL` on `report-stack-leak` and `PASS` on `report-stack`. Observed output from the hosted kind run: `phase=Bound`, `readyToStart=True`, `lrwxrwxrwx 1 root 1000 12 ... /secret/token -> ..data/token` followed by `-r--r----- 1 root 1000 13 ... /secret/token` (`0440` because `fsGroup: 1000` adds group read to `defaultMode: 0400`), `webMounts=generated-site audit`, and `FAIL: report-stack-leak web mounts are 'audit generated-site report-token', expected only 'audit generated-site'`.
 
 ```bash
 check_step2() {
   vol_ready || return 2
-  local pod=$1 expected_pvc=${2:-report-audit-pvc} mounts audit_pvc pvc_phase file_body http_body init_logs
+  local pod=$1 expected_pvc=${2:-report-audit-pvc} mounts audit_pvc pvc_phase file_body http_body uid audit_log init_logs
   mounts=$(vk get pod "$pod" -o jsonpath='{.spec.containers[?(@.name=="web")].volumeMounts[*].name}') || return 2
   mounts=$(printf '%s\n' $mounts | LC_ALL=C sort | tr '\n' ' ')
   mounts=${mounts% }
@@ -1108,7 +1114,6 @@ check_step2() {
     echo "FAIL: HTTP fetch failed on $pod (file exists; inspect nginx)" >&2
     return 1
   fi
-  init_logs=$(vk logs "$pod" -c write-report) || return 2
   if [[ $http_body != "$file_body" ]]; then
     echo "FAIL: HTTP response on $pod does not match /usr/share/nginx/html/index.html" >&2
     return 1
@@ -1117,11 +1122,18 @@ check_step2() {
     echo "FAIL: /index.html on $pod is missing '<p>Token length: 13</p>'" >&2
     return 1
   fi
-  if [[ $init_logs != *"..data/token"* || $init_logs != *"-r--r-----"* || $init_logs == *lab-token-123* ]]; then
-    echo "FAIL: init logs on $pod missed symlink/mode or leaked secret" >&2
+  uid=$(vk get pod "$pod" -o jsonpath='{.metadata.uid}') && [[ -n $uid ]] || return 2
+  audit_log=$(vk exec "$pod" -c web -- sh -ec 'if test -r /audit/runs.log; then cat /audit/runs.log; else echo __MISSING__; fi') || return 2
+  if [[ $audit_log == __MISSING__ ]] || ! grep -Fxq "pod-uid=$uid" <<<"$audit_log"; then
+    echo "FAIL: /audit/runs.log on $pod is missing 'pod-uid=$uid'" >&2
     return 1
   fi
-  echo "PASS: $pod serves generated HTTP report with isolated mounts, Bound PVC $expected_pvc, and 0440 target permissions"
+  init_logs=$(vk logs "$pod" -c write-report) || return 2
+  if [[ $init_logs != *"..data/token"* || $init_logs == *lab-token-123* ]] || ! grep -Eq '^-r--r-----[[:space:]]+[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+1000[[:space:]]+.*/secret/token$' <<<"$init_logs"; then
+    echo "FAIL: init logs on $pod missed symlink, mode 0440 with GID 1000, or leaked secret" >&2
+    return 1
+  fi
+  echo "PASS: $pod serves generated HTTP report with isolated mounts, Bound PVC $expected_pvc, audit record, and 0440 GID 1000 permissions"
 }
 vol_ready && vk patch --local --dry-run=client -f "${vol_dir:?Run Setup first.}/report-stack.yaml" --type=strategic \
   -p '{"metadata":{"name":"report-stack-leak"},"spec":{"containers":[{"name":"web","volumeMounts":[{"name":"report-token","mountPath":"/extra","readOnly":true}]}],"volumes":[{"name":"audit","persistentVolumeClaim":null,"emptyDir":{}}]}}' \
@@ -1258,34 +1270,47 @@ EOF
 
 </details>
 
-**Check (try wrong Pods first, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf`, and expect `check_projected_and_hostpath projected-demo hostpath-rw-demo` to print `FAIL` without modifying `/etc/hostname` (`check_projected_and_hostpath` also verifies that `/projected` comes from a single `projected` volume combining `report-config`, `report-token`, and `metadata.labels`, and inspects the Pod spec and `/proc/self/mountinfo` read-only). Only when both passing checks succeed does the final command clean up the Step 3 Pods and ConfigMap. Observed output from the hosted kind run: `overlay-demo` lists only `custom.conf` and fails `check_subpath`, `hostpath-rw-demo` fails the read-only mount check without altering `/etc/hostname`, and `subpath-demo`, `projected-demo`, and `hostpath-demo` pass.
+**Check (try wrong Pods first, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf` (`check_subpath` also verifies `custom.conf` uses `subPath: custom.conf` from ConfigMap `nginx-custom` without overlaying `/etc/nginx/conf.d`), and expect `check_projected_and_hostpath projected-demo hostpath-rw-demo` to print `FAIL` without modifying `/etc/hostname` (`check_projected_and_hostpath` also verifies that `/projected` comes from a single `projected` volume providing the required `report-config`, `report-token`, and `metadata.labels` paths, requires `hostPath.path: /etc/hostname` with `type: File`, and inspects the Pod spec and `/proc/self/mountinfo` read-only). Only when both passing checks succeed does the final command clean up the Step 3 Pods and ConfigMap. Observed output from the hosted kind run: `overlay-demo` lists only `custom.conf` and fails `check_subpath`, `hostpath-rw-demo` fails the read-only mount check without altering `/etc/hostname`, and `subpath-demo`, `projected-demo`, and `hostpath-demo` pass.
 
 ```bash
 check_subpath() {
   vol_ready || return 2
-  local pod=$1 status
+  local pod=$1 status overlay vol sub cm
   status=$(vk exec "$pod" -- sh -ec 'if test -r /etc/nginx/conf.d/default.conf && test -r /etc/nginx/conf.d/custom.conf; then echo both; else echo missing; fi') || {
     echo "Cannot inspect /etc/nginx/conf.d on $pod" >&2
     return 2
   }
-  if [[ $status == both ]]; then
-    echo "PASS: $pod keeps both default.conf and custom.conf"
-    return 0
+  if [[ $status != both ]]; then
+    echo "FAIL: $pod hid default.conf or missed custom.conf" >&2
+    return 1
   fi
-  echo "FAIL: $pod hid default.conf or missed custom.conf" >&2
-  return 1
+  overlay=$(vk get pod "$pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d")].name}') || return 2
+  vol=$(vk get pod "$pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/custom.conf")].name}') || return 2
+  sub=$(vk get pod "$pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/custom.conf")].subPath}') || return 2
+  if [[ -n $overlay || ! $vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ || $sub != custom.conf ]]; then
+    echo "FAIL: $pod does not mount /etc/nginx/conf.d/custom.conf via subPath: custom.conf without overlaying /etc/nginx/conf.d" >&2
+    return 1
+  fi
+  cm=$(vk get pod "$pod" -o jsonpath="{.spec.volumes[?(@.name==\"$vol\")].configMap.name}") || return 2
+  if [[ $cm != nginx-custom ]]; then
+    echo "FAIL: $pod custom.conf volume '$vol' configMap is '${cm:-none}', expected 'nginx-custom'" >&2
+    return 1
+  fi
+  echo "PASS: $pod keeps both default.conf and custom.conf via subPath from nginx-custom"
 }
 check_projected_and_hostpath() {
   vol_ready || return 2
-  local proj_pod=${1:-projected-demo} hp_pod=${2:-hostpath-demo} proj_vol proj_src proj_out node host_file ro mountinfo
-  proj_vol=$(vk get pod "$proj_pod" -o jsonpath='{.spec.containers[*].volumeMounts[?(@.mountPath=="/projected")].name}') || return 2
+  local proj_pod=${1:-projected-demo} hp_pod=${2:-hostpath-demo} proj_vol proj_src proj_out hp_vol hp_spec node host_file ro mountinfo
+  proj_vol=$(vk get pod "$proj_pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/projected")].name}') || return 2
   if [[ ! $proj_vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
     echo "FAIL: $proj_pod does not mount one volume at /projected" >&2
     return 1
   fi
-  proj_src=$(vk get pod "$proj_pod" -o jsonpath="{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].configMap.name}:{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].configMap.items[*].path}|{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].secret.name}:{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].secret.items[*].path}|{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].downwardAPI.items[*].fieldRef.fieldPath}:{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].downwardAPI.items[*].path}") || return 2
-  if [[ $proj_src != "report-config:config/mode|report-token:secret/token|metadata.labels:pod/labels" ]]; then
-    echo "FAIL: $proj_pod /projected volume '$proj_vol' is not one projected volume with the required sources ($proj_src)" >&2
+  proj_src=$(vk get pod "$proj_pod" -o go-template='{{range .spec.volumes}}{{$v := .name}}{{with .projected}}{{range .sources}}{{with .configMap}}{{$n := .name}}{{range .items}}{{$v}}|cm:{{$n}}:{{.key}}={{.path}}{{"\n"}}{{end}}{{end}}{{with .secret}}{{$n := .name}}{{range .items}}{{$v}}|sec:{{$n}}:{{.key}}={{.path}}{{"\n"}}{{end}}{{end}}{{with .downwardAPI}}{{range .items}}{{$p := .path}}{{with .fieldRef}}{{$v}}|da:{{.fieldPath}}={{$p}}{{"\n"}}{{end}}{{end}}{{end}}{{end}}{{end}}{{end}}') || return 2
+  if ! grep -Fxq "${proj_vol}|cm:report-config:mode=config/mode" <<<"$proj_src" ||
+     ! grep -Fxq "${proj_vol}|sec:report-token:token=secret/token" <<<"$proj_src" ||
+     ! grep -Fxq "${proj_vol}|da:metadata.labels=pod/labels" <<<"$proj_src"; then
+    echo "FAIL: $proj_pod /projected volume '$proj_vol' is missing a required projected source" >&2
     return 1
   fi
   if ! proj_out=$(vk exec "$proj_pod" -- sh -ec '
@@ -1300,16 +1325,26 @@ check_projected_and_hostpath() {
     echo "FAIL: $proj_pod is missing required projected files or label" >&2
     return 1
   fi
+  hp_vol=$(vk get pod "$hp_pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/node-hostname")].name}') || return 2
+  if [[ ! $hp_vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+    echo "FAIL: $hp_pod does not mount one volume at /node-hostname" >&2
+    return 1
+  fi
+  hp_spec=$(vk get pod "$hp_pod" -o jsonpath="{.spec.volumes[?(@.name==\"$hp_vol\")].hostPath.path},{.spec.volumes[?(@.name==\"$hp_vol\")].hostPath.type}") || return 2
+  if [[ $hp_spec != "/etc/hostname,File" ]]; then
+    echo "FAIL: $hp_pod /node-hostname volume '$hp_vol' hostPath is '${hp_spec:-none}', expected '/etc/hostname,File'" >&2
+    return 1
+  fi
   node=$(vk get pod "$hp_pod" -o jsonpath='{.spec.nodeName}') || return 2
   host_file=$(vk exec "$hp_pod" -- cat /node-hostname) || return 2
-  ro=$(vk get pod "$hp_pod" -o jsonpath='{.spec.containers[*].volumeMounts[?(@.mountPath=="/node-hostname")].readOnly}') || return 2
+  ro=$(vk get pod "$hp_pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/node-hostname")].readOnly}') || return 2
   mountinfo=$(vk exec "$hp_pod" -- cat /proc/self/mountinfo) || return 2
   if [[ $ro != true ]] || ! awk '$5=="/node-hostname"{found=1; if ($6 ~ /(^|,)ro(,|$)/) ro=1} END{exit(found && ro ? 0 : 1)}' <<<"$mountinfo"; then
     echo "FAIL: $hp_pod /node-hostname is not mounted read-only" >&2
     return 1
   fi
   if [[ $host_file == "$node" ]]; then
-    echo "PASS: projected sources present on $proj_pod and hostPath on $hp_pod matches node $node read-only"
+    echo "PASS: projected sources present on $proj_pod and hostPath File on $hp_pod matches node $node read-only"
     return 0
   fi
   echo "FAIL: hostPath content on $hp_pod does not match node $node" >&2
@@ -1470,18 +1505,22 @@ inspect_mount() {
   vk describe pod report-stack >&2
   return 1
 }
+recover_report_stack() {
+  local rc=0
+  inspect_mount &&
+    { check_ready report-stack || rc=$?; [[ $rc == 1 ]]; } &&
+    vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-stack.yaml" &&
+    vk wait --for=condition=Ready pod/report-stack --timeout=180s &&
+    check_ready report-stack
+}
 vol_ready && vk patch --local --dry-run=client -f "${vol_dir:?Run Setup first.}/report-stack.yaml" --type=strategic \
   -p '{"spec":{"volumes":[{"name":"report-config","configMap":{"name":"report-config-missing"}}]}}' \
   -o yaml > "${vol_dir:?Run Setup first.}/report-stack-broken.yaml" &&
   vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-stack-broken.yaml" &&
-  inspect_mount &&
-  { rc=0; check_ready report-stack || rc=$?; [[ $rc == 1 ]]; } &&
-  vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-stack.yaml" &&
-  vk wait --for=condition=Ready pod/report-stack --timeout=180s &&
-  check_ready report-stack
+  recover_report_stack
 ```
 
-The [event selector](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/#list-of-supported-fields) excludes events from earlier Pods with the same name. If `inspect_mount` fails, the broken `report-stack` Pod and its UID stay intact: inspect `vk describe pod report-stack`, then retry from `inspect_mount &&` through the final `check_ready report-stack`.
+The [event selector](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/#list-of-supported-fields) excludes events from earlier Pods with the same name. If `inspect_mount` fails, the broken `report-stack` Pod and its UID stay intact: inspect `vk describe pod report-stack`, then rerun `recover_report_stack`.
 
 Now run the missing-PVC diagnosis and recovery flow. Restoration runs only after `inspect_missing_pvc` succeeds and `check_ready uploads-api` returns `1`. Observed output from the hosted kind run: `FailedScheduling: 0/1 nodes are available: persistentvolumeclaim "uploads-pvc" not found. not found`, `FAIL: uploads-api is not ready (phase=Pending ready=none)`, and `uploadsPvcPhase=Bound`.
 
@@ -1499,6 +1538,16 @@ inspect_missing_pvc() {
   done
   vk describe pod uploads-api >&2
   return 1
+}
+recover_uploads_api() {
+  local rc=0
+  inspect_missing_pvc &&
+    { check_ready uploads-api || rc=$?; [[ $rc == 1 ]]; } &&
+    vk apply -f "${vol_dir:?Run Setup first.}/uploads-pvc.yaml" &&
+    vk wait --for=condition=Ready pod/uploads-api --timeout=180s &&
+    vk get pvc uploads-pvc -o jsonpath='uploadsPvcPhase={.status.phase}{"\n"}' &&
+    check_ready uploads-api &&
+    vk delete pod uploads-api && vk delete pvc uploads-pvc
 }
 vol_ready && cat > "${vol_dir:?Run Setup first.}/uploads-api.yaml" <<'EOF' &&
 apiVersion: v1
@@ -1531,16 +1580,10 @@ spec:
       storage: 1Gi
 EOF
   vk apply -f "${vol_dir:?Run Setup first.}/uploads-api.yaml" &&
-  inspect_missing_pvc &&
-  { rc=0; check_ready uploads-api || rc=$?; [[ $rc == 1 ]]; } &&
-  vk apply -f "${vol_dir:?Run Setup first.}/uploads-pvc.yaml" &&
-  vk wait --for=condition=Ready pod/uploads-api --timeout=180s &&
-  vk get pvc uploads-pvc -o jsonpath='uploadsPvcPhase={.status.phase}{"\n"}' &&
-  check_ready uploads-api &&
-  vk delete pod uploads-api && vk delete pvc uploads-pvc
+  recover_uploads_api
 ```
 
-If `inspect_missing_pvc` fails, `uploads-api` stays intact so you can inspect `vk describe pod uploads-api` and retry from `inspect_missing_pvc &&` through cleanup.
+If `inspect_missing_pvc` fails, `uploads-api` stays intact so you can inspect `vk describe pod uploads-api` and rerun `recover_uploads_api`.
 
 </details>
 
@@ -1549,7 +1592,7 @@ If `inspect_missing_pvc` fails, `uploads-api` stays intact so you can inspect `v
 - [ ] You can map each mounted path to `emptyDir`, ConfigMap, Secret, projected, `hostPath`, or PVC and explain its lifecycle.
 - [ ] `report-audit-pvc` starts `Pending` under `WaitForFirstConsumer`, then transitions to `Bound` once `report-stack` schedules.
 - [ ] `web` serves `/index.html` over HTTP matching `/usr/share/nginx/html/index.html`, and its declared `volumeMounts` list contains only `generated-site` and `audit`.
-- [ ] `write-report` logs show both the symlink (`ls -l`) and target permissions (`ls -lL`, `-r--r-----`) for `/secret/token` without printing the token.
+- [ ] `write-report` logs show both the symlink (`ls -l`) and target permissions (`ls -lL`, `-r--r-----` with numeric GID `1000`) for `/secret/token` without printing the token, and `/audit/runs.log` records `pod-uid=<UID>`.
 - [ ] `check_subpath` fails on `overlay-demo` and passes on `subpath-demo`, and `check_projected_and_hostpath` rejects writable `hostpath-rw-demo` without altering `/etc/hostname` before verifying all three projected sources and the read-only `hostPath` file.
 - [ ] `check_persistence` passes on `report-stack` (PVC) and fails with exit `1` on `report-stack-ephemeral` (`emptyDir`).
 - [ ] Both `FailedMount` (missing ConfigMap) and `FailedScheduling` (missing PVC) are observed by Pod UID before recovery brings both Pods to `Running` and `Ready`.
