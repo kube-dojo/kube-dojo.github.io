@@ -31,7 +31,7 @@
         "( out=$(set +e; eplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab cluster\"* && -f $EPLAB_DIR/kubeconfig ]] )",
         "( out=$(set +e; eplab_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"EPLAB_CREATED=true\"* && -f $EPLAB_DIR/kubeconfig ]] )",
         "( unset EPLAB_CREATED EPLAB_READY EPLAB_DIR EPLAB_CLUSTER EPLAB_DOCKER_ID; PATH=/nonexistent; out=$(set +e; eplab_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Missing required tool\"* && -z ${EPLAB_DIR:-} ]] )",
-        "( unset EPLAB_CREATED EPLAB_READY; sim_dir=$(mktemp -d /tmp/cka-eplab.XXXXXXXX); trap 'rm -rf -- \"$sim_dir\"' EXIT; printf \"%s\\n\" \"$EPLAB_DOCKER_ID\" > \"$sim_dir/docker-id\"; EPLAB_DIR=\"$sim_dir\"; EPLAB_CLUSTER=\"cka-eplab-$(printf %s \"${sim_dir##*.}\" | LC_ALL=C tr \"[:upper:]\" \"[:lower:]\")\"; out=$(eplab_reset_failed_setup 2>&1) && [[ $out == *\"Cleared incomplete Setup state\"* && ! -e $sim_dir && -z ${EPLAB_DIR:-} ]] )"
+        "( unset EPLAB_CREATED EPLAB_READY; sim_dir=$(mktemp -d /tmp/cka-eplab.XXXXXXXX); trap 'rm -rf -- \"$sim_dir\"' EXIT; printf \"%s\\n\" \"$EPLAB_DOCKER_ID\" > \"$sim_dir/docker-id\"; EPLAB_DIR=\"$sim_dir\"; EPLAB_CLUSTER=\"cka-eplab-$(printf %s \"${sim_dir##*.}\" | LC_ALL=C tr \"[:upper:]\" \"[:lower:]\")\"; eplab_reset_failed_setup && [[ ! -e $sim_dir && -z ${EPLAB_DIR:-} && -z ${EPLAB_CLUSTER:-} && -z ${EPLAB_DOCKER_ID:-} ]] )"
       ]
     },
     {
