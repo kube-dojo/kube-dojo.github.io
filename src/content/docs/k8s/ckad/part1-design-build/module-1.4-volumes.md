@@ -137,9 +137,9 @@ kubectl apply --dry-run=client -f MANIFEST_FILE.yaml
 kubectl logs -f POD_NAME -c reader
 ```
 
-By default, an `emptyDir` uses the node's backing disk or SSD and counts against node **ephemeral storage** (node-local disk shared with container logs and writable layers) ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). Setting `emptyDir.sizeLimit` caps how much space the volume can use before kubelet evicts the Pod.
+By default, an `emptyDir` uses the node's backing disk or SSD and counts against node **ephemeral storage** (node-local disk shared with container logs and writable layers) ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Node-pressure eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). For a disk-backed `emptyDir`, `emptyDir.sizeLimit` is a kubelet eviction threshold checked against measured usage rather than a hard mount cap, so writes can briefly exceed the threshold before kubelet evicts the Pod.
 
-Setting `emptyDir.medium: Memory` mounts a **`tmpfs`** (a fast, RAM-backed filesystem) instead of disk ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Files written to a `tmpfs` `emptyDir` count against the writing container's memory limit, and if you omit `sizeLimit`, the volume can grow up to the node's allocatable memory ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Resource management](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)). Lesson advice. Always pair `medium: Memory` with both `sizeLimit` and a container memory limit so a runaway cache triggers a bounded failure instead of node memory pressure or an **OOM kill** (out-of-memory termination by the Linux kernel).
+Setting `emptyDir.medium: Memory` mounts a **`tmpfs`** (a fast, RAM-backed filesystem) instead of disk ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir)). Kubelet sizes the `tmpfs` mount to the smallest applicable limit among node allocatable memory, any positive effective Pod memory limit, and `emptyDir.sizeLimit` (when set), and files written to it count against the writing container's memory limit ([`emptyDir`](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#emptydir), [Resource management](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/)). Because process memory and `tmpfs` writes share that budget, a writing container can still hit its memory limit and suffer an **OOM kill** (out-of-memory termination by the Linux kernel) before the `tmpfs` capacity fills. Lesson advice. Size `sizeLimit` and container memory limits together so memory-backed cache usage stays within what the Pod and node can absorb.
 
 ```yaml
 # Pattern manifest: memory-cache-demo.yaml
@@ -213,10 +213,7 @@ A **ConfigMap** stores non-confidential configuration as key-value pairs in the 
 Preview the ConfigMap YAML locally without touching any cluster (`--dry-run=client -o yaml` prints the object on the client without sending it) ([`kubectl create configmap`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/)):
 
 ```bash
-kubectl create configmap app-config \
-  --from-literal=log_level=debug \
-  --from-literal=api_url=http://api.default.svc.cluster.local \
-  --dry-run=client -o yaml
+kubectl create configmap app-config --dry-run=client -o yaml --from-literal=log_level=debug --from-literal=api_url=http://api.default.svc.cluster.local
 ```
 
 ```yaml
@@ -255,9 +252,7 @@ Mounting a ConfigMap at a directory path such as `/etc/nginx/conf.d` hides every
 To place **one** file inside an existing directory without hiding sibling image files, select the key with `items` and mount that single entry with **`subPath`** ([Using `subPath`](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/#using-subpath)). The trade-off is update behavior: a container using a ConfigMap or Secret as a `subPath` mount does **not** receive automatic updates while that container keeps running ([Mounted ConfigMaps are updated automatically](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically)). In contrast, an ordinary directory mount eventually reflects ConfigMap and Secret updates after kubelet's periodic sync and cache propagation delay ([Using Secrets as files from a Pod](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-files-from-a-pod)).
 
 ```bash
-kubectl create configmap nginx-custom \
-  --from-literal=custom.conf='# custom nginx include' \
-  --dry-run=client -o yaml
+kubectl create configmap nginx-custom --dry-run=client -o yaml --from-literal=custom.conf='# custom nginx include'
 ```
 
 ```yaml
@@ -284,13 +279,10 @@ spec:
         path: custom.conf
 ```
 
-A **Secret** follows the same volume-mount pattern for sensitive data such as passwords, tokens, and private keys ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). Secret volumes are backed by `tmpfs` (RAM-backed storage, never written to non-volatile node disk) and are always mounted read-only ([`secret` volume](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)). Lesson advice. Never log or print Secret values, and treat Secret volumes as one layer alongside encryption at rest, access control, and rotation.
+A **Secret** follows the same volume-mount pattern for sensitive data such as passwords, tokens, and private keys ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). On Linux, Secret volumes are backed by `tmpfs` (a RAM-backed filesystem) and are always mounted read-only ([`secret` volume](https://v1-37.docs.kubernetes.io/docs/reference/storage/volume-types/#secret)); however, on swap-enabled nodes whose kernel lacks the `tmpfs` `noswap` mount option, kubelet warns and continues, so mounted Secret pages can still be swapped to disk ([Memory-backed volumes and swap](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/#memory-backed-volumes)). Lesson advice. Never log or print Secret values ([Protect Secret data after reading](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/#protect-secret-data-after-reading)), and treat Secret volumes as one layer alongside encryption at rest, access control, and rotation. The preview below uses fixed synthetic example values (not real credentials) to show the YAML shape locally without sending anything to a cluster ([`kubectl create secret generic`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_generic/)):
 
 ```bash
-kubectl create secret generic db-creds \
-  --from-literal=username=admin \
-  --from-literal=password=REPLACE_WITH_PASSWORD \
-  --dry-run=client -o yaml
+kubectl create secret generic db-creds --dry-run=client -o yaml --from-literal=username=example-user --from-literal=password=example-not-real
 ```
 
 ```yaml
@@ -303,7 +295,7 @@ spec:
   containers:
   - name: app
     image: busybox:1.36
-    command: ["sh", "-c", "ls -lL /secrets && cat /secrets/username && sleep 3600"]
+    command: ["sh", "-c", "ls -lL /secrets && test -s /secrets/username && echo 'secret file readable' && sleep 3600"]
     volumeMounts:
     - name: db-secrets
       mountPath: /secrets
@@ -849,7 +841,7 @@ On a fresh private Kubernetes {{exam-version ckad}} cluster, you will:
 4. Prove volume lifetimes across Pod replacement (PVC survives while `emptyDir` clears).
 5. Diagnose a missing ConfigMap (`FailedMount`) and a missing PVC (`FailedScheduling`), then recover both Pods.
 
-**Requirements:** A new Bash shell with `KUBECONFIG` unset, Docker, `kind` (Kubernetes in Docker) v0.33.0, a `kubectl` within one minor version of Kubernetes {{exam-version ckad}} ([Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), and Docker Hub access. Every exercise command uses the `vk` wrapper and `${vol_dir:?...}` / `${vol_cluster:?...}` / `${KUBECONFIG:?...}` guards defined in Setup, so copying any single line into another shell stops immediately instead of touching your own cluster or files. Run the blocks in order and finish with Cleanup.
+**Requirements:** A new Bash shell, Docker, `kind` (Kubernetes in Docker) v0.33.0, a `kubectl` within one minor version of Kubernetes {{exam-version ckad}} ([Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)), and Docker Hub access. Every exercise command uses the `vk` wrapper (which sets `KUBERC=off` so personal [`kuberc`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/) defaults do not alter lab output, and passes the lab's `--kubeconfig` and `--context` on each call) and `${vol_dir:?...}` / `${vol_cluster:?...}` guards defined in Setup. Kubernetes and `kind` settings stay command-scoped so Setup and Cleanup never export or unset your shell's `KUBECONFIG` or `KIND_EXPERIMENTAL_PROVIDER`. Run each bash block as a unit in order (never paste lines from inside YAML manifests on their own) and finish with Cleanup; copying any single shell command line into another terminal stops without touching your own cluster or files.
 
 ### Setup
 
@@ -857,36 +849,33 @@ Setup creates a private directory under `/tmp` with `mktemp -d` and a private `k
 
 ```bash
 vol_ready() {
-  [[ ${vol_ready_ok:-} == 1 && -n ${vol_node:-} && -d ${vol_dir:-} && ${KUBECONFIG:-} == "$vol_dir/config" && ${vol_cluster:-} == "vol-$(basename "$vol_dir" | tr '[:upper:].' '[:lower:]-')" ]] || {
+  [[ ${vol_ready_ok:-} == 1 && -n ${vol_node:-} && -d ${vol_dir:-} && ${vol_cluster:-} == "vol-$(basename "$vol_dir" | tr '[:upper:].' '[:lower:]-')" ]] || {
     echo "Run Setup first in this shell." >&2
     return 1
   }
 }
 vk() {
-  vol_ready && command kubectl --kubeconfig "${vol_dir:?Run Setup first.}/config" --context "kind-${vol_cluster:?Run Setup first.}" "$@"
+  vol_ready && KUBERC=off command kubectl --kubeconfig "${vol_dir:?Run Setup first.}/config" --context "kind-${vol_cluster:?Run Setup first.}" "$@"
 }
 start_volumes() {
   local i ready sc sa
-  [[ -z ${vol_dir+x} && -z ${KUBECONFIG+x} && -z ${KIND_EXPERIMENTAL_PROVIDER+x} ]] || { echo "Lab or cluster settings already present. Use a fresh shell or finish Cleanup." >&2; return 1; }
+  [[ -z ${vol_dir+x} ]] || { echo "Lab already active in this shell. Finish Cleanup or use a fresh shell." >&2; return 1; }
   vol_daemon=$(docker info --format '{{.ID}}') && [[ -n $vol_daemon ]] || { echo "Cannot identify Docker. Check the daemon." >&2; unset vol_daemon; return 1; }
   vol_dir=$(mktemp -d /tmp/ckad-vol.XXXXXXXX) || { echo "Cannot create a private directory in /tmp." >&2; unset vol_dir vol_daemon; return 1; }
-  vol_cluster=vol-$(basename "$vol_dir" | tr '[:upper:].' '[:lower:]-')
+  vol_cluster=vol-$(basename "${vol_dir:?Run Setup first.}" | tr '[:upper:].' '[:lower:]-')
   unset vol_node vol_ready_ok
-  export KUBECONFIG="$vol_dir/config" KIND_EXPERIMENTAL_PROVIDER=docker
-  if ! kind create cluster --name "${vol_cluster:?Run Setup first.}" --kubeconfig "${KUBECONFIG:?Run Setup first.}" --wait 180s \
+  if ! KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${vol_cluster:?Run Setup first.}" --kubeconfig "${vol_dir:?Run Setup first.}/config" --wait 180s \
     --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5; then
-    vol_node=$(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane" 2>/dev/null || true)
-    [[ -n $vol_node ]] || unset vol_node
-    echo "Start failed. Run cleanup_volumes, then run start_volumes again." >&2
+    echo "Start failed. Run cleanup_volumes (or follow recovery below if it refuses)." >&2
     return 1
   fi
   vol_node=$(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane") && [[ -n $vol_node ]] || { unset vol_node; echo "Cannot record the node ID. Follow recovery below." >&2; return 1; }
   for ((i=0; i<30; i++)); do
-    ready=$(command kubectl --kubeconfig "${KUBECONFIG:?Run Setup first.}" --context "kind-${vol_cluster:?Run Setup first.}" get --raw=/readyz 2>/dev/null || true)
-    sc=$(command kubectl --kubeconfig "${KUBECONFIG:?Run Setup first.}" --context "kind-${vol_cluster:?Run Setup first.}" get storageclass standard -o jsonpath='{.metadata.name}' 2>/dev/null || true)
-    sa=$(command kubectl --kubeconfig "${KUBECONFIG:?Run Setup first.}" --context "kind-${vol_cluster:?Run Setup first.}" get serviceaccount default -n default -o name 2>/dev/null || true)
+    ready=$(KUBERC=off command kubectl --kubeconfig "${vol_dir:?Run Setup first.}/config" --context "kind-${vol_cluster:?Run Setup first.}" get --raw=/readyz 2>/dev/null || true)
+    sc=$(KUBERC=off command kubectl --kubeconfig "${vol_dir:?Run Setup first.}/config" --context "kind-${vol_cluster:?Run Setup first.}" get storageclass standard -o jsonpath='{.metadata.name}' 2>/dev/null || true)
+    sa=$(KUBERC=off command kubectl --kubeconfig "${vol_dir:?Run Setup first.}/config" --context "kind-${vol_cluster:?Run Setup first.}" get serviceaccount default -n default -o name 2>/dev/null || true)
     if [[ $ready == ok && $sc == standard && $sa == serviceaccount/default ]]; then
-      command kubectl --kubeconfig "${KUBECONFIG:?Run Setup first.}" --context "kind-${vol_cluster:?Run Setup first.}" version || { echo "Cannot read cluster version. Run cleanup_volumes, then run start_volumes again." >&2; return 1; }
+      KUBERC=off command kubectl --kubeconfig "${vol_dir:?Run Setup first.}/config" --context "kind-${vol_cluster:?Run Setup first.}" version || { echo "Cannot read cluster version. Run cleanup_volumes, then run start_volumes again." >&2; return 1; }
       vol_ready_ok=1
       echo "Lab ready: $vol_cluster"
       return 0
@@ -906,25 +895,25 @@ cleanup_volumes() {
     echo "Verified $lab_name and its directory are gone."
     return 0
   fi
-  [[ $vol_dir =~ ^/tmp/ckad-vol\.[[:alnum:]]{8}$ && $KUBECONFIG == "$vol_dir/config" && $vol_cluster == "vol-$(basename "$vol_dir" | tr '[:upper:].' '[:lower:]-')" ]] || { echo "Lab paths or name changed. Nothing removed." >&2; return 1; }
-  if ! daemon=$(docker info --format '{{.ID}}') || [[ -z $daemon || $daemon != "$vol_daemon" || ${KIND_EXPERIMENTAL_PROVIDER:-} != docker ]]; then
+  [[ $vol_dir =~ ^/tmp/ckad-vol\.[[:alnum:]]{8}$ && $vol_cluster == "vol-$(basename "$vol_dir" | tr '[:upper:].' '[:lower:]-')" ]] || { echo "Lab paths or name changed. Nothing removed." >&2; return 1; }
+  if ! daemon=$(docker info --format '{{.ID}}') || [[ -z $daemon || $daemon != "$vol_daemon" ]]; then
     echo "Cannot confirm the original Docker daemon. Reconnect and retry." >&2; return 1
   fi
-  names=$(kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
+  names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) || { echo "Cannot list clusters. Retry cleanup." >&2; return 1; }
   if [[ $'\n'$names$'\n' == *$'\n'"$vol_cluster"$'\n'* ]]; then
     node=$(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane") && [[ -n $node && $node == "${vol_node:-}" ]] || { echo "No matching node ID. Nothing removed. Follow recovery below." >&2; return 1; }
-    kind delete cluster --name "${vol_cluster:?Run Setup first.}" --kubeconfig "${KUBECONFIG:?Run Setup first.}" || { echo "Cluster deletion failed. Retry cleanup." >&2; return 1; }
-    names=$(kind get clusters) && [[ $'\n'$names$'\n' != *$'\n'"$vol_cluster"$'\n'* ]] || return 1
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${vol_cluster:?Run Setup first.}" --kubeconfig "${vol_dir:?Run Setup first.}/config" || { echo "Cluster deletion failed. Retry cleanup." >&2; return 1; }
+    names=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $'\n'$names$'\n' != *$'\n'"$vol_cluster"$'\n'* ]] || return 1
   fi
   [[ ${vol_dir:-} =~ ^/tmp/ckad-vol\.[[:alnum:]]{8}$ ]] && rm -r -- "${vol_dir:?Run Setup first.}" || { echo "Cannot remove the lab directory. Check permissions." >&2; return 1; }
   lab_name=$vol_cluster lab_path=$vol_dir lab_daemon=$vol_daemon
   echo "Cleaned up $vol_cluster"
-  unset vol_dir vol_cluster vol_node vol_daemon vol_ready_ok KUBECONFIG KIND_EXPERIMENTAL_PROVIDER
+  unset vol_dir vol_cluster vol_node vol_daemon vol_ready_ok
 }
 start_volumes
 ```
 
-**Recovery.** Keep this shell. If Setup fails after creating the temp directory or cluster, run `cleanup_volumes`, then run `start_volumes` again (if Setup failed before creating the temp directory, fix Docker or `/tmp` permissions and rerun `start_volumes` directly). If `cleanup_volumes` refuses because a cluster exists without a recorded node ID, inspect `kind get clusters` on the original Docker daemon, leave unfamiliar clusters untouched, and only after confirming this run created the node run `vol_node=$(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane")` before retrying `cleanup_volumes` and `start_volumes`.
+**Recovery.** Keep this shell. If Setup fails after creating the temp directory or cluster, run `cleanup_volumes`, then run `start_volumes` again (if Setup failed before creating the temp directory, fix Docker or `/tmp` permissions and rerun `start_volumes` directly). If `cleanup_volumes` refuses because a cluster exists without a recorded node ID (for example, after an interrupted create or a same-name existing cluster), inspect `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on the original Docker daemon, leave unfamiliar or pre-existing clusters untouched, and only after confirming this run created the node run `vol_node=$(docker inspect --format '{{.Id}}' "${vol_cluster:?Run Setup first.}-control-plane")` before retrying `cleanup_volumes` and `start_volumes`.
 
 ### Step 1: Prepare the namespace, inputs, and claim
 
@@ -941,16 +930,16 @@ Check `vk get storageclass standard -o jsonpath='{.volumeBindingMode}{"\n"}'` to
 <summary>Solution</summary>
 
 ```bash
-vk create namespace volumes-lab
-vk config set-context --current --namespace=volumes-lab
-for ((i=0; i<30; i++)); do
-  [[ $(vk get serviceaccount default -o name 2>/dev/null || true) == serviceaccount/default ]] && break
-  sleep 1
-done
-vk get serviceaccount default -o name
-vk create configmap report-config --from-literal=mode=training --from-literal=refresh_seconds=60
-vk create secret generic report-token --from-literal=token=lab-token-123
-vol_ready && cat > "${vol_dir:?Run Setup first.}/report-audit-pvc.yaml" <<'EOF'
+vk create namespace volumes-lab &&
+  vk config set-context --current --namespace=volumes-lab &&
+  { for ((i=0; i<30; i++)); do
+      [[ $(vk get serviceaccount default -o name 2>/dev/null || true) == serviceaccount/default ]] && break
+      sleep 1
+    done
+    vk get serviceaccount default -o name; } &&
+  vk create configmap report-config --from-literal=mode=training --from-literal=refresh_seconds=60 &&
+  vk create secret generic report-token --from-literal=token=lab-token-123 &&
+  vol_ready && cat > "${vol_dir:?Run Setup first.}/report-audit-pvc.yaml" <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -962,29 +951,35 @@ spec:
     requests:
       storage: 1Gi
 EOF
-vk apply -f "${vol_dir:?Run Setup first.}/report-audit-pvc.yaml"
-vk get storageclass standard -o jsonpath='binding={.volumeBindingMode}{"\n"}'
-vk get pvc report-audit-pvc -o jsonpath='phase={.status.phase}{"\n"}'
+  vk apply -f "${vol_dir:?Run Setup first.}/report-audit-pvc.yaml" &&
+  vk get storageclass standard -o jsonpath='binding={.volumeBindingMode}{"\n"}' &&
+  vk get pvc report-audit-pvc -o jsonpath='phase={.status.phase}{"\n"}'
 ```
 
 </details>
 
-**Check (try a wrong PVC name first, then your real claim):** Expect the first `check_step1 missing-pvc` call to print `FAIL` and exit non-zero, confirming the check catches a missing claim (it also checks the active namespace `volumes-lab` and requested `1Gi` size); expect the second call to print `PASS`. Observed output from the hosted kind run: `binding=WaitForFirstConsumer`, `phase=Pending`, and `PASS: volumes-lab inputs and Pending 1Gi PVC report-audit-pvc verified`.
+**Check (try a wrong PVC name first, then your real claim):** Expect the first `check_step1 missing-pvc` call to print `FAIL` and exit `1`, confirming the check catches a missing claim (it also verifies the active namespace `volumes-lab`, admitted `standard` StorageClass, and requested `1Gi` size, and returns `2` on API errors instead of masking them as `FAIL`); expect the second call to print `PASS`. Observed output from the hosted kind run: `binding=WaitForFirstConsumer`, `phase=Pending`, and `PASS: volumes-lab inputs and Pending 1Gi standard PVC report-audit-pvc verified`.
 
 ```bash
 check_step1() {
   vol_ready || return 2
   local pvc=${1:-report-audit-pvc} ns cm tok bind pvc_state
-  ns=$(vk config view --minify -o jsonpath='{..namespace}' 2>/dev/null || true)
-  cm=$(vk get configmap report-config -o jsonpath='{.data.mode},{.data.refresh_seconds}' 2>/dev/null || true)
-  tok=$(vk get secret report-token -o jsonpath='{.data.token}' 2>/dev/null || true)
-  bind=$(vk get storageclass standard -o jsonpath='{.volumeBindingMode}' 2>/dev/null || true)
-  pvc_state=$(vk get pvc "$pvc" -o jsonpath='{.status.phase},{.spec.accessModes[0]},{.spec.resources.requests.storage}' 2>/dev/null || true)
-  if [[ $ns == volumes-lab && $cm == "training,60" && -n $tok && $bind == WaitForFirstConsumer && $pvc_state == "Pending,ReadWriteOnce,1Gi" ]]; then
-    echo "PASS: volumes-lab inputs and Pending 1Gi PVC $pvc verified"
+  ns=$(vk config view --minify -o jsonpath='{..namespace}') || return 2
+  bind=$(vk get storageclass standard -o jsonpath='{.volumeBindingMode}') || return 2
+  if ! cm=$(vk get configmap report-config -o jsonpath='{.data.mode},{.data.refresh_seconds}' 2>&1); then
+    [[ $cm == *"(NotFound)"* ]] && cm=missing || { echo "$cm" >&2; return 2; }
+  fi
+  if ! tok=$(vk get secret report-token -o jsonpath='{.data.token}' 2>&1); then
+    [[ $tok == *"(NotFound)"* ]] && tok="" || { echo "$tok" >&2; return 2; }
+  fi
+  if ! pvc_state=$(vk get pvc "$pvc" -o jsonpath='{.status.phase},{.spec.storageClassName},{.spec.accessModes[0]},{.spec.resources.requests.storage}' 2>&1); then
+    [[ $pvc_state == *"(NotFound)"* ]] && pvc_state=missing || { echo "$pvc_state" >&2; return 2; }
+  fi
+  if [[ $ns == volumes-lab && $cm == "training,60" && -n $tok && $bind == WaitForFirstConsumer && $pvc_state == "Pending,standard,ReadWriteOnce,1Gi" ]]; then
+    echo "PASS: volumes-lab inputs and Pending 1Gi standard PVC $pvc verified"
     return 0
   fi
-  echo "FAIL: expected ns=volumes-lab + training,60 + token + WaitForFirstConsumer + Pending,ReadWriteOnce,1Gi for $pvc (got ns=$ns cm=$cm bind=$bind pvc=$pvc_state)" >&2
+  echo "FAIL: expected ns=volumes-lab + training,60 + token + WaitForFirstConsumer + Pending,standard,ReadWriteOnce,1Gi for $pvc (got ns=$ns cm=$cm bind=$bind pvc=$pvc_state)" >&2
   return 1
 }
 check_step1 missing-pvc
@@ -1006,7 +1001,7 @@ Set `automountServiceAccountToken: false` so Kubernetes does not auto-mount a `k
 <summary>Solution</summary>
 
 ```bash
-vol_ready && cat > "${vol_dir:?Run Setup first.}/report-stack.yaml" <<'EOF'
+vol_ready && cat > "${vol_dir:?Run Setup first.}/report-stack.yaml" <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1069,24 +1064,26 @@ spec:
     persistentVolumeClaim:
       claimName: report-audit-pvc
 EOF
-vk apply -f "${vol_dir:?Run Setup first.}/report-stack.yaml"
-vk wait --for=condition=Ready pod/report-stack --timeout=180s
-vk get pvc report-audit-pvc -o jsonpath='phase={.status.phase}{"\n"}'
-vk get pod report-stack -o jsonpath='readyToStart={.status.conditions[?(@.type=="PodReadyToStartContainers")].status}{"\n"}'
-vk logs report-stack -c write-report
-vk exec report-stack -c web -- wget -q -T 5 -O - http://127.0.0.1/index.html
-vk exec report-stack -c web -- cat /audit/runs.log
-vk get pod report-stack -o jsonpath='webMounts={.spec.containers[?(@.name=="web")].volumeMounts[*].name}{"\n"}'
+  vk apply -f "${vol_dir:?Run Setup first.}/report-stack.yaml" &&
+  vk wait --for=condition=Ready pod/report-stack --timeout=180s &&
+  vk get pvc report-audit-pvc -o jsonpath='phase={.status.phase}{"\n"}' &&
+  vk get pod report-stack -o jsonpath='readyToStart={.status.conditions[?(@.type=="PodReadyToStartContainers")].status}{"\n"}' &&
+  vk logs report-stack -c write-report &&
+  vk exec report-stack -c web -- wget -q -T 5 -O - http://127.0.0.1/index.html &&
+  vk exec report-stack -c web -- cat /audit/runs.log &&
+  vk get pod report-stack -o jsonpath='webMounts={.spec.containers[?(@.name=="web")].volumeMounts[*].name}{"\n"}'
 ```
 
 </details>
 
-**Check (try a wrong Pod that leaks the Secret at `/extra` first, then check `report-stack`):** Because `check_step2` sorts and inspects `web`'s declared `volumeMounts` list instead of testing only `/secret`, it accepts either mount order and catches a Secret mounted at any path. Expect `FAIL` on `report-stack-leak` and `PASS` on `report-stack`. Observed output from the hosted kind run: `phase=Bound`, `readyToStart=True`, `lrwxrwxrwx 1 root 1000 12 ... /secret/token -> ..data/token` followed by `-r--r----- 1 root 1000 13 ... /secret/token` (`0440` because `fsGroup: 1000` adds group read to `defaultMode: 0400`), `webMounts=generated-site audit`, and `FAIL: report-stack-leak web mounts are 'audit generated-site report-token', expected only 'audit generated-site'`.
+If the HTTP request fails, compare it with `vk exec report-stack -c web -- cat /usr/share/nginx/html/index.html`: a correct file points toward `nginx`, while an empty or missing file points toward mounts, init logs, source keys, or permissions.
+
+**Check (try a wrong Pod that leaks the Secret at `/extra` first, then check `report-stack`):** Because `check_step2` sorts and inspects `web`'s declared `volumeMounts` list, verifies that `audit` backs onto the Bound PVC `report-audit-pvc`, and checks `/usr/share/nginx/html/index.html` before HTTP, it accepts either mount order and catches a Secret mounted at any path or an ephemeral `audit` volume. Expect `FAIL` on `report-stack-leak` and `PASS` on `report-stack`. Observed output from the hosted kind run: `phase=Bound`, `readyToStart=True`, `lrwxrwxrwx 1 root 1000 12 ... /secret/token -> ..data/token` followed by `-r--r----- 1 root 1000 13 ... /secret/token` (`0440` because `fsGroup: 1000` adds group read to `defaultMode: 0400`), `webMounts=generated-site audit`, and `FAIL: report-stack-leak web mounts are 'audit generated-site report-token', expected only 'audit generated-site'`.
 
 ```bash
 check_step2() {
   vol_ready || return 2
-  local pod=$1 mounts http_body file_body init_logs
+  local pod=$1 expected_pvc=${2:-report-audit-pvc} mounts audit_pvc pvc_phase file_body http_body init_logs
   mounts=$(vk get pod "$pod" -o jsonpath='{.spec.containers[?(@.name=="web")].volumeMounts[*].name}') || return 2
   mounts=$(printf '%s\n' $mounts | LC_ALL=C sort | tr '\n' ' ')
   mounts=${mounts% }
@@ -1094,8 +1091,23 @@ check_step2() {
     echo "FAIL: $pod web mounts are '$mounts', expected only 'audit generated-site'" >&2
     return 1
   fi
-  http_body=$(vk exec "$pod" -c web -- wget -q -T 5 -O - http://127.0.0.1/index.html) || return 2
+  audit_pvc=$(vk get pod "$pod" -o jsonpath='{.spec.volumes[?(@.name=="audit")].persistentVolumeClaim.claimName}') || return 2
+  if [[ $audit_pvc != "$expected_pvc" ]]; then
+    echo "FAIL: $pod audit volume claimName is '${audit_pvc:-none}', expected '$expected_pvc'" >&2
+    return 1
+  fi
+  if ! pvc_phase=$(vk get pvc "$expected_pvc" -o jsonpath='{.status.phase}' 2>&1); then
+    [[ $pvc_phase == *"(NotFound)"* ]] && pvc_phase=missing || { echo "$pvc_phase" >&2; return 2; }
+  fi
+  if [[ $pvc_phase != Bound ]]; then
+    echo "FAIL: PVC $expected_pvc phase is '${pvc_phase:-none}', expected Bound" >&2
+    return 1
+  fi
   file_body=$(vk exec "$pod" -c web -- cat /usr/share/nginx/html/index.html) || return 2
+  if ! http_body=$(vk exec "$pod" -c web -- wget -q -T 5 -O - http://127.0.0.1/index.html); then
+    echo "FAIL: HTTP fetch failed on $pod (file exists; inspect nginx)" >&2
+    return 1
+  fi
   init_logs=$(vk logs "$pod" -c write-report) || return 2
   if [[ $http_body != "$file_body" ]]; then
     echo "FAIL: HTTP response on $pod does not match /usr/share/nginx/html/index.html" >&2
@@ -1109,15 +1121,15 @@ check_step2() {
     echo "FAIL: init logs on $pod missed symlink/mode or leaked secret" >&2
     return 1
   fi
-  echo "PASS: $pod serves generated HTTP report with isolated mounts and 0440 target permissions"
+  echo "PASS: $pod serves generated HTTP report with isolated mounts, Bound PVC $expected_pvc, and 0440 target permissions"
 }
 vol_ready && vk patch --local --dry-run=client -f "${vol_dir:?Run Setup first.}/report-stack.yaml" --type=strategic \
   -p '{"metadata":{"name":"report-stack-leak"},"spec":{"containers":[{"name":"web","volumeMounts":[{"name":"report-token","mountPath":"/extra","readOnly":true}]}],"volumes":[{"name":"audit","persistentVolumeClaim":null,"emptyDir":{}}]}}' \
-  -o yaml > "${vol_dir:?Run Setup first.}/report-stack-leak.yaml"
-vk apply -f "${vol_dir:?Run Setup first.}/report-stack-leak.yaml" && vk wait --for=condition=Ready pod/report-stack-leak --timeout=180s
+  -o yaml > "${vol_dir:?Run Setup first.}/report-stack-leak.yaml" &&
+  vk apply -f "${vol_dir:?Run Setup first.}/report-stack-leak.yaml" &&
+  vk wait --for=condition=Ready pod/report-stack-leak --timeout=180s
 check_step2 report-stack-leak
-vk delete pod report-stack-leak
-check_step2 report-stack
+vk delete pod report-stack-leak && check_step2 report-stack
 ```
 
 ### Step 3: Compare `subPath`, directory overlay, `projected`, and read-only `hostPath`
@@ -1139,8 +1151,8 @@ In `subpath-demo`, set `mountPath: /etc/nginx/conf.d/custom.conf` and `subPath: 
 <summary>Solution</summary>
 
 ```bash
-vk create configmap nginx-custom --from-literal=custom.conf='# custom nginx include'
-vol_ready && cat > "${vol_dir:?Run Setup first.}/mount-patterns.yaml" <<'EOF'
+vk create configmap nginx-custom --from-literal=custom.conf='# custom nginx include' &&
+  vol_ready && cat > "${vol_dir:?Run Setup first.}/mount-patterns.yaml" <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1238,15 +1250,15 @@ spec:
       path: /etc/hostname
       type: File
 EOF
-vk apply -f "${vol_dir:?Run Setup first.}/mount-patterns.yaml"
-vk wait --for=condition=Ready pod/overlay-demo pod/subpath-demo pod/projected-demo pod/hostpath-demo --timeout=180s
-vk exec overlay-demo -- ls -1 /etc/nginx/conf.d
-vk exec subpath-demo -- ls -1 /etc/nginx/conf.d
+  vk apply -f "${vol_dir:?Run Setup first.}/mount-patterns.yaml" &&
+  vk wait --for=condition=Ready pod/overlay-demo pod/subpath-demo pod/projected-demo pod/hostpath-demo --timeout=180s &&
+  vk exec overlay-demo -- ls -1 /etc/nginx/conf.d &&
+  vk exec subpath-demo -- ls -1 /etc/nginx/conf.d
 ```
 
 </details>
 
-**Check (try wrong Pods first, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf`, and expect `check_projected_and_hostpath projected-demo hostpath-rw-demo` to print `FAIL` without modifying `/etc/hostname` (it inspects the Pod spec and `/proc/self/mountinfo` read-only). Only when both passing checks succeed does the final command clean up the Step 3 Pods and ConfigMap. Observed output from the hosted kind run: `overlay-demo` lists only `custom.conf` and fails `check_subpath`, `hostpath-rw-demo` fails the read-only mount check without altering `/etc/hostname`, and `subpath-demo`, `projected-demo`, and `hostpath-demo` pass.
+**Check (try wrong Pods first, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf`, and expect `check_projected_and_hostpath projected-demo hostpath-rw-demo` to print `FAIL` without modifying `/etc/hostname` (`check_projected_and_hostpath` also verifies that `/projected` comes from a single `projected` volume combining `report-config`, `report-token`, and `metadata.labels`, and inspects the Pod spec and `/proc/self/mountinfo` read-only). Only when both passing checks succeed does the final command clean up the Step 3 Pods and ConfigMap. Observed output from the hosted kind run: `overlay-demo` lists only `custom.conf` and fails `check_subpath`, `hostpath-rw-demo` fails the read-only mount check without altering `/etc/hostname`, and `subpath-demo`, `projected-demo`, and `hostpath-demo` pass.
 
 ```bash
 check_subpath() {
@@ -1265,7 +1277,17 @@ check_subpath() {
 }
 check_projected_and_hostpath() {
   vol_ready || return 2
-  local proj_pod=${1:-projected-demo} hp_pod=${2:-hostpath-demo} proj_out node host_file ro mountinfo
+  local proj_pod=${1:-projected-demo} hp_pod=${2:-hostpath-demo} proj_vol proj_src proj_out node host_file ro mountinfo
+  proj_vol=$(vk get pod "$proj_pod" -o jsonpath='{.spec.containers[*].volumeMounts[?(@.mountPath=="/projected")].name}') || return 2
+  if [[ ! $proj_vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+    echo "FAIL: $proj_pod does not mount one volume at /projected" >&2
+    return 1
+  fi
+  proj_src=$(vk get pod "$proj_pod" -o jsonpath="{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].configMap.name}:{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].configMap.items[*].path}|{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].secret.name}:{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].secret.items[*].path}|{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].downwardAPI.items[*].fieldRef.fieldPath}:{.spec.volumes[?(@.name==\"$proj_vol\")].projected.sources[*].downwardAPI.items[*].path}") || return 2
+  if [[ $proj_src != "report-config:config/mode|report-token:secret/token|metadata.labels:pod/labels" ]]; then
+    echo "FAIL: $proj_pod /projected volume '$proj_vol' is not one projected volume with the required sources ($proj_src)" >&2
+    return 1
+  fi
   if ! proj_out=$(vk exec "$proj_pod" -- sh -ec '
     test -r /projected/config/mode && test -r /projected/pod/labels && test -s /projected/secret/token || { echo missing; exit 0; }
     printf "mode=%s\n" "$(cat /projected/config/mode)"
@@ -1294,7 +1316,7 @@ check_projected_and_hostpath() {
   return 1
 }
 check_subpath overlay-demo
-vol_ready && cat > "${vol_dir:?Run Setup first.}/hostpath-rw-demo.yaml" <<'EOF'
+vol_ready && cat > "${vol_dir:?Run Setup first.}/hostpath-rw-demo.yaml" <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1314,10 +1336,11 @@ spec:
       path: /etc/hostname
       type: File
 EOF
-vk apply -f "${vol_dir:?Run Setup first.}/hostpath-rw-demo.yaml" && vk wait --for=condition=Ready pod/hostpath-rw-demo --timeout=180s
+  vk apply -f "${vol_dir:?Run Setup first.}/hostpath-rw-demo.yaml" &&
+  vk wait --for=condition=Ready pod/hostpath-rw-demo --timeout=180s
 check_projected_and_hostpath projected-demo hostpath-rw-demo
-vk delete pod hostpath-rw-demo
-check_subpath subpath-demo && check_projected_and_hostpath &&
+vk delete pod hostpath-rw-demo &&
+  check_subpath subpath-demo && check_projected_and_hostpath &&
   vk delete pod overlay-demo subpath-demo projected-demo hostpath-demo &&
   vk delete configmap nginx-custom
 ```
@@ -1364,13 +1387,7 @@ pod_uid() {
 replace_and_seed() {
   local pod=$1 file=$2
   uid1=$(pod_uid "$pod") || return 1
-  vk exec "$pod" -c web -- sh -ec '
-    echo "$1" > /usr/share/nginx/html/sentinel.txt
-    echo "$1" > /audit/sentinel.txt
-    scratch=$(cat /usr/share/nginx/html/sentinel.txt)
-    audit=$(cat /audit/sentinel.txt)
-    test "$scratch" = "$1"
-    test "$audit" = "$1"' sh "$uid1" || return 1
+  vk exec "$pod" -c web -- sh -ec 'echo "$1" > /usr/share/nginx/html/sentinel.txt && echo "$1" > /audit/sentinel.txt && test "$(cat /usr/share/nginx/html/sentinel.txt)" = "$1" && test "$(cat /audit/sentinel.txt)" = "$1"' sh "$uid1" || return 1
   vk delete pod "$pod" && vk apply -f "$file" &&
     vk wait --for=condition=Ready "pod/$pod" --timeout=180s || return 1
   uid2=$(pod_uid "$pod") && [[ $uid1 != "$uid2" ]] || return 1
@@ -1390,7 +1407,7 @@ Match both UIDs to `/audit/runs.log`: the Pod name stayed `report-stack`, while 
   file="${vol_dir:?Run Setup first.}/$pod.yaml"
   vk patch --local --dry-run=client -f "${vol_dir:?Run Setup first.}/report-stack.yaml" --type=strategic \
     -p '{"metadata":{"name":"report-stack-ephemeral"},"spec":{"volumes":[{"name":"audit","persistentVolumeClaim":null,"emptyDir":{}}]}}' \
-    -o yaml > "$file" || exit 2
+    -o yaml > "${vol_dir:?Run Setup first.}/report-stack-ephemeral.yaml" || exit 2
   vk apply -f "$file" && vk wait --for=condition=Ready "pod/$pod" --timeout=180s || exit 2
   replace_and_seed "$pod" "$file" || exit 2
   check_persistence "$pod" || {
@@ -1421,14 +1438,15 @@ Filter events with `--field-selector "involvedObject.uid=$uid,reason=FailedMount
 <details>
 <summary>Solution and checks</summary>
 
-Expect `check_ready` to print `FAIL` while the broken Pod is `Pending`, then `PASS` after you apply the fix. Observed output from the hosted kind run: `FailedMount: MountVolume.SetUp failed for volume "report-config" : configmap "report-config-missing" not found`, `phase=Pending initWaiting=PodInitializing appWaiting=PodInitializing`, and `FAIL: report-stack is not ready (phase=Pending ready=False)`.
+Expect `check_ready` to print `FAIL` (exit `1`) while the broken Pod is `Pending`, return `2` on lookup or API errors, and print `PASS` after you apply the fix. Restoration runs only when `inspect_mount` succeeds and `check_ready` returns `1`. Observed output from the hosted kind run: `FailedMount: MountVolume.SetUp failed for volume "report-config" : configmap "report-config-missing" not found`, `phase=Pending initWaiting=PodInitializing appWaiting=PodInitializing`, and `FAIL: report-stack is not ready (phase=Pending ready=False)`.
 
 ```bash
 check_ready() {
   vol_ready || return 2
-  local pod=$1 phase ready
-  phase=$(vk get pod "$pod" -o jsonpath='{.status.phase}' 2>/dev/null || true)
-  ready=$(vk get pod "$pod" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+  local pod=$1 state phase ready
+  state=$(vk get pod "$pod" -o jsonpath='{.status.phase},{.status.conditions[?(@.type=="Ready")].status}') || return 2
+  phase=${state%%,*}
+  ready=${state#*,}
   if [[ $phase == Running && $ready == True ]]; then
     echo "PASS: $pod is Running and Ready"
     return 0
@@ -1456,14 +1474,16 @@ vol_ready && vk patch --local --dry-run=client -f "${vol_dir:?Run Setup first.}/
   -p '{"spec":{"volumes":[{"name":"report-config","configMap":{"name":"report-config-missing"}}]}}' \
   -o yaml > "${vol_dir:?Run Setup first.}/report-stack-broken.yaml" &&
   vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-stack-broken.yaml" &&
-  inspect_mount
-check_ready report-stack
-vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-stack.yaml" &&
+  inspect_mount &&
+  { rc=0; check_ready report-stack || rc=$?; [[ $rc == 1 ]]; } &&
+  vk delete pod report-stack && vk apply -f "${vol_dir:?Run Setup first.}/report-stack.yaml" &&
   vk wait --for=condition=Ready pod/report-stack --timeout=180s &&
   check_ready report-stack
 ```
 
-Now run the missing-PVC diagnosis and recovery flow. Expect `check_ready uploads-api` to print `FAIL` while `uploads-pvc` is missing, then `PASS` after creating the PVC. Observed output from the hosted kind run: `FailedScheduling: 0/1 nodes are available: persistentvolumeclaim "uploads-pvc" not found. not found`, `FAIL: uploads-api is not ready (phase=Pending ready=none)`, and `uploadsPvcPhase=Bound`.
+The [event selector](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/#list-of-supported-fields) excludes events from earlier Pods with the same name. If `inspect_mount` fails, the broken `report-stack` Pod and its UID stay intact: inspect `vk describe pod report-stack`, then retry from `inspect_mount &&` through the final `check_ready report-stack`.
+
+Now run the missing-PVC diagnosis and recovery flow. Restoration runs only after `inspect_missing_pvc` succeeds and `check_ready uploads-api` returns `1`. Observed output from the hosted kind run: `FailedScheduling: 0/1 nodes are available: persistentvolumeclaim "uploads-pvc" not found. not found`, `FAIL: uploads-api is not ready (phase=Pending ready=none)`, and `uploadsPvcPhase=Bound`.
 
 ```bash
 inspect_missing_pvc() {
@@ -1480,7 +1500,7 @@ inspect_missing_pvc() {
   vk describe pod uploads-api >&2
   return 1
 }
-vol_ready && cat > "${vol_dir:?Run Setup first.}/uploads-api.yaml" <<'EOF'
+vol_ready && cat > "${vol_dir:?Run Setup first.}/uploads-api.yaml" <<'EOF' &&
 apiVersion: v1
 kind: Pod
 metadata:
@@ -1498,7 +1518,7 @@ spec:
     persistentVolumeClaim:
       claimName: uploads-pvc
 EOF
-vol_ready && cat > "${vol_dir:?Run Setup first.}/uploads-pvc.yaml" <<'EOF'
+  cat > "${vol_dir:?Run Setup first.}/uploads-pvc.yaml" <<'EOF' &&
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -1510,14 +1530,17 @@ spec:
     requests:
       storage: 1Gi
 EOF
-vk apply -f "${vol_dir:?Run Setup first.}/uploads-api.yaml" && inspect_missing_pvc
-check_ready uploads-api
-vk apply -f "${vol_dir:?Run Setup first.}/uploads-pvc.yaml" &&
+  vk apply -f "${vol_dir:?Run Setup first.}/uploads-api.yaml" &&
+  inspect_missing_pvc &&
+  { rc=0; check_ready uploads-api || rc=$?; [[ $rc == 1 ]]; } &&
+  vk apply -f "${vol_dir:?Run Setup first.}/uploads-pvc.yaml" &&
   vk wait --for=condition=Ready pod/uploads-api --timeout=180s &&
   vk get pvc uploads-pvc -o jsonpath='uploadsPvcPhase={.status.phase}{"\n"}' &&
-  check_ready uploads-api
-vk delete pod uploads-api && vk delete pvc uploads-pvc
+  check_ready uploads-api &&
+  vk delete pod uploads-api && vk delete pvc uploads-pvc
 ```
+
+If `inspect_missing_pvc` fails, `uploads-api` stays intact so you can inspect `vk describe pod uploads-api` and retry from `inspect_missing_pvc &&` through cleanup.
 
 </details>
 
@@ -1559,6 +1582,8 @@ Continue to the [Part 1 Cumulative Quiz](../part1-cumulative-quiz/) to practice 
 - [Ephemeral Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/ephemeral-volumes/)
 - [Security Context](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/security-context/)
 - [Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)
+- [Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/)
+- [Swap Memory Management](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/)
 - [Distribute Credentials Securely](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/)
 - [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
 - [Liveness, Readiness, and Startup Probes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/)
@@ -1573,5 +1598,6 @@ Continue to the [Part 1 Cumulative Quiz](../part1-cumulative-quiz/) to practice 
 - [Field Selectors](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/field-selectors/)
 - [ClusterTrustBundle API Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/certificates/cluster-trust-bundle-v1/)
 - [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl)
+- [kubectl user preferences (`kuberc`)](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/kuberc/)
 - [kubectl Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl/) ([events](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_events/), [logs](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/), [exec](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/), [apply](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/), [patch](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/), [create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/), [create secret generic](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_generic/))
 - [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)
