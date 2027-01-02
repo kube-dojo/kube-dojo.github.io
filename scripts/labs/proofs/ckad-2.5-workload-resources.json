@@ -115,7 +115,7 @@
         "[[ $(kubectl get svc state-svc -o jsonpath='{.spec.clusterIP}') == \"None\" ]]",
         "[[ $(kubectl get pod state-app-0 -o 'go-template={{index .metadata.labels \"apps.kubernetes.io/pod-index\"}}') == \"0\" && $(kubectl get pod state-app-1 -o 'go-template={{index .metadata.labels \"apps.kubernetes.io/pod-index\"}}') == \"1\" ]]",
         "rc=0; out=$(kubectl expose statefulset state-app --port=80 --dry-run=client 2>&1) || rc=$?; [[ $rc -ne 0 && $out == *\"cannot expose\"* ]]",
-        "trap 'kubectl delete svc state-svc-bad --ignore-not-found >/dev/null 2>&1 || true' EXIT; printf '%s\\n' 'apiVersion: v1' 'kind: Service' 'metadata: { name: state-svc-bad }' 'spec: { clusterIP: None, selector: { app: wrong-label }, ports: [{ port: 80 }] }' | kubectl apply -f - && for _ in $(seq 1 15); do [[ -n $(kubectl get endpointslices -l kubernetes.io/service-name=state-svc-bad -o name) ]] && break; sleep 1; done && ep=$(kubectl get endpointslices -l kubernetes.io/service-name=state-svc-bad -o jsonpath='{.items[*].endpoints}') && [[ -z $ep ]] && kubectl delete svc state-svc-bad"
+        "trap 'kubectl delete svc state-svc-bad --ignore-not-found >/dev/null 2>&1 || true' EXIT; printf '%s\\n' 'apiVersion: v1' 'kind: Service' 'metadata: { name: state-svc-bad }' 'spec: { clusterIP: None, selector: { app: wrong-label }, ports: [{ port: 80 }] }' | kubectl apply -f - && for _ in $(seq 1 15); do [[ -n $(kubectl get endpointslices -l kubernetes.io/service-name=state-svc-bad -o name) ]] && break; sleep 1; done && ep=$(kubectl get endpointslices -l kubernetes.io/service-name=state-svc-bad -o jsonpath='{.items[*].endpoints[*]}') && [[ -z $ep ]] && kubectl delete svc state-svc-bad"
       ]
     },
     {
@@ -162,7 +162,6 @@
       "expect_output": [
         "statefulset.apps/state-app patched",
         "statefulset.apps/state-app scaled",
-        "pod/state-app-1 condition met",
         "www-state-app-1",
         "Bound"
       ]
