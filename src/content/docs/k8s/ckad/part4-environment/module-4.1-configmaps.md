@@ -49,7 +49,7 @@ Our ConfigMap is called `hours`. One entry in its `data` field is `CLOSE: "17:00
 
 The file can lag behind the API. The kubelet checks volumes periodically and may be using a cached copy. The delay depends on its settings. A successful edit tells you the API accepted the new value. It says nothing about whether an application has read it yet.
 
-A third option matters when the image already contains files in `/www`. Mounting a volume there hides those files for as long as it is mounted. You could mount just `close.txt` at a single path with **`subPath`**. That leaves its neighbours visible, but the file at that mount will **keep the old value** through ConfigMap updates. You will try both mounts on the same container.
+A third option matters when the image already contains files in `/www`. Mounting a volume there hides those files for as long as it is mounted. You could mount just `close.txt` at a single path with **`subPath`**. That leaves its neighbours visible, but the file at that mount will **keep the old value** through ConfigMap updates. You will put the second copy beside a file already in `/etc` and check both paths.
 
 ### What belongs in the object?
 
@@ -57,17 +57,24 @@ Use a ConfigMap for non-confidential settings. Put passwords and private keys in
 
 The [ConfigMap API](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/#configmap-object) has a 1 MiB data limit. Use `data` for UTF-8 strings, including complete text files. Quote values such as `"true"` and `"3"` in YAML to keep them strings. Use `binaryData` for binary content, represented in base64 in the manifest. The same key cannot appear in both. Typical keys are `CLOSE`, `desk-name` and `app.conf`.
 
+A [key](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go#L405-L421) can contain 1 to 253 ASCII letters, digits, hyphens, underscores or dots. A single dot and names beginning with two dots are reserved.
+
 The references you put in a Pod look in **the Pod's namespace**. A ConfigMap called `hours` in another namespace cannot satisfy them. The lab uses the default namespace of a new cluster throughout.
 
 ## Hands-On Exercise
 
-Use a fresh Bash terminal on a disposable machine with local Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), kubectl matching [the CKAD Kubernetes version](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) ({{exam-version ckad}}) and access to Docker Hub. The separate hosted lab has its own instructions.
+Use a fresh Bash terminal on a disposable machine dedicated to this exercise. You need local Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), kubectl matching [the CKAD Kubernetes version](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) ({{exam-version ckad}}) and access to Docker Hub. The separate hosted lab has its own instructions.
 
 Run the blocks in order in this terminal. Where you see a task, try it before opening the solution. If you already did it, go straight to the check. Stop on an unexpected error.
 
 ### Set up a private cluster
 
-Create a fresh directory for this run. The separate kubeconfig tells kubectl which cluster to use. Keep this terminal open and leave the Docker connection unchanged.
+Keep this terminal open and use the same local Docker connection throughout. If creation fails or you lose the terminal, discard the practice machine and start fresh. A new shell may point at a different cluster.
+
+<details>
+<summary>Open setup and run both blocks before continuing</summary>
+
+The first block gives this run a private directory and kubeconfig. It records which Docker engine you are using so cleanup can check it later.
 
 ```bash
 export KIND_EXPERIMENTAL_PROVIDER=docker
@@ -79,7 +86,7 @@ echo "$cluster" "$lab"
 kind get clusters
 ```
 
-If your printed cluster name is already in the list, stop. Leave that cluster alone. Start over in a different Bash process. Save the printed name and directory. If you have to reopen the terminal, you can use the saved path to identify this cluster’s kubeconfig.
+If your printed name is already in the list, stop and leave that cluster alone. Otherwise, create the cluster. Note the name and directory for the final check.
 
 ```bash
 kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 3m
@@ -89,7 +96,9 @@ node=$(docker inspect --format '{{.Id}}' "$cluster-control-plane")
 readonly lab cluster node daemon KUBECONFIG
 ```
 
-Continue only after creation succeeds, the context is `kind-` followed by your printed cluster name and the node is `Ready`. If you lose this shell, stop before running any more kubectl commands. A new terminal can point at a different cluster.
+Continue only after creation succeeds, the context is `kind-` followed by your printed cluster name and the node is `Ready`.
+
+</details>
 
 ### Turn two lines into settings
 
@@ -138,7 +147,7 @@ For a short setting you can also supply `--from-literal=DESK=west`. Repeat the f
 
 ### Connect the desk to the ConfigMap
 
-Read this manifest from the bottom up. First find `hours`. Then follow `CLOSE` to `close.txt`. The two mounts use the same volume name, `board`. One exposes the whole directory and the other pins a single file at `/snapshot.txt`. The `items` list deliberately leaves `DESK` out of the web directory.
+Read this manifest from the bottom up. First find `hours`. Then follow `CLOSE` to `close.txt`. The two mounts use the same volume name, `board`. One exposes the whole directory and the other pins a single file at `/etc/snapshot.txt`. The `items` list deliberately leaves `DESK` out of the web directory. Notice that `subPath` names the path **after** mapping (`close.txt`), even though the key is `CLOSE`. Kubernetes mounts ConfigMap volumes read-only. The manifest makes that explicit.
 
 Now find `CLOSE` again, under `env`. This time it supplies a variable with a different name. The small BusyBox web server serves files from `/www` on port 8080.
 
@@ -171,7 +180,7 @@ spec:
           mountPath: /www
           readOnly: true
         - name: board
-          mountPath: /snapshot.txt
+          mountPath: /etc/snapshot.txt
           subPath: close.txt
           readOnly: true
       volumes:
@@ -189,8 +198,9 @@ Check the environment, the two files and a real request from inside the containe
 
 ```bash
 kubectl get pods -l app=desk
+kubectl exec deploy/desk -- ls /etc/passwd /etc/snapshot.txt
 kubectl exec deploy/desk -- printenv CLOSING_TIME
-kubectl exec deploy/desk -- cat /snapshot.txt
+kubectl exec deploy/desk -- cat /etc/snapshot.txt
 echo
 kubectl exec deploy/desk -- cat /www/close.txt
 echo
@@ -198,7 +208,7 @@ kubectl exec deploy/desk -- wget -qO- http://127.0.0.1:8080/close.txt
 echo
 ```
 
-Write down the Pod name and restart count. All four time readings should be **17:00**. An HTTP connection error means you have not yet seen what the server returns. Check that the Pod is running and retry the request before changing any settings.
+Write down the Pod name and restart count. Look for both the image's `passwd` file and your `snapshot.txt`. Mounting the whole volume over `/etc` would hide the original files. All four time readings should be **17:00**. An HTTP connection error means you have not yet seen what the server returns. Check that the Pod is running and retry the request before changing any settings.
 
 ### Change the hours without touching the Deployment
 
@@ -211,7 +221,7 @@ kubectl get configmap hours -o yaml
 
 Check that the API has `18:00` and still has `DESK: west`. The patch changed one key. You did not edit the Deployment's Pod template, so this edit alone does not start a rollout.
 
-Run the next block again until the **directory file** reads 18:00. You might catch it at 17:00 on the first read. Keep the Pod running.
+Read the **directory file** first. If it still says 17:00, repeat the block periodically with the Pod running. After a few minutes, use the checks below to investigate a stale file.
 
 ```bash
 kubectl exec deploy/desk -- cat /www/close.txt
@@ -219,7 +229,7 @@ echo
 kubectl exec deploy/desk -- wget -qO- http://127.0.0.1:8080/close.txt
 echo
 kubectl exec deploy/desk -- printenv CLOSING_TIME
-kubectl exec deploy/desk -- cat /snapshot.txt
+kubectl exec deploy/desk -- cat /etc/snapshot.txt
 echo
 kubectl get pods -l app=desk
 ```
@@ -255,7 +265,7 @@ kubectl rollout status deployment/desk --timeout=2m
 ```bash
 kubectl get pods -l app=desk
 kubectl exec deploy/desk -- printenv CLOSING_TIME
-kubectl exec deploy/desk -- cat /snapshot.txt
+kubectl exec deploy/desk -- cat /etc/snapshot.txt
 echo
 kubectl exec deploy/desk -- cat /www/close.txt
 echo
@@ -270,6 +280,8 @@ Look for a new running Pod with a different name and four readings of **18:00**.
 A second application prints labels at the desk. It needs all the text settings from `hours` with a `SITE_` prefix. It also needs a separate `PRINTER` variable. The manifest below is a **broken exercise**. Apply it as written. Your job is to work out why it fails and make it print `west 18:00 blue` without changing the Pod.
 
 `envFrom` imports the ConfigMap's text entries in one step. With this prefix, `CLOSE` becomes `SITE_CLOSE`. An explicit `env` entry wins if it defines the same variable name. Use explicit entries when a program needs only a few keys or expects different names.
+
+Both methods read `data` only. Put `binaryData` in a volume. In Kubernetes {{exam-version ckad}}, `envFrom` preserves even a key like `app.conf` before adding any prefix. A shell would read `$app.conf` as `$app` followed by `.conf`. For a shell script, map that key to `APP_CONF` with `env`. The [kubectl set env command](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/set/set_env.go#L206-L213) makes that name change automatically when importing `app.conf` from a ConfigMap.
 
 ```bash
 kubectl apply -f - <<'YAML'
@@ -336,7 +348,7 @@ kubectl logs printer
 
 Check for **`west 18:00 blue`**. This program prints one line and exits successfully. A wait for a long-lived Ready Pod would be the wrong test. If the wait times out, inspect the Pod again and compare the exact key spelling and namespace.
 
-Would `optional: true` on the key reference have fixed the printer? It could have let the program start without the variable. In this example it would have printed an incomplete label. Make an input optional only when the program has a useful default.
+Would adding `optional: true` beside `key: LABEL_COLOUR` under `configMapKeyRef` have fixed the printer? It could have let the program start without the variable. In this example it would have printed an incomplete label. Make an input optional only when the program has a useful default.
 
 A missing required file is a different clue. If `items` lists a key that is absent, the kubelet cannot prepare that volume. Look for a `FailedMount` warning in the Pod events. Check the ConfigMap name, the namespace and each requested key before investigating application code.
 
@@ -359,7 +371,15 @@ kubectl patch configmap hours-v1 --type=merge -p '{"immutable":true}'
 kubectl get configmap hours-v1 -o yaml
 ```
 
-Check for `immutable: true` and `CLOSE` set to 17:00. Once locked, you cannot edit the data or turn immutability off on this object. You can still change metadata such as labels. Immutability does not prevent deletion.
+Check for `immutable: true` and `CLOSE` set to 17:00. Once locked, you cannot edit the data or turn immutability off on this object. You can still change labels or delete the object. For clusters with many mounts, the kubelet can stop watching immutable ConfigMaps, which reduces work for the API server.
+
+Try to change the locked value. **This patch should fail.**
+
+```bash
+kubectl patch configmap hours-v1 --type=merge -p '{"data":{"CLOSE":"19:00"}}'
+```
+
+Look for `data: Forbidden: field is immutable` in the API response. A permissions error alone would tell you nothing about the lock. You can check the original time again alongside the next release.
 
 **Your turn.** The next release needs 19:00. Create a second immutable ConfigMap called `hours-v2` and keep `hours-v1` intact. Then identify **both** references you would change in the desk Deployment. Leave the live desk alone.
 
@@ -398,7 +418,12 @@ Expect 17:00 and 19:00, both locked. If both rows show the same time, inspect wh
 
 ### Clean up
 
-Use the original terminal and Docker connection. Check the printed values against the name and directory you saved at setup. If you cannot establish that this is your own cluster, stop here.
+Use the same terminal. If you lost it, discard the dedicated practice machine instead. Never delete a cluster on the strength of its name alone.
+
+<details>
+<summary>Check the target and remove the practice cluster</summary>
+
+Compare the printed values with the name and directory from setup.
 
 ```bash
 echo "${cluster:?}" "${lab:?}" "${KUBECONFIG:?}"
@@ -410,7 +435,8 @@ Delete only the cluster you created. The context must be `kind-` followed by you
 
 ```bash
 if [[ $(docker info --format '{{.ID}}') != "${daemon}" || -z ${daemon:-} ||
-      $(docker inspect --format '{{.Id}}' "${cluster:?}-control-plane") != "${node:?}" ]]; then
+      -z ${node:-} || -z ${cluster:-} || -z ${lab:-} || ${KUBECONFIG:-} != "$lab/config" ||
+      $(docker inspect --format '{{.Id}}' "$cluster-control-plane") != "$node" ]]; then
   echo "Stop. Check the original Docker connection and node."
 else
   kind delete cluster --name "${cluster:?}" --kubeconfig "${KUBECONFIG:?}"
@@ -418,7 +444,7 @@ else
 fi
 ```
 
-Only after successful deletion and a list without that name, remove only the two files created for this exercise. If you edited `hours.env`, keep it. The comparison below removes it only if its contents still match the original. `rmdir` leaves a nonempty directory in place. Close the practice terminal afterwards.
+If this prints `Stop` or the cluster still appears, leave the files alone and discard the practice machine. Otherwise remove the run files. This keeps a changed `hours.env` and leaves any nonempty directory in place. Close the practice terminal afterwards.
 
 ```bash
 rm -- "${lab:?}/config"
@@ -426,20 +452,43 @@ printf 'DESK=west\nCLOSE=17:00\n' | cmp -s - "${lab:?}/hours.env" && rm -- "$lab
 rmdir -- "${lab:?}"
 ```
 
+</details>
+
 ## Choose how the next change should arrive
 
 | Application requirement | A reasonable choice | What to check |
 | --- | --- | --- |
 | The program reads a few settings once at startup. | Select keys with `env` and replace the Pods when the values change. | Check the variables inside a **new** container. |
 | A process reopens its configuration on each request. | Mount a directory. Use `items` to select the files. | Check both the file and what the next request returns. |
-| Several ConfigMaps must appear under one directory. | Use a [projected volume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/) with a distinct path for each item. | Check paths and permissions. `defaultMode` sets default file permission bits on the volume. |
+| Several ConfigMaps must appear under one directory. | Use a [projected volume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/projected-volumes/) with one entry per ConfigMap in `projected.sources`. | Give each file a distinct path. On Linux the default file mode is `0644`. For owner and group read access only, set `defaultMode: 0440` under `projected` in YAML and check the process can read it. |
 | One file must sit beside files supplied by the image. | Use `subPath` if you can replace Pods on changes. | Check that the neighbouring files are visible and the replacement has the new value. |
 | Settings must travel with a release. | Give each version an immutable name and update the Pod template. | Keep every version you may need for rollback. |
 
-Try one last case without the terminal. A service reads a configuration directory **only when it starts**. You see the new file in the existing Pod, but the service still uses the previous value. Can you avoid a restart just by switching to `subPath`?
+## Try these without a cluster
 
 <details>
-<summary>Check your decision</summary>
+<summary>A colleague saves a file containing DESK, CLOSE and LABEL_COLOUR with --from-file. Why does the printer fail?</summary>
+
+The object has one key named after the file. The three lines are its value. The printer needs `LABEL_COLOUR` as a key in its own right. Use `--from-env-file` to get all three keys.
+
+</details>
+
+<details>
+<summary>A Pod stays in ContainerCreating. What evidence would point to a missing ConfigMap key?</summary>
+
+Look for a `FailedMount` event naming the missing key and compare it with the volume's `items`. Waiting alone tells you little. For a required environment key you would instead look for `CreateContainerConfigError` and the message naming the key.
+
+</details>
+
+<details>
+<summary>Both references point to hours-v1. You switch only the environment to hours-v2. What time will a new Pod show?</summary>
+
+The environment will say 19:00. The web page will still serve 17:00 from `hours-v1`. Change both references together. Keep the previous ConfigMap for as long as you may need the earlier template.
+
+</details>
+
+<details>
+<summary>A service reads a directory only at startup. The file has changed but the service still shows the old time. Can switching to subPath avoid a restart?</summary>
 
 No. You already proved that the new file reached the container. The next step is to make the application read it. Use a supported reload mechanism if it has one, or replace the Pods. Switching to `subPath` would also lose future file refreshes at that mount.
 
@@ -448,9 +497,9 @@ No. You already proved that the new file reached the container. The next step is
 ## Sources
 
 - [Kubernetes ConfigMaps](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/) covers data, update timing and immutability.
-- [Configure a Pod to use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) shows input formats, key selection and optional references. For refresh timing, use the cache options in the ConfigMaps concept guide.
+- [Configure a Pod to use a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) shows input formats, key selection and optional references. For refresh timing use the ConfigMaps concept guide. The task page's warning about skipping invalid environment names describes older behaviour. For this exam version see the kubelet code below.
 - [kubectl create configmap](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/) and the [env file reader](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/util/env_file.go#L33-L80) explain how input becomes keys and values.
-- [Kubelet environment assembly](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L795-L919) and the [ConfigMap volume plugin](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/configmap/configmap.go#L262-L305) show what happens when inputs are missing.
+- [Kubelet environment assembly](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go#L795-L919) and the [ConfigMap volume plugin](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/configmap/configmap.go#L262-L305) show what happens when inputs are missing. See also the [read-only mount](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/configmap/configmap.go#L160-L166) and [projected file modes](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/types.go#L2219-L2237).
 - [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) and [updating configuration through a ConfigMap](https://v1-37.docs.kubernetes.io/docs/tutorials/configuration/updating-configuration-via-a-configmap/) explain the effect of replacing Pods.
 
 ## Next Module
