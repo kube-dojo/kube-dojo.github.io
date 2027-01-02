@@ -80,7 +80,7 @@ def() {
   ORDER+=("$1"); STEP[$1]=$2; QUOTE[$1]=$3; VAL[$1]=$4; RESULT[$1]=NOT-RUN; OBS[$1]=""
 }
 def P-1 Preflight "kind v0.33.0" "v0.33.0"
-def P-2 Preflight "recorded in \`docs/pins/kubernetes.yaml\`" "-"
+def P-2 Preflight "-" "-"
 def S-1 Setup "the block printed the \`LAB_DIR=...\` and \`LAB_CLUSTER=...\` lines" "-"
 def S-2 Setup "kind reported the cluster ready" "-"
 def S-3 Setup "\`namespace/troubleshoot created\` appeared" "namespace/troubleshoot created"
