@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cks/part0-environment/module-0.1-cks-overview.md",
-  "page_sha256": "37d907f8b6cae7a860f2bee0d291ed8a555521d2d0679926ed4173fd39ac2a4b",
+  "page_sha256": "2a0f4078376d08aee1f98f81c73858f3aecadca3b4b855e8a8543e45f7967409",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -51,7 +51,7 @@
       "heading": "Task 1: Inspect the API Server's Admission and Audit Posture",
       "line": 345,
       "lang": "bash",
-      "sha256": "c0584f0a8eaf2b2b30acc44b6be95b3bfda1a42066c9557279f82c1a7f539f30",
+      "sha256": "6f6827c416b9f37267263d944c8731c07762c14ef63ac8bdb42bc40ce019f345",
       "statements": 2,
       "run": "required",
       "expect_output": [

@@ -343,10 +343,10 @@ kubectl describe pod -n kube-system -l component=kube-apiserver
 
 ```bash
 kubectl get pod -n kube-system -l component=kube-apiserver
-kubectl get pod -n kube-system -l component=kube-apiserver -o jsonpath='{range .items[0].spec.containers[0].command[*]}{.}{"\n"}{end}' | grep -E -- '--(authorization-mode|enable-admission-plugins|audit-)'
+kubectl get pod -n kube-system -l component=kube-apiserver -o yaml | grep -E -- '--(authorization-mode|enable-admission-plugins|audit-)'
 ```
 
-The Check lists `kube-apiserver-kubedojo-cks01-control-plane` as `1/1` `Running` and prints `--authorization-mode=Node,RBAC` and `--enable-admission-plugins=NodeRestriction` with no `--audit-` lines, confirming audit logging is disabled by default while default admission plugins like `PodSecurity` remain active. A wrong result prints `No resources found` (with an out-of-bounds `jsonpath` error on the second command) because `KUBECONFIG` points to the wrong cluster or a managed control plane hides static Pods, or omits the `--authorization-mode` and `--enable-admission-plugins` lines.
+The Check lists `kube-apiserver-kubedojo-cks01-control-plane` as `1/1` `Running` and prints `--authorization-mode=Node,RBAC` and `--enable-admission-plugins=NodeRestriction` with no `--audit-` lines, confirming audit logging is disabled by default while default admission plugins like `PodSecurity` remain active. A wrong result prints `No resources found` (when `KUBECONFIG` points to the wrong cluster or a managed control plane hides static Pods) or omits the `--authorization-mode` and `--enable-admission-plugins` lines.
 
 ---
 
