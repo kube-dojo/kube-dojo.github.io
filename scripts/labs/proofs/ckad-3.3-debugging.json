@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md",
-  "page_sha256": "0430def5283031977f9e68fe7e7c0831525e9ba1e3866d1f30387663f23a1ad7",
+  "page_sha256": "2e9957bcae6d9b17efc1d0015dee2efd550b677a9f07db28fd99d0e1676cdd81",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [

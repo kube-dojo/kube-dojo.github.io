@@ -334,7 +334,7 @@ Core `v1` `lastTimestamp` is optional and newer `events.k8s.io/v1` events popula
 </details>
 
 <details>
-<summary>Question 5: You need to inspect a distroless container named <code>app</code> inside a running Pod without restarting it. You run <code>kubectl debug mypod -it --image=busybox:1.36 --target=app</code>. Why can you see <code>app</code>'s processes with <code>ps</code>, yet <code>ls /etc/nginx</code> shows "No such file or directory"?</summary>
+<summary>Question 5: You need to inspect a distroless container named <code>app</code> inside a running Pod without restarting it. You run <code>kubectl debug mypod -it --image=busybox:1.36 --target=app</code>. Why can you see <code>app</code>'s processes with <code>ps</code>, yet <code>ls /etc/nginx</code> shows "No such file or directory"?</summary><!-- exam-version-literal: example 1.36 -->
 
 `--target=app` requests sharing the `app` container's PID namespace on supporting runtimes (and the Pod's network namespace), so `ps` lists `app`'s processes. However, the ephemeral container runs with its own root filesystem (`busybox:1.36`), not `app`'s filesystem. To inspect `app`'s files, look under `/proc/<pid>/root/` (for example `/proc/1/root/etc/nginx`), which Kubernetes {{exam-version ckad}}'s default `--profile=general` (`SYS_PTRACE`) allows. Remember also that ephemeral containers remain in `spec.ephemeralContainers` until the Pod is recreated.
 
