@@ -499,7 +499,7 @@ Lesson advice. On the CKA exam, imperative commands create clean YAML quickly; g
 The preview commands below use `--dry-run=client -o yaml` and uppercase placeholders so copying a line cannot mutate an existing cluster ([kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/)):
 
 ```bash
-# Preview exposing a Deployment as ClusterIP (copies Deployment selector)
+# Preview exposing a Deployment as ClusterIP (copies Deployment matchLabels selector)
 kubectl expose deployment DEPLOYMENT_NAME \
   --port=80 --target-port=8080 --name=SERVICE_NAME --dry-run=client -o yaml
 
@@ -528,8 +528,8 @@ kubectl create service nodeport SERVICE_NAME --tcp=80:8080 --node-port=30080 --d
 
 Understand the difference between `kubectl expose` and `kubectl create service` ([expose.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/expose/expose.go), [create_service.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go)):
 
-- **`kubectl expose`** copies the selector from the target object (a Deployment's `spec.selector` or a Pod's labels). If you omit `--port`, it copies the workload's declared container ports and fails when none are declared — **except** when creating a headless Service with `--cluster-ip=None`, which permits a portless Service. If you omit `--target-port`, it defaults to `--port`. `kubectl expose` has no `--node-port` flag; set a fixed `nodePort` by editing YAML, patching after creation, or passing `--overrides`.
-- **`kubectl create service`** does not read any existing Deployment or Pod. It always writes the selector `app=<service name>`, which matches only Pods carrying that exact label.
+- **`kubectl expose`** copies an equality-based selector from the target object (a Deployment's `spec.selector.matchLabels` or a Pod's labels); if a Deployment uses set-based `matchExpressions`, `kubectl expose` rejects it until you supply matching equality labels with `--selector` or in YAML ([`mapbasedselectorforobject.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/mapbasedselectorforobject.go)). If you omit `--port`, it copies the workload's declared container ports and fails when none are declared — **except** when creating a headless Service with `--cluster-ip=None`, which permits a portless Service. If you omit `--target-port`, it defaults to `--port`. `kubectl expose` has no `--node-port` flag; set a fixed `nodePort` by editing YAML, patching after creation, or passing `--overrides`.
+- **`kubectl create service`** does not read any existing Deployment or Pod. It writes the selector `app=<service name>`, which matches Pods carrying that exact label on selector-based Service types (and is ignored on `ExternalName`).
 
 ### Declarative Manifests, Protocols, and Port Names
 
@@ -638,7 +638,7 @@ curl http://SERVICE_NAME.NAMESPACE
 curl http://SERVICE_NAME.NAMESPACE.svc.cluster.local.
 ```
 
-For ordinary Services, Kubernetes also injects environment variables (`<NAME>_SERVICE_HOST` and `<NAME>_SERVICE_PORT`, uppercase with hyphens replaced by underscores) into containers when `spec.enableServiceLinks` is `true` (the default), **only for Services that already existed in the same namespace when the Pod was created** ([Service: Environment variables](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#environment-variables)). As a special case, the kubelet always injects variables for the `kubernetes` API Service from the `default` namespace (`KUBERNETES_SERVICE_HOST`, `KUBERNETES_SERVICE_PORT`), even in other namespaces and even when `enableServiceLinks: false` ([`kubelet_pods.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)).
+For ordinary Services, Kubernetes also injects environment variables (`<NAME>_SERVICE_HOST` and `<NAME>_SERVICE_PORT`, uppercase with hyphens replaced by underscores) when `spec.enableServiceLinks` is `true` (the default), populated from same-namespace Services already known to the kubelet when it starts the container ([Service: Environment variables](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#environment-variables), [`kubelet_pods.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)). A container started before a Service exists (or before the kubelet observes it) will not get those variables unless the container restarts, so create Services before dependent workloads or prefer DNS. As a special case, the kubelet always injects variables for the `kubernetes` API Service from the `default` namespace (`KUBERNETES_SERVICE_HOST`, `KUBERNETES_SERVICE_PORT`), even in other namespaces and even when `enableServiceLinks: false` ([`kubelet_pods.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go)).
 
 ```text
 # Example injected environment variables for Service "web-service"
@@ -731,7 +731,7 @@ Traffic policy fields restrict whether a receiving node may forward traffic to r
 - **`externalTrafficPolicy`** (on `NodePort` and `LoadBalancer` Services) defaults to **`Cluster`**: any node accepts external traffic and may forward it across nodes, applying source NAT (**SNAT**) so the backend Pod sees a node IP instead of the client IP ([Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/)). Setting **`Local`** avoids the extra hop and preserves the source IP that arrives at the node, because a node forwards external traffic only to its own local endpoints (ready ones, or serving-and-terminating ones when none is ready) without node-level SNAT. If an upstream proxy load balancer terminates the client connection and opens a new one to the node, the backend still sees the load balancer's IP even with `Local` ([Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/#source-ip-for-services-with-type-loadbalancer)). In iptables and nftables modes, a node with no local endpoint drops that external traffic while another node still has a usable endpoint.
 - **Health checks for `LoadBalancer` + `Local`**: Kubernetes allocates `spec.healthCheckNodePort` ([Service v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/#ServiceSpec), [Using Source IP](https://v1-37.docs.kubernetes.io/docs/tutorials/services/source-ip/#source-ip-for-services-with-type-loadbalancer)). kube-proxy answers HTTP `200` on that port when kube-proxy is healthy and the node has a local ready endpoint, and `503` otherwise, telling the external load balancer which nodes to avoid ([`service_health.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go)).
 - **Local-Pod NodePort exception**: in kube-proxy iptables mode, when kube-proxy has an implemented local traffic detector, traffic originating from a Pod on a node to that node's own NodePort is treated as a special case and short-circuited to cluster endpoints, bypassing `externalTrafficPolicy: Local` ([iptables proxier (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go)). Always test `externalTrafficPolicy: Local` from outside the cluster (or from a node/client that arrives as external traffic).
-- **`internalTrafficPolicy`** (on `ClusterIP`, `NodePort`, and `LoadBalancer` Services) defaults to **`Cluster`**. Setting **`Local`** restricts in-cluster traffic to endpoints on the client's own node (with the same ready-then-serving-and-terminating fallback) and drops traffic on nodes with neither ([Virtual IPs and Service Proxies: Internal traffic policy](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#internal-traffic-policy)).
+- **`internalTrafficPolicy`** (on `ClusterIP`, `NodePort`, and `LoadBalancer` Services) defaults to **`Cluster`**. Setting **`Local`** governs traffic sent to the Service's **ClusterIP** (including the ClusterIP of a `NodePort` or `LoadBalancer` Service), restricting it to endpoints on the client's own node (with the same ready-then-serving-and-terminating fallback) and dropping ClusterIP traffic on nodes with neither ([Service v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/#ServiceSpec), [Virtual IPs and Service Proxies: Internal traffic policy](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#internal-traffic-policy)). Traffic from an in-cluster Pod to a NodePort or external address follows the external traffic path instead ([iptables proxier (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go)).
 
 ### Session Affinity
 
@@ -809,7 +809,7 @@ flowchart TD
     EP -->|Addresses present?| Present["Check endpoint conditions (-o yaml),\ntargetPort, NetworkPolicy,\nand Pod health"]
     Svc --> DESC{"kubectl describe svc"}
     DESC --> VSEL["Verify selector, port, targetPort"]
-    Start --> TST["Test from affected client Pod\nor matching test Pod"]
+    Start --> TST["Test from affected client Pod\n(keep diagnostic Pods out of live Services)"]
 ```
 
 <details>
@@ -830,7 +830,7 @@ Service Not Working?
     │                                  targetPort vs listening socket,
     │                                  NetworkPolicy, and Pod health
     │
-    └── Test from the affected client Pod (or create a matching test Pod in the same namespace):
+    └── Test from the affected client Pod (or, in a disposable lab or with labels matched by no live Service, active test syntax):
         kubectl run TEST_POD_NAME -n NAMESPACE --rm -i --image=busybox:1.36 --restart=Never -- \
           wget -qO- --timeout=3 http://SERVICE_NAME
 ```
@@ -860,7 +860,7 @@ kubectl get pods --selector=LABEL_KEY=LABEL_VALUE --show-labels
 kubectl exec POD_NAME -n NAMESPACE -- ss -tln
 ```
 
-The next two diagnostic commands **modify the cluster** (they are not read-only): `kubectl run` creates and deletes a Pod in the target namespace (and can leave that Pod behind if interrupted before `--rm` completes) ([kubectl run](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_run/)), and `kubectl debug` permanently mutates the target Pod by adding an ephemeral container to `spec.ephemeralContainers` that cannot be removed without recreating the Pod ([kubectl debug](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), [Ephemeral Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/)). Do not use `kubectl debug --copy-to` to check listening sockets on a live backend: the copy runs in its own Pod network namespace (so it cannot show the original Pod's sockets) and clones the Pod's volumes, regular containers, and init containers by default, which can write to shared persistent storage alongside the live workload ([`debug.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/debug.go), [Persistent Volumes: Access Modes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)).
+The next two diagnostic commands **modify the cluster** (they are not read-only): `kubectl run` creates and deletes a Pod in the target namespace (and can leave that Pod behind if interrupted before `--rm` completes; never give a diagnostic Pod labels matched by an existing Service selector in a live namespace) ([kubectl run](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_run/)), and `kubectl debug` permanently mutates the target Pod by adding an ephemeral container to `spec.ephemeralContainers` that cannot be removed without recreating the Pod ([kubectl debug](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), [Ephemeral Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/ephemeral-containers/)). Do not use `kubectl debug --copy-to` to check listening sockets on a live backend: the copy runs in its own Pod network namespace (so it cannot show the original Pod's sockets) and clones the Pod's volumes, regular containers, and init containers by default, which can write to shared persistent storage alongside the live workload ([`debug.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/debug.go), [Persistent Volumes: Access Modes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes)).
 
 ```bash
 # Active test syntax: creates and deletes TEST_POD_NAME in NAMESPACE (flags before "--"; non-TTY safe "-i")
@@ -881,6 +881,7 @@ svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local.
 Only after Service, selector, EndpointSlice, DNS, and Pod socket checks look healthy should you inspect kube-proxy rules on a node ([iptables proxier (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go)):
 
 ```bash
+# Node inspection syntax (replace uppercase placeholders)
 # 1. Read the Service ClusterIP
 kubectl get svc SERVICE_NAME -o jsonpath='{.spec.clusterIP}{"\n"}'
 
@@ -931,7 +932,7 @@ kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NA
 kubectl get endpointslices -n NAMESPACE -l kubernetes.io/service-name=SERVICE_NAME -o yaml
 ```
 
-4. **Test DNS and HTTP separately from the affected client Pod** — or a test Pod that matches the real client's namespace, labels, `dnsPolicy`, and node, because a NetworkPolicy can isolate the real client while a generic test Pod succeeds, and `Local` traffic policies depend on the client's node ([Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation), [DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy)). On the private lab cluster created in [Setup](#setup) after [Task 1](#task-1-workload-clients-and-a-clusterip-with-a-named-targetport), using the `svcx` and `svcx_wait_http` lab helpers defined in Setup, run each line separately:
+4. **Test DNS and HTTP separately from the affected client Pod** on a live workload, because a NetworkPolicy can isolate the real client while a generic test Pod succeeds, and `Local` traffic policies depend on the client's node ([Network Policies](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/#the-two-sorts-of-pod-isolation), [DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-s-dns-policy)). Do not copy the affected client's labels onto a diagnostic Pod in a live namespace unless you first confirm no existing Service selector in that namespace matches those labels: if the client also serves traffic behind a Service with a numeric `targetPort`, Kubernetes can mark the running diagnostic container ready and route live requests to it where nothing is listening ([Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#defining-a-service), [Probe results](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/#probe-results)). Keep standalone test Pods in a disposable lab (like `client-cp` and `client-worker` below). On the private lab cluster created in [Setup](#setup) after [Task 1](#task-1-workload-clients-and-a-clusterip-with-a-named-targetport), using the `svcx` and `svcx_wait_http` lab helpers defined in Setup, run each line separately:
 
 ```bash
 svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local.
@@ -972,7 +973,7 @@ kubectl get svc SERVICE_NAME -n NAMESPACE -o jsonpath='{.spec.type}{" "}{.spec.p
 kubectl describe svc SERVICE_NAME -n NAMESPACE
 ```
 
-Lesson advice. Keep this exact order — Service contract, selector, EndpointSlice, client-matched DNS and HTTP, Pod socket, node data plane, external edge — and after every repair re-run the check from the failing layer to prove the fix worked.
+Lesson advice. Keep this exact order — Service contract, selector, EndpointSlice, affected-client DNS and HTTP, Pod socket, node data plane, external edge — and after every repair re-run the check from the failing layer to prove the fix worked.
 
 ## Patterns & Anti-Patterns
 
@@ -1048,7 +1049,7 @@ Need to expose a workload?
 | Session affinity treated as durable storage | Stickiness hides in-memory state until a Pod restarts | Move persistent session data to an external store |
 | `kubectl describe endpointslices` used to check `serving`/`terminating` | `describe` shows `Ready` (and fields like `Addresses`, `TargetRef`, `NodeName`) but omits `Serving` and `Terminating` in Kubernetes 1.37 <!-- exam-version-literal: historical 1.37 --> | Use `kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME -o yaml` |
 | `kubectl create service` used for an existing Deployment | Looks like a shortcut for `expose` | It writes `app=<service name>`; use `kubectl expose` or repair with `kubectl set selector` |
-| `internalTrafficPolicy: Local` set for "better latency" | Sounds like a soft preference | It drops traffic on nodes with no local endpoint; use `trafficDistribution: PreferSameNode` for fallback |
+| `internalTrafficPolicy: Local` set for "better latency" | Sounds like a soft preference | It drops ClusterIP traffic on nodes with no local endpoint; use `trafficDistribution: PreferSameNode` for fallback |
 
 ## Quiz
 
@@ -1097,7 +1098,7 @@ With `externalTrafficPolicy: Local` in iptables and nftables modes, a node forwa
 <details>
 <summary>7. A latency-sensitive cache Service uses <code>trafficDistribution: PreferSameNode</code> on a Kubernetes {{exam-version cka}} cluster, but clients still sometimes reach remote Pods. Is the Service broken?</summary>
 
-Not necessarily. When `trafficDistribution: PreferSameNode` governs routing, it prefers ready endpoints on the client's own node and falls back to the same zone and then cluster-wide when no local ready endpoint exists, so a client on a node without a ready cache Pod is expected to reach a remote Pod ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-distribution)). If a ready local Pod *does* exist on the client's node and traffic still goes remote, check whether the Service carries the `service.kubernetes.io/topology-mode: Auto` annotation, which takes precedence over `trafficDistribution` ([Comparison with topology-mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#comparison-with-service-kubernetes-io-topology-mode-auto)). If strict node-local routing is required, `internalTrafficPolicy: Local` enforces it, at the cost of dropping traffic on nodes without a local endpoint — so run a DaemonSet covering the client nodes (since topology spread constraints do not guarantee every node has a Pod when replicas are fewer than nodes or Pods are removed) and monitor local readiness ([DaemonSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/daemonset/), [Topology Spread Constraints](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#known-limitations)). Keep `PreferSameNode` when remote fallback is required.
+Not necessarily. When `trafficDistribution: PreferSameNode` governs routing, it prefers ready endpoints on the client's own node and falls back to the same zone and then cluster-wide when no local ready endpoint exists, so a client on a node without a ready cache Pod is expected to reach a remote Pod ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#traffic-distribution)). If a ready local Pod *does* exist on the client's node and traffic still goes remote, check whether the Service carries the `service.kubernetes.io/topology-mode: Auto` annotation, which takes precedence over `trafficDistribution` ([Comparison with topology-mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#comparison-with-service-kubernetes-io-topology-mode-auto)). If strict node-local routing is required, `internalTrafficPolicy: Local` enforces it, at the cost of dropping ClusterIP traffic on nodes without a local endpoint — so run a DaemonSet covering the client nodes (since topology spread constraints do not guarantee every node has a Pod when replicas are fewer than nodes or Pods are removed) and monitor local readiness ([DaemonSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/daemonset/), [Topology Spread Constraints](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/#known-limitations)). Keep `PreferSameNode` when remote fallback is required.
 
 </details>
 
@@ -1124,7 +1125,7 @@ The Setup block below creates an isolated two-node kind cluster (`control-plane`
 
 Setup also defines five helpers in your shell:
 
-- **`svcx`**: wraps `kubectl` pinned to this run's kubeconfig, cache, context, and `services-lab` namespace. It refuses to run unless Setup finished cleanly (`SVCX_READY=true`) and `SVCX_DIR`/`SVCX_CLUSTER` are set, so a command copied into another terminal — or run after a failed Setup — cannot touch another cluster or half-built lab.
+- **`svcx`**: wraps `kubectl` with `KUBERC=off` (ignoring any local `kuberc` defaults or aliases) pinned to this run's kubeconfig, cache, context, and `services-lab` namespace. It refuses to run unless Setup finished cleanly (`SVCX_READY=true`) and `SVCX_DIR`/`SVCX_CLUSTER` are set, so a command copied into another terminal — or run after a failed Setup — cannot touch another cluster or half-built lab.
 - **`svcx_wait_ready <service> <count>`**: verifies the Service exists, waits for at least one EndpointSlice to exist (even when `<count>` is `0`), and counts **distinct** ready endpoint addresses without ignoring command errors ([EndpointSlices: Duplicate endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#duplicate-endpoints)).
 - **`svcx_must_fail '<expected text>' <command...>`**: passes only when `<command>` exits non-zero **and** its output contains `<expected text>`.
 - **`svcx_wait_http <client-pod> <url> [timeout|refused <expected-ip>]`**: polls up to 15 times (1 second apart) so kube-proxy has time to sync rules, confirming either the exact nginx title `<title>Welcome to nginx!</title>`, a download timeout (`wget: download timed out`), or an exact IP connection refusal (`wget: can't connect to remote host (<expected-ip>): Connection refused`).
@@ -1133,8 +1134,8 @@ Setup also defines five helpers in your shell:
 ```bash
 svcx() {
   [[ ${SVCX_READY:-} == true ]] || { echo 'Run the Setup block until it finishes cleanly first.' >&2; return 1; }
-  command kubectl --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "$SVCX_DIR/cache" \
+  KUBERC=off command kubectl --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" \
+    --cache-dir "${SVCX_DIR:?run the Setup block first}/cache" \
     --context "kind-${SVCX_CLUSTER:?run the Setup block first}" --namespace services-lab "$@"
 }
 svcx_wait_ready() {  # usage: svcx_wait_ready <service> <unique ready addresses>
@@ -1201,15 +1202,15 @@ svcx_reset_failed_setup() {
   if ! recorded=$(<"$SVCX_DIR/docker-id") || [[ -z $recorded || $recorded != "${SVCX_DOCKER_ID:-}" ]]; then
     echo "The daemon record $SVCX_DIR/docker-id is missing or differs from SVCX_DOCKER_ID; nothing removed." >&2; return 1
   fi
-  rm -f -- "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kind-config.yaml" &&
-    if ! extra=$(find "$SVCX_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+  rm -f -- "${SVCX_DIR:?run the Setup block first}/kubeconfig" "${SVCX_DIR:?run the Setup block first}/kind-config.yaml" &&
+    if ! extra=$(find "${SVCX_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
       echo "$SVCX_DIR holds unexpected files (${extra:-unreadable}); move them out and retry." >&2; return 1
     fi &&
-    rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "$SVCX_DIR" || { printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
+    : "${SVCX_DIR:?run the Setup block first}" && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "${SVCX_DIR:?run the Setup block first}" || { : "${SVCX_DIR:?run the Setup block first}" && printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
   unset SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID
   echo 'Cleared the incomplete Setup directory; you can retry Setup now.'
 }
-svcx_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
+svcx_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 if [[ -n ${SVCX_CREATED:-} || -n ${SVCX_DIR:-} || -n ${SVCX_READY:-} ]]; then
   echo "This shell already records lab cluster '${SVCX_CLUSTER:-unknown}'; run the entire Cleanup block below in this shell before retrying Setup. If cluster creation failed, follow the recovery steps just after Setup instead." >&2; false
 elif [[ -z $svcx_minor || $svcx_minor -lt 36 || $svcx_minor -gt 38 ]]; then
@@ -1224,24 +1225,24 @@ elif ! SVCX_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $SV
 else
   SVCX_DIR=$(mktemp -d /tmp/cka-svcx.XXXXXXXX) &&
     SVCX_CLUSTER=cka-svcx-$(printf %s "${SVCX_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
-    printf '%s\n' "$SVCX_DOCKER_ID" > "$SVCX_DIR/docker-id" &&
+    : "${SVCX_DIR:?run the Setup block first}" && printf '%s\n' "$SVCX_DOCKER_ID" > "$SVCX_DIR/docker-id" &&
     printf 'SVCX_DIR=%s\nSVCX_CLUSTER=%s\nSVCX_DOCKER_ID=%s\n' "$SVCX_DIR" "$SVCX_CLUSTER" "$SVCX_DOCKER_ID" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
-      '- role: control-plane' '- role: worker' >"$SVCX_DIR/kind-config.yaml" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$SVCX_CLUSTER" \
-      --config "$SVCX_DIR/kind-config.yaml" --kubeconfig "$SVCX_DIR/kubeconfig" \
+      '- role: control-plane' '- role: worker' >"${SVCX_DIR:?run the Setup block first}/kind-config.yaml" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${SVCX_CLUSTER:?run the Setup block first}" \
+      --config "${SVCX_DIR:?run the Setup block first}/kind-config.yaml" --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
     SVCX_CREATED=true &&
     SVCX_CP=$SVCX_CLUSTER-control-plane &&
     SVCX_WORKER=$SVCX_CLUSTER-worker &&
-    command kubectl --kubeconfig "$SVCX_DIR/kubeconfig" --cache-dir "$SVCX_DIR/cache" \
-      --context "kind-$SVCX_CLUSTER" wait --for=condition=Ready "node/$SVCX_CP" "node/$SVCX_WORKER" --timeout=180s &&
-    command kubectl --kubeconfig "$SVCX_DIR/kubeconfig" --cache-dir "$SVCX_DIR/cache" \
-      --context "kind-$SVCX_CLUSTER" -n kube-system wait --for=condition=Available deployment/coredns --timeout=180s &&
-    command kubectl --kubeconfig "$SVCX_DIR/kubeconfig" --cache-dir "$SVCX_DIR/cache" \
-      --context "kind-$SVCX_CLUSTER" create namespace services-lab &&
-    command kubectl --kubeconfig "$SVCX_DIR/kubeconfig" --cache-dir "$SVCX_DIR/cache" \
-      --context "kind-$SVCX_CLUSTER" version &&
+    KUBERC=off command kubectl --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SVCX_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SVCX_CLUSTER:?run the Setup block first}" wait --for=condition=Ready "node/${SVCX_CP:?run the Setup block first}" "node/${SVCX_WORKER:?run the Setup block first}" --timeout=180s &&
+    KUBERC=off command kubectl --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SVCX_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SVCX_CLUSTER:?run the Setup block first}" -n kube-system wait --for=condition=Available deployment/coredns --timeout=180s &&
+    KUBERC=off command kubectl --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SVCX_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SVCX_CLUSTER:?run the Setup block first}" create namespace services-lab &&
+    KUBERC=off command kubectl --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${SVCX_DIR:?run the Setup block first}/cache" \
+      --context "kind-${SVCX_CLUSTER:?run the Setup block first}" version &&
     SVCX_READY=true
 fi
 ```
@@ -1346,9 +1347,11 @@ svcx wait --for=condition=Ready pod/client-worker pod/client-cp --timeout=180s
 
 </details>
 
-**Check**: verify placement, ClusterIP, named `targetPort` resolution in EndpointSlices, DNS resolution, HTTP reachability, and the `ServiceCIDR`/`IPAddress` allocation record:
+**Check**: verify `deployment/web` (2 desired and available replicas), placement, ClusterIP, named `targetPort` resolution in EndpointSlices, DNS resolution, HTTP reachability, and the `ServiceCIDR`/`IPAddress` allocation record:
 
 ```bash
+dep_rep=$(svcx get deployment web -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
+[[ $dep_rep == "2:2" ]] &&
 svcx get pods -o wide &&
 svcx get svc web &&
 cw_node=$(svcx get pod client-worker -o jsonpath='{.spec.nodeName}') &&
@@ -1363,6 +1366,7 @@ web_spec=$(svcx get svc web -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.sp
 svcx_wait_ready web 2 &&
 svcx get endpointslices -l kubernetes.io/service-name=web &&
 SVCX_WEB_IP=$(svcx get svc web -o jsonpath='{.spec.clusterIP}') &&
+[[ -n $SVCX_WEB_IP ]] &&
 dns_out=$(svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local.) &&
 printf '%s\n' "$dns_out" &&
 grep -Fx "Address: $SVCX_WEB_IP" <<<"$dns_out" &&
@@ -1396,7 +1400,7 @@ svcx create service clusterip web-broken --tcp=80:80
 
 </details>
 
-**Check (Part A)**: confirm the broken selector, zero ready endpoints, `<unset>` in the EndpointSlice table, and an exact `Connection refused` from `web-broken`'s ClusterIP:
+**Check (Part A)**: confirm the broken selector, zero ready endpoints, `<unset>` in the EndpointSlice table, an exact `Connection refused` from `web-broken`'s ClusterIP, and record `SVCX_BROKEN_UID` for Part B:
 
 ```bash
 broken_spec=$(svcx get svc web-broken -o jsonpath='{.spec.selector.app}:{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
@@ -1404,6 +1408,8 @@ broken_spec=$(svcx get svc web-broken -o jsonpath='{.spec.selector.app}:{.spec.t
 svcx_wait_ready web-broken 0 &&
 svcx get endpointslices -l kubernetes.io/service-name=web-broken &&
 SVCX_BROKEN_IP=$(svcx get svc web-broken -o jsonpath='{.spec.clusterIP}') &&
+SVCX_BROKEN_UID=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}') &&
+[[ -n $SVCX_BROKEN_IP && -n $SVCX_BROKEN_UID ]] &&
 svcx_wait_http client-cp http://web-broken refused "$SVCX_BROKEN_IP" &&
 echo "PASS: Task 2A verified" || { echo "FAIL: Task 2A check failed" >&2; false; }
 ```
@@ -1428,11 +1434,11 @@ svcx set selector service web-broken app=web
 
 </details>
 
-**Check (Part B)**: confirm the selector is `app=web`, two ready endpoints appear, and `client-cp` receives the nginx welcome page:
+**Check (Part B)**: confirm the same `web-broken` Service (`SVCX_BROKEN_UID`) now selects `app=web` on `80:80`, two ready endpoints appear, and `client-cp` receives the nginx welcome page:
 
 ```bash
-broken_sel=$(svcx get svc web-broken -o jsonpath='{.spec.selector.app}') &&
-[[ $broken_sel == "web" ]] &&
+broken_state=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}:{.spec.selector.app}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
+[[ -n ${SVCX_BROKEN_UID:-} && $broken_state == "$SVCX_BROKEN_UID:web:80:80" ]] &&
 svcx_wait_ready web-broken 2 &&
 svcx_wait_http client-cp http://web-broken &&
 echo "PASS: Task 2B verified" || { echo "FAIL: Task 2B check failed" >&2; false; }
@@ -1460,22 +1466,22 @@ svcx expose deployment web --type=NodePort --name=web-np --port=80 --target-port
 
 </details>
 
-**Check (Part A)**: confirm `web-np` is `NodePort` on `port: 80` and `targetPort: http`, received an automatically allocated port in the dynamic band (`30086-32767`), has 2 ready endpoints, and record its UID (`SVCX_NP_UID`) for Part B:
+**Check (Part A)**: confirm `web-np` is `NodePort` on `port: 80` and `targetPort: http`, has a `nodePort` in the dynamic band (`30086-32767`), has 2 ready endpoints, and record its UID (`SVCX_NP_UID`) for Part B (the live Service stores only the port number, so confirm automatic allocation by omitting `nodePort` in your create command or manifest; this check verifies dynamic-band membership):
 
 ```bash
 svcx get svc web-np &&
 np_spec=$(svcx get svc web-np -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
 [[ $np_spec == "NodePort:80:http" ]] &&
-auto_np=$(svcx get svc web-np -o jsonpath='{.spec.ports[0].nodePort}') &&
-printf 'automatic NodePort=%s\n' "$auto_np" &&
-(( auto_np >= 30086 && auto_np <= 32767 )) &&
+dyn_np=$(svcx get svc web-np -o jsonpath='{.spec.ports[0].nodePort}') &&
+printf 'dynamic-band NodePort=%s\n' "$dyn_np" &&
+[[ $dyn_np =~ ^[0-9]+$ ]] && (( dyn_np >= 30086 && dyn_np <= 32767 )) &&
 svcx_wait_ready web-np 2 &&
 SVCX_NP_UID=$(svcx get svc web-np -o jsonpath='{.metadata.uid}') &&
 [[ -n $SVCX_NP_UID ]] &&
 echo "PASS: Task 3A verified" || { echo "FAIL: Task 3A check failed" >&2; false; }
 ```
 
-Expected: an automatically allocated port in `30086-32767`, `PASS: web-np has 2 ready endpoints`, and `PASS: Task 3A verified`.
+Expected: a `nodePort` in the dynamic band `30086-32767` (`dynamic-band NodePort=...`), `PASS: web-np has 2 ready endpoints`, and `PASS: Task 3A verified`.
 
 **Goal (Part B — Fixed NodePort in Place)**: Patch `web-np` in place so its `nodePort` becomes `30080` (in the static band `30000-30085`) without recreating the Service.
 
@@ -1718,17 +1724,15 @@ echo "PASS: Task 7B verified" || { echo "FAIL: Task 7B check failed" >&2; false;
 
 ### Task 8: Challenge — Scale, Count, and Switch Type
 
-**Goal (Part A — Build, Scale, and Switch Type)**: Using `svcx` in under 5 minutes:
+**Goal (Part A — Initial 3-Replica ClusterIP)**: Using `svcx`:
 
 1. Create Deployment `challenge-app` (`nginx:1.30`, 3 replicas, container port `80`).
-2. Expose it as ClusterIP Service `challenge-app` on port `80` (`targetPort: 80`), verify 3 ready endpoints, and save its initial ClusterIP and UID with `SVCX_CHALLENGE_IP=$(svcx get svc challenge-app -o jsonpath='{.spec.clusterIP}') && SVCX_CHALLENGE_UID=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}')`.
-3. Scale `challenge-app` to 5 replicas, and verify 5 ready endpoints.
-4. Patch Service `challenge-app` in place to `type: NodePort` (keeping the same Service UID and ClusterIP).
+2. Expose it as ClusterIP Service `challenge-app` on port `80` (`targetPort: 80`).
 
 <details>
 <summary>Hint</summary>
 
-Save both `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID` at the 3-ready-endpoint checkpoint before patching `{"spec":{"type":"NodePort"}}`; the Check block requires both so a deleted-and-recreated Service cannot pass.
+Use `svcx create deployment challenge-app --image=nginx:1.30 --replicas=3 --port=80` and `svcx expose deployment challenge-app --port=80`, then run Check (Part A) to verify the 3-replica `ClusterIP` state and record `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID`.
 
 </details>
 
@@ -1737,37 +1741,31 @@ Save both `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID` at the 3-ready-endpoint c
 
 ```bash
 svcx create deployment challenge-app --image=nginx:1.30 --replicas=3 --port=80 &&
-svcx expose deployment challenge-app --port=80 &&
-svcx_wait_ready challenge-app 3 &&
-SVCX_CHALLENGE_IP=$(svcx get svc challenge-app -o jsonpath='{.spec.clusterIP}') &&
-SVCX_CHALLENGE_UID=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}') &&
-svcx scale deployment challenge-app --replicas=5 &&
-svcx_wait_ready challenge-app 5 &&
-svcx patch svc challenge-app -p '{"spec":{"type":"NodePort"}}'
+svcx expose deployment challenge-app --port=80
 ```
 
 </details>
 
-**Check (Part A)**: verify type `NodePort` on `port: 80` and `targetPort: 80`, unchanged Service UID and ClusterIP (`SVCX_CHALLENGE_UID` and `SVCX_CHALLENGE_IP` must be set), 5 ready endpoints, and a NodePort in `30000-32767`:
+**Check (Part A)**: verify Deployment `challenge-app` has 3 desired and available replicas, Service `challenge-app` is `ClusterIP` on `80:80` with 3 ready endpoints, and record `SVCX_CHALLENGE_IP` and `SVCX_CHALLENGE_UID` for Part B:
 
 ```bash
+ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
+[[ $ch_rep == "3:3" ]] &&
 ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
-[[ $ch_spec == "NodePort:80:80" ]] &&
-ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') &&
-[[ -n ${SVCX_CHALLENGE_UID:-} && -n ${SVCX_CHALLENGE_IP:-} && $ch_id == "$SVCX_CHALLENGE_UID:$SVCX_CHALLENGE_IP" ]] &&
-svcx_wait_ready challenge-app 5 &&
-np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') &&
-printf 'challenge-app NodePort=%s\n' "$np" &&
-(( np >= 30000 && np <= 32767 )) &&
+[[ $ch_spec == "ClusterIP:80:80" ]] &&
+svcx_wait_ready challenge-app 3 &&
+SVCX_CHALLENGE_IP=$(svcx get svc challenge-app -o jsonpath='{.spec.clusterIP}') &&
+SVCX_CHALLENGE_UID=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}') &&
+[[ -n $SVCX_CHALLENGE_IP && -n $SVCX_CHALLENGE_UID ]] &&
 echo "PASS: Task 8A verified" || { echo "FAIL: Task 8A check failed" >&2; false; }
 ```
 
-**Goal (Part B — Delete Challenge Resources)**: Delete Deployment `challenge-app` and Service `challenge-app`.
+**Goal (Part B — Scale to 5 and Switch Type in Place)**: Scale `deployment/challenge-app` to 5 replicas and patch Service `challenge-app` in place to `type: NodePort` (keeping the Service UID and ClusterIP recorded in Part A).
 
 <details>
 <summary>Hint</summary>
 
-Use `svcx delete deployment challenge-app` and `svcx delete svc challenge-app`.
+Scale with `svcx scale deployment challenge-app --replicas=5` and patch `{"spec":{"type":"NodePort"}}` without deleting the Service.
 
 </details>
 
@@ -1775,18 +1773,53 @@ Use `svcx delete deployment challenge-app` and `svcx delete svc challenge-app`.
 <summary>Solution (Part B)</summary>
 
 ```bash
-svcx delete deployment challenge-app &&
-svcx delete svc challenge-app
+svcx scale deployment challenge-app --replicas=5 &&
+svcx patch svc challenge-app -p '{"spec":{"type":"NodePort"}}'
 ```
 
 </details>
 
-**Check (Part B)**: confirm both objects are removed:
+**Check (Part B)**: verify 5 desired and available replicas, type `NodePort` on `port: 80` and `targetPort: 80`, unchanged Service UID and ClusterIP (`SVCX_CHALLENGE_UID` and `SVCX_CHALLENGE_IP` from Part A), 5 ready endpoints, and a NodePort in `30000-32767`:
+
+```bash
+ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') &&
+[[ $ch_rep == "5:5" ]] &&
+ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') &&
+[[ $ch_spec == "NodePort:80:80" ]] &&
+ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') &&
+[[ -n ${SVCX_CHALLENGE_UID:-} && -n ${SVCX_CHALLENGE_IP:-} && $ch_id == "$SVCX_CHALLENGE_UID:$SVCX_CHALLENGE_IP" ]] &&
+svcx_wait_ready challenge-app 5 &&
+np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') &&
+printf 'challenge-app NodePort=%s\n' "$np" &&
+[[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 )) &&
+echo "PASS: Task 8B verified" || { echo "FAIL: Task 8B check failed" >&2; false; }
+```
+
+**Goal (Part C — Delete Challenge Resources)**: Delete Deployment `challenge-app` and Service `challenge-app`.
+
+<details>
+<summary>Hint</summary>
+
+Use `svcx delete deployment challenge-app --ignore-not-found` and `svcx delete svc challenge-app --ignore-not-found` so retrying after a partial deletion finishes cleanly.
+
+</details>
+
+<details>
+<summary>Solution (Part C)</summary>
+
+```bash
+svcx delete deployment challenge-app --ignore-not-found &&
+svcx delete svc challenge-app --ignore-not-found
+```
+
+</details>
+
+**Check (Part C)**: confirm both objects are removed:
 
 ```bash
 svcx_must_fail 'deployments.apps "challenge-app" not found' svcx get deployment challenge-app &&
 svcx_must_fail 'services "challenge-app" not found' svcx get svc challenge-app &&
-echo "PASS: Task 8B verified" || { echo "FAIL: Task 8B check failed" >&2; false; }
+echo "PASS: Task 8C verified" || { echo "FAIL: Task 8C check failed" >&2; false; }
 ```
 
 ### Diagnostic Drills: Spot the Misconception
@@ -1857,18 +1890,18 @@ svcx_cleanup() {
   if ! daemon=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ $daemon != "$recorded" ]]; then
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run svcx_cleanup again." >&2; return 1
   fi
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$SVCX_CLUSTER" --kubeconfig "$SVCX_DIR/kubeconfig" || return
+  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${SVCX_CLUSTER:?run the Setup block first}" --kubeconfig "${SVCX_DIR:?run the Setup block first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $SVCX_DIR until deletion of $SVCX_CLUSTER is confirmed." >&2; return 1
   fi
   if grep -qx -- "$SVCX_CLUSTER" <<<"$clusters"; then
     echo "kind still lists $SVCX_CLUSTER; run svcx_cleanup again." >&2; return 1
   fi
-  rm -rf -- "$SVCX_DIR/cache" &&
-    rm -f -- "$SVCX_DIR/kubeconfig" "$SVCX_DIR/kind-config.yaml" &&
-    if ! extra=$(find "$SVCX_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "$SVCX_DIR" || { printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
+  rm -rf -- "${SVCX_DIR:?run the Setup block first}/cache" &&
+    rm -f -- "${SVCX_DIR:?run the Setup block first}/kubeconfig" "${SVCX_DIR:?run the Setup block first}/kind-config.yaml" &&
+    if ! extra=$(find "${SVCX_DIR:?run the Setup block first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $SVCX_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && : "${SVCX_DIR:?run the Setup block first}" && rm -f -- "$SVCX_DIR/docker-id" && rmdir -- "${SVCX_DIR:?run the Setup block first}" || { : "${SVCX_DIR:?run the Setup block first}" && printf '%s\n' "$recorded" > "$SVCX_DIR/docker-id"; false; } || return
   echo "Removed kind cluster $SVCX_CLUSTER and $SVCX_DIR."
-  unset SVCX_CREATED SVCX_READY SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_WEB_IP SVCX_BROKEN_IP SVCX_NP_UID SVCX_CP_IP SVCX_WORKER_IP SVCX_CHALLENGE_IP SVCX_CHALLENGE_UID svcx_minor
+  unset SVCX_CREATED SVCX_READY SVCX_CLUSTER SVCX_DIR SVCX_DOCKER_ID SVCX_CP SVCX_WORKER SVCX_WEB_IP SVCX_BROKEN_IP SVCX_BROKEN_UID SVCX_NP_UID SVCX_CP_IP SVCX_WORKER_IP SVCX_CHALLENGE_IP SVCX_CHALLENGE_UID svcx_minor
   unset -f svcx svcx_must_fail svcx_wait_ready svcx_wait_http svcx_reset_failed_setup svcx_cleanup
 }
 svcx_cleanup
@@ -1900,10 +1933,10 @@ Kubernetes behavior was checked on 2027-01-02 against the Kubernetes 1.37 docume
 - [Network Policies (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/network-policies/) — Pod egress/ingress isolation affecting test Pods. <!-- exam-version-literal: example 1.37 -->
 - [DaemonSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/daemonset/), [ReplicaSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/), [kube-scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/), and [Topology Spread Constraints](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/) (Kubernetes v1.37) — workload creation, scheduling, node coverage, and skew limitations. <!-- exam-version-literal: example 1.37 -->
 - [Service v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/core/service-v1/), [ServiceCIDR v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/networking/service-cidr-v1/), and [IPAddress v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/networking/ip-address-v1/) (Kubernetes v1.37) — field definitions, including `healthCheckNodePort` and `clusterIP` cleared on `ExternalName`. <!-- exam-version-literal: example 1.37 -->
-- [kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/), [kubectl run](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_run/), [kubectl debug](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and [kubectl Quick Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/quick-reference/) (Kubernetes v1.37). <!-- exam-version-literal: example 1.37 -->
+- [kubectl expose](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/), [kubectl delete](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/), [kubectl run](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_run/), [kubectl debug](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/), and [kubectl Quick Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/quick-reference/) (Kubernetes v1.37). <!-- exam-version-literal: example 1.37 -->
 - [Version Skew Policy: kubectl (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — one-minor skew (1.36–1.38 for 1.37). <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 - [Ingress (Kubernetes v1.37)](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/ingress/) and [Gateway API](https://gateway-api.sigs.k8s.io/) — HTTP routing layers in front of Services (taught in [Module 3.4](../module-3.4-ingress/)). <!-- exam-version-literal: example 1.37 -->
-- Kubernetes `v1.37.0` source: [Service defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go), [apimachinery validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go), [Service warnings](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/service/warnings.go), [ipallocator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/ipallocator/ipallocator.go), [bitmap offset](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/ipallocator/bitmap.go), [headless+selectorless policy](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/storage/alloc.go), [portallocator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/portallocator/allocator.go), [printers](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [kubelet service env vars](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go), [kube-proxy Linux startup](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go), [kubeadm kube-proxy defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/componentconfigs/kubeproxy.go), [service health check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go), [iptables proxier](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), [nftables proxier](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go), [EndpointSlice controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslice/endpointslice_controller.go), [kubectl expose](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/expose/expose.go), [kubectl create service](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go), [kubectl debug](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/debug.go), [kubectl describe](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), and [core/v1 lifecycle](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go).
+- Kubernetes `v1.37.0` source: [Service defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/defaults.go), [apimachinery validation](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go), [Service warnings](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/api/service/warnings.go), [ipallocator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/ipallocator/ipallocator.go), [bitmap offset](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/ipallocator/bitmap.go), [headless+selectorless policy](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/storage/alloc.go), [portallocator](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/service/portallocator/allocator.go), [printers](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [kubelet service env vars](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_pods.go), [kube-proxy Linux startup](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go), [kubeadm kube-proxy defaults](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/componentconfigs/kubeproxy.go), [service health check](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/healthcheck/service_health.go), [iptables proxier](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go), [nftables proxier](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/nftables/proxier.go), [EndpointSlice controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/endpointslice/endpointslice_controller.go), [kubectl expose](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/expose/expose.go), [selector introspection](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/polymorphichelpers/mapbasedselectorforobject.go), [kubectl create service](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go), [kubectl debug](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/debug/debug.go), [kubectl describe](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/describe/describe.go), [feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), and [core/v1 lifecycle](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go).
 - [BusyBox nslookup.c (`1_36_stable`) search](https://github.com/mirror/busybox/blob/1_36_stable/networking/nslookup.c#L797-L817) and [reply exit status](https://github.com/mirror/busybox/blob/1_36_stable/networking/nslookup.c#L635-L644) — search-list bypass for dotted names and non-zero exit on trailing search-suffix `NXDOMAIN`.
 - kind `v0.33.0`: [release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [defaults](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/apis/config/v1alpha4/default.go), [kubeadm init](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go), [create.go](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/create.go), [delete.go](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/delete/delete.go), [kubeconfig remove.go](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/kubeconfig/internal/kubeconfig/remove.go), and [kind LoadBalancer docs](https://kind.sigs.k8s.io/docs/user/loadbalancer/).
 
