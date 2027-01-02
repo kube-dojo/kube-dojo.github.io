@@ -156,12 +156,6 @@ files:
     - {literal: "v1.35", context: "Kubernetes v1.35: Pod Lifecycle — It documents", kind: example}
     - {literal: "v1.35", context: "behavior behind the module’s v1.35 startup and liveness examples", kind: claim}
 
-  "src/content/docs/k8s/ckad/part3-observability/module-3.2-logging.md":
-    - {literal: "v1.29", context: "tive by default in Kubernetes v1.29, and Kubernetes v1.35 cluster", kind: historical}
-    - {literal: "v1.35", context: "ernetes v1.29, and Kubernetes v1.35 clusters can still use ordina", kind: claim}
-    - {literal: "1.35", context: "before reaches 1, Kubernetes 1.35 returns an empty or error res", kind: historical}
-    - {literal: "1.35", context: "before reaches 1, Kubernetes 1.35 returns an empty or error res", kind: historical}
-
   "src/content/docs/k8s/ckad/part3-observability/module-3.3-debugging.md":
     - {literal: "1.35", context: "are still Running. Kubernetes 1.35+ gives you strong inspection", kind: claim}
     - {literal: "1.35", context: "s often return on Kubernetes 1.35 even when cluster DNS is heal", kind: claim}

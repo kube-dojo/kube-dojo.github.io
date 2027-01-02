@@ -11,11 +11,11 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-> **Complexity**: `[MEDIUM]` - Long-form logging module covering an essential daily skill
+> **Complexity**: `[MEDIUM]` - Essential daily debugging skill for CKAD (Kubernetes {{exam-version ckad}})
 >
 > **Time to Complete**: 25-30 minutes
 >
-> **Prerequisites**: [Module 1.1 (Pods)](/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/), basic understanding of stdout/stderr
+> **Prerequisites**: [Module 1.3 (Multi-Container Pods)](/k8s/ckad/part1-design-build/module-1.3-multi-container-pods/), basic familiarity with `stdout` and `stderr`
 
 ---
 
@@ -23,756 +23,553 @@ lab:
 
 After completing this module, you will be able to:
 - **Debug** container failures by choosing the right `kubectl logs` flags for current, previous, selected-container, and label-selected log streams
-- **Implement** stdout/stderr and structured logging patterns that Kubernetes and cluster-level collectors can capture without scraping private files
-- **Diagnose** multi-container and init-container log access by identifying container names and selecting one stream or all available streams
-- **Evaluate** when `kubectl logs`, label selectors, exported files, sidecars, and centralized logging are the right tool for an observability question
+- **Implement** `stdout`/`stderr` and structured logging patterns that Kubernetes and cluster-level collectors can capture without scraping private container files
+- **Diagnose** multi-container, init-container, and sidecar log access by inspecting container names and selecting one stream or all available streams
+- **Evaluate** when `kubectl logs`, label selectors, exported excerpts, streaming sidecars, and centralized logging are the right tool for an observability question
 
 ## Why This Module Matters
 
-Hypothetical scenario: you deploy a small checkout service, the rollout looks green for a minute, and then one replica starts restarting while the other replica still answers requests. The Service endpoint list does not tell you why the process exited, and `kubectl describe pod` may only show a generic termination reason. The useful clue is usually the last thing the application wrote before it crashed, which means the fastest path from confusion to diagnosis is often a precise `kubectl logs` command.
+Imagine deploying a small checkout service. The rollout looks green for a minute, and then one replica starts restarting while the other replica keeps answering requests. The Service endpoint list only tells you that one Pod dropped out, and `kubectl describe pod` may show only `Reason: Error` and `Exit Code: 1`. The clue that explains *why* the process died is almost always the last line the application wrote before exiting — which makes a precise `kubectl logs` command your fastest path from symptom to root cause.
 
-Container logs are your first responder tool because they sit closest to the application behavior you are trying to explain. Metrics can tell you that error rate rose, traces can show where a request slowed down, and events can tell you that Kubernetes restarted a container, but logs often contain the application-level reason. In the CKAD exam and in daily operations, you need to retrieve those logs quickly without assuming the pod has one container, without drowning your terminal in thousands of old lines, and without losing the previous container output after a restart.
-
-Kubernetes does not turn `kubectl logs` into a durable logging platform. It exposes the stdout and stderr streams that the kubelet can read from the container runtime on the node where the container ran. That design is intentionally narrow: it gives you immediate access during debugging, while production retention, search, indexing, alerting, and long-term analysis belong to cluster-level logging systems. This module teaches that boundary so you can use the built-in tool confidently while recognizing when you need something stronger.
+Container logs sit closest to application behavior. Metrics tell you that the error rate climbed, traces show which hop slowed down, and Kubernetes events tell you that a container restarted, but logs carry the application's own error message. On the CKAD exam (Kubernetes {{exam-version ckad}}) and during live incidents, you need to pull the exact stream you care about without drowning your terminal in thousands of old lines, without reading the wrong container in a multi-container Pod, and without losing a crashed container's output after a restart.
 
 > **The Flight Recorder Analogy**
 >
-> Container logs are like an airplane's black box. They record everything the application says through stdout and stderr. When something goes wrong, you retrieve the recording to understand what happened. Unlike a durable black box, however, Kubernetes only keeps recent local log data. If the container is replaced many times, the pod is evicted, or the node loses its local log files, older recordings may be gone unless a separate logging backend already collected them.
+> Container logs work like an aircraft flight recorder: they capture everything the application writes to `stdout` and `stderr`. Unlike a durable black box, however, Kubernetes keeps only recent local files on the node. If the log rotates past its size cap, the container restarts multiple times, or the Pod is deleted or evicted, older lines are gone unless a separate cluster-level backend already collected them.
 
-## The Kubernetes Log Path
+## How Kubernetes Captures and Rotates Container Logs
 
-The most important logging habit in Kubernetes is also the simplest one: applications should write operational messages to stdout and stderr. The container runtime captures those streams, the kubelet manages the log files on the node, and the Kubernetes API lets `kubectl logs` ask the kubelet for the relevant stream. The application does not need to know where the node stores the file, and you do not need shell access to the node for normal debugging.
+The single most important logging rule in Kubernetes is also the simplest: **applications should write operational logs to `stdout` and `stderr`**, not to private files inside the container filesystem.
 
-That separation is why file-only logging inside a container is such a trap. A process can happily append to `/var/log/app.log` inside its filesystem while `kubectl logs` shows nothing useful, because Kubernetes is not reading arbitrary files from the container. A container image can include its own logging library, but for Kubernetes-native behavior the library should emit to stdout for normal messages and stderr for warnings or failures that should be distinguished by downstream tools.
+Here is the path every line travels in a cluster, as described in the [Kubernetes Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/):
 
-The kubelet keeps enough local state to support immediate debugging, not enough to become your audit archive. Kubernetes documentation describes cluster-level logging as a separate architecture where node agents forward logs to a backend that stores, analyzes, and queries them independently of pods and nodes. That distinction matters during outages because deleting a pod, evicting it from a node, or cycling through several crash attempts can remove the evidence that was visible a few minutes earlier.
-
-Pause and predict: if an application writes every message to `/var/log/app.log` inside the container and never writes to stdout or stderr, what do you expect `kubectl logs` to show? The correct prediction is "nothing relevant," even if the application is healthy and its private log file is growing. That one prediction catches many beginner debugging mistakes because it separates application logging behavior from Kubernetes log access.
-
-The local path is easiest to remember as a short chain. Your process writes a line, the runtime records it in the runtime's Kubernetes log format, the kubelet manages the container log files under node directories such as `/var/log/containers/` and `/var/log/pods/`, and `kubectl logs` asks the API server for a stream from the kubelet. You normally interact only with the last step, but knowing the earlier steps explains both the power and the limits of the command.
-
-This path also explains why `kubectl logs` can prove some things and cannot prove others. It can prove that a specific container wrote or did not write a line to its captured stream during the retained window. It cannot prove that an application performed no work, because the application may have handled requests without logging them, may have logged to a private file, or may have emitted structured events that were filtered before you looked.
-
-When you interpret an empty log stream, separate absence of output from absence of behavior. A quiet nginx container in a toy lab may simply have no requests to report, while a quiet custom service after a known request may indicate a logging configuration problem. The next diagnostic step should come from that distinction: generate traffic, choose another container, inspect previous logs, or verify the application logging configuration.
-
-The node-local storage detail matters during cluster maintenance as well. If a node is drained, a pod is evicted, or a workload controller replaces pods during a rollout, the convenient local stream may not be attached to the new object you are inspecting. That is why the safest live response is to read and preserve the relevant lines before performing disruptive actions that might replace the pod.
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    Container Logging                        │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  Application                                                │
-│       │                                                     │
-│       ▼                                                     │
-│  stdout/stderr ─────────────▶ Container Runtime             │
-│                                      │                      │
-│                                      ▼                      │
-│                              /var/log/containers/           │
-│                              /var/log/pods/                 │
-│                                      │                      │
-│                                      ▼                      │
-│                              kubectl logs                   │
-│                                                             │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │ Pod: my-pod                                         │   │
-│  │ ┌──────────────┐  ┌──────────────┐                 │   │
-│  │ │ Container A  │  │ Container B  │                 │   │
-│  │ │  (stdout)    │  │  (stdout)    │                 │   │
-│  │ │  (stderr)    │  │  (stderr)    │                 │   │
-│  │ └──────────────┘  └──────────────┘                 │   │
-│  │        │                 │                          │   │
-│  │        ▼                 ▼                          │   │
-│  │ kubectl logs -c a  kubectl logs -c b                │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
-
-There are two consequences you should carry into every debugging session. First, `kubectl logs` is scoped to containers, even when the command lets you name a pod or a controller. Second, the logs have the same lifecycle risks as local node files unless a separate collector forwards them elsewhere. A good operator uses `kubectl logs` immediately, captures the important output when needed, and treats centralized logging as a production requirement rather than a nice extra.
-
-## Reading One Pod Without Drowning
-
-The basic `kubectl logs` command retrieves a snapshot of a container's current log stream. If the pod has exactly one regular container, Kubernetes can infer the container name, so `kubectl logs pod-name` is enough. The moment a pod has more than one regular container, that shortcut becomes ambiguous and Kubernetes asks you to specify a container with `-c`, because each container owns its own stdout and stderr streams.
-
-The default snapshot can be too much or too little depending on the incident. A freshly started pod may have only a few lines, while a long-running pod can produce so much output that the clue scrolls away before you can read it. Filtering by recent lines, recent time, and timestamps keeps the terminal useful, and those flags are often more important than memorizing more exotic commands.
-
-```bash
-# Basic logs
-kubectl logs pod-name
-
-# Follow logs (stream)
-kubectl logs -f pod-name
-
-# Last N lines
-kubectl logs --tail=100 pod-name
-
-# Logs since timestamp
-kubectl logs --since=1h pod-name
-kubectl logs --since=30m pod-name
-kubectl logs --since=10s pod-name
-
-# Logs since specific time
-kubectl logs --since-time=2024-01-15T10:00:00Z pod-name  # replace with a recent RFC3339 time
-
-# Show timestamps
-kubectl logs --timestamps pod-name
-```
-
-The `--tail` flag is your safest first move when you do not know the volume. It preserves your terminal, it avoids wasting time on old startup chatter, and it lets you widen the search if the last lines do not contain the clue. The `--since` and `--since-time` flags are more useful when you have a known incident window, such as "errors started after the 10:00 UTC rollout" or "the alert fired during the last half hour."
-
-Relative windows and absolute timestamps answer different operational questions. `--since=30m` is convenient when you are debugging immediately after an alert, because it follows your current clock. `--since-time=2024-01-15T10:00:00Z` is better when you are matching a fixed event such as a rollout start, a config change, or a ticket timestamp that another engineer already recorded.
-
-Timestamps are not only for humans reading log lines. They are also a cheap correlation tool when the cluster has no trace data available or when you are working inside an exam environment. If a readiness probe failed at a known time and the application printed a dependency error seconds earlier, the timestamped log stream can connect the Kubernetes symptom to the application cause without requiring extra tooling.
-
-The order of flags rarely matters to `kubectl`, but the order of your reasoning does. Start with the smallest useful time or line window, inspect whether the expected stream is present, and then widen only when the evidence is missing. That habit keeps you from confusing "the clue is not in the last hundred lines" with "the clue does not exist."
-
-Streaming with `-f` is a different mode of thinking. Instead of asking "what already happened," you ask "what happens next when I reproduce the request or wait for the next retry." That is useful during active debugging, but it can hide older lines that explain the original failure, so pair it with `--tail` or run a snapshot first. If you are watching several pods at once, be deliberate about prefixes and selectors so you know which line came from which source.
-
-Multi-container pods add only one rule: name the stream you want. The container names live in the pod spec, so you can query them with JSONPath before choosing a log stream. `--all-containers=true` is useful when you need a quick scan, but it can mix unrelated lines, which makes timestamp and prefix discipline more important in larger pods.
-
-```bash
-# Specify container (required for multi-container)
-kubectl logs pod-name -c container-name
-
-# All containers
-kubectl logs pod-name --all-containers=true
-
-# List containers in pod
-kubectl get pod pod-name -o jsonpath='{.spec.containers[*].name}'
-```
-
-Pause and predict: you run `kubectl logs my-pod` and get no output, but the application is definitely running and processing requests. The likely causes are not all Kubernetes problems. The application may be logging only to a private file, the useful lines may be in a sidecar container, or the current container may have restarted after the interesting output was written.
-
-The previous-container flag is the fastest way to inspect a single recent crash. When a container restarts, `kubectl logs --previous` asks for the logs from the last terminated instance rather than the current fresh instance. That is exactly what you need for `CrashLoopBackOff`, but it is not a time machine for every past restart, so use it early and capture the evidence if the failure is still under investigation.
-
-```bash
-# Logs from previous crashed/restarted container
-kubectl logs pod-name --previous
-kubectl logs pod-name -p
-
-# Previous instance of specific container
-kubectl logs pod-name -c container-name --previous
-```
-
-Before running this in a real cluster, predict which container instance you are reading: current or previous. That mental check prevents a common mistake where someone inspects a clean startup log, sees no error, and concludes the application did not explain the crash. In reality, the error may still be available one flag away, but only until another restart or lifecycle event changes what the node keeps locally.
-
-## Selectors, Deployments, and Replica Noise
-
-Single-pod logging is manageable because there is only one name to type and one stream to reason about. Real applications are often managed by Deployments, ReplicaSets, Jobs, or other workload controllers that create pods with generated names. Once a Deployment has several replicas, debugging by copying one pod name at a time becomes slow and biased because you might inspect the healthy replica while the unhealthy replica is producing the useful line.
-
-Label selectors solve that grouping problem. If the pods share a stable label such as `app=myapp`, `kubectl logs -l app=myapp` can collect logs from matching pods without forcing you to list every generated pod name. This is especially useful during CKAD tasks because labels are already central to Services, Deployments, and selection, so the same grouping concept carries into logging.
-
-The selector is a contract with the labels on the pods, not with your intention. If a rollout introduced a new label value, if canary pods use a different label, or if an old debug pod still carries the same label, the command may include the wrong population. A quick `kubectl get pods -l app=myapp --show-labels` before a broad log command can prevent you from treating mixed workloads as one signal.
-
-Generated pod names are another reason selectors are safer than manual copying. A Deployment can replace pods while you are investigating, and the newest pod name may not be the one that crashed. Selecting by label lets you ask a workload-level question, while reading a specific pod with `--previous` lets you ask a lifecycle-level question about one container instance. Those are complementary scopes, not interchangeable shortcuts.
-
-```bash
-# Logs from all pods with a label
-kubectl logs -l app=myapp
-
-# Follow logs from all matching pods
-kubectl logs -l app=myapp -f
-
-# Limit to specific number of pods
-kubectl logs -l app=myapp --max-log-requests=5
-
-# With tail
-kubectl logs -l app=myapp --tail=50
-```
-
-Selectors also introduce two operational cautions. First, the selector must match the pods you intend, not merely the Deployment name you remember. Second, following logs from many pods uses concurrent log requests, and `kubectl logs` has limits that you may need to raise with `--max-log-requests` for larger replica sets. A command that quietly watches only part of the fleet can mislead you during a scaled incident.
-
-Timestamps become more valuable as soon as several pods are involved. Without timestamps, you may see an error line and a recovery line but not know which came first, especially when streams from multiple pods are interleaved. With timestamps, you can compare the order of events across replicas and line it up with rollout events, readiness failures, external requests, or metrics alerts.
-
-Stop and think: a pod has two containers, `app` and `sidecar`. You run `kubectl logs my-pod` and get an error that a container name must be specified. The fix is not to recreate the pod or change the application; the fix is to choose `-c app`, choose `-c sidecar`, or use `--all-containers=true` when you intentionally want both streams.
-
-```bash
-# Label + container + tail
-kubectl logs -l app=myapp -c nginx --tail=100
-
-# Label + since
-kubectl logs -l app=myapp --since=30m
-```
-
-Selectors should narrow the question before they widen the output. If the incident is a single failing replica, start by identifying that pod and reading its previous logs. If the incident affects every replica after a rollout, a label selector with `--since` and `--timestamps` gives you a faster cross-section. The command is most useful when the label, time window, and container name all match the failure model you are testing.
-
-## Filtering, Exporting, and Structured Output
-
-`kubectl logs` is intentionally small, so you will often combine it with ordinary shell tools. `grep` can isolate errors, redirection can save evidence to a file, and timestamps can make a saved excerpt useful after your terminal session ends. These are not replacements for a central logging backend, but they are practical tools when you are solving an exam task or preserving the last few lines of a failing pod.
-
-```bash
-# Stream with timestamps
-kubectl logs -f --timestamps pod-name
-
-# Stream only errors (grep)
-kubectl logs -f pod-name | grep -i error
-
-# Stream from multiple pods
-kubectl logs -f -l app=myapp --all-containers=true
-```
-
-The pipe to `grep` is useful for quick triage, but it can also hide context. An error line often needs the few lines before it, especially when a retry loop prints the target host, request ID, or configuration path earlier in the sequence. For serious debugging, start with a bounded snapshot, then filter once you know what pattern is worth searching.
-
-Filtering also creates a privacy and evidence problem that beginners often miss. A command such as `grep -i token` might reveal that a secret was printed, but redirecting the full output into a file can duplicate sensitive data onto your workstation. In production, handle exported logs according to the same data rules as any other operational artifact, because the file may contain request bodies, user identifiers, or accidental credentials.
-
-Request identifiers make shell filtering much more useful. If the application includes a stable request ID in every structured log event, you can search one identifier and reconstruct a single flow without collecting unrelated user activity. Without that field, engineers often fall back to timestamp guessing, which works for tiny labs but becomes unreliable when many replicas process concurrent requests.
-
-```bash
-# Save to file
-kubectl logs pod-name > pod-logs.txt
-
-# Save with timestamps
-kubectl logs --timestamps pod-name > pod-logs-$(date +%s).txt
-
-# All containers
-kubectl logs pod-name --all-containers=true > all-logs.txt
-```
-
-Exported files are helpful when you need to compare output, attach a short excerpt to a ticket, or inspect logs without repeatedly calling the API. They are also easy to misuse. Do not treat ad hoc exported files as the system of record for production incidents, and do not capture secrets or personal data into local files unless your organization allows that workflow and you know how the file will be protected.
-
-Structured logging makes both manual and centralized analysis more reliable. A human-readable line can be clear to the person who wrote it, but it forces downstream tools to parse text with fragile regular expressions. A JSON log line can expose fields such as timestamp, level, service, request ID, user ID surrogate, or dependency name in a consistent way, which helps collectors such as Fluent Bit, Fluentd, or Loki index the data.
-
-**Unstructured Log (Hard to parse):**
 ```text
-2024-03-10 14:22:01 ERROR Connection failed to db-svc:5432 user=admin
+Application process
+     │
+     ▼  writes to stdout / stderr
+Container runtime (CRI log format)
+     │
+     ▼  managed & rotated by kubelet
+/var/log/pods/<namespace>_<pod>_<uid>/<container>/0.log
+  (symlinked from /var/log/containers/)
+     │
+     ▼  served through API server -> kubelet
+kubectl logs
 ```
 
-**Structured Log (Easy for Fluentd/Loki to index):**
-```json
-{"timestamp":"2024-03-10T14:22:01Z","level":"error","message":"Connection failed","service":"db-svc","port":5432,"user":"admin"}
-```
+Because the container runtime captures `stdout` and `stderr` automatically, your application does not need to know where node log files live, and you do not need SSH access to the node to debug a Pod. Each container in a Pod gets its own stream under `/var/log/pods/`.
 
-The structured example is not automatically better just because it is JSON. It becomes better when the field names are stable, the values are safe to collect, and the application consistently writes one event per line to stdout or stderr. If every team invents different keys for the same concept, the logging backend still has to normalize the data, so the application contract matters as much as the output format.
+Pause and predict: suppose an application writes every error message to `/var/log/app.log` inside its own container filesystem and prints nothing to `stdout` or `stderr`. What will `kubectl logs` show? Nothing — even while the application is running and `/var/log/app.log` is growing. When a log stream is empty, always separate two possibilities: either the process has had no work to report (a quiet web server with no traffic), or it is writing somewhere `kubectl logs` does not read.
 
-Structured logs should preserve human meaning as well as machine fields. A `message` field that says "failed" is less useful than one that says which dependency failed and what operation was attempted, even if both lines are valid JSON. Good logging gives humans enough context to choose the next action and gives machines enough stable fields to group, filter, and alert without brittle text parsing.
+### Local Retention and Rotation Limits
 
-Severity levels deserve the same care. If every routine retry is logged as `error`, central dashboards become noisy and `grep -i error` becomes less meaningful during a live incident. If real failures are logged as `info`, alerts and quick searches miss them. The stdout/stderr transport gets the data into Kubernetes, but the application still owns the quality of the signal it emits.
+`kubectl logs` is a live troubleshooting tool, not a durable log store. The kubelet enforces strict local limits on every node (documented in [Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/) and the [Kubelet Configuration (v1beta1) reference](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)):
 
-For CKAD, the practical takeaway is direct. Configure applications and examples so logs reach stdout and stderr, use `kubectl logs` to inspect them, and understand why a sidecar may be needed for legacy software that cannot be changed. For production engineering, the next step is designing the collection pipeline, retention policy, query model, and privacy controls that live beyond `kubectl logs`.
+- **Rotation size and count:** The kubelet rotates container logs once a file reaches `containerLogMaxSize` (default `10Mi`) and keeps at most `containerLogMaxFiles` files per container (default `5`), checking every `containerLogMonitorInterval` (default `10s`) with `containerLogMaxWorkers` (default `1`).
+- **Latest file only:** `kubectl logs` returns **only the contents of the latest active log file** — never older rotated files. If a container writes 40 MiB and the kubelet rotates at `10Mi`, `kubectl logs` can return at most the current 10 MiB file.
+- **One previous instance:** By default, when a container restarts, the kubelet keeps **one** terminated container with its logs. Earlier crashes are overwritten by newer restarts.
+- **Pod lifecycle:** If a Pod is deleted or evicted from the node, all of its containers and their node-local logs are removed with it.
 
-## Multi-Container, Init Container, and Sidecar Streams
+Kubernetes provides no native storage backend for cluster-level logs. Production clusters run a separate logging pipeline — most commonly a **node-level logging agent** (a DaemonSet such as Fluent Bit or Fluentd reading `/var/log/containers/` or `/var/log/pods/`) that ships logs to an external backend such as Loki, Elasticsearch, or a cloud logging service.
 
-Modern pods often contain more than the main application. A sidecar may proxy traffic, publish metrics, synchronize files, or adapt a legacy log file into stdout. An init container may perform setup work before the app starts. Each of those containers can have its own log stream, which means the first debugging decision is not only "which pod" but also "which container in that pod."
+## Reading Logs from One Pod
 
-The sidecar pattern makes the stream boundary visible. In the following pod, `app` and `sidecar` are separate containers with separate names and separate logs. The main `nginx` container may have little output until it receives requests, while the BusyBox sidecar prints a message every few seconds. If you read only one stream, you might miss the behavior that explains the pod.
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: sidecar-demo
-spec:
-  containers:
-  - name: app
-    image: nginx
-  - name: sidecar
-    image: busybox
-    command: ['sh', '-c', 'while true; do echo sidecar running; sleep 10; done']
-```
+When a Pod has a single container, `kubectl logs POD` fetches its entire current active log file. That default (`--tail=-1`) is convenient for a brand-new Pod, but on a long-running service it can dump megabytes into your terminal and scroll the actual error off screen. Start with a bounded window, then widen only if the clue is missing.
 
 ```bash
-# View main app logs
-kubectl logs sidecar-demo -c app
+# Last 50 lines (safe first command on a noisy Pod)
+kubectl logs checkout-abc12 --tail=50
 
-# View sidecar logs
-kubectl logs sidecar-demo -c sidecar
+# Lines from the last 15 minutes, with kubelet UTC timestamps
+kubectl logs checkout-abc12 --since=15m --timestamps
 
-# All containers
-kubectl logs sidecar-demo --all-containers=true
+# Lines after a fixed RFC3339 timestamp (cannot be combined with --since)
+kubectl logs checkout-abc12 --since-time=2026-08-30T10:00:00Z
+
+# Bound by byte size instead of line count
+kubectl logs checkout-abc12 --limit-bytes=4096
+
+# Stream live lines as they arrive (Ctrl+C to stop)
+kubectl logs checkout-abc12 -f --tail=20
 ```
 
-Use `--all-containers=true` when you are surveying the pod, then switch to `-c` when you need a clean stream. Survey mode answers "which component is talking," while selected-container mode answers "what exactly did this component say." That difference matters when a sidecar prints health messages that make the pod look active while the main container has already failed.
+Each flag in the [`kubectl logs` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/) answers a specific debugging question:
 
-Init containers deserve separate attention because they run before regular app containers. If an init container fails, the application may never start, so reading the app container logs can be a dead end. You need the init container name, and you need to ask for that stream directly with `-c`, just as you would for a sidecar or any other named container in the pod.
+- **`--tail=N`** limits output to the last `N` lines of the active log file. It is the safest first flag when you do not know how noisy a container is.
+- **`--since` vs `--since-time`** filter by time window. Use `--since=15m` right after an alert fires; use `--since-time` (RFC3339 format) when correlating against a fixed rollout or ticket timestamp. You can pass only one of the two in a single command.
+- **`--timestamps`** asks the kubelet to prepend its RFC3339 UTC timestamp to every line. Even if the application prints its own date format, kubelet timestamps let you align log lines directly with `kubectl describe pod` events and probe failures.
+- **`-f` (`--follow`)** switches from asking "what already happened?" to "what happens next?". Pair `-f` with `--tail=20` so you see recent context without replaying the entire log file first. On a long-running container, press `Ctrl+C` to stop streaming; on a container that exits, `-f` returns automatically when the stream closes.
+
+### Reading a Crashed Container with `--previous`
+
+When a container crashes and Kubernetes restarts it, plain `kubectl logs POD` reads the **new** running instance, which may show only a clean startup banner while it waits to fail again. Pass `--previous` (`-p`) to ask the kubelet for the last terminated container instance instead:
+
+```bash
+kubectl logs checkout-abc12 --previous
+kubectl logs checkout-abc12 -p -c api
+```
+
+Two lifecycle details explain the errors learners often hit with `--previous`:
+
+1. **Before the first restart (`RESTARTS: 0`):** No previous terminated instance exists yet, so `--previous` returns an error (`previous terminated container ... not found`). Read the current logs instead, or wait until `RESTARTS` is at least `1`.
+2. **During `CrashLoopBackOff`:** When a container is waiting to restart, `kubectl logs POD` without `--previous` falls back to the last terminated instance, whereas `--previous` reads it explicitly. On some container runtimes (such as `containerd`), querying `--previous` during a brief restart transition can print `unable to retrieve container logs` — check `kubectl get pod POD` and rerun once `STATUS` shows `Running` again, or inspect `Last State` (reason and exit code) in `kubectl describe pod POD`.
+
+> **Warning — Capture logs before deleting or replacing a crashing Pod**
+>
+> Deleting a crashing Pod, draining its node, or triggering a rollout that replaces it destroys the container's local node log files and its single `--previous` instance. If your cluster does not already forward logs to a durable backend, run `kubectl logs POD --previous` (and redirect any needed excerpt to a file) *before* deleting or recreating the Pod. Treat saved excerpts from production pods with the same care as secrets: container logs can accidentally contain tokens, headers, or user data.
+
+## Multi-Container Pods, Init Containers, and Sidecars
+
+Real Pods often hold more than one container: an init container that validates configuration before startup, a main application container, and a sidecar container that proxies traffic or forwards logs. Every container has its own `stdout` and `stderr` stream.
+
+### What Happens When You Omit `-c`
+
+In Kubernetes {{exam-version ckad}}, running `kubectl logs my-pod` on a multi-container Pod without `-c` does **not** fail with an error. Instead, `kubectl` checks the Pod for the [`kubectl.kubernetes.io/default-container`](https://kubernetes.io/docs/reference/labels-annotations-taints/) annotation. If that annotation is absent, `kubectl` silently falls back to the **first container in `spec.containers`** and prints a single notice to `stderr`:
+
+```text
+Defaulted container "app" out of: app, sidecar, init-config (init)
+```
+
+That notice is easy to overlook when you are piping output or rushing during an exam. If the actual error was written by `sidecar` or `init-config`, omitting `-c` shows you the wrong container's logs and makes a broken Pod look quiet.
+
+List the container names first whenever you are unsure, then pick the exact stream you want:
+
+```bash
+# List regular containers and init containers
+kubectl get pod my-pod -o jsonpath='containers={.spec.containers[*].name} init={.spec.initContainers[*].name}{"\n"}'
+
+# Read one named container (works for regular, init, and sidecar containers)
+kubectl logs my-pod -c sidecar
+kubectl logs my-pod -c init-config
+
+# Survey every container in the Pod (init, regular, and ephemeral) with source prefixes
+kubectl logs my-pod --all-containers=true --prefix
+```
+
+Note that `--all-containers=true` includes init containers, regular containers, and ephemeral debug containers, and cannot be combined with `-c`. Use `--all-containers=true --prefix` for a quick survey, then switch to `-c NAME` for clean, focused reading. If you own a Pod manifest where one container is almost always the debugging target (for instance, a web app paired with a mesh proxy), add `kubectl.kubernetes.io/default-container: "<name>"` under `metadata.annotations` so bare `kubectl logs` targets it cleanly.
+
+### Init Containers vs Native Sidecar Containers
+
+- **Regular init containers** run to completion before any application container starts ([Init Containers](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/)). You can read their logs with `kubectl logs POD -c INIT_NAME` both while they are failing (when the app container has not even started yet) and after they finish.
+- **Native sidecar containers** are declared under `spec.initContainers` with `restartPolicy: Always` — a pattern that became beta by default in Kubernetes v1.29 and graduated to stable in Kubernetes v1.33 ([Sidecar Containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)). <!-- exam-version-literal: historical 1.29 1.33 --> They start before regular containers and stay running alongside them for the life of the Pod. Just like regular containers, you read them by name with `-c`.
+
+### Bridging File-Only Legacy Apps with a Streaming Sidecar
+
+When you inherit a legacy application that can only write to a file such as `/var/log/billing/app.log` and cannot yet be reconfigured for `stdout`, Kubernetes documents the [streaming sidecar container](https://kubernetes.io/docs/concepts/cluster-administration/logging/#streaming-sidecar-container) pattern. Both containers mount a shared `emptyDir` volume; the application writes to the file, and a lightweight native sidecar tails that file to its own `stdout` so the kubelet and node logging agents can capture it:
 
 ```yaml
 apiVersion: v1
 kind: Pod
 metadata:
-  name: init-demo
+  name: billing-legacy
 spec:
   initContainers:
-  - name: init-setup
-    image: busybox
-    command: ['sh', '-c', 'echo Init complete']
+  - name: tail-logs
+    image: busybox:1.36
+    restartPolicy: Always
+    command: ['sh', '-c', 'touch /var/log/billing/app.log && tail -n +1 -f /var/log/billing/app.log']
+    volumeMounts:
+    - name: varlog
+      mountPath: /var/log/billing
   containers:
-  - name: app
-    image: nginx
+  - name: billing
+    image: busybox:1.36
+    command: ['sh', '-c', 'while true; do echo "invoice written" >> /var/log/billing/app.log; sleep 5; done']
+    volumeMounts:
+    - name: varlog
+      mountPath: /var/log/billing
+  volumes:
+  - name: varlog
+    emptyDir: {}
 ```
+
+Notice `touch` before `tail -n +1 -f`: because a native sidecar starts *before* the main container, creating an empty file first prevents `tail` from crashing before `billing` writes its first line. Treat a streaming sidecar as a temporary bridge — it duplicates disk writes (inside the `emptyDir` and again in the kubelet's container log file) and adds a container to manage. Updating the application to write directly to `stdout`/`stderr` is always cleaner when you control the code.
+
+## Reading Logs Across Replicas and Workloads
+
+Production services run behind Deployments, ReplicaSets, or Jobs with generated Pod names. Copying one Pod name at a time is slow and can mislead you when one replica is healthy and another is failing.
+
+Kubernetes gives you two workload-level ways to read across replicas:
 
 ```bash
-# View init container logs
-kubectl logs init-demo -c init-setup
+# 1. Label selector: check which Pods match, then read with prefixes
+kubectl get pods -l app=checkout --show-labels
+kubectl logs -l app=checkout --prefix --tail=50 --timestamps
+
+# Follow across matching Pods (raise --max-log-requests if more than 5 streams match)
+kubectl logs -l app=checkout -f --prefix --max-log-requests=10
+
+# 2. Workload resource directly
+kubectl logs deploy/checkout                  # selects ONE Pod
+kubectl logs deploy/checkout --all-pods=true  # reads ALL Pods (enables --prefix automatically)
 ```
 
-There is a subtle difference between "previous container instance" and "init container." `--previous` selects the previous terminated instance of a named container after a restart, while `-c init-setup` selects a specific container stream by name. You can combine container selection and previous logs when a named container has restarted, but you should not use `--previous` as a substitute for identifying the correct container.
+Keep three exact `kubectl logs` rules in mind so multi-Pod commands never surprise you ([`kubectl logs` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)):
 
-Container names are part of the pod's operational interface. Names such as `app`, `proxy`, `collector`, and `init-db` communicate intent during debugging, while names such as `container-1` make every incident slower. You may not control names during an exam question, but in real manifests clear names reduce the chance that someone reads the wrong stream under pressure.
+1. **Selectors default to `--tail=10`:** Unlike a single Pod (where `--tail` defaults to `-1`, all lines), `kubectl logs -l ...` defaults to **10 lines per container**. If an older error is 25 lines back, you will miss it unless you pass `--tail=-1` or a larger `--tail=N`.
+2. **`--max-log-requests` applies to `-f` and fails loudly:** When you **follow (`-f`)** more than one log stream, `kubectl` caps concurrent streams at `--max-log-requests` (default `5`). If your selector matches more than 5 streams (for example, 8 replicas, or 3 replicas with 2 containers each under `--all-containers=true`), `kubectl logs -f` exits with an error telling you to increase `--max-log-requests` — it does not silently watch only part of the fleet. Non-`-f` snapshot queries fetch matching streams sequentially and are not blocked by this limit.
+3. **`deploy/NAME` defaults to one Pod:** `kubectl logs deploy/checkout` picks a single Pod from the Deployment. Add `--all-pods=true` when you want every Pod in the Deployment; `--all-pods=true` automatically turns on `--prefix` so each line shows `[pod/<name>/<container>]`.
 
-The same rule applies to ownership. A proxy sidecar may be owned by the platform team, the application container by the service team, and a logging collector sidecar by an observability team. When you preserve logs with the container name attached, the next handoff is much clearer because the evidence already points to the component that produced it.
+You cannot combine a label selector (`-l`) with an explicit Pod name in the same command.
 
-Sidecars can also bridge file-only legacy logging into the Kubernetes model. The better long-term fix is to make the application write to stdout and stderr directly, but sometimes you inherit software that cannot be changed quickly. In that case, a sidecar can read a shared volume file and write each line to its own stdout, making the data visible to kubelet and collection agents while you plan the application change.
+## Filtering, Exporting, and Structured Logs
 
-## Worked Log Investigation
-
-Exercise scenario: a Deployment has two replicas, and users report intermittent failures after a configuration change. One pod is still serving traffic, one pod is restarting, and the Service remains reachable because at least one endpoint is healthy. The goal is not to run every logging flag you know; the goal is to choose the smallest sequence that explains the failure without destroying the evidence.
-
-Start by identifying the pods that belong to the application and checking restart counts. The restart count tells you which pod deserves attention, while the labels tell you whether a selector-based log command will include the right set. If you already know the label, use it consistently so the pod list, snapshot logs, and follow-up commands refer to the same workload population.
-
-Next, read the current logs with a short tail and timestamps. If the container restarted recently, the current logs may show only the new startup attempt, which is still useful because it confirms the process has begun again. Do not stop there if the restart count is nonzero. Move to `--previous` for the same pod and container so you can read the output that was written before the last termination.
-
-If the pod has multiple containers, list the container names before asking for logs. In a pod with `app`, `proxy`, and `metrics`, the proxy may report upstream failures while the app reports configuration parse errors. Reading the wrong stream is not just incomplete; it can send you toward the wrong owner and the wrong fix.
-
-If the failure appears across all replicas, switch from one pod to a label selector. Add `--since` to match the incident window, `--tail` to bound the output, and `--timestamps` when you need to compare timing. Raise `--max-log-requests` when the selector matches more pods than the default concurrent follow limit, especially when you are streaming a live issue.
-
-When you have a meaningful excerpt, export it with timestamps before deleting or recreating the pod. In an exam, that file may simply help you inspect the line without scrolling. In real operations, it may help you hand off evidence to another engineer while the central logging system catches up or while access to the production backend is restricted.
-
-The handoff should include the command shape, not just the pasted lines. A teammate needs to know whether the excerpt came from the current instance, the previous instance, one container, all containers, or a selector across replicas. Two identical error messages can imply different fixes depending on whether one pod printed the message before crashing or every pod printed it after a shared dependency failed.
-
-If you later discover that the first command answered the wrong scope, say that explicitly in the investigation notes. "These lines came from the sidecar, not the app container" is a useful correction because it prevents the next engineer from building on a false premise. Logging discipline is partly technical and partly conversational: the stream you read, the window you chose, and the evidence you preserved all become part of the debugging record.
+`kubectl logs` intentionally leaves text search and parsing to shell tools and central backends. You can pipe a bounded snapshot into `grep` or redirect it into a file for a ticket:
 
 ```bash
-# Essential commands
-kubectl logs POD                      # Basic logs
-kubectl logs POD -f                   # Follow/stream
-kubectl logs POD --tail=100           # Last 100 lines
-kubectl logs POD --since=1h           # Last hour
-kubectl logs POD -c CONTAINER         # Specific container
-kubectl logs POD --previous           # Previous instance
-kubectl logs POD --all-containers=true # All containers
-kubectl logs -l app=myapp             # By label
-kubectl logs POD --timestamps         # With timestamps
+# Bound first, then filter with context lines (-B/-A) so you do not lose the lead-in
+kubectl logs checkout-abc12 --timestamps --tail=200 | grep -i -C 2 error
+
+# Export a timestamped excerpt before taking disruptive action
+kubectl logs checkout-abc12 --timestamps --previous > checkout-crash.log
 ```
 
-That sequence gives you a reusable debugging shape: identify the workload, choose the container stream, bound the time or size, inspect the previous instance when restarts are involved, and only then broaden to labels or exports. It avoids the two extremes that waste time, which are staring at one healthy pod while another pod fails, and dumping every log line from every replica without a clear question.
+Piping straight into `grep -i error` without context (`-C 2` or reading a short snapshot first) often hides the line right before the failure — such as the target host, config path, or request ID that caused the error.
 
-## Patterns & Anti-Patterns
+### Structured Logging for Machines and Humans
 
-Container logging patterns are small decisions repeated across many services. The right pattern preserves the application signal, keeps `kubectl logs` useful during immediate debugging, and leaves room for a central logging backend to do the durable work. The wrong pattern usually starts as convenience, such as "write a local file because the framework already does that," and later becomes an outage problem when nobody can retrieve the evidence quickly.
+Plain-text logs are easy to read in a tiny lab, but brittle to parse at scale. Emitting one JSON object per line to `stdout`/`stderr` gives both humans and log collectors (Fluent Bit, Fluentd, Loki) consistent fields without fragile regular expressions:
 
-| Pattern | When to Use It | Why It Works | Scaling Consideration |
-|---------|----------------|--------------|-----------------------|
-| Application writes one event per line to stdout/stderr | New or changeable services | Kubelet, `kubectl logs`, and node collectors all see the same stream | Standardize field names before many teams depend on queries |
-| `--tail`, `--since`, and `--timestamps` for first response | Any noisy pod or replica set | The command answers a bounded question instead of flooding the terminal | Pair timestamps with labels when comparing replicas |
-| `-c` for named containers and `--all-containers=true` for survey mode | Sidecar, proxy, metrics, and init-container pods | You choose between a clean stream and a quick pod-wide scan | Prefix or timestamps become important when streams are mixed |
-| Sidecar streams a legacy file to stdout | Software cannot be changed immediately | Kubernetes can collect the sidecar stream without node shell access | Treat this as a migration bridge, not a default design |
+**Unstructured:**
+```text
+2026-08-30 14:22:01 ERROR Connection failed to db-svc:5432 req=9f3a1
+```
 
-The main anti-pattern is using `kubectl logs` as if it were durable storage. It is excellent for immediate inspection, but it is bounded by local node log lifecycle and container restarts. A cluster-level backend exists because operational questions often arrive after the pod moved, the node rotated files, or the short previous-container window disappeared.
+**Structured (JSON lines):**
+```json
+{"timestamp":"2026-08-30T14:22:01Z","level":"error","service":"checkout","request_id":"9f3a1","dependency":"db-svc:5432","message":"Connection failed"}
+```
 
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Application writes only to `/var/log/app.log` inside the container | `kubectl logs` and node collectors miss the application signal | Write to stdout/stderr or add a temporary streaming sidecar |
-| Starting every investigation with unbounded logs | Large output hides the relevant line and slows the operator | Start with `--tail`, `--since`, or both |
-| Reading a multi-container pod without naming the container | Kubernetes rejects the command or you inspect the wrong stream | List container names and use `-c`, then use `--all-containers=true` only when intentional |
-| Deleting a crashing pod before reading previous logs | The local evidence may disappear with the old container lifecycle | Capture `kubectl logs --previous` before recreation or rollout changes |
+Good structured logs depend on discipline, not just braces: keep field names consistent across services, include a `request_id` so one user request can be traced across replicas, choose accurate severity levels (`info`, `warn`, `error`) so alerts stay sharp, and never serialize secrets or raw personal data into log fields.
 
-## Decision Framework
+## Choosing the Right Tool — and Walking Through an Incident
 
-Choose the logging approach by matching the question to the scope of evidence. A single current pod needs a direct snapshot, a recent crash needs the previous instance, a scaled Deployment needs a selector, and an audit or trend question needs centralized logging. The command is only "right" when it matches the lifecycle and scope of the evidence you need.
+Match the logging tool to the lifecycle and scope of the question you are asking:
 
-| Question | First Tool | Add This When Needed | Stop and Escalate When |
-|----------|------------|----------------------|------------------------|
-| What is this one container doing now? | `kubectl logs pod-name` | `-c`, `--tail`, `--timestamps` | The pod has multiple containers or the output is empty |
-| What did the container print before it crashed? | `kubectl logs pod-name --previous` | `-c container-name` | The pod restarted many times and older evidence is gone |
-| Are all replicas showing the same error? | `kubectl logs -l app=name --since=30m` | `--tail`, `--timestamps`, `--max-log-requests` | The selector matches too much noise or misses known pods |
-| Do I need a durable incident record? | Central logging backend | Query by service, level, request ID, and time range | The backend lacks the fields needed for reliable search |
-| Can Kubernetes see a legacy application's file logs? | Application change or streaming sidecar | Shared volume plus sidecar stdout stream | The sidecar becomes permanent operational debt |
+| Question | Start With | Add When Needed | Escalate Beyond `kubectl logs` When |
+|---|---|---|---|
+| What is this one container doing right now? | `kubectl logs POD --tail=50` | `-c CONTAINER`, `--timestamps`, `-f` | The output already rotated past `containerLogMaxSize` |
+| Why did this container just restart? | `kubectl logs POD --previous` | `-c CONTAINER`, redirect to file | Multiple restarts overwrote the earlier failure |
+| Are all replicas hitting the same error? | `kubectl logs -l app=NAME --prefix --since=30m` | `--tail=50`, `--timestamps`, `--max-log-requests` (with `-f`) | You need cross-service correlation or high-volume search |
+| Why won't my app container even start? | `kubectl logs POD -c INIT_NAME` | `--previous` if the init container restarted | Events show scheduling/image/mount failure (`kubectl describe pod`) |
+| How do I expose a legacy app's private log file? | Change app to log to `stdout`/`stderr` | Shared `emptyDir` + native streaming sidecar | The sidecar becomes permanent operational debt |
+| What happened during yesterday's outage? | Central logging backend | Filter by `service`, `level`, `request_id`, time range | Retention or missing structured fields block the query |
 
-For CKAD, prefer the simplest command that proves the point. The exam rewards correct resource selection and fast troubleshooting, not elaborate pipelines. If a pod has one container, read it directly. If it has two containers, name the container. If it crashed, use `--previous`. If the workload has replicas, use the label selector only after you understand what label selects the intended pods.
+### Worked Walkthrough: The Checkout Incident
 
-For production, the framework has a second layer: decide whether the information should still exist tomorrow. `kubectl logs` is a live troubleshooting interface, while a logging backend is an observability system with retention, search, access control, and correlation. When the answer may be needed by another team, by an incident review, or by a compliance process, capture it through the durable path instead of relying on the node's local lifecycle.
+Return to the checkout service from the start of the module: two replicas, one restarting, one healthy. Instead of guessing flags, follow five short steps:
 
-## Did You Know?
-
-- Kubernetes logging architecture documentation states that cluster-level logging requires a separate backend because Kubernetes does not provide a native storage solution for log data.
-- The kubelet log rotation settings include `containerLogMaxSize`, which defaults to `10Mi`, and `containerLogMaxFiles`, which defaults to `5` in the documented kubelet configuration behavior.
-- The generated `kubectl logs` reference lists `--max-log-requests` with a default of `5` concurrent requests when following logs selected by a label.
-- Native sidecar containers became active by default in Kubernetes v1.29, and Kubernetes v1.35 clusters can still use ordinary multi-container sidecar patterns for logging workflows.
+1. **Scope the workload:** Run `kubectl get pods -l app=checkout` to confirm which Pods belong to the service and spot the replica with `RESTARTS > 0`.
+2. **List container names:** If `READY` shows `1/2` or you see init containers, inspect `spec.containers` and `spec.initContainers` so you never rely on `kubectl`'s default-container fallback by accident.
+3. **Inspect the crash before replacing anything:** Run `kubectl logs <restarting-pod> -c api --previous --timestamps` and save the relevant error lines if you need to share them.
+4. **Check whether the failure is fleet-wide:** Run `kubectl logs -l app=checkout -c api --prefix --since=15m --tail=50` to see if the healthy replica is logging retries or warnings too.
+5. **Preserve the command scope in your handoff:** When sharing an excerpt with teammates, note which Pod, container, and instance (`current` vs `--previous`) it came from so nobody chases the wrong component.
 
 ## Common Mistakes
 
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Forgetting `-c` for multi-container pods | The pod name feels specific enough, but Kubernetes stores one log stream per container | Run `kubectl get pod POD -o jsonpath='{.spec.containers[*].name}'`, then use `kubectl logs POD -c CONTAINER` |
-| Looking for logs from deleted pods | Local pod and container log lifecycle is shorter than production investigation timelines | Check `--previous` before deletion, and rely on cluster-level logging for durable retention |
-| App logging to files, not stdout | Many frameworks default to file appenders inherited from VM-style deployments | Configure stdout/stderr logging, or use a temporary sidecar that tails the file to stdout |
-| Not using `--tail` for large logs | The first command is copied from a simple example and returns too much history | Start with `--tail=100`, then widen the window only if the clue is missing |
-| Ignoring init container logs | The application container never starts, so app logs are empty or irrelevant | Inspect init container names and run `kubectl logs POD -c INIT_CONTAINER` |
-| Following selector logs without raising request limits | A scaled Deployment can exceed the default concurrent follow behavior | Use `--max-log-requests` deliberately and confirm the selector matches every intended pod |
-| Grepping too early | Filtering hides context that explains why an error line appeared | Read a bounded timestamped snapshot first, then grep for a known pattern |
-| Treating `kubectl logs` as long-term storage | It is convenient during an incident and feels like the logging system | Use a central backend for retention, search, alerting, and post-incident analysis |
+| Mistake | Why It Misleads You | How to Avoid It |
+|---|---|---|
+| Omitting `-c` on a multi-container Pod | `kubectl logs` does not fail — it prints a stderr notice and silently reads the first container in `spec.containers`, hiding sidecar or init-container errors | Check container names and pass `-c NAME`, or use `--all-containers=true --prefix` for a quick survey |
+| Assuming `-l` returns all log lines | With a label selector, `--tail` defaults to `10` lines per container, silently cutting off older errors | Pass `--tail=-1` or an explicit `--tail=N` when querying by label |
+| Reading current logs after a restart | The restarted container may print only a clean startup message while the crash reason sits in the terminated instance | Check `RESTARTS` and use `kubectl logs POD --previous` |
+| Deleting a crashing Pod before reading logs | Local container logs and the single `--previous` instance disappear when the Pod is deleted | Capture `--previous` logs before deleting or rolling out a replacement |
+| Writing application logs only to a container file | The runtime captures `stdout` and `stderr`, not private files inside the container | Configure the app to log to `stdout`/`stderr`, or add a temporary streaming sidecar |
+| Expecting `kubectl logs` to show rotated history | `kubectl logs` reads only the latest active log file (default cap `10Mi`), not rotated files | Ship logs to a cluster-level backend for retention and post-incident analysis |
 
 ## Quiz
 
-<details><summary>Question 1: Your <code>checkout</code> pod has restarted twice. <code>kubectl logs checkout</code> shows only a clean startup message from the current instance, but you need the error that caused the last exit. What command do you run, and why?</summary>
+<details><summary>Question 1: Your <code>checkout</code> Pod has restarted twice. <code>kubectl logs checkout</code> prints only a clean startup line from the new container, and you need the error that caused the last exit. What command do you run, and what limit does it have?</summary>
 
-Run `kubectl logs checkout --previous`, adding `-c CONTAINER` if the pod has more than one container. The normal command reads the current container instance, which may have started after the failure. `--previous` asks for the immediately prior terminated instance, so it is the right first response for a recent crash. It will not recover an unlimited restart history, which is why production systems need central log retention.
-
-</details>
-
-<details><summary>Question 2: A developer says <code>kubectl logs my-pod</code> returns an error that a container name must be specified. The pod is Running and has no restarts. What is the likely pod shape, and how should the developer proceed?</summary>
-
-The pod almost certainly has multiple regular containers, such as an app container plus a sidecar. Kubernetes cannot infer which stdout or stderr stream the developer wants, so the developer should list container names with JSONPath and rerun the command with `-c container-name`. If the goal is only a quick survey, `--all-containers=true` is acceptable, but it mixes streams and should not replace precise selection during diagnosis.
+Run `kubectl logs checkout --previous` (adding `-c CONTAINER` if the Pod has multiple containers). Plain `kubectl logs` reads the currently running instance, while `--previous` fetches the immediately prior terminated container from the kubelet. By default, the kubelet keeps only **one** terminated container with its logs, so `--previous` cannot reach back across several older crashes — that requires a cluster-level logging backend.
 
 </details>
 
-<details><summary>Question 3: Your team deployed eight <code>checkout</code> replicas with label <code>app=checkout</code>, and errors began during the last half hour. You need a bounded view across replicas without flooding your terminal. What command shape should you choose?</summary>
+<details><summary>Question 2: A Pod named <code>web</code> has two containers in <code>spec.containers</code>: <code>proxy</code> first, then <code>app</code>. You run <code>kubectl logs web</code> without <code>-c</code>. What happens in Kubernetes {{exam-version ckad}}, and how do you inspect <code>app</code> cleanly?</summary>
 
-Use a label selector with a time bound and a line bound, for example `kubectl logs -l app=checkout --since=30m --tail=100 --timestamps`. If you follow the logs live, consider `--max-log-requests` because selector-based following has a default concurrency limit. The selector answers the replica-scope question, while the time and tail filters keep the output small enough to reason about. Timestamps help correlate lines across different pods.
-
-</details>
-
-<details><summary>Question 4: An application writes to <code>/var/log/app.log</code> inside the container, and <code>kubectl logs</code> is empty even though the file is growing. What is wrong with the logging pattern, and what are two practical fixes?</summary>
-
-`kubectl logs` reads stdout and stderr streams exposed through the kubelet path; it does not inspect arbitrary private files inside the container filesystem. The preferred fix is to configure the application to write structured events to stdout and stderr. If the application cannot be changed immediately, a sidecar can read the shared log file and write the lines to its own stdout. The sidecar bridge should be treated as a migration aid because it adds another moving part.
+`kubectl logs web` does **not** return an error. Unless the Pod carries a `kubectl.kubernetes.io/default-container` annotation, `kubectl` defaults to the first container (`proxy`), prints `Defaulted container "proxy" out of: proxy, app` to `stderr`, and outputs `proxy`'s logs. To inspect `app`, run `kubectl logs web -c app`. If `app` is the container your team inspects most often, add the annotation `kubectl.kubernetes.io/default-container: "app"` to the Pod template.
 
 </details>
 
-<details><summary>Question 5: A pod uses an init container named <code>init-setup</code> to prepare configuration, but the application container never starts. Reading <code>kubectl logs init-demo -c app</code> gives no clue. What should you check next?</summary>
+<details><summary>Question 3: A Deployment has 8 replicas labeled <code>app=checkout</code>. First you run <code>kubectl logs -l app=checkout</code> and notice older lines are missing; then you add <code>-f</code> and the command fails immediately. Explain both behaviors.</summary>
 
-Check the init container stream with `kubectl logs init-demo -c init-setup`. Init containers run before regular containers, so a setup failure can block the app from ever producing logs. This is not a previous-instance problem unless a specific container restarted; it is a container-selection problem. If the init container repeatedly fails, its output is the first place to look for missing configuration, DNS failures, or permission errors.
-
-</details>
-
-<details><summary>Question 6: During an incident, someone proposes deleting the crashing pod and waiting for the Deployment to create a clean replacement before looking at logs. How do you evaluate that proposal?</summary>
-
-That proposal risks destroying the most useful local evidence. A Deployment replacement may restore service, but the previous container logs should be captured first with `kubectl logs POD --previous`, including `-c` when the pod has multiple containers. If service restoration is urgent, another engineer can capture logs while the rollout action proceeds. Long-term, the team should verify that a central backend already collected the relevant time window.
+First, when you pass `-l`, `kubectl logs` changes the default `--tail` from `-1` (all lines) to `10` lines per container — pass `--tail=-1` or a larger `--tail=N` to see more history. Second, when following (`-f`) multiple streams, `kubectl` enforces `--max-log-requests` (default `5`) and exits with an error when 8 streams exceed that limit; add `--max-log-requests=8` (or higher) alongside `-f --prefix`.
 
 </details>
 
-<details><summary>Question 7: You need to decide between <code>kubectl logs</code>, exporting a local file, and querying a logging backend for a customer-impacting issue reported yesterday. Which tool should lead, and why?</summary>
+<details><summary>Question 4: A legacy service writes every error to <code>/var/log/app.log</code> inside its container, so <code>kubectl logs</code> is empty even though the file is growing. Why does that happen, and what are the two fixes?</summary>
 
-The logging backend should lead because the question is historical and may outlive the node or pod that originally produced the log lines. `kubectl logs` is still useful if the pod is running and you need a quick current comparison, but it is not a durable archive. Exporting a local file can preserve a small excerpt during live work, yet it should not become the authoritative incident record. The backend is the right system for retention, access control, and cross-replica queries.
+The container runtime and kubelet capture only `stdout` and `stderr`, not arbitrary files inside the container filesystem. The preferred fix is to reconfigure the application to write structured events directly to `stdout` and `stderr`. If you cannot modify the application right away, mount a shared `emptyDir` volume and add a native streaming sidecar (`initContainers` with `restartPolicy: Always`) that tails `/var/log/app.log` to its own `stdout`.
+
+</details>
+
+<details><summary>Question 5: A Pod with an init container named <code>init-db</code> and an app container named <code>api</code> is stuck in <code>Init:CrashLoopBackOff</code>. Why is <code>kubectl logs pod-name -c api</code> unhelpful, and what should you run instead?</summary>
+
+Regular init containers must complete before any regular application container starts, so `api` has not started and has no logs. Inspect the init container's stream with `kubectl logs pod-name -c init-db` (and add `--previous` if `init-db` has restarted and you want the last terminated attempt).
+
+</details>
+
+<details><summary>Question 6: A chatty container wrote 35 MiB of logs since yesterday on a node with default kubelet log rotation. Why does <code>kubectl logs</code> show only the last few megabytes, and why should you not rely on deleting the Pod or exporting local files as an audit trail?</summary>
+
+With default kubelet settings (`containerLogMaxSize: 10Mi`, `containerLogMaxFiles: 5`), the kubelet rotates logs at 10 MiB, and `kubectl logs` returns **only the latest active log file** — not the rotated files. Deleting the Pod removes all of its local container logs from the node, and ad hoc local text files lack centralized retention, search, and access controls. Historical analysis requires a cluster-level logging backend.
 
 </details>
 
 ## Hands-On Exercise
 
-Exercise scenario: you will create several small pods that generate useful, boring, and failing logs, then practice choosing the right command for each situation. The goal is not to memorize a wall of flags. The goal is to build the habit of asking three questions before every command: which pod or selector, which container stream, and which time or size boundary.
+In this lab you create a throwaway `kind` practice cluster running Kubernetes {{exam-version ckad}} and practise the exact `kubectl logs` workflows you will use on the CKAD exam and in daily operations. Read the goal and try each task before opening the hidden solution.
 
-Use a disposable namespace if your lab environment allows it, or run these resources in a temporary practice cluster. The manifests use BusyBox and nginx because they start quickly and keep the focus on log behavior rather than application code. Read each task before running the commands, predict the output you expect, and then compare the actual output with that prediction.
+### Setup
 
-**Setup:**
 ```bash
-# Create a pod that generates logs
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: log-demo
-  labels:
-    app: log-demo
-spec:
-  containers:
-  - name: logger
-    image: busybox
-    command: ['sh', '-c', 'i=0; while true; do echo "$(date) - Log entry $i"; i=$((i+1)); sleep 2; done']
-EOF
-
-# Wait for pod to be ready
-kubectl wait --for=condition=Ready pod/log-demo --timeout=30s
+kind get clusters            # kubedojo-ckad32 must not be in the list, otherwise run Cleanup first
+export KUBECONFIG="$HOME/kubedojo-ckad32.yaml"    # this terminal talks only to the practice cluster
+kind create cluster --name kubedojo-ckad32 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl get nodes
 ```
 
-Task 1 is the baseline. Read a snapshot, follow the stream briefly, stop the follow with Ctrl+C, and then ask for only the last few lines with timestamps. You should notice that the application timestamp printed by BusyBox and the Kubernetes timestamp added by `--timestamps` are related but not identical pieces of information.
+In another terminal, run the export line first.
 
-**Part 1: Basic Logs**
+### Task 1: Read, tail, and timestamp a single-container Pod
+
+**Goal:** Start a Pod named `log-demo` using `busybox:1.36` that prints `entry-1`, `entry-2`, and so on once per second. Once it has written a few lines, inspect only the last 3 lines, first plain and then with kubelet timestamps.
+
+**Hint:** `kubectl run` can create a single-container Pod in one line with `--command -- sh -c '...'`. Use `--tail=3` and `--timestamps` when reading its logs.
+
+<details><summary>Solution</summary>
+
 ```bash
-# View logs
-kubectl logs log-demo
-
-# Follow logs (Ctrl+C to stop)
-kubectl logs log-demo -f
-
-# Last 5 lines
-kubectl logs log-demo --tail=5
-
-# With timestamps
-kubectl logs log-demo --timestamps --tail=5
+kubectl run log-demo --image=busybox:1.36 --command -- sh -c 'i=1; while true; do echo "entry-$i"; i=$((i+1)); sleep 1; done'
 ```
-
-<details><summary>Solution notes for Task 1</summary>
-
-The first command should show the accumulated output from the single `logger` container. The follow command should continue printing new lines until you interrupt it. The `--tail=5` command should reduce the output to five recent lines, and the timestamped command should add Kubernetes timestamps before each line. If any command is empty, check whether the pod is ready and whether the BusyBox command is still running.
 
 </details>
 
-Task 2 adds a second stream. The nginx container may not print much during this simple lab, while the sidecar prints regular messages. That difference is useful because it forces you to separate "the pod is quiet" from "the container I selected is quiet." Use the JSONPath command to list names before reading each stream.
+**Check:** Wait a few seconds for `log-demo` to enter `Running` and print several lines, then run:
 
-**Part 2: Multi-Container**
 ```bash
-# Create multi-container pod
-cat << 'EOF' | kubectl apply -f -
+kubectl logs log-demo --tail=3
+kubectl logs log-demo --timestamps --tail=3
+```
+
+You should see three consecutive `entry-N` lines, followed by three lines each beginning with an RFC3339 UTC timestamp (`...Z entry-N`). If the output is empty or returns a `ContainerCreating` error, the Pod is still starting; if the second command lacks leading timestamps, `--timestamps` was omitted.
+
+### Task 2: Inspect a multi-container Pod and its init container
+
+**Goal:** Create a Pod named `multi-log` with an init container `init-config` (prints `init: config loaded`), a first regular container `app` (prints `app: listening on 8080` and sleeps), and a second regular container `sidecar` (prints `sidecar: heartbeat` every 2 seconds). Read the init container, read the sidecar, and survey all three containers with source prefixes.
+
+**Hint:** Use `-c` to name an init container or a regular container, and combine `--all-containers=true` with `--prefix` to see which container emitted each line.
+
+<details><summary>Solution</summary>
+
+```bash
+cat <<'EOF' | kubectl apply -f -
 apiVersion: v1
 kind: Pod
 metadata:
   name: multi-log
 spec:
+  initContainers:
+  - name: init-config
+    image: busybox:1.36
+    command: ['sh', '-c', 'echo "init: config loaded"']
   containers:
   - name: app
-    image: nginx
+    image: busybox:1.36
+    command: ['sh', '-c', 'echo "app: listening on 8080"; sleep 3600']
   - name: sidecar
-    image: busybox
-    command: ['sh', '-c', 'while true; do echo Sidecar log; sleep 5; done']
+    image: busybox:1.36
+    command: ['sh', '-c', 'while true; do echo "sidecar: heartbeat"; sleep 2; done']
 EOF
-
-# Wait for pod to be ready
-kubectl wait --for=condition=Ready pod/multi-log --timeout=30s
-
-# List containers
-kubectl get pod multi-log -o jsonpath='{.spec.containers[*].name}'
-
-# View each container
-kubectl logs multi-log -c app
-kubectl logs multi-log -c sidecar
-
-# All containers
-kubectl logs multi-log --all-containers=true
 ```
-
-<details><summary>Solution notes for Task 2</summary>
-
-The JSONPath output should include `app` and `sidecar`. Reading the `sidecar` container should show repeated "Sidecar log" lines, while the nginx app container may have little or no output until it handles requests. `--all-containers=true` is useful for a quick survey, but a focused investigation should return to `-c` so one stream does not obscure another.
 
 </details>
 
-Task 3 demonstrates why current logs and previous logs answer different questions. The pod exits with a failure and is restarted by Kubernetes according to its pod restart policy. You will wait for at least one restart, confirm the pod state, and then inspect the previous instance for the lines printed before the exit.
+**Check:** Once `multi-log` shows `2/2` Ready, run:
 
-**Part 3: Previous Instance**
 ```bash
-# Create pod that crashes
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: crasher
-spec:
-  containers:
-  - name: app
-    image: busybox
-    command: ['sh', '-c', 'echo "Starting..."; echo "About to crash!"; sleep 30; exit 1']
-EOF
+kubectl logs multi-log -c init-config
+kubectl logs multi-log -c sidecar --tail=2
+kubectl logs multi-log --all-containers=true --prefix --tail=2
+```
 
-# Wait until the container has restarted at least once, then check previous logs
-until [ "$(kubectl get pod crasher -o jsonpath='{.status.containerStatuses[0].restartCount}')" -ge 1 ]; do sleep 2; done
+You should see `init: config loaded`, two `sidecar: heartbeat` lines, and prefixed output (`[pod/multi-log/init-config]`, `[pod/multi-log/app]`, `[pod/multi-log/sidecar]`) covering all three containers. If you see `Defaulted container "app" out of: ...` with only `app`'s message, `-c` was omitted; if you see `container ... is not valid`, a container name does not match the Pod spec.
+
+### Task 3: Capture logs from a crashed container with `--previous`
+
+**Goal:** Create a Pod named `crasher` using `busybox:1.36` that prints `starting checkout` and `ERROR: payment config missing`, sleeps 20 seconds, and exits with status `1`. Wait for the first restart, confirm `RESTARTS` is at least `1`, and read the logs from the previous terminated instance.
+
+**Hint:** `kubectl run` creates a Pod with `restartPolicy: Always`, so Kubernetes restarts the container automatically after `exit 1`. Read the terminated attempt with `--previous`.
+
+<details><summary>Solution</summary>
+
+```bash
+kubectl run crasher --image=busybox:1.36 --command -- sh -c 'echo "starting checkout"; echo "ERROR: payment config missing"; sleep 20; exit 1'
+```
+
+</details>
+
+**Check:** Wait about 20 seconds until `kubectl get pod crasher` shows `RESTARTS` of `1` (or higher) and `STATUS` `Running`, then run:
+
+```bash
 kubectl get pod crasher
 kubectl logs crasher --previous
 ```
 
-<details><summary>Solution notes for Task 3</summary>
+You should see `RESTARTS` at `1` (or more) with `STATUS` `Running`, and `--previous` should print both `starting checkout` and `ERROR: payment config missing`. If `--previous` returns `previous terminated container "crasher" in pod "crasher" not found`, the first 20-second run has not exited yet; if it prints `unable to retrieve container logs`, wait a few seconds for `STATUS` to return to `Running` and rerun.
 
-The container runs for about 30 seconds before it exits, so expect the wait to take at least that long. After the restart, the pod should show `RESTARTS` of at least `1` and `STATUS` `Running` for about 30 seconds. If `--previous` prints `unable to retrieve container logs for containerd://...` instead of the logs, the pod is waiting to restart; rerun it once `STATUS` shows `Running` again. The previous logs should include "Starting..." and "About to crash!" from the terminated instance. If you run `--previous` before `restartCount` reaches 1, Kubernetes 1.35 returns an empty or error response; poll restart count instead of relying on a fixed sleep. This is the same habit you need for CrashLoopBackOff triage.
+### Task 4: Read logs across Deployment replicas with selectors and `--all-pods`
 
-</details>
+**Goal:** Create a Deployment named `web-log` with `2` replicas labeled `app=web-log` where each container prints 15 lines (`host=<hostname> line=1` through `line=15`) and then sleeps. Read all 15 lines from both replicas using `-l` with `--prefix`, and then read the last 2 lines from both replicas via `deploy/web-log --all-pods=true`.
 
-Task 4 is cleanup for the setup resources. Deleting the pods at the end keeps later drills predictable and prevents old labels from matching selector commands. In a real investigation you would capture needed evidence before deletion; in this lab the evidence is intentionally disposable.
+**Hint:** Remember that `-l` defaults to `--tail=10` per container; pass `--tail=-1` to fetch all 15 lines from each Pod.
 
-**Cleanup:**
-```bash
-kubectl delete pod log-demo multi-log crasher
-```
-
-<details><summary>Solution notes for cleanup</summary>
-
-The delete command should remove the three pods created by the setup tasks. If one pod was already removed or still terminating, Kubernetes may report that state, which is acceptable in a practice environment. Confirm with `kubectl get pods` if you want a clean workspace before starting the drills.
-
-</details>
-
-The following drills preserve the same scenarios in shorter form so you can build speed. Treat the target times as practice pacing, not as a pass-fail measure. The real exam skill is choosing the command without hesitation, then verifying that the output answers the question you meant to ask.
-
-### Drill 1: Basic Logs (Target: 1 minute)
-
-This drill checks the simplest path: create a single-container pod, wait for readiness, read logs, and clean up. The important observation is that a quiet container is not automatically a broken command. nginx may not emit many lines until it serves traffic, so your job is to verify the pod and understand the application's logging behavior.
+<details><summary>Solution</summary>
 
 ```bash
-# Create pod
-kubectl run drill1 --image=nginx
-
-# Wait for pod to be ready
-kubectl wait --for=condition=Ready pod/drill1 --timeout=30s
-
-# View logs
-kubectl logs drill1
-
-# Cleanup
-kubectl delete pod drill1
-```
-
-### Drill 2: Follow Logs (Target: 2 minutes)
-
-This drill creates a container that prints a steady heartbeat. Use follow mode long enough to prove that the stream is live, then interrupt it and delete the pod. If you forget to interrupt the stream, the terminal is not stuck; it is doing exactly what `-f` requested.
-
-```bash
-# Create logging pod
-kubectl run drill2 --image=busybox -- sh -c 'while true; do echo tick; sleep 1; done'
-
-# Wait for pod to be ready
-kubectl wait --for=condition=Ready pod/drill2 --timeout=30s
-
-# Follow (Ctrl+C after a few ticks)
-kubectl logs drill2 -f
-
-# Cleanup
-kubectl delete pod drill2
-```
-
-### Drill 3: Multi-Container (Target: 3 minutes)
-
-This drill repeats the sidecar selection pattern without the longer explanation. Predict which stream will be noisy before you read it. Then use the app and monitor names explicitly so the command remains clear even if another container is added later.
-
-```bash
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: drill3
-spec:
-  containers:
-  - name: web
-    image: nginx
-  - name: monitor
-    image: busybox
-    command: ['sh', '-c', 'while true; do echo monitoring; sleep 5; done']
-EOF
-
-# Wait for pod to be ready
-kubectl wait --for=condition=Ready pod/drill3 --timeout=30s
-
-# Get logs from each
-kubectl logs drill3 -c web
-kubectl logs drill3 -c monitor
-
-# Cleanup
-kubectl delete pod drill3
-```
-
-### Drill 4: Label Selection (Target: 2 minutes)
-
-This drill uses labels to select more than one pod. The nginx pods may not produce interesting application logs, but the selector still teaches the grouping behavior. In a real workload, the same pattern lets you move from a generated pod name to a workload-wide question.
-
-```bash
-# Create multiple pods
-kubectl run drill4a --image=nginx -l app=drill4
-kubectl run drill4b --image=nginx -l app=drill4
-
-# Wait for pods to be ready
-kubectl wait --for=condition=Ready pod -l app=drill4 --timeout=30s
-
-# Logs from all with label
-kubectl logs -l app=drill4
-
-# Cleanup
-kubectl delete pod -l app=drill4
-```
-
-### Drill 5: Previous Instance (Target: 3 minutes)
-
-This drill reinforces the previous-instance muscle memory. The container prints a line, runs for 30 seconds, and exits with failure. Poll until `restartCount` is at least 1, inspect the pod, and then read the previous logs rather than the current fresh attempt. A previous instance exists only after the first restart; before that, kubectl can return an error instead of logs. While the Pod waits to restart (`STATUS` shows `Error` or `CrashLoopBackOff`), kubectl can print `unable to retrieve container logs for containerd://...` with exit status `0` instead of the logs; wait until `STATUS` shows `Running` again, which lasts about 30 seconds for each instance, and rerun it.
-
-```bash
-# Create crashing pod
-cat << 'EOF' | kubectl apply -f -
-apiVersion: v1
-kind: Pod
-metadata:
-  name: drill5
-spec:
-  containers:
-  - name: app
-    image: busybox
-    command: ['sh', '-c', 'echo "Run at $(date)"; sleep 30; exit 1']
-EOF
-
-# Wait until the container has restarted at least once
-until [ "$(kubectl get pod drill5 -o jsonpath='{.status.containerStatuses[0].restartCount}')" -ge 1 ]; do sleep 2; done
-kubectl get pod drill5
-
-# After restart, get previous logs
-kubectl logs drill5 --previous
-```
-
-Clean up only after you have seen the `Run at` line of the previous instance:
-
-```bash
-kubectl delete pod drill5
-```
-
-### Drill 6: Complete Logging Scenario (Target: 4 minutes)
-
-This drill combines Deployment pods, label selection, and previous logs. The Deployment creates two failing replicas, so a selector can show the recent error pattern across the workload, while a specific pod name lets you read a previous instance. Use both because they answer different questions. Each replica runs for about 30 seconds before it exits, so the wait for a restart takes at least that long; read the previous instance while `STATUS` shows `Running`, as in Drill 5.
-
-```bash
-# Create "broken" deployment
-cat << 'EOF' | kubectl apply -f -
+cat <<'EOF' | kubectl apply -f -
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: drill6
+  name: web-log
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: drill6
+      app: web-log
   template:
     metadata:
       labels:
-        app: drill6
+        app: web-log
     spec:
       containers:
-      - name: app
-        image: busybox
-        command: ['sh', '-c', 'echo "Starting app"; echo "ERROR: Database connection failed"; sleep 30; exit 1']
+      - name: worker
+        image: busybox:1.36
+        command: ['sh', '-c', 'i=1; while [ "$i" -le 15 ]; do echo "host=$(hostname) line=$i"; i=$((i+1)); done; sleep 3600']
 EOF
-
-# Wait until both replicas run
-kubectl rollout status deployment/drill6 --timeout=90s
-
-# Find pods
-kubectl get pods -l app=drill6
-
-# Check current logs from both pods
-kubectl logs -l app=drill6 --tail=10
-
-# Get previous instance logs
-POD=$(kubectl get pods -l app=drill6 -o jsonpath='{.items[0].metadata.name}')
-until [ "$(kubectl get pod "$POD" -o jsonpath='{.status.containerStatuses[0].restartCount}')" -ge 1 ]; do sleep 2; done
-kubectl logs "$POD" --previous
 ```
 
-Clean up only after you have seen the `ERROR` line of the previous instance:
+</details>
+
+**Check:** Once both replicas of `web-log` are Ready, run:
 
 ```bash
-kubectl delete deploy drill6
+kubectl logs -l app=web-log --prefix --tail=-1
+kubectl logs deploy/web-log --all-pods=true --tail=2
 ```
 
-Your success criteria are practical. You should be able to run each command, explain why it targets the right stream, and describe what evidence would disappear if you deleted the pod too early.
+The first command should print 30 prefixed lines (`line=1` through `line=15` for each of the two Pods); the second should print 4 prefixed lines (`line=14` and `line=15` from both Pods) with `[pod/web-log-.../worker]` added automatically. If lines `1` through `5` are missing from the selector output, `--tail=-1` was omitted; if `deploy/web-log` shows only one Pod's hostname, `--all-pods=true` was omitted.
 
-- [ ] I can read current logs from a single-container pod with `kubectl logs`.
-- [ ] I can limit log output by line count, time window, and timestamps.
-- [ ] I can list container names and read one selected stream from a multi-container pod.
-- [ ] I can retrieve previous logs from a restarted container before deleting the pod.
-- [ ] I can use a label selector to inspect logs across related pods.
-- [ ] I can explain when a central logging backend is required instead of relying on local `kubectl logs`.
+### Task 5: Bridge a file-only legacy app with a streaming sidecar
 
-## Learner check
+**Goal:** Create a Pod named `legacy-app` with a shared `emptyDir` volume mounted at `/var/log/legacy`. The main container `app` appends `order processed` every 2 seconds to `/var/log/legacy/app.log` without writing to `stdout`. A native sidecar `log-streamer` (under `spec.initContainers` with `restartPolicy: Always`) runs `touch` and `tail -n +1 -f` on that file so Kubernetes captures its lines.
 
-> If you run `--previous` before `restartCount` reaches 1, Kubernetes 1.35 returns an empty or error response; poll restart count instead of relying on a fixed sleep.
+**Hint:** Mount the same `emptyDir` volume in both `log-streamer` and `app`, and initialize the file with `touch` before `tail` because the native sidecar starts before `app`.
 
-Before you move on, explain why the restart-count poll is more reliable than `sleep 15` when a pod is in `CrashLoopBackOff`, and when you would read current-instance logs instead of waiting for `--previous`.
+<details><summary>Solution</summary>
+
+```bash
+cat <<'EOF' | kubectl apply -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: legacy-app
+spec:
+  initContainers:
+  - name: log-streamer
+    image: busybox:1.36
+    restartPolicy: Always
+    command: ['sh', '-c', 'touch /var/log/legacy/app.log && tail -n +1 -f /var/log/legacy/app.log']
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log/legacy
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ['sh', '-c', 'while true; do echo "order processed" >> /var/log/legacy/app.log; sleep 2; done']
+    volumeMounts:
+    - name: logs
+      mountPath: /var/log/legacy
+  volumes:
+  - name: logs
+    emptyDir: {}
+EOF
+```
+
+</details>
+
+**Check:** Once `legacy-app` is Ready and has run for a few seconds, run:
+
+```bash
+kubectl logs legacy-app -c app
+kubectl logs legacy-app -c log-streamer --tail=3
+```
+
+`kubectl logs legacy-app -c app` should return no output (because `app` writes only to a file), while `kubectl logs legacy-app -c log-streamer --tail=3` should print three `order processed` lines. If `log-streamer` is empty or crashing, check that both containers share the same `emptyDir` mount path and that `touch` runs before `tail`.
+
+### Challenge: Triage a broken two-replica checkout rollout
+
+**Goal:** Deploy a two-replica Deployment named `checkout` (label `app=checkout`) where each Pod has an init container `init-db` that prints `{"level":"info","msg":"db reachable"}` and a main container `api` that prints `{"level":"error","service":"checkout","msg":"timeout"}`, sleeps 20 seconds, and exits with status `1`. After the first restart, verify the init containers across both replicas, inspect timestamped current logs across both replicas, and save the previous crashed instance's logs from one replica to `checkout-crash.log` before confirming the error line is captured.
+
+**Hint:** Combine `-l app=checkout`, `-c`, `--prefix`, `--timestamps`, and `--previous` (targeting one Pod name via `jsonpath='{.items[0].metadata.name}'`), redirecting the previous output to `checkout-crash.log`.
+
+<details><summary>Solution</summary>
+
+```bash
+cat <<'EOF' | kubectl apply -f -
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: checkout
+  template:
+    metadata:
+      labels:
+        app: checkout
+    spec:
+      initContainers:
+      - name: init-db
+        image: busybox:1.36
+        command: ['sh', '-c', 'echo "{\"level\":\"info\",\"msg\":\"db reachable\"}"']
+      containers:
+      - name: api
+        image: busybox:1.36
+        command: ['sh', '-c', 'echo "{\"level\":\"error\",\"service\":\"checkout\",\"msg\":\"timeout\"}"; sleep 20; exit 1']
+EOF
+```
+
+</details>
+
+**Check:** Wait about 20 seconds until `kubectl get pods -l app=checkout` shows both Pods with `RESTARTS` at least `1` and `STATUS` `Running`, then run:
+
+```bash
+kubectl logs -l app=checkout -c init-db --prefix
+kubectl logs -l app=checkout -c api --timestamps --prefix --tail=5
+kubectl logs "$(kubectl get pods -l app=checkout -o jsonpath='{.items[0].metadata.name}')" -c api --previous > checkout-crash.log && grep '"level":"error"' checkout-crash.log
+```
+
+You should see `db reachable` prefixed for both replicas' `init-db` containers, timestamped prefixed JSON error lines for both `api` containers, and the saved `"level":"error"` line printed from `checkout-crash.log`. If the third command fails with `previous terminated container "api" ... not found` or `grep` prints nothing, the Pods have not completed their first 20-second crash cycle yet.
+
+### Cleanup
+
+```bash
+kind delete cluster --name kubedojo-ckad32
+rm -f "$HOME/kubedojo-ckad32.yaml"
+```
 
 ## Sources
 
 - [Kubernetes Logging Architecture](https://kubernetes.io/docs/concepts/cluster-administration/logging/)
-- [kubectl logs reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)
-- [kubectl command reference](https://kubernetes.io/docs/reference/kubectl/generated/)
-- [Kubernetes Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod)
-- [Kubernetes Troubleshooting Applications](https://kubernetes.io/docs/tasks/debug/debug-application/)
-- [Kubernetes Pods](https://kubernetes.io/docs/concepts/workloads/pods/)
+- [`kubectl logs` reference](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/)
+- [Kubelet Configuration (v1beta1) reference](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)
+- [Well-Known Labels, Annotations and Taints (`kubectl.kubernetes.io/default-container`)](https://kubernetes.io/docs/reference/labels-annotations-taints/)
 - [Kubernetes Init Containers](https://kubernetes.io/docs/concepts/workloads/pods/init-containers/)
 - [Kubernetes Sidecar Containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
-- [Kubernetes Labels and Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
-- [Kubernetes Workloads](https://kubernetes.io/docs/concepts/workloads/)
+- [Debug Running Pods](https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/)
 - [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
+- [Kubernetes Labels and Selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/)
 
 ## Next Module
 
