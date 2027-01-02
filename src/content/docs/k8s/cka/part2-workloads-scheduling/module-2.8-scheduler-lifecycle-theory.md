@@ -12,13 +12,9 @@ lab:
   environment: kubernetes
 ---
 
-> **Complexity**: `[COMPLEX]` - Advanced scheduling internals, high exam yield
->
-> **Time to Complete**: 35-45 minutes
+> **Complexity**: `[COMPLEX]` - Advanced scheduling internals, high exam yield | **Time**: 35-45 minutes
 >
 > **Prerequisites**: [Module 2.5: Resource Management](/k8s/cka/part2-workloads-scheduling/module-2.5-resource-management/), [Module 2.6: Scheduling](/k8s/cka/part2-workloads-scheduling/module-2.6-scheduling/)
-
----
 
 ## What You'll Be Able to Do
 
@@ -30,24 +26,22 @@ lab:
 
 ## Why This Module Matters
 
-Hypothetical scenario: your team rolls out a latency-sensitive API during a launch, and the new Pods sit `Pending` while lower-priority batch Pods keep running. The cluster has plenty of total unused CPU across all nodes, yet no single node has the right mix of free CPU, matching taints, volume topology, and disruption budget room. From outside Kubernetes, that looks like a capacity shortage; inside the cluster, it is a chain of placement, preemption, eviction, and shutdown decisions.
+Hypothetical scenario: your team rolls out a latency-sensitive API during a launch, and the new Pods sit `Pending` while lower-priority batch Pods keep running. The cluster has plenty of total unused CPU across all nodes, yet no single node has the right mix of free CPU, matching taints, volume topology, and disruption budget room.
 
-Two components turn your Pod YAML into runtime behavior. `kube-scheduler` watches for unscheduled Pods and picks a node for each one ([Kubernetes Scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler)). Once a Pod is bound, the `kubelet` on that node pulls images, starts containers, protects the node under resource pressure through eviction, and runs container shutdown ([Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)).
-
-For the CKA exam, which runs Kubernetes {{exam-version cka}}, knowing which component owns each step turns troubleshooting from guesswork into a straight line: first separate scheduling failures from post-binding startup problems, then distinguish scheduler preemption, kubelet eviction, Linux OOM kills, and voluntary drains governed by a `PodDisruptionBudget`.
+Two components turn Pod YAML into runtime behavior. `kube-scheduler` places unscheduled Pods onto nodes ([Kubernetes Scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler)). Once bound, the `kubelet` pulls images, starts containers, evicts Pods under node pressure, and runs container shutdown ([Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). For the CKA (Kubernetes {{exam-version cka}}), knowing which component owns each step turns troubleshooting into a straight line.
 
 ## The Scheduler Pipeline
 
 When you create a Pod without `spec.nodeName`, it enters the scheduling queue and waits for `kube-scheduler` ([Scheduling overview](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#scheduling)). Setting `spec.nodeName` manually bypasses the scheduler completely and hands the Pod straight to that node's kubelet, which can fail if the node lacks resources ([nodeName](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#nodename)).
 
-`kube-scheduler` runs a pluggable [Scheduling Framework](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#framework-workflow) split into two phases: a serial **scheduling cycle** that chooses one node, and a **binding cycle** that may run concurrently to write the binding to the API server ([Scheduling cycle & binding cycle](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#scheduling-cycle-binding-cycle)). Every placement decision passes through three core stages: **Filter** drops nodes that cannot host the Pod, **Score** ranks the feasible nodes that remain, and **Bind** assigns the winning node ([Node selection in kube-scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler-implementation)).
+`kube-scheduler` runs a pluggable [Scheduling Framework](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#framework-workflow) split into two phases: a serial **scheduling cycle** that chooses one node, and a **binding cycle** that may run concurrently to write the binding to the API server ([Scheduling cycle & binding cycle](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#scheduling-cycle-binding-cycle)). The pipeline uses three core stages: **Filter** drops nodes that cannot host the Pod, **Score** ranks feasible nodes when more than one survives Filter (skipped when only one feasible node remains; [`schedule_one.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/schedule_one.go#L595-L606)), and **Bind** assigns the winning node ([Node selection in kube-scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler-implementation)).
 
 ```mermaid
 flowchart TD
     A["Unscheduled Pod (spec.nodeName empty)"] --> B["1. FILTER<br/>Test hard constraints -> Feasible nodes"]
     B --> C{"Feasible nodes > 0?"}
     C -- No --> D["PostFilter (DefaultPreemption)<br/>If still infeasible: Pending, PodScheduled=False"]
-    C -- Yes --> E["2. SCORE<br/>Score feasible nodes, optional NormalizeScore, sum weights"]
+    C -- Yes --> E["2. SCORE (skipped if only 1 feasible node)<br/>Score feasible nodes, optional NormalizeScore, sum weights"]
     E --> F["3. RESERVE / PERMIT / BIND<br/>Highest score wins (random tie-break)<br/>Bind writes nodeName -> kubelet starts Pod"]
 ```
 
@@ -73,40 +67,35 @@ The default scheduler profile enables these Filter plugins ([Scheduling plugins]
 When zero nodes survive Filter, the scheduler emits a [`FailedScheduling`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#my-pods-are-pending-with-event-message-failedscheduling) event and sets `PodScheduled` to `False` with reason `Unschedulable` ([Pod conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions)):
 
 ```text
-0/5 nodes are available: 2 Insufficient cpu, 2 node(s) had untolerated taint
-{node-role.kubernetes.io/control-plane: }, 1 node(s) didn't match
-pod topology spread constraints.
+0/5 nodes are available: 2 Insufficient cpu, 2 node(s) had untolerated taint(s),
+1 node(s) didn't match pod topology spread constraints.
 ```
+
+The generic taint reason omits taint keys and values ([`taint_toleration.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go#L118-L134)); inspect each candidate node (`kubectl describe node`) to see its actual taints.
 
 Never assume every `Pending` Pod failed scheduling. The `Pending` phase covers both waiting for a node and post-binding work such as pulling images or running init containers ([Pod phase](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-phase)). Check `PodScheduled` and `spec.nodeName` first: if `PodScheduled=True`, the scheduler already did its job and the kubelet is stuck starting the Pod.
 
 ### Score: Ranking Feasible Nodes
 
-Score plugins rank the nodes that passed Filter ([Score](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#scoring)). Each plugin scores the feasible nodes, plugins implementing `ScoreExtensions` optionally run `NormalizeScore` to scale values into `[0, 100]`, and the scheduler sums the weighted scores ([NormalizeScore](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#normalize-scoring)). On large clusters, `kube-scheduler` avoids scoring every node by default: `percentageOfNodesToScore` scales linearly from `50%` at `100` nodes to `10%` at `5000` nodes, with a `5%` floor and a `100`-node minimum ([Scheduler Performance Tuning](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/#default-threshold)).
+Score plugins rank the nodes that passed Filter, optionally normalize scores into `[0, 100]`, and sum weighted results ([Score](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#scoring)). On large clusters, `kube-scheduler` samples a subset of feasible nodes by default (`percentageOfNodesToScore`, [Scheduler Performance Tuning](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/#default-threshold)).
 
 Key default Score plugins ([Scheduling plugins](https://v1-37.docs.kubernetes.io/docs/reference/scheduling/config/#scheduling-plugins)):
 
 | Score Plugin | What It Favors |
 |---|---|
-| `NodeResourcesFit` | Defaults to `LeastAllocated`, favoring nodes with the highest weighted fraction of unallocated capacity (not raw free totals); configurable to `MostAllocated` or `RequestedToCapacityRatio` in `KubeSchedulerConfiguration` (`profiles[].pluginConfig`; [`NodeResourcesFitArgs`](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-scheduler-config.v1/#kubescheduler-config-k8s-io-v1-NodeResourcesFitArgs)) |
-| `NodeResourcesBalancedAllocation` | Nodes where CPU and memory allocation fractions stay balanced after placement |
+| `NodeResourcesFit` | Defaults to `LeastAllocated` (highest fraction of unallocated capacity); configurable to `MostAllocated` or `RequestedToCapacityRatio` ([`NodeResourcesFitArgs`](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-scheduler-config.v1/#kubescheduler-config-k8s-io-v1-NodeResourcesFitArgs)) |
+| `NodeResourcesBalancedAllocation` | Nodes where CPU and memory allocation fractions stay balanced |
 | `ImageLocality` | Nodes that already hold the container images the Pod needs |
 | `NodeAffinity` / `InterPodAffinity` | Nodes matching `preferredDuringSchedulingIgnoredDuringExecution` rules |
 | `TaintToleration` | Nodes with fewer untolerated `PreferNoSchedule` taints ([`taint_toleration.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go)) |
 | `PodTopologySpread` | Nodes that reduce topology skew |
-| `VolumeBinding` | With `StorageCapacityScoring` (beta and enabled by default in Kubernetes {{exam-version cka}}), scores nodes by available storage capacity using `VolumeBindingArgs.shape`, defaulting to lower utilization / more free storage ([Capacity scoring](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#scoring-capacity)) |
+| `VolumeBinding` | Nodes with more free storage capacity (`StorageCapacityScoring`, beta and enabled by default; [Capacity scoring](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#scoring-capacity)) |
 
-If feasible nodes tie for the highest total score, `kube-scheduler` breaks the tie at random ([Node selection in kube-scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler-implementation)). Do not rely on scoring to force exact placement.
-
-To dedicate nodes to a specific workload, pair **taints/tolerations** with **node selection**:
-
-- A **taint** on a node repels Pods without a matching **toleration** ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#concepts)).
-- A **toleration** alone only *permits* placement on the tainted node; the Pod can still land on any untainted node.
-- Combine the taint and toleration with `nodeSelector` or required `nodeAffinity` matching a label on the dedicated nodes so the workload lands *only* there ([Dedicated Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#example-use-cases)).
+Ties break randomly ([Node selection in kube-scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/#kube-scheduler-implementation)), so never rely on Score to force exact placement. To dedicate nodes to one workload, pair a **taint** (repels Pods without a matching toleration) and a **toleration** (permits placement on the tainted node) with `nodeSelector` or required `nodeAffinity` (prevents placement on untainted nodes; [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#example-use-cases)).
 
 ### Reserve, Permit, and Bind
 
-After Score picks a node, **Reserve** updates stateful plugins (such as `VolumeBinding`) so later serial scheduling cycles do not double-book resources while an earlier binding cycle runs concurrently ([Reserve](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#reserve)). **Permit** can approve, deny, or delay binding ([Permit](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#permit)), **PreBind** prepares resources such as volumes, and **Bind** (`DefaultBinder`) writes the node assignment to the API server ([Bind](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#bind)).
+After Score picks a node, **Reserve** updates stateful plugins (such as `VolumeBinding`) against concurrent binding cycles, **Permit** can approve, deny, or delay binding, **PreBind** prepares volumes, and **Bind** (`DefaultBinder`) writes `spec.nodeName` to the API server ([Scheduling Framework](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#reserve)).
 
 ## Priority, Preemption, and Disruption Tradeoffs
 
@@ -129,8 +118,7 @@ The `preemptionPolicy` field controls whether a pending Pod may displace running
 ```yaml
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
-metadata:
-  name: critical-service
+metadata: {name: critical-service}
 value: 1000000
 globalDefault: false
 preemptionPolicy: PreemptLowerPriority
@@ -138,37 +126,31 @@ description: "Services that may displace lower-priority batch workloads"
 ---
 apiVersion: v1
 kind: Pod
-metadata:
-  name: critical-api
+metadata: {name: critical-api}
 spec:
   priorityClassName: critical-service
   containers:
   - name: api
     image: nginx:1.30.8
-    resources:
-      requests: {cpu: "2", memory: 4Gi}
-      limits: {cpu: "2", memory: 4Gi}
+    resources: {requests: {cpu: "2", memory: 4Gi}, limits: {cpu: "2", memory: 4Gi}}
 ```
 
 Reserve high-priority classes for reviewed tiers and restrict who can consume them with `ResourceQuota` so teams cannot starve the cluster by claiming top priority everywhere ([PriorityClass warning](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/)).
 
 ### How Preemption Picks a Node and Victims
 
-Preemption runs in the **PostFilter** extension point (`DefaultPreemption`) only when Filter finds zero feasible nodes ([PostFilter](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#post-filter), [Preemption](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#preemption)). For each node, the scheduler asks: *if every Pod with lower priority left this node, would the incoming Pod pass Filter?* On every viable node, it shrinks the victim list to the minimum set needed, marks chosen victims with the `DisruptionTarget` condition (`PreemptionByScheduler`, [Pod disruption conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-conditions)), emits a `Preempted` event, sets `status.nominatedNodeName` on the incoming Pod, and deletes the victims gracefully.
+Preemption runs in the **PostFilter** extension point (`DefaultPreemption`) only when Filter finds zero feasible nodes ([PostFilter](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/#post-filter), [Preemption](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/#preemption)). The scheduler simulates candidate nodes (stopping once it has enough candidates) by asking whether removing lower-priority Pods would let the incoming Pod pass Filter, while trying to spare higher-priority and PDB-protected victims on each candidate ([`preemption.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go#L425-L499)). It then selects one candidate node and, on that selected node only, marks chosen victims with `DisruptionTarget` (`PreemptionByScheduler`, [Pod disruption conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-conditions)), emits a `Preempted` event, sets `status.nominatedNodeName` on the incoming Pod, and deletes the victims gracefully.
 
-When several nodes are viable, `DefaultPreemption` chooses one node in this exact tie-break order ([`pickOneNodeForPreemption`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go#L337-L399), [`GetEarliestPodStartTime`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/util/utils.go#L63-L84)):
+When several candidate nodes are viable, `DefaultPreemption` chooses the node with:
 
 1. Fewest total PDB violations across the victim Pods.
-2. Lowest highest-priority victim on the node.
-3. Lowest **adjusted** sum of victim priorities (`priority + 2147483648` per victim, shifting negative priorities to non-negative values so both victim priorities and count contribute to the sum).
-4. Fewest victim Pods.
-5. Latest earliest start time among the node's **highest-priority** victims (preferring newer Pods in that top victim tier).
+2. Lowest highest-priority victim on the node (further ties fall back to lower victim priority sums, fewer victims, and newer top-priority victims; see [`pickOneNodeForPreemption`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go#L337-L399)).
 
 Worked example: three nodes each have 4 allocatable CPUs, no PDBs exist, and `critical-api` (priority `1000000`) requests 2 CPUs:
 
-| Node | Running Pods | Free CPU | Minimum Victim to Fit 2 CPU |
+| Node | Running Pods | Free CPU | Candidate Victim to Fit 2 CPU |
 |---|---|---|---|
-| `node-1` | `batch-a` (prio 100, 2 CPU), `batch-b` (prio 100, 1 CPU) | 1 CPU | `batch-a` (max victim priority = 100) |
+| `node-1` | `batch-a` (prio 100, 2 CPU), `batch-b` (prio 100, 1 CPU) | 1 CPU | `batch-a` or `batch-b` (max victim priority = 100; equal-priority ties preserve the older Pod; [`default_preemption.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/defaultpreemption/default_preemption.go#L141-L146)) |
 | `node-2` | `web-api` (prio 500, 3 CPU) | 1 CPU | `web-api` (max victim priority = 500) |
 | `node-3` | `monitoring` (prio 800, 2 CPU), `logger` (prio 50, 1.5 CPU) | 0.5 CPU | `logger` (max victim priority = 50) |
 
@@ -194,25 +176,19 @@ Kubernetes assigns every Pod an immutable **Quality of Service (QoS)** class (`s
 
 Three Kubernetes {{exam-version cka}} details matter on the exam:
 
-1. **Pod-level resources (`spec.resources`):** Enabled by default in beta since Kubernetes 1.34 ([Pod-level resource specification](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification), [`ComputePodQOS`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go#L38-L122), [`IsPodLevelResourcesSet`](https://github.com/kubernetes/component-helpers/blob/v0.37.0/resource/helpers.go#L83-L104)). When `spec.resources` contains admitted CPU or memory entries, QoS is computed from `spec.resources` — so equal positive Pod-level CPU and memory requests and limits yield `Guaranteed` even when containers omit resource fields, whereas explicit zero quantities (such as `requests.cpu: "0"` with no positive CPU or memory field) still yield `BestEffort` at either level. An unset or empty `spec.resources: {}` falls back to container-level rules. <!-- exam-version-literal: historical 1.34 -->
+1. **Pod-level resources (`spec.resources`):** Enabled by default in beta since Kubernetes 1.34 ([Pod-level resource specification](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#pod-level-resource-specification), [`ComputePodQOS`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go#L38-L122), [`IsPodLevelResourcesSet`](https://github.com/kubernetes/component-helpers/blob/v0.37.0/resource/helpers.go#L83-L104)). When `spec.resources` sets CPU or memory, QoS is computed at the Pod level—so equal positive Pod-level requests and limits yield `Guaranteed` even when individual containers omit resources. <!-- exam-version-literal: historical 1.34 -->
 2. **Limit-to-request defaulting and non-QoS resources:** If a container sets a CPU or memory limit without a request (and no `LimitRange` overrides it), Kubernetes defaults the request to equal the limit ([Requests and limits](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/#requests-and-limits)). `ephemeral-storage` and extended resources never affect QoS class ([BestEffort criteria](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#besteffort)).
-3. **cgroup v2 `MemoryQoS`:** Beta and enabled by default in Kubernetes {{exam-version cka}}, though throttling (`memoryThrottlingFactor`) and memory reservation (`memoryReservationPolicy`) require administrator opt-in in `KubeletConfiguration` ([Memory QoS with cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#memory-qos-with-cgroup-v2)). It maps QoS classes to cgroup v2 protections (`memory.min`, `memory.low`, `memory.high`) without changing how QoS classes are assigned.
+3. **cgroup v2 `MemoryQoS`:** Beta and enabled by default in Kubernetes {{exam-version cka}}, though throttling and reservation enforcement require administrator opt-in in `KubeletConfiguration` and do not change how QoS classes are assigned ([Memory QoS with cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/#memory-qos-with-cgroup-v2)).
 
 ```yaml
 apiVersion: v1
 kind: Pod
-metadata:
-  name: qos-pod-level-example
+metadata: {name: qos-pod-level-example}
 spec:
-  resources:
-    requests: {cpu: 500m, memory: 256Mi}
-    limits: {cpu: 500m, memory: 256Mi}
+  resources: {requests: {cpu: 500m, memory: 256Mi}, limits: {cpu: 500m, memory: 256Mi}}
   containers:
-  - name: app
-    image: nginx:1.30.8
-  - name: sidecar
-    image: busybox:1.38.0
-    command: ["sh", "-c", "sleep 3600"]
+  - {name: app, image: nginx:1.30.8}
+  - {name: sidecar, image: busybox:1.38.0, command: ["sh", "-c", "sleep 3600"]}
 ```
 
 ## Kubelet Eviction and Node Pressure
@@ -235,17 +211,17 @@ Configuration trap: when `mergeDefaultEvictionSettings` is unset or `false` (the
 
 ### Soft vs. Hard Thresholds and Grace Periods
 
-- **Hard thresholds (`evictionHard`)** have no threshold wait. As soon as a housekeeping check observes a hard threshold crossed, the kubelet starts evicting Pods immediately and bypasses their normal `terminationGracePeriodSeconds` (concept docs summarize this as `0s`, while `v1.37.0` kubelet pod workers and runtime still apply minimal internal floors of `1s` and `2s`; [`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [`pod_workers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod_workers.go#L1009-L1039), [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L892-L915)).
-- **Soft thresholds (`evictionSoft`)** require an `evictionSoftGracePeriod` specifying how long pressure must persist before eviction starts ([Soft eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#soft-eviction-thresholds)). Once that duration expires, Pod shutdown is capped at `min(evictionMaxPodGracePeriod, terminationGracePeriodSeconds)` — and if `evictionMaxPodGracePeriod` is unset, the Pod receives **no** normal shutdown budget (only the runtime's minimal stop floor applies).
+- **Hard thresholds (`evictionHard`)** have no threshold wait. As soon as a housekeeping check observes a hard threshold crossed, the kubelet starts evicting Pods immediately with no normal shutdown budget—applications must not depend on `terminationGracePeriodSeconds` ([Hard eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#hard-eviction-thresholds), [`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go)).
+- **Soft thresholds (`evictionSoft`)** require an `evictionSoftGracePeriod` specifying how long pressure must persist before eviction starts ([Soft eviction thresholds](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#soft-eviction-thresholds)). Once that duration expires, Pod shutdown is capped at `min(evictionMaxPodGracePeriod, terminationGracePeriodSeconds)`—and if `evictionMaxPodGracePeriod` is unset, the Pod receives **no** normal shutdown budget.
 - **PDBs are never honored:** Neither soft nor hard kubelet eviction respects a `PodDisruptionBudget`.
 
 ### How the Kubelet Ranks Pods for Eviction
 
-Under `DiskPressure`, the kubelet first reclaims node-level disk space by garbage-collecting dead containers and unused images ([Reclaiming node level resources](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#reclaim-node-resources)). If pressure remains, it ranks Pods — **not directly by QoS class** ([Pod selection for kubelet eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), [`helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go#L751-L832), [`buildRankFuncs`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go#L1150-L1191)):
+Under `DiskPressure`, the kubelet first reclaims node-level disk space by garbage-collecting dead containers and unused images ([Reclaiming node level resources](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#reclaim-node-resources)). If pressure remains, it ranks Pods — **not directly by QoS class** ([Pod selection for kubelet eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction), [`helpers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go#L751-L832), [`buildSignalToRankFunc`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go#L1150-L1191)):
 
 - **Memory pressure (`rankMemoryPressure`):** (1) whether memory usage exceeds the Pod's memory request (`BestEffort` has request `0`, so any usage exceeds `0`), (2) **lowest Pod priority**, (3) largest `usage - request` in **bytes** (not a percentage ratio).
-- **Disk space pressure (`rankDiskPressureFunc`):** (1) `exceedDiskRequests` on the affected filesystem (whether disk usage exceeds the Pod's `ephemeral-storage` request, also handling missing/unusable disk stats), (2) **lowest Pod priority**, (3) largest disk usage minus `ephemeral-storage` request.
-- **Inode pressure (`rankDiskPressureFunc`):** uses the same disk comparator chain for the affected filesystem: (1) `exceedDiskRequests` (comparing inode usage against the Pod's `ephemeral-storage` request, including missing/unusable Pod stats handling), (2) **lowest Pod priority**, (3) largest measured inode usage minus `ephemeral-storage` request.
+- **Disk space pressure (`rankDiskPressureFunc`):** (1) whether disk usage on the affected filesystem exceeds the Pod's `ephemeral-storage` request (missing/unusable stats rank first), (2) **lowest Pod priority**, (3) largest disk usage minus `ephemeral-storage` request.
+- **Inode pressure (`rankDiskPressureFunc`):** distinct from byte exhaustion—Pods cannot declare an `inodes` request, so kubelet ranks Pods on the affected filesystem by missing/unusable stats or non-zero inode usage, then **lowest Pod priority**, then measured inode usage (the final comparator subtracts any `ephemeral-storage` request in `v1.37.0` `helpers.go#L751-L803`).
 - **PID pressure (`rankPIDPressure`):** (1) **lowest Pod priority**, (2) highest PID usage count.
 
 Exam consequence: **under `MemoryPressure`, a low-priority `Burstable` Pod exceeding its memory request is evicted before a higher-priority `BestEffort` Pod**, because both exceed their requests and Pod priority breaks the tie before byte excess is compared. To protect a repeatedly evicted `Burstable` Pod, raise its memory **request** (or priority), not just its limit.
@@ -253,12 +229,12 @@ Exam consequence: **under `MemoryPressure`, a low-priority `Burstable` Pod excee
 ```mermaid
 flowchart TD
     Detect["Signal crosses threshold"] --> Kind{"Hard or Soft?"}
-    Kind -- "Hard" --> Zero["Immediate; bypasses Pod grace (runtime floor); ignores PDB"]
+    Kind -- "Hard" --> Zero["Immediate; no normal Pod grace; ignores PDB"]
     Kind -- "Soft" --> Hold["Wait evictionSoftGracePeriod; grace = min(evictionMaxPodGracePeriod, pod grace); ignores PDB"]
     Zero --> Reclaim["DiskPressure: GC dead containers & unused images first"]
     Hold --> Reclaim
-    Reclaim --> Rank["Rank Pods<br/>Memory: usage>req -> lowest priority -> (usage-req) bytes<br/>Disk / Inodes (affected fs): exceedDiskRequests -> lowest priority -> usage-storage req<br/>PID: lowest priority -> highest PID count"]
-    Rank --> Done["Pod -> Failed (Evicted), DisruptionTarget=TerminationByKubelet<br/>Controller replaces Pod; standalone Pod is gone"]
+    Reclaim --> Rank["Rank Pods<br/>Memory: usage>req -> lowest priority -> (usage-req) bytes<br/>Disk (affected fs): usage>req -> lowest priority -> usage-req<br/>Inodes (affected fs): non-zero/missing stats -> lowest priority -> inode usage<br/>PID: lowest priority -> highest PID count"]
+    Rank --> Done["Pod -> Failed (Evicted), DisruptionTarget=TerminationByKubelet<br/>Controller replaces Pod; standalone Pod is not replaced"]
 ```
 
 ### Kubelet Eviction vs. Linux OOM Killer (`oom_score_adj`)
@@ -268,10 +244,10 @@ If memory runs out faster than the kubelet's 10-second polling loop, the Linux k
 | Pod QoS Class | Container `oom_score_adj` | Notes |
 |---|---|---|
 | **Guaranteed** (or `system-node-critical`) | `-997` | Least likely to be OOM-killed |
-| **Burstable** | `3` to `999` in `v1.37.0` kubelet code (nominal `2..999` in docs): `1000 - (1000 * effectiveMemoryRequestBytes) / machineMemoryCapacityBytes` | Higher memory request lowers the score |
+| **Burstable** | `3` to `999` (`v1.37.0` kubelet; scales down as memory request grows) | Higher memory request lowers the score |
 | **BestEffort** | `1000` | Most likely to be OOM-killed |
 
-An OOM-killed container restarts in place (`OOMKilled`, exit code `137`) according to `restartPolicy`. A kubelet-evicted Pod moves to phase `Failed` (`Evicted`) with condition `DisruptionTarget` (`TerminationByKubelet`); a controller creates a replacement Pod, whereas a standalone Pod is permanently gone.
+An OOM-killed container restarts in place (`OOMKilled`, exit code `137`) according to `restartPolicy`. Both a container exceeding its own memory limit and a node-wide OOM kill can produce `OOMKilled`, so check node memory pressure before raising a container's limit. A node-pressure evicted Pod moves to phase `Failed` (`Evicted`) with condition `DisruptionTarget` (`TerminationByKubelet`); a controller creates a replacement Pod, whereas a standalone Pod stays `Failed` (`Evicted`) until deleted or garbage-collected because no controller replaces it.
 
 ### Node Conditions and Automatic Taints
 
@@ -299,10 +275,10 @@ sequenceDiagram
     A->>A: 1. Set deletionTimestamp + grace period (default 30s; clock starts now)
     par Control-plane traffic update
         A->>E: EndpointSlice: terminating=true, ready=false (normal Services; serving tracks Ready)
-        Note over E: Proxies drop terminating endpoints unless all endpoints are terminating
+        Note over E: kube-proxy uses serving+terminating only when no ready endpoints exist for that traffic policy
     and Node-local shutdown
         A->>K: Start shutdown immediately
-        K->>C: 2. Run preStop synchronously (effective grace floored >= 1s; +2s max extension if exceeded)
+        K->>C: 2. Run preStop synchronously (+2s max extension if grace expires)
         K->>C: 3. Send TERM (or image STOPSIGNAL) to main containers; native sidecars last (reverse order)
         K->>C: 4. Send SIGKILL if still running after grace expires
     end
@@ -311,8 +287,8 @@ sequenceDiagram
 
 Four shutdown rules prevent dropped traffic and corrupted state:
 
-1. **EndpointSlice updates run in parallel with shutdown:** The kubelet does **not** wait for proxies to remove the Pod before running `preStop` and sending `TERM`. For normal Services (`publishNotReadyAddresses: false`), the endpoint stays in the `EndpointSlice` with `terminating: true` and `ready: false` while `serving` tracks Pod readiness; Services with `publishNotReadyAddresses: true` keep `ready: true` ([EndpointSlice conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#terminating), [`ready`](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#ready)). Proxies stop sending new traffic to terminating endpoints unless *every* endpoint is terminating. A short `preStop` `sleep` gives proxies time to converge before the app closes its socket.
-2. **`preStop` shares `terminationGracePeriodSeconds`:** `preStop` (`exec`, `httpGet`, or `sleep`) runs synchronously before `TERM`, and its duration comes out of `terminationGracePeriodSeconds` (default `30s`; [Container hooks](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks)). If `preStop` is still running when grace expires, the kubelet requests one `2s` extension before `SIGKILL`. Setting `terminationGracePeriodSeconds: 0` removes the normal shutdown budget, but because the `v1.37.0` kubelet pod worker floors effective grace to `1s` before the container stop path checks it, do not rely on zero either to skip `preStop` or to give `preStop` time to finish ([`pod_workers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod_workers.go#L1009-L1039), [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L889-L915)).
+1. **EndpointSlice updates run in parallel with shutdown:** The kubelet does **not** wait for proxies to remove the Pod before running `preStop` and sending `TERM`. Normal Services keep the endpoint in the `EndpointSlice` with `terminating: true` and `ready: false` while `serving` tracks readiness ([EndpointSlice conditions](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/#terminating)). `kube-proxy` stops sending new traffic to terminating endpoints while ready endpoints exist for that traffic policy, falling back to `serving` + `terminating` endpoints when no ready endpoints are available (evaluated independently for `Cluster` and `Local` policies; [`topology.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go#L41-L115)). A short `preStop` `sleep` gives proxies time to converge before the app closes its socket.
+2. **`preStop` shares `terminationGracePeriodSeconds`:** `preStop` (`exec`, `httpGet`, or `sleep`) runs synchronously before `TERM`, and its duration comes out of `terminationGracePeriodSeconds` (default `30s`; [Container hooks](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/#container-hooks)). If `preStop` is still running when grace expires, the kubelet requests one `2s` extension before `SIGKILL`. Setting `terminationGracePeriodSeconds: 0` removes the normal shutdown budget—do not rely on zero either to skip `preStop` or to give `preStop` time to finish ([`pod_workers.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod_workers.go#L1009-L1039)).
 3. **Native sidecar order:** Sidecar containers (`initContainers` with `restartPolicy: Always`) normally receive `TERM` only after all regular containers exit, in reverse order of declaration ([Termination with sidecars](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#termination-with-sidecars)).
 4. **Warning — forced deletion can corrupt stateful data:** `kubectl delete pod --force --grace-period=0` deletes the Pod from the API server immediately (unless finalizers remain) without waiting for the kubelet to confirm processes stopped ([Forced Pod termination](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/#pod-termination-forced)). On a partitioned node, a StatefulSet replacement can mount the same volume while the old process is still writing.
 
@@ -332,15 +308,9 @@ Two operational details prevent deadlocked drains:
 - **`unhealthyPodEvictionPolicy`:** Defaults to `IfHealthyBudget`, which refuses to evict Running-but-unready Pods (such as `CrashLoopBackOff`) whenever `currentHealthy < desiredHealthy`. Setting `AlwaysAllow` lets drains evict unhealthy Pods without blocking maintenance ([Unhealthy Pod Eviction Policy](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/configure-pdb/#unhealthy-pod-eviction-policy)).
 - **Do not assume `ALLOWED DISRUPTIONS: 0` proves a PDB block:** Confirm an actual Eviction API PDB refusal for the affected Pod and check its phase, readiness, and `unhealthyPodEvictionPolicy` — `Pending` and terminal Pods bypass the healthy-budget check, `AlwaysAllow` evicts Running-but-unready Pods, and `IfHealthyBudget` evicts them when `currentHealthy >= desiredHealthy` ([`eviction.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/pod/storage/eviction.go)).
 
-> **Warning — `kubectl drain` crosses namespaces and can destroy local data:** `kubectl drain` selects Pods on the target node **across all namespaces**, ignoring `--namespace` and your context's default namespace even when `--pod-selector` is set ([`drain.go`](https://github.com/kubernetes/kubectl/blob/v0.37.0/pkg/drain/drain.go#L185-L205)). Passing `--delete-emptydir-data` permanently deletes local `emptyDir` contents, and `--force` deletes standalone Pods that no controller will recreate ([`kubectl drain`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/)). Always preview first with `--dry-run=client`:
-
-```bash
-kubectl drain NODE_NAME --ignore-daemonsets --delete-emptydir-data --timeout=300s --dry-run=client
-```
-
 ## Diagnostic Decision Guide
 
-Start from the Pod's observable state, find the owning component, and inspect the exact field that component reads. Pods terminated by disruption also record a `DisruptionTarget` condition (stable since Kubernetes 1.31) whose reason identifies the actor: `PreemptionByScheduler`, `TerminationByKubelet`, `EvictionByEvictionAPI`, `DeletionByTaintManager`, or `DeletionByPodGC` ([Pod disruption conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-conditions)). <!-- exam-version-literal: historical 1.31 -->
+Start from the Pod's observable state, find the owning component, and inspect the exact field that component reads. The disruption paths below can record a `DisruptionTarget` condition (stable since Kubernetes 1.31) naming the actor—`PreemptionByScheduler`, `TerminationByKubelet`, `EvictionByEvictionAPI`, `DeletionByTaintManager`, or `DeletionByPodGC` ([Pod disruption conditions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-conditions))—but always read `status.reason` and `status.message` alongside it because some evictions (such as exceeding a Pod's local ephemeral-storage limit; [`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go#L620-L654)) set `Failed`/`Evicted` without `DisruptionTarget`. <!-- exam-version-literal: historical 1.31 -->
 
 | Symptom | First Inspection | Owner | Fix |
 |---|---|---|---|
@@ -348,7 +318,7 @@ Start from the Pod's observable state, find the owning component, and inspect th
 | `Pending`, `PodScheduled=True` | `kubectl describe pod` (container `Waiting` reason) | `kubelet` | Fix image name/pull secret, missing ConfigMap/Secret, or failing init container |
 | High-priority Pod waits behind running batch | `kubectl describe pod` & `kubectl get priorityclass` | `kube-scheduler` (`DefaultPreemption`) | Verify `preemptionPolicy: PreemptLowerPriority`, higher priority value, single-node feasibility, and `nominatedNodeName` |
 | Pod `Failed` (`Evicted`) | `kubectl describe node` (`Conditions`), Pod priority & requests | `kubelet` (Eviction Manager) | Raise memory/storage requests or priority, fix leaks/logs/`emptyDir`/fork storms, or reduce node overcommit |
-| Container restarted (`OOMKilled`, exit `137`) | `kubectl describe pod` (`Last State`) | Linux kernel OOM killer | Raise container memory limit (and request if node is memory-constrained) |
+| Container restarted (`OOMKilled`, exit `137`) | `kubectl describe pod` (`Last State`) & `kubectl describe node` | Linux kernel OOM killer | Distinguish container-limit OOM (raise limit) from node-wide memory exhaustion (reduce node overcommit or raise requests/capacity instead of raising the limit) |
 | `kubectl drain` hangs | Drain refusal text, `kubectl get pdb`, Pod phase/readiness | Eviction API & PDB controller | Confirm PDB refusal on the affected Pod; check `unhealthyPodEvictionPolicy`, overlapping PDBs, scale up, or relax `minAvailable == replicas` |
 | Dropped requests on rollout or drain | `lifecycle.preStop`, `terminationGracePeriodSeconds`, `EndpointSlice` | `kubelet` & EndpointSlice controller | Add a short `preStop` delay for proxy propagation and size `terminationGracePeriodSeconds` to cover `preStop` + app drain |
 
@@ -399,9 +369,9 @@ The 30-second countdown starts when `deletionTimestamp` is set, so `preStop` lea
 </details>
 
 <details>
-<summary>7. A node sets <code>evictionSoftGracePeriod: {"memory.available": "90s"}</code> and leaves <code>evictionMaxPodGracePeriod</code> unset. A Pod has <code>terminationGracePeriodSeconds: 60</code> and a PDB with <code>minAvailable: 2</code>. What happens after 90 continuous seconds below the threshold?</summary>
+<summary>7. A node configures <code>evictionSoft: {"memory.available": "500Mi"}</code> with <code>evictionSoftGracePeriod: {"memory.available": "90s"}</code> and leaves <code>evictionMaxPodGracePeriod</code> unset. After 90 continuous seconds below <code>500Mi</code>, the kubelet selects a Pod with <code>terminationGracePeriodSeconds: 60</code> and a PDB with <code>minAvailable: 2</code> as the eviction victim. What happens?</summary>
 
-The kubelet starts evicting the Pod **without granting its 60-second shutdown budget** (only the runtime's minimal stop floor applies) and **ignores the PDB**. `evictionSoftGracePeriod` only delays when eviction starts; without `evictionMaxPodGracePeriod`, the Pod gets no normal shutdown window.
+The kubelet starts evicting the Pod **without granting its 60-second shutdown budget** and **ignores the PDB**. `evictionSoftGracePeriod` only delays when eviction starts; without `evictionMaxPodGracePeriod`, the Pod gets no normal shutdown window.
 
 </details>
 
@@ -411,18 +381,19 @@ Practice scheduling filters, QoS, preemption, PDB-protected drains, and graceful
 
 ### Setup
 
-Create a dedicated two-worker cluster named `kubedojo-cka28` (requires Docker with at least 2 vCPUs, `kind`, and `kubectl`) and point this terminal's `KUBECONFIG` at `$HOME/kubedojo-cka28.yaml` with `scheduler-lab` as the default namespace for namespaced commands. Cluster-scoped objects (`Node`, `PriorityClass`) remain cluster-wide, and `kubectl drain` always selects Pods across all namespaces on the target node.
+Create a dedicated two-worker cluster named `kubedojo-cka28` (requires Docker with at least 2 vCPUs, `kind`, and `kubectl`) and point this terminal's `KUBECONFIG` at `$HOME/kubedojo-cka28.yaml` with `scheduler-lab` as the default namespace for namespaced commands. Stop if a cluster named `kubedojo-cka28` or the file `$HOME/kubedojo-cka28.yaml` already exists unless it belongs to a previous disposable run of this exercise (`kind` merges into an existing kubeconfig file, and Cleanup deletes both the cluster and that entire file).
 
 ```bash
-kind get clusters            # kubedojo-cka28 must not be in the list, otherwise run Cleanup first
-export KUBECONFIG="$HOME/kubedojo-cka28.yaml"    # this terminal talks only to the practice cluster
+kind get clusters            # stop if kubedojo-cka28 exists unless it is an earlier run of this lab
+export KUBECONFIG="$HOME/kubedojo-cka28.yaml"    # use an unused filename; this terminal talks only to the practice cluster
 kind create cluster --name kubedojo-cka28 --wait 2m --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --config - <<< '{kind: Cluster, apiVersion: kind.x-k8s.io/v1alpha4, nodes: [{role: control-plane}, {role: worker}, {role: worker}]}'
 kubectl create namespace scheduler-lab
 kubectl config set-context --current --namespace=scheduler-lab
+kubectl wait --for=condition=Ready nodes --all --timeout=2m
 kubectl get nodes
 ```
 
-In another terminal, run the export line first. Expect three `Ready` nodes: `kubedojo-cka28-control-plane`, `kubedojo-cka28-worker`, and `kubedojo-cka28-worker2`.
+In another terminal, run the export line first; keep each task and its Check in the same terminal (or re-set variables such as `CRIT_CPU`, `DRAIN_NODE`, `GRACEFUL_UID`, or `TARGET` if you switch). Expect three `Ready` nodes: `kubedojo-cka28-control-plane`, `kubedojo-cka28-worker`, and `kubedojo-cka28-worker2`.
 
 ### Task 1: Diagnose a Scheduler Filter Failure and Pin a Dedicated Node
 
@@ -485,10 +456,10 @@ kubectl wait --for=condition=Ready pod/filter-demo --timeout=2m
 
 ```bash
 kubectl get node kubedojo-cka28-worker -o jsonpath='worker1: dedicated={.metadata.labels.dedicated} taints={range .spec.taints[*]}{.key}={.value}:{.effect}{" "}{end}{"\n"}'
-kubectl get pod filter-demo -o jsonpath='node={.spec.nodeName} phase={.status.phase} selector={.spec.nodeSelector} affinity={.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms} tolerations={.spec.tolerations}{"\n"}'
+kubectl get pod filter-demo -o jsonpath='node={.spec.nodeName} phase={.status.phase} ready={.status.conditions[?(@.type=="Ready")].status} selector={.spec.nodeSelector} affinity={.spec.affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms} tolerations={.spec.tolerations}{"\n"}'
 ```
 
-Shows `worker1: dedicated=special taints=dedicated=special:NoSchedule`, `node=kubedojo-cka28-worker phase=Running`, `selector={"dedicated":"special"}` (or `affinity` requiring `dedicated=special` in every term), and a matching toleration (`Equal` for `dedicated=special:NoSchedule`, `Exists` for `dedicated`, or keyless `Exists`). A wrong result clears or alters the taint, drops `selector`/`affinity` (such as hardcoding `nodeName`), or lands on `kubedojo-cka28-worker2`.
+Shows `worker1: dedicated=special taints=dedicated=special:NoSchedule`, `node=kubedojo-cka28-worker phase=Running ready=True`, `selector={"dedicated":"special"}` (or `affinity` requiring `dedicated=special` in every term), and a matching toleration (`Equal` for `dedicated=special:NoSchedule`, `Exists` for `dedicated`, or keyless `Exists`). A wrong result clears or alters the taint, shows `ready=False`, drops `selector`/`affinity` (such as hardcoding `nodeName`), or lands on `kubedojo-cka28-worker2`.
 
 Reset `kubedojo-cka28-worker` before Task 2:
 
@@ -544,11 +515,14 @@ kubectl wait --for=condition=Ready pod/qos-guaranteed pod/qos-burstable pod/qos-
 
 ```bash
 kubectl get pod qos-guaranteed qos-burstable qos-besteffort qos-pod-level -o custom-columns='NAME:.metadata.name,QOS:.status.qosClass,POD_REQ:.spec.resources.requests,POD_LIM:.spec.resources.limits,CONT_RES:.spec.containers[*].resources'
-printf 'oom_score_adj: guaranteed=%s pod-level/sidecar=%s burstable=%s besteffort=%s\n' "$(kubectl exec qos-guaranteed -- cat /proc/1/oom_score_adj)" "$(kubectl exec qos-pod-level -c sidecar -- cat /proc/1/oom_score_adj)" "$(kubectl exec qos-burstable -- cat /proc/1/oom_score_adj)" "$(kubectl exec qos-besteffort -- cat /proc/1/oom_score_adj)"
+kubectl exec qos-guaranteed -- cat /proc/1/oom_score_adj           # -997
+kubectl exec qos-pod-level -c sidecar -- cat /proc/1/oom_score_adj # -997
+kubectl exec qos-burstable -- cat /proc/1/oom_score_adj            # 3..999
+kubectl exec qos-besteffort -- cat /proc/1/oom_score_adj           # 1000
 kubectl get nodes -o custom-columns='NODE:.metadata.name,MEM:.status.conditions[?(@.type=="MemoryPressure")].status,DISK:.status.conditions[?(@.type=="DiskPressure")].status,PID:.status.conditions[?(@.type=="PIDPressure")].status'
 ```
 
-Shows `qos-guaranteed` (`Guaranteed`), `qos-burstable` (`Burstable`), `qos-besteffort` (`BestEffort`), and `qos-pod-level` (`Guaranteed` with `POD_REQ` and `POD_LIM` both `map[cpu:150m memory:96Mi]` and empty `CONT_RES` `map[],map[]`), `oom_score_adj: guaranteed=-997 pod-level/sidecar=-997 burstable=<3..999> besteffort=1000`, and all pressure columns `False`. A wrong result shows `<none>` in `POD_REQ`/`POD_LIM` on `qos-pod-level` or misclassifies a Pod's QoS class or `oom_score_adj`.
+Shows `qos-guaranteed` (`Guaranteed`), `qos-burstable` (`Burstable`), `qos-besteffort` (`BestEffort`), and `qos-pod-level` (`Guaranteed` with `POD_REQ` and `POD_LIM` both `map[cpu:150m memory:96Mi]` and empty `CONT_RES` `map[],map[]`), the four `/proc/1/oom_score_adj` values (`-997`, `-997`, `3..999`, `1000`), and all pressure columns `False`. A wrong result shows `<none>` in `POD_REQ`/`POD_LIM` on `qos-pod-level` or misclassifies a Pod's QoS class or `oom_score_adj`.
 
 Delete the four priority-`0` Pods before Task 3 so they cannot be preempted ahead of Task 3's priority-`100` batch Pods:
 
@@ -641,11 +615,11 @@ kubectl wait --for=condition=Ready pod/critical-service --timeout=2m
 
 ```bash
 kubectl get deployment low-batch -o jsonpath='low-batch: desired={.spec.replicas} ready={.status.readyReplicas}{"\n"}'
-kubectl get pods -o custom-columns='POD:.metadata.name,PHASE:.status.phase,NODE:.spec.nodeName,PRIO:.spec.priority,POLICY:.spec.preemptionPolicy'
+kubectl get pods -o custom-columns='POD:.metadata.name,PHASE:.status.phase,NODE:.spec.nodeName,PRIO:.spec.priority,POLICY:.spec.preemptionPolicy,CPU:.spec.containers[0].resources.requests.cpu'
 kubectl get events --field-selector reason=Preempted -o custom-columns='OBJECT:.involvedObject.name,REASON:.reason,MESSAGE:.message'
 ```
 
-Shows `low-batch: desired=2 ready=1`, `critical-service` `Running` on `kubedojo-cka28-worker2` (`PRIO=10000`, `POLICY=PreemptLowerPriority`), one `low-batch-*` Pod `Running` and one `Pending`, and a `Preempted` event (`Preempted by ...`). A wrong result shows no `Preempted` event, scales `low-batch` down (`desired=1`), or leaves the surviving `low-batch` Pod unready (`ready=` blank).
+Shows `low-batch: desired=2 ready=1`, `critical-service` `Running` on `kubedojo-cka28-worker2` (`PRIO=10000`, `POLICY=PreemptLowerPriority`, `CPU=<same 50% request as Part A>`), one `low-batch-*` Pod `Running` and one `Pending`, and a `Preempted` event (`Preempted by ...`). A wrong result shows no `Preempted` event, changes `critical-service`'s CPU request from Part A's `50%`, scales `low-batch` down (`desired=1`), or leaves the surviving `low-batch` Pod unready (`ready=` blank).
 
 Clean up Task 3 before Task 4 so both workers have full capacity:
 
@@ -656,26 +630,39 @@ kubectl delete priorityclass low-batch high-nopreempt high-preempt
 
 ### Task 4: Drain a Worker Protected by a PodDisruptionBudget
 
-**Goal:** Create a three-replica Deployment `web-pdb` (`nginx:1.30.8`, label `app=web-pdb`) and a PDB `web-pdb` with `minAvailable: 2` selecting `app=web-pdb`. Pick the worker hosting at least two `web-pdb` Pods, preview draining it with `--pod-selector=app=web-pdb --dry-run=client`, perform the real drain without `--disable-eviction`, wait for all three replacement Pods to be `Ready` on the other worker, and uncordon the drained worker.
+**Goal:** Create a four-replica Deployment `web-pdb` (`nginx:1.30.8`, label `app=web-pdb`) and a PDB `web-pdb` with `minAvailable: 3` selecting `app=web-pdb`. Inspect Pod placement with `-o wide`, assign a worker hosting at least two `web-pdb` Pods to `DRAIN_NODE`, preview draining it with `--pod-selector=app=web-pdb --dry-run=client`, perform the real drain without `--disable-eviction`, wait until all four replicas are `Ready` on the other worker, and uncordon the drained worker.
 
-> **Warning:** On a shared cluster, `kubectl drain` selects matching Pods across **all namespaces** on the target node (ignoring `--namespace` and your context's default namespace). Always run `--dry-run=client` first.
+> **Warning — `kubectl drain` crosses namespaces and can destroy local data:** `kubectl drain` selects matching Pods on the target node **across all namespaces**, ignoring `--namespace` and your context's default namespace even when `--pod-selector` is set ([`drain.go`](https://github.com/kubernetes/kubectl/blob/v0.37.0/pkg/drain/drain.go#L185-L205)). Passing `--delete-emptydir-data` permanently deletes local `emptyDir` contents, and `--force` deletes standalone Pods that no controller will recreate ([`kubectl drain`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/)). Always inspect a `--dry-run=client` preview before running the real drain.
 
 <details>
 <summary>Hint</summary>
 
-Use `kubectl create deployment`, `kubectl create poddisruptionbudget`, and `kubectl rollout status` before `kubectl uncordon` so the final replacement Pod cannot land back on the drained worker.
+Use `kubectl create deployment`, `kubectl create poddisruptionbudget`, `kubectl get pods -l app=web-pdb -o wide` to identify a worker holding at least two replicas, and `kubectl rollout status` before `kubectl uncordon` so replacement Pods do not land back on the drained worker.
 
 </details>
 
 <details>
 <summary>Solution</summary>
 
+Create `web-pdb` and its PDB, then inspect which workers host the four replicas:
+
 ```bash
-kubectl create deployment web-pdb --image=nginx:1.30.8 --replicas=3
-kubectl create poddisruptionbudget web-pdb --selector=app=web-pdb --min-available=2
+kubectl create deployment web-pdb --image=nginx:1.30.8 --replicas=4
+kubectl create poddisruptionbudget web-pdb --selector=app=web-pdb --min-available=3
 kubectl rollout status deployment/web-pdb --timeout=2m
-DRAIN_NODE=$(kubectl get pods -l app=web-pdb -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort | uniq -c | sort -rn | awk 'NR==1{print $2}')
+kubectl get pods -l app=web-pdb -o wide
+```
+
+Pick a worker hosting at least two `web-pdb` Pods from the `NODE` column above (for example `kubedojo-cka28-worker`), assign it to `DRAIN_NODE`, and preview the drain first:
+
+```bash
+DRAIN_NODE=kubedojo-cka28-worker
 kubectl drain "$DRAIN_NODE" --pod-selector=app=web-pdb --dry-run=client
+```
+
+Confirm the preview lists only the expected `web-pdb-*` Pods, then run the real drain, wait until all four replicas are `Ready` on the other worker, and uncordon:
+
+```bash
 kubectl drain "$DRAIN_NODE" --pod-selector=app=web-pdb --timeout=2m
 kubectl rollout status deployment/web-pdb --timeout=2m
 kubectl uncordon "$DRAIN_NODE"
@@ -691,7 +678,7 @@ kubectl get pdb web-pdb -o jsonpath='minAvailable={.spec.minAvailable} selector=
 kubectl get nodes
 ```
 
-Shows all three `web-pdb-*` Pods `Running` on the non-drained worker (none on `$DRAIN_NODE`), `minAvailable=2`, `healthy=3 allowed=1`, a workload-scoped `selector` requiring `app=web-pdb` and excluding unrelated Pods (for example `{"matchLabels":{"app":"web-pdb"}}`, or an equivalent `matchExpressions` `In` rule), both workers `Ready` (not `SchedulingDisabled`), and the drain output above printing at least two `pod/web-pdb-... evicted` lines. A wrong result leaves a Pod on `$DRAIN_NODE`, uses an overly broad `selector={}`, leaves a worker `SchedulingDisabled`, or prints `deleted` instead of `evicted` (from `--disable-eviction`).
+Shows all four `web-pdb-*` Pods `Running` on the non-drained worker (none on `$DRAIN_NODE`), `minAvailable=3`, `healthy=4 allowed=1`, a workload-scoped `selector` requiring `app=web-pdb` and excluding unrelated Pods (for example `{"matchLabels":{"app":"web-pdb"}}`, or an equivalent `matchExpressions` `In` rule), both workers `Ready` (not `SchedulingDisabled`), and the drain output above printing at least two `pod/web-pdb-... evicted` lines. A wrong result leaves a Pod on `$DRAIN_NODE`, uses an overly broad `selector={}`, leaves a worker `SchedulingDisabled`, or prints `deleted` instead of `evicted` (from `--disable-eviction`).
 
 Keep `deployment/web-pdb` and `pdb/web-pdb` running; the Challenge reuses them.
 
@@ -704,7 +691,7 @@ Writing a `preStop` marker inside the container or an `emptyDir` destroys the pr
 <details>
 <summary>Hint</summary>
 
-PID 1 in a Linux container ignores unhandled `SIGTERM`, so trap `TERM` in `/bin/sh` (`sleep 3600 & wait`). On a retry, delete any previous `graceful-app` and completed `log-reader` Pods first so `log-reader` runs fresh instead of returning old logs. Kind's default `standard` StorageClass uses `WaitForFirstConsumer`, so `log-reader` automatically schedules onto the same worker that bound `prestop-log`.
+PID 1 in a Linux container ignores unhandled `SIGTERM`, so trap `TERM` in `/bin/sh` (`sleep 3600 & wait`). On a retry, delete any previous `graceful-app` and completed `log-reader` Pods first so `log-reader` runs fresh instead of returning old logs. Kind's default `standard` StorageClass provisions a node-local volume whose node affinity brings `log-reader` back to the same worker that bound `prestop-log` ([Volume binding mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode)).
 
 </details>
 
@@ -766,7 +753,7 @@ kubectl get pod log-reader -o jsonpath='expected_uid='"$GRACEFUL_UID"' pvc={.spe
 kubectl logs log-reader
 ```
 
-Prints no `graceful-app` line, `expected_uid=<uid> pvc=prestop-log`, and `<uid>:prestop-ran` followed by `<uid>:term-handled` for that exact UID. A wrong result still lists `graceful-app`, leaves `pvc=` blank, omits `:term-handled` (PID 1 hit `SIGKILL`), or prints an older UID from a prior run.
+Prints no `graceful-app` line, `expected_uid=<uid> pvc=prestop-log`, and `<uid>:prestop-ran` followed by `<uid>:term-handled` for that exact UID. A wrong result still lists `graceful-app`, leaves `pvc=` blank, omits `:term-handled` (the `TERM` handler was not demonstrated), or prints an older UID from a prior run.
 
 Remove Task 5's reader and PVC:
 
@@ -778,7 +765,7 @@ kubectl delete pod log-reader && kubectl delete pvc prestop-log
 
 **Goal:** Using the running `web-pdb` workload from Task 4, prove three distinct failure signatures:
 
-1. Patch `pdb/web-pdb` to `minAvailable: 3` (`disruptionsAllowed=0`), observe `kubectl drain` failing with `Cannot evict pod as it would violate the pod's disruption budget.`, uncordon the worker, then switch `pdb/web-pdb` to `maxUnavailable: 1` (clearing `minAvailable`) so `disruptionsAllowed` returns to `1`.
+1. Patch `pdb/web-pdb` to `minAvailable: 4` (`disruptionsAllowed=0`), observe `kubectl drain` failing with `Cannot evict pod as it would violate the pod's disruption budget.`, uncordon the worker, then switch `pdb/web-pdb` to `maxUnavailable: 1` (clearing `minAvailable`) so `disruptionsAllowed` returns to `1`.
 2. Create Pod `img-pending` with image `registry.invalid/nginx:never-published` and prove `phase=Pending` with `PodScheduled=True` and `ErrImagePull`/`ImagePullBackOff`.
 3. Create Pod `too-big` (`busybox:1.38.0`) requesting `cpu: "999"` and prove `PodScheduled=False` (`Unschedulable`, `Insufficient cpu`).
 
@@ -796,7 +783,7 @@ Trigger the PDB refusal (the `drain` line exits non-zero on purpose):
 
 ```bash
 TARGET=$(kubectl get pods -l app=web-pdb -o jsonpath='{.items[0].spec.nodeName}')
-kubectl patch pdb web-pdb --type=merge -p '{"spec":{"minAvailable":3}}'
+kubectl patch pdb web-pdb --type=merge -p '{"spec":{"minAvailable":4}}'
 kubectl wait --for=jsonpath='{.status.disruptionsAllowed}'=0 pdb/web-pdb --timeout=30s
 kubectl drain "$TARGET" --pod-selector=app=web-pdb --timeout=15s
 ```
@@ -815,14 +802,16 @@ kubectl run too-big --image=busybox:1.38.0 --restart=Never --overrides='{"apiVer
 **Check:**
 
 ```bash
+kubectl get nodes
 kubectl get pdb web-pdb -o jsonpath='minAvailable={.spec.minAvailable} maxUnavailable={.spec.maxUnavailable} allowed={.status.disruptionsAllowed}{"\n"}'
-kubectl get pod img-pending -o jsonpath='phase={.status.phase} scheduled={.status.conditions[?(@.type=="PodScheduled")].status} node={.spec.nodeName} waiting={.status.containerStatuses[0].state.waiting.reason}{"\n"}'
-kubectl get pod too-big -o jsonpath='req_cpu={.spec.containers[0].resources.requests.cpu} scheduled={.status.conditions[?(@.type=="PodScheduled")].status} reason={.status.conditions[?(@.type=="PodScheduled")].reason} msg={.status.conditions[?(@.type=="PodScheduled")].message}{"\n"}'
+kubectl get pod img-pending too-big -o custom-columns='POD:.metadata.name,PHASE:.status.phase,REQ_CPU:.spec.containers[0].resources.requests.cpu,SCHED:.status.conditions[?(@.type=="PodScheduled")].status,NODE:.spec.nodeName,REASON:.status.conditions[?(@.type=="PodScheduled")].reason,WAIT:.status.containerStatuses[0].state.waiting.reason,MSG:.status.conditions[?(@.type=="PodScheduled")].message'
 ```
 
-Shows `minAvailable= maxUnavailable=1 allowed=1` (with the earlier drain printing `Cannot evict pod as it would violate the pod's disruption budget.` and both workers uncordoned), `img-pending` with `phase=Pending scheduled=True node=<worker> waiting=ErrImagePull` (or `ImagePullBackOff`), and `too-big` with `req_cpu=999 scheduled=False reason=Unschedulable` and `Insufficient cpu`. A wrong result leaves a worker cordoned, shows `minAvailable=3` or `allowed=0`, pulls a valid image on `img-pending`, or omits `Insufficient cpu` on `too-big`.
+Wait a few seconds and re-run the Check if the PDB controller, scheduler, or first image-pull attempt is still updating. Shows both workers `Ready` (neither `SchedulingDisabled`), `minAvailable= maxUnavailable=1 allowed=1` (with the earlier drain printing `Cannot evict pod as it would violate the pod's disruption budget.`), `img-pending` with `PHASE=Pending`, `SCHED=True`, `NODE=<worker>`, and `WAIT=ErrImagePull` (or `ImagePullBackOff`), and `too-big` with `REQ_CPU=999`, `SCHED=False`, `REASON=Unschedulable`, and `Insufficient cpu` in `MSG`. A wrong result leaves a worker `SchedulingDisabled`, shows `minAvailable=4` or `allowed=0`, pulls a valid image on `img-pending`, or omits `Insufficient cpu` on `too-big`.
 
 ### Cleanup
+
+Run Cleanup only for a disposable `kubedojo-cka28` cluster and `$HOME/kubedojo-cka28.yaml` file created for this exercise (these commands delete that cluster and the entire file):
 
 ```bash
 kind delete cluster --name kubedojo-cka28
@@ -831,13 +820,11 @@ rm -f "$HOME/kubedojo-cka28.yaml"
 
 ## Sources
 
-- [Kubernetes Scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/), [Scheduling Framework](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/), [Scheduler Configuration](https://v1-37.docs.kubernetes.io/docs/reference/scheduling/config/), [KubeSchedulerConfiguration (`v1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-scheduler-config.v1/), and [Scheduler Performance Tuning](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/) — Filter/Score/Bind stages, `NodeResourcesFitArgs`, `StorageCapacityScoring`, and `percentageOfNodesToScore`.
-- [Assigning Pods to Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/), [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [`taint_toleration.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go), and [`node_unschedulable.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeunschedulable/node_unschedulable.go#L141-L161) — dedicated nodes, condition taints, and cordon toleration.
-- [Pod Priority and Preemption](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/), [Guaranteed Scheduling For Critical Add-On Pods](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods/), [kubeadm proxy manifest (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/addons/proxy/manifests.go), [`preemption.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/preemption/preemption.go#L337-L399), and [`utils.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/util/utils.go#L63-L84) — PriorityClass limits, `preemptionPolicy`, and candidate tie-break order.
-- [Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/), [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [`qos.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/v1/helper/qos/qos.go#L38-L122), and [`IsPodLevelResourcesSet` (`v0.37.0`)](https://github.com/kubernetes/component-helpers/blob/v0.37.0/resource/helpers.go#L83-L104) — container-level and Pod-level (`spec.resources`) QoS, explicit zeros, and Memory QoS.
-- [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), [KubeletConfiguration (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/), [`helpers.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go#L751-L832), [`eviction_manager.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [`pod_workers.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod_workers.go#L1009-L1039), [`kuberuntime_container.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go#L889-L915), and [`policy.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/qos/policy.go) — signals, thresholds, `mergeDefaultEvictionSettings`, eviction ranking, and `oom_score_adj`.
-- [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Termination of Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/), [Container Lifecycle Hooks](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/), [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/), [Disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/), [Configure a PDB](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/configure-pdb/), [`kubectl drain`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/), [`drain.go` (`v0.37.0`)](https://github.com/kubernetes/kubectl/blob/v0.37.0/pkg/drain/drain.go#L185-L205), [`kubectl delete`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/), and [`eviction.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/pod/storage/eviction.go) — shutdown sequence, PDB rules, cross-namespace `drain`, and `DisruptionTarget`.
-- [kind configuration — Nodes](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) and [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — two-worker cluster config and pinned `v1.37.0` node image digest.
+- [Kubernetes Scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/), [Scheduling Framework](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/), [Scheduler Configuration](https://v1-37.docs.kubernetes.io/docs/reference/scheduling/config/), [KubeSchedulerConfiguration (`v1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kube-scheduler-config.v1/), and [Scheduler Performance Tuning](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduler-perf-tuning/)
+- [Assigning Pods to Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/), [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [Pod Priority and Preemption](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/), and [Guaranteed Scheduling For Critical Add-On Pods](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods/)
+- [Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/), [Resource Management for Pods and Containers](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/), and [KubeletConfiguration (`v1beta1`)](https://v1-37.docs.kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/)
+- [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Termination of Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-termination/), [Container Lifecycle Hooks](https://v1-37.docs.kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/), [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/), [Disruptions](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/disruptions/), [Configure a PDB](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/configure-pdb/), [Storage Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode), [`kubectl drain`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/), and [`kubectl delete`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/)
+- [kind configuration — Nodes](https://kind.sigs.k8s.io/docs/user/configuration/#nodes) and [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
 
 ## Next Module
 
