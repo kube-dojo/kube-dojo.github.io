@@ -1,100 +1,140 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part2-workloads-scheduling/module-2.9-autoscaling.md",
-  "page_sha256": "fef6170dd1174526ba38abb74a8da874b71c43a114be472fe6dde13e911e3c39",
+  "page_sha256": "56398c8f88f392a28e4cc2e5f1be37221e67e0122c0b7ddd301f4912c91a0d64",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
-      "heading": "Your practice place",
-      "line": 400,
+      "heading": "Setup",
+      "line": 512,
       "lang": "bash",
-      "sha256": "63f7505b0b2456b469ff2f075c201b1737485b853bea40e0ff112dda6b41b33d",
-      "statements": 1,
+      "sha256": "73f3303ae9ba6577b70dd5cbd58f83285ddd25c62ee375c46a4eecbd1eaa80d5",
+      "statements": 3,
       "run": "required",
       "preconditions": [
-        "[[ -z ${hpa_dir:-} ]]"
+        "[[ -z ${HPALAB_DIR:-} && -z ${HPALAB_CREATED:-} ]]"
       ],
       "expect_output": [
-        "Practice place ready:",
-        "CPU(cores)"
+        "HPALAB_DIR=/tmp/cka-hpalab.",
+        "HPALAB_CLUSTER=cka-hpalab-",
+        "HPALAB_DOCKER_ID=",
+        "namespace/hpa-lab created",
+        "Server Version: v1.37.0",
+        "Practice place ready:"
       ],
       "verify": [
-        "[[ -d $hpa_dir && -f $KUBECONFIG && $KUBECONFIG == \"$hpa_dir/config\" && $KUBECACHEDIR == \"$hpa_dir/cache\" ]] && [[ $(<\"$hpa_dir/daemon\") == \"$hpa_daemon\" && -n $hpa_daemon ]]",
-        "[[ $(kubectl config current-context) == \"kind-$hpa_name\" ]]",
-        "kubectl version | grep -Fx \"Server Version: v1.37.0\"",
-        "kubectl get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '\"usage\"'"
+        "[[ $HPALAB_CREATED == true && -d $HPALAB_DIR && -f $HPALAB_DIR/kubeconfig && $(<\"$HPALAB_DIR/docker-id\") == \"$HPALAB_DOCKER_ID\" && $(<\"$HPALAB_DIR/created\") == \"$HPALAB_CLUSTER\" ]]",
+        "hpalab version | grep -Fx \"Server Version: v1.37.0\"",
+        "hpalab get --raw /apis/metrics.k8s.io/v1beta1/nodes | grep -q '\"usage\"'"
       ]
     },
     {
       "n": 2,
-      "heading": "Your practice place",
-      "line": 430,
+      "heading": "Task 1: Verify the Metrics API and Preview an HPA Manifest",
+      "line": 581,
       "lang": "bash",
-      "sha256": "a5a48e01fe6536936349a2454bc11e3e632ecfbb5d92d51a924218d5f2165e07",
+      "sha256": "61c5ac8cf3ea9c69a02c2802c2fdcb68b42246baa62e6bf6eb541f886c2aff3d",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "CPU(cores)"
+        "CPU(cores)",
+        "apiVersion: autoscaling/v2",
+        "averageUtilization: 80"
+      ],
+      "verify": [
+        "[[ -s $HPALAB_DIR/web-hpa-preview.yaml ]]",
+        "! hpalab -n hpa-lab get hpa web >/dev/null 2>&1"
       ]
     },
     {
       "n": 3,
-      "heading": "Create and inspect an HPA",
-      "line": 438,
+      "heading": "Task 1: Verify the Metrics API and Preview an HPA Manifest",
+      "line": 595,
       "lang": "bash",
-      "sha256": "10051cc0cb3f095d1131a913ff1604b3103851826b6056dd1afe9ee0c3b183f4",
-      "statements": 7,
+      "sha256": "d7e899cc4c6abc8cb5375ea9f64abb92ff5495a193d444711cd4baaa7fd55d30",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Task 1 check passed:"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Create a Live CPU HPA and Verify Numeric Metrics",
+      "line": 620,
+      "lang": "bash",
+      "sha256": "45023f81b1b5730113c25664b997cb9204199fb8cb0d5ed17e8914f70eeb122f",
+      "statements": 1,
       "run": "required",
       "expect_output": [
         "Deployment/web",
         "cpu:",
         "web-"
-      ],
-      "verify": [
-        "[[ $(kubectl get hpa web -o jsonpath='{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == 2/10/80 ]]",
-        "[[ $(kubectl get hpa web -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}') =~ ^[0-9]+$ ]]"
-      ]
-    },
-    {
-      "n": 4,
-      "heading": "Create and inspect an HPA",
-      "line": 450,
-      "lang": "bash",
-      "sha256": "6488ba4cd7d7cad999f28af2f717b189dbb0680ad0b9fccfe62ae974bc79251e",
-      "statements": 4,
-      "run": "required",
-      "expect_output": [
-        "FailedGetPodsMetric",
-        "packets-per-second"
-      ],
-      "verify": [
-        "[[ $(kubectl get hpa -o name) == horizontalpodautoscaler.autoscaling/web-hpa ]]",
-        "[[ $(kubectl get hpa web-hpa -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}/{.status.currentMetrics[1].resource.current.averageUtilization}') =~ ^[0-9]+/[0-9]+$ ]]"
       ]
     },
     {
       "n": 5,
-      "heading": "Test web under load",
-      "line": 495,
+      "heading": "Task 2: Create a Live CPU HPA and Verify Numeric Metrics",
+      "line": 631,
       "lang": "bash",
-      "sha256": "15072ad94e0df5d1ee4b425f0e19c80bf5c9d28f6b2b9285545895192d2cbdce",
-      "statements": 8,
+      "sha256": "c832ba0ad96c5ad5feb0f4bea5dd8f91730aad935469d4dd2b0cc3de3e56d184",
+      "statements": 1,
       "run": "required",
-      "verify": [
-        "[[ $(kubectl get hpa -o name) == horizontalpodautoscaler.autoscaling/web-load ]]",
-        "[[ $(kubectl get pod load-generator -o jsonpath='{.status.phase}') == Running ]]",
-        "[[ $(kubectl get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == web/1/5/50 ]]"
+      "expect_output": [
+        "Task 2 check passed:"
       ]
     },
     {
       "n": 6,
-      "heading": "Test web under load",
-      "line": 509,
+      "heading": "Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
+      "line": 656,
       "lang": "bash",
-      "sha256": "3f5526d3f2f4dacbf0330315ebc27f5e29a938614b6a1421f7d99370edaab91f",
-      "statements": 4,
+      "sha256": "ee5fb0b103cfc9cf6acd20c3358f029f7e7143cd05536932c825b311796c136c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "FailedGetPodsMetric",
+        "packets-per-second"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Replace with a Multi-Metric `autoscaling/v2` HPA and Per-HPA Tolerance",
+      "line": 704,
+      "lang": "bash",
+      "sha256": "1d679320758425c6a3fc2c0edfcfbaede99833cf3e8cde0eaacfe06d2939df0c",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Task 3 check passed:"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
+      "line": 730,
+      "lang": "bash",
+      "sha256": "687b0d996492035f289b307148d9997fd05e596f47728461219e32f92d585155",
+      "statements": 11,
+      "run": "required",
+      "expect_output": [
+        "Welcome to nginx!"
+      ],
+      "verify": [
+        "[[ $(hpalab -n hpa-lab get hpa -o name) == horizontalpodautoscaler.autoscaling/web-load ]]",
+        "[[ $(hpalab -n hpa-lab get pod load-generator -o jsonpath='{.status.phase}') == Running ]]",
+        "[[ $(hpalab -n hpa-lab get hpa web-load -o jsonpath='{.spec.scaleTargetRef.name}/{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == web/1/5/50 ]]"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
+      "line": 748,
+      "lang": "bash",
+      "sha256": "5680360e9cdbd597f42fd1b4c0186b80f0a94e39f49c80ca70e8f4e918224e62",
+      "statements": 8,
       "run": "required",
       "expect_failures": [
         {
@@ -113,41 +153,71 @@
             "web-load"
           ]
         }
-      ],
-      "verify": [
-        "pods=$(kubectl get pod load-generator --ignore-not-found -o name) && [[ -z $pods ]]"
       ]
     },
     {
-      "n": 7,
-      "heading": "Challenge: Auto-Scale a Web Application",
-      "line": 530,
+      "n": 10,
+      "heading": "Task 4: Load Test `web`, Observe Stabilization, and Clean Up `web`",
+      "line": 763,
       "lang": "bash",
-      "sha256": "076236b6db5558a31e13c3dcbf56d669d4a77834ad6bd255ff2f30d0ca2ff127",
+      "sha256": "ecc61d8bcf85048c8ee99def03c7c00a3fe7e8488e27877cbdbe6115ecd529e8",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Task 4 check passed:"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
+      "line": 783,
+      "lang": "bash",
+      "sha256": "5d9ad81d9cad13c08c38ca148d7c7255c3672035d5eb3bb0e7dca0043113ef24",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "qos=Guaranteed cpu_req=150m cpu_lim=150m restarts=0"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Resize a Running Pod In-Place Without Restart",
+      "line": 817,
+      "lang": "bash",
+      "sha256": "115467e6f779947d63f30e7cd9d1f4c7d0d0db240e29f1f2310e589ae83c5f73",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "Task 5 check passed:"
+      ],
+      "verify": [
+        "! hpalab -n hpa-lab get pod resize-demo >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
+      "line": 840,
+      "lang": "bash",
+      "sha256": "5c78907e0a2b47c702403a66d35830c8bf9d7d7c1983d63e60354b8cb0c66ac8",
       "statements": 11,
       "run": "required",
       "preconditions": [
-        "[[ $(kubectl get pods,services,deployments,hpa -l app=challenge-web -o name) == \"\" ]]"
+        "[[ $(hpalab -n hpa-lab get pods,services,deployments,hpa -l app=challenge-web -o name) == \"\" ]]"
       ],
       "expect_output": [
         "Welcome to nginx!",
         "Deployment/challenge-web",
         "cpu:",
         "challenge-web-"
-      ],
-      "verify": [
-        "[[ $(kubectl get pod probe -o jsonpath='{.status.phase}') == Succeeded ]]",
-        "[[ $(kubectl get hpa challenge-web -o jsonpath='{.spec.minReplicas}/{.spec.maxReplicas}/{.spec.metrics[0].resource.target.averageUtilization}') == 2/8/50 ]]",
-        "[[ $(kubectl get hpa challenge-web -o jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization}') =~ ^[0-9]+$ ]]",
-        "[[ $(kubectl get deployment challenge-web -o jsonpath='{.status.readyReplicas}') == 2 ]]"
       ]
     },
     {
-      "n": 8,
-      "heading": "Challenge: Auto-Scale a Web Application",
-      "line": 547,
+      "n": 14,
+      "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
+      "line": 857,
       "lang": "bash",
-      "sha256": "a2b8ed0f2dda1e211993361bab350f2406fe3e3ced71695de0fd48e8b66d31ff",
+      "sha256": "ab2496b15010871c1442e629ba5c78a823ee8fb3ac54dbdf49e6b7fe65d63546",
       "statements": 7,
       "run": "required",
       "expect_failures": [
@@ -155,40 +225,51 @@
           "statement": 4,
           "output": [
             "cpu:",
-            "sending signal TERM"
+            "sending signal TERM",
+            "challenge-web"
           ]
         },
         {
           "statement": 7,
           "output": [
             "cpu:",
-            "sending signal TERM"
+            "sending signal TERM",
+            "challenge-web"
           ]
         }
       ],
       "expect_output": [
         "Welcome to nginx!",
         "ScalingActive"
-      ],
-      "verify": [
-        "pods=$(kubectl get pod load --ignore-not-found -o name) && [[ -z $pods ]]"
       ]
     },
     {
-      "n": 9,
-      "heading": "Cleanup",
-      "line": 612,
+      "n": 15,
+      "heading": "Task 6: Challenge \u2014 Auto-Scale `challenge-web` End to End",
+      "line": 872,
       "lang": "bash",
-      "sha256": "207293463569040eea1164b005078c07a46908f010abbf61fe9f3feee7979676",
+      "sha256": "cc37ab1bf529df9b7f978927afb3ada336f9343be1f487ac72a22ae3af7f2486",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "Practice place removed",
-        "Already clean"
+        "Task 6 check passed:"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Cleanup",
+      "line": 936,
+      "lang": "bash",
+      "sha256": "a3846ad81900d3bcfff344db806ea4c67b0d8ae0a08d970080b8435877ed267e",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "Removed kind cluster"
       ],
       "verify": [
-        "[[ -z ${hpa_dir:-} && ! -e ${KUBECONFIG%/*} ]]",
-        "clusters=$(kind get clusters) && ! grep -Fxq \"$hpa_name\" <<< \"$clusters\""
+        "[[ -z ${HPALAB_DIR:-} && -z ${HPALAB_CREATED:-} && -z ${HPALAB_CLUSTER:-} ]]",
+        "! declare -F hpalab >/dev/null",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-hpalab-\" <<<\"$clusters\""
       ]
     }
   ]
