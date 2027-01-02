@@ -785,10 +785,12 @@ Work through each task in sequence in a dedicated Bash shell (run `bash` first o
 **Task 1: Bootstrap the Kind Cluster.** Create a local Kubernetes cluster using Kind with one control-plane node and three worker nodes. The three workers simulate the multi-node topology that a production Ceph deployment requires for host-level failure domain separation, even though this test cluster runs on a single machine.
 
 ```bash
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/ceph42.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -913,23 +915,26 @@ kubectl get pvc test-pvc
 **Task 6: Clean Up the Practice Cluster.** Run this in the same Bash shell when you finish (or after a partial cluster-creation failure). It deletes this lesson's practice cluster and everything inside it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### Complete Script Reference
 
-If you prefer to run the entire sequence non-interactively, run it in Bash inside the subshell below (`set -euo pipefail` stops immediately on any failure before running `helm` or `kubectl`, without closing your shell). If cluster creation fails partway after printing `Practice cluster: <name> (<kubeconfig>)`, delete only that printed cluster with `kind delete cluster --name <name> --kubeconfig <kubeconfig>`; otherwise cleanup at the end deletes this lesson's practice cluster and everything in it:
+If you prefer to run the entire sequence non-interactively, run it in Bash inside the subshell below (`set -euo pipefail` stops immediately on any failure before running `helm` or `kubectl`, without closing your shell). If cluster creation fails partway after printing `Practice cluster: <name> (<kubeconfig>)`, confirm you are on the same Docker daemon and delete only that printed cluster with `kind delete cluster --name <name> --kubeconfig <kubeconfig>`; otherwise cleanup at the end deletes this lesson's practice cluster and everything in it:
 
 ```bash
 (
 set -euo pipefail
 # Create a dedicated kind cluster with 3 worker nodes and a private kubeconfig
 {
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/ceph42.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -1057,7 +1062,8 @@ kubectl get pvc test-pvc
 # test-pvc   Bound    pvc-...  1Gi        RWO            rook-ceph-block
 
 # Cleanup (deletes this lesson's practice cluster and everything in it)
-[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 )
 ```

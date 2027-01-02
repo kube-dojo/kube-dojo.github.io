@@ -101,10 +101,12 @@ The following example creates a multi-node kind cluster, loads a local image, de
 ### Cluster Creation
 
 ```bash
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/devex83-ex.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="devex83-ex-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -237,7 +239,8 @@ The `imagePullPolicy: Never` tells the kubelet to use the image already present 
 Run this in the same Bash shell. It deletes this lesson's practice cluster and everything in it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
@@ -444,10 +447,12 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 
 1. **Create a multi-node cluster with ingress support:**
    ```bash
-   unset cluster lab_dir
+   unset cluster lab_dir daemon_id
    export KUBECONFIG=/dev/null
    lab_dir=$(mktemp -d /tmp/devex83-lab.XXXXXX) &&
      export KUBECONFIG="$lab_dir/kubeconfig" &&
+     daemon_id=$(docker info --format '{{.ID}}') &&
+     [[ -n "$daemon_id" ]] &&
      candidate="devex83-lab-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
      clusters=$(kind get clusters) &&
      ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -568,7 +573,8 @@ The image starts in the host's Docker daemon image store (typically `/var/lib/do
 
 6. **Tear down cleanly** (run in the same Bash shell; deletes this lesson's practice cluster and everything in it while leaving your existing files, usual `~/.kube/config`, and other clusters untouched; close the shell afterward to clear `KUBECONFIG` and keep or remove `$lab_dir` separately):
    ```bash
-   [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+   [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+     if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
      kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
    ```
 

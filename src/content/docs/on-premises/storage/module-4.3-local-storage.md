@@ -849,10 +849,12 @@ Run these blocks in a dedicated Bash shell (run `bash` first on macOS or non-Bas
 
 ```bash
 # Setup: create a dedicated kind cluster with three worker nodes and a private kubeconfig
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/storage43.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="storage43-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -944,7 +946,8 @@ kubectl -n longhorn-system get replicas.longhorn.io \
 **Cleanup.** Run this in the same Bash shell when you finish (or after a partial cluster-creation failure). It deletes this lesson's practice cluster and everything in it while leaving other clusters and your usual `~/.kube/config` untouched; close the practice shell afterward to clear `KUBECONFIG` (keeping `$lab_dir` or removing it separately is fine).
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == storage43-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == storage43-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 

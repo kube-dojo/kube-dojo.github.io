@@ -23,10 +23,12 @@ kind get clusters
 ### Ceph 4.2 Setup (Task 1 and Complete Script Reference)
 
 ```bash
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/ceph42.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="ceph42-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -47,17 +49,20 @@ EOF
 ### Ceph 4.2 Cleanup (Task 6 and Complete Script Reference)
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### Local Storage 4.3 Setup
 
 ```bash
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/storage43.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="storage43-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -78,17 +83,20 @@ EOF
 ### Local Storage 4.3 Cleanup
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == storage43-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == storage43-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### DevEx 8.3 Worked Example Setup
 
 ```bash
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/devex83-ex.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="devex83-ex-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -132,17 +140,20 @@ kind load docker-image demo-app:v1 --name "${cluster:?Run Cluster Creation in th
 ### DevEx 8.3 Worked Example Teardown
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### DevEx 8.3 Hands-On Task 1 Setup
 
 ```bash
-unset cluster lab_dir
+unset cluster lab_dir daemon_id
 export KUBECONFIG=/dev/null
 lab_dir=$(mktemp -d /tmp/devex83-lab.XXXXXX) &&
   export KUBECONFIG="$lab_dir/kubeconfig" &&
+  daemon_id=$(docker info --format '{{.ID}}') &&
+  [[ -n "$daemon_id" ]] &&
   candidate="devex83-lab-$(printf '%s' "${lab_dir##*.}" | tr '[:upper:]' '[:lower:]')" &&
   clusters=$(kind get clusters) &&
   ! grep -Fxq "$candidate" <<< "$clusters" &&
@@ -183,15 +194,17 @@ kind load docker-image lab-app:v1 --name "${cluster:?Run Task 1 in this shell fi
 ### DevEx 8.3 Hands-On Task 6 Teardown
 
 ```bash
-[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] &&
+[[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-lab-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] &&
+  if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then echo 'Docker daemon changed; stop.' >&2; false; fi &&
   kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG"
 ```
 
 ### Harness Safety Guards and Bystander Teardown
 
 ```bash
-! ( unset cluster lab_dir KUBECONFIG; [[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
-! ( unset cluster lab_dir; export KUBECONFIG=/dev/null; lab_dir=$(mktemp -d /tmp/bystander-col.XXXXXX); export KUBECONFIG="$lab_dir/kubeconfig"; candidate="$bystander_cluster"; clusters=$(kind get clusters) && ! grep -Fxq "$candidate" <<< "$clusters" && cluster="$candidate"; [[ -n "${lab_dir:-}" && "${cluster:-}" == bystander-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
+! ( unset cluster lab_dir daemon_id KUBECONFIG; [[ -n "${lab_dir:-}" && "${cluster:-}" == ceph42-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] && if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then false; fi && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
+! ( unset cluster lab_dir daemon_id; export KUBECONFIG=/dev/null; lab_dir=$(mktemp -d /tmp/bystander-col.XXXXXX); export KUBECONFIG="$lab_dir/kubeconfig"; daemon_id=$(docker info --format '{{.ID}}'); candidate="$bystander_cluster"; clusters=$(kind get clusters) && ! grep -Fxq "$candidate" <<< "$clusters" && cluster="$candidate"; [[ -n "${lab_dir:-}" && "${cluster:-}" == bystander-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] && if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then false; fi && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
+! ( lab_dir="$bystander_dir"; cluster="$bystander_cluster"; KUBECONFIG="$lab_dir/kubeconfig"; daemon_id=wrong-daemon-id; [[ -n "${lab_dir:-}" && "${cluster:-}" == bystander-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" && -n "${daemon_id:-}" ]] && if [[ $(docker info --format '{{.ID}}') != "$daemon_id" ]]; then false; fi && kind delete cluster --name "$cluster" --kubeconfig "$KUBECONFIG" )
 ! ( lab_dir=/tmp/devex83-lab.fake; cluster=devex83-lab-fake; KUBECONFIG="$lab_dir/kubeconfig"; [[ -n "${lab_dir:-}" && "${cluster:-}" == devex83-ex-?* && "${KUBECONFIG:-}" == "$lab_dir/kubeconfig" ]] )
 [[ -z $(KUBECONFIG=/dev/null kubectl config current-context 2>/dev/null) ]]
 kind get clusters | grep -Fxq "$bystander_cluster"

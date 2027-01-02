@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "docs/pins/kind3-run.md",
-  "page_sha256": "424baebe5d877cfe941d796fa0a137a3eabe81e8cdb8eff78c7b7e2f59115d50",
+  "page_sha256": "e49fb7d8ce47dd01ed1a7f895b647c22a06011e59d2fae0de024d96896fb0811",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -24,7 +24,7 @@
       "heading": "Ceph 4.2 Setup (Task 1 and Complete Script Reference)",
       "line": 26,
       "lang": "bash",
-      "sha256": "004c3d28d39b8c5a34600003cdd871d9c45cadd46242dd970aa78fca0c5f79ef",
+      "sha256": "93f92dbb2376740f8f48e96b8c0005c6bebe53200b9931f3364539a6b9412158",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -39,9 +39,9 @@
     {
       "n": 3,
       "heading": "Ceph 4.2 Cleanup (Task 6 and Complete Script Reference)",
-      "line": 50,
+      "line": 52,
       "lang": "bash",
-      "sha256": "79072802b1f368b40f5649b6b4b1e8b457021922a9ba8cfb77ad3fca59c37d9a",
+      "sha256": "3d453f806be25f1f8a081e78b8678a835dacbb771e13e1567e89db4631500c37",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -55,9 +55,9 @@
     {
       "n": 4,
       "heading": "Local Storage 4.3 Setup",
-      "line": 57,
+      "line": 60,
       "lang": "bash",
-      "sha256": "fbeefd09ab2be0dc4001d1f090f7a8186afa390422307a5f750e54f145e05175",
+      "sha256": "eb6877ba5e1f329de8823fdf6d9b9151696b839929fb898a393ef5014035c058",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -72,9 +72,9 @@
     {
       "n": 5,
       "heading": "Local Storage 4.3 Cleanup",
-      "line": 81,
+      "line": 86,
       "lang": "bash",
-      "sha256": "ec7f67e3c7f4273d2e8039bb5e89c373d872c284286c71a45eca07b5e74255f6",
+      "sha256": "28e1714b51e519f3e6ffcbfe608965a86028cd94ac41864def7e102694461503",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -88,9 +88,9 @@
     {
       "n": 6,
       "heading": "DevEx 8.3 Worked Example Setup",
-      "line": 88,
+      "line": 94,
       "lang": "bash",
-      "sha256": "c37516f9082adb1c8f8029965f0f9fd8254766620b3e02b6f1f63baa06b59104",
+      "sha256": "9c6b77c9c24bc7cd7dc8cfad4f98844a5b8639de59757f82f1f1cb9301fe6624",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -105,7 +105,7 @@
     {
       "n": 7,
       "heading": "DevEx 8.3 Worked Example Build and Load",
-      "line": 124,
+      "line": 132,
       "lang": "bash",
       "sha256": "65fc1bd419098be46610f8b51730ac6b1f3303dfe1f812a6644d899ee98bef0d",
       "statements": 2,
@@ -118,9 +118,9 @@
     {
       "n": 8,
       "heading": "DevEx 8.3 Worked Example Teardown",
-      "line": 135,
+      "line": 143,
       "lang": "bash",
-      "sha256": "1e95143a88382bab65c3081cd774bee604e14a0e617627b2f77f803bf311acfa",
+      "sha256": "6153584d9db53fb92d3bba8905d5cebdd182f1a898e4c85e697c0418a31afecb",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -134,9 +134,9 @@
     {
       "n": 9,
       "heading": "DevEx 8.3 Hands-On Task 1 Setup",
-      "line": 142,
+      "line": 151,
       "lang": "bash",
-      "sha256": "f0a15a30c78d1e760a5f7f7717a9953ee075e45c145dea640f421ec0578ba456",
+      "sha256": "c6e0ac1bcc31674dba456f8c1270aa385cf66443c323e332b55c53f26c8ddf73",
       "statements": 3,
       "run": "required",
       "verify": [
@@ -151,7 +151,7 @@
     {
       "n": 10,
       "heading": "DevEx 8.3 Hands-On Task 3 Build and Load",
-      "line": 175,
+      "line": 186,
       "lang": "bash",
       "sha256": "fe5aef0910e37f71bb3200b34142952aa33cbe8d5e5a279560652ca3f7cf5828",
       "statements": 6,
@@ -165,9 +165,9 @@
     {
       "n": 11,
       "heading": "DevEx 8.3 Hands-On Task 6 Teardown",
-      "line": 186,
+      "line": 197,
       "lang": "bash",
-      "sha256": "d4c409a71384b046265a9111345b19522e87fc436b65700c8cf2ea4693660af4",
+      "sha256": "2aecff2d799e5e757edf99b70a1448cccb40d4abd5bcb7d5a2f95e6be75f54f7",
       "statements": 1,
       "run": "required",
       "verify": [
@@ -181,10 +181,10 @@
     {
       "n": 12,
       "heading": "Harness Safety Guards and Bystander Teardown",
-      "line": 193,
+      "line": 205,
       "lang": "bash",
-      "sha256": "9d7d57693093903a0d33113926e68a80c74a9df3fff76868c9425c0a461764af",
-      "statements": 6,
+      "sha256": "4ba8882ac6f67ee2c9d2eb91b886d27214cfbdeecbaf097067fcb23f5a52ae3d",
+      "statements": 7,
       "run": "required",
       "verify": [
         "! kind get clusters | grep -Fxq \"$bystander_cluster\"",
