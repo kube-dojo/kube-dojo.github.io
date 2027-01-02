@@ -720,7 +720,7 @@ cka52_setup
 **Recovery if Setup fails:**
 - **Missing tool, unsupported `kubectl`/`kind`, stopped Docker, or colliding cluster name:** Setup exits before writing `$CKA52_DIR/docker-id` or keeping any directory or `CKA52_*` variables. Fix the reported prerequisite and run the Setup block again.
 - **Earlier run recorded in this shell:** Run [Cleanup](#cleanup) first, then run the Setup block again.
-- **Failure during `kind create cluster` (before `$CKA52_DIR/created` is written):** `CKA52_READY` stays unset, so `cka52` blocks scenario commands. If `kind` reported that nodes already exist for `$CKA52_CLUSTER`, do **not** delete that cluster — run [Cleanup](#cleanup) (which removes only the failed directory) and run Setup again for a fresh name. For any other creation failure (such as Ctrl-C), check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on the same Docker daemon (`$CKA52_DOCKER_ID`): if `$CKA52_CLUSTER` is listed, remove that partial cluster with `KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${CKA52_CLUSTER:?run Setup first}" --kubeconfig "${CKA52_DIR:?run Setup first}/kubeconfig"`, then run [Cleanup](#cleanup) and Setup again; if it is not listed, run [Cleanup](#cleanup) (which also clears any `kubeconfig.lock`) and run Setup again.
+- **Failure during `kind create cluster` (before `$CKA52_DIR/created` is written):** `CKA52_CREATED` and `CKA52_READY` stay unset, so `cka52` blocks scenario commands and Cleanup deletes no cluster. If `kind` reported that nodes already exist for `$CKA52_CLUSTER`, do **not** delete that cluster — run [Cleanup](#cleanup) (which removes only the failed directory) and run Setup again for a fresh name. For any other creation failure (such as Ctrl-C), check `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` on the same Docker daemon (`$CKA52_DOCKER_ID`): if `$CKA52_CLUSTER` is not listed, run [Cleanup](#cleanup) (which also clears any `kubeconfig.lock`) and run Setup again; if that partial cluster is listed, delete it by its exact name with `--kubeconfig` pointing at `$CKA52_DIR/kubeconfig`, then run [Cleanup](#cleanup) and Setup again.
 - **Failure after `$CKA52_DIR/created` is written (for example, during CoreDNS wait or namespace setup):** `CKA52_READY` stays unset. Run [Cleanup](#cleanup) (which verifies the `kube-system` UID, deletes the cluster, and removes `$CKA52_DIR`), then run the Setup block again.
 
 ### Scenario 1: CrashLoopBackOff
@@ -1232,14 +1232,15 @@ cka52_cleanup() {
         return 1
       fi
     fi
+    CKA52_CREATED=$created_cluster
     CKA52_DELETE_SENT=$created_cluster
-    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${created_cluster:?run Setup first}" --kubeconfig "${CKA52_DIR:?run Setup first}/kubeconfig" || return 1
+    KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${CKA52_CREATED:?this lesson created no cluster}" --kubeconfig "${CKA52_DIR:?run Setup first}/kubeconfig" || return 1
     if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
-      echo "Cannot list kind clusters; kept $CKA52_DIR until deletion of $created_cluster is confirmed." >&2
+      echo "Cannot list kind clusters; kept $CKA52_DIR until deletion of $CKA52_CREATED is confirmed." >&2
       return 1
     fi
-    if grep -qx -- "$created_cluster" <<< "$clusters"; then
-      echo "kind still lists $created_cluster; run cka52_cleanup again." >&2
+    if grep -qx -- "$CKA52_CREATED" <<< "$clusters"; then
+      echo "kind still lists $CKA52_CREATED; run cka52_cleanup again." >&2
       return 1
     fi
     deleted=true

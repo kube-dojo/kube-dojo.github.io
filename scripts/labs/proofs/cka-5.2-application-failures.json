@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md",
-  "page_sha256": "c6a3274e8abb52a05f72ae12f547ddcac55ccae264fdb38d8944aa76f8e0a450",
+  "page_sha256": "950d6157b2030fbf336ca90a37b65098ef0d89c3c248ec1f72608ecc15f55240",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -341,11 +341,12 @@
       "heading": "Cleanup",
       "line": 1203,
       "lang": "bash",
-      "sha256": "88b53a85aef7f8c5dc500ccb5a871167776d35de89c48ff297659f5c80b38de3",
+      "sha256": "dbb328d3f4a1dfb4c811b02f96ab7cae75dd509edcfaf32a181edd010c30e195",
       "statements": 2,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1203,1263p' \"$page\" > cleanup_fn.sh\nsha256sum -c <<< 'c9fa5141eed287b7c78b7fb0f1afed95b955b0132843f21a2bbdf459a6af3644  cleanup_fn.sh'\nsource ./cleanup_fn.sh\norig=$(<\"$CKA52_DIR/created\")\ntrap 'printf \"%s\\n\" \"$orig\" > \"$CKA52_DIR/created\"' EXIT\nprintf '%s\\t%s\\n' \"$CKA52_CLUSTER\" '00000000-0000-0000-0000-000000000000' > \"$CKA52_DIR/created\"\nstatus=0\nout=$(cka52_cleanup 2>&1) || status=$?\n[[ $status == 1 && $out == *'does not match'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified Cleanup refuses deletion when kube-system UID does not match.'"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1237,1237p' \"$page\" > delete_line.sh\nsha256sum -c <<< '2cede8556fb433bae32ef699d6e9aad8265e48cac29dd8b47b3741cc531a0477  delete_line.sh'\nstatus=0\nout=$(unset CKA52_CREATED; cka52_setup >/dev/null 2>&1 && { echo 'Setup unexpectedly succeeded'; exit 99; } || true; source ./delete_line.sh 2>&1) || status=$?\n[[ $status != 0 && $out == *'this lesson created no cluster'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified refused Setup + delete line alone deletes nothing.'",
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.2-application-failures.md\"\nsed -n '1203,1264p' \"$page\" > cleanup_fn.sh\nsha256sum -c <<< 'abf38882046faafcdc9b737295e3328063dea60f0a30fb4c2dfba5526a59f422  cleanup_fn.sh'\nsource ./cleanup_fn.sh\norig=$(<\"$CKA52_DIR/created\")\ntrap 'printf \"%s\\n\" \"$orig\" > \"$CKA52_DIR/created\"' EXIT\nprintf '%s\\t%s\\n' \"$CKA52_CLUSTER\" '00000000-0000-0000-0000-000000000000' > \"$CKA52_DIR/created\"\nstatus=0\nout=$(cka52_cleanup 2>&1) || status=$?\n[[ $status == 1 && $out == *'does not match'* ]]\nclusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CKA52_CLUSTER\" <<<\"$clusters\"\necho 'Verified Cleanup refuses deletion when kube-system UID does not match.'"
       ],
       "expect_output": [
         "Deleting cluster \"cka52-",
