@@ -992,6 +992,7 @@ def build_inventory(
             nested_receipt(entry),
             page_bytes=raw,
             seed_bytes=load_seed(seed_root, rel_str),
+            page_path=None if path.is_symlink() else f"src/content/docs/{rel_str}",
         )
         page["evidence"]["source_acceptance"] = result
         statuses = page["evidence"]["independent_statuses"]

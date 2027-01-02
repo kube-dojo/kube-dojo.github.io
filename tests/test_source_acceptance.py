@@ -422,6 +422,39 @@ def test_same_company_binds_real_inventory_path_and_excludes_hubs(tmp_path: Path
     # Plain bind_source_acceptance without page_path fails closed under same_company_rule.
     assert bind_source_acceptance(receipt, page_bytes=hub_bytes, seed_bytes=spoof_seed)["accepted"] is False
 
+    # A real regular module-*.md lesson passes through build_inventory, while a symlinked module-*.md fails closed.
+    lesson_rel = LESSON_PATH.removeprefix("src/content/docs/")
+    lesson_file = docs / lesson_rel
+    lesson_file.parent.mkdir(parents=True, exist_ok=True)
+    lesson_bytes = b"---\ntitle: Pods\n---\nPods text.\n"
+    lesson_file.write_bytes(lesson_bytes)
+    lesson_seed = json.dumps({
+        "module_path": LESSON_PATH,
+        "claims": [{"claim_id": "C001"}],
+        "same_company_rule": "owner-2027-01-02",
+        "writer_tasks": WRITERS,
+    }).encode()
+    (seeds / "k8s-cka-part2-workloads-scheduling-module-2.1-pods.json").write_bytes(lesson_seed)
+    lesson_rec = _same_company_receipt(page_digest=_digest(lesson_bytes), seed_digest=_digest(lesson_seed))
+    ledger.write_text(json.dumps({"pages": [{
+        "path": lesson_rel, "page_digest": _digest(lesson_bytes), "disposition": "retain",
+        "reviewer_refs": ["r"], "evidence_refs": ["e"],
+        "independent_statuses": {"technical_source": "pass"},
+        "source_acceptance": lesson_rec,
+    }]}), encoding="utf-8")
+    inv3 = build_inventory(docs, ledger, seeds_dir=seeds)
+    lesson_entry = next(p for p in inv3["pages"] if p["path"] == lesson_rel)
+    assert lesson_entry["evidence"]["source_acceptance"]["accepted"] is True
+
+    # Replace the lesson with a symlink: inventory must pass page_path=None and refuse same_company_rule.
+    target = tmp_path / "real-pods.md"
+    target.write_bytes(lesson_bytes)
+    lesson_file.unlink()
+    lesson_file.symlink_to(target)
+    inv4 = build_inventory(docs, ledger, seeds_dir=seeds)
+    sym_entry = next(p for p in inv4["pages"] if p["path"] == lesson_rel)
+    assert sym_entry["evidence"]["source_acceptance"]["accepted"] is False
+
 
 def test_single_verifier_adjudication_binds_flipped_judge_to_claim_batch() -> None:
     """Finding 5 (non-mixed-adjudicator-binding): single-verifier adjudication binds flipped judge to its batch."""

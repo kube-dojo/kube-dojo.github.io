@@ -680,23 +680,12 @@ def nested_source_receipt(entry: Any) -> Any:
     return entry.get("source_acceptance") if isinstance(entry, dict) else None
 
 
-class _BoundSeedBytes(bytes):
-    """Seed bytes tagged with the inventory's actual page path (``src/content/docs/...``)."""
-
-    page_path: str
-
-    def __new__(cls, data: bytes, page_path: str) -> _BoundSeedBytes:
-        obj = super().__new__(cls, data)
-        obj.page_path = page_path
-        return obj
-
-
 def load_seed_bytes(seeds_dir: Path | None, page_rel: str) -> bytes | None:
     if seeds_dir is None:
         return None
     key = Path(page_rel).with_suffix("").as_posix().replace("/", "-")
     try:
-        return _BoundSeedBytes((seeds_dir / f"{key}.json").read_bytes(), f"src/content/docs/{page_rel}")
+        return (seeds_dir / f"{key}.json").read_bytes()
     except OSError:
         return None
 
@@ -704,11 +693,6 @@ def load_seed_bytes(seeds_dir: Path | None, page_rel: str) -> bytes | None:
 def bind_source_acceptance(
     receipt: Any, *, page_bytes: bytes, seed_bytes: bytes | None, page_path: str | None = None,
 ) -> dict[str, Any]:
-    if isinstance(seed_bytes, _BoundSeedBytes):
-        if page_path is None:
-            page_path = seed_bytes.page_path
-        elif page_path != seed_bytes.page_path:
-            return _reject("reviewer_not_independent")
     page_digest = _digest(page_bytes)
     if seed_bytes is None:
         return evaluate_source_acceptance(
