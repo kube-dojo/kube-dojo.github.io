@@ -1,0 +1,316 @@
+{
+  "schema": "kubedojo-lab-proof/1",
+  "page": "src/content/docs/k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
+  "page_sha256": "93f0b2b554d81a39375a9feff8d291eb1e05a415564ce940cec870f41d221974",
+  "section": "## Hands-On Exercise",
+  "timeout_seconds": 900,
+  "blocks": [
+    {
+      "n": 1,
+      "heading": "Setup",
+      "line": 280,
+      "lang": "bash",
+      "sha256": "50926d6b80b033034688bed7cf798ddaddefa9fe6683415ae5d61917c500beb2",
+      "statements": 4,
+      "run": "required",
+      "preconditions": [
+        "! kind get clusters | grep -qx kubedojo-ckad01 && [[ ! -e $HOME/kubedojo-ckad01.yaml ]]",
+        "( tmp=$(mktemp -d); trap 'rm -rf -- \"$tmp\"' EXIT; mkdir -p \"$tmp/.kube\"; printf 'apiVersion: v1\\nkind: Config\\ncurrent-context: real\\n' > \"$tmp/.kube/config\"; HOME=\"$tmp\" KUBECONFIG=\"$tmp/kubedojo-ckad01.yaml\" bash -c '! kubectl get nodes >/dev/null 2>&1 && kind delete cluster --name kubedojo-ckad01 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-ckad01.yaml\" && [[ ! -e \"$HOME/kubedojo-ckad01.yaml\" ]] && grep -q \"current-context: real\" \"$HOME/.kube/config\"' )"
+      ],
+      "expect_output": [
+        "kubedojo-ckad01-control-plane",
+        "Ready"
+      ],
+      "verify": [
+        "[[ $KUBECONFIG == \"$HOME/kubedojo-ckad01.yaml\" && -f $KUBECONFIG && $(kubectl config current-context) == \"kind-kubedojo-ckad01\" ]]",
+        "kubectl version | grep -Fq 'Server Version: v1.37.0'",
+        "kubectl -n kube-system rollout status deploy/coredns --timeout=120s"
+      ]
+    },
+    {
+      "n": 2,
+      "heading": "Task 1: Isolate a Namespace and Deploy a Baseline App",
+      "line": 303,
+      "lang": "bash",
+      "sha256": "3aaa8553962f57410139d779e1244239b1c0314bfded90f469781de3ec9310c5",
+      "statements": 8,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get namespace ckad-lab >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "kind-kubedojo-ckad01",
+        "namespace/ckad-lab created",
+        "deployment.apps/orders created",
+        "service/orders exposed",
+        "configmap/orders-config created",
+        "secret/orders-secret created",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=orders -o jsonpath='{.items[0].ports[0].port}/{.items[*].endpoints[*].conditions.ready}') == '80/true true' ]] && exit 0; sleep 2; done; exit 1",
+        "[[ $(kubectl get cm orders-config -o jsonpath='{.data.MODE}') == practice ]] && kubectl get secret orders-secret -o go-template='{{range $k, $_ := .data}}{{$k}}{{\"\\n\"}}{{end}}' | grep -Fxq API_KEY"
+      ]
+    },
+    {
+      "n": 3,
+      "heading": "Task 1: Isolate a Namespace and Deploy a Baseline App",
+      "line": 318,
+      "lang": "bash",
+      "sha256": "50c0d2b7a59500e629c2614bd8f64041e346f9165bd7d505ff29fac2a80f5a16",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "kind-kubedojo-ckad01/ckad-lab",
+        "deployment.apps/orders",
+        "2/2",
+        "service/orders",
+        "configmap/orders-config",
+        "secret/orders-secret",
+        "IPv4",
+        "80"
+      ],
+      "verify": [
+        "! kubectl get deploy orders -n default >/dev/null 2>&1 && ! kubectl get svc orders -n default >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Generate a Pod With `--dry-run=client` and Add Probes",
+      "line": 340,
+      "lang": "bash",
+      "sha256": "2c544df2875f26fb332a2f93b8a5002f73083eeec7cc70642192bb80d669217f",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get pod probed-app >/dev/null 2>&1 && [[ ! -e probed-app.yaml ]]"
+      ],
+      "expect_output": [
+        "kind: Pod",
+        "name: probed-app",
+        "pod/probed-app created",
+        "pod/probed-app condition met"
+      ],
+      "verify": [
+        "kubectl run dry-only-test --image=nginx:1.30 --dry-run=client -o yaml | grep -Fq 'kind: Pod' && ! kubectl get pod dry-only-test >/dev/null 2>&1"
+      ]
+    },
+    {
+      "n": 5,
+      "heading": "Task 2: Generate a Pod With `--dry-run=client` and Add Probes",
+      "line": 373,
+      "lang": "bash",
+      "sha256": "6dc6c6aa74def04c7d375a42d697506bea60b5d5cc428c84cebd166123bde030",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "probed-app",
+        "1/1",
+        "Running",
+        "Liveness:",
+        "Readiness:",
+        "Startup:",
+        "http-get http://:80/"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod probed-app -o jsonpath='{.spec.containers[0].startupProbe.failureThreshold}/{.spec.containers[0].readinessProbe.periodSeconds}/{.spec.containers[0].livenessProbe.periodSeconds}/{.status.containerStatuses[0].restartCount}') == '12/5/10/0' ]]"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Run a Job and Create a CronJob",
+      "line": 394,
+      "lang": "bash",
+      "sha256": "38481d42f966b858584d8ead8b2757505cf43d3a579fd7d1368a6c83f75c764f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get job backup >/dev/null 2>&1 && ! kubectl get cronjob hourly-check >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "job.batch/backup created",
+        "cronjob.batch/hourly-check created",
+        "job.batch/backup condition met"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Run a Job and Create a CronJob",
+      "line": 404,
+      "lang": "bash",
+      "sha256": "6cc99d135aef6b7eceaab0aebaf3efad72d1d9ab289c8696cb462e71327b2b85",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "backup",
+        "Complete",
+        "1/1",
+        "backup-complete",
+        "hourly-check",
+        "0 * * * *"
+      ],
+      "verify": [
+        "[[ $(kubectl get job backup -o jsonpath='{.status.succeeded}') == 1 && $(kubectl get cronjob hourly-check -o jsonpath='{.spec.schedule}/{.spec.suspend}') == '0 * * * */false' ]]"
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Build a Multi-Container Pod With an Init Container",
+      "line": 426,
+      "lang": "bash",
+      "sha256": "348184e2cd2bfcdd3315ab8b8215671e17e56555a4a3a0ca739560ac7a14438f",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get pod multi-app >/dev/null 2>&1 && [[ ! -e multi-app.yaml ]]"
+      ],
+      "expect_output": [
+        "pod/multi-app created",
+        "pod/multi-app condition met"
+      ]
+    },
+    {
+      "n": 9,
+      "heading": "Task 4: Build a Multi-Container Pod With an Init Container",
+      "line": 458,
+      "lang": "bash",
+      "sha256": "e3a10dfe9a195eee1a9709ef844115e3ed4197309f82f618e865f04810848aa2",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "init-done",
+        "Prepared by init",
+        "multi-app",
+        "1/1",
+        "Running"
+      ],
+      "verify": [
+        "[[ $(kubectl get pod multi-app -o jsonpath='{.status.initContainerStatuses[0].name}/{.status.initContainerStatuses[0].state.terminated.exitCode}/{.spec.volumes[0].name}') == 'prep-page/0/site' ]]"
+      ]
+    },
+    {
+      "n": 10,
+      "heading": "Task 5: Diagnose a Wrong Service Target Port From Inside the Cluster",
+      "line": 482,
+      "lang": "bash",
+      "sha256": "8b08b8082dc31038a92a542cf5e54a73767175201de49f8b8a9fb3a13a725861",
+      "statements": 3,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get pod client >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "pod/client created",
+        "pod/client condition met",
+        "service/orders patched"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=orders -o jsonpath='{.items[0].ports[0].port}/{.items[*].endpoints[*].conditions.ready}') == '8080/true true' ]] && out=$(kubectl exec client -- wget -qO- -T 2 http://orders 2>&1 || true) && [[ $out == *'Connection refused'* ]] && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Diagnose a Wrong Service Target Port From Inside the Cluster",
+      "line": 492,
+      "lang": "bash",
+      "sha256": "78681749374c0f8e4d659e24b70a00eea1f3157ba2c36c63ce5234dbf9e659b7",
+      "statements": 2,
+      "run": "required",
+      "expect_failures": [
+        {
+          "statement": 2,
+          "output": [
+            "Connection refused"
+          ]
+        }
+      ],
+      "expect_output": [
+        "IPv4",
+        "8080"
+      ]
+    },
+    {
+      "n": 12,
+      "heading": "Task 5: Diagnose a Wrong Service Target Port From Inside the Cluster",
+      "line": 504,
+      "lang": "bash",
+      "sha256": "943dce71b65a060c62f6772a2e620a33575dc983631d8640664bc04cd48b6381",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "service/orders patched"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -l kubernetes.io/service-name=orders -o jsonpath='{.items[0].ports[0].port}/{.items[*].endpoints[*].conditions.ready}') == '80/true true' ]] && kubectl exec client -- wget -qO- -T 2 http://orders 2>/dev/null | grep -Fq '<title>Welcome to nginx!</title>' && exit 0; sleep 2; done; exit 1"
+      ]
+    },
+    {
+      "n": 13,
+      "heading": "Task 5: Diagnose a Wrong Service Target Port From Inside the Cluster",
+      "line": 512,
+      "lang": "bash",
+      "sha256": "78681749374c0f8e4d659e24b70a00eea1f3157ba2c36c63ce5234dbf9e659b7",
+      "statements": 2,
+      "run": "required",
+      "expect_output": [
+        "IPv4",
+        "80",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Challenge: Deliver a Configured, Probed App in a Separate Namespace",
+      "line": 533,
+      "lang": "bash",
+      "sha256": "6a57fceb3a3e465a375e76bdda76b6b072b3b9ef21221a5bbf55167e668bc76b",
+      "statements": 5,
+      "run": "required",
+      "preconditions": [
+        "! kubectl get namespace checkout >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "namespace/checkout created",
+        "configmap/checkout-cfg created",
+        "deployment.apps/checkout-api created",
+        "service/checkout-api exposed",
+        "successfully rolled out"
+      ],
+      "verify": [
+        "for _ in $(seq 1 30); do [[ $(kubectl get endpointslices -n checkout -l kubernetes.io/service-name=checkout-api -o jsonpath='{.items[0].ports[0].port}/{.items[*].endpoints[*].conditions.ready}') == '80/true true' ]] && kubectl exec client -- wget -qO- -T 2 http://checkout-api.checkout.svc.cluster.local 2>/dev/null | grep -Fq '<title>Welcome to nginx!</title>' && exit 0; sleep 2; done; exit 1",
+        "[[ $(kubectl config view --minify -o jsonpath='{.contexts[0].context.namespace}') == ckad-lab ]] && ! kubectl get deploy checkout-api >/dev/null 2>&1 && out=$(kubectl exec client -- wget -qO- -T 2 http://checkout-api 2>&1 || true) && [[ $out == *'bad address'* ]]"
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Challenge: Deliver a Configured, Probed App in a Separate Namespace",
+      "line": 564,
+      "lang": "bash",
+      "sha256": "3c5b0a5659d7eb8ff78d88011f716bb06a529f2f2e323eece03c79154d44acec",
+      "statements": 3,
+      "run": "required",
+      "expect_output": [
+        "staging",
+        "IPv4",
+        "80",
+        "<title>Welcome to nginx!</title>"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Cleanup",
+      "line": 576,
+      "lang": "bash",
+      "sha256": "1fec280b3d89815dba1b81b5c2c903d1dd85fea1670fbb24ee9c3144a01ed9b4",
+      "statements": 2,
+      "run": "required",
+      "preconditions": [
+        "kind get clusters | grep -qx kubedojo-ckad01 && [[ -f $HOME/kubedojo-ckad01.yaml ]]"
+      ],
+      "verify": [
+        "! kind get clusters | grep -qx kubedojo-ckad01 && [[ ! -e $HOME/kubedojo-ckad01.yaml && ! -e probed-app.yaml && ! -e multi-app.yaml ]]",
+        "kind delete cluster --name kubedojo-ckad01 >/dev/null 2>&1 && rm -f \"$HOME/kubedojo-ckad01.yaml\" probed-app.yaml multi-app.yaml && [[ ! -e $HOME/kubedojo-ckad01.yaml ]]"
+      ]
+    }
+  ]
+}

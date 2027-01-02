@@ -11,7 +11,7 @@ lab:
   difficulty: intermediate
   environment: kubernetes
 ---
-> **Complexity**: `[MEDIUM]` - Long-form orientation and strategy module
+> **Complexity**: `[MEDIUM]` - Orientation, exam strategy, and practice workflow
 >
 > **Time to Complete**: 20-30 minutes
 >
@@ -30,55 +30,48 @@ After completing this module, you will be able to:
 
 ## Why This Module Matters
 
-Hypothetical scenario: you join a team that already runs Kubernetes clusters, but every release still depends on a platform engineer to turn application intent into manifests. The developer asks for a background worker, a readiness check, a small Secret, and a rollback plan, then waits while someone else translates those needs into Pods, Deployments, Services, Jobs, and configuration objects. The CKAD exam exists because that handoff is too slow for teams that expect application engineers to ship safely inside Kubernetes without becoming full cluster administrators.
+Suppose you join a team that already runs Kubernetes clusters, yet every release still waits on a platform engineer to translate application needs into manifests. A developer asks for a background worker, a readiness check, a small Secret, and a rollback plan, then waits while someone else wires up Pods, Deployments, Services, Jobs, and configuration objects. The Certified Kubernetes Application Developer (CKAD) exam exists because that handoff is too slow for teams that expect application engineers to ship safely on Kubernetes without becoming full cluster administrators.
 
-CKAD is not a smaller CKA. It uses the same Kubernetes control plane, the same `kubectl` client, and many of the same resource types, but it changes the point of view. CKA asks whether you can keep the restaurant open: nodes join, networking works, storage attaches, and RBAC protects the kitchen. CKAD asks whether you can cook the meal: package the application, attach configuration, expose the right port, choose the right workload object, observe health, and recover when the app misbehaves. Both perspectives need Kubernetes fluency, but the pressure lands in different places.
+Think of a restaurant. CKA tests the restaurant manager who keeps the building open: nodes join, networking functions, storage attaches, and RBAC guards the kitchen. CKAD tests the chef who cooks the meal: packaging the application, attaching configuration, choosing the right workload object, signaling when the dish is ready to serve, and diagnosing why an order failed. Both roles work inside the same cluster, yet the exam pressure lands in different places.
 
-This first module gives you the map before the work begins. You will compare CKAD with CKA, translate the official domain weights into a study plan, build a local practice loop, and learn a three-pass exam strategy that protects your score when a task is harder than expected. The goal is not to memorize a motivational checklist. The goal is to leave with a practical operating model for deciding what to practice, how to practice it, and how to behave when the clock is moving.
+This module gives you the map before you start the drills. You will compare CKAD against CKA, turn the official domain weights into a study plan, learn how the exam desktop and local practice workflow work, apply a three-pass pacing strategy, and prove your baseline developer workflow on a disposable practice cluster.
 
-## CKAD and CKA Responsibilities Share a Cluster but Not a Job
+## CKAD vs. CKA: Same Cluster, Different Job
 
-The fastest way to misunderstand CKAD is to treat it as another cluster-operations exam. If you already studied CKA, that assumption feels tempting because Pods, Deployments, Services, ConfigMaps, Secrets, volumes, Helm, Kustomize, and NetworkPolicies appear in both tracks. The difference is that CKAD evaluates how an application developer uses those primitives, while CKA evaluates whether an administrator can keep the platform available and correctly configured for many teams. A shared resource name does not imply a shared mental model.
+The quickest way to misprepare for CKAD is to treat it as a smaller CKA. Both exams share the same control plane, the same `kubectl` client, and many of the same object kinds—Pods, Deployments, Services, ConfigMaps, Secrets, PersistentVolumeClaims, NetworkPolicies, Helm, Kustomize, and RBAC. The difference is the task you are asked to solve. A CKA prompt begins from cluster operations ("repair this node, storage class, or control-plane component"); a CKAD prompt begins from application intent ("make this web app expose port 8080, fail readiness until `/ready` responds, and read its configuration from a ConfigMap").
 
-The original comparison is still the right starting point because it separates scope before it separates commands. CKA and CKAD both run for two hours, both use performance-based tasks, and both expect fluency with multiple Kubernetes contexts. The CKAD task usually begins closer to application intent, such as "make this web app expose port 8080 and fail readiness until `/ready` works," while the CKA task usually begins closer to cluster intent, such as "repair this node, storage class, or control-plane component." That distinction changes how you allocate study time.
+The [Linux Foundation CKA/CKAD/CKS FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) and [Important Instructions for CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) publish the exam structure for both certifications:
 
 | Aspect | CKA | CKAD |
 |--------|-----|------|
-| **Focus** | Cluster administration | Application development |
-| **Perspective** | Ops/Platform team | Dev/Application team |
-| **Exam Duration** | 2 hours | 2 hours |
-| **Passing Score** | 66% | 66% |
-| **Questions** | ~15-20 tasks | ~15-20 tasks |
-| **Task access** | SSH to the designated host | SSH to the designated host |
+| **Focus** | Cluster administration | Application delivery |
+| **Exam duration** | 2 hours | 2 hours |
+| **Passing score** | 66% | 66% |
+| **Format** | 15–20 performance-based tasks | 15–20 performance-based tasks |
+| **Task access** | SSH from `base` to each task's designated host | SSH from `base` to each task's designated host |
+| **Kubernetes version** | v{{exam-version cka}} | v{{exam-version ckad}} |
 
-If you completed CKA recently, you can carry over a meaningful base. You should not spend your first CKAD week relearning what a Pod is, how labels connect a Service to endpoints, or how a Deployment creates ReplicaSets. You should instead convert that knowledge into developer-speed workflows: generate a manifest quickly, edit the fields that matter, apply it, inspect status, read logs, and clean up. CKA gives you vocabulary; CKAD rewards how quickly you can turn that vocabulary into running application resources.
+If you recently completed CKA, do not spend your first week relearning what a Pod is or how a Deployment manages ReplicaSets. Treat shared fundamentals as prerequisite muscles and focus on where CKAD goes deeper: shaping container workloads, wiring configuration and security boundaries, exposing ports, checking health, and debugging failing applications.
 
-The shared portion includes Pods, Deployments, ReplicaSets, Services, ConfigMaps, Secrets, PersistentVolumes, PersistentVolumeClaims, basic networking, NetworkPolicies, Helm basics, Kustomize basics, and RBAC fundamentals. Treat those as prerequisite muscles rather than the whole training plan. When an exam task says "configure a pod to consume a ConfigMap," it is not asking for a lecture on the API server. It is asking whether you can create the object, mount or project the data correctly, restart or observe the workload when needed, and prove the application sees what you intended.
-
-> **Pause and predict**: You already know about sixty percent of CKAD content from CKA if your fundamentals are fresh. Before looking at the table below, write down three topics you expect CKAD to emphasize more heavily than CKA, then compare your guesses with the developer-focused list.
-
-The CKAD emphasis moves toward resource shape, application lifecycle, and feedback loops. Multi-container pods matter because application behavior often depends on an init container, a helper sidecar, or a local proxy. Probes matter because the cluster can only route traffic safely when the application exposes a useful health contract. Jobs and CronJobs matter because developers routinely run migrations, cleanup tasks, and one-off workers that do not belong inside a long-running web process.
+> **Pause and predict**: Before reading the table below, name three Kubernetes topics you expect CKAD to emphasize more heavily than CKA, then compare your list with the official developer topics.
 
 | Topic | CKA Coverage | CKAD Coverage |
-|-------|-------------|---------------|
-| **Multi-container pods** | Mentioned | Deep focus |
-| **Init containers** | Mentioned | Essential skill |
-| **Probes** (liveness/readiness/startup) | Basic | Detailed |
-| **Jobs & CronJobs** | Covered | Developer focus |
-| **Container image building** | Not covered | Important |
-| **API deprecations** | Not covered | Exam topic |
-| **Debugging applications** | From admin view | From dev view |
-| **Deployment strategies** | Rolling updates | Blue/green, canary |
+|-------|--------------|---------------|
+| **Multi-container Pods** | Mentioned | Deep focus ([init containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/), [sidecar containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/), shared volumes) |
+| **Probes** | Basic | Detailed ([liveness, readiness, startup](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)) |
+| **Jobs and CronJobs** | Covered | Developer focus ([finite](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/) and [scheduled](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) work) |
+| **Container images** | Not a focus | Define, build, and modify OCI container images |
+| **API deprecations** | Not a focus | Identify deprecated or removed API versions |
+| **Deployment strategies** | Rolling updates | Rolling updates, rollbacks, blue/green, canary, Helm, Kustomize |
+| **Debugging** | Cluster and node view | Application, container, probe, and Service view |
 
-The chef and restaurant-manager analogy from the original module is useful because it keeps the boundary memorable. CKA is the restaurant manager checking that the kitchen opens, staff are scheduled, suppliers deliver ingredients, and customers can enter the building. CKAD is the chef deciding which dish is prepared, when each component starts, how to detect that the dish is ready, and how to handle a failed preparation step. The chef still depends on the building, but the exam is about execution inside that environment.
+One habit pays off immediately: organize your study notes by **developer task** rather than by object kind. Group commands under "run finite work," "inject configuration," "gate traffic on readiness," "share files between containers," and "expose an app." Kubernetes objects are the vocabulary; application outcomes are the sentences you write under time pressure.
 
-There is one practical consequence for your notes. Do not create a CKAD notebook organized only by object kind, such as "Pods," "Services," and "ConfigMaps." Organize it by developer task: "run a web process," "inject configuration," "gate traffic on readiness," "run a one-time job," "ship logs from a sidecar," and "expose an app." Kubernetes objects are the vocabulary; application outcomes are the sentences you need to write under time pressure.
+## Exam Domains and Your Study Plan
 
-## Exam Domains and Weighted Study Planning
+The [official CNCF CKAD curriculum](https://github.com/cncf/curriculum/blob/main/ckad/README.md) ([PDF](https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf)) divides the exam into five weighted domains. Use those weights to budget your study hours so familiar topics do not crowd out the largest section.
 
-The official CKAD curriculum is divided into five weighted domains. The weights are not trivia; they are a scheduling input. A learner who spends most of a week on comfortable Deployment commands while neglecting environment, configuration, and security is quietly choosing to underprepare for the largest domain. A learner who practices only the newest or most interesting topics can make the opposite mistake by leaving easy Services, Jobs, or ConfigMap points on the table.
-
-```
+```text
 ┌──────────────────────────────────────────────────────────────────┐
 │                    CKAD Exam Breakdown                           │
 ├──────────────────────────────────────────────────────────────────┤
@@ -100,100 +93,64 @@ The official CKAD curriculum is divided into five weighted domains. The weights 
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Application Design and Build carries twenty percent of the exam. In practice, this domain asks whether you can define, build, and modify container images at the level needed by an application developer; create Jobs and CronJobs; design multi-container pod patterns; and use persistent or ephemeral volumes where the workload needs them. You should practice this domain by starting from application intent rather than from an object template. For example, "run a backup once and keep its logs" naturally becomes a Job, while "prepare configuration before the app starts" naturally becomes an init container.
+| Domain | Weight | Official Competencies | Evidence You Are Ready |
+|--------|--------|-----------------------|------------------------|
+| **Application Environment, Configuration and Security** | 25% | CRDs/Operators, authentication/authorization/admission control, requests/limits/quotas, ConfigMaps, Secrets, ServiceAccounts, SecurityContexts and capabilities | You can inject configuration, assign least-privilege identity and security settings, constrain resources, and discover custom resources without cluster-admin assumptions. |
+| **Application Design and Build** | 20% | Container images, workload selection (Deployment, DaemonSet, Job, CronJob), multi-container Pod patterns, persistent and ephemeral volumes | You can pick the right workload kind from a scenario and generate a clean starter manifest quickly. |
+| **Application Deployment** | 20% | Deployment strategies (blue/green, canary), Deployments and rolling updates, Helm, Kustomize | You can roll out, inspect, and roll back an application or adjust a Helm/Kustomize release without losing track of selectors. |
+| **Services and Networking** | 20% | NetworkPolicies, Services and traffic troubleshooting, Ingress rules | You can prove which Pods receive traffic, fix broken selectors or ports, and verify allowed versus blocked traffic. |
+| **Application Observability and Maintenance** | 15% | API deprecations, probes and health checks, built-in CLI monitoring, container logs, debugging | You can tell whether a failure is scheduling, image/startup, readiness, liveness, or Service routing—and prove it with events and logs. |
 
-Application Deployment also carries twenty percent. This domain focuses on Deployments, rolling updates, rollbacks, Helm, Kustomize, and release strategies such as blue-green or canary. The important CKAD skill is not merely creating a Deployment from memory. The useful skill is knowing when a change belongs in an image tag, a `kubectl set image` command, a Kustomize overlay, a Helm value, or a rollback. That decision requires both command speed and release judgment.
+Do not split study time evenly across five rows. Observability and Maintenance is only 15% by weight, yet it protects points across every other domain whenever a manifest applies cleanly but the app misbehaves. Environment, Configuration and Security is the largest single domain at 25% and deserves the largest dedicated block.
 
-Application Observability and Maintenance carries fifteen percent, but it is easy to underestimate because it shows up inside many tasks. Probes, logs, events, `kubectl describe`, and application-level debugging appear whenever the manifest is syntactically valid but the workload still does not behave. API deprecation awareness also belongs here because a manifest that uses an old API version can fail before the application ever starts. This domain is smaller by weight, yet it protects points in every other domain.
+A practical four-block study plan over two weeks balances domain weight against personal weak spots:
 
-Application Environment, Configuration and Security is the largest domain at twenty-five percent. It covers ConfigMaps, Secrets, ServiceAccounts, resource requests and limits, SecurityContexts, and working with custom resources. This is the closest CKAD gets to platform policy, but the developer point of view remains clear: make the application configurable, give it only the identity and privileges it needs, constrain its resource behavior, and discover extension APIs without assuming cluster-admin access. If your study plan has only one oversized block, put it here.
+1. **Block 1 — Baseline fluency:** Confirm fast creation and inspection of Pods, Deployments, Services, ConfigMaps, Secrets, and namespaces.
+2. **Block 2 — Largest domain (25%):** Drill ConfigMaps, Secrets, resource requests and limits, ServiceAccounts, SecurityContexts, and discovering CRDs.
+3. **Block 3 — Developer differentiators:** Practice Jobs, CronJobs, probes, init and sidecar containers, container images, Helm, Kustomize, and debugging.
+4. **Block 4 — Timed mixed drills:** Combine multiple domains under a timer, practice skipping slow tasks for a later pass, and log every mistake by cause.
 
-Services and Networking carries twenty percent. CKAD expects you to expose applications through Services, use Ingress rules where available, and reason about NetworkPolicies from an application perspective. The common developer mistake is to treat networking as a final wrapper around a completed Pod. In Kubernetes, a Service selector, a Pod label, a container port, and a readiness probe form one traffic path. You need to debug that path as a system, not as four separate YAML fragments.
+## Exam Environment and Practice Workflow
 
-| Domain | Weight | Practice Bias | Evidence You Are Ready |
-|--------|--------|---------------|-------------------------|
-| Application Design and Build | 20% | Jobs, CronJobs, init containers, sidecars, volumes | You can choose the right workload shape from a scenario and generate a clean starter manifest quickly. |
-| Application Deployment | 20% | Deployments, rollout commands, Helm, Kustomize, release strategies | You can update, observe, and roll back an app without losing track of labels or selectors. |
-| Observability and Maintenance | 15% | Probes, logs, events, debug commands, deprecated APIs | You can explain whether a failure is scheduling, container startup, readiness, liveness, or service routing. |
-| Environment, Configuration and Security | 25% | ConfigMaps, Secrets, ServiceAccounts, resources, SecurityContexts, CRDs | You can inject configuration and constrain runtime behavior without rebuilding an image. |
-| Services and Networking | 20% | Services, Ingress, NetworkPolicies, endpoint checks | You can prove which Pods receive traffic and why another Pod is blocked or allowed. |
+### Your computer and the exam desktop
 
-Design your study plan from both weight and weakness. If you already passed CKA, allocate less time to plain Pod creation and more time to the developer-specific variations that CKA did not force into muscle memory. If you have written Deployments at work but never created CronJobs or init containers by hand, do not let workplace familiarity fool you into skipping those topics. Exam readiness is not the same as production exposure because the exam removes your IDE, your teammate, and your slow review loop.
+Before exam day, run the [PSI Online Proctoring System Check](https://syscheck.bridge.psiexams.com/) on the exact machine you will use. The [Linux Foundation Important Instructions for CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) require one active monitor (dual monitors are not supported), a movable webcam, a microphone, a reliable internet connection, and local privileges to install the PSI Secure Browser and close other applications. Virtual machines are not permitted for taking the exam. Leave your local kind cluster and editors closed.
 
-A useful four-block plan over two weeks uses the weights as guardrails rather than a rigid calendar. Spend the first block confirming that your CKA basics are fast enough: Pods, Deployments, Services, ConfigMaps, Secrets, and namespace context. Spend the second block on the largest domain, especially resource requirements, SecurityContexts, ServiceAccounts, and configuration injection. Use the third block for Jobs, CronJobs, probes, multi-container patterns, and debugging. Use the final block for timed mixed drills where you decide what to skip, what to finish, and what to return to later.
+Inside the exam, the [Performance-Based ExamUI guide](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams) describes a remote Linux desktop with Firefox, a terminal emulator (`Ctrl+Shift+C` to copy, `Ctrl+Shift+V` to paste), and VSCodium (including its integrated terminal; installing extensions is prohibited).
 
-## Practice Environment and Command Workflow
+Every task follows one host-isolation loop documented in [Important Instructions: CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad):
+
+1. You start on `base`. That host does **not** have the exam toolkit installed.
+2. Run the SSH command in the task's infobox (`ssh <nodename>`) to connect to that task's designated host. Switching a local `kubectl` context on `base` cannot replace SSHing to the task host.
+3. Complete and verify the task on that host. Each SSH host provides `kubectl` with the `k` alias and Bash completion, `yq`, `curl`, `wget`, `man`, and elevated privileges via `sudo -i`. Check any context or namespace instructions given in the task before applying changes.
+4. Run `exit` to return to `base` before connecting to the next task's host. Nested SSH is not supported.
+
+In Firefox inside the exam desktop, use only the [allowed CKAD resources](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad): [Kubernetes documentation](https://kubernetes.io/docs), the [Kubernetes blog](https://kubernetes.io/blog/), [Helm documentation](https://helm.sh/docs), and task-specific Quick Reference links. Searching inside `kubernetes.io/docs` is allowed, but opening external search results is not. (Gateway API documentation is listed for CKA only.)
 
 ### Local practice
 
-The CKAD exam runs Kubernetes v{{exam-version ckad}}. The [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/) list that minor for CKAD. Recheck the FAQ before your exam. The patch and digest below come from the [kind v0.33.0 release](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and pin both local nodes to the same build.
+The CKAD exam currently runs Kubernetes v{{exam-version ckad}}, as published on the [Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) and [CKAD product page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/). Recheck the FAQ before your exam date.
 
-Install and start Docker or another [kind provider](https://kind.sigs.k8s.io/docs/user/quick-start/), install kind v0.33.0 and a `kubectl` client matching the node image’s Kubernetes minor, then run this in Bash. The worker gives your Pods somewhere to run while the control plane manages the cluster.
+For local practice, install a [kind container provider](https://kind.sigs.k8s.io/docs/user/quick-start/) such as Docker, [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), and a `kubectl` client matching Kubernetes v1.37. <!-- exam-version-literal: example 1.37 --> The [Hands-On Exercise Setup](#setup) below creates a single-node `kubedojo-ckad01` cluster pinned to the kind v0.33.0 Kubernetes v1.37 node image and points `KUBECONFIG` at its own file so your default `~/.kube/config` is never modified. <!-- exam-version-literal: example 1.37 -->
 
-```bash
-# Create a multi-node CKAD practice cluster
-cat <<EOF > ckad-cluster.yaml
-kind: Cluster
-apiVersion: kind.x-k8s.io/v1alpha4
-nodes:
-- role: control-plane
-  image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-- role: worker
-  image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
-EOF
-kind create cluster --config ckad-cluster.yaml --name ckad-prep
-```
+### Developer command habits
 
-Run `kubectl config current-context` and expect `kind-ckad-prep`. If it differs, check `kubectl config get-contexts` and select the practice cluster before proceeding. Run `kubectl version` and check that **Server Version** starts with `v1.37.` for the pinned node image. A matching client alone tells you nothing about the cluster you reached.
+Speed on CKAD comes from matching the creation method to the shape of the task, using full `kubectl` commands while you learn so every block works reliably in scripts and plain shells:
 
-### Your computer on exam day
+- **Imperative creation** fits simple Pods, Deployments, Services, Jobs, CronJobs, ConfigMaps, and Secrets when every required field is a standard flag.
+- **Dry-run generation (`--dry-run=client -o yaml`)** fits tasks that add probes, volumes, environment references, SecurityContexts, or extra containers. Generate the valid skeleton, inspect it, edit only the fields the prompt adds, and apply.
+- **Direct YAML** is only for resources that `kubectl create` does not scaffold cleanly, such as NetworkPolicies or custom resources.
 
-Run the [PSI system check](https://syscheck.bridge.psiexams.com/) on the computer you plan to use. Prepare one active monitor, a webcam and a microphone. You need permission to install applications and end processes. PSI provides the Secure Browser download at launch. Leave your local cluster and editor closed.
+Predict what a generated manifest contains before you open it. `kubectl run app --image=nginx:1.30 --dry-run=client -o yaml` gives you `apiVersion`, `kind`, `metadata`, and one container—nothing else. It will not add probes, volumes, labels beyond `run=app`, or security settings unless you write them.
 
-### Inside the supplied exam desktop
+Four Kubernetes building blocks show up repeatedly across CKAD tasks:
 
-The [exam interface guide](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams) describes a remote Linux desktop with Firefox, a terminal emulator and VSCodium. You can use its integrated terminal too. Installing extensions is prohibited.
-
-1. Start on `base`. Follow the [exam instructions](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad) and run the SSH command in each task’s infobox to reach its designated host. Switching a local context cannot do this.
-2. On that host, check the requested context and namespace, do the work and verify it there. The SSH hosts provide `kubectl`, the `k` alias, Bash completion, `yq`, `curl`, `wget` and `man`. The base system lacks this toolkit.
-3. Run `exit` to return to `base` before connecting for the next task. Nested SSH is unsupported.
-
-Use Firefox inside the exam desktop for the [allowed CKAD resources](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad) only. These include Kubernetes documentation and blog, Helm documentation and task-specific Quick Reference links. You may search the Kubernetes docs, but do not open external search results.
-
-### Local command practice
-
-The most valuable command pattern is `--dry-run=client -o yaml`. It gives you a syntactically valid starter object quickly, then lets you edit the fields that imperative commands cannot express cleanly. You should use imperative creation for simple resources, generated YAML for moderate resources, and hand-written YAML only when generation would take longer than writing the manifest. That is a pragmatic exam habit, not a philosophical preference.
-
-```bash
-kubectl run nginx --image=nginx --dry-run=client -o yaml > pod.yaml
-```
-
-Before running this, what output do you expect to see in `pod.yaml`? You should expect a complete Pod manifest with `apiVersion`, `kind`, `metadata`, and a single container using the `nginx` image, but you should not expect probes, volumes, SecurityContexts, or custom labels unless you add them. That prediction matters because the next step is editing the generated shape. If you cannot predict what generation gives you, you will not notice when a required field is still missing.
-
-CKAD speed comes from knowing which commands produce useful scaffolds. The original quick-reference command group is preserved below with full `kubectl` names so each block can be copied into a non-interactive shell. Many engineers use a short alias interactively, but exam and training material should teach commands that work when pasted into scripts, terminals, and automated checkers.
-
-```bash
-# Jobs and CronJobs
-kubectl create job myjob --image=busybox -- echo "hello"
-kubectl create cronjob mycron --schedule="* * * * *" --image=busybox -- date
-
-# Generate multi-container pod YAML
-kubectl run multi --image=nginx --dry-run=client -o yaml > multi.yaml
-# Then edit to add sidecar
-
-# Debugging
-kubectl logs pod-name -c container-name
-kubectl exec -it pod-name -c container-name -- sh
-kubectl debug pod-name --image=busybox --target=container-name
-
-# Quick testing
-kubectl run test --image=busybox --rm -it --restart=Never -- wget -qO- http://service  # replace 'service' with your Service name
-```
-
-Probe syntax deserves a separate memory slot because it is common, precise, and easy to mistype. A liveness probe answers whether Kubernetes should restart the container. A readiness probe answers whether the Pod should receive Service traffic. A startup probe gives slow-starting applications time before liveness checks begin. Mixing those purposes is one of the fastest ways to create a workload that looks managed but behaves badly.
+1. **Match workload kind to lifecycle.** Use a [Deployment](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/) for long-running replicated services, a [Job](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/) for work that runs to completion, and a [CronJob](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) for recurring finite work. When creating a Job or CronJob imperatively, place `--` between `kubectl` flags and the container command.
+2. **Choose the right multi-container pattern.** Use an [init container](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/) for setup that must finish before the main container starts (downloading config, waiting for a dependency, rendering files into a shared volume). Use a native [sidecar container](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)—an entry in `initContainers` with `restartPolicy: Always`, stable since Kubernetes 1.33—for helper processes such as log shippers or local proxies that must start before the main container, run beside it, and shut down after it. <!-- exam-version-literal: historical 1.33 -->
+3. **Connect each probe type to its failure mode.** In Kubernetes [probe configuration](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/), a **startupProbe** protects a slow-starting process so liveness checks do not restart it during boot; a **readinessProbe** removes the Pod from Service endpoints while it cannot serve traffic; a **livenessProbe** restarts a container whose process has wedged. Memorize one minimal HTTP probe block:
 
 ```yaml
-livenessProbe:
+readinessProbe:
   httpGet:
     path: /healthz
     port: 8080
@@ -201,150 +158,188 @@ livenessProbe:
   periodSeconds: 10
 ```
 
-The key is to connect probe type to failure mode. If a container is healthy after boot but needs time to load caches, use startup protection rather than a generous liveness delay everywhere. If an application can run background tasks before it can serve requests, readiness is the gate that protects users. If a process wedges permanently, liveness is the restart signal. Exam tasks often provide just enough text to choose one of those meanings, so slow down long enough to read the symptom.
+4. **Verify the full Service traffic path.** A [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) object existing does not prove traffic reaches your app. Compare `spec.selector` with Pod labels in the same namespace, inspect the Service's [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) (`kubectl get endpointslices -l kubernetes.io/service-name=<name> -o yaml`), and test from an in-cluster Pod (for example, `kubectl run test --image=busybox:1.36 --rm -it --restart=Never -- wget -qO- http://<service>` in an interactive terminal). Watch for a subtle trap in Kubernetes v1.37: when a Service specifies a [numeric `targetPort`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L404-L405), the EndpointSlice controller records that number without probing whether the container listens there, and it [computes `conditions.ready` from Pod readiness](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L48) separately. <!-- exam-version-literal: example 1.37 --> A wrong numeric `targetPort` therefore leaves endpoints `Ready: true` while connections fail with `Connection refused`.
 
-Practice selecting the local cluster below. On an exam task host, switch contexts only as directed and use the namespace the task specifies.
+## Three-Pass Exam Strategy
 
-```bash
-# List available contexts
-kubectl config get-contexts
+CKAD is a time-allocation test as much as a Kubernetes test. Every task carries points, yet tasks have very different risk profiles: an imperative Deployment and Service take two minutes, while a multi-container debugging puzzle with a subtle YAML mistake can drain fifteen. Sequencing your work in three passes protects high-certainty points first.
 
-# Switch context (to the practice cluster created earlier)
-kubectl config use-context kind-ckad-prep
-
-# Verify current context
-kubectl config current-context
-
-# Quick shortcut: set namespace for context
-kubectl config set-context --current --namespace=default
-```
-
-When you practice, keep cleanup explicit. Exam tasks rarely reward cleanup unless asked, but local learning collapses if old resources pollute new drills. A lingering Service selector can make a new Pod appear reachable for the wrong reason, and an old ConfigMap can hide a typo in the manifest you meant to test. Deleting named resources at the end of drills preserves the signal in your next run.
-
-## Three-Pass Exam Strategy and Speed Drills
-
-The CKAD exam is a time-allocation exercise as much as a Kubernetes exercise. Every task has a point value, but every task also has a risk profile. Simple imperative commands can produce points quickly. A complex multi-container Pod can consume ten minutes if one indentation level is wrong. A debugging task can be easy when the event message is obvious and expensive when the symptom points in several directions. The three-pass strategy protects you from spending your best time in the wrong place.
-
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │                    CKAD Three-Pass Method                       │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                 │
 │  Pass 1: Quick Wins (40-50 min)                                │
 │  ┌─────────────────────────────────────────────────────────┐   │
-│  │ • Create pod/deployment/service (imperative commands)   │   │
-│  │ • Add labels, annotations                               │   │
-│  │ • Expose a deployment                                   │   │
-│  │ • Simple ConfigMap/Secret creation                      │   │
+│  │ • Create Pod, Deployment, Service (imperative)          │   │
+│  │ • Add labels or annotations                             │   │
+│  │ • Expose a Deployment                                   │   │
+│  │ • Simple ConfigMap or Secret creation                   │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
 │  Pass 2: Medium Tasks (40-50 min)                              │
 │  ┌─────────────────────────────────────────────────────────┐   │
-│  │ • Add probes to pods                                    │   │
-│  │ • Create multi-container pods                           │   │
+│  │ • Add probes to Pods or Deployments                     │   │
+│  │ • Create multi-container Pods                           │   │
 │  │ • Jobs and CronJobs                                     │   │
-│  │ • Network policies                                      │   │
+│  │ • NetworkPolicies                                       │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
 │  Pass 3: Complex Tasks (20-30 min)                             │
 │  ┌─────────────────────────────────────────────────────────┐   │
 │  │ • Debugging failing applications                        │   │
 │  │ • Complex multi-container patterns                      │   │
-│  │ • Helm charts with values                               │   │
-│  │ • Troubleshooting scenarios                             │   │
+│  │ • Helm charts with value overrides                      │   │
+│  │ • Multi-symptom troubleshooting                         │   │
 │  └─────────────────────────────────────────────────────────┘   │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Pass one is about harvesting low-risk points. Creating a Deployment, exposing it as a Service, adding a label, creating a literal ConfigMap, or generating a simple Pod manifest should not become a long design session. If you recognize the task and can finish it in a few minutes, do it and move on. This pass also gives you a feel for the exam environment, because you confirm contexts, editor behavior, copy-paste behavior, and documentation access while the tasks are still simple.
+- **Pass 1** harvests low-risk points and warms you up on the exam desktop (copy-paste, SSH workflow, documentation search) while the tasks are straightforward.
+- **Pass 2** handles familiar tasks that require YAML editing and exact field names (probes, Jobs, CronJobs, init/sidecar containers, NetworkPolicies).
+- **Pass 3** reserves remaining time for ambiguous debugging, multi-object troubleshooting, or unfamiliar chart/overlay tasks. Flagging a slow task in Pass 1 is not giving up; it is preventing one hard question from costing three easy ones.
 
-Pass two is for tasks that require editing but have a familiar shape. Adding probes, writing a small Job, creating a CronJob, adding a sidecar, or applying a basic NetworkPolicy often belongs here. These tasks are not hard because the concept is mysterious. They are hard because they need several exact fields, and exact fields invite small mistakes. In pass two, you have enough time to check the result, but you are still avoiding the deepest debugging holes.
+> **Stop and think**: Classify these five tasks before continuing: creating a NetworkPolicy, running an `nginx` Pod, adding an init container with a shared volume, exposing a Deployment, and diagnosing why a multi-container Pod fails readiness. Which belong in Pass 1, Pass 2, and Pass 3?
 
-Pass three is for tasks that are complex, ambiguous, or likely to require multiple inspections. A failing application with a bad probe, wrong selector, missing Secret key, and incorrect container command may be solvable, but it is not the task you want to meet first. The same is true for Helm value overrides if you are slow with chart inspection, or a multi-container pod that combines init, sidecar, shared volume, and log verification. The strategy is not avoidance; it is sequencing.
+### Turning a prompt into evidence
 
-> **Stop and think**: Classify these tasks before reading further: creating a NetworkPolicy, running a Pod with a specific image, adding a sidecar container, exposing a Deployment, and debugging a failing readiness probe. Which are pass one, which are pass two, and which might become pass three if the symptoms are unclear?
+Treat every task as a short checklist of claims you must prove against live cluster state:
 
-The speed tips from the original module remain correct once the commands use full `kubectl`. Practice them until the first draft is automatic, then spend your attention on the fields that the task adds. A command you can type quickly is useful only if you still verify the resource it created. Speed without inspection produces confident wrong answers.
+1. **Check location first.** On the exam, SSH into the task's designated host, confirm the context if directed, and either set the task namespace on the current context (`kubectl config set-context --current --namespace=<ns>`) or pass `-n <ns>` explicitly on every command. A flawless manifest in the wrong namespace scores zero.
+2. **Choose the smallest reliable creation path.** Use imperative commands for plain objects and `--dry-run=client -o yaml` when editing fields.
+3. **Read the exact verb.** "Create a ConfigMap" and "configure the Deployment to consume a ConfigMap" are different deliverables—if the app must consume it, verify `printenv` or the mounted file inside the running container, not only `kubectl get configmap`.
+4. **Verify relationships before moving on.** Confirm rollout convergence (`kubectl rollout status`), Pod readiness (`kubectl get pods`), EndpointSlice addresses and ports, and actual responses from inside the cluster. If a cross-namespace call fails with a DNS error, test the fully qualified name (`<service>.<namespace>.svc.cluster.local`) before blaming the app.
+5. **Log delays during practice.** After a timed drill, label every slow step—command recall, YAML editing, namespace error, selector mismatch, or probe syntax—and make that category your next drill.
+
+## Common Mistakes
+
+| Mistake | Why It Happens | How to Fix It |
+|---------|----------------|---------------|
+| Studying CKA admin topics first | Cluster-ops habits feel familiar even though CKAD grades application delivery | Review shared basics briefly, then focus on configuration, probes, Jobs, multi-container Pods, Services, and app debugging. |
+| Creating objects in the wrong namespace | Context namespaces persist across commands, and API creation still succeeds in `default` | Verify context and namespace before applying, and run your verification command against that exact namespace. |
+| Stopping after `kubectl apply` succeeds | A valid API response does not prove Pods are Ready, ConfigMaps are consumed, or traffic flows | Always follow creation with live state checks (`get`, `describe`, `logs`, EndpointSlices, or an in-cluster request). |
+| Confusing probe responsibilities | Setting a long liveness delay looks easier than separating startup, readiness, and liveness | Use `startupProbe` for slow boot, `readinessProbe` to gate traffic, and `livenessProbe` only to restart wedged containers. |
+| Using a Deployment for finite or scheduled work | Deployments are the most familiar workload kind | Reach for a `Job` for one-off work and a `CronJob` for scheduled work, keeping the command after `--`. |
+| Treating a Service as working because it exists | A Service with a mismatched selector has no endpoints, and a wrong numeric `targetPort` still shows ready endpoints | Inspect `spec.selector`, Pod labels, EndpointSlices (`ports` and `conditions.ready`), and test from an in-cluster Pod. |
+| Practicing objects in isolation | Standalone notes hide how labels, selectors, ConfigMaps, probes, and DNS interact | Run mixed scenarios that link at least two objects together and verify the connection between them. |
+
+## Quiz
+
+<details>
+<summary>Question 1: You passed CKA last month and have ten study evenings before CKAD. You are fast with Pods, Deployments, and Services, but slow with ConfigMaps, Secrets, probes, Jobs, and CronJobs. How should you structure your study plan?</summary>
+
+Prioritize your weak developer-facing areas using the official domain weights. Application Environment, Configuration and Security is the largest domain at 25%, so dedicate your largest block to ConfigMaps, Secrets, resource requests and limits, ServiceAccounts, and SecurityContexts. Put Jobs, CronJobs, probes, and multi-container patterns next because they are core CKAD differentiators. Keep one or two short mixed sessions so Pods, Deployments, and Services stay sharp without consuming the schedule.
+</details>
+
+<details>
+<summary>Question 2: During a timed mock, you start with a multi-container Pod requiring an init container, a shared volume, a probe, and log verification. After ten minutes it still fails. What should you do next?</summary>
+
+Flag the task and move on unless the fix is immediately obvious. Multi-field debugging tasks belong in Pass 3. Fighting one stubborn task early costs simple Pass 1 points from Deployments, Services, ConfigMaps, and Jobs. Return after harvesting quick wins, then debug methodically with `kubectl describe`, container statuses, and `kubectl logs -c`.
+</details>
+
+<details>
+<summary>Question 3: A Service named <code>orders</code> exists and its Deployment Pods are <code>Running</code>, yet an in-cluster test Pod cannot reach <code>http://orders</code>. What do you check before changing the application image, and why can endpoints still look ready when connections fail?</summary>
+
+First compare the Service `spec.selector` with Pod labels in the same namespace and inspect the Service's EndpointSlices (`kubectl get endpointslices -l kubernetes.io/service-name=orders -o yaml`). If there are no addresses, fix the selector or Pod labels. If addresses have `conditions.ready: false`, check Pod readiness probes and termination state. If addresses have `conditions.ready: true`, check the slice's `ports[].port` against the port the container actually listens on: for a numeric `targetPort`, the EndpointSlice controller records the configured number without checking whether anything listens there, while computing readiness from Pod status separately.
+</details>
+
+<details>
+<summary>Question 4: A task asks for a cleanup command to run every hour and print the current date. Why is a Deployment the wrong choice?</summary>
+
+A Deployment maintains long-running replicated Pods, whereas the requirement describes scheduled finite work. Use a `CronJob`, which creates a `Job` on each schedule tick and runs each container to completion. Choosing the right workload primitive for the lifecycle is directly tested in Application Design and Build.
+</details>
+
+<details>
+<summary>Question 5: You apply a manifest and receive <code>pod/api created</code>, yet <code>kubectl get pods -n billing</code> shows nothing. What caused this, and how do you prevent it?</summary>
+
+The Pod was created in whichever namespace the current context pointed to (often `default`) instead of `billing`. A successful `kubectl apply` only proves the API server accepted the object somewhere. Prevent this by checking your host, context, and namespace before creating resources—either passing `-n billing` explicitly or setting the context namespace deliberately—and verifying in `billing` immediately afterward.
+</details>
+
+<details>
+<summary>Question 6: After you add a <code>livenessProbe</code>, a slow-starting application enters <code>CrashLoopBackOff</code> even though it works fine when given 45 seconds to boot. Which probe should you add?</summary>
+
+Add a `startupProbe` with enough `failureThreshold * periodSeconds` to cover the worst-case startup time. Kubernetes holds liveness and readiness probes until the startup probe succeeds, letting `livenessProbe` stay tight for post-startup hangs without killing a slow boot.
+</details>
+
+<details>
+<summary>Question 7: A teammate says CKAD should be trivial after CKA because both use Pods, Services, ConfigMaps, Secrets, and NetworkPolicies. What does that miss?</summary>
+
+Shared object names do not mean shared tasks. CKA tests whether you can operate and repair the cluster; CKAD tests whether you can package, configure, probe, expose, and debug applications on it under time pressure, adding deeper focus on container images, multi-container Pods, probes, Jobs, CronJobs, deployment strategies, and API deprecations.
+</details>
+
+## Hands-On Exercise
+
+Practice the full CKAD baseline loop—context isolation, imperative creation, `--dry-run=client` manifest editing, probes, Jobs, CronJobs, init containers, Service port diagnosis, and cross-namespace delivery—on a disposable Kubernetes v1.37 kind cluster using plain `kubectl`. <!-- exam-version-literal: example 1.37 --> Try each task before opening **Solution**, then run **Check** and compare your output.
+
+### Setup
+
+> **Warning:** Always export the dedicated `KUBECONFIG` path below before creating or touching resources so this terminal talks only to the disposable practice cluster and never modifies your default `~/.kube/config` or any real cluster. Never put real credentials in practice Secrets.
 
 ```bash
-# These should be muscle memory
-kubectl run nginx --image=nginx
-kubectl create deployment web --image=nginx --replicas=3
-kubectl expose deployment web --port=80 --target-port=80
-kubectl create job backup --image=busybox -- /bin/sh -c "echo done"
-kubectl create cronjob cleanup --image=busybox --schedule="*/5 * * * *" -- /bin/sh -c "echo cleanup"
+kind get clusters
+export KUBECONFIG="$HOME/kubedojo-ckad01.yaml"   # this terminal talks only to the practice cluster
+kind create cluster --name kubedojo-ckad01 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl get nodes
 ```
 
-Your inspection loop should be as practiced as your creation loop. After creating a workload, run a targeted `kubectl get`, then a `kubectl describe` if status is not obvious, then logs only when the container actually started. After creating a Service, inspect selectors and endpoints instead of assuming that a successful Service object means traffic will flow. After adding a probe, describe the Pod and read probe events because a probe can fail while the container keeps running.
+If `kind get clusters` already lists `kubedojo-ckad01`, run [Cleanup](#cleanup) first. In another terminal, run the `export` line first.
 
-The following drills are deliberately small. They are not a substitute for full mock exams, but they develop the timed reflexes that make mock exams useful. Run them with a clean namespace, set a timer, and stop when the target expires. If you miss the target, do not merely repeat the same command faster. Identify whether the delay came from command recall, YAML editing, context confusion, or verification.
+### Task 1: Isolate a Namespace and Deploy a Baseline App
 
-```bash
-# 1. Pod named 'web' with nginx image
-kubectl run web --image=nginx
+**Goal:** Confirm you are on context `kind-kubedojo-ckad01`, create namespace `ckad-lab` and set it as your current context namespace, deploy a 2-replica `nginx:1.30` Deployment named `orders`, expose it as ClusterIP Service `orders` on port `80`, and create ConfigMap `orders-config` (`MODE=practice`) plus Secret `orders-secret` (`API_KEY=demo-key-01`, training placeholder).
 
-# 2. Deployment named 'api' with 2 replicas of httpd
-kubectl create deployment api --image=httpd --replicas=2
+<details>
+<summary>Hint</summary>
 
-# 3. Service exposing the api deployment on port 8080
-kubectl expose deployment api --port=8080 --target-port=80
+Use `kubectl config set-context --current --namespace=ckad-lab`, then `kubectl create deployment`, `kubectl expose deployment`, `kubectl create configmap`, `kubectl create secret generic`, and `kubectl rollout status`.
 
-# 4. Job named 'backup' that runs busybox and echoes "done"
-kubectl create job backup --image=busybox -- echo "done"
+</details>
 
-# 5. CronJob named 'hourly' running every hour
-kubectl create cronjob hourly --image=busybox --schedule="0 * * * *" -- date
-
-# Verify
-kubectl get pod,deploy,svc,job,cronjob
-
-# Cleanup
-kubectl delete pod web
-kubectl delete deployment api
-kubectl delete service api
-kubectl delete job backup
-kubectl delete cronjob hourly
-```
-
-Drill two practices manifest generation. The useful skill is not the redirection itself; it is recognizing which generated manifest is the fastest safe starting point. A generated Service manifest can save you from remembering the exact field names, but it cannot know whether your selector matches the labels in your Deployment. A generated Deployment manifest gives you the scaffold, but it does not decide your probes, resources, or environment variables.
+<details>
+<summary>Solution</summary>
 
 ```bash
-# Generate pod YAML
-kubectl run nginx --image=nginx --dry-run=client -o yaml > /tmp/pod.yaml
-
-# Generate deployment YAML
-kubectl create deployment web --image=nginx --dry-run=client -o yaml > /tmp/deploy.yaml
-
-# Generate service YAML
-kubectl create service clusterip mysvc --tcp=80:80 --dry-run=client -o yaml > /tmp/svc.yaml
-
-# Verify files exist and are valid
-head -10 /tmp/pod.yaml
-head -10 /tmp/deploy.yaml
-```
-
-Drill three practices context switching on your local cluster. Check the current context before changing anything. On the exam, connect to the designated SSH host first, follow any context instructions and set or pass the requested namespace before applying resources.
-
-```bash
-# List available contexts
-kubectl config get-contexts
-
-# Switch context (to the practice cluster created earlier)
-kubectl config use-context kind-ckad-prep
-
-# Verify current context
 kubectl config current-context
-
-# Quick shortcut: set namespace for context
-kubectl config set-context --current --namespace=default
+kubectl create namespace ckad-lab
+kubectl config set-context --current --namespace=ckad-lab
+kubectl create deployment orders --image=nginx:1.30 --replicas=2
+kubectl expose deployment orders --port=80 --target-port=80
+kubectl create configmap orders-config --from-literal=MODE=practice
+kubectl create secret generic orders-secret --from-literal=API_KEY=demo-key-01
+kubectl rollout status deployment/orders --timeout=120s
 ```
 
-Drill four forces probe syntax into memory. You do not need to worship memorization, but you do need enough recall to avoid searching documentation for every common field. The important part of this drill is the verification command at the end. If `kubectl describe` does not show the probes you intended, your manifest did not express the health contract correctly.
+</details>
+
+**Check:** Confirm the active context and namespace, list the four created objects, and inspect `orders`'s EndpointSlice:
 
 ```bash
-# Create a pod YAML with all three probe types
-cat << 'EOF' > /tmp/probed-pod.yaml
+kubectl config view --minify --output 'jsonpath={.current-context}/{.contexts[0].context.namespace}{"\n"}'
+kubectl get deploy,svc,cm,secret
+kubectl get endpointslices -l kubernetes.io/service-name=orders
+```
+
+Expected output: the first command prints `kind-kubedojo-ckad01/ckad-lab`; `get` lists `deployment.apps/orders` (`2/2`), `service/orders`, `configmap/orders-config`, and `secret/orders-secret`; `get endpointslices` shows an `IPv4` slice on port `80` with two `10.244.x.y` Pod IPs. A wrong result prints a blank namespace (resources landed in `default`), shows `0/2` ready replicas, or shows `<unset>` under `ENDPOINTS`.
+
+### Task 2: Generate a Pod With `--dry-run=client` and Add Probes
+
+**Goal:** Scaffold `probed-app.yaml` with `kubectl run --dry-run=client -o yaml`, inspect the generated manifest, then add HTTP `startupProbe`, `readinessProbe`, and `livenessProbe` checks on path `/` port `80` for an `nginx:1.30` Pod named `probed-app` and apply it.
+
+<details>
+<summary>Hint</summary>
+
+Run `kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app.yaml`, read the top lines, add all three probe blocks under `spec.containers[0]`, apply, and wait with `kubectl wait --for=condition=Ready`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl run probed-app --image=nginx:1.30 --port=80 --dry-run=client -o yaml > probed-app.yaml
+head -n 12 probed-app.yaml
+cat <<'EOF' > probed-app.yaml
 apiVersion: v1
 kind: Pod
 metadata:
@@ -352,320 +347,254 @@ metadata:
 spec:
   containers:
   - name: app
-    image: nginx
+    image: nginx:1.30
     ports:
     - containerPort: 80
-    livenessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 5
-      periodSeconds: 10
-    readinessProbe:
-      httpGet:
-        path: /
-        port: 80
-      initialDelaySeconds: 3
-      periodSeconds: 5
     startupProbe:
-      httpGet:
-        path: /
-        port: 80
-      failureThreshold: 30
+      httpGet: { path: /, port: 80 }
+      failureThreshold: 12
+      periodSeconds: 5
+    readinessProbe:
+      httpGet: { path: /, port: 80 }
+      periodSeconds: 5
+    livenessProbe:
+      httpGet: { path: /, port: 80 }
       periodSeconds: 10
 EOF
-
-# Apply and verify
-kubectl apply -f /tmp/probed-pod.yaml
-kubectl describe pod probed-app | grep -A5 "Liveness\\|Readiness\\|Startup"
-
-# Cleanup
-kubectl delete pod probed-app
+kubectl apply -f probed-app.yaml
+kubectl wait --for=condition=Ready pod/probed-app --timeout=120s
 ```
 
-Drill five keeps multi-container patterns tied to scenarios. Pattern recognition is faster than field memorization when the question describes intent clearly. If something must finish before the main app starts, think init container. If something runs beside the app for its lifetime, think sidecar. If the app talks to localhost while another container translates the remote dependency, think ambassador.
+</details>
 
-```
-Scenario 1: Download config before app starts
-Answer: Init container
-
-Scenario 2: Ship logs to Elasticsearch alongside main app
-Answer: Sidecar
-
-Scenario 3: Wait for database to be ready
-Answer: Init container
-
-Scenario 4: Proxy database connections through localhost
-Answer: Ambassador
-
-Scenario 5: Monitor and reload config on change
-Answer: Sidecar
-```
-
-Drill six checks whether the domain weights are available when you make scheduling decisions. You are not memorizing them to answer a recall question. You are memorizing them so that a weak area with a large weight gets enough practice time before a familiar area with a smaller operational payoff consumes the schedule.
-
-```
-1. Application Design and Build - 20%
-2. Application Deployment - 20%
-3. Application Observability and Maintenance - 15%
-4. Application Environment, Configuration and Security - 25%
-5. Services and Networking - 20%
-```
-
-The final exam strategy is to combine these drills into mixed sets. A ten-minute set might create a Deployment, expose it, add a ConfigMap, and verify traffic. A fifteen-minute set might add a Job, a CronJob, a readiness probe, and a cleanup step. A longer set should include a deliberate context switch and one broken resource. You are training decision-making under time pressure, so each drill should end with evidence, not just a command prompt.
-
-## Worked Example: Turn a CKAD Prompt into Evidence
-
-Exercise scenario: a mock task tells you to switch to the `kind-ckad-prep` context, work in the `apps` namespace, create a three-replica `orders` Deployment from `nginx`, expose it on port 80, add a ConfigMap value named `MODE=practice`, and prove the application is reachable from a temporary BusyBox Pod. The task looks simple, but it crosses four common failure boundaries: context, namespace, workload creation, and service selection. A learner who jumps straight to typing might finish quickly, or might create perfect resources in the wrong namespace and spend several minutes debugging a problem that is not really Kubernetes at all.
-
-The first move is to translate the prompt into evidence requirements. The final answer is not "I ran commands." The final answer is "the required resources exist in the required namespace, the Deployment has the requested replica count, the Service selects the expected Pods, the ConfigMap exists with the requested key, and an in-cluster client can reach the Service." That evidence framing changes the work. You are no longer typing a linear recipe; you are building a small proof for each claim the prompt makes.
-
-Start with target verification because it is the cheapest error to prevent. You would check the current context, switch if needed, create or select the `apps` namespace if the task permits it, and decide whether to pass `--namespace apps` on each command or set the namespace on the current context. Passing the namespace explicitly is slightly noisier, but it makes each command self-contained. Setting the context namespace is faster for repeated commands, but it requires a verification step so you do not accidentally carry that namespace into the next task.
-
-Next, choose the creation path. A plain Deployment with an image and replica count is a pass-one task because `kubectl create deployment` can express it directly. Exposing the Deployment is also a pass-one task because `kubectl expose deployment` creates a Service with a selector derived from the Deployment labels. The ConfigMap literal is simple enough for an imperative command. The temporary BusyBox test Pod is also an imperative command, but it should run after the Service exists so its failure tells you something about networking rather than missing resources.
-
-After creation, inspect the Deployment before testing the Service. The useful evidence is not merely that the Deployment object exists. You want desired, updated, and available replicas to converge, or you want events that explain why they do not. If the Pods are pending, a Service test will fail for the wrong reason. If the Pods are running but not ready, a Service may have no ready endpoints. This is where CKAD starts to reward sequencing rather than raw command memory.
-
-Check which Pods the `orders` Service selects in `apps`. Compare its `spec.selector` with the Pod labels, then read all the [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) for that Service.
+**Check:** Verify `probed-app` is running and inspect all three configured probes:
 
 ```bash
-kubectl get service orders -n apps -o yaml
-kubectl get pods -n apps --show-labels
-kubectl get endpointslices -n apps -l kubernetes.io/service-name=orders -o yaml
+kubectl get pod probed-app
+kubectl describe pod probed-app | grep -E 'Liveness:|Readiness:|Startup:'
 ```
 
-- **No endpoint entries across the slices.** If no Pod matches every selector label, correct the selector or Pod labels. If matching Pods exist, check whether they have Pod IPs and allow time for the controller to update the slices.
-- **An address with `conditions.ready: false`.** The endpoint exists. Check whether its Pod is terminating. For a non-terminating Pod in this exercise, inspect Pod readiness and probe events.
-- **An address with `conditions.ready: true`.** Check the slice's `ports[].port` against the port nginx actually listens on. Readiness alone cannot prove that a connection to that port will succeed.
+Expected output: `probed-app` is `1/1 Running` with `0` restarts, and `describe` prints `Liveness:`, `Readiness:`, and `Startup:` lines pointing to `http-get http://:80/`. A wrong result omits one of the three probe lines or leaves the Pod `0/1` or restarting because a probe path or port does not match what nginx serves.
 
-The ConfigMap value needs its own proof. A task might only require creating the ConfigMap, in which case `kubectl get configmap orders-config -o yaml` is enough. If the task requires the Deployment to consume the ConfigMap, existence is not enough; you must inspect the Pod spec or execute inside a container to verify the environment variable or mounted file. CKAD prompts often use precise wording. "Create a ConfigMap" and "configure the application to use a ConfigMap" are different jobs, and treating them as the same job creates silent partial credit risk.
+### Task 3: Run a Job and Create a CronJob
 
-The reachability test should come from inside the cluster because a ClusterIP Service is not designed for direct access from your laptop. A temporary BusyBox Pod using `wget` or a similar client tests the same DNS and Service routing path another Pod would use. If that test fails, split the problem. First confirm the Service DNS name and namespace. Then confirm endpoints. Then confirm the target port and container response. This layered approach prevents the common habit of editing whichever manifest you touched most recently.
-
-Suppose the test fails with a DNS error. That points toward name, namespace, or cluster DNS, not toward the Deployment image. If the temporary Pod runs in `default` while the Service lives in `apps`, the short name `orders` may not resolve as expected. Use the fully qualified service name or run the test Pod in the same namespace. This is a developer-facing networking issue, and it appears simple only after you have trained yourself to separate DNS, selection, readiness, and application response.
-
-Suppose BusyBox resolves `orders` but the connection fails. Clients use [Service port](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) 80. If the slice lists port 8080, try the same Pod IP on ports 8080 and 80 from BusyBox. If nginx answers only on 80, correct the Service's numeric `targetPort` to 80, check the updated slice, then retry `http://orders` from `apps`.
-
-Suppose the Deployment has the wrong replica count because you typed quickly and missed the requested value. This is exactly why verification belongs in the workflow, not at the end of the exam. Scaling the Deployment is cheap if you notice immediately. Discovering the mismatch ten tasks later is expensive because you have to reconstruct what happened under time pressure. The habit is to compare the prompt against live state before you mark the task complete.
-
-This worked example also shows why a study plan should include mixed drills. If you practice only Deployment creation, the Service selector feels like a separate topic. If you practice only Services, namespace mistakes feel like background noise. If you practice only ConfigMaps, you may forget to prove consumption. A mixed prompt forces you to preserve the relationships among objects, which is the real CKAD skill behind many simple-looking tasks.
-
-There is a useful scoring lesson here. A partially complete task can still earn value if the correct resources exist and the main relationship is clear, but a resource in the wrong namespace may be invisible to the grader for that task. A Service with no matching endpoints is often worse than no Service because it looks complete until someone tests traffic. A ConfigMap that exists but is not consumed may satisfy only part of the request. Verification tells you which kind of partial answer you have.
-
-When you review your attempt, classify every delay. If you forgot the command shape, add an imperative drill. If you wrote the object in the wrong namespace, add a context drill. If your Service selector matched no Pods, add a label-selector drill. If the ConfigMap existed but the Pod did not consume it, add an environment-injection drill. This classification turns failure into a study plan instead of a vague feeling that you need more practice.
-
-The same analysis works for harder prompts. Replace the Deployment with a Job and the lifecycle decision changes. Add a readiness probe and the endpoint check becomes more important. Add a sidecar and container-specific logs become part of the proof. Add a NetworkPolicy and the reachability test must include both an allowed and a blocked source. The mechanics scale because the workflow is evidence-driven: identify the claim, create the smallest correct object, inspect the state, and prove the behavior.
-
-## Patterns & Anti-Patterns
-
-CKAD preparation works best when you treat commands as part of a feedback loop. The pattern is not "type faster." The pattern is "create a valid starting point, edit the meaningful fields, apply the object, inspect the result, and use the evidence to decide the next command." That loop is small enough to repeat many times and broad enough to handle most developer-facing Kubernetes tasks.
-
-| Pattern | When to Use It | Why It Works |
-|---------|----------------|--------------|
-| Generate first, then edit | The resource has a common starter shape but needs custom fields | `kubectl run web --image=nginx --dry-run=client -o yaml` prevents blank-page YAML mistakes while leaving room for probes, env, volumes, and security fields. |
-| Verify the traffic path | A Service, Ingress, NetworkPolicy, or readiness probe is involved | Checking labels, selectors, endpoints, and readiness status finds the real break instead of assuming the newest object is wrong. |
-| Practice by scenario | You are deciding among Pod, Deployment, Job, CronJob, init, sidecar, and Service | Scenario framing trains the same resource-selection skill the exam uses, while object-only notes encourage recall without judgment. |
-
-The strongest anti-pattern is studying CKAD as a list of isolated object manifests. Isolated manifests look productive because they create many pages of notes, but they hide the relationships that make Kubernetes useful. A Deployment needs labels that a Service can select. A Secret must be referenced by the correct key. A readiness probe changes endpoint routing. A NetworkPolicy depends on selectors from both sides of the connection. If your study method does not force those relationships into view, it will not prepare you for debugging.
-
-| Anti-Pattern | What Goes Wrong | Better Alternative |
-|--------------|-----------------|--------------------|
-| Relearning cluster administration first | Time goes into nodes and control-plane mechanics instead of developer tasks | Review CKA basics briefly, then shift to application resources and workflows. |
-| Copying aliases into runnable examples | Commands fail in scripts or pasted shells where aliases are not expanded | Type full `kubectl` commands in practice material and automate only after the habit is clear. |
-| Treating pass rate folklore as planning data | Study effort follows anecdotes rather than official domain weight and personal weakness | Use domain weights, timed drills, and failed-task logs to decide what to practice next. |
-
-Use the patterns when you can describe the resource relationship in plain language. If you cannot explain why a Service should select a Pod, why a readiness probe blocks traffic, or why an init container is different from a sidecar, do not reach for a larger manifest yet. Slow down and build the smallest scenario that exposes that relationship. The exam rewards completion, but preparation rewards deliberate isolation.
-
-## When You'd Use This vs Alternatives
-
-This overview module is useful when you are choosing how to prepare, not when you need deep syntax for a single resource. If you are deciding whether CKAD is the right next credential after CKA, use the comparison and domain weights. If you are deciding how to split limited study hours, use the planning table. If you are about to sit a mock exam, use the three-pass method and timed drills. If you need detailed probe, Job, Helm, Kustomize, or NetworkPolicy instruction, move to the dedicated modules after this orientation.
-
-| Situation | Use This Overview | Use a Dedicated Module |
-|-----------|-------------------|------------------------|
-| You need to choose study priorities | Yes, because domain weights and overlap guide scheduling | Not first, because deep syntax can distract from planning. |
-| You missed a mock task involving probes | Yes, to classify the failure as workflow, syntax, or concept | Yes, then drill the observability module until probe decisions are automatic. |
-| You can create resources but run out of time | Yes, because three-pass sequencing is the likely gap | Maybe, if one resource family repeatedly causes the delay. |
-| You cannot explain Services or ConfigMaps yet | Briefly, to see why they matter for CKAD | Yes, return to fundamentals before increasing exam speed. |
-
-The decision rule is simple: use this module to decide what to practice and how to pace the exam, then use the later modules to build depth. A learner who stays in overview mode too long becomes good at naming topics without solving tasks. A learner who skips overview mode entirely can become good at individual commands while misallocating study time. Good preparation alternates between the map and the terrain.
-
-## Did You Know?
-
-- **CKA launched in 2017, and CKAD followed in May 2018.** CKAD was created for developers who design, build, configure, and expose applications on Kubernetes without necessarily managing the cluster itself.
-- **The current CNCF CKAD page lists five domains with weights of 20%, 20%, 15%, 25%, and 20%.** Those numbers are a planning tool because the largest domain is environment, configuration, and security.
-- **The CKAD exam is performance-based and runs for approximately two hours.** That format rewards command-line execution and verification, not just knowing resource definitions in theory.
-- **Check the server version when reusing a practice cluster.** Compare it with the Kubernetes minor in the kind node image above.
-
-## Common Mistakes
-
-| Mistake | Why It Happens | How to Fix It |
-|---------|----------------|---------------|
-| Focusing too much on cluster admin | CKA habits make nodes, control-plane repair, and storage internals feel more important than CKAD application tasks | Review the shared basics briefly, then spend most practice time on developer workflows, probes, configuration, Jobs, Services, and debugging. |
-| Ignoring init containers | They look like a small Pod feature until a task requires setup ordering before the main container starts | Practice scenarios where an init container downloads config, waits for a dependency, or prepares a shared volume. |
-| Not knowing probe syntax | Probe fields are precise, and learners often confuse liveness, readiness, and startup responsibilities | Memorize one minimal probe shape, then drill which probe type matches each failure mode. |
-| Skipping Jobs and CronJobs | Long-running web apps feel more familiar, so finite and scheduled workloads receive less repetition | Create one Job and one CronJob in every mixed drill until command generation and verification are automatic. |
-| Only using `kubectl apply` | Declarative habits are good in production but can be slow when the exam asks for a simple object | Use imperative creation and dry-run generation for starter manifests, then edit only the fields the task requires. |
-| Forgetting context and namespace checks | Multiple contexts make it possible to apply correct YAML to the wrong target | On the designated SSH host, confirm context and namespace, then verify resources in that same target before moving on. |
-| Studying object kinds without resource relationships | Separate notes hide how labels, selectors, probes, endpoints, and policies interact | Build small scenarios that force one relationship at a time, then inspect the evidence with `kubectl get`, `describe`, and logs. |
-
-## Quiz
+**Goal:** Create a one-time `busybox:1.36` Job named `backup` that prints `backup-complete`, create an hourly `busybox:1.36` CronJob named `hourly-check` running `date` on schedule `0 * * * *`, and wait for `backup` to complete.
 
 <details>
-<summary>Question 1: You passed CKA last month and have ten study evenings before CKAD. You can already create Pods, Deployments, and Services, but you are slow with ConfigMaps, Secrets, probes, Jobs, and CronJobs. How should you design the study plan?</summary>
+<summary>Hint</summary>
 
-Prioritize the weak developer-facing areas instead of spending most evenings replaying CKA fundamentals. The official weights make environment, configuration, and security the largest domain, so ConfigMaps, Secrets, resource settings, ServiceAccounts, and SecurityContexts deserve a large block. Jobs, CronJobs, probes, and multi-container patterns should come next because they are common CKAD differentiators. Keep one or two mixed sessions for Pods, Deployments, and Services so the basics remain fast, but do not let familiar work consume the schedule.
+Use `kubectl create job` and `kubectl create cronjob`, placing `--` before the container command, then wait with `kubectl wait --for=condition=Complete job/backup`.
+
 </details>
 
 <details>
-<summary>Question 2: During a timed mock, you start with a complex multi-container Pod that needs an init container, a sidecar, a shared volume, and log verification. After ten minutes, it still fails. What should you do next?</summary>
-
-Mark the task and move to faster work unless the fix is immediately obvious. That kind of task belongs in the later pass because it has several fields and several possible failure points. Continuing to fight it early risks losing simple points from Deployments, Services, ConfigMaps, or Jobs. Return after harvesting quick wins, then debug with events, container status, and logs rather than rewriting the whole manifest blindly.
-</details>
-
-<details>
-<summary>Question 3: A Service object exists, but your test Pod cannot reach the web app through the Service name. The Deployment Pods are running. What do you inspect before changing the application image?</summary>
-
-Compare the Service selector with Pod labels in the same namespace. If no Pods match, fix the label mismatch. Inspect the Service's EndpointSlices for addresses and their `conditions.ready` values. For an unready endpoint, check termination and Pod readiness. For a ready endpoint, test the listed backend port directly from the test Pod and compare it with the application's listening port.
-</details>
-
-<details>
-<summary>Question 4: A task asks for a cleanup process to run every hour and print the current date. You create a Deployment because it is the workload kind you know best. Why is that the wrong resource choice?</summary>
-
-A Deployment manages long-running replicated Pods, while the scenario describes scheduled finite work. The better fit is a CronJob because it creates Jobs on a schedule and each Job runs to completion. Using a Deployment would leave a container running continuously or require custom scheduling logic inside the application. CKAD expects you to choose the Kubernetes primitive that matches the workload lifecycle.
-</details>
-
-<details>
-<summary>Question 5: You apply a manifest successfully, but <code>kubectl get pods</code> shows the Pod in the wrong namespace. The task named a namespace in the first sentence. What exam workflow mistake caused this, and how do you prevent it?</summary>
-
-The mistake was treating context and namespace as background setup instead of part of the task. A successful API response only proves the object was accepted somewhere, not that it was accepted in the required target. Prevent it by checking the current context, setting or passing the namespace before applying resources, and verifying with the same namespace immediately afterward. This is a workflow bug, not a Kubernetes concept gap.
-</details>
-
-<details>
-<summary>Question 6: Your Pod restarts repeatedly after a liveness probe is added, but the application normally takes a long time to boot. Which probe strategy should you consider?</summary>
-
-Consider a startup probe so Kubernetes gives the slow-starting application time before liveness restarts are enforced. Liveness should detect a process that is no longer healthy after startup, not punish a process that is still initializing. Readiness may also be needed to keep traffic away until the app can serve requests. The key is to map probe type to lifecycle phase rather than increasing every delay without understanding the symptom.
-</details>
-
-<details>
-<summary>Question 7: A teammate says CKAD should be easy because it shares Pods, Services, ConfigMaps, Secrets, and NetworkPolicies with CKA. What is missing from that comparison?</summary>
-
-The comparison lists shared objects but ignores the different job being tested. CKAD asks whether an application developer can use those objects to package, configure, expose, observe, and debug workloads. CKA asks whether an administrator can operate the cluster that runs those workloads. The overlap is real, but CKAD adds developer-specific depth around probes, Jobs, CronJobs, multi-container patterns, deployment workflows, and application debugging.
-</details>
-
-## Hands-On Exercise
-
-Exercise scenario: you are preparing a clean CKAD practice namespace and want to prove that your basic developer workflow is ready before moving into deeper modules. You will create a Deployment, expose it, add configuration, add a Secret with a training value, generate YAML for later edits, check context, and clean up. The exercise is intentionally small, but it touches the workflow habits that prevent many exam mistakes.
-
-Complete the first success criteria in under five minutes once the cluster is ready. If you struggle, do not continue by reading faster. Return to the relevant fundamentals and repeat the drill until the verification step feels routine. The exercise is not measuring whether you can type a command once; it is measuring whether you can create, expose, configure, verify, and clean up without losing your place.
+<summary>Solution</summary>
 
 ```bash
-# 1. Create a deployment with 3 replicas
-kubectl create deployment ckad-test --image=nginx --replicas=3
-
-# 2. Expose it as a ClusterIP service
-kubectl expose deployment ckad-test --port=80
-
-# 3. Create a ConfigMap
-kubectl create configmap ckad-config --from-literal=env=production
-
-# 4. Create a Secret with a training placeholder value
-kubectl create secret generic ckad-secret --from-literal=password=your-password-here
-
-# 5. Verify everything
-kubectl get deploy,svc,cm,secret | grep ckad
+kubectl create job backup --image=busybox:1.36 -- sh -c "echo backup-complete"
+kubectl create cronjob hourly-check --image=busybox:1.36 --schedule="0 * * * *" -- date
+kubectl wait --for=condition=Complete job/backup --timeout=120s
 ```
 
-<details>
-<summary>Solution notes for the baseline drill</summary>
-
-The Deployment should show three desired replicas, the Service should exist as a ClusterIP Service, and the ConfigMap and Secret should both appear in the resource list. If the command output is empty, check the namespace and context before recreating resources. If the Deployment exists but Pods are not ready, inspect the Pod events and image pull status. The Secret value is a training placeholder; do not use realistic credentials in practice manifests.
 </details>
+
+**Check:** Verify Job completion, inspect its log output, and confirm the CronJob schedule:
 
 ```bash
-# Cleanup
-kubectl delete deployment ckad-test
-kubectl delete service ckad-test
-kubectl delete configmap ckad-config
-kubectl delete secret ckad-secret
+kubectl get job backup
+kubectl logs job/backup
+kubectl get cronjob hourly-check
 ```
 
-Now expand the same workflow with progressive tasks. Each task should produce observable evidence, and each cleanup should remove only the resources you created. If a task fails, write down the failure category: command recall, YAML shape, context, namespace, selector, probe behavior, or workload choice. That failure log becomes your next study plan.
+Expected output: `backup` shows `Complete` (`1/1`), `kubectl logs job/backup` prints `backup-complete`, and `hourly-check` shows schedule `0 * * * *` with `SUSPEND: False`. A wrong result leaves `backup` at `0/1` or `Failed`, or prints an unexpected command error because `--` was placed incorrectly.
 
-### Card A: CKAD tests control-plane repair the same way CKA does
+### Task 4: Build a Multi-Container Pod With an Init Container
 
-<details>
-<summary>Reveal</summary>
-
-**False.** CKA emphasizes operating and troubleshooting the cluster, including control-plane components. CKAD asks you to deliver and debug applications on that cluster. A familiar Pod or Service can appear in both exams, but the task and the evidence of success differ.
-</details>
-
-### Card B: After CKA, the first CKAD week should relearn what a Pod is
+**Goal:** Create Pod `multi-app` where init container `prep-page` (`busybox:1.36`) writes `Prepared by init` to `/work/index.html` on an `emptyDir` volume and prints `init-done`, and main container `web` (`nginx:1.30`) mounts that same volume at `/usr/share/nginx/html`.
 
 <details>
-<summary>Reveal</summary>
+<summary>Hint</summary>
 
-**False.** If your CKA fundamentals are fresh, use them to practice developer workflows instead: create resources, connect configuration, inspect health, and verify application behavior. Revisit Pod basics only when a specific gap prevents you from completing those tasks.
+Define one `emptyDir: {}` volume named `site`, mount it in `initContainers` at `/work` and in `containers` at `/usr/share/nginx/html`, then inspect the init container logs with `kubectl logs multi-app -c prep-page`.
+
 </details>
-
-### Card C: Container image building is a CKA topic and is not on CKAD
 
 <details>
-<summary>Reveal</summary>
+<summary>Solution</summary>
 
-**False.** The CKAD application design and build domain includes defining, building, and modifying container images. Its developer focus starts with the application artifact, while CKA emphasizes administering the cluster that runs it.
+```bash
+cat <<'EOF' > multi-app.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: multi-app
+spec:
+  initContainers:
+  - name: prep-page
+    image: busybox:1.36
+    command: ["sh", "-c", "echo 'Prepared by init' > /work/index.html && echo init-done"]
+    volumeMounts:
+    - name: site
+      mountPath: /work
+  containers:
+  - name: web
+    image: nginx:1.30
+    volumeMounts:
+    - name: site
+      mountPath: /usr/share/nginx/html
+  volumes:
+  - name: site
+    emptyDir: {}
+EOF
+kubectl apply -f multi-app.yaml
+kubectl wait --for=condition=Ready pod/multi-app --timeout=120s
+```
+
 </details>
 
-### Card D: CKAD and CKA use different passing scores
+**Check:** Read the init container logs, verify the rendered file inside `web`, and check Pod status:
+
+```bash
+kubectl logs multi-app -c prep-page
+kubectl exec multi-app -c web -- cat /usr/share/nginx/html/index.html
+kubectl get pod multi-app
+```
+
+Expected output: `prep-page` logs print `init-done`, `web` prints `Prepared by init`, and `multi-app` is `1/1 Running`. A wrong result stalls at `Init:0/1` or `Init:Error` (the init command failed, blocking `web` from starting) or reports `No such file or directory` because the two containers mounted different volumes.
+
+### Task 5: Diagnose a Wrong Service Target Port From Inside the Cluster
+
+**Goal:** Start a `busybox:1.36` test Pod named `client`, change `orders`'s `targetPort` to `8080` to observe ready endpoints paired with a refused connection, then repair `targetPort` back to `80` and confirm HTTP succeeds.
 
 <details>
-<summary>Reveal</summary>
+<summary>Hint</summary>
 
-**False.** The Linux Foundation lists a passing score of 66% for each exam. The same threshold does not make their tasks interchangeable: prepare for CKAD by practicing application delivery and verification, not by repeating a cluster-administration study plan.
+Run `client` with `kubectl run client --image=busybox:1.36 --restart=Never -- sleep 3600`, patch `/spec/ports/0/targetPort` on `service/orders` with `kubectl patch`, and test with `kubectl exec client -- wget -qO- -T 2 http://orders`.
+
 </details>
 
-**Success Criteria**: Confirm the CKAD job is application delivery, name three developer-weighted topics, and explain why a shared object name is not a shared exam task.
-
-- [ ] **Confirm `kind-ckad-prep` and a Kubernetes v1.37 server locally. Explain how to reach the exam task host from `base` and return.** <!-- exam-version-literal: example 1.37 -->
-- [ ] **Create and expose the `ckad-test` Deployment, then verify the Service and selected Pods.**
-- [ ] **Generate dry-run YAML for a Pod, Deployment, and ClusterIP Service, then inspect the generated files before applying anything.**
-- [ ] **Create one Job and one CronJob, verify their resources, and explain why neither should be a Deployment.**
-- [ ] **Apply the probed Pod manifest from the speed drill, then use `kubectl describe` to prove liveness, readiness, and startup probes are present.**
-- [ ] **Clean up all resources from the exercise and verify the namespace no longer contains the named practice objects.**
+#### Step A: Break `targetPort` and inspect the symptom
 
 <details>
-<summary>Expanded solution guide</summary>
+<summary>Solution</summary>
 
-Start by creating the kind cluster if it does not already exist, then run `kubectl config current-context` and confirm it points to `kind-ckad-prep`. Create the Deployment and Service with the baseline commands, then inspect `kubectl get pods --show-labels`, `kubectl get service ckad-test -o yaml`, and `kubectl get endpointslices -l kubernetes.io/service-name=ckad-test -o yaml` in the same practice namespace. Compare the selector with Pod labels and check each endpoint’s address and `conditions.ready` value. Generate YAML files with `--dry-run=client -o yaml` and read the first lines before applying any generated object. For the Job and CronJob, use the preserved speed-drill commands and verify with `kubectl get job,cronjob`. For the probed Pod, apply the manifest from the drill and use `kubectl describe pod probed-app` to inspect probe sections. Clean up by deleting each named resource and confirm with a final `kubectl get pod,deploy,svc,job,cronjob,cm,secret`.
+```bash
+kubectl run client --image=busybox:1.36 --restart=Never -- sleep 3600
+kubectl wait --for=condition=Ready pod/client --timeout=120s
+kubectl patch service orders --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":8080}]'
+```
+
 </details>
 
-## Learner check
+**Check:** Inspect `orders`'s EndpointSlice and try fetching `http://orders` from `client` (expect `wget` to fail):
 
-Why could the `web` Service still show ready endpoints if you changed only `--target-port` to 8080 in this drill?
+```bash
+kubectl get endpointslices -l kubernetes.io/service-name=orders
+kubectl exec client -- wget -qO- -T 2 http://orders
+```
 
-> kubectl expose deployment web --port=80 --target-port=80
+Expected output: `get endpointslices` still lists two Pod IPs—now on port `8080`—while `wget` fails with `Connection refused` because nginx listens on port `80`. A wrong result returns HTML (the patch did not take effect) or shows `<unset>` endpoints (selectors broke instead of `targetPort`).
 
-Clients connect to `web` on `--port=80`. The Service forwards traffic to the Pod IP on `--target-port=80`, where nginx listens. With a [numeric target port](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L404-L405) of 8080, the controller records 8080 without checking for a listener. It [determines readiness separately](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L48), so the same selected Pods can remain ready while connections fail.
+#### Step B: Repair `targetPort` and verify recovery
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl patch service orders --type=json -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'
+```
+
+</details>
+
+**Check:** Confirm the EndpointSlice returns to port `80` and `client` receives the nginx page:
+
+```bash
+kubectl get endpointslices -l kubernetes.io/service-name=orders
+kubectl exec client -- wget -qO- -T 2 http://orders
+```
+
+Expected output: `get endpointslices` shows port `80` with two Pod IPs and `wget` prints the nginx HTML page containing `<title>Welcome to nginx!</title>`. A wrong result still shows port `8080` or `Connection refused`.
+
+### Challenge: Deliver a Configured, Probed App in a Separate Namespace
+
+**Goal:** Without changing your current context namespace from `ckad-lab`, create namespace `checkout`, create ConfigMap `checkout-cfg` (`APP_ENV=staging`) in `checkout`, deploy a 2-replica `nginx:1.30` Deployment named `checkout-api` in `checkout` that injects `checkout-cfg` via `envFrom` and has an HTTP `readinessProbe` on `/` port `80`, expose it as ClusterIP Service `checkout-api` on port `80`, and reach it from `client` in `ckad-lab`.
+
+<details>
+<summary>Hint</summary>
+
+Pass `-n checkout` on every creation command instead of switching your context namespace, and query `http://checkout-api.checkout.svc.cluster.local` from `client` because `client` runs in `ckad-lab`.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl create namespace checkout
+kubectl create configmap checkout-cfg -n checkout --from-literal=APP_ENV=staging
+kubectl apply -n checkout -f - <<'EOF'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: checkout-api } }
+  template:
+    metadata: { labels: { app: checkout-api } }
+    spec:
+      containers:
+      - name: api
+        image: nginx:1.30
+        envFrom:
+        - configMapRef: { name: checkout-cfg }
+        readinessProbe:
+          httpGet: { path: /, port: 80 }
+          periodSeconds: 5
+EOF
+kubectl expose deployment checkout-api -n checkout --port=80 --target-port=80
+kubectl rollout status deployment/checkout-api -n checkout --timeout=120s
+```
+
+</details>
+
+**Check:** Prove `checkout-api` received `APP_ENV`, verify its EndpointSlice in `checkout`, and reach it across namespaces from `client`:
+
+```bash
+kubectl exec -n checkout deploy/checkout-api -- printenv APP_ENV
+kubectl get endpointslices -n checkout -l kubernetes.io/service-name=checkout-api
+kubectl exec client -- wget -qO- -T 2 http://checkout-api.checkout.svc.cluster.local
+```
+
+Expected output: `printenv APP_ENV` prints `staging`; `get endpointslices` shows an `IPv4` slice on port `80` with two Pod IPs; `wget` prints the nginx page containing `<title>Welcome to nginx!</title>`. A wrong result prints nothing for `APP_ENV` (ConfigMap not wired into `envFrom`), fails with `bad address` (using the short name `http://checkout-api` from another namespace instead of the FQDN), or creates the resources in `ckad-lab` because `-n checkout` was omitted.
+
+### Cleanup
+
+Delete the disposable practice cluster, its dedicated kubeconfig, and the local manifest files:
+
+```bash
+kind delete cluster --name kubedojo-ckad01
+rm -f "$HOME/kubedojo-ckad01.yaml" probed-app.yaml multi-app.yaml
+```
 
 ## Sources
 
-- https://www.cncf.io/training/certification/ckad/
-- https://github.com/cncf/curriculum/blob/master/CKAD_Curriculum_v1.37.pdf
-- https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2
-- https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad
-- https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment
-- https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/
-- https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams
-- https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad
-- https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0
-- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/
-- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/
-- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/
-- https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/
-- https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
-- https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/
-- https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/
-- https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/
-- https://kind.sigs.k8s.io/docs/user/quick-start/
+- [CNCF CKAD Certification Overview](https://www.cncf.io/training/certification/ckad/)
+- [CNCF CKAD Curriculum (README)](https://github.com/cncf/curriculum/blob/main/ckad/README.md) and [CKAD Curriculum PDF](https://github.com/cncf/curriculum/blob/main/CKAD_Curriculum.pdf)
+- [Linux Foundation Candidate Handbook](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2)
+- [Important Instructions: CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad)
+- [Frequently Asked Questions: CKA, CKAD & CKS](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment)
+- [Linux Foundation CKAD Product Page](https://training.linuxfoundation.org/certification/certified-kubernetes-application-developer-ckad/)
+- [ExamUI: Performance-Based Exams](https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams)
+- [Resources Allowed: CKA and CKAD](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed#certified-kubernetes-administrator-cka-and-certified-kubernetes-application-developer-ckad)
+- [kind v0.33.0 Release Notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) and [kind Quick Start](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [Kubernetes v1.37: Pods](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/), [Init Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/), and [Sidecar Containers](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Jobs](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/), and [CronJobs](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Configure Liveness, Readiness and Startup Probes](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: ConfigMaps](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-pod-configmap/) and [Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: Services](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/) and [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: EndpointSlice Controller Source (`utils.go`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/endpointslice/utils.go#L38-L48) <!-- exam-version-literal: example 1.37 -->
+- [Kubernetes v1.37: kubectl Reference](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/) <!-- exam-version-literal: example 1.37 -->
 
 ## Next Module
 
