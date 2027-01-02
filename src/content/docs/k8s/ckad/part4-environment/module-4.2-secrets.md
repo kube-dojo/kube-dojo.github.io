@@ -34,7 +34,7 @@ After completing this module, you will be able to create, configure, diagnose, a
 
 ## Why This Module Matters
 
-A **Secret** is a Kubernetes API object that holds small amounts of sensitive data, such as passwords, tokens, or TLS keys, so you do not have to bake credentials into a container image or Pod manifest ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). Kubernetes stores Secret values in **etcd** (the cluster's key-value backing store) using **base64** encoding, a text representation of arbitrary bytes that is not encryption. The **kubelet** (the node agent that starts containers) fetches the Secrets referenced by a Pod and delivers decoded values into the container.
+A **Secret** is a Kubernetes API object that holds small amounts of sensitive data, such as passwords, tokens, or TLS keys, so you do not have to bake credentials into a container image or Pod manifest ([Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/)). Kubernetes stores Secret objects in **etcd** (the cluster's key-value backing store, serialized as protobuf by default per [`kube-apiserver`](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)) and represents Secret values in JSON and YAML API responses using **base64** encoding, a text representation of arbitrary bytes that is not encryption. The **kubelet** (the node agent that starts containers) fetches the Secrets referenced by a Pod and delivers decoded values into the container.
 
 Hypothetical scenario: you deploy a web Pod that starts cleanly in staging, but production reports database authentication failures right away. The Secret exists, the key name looks right, and the application logs show the expected username, so you suspect the database. The real fault is a trailing newline encoded into the password when somebody ran `echo` without `-n`, so the application sends one extra byte that the database rejects.
 
@@ -114,7 +114,7 @@ Plain `echo` appends a newline (`\n`), so `echo 'mypassword' | base64` produces 
 
 </details>
 
-The write-only `stringData` field lets you write plain text in a manifest and have the API server base64-encode it into `data` ([Working with Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#working-with-secrets)). Every `stringData` entry is merged into `data`, and when the same key appears in both fields, `stringData` wins. The API server omits `stringData` on reads, so a later `kubectl get secret -o yaml` returns `data` alone.
+The write-only `stringData` field lets you write plain text in a manifest and have the API server base64-encode it into `data` ([Working with Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#working-with-secrets)). Every `stringData` entry is merged into `data`, and when the same key appears in both fields, `stringData` wins. The API server omits `stringData` on reads, so reading the Secret back (syntax: `kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.stringData}'`) returns nothing while `.data` holds the encoded entries.
 
 Two cautions apply to `stringData`:
 
@@ -139,24 +139,24 @@ In a real cluster, inspect metadata and key names before decoding any value ([Ma
 
 ```bash
 # Syntax: replace uppercase placeholders in a practice cluster
-kubectl get secret SECRET_NAME -n NAMESPACE
-kubectl get secret SECRET_NAME -n NAMESPACE -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
-kubectl get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.KEY_NAME}' | base64 -d && echo
-kubectl get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.tls\.crt}' | base64 -d && echo
+kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE
+kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
+val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.KEY_NAME}') && [[ -n $val ]] && printf '%s' "$val" | base64 -d && echo
+val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.tls\.crt}') && [[ -n $val ]] && printf '%s' "$val" | base64 -d && echo
 ```
 
 ---
 
 ## Secret Types and API Shape
 
-A Secret's `type` field is a contract, not just a label ([Secret types](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#secret-types)). For most built-in types, the API server validates that required keys or annotations exist before saving the object ([`ValidateSecret` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L8103-L8159)). The `type` field is immutable after creation: trying to change `type` on an existing Secret fails with `field is immutable`, so fixing a wrong type requires deleting and recreating the Secret ([`ValidateSecretUpdate` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L8165-L8168)).
+A Secret's `type` field is a contract, not just a label ([Secret types](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#secret-types)). For most built-in types, the API server validates that required keys or annotations exist before saving the object ([`ValidateSecret` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L8103-L8159)). The `type` field is immutable after creation: trying to change `type` on an existing Secret fails with `field is immutable` ([`ValidateSecretUpdate` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L8165-L8168)). To move a live workload off a wrongly typed Secret without an outage gap, create a correctly typed Secret under a new name, roll consumers onto it, and delete the old Secret only after the rollout is healthy.
 
 | Type | Purpose | Required keys or API validation |
 |------|---------|---------------------------------|
 | `Opaque` (or empty) | Default, arbitrary user data | Valid key names and size within 1 MiB |
 | `kubernetes.io/service-account-token` | Legacy long-lived ServiceAccount token | Non-empty `kubernetes.io/service-account.name` annotation; a controller populates `token` |
-| `kubernetes.io/dockercfg` | Legacy `~/.dockercfg` registry credentials | A `.dockercfg` key holding a JSON object |
-| `kubernetes.io/dockerconfigjson` | `~/.docker/config.json` registry credentials | A `.dockerconfigjson` key holding a JSON object |
+| `kubernetes.io/dockercfg` | Legacy `~/.dockercfg` registry credentials | A `.dockercfg` key that unmarshals as a JSON object (API validation also accepts JSON `null`; the kubelet still needs usable registry entries) |
+| `kubernetes.io/dockerconfigjson` | `~/.docker/config.json` registry credentials | A `.dockerconfigjson` key that unmarshals as a JSON object (API validation also accepts JSON `null`; the kubelet still needs inline `auths` entries) |
 | `kubernetes.io/basic-auth` | Basic authentication | At least one of `username` or `password` |
 | `kubernetes.io/ssh-auth` | SSH credentials | Non-empty `ssh-privatekey` |
 | `kubernetes.io/tls` | TLS certificate and private key | Both `tls.crt` and `tls.key` keys present (contents are not parsed by the API server) |
@@ -175,9 +175,9 @@ kubectl create secret docker-registry my-registry --dry-run=client -o yaml \
   --docker-email=user@example.com
 ```
 
-You can also import an existing Docker config file with `kubectl create secret generic SECRET_NAME --from-file=.dockerconfigjson=CONFIG_JSON_PATH --type=kubernetes.io/dockerconfigjson --dry-run=client -o yaml` (syntax preview). Watch for one common trap: if your local `docker login` uses a desktop credential store (`credsStore` or `credHelpers`), `~/.docker/config.json` contains no inline `auth` entry under `auths` ([Log in to Docker Hub](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#log-in-to-docker-hub)). The API server accepts that valid JSON object, yet the kubelet builds its Secret keyring strictly from `auths` ([`secrets.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/credentialprovider/secrets/secrets.go#L42-L58)), so private pulls fail until you supply credentials directly or provide a config file with inline `auths`.
+You can also import a disposable Docker config file with `kubectl create secret generic SECRET_NAME --dry-run=client -o yaml --from-file=.dockerconfigjson=DISPOSABLE_CONFIG_JSON --type=kubernetes.io/dockerconfigjson` (syntax preview; `--dry-run=client -o yaml` prints the input file in reversible base64, so never pass a real credential file in a shared or recorded terminal). Watch for one common trap: if your local `docker login` uses a desktop credential store (`credsStore` or `credHelpers`), `~/.docker/config.json` contains no inline `auth` entry under `auths` ([Log in to Docker Hub](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#log-in-to-docker-hub)). The API server accepts that JSON payload, yet the kubelet builds its Secret keyring strictly from `auths` ([`secrets.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/credentialprovider/secrets/secrets.go#L42-L58)), so pulls that require that Secret's credentials fail until you supply credentials directly or provide a config file with inline `auths`.
 
-To use a registry Secret directly on a Pod, reference it in `spec.imagePullSecrets` and create the Secret in the Pod's own namespace ([Using `imagePullSecrets`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-imagepullsecrets)). A Pod cannot read a pull Secret from another namespace; if the node does not supply credentials through node-level registry config or a [kubelet image credential provider plugin](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubelet-credential-provider/), the pull fails. You can also attach `imagePullSecrets` to a **ServiceAccount** (a workload identity inside a namespace): when a Pod using that ServiceAccount is created with an empty `spec.imagePullSecrets`, the ServiceAccount admission plugin copies the ServiceAccount's list into the Pod ([`admission.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/serviceaccount/admission.go#L169-L174)). A Pod that already specifies its own `spec.imagePullSecrets` keeps its own list unchanged.
+To use a registry Secret directly on a Pod, reference it in `spec.imagePullSecrets` and create the Secret in the Pod's own namespace ([Using `imagePullSecrets`](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#using-imagepullsecrets)). A Pod cannot read a pull Secret from another namespace; if the registry requires authentication and neither node-level registry config, a [kubelet image credential provider plugin](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubelet-credential-provider/), nor another credential source supplies it, the pull fails. You can also attach `imagePullSecrets` to a **ServiceAccount** (a workload identity inside a namespace): when a Pod using that ServiceAccount is created with an empty `spec.imagePullSecrets`, the ServiceAccount admission plugin copies the ServiceAccount's list into the Pod ([`admission.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/serviceaccount/admission.go#L169-L174)). A Pod that already specifies its own `spec.imagePullSecrets` keeps its own list unchanged.
 
 ```yaml
 # Illustrative manifest: Pod referencing a docker-registry Secret in the same namespace
@@ -195,9 +195,9 @@ spec:
 
 ### Cached images and credential verification
 
-On a cluster with `KubeletEnsureSecretPulledImages` enabled, when the kubelet previously pulled an image using Pod credentials, another Pod using `imagePullPolicy: IfNotPresent` or `Never` can reuse that cached image only if its credentials match the cached pull record (or node-level credentials grant access) or the kubelet re-verifies them against the registry ([Ensure image pull credential verification](https://v1-37.docs.kubernetes.io/docs/concepts/containers/images/#ensureimagepullcredentialverification)). Images placed on the node outside the kubelet (preloaded images) are not checked under the default `imagePullCredentialsVerificationPolicy` value `NeverVerifyPreloadedImages` ([`defaults.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go#L317-L318)).
+On a cluster with `KubeletEnsureSecretPulledImages` enabled and a verification policy other than `NeverVerify`, when the kubelet previously pulled an image using Pod credentials, another Pod using `imagePullPolicy: IfNotPresent` can reuse that cached image if its credentials match the cached pull record (or node-level credentials grant access) or after the kubelet re-verifies them against the registry; a Pod using `imagePullPolicy: Never` cannot contact the registry and fails with `ErrImageNeverPull` if its credentials do not satisfy the cached record ([Ensure image pull credential verification](https://v1-37.docs.kubernetes.io/docs/concepts/containers/images/#ensureimagepullcredentialverification)). Images placed on the node outside the kubelet (preloaded images) are not checked under the default `imagePullCredentialsVerificationPolicy` value `NeverVerifyPreloadedImages` ([`defaults.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go#L317-L318)).
 
-Watch for a rotation trap on warm nodes: in Kubernetes `v1.37.0`, if you update an existing `imagePullSecrets` Secret in place (keeping its UID, namespace, and name) and the node already cached the image under that Secret, the pull manager can match the Secret's coordinates, update its cached record, and let a new `IfNotPresent` Pod start without contacting the registry ([`image_pull_manager.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/pullmanager/image_pull_manager.go#L284-L318), [`image_manager.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/image_manager.go#L247-L260)). A node that has to pull the image fresh can still fail if the rotated credential is wrong. Lesson advice. Test rotated registry credentials with `imagePullPolicy: Always` or on a node that does not hold the cached image.
+Watch for a rotation trap on warm nodes: in Kubernetes `v1.37.0`, if you update an existing `imagePullSecrets` Secret in place (keeping its UID, namespace, and name) and the node already cached the image under that Secret, the pull manager can match the Secret's coordinates, update its cached record, and let a new `IfNotPresent` Pod start without contacting the registry ([`image_pull_manager.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/pullmanager/image_pull_manager.go#L284-L318), [`image_manager.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/image_manager.go#L247-L260)). A node that has to pull the image fresh can still fail if the rotated credential is wrong. Lesson advice. Test rotated registry credentials against a private image where the rotated Secret is the only applicable authentication source (no fallback node credentials or other pull Secrets), using `imagePullPolicy: Always` or a node without the cached image.
 
 > **Image-credential snapshot — checked on 2027-01-02 for Kubernetes 1.37. Feature gate states change between releases; check the [Kubernetes 1.37 feature gate reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) and [`kube_features.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) before relying on them.** <!-- exam-version-literal: historical 1.37 -->
 >
@@ -212,10 +212,11 @@ Watch for a rotation trap on warm nodes: in Kubernetes `v1.37.0`, if you update 
 A `kubernetes.io/tls` Secret requires the keys `tls.crt` and `tls.key` ([TLS Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/configuration/secret/#tls-secrets)). [`kubectl create secret tls`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret_tls/) checks locally with `tls.X509KeyPair` that the certificate matches the private key before building the object ([`create_secret_tls.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/create/create_secret_tls.go#L213-L223)).
 
 ```bash
-# Syntax: preview a TLS Secret from a local certificate and private key pair
+# Syntax: preview a TLS Secret from disposable local certificate and key files
+# Note: --dry-run=client -o yaml prints the private key in reversible base64 on stdout
 kubectl create secret tls SECRET_NAME --dry-run=client -o yaml \
-  --cert=CERT_PEM_PATH \
-  --key=KEY_PEM_PATH
+  --cert=DISPOSABLE_CERT_PEM \
+  --key=DISPOSABLE_KEY_PEM
 ```
 
 If you write a `kubernetes.io/tls` manifest by hand, renaming the keys to `cert` and `key` fails API validation with `data[tls.crt]: Required value` and `data[tls.key]: Required value`. The API server verifies key presence rather than certificate validity, so the placeholder values below pass API validation even though no TLS library can load them.
@@ -238,7 +239,7 @@ The `kubernetes.io/basic-auth` and `kubernetes.io/ssh-auth` types establish stan
 
 ## Consuming Secrets in Pods
 
-A Pod consumes Secret values either as **environment variables** or as **files in a mounted volume** ([Distribute Credentials Securely Using Secrets](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/)). Both paths deliver decoded bytes into the container, so the choice comes down to how the application reads settings, how updates propagate, and how easily logs or crash dumps could expose the values.
+A Pod consumes Secret values either as **environment variables** or as **files in a mounted volume** ([Distribute Credentials Securely Using Secrets](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/)). Both paths deliver decoded Secret values into the container—mounted files preserve arbitrary binary bytes, while environment variables suit compatible text values because POSIX process environments cannot carry embedded NUL bytes—so the choice comes down to value format, how the application reads settings, how updates propagate, and how easily logs or crash dumps could expose the values.
 
 Note that Kubernetes does not allow modifying a running Pod's `env`, `envFrom`, or `volumes` in place ([Pod update validation in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/apis/core/validation/validation.go#L5516-L5522)). Each illustrative Pod manifest below uses a distinct name (`app-secret-env`, `app-secret-envfrom`, `app-secret-vol`) so the patterns stay separate.
 
@@ -326,7 +327,7 @@ By default, Kubernetes names each file after its Secret key, so key `password` b
 
 ### File permissions (`defaultMode` and `mode`)
 
-Files in a Secret volume default to POSIX mode `0644` (owner read/write, group/others read) unless you set `defaultMode` on the volume or `mode` on an individual `items` entry ([Set POSIX permissions for Secret keys](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#set-posix-permissions-for-secret-keys)). Setting `defaultMode: 0400` restricts reads to the file owner. YAML accepts leading-zero octal (`0400`), whereas JSON does not allow octal literals or leading zeros, so JSON manifests require the decimal equivalent (`256`). Because the visible entries are symlinks (`lrwxrwxrwx`), check the actual permissions on the target file under `..data` or with `stat -L`. Note that a Pod-level `securityContext.fsGroup` (the supplementary group ID Kubernetes applies to mounted volume files) can add group permission bits on top of `defaultMode`.
+Files in a Secret volume default to POSIX mode `0644` (owner read/write, group/others read) unless you set `defaultMode` on the volume or `mode` on an individual `items` entry ([Set POSIX permissions for Secret keys](https://v1-37.docs.kubernetes.io/docs/tasks/inject-data-application/distribute-credentials-secure/#set-posix-permissions-for-secret-keys)). Setting `defaultMode: 0400` restricts reads to the file owner (`root` by default), so use `0400` only when the container runs as that owning UID; for a non-root container, pair a group-readable mode such as `0440` with Pod-level `securityContext.fsGroup` (the supplementary group ID Kubernetes applies to mounted volume files) and verify file access as the application user. YAML accepts leading-zero octal (`0400`), whereas JSON does not allow octal literals or leading zeros, so JSON manifests require the decimal equivalent (`256`). Because the visible entries are symlinks (`lrwxrwxrwx`), check the actual permissions on the target file under `..data` or with `stat -L`.
 
 ```yaml
 # Illustrative manifest fragment: owner-read-only file mode
@@ -357,14 +358,14 @@ volumes:
 │                    Secrets Flow                             │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  Create Secret                                              │
+│  Create Secret (pseudocode / dry-run preview)               │
 │  ┌─────────────────────────────────────┐                    │
 │  │ kubectl create secret generic       │                    │
-│  │   db-secret --from-literal=pass=... │                    │
+│  │   SECRET_NAME --dry-run=client ...  │                    │
 │  └─────────────────────────────────────┘                    │
 │                    │                                        │
 │                    ▼                                        │
-│  Stored in etcd as API data                                 │
+│  Stored in etcd (protobuf by default; base64 in YAML/JSON)  │
 │  ┌─────────────────────────────────────┐                    │
 │  │ data:                               │                    │
 │  │   pass: bXlzZWNyZXQ=                │                    │
@@ -378,7 +379,7 @@ volumes:
 │  │              │      │              │                     │
 │  │ $PASS=       │      │ /secrets/    │                     │
 │  │ "mysecret"   │      │  pass file   │                     │
-│  │ (decoded)    │      │ (decoded)    │                     │
+│  │ (text value) │      │ (exact bytes)│                     │
 │  └──────────────┘      └──────────────┘                     │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
@@ -399,7 +400,7 @@ Secret updates follow the same kubelet mechanics as ConfigMaps ([Using Secrets a
 
 ### Local base64 checks
 
-Base64 encoding exists so arbitrary binary bytes can sit inside YAML or JSON text; it provides no confidentiality. To encode a value locally without a trailing newline, use `printf '%s'` (or `echo -n`). To check the byte length of a stored key in a cluster without printing the secret value on screen, use `go-template` with `base64decode`.
+Base64 encoding exists so arbitrary binary bytes can sit inside YAML or JSON text; it provides no confidentiality. To encode a value locally without a trailing newline, use `printf '%s'` (or `echo -n`). To check the byte length of one stored key in a cluster without printing the secret value (and without using a Go template that can dump the whole Secret if the key is missing), extract that single key with JSONPath, verify `kubectl` succeeded and returned a non-empty value, and pipe it to `base64 -d | wc -c`.
 
 ```bash
 # Local preview: encode and decode without touching any file or cluster
@@ -411,13 +412,15 @@ printf '%s' 'bXlzZWNyZXQ=' | base64 -d && echo
 ```
 
 ```bash
-# Syntax: count decoded bytes of a key in a practice cluster without printing the secret
-kubectl get secret SECRET_NAME -n NAMESPACE \
-  -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'
+# Syntax: count decoded bytes of one key in a practice cluster without printing the secret
+val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.password}') &&
+  [[ -n $val ]] &&
+  printf '%s' "$val" | base64 -d | wc -c
 
-# Syntax: decode a dotted key (escape the dot in JSONPath)
-kubectl get secret SECRET_NAME -n NAMESPACE \
-  -o jsonpath='{.data.tls\.crt}' | base64 -d && echo
+# Syntax: decode a dotted key (escape the dot in JSONPath; check retrieval before decoding)
+val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.tls\.crt}') &&
+  [[ -n $val ]] &&
+  printf '%s' "$val" | base64 -d && echo
 ```
 
 ### Failure diagnosis map
@@ -430,8 +433,8 @@ Start by separating **pre-start failures** (missing Secret, missing key, or bad 
 | `secretKeyRef` | The named key is absent from the Secret | Container waits in `CreateContainerConfigError`; waiting message reads `couldn't find key <key> in Secret <namespace>/<name>` |
 | Secret volume | The Secret does not exist | Pod stays `Pending` (`ContainerCreating`); `FailedMount` events name the missing Secret |
 | Secret volume with `items` | A listed key is absent from the Secret | Pod stays `Pending` (`ContainerCreating`); `FailedMount` event ends in `references non-existent secret key: <key>` |
-| `imagePullSecrets` | Missing Secret, wrong Secret type, or invalid registry credentials | `ErrImagePull` then `ImagePullBackOff`; when a named pull Secret is missing, a `FailedToRetrieveImagePullSecret` warning event names it ([Pull an Image from a Private Registry](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-pod-that-uses-your-secret)) |
-| Any env or volume ref with `optional: true` | Secret or key is absent | Container starts; the variable is unset or the file is absent |
+| `imagePullSecrets` | Missing Secret, wrong Secret type, or invalid registry credentials | When an image pull fails for lack of usable credentials (no valid cached pull, anonymous access, or other applicable credential), the Pod enters `ErrImagePull` then `ImagePullBackOff`; when a named pull Secret is missing and a pull fails, a `FailedToRetrieveImagePullSecret` warning event names it ([Pull an Image from a Private Registry](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#create-a-pod-that-uses-your-secret)) |
+| Any env or volume ref with `optional: true` | Secret or key is absent | Container starts; a missing optional env reference contributes no value (any value from the image or another env source remains), and a missing optional volume or key creates no file |
 
 For `CreateContainerConfigError`, the kubelet also emits a `Failed` event whose message begins with `Error:` and repeats the waiting message. Mount errors happen before container creation, so inspect `FailedMount` events rather than container waiting state.
 
@@ -450,35 +453,34 @@ kubectl get pod POD_NAME -n NAMESPACE -o jsonpath='{.spec.imagePullSecrets[*].na
 
 ### Rotating a Secret on a Deployment (syntax)
 
-Because environment variables do not update inside running containers, rotating an in-place Secret requires restarting the workload's Pods—for a Deployment, with [`kubectl rollout restart`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/). Note that piping into client-side `kubectl apply` records the generated manifest (with encoded `data`) in the `last-applied-configuration` annotation. You will run a full Deployment rotation live against a real Deployment in [Task 6](#task-6-rotate-an-immutable-secret-on-a-deployment) of the Hands-On Exercise.
+Because environment variables do not update inside running containers, rotating an in-place Secret requires restarting the workload's Pods—for a Deployment, with [`kubectl rollout restart`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/). Note that piping into client-side `kubectl apply` records the generated manifest (with encoded `data`) in the `last-applied-configuration` annotation, can prune keys previously managed by `apply` if omitted, and may echo Secret fields if a patch fails—chain the rollout with `&&` so a restart never runs after a failed Secret update, and prefer immutable versioned Secrets or secret-manager automation outside labs. You will run a full Deployment rotation live against a real Deployment in [Task 6](#task-6-rotate-an-immutable-secret-on-a-deployment) of the Hands-On Exercise.
 
 ```bash
-# Syntax: regenerate a mutable Secret in place and restart a Deployment that consumes it
+# Syntax: regenerate a mutable Secret in place and restart a Deployment only if apply succeeds
 kubectl --context CONTEXT_NAME create secret generic SECRET_NAME -n NAMESPACE --dry-run=client -o yaml \
   --from-literal=username=admin \
-  --from-literal=password='NEW_PASSWORD' | kubectl --context CONTEXT_NAME apply -n NAMESPACE -f -
-
-kubectl --context CONTEXT_NAME rollout restart deployment/DEPLOYMENT_NAME -n NAMESPACE
-kubectl --context CONTEXT_NAME rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE
+  --from-literal=password='NEW_PASSWORD' | kubectl --context CONTEXT_NAME apply -n NAMESPACE -f - &&
+  kubectl --context CONTEXT_NAME rollout restart deployment/DEPLOYMENT_NAME -n NAMESPACE &&
+  kubectl --context CONTEXT_NAME rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE
 ```
 
 ### Quick reference (syntax)
 
-All commands below use uppercase placeholders so you can treat them as a syntax sheet rather than runnable snippets. [`kubectl diff`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) masks values under a Secret's top-level `data` field by default unless you pass `--show-secrets` (added in 1.36; [`diff.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/diff/diff.go#L173)), while metadata annotations (including `last-applied-configuration`) are shown unmasked. <!-- exam-version-literal: historical 1.36 -->
+All commands below use uppercase placeholders so you can treat them as a syntax sheet rather than runnable snippets. [`kubectl diff`](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/) masks values under a Secret's top-level `data` field by default unless you pass `--show-secrets` (added in 1.36; [`diff.go` in `v1.37.0`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubectl/pkg/cmd/diff/diff.go#L173)), while metadata annotations (including `last-applied-configuration`) are shown unmasked. Note that `kubectl edit` opens a local temporary file containing the live Secret and leaves that temporary file on disk if the edit fails to apply. <!-- exam-version-literal: historical 1.36 -->
 
 ```bash
 # Syntax: create previews (drop --dry-run=client -o yaml when creating in a practice cluster)
-kubectl create secret generic SECRET_NAME -n NAMESPACE --from-literal=KEY_NAME=VALUE --dry-run=client -o yaml
-kubectl create secret generic SECRET_NAME -n NAMESPACE --from-file=FILE_PATH --dry-run=client -o yaml
-kubectl create secret tls SECRET_NAME -n NAMESPACE --cert=CERT_PEM_PATH --key=KEY_PEM_PATH --dry-run=client -o yaml
+kubectl create secret generic SECRET_NAME -n NAMESPACE --dry-run=client -o yaml --from-literal=KEY_NAME=VALUE
+kubectl create secret generic SECRET_NAME -n NAMESPACE --dry-run=client -o yaml --from-file=DISPOSABLE_FILE_PATH
+kubectl create secret tls SECRET_NAME -n NAMESPACE --dry-run=client -o yaml --cert=DISPOSABLE_CERT_PEM --key=DISPOSABLE_KEY_PEM
 kubectl create secret docker-registry SECRET_NAME -n NAMESPACE --dry-run=client -o yaml \
   --docker-server=REGISTRY_SERVER --docker-username=REGISTRY_USER --docker-password=REGISTRY_PASSWORD
 
-# Syntax: inspect, decode, diff, edit, delete
-kubectl get secret SECRET_NAME -n NAMESPACE -o yaml
-kubectl get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.KEY_NAME}' | base64 -d && echo
-kubectl get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.tls\.crt}' | base64 -d && echo
-kubectl diff -n NAMESPACE -f MANIFEST_FILE
+# Syntax: inspect, decode, diff, edit, delete (pin --context to a practice cluster)
+kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o yaml
+val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.KEY_NAME}') && [[ -n $val ]] && printf '%s' "$val" | base64 -d && echo
+val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.tls\.crt}') && [[ -n $val ]] && printf '%s' "$val" | base64 -d && echo
+kubectl --context CONTEXT_NAME diff -n NAMESPACE -f MANIFEST_FILE
 kubectl --context CONTEXT_NAME edit secret SECRET_NAME -n NAMESPACE
 kubectl --context CONTEXT_NAME delete secret SECRET_NAME -n NAMESPACE
 ```
@@ -534,7 +536,7 @@ Secret access can also be indirect ([Information security for Secrets](https://v
 
 Encryption at rest complements RBAC rather than replacing it: an authorized API client still receives decoded data, and the kubelet still delivers plain bytes to authorized Pods.
 
-Hypothetical scenario: a developer says, "Kubernetes Secrets are encrypted, so our passwords are safe." A precise reply separates the layers: Secret `data` is base64-encoded in API responses, is encrypted in `etcd` only when the cluster configures encryption at rest, and is delivered as plain bytes to Pods.
+Hypothetical scenario: a developer says, "Kubernetes Secrets are encrypted, so our passwords are safe." A precise reply separates the layers: Secret `data` is serialized as base64 in JSON and YAML API responses, is stored in `etcd` (protobuf by default) unencrypted unless the cluster configures encryption at rest, and is delivered as decoded bytes to Pods.
 
 Lesson advice. Application and operational hygiene still decide whether credentials leak: if an application prints its environment at startup or a crash reporter captures process environments, every Secret injected via `env` or `envFrom` can land in logs outside Kubernetes (mounted files reduce that exposure, though careless code can still log file contents). Keep audit logs and terminal recorders in mind too—inspect names, types, keys, and events before decoding values—and avoid turning one Secret into a shared bucket across unrelated workloads so RBAC review and rotation stay isolated. Keep Secret mounts read-only, keep temporary credential files out of Git repositories and shared home directories, and remember that even when an external secret manager (such as a cloud secret store or Vault integration) syncs values into a Kubernetes Secret, the same RBAC, namespace, delivery, logging, and restart rules apply.
 
@@ -618,7 +620,7 @@ Be careful not to confuse kubelet-native Secret references with application-leve
 
 ```bash
 # Syntax (application-side indirection ONLY): works only if the app reads $DB_SECRET_NAME and fetches the Secret itself
-kubectl --context CONTEXT_NAME set env deployment/DEPLOYMENT_NAME -n NAMESPACE DB_SECRET_NAME=NEW_SECRET_NAME
+kubectl --context CONTEXT_NAME set env deployment/DEPLOYMENT_NAME -n NAMESPACE --containers=CONTAINER_NAME DB_SECRET_NAME=NEW_SECRET_NAME
 kubectl --context CONTEXT_NAME rollout status deployment/DEPLOYMENT_NAME -n NAMESPACE
 ```
 
@@ -671,7 +673,7 @@ flowchart TD
 |------|--------|-------|-----------|
 | Fast CKAD creation | `kubectl create secret generic` | Hand-encoded YAML under time pressure | CLI avoids base64 and newline mistakes |
 | Human-readable manifest | `stringData` (created via `kubectl create`, templates only in Git) | Real credentials committed to Git | Readable without exposing real secrets in history |
-| Certificate or key file | Secret volume with `defaultMode: 0400` | Multi-line env var blobs | Matches TLS library expectations and avoids env dumps |
+| Certificate or key file | Secret volume with restrictive `defaultMode` (`0400` when UID matches owner, or `0440` with `fsGroup` for non-root) | Multi-line env var blobs | Matches TLS library expectations, preserves binary bytes, and avoids env dumps |
 | Private image pull | `kubernetes.io/dockerconfigjson` Secret | `Opaque` Secret with `username`/`password` | Kubelet requires docker config JSON shape |
 | Minimal file exposure | `items` key projection | Mounting every Secret key | Container sees only the files it needs |
 | Safe debugging | Structural checks first, byte count before decode | Printing all decoded values | Names, types, keys, waiting messages, and events expose most faults safely |
@@ -708,21 +710,21 @@ flowchart TD
 <details>
 <summary>A developer creates a Secret with <code>echo 'dbpass123' | base64</code> and places the output under <code>data.password</code>. The container starts, but database authentication fails every time. What should you check and why?</summary>
 
-Check whether the encoded value contains a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes 10 bytes (`dbpass123\n`) instead of 9 (`dbpass123`). Count the decoded bytes (syntax: `kubectl get secret SECRET_NAME -n NAMESPACE -o go-template='{{len (base64decode .data.password)}}{{"\n"}}'`), then recreate the Secret with `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`.
+Check whether the encoded value contains a trailing newline. Plain `echo` appends `\n`, so Kubernetes decodes 10 bytes (`dbpass123\n`) instead of 9 (`dbpass123`). Count the decoded bytes of that key alone without dumping the Secret (syntax: `val=$(kubectl --context CONTEXT_NAME get secret SECRET_NAME -n NAMESPACE -o jsonpath='{.data.password}') && [[ -n $val ]] && printf '%s' "$val" | base64 -d | wc -c`), then update the mutable Secret in place (or roll out a new versioned Secret if immutable) using `printf '%s'`, `echo -n`, `stringData`, or `kubectl create secret generic --from-literal`.
 
 </details>
 
 <details>
 <summary>Your Pod is stuck in <code>CreateContainerConfigError</code> after adding <code>valueFrom.secretKeyRef</code> for <code>DB_PASSWORD</code>. The Secret exists. What is the next diagnostic step?</summary>
 
-Read the container's waiting message (from `kubectl get pod POD_NAME -n NAMESPACE -o jsonpath` or `kubectl describe pod POD_NAME -n NAMESPACE`), which names the exact error such as `couldn't find key password in Secret <namespace>/<name>`. Compare the referenced key with the Secret's keys and confirm both objects share the same namespace before decoding any values.
+Read the container's waiting message (syntax: `kubectl --context CONTEXT_NAME get pod POD_NAME -n NAMESPACE -o jsonpath='{.status.containerStatuses[0].state.waiting.message}{"\n"}'` or `kubectl --context CONTEXT_NAME describe pod POD_NAME -n NAMESPACE`), which names the exact error such as `couldn't find key password in Secret <namespace>/<name>`. Compare the referenced key with the Secret's keys and confirm both objects share the same namespace before decoding any values.
 
 </details>
 
 <details>
 <summary>An application Pod imports a Secret with <code>envFrom</code>, and a crash report later includes the database password. What design change reduces that exposure?</summary>
 
-Mount the sensitive value through a read-only Secret volume with a restrictive `defaultMode` (such as `0400`) and configure the application to read the file instead of an environment variable. Environment variables belong to the process environment and are frequently captured by crash reporters and debug endpoints; volume files stay in `tmpfs` on the node and avoid automatic environment dumps. Lesson advice. Pair that change with application log review and tighter `exec` RBAC.
+Mount the sensitive value through a read-only Secret volume with a restrictive `defaultMode` (`0400` when the container runs as the file owner, or a group-readable mode such as `0440` paired with `securityContext.fsGroup` for a non-root user) and configure the application to read the file instead of an environment variable. Environment variables belong to the process environment and are frequently captured by crash reporters and debug endpoints; volume files stay in `tmpfs` on the node and avoid automatic environment dumps. Lesson advice. Pair that change with application log review and tighter `exec` RBAC.
 
 </details>
 
@@ -743,7 +745,7 @@ The kubelet resolves Secret environment variables when creating each container a
 <details>
 <summary>A teammate claims the scrambled <code>data</code> field proves Kubernetes encrypts Secrets by default. How do you correct that?</summary>
 
-Values under `data` are base64-encoded, not encrypted; anyone authorized to read the Secret can decode them with `base64 -d`. Kubernetes encrypts Secrets at rest in `etcd` only when the API server's `EncryptionConfiguration` configures an encryption provider (the default `identity` provider does not encrypt), and authorized API readers and Pods still receive decoded bytes.
+Values under `data` are base64-encoded in JSON and YAML API responses, not encrypted; anyone authorized to read the Secret can decode them with `base64 -d`. Kubernetes encrypts Secrets at rest in `etcd` only when the API server's `EncryptionConfiguration` configures an encryption provider (the default `identity` provider writes objects unencrypted, serialized as protobuf by default), and authorized API readers and Pods still receive decoded bytes.
 
 </details>
 
@@ -774,7 +776,7 @@ The API server folds `stringData` into `data` and rejects the update with ``data
 
 In this exercise you will create an isolated disposable Kubernetes 1.37 `kind` cluster, create and decode Secrets (including a dotted key and the trailing-newline bug), consume Secrets via environment variables and read-only `tmpfs` volume files, project a single key, diagnose `CreateContainerConfigError` and `FailedMount`, and rotate an immutable Secret on a Deployment. Every task uses placeholder values inside a dedicated `secret-lab` namespace and a private `/tmp` directory, so your own clusters, kubeconfig, and files are never touched. <!-- exam-version-literal: example 1.37 -->
 
-Every Pod in this exercise uses the digest-pinned `busybox:1.37.0` image (`busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec`, a BusyBox release tag, not a Kubernetes version).
+Every Pod in this exercise uses the digest-pinned `busybox:1.37.0` image (`busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec`, a BusyBox release tag, not a Kubernetes version). Because Tasks 1, 5, and 6 use `seclab create` or recreate a Pod, if a task stops partway through, delete any partially created lab object (`seclab delete secret ...`, `seclab delete pod secret-broken`, or `seclab delete deployment web-rot`) before retrying that step, or run [Cleanup](#cleanup) and [Setup](#setup) for a clean full replay.
 
 ### Setup
 
@@ -844,7 +846,7 @@ seclab_reset_setup() {
   echo "Reset failed Setup cleanly; you can run seclab_setup again."
 }
 seclab_setup() {
-  local tool minor clusters dir cluster
+  local tool minor clusters dir cluster ver
   if [[ -n ${SECLAB_CREATED:-} || -n ${SECLAB_READY:-} || -n ${SECLAB_DIR:-} || -n ${SECLAB_CLUSTER:-} ]]; then
     echo "This shell already records lab state ('${SECLAB_CLUSTER:-unknown}'); run Cleanup or seclab_reset_setup first." >&2
     return 1
@@ -893,7 +895,8 @@ seclab_setup() {
   _seclab_raw wait --for=condition=Ready nodes --all --timeout=120s &&
     _seclab_raw create namespace secret-lab &&
     _seclab_raw wait --for=create serviceaccount/default --timeout=60s --request-timeout=5s &&
-    _seclab_raw version | grep -Fq 'Server Version: v1.37.0' &&
+    ver=$(_seclab_raw version) &&
+    grep -Fxq 'Server Version: v1.37.0' <<<"$ver" &&
     SECLAB_READY=true &&
     echo "Setup ready: cluster=$SECLAB_CLUSTER dir=$SECLAB_DIR namespace=secret-lab"
 }
@@ -906,7 +909,7 @@ seclab_setup
 
 | Where Setup stopped | Way back |
 |---------------------|----------|
-| Before creating `$SECLAB_DIR` (missing tool, unsupported `kubectl`, Docker stopped) | Nothing was created; fix the reported tool or daemon and run `seclab_setup` again. |
+| Before `kind create cluster` (missing tool, unsupported `kubectl`, Docker stopped, or `docker-id` write failure) | Setup rolls back any empty run directory and clears its shell variables automatically; fix the reported cause and run `seclab_setup` again. If interrupted mid-line before `docker-id` is written, confirm no cluster exists (`KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`), remove the empty run directory, and `unset SECLAB_DIR SECLAB_CLUSTER SECLAB_DOCKER_ID`. |
 | During `kind create cluster` (before `SECLAB_CREATED` is set) | Run `seclab_reset_setup`. If kind left a partial cluster behind, `seclab_reset_setup` prints the `SECLAB_CREATED=<cluster>` line to run before [Cleanup](#cleanup); otherwise it removes the empty run directory so you can run `seclab_setup` again. |
 | After `SECLAB_CREATED` is set (node wait, namespace, ServiceAccount wait, or version mismatch) | `SECLAB_READY` stays unset so tasks will not run. Run [Cleanup](#cleanup), fix the cause, and run the Setup block again. |
 
@@ -942,9 +945,9 @@ seclab create secret generic app-secret \
   dot_enc=$(seclab get secret app-secret -o jsonpath='{.data.tls\.note}') &&
   [[ -n $dot_enc ]] &&
   printf '%s' "$dot_enc" | base64 -d && echo &&
+  [[ ! -L ${SECLAB_DIR:?run Setup first}/files ]] &&
   mkdir -p -- "${SECLAB_DIR:?run Setup first}/files" &&
-  printf '%s' 'lab-pass' > "${SECLAB_DIR:?run Setup first}/files/exact" &&
-  printf '%s\n' 'lab-pass' > "${SECLAB_DIR:?run Setup first}/files/with-newline" &&
+  ( set -C; printf '%s' 'lab-pass' > "${SECLAB_DIR:?run Setup first}/files/exact" && printf '%s\n' 'lab-pass' > "${SECLAB_DIR:?run Setup first}/files/with-newline" ) &&
   seclab create secret generic newline-demo \
     --from-file=exact="${SECLAB_DIR:?run Setup first}/files/exact" \
     --from-file=with-newline="${SECLAB_DIR:?run Setup first}/files/with-newline" &&
@@ -958,14 +961,16 @@ seclab create secret generic app-secret \
 ```bash
 seclab get secret app-secret newline-demo -o custom-columns=NAME:.metadata.name,TYPE:.type
 seclab get secret app-secret newline-demo -o go-template='{{range .items}}{{.metadata.name}}:{{range $k,$v := .data}} {{$k}}={{$v}}({{len (base64decode $v)}}B){{end}}{{"\n"}}{{end}}'
+for f in exact with-newline; do printf 'file %s=%s(%sB)\n' "$f" "$(base64 < "${SECLAB_DIR:?run Setup first}/files/$f" | tr -d '\n')" "$(wc -c < "${SECLAB_DIR:?run Setup first}/files/$f" | tr -d ' ')"; done
 ```
 
 **Expected output:**
 - Table rows `app-secret   Opaque` and `newline-demo   Opaque`.
 - `app-secret: api-key=bGFiLWFwaS1rZXktcGxhY2Vob2xkZXI=(23B) db-password=bGFiLWRiLXBhc3N3b3JkLXBsYWNlaG9sZGVy(27B) tls.note=ZXNjYXBlLWRvdC1kZW1v(15B)`
 - `newline-demo: exact=bGFiLXBhc3M=(8B) with-newline=bGFiLXBhc3MK(9B)`
+- `file exact=bGFiLXBhc3M=(8B)` and `file with-newline=bGFiLXBhc3MK(9B)`
 
-A missing Secret returns `NotFound`, a trailing newline on `app-secret` bumps a byte count by 1 (for example `(24B)` instead of `(23B)`), and a missing newline on `with-newline` shows `bGFiLXBhc3M=(8B)` instead of `bGFiLXBhc3MK(9B)`.
+A missing Secret returns `NotFound`, a trailing newline on `app-secret` bumps a byte count by 1 (for example `(24B)` instead of `(23B)`), and a missing or overwritten local file or missing newline on `with-newline` shows different base64/byte counts.
 
 ---
 
@@ -1021,15 +1026,15 @@ EOF
 ```bash
 seclab wait --for=condition=Ready pod/secret-env --timeout=30s
 seclab get pod secret-env -o jsonpath='ref={.spec.containers[0].env[?(@.name=="API_KEY")].valueFrom.secretKeyRef.name}:{.spec.containers[0].env[?(@.name=="API_KEY")].valueFrom.secretKeyRef.key} envFrom={.spec.containers[0].envFrom[0].prefix}:{.spec.containers[0].envFrom[0].secretRef.name}{"\n"}'
-seclab exec secret-env -- sh -c 'printf "API_KEY=%s\nAPP_db-password=%s\nAPP_tls.note=%s\n" "$API_KEY" "$(printenv APP_db-password)" "$(printenv APP_tls.note)"'
+seclab exec secret-env -- sh -c 'printf "API_KEY=%s(%sB)\nAPP_db-password=%s(%sB)\nAPP_tls.note=%s(%sB)\n" "$API_KEY" "${#API_KEY}" "$(printenv APP_db-password)" "$(($(printenv APP_db-password | wc -c) - 1))" "$(printenv APP_tls.note)" "$(($(printenv APP_tls.note | wc -c) - 1))"'
 ```
 
 **Expected output:**
 - `pod/secret-env condition met`
 - `ref=app-secret:api-key envFrom=APP_:app-secret`
-- `API_KEY=lab-api-key-placeholder`, `APP_db-password=lab-db-password-placeholder`, and `APP_tls.note=escape-dot-demo`
+- `API_KEY=lab-api-key-placeholder(23B)`, `APP_db-password=lab-db-password-placeholder(27B)`, and `APP_tls.note=escape-dot-demo(15B)`
 
-Hardcoding `API_KEY` as a literal `value` leaves `ref=:` blank, omitting `envFrom` or `prefix: APP_` leaves `envFrom=:` empty or unprefixed, and a typo in the Secret or key name prevents `pod/secret-env` from reaching `Ready`.
+Hardcoding `API_KEY` as a literal `value` leaves `ref=:` blank, omitting `envFrom` or `prefix: APP_` leaves `envFrom=:` empty or unprefixed, a trailing newline increases the byte count by 1, and a typo in the Secret or key name prevents `pod/secret-env` from reaching `Ready`.
 
 ---
 
@@ -1080,17 +1085,17 @@ EOF
 **Check Task 3:**
 
 ```bash
-seclab get pod secret-vol -o jsonpath='phase={.status.phase} secret={.spec.volumes[0].secret.secretName} mode={.spec.volumes[0].secret.defaultMode} mount={.spec.containers[0].volumeMounts[0].mountPath} ro={.spec.containers[0].volumeMounts[0].readOnly}{"\n"}'
-seclab exec secret-vol -- sh -c 'stat -L -c "%a %n" /secrets/api-key /secrets/db-password /secrets/tls.note && printf "api-key=%s\n" "$(cat /secrets/api-key)" && grep " /secrets " /proc/mounts'
+seclab get pod secret-vol -o go-template='{{$vols := .spec.volumes}}phase={{.status.phase}}{{range (index .spec.containers 0).volumeMounts}}{{if eq .mountPath "/secrets"}}{{$vn := .name}} mount={{.mountPath}} ro={{if .readOnly}}{{.readOnly}}{{end}}{{range $vols}}{{if eq .name $vn}} secret={{if .secret}}{{.secret.secretName}} mode={{.secret.defaultMode}}{{end}}{{end}}{{end}}{{end}}{{end}}{{"\n"}}'
+seclab exec secret-vol -- sh -c 'stat -L -c "%a %s %n" /secrets/api-key /secrets/db-password /secrets/tls.note && printf "api-key=%s\n" "$(cat /secrets/api-key)" && grep " /secrets " /proc/mounts'
 seclab_must_fail 'Read-only file system' seclab exec secret-vol -- sh -c 'echo changed >/secrets/api-key'
 ```
 
 **Expected output:**
-- `phase=Running secret=app-secret mode=256 mount=/secrets ro=true`
-- `400 /secrets/api-key`, `400 /secrets/db-password`, `400 /secrets/tls.note`, `api-key=lab-api-key-placeholder`, and a `/proc/mounts` line matching `tmpfs /secrets tmpfs ro,...`
+- `phase=Running mount=/secrets ro=true secret=app-secret mode=256`
+- `400 23 /secrets/api-key`, `400 27 /secrets/db-password`, `400 15 /secrets/tls.note`, `api-key=lab-api-key-placeholder`, and a `/proc/mounts` line matching `tmpfs /secrets tmpfs ro,...`
 - `Failed as expected: ... Read-only file system`
 
-Omitting `defaultMode: 0400` prints `mode=420` and `644` file modes, while omitting `readOnly: true` on `volumeMounts` prints `ro=` blank instead of `ro=true`.
+Omitting `defaultMode: 0400` prints `mode=420` and `644` file modes, while omitting `readOnly: true` on the `/secrets` volumeMount prints `ro=` blank instead of `ro=true`.
 
 ---
 
@@ -1143,17 +1148,17 @@ EOF
 **Check Task 4:**
 
 ```bash
-seclab get pod secret-projected -o jsonpath='phase={.status.phase} secret={.spec.volumes[0].secret.secretName} items={range .spec.volumes[0].secret.items[*]}{.key}->{.path}{" "}{end}mount={.spec.containers[0].volumeMounts[0].mountPath} subPath={.spec.containers[0].volumeMounts[0].subPath} ro={.spec.containers[0].volumeMounts[0].readOnly}{"\n"}'
-seclab exec secret-projected -- sh -c 'ls /config && stat -L -c "%a %n" /config/db-password && printf "db-password=%s\n" "$(cat /config/db-password)"'
+seclab get pod secret-projected -o go-template='{{$vols := .spec.volumes}}phase={{.status.phase}}{{range (index .spec.containers 0).volumeMounts}}{{if eq .mountPath "/config"}}{{$vn := .name}} mount={{.mountPath}} subPath={{if .subPath}}{{.subPath}}{{end}} ro={{if .readOnly}}{{.readOnly}}{{end}}{{range $vols}}{{if eq .name $vn}} secret={{if .secret}}{{.secret.secretName}} items={{range .secret.items}}{{.key}}->{{.path}}{{end}}{{end}}{{end}}{{end}}{{end}}{{end}}{{"\n"}}'
+seclab exec secret-projected -- sh -c 'ls /config && stat -L -c "%a %s %n" /config/db-password && printf "db-password=%s\n" "$(cat /config/db-password)"'
 seclab exec secret-projected -- grep ' /config ' /proc/mounts
 ```
 
 **Expected output:**
-- `phase=Running secret=app-secret items=db-password->db-password mount=/config subPath= ro=true`
-- `db-password` alone from `ls /config`, `400 /config/db-password`, and `db-password=lab-db-password-placeholder`
+- `phase=Running mount=/config subPath= ro=true secret=app-secret items=db-password->db-password`
+- `db-password` alone from `ls /config`, `400 27 /config/db-password`, and `db-password=lab-db-password-placeholder`
 - A `/proc/mounts` line matching `tmpfs /config tmpfs ro,...`
 
-Omitting `items` lists `api-key` and `tls.note` alongside `db-password` with `items=` blank, while using a `subPath` mount or non-Secret volume shows a non-empty `subPath=` or blank `secret=`/`items=` and no read-only `tmpfs` mounted at `/config`.
+Omitting `items` lists `api-key` and `tls.note` alongside `db-password` with `items=` blank, while using a `subPath` mount or non-Secret volume drops the `/config` Secret projection line and fails the read-only `tmpfs` mount check at `/config`.
 
 ---
 
@@ -1220,9 +1225,10 @@ EOF
     pod/secret-broken --timeout=180s &&
   seclab get pod secret-broken -o jsonpath='{.status.containerStatuses[0].state.waiting.message}{"\n"}' &&
   (
+    vol_uid=$(seclab get pod secret-broken-vol -o jsonpath='{.metadata.uid}') && [[ -n $vol_uid ]] || exit 1
     deadline=$((SECONDS + 90))
     while (( SECONDS < deadline )); do
-      msg=$(seclab get events --field-selector involvedObject.name=secret-broken-vol,reason=FailedMount \
+      msg=$(seclab get events --field-selector "involvedObject.uid=$vol_uid,reason=FailedMount" \
         -o jsonpath='{range .items[*]}{.message}{"\n"}{end}')
       if [[ $msg == *'references non-existent secret key: missing-key'* ]]; then
         printf '%s\n' "$msg"
@@ -1262,16 +1268,16 @@ EOF
 
 ```bash
 seclab get secret app-secret -o go-template='keys:{{range $k,$v := .data}} {{$k}}{{end}}{{"\n"}}'
-seclab get pod secret-broken secret-broken-vol -o jsonpath='{range .items[*]}{.metadata.name}: phase={.status.phase} ref={.spec.containers[0].env[?(@.name=="MISSING_VALUE")].valueFrom.secretKeyRef.name}:{.spec.containers[0].env[?(@.name=="MISSING_VALUE")].valueFrom.secretKeyRef.key}{"\n"}{end}'
-seclab get events --field-selector involvedObject.name=secret-broken-vol,reason=FailedMount -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' && seclab exec secret-broken -- sh -c 'printf "MISSING_VALUE=%s\n" "$MISSING_VALUE"'
+seclab get pod secret-broken secret-broken-vol -o go-template='{{range .items}}{{.metadata.name}}: phase={{.status.phase}}{{range (index .spec.containers 0).env}}{{if eq .name "MISSING_VALUE"}} ref={{.valueFrom.secretKeyRef.name}}:{{.valueFrom.secretKeyRef.key}}{{end}}{{end}}{{range .spec.volumes}}{{if .secret}} vol={{.secret.secretName}}({{range .secret.items}}{{.key}}->{{.path}}{{end}}){{end}}{{end}}{{"\n"}}{{end}}'
+seclab get events --field-selector "involvedObject.uid=$(seclab get pod secret-broken-vol -o jsonpath='{.metadata.uid}'),reason=FailedMount" -o jsonpath='{range .items[*]}{.reason}: {.message}{"\n"}{end}' && seclab exec secret-broken -- sh -c 'printf "MISSING_VALUE=%s(%sB)\n" "$MISSING_VALUE" "${#MISSING_VALUE}"'
 ```
 
 **Expected output:**
 - `keys: api-key db-password tls.note`
-- `secret-broken: phase=Running ref=app-secret:db-password` and `secret-broken-vol: phase=Pending ref=:`
-- A `FailedMount:` line containing `references non-existent secret key: missing-key`, followed by `MISSING_VALUE=lab-db-password-placeholder`
+- `secret-broken: phase=Running ref=app-secret:db-password` and `secret-broken-vol: phase=Pending vol=app-secret(missing-key->value)`
+- A `FailedMount:` line for `secret-broken-vol`'s current UID containing `references non-existent secret key: missing-key`, followed by `MISSING_VALUE=lab-db-password-placeholder(27B)`
 
-Adding `missing-key` to `app-secret` instead of fixing `secret-broken` exposes `missing-key` in `keys:` and lets `secret-broken-vol` leave `Pending`, while leaving `secret-broken` unfixed leaves it `Pending` with `ref=app-secret:missing-key`.
+Adding `missing-key` to `app-secret` instead of fixing `secret-broken` exposes `missing-key` in `keys:` and lets `secret-broken-vol` leave `Pending`, recreating `secret-broken-vol` with a different broken reference changes `vol=` and omits the UID-matched `FailedMount` event, and leaving `secret-broken` unfixed leaves it `Pending` with `ref=app-secret:missing-key`.
 
 ---
 
@@ -1345,7 +1351,10 @@ EOF
   seclab patch deployment web-rot --type=json \
     -p='[{"op":"replace","path":"/spec/template/spec/containers/0/env/0/valueFrom/secretKeyRef/name","value":"db-cred-v2"}]' &&
   seclab rollout status deployment/web-rot --timeout=180s &&
-  new_pod=$(seclab get pods -l app=web-rot --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}') &&
+  rs_hash=$(seclab get rs -l app=web-rot -o jsonpath='{.items[?(@.spec.replicas==1)].metadata.labels.pod-template-hash}') &&
+  [[ -n $rs_hash ]] &&
+  new_pod=$(seclab get pods -l "app=web-rot,pod-template-hash=$rs_hash" --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}') &&
+  [[ -n $new_pod ]] &&
   seclab wait --for=condition=Ready "pod/$new_pod" --timeout=60s &&
   seclab exec "$new_pod" -- sh -c '[ "$DB_PASS" = "v2-example-pass" ] && echo "Rotated DB_PASS matches (${#DB_PASS} characters)"'
 ```
@@ -1355,23 +1364,23 @@ EOF
 **Check Task 6:**
 
 ```bash
-seclab get secret db-cred-v1 db-cred-v2 -o jsonpath='{range .items[*]}{.metadata.name}: immutable={.immutable}{"\n"}{end}' && seclab get deployment web-rot -o jsonpath='web-rot: ready={.status.readyReplicas}/{.spec.replicas} rev={.metadata.annotations.deployment\.kubernetes\.io/revision} ref={.spec.template.spec.containers[0].env[?(@.name=="DB_PASS")].valueFrom.secretKeyRef.name}:{.spec.template.spec.containers[0].env[?(@.name=="DB_PASS")].valueFrom.secretKeyRef.key}{"\n"}'
+seclab get secret db-cred-v1 db-cred-v2 -o go-template='{{range .items}}{{.metadata.name}}: immutable={{.immutable}} password={{.data.password}}({{len (base64decode .data.password)}}B){{"\n"}}{{end}}' && seclab get deployment web-rot -o jsonpath='web-rot: ready={.status.readyReplicas}/{.spec.replicas} rev={.metadata.annotations.deployment\.kubernetes\.io/revision} ref={.spec.template.spec.containers[0].env[?(@.name=="DB_PASS")].valueFrom.secretKeyRef.name}:{.spec.template.spec.containers[0].env[?(@.name=="DB_PASS")].valueFrom.secretKeyRef.key}{"\n"}'
 seclab_must_fail 'field is immutable when `immutable` is set' seclab patch secret db-cred-v1 -p '{"stringData":{"password":"check-immutable"}}'
-seclab exec "pod/$(seclab get pods -l app=web-rot --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}')" -- sh -c 'printf "DB_PASS=%s\n" "$DB_PASS"'
+rs_hash=$(seclab get rs -l app=web-rot -o jsonpath='{.items[?(@.spec.replicas==1)].metadata.labels.pod-template-hash}') && [[ -n $rs_hash ]] && seclab exec "pod/$(seclab get pods -l "app=web-rot,pod-template-hash=$rs_hash" --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')" -- sh -c 'printf "DB_PASS=%s(%sB)\n" "$DB_PASS" "${#DB_PASS}"'
 ```
 
 **Expected output:**
-- `db-cred-v1: immutable=true`, `db-cred-v2: immutable=true`, and `web-rot: ready=1/1 rev=2 ref=db-cred-v2:password`
+- `db-cred-v1: immutable=true password=djEtZXhhbXBsZS1wYXNz(15B)`, `db-cred-v2: immutable=true password=djItZXhhbXBsZS1wYXNz(15B)`, and `web-rot: ready=1/1 rev=2 ref=db-cred-v2:password`
 - ``Failed as expected: The Secret "db-cred-v1" is invalid: data: Forbidden: field is immutable when `immutable` is set``
-- `DB_PASS=v2-example-pass`
+- `DB_PASS=v2-example-pass(15B)`
 
-Leaving `web-rot` on `db-cred-v1` prints `ref=db-cred-v1:password` and `DB_PASS=v1-example-pass`, skipping the initial `db-cred-v1` rollout leaves `rev=1`, and omitting `immutable: true` lets the patch succeed and prints `UNEXPECTED:`.
+A mistyped `db-cred-v1` rollback Secret changes `password=djEtZXhhbXBsZS1wYXNz(15B)`, leaving `web-rot` on `db-cred-v1` prints `ref=db-cred-v1:password` and `DB_PASS=v1-example-pass(15B)`, skipping the initial `db-cred-v1` rollout leaves `rev=1`, and omitting `immutable: true` lets the patch succeed and prints `UNEXPECTED:`.
 
 ---
 
 ### Cleanup
 
-Remove only what Setup created: this run's `kind` cluster (named in `SECLAB_CREATED`, set only after `kind create cluster` succeeded) and this run's private directory. When copied into a new terminal or after a refused Setup, both Cleanup and the `kind delete cluster` line alone refuse immediately and touch nothing. Before deleting, Cleanup checks the `/tmp/ckad-seclab.<8 chars>` directory pattern, confirms `SECLAB_CREATED` matches the name derived from that suffix, verifies Docker answers from Setup's recorded daemon ID, confirms `kind get clusters` no longer lists the cluster, and removes only lab-created files (`files/exact`, `files/with-newline`, `cache`, `kubeconfig`), preserving any extra files you saved inside `$SECLAB_DIR` or `$SECLAB_DIR/files`.
+Remove only what Setup created: this run's `kind` cluster (named in `SECLAB_CREATED`, set only after `kind create cluster` succeeded) and this run's private directory. When copied into a new terminal or after a refused Setup, both Cleanup and the `kind delete cluster` line alone refuse immediately and touch nothing. Before deleting, Cleanup checks the `/tmp/ckad-seclab.<8 chars>` directory pattern, confirms `SECLAB_CREATED` matches the name derived from that suffix, verifies Docker answers from Setup's recorded daemon ID, confirms `kind get clusters` no longer lists the cluster, refuses symlinks for `files` or `cache`, removes `$SECLAB_DIR/cache` (reserved exclusively for `kubectl`'s disposable discovery/HTTP cache—do not save personal files inside `cache`), and removes only the exact lab-created files (`files/exact`, `files/with-newline`, and `kubeconfig`), preserving any extra files you saved inside `$SECLAB_DIR` or `$SECLAB_DIR/files`.
 
 ```bash
 seclab_cleanup() {
@@ -1402,6 +1411,10 @@ seclab_cleanup() {
     echo "Could not confirm deletion of $SECLAB_CREATED; kept $SECLAB_DIR. Fix Docker or kind and run Cleanup again." >&2
     return 1
   fi
+  if [[ -L "$SECLAB_DIR/files" || -L "$SECLAB_DIR/cache" ]]; then
+    echo "Cluster is gone, but $SECLAB_DIR/files or cache is a symlink; move it out and run the Cleanup block again." >&2
+    return 1
+  fi
   if [[ -d "$SECLAB_DIR/files" ]]; then
     rm -f -- "${SECLAB_DIR:?run Setup first}/files/exact" "${SECLAB_DIR:?run Setup first}/files/with-newline" || return 1
     if ! extra=$(find "${SECLAB_DIR:?run Setup first}/files" -mindepth 1 -maxdepth 1 -print -quit) || [[ -n $extra ]]; then
@@ -1418,7 +1431,7 @@ seclab_cleanup() {
   fi
   [[ ${SECLAB_DIR:-} =~ ^/tmp/ckad-seclab\.[A-Za-z0-9]{8}$ && -d $SECLAB_DIR && -n ${recorded:-} ]] && { rm -f -- "$SECLAB_DIR/docker-id" && rmdir -- "$SECLAB_DIR" || { [[ -d ${SECLAB_DIR:?run Setup first} ]] && printf '%s\n' "$recorded" > "$SECLAB_DIR/docker-id"; false; }; } || return 1
   echo "Removed kind cluster $SECLAB_CREATED and $SECLAB_DIR."
-  unset SECLAB_CREATED SECLAB_READY SECLAB_CLUSTER SECLAB_DIR SECLAB_DOCKER_ID dot_enc new_pod
+  unset SECLAB_CREATED SECLAB_READY SECLAB_CLUSTER SECLAB_DIR SECLAB_DOCKER_ID dot_enc new_pod rs_hash f
   unset -f _seclab_raw seclab seclab_must_fail seclab_reset_setup seclab_setup
 }
 if ! seclab_cleanup; then
@@ -1444,7 +1457,7 @@ fi
 
 > The default CKAD rotation path is kubelet-native: change the Secret reference in the Pod template so the Deployment template hash changes and new Pods roll out.
 
-Before moving on, explain why `kubectl --context CONTEXT_NAME set env deployment/DEPLOYMENT_NAME -n NAMESPACE DB_SECRET_NAME=NEW_SECRET_NAME` is not a generic Secret rotation fix, and name the Pod template fields you would patch instead for a workload that uses `secretKeyRef`, a Secret volume, or `imagePullSecrets`.
+Before moving on, explain why `kubectl --context CONTEXT_NAME set env deployment/DEPLOYMENT_NAME -n NAMESPACE --containers=CONTAINER_NAME DB_SECRET_NAME=NEW_SECRET_NAME` is not a generic Secret rotation fix, and name the Pod template fields you would patch instead for a workload that uses `secretKeyRef`, a Secret volume, or `imagePullSecrets`.
 
 ---
 
@@ -1463,7 +1476,7 @@ Every factual claim in this lesson was verified on 2027-01-02 against the Kubern
 - [Secret volume plugin (`secret.go`, `v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/secret/secret.go) and [Swap memory management: memory-backed volumes](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/#memory-backed-volumes) — memory-backed `tmpfs`, read-only mounts, `defaultMode`, `references non-existent secret key`, and `noswap` kernel support.
 - [Pull an Image from a Private Registry](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/#log-in-to-docker-hub), [Images: `imagePullSecrets` and credential verification](https://v1-37.docs.kubernetes.io/docs/concepts/containers/images/#ensureimagepullcredentialverification), [`secrets.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/credentialprovider/secrets/secrets.go), [`image_pull_manager.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/pullmanager/image_pull_manager.go), [`image_manager.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/images/image_manager.go), and [ServiceAccount admission (`admission.go`, `v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/serviceaccount/admission.go) — Docker credential store empty `auths`, `imagePullSecrets` copying when Pod list is empty, and warm-node Secret coordinate reuse.
 - [Feature gates (`kube_features.go`, `v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), [API server feature gates (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/features/kube_features.go), [Feature Gates reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/), and [Kubernetes 1.38 Changelog](https://github.com/kubernetes/kubernetes/blob/v1.38.0/CHANGELOG/CHANGELOG-1.38.md) — `RelaxedEnvironmentVariableValidation`, `KubeletEnsureSecretPulledImages`, `KubeletServiceAccountTokenForCredentialProviders`, `AtomicWriteVolumeUserFields`, and `KMSv1`/`KMSv2`. <!-- exam-version-literal: example 1.38 -->
-- [Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#providers), [Using a KMS provider for data encryption](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kms-provider/#kms-encryption-and-per-object-encryption-keys), [Using RBAC Authorization](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/), and [Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/) — `EncryptionConfiguration` providers, KMS v2 per-API-server seed and KDF-derived DEKs, `view`/`edit` ClusterRoles, `resourceNames` field selector requirement, and least-privilege Secret handling.
+- [Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/#providers), [Using a KMS provider for data encryption](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kms-provider/#kms-encryption-and-per-object-encryption-keys), [`kube-apiserver` reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/), [Using RBAC Authorization](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/rbac/), and [Good practices for Kubernetes Secrets](https://v1-37.docs.kubernetes.io/docs/concepts/security/secrets-good-practices/) — `EncryptionConfiguration` providers, KMS v2 per-API-server seed and KDF-derived DEKs, default protobuf etcd serialization, `view`/`edit` ClusterRoles, `resourceNames` field selector requirement, and least-privilege Secret handling.
 - [Managing Service Accounts](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/) and [`defaults.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/serviceaccount/config/v1alpha1/defaults.go) — `default` ServiceAccount controller/admission and legacy token cleaner defaults.
 - [Kubelet defaults (`defaults.go`, `v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go), [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl), and [`kind` v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) — `syncFrequency`, `Watch` cache strategy, `NeverVerifyPreloadedImages`, kubectl skew, and pinned `kindest/node:v1.37.0` digest.
 
