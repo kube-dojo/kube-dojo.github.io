@@ -593,7 +593,7 @@ The kubelet uses `systemd`. With `KubeletCgroupDriverFromCRI` GA and locked on s
 
 This exercise inspects CRI, CNI, and CSI in a disposable `kind` cluster from Kubernetes objects down to node-level files, breaks CNI configuration on purpose, and restores it. Every command targets only the private cluster and temporary directory created by Setup.
 
-Each task has a **Goal**, a **Hint**, a hidden **Solution**, and a **Check** command that fails if the task is incomplete or wrong. Try each task yourself before opening the solution.
+Each task has a **Goal**, a **Hint**, a hidden **Solution**, and a **Check** block that either verifies your saved answer or prints the live cluster state to compare against the expected output. Try each task yourself before opening the solution.
 
 ### Setup
 
@@ -847,29 +847,17 @@ Expected: both Pods become `Ready` with distinct `10.244.0.x` IP addresses, and 
 **Check Task 4:**
 
 ```bash
-(
-  ans="${EXTLAB_DIR:?run the Setup block first}/answers/task4-podnet.txt"
-  if r1=$(extlab get pod test1 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') \
-    && r2=$(extlab get pod test2 -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') \
-    && hn1=$(extlab get pod test1 -o jsonpath='{.spec.hostNetwork}') \
-    && hn2=$(extlab get pod test2 -o jsonpath='{.spec.hostNetwork}') \
-    && ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}') \
-    && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') \
-    && [[ $r1 == True && $r2 == True && $hn1 != true && $hn2 != true && -n $ip1 && -n $ip2 && $ip1 != "$ip2" ]] \
-    && live_body=$(extlab exec test1 -- curl -fsS --max-time 5 "http://$ip2") \
-    && live_title=$(grep -o '<title>.*</title>' <<<"$live_body") \
-    && [[ -n $live_title && -f $ans && $(<"$ans") == "$live_title" ]]; then
-    echo "Task 4 passed: $ip1 -> $ip2 ($(<"$ans"))"
-  else
-    echo "Task 4 failed: ensure test1 and test2 are Ready without hostNetwork, have distinct Pod IPs, and task4-podnet.txt matches test2's page title" >&2
-    false
-  fi
-)
+extlab get pods test1 test2 -o custom-columns='NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,HOSTNET:.spec.hostNetwork,IP:.status.podIP'
+extlab exec test1 -- curl -fsS --max-time 5 "http://$(extlab get pod test2 -o jsonpath='{.status.podIP}')"
+cat "${EXTLAB_DIR:?run the Setup block first}/answers/task4-podnet.txt"
 ```
+
+Expected output: `test1` and `test2` both show `READY` `True`, `HOSTNET` `<none>`, and distinct `10.244.0.x` IPs; `curl` prints the nginx welcome page containing `<title>Welcome to nginx!</title>`; and `task4-podnet.txt` prints `<title>Welcome to nginx!</title>`.
+If either Pod shows `HOSTNET` `true`, lacks a distinct Pod IP, fails the `curl` request, or `task4-podnet.txt` is missing or different, Task 4 is incomplete.
 
 ### Task 5: Follow the Storage Path
 
-**Goal:** Inspect `csidrivers`, `csinodes`, and `storageclass`. Create a 1Gi `ReadWriteOnce` PVC named `data` and observe its `Pending` (`WaitForFirstConsumer`) state. Create a Pod named `writer` (`nginx:1.30`) mounting `data` at `/data`, wait for `writer` to become `Ready`, write `extension-interfaces` to `/data/proof`, and save `<provisioned-by> csi=[<spec.csi.driver>]` to `$EXTLAB_DIR/answers/task5-storage.txt`.
+**Goal:** Inspect `csidrivers`, `csinodes`, and `storageclass`. Create a 1Gi `ReadWriteOnce` PVC named `data` and observe its `Pending` (`WaitForFirstConsumer`) state. Create a Pod named `writer` (container `app`, image `nginx:1.30`) mounting `data` at `/data`, wait for `writer` to become `Ready`, write `extension-interfaces` to `/data/proof`, and save `<provisioned-by> csi=[<spec.csi.driver>]` to `$EXTLAB_DIR/answers/task5-storage.txt`.
 
 <details>
 <summary>Hint</summary>
@@ -937,30 +925,13 @@ Expected: `get csidrivers` prints `No resources found`; `get csinodes` shows `DR
 **Check Task 5:**
 
 ```bash
-(
-  ans="${EXTLAB_DIR:?run the Setup block first}/answers/task5-storage.txt"
-  ctr="" claim="" proof_text=""
-  if phase=$(extlab get pvc data -o jsonpath='{.status.phase}') \
-    && pv=$(extlab get pvc data -o jsonpath='{.spec.volumeName}') \
-    && [[ $phase == Bound && -n $pv ]] \
-    && prov=$(extlab get pv "$pv" -o jsonpath='{.metadata.annotations.pv\.kubernetes\.io/provisioned-by}') \
-    && csidrv=$(extlab get pv "$pv" -o jsonpath='{.spec.csi.driver}') \
-    && drivers=$(extlab get csidrivers -o name) \
-    && mounts=$(extlab get pod writer -o jsonpath='{range .spec.containers[*]}{.name}{" "}{.volumeMounts[?(@.mountPath=="/data")].name}{"\n"}{end}') \
-    && { while read -r c v; do
-          [[ -n $c && -n $v ]] || continue
-          claim=$(extlab get pod writer -o jsonpath="{.spec.volumes[?(@.name==\"$v\")].persistentVolumeClaim.claimName}") || { ctr=""; break; }
-          if [[ $claim == data ]]; then ctr=$c; break; fi
-        done <<<"$mounts"; [[ -n $ctr ]]; } \
-    && proof_text=$(extlab exec writer -c "$ctr" -- cat /data/proof) \
-    && [[ -n $prov && -z $csidrv && -z $drivers && $proof_text == "extension-interfaces" && -f $ans && $(<"$ans") == "$prov csi=[$csidrv]" ]]; then
-    echo "Task 5 passed: $(<"$ans")"
-  else
-    echo "Task 5 failed: phase='${phase:-missing}' pv='${pv:-missing}' ctr='${ctr:-missing}' claim='${claim:-missing}' proof='${proof_text:-missing}' recorded='$([[ -f $ans ]] && cat "$ans" || echo empty)'" >&2
-    false
-  fi
-)
+extlab get pvc data -o custom-columns='PVC:.metadata.name,PHASE:.status.phase,PV:.spec.volumeName' && extlab get csidrivers
+extlab get pod writer -o jsonpath='{range .spec.containers[*]}container={.name} mount={.volumeMounts[?(@.mountPath=="/data")].name}{"\n"}{end}{range .spec.volumes[*]}volume={.name} claim={.persistentVolumeClaim.claimName}{"\n"}{end}'
+extlab exec writer -c app -- cat /data/proof && cat "${EXTLAB_DIR:?run the Setup block first}/answers/task5-storage.txt"
 ```
+
+Expected output: `data` shows `PHASE` `Bound` with a `pvc-...` volume and `get csidrivers` prints `No resources found`; `writer` shows `container=app mount=data` and `volume=data claim=data`; container `app` prints `extension-interfaces` from `/data/proof`; and `task5-storage.txt` prints `rancher.io/local-path csi=[]`.
+If `data` stays `Pending`, `container=app` has an empty `mount=` or points to a volume without `claim=data`, `/data/proof` is missing in container `app`, or `task5-storage.txt` does not match the PV's provisioner and empty CSI driver, Task 5 is incomplete.
 
 ### Task 6: Break and Restore the CNI Configuration
 
@@ -1052,32 +1023,13 @@ Expected: the node reports `NetworkReady=false` (`cni plugin not initialized`), 
 **Check Step 6a:**
 
 ```bash
-(
-  ans="${EXTLAB_DIR:?run the Setup block first}/answers/task6-break.txt"
-  if ready_st=$(extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}') \
-    && taints=$(extlab get node "$EXTLAB_NODE" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}') \
-    && plain_node=$(extlab get pod plain -o jsonpath='{.spec.nodeName}') \
-    && plain_phase=$(extlab get pod plain -o jsonpath='{.status.phase}') \
-    && plain_ev=$(extlab get events --field-selector involvedObject.name=plain,reason=FailedScheduling -o name) \
-    && tol_node=$(extlab get pod tolerant -o jsonpath='{.spec.nodeName}') \
-    && tol_reason=$(extlab get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') \
-    && tol_ev=$(extlab get events --field-selector involvedObject.name=tolerant,reason=NetworkNotReady -o name) \
-    && hn1=$(extlab get pod test1 -o jsonpath='{.spec.hostNetwork}') \
-    && hn2=$(extlab get pod test2 -o jsonpath='{.spec.hostNetwork}') \
-    && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') \
-    && [[ $hn1 != true && $hn2 != true && -n $ip2 ]] \
-    && live_body=$(extlab exec test1 -- curl -fsS --max-time 5 "http://$ip2") \
-    && live_title=$(grep -o '<title>.*</title>' <<<"$live_body") \
-    && [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && -n $plain_ev && $tol_node == "$EXTLAB_NODE" && $tol_reason == ContainerCreating && -n $tol_ev && -n $live_title && -f $ans && $(<"$ans") == "plain=$plain_phase tolerant=$tol_reason" ]] \
-    && grep -qx 'node.kubernetes.io/not-ready:NoSchedule' <<<"$taints" \
-    && docker exec "$EXTLAB_NODE" sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -s /root/cni-backup/10-kindnet.conflist'; then
-    echo "Step 6a passed: $(<"$ans")"
-  else
-    echo "Step 6a failed: ready='${ready_st:-missing}' plain='${plain_phase:-missing}'(node='${plain_node:-none}',ev='${plain_ev:+ok}') tolerant='${tol_reason:-missing}'(node='${tol_node:-none}',ev='${tol_ev:+ok}') probe='${live_title:-failed}'" >&2
-    false
-  fi
-)
+extlab get node "${EXTLAB_NODE:?run the Setup block first}" -o custom-columns='NODE:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,TAINT:.spec.taints[*].key,EFFECT:.spec.taints[*].effect'
+extlab get pods plain tolerant -o custom-columns='POD:.metadata.name,NODE:.spec.nodeName,PHASE:.status.phase,WAITING:.status.containerStatuses[0].state.waiting.reason' && extlab get events --field-selector 'involvedObject.name=plain,reason=FailedScheduling' -o custom-columns='POD:.involvedObject.name,REASON:.reason' --no-headers && extlab get events --field-selector 'involvedObject.name=tolerant,reason=NetworkNotReady' -o custom-columns='POD:.involvedObject.name,REASON:.reason' --no-headers
+extlab exec test1 -- curl -fsS --max-time 5 "http://$(extlab get pod test2 -o jsonpath='{.status.podIP}')" && cat "${EXTLAB_DIR:?run the Setup block first}/answers/task6-break.txt"
 ```
+
+Expected output: `$EXTLAB_NODE` shows `READY` `False` with taint `node.kubernetes.io/not-ready` (`NoSchedule`); `plain` has `<none>` node, `Pending`, and a `FailedScheduling` event; `tolerant` is scheduled to `$EXTLAB_NODE` in `ContainerCreating` with a `NetworkNotReady` event; `curl` prints the nginx page (`<title>Welcome to nginx!</title>`); and `task6-break.txt` prints `plain=Pending tolerant=ContainerCreating`.
+If the node is still `Ready`, the taint or either event is missing, `curl` fails, or `task6-break.txt` is missing or shows different states, Step 6a is incomplete.
 
 #### Step 6b: Restore CNI and verify recovery
 
