@@ -37,6 +37,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkLazyDiagrams } from './mermaid-lazy-render-e2e.mjs';
+import { checkLessonNavigation } from './lesson-navigation-e2e.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(repoRoot, 'dist');
@@ -657,6 +658,7 @@ async function run() {
   const tasks = [
     ...pages.map(measure),
     (cdp, sessionId) => checkNoGantt(cdp, sessionId, baseUrl),
+    (cdp, sessionId) => checkLessonNavigation(cdp, sessionId, baseUrl),
     (cdp, sessionId) => checkDiagramButtons(cdp, sessionId, baseUrl),
   ];
   try {

@@ -133,6 +133,8 @@ export const design = selectDesign(designPreview, {
     Footer: './src/components/Footer.astro',
     Sidebar: './src/components/Sidebar.astro',
     PageTitle: './src/components/PageTitle.astro',
+    TableOfContents: './src/components/TableOfContents.astro',
+    MobileTableOfContents: './src/components/MobileTableOfContents.astro',
   },
   customCss: ['./src/css/custom.css', './src/components/timeline.css', 'katex/dist/katex.min.css'],
   alias: {
