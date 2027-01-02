@@ -96,8 +96,8 @@ DEMO=$(mktemp -d /var/tmp/overlay-demo.XXXXXX) && cd "$DEMO" && {
   echo "Demo directory: $DEMO"
   mkdir lower upper work merged
   for f in read change delete; do echo "from the image" > "lower/$f.txt"; done
-  sudo mount -t overlay overlay -o "lowerdir=$DEMO/lower,upperdir=$DEMO/upper,workdir=$DEMO/work" merged
-  ls merged
+  sudo mount -t overlay overlay -o "lowerdir=$DEMO/lower,upperdir=$DEMO/upper,workdir=$DEMO/work" merged &&
+    ls merged
 }
 ```
 
@@ -105,13 +105,18 @@ DEMO=$(mktemp -d /var/tmp/overlay-demo.XXXXXX) && cd "$DEMO" && {
 
 ```bash
 cd "${DEMO:?set DEMO to the printed directory}" && {
-  cat merged/read.txt
-  echo "one more line" >> merged/change.txt
-  rm -f merged/delete.txt
-  echo "new" > merged/new.txt
-  echo "== merged"; ls merged
-  echo "== upper"; ls -l upper
-  echo "== lower"; ls lower
+  if ! mountpoint -q merged; then
+    echo "merged is not mounted; run the cleanup block below and repeat the first block"
+    false
+  else
+    cat merged/read.txt
+    echo "one more line" >> merged/change.txt
+    rm -f merged/delete.txt
+    echo "new" > merged/new.txt
+    echo "== merged"; ls merged
+    echo "== upper"; ls -l upper
+    echo "== lower"; ls lower
+  fi
 }
 ```
 
@@ -481,7 +486,7 @@ The image layers exist once on the host. So the need is about 500 MB, or more if
 <details>
 <summary>An image has these last three steps: <code>COPY model.bin /srv/</code> with a file of 4 GB, <code>RUN chmod 644 /srv/model.bin</code>, and <code>USER app</code>. The image has more than 8 GB. Why, and how do you get rid of half of it?</summary>
 
-`chmod` changes only the mode, but the file is in a lower layer at that moment. OverlayFS copies the whole file up to change it, unless the feature `metacopy` is on. Then the layer of this step contains all 4 GB again. Check it with `docker history`, which shows the size of each step. `USER` changes only settings and costs nothing.
+`chmod` changes only the mode, but the file is in a lower layer at that moment. An exported image layer stores modified files in their entirety, so the layer of this step contains all 4 GB again. Check it with `docker history`, which shows the size of each step. `USER` changes only settings and costs nothing.
 
 **Lesson advice.** Set the mode when the file is stored: `COPY --chmod=644 model.bin /srv/`, and remove the `RUN` step.
 </details>
@@ -533,8 +538,8 @@ sudo true
 for c in docker python3 findmnt mountpoint; do command -v "$c" > /dev/null || echo "missing: $c"; done
 docker buildx version > /dev/null || echo "missing: the buildx plugin (package docker-buildx or docker-buildx-plugin)"
 LAB=$(mktemp -d /var/tmp/overlay-lab.XXXXXX) && ID=${LAB##*/} && chmod 755 "$LAB" && cd "$LAB" && {
-  docker pull -q alpine:3.24
-  echo "Lab directory: $LAB"
+  { docker image inspect alpine:3.24 > /dev/null 2>&1 || docker pull -q alpine:3.24; } &&
+    echo "Lab directory: $LAB"
 }
 ```
 
@@ -573,9 +578,18 @@ The first directory in `lowerdir=` is the top one. Take the six lines one after 
 <details>
 <summary>Solution</summary>
 
+If you already ran Task 1 yourself, compare your `prediction` file with the list below instead of running this block again. To repeat Task 1 from a clean state, run the reset block at the end of Task 1 first.
+
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd trace && {
-  cat > prediction <<'EOF'
+  if [ -n "$(ls -A upper)" ]; then
+    echo "upper is not empty; run the Task 1 reset block below and repeat the setup first"
+    false
+  elif ! mountpoint -q merged && ! sudo mount -t overlay overlay -o "lowerdir=$PWD/app:$PWD/base,upperdir=$PWD/upper,workdir=$PWD/work,redirect_dir=off,metacopy=off" merged; then
+    echo "merged is not mounted; repeat this block"
+    false
+  else
+    cat > prediction <<'EOF'
 f app.txt
 d config
 f config/a.conf
@@ -584,8 +598,8 @@ f config/c.conf
 d logs
 c os.txt
 EOF
-  mountpoint -q merged || sudo mount -t overlay overlay -o "lowerdir=$PWD/app:$PWD/base,upperdir=$PWD/upper,workdir=$PWD/work,redirect_dir=off,metacopy=off" merged
-  (cd merged && sh ../changes.sh)
+    (cd merged && sh ../changes.sh)
+  fi
 }
 ```
 
@@ -604,13 +618,27 @@ Two things are still open: what makes `logs` opaque, and what happens to a renam
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd trace && {
-  sudo python3 -c 'import os; print(os.getxattr("upper/logs", "trusted.overlay.opaque"))'
-  python3 -c 'import os; os.rename("merged/config", "merged/settings")' 2>&1 | tail -n 1
-  mv merged/config merged/settings && ls merged/settings
+  if ! mountpoint -q merged; then
+    echo "merged is not mounted; run the Task 1 mount block above first"
+    false
+  else
+    sudo python3 -c 'import os; print(os.getxattr("upper/logs", "trusted.overlay.opaque"))'
+    python3 -c 'import os; os.rename("merged/config", "merged/settings")' 2>&1 | tail -n 1
+    mv merged/config merged/settings && ls merged/settings
+  fi
 }
 ```
 
 The mark is the extended attribute `trusted.overlay.opaque` with the value `y`. The direct call fails with `Invalid cross-device link`. `mv` gets the same error and does what the first call did not: it copies the directory and deletes the old one.
+
+To repeat Task 1, remove its directory with this block, and then run the Task 1 setup again:
+
+```bash
+cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && {
+  if mountpoint -q trace/merged; then sudo umount trace/merged; fi &&
+    sudo rm -rf --one-file-system -- trace
+}
+```
 
 ### Task 2: What Does One Byte Cost?
 
@@ -620,8 +648,8 @@ The setup creates three files of 64 MiB in a lower layer and mounts them, with t
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && mkdir price && cd price && {
   mkdir lower upper work merged
   for f in one two three; do dd if=/dev/urandom of="lower/$f" bs=1M count=64 status=none; done
-  sudo mount -t overlay overlay -o "lowerdir=$PWD/lower,upperdir=$PWD/upper,workdir=$PWD/work,redirect_dir=off,metacopy=off" merged
-  ls -lh merged
+  sudo mount -t overlay overlay -o "lowerdir=$PWD/lower,upperdir=$PWD/upper,workdir=$PWD/work,redirect_dir=off,metacopy=off" merged &&
+    ls -lh merged
 }
 ```
 
@@ -638,11 +666,16 @@ cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && mkdir pr
 
 ```bash
 cd "${LAB:?set LAB and ID first}" && : "${ID:?set LAB and ID first}" && cd price && {
-  measure() { du -sm upper | cut -f1 | tee -a sizes; }
-  cat merged/one > /dev/null; measure
-  printf x >> merged/one; measure
-  chmod 600 merged/two; measure
-  echo short > merged/three; measure
+  if ! mountpoint -q merged; then
+    echo "merged is not mounted; run the Task 2 reset block below and repeat the setup"
+    false
+  else
+    measure() { du -sm upper | cut -f1 | tee -a sizes; }
+    cat merged/one > /dev/null; measure
+    printf x >> merged/one; measure
+    chmod 600 merged/two; measure
+    echo short > merged/three; measure
+  fi
 }
 ```
 
@@ -792,15 +825,30 @@ diff "${LAB:?set LAB and ID first}/grow/found" "$LAB/grow/.where" && echo "all f
 
 ```bash
 for b in a b c d; do
-  pid=$(docker container inspect -f '{{.State.Pid}}' "${ID:?set LAB and ID first}-$b")
-  upper=$(sudo findmnt --task "$pid" --mountpoint / -no OPTIONS | tr , '\n' | sed -n 's/^upperdir=//p')
+  if ! pid=$(docker container inspect -f '{{.State.Pid}}' "${ID:?set LAB and ID first}-$b") || [ -z "$pid" ] || [ "$pid" -le 0 ]; then
+    echo "$b: measurement failed (container not running or not inspectable)"; continue
+  fi
+  if ! opts=$(sudo findmnt --task "$pid" --mountpoint / -no OPTIONS); then
+    echo "$b: measurement failed (findmnt)"; continue
+  fi
+  upper=$(printf '%s\n' "$opts" | tr , '\n' | sed -n 's/^upperdir=//p')
   if [ -z "$upper" ]; then echo "$b: no writable layer found"; continue; fi
-  logs=$(docker info -f '{{.DockerRootDir}}')/containers/$(docker container inspect -f '{{.ID}}' "$ID-$b")
-  volume=$(docker volume inspect -f '{{.Mountpoint}}' "$ID-$b")
-  files=$(sudo du -sbc "$upper" "$logs" "$volume" | tail -n 1 | cut -f1)
-  open=$(sudo find "/proc/$pid/fd" -lname '*(deleted)' -exec stat -L -c %s {} + | sort -n | tail -n 1)
+  if ! root=$(docker info -f '{{.DockerRootDir}}') || ! cid=$(docker container inspect -f '{{.ID}}' "$ID-$b") || ! volume=$(docker volume inspect -f '{{.Mountpoint}}' "$ID-$b") || [ -z "$root" ] || [ -z "$cid" ] || [ -z "$volume" ]; then
+    echo "$b: measurement failed (docker)"; continue
+  fi
+  logs="$root/containers/$cid"
+  if ! du_out=$(sudo du -sbc "$upper" "$logs" "$volume"); then
+    echo "$b: measurement failed (du)"; continue
+  fi
+  files=$(printf '%s\n' "$du_out" | tail -n 1 | cut -f1)
+  if ! open_out=$(sudo find "/proc/$pid/fd" -lname '*(deleted)' -exec stat -L -c %s {} +); then
+    echo "$b: measurement failed (find)"; continue
+  fi
+  open=$(printf '%s\n' "$open_out" | sort -n | tail -n 1)
+  case "$files" in ''|*[!0-9]*) echo "$b: measurement failed"; continue ;; esac
+  case "${open:-0}" in *[!0-9]*) echo "$b: measurement failed"; continue ;; esac
   bytes=$((files + ${open:-0}))
-  if [ "$pid" -gt 0 ] && [ "$bytes" -lt 12000000 ]; then echo "$b: freed"; else echo "$b: still $bytes bytes, process $pid"; fi
+  if [ "$bytes" -lt 12000000 ]; then echo "$b: freed"; else echo "$b: still $bytes bytes, process $pid"; fi
 done
 ```
 
@@ -851,7 +899,7 @@ docker save "overlay-lab:${ID##*.}-before" | python3 "${LAB:?set LAB and ID firs
 **Goal:** Change the build so that all of this is true, name the new image `overlay-lab:${ID##*.}-after`, and give it the label `kubedojo.lab=$ID`, so that the clean-up finds it:
 
 1. The container prints the same line as before.
-2. Neither the tool nor `.env` is in any layer, and there is no whiteout for them either.
+2. Keep the simulated tool at `/tmp/tool`. Neither the tool nor `.env` is in any layer, and there is no whiteout for them either.
 3. After a change to `app.sh`, the installation comes from the cache.
 
 <details>
