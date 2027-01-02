@@ -308,9 +308,9 @@ kubectl patch svc -n NAMESPACE SERVICE --dry-run=client -o yaml \
   -p '{"spec":{"ports":[{"port":80,"protocol":"TCP","targetPort":80}]}}'
 ```
 
-### `kube-proxy` Modes in Kubernetes {{exam-version cka}}
+### `kube-proxy` Modes
 
-On Linux, `kube-proxy` supports `iptables`, `nftables`, and `ipvs` (Windows uses `kernelspace`; [Virtual IPs — Proxy modes](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes)):
+In Kubernetes {{exam-version cka}}, `kube-proxy` on Linux supports `iptables`, `nftables`, and `ipvs` (Windows uses `kernelspace`; [Virtual IPs — Proxy modes](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-modes)):
 - `iptables` remains the default when no mode is configured, and logs a warning in Kubernetes 1.37 when unset because a future release plans to make `nftables` the default ([Kubernetes v1.37 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md)). Both `kubeadm` 1.37 and `kind` v0.33.0 configure `mode: iptables` explicitly ([kind kube-proxy mode](https://kind.sigs.k8s.io/docs/user/configuration/#kube-proxy-mode)). <!-- exam-version-literal: example 1.37 -->
 - `nftables` has been GA since Kubernetes 1.33 (Linux kernels 5.13+) and is inspected with `nft list ruleset` instead of `iptables-save`. <!-- exam-version-literal: historical 1.33 -->
 - `ipvs` has been deprecated since Kubernetes 1.35, with upstream plans to disable it by default in 1.40 (`KubeProxyIPVS`) and remove it in 1.43 ([Virtual IPs — IPVS proxy mode](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/#proxy-mode-ipvs)). <!-- exam-version-literal: historical 1.35 1.40 1.43 -->

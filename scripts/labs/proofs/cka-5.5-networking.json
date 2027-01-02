@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.5-networking.md",
-  "page_sha256": "a1b3e35d4efcd93ec057ae8f8c67ce65c9cbbf5c25984872e2edc35edf773bbf",
+  "page_sha256": "00caf2b923fc830bd8cee4d63151767aa1c841dfc0d65eaccd0686b8498dcb9f",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
