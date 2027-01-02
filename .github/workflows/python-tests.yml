@@ -14,6 +14,9 @@ on:
     branches:
       - main
   merge_group:
+  push:
+    branches:
+      - main
 
 permissions: {}
 
@@ -30,8 +33,80 @@ jobs:
         with:
           persist-credentials: false
           # Depth 2 holds GitHub's PR merge commit and both of its parents: the
-          # acceptance guard compares the merge result with its first parent.
+          # acceptance guard and lesson-scope classifier compare the merge result
+          # with its first parent.
           fetch-depth: 2
+
+      - name: Classify changed files
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 -I -B - <<'PY'
+          import os, pathlib, re, subprocess, sys
+
+          def emit(lesson_only: bool) -> None:
+              val = "true" if lesson_only else "false"
+              out = os.environ.get("GITHUB_OUTPUT")
+              if out:
+                  with open(out, "a", encoding="utf-8") as fh:
+                      fh.write(f"lesson_only={val}\n")
+              print(f"lesson_only={val}")
+
+          if os.environ.get("EVENT_NAME") != "pull_request":
+              emit(False)
+              sys.exit(0)
+
+          try:
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^1"], check=True, stdout=subprocess.DEVNULL)
+              subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^2"], check=True, stdout=subprocess.DEVNULL)
+              raw = subprocess.check_output(["git", "diff", "--no-renames", "--raw", "-z", "HEAD^1", "HEAD"])
+          except (OSError, subprocess.CalledProcessError) as exc:
+              print(f"Cannot read changed files ({exc}); running full Python suite.", file=sys.stderr)
+              emit(False)
+              sys.exit(0)
+
+          tokens = raw.split(b"\0")
+          if not tokens or tokens[-1] != b"":
+              emit(False)
+              sys.exit(0)
+          tokens.pop()
+          if not tokens or len(tokens) % 2 != 0:
+              emit(False)
+              sys.exit(0)
+
+          blocked = frozenset({
+              "AGENTS.md", "CLAUDE.md", "GEMINI.md", "copilot-instructions.md",
+              ".cursorrules", ".clinerules", ".windsurfrules",
+              ".aider.conf.yml", ".aider.conf.yaml", ".mcp.json", "mcp.json",
+          })
+          lesson_doc = re.compile(r"^src/content/docs/.+\.mdx?$")
+          lab_proof = re.compile(r"^scripts/labs/proofs/.+\.json$")
+          exam_baseline = "scripts/quality/exam-version-literal-baseline.yaml"
+
+          lesson_only = True
+          count = 0
+          try:
+              for i in range(0, len(tokens), 2):
+                  meta = tokens[i].decode("utf-8", errors="strict")
+                  path = tokens[i + 1].decode("utf-8", errors="strict")
+                  parts = meta.lstrip(":").split()
+                  if len(parts) < 5 or parts[0] not in ("000000", "100644") or parts[1] not in ("000000", "100644"):
+                      lesson_only = False
+                      break
+                  posix = pathlib.PurePosixPath(path)
+                  if path.startswith("/") or ".." in posix.parts or posix.name in blocked:
+                      lesson_only = False
+                      break
+                  if not (lesson_doc.match(path) or lab_proof.match(path) or path == exam_baseline):
+                      lesson_only = False
+                      break
+                  count += 1
+          except UnicodeDecodeError:
+              lesson_only = False
+
+          emit(lesson_only and count > 0)
+          PY
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -54,32 +129,39 @@ jobs:
         # or exercise deployed hooks under .claude/ and .codex/. Install the
         # hash-pinned consumer lock first, then layer the hash-pinned project
         # runtime and dev dependencies from uv.lock (--require-hashes --no-build).
+        # Lesson-only pull requests run only the acceptance guard and the eight
+        # tests that read lesson pages or lab proofs, none of which use lu_machinery.
         env:
           UV_PYTHON_DOWNLOADS: never
+          LESSON_ONLY: ${{ steps.scope.outputs.lesson_only }}
         run: |
           set -euo pipefail
           uv venv --python "$(cat .python-version)" .venv
-          version=$(sed -nE 's/^lu-machinery==([0-9]+\.[0-9]+\.[0-9]+) .*/\1/p' requirements-machinery.lock)
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Expected one lu-machinery version and hash in requirements-machinery.lock" >&2
-            exit 2
+          if [[ "$LESSON_ONLY" != "true" ]]; then
+            version=$(sed -nE 's/^lu-machinery==([0-9]+\.[0-9]+\.[0-9]+) .*/\1/p' requirements-machinery.lock)
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Expected one lu-machinery version and hash in requirements-machinery.lock" >&2
+              exit 2
+            fi
+            wheelhouse=$(mktemp -d)
+            trap 'rm -rf -- "$wheelhouse"' EXIT
+            wheel="lu_machinery-${version}-py3-none-any.whl"
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+              --output "$wheelhouse/$wheel" \
+              "https://github.com/agentic-machinery/machinery/releases/download/v${version}/$wheel"
+            # --no-config: the consumer lock is compiled by the machinery release, so
+            # pyproject.toml [tool.uv] settings (its 7-day exclude-newer) must not
+            # filter it.
+            uv pip install --no-config --python .venv/bin/python --require-hashes --no-build \
+              --find-links "$wheelhouse" -r requirements-machinery.lock
           fi
-          wheelhouse=$(mktemp -d)
-          trap 'rm -rf -- "$wheelhouse"' EXIT
-          wheel="lu_machinery-${version}-py3-none-any.whl"
-          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-            --output "$wheelhouse/$wheel" \
-            "https://github.com/agentic-machinery/machinery/releases/download/v${version}/$wheel"
-          # --no-config: the consumer lock is compiled by the machinery release, so
-          # pyproject.toml [tool.uv] settings (its 7-day exclude-newer) must not
-          # filter it.
-          uv pip install --no-config --python .venv/bin/python --require-hashes --no-build \
-            --find-links "$wheelhouse" -r requirements-machinery.lock
           uv export --locked --no-group zizmor --no-emit-project --format requirements.txt \
             --output-file "$RUNNER_TEMP/project-requirements.txt"
           uv pip install --python .venv/bin/python --require-hashes --no-build \
             -r "$RUNNER_TEMP/project-requirements.txt"
-          bash scripts/ci/machinery_context.sh "$version" "$wheelhouse/$wheel"
+          if [[ "$LESSON_ONLY" != "true" ]]; then
+            bash scripts/ci/machinery_context.sh "$version" "$wheelhouse/$wheel"
+          fi
 
       - name: "Acceptance guard (English page acceptance, #4099)"
         # Compares the whole English accepted set of the merge candidate with its
@@ -90,6 +172,7 @@ jobs:
         # that activation. It runs before any candidate test code. merge_group
         # base commits are fetched anonymously (public repository), so the
         # checkout keeps persist-credentials: false.
+        if: github.event_name != 'push'
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
@@ -117,12 +200,28 @@ jobs:
             --event-name "$EVENT_NAME" --event-path "$GITHUB_EVENT_PATH" --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Check Ruff findings against the shrink-only baseline
+        if: steps.scope.outputs.lesson_only != 'true'
         run: .venv/bin/python -I -m lu_machinery.lint.ruff_ratchet --project-config pyproject.toml --baseline scripts/quality/ruff_baseline.json
 
       - name: Deploy agent extensions for hook and prompt tests
+        if: steps.scope.outputs.lesson_only != 'true'
         run: .venv/bin/python -I -m lu_machinery.agent_deploy --project-root "$GITHUB_WORKSPACE"
 
       - name: Run Python tests (pytest)
         env:
           LEARN_UKRAINIAN_PYTHON: ${{ github.workspace }}/.venv/bin/python
-        run: .venv/bin/python -m pytest -q -ra tests/
+          LESSON_ONLY: ${{ steps.scope.outputs.lesson_only }}
+        run: |
+          if [[ "$LESSON_ONLY" == "true" ]]; then
+            .venv/bin/python -m pytest -q -ra \
+              tests/test_cert_hub_exam_facts.py \
+              tests/test_content_coverage_api.py \
+              tests/test_k8s_138_impact_map.py \
+              tests/test_kubectl_basics_lab_helper.py \
+              tests/test_module_sections.py \
+              tests/test_section_source_discovery.py \
+              tests/test_shard_lab_proofs.py \
+              tests/test_uk_translation_state.py
+          else
+            .venv/bin/python -m pytest -q -ra tests/
+          fi
