@@ -2349,7 +2349,12 @@ def merge_batches(packet_path: Path, parent_task: str, attempts: list[dict], *, 
         exclude = (prior["judged_by"], flipped_by) if same_company is not None else ()
         if (not judge_independent(by, {"family": author}, policy=same_company, exclude=exclude)
                 or not judge_independent(by, flipped_by, policy=same_company, exclude=exclude)):
-            raise BatchRefusal("invalid_adjudication", f"adjudication {cid} must come from an independent verifier other than the author and disagreeing verifiers", retryable=False)
+            detail = (
+                f"adjudication {cid} must come from a fresh worker other than the author and disagreeing verifiers"
+                if same_company is not None
+                else f"adjudication {cid} must come from a family other than the author and the flipping verifier"
+            )
+            raise BatchRefusal("invalid_adjudication", detail, retryable=False)
         adjudications.append({
             "claim_id": cid, "claim_digest": prior["claim_digest"],
             "prior": {"verdict": prior["row"]["verdict"], "judged_by": prior["judged_by"]},
@@ -2392,7 +2397,9 @@ def check_lineage(current: dict, verdicts: dict, *, allow_guidance_bindings: boo
             require(
                 judge_independent(decider_by, current["author"], policy=same_company, exclude=exclude)
                 and judge_independent(decider_by, flipped_by, policy=same_company, exclude=exclude),
-                "adjudicator is not independent of the author or disagreeing verifiers",
+                "adjudicator must be a fresh worker other than the author and disagreeing verifiers"
+                if same_company is not None
+                else "adjudicator family equals the author or the flipping verifier",
             )
             require(rows[cid]["verdict"] == record["decision"]["verdict"], "claim verdict differs from its adjudication")
         except (KeyError, TypeError, AttributeError) as exc:
