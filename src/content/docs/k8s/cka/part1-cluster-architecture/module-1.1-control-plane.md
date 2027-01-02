@@ -58,28 +58,25 @@ Think of the cluster like an airport control tower. The API server is the radio 
 
 ### Control Plane and Node Components
 
-Every cluster combines core control plane components with node components ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/)). In a cluster bootstrapped with **kubeadm** (Kubernetes' standard cluster installer), the four core control plane components run as **static Pods** managed directly by the kubelet on a control plane node ([Creating a cluster with kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)).
+Every cluster combines core control plane components with node components ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/)). In a cluster bootstrapped with **kubeadm** (Kubernetes' standard cluster installer), the four core control plane components run as **static Pods** managed directly by the kubelet on a control plane node ([kubeadm Implementation Details](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/)).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                            CONTROL PLANE                                │
 │                                                                         │
-│  ┌─────────────┐         ┌────────────────┐         ┌────────────────┐ │
-│  │    etcd     │◄───────►│ kube-apiserver │◄───────►│ kube-scheduler │ │
-│  │  (storage)  │         │  (API front    │         │  (placement)   │ │
-│  └─────────────┘         │     door)      │         └────────────────┘ │
-│                          └───────▲────────┘                             │
-│                                  │                                      │
-│                                  ▼                                      │
-│                   ┌──────────────────────────────┐                      │
-│                   │   kube-controller-manager    │                      │
-│                   │  (49 built-in controllers    │                      │
-│                   │   in Kubernetes v1.37.0)     │                      │
-│                   └──────────────┬───────────────┘                      │
-└──────────────────────────────────┼──────────────────────────────────────┘
-                                   │
-           kubelet ──► API server  │  (API server ──► kubelet for logs/exec)
-                                   ▼
+│  ┌────────────────┐       ┌─────────────┐       ┌────────────────────┐  │
+│  │ kube-apiserver │◄─────►│    etcd     │       │   kube-scheduler   │  │
+│  │  (API front    │       │  (storage)  │       │    (placement)     │  │
+│  │     door)      │       └─────────────┘       └─────────▲──────────┘  │
+│  │                │◄──────────────────────────────────────┘             │
+│  │                │       ┌──────────────────────────────────────────┐  │
+│  │                │◄─────►│          kube-controller-manager         │  │
+│  │                │       │  (49 built-in controllers in v1.37.0)    │  │
+│  └───────▲────────┘       └──────────────────────────────────────────┘  │
+└──────────┼──────────────────────────────────────────────────────────────┘
+           │
+           │  kubelet ──► API server  (API server ──► kubelet for logs/exec)
+           ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                            WORKER NODES                                 │
 │  ┌────────────────────────────────┐  ┌────────────────────────────────┐ │
@@ -97,16 +94,16 @@ Every cluster combines core control plane components with node components ([Kube
 
 | Component | Runs On | Role |
 |-----------|---------|------|
-| `kube-apiserver` | Control plane | Exposes the Kubernetes HTTP API; validates and persists cluster objects ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#kube-apiserver)) |
-| `etcd` | Control plane | Consistent, highly available key-value store for all cluster data ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#etcd)) |
-| `kube-scheduler` | Control plane | Watches unscheduled Pods and selects a node for each one ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#kube-scheduler)) |
-| `kube-controller-manager` | Control plane | Runs built-in control loops that move cluster state toward desired state ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#kube-controller-manager)) |
-| `cloud-controller-manager` | Control plane (optional) | Links the cluster to a cloud provider's API; absent on local or bare-metal clusters ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#cloud-controller-manager)) |
-| `kubelet` | Every node | Ensures containers described in assigned Pods are running and healthy ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#kubelet)) |
-| `kube-proxy` | Every node (optional) | Maintains node network rules for Kubernetes Services; some network plugins replace it ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#kube-proxy)) |
-| Container runtime | Every node | Runs containers through the Container Runtime Interface (CRI), for example `containerd` ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#container-runtime)) |
+| `kube-apiserver` | Control plane | Exposes the Kubernetes HTTP API; validates and persists cluster objects ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#control-plane-components)) |
+| `etcd` | Control plane | Consistent, highly available key-value store for all cluster data ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#control-plane-components)) |
+| `kube-scheduler` | Control plane | Watches unscheduled Pods and selects a node for each one ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#control-plane-components)) |
+| `kube-controller-manager` | Control plane | Runs built-in control loops that move cluster state toward desired state ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#control-plane-components)) |
+| `cloud-controller-manager` | Control plane (optional) | Links the cluster to a cloud provider's API; absent on local or bare-metal clusters ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#control-plane-components)) |
+| `kubelet` | Every node | Ensures containers described in assigned Pods are running and healthy ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#node-components)) |
+| `kube-proxy` | Every node (optional) | Maintains node network rules for Kubernetes Services; some network plugins replace it ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#node-components)) |
+| Container runtime | Every node | Runs containers through the Container Runtime Interface (CRI), for example `containerd` ([Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#node-components)) |
 
-Kubernetes marks two components as optional ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/)). `cloud-controller-manager` runs only when the cluster integrates with a cloud provider. `kube-proxy` is optional because a network plugin can handle Service traffic directly, though kubeadm and kind both deploy `kube-proxy` as a DaemonSet by default.
+Kubernetes marks two components as optional ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/)). `cloud-controller-manager` runs only when the cluster integrates with a cloud provider. `kube-proxy` is optional because a network plugin can handle Service traffic directly, though kubeadm and kind both deploy `kube-proxy` as a **DaemonSet** (a controller that runs one Pod on every node) by default.
 
 ### Hub-and-Spoke Communication and Request Pipeline
 
@@ -179,7 +176,7 @@ Two static-Pod rules trip up CKA candidates often:
 `kube-apiserver` exposes HTTP health endpoints that report its status ([Kubernetes API health endpoints](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/)):
 
 - `/livez` reports whether the API server process is alive or stuck and needs a restart.
-- `/readyz` reports whether the API server is ready to accept traffic; it can fail temporarily during startup or while waiting for etcd or watch caches.
+- `/readyz` reports whether the API server is ready to accept traffic; it can fail temporarily during startup or while waiting for etcd or its in-memory **watch cache** (an internal cache mirroring etcd state).
 - `/healthz` is deprecated since Kubernetes v1.16 in favor of `/livez` and `/readyz` ([Kubernetes API health endpoints](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/)). <!-- exam-version-literal: historical 1.16 -->
 
 Automated probes and load balancers should rely on the HTTP status code (`200` for healthy, `500` for failed) ([Kubernetes API health endpoints](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/)). Human operators can append `?verbose` to print one line per check (`[+]<name> ok`) ending with `readyz check passed` or `livez check passed`; a failing check prints `[-]<name> failed: reason withheld` with HTTP 500 ending `readyz check failed` ([`healthz.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/server/healthz/healthz.go)). You can query one named check such as `/readyz/etcd`, or exclude a check with `?verbose&exclude=etcd`.
@@ -233,7 +230,7 @@ In kubeadm 1.37 static Pod manifests, every core control plane component carries
 
 ### etcd: Durable Source of Truth
 
-**etcd** stores every Kubernetes API object under a key prefix (`/registry/` by default) ([Operating etcd clusters for Kubernetes](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/)). Most resources use their resource name in the key path, but two core resources use special prefixes set in the API server's storage configuration ([`default_storage_factory_builder.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/default_storage_factory_builder.go)):
+**etcd** stores every Kubernetes API object under a key prefix (`/registry` by default, set by `--etcd-prefix`) ([`kube-apiserver` reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/)). Most resources use their resource name in the key path, but four core resources use special prefixes set in the API server's storage configuration—`services` (`services/specs`), `endpoints` (`services/endpoints`), `nodes` (`minions`), and `replicationcontrollers` (`controllers`), plus `ingresses` (`ingress`) ([`default_storage_factory_builder.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/default_storage_factory_builder.go)):
 
 ```
 Key format: /registry/<resource-prefix>/<namespace>/<name>
@@ -248,7 +245,7 @@ Examples:
 
 By default, `kube-apiserver` encodes built-in objects in **Protocol Buffers** (a compact binary serialization format, not plain-text YAML) ([`options.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controlplane/apiserver/options/options.go)). Secrets are stored **unencrypted** in etcd unless you explicitly enable encryption at rest ([Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)). Anyone who can read etcd or an etcd snapshot can read every Secret in the cluster.
 
-For high availability, etcd runs an odd number of members using the **Raft consensus** algorithm ([etcd v3.7 runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/)). Raft requires a **quorum** (strict majority of configured members) to commit writes and maintain leadership:
+For high availability, etcd runs an odd number of members ([etcd v3.7 FAQ: why an odd number of members](https://etcd.io/docs/v3.7/faq/#why-an-odd-number-of-cluster-members)) using the **Raft consensus** algorithm ([etcd v3.7 FAQ: failure tolerance](https://etcd.io/docs/v3.7/faq/#what-is-failure-tolerance)). Raft requires a **quorum** (strict majority of configured members) to commit writes and maintain leadership:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -266,9 +263,9 @@ For high availability, etcd runs an odd number of members using the **Raft conse
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-An odd-sized cluster is preferred because adding a fourth member to a three-member cluster raises the required quorum from 2 to 3 without increasing fault tolerance (both 3-member and 4-member clusters tolerate only 1 failure) ([etcd v3.7 runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/)).
+An odd-sized cluster is preferred because adding a fourth member to a three-member cluster raises the required quorum from 2 to 3 without increasing fault tolerance (both 3-member and 4-member clusters tolerate only 1 failure) ([etcd v3.7 FAQ: why an odd number of members](https://etcd.io/docs/v3.7/faq/#why-an-odd-number-of-cluster-members)).
 
-On a kubeadm cluster, etcd's client port (`2379`) requires **mutual TLS**—both server and client present certificates signed by the etcd CA. kubeadm generates a dedicated `healthcheck-client` certificate under `/etc/kubernetes/pki/etcd/` for health queries ([Operating etcd clusters for Kubernetes](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/)).
+On a kubeadm cluster, etcd's client port (`2379`) requires **mutual TLS**—both server and client present certificates signed by the etcd CA. kubeadm generates a dedicated `healthcheck-client` certificate under `/etc/kubernetes/pki/etcd/` for health queries ([PKI Certificates and Requirements](https://v1-37.docs.kubernetes.io/docs/setup/best-practices/certificates/)).
 
 ```bash
 # On a kubeadm control plane node with etcdctl installed
@@ -294,7 +291,7 @@ kubectl --context <CONTEXT> -n kube-system logs etcd-<CONTROL_PLANE_NODE>
 
 kubeadm 1.37 deploys etcd `3.7.0-0` by default ([`constants.go` at v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go)). Older guides prefix commands with `ETCDCTL_API=3`, but `etcdctl` has defaulted to the v3 API since etcd 3.4 ([etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md)). In etcd `v3.7.0`, `etcdctl` runs only the v3 command set ([`etcdctl/main.go` at v3.7.0](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/main.go)) and logs `unrecognized environment variable` if you set `ETCDCTL_API=3` ([`pkg/flags/flag.go` at v3.7.0](https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go)). Use `etcdctl` for live cluster commands (health, member list, saving snapshots) and `etcdutl` for offline snapshot operations such as restoring a saved snapshot file ([Operating etcd clusters for Kubernetes](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/)). **Kubernetes 1.38 difference:** kubeadm 1.38 updates the default etcd version to `v3.7.3` ([1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L779)). <!-- exam-version-literal: example 1.37 1.38 -->
 
-Also keep in mind how reads behave in Kubernetes 1.37: for etcd `v3.4.31+` and `v3.5.13+` (including `v3.7.0`), `kube-apiserver` serves "most recent" reads from its in-memory **watch cache** (an internal cache mirroring etcd state) rather than reading etcd directly on every request ([Kubernetes API Concepts](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/)). Fast reads therefore do not always prove that etcd writes are fast. <!-- exam-version-literal: example 1.37 -->
+Also keep in mind how reads behave in Kubernetes 1.37: for etcd `v3.4.31+` and `v3.5.13+` (including `v3.7.0`), `kube-apiserver` serves "most recent" reads from its in-memory watch cache rather than reading etcd directly on every request ([Kubernetes API Concepts](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/)). Fast reads therefore do not always prove that etcd writes are fast. <!-- exam-version-literal: example 1.37 -->
 
 > **Pause and predict:** `kubectl apply` frequently times out across unrelated Deployments, Services, and ConfigMaps, and `kube-apiserver` logs show storage latency warnings. Which component should you inspect first, and why is `kube-scheduler` not the first suspect?
 
@@ -409,7 +406,7 @@ A **controller** is a control loop that watches desired state and current state 
 | **EndpointSlice** | Services, Pods | Maintains `EndpointSlice` objects listing backing Pod IPs and readiness for each Service ([EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/)) |
 | **Endpoints** (legacy) | Services, Pods | Maintains legacy `v1 Endpoints`, deprecated since v1.33 in favor of `EndpointSlice` ([Service: Endpoints](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints)) <!-- exam-version-literal: historical 1.33 --> |
 | **ServiceAccount** | Namespaces | Creates the `default` ServiceAccount in every new namespace ([Service Accounts](https://v1-37.docs.kubernetes.io/docs/concepts/security/service-accounts/)) |
-| **Namespace** | Namespaces | Removes objects inside a namespace when that namespace is deleted ([Namespaces](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/)) |
+| **Namespace** | Namespaces | Removes objects inside a namespace when that namespace is deleted ([Namespaces Walkthrough](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/namespaces/)) |
 
 Node failure handling is split across two controllers: `node-lifecycle-controller` taints unhealthy nodes, and `taint-eviction-controller` evicts Pods that do not tolerate those taints. The `SeparateTaintEvictionController` feature gate reached GA in v1.34 ([`pkg/features/kube_features.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go)); [Module 5.4: Worker Nodes](../../part5-troubleshooting/module-5.4-worker-nodes/) walks through that timing live. **Kubernetes 1.38 difference:** 1.38 removes the `SeparateTaintEvictionController` feature gate while keeping `taint-eviction-controller` (which can still be disabled with `--controllers=-taint-eviction-controller`) ([1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L230)). <!-- exam-version-literal: historical 1.34 1.38 -->
 
@@ -458,9 +455,9 @@ kubectl --context <CONTEXT> -n kube-system logs kube-controller-manager-<CONTROL
 
 Worker nodes (and control plane nodes that run static Pods) rely on three node-side pieces ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#node-components)):
 
-1. **`kubelet`**: Usually runs as a `systemd` service, not as a Pod. It registers the node, renews the node's Lease in `kube-node-lease` as a heartbeat ([Leases](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/leases/#node-heart-beats)), watches Pods assigned to its node, and asks the container runtime to start their containers. It also configures Pod networking through the cluster's **CNI** (Container Network Interface) plugin ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)).
-2. **`kube-proxy`**: Watches Services and `EndpointSlice` objects and programs node-level forwarding rules so traffic to a Service's virtual IP (`ClusterIP`) reaches a healthy backing Pod ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)). On Linux in Kubernetes 1.37, its default mode is `iptables` (an empty `mode: ""` in its ConfigMap selects that default), with `nftables` as the newer Linux mode ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)). <!-- exam-version-literal: example 1.37 -->
-3. **Container runtime** (for example `containerd`): Pulls images and runs containers over the Container Runtime Interface (CRI) ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)).
+1. **`kubelet`**: Usually runs as a `systemd` service, not as a Pod. It registers the node, renews the node's Lease in `kube-node-lease` as a heartbeat ([Leases](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/leases/#node-heart-beats)), watches Pods assigned to its node, and asks the container runtime to start their containers.
+2. **`kube-proxy`**: Watches Services and `EndpointSlice` objects and programs node-level forwarding rules so traffic to a Service's virtual IP (`ClusterIP`) reaches a healthy backing Pod ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)). On Linux in Kubernetes 1.37, its default mode is `iptables`, with `nftables` as the newer Linux mode ([Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/)); an empty `mode: ""` in its ConfigMap selects that `iptables` default ([`server_linux.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go)). <!-- exam-version-literal: example 1.37 -->
+3. **Container runtime** (for example `containerd`): Pulls images and runs containers over the Container Runtime Interface (CRI) ([Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/)). It also loads and invokes the cluster's **CNI** (Container Network Interface) plugin to configure Pod networking; CNI management was removed from `kubelet` in Kubernetes 1.24 ([Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/)). <!-- exam-version-literal: historical 1.24 -->
 
 ```bash
 # On a node: kubelet service status, recent logs, and configuration
@@ -520,12 +517,12 @@ Step 12: kubelet ──► API Server: Report Pod phase Running and Ready condit
 
 ### Reading Status Fields as Evidence
 
-Every object in that chain carries status fields that show which loop ran last ([Kubernetes API Concepts](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/)):
+Every object in that chain carries status fields that show which loop ran last:
 
 - **`metadata.ownerReferences`** links a child object back to the controller object that owns it (Pod → ReplicaSet → Deployment, or mirror Pod → Node) ([Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/)).
-- **`status.observedGeneration`** on a Deployment or ReplicaSet shows the latest `metadata.generation` its controller has processed. If `observedGeneration` lags behind `generation`, the controller has not reconciled the latest change yet.
+- **`status.observedGeneration`** on a Deployment or ReplicaSet shows the latest `metadata.generation` its controller has processed ([Deployment v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/#DeploymentStatus), [ReplicaSet v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/replica-set-v1/#ReplicaSetStatus)). If `observedGeneration` lags behind `generation`, the controller has not reconciled the latest change yet.
 - **Pod conditions** separate scheduling from execution: `PodScheduled` shows whether `kube-scheduler` assigned a node, while `Ready` and container statuses are reported by `kubelet` ([Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-conditions)).
-- **Node conditions** (`Ready`, `MemoryPressure`, `DiskPressure`, `PIDPressure`) show whether a node can safely run work ([Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/nodes/#condition)). A `NotReady` node stops receiving normal Pods, and pressure conditions can trigger kubelet eviction.
+- **Node conditions** (`Ready`, `MemoryPressure`, `DiskPressure`, `PIDPressure`) show whether a node can safely run work ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/#condition)). A `NotReady` node stops receiving normal Pods, and pressure conditions can trigger kubelet eviction.
 
 ### Three-Layer Static Pod Recovery
 
@@ -644,7 +641,7 @@ On a kubeadm cluster, `kube-scheduler` is a static Pod managed by `kubelet` from
 <details>
 <summary>Question 5: A new Pod has <code>.spec.nodeName</code> set, but its container never starts and Events show image pull errors. Which component owns the next step?</summary>
 
-`kube-apiserver` and `kube-scheduler` have already finished their work because the Pod is stored and bound to a node. The `kubelet` on that assigned node owns container startup together with the container runtime ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#kubelet)).
+`kube-apiserver` and `kube-scheduler` have already finished their work because the Pod is stored and bound to a node. The `kubelet` on that assigned node owns container startup together with the container runtime ([Kubernetes Components](https://v1-37.docs.kubernetes.io/docs/concepts/overview/components/#node-components)).
 
 **Lesson advice.** Read `kubectl --context <CONTEXT> describe pod <POD_NAME>`, then inspect `ssh <NODE> -- sudo journalctl -u kubelet --no-pager -n 30` and `ssh <NODE> -- sudo crictl images` on the assigned node.
 
@@ -687,10 +684,18 @@ Open a fresh Bash terminal for this exercise and close it after Cleanup.
 Setup performs five safety checks before creating the cluster:
 
 1. Refuses to overwrite an existing lab session in the current shell.
-2. Checks that `kubectl` is in the supported 1.36–1.38 minor range, `jq` is installed, and Docker answers. <!-- exam-version-literal: example 1.36 1.38 -->
+2. Checks that `kubectl` is in the supported 1.36–1.38 minor range, `kind` and `jq` are installed, and Docker answers. <!-- exam-version-literal: example 1.36 1.38 -->
 3. Creates a private run directory with `mktemp -d /tmp/cka-cplab.XXXXXXXX`, derives a unique cluster name from its suffix, and records Docker's daemon ID in `$CPLAB_DIR/docker-id` before creating the cluster.
 4. Creates the kind cluster using `kindest/node:v1.37.0` pinned by SHA-256 digest and writes its kubeconfig only to `$CPLAB_DIR/kubeconfig`, leaving your `~/.kube/config` untouched.
 5. Waits until `/readyz` returns `ok`, the node reaches `Ready`, and every initial `kube-system` Pod reaches `Ready`, then creates the practice namespace `cplab-work`.
+
+Setup defines five Bash helpers used throughout the tasks:
+
+- `cplab <args...>` — runs `kubectl` pinned to this run's `--kubeconfig`, `--cache-dir`, and `--context`.
+- `cplab_node <cmd...>` — verifies Docker's daemon ID, then runs a command inside the disposable kind node container via `docker exec`.
+- `cplab_etcd <args...>` — runs `etcdctl` inside the `etcd-$CPLAB_NODE` Pod with kubeadm's local endpoint (`https://127.0.0.1:2379`) and `healthcheck-client` TLS certificates.
+- `cplab_wait_static_pod <absent|present> <component> <attempts>` — polls `crictl` and the API every 2 seconds until both the container and mirror Pod are gone (`absent`) or both are back (`present`).
+- `cplab_guard` — refuses to continue unless Setup succeeded in this shell and Docker still answers from the same daemon.
 
 Single-node kind clusters automatically remove the `node-role.kubernetes.io/control-plane` taint so ordinary practice Pods can schedule onto the single node ([`kubeadminit/init.go` in kind v0.33.0](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go)).
 
@@ -748,8 +753,8 @@ if [[ -n ${CPLAB_CREATED:-} || -n ${CPLAB_DIR:-} || -n ${CPLAB_NODE:-} || -n ${C
   false
 elif [[ -z $cplab_minor || $cplab_minor -lt 36 || $cplab_minor -gt 38 ]]; then
   echo "kubectl client minor '${cplab_minor:-unknown}' is outside 1.36-1.38. Install a supported client first." >&2; false
-elif ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
-  echo 'This lab needs jq and a running Docker daemon; install or start them first.' >&2; false
+elif ! command -v kind >/dev/null || ! command -v jq >/dev/null || ! docker info >/dev/null 2>&1; then
+  echo 'This lab needs kind, jq, and a running Docker daemon; install or start them first.' >&2; false
 elif ! CPLAB_DOCKER_ID=$(docker info --format '{{.ID}}' 2>/dev/null) || [[ -z $CPLAB_DOCKER_ID ]]; then
   echo 'Docker reported no daemon ID; this lab needs it so Cleanup can refuse another daemon.' >&2
   unset CPLAB_DOCKER_ID; false
@@ -775,7 +780,12 @@ else
 fi
 ```
 
-**Lesson advice.** Continue only after Setup prints `Setup ready: cluster cka-cplab-... is Ready.` and `Server Version: v1.37.0`. If cluster creation fails halfway, compare the printed Docker ID with `docker info --format '{{.ID}}'` and inspect `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters` before removing anything manually; keep `$CPLAB_DIR` until you confirm what survived.
+**Lesson advice.** Continue only after Setup prints `Setup ready: cluster cka-cplab-... is Ready.` and `Server Version: v1.37.0`. If Setup fails, follow the recovery path for where it stopped so a second try works:
+
+- **Preflight failed** (wrong `kubectl` minor, missing `kind`/`jq`, Docker stopped, or no daemon ID): Setup leaves no files or session variables behind. Fix the prerequisite and run Setup again.
+- **`kind create cluster` reported existing nodes for that name**: that cluster is not this run's—do not use or delete it. Remove only this run's empty directory with `: "${CPLAB_DIR:?}" && kept_id=$(<"$CPLAB_DIR/docker-id") && { rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }; }`, then run Setup again for a new name.
+- **Any other failure during `kind create cluster`** (before `CPLAB_CREATED=true`): check that `docker info --format '{{.ID}}'` still prints `$CPLAB_DOCKER_ID`, then run `KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters`. When a creation step fails, kind tries to delete partial nodes (except when only kubeconfig export fails), so confirm what survived; a matching name alone does not prove ownership. If `kind get clusters` fails, keep `$CPLAB_DIR` until Docker answers. If the listing succeeds and does not show `$CPLAB_CLUSTER`, remove only this run's files with `: "${CPLAB_DIR:?}" && rm -f -- "$CPLAB_DIR/kubeconfig" && kept_id=$(<"$CPLAB_DIR/docker-id") && { rm -f -- "$CPLAB_DIR/docker-id" && rmdir -- "$CPLAB_DIR" && unset CPLAB_DIR CPLAB_CLUSTER CPLAB_DOCKER_ID || { printf '%s\n' "$kept_id" > "$CPLAB_DIR/docker-id"; false; }; }`, then run Setup again. If `$CPLAB_CLUSTER` is listed and you confirmed this run created it, record `(set -C; printf '%s\n' "$CPLAB_CLUSTER" > "${CPLAB_DIR:?}/created"); CPLAB_CREATED=true`, run [Cleanup](#cleanup), and then run Setup again.
+- **Failure after `kind create cluster` succeeded** (`CPLAB_CREATED=true`, for example if readiness waits time out or `CPLAB_NODE=` was not printed): run [Cleanup](#cleanup) to remove the cluster, `$CPLAB_DIR`, and all session variables, then run Setup again.
 
 Representative end of Setup output (captured from hosted Kubernetes `v1.37.0` kind run; cluster suffix and Pod hashes vary per run):
 
@@ -863,13 +873,15 @@ Chain KUBE-SERVICES (2 references)
 ```bash
 cplab_guard &&
 (
+  set -o pipefail
   [[ -f "$CPLAB_DIR/answers/task1.env" ]] || { echo "FAIL: $CPLAB_DIR/answers/task1.env not found." >&2; exit 1; }
   unset STATIC_MANIFEST_COUNT STATIC_POD_PATH RUNTIME_NAME
   # shellcheck disable=SC1091
   source "$CPLAB_DIR/answers/task1.env"
-  actual_count=$(cplab_node ls -1 /etc/kubernetes/manifests/ | wc -l | tr -d ' ')
-  actual_path=$(cplab get --raw "/api/v1/nodes/$CPLAB_NODE/proxy/configz" | jq -r '.kubeletconfig.staticPodPath')
-  actual_rt=$(cplab_node crictl version | awk '/^RuntimeName:/ {print $2}')
+  actual_count=$(cplab_node ls -1 /etc/kubernetes/manifests/ | wc -l | tr -d ' ') || exit 1
+  actual_path=$(cplab get --raw "/api/v1/nodes/$CPLAB_NODE/proxy/configz" | jq -r '.kubeletconfig.staticPodPath') || exit 1
+  actual_rt=$(cplab_node crictl version | awk '/^RuntimeName:/ {print $2}') || exit 1
+  [[ $actual_count =~ ^[1-9][0-9]*$ && -n $actual_path && -n $actual_rt ]] || { echo "FAIL: could not read live control plane facts." >&2; exit 1; }
   [[ ${STATIC_MANIFEST_COUNT:-} == "$actual_count" ]] || { echo "FAIL: STATIC_MANIFEST_COUNT='${STATIC_MANIFEST_COUNT:-}' expected '$actual_count'." >&2; exit 1; }
   [[ ${STATIC_POD_PATH:-} == "$actual_path" ]] || { echo "FAIL: STATIC_POD_PATH='${STATIC_POD_PATH:-}' expected '$actual_path'." >&2; exit 1; }
   [[ ${RUNTIME_NAME:-} == "$actual_rt" ]] || { echo "FAIL: RUNTIME_NAME='${RUNTIME_NAME:-}' expected '$actual_rt'." >&2; exit 1; }
@@ -950,14 +962,16 @@ scheduler lease: cka-cplab-gudwn1p4-control-plane_abaa93f3-5b93-45c0-a23f-4088ab
 ```bash
 cplab_guard &&
 (
+  set -o pipefail
   [[ -f "$CPLAB_DIR/answers/task2.env" ]] || { echo "FAIL: $CPLAB_DIR/answers/task2.env not found." >&2; exit 1; }
   unset ETCD_READY SCHEDULER_HOLDER ETCD_POD_BYTES
   # shellcheck disable=SC1091
   source "$CPLAB_DIR/answers/task2.env"
-  actual_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}')
+  actual_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}') || exit 1
+  actual_bytes=$(cplab_etcd get "/registry/pods/kube-system/etcd-$CPLAB_NODE" --print-value-only | wc -c | tr -d ' ') || exit 1
   [[ ${ETCD_READY:-} == ok ]] || { echo "FAIL: ETCD_READY='${ETCD_READY:-}' expected 'ok'." >&2; exit 1; }
-  [[ -n ${SCHEDULER_HOLDER:-} && $SCHEDULER_HOLDER == "$actual_holder" ]] || { echo "FAIL: SCHEDULER_HOLDER='${SCHEDULER_HOLDER:-}' expected '$actual_holder'." >&2; exit 1; }
-  [[ ${ETCD_POD_BYTES:-} =~ ^[1-9][0-9]*$ ]] || { echo "FAIL: ETCD_POD_BYTES='${ETCD_POD_BYTES:-}' must be a positive integer." >&2; exit 1; }
+  [[ -n $actual_holder && ${SCHEDULER_HOLDER:-} == "$actual_holder" ]] || { echo "FAIL: SCHEDULER_HOLDER='${SCHEDULER_HOLDER:-}' expected '$actual_holder'." >&2; exit 1; }
+  [[ $actual_bytes =~ ^[1-9][0-9]*$ && ${ETCD_POD_BYTES:-} == "$actual_bytes" ]] || { echo "FAIL: ETCD_POD_BYTES='${ETCD_POD_BYTES:-}' expected '$actual_bytes'." >&2; exit 1; }
   echo "PASS: Task 2 verified (etcd=$ETCD_READY, holder=$SCHEDULER_HOLDER, bytes=$ETCD_POD_BYTES)."
 )
 ```
@@ -1001,7 +1015,7 @@ cplab_guard &&
 (
   ready=$(cplab -n cplab-work get deployment watch-me -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
   desired=$(cplab -n cplab-work get deployment watch-me -o jsonpath='{.spec.replicas}' 2>/dev/null || true)
-  rs_ready=$(cplab -n cplab-work get rs -l app=watch-me -o jsonpath='{.items[0].status.readyReplicas}' 2>/dev/null || true)
+  rs_ready=$(set -o pipefail; cplab -n cplab-work get rs -l app=watch-me -o json 2>/dev/null | jq -r '[.items[].status.readyReplicas // 0] | max // 0' 2>/dev/null || true)
   [[ $desired == 3 && $ready == 3 && $rs_ready == 3 ]] || {
     echo "FAIL: deployment/watch-me in cplab-work needs desired=3, ready=3, rs_ready=3 (got desired='$desired', ready='$ready', rs_ready='$rs_ready')." >&2
     exit 1
@@ -1018,6 +1032,7 @@ First, create the fault by moving `kube-scheduler.yaml` to `/etc/kubernetes/cpla
 
 ```bash
 cplab_guard &&
+( ! cplab -n cplab-work get pod drill-pod >/dev/null 2>&1 || { echo "drill-pod already exists in cplab-work; delete it before re-running Task 4 Break." >&2; exit 1; } ) &&
 cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
 cplab_node mv /etc/kubernetes/manifests/kube-scheduler.yaml /etc/kubernetes/cplab-backup/ &&
 cplab_wait_static_pod absent kube-scheduler 60 &&
@@ -1072,12 +1087,27 @@ A graceful stop cancels the scheduler's leader-election context and releases its
 cplab_guard &&
 (
   cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo "FAIL: kube-scheduler.yaml is missing from /etc/kubernetes/manifests/." >&2; exit 1; }
-  sched_id=$(cplab_node crictl ps --name kube-scheduler -q)
+  sched_id=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1
   [[ -n $sched_id ]] || { echo "FAIL: kube-scheduler container is not running." >&2; exit 1; }
+  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1
+  [[ -z $backup ]] || { echo "FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup" >&2; exit 1; }
+  sched_ready=$(cplab -n kube-system get pod "kube-scheduler-$CPLAB_NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+  [[ $sched_ready == True ]] || { echo "FAIL: kube-scheduler-$CPLAB_NODE Ready='$sched_ready' expected 'True'." >&2; exit 1; }
+  new_holder=$(cplab -n kube-system get lease kube-scheduler -o jsonpath='{.spec.holderIdentity}' 2>/dev/null || true)
+  [[ -n $new_holder ]] || { echo "FAIL: kube-scheduler Lease has no holderIdentity." >&2; exit 1; }
+  if [[ -f "$CPLAB_DIR/answers/task2.env" ]]; then
+    unset SCHEDULER_HOLDER
+    # shellcheck disable=SC1091
+    source "$CPLAB_DIR/answers/task2.env"
+    [[ -z ${SCHEDULER_HOLDER:-} || $new_holder != "$SCHEDULER_HOLDER" ]] || {
+      echo "FAIL: kube-scheduler Lease holderIdentity did not change from Task 2 ('$SCHEDULER_HOLDER')." >&2
+      exit 1
+    }
+  fi
   phase=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}' 2>/dev/null || true)
   node=$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)
   [[ $phase == Running && $node == "$CPLAB_NODE" ]] || { echo "FAIL: drill-pod expected Running on $CPLAB_NODE (got phase='$phase', node='$node')." >&2; exit 1; }
-  echo "PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on $node)."
+  echo "PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on $node, holder=$new_holder)."
 )
 ```
 
@@ -1089,6 +1119,7 @@ First, create the fault by moving `kube-controller-manager.yaml` into `/etc/kube
 
 ```bash
 cplab_guard &&
+( ! cplab -n cplab-work get deployment drill-deploy >/dev/null 2>&1 || { echo "drill-deploy already exists in cplab-work; delete it before re-running Task 5 Break." >&2; exit 1; } ) &&
 cplab_node mkdir -p /etc/kubernetes/cplab-backup &&
 cplab_node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /etc/kubernetes/cplab-backup/ &&
 cplab_wait_static_pod absent kube-controller-manager 60 &&
@@ -1143,9 +1174,11 @@ Once `kube-controller-manager` returns, it reconciles the stored Deployment with
 cplab_guard &&
 (
   cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml || { echo "FAIL: kube-controller-manager.yaml is missing from /etc/kubernetes/manifests/." >&2; exit 1; }
-  cm_id=$(cplab_node crictl ps --name kube-controller-manager -q)
+  cm_id=$(cplab_node crictl ps --name kube-controller-manager -q) || exit 1
   [[ -n $cm_id ]] || { echo "FAIL: kube-controller-manager container is not running." >&2; exit 1; }
-  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/)
+  cm_ready=$(cplab -n kube-system get pod "kube-controller-manager-$CPLAB_NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+  [[ $cm_ready == True ]] || { echo "FAIL: kube-controller-manager-$CPLAB_NODE Ready='$cm_ready' expected 'True'." >&2; exit 1; }
+  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1
   [[ -z $backup ]] || { echo "FAIL: /etc/kubernetes/cplab-backup/ is not empty: $backup" >&2; exit 1; }
   ready=$(cplab -n cplab-work get deployment drill-deploy -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
   [[ $ready == 2 ]] || { echo "FAIL: drill-deploy expected 2 ready replicas (got '$ready')." >&2; exit 1; }
@@ -1217,8 +1250,8 @@ cplab_guard &&
   unset API_BEFORE API_AFTER SCHED_BEFORE SCHED_AFTER
   # shellcheck disable=SC1091
   source "$CPLAB_DIR/answers/task6.env"
-  live_api=$(cplab_node crictl ps --name kube-apiserver -q)
-  live_sched=$(cplab_node crictl ps --name kube-scheduler -q)
+  live_api=$(cplab_node crictl ps --name kube-apiserver -q) || exit 1
+  live_sched=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1
   [[ -n ${API_BEFORE:-} && $API_BEFORE == "${API_AFTER:-}" && $API_AFTER == "$live_api" ]] || {
     echo "FAIL: kube-apiserver ID must stay unchanged (before='${API_BEFORE:-}', after='${API_AFTER:-}', live='$live_api')." >&2
     exit 1
@@ -1267,7 +1300,7 @@ cplab_guard &&
     fi
     printf "%s\n" "${f%.yaml}"') &&
   cplab_wait_static_pod absent "$component" 75 &&
-  cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2 &&
+  (cplab -n cplab-work get deployment drill-mystery >/dev/null 2>&1 || cplab -n cplab-work create deployment drill-mystery --image=nginx:1.30 --replicas=2) &&
   if [[ $component == kube-scheduler ]]; then
     seen=0
     for _i in $(seq 1 30); do
@@ -1343,9 +1376,15 @@ cplab_guard &&
 (
   cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml || { echo "FAIL: kube-scheduler.yaml is missing." >&2; exit 1; }
   cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml || { echo "FAIL: kube-controller-manager.yaml is missing." >&2; exit 1; }
-  [[ -n $(cplab_node crictl ps --name kube-scheduler -q) ]] || { echo "FAIL: kube-scheduler container is not running." >&2; exit 1; }
-  [[ -n $(cplab_node crictl ps --name kube-controller-manager -q) ]] || { echo "FAIL: kube-controller-manager container is not running." >&2; exit 1; }
-  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/)
+  sched_id=$(cplab_node crictl ps --name kube-scheduler -q) || exit 1
+  [[ -n $sched_id ]] || { echo "FAIL: kube-scheduler container is not running." >&2; exit 1; }
+  cm_id=$(cplab_node crictl ps --name kube-controller-manager -q) || exit 1
+  [[ -n $cm_id ]] || { echo "FAIL: kube-controller-manager container is not running." >&2; exit 1; }
+  sched_ready=$(cplab -n kube-system get pod "kube-scheduler-$CPLAB_NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+  [[ $sched_ready == True ]] || { echo "FAIL: kube-scheduler-$CPLAB_NODE Ready='$sched_ready' expected 'True'." >&2; exit 1; }
+  cm_ready=$(cplab -n kube-system get pod "kube-controller-manager-$CPLAB_NODE" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)
+  [[ $cm_ready == True ]] || { echo "FAIL: kube-controller-manager-$CPLAB_NODE Ready='$cm_ready' expected 'True'." >&2; exit 1; }
+  backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) || exit 1
   [[ -z $backup ]] || { echo "FAIL: /etc/kubernetes/cplab-backup/ still holds: $backup" >&2; exit 1; }
   ready=$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
   [[ $ready == 2 ]] || { echo "FAIL: drill-mystery expected 2 ready replicas (got '$ready')." >&2; exit 1; }
@@ -1506,15 +1545,15 @@ Every Kubernetes documentation link below is pinned to Kubernetes 1.37 (`v1-37.d
 - [Kubernetes API health endpoints](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/) and [`healthz.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/server/healthz/healthz.go) — `/livez`, `/readyz`, `/healthz` deprecated since v1.16, `verbose`, `exclude`, and exact output format. <!-- exam-version-literal: historical 1.16 -->
 - [`storage_core.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/rest/storage_core.go), [`lifecycle.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/lifecycle.go), and [`deprecation.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/endpoints/deprecation/deprecation.go) (`v1.37.0`) — `ComponentStatus` deprecated since v1.19 and its fixed `127.0.0.1` probes; `v1 Endpoints` deprecated since v1.33. <!-- exam-version-literal: historical 1.19 1.33 -->
 - [Create static Pods](https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/static-pod/), [kubeadm manual certificate renewal](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/#manual-certificate-renewal), [`file_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/config/file_linux.go), [`defaults.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go), and [`mirror_client.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/pod/mirror_client.go) (`v1.37.0`) — `staticPodPath`, `fileCheckFrequency` (`20s`), dot-file rule, mirror Pods, and manifest restart procedure.
-- [`kubeadm` constants](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go), [`manifests.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go), and [`etcd/local.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/etcd/local.go) (`v1.37.0`) — default ports (`6443`, `10259`, `10257`, `2379`, `2381`), probes, `DefaultEtcdVersion = "3.7.0-0"`, `--leader-elect=true`, and `--controllers=*,bootstrapsigner,tokencleaner`.
-- [Operating etcd clusters for Kubernetes](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/), [Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/), [`default_storage_factory_builder.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/default_storage_factory_builder.go), and [`options.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controlplane/apiserver/options/options.go) (`v1.37.0`) — `etcdctl` vs `etcdutl`, mutual TLS, protobuf storage, `services/specs` prefix, and unencrypted Secrets default.
-- [etcd v3.7 runtime reconfiguration](https://etcd.io/docs/v3.7/op-guide/runtime-configuration/), [etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md), [`etcdctl/main.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/main.go), [`pkg/flags/flag.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go), and [`health.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go) (`v3.7.0`) — Raft quorum, v3 default, `ETCDCTL_API=3` warning, and `/readyz`.
+- [kubeadm Implementation Details](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/), [`kubeadm` constants](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/constants/constants.go), [`manifests.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go), and [`etcd/local.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/etcd/local.go) (`v1.37.0`) — static Pod manifests in `/etc/kubernetes/manifests/`, default ports (`6443`, `10259`, `10257`, `2379`, `2381`), probes, `DefaultEtcdVersion = "3.7.0-0"`, `--leader-elect=true`, and `--controllers=*,bootstrapsigner,tokencleaner`.
+- [`kube-apiserver` reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/), [PKI Certificates and Requirements](https://v1-37.docs.kubernetes.io/docs/setup/best-practices/certificates/), [Operating etcd clusters for Kubernetes](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/), [Encrypting Confidential Data at Rest](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/encrypt-data/), [`default_storage_factory_builder.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/default_storage_factory_builder.go), and [`options.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controlplane/apiserver/options/options.go) (`v1.37.0`) — `--etcd-prefix` (`/registry`), `healthcheck-client` certificates, `etcdctl` vs `etcdutl`, protobuf storage, special resource prefixes (`services/specs`, `services/endpoints`, `minions`, `controllers`, `ingress`), and unencrypted Secrets default.
+- [etcd v3.7 FAQ](https://etcd.io/docs/v3.7/faq/#why-an-odd-number-of-cluster-members), [etcd v3.4 changelog](https://github.com/etcd-io/etcd/blob/main/CHANGELOG/CHANGELOG-3.4.md), [`etcdctl/main.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/etcdctl/main.go), [`pkg/flags/flag.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/pkg/flags/flag.go), and [`health.go`](https://github.com/etcd-io/etcd/blob/v3.7.0/server/etcdserver/api/etcdhttp/health.go) (`v3.7.0`) — Raft quorum and odd cluster sizes, v3 default, `ETCDCTL_API=3` warning, and `/readyz`.
 - [Kubernetes Scheduler](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/), [Scheduling Framework](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/), [`kube-scheduler` reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-scheduler/), [`taint_toleration.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go), [`node_affinity.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/nodeaffinity/node_affinity.go), and [`cmd/kube-scheduler/app/options/options.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-scheduler/app/options/options.go) (`v1.37.0`) — filtering, scoring, exact failure messages, and `ReleaseOnCancel: true`.
 - [Leases](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/leases/), [Coordinated Leader Election](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/coordinated-leader-election/), [`resourcelock/interface.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/client-go/tools/leaderelection/resourcelock/interface.go), and [`apiserver/pkg/features/kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/features/kube_features.go) (`v1.37.0`) — Leases, removed lock types, and `CoordinatedLeaderElection` beta/disabled default.
 - [Controllers](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/controller/), [`kube-controller-manager` reference](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/), [`controller_names.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-controller-manager/names/controller_names.go), and [`pkg/features/kube_features.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) (`v1.37.0`) — 49 built-in controllers, `50s` `--node-monitor-grace-period`, and `SeparateTaintEvictionController` GA since v1.34. <!-- exam-version-literal: historical 1.34 -->
-- [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions), [Force Delete StatefulSet Pods](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/), [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [ReplicaSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/), [Nodes](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/nodes/), and [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — taint eviction, workload reconciliation, and status conditions.
-- [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/), [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints), and [Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/) — `EndpointSlice`, `v1 Endpoints` deprecation, and `kube-proxy` `iptables` default vs `nftables`.
-- [Kubernetes API Concepts](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/) and [Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/) — watch cache most-recent reads and `ownerReferences`.
+- [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/#taint-based-evictions), [Force Delete StatefulSet Pods](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/), [Deployments](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/), [ReplicaSet](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/replicaset/), [Namespaces Walkthrough](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/namespaces/), [Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/#condition), and [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — taint eviction, workload reconciliation, namespace deletion, and status conditions.
+- [EndpointSlices](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/), [Service](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/#endpoints), [Virtual IPs and Service Proxies](https://v1-37.docs.kubernetes.io/docs/reference/networking/virtual-ips/), [`server_linux.go` (`v1.37.0`)](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kube-proxy/app/server_linux.go), [Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/), and [Network Plugins](https://v1-37.docs.kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/) — `EndpointSlice`, `v1 Endpoints` deprecation, `kube-proxy` `iptables` default vs `nftables`, and container runtime CNI loading.
+- [Kubernetes API Concepts](https://v1-37.docs.kubernetes.io/docs/reference/using-api/api-concepts/), [Deployment v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/deployment-v1/#DeploymentStatus), [ReplicaSet v1 API](https://v1-37.docs.kubernetes.io/docs/reference/kubernetes-api/workload-resources/replica-set-v1/#ReplicaSetStatus), and [Owners and Dependents](https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/) — watch cache most-recent reads, `status.observedGeneration`, and `ownerReferences`.
 - [Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/) and [Version Skew Policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — `crictl` commands and `kubectl` ±1 minor skew.
 - [kind v0.33.0 release notes](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), [base Dockerfile](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/images/base/Dockerfile), and [`kubeadminit/init.go`](https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/create/actions/kubeadminit/init.go) — pinned `kindest/node:v1.37.0` digest, `containerd` `v2.3.4`, and single-node taint removal.
 - [Kubernetes 1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md) — `SeparateTaintEvictionController` gate removal (line 230) and default etcd `v3.7.3` (line 779). <!-- exam-version-literal: example 1.38 -->
