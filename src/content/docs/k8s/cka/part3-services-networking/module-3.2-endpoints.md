@@ -240,7 +240,7 @@ The legacy `Endpoints` object cannot represent a terminating Pod separately from
 <details>
 <summary>Check your prediction</summary>
 
-DNS resolution still succeeds and returns the Service's ClusterIP, because the Service object itself still exists. However, the TCP connection attempt to the Service port fails immediately—for example, `Connection refused` in iptables mode—because kube-proxy installs a rejection rule whenever a Service port has no usable endpoints (neither ready nor serving-and-terminating) ([kube-proxy endpoint categorization, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), [iptables proxier, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go)). <!-- exam-version-literal: example 1.37 --> Readiness excludes unhealthy instances before client traffic ever reaches them.
+DNS resolution still succeeds and returns the Service's ClusterIP, because the Service object itself still exists. However, once kube-proxy updates its rules, a TCP connection attempt to the Service port is rejected—for example, `Connection refused` in iptables mode—because kube-proxy installs a rejection rule whenever a Service port has no usable endpoints (neither ready nor serving-and-terminating) ([kube-proxy endpoint categorization, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/topology.go), [iptables proxier, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/iptables/proxier.go)). <!-- exam-version-literal: example 1.37 --> Readiness excludes unhealthy instances before client traffic ever reaches them.
 
 </details>
 
@@ -311,7 +311,7 @@ By default, the EndpointSlice controller keeps each slice at no more than 100 en
 
 > **Stop and think**: Imagine a Service backed by 5,000 Pods. If every single Pod change sends a 5,000-IP object to every node watching it, what bottleneck appears, and how do slices avoid it?
 
-The bottleneck is API server serialization, etcd write amplification, network bandwidth, and kube-proxy CPU across every node. Splitting endpoints into bounded slices means a Pod update rewrites and broadcasts only the single affected slice.
+The bottleneck is API server serialization, write load on `etcd` (the cluster's key-value store), network bandwidth, and kube-proxy CPU across every node. Splitting endpoints into bounded slices means a Pod update rewrites and broadcasts only the single affected slice.
 
 ### 2.2 EndpointSlice Structure
 
@@ -427,7 +427,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=SERVICE_NAME
 # SERVICE_NAME-x7k2p   IPv4          <unset>   <unset>     5m     <- Empty placeholder slice!
 ```
 
-Separate two different failure shapes immediately:
+Separate three different shapes right away:
 
 - **Placeholder slice (`ENDPOINTS` is `<unset>`):** no Pod with an IP matched the Service selector in that namespace.
 - **Populated slice with `ready: false`:** selection succeeded, and readiness (or termination) is excluding those Pods from normal routing.
@@ -486,7 +486,7 @@ Service proxies route new connections to endpoints whose `ready` condition is `t
 
 A condition field can also be omitted (`nil`) in a hand-written EndpointSlice. The API and kube-proxy interpret omitted `ready` as `true`, omitted `serving` as `true`, and omitted `terminating` as `false` ([EndpointSlice API types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/discovery/v1/types.go), [kube-proxy EndpointSliceCache, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/proxy/endpointslicecache.go)). <!-- exam-version-literal: example 1.37 --> Watch both implications:
 
-1. A hand-written slice that omits `conditions` altogether receives traffic immediately (`ready=true, serving=true, terminating=false`).
+1. A hand-written slice that omits `conditions` altogether is treated as ready for traffic (`ready=true, serving=true, terminating=false`) once kube-proxy syncs the slice.
 2. To hold a non-terminating address back from traffic, write `ready: false` explicitly (omitted `terminating` is `false`, so it cannot trigger the terminating fallback). If you also set `terminating: true` on a manual endpoint that must **not** receive fallback traffic, you must set `serving: false` as well, because omitted `serving` counts as `true`.
 
 `spec.publishNotReadyAddresses: true` exists for peer discovery, such as a StatefulSet database whose members must discover each other over DNS before any member passes readiness ([DNS for Services and Pods](https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-hostname-and-subdomain-field)). Lesson advice. Avoid setting `publishNotReadyAddresses: true` on a normal client-facing ClusterIP Service, because kube-proxy will send live client requests to Pods whose readiness probes are failing.
@@ -558,7 +558,7 @@ ports:
   port: 5432
 endpoints:
 - addresses:
-  - "192.0.2.10"          # Primary database VM (RFC 5737 documentation IP)
+  - "192.0.2.10"          # Primary database VM (reserved documentation IP, RFC 5737)
   conditions:
     ready: true
 - addresses:
@@ -649,7 +649,7 @@ ports:
   port: 443
 endpoints:
 - addresses:
-  - "203.0.113.45"        # RFC 5737 documentation IP standing in for a static backend IP
+  - "203.0.113.45"        # Reserved documentation IP (RFC 5737) standing in for a static backend IP
   conditions:
     ready: true
 ```
@@ -753,7 +753,8 @@ The commands below show read-only and preview syntax (using uppercase placeholde
 kubectl get endpointslices -l kubernetes.io/service-name=HEADLESS_SERVICE_NAME
 
 # Preview syntax: show the temporary DNS-lookup Pod manifest without creating a Pod
-kubectl run dns-check --rm -i --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- \
+# (--rm and -i are omitted here because kubectl rejects attached-container flags with --dry-run=client)
+kubectl run dns-check --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- \
   nslookup HEADLESS_SERVICE_NAME.NAMESPACE.svc.cluster.local
 ```
 
@@ -960,7 +961,7 @@ Create a headless Service (`spec.clusterIP: None`) **with a `spec.selector` matc
 <details>
 <summary>6. You review a manual EndpointSlice for an external standby backend. One endpoint has no <code>conditions</code> block at all, and another has <code>ready: false</code> and <code>terminating: true</code> with no <code>serving</code> field. Will kube-proxy keep new traffic away from both?</summary>
 
-No—neither one is safely excluded. In the EndpointSlice API and kube-proxy, omitted `ready` defaults to `true`, omitted `serving` defaults to `true`, and omitted `terminating` defaults to `false`. The endpoint with no `conditions` block is treated as `ready: true` and receives normal traffic immediately. The endpoint with `ready: false` and `terminating: true` (and omitted `serving`) is treated as `serving: true` and `terminating: true`, so kube-proxy can still route new connections to it via the terminating fallback whenever zero `ready` endpoints exist in that scope. To hold a manual endpoint back completely, set `ready: false` explicitly—and if `terminating: true` is present, set `serving: false` as well.
+No—neither one is safely excluded. In the EndpointSlice API and kube-proxy, omitted `ready` defaults to `true`, omitted `serving` defaults to `true`, and omitted `terminating` defaults to `false`. The endpoint with no `conditions` block is treated as `ready: true` and eligible for normal traffic once kube-proxy syncs the slice. The endpoint with `ready: false` and `terminating: true` (and omitted `serving`) is treated as `serving: true` and `terminating: true`, so kube-proxy can still route new connections to it via the terminating fallback whenever zero `ready` endpoints exist in that scope. To hold a manual endpoint back completely, set `ready: false` explicitly—and if `terminating: true` is present, set `serving: false` as well.
 
 </details>
 
@@ -1659,7 +1660,7 @@ td=$(eplab get svc web -o jsonpath='{.spec.trafficDistribution}') &&
 
 ### Task 8: Challenge — Model an External Database With Active Primary and Held-Back Standby
 
-**Goal:** Create a selectorless ClusterIP Service `payments-db` with a single TCP port named `postgres` on `5432`, backed by manual EndpointSlice `payments-db-1` (labels `kubernetes.io/service-name: payments-db` and `endpointslice.kubernetes.io/managed-by: staff`, `addressType: IPv4`, port `postgres`/`TCP`/`5432`) that lists `192.0.2.10` with `ready: true` and `192.0.2.11` with explicit `ready: false`. Because these are RFC 5737 documentation addresses, verify the configuration from the API.
+**Goal:** Create a selectorless ClusterIP Service `payments-db` with a single TCP port named `postgres` on `5432`, backed by manual EndpointSlice `payments-db-1` (labels `kubernetes.io/service-name: payments-db` and `endpointslice.kubernetes.io/managed-by: staff`, `addressType: IPv4`, port `postgres`/`TCP`/`5432`) that lists `192.0.2.10` with `ready: true` and `192.0.2.11` with explicit `ready: false`. Because these are reserved documentation addresses (RFC 5737) that do not route to a live server, verify the configuration from the API.
 
 <details>
 <summary>Hint</summary>

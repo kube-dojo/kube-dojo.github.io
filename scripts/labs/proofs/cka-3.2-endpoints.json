@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.2-endpoints.md",
-  "page_sha256": "955a199e146ea6f0e366aa3070b831602410c14045a0ea125dc73c67cde3b6a7",
+  "page_sha256": "21ba1482062833fb725fe57ed2c07fa5fb5e76f364970f8f38de91721bb553ed",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 1007,
+      "line": 1008,
       "lang": "bash",
       "sha256": "94086ded219125921a0dd236b2d76146e03892bfe90d35c77768a50c0a162e52",
       "statements": 10,
@@ -37,7 +37,7 @@
     {
       "n": 2,
       "heading": "Task 1: Build the Chain and Read Both Views",
-      "line": 1158,
+      "line": 1159,
       "lang": "bash",
       "sha256": "74aa4dffa9a5fba9b6024b7e8133a8bff26e98bdcb1358f229258d64cc4de190",
       "statements": 1,
@@ -57,7 +57,7 @@
     {
       "n": 3,
       "heading": "Task 1: Build the Chain and Read Both Views",
-      "line": 1195,
+      "line": 1196,
       "lang": "bash",
       "sha256": "e141e119071d747a957ebebd67902ae149ceca2fc61bb00648ea73373bed39ed",
       "statements": 1,
@@ -77,7 +77,7 @@
     {
       "n": 4,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1228,
+      "line": 1229,
       "lang": "bash",
       "sha256": "a2a29882dcdd6ae0fba16b68c7bfdd10987772de719b644752ee82812f05ffba",
       "statements": 1,
@@ -93,7 +93,7 @@
     {
       "n": 5,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1239,
+      "line": 1240,
       "lang": "bash",
       "sha256": "fec79d98c7cd84c684bab997da323f2a4cd94f7357650b2be650452c715ff319",
       "statements": 1,
@@ -109,7 +109,7 @@
     {
       "n": 6,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1265,
+      "line": 1266,
       "lang": "bash",
       "sha256": "76c277618dafebac31011ca53995e9de761264ad2b0040cfb54ca3edb3e588c4",
       "statements": 1,
@@ -125,7 +125,7 @@
     {
       "n": 7,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1273,
+      "line": 1274,
       "lang": "bash",
       "sha256": "e404e6409149471c88d053b19a5fc426e75b7f36b42422cc3c280d54a8c5c81f",
       "statements": 1,
@@ -139,7 +139,7 @@
     {
       "n": 8,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1294,
+      "line": 1295,
       "lang": "bash",
       "sha256": "1055841f2730c23536e4867fdf656c5a9db595a4fb19643205803bbf17160050",
       "statements": 1,
@@ -155,7 +155,7 @@
     {
       "n": 9,
       "heading": "Task 2: Isolate One Pod With Readiness, Test `publishNotReadyAddresses`, and Restore",
-      "line": 1305,
+      "line": 1306,
       "lang": "bash",
       "sha256": "aa2b4c7c6128edaccf03cf4d117cfb95bb07afcc1c53d82d27f487601591602f",
       "statements": 1,
@@ -171,7 +171,7 @@
     {
       "n": 10,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1329,
+      "line": 1330,
       "lang": "bash",
       "sha256": "2d317057f74c272ce899c3e16de07d1fef50be65ccae0c8541541c45635c815f",
       "statements": 1,
@@ -187,7 +187,7 @@
     {
       "n": 11,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1337,
+      "line": 1338,
       "lang": "bash",
       "sha256": "3610b14ffe7c40f486165d1525f86cfcf6ee3e5e5e043a8c35252c5681c9a729",
       "statements": 1,
@@ -203,7 +203,7 @@
     {
       "n": 12,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1360,
+      "line": 1361,
       "lang": "bash",
       "sha256": "5c2912d1598c35b6bcf52b9a4c0acd758d386973e7f1ccfbc6ccb64716db0c62",
       "statements": 1,
@@ -219,7 +219,7 @@
     {
       "n": 13,
       "heading": "Task 3: Diagnose and Repair an Empty EndpointSlice",
-      "line": 1368,
+      "line": 1369,
       "lang": "bash",
       "sha256": "2da9b52f37ce103c031e862e40f8cb7233bc7b68b4920188f398b1c536c5e9be",
       "statements": 1,
@@ -236,7 +236,7 @@
     {
       "n": 14,
       "heading": "Task 4: Back a Selectorless Service With a Manual EndpointSlice",
-      "line": 1389,
+      "line": 1390,
       "lang": "bash",
       "sha256": "561f93454d2b7c25234001948afd52db35f6e9760d97b23a73c2506c701f0461",
       "statements": 1,
@@ -253,7 +253,7 @@
     {
       "n": 15,
       "heading": "Task 4: Back a Selectorless Service With a Manual EndpointSlice",
-      "line": 1427,
+      "line": 1428,
       "lang": "bash",
       "sha256": "76bfc37a2aa392e2ae77821fed692a9c651470130779d2d6121684b7cebd713c",
       "statements": 1,
@@ -271,7 +271,7 @@
     {
       "n": 16,
       "heading": "Task 5: Observe Legacy Manual Endpoints Mirroring",
-      "line": 1451,
+      "line": 1452,
       "lang": "bash",
       "sha256": "2944e634a8983dbaea75679eb4418d37e6d7358587fa71249faacb297bd2b654",
       "statements": 1,
@@ -289,7 +289,7 @@
     {
       "n": 17,
       "heading": "Task 5: Observe Legacy Manual Endpoints Mirroring",
-      "line": 1481,
+      "line": 1482,
       "lang": "bash",
       "sha256": "3b32c3b7372a6dbd583afdd59616d7500e242e3edc0c8b0cfe1b9adedc0993bf",
       "statements": 1,
@@ -306,7 +306,7 @@
     {
       "n": 18,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1505,
+      "line": 1506,
       "lang": "bash",
       "sha256": "cb3709bad581b14b0cde1be050cdbbe72333bfedf3b6606961a10786cbea8806",
       "statements": 1,
@@ -322,7 +322,7 @@
     {
       "n": 19,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1524,
+      "line": 1525,
       "lang": "bash",
       "sha256": "f04f111692428c11299613363c4822f4cd46318b44c5b4ef898fbd4a995b495e",
       "statements": 1,
@@ -339,7 +339,7 @@
     {
       "n": 20,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1550,
+      "line": 1551,
       "lang": "bash",
       "sha256": "2f413be818978c2522892645e4e46559ab32b9f74d1013eea5623d22fa84fb90",
       "statements": 1,
@@ -352,7 +352,7 @@
     {
       "n": 21,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1560,
+      "line": 1561,
       "lang": "bash",
       "sha256": "be52d6e8429fb623fa664b939678054a01b24422d19b7b417f7bb8b88006c8da",
       "statements": 1,
@@ -366,7 +366,7 @@
     {
       "n": 22,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1580,
+      "line": 1581,
       "lang": "bash",
       "sha256": "362b06b22cc1eda8a1fe7303e7b24e7a48c5aee807e2b4e95ffd5f9e313246a0",
       "statements": 1,
@@ -379,7 +379,7 @@
     {
       "n": 23,
       "heading": "Task 6: Compare Regular vs Headless DNS and Readiness",
-      "line": 1590,
+      "line": 1591,
       "lang": "bash",
       "sha256": "74c5b232528258038ead0db739cb646f124b784e895287ae64ea757e8f6c8026",
       "statements": 1,
@@ -393,7 +393,7 @@
     {
       "n": 24,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1612,
+      "line": 1613,
       "lang": "bash",
       "sha256": "06472932dd5ccac5d3ca07229e248a77177f57146abfdb524a8ca8118611810a",
       "statements": 1,
@@ -409,7 +409,7 @@
     {
       "n": 25,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1620,
+      "line": 1621,
       "lang": "bash",
       "sha256": "de277d0a72366135df34875d415eb974c1c47883e62fc87b21a89904274c9158",
       "statements": 1,
@@ -424,7 +424,7 @@
     {
       "n": 26,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1646,
+      "line": 1647,
       "lang": "bash",
       "sha256": "930a4d445a7bd34c3dc3094627c38c36e1a39f3510b93cdd080935df04948498",
       "statements": 1,
@@ -440,7 +440,7 @@
     {
       "n": 27,
       "heading": "Task 7: Observe `trafficDistribution: PreferSameNode` Without a Zone Label",
-      "line": 1654,
+      "line": 1655,
       "lang": "bash",
       "sha256": "d2c9d2cdc7b773c7272f8d48692d08ca8d8bfb84e3e20b27aba4ade6d5c8bc40",
       "statements": 1,
@@ -453,7 +453,7 @@
     {
       "n": 28,
       "heading": "Task 8: Challenge \u2014 Model an External Database With Active Primary and Held-Back Standby",
-      "line": 1675,
+      "line": 1676,
       "lang": "bash",
       "sha256": "5fd6154676cdf399590f477518130037c1813fbba8d3a2aa7fe51eaae21f8ccf",
       "statements": 1,
@@ -470,7 +470,7 @@
     {
       "n": 29,
       "heading": "Task 8: Challenge \u2014 Model an External Database With Active Primary and Held-Back Standby",
-      "line": 1714,
+      "line": 1715,
       "lang": "bash",
       "sha256": "27f5cf503168a2f528aa4a56051c84415e92b5c20c2e6753b410ef9b09780b0c",
       "statements": 1,
@@ -484,14 +484,14 @@
         "eplab get endpointslices >/dev/null && eplab describe endpointslices -l kubernetes.io/service-name=web >/dev/null && eplab get endpointslices -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} {.targetRef.name} ready={.conditions.ready}{\"\\n\"}{end}' | grep -q \"ready=true\"",
         "[[ $(eplab get svc web -o jsonpath='{.spec.type}{\"|\"}{.spec.selector}') == *\"ClusterIP|\"* ]] && eplab get pods -l app=web >/dev/null && eplab get pods --show-labels >/dev/null && eplab get pods -o wide >/dev/null && eplab get pods -A -l app=web >/dev/null && eplab describe pod client >/dev/null",
         "trap 'eplab delete svc ext-alias --ignore-not-found >/dev/null 2>&1 || true' EXIT && eplab create service externalname ext-alias --external-name=example.com >/dev/null && [[ $(eplab get svc ext-alias -o jsonpath=\"{.spec.type}\") == \"ExternalName\" ]] && ext_es=$(eplab get endpointslices -l kubernetes.io/service-name=ext-alias -o name) && [[ -z $ext_es ]] && eplab_must_fail 'endpoints \"ext-alias\" not found' eplab get endpoints ext-alias && eplab delete svc ext-alias >/dev/null && trap - EXIT",
-        "eplab run dns-check --rm -i --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- nslookup web-headless.endpoints-lab.svc.cluster.local | grep -q \"nslookup\"",
+        "eplab run dns-check --image=busybox:1.36 --restart=Never --dry-run=client -o yaml -- nslookup web-headless.endpoints-lab.svc.cluster.local | grep -q \"nslookup\"",
         "printf \"apiVersion: v1\\nkind: Service\\nmetadata:\\n  name: preview-db\\nspec:\\n  ports:\\n  - name: postgres\\n    port: 5432\\n\" | eplab create -f - --dry-run=client -o yaml | grep -q \"name: preview-db\""
       ]
     },
     {
       "n": 30,
       "heading": "Cleanup",
-      "line": 1778,
+      "line": 1779,
       "lang": "bash",
       "sha256": "97611d54a9ac17d90530f389aebb0550e8851b52324a0a6d8aa3d94ad59ab660",
       "statements": 2,
