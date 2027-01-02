@@ -262,8 +262,10 @@ Omitting `storageClassName` and setting `storageClassName: ""` mean different th
 | PVC `spec.storageClassName` | Kubernetes behavior |
 |-----------------------------|---------------------|
 | Omitted | Receives the default StorageClass (or waits for retroactive default assignment if none exists yet). |
-| `""` (empty string) | Requests no StorageClass; binds only to static PVs that also have no class; never updated retroactively. |
+| `""` (empty string) | Requests no StorageClass (when `volume.beta.kubernetes.io/storage-class` is absent or empty); binds only to static PVs that also have no class; never updated retroactively. |
 | `CLASS-NAME` | Requests PVs or dynamic provisioning for `CLASS-NAME`. |
+
+Kubernetes {{exam-version cka}} checks the legacy annotation `volume.beta.kubernetes.io/storage-class` before `spec.storageClassName`, so explicit opt-out works only when that annotation is absent or empty ([helpers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/helpers.go#L37-L49)).
 
 To bind a PVC to a **static PV**, match the static PV's `storageClassName` on the PVC—use `storageClassName: ""` only when the static PV itself has no class ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class)). To bind to one specific PV, also set `spec.volumeName` on the PVC (and `spec.claimRef` on the PV if you need to reserve it exclusively) ([Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)).
 
@@ -386,9 +388,7 @@ Distinguish quota accounting from completed backend and filesystem growth before
 - **`.status.allocatedResourceStatuses` and PV `.spec.capacity.storage`**: Track backend resize progress (`ControllerResizeInProgress`, `NodeResizePending`, `NodeResizeInProgress`, or `*Infeasible`); backend completion is shown when controller resize is no longer in progress/infeasible and the bound PV's `.spec.capacity.storage` reflects the new size ([core/v1/types.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/api/core/v1/types.go), [resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)).
 - **PVC `.status.capacity.storage`, resize conditions, and the mounted filesystem**: For filesystem volumes, `.status.capacity.storage` updates to the new size (and `Resizing` / `FileSystemResizePending` clear) after node-side filesystem expansion completes; check the mounted filesystem inside the Pod (such as `df -h` on the mount path) before calling the resize complete ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)).
 
-Kubernetes does **not** support shrinking a PVC below its current `.status.capacity` ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)). However, if an expansion request **failed** (for example, you requested a size above backend quota), Kubernetes {{exam-version cka}} allows you to lower `.spec.resources.requests.storage` to a smaller target that is still **greater than `.status.capacity`** so the resizer retries with a valid size ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)).
-
-If a failed expansion cannot be resolved by retrying a smaller target above `.status.capacity`, the claim stays stuck with the failed resize request until the PVC is replaced against the underlying PV. Cancelling a stuck resize on a real volume is work for the storage administrator: getting the order of volume protection, workload shutdown, claim deletion, or replacement binding wrong can delete the backing disk or expose the volume to another claim. Follow the official recovery procedure in [Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes).
+Kubernetes does **not** support shrinking a PVC below its current `.status.capacity` ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)). However, if an expansion request **failed** (for example, you requested a size above backend quota), Kubernetes {{exam-version cka}} allows you to lower `.spec.resources.requests.storage` to a smaller target that is still **greater than `.status.capacity`** so the resizer retries with a valid size ([Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes)). If that does not help either, stop there and ask the administrator of the storage; do not delete the claim.
 
 ### Parameters and Mount Options
 
@@ -471,7 +471,7 @@ Avoid `kubectl get events --sort-by=.lastTimestamp`: newer Kubernetes event prod
 <details>
 <summary>Q1: A cluster has a default StorageClass named <code>gp3-standard</code>. A developer omits <code>storageClassName</code> on a PVC expecting it to bind to a classless static PV, but Kubernetes dynamically provisions a new PV instead. Why, and how should the PVC be written?</summary>
 
-When `storageClassName` is omitted, the `DefaultStorageClass` admission controller assigns the cluster default (`gp3-standard`), triggering dynamic provisioning ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)). To bind only to a classless static PV, set `storageClassName: ""` on the PVC (and match the PV's class name instead if the static PV belongs to a named class).
+When `storageClassName` is omitted, the `DefaultStorageClass` admission controller assigns the cluster default (`gp3-standard`), triggering dynamic provisioning ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)). To bind only to a classless static PV, set `storageClassName: ""` on the PVC with no legacy `volume.beta.kubernetes.io/storage-class` annotation (and match the PV's class name instead if the static PV belongs to a named class).
 
 </details>
 
@@ -485,7 +485,7 @@ When `storageClassName` is omitted, the `DefaultStorageClass` admission controll
 <details>
 <summary>Q3: A database PVC is resized from <code>50Gi</code> to <code>100Gi</code>, and <code>kubectl describe pvc</code> shows both <code>Resizing=True</code> and <code>FileSystemResizePending=True</code>. What stage is the resize in, and should you delete the PVC?</summary>
 
-Do not delete the PVC. When `FileSystemResizePending=True` appears (even alongside a retained `Resizing=True`), the backend controller resize has already finished and the node is waiting to expand the filesystem when a Pod mounts or restarts with the volume ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)). Check Pod events and `.status.allocatedResourceStatuses`. If an expansion failed because of an oversized request, first try lowering `.spec.resources.requests.storage` to a smaller target still above `.status.capacity`. If that cannot clear the failure, cancelling a stuck resize on a real volume is work for the storage administrator because acting in the wrong order can delete the backing disk; follow the official recovery procedure in [Recovering from Failure when Expanding Volumes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#recovering-from-failure-when-expanding-volumes).
+Do not delete the PVC. When `FileSystemResizePending=True` appears (even alongside a retained `Resizing=True`), the backend controller resize has already finished and the node is waiting to expand the filesystem when a Pod mounts or restarts with the volume ([resize_util.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/volume/util/resize_util.go)). Check Pod events and `.status.allocatedResourceStatuses`. If an expansion failed because of an oversized request, first try lowering `.spec.resources.requests.storage` to a smaller target still above `.status.capacity`. If that does not help either, stop there and ask the administrator of the storage; do not delete the claim.
 
 </details>
 
@@ -695,29 +695,30 @@ EOF
 
 </details>
 
-**Check Exercise 2:** This check fails if `dynamic-pvc` is not `Pending`, already bound, requesting the wrong size or access mode, referencing the wrong class, or missing a `WaitForFirstConsumer` event matching the current claim's UID.
+**Check Exercise 2:** Inspect `dynamic-pvc` and its UID-scoped `WaitForFirstConsumer` event, and confirm by eye that `REQUEST` matches `1Gi` (equivalent quantities such as `1024Mi` are valid):
 
 ```bash
 pvc_uid=$(sclab get pvc dynamic-pvc -o jsonpath='{.metadata.uid}') &&
-  phase=$(sclab get pvc dynamic-pvc -o jsonpath='{.status.phase}') &&
-  sc=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.storageClassName}') &&
-  size=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.resources.requests.storage}') &&
-  modes=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.accessModes[*]}') &&
-  vol=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
-  [[ -n $pvc_uid ]] &&
-  ev=$(sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer" -o jsonpath='{.items[*].reason}') &&
-  [[ $phase == Pending && $sc == fast-local && $size == 1Gi && $modes == ReadWriteOnce && -z $vol && $ev == *WaitForFirstConsumer* ]] &&
-  echo "PASS Exercise 2: dynamic-pvc Pending (1Gi, ReadWriteOnce, WaitForFirstConsumer)" || {
-    echo "FAIL Exercise 2: uid=${pvc_uid:-?} phase=${phase:-?} sc=${sc:-?} size=${size:-?} modes=${modes:-?} vol=${vol:-empty} event=${ev:-none}" >&2
-    false
-  }
+  sclab get pvc dynamic-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
+  sclab get events --field-selector "involvedObject.uid=${pvc_uid:?missing PVC UID},reason=WaitForFirstConsumer" -o custom-columns='REASON:.reason,MESSAGE:.message'
 ```
+
+Expected output:
+
+```text
+NAME          STATUS    CLASS        REQUEST   MODES           VOLUME
+dynamic-pvc   Pending   fast-local   1Gi       ReadWriteOnce   <none>
+REASON                 MESSAGE
+WaitForFirstConsumer   waiting for first consumer to be created before binding
+```
+
+A wrong answer shows `Bound` or a non-empty `VOLUME`, a class other than `fast-local`, a requested size unequal to `1Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
 
 ### Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning
 
-**Goal:** Create a Pod named `dynamic-pod` (`busybox:1.36.1`) that mounts `dynamic-pvc` at `/data`, writes `Dynamically provisioned!` to `/data/message`, and sleeps. Verify that `dynamic-pvc` transitions to `Bound`, a dynamic PV is created with `storageClassName: fast-local` and `reclaimPolicy: Delete`, and `dynamic-pod` reads back `/data/message`.
+**Goal:** Create a Pod named `dynamic-pod` (container `app`, image `busybox:1.36.1`) that mounts `dynamic-pvc` at `/data`, writes `Dynamically provisioned!` to `/data/message`, and sleeps. Verify that `dynamic-pvc` transitions to `Bound`, a dynamic PV is created with `storageClassName: fast-local` and `reclaimPolicy: Delete`, and container `app` in `dynamic-pod` reads back `/data/message`.
 
-**Hint:** Wait for `pod/dynamic-pod` to become `Ready`, read `.spec.volumeName` from `dynamic-pvc` into a shell variable instead of guessing the PV name, inspect that PV, and run `sclab exec dynamic-pod -- cat /data/message`.
+**Hint:** Wait for `pod/dynamic-pod` to become `Ready`, read `.spec.volumeName` from `dynamic-pvc` into a shell variable instead of guessing the PV name, inspect that PV, and run `sclab exec dynamic-pod -c app -- cat /data/message`.
 
 <details>
 <summary>Show solution</summary>
@@ -746,17 +747,18 @@ EOF
   pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
   test -n "$pv" &&
   sclab get pv "$pv" &&
-  sclab exec dynamic-pod -- cat /data/message
+  sclab exec dynamic-pod -c app -- cat /data/message
 ```
 
 </details>
 
-**Check Exercise 3:** Inspect the PVC, its dynamically created PV, and the Pod's readiness and `/data` mount:
+**Check Exercise 3:** Inspect the PVC, its dynamically created PV, container `app`'s `/data` mount, and the file read back from container `app`:
 
 ```bash
 sclab get pvc dynamic-pvc &&
   sclab get pv "$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}')" -o custom-columns='PV:.metadata.name,CLASS:.spec.storageClassName,RECLAIM:.spec.persistentVolumeReclaimPolicy,STATUS:.status.phase' &&
-  sclab get pod dynamic-pod -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="dynamic-pvc")].name,DATA_MOUNTS:.spec.containers[*].volumeMounts[?(@.mountPath=="/data")].name'
+  sclab get pod dynamic-pod -o custom-columns='POD:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,PVC_VOL:.spec.volumes[?(@.persistentVolumeClaim.claimName=="dynamic-pvc")].name,APP_DATA_MOUNT:.spec.containers[?(@.name=="app")].volumeMounts[?(@.mountPath=="/data")].name' &&
+  sclab exec dynamic-pod -c app -- cat /data/message
 ```
 
 Expected output (with your generated PV name and age):
@@ -766,11 +768,12 @@ NAME          STATUS   VOLUME                                     CAPACITY   ACC
 dynamic-pvc   Bound    pvc-f61dfb57-aba7-4922-b018-331212f45876   1Gi        RWO            fast-local     <unset>                 7s
 PV                                         CLASS        RECLAIM   STATUS
 pvc-f61dfb57-aba7-4922-b018-331212f45876   fast-local   Delete    Bound
-POD           READY   PVC_VOL   DATA_MOUNTS
+POD           READY   PVC_VOL   APP_DATA_MOUNT
 dynamic-pod   True    storage   storage
+Dynamically provisioned!
 ```
 
-A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `PVC_VOL` and `DATA_MOUNTS` without a matching volume name (meaning `/data` does not mount `dynamic-pvc`), or a PV without `fast-local` and `Delete`; confirm your container also reads back `Dynamically provisioned!` from `/data/message`.
+A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `PVC_VOL` and `APP_DATA_MOUNT` empty or different (meaning container `app` does not mount `dynamic-pvc` at `/data`), a PV without `fast-local` and `Delete`, or missing or wrong `/data/message` output.
 
 ### Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out
 
@@ -778,7 +781,7 @@ A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `P
 
 1. Add `storageclass.kubernetes.io/is-default-class: "true"` to `fast-local` while `standard` is still marked default, and observe that `sclab get storageclass` shows `(default)` only on `fast-local` (the newer class) while custom-columns exposes both `"true"` annotations.
 2. Create PVC `default-pvc` with `storageClassName` omitted and confirm it receives `fast-local`.
-3. Create PVC `static-optout-pvc` with `storageClassName: ""` and confirm it stays classless (`""`) and `Pending`.
+3. Create PVC `static-optout-pvc` with `storageClassName: ""` (and no legacy `volume.beta.kubernetes.io/storage-class` annotation) and confirm it stays classless (`""`) and `Pending`.
 4. Run **Check Exercise 4 (during duplicate defaults)** while both classes are defaults to verify live default admission assigns `fast-local`. Then clear both the stable and legacy beta default annotations on `fast-local` back to `"false"` so `standard` is once again the only default StorageClass, and run **Check Exercise 4 (after restore)**.
 
 **Hint:** Use `sclab patch storageclass fast-local -p ...` to toggle the annotation, and check both stable and beta default annotations across all StorageClasses before and after restoring the single default.
@@ -819,11 +822,11 @@ EOF
 
 </details>
 
-**Check Exercise 4 (during duplicate defaults):** Show both default annotations on every StorageClass, the two PVCs, and which class server-side admission assigns to a fresh omitted-class PVC:
+**Check Exercise 4 (during duplicate defaults):** Show both default annotations on every StorageClass, the two PVCs (including the legacy PVC storage-class annotation), and which class server-side admission assigns to a fresh omitted-class PVC:
 
 ```bash
 sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
-  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName' &&
+  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class' &&
   sclab create --dry-run=server -o jsonpath='{.metadata.name} -> {.spec.storageClassName}{"\n"}' -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -843,13 +846,13 @@ Expected output:
 NAME         DEFAULT   BETA_DEFAULT
 fast-local   true      <none>
 standard     true      <none>
-NAME                STATUS    STORAGECLASS
-default-pvc         Pending   fast-local
-static-optout-pvc   Pending
+NAME                STATUS    STORAGECLASS   BETA_CLASS
+default-pvc         Pending   fast-local     <none>
+static-optout-pvc   Pending                  <none>
 default-probe-pvc -> fast-local
 ```
 
-A wrong answer shows only one StorageClass with `true`, `default-probe-pvc -> standard` instead of `fast-local`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty class.
+A wrong answer shows only one StorageClass with `true`, `default-probe-pvc -> standard` instead of `fast-local`, `default-pvc` without `fast-local`, or `static-optout-pvc` with a non-empty `STORAGECLASS` or `BETA_CLASS` (expected `<none>`).
 
 <details>
 <summary>Show solution (Step 2: restore single default)</summary>
@@ -865,7 +868,7 @@ sclab patch storageclass fast-local -p '{"metadata":{"annotations":{"storageclas
 
 ```bash
 sclab get storageclass -o custom-columns='NAME:.metadata.name,DEFAULT:.metadata.annotations.storageclass\.kubernetes\.io/is-default-class,BETA_DEFAULT:.metadata.annotations.storageclass\.beta\.kubernetes\.io/is-default-class' &&
-  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName' &&
+  sclab get pvc default-pvc static-optout-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,STORAGECLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class' &&
   sclab create --dry-run=server -o jsonpath='{.metadata.name} -> {.spec.storageClassName}{"\n"}' -f - <<'EOF'
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -885,13 +888,13 @@ Expected output:
 NAME         DEFAULT   BETA_DEFAULT
 fast-local   false     false
 standard     true      <none>
-NAME                STATUS    STORAGECLASS
-default-pvc         Pending   fast-local
-static-optout-pvc   Pending
+NAME                STATUS    STORAGECLASS   BETA_CLASS
+default-pvc         Pending   fast-local     <none>
+static-optout-pvc   Pending                  <none>
 default-probe-pvc -> standard
 ```
 
-A wrong answer still shows `true` on `fast-local` under `DEFAULT` or `BETA_DEFAULT`, prints `default-probe-pvc -> fast-local` instead of `standard`, or drops `fast-local` from `default-pvc`.
+A wrong answer still shows `true` on `fast-local` under `DEFAULT` or `BETA_DEFAULT`, prints `default-probe-pvc -> fast-local` instead of `standard`, drops `fast-local` from `default-pvc`, or shows a non-empty `STORAGECLASS` or `BETA_CLASS` (expected `<none>`) on `static-optout-pvc`.
 
 ### Exercise 5: Diagnose a Broken StorageClass, Confirm Immutability, and Retain a Live PV
 
@@ -962,21 +965,22 @@ pv=$(sclab get pvc dynamic-pvc -o jsonpath='{.spec.volumeName}') &&
 
 </details>
 
-**Check Exercise 5:** This check fails unless `bad-immediate-local` defaulted to `Immediate`, the current `broken-pvc` UID recorded the `no node was specified` `ProvisioningFailed` event, `dynamic-pod` and `dynamic-pvc` are gone, and the PV formerly bound to `sc-lab/dynamic-pvc` still exists with `Retain` and phase `Released`.
+**Check Exercise 5:** This check fails unless `bad-immediate-local` defaulted to `Immediate`, the current `broken-pvc` UID recorded the `no node was specified` `ProvisioningFailed` event, `dynamic-pod` and `dynamic-pvc` are gone (empty output without error from `--ignore-not-found -o name`), and the PV formerly bound to `sc-lab/dynamic-pvc` still exists with `Retain` and phase `Released`.
 
 ```bash
 mode=$(sclab get storageclass bad-immediate-local -o jsonpath='{.volumeBindingMode}') &&
   pvc_uid=$(sclab get pvc broken-pvc -o jsonpath='{.metadata.uid}') &&
   [[ -n $pvc_uid ]] &&
   err=$(sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=ProvisioningFailed" -o jsonpath='{.items[*].message}') &&
-  ! sclab get pod dynamic-pod >/dev/null 2>&1 &&
-  ! sclab get pvc dynamic-pvc >/dev/null 2>&1 &&
+  pod_gone=$(sclab get pod dynamic-pod --ignore-not-found -o name) &&
+  pvc_gone=$(sclab get pvc dynamic-pvc --ignore-not-found -o name) &&
+  [[ -z $pod_gone && -z $pvc_gone ]] &&
   pv=$(sclab get pv -o jsonpath='{range .items[?(@.spec.claimRef.name=="dynamic-pvc")]}{.spec.claimRef.namespace}/{.metadata.name}{"\n"}{end}' | sed -n 's|^sc-lab/||p') &&
   [[ -n $pv && $(printf '%s\n' "$pv" | wc -l) -eq 1 ]] &&
   pv_state=$(sclab get pv "$pv" -o jsonpath='{.spec.persistentVolumeReclaimPolicy}|{.status.phase}') &&
   [[ $mode == Immediate && $err == *"no node was specified"* && $pv_state == "Retain|Released" ]] &&
   echo "PASS Exercise 5: mode=$mode, ProvisioningFailed verified, PV $pv = $pv_state" || {
-    echo "FAIL Exercise 5: mode=${mode:-?} uid=${pvc_uid:-?} pv=${pv:-none} pv_state=${pv_state:-?} err=${err:-none}" >&2
+    echo "FAIL Exercise 5: mode=${mode:-?} uid=${pvc_uid:-?} pod=${pod_gone:-none} pvc=${pvc_gone:-none} pv=${pv:-none} pv_state=${pv_state:-?} err=${err:-none}" >&2
     false
   }
 ```
@@ -1052,17 +1056,24 @@ EOF
 
 </details>
 
+**Check Drill 2:** Inspect `drill-data-pvc` and its UID-scoped `WaitForFirstConsumer` event, and confirm by eye that `REQUEST` matches `2Gi` (equivalent quantities such as `2048Mi` are valid):
+
 ```bash
 pvc_uid=$(sclab get pvc drill-data-pvc -o jsonpath='{.metadata.uid}') &&
-  info=$(sclab get pvc drill-data-pvc -o jsonpath='{.status.phase}|{.spec.storageClassName}|{.spec.resources.requests.storage}|{.spec.accessModes[*]}') &&
-  [[ -n $pvc_uid ]] &&
-  ev=$(sclab get events --field-selector "involvedObject.uid=$pvc_uid,reason=WaitForFirstConsumer" -o jsonpath='{.items[*].reason}') &&
-  [[ $info == "Pending|archive-retain|2Gi|ReadWriteOnce" && $ev == *WaitForFirstConsumer* ]] &&
-  echo "PASS Drill 2: $info (WaitForFirstConsumer)" || {
-    echo "FAIL Drill 2: uid=${pvc_uid:-?} info=${info:-?} event=${ev:-none}" >&2
-    false
-  }
+  sclab get pvc drill-data-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
+  sclab get events --field-selector "involvedObject.uid=${pvc_uid:?missing PVC UID},reason=WaitForFirstConsumer" -o custom-columns='REASON:.reason,MESSAGE:.message'
 ```
+
+Expected output:
+
+```text
+NAME             STATUS    CLASS            REQUEST   MODES           VOLUME
+drill-data-pvc   Pending   archive-retain   2Gi       ReadWriteOnce   <none>
+REASON                 MESSAGE
+WaitForFirstConsumer   waiting for first consumer to be created before binding
+```
+
+A wrong answer shows `Bound` or a non-empty `VOLUME`, a class other than `archive-retain`, a requested size unequal to `2Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
 
 #### Drill 3: Mutate `allowVolumeExpansion` In Place on an Existing StorageClass
 
@@ -1293,7 +1304,7 @@ If you lose the Bash session before running Cleanup, recover in a new shell with
 - [Change the default StorageClass](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/change-default-storage-class/)
 - [Volume Attributes Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-attributes-classes/)
 - [Deprecated API Migration Guide](https://v1-37.docs.kubernetes.io/docs/reference/using-api/deprecation-guide/#storage-resources-v122)
-- [Kubernetes source (`v1.37.0`) — StorageClass defaults, validation, resize admission, volume binding, printers, core PVC status types, events, and kubectl sorter](https://github.com/kubernetes/kubernetes/tree/v1.37.0)
+- [Kubernetes source (`v1.37.0`) — StorageClass defaults, validation, PVC class helpers, resize admission, volume binding, printers, core PVC status types, events, and kubectl sorter](https://github.com/kubernetes/kubernetes/tree/v1.37.0)
 - [Kubernetes CSI — external-provisioner](https://kubernetes-csi.github.io/docs/external-provisioner.html)
 - [Kubernetes CSI — external-resizer](https://kubernetes-csi.github.io/docs/external-resizer.html)
 - [AWS EBS CSI Driver — Parameters](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md) and [controller.go](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/pkg/driver/controller.go)
