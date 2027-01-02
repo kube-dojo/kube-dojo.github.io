@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "adc3e771eacdc74360cfb1b5312f3d5ac0b85dac6c49da218ecde2d6fa7cbfce",
+  "page_sha256": "7150530be9de0073624803426c5547513919344ee99c5132cfec1b2fafc253e4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -31,8 +31,8 @@
         "out=$(pvl_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"already records lab state\"* ]]",
         "out=$(pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"PVL_CREATED is set\"* && -f $PVL_DIR/kubeconfig ]]",
         "out=$(unset PVL_CREATED PVL_READY; pvl_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"kind lists $PVL_CREATED\"* && -f $PVL_DIR/docker-id ]]",
-        "out=$(unset PVL_CREATED PVL_READY PVL_DIR PVL_DOCKER_ID; PATH=/nonexistent pvl_setup >/dev/null 2>&1 || true; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
-        "out=$(unset PVL_CREATED PVL_READY; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
+        "out=$(exec 2>&1; unset PVL_CREATED PVL_READY PVL_DIR PVL_DOCKER_ID; PATH=/nonexistent pvl_setup >/dev/null || true; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
+        "out=$(exec 2>&1; unset PVL_CREATED PVL_READY; KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name \"${PVL_CREATED:?this lesson created no cluster}\" --kubeconfig \"${PVL_DIR:?run the Setup block first}/kubeconfig\"); rc=$?; [[ $rc -ne 0 && $out == *\"this lesson created no cluster\"* ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters | grep -qx -- \"$PVL_CREATED\"",
         "fake=$(mktemp -d /tmp/cka-pvl.XXXXXXXX) && trap 'rm -rf -- \"$fake\"' EXIT && printf '%s\\n' \"$PVL_DOCKER_ID\" > \"$fake/docker-id\" && printf 'kind: Cluster\\n' > \"$fake/kind-config.yaml\" && { out=$(unset PVL_CREATED PVL_READY; PVL_DIR=$fake; pvl_reset_failed_setup 2>&1 && [[ -z ${PVL_DIR:-} && -z ${PVL_DOCKER_ID:-} ]]) && [[ $out == *\"Reset incomplete Setup directory.\"* && ! -e $fake ]]; } && trap - EXIT"
       ]
     },
