@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.2-extension-interfaces.md",
-  "page_sha256": "6c2a611f7f40843dfeb411d3034bc1a187d0527cfda2f8ba90d851a9dad6eeb0",
+  "page_sha256": "d20cd929321d38df4eed1d13c74a1b7c41d713e935d616e9dccf63a1d4b813f4",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 600,
   "blocks": [
@@ -193,6 +193,8 @@
       ],
       "verify": [
         "r1=$(extlab get pod test1 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && r2=$(extlab get pod test2 -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && hn1=$(extlab get pod test1 -o jsonpath='{.spec.hostNetwork}') && hn2=$(extlab get pod test2 -o jsonpath='{.spec.hostNetwork}') && ip1=$(extlab get pod test1 -o jsonpath='{.status.podIP}') && ip2=$(extlab get pod test2 -o jsonpath='{.status.podIP}') && [[ $r1 == True && $r2 == True && $hn1 != true && $hn2 != true && $ip1 == 10.244.0.* && $ip2 == 10.244.0.* && $ip1 != \"$ip2\" && $(<\"$EXTLAB_DIR/answers/task4-podnet.txt\") == \"<title>Welcome to nginx!</title>\" ]]",
+        "grep -Fq '<title>Welcome to nginx!</title>' \"$__lp_out/b9s2.stdout\" && grep -Fqx '<title>Welcome to nginx!</title>' \"$__lp_out/b9s3.stdout\"",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Wrong</title>\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b9s2.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && ! grep -Fq '<title>Welcome to nginx!</title>' <<<\"$out\"",
         "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b9s2.sh\" ) 2>&1 ); [[ $? -ne 0 ]]",
         "saved=$(<\"$EXTLAB_DIR/answers/task4-podnet.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task4-podnet.txt\"; ( set +e; . \"$__lp_out/b9s3.sh\" ) >/dev/null 2>&1; rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task4-podnet.txt\"; [[ $rc -ne 0 ]]"
       ]
@@ -233,11 +235,12 @@
       "heading": "Task 5: Follow the Storage Path",
       "line": 928,
       "lang": "bash",
-      "sha256": "38377b90bbc44aea3f97f584a9ab003cb38acd2b7545e44496455aa421d38071",
+      "sha256": "42a943e03b71cad2b33766690a2b912379af7bc3e253ab63251d3c9ff80d922e",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "Bound",
+        "provisioned-by=rancher.io/local-path csi=[]",
         "No resources found",
         "container=app mount=data",
         "volume=data claim=data",
@@ -246,6 +249,8 @@
       ],
       "verify": [
         "vol=$(extlab get pod writer -o jsonpath='{.spec.containers[?(@.name==\"app\")].volumeMounts[?(@.mountPath==\"/data\")].name}') && [[ $vol == data ]] && claim=$(extlab get pod writer -o jsonpath='{.spec.volumes[?(@.name==\"data\")].persistentVolumeClaim.claimName}') && [[ $claim == data ]] && proof=$(extlab exec writer -c app -- cat /data/proof) && [[ $proof == extension-interfaces && $(<\"$EXTLAB_DIR/answers/task5-storage.txt\") == \"rancher.io/local-path csi=[]\" ]]",
+        "grep -Fq 'Bound' \"$__lp_out/b11s1.stdout\" && grep -Fqx 'provisioned-by=rancher.io/local-path csi=[]' \"$__lp_out/b11s1.stdout\" && grep -Fqx 'container=app mount=data' \"$__lp_out/b11s2.stdout\" && grep -Fqx 'volume=data claim=data' \"$__lp_out/b11s2.stdout\" && grep -Fqx 'extension-interfaces' \"$__lp_out/b11s3.stdout\" && grep -Fqx 'rancher.io/local-path csi=[]' \"$__lp_out/b11s3.stdout\"",
+        "out=$( ( set +e; extlab() { [[ $1 == get && $2 == pv ]] && { printf 'provisioned-by= csi=[]\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && grep -Fqx 'provisioned-by= csi=[]' <<<\"$out\" && ! grep -Fq 'provisioned-by=rancher.io/local-path' <<<\"$out\"",
         "out=$( ( set +e; extlab() { [[ \"$*\" == *\"get csidrivers\"* ]] && return 1; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b11s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]]",
         "saved=$(<\"$EXTLAB_DIR/answers/task5-storage.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task5-storage.txt\"; ( set +e; . \"$__lp_out/b11s3.sh\" ) >/dev/null 2>&1; rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task5-storage.txt\"; [[ $rc -ne 0 ]]"
       ]
@@ -263,6 +268,7 @@
         "! extlab get pod plain >/dev/null 2>&1",
         "! extlab get pod tolerant >/dev/null 2>&1",
         "! test -s \"$EXTLAB_DIR/answers/task6-break.txt\"",
+        "out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); [[ $? -ne 0 ]] && grep -Fq '/root/cni-backup/10-kindnet.conflist' <<<\"$out\"",
         "! ( . \"$__lp_out/b13s2.sh\" ) >/dev/null 2>&1",
         "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { case \"$1\" in run|apply) echo POD_MUTATION_CALLED >&2; return 99;; wait|get) return 0;; *) return 1;; esac; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for node.kubernetes.io/not-ready:NoSchedule taint' <<<\"$out\" && ! grep -q POD_MUTATION_CALLED <<<\"$out\"",
         "out=$( ( set +e; docker() { [[ \"$*\" == *\"crictl info\"* ]] && printf '\"type\": \"NetworkReady\"\\n'; return 0; }; seq() { echo 1; }; sleep() { :; }; extlab() { [[ \"$*\" == *\".spec.taints\"* ]] && { echo 'node.kubernetes.io/not-ready:NoSchedule'; return 0; }; [[ $1 == get && $2 == events ]] && return 0; [[ $1 == run || $1 == apply || $1 == wait || $1 == get ]] && return 0; return 1; }; . \"$__lp_out/b12s1.sh\"; . \"$__lp_out/b12s2.sh\"; rc=$?; [[ ! -e $EXTLAB_DIR/answers/task6-break.txt ]] || exit 98; exit \"$rc\" ) 2>&1 ); rc=$?; [[ $rc -ne 0 && $rc -ne 98 ]] && grep -q 'Timed out waiting for FailedScheduling and NetworkNotReady events' <<<\"$out\"",
@@ -289,13 +295,14 @@
       "heading": "Task 6: Break and Restore the CNI Configuration",
       "line": 1026,
       "lang": "bash",
-      "sha256": "ad8943ecf811c96d5349af6c31022fd5a8221bffc2c46fd94231e3678efe1327",
+      "sha256": "b7274d81deb6e31fed61ad0c95fd3ad4cb6d4009053ac819b10cd7075495f472",
       "statements": 3,
       "run": "required",
       "expect_output": [
         "False",
         "node.kubernetes.io/not-ready",
         "NoSchedule",
+        "/root/cni-backup/10-kindnet.conflist",
         "Pending",
         "ContainerCreating",
         "FailedScheduling",
@@ -305,6 +312,9 @@
       ],
       "verify": [
         "ready_st=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{.status.conditions[?(@.type==\"Ready\")].status}') && taints=$(extlab get node \"$EXTLAB_NODE\" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}') && plain_node=$(extlab get pod plain -o jsonpath='{.spec.nodeName}') && plain_phase=$(extlab get pod plain -o jsonpath='{.status.phase}') && plain_ev=$(extlab get events --field-selector involvedObject.name=plain,reason=FailedScheduling -o name) && tol_node=$(extlab get pod tolerant -o jsonpath='{.spec.nodeName}') && tol_reason=$(extlab get pod tolerant -o jsonpath='{.status.containerStatuses[0].state.waiting.reason}') && tol_ev=$(extlab get events --field-selector involvedObject.name=tolerant,reason=NetworkNotReady -o name) && [[ $ready_st == False && -z $plain_node && $plain_phase == Pending && -n $plain_ev && $tol_node == \"$EXTLAB_NODE\" && $tol_reason == ContainerCreating && -n $tol_ev && $(<\"$EXTLAB_DIR/answers/task6-break.txt\") == \"plain=Pending tolerant=ContainerCreating\" ]] && grep -qx 'node.kubernetes.io/not-ready:NoSchedule' <<<\"$taints\" && docker exec \"$EXTLAB_NODE\" sh -c 'test ! -e /etc/cni/net.d/10-kindnet.conflist && test -s /root/cni-backup/10-kindnet.conflist'",
+        "grep -Fq 'False' \"$__lp_out/b13s1.stdout\" && grep -Fq 'node.kubernetes.io/not-ready' \"$__lp_out/b13s1.stdout\" && grep -Fq 'NoSchedule' \"$__lp_out/b13s1.stdout\" && grep -Fq '/root/cni-backup/10-kindnet.conflist' \"$__lp_out/b13s1.stdout\" && grep -Fq 'Pending' \"$__lp_out/b13s2.stdout\" && grep -Fq 'ContainerCreating' \"$__lp_out/b13s2.stdout\" && grep -Fq 'FailedScheduling' \"$__lp_out/b13s2.stdout\" && grep -Fq 'NetworkNotReady' \"$__lp_out/b13s2.stdout\" && grep -Fq '<title>Welcome to nginx!</title>' \"$__lp_out/b13s3.stdout\" && grep -Fqx 'plain=Pending tolerant=ContainerCreating' \"$__lp_out/b13s3.stdout\"",
+        "docker exec \"$EXTLAB_NODE\" mv /root/cni-backup/10-kindnet.conflist /root/cni-backup/wrong-name && { out=$( ( set +e; . \"$__lp_out/b13s1.sh\" ) 2>&1 ); rc=$?; docker exec \"$EXTLAB_NODE\" mv /root/cni-backup/wrong-name /root/cni-backup/10-kindnet.conflist && [[ $rc -ne 0 ]] && grep -Fq '/root/cni-backup/10-kindnet.conflist' <<<\"$out\"; }",
+        "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Wrong</title>\\n'; return 0; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s3.sh\" ) 2>&1 ); [[ $? -eq 0 ]] && ! grep -Fq '<title>Welcome to nginx!</title>' <<<\"$out\"",
         "out=$( ( set +e; extlab() { [[ \"$*\" == *\"exec test1\"* ]] && { printf '<title>Welcome to nginx!</title>\\n'; return 1; }; KUBERC=off command kubectl --kubeconfig \"$EXTLAB_DIR/kubeconfig\" --cache-dir \"$EXTLAB_DIR/cache\" --context \"kind-$EXTLAB_CLUSTER\" --namespace ext-lab \"$@\"; }; . \"$__lp_out/b13s3.sh\" ) 2>&1 ); [[ $? -ne 0 ]]",
         "saved=$(<\"$EXTLAB_DIR/answers/task6-break.txt\"); rm -f -- \"$EXTLAB_DIR/answers/task6-break.txt\"; ( set +e; . \"$__lp_out/b13s3.sh\" ) >/dev/null 2>&1; rc=$?; printf '%s\\n' \"$saved\" > \"$EXTLAB_DIR/answers/task6-break.txt\"; [[ $rc -ne 0 ]]"
       ]
