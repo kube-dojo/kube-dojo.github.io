@@ -1,14 +1,14 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
-  "page_sha256": "c147e9b5c921f256d4d684b2c1bd8391ee60421656beca0469aac318c0e2eb91",
+  "page_sha256": "1397d4ca85695388695b1c60fa8c8575c638183a9fbf6efb15d85fed22809fb8",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 479,
+      "line": 441,
       "lang": "bash",
       "sha256": "858a7d8b3eaa3028544fb3144a798ff90b6ca1528ede9546212e80ec0991fc2a",
       "statements": 4,
@@ -29,7 +29,7 @@
     {
       "n": 2,
       "heading": "Setup",
-      "line": 488,
+      "line": 450,
       "lang": "bash",
       "sha256": "99153207090a3155045162fc3d1d0e4280d36b85d585c60312ce5b131f01ad8a",
       "statements": 6,
@@ -50,14 +50,14 @@
     {
       "n": 3,
       "heading": "Task 1: Create a Default VolumeSnapshotClass",
-      "line": 525,
+      "line": 487,
       "lang": "bash",
       "sha256": "ae4aa4fb5bbe83457411d3525b3ea7aae7816e80094fcc2f8d18f2da13808793",
       "statements": 3,
       "run": "required",
       "preconditions": [
         "[[ -z $(kubectl get volumesnapshotclass csi-hostpath-snapclass --ignore-not-found -o name) ]]",
-        "set -e\ntrap 'kubectl delete volumesnapshotclass csi-hostpath-snapclass --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshotClass\nmetadata:\n  name: csi-hostpath-snapclass\n  annotations:\n    snapshot.storage.kubernetes.io/is-default-class: \"false\"\ndriver: hostpath.csi.k8s.io\ndeletionPolicy: Delete\nEOF\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1)\nrow=$(grep \"^csi-hostpath-snapclass \" <<<\"$out\")\n[[ $row == *Delete* && $row == *false* && $row != *true* ]]\nkubectl delete volumesnapshotclass csi-hostpath-snapclass >/dev/null\ntrap - EXIT"
+        "set -e\ntrap 'kubectl delete volumesnapshotclass csi-hostpath-snapclass --ignore-not-found >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: snapshot.storage.k8s.io/v1\nkind: VolumeSnapshotClass\nmetadata:\n  name: csi-hostpath-snapclass\n  annotations:\n    snapshot.storage.kubernetes.io/is-default-class: \"false\"\ndriver: hostpath.csi.k8s.io\ndeletionPolicy: Delete\nEOF\nout=$(source \"$__lp_out/b4s1.sh\" 2>&1)\ngrep -q 'deletionPolicy: Delete' <<<\"$out\"\ngrep -q 'snapshot.storage.kubernetes.io/is-default-class: \"false\"' <<<\"$out\"\n! grep -q 'snapshot.storage.kubernetes.io/is-default-class: \"true\"' <<<\"$out\"\nkubectl delete volumesnapshotclass csi-hostpath-snapclass >/dev/null\ntrap - EXIT"
       ],
       "expect_output": [
         "volumesnapshotclasses.snapshot.storage.k8s.io",
@@ -68,16 +68,16 @@
     {
       "n": 4,
       "heading": "Task 1: Create a Default VolumeSnapshotClass",
-      "line": 544,
+      "line": 506,
       "lang": "bash",
-      "sha256": "4f18943d19ecf7aa8a913c6a7f2e7e60460456e4015a8757c0958d09a705ebb7",
+      "sha256": "65e997b89237a527a58a01a8e3c8e9c1ba7efbf5aa27a1dcb68109a85345aef2",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "csi-hostpath-snapclass",
-        "hostpath.csi.k8s.io",
-        "Delete",
-        "true"
+        "name: csi-hostpath-snapclass",
+        "driver: hostpath.csi.k8s.io",
+        "deletionPolicy: Delete",
+        "snapshot.storage.kubernetes.io/is-default-class: \"true\""
       ],
       "verify": [
         "[[ $(kubectl get volumesnapshotclass csi-hostpath-snapclass -o jsonpath='{.driver}|{.deletionPolicy}|{.metadata.annotations.snapshot\\.storage\\.kubernetes\\.io/is-default-class}') == 'hostpath.csi.k8s.io|Delete|true' ]]"
@@ -86,7 +86,7 @@
     {
       "n": 5,
       "heading": "Task 2: Write Data to a PVC and Take a VolumeSnapshot",
-      "line": 567,
+      "line": 528,
       "lang": "bash",
       "sha256": "0b85021dc11491873b3222ecd014a3a19cd6817b6999fd9adf3a5ee425565ac4",
       "statements": 3,
@@ -108,7 +108,7 @@
     {
       "n": 6,
       "heading": "Task 2: Write Data to a PVC and Take a VolumeSnapshot",
-      "line": 595,
+      "line": 556,
       "lang": "bash",
       "sha256": "b1420bc319f06b857cd261812e6dab42c9633574b404107c0cd8569bcf42eedb",
       "statements": 2,
@@ -124,7 +124,7 @@
     {
       "n": 7,
       "heading": "Task 2: Write Data to a PVC and Take a VolumeSnapshot",
-      "line": 612,
+      "line": 573,
       "lang": "bash",
       "sha256": "13c824538b4687362dade8bf8c5603913ce838b15544fa04b4e8471494fb9004",
       "statements": 2,
@@ -146,7 +146,7 @@
     {
       "n": 8,
       "heading": "Task 3: Corrupt the Source and Restore Clean Data",
-      "line": 635,
+      "line": 596,
       "lang": "bash",
       "sha256": "032ff1c9f31985eee3e887217f0c09f287e2c6a05a51fae7a5a924d3d3d4a892",
       "statements": 4,
@@ -164,7 +164,7 @@
     {
       "n": 9,
       "heading": "Task 3: Corrupt the Source and Restore Clean Data",
-      "line": 672,
+      "line": 633,
       "lang": "bash",
       "sha256": "92c5483213670cec6384c0ac68c6eed8260642265b467eda14b124c0610f18b6",
       "statements": 3,
@@ -185,14 +185,14 @@
     {
       "n": 10,
       "heading": "Task 4: Clone a PVC Directly and Prove Independence",
-      "line": 696,
+      "line": 657,
       "lang": "bash",
-      "sha256": "3882968b1779226d44f72f1847171b11d07fbeb8556ab418ae9eb30f4b2743f7",
-      "statements": 4,
+      "sha256": "4cde0c3a7932ae6bb170b5168af4e35913f5f933ff41cd3c4b34a14590144596",
+      "statements": 3,
       "run": "required",
       "preconditions": [
         "[[ -z $(kubectl get pvc cloned-data --ignore-not-found -o name) ]]",
-        "set -e\ntrap 'kubectl delete pvc cloned-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cloned-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n  dataSource:\n    name: source-snapshot\n    kind: VolumeSnapshot\n    apiGroup: snapshot.storage.k8s.io\nEOF\n[[ $(kubectl get pvc cloned-data -o jsonpath='{.spec.dataSource.kind}') == VolumeSnapshot ]]\nkubectl delete pvc cloned-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT"
+        "set -e\ntrap 'kubectl delete pvc cloned-data --ignore-not-found --wait=true --timeout=60s >/dev/null 2>&1 || true' EXIT\nkubectl apply -f - >/dev/null <<'EOF'\napiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cloned-data\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: csi-hostpath-sc\n  resources: {requests: {storage: 1Gi}}\n  dataSource:\n    name: source-snapshot\n    kind: VolumeSnapshot\n    apiGroup: snapshot.storage.k8s.io\nEOF\nout=$(source \"$__lp_out/b11s2.sh\" 2>&1)\n[[ $out == VolumeSnapshot/source-snapshot ]]\nkubectl delete pvc cloned-data --wait=true --timeout=60s >/dev/null\ntrap - EXIT"
       ],
       "expect_output": [
         "pod \"data-reader\" deleted",
@@ -205,15 +205,16 @@
     {
       "n": 11,
       "heading": "Task 4: Clone a PVC Directly and Prove Independence",
-      "line": 732,
+      "line": 693,
       "lang": "bash",
-      "sha256": "0abbb2c854ad90067d0f01d5f19628be1118a7c1a56930cae6d9f37373be179d",
-      "statements": 2,
+      "sha256": "6d42feef208f7771cb5c4e22291bca637727db27af8198cb5aff2b3bfe2e0f25",
+      "statements": 3,
       "run": "required",
       "expect_output": [
         "cloned-data",
         "source-data",
         "Bound",
+        "PersistentVolumeClaim/restored-data",
         "original-v1"
       ],
       "verify": [
@@ -226,7 +227,7 @@
     {
       "n": 12,
       "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
-      "line": 755,
+      "line": 717,
       "lang": "bash",
       "sha256": "fcfe86581f92a70da6991cb45c123d3afba25f9a704faf55952c6e5c200b6f34",
       "statements": 1,
@@ -244,29 +245,40 @@
     {
       "n": 13,
       "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
-      "line": 772,
+      "line": 736,
       "lang": "bash",
-      "sha256": "8f16de087ef6be8831a04837cd20aa5a21aa098b271322bd15683154cb69b7ba",
-      "statements": 3,
+      "sha256": "b0e8d9a8ee340d59857156946300b145d60ea83abda440496df6d20e390c9f15",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "ProvisioningFailed",
+        "less than the size"
+      ]
+    },
+    {
+      "n": 14,
+      "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
+      "line": 742,
+      "lang": "bash",
+      "sha256": "ca42ec88dc7432122061b0f05b9556960c3ddc6973246e0d3adeb6211704811a",
+      "statements": 2,
       "run": "required",
       "expect_failures": [
         {
-          "statement": 2,
+          "statement": 1,
           "output": [
             "spec is immutable"
           ]
         }
       ],
       "expect_output": [
-        "ProvisioningFailed",
-        "less than the size",
         "persistentvolumeclaim \"too-small-restore\" deleted"
       ]
     },
     {
-      "n": 14,
+      "n": 15,
       "heading": "Task 5: Diagnose a Too-Small Restore PVC and Pending Immutability",
-      "line": 782,
+      "line": 751,
       "lang": "bash",
       "sha256": "336196c79ab527b3407e4f75bb31f00a7a7e44cbdf86be6909375c262ed48473",
       "statements": 1,
@@ -282,12 +294,12 @@
       ]
     },
     {
-      "n": 15,
+      "n": 16,
       "heading": "Challenge: Protect a Snapshot With `Retain` and Compare It Against `Delete`",
-      "line": 804,
+      "line": 773,
       "lang": "bash",
-      "sha256": "56378171fb6a47218ae0b2402c4ea4e810b0e20290075cb3be6fd57af7fd26be",
-      "statements": 3,
+      "sha256": "bb8fab6be6209ee704d7f8e5da8e9686248be0f8c9da24165b7f9c2a9ef4d065",
+      "statements": 2,
       "run": "required",
       "preconditions": [
         "[[ -z $(kubectl get volumesnapshotclass csi-hostpath-retain --ignore-not-found -o name) ]]",
@@ -305,9 +317,9 @@
       ]
     },
     {
-      "n": 16,
+      "n": 17,
       "heading": "Challenge: Protect a Snapshot With `Retain` and Compare It Against `Delete`",
-      "line": 830,
+      "line": 799,
       "lang": "bash",
       "sha256": "2e61ab63d93e824954f10eff0b71b426066ff24dd10475f8a635158370cffaeb",
       "statements": 2,
@@ -325,9 +337,9 @@
       ]
     },
     {
-      "n": 17,
+      "n": 18,
       "heading": "Cleanup",
-      "line": 841,
+      "line": 810,
       "lang": "bash",
       "sha256": "4f0694d688567caecdad45dafbced8d340d75d34e48fabccc4a809bc49039ee2",
       "statements": 2,

@@ -84,7 +84,7 @@ Unlike PVs and PVCs, the snapshot API types (`snapshot.storage.k8s.io/v1`, GA si
 
 Four components cooperate to create dynamic snapshots ([Volume Snapshots](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#introduction)):
 
-1. **Snapshot CRDs** (`volumesnapshotclasses`, `volumesnapshotcontents`, and `volumesnapshots` under `snapshot.storage.k8s.io`). In `external-snapshotter` `v8.2.0+`, the `VolumeSnapshot` and `VolumeSnapshotContent` CRDs enforce field rules directly in the API server via CEL (`x-kubernetes-validations`), replacing the standalone validating webhook removed in `v8.2.0` ([external-snapshotter `v8.2.0`](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.2.0)).
+1. **Snapshot CRDs** (`volumesnapshotclasses`, `volumesnapshotcontents`, and `volumesnapshots` under `snapshot.storage.k8s.io`): define and validate the snapshot resources in the API server.
 2. **Common snapshot controller** (`snapshot-controller`, a Deployment usually in `kube-system`): watches `VolumeSnapshot` and `VolumeSnapshotContent` objects and handles Kubernetes lifecycle and binding.
 3. **`csi-snapshotter` sidecar**: runs alongside the CSI driver, watches `VolumeSnapshotContent` objects, and calls the driver's `CreateSnapshot` and `DeleteSnapshot` RPCs.
 4. **Snapshot-capable CSI driver**: implements those CSI snapshot calls against the storage backend. A cluster can provision PVCs through a CSI driver and still fail to snapshot them if the driver does not implement snapshot support or has no `csi-snapshotter` sidecar.
@@ -92,7 +92,8 @@ Four components cooperate to create dynamic snapshots ([Volume Snapshots](https:
 Check whether a cluster has these pieces before writing snapshot manifests:
 
 ```bash
-# Check snapshot CRDs, snapshot controller, and installed CSI drivers
+# Check snapshot CRDs, the snapshot controller, and installed CSI drivers
+# (to verify the csi-snapshotter sidecar, inspect your CSI driver Pod's containers)
 kubectl get crd | grep snapshot
 kubectl get pods -A | grep snapshot
 kubectl get csidriver
@@ -129,7 +130,7 @@ parameters: {}                                              # Optional: driver-s
 
 When a `VolumeSnapshot` omits `spec.volumeSnapshotClassName`, the controller checks the source PV's CSI driver and picks the `VolumeSnapshotClass` for that driver annotated with `snapshot.storage.kubernetes.io/is-default-class: "true"` ([Volume Snapshot Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshot-classes/#volumesnapshotclass-dependencies); [`SetDefaultSnapshotClass` in external-snapshotter `v8.7.1`](https://github.com/kubernetes-csi/external-snapshotter/blob/v8.7.1/pkg/common-controller/snapshot_controller.go#L1466-L1505)).
 
-Because defaults are scoped by driver, a cluster with two CSI drivers can have one default class for each driver. However, marking two classes as default for the **same** CSI driver breaks automatic selection: any `VolumeSnapshot` that omits `volumeSnapshotClassName` fails because Kubernetes cannot choose between them.
+Because defaults are scoped by driver, a cluster with two CSI drivers can have one default class for each driver. However, marking two classes as default for the **same** CSI driver breaks automatic selection: dynamic `VolumeSnapshot` requests for that driver that omit `volumeSnapshotClassName` fail because Kubernetes cannot choose between them.
 
 ### Deletion Policy (`Delete` vs `Retain`)
 
@@ -144,7 +145,7 @@ The required `deletionPolicy` field controls what happens to the bound `VolumeSn
 
 ### Matching Provider Drivers and Parameters
 
-The `driver` field must match the CSI driver backing your PV, and `parameters` are opaque strings interpreted only by that driver ([Volume Snapshot Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshot-classes/#parameters)). Always read installed driver names from the cluster (`kubectl get storageclass` and `kubectl get csidriver`) instead of guessing from memory or copying parameters across clouds:
+The `driver` field must match the CSI driver backing your PV, and driver-specific `parameters` depend on that driver ([Volume Snapshot Classes](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshot-classes/#parameters)). Always read installed driver names from the cluster (`kubectl get storageclass` and `kubectl get csidriver`) instead of guessing from memory or copying parameters across clouds:
 
 - **AWS EBS CSI** (`ebs.csi.aws.com`): supports AWS-specific parameters such as snapshot tags ([AWS EBS CSI parameters](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/parameters.md)).
 - **Google Compute Engine PD CSI** (`pd.csi.storage.gke.io`): supports options such as `storage-locations` ([GCP PD CSI example](https://github.com/kubernetes-sigs/gcp-compute-persistent-disk-csi-driver/blob/master/examples/kubernetes/snapshot/volumesnapshotclass-storage-locations.yaml)).
@@ -184,9 +185,8 @@ Knowing which controller acts first prevents a common debugging trap ([Volume Sn
 │          │                                                           │
 │          ▼                                                           │
 │   2. Common snapshot-controller (control plane)                      │
-│      - Resolves explicit or default VolumeSnapshotClass              │
-│      - Verifies source PVC is Bound on a CSI PV                      │
-│      - Adds snapshot-source protection finalizer to the PVC          │
+│      - Resolves class, protects source PVC with a finalizer,         │
+│        and validates it is Bound on a CSI PV                         │
 │      - Creates VolumeSnapshotContent FIRST (readyToUse still false)  │
 │          │                                                           │
 │          ▼                                                           │
@@ -232,12 +232,9 @@ You need at least `50Gi`. The CSI provisioner compares the restore PVC's `spec.r
 
 </details>
 
-### Special Snapshot Controls
+### Volume Mode Conversion Protection
 
-Two narrower controls appear in Kubernetes {{exam-version cka}} documentation:
-
-- **Volume mode conversion protection**: `VolumeSnapshotContent` records `spec.sourceVolumeMode` (`Filesystem` or `Block`). When conversion protection is enabled, restoring a snapshot into a PVC with a different `volumeMode` is blocked unless an administrator adds `snapshot.storage.kubernetes.io/allow-volume-mode-change: "true"` to the `VolumeSnapshotContent` ([Converting the volume mode of a Snapshot](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#convert-volume-mode)).
-- **Volume Snapshot Topology**: Kubernetes {{exam-version cka}} documents `VolumeSnapshotTopology` for zone-restricted snapshots (`allowedTopologies` on `VolumeSnapshotClass`) ([Volume Snapshot Topology](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#volume-snapshot-topology)); availability depends on the installed `external-snapshotter` and `external-provisioner` versions supporting that feature.
+`VolumeSnapshotContent` records `spec.sourceVolumeMode` (`Filesystem` or `Block`). When conversion protection is enabled, restoring a snapshot into a PVC with a different `volumeMode` is blocked unless an administrator adds `snapshot.storage.kubernetes.io/allow-volume-mode-change: "true"` to the `VolumeSnapshotContent` ([Converting the volume mode of a Snapshot](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-snapshots/#convert-volume-mode)).
 
 ---
 
@@ -282,44 +279,9 @@ For same-namespace `VolumeSnapshot` and `PersistentVolumeClaim` sources, `spec.d
 
 1. **Silent drop on bad `dataSource`**: when `dataSourceRef` is omitted, `dataSource` accepts only same-namespace `PersistentVolumeClaim` and `VolumeSnapshot` (`apiGroup: snapshot.storage.k8s.io`) and **silently drops** any other value—including a mistyped `apiGroup`—which lets Kubernetes provision a brand-new empty volume instead of failing ([`EnforceDataSourceBackwardsCompatibility` in Kubernetes `release-1.37`](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/api/persistentvolumeclaim/util.go#L66-L89)). `dataSourceRef` rejects invalid core kinds instead.
 2. **Custom volume populators**: `dataSourceRef` supports custom data-source CRDs via `AnyVolumeDataSource` (stable and enabled by default since Kubernetes 1.33) ([Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/#feature-gates-for-graduated-or-deprecated-features)). <!-- exam-version-literal: historical 1.33 -->
-3. **Cross-namespace restore (alpha)**: setting `dataSourceRef.namespace` uses the **alpha** `CrossNamespaceVolumeDataSource` feature gate (alpha since v1.26, off by default in Kubernetes {{exam-version cka}}) ([Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/#feature-gates-for-alpha-or-beta-features); [Cross namespace data sources](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-populators-and-data-sources/#cross-namespace-data-sources)). <!-- exam-version-literal: historical 1.26 --> Enabling it requires turning the gate on in `kube-apiserver`, `kube-controller-manager`, and `csi-provisioner`, granting `csi-provisioner` RBAC on `referencegrants.gateway.networking.k8s.io` with a Gateway API CRD serving the version it watches (`v1beta1` in `external-provisioner` `v6.4.1`, [`csi-provisioner.go`](https://github.com/kubernetes-csi/external-provisioner/blob/v6.4.1/cmd/csi-provisioner/csi-provisioner.go#L384-L389)), and creating a [`ReferenceGrant`](https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/) in the **source** namespace.
+3. **Cross-namespace restore (alpha)**: by default, restores are same-namespace only. Setting `dataSourceRef.namespace` uses the **alpha** `CrossNamespaceVolumeDataSource` feature gate (alpha since v1.26, off by default in Kubernetes {{exam-version cka}}) and a Gateway API [`ReferenceGrant`](https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/) in the source namespace ([Feature Gates](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/#feature-gates-for-alpha-or-beta-features); [Cross namespace data sources](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-populators-and-data-sources/#cross-namespace-data-sources)). <!-- exam-version-literal: historical 1.26 -->
 
-**Silent empty-volume trap:** If `dataSourceRef.namespace` is set while `CrossNamespaceVolumeDataSource` is disabled on `kube-apiserver`, [`DropDisabledFields`](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/api/persistentvolumeclaim/util.go#L41-L46) silently drops the entire `spec.dataSourceRef` field—so the PVC can bind as an **empty** volume with no error! (If only `csi-provisioner` has the gate off, the provisioner rejects provisioning with an event ([`external-provisioner`](https://github.com/kubernetes-csi/external-provisioner/blob/v6.4.1/pkg/controller/controller.go#L2109-L2112)).) Always confirm the stored data source on a newly created restore PVC:
-
-```yaml
-# Source-namespace ReferenceGrant + cross-namespace restore PVC (alpha feature gate required)
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: allow-dr-restore
-  namespace: production
-spec:
-  from:
-    - group: ""
-      kind: PersistentVolumeClaim
-      namespace: dr-test
-  to:
-    - group: snapshot.storage.k8s.io
-      kind: VolumeSnapshot
-      name: data-snapshot         # Omit name only if granting every snapshot in production
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: dr-restore
-  namespace: dr-test
-spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: csi-hostpath-sc
-  resources:
-    requests:
-      storage: 10Gi
-  dataSourceRef:
-    apiGroup: snapshot.storage.k8s.io
-    kind: VolumeSnapshot
-    name: data-snapshot
-    namespace: production
-```
+**Silent empty-volume trap:** If `dataSourceRef.namespace` is set while `CrossNamespaceVolumeDataSource` is disabled on `kube-apiserver`, [`DropDisabledFields`](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/api/persistentvolumeclaim/util.go#L41-L46) silently drops the entire `spec.dataSourceRef` field—so the PVC can bind as an **empty** volume with no error! Always confirm the stored data source on a newly created restore PVC:
 
 ```bash
 # Confirm the API server kept dataSourceRef rather than dropping it
@@ -371,7 +333,7 @@ spec:
 All cloning rules come from [CSI Volume Cloning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/#introduction) and [`getPVCSource` in external-provisioner `v6.4.1`](https://github.com/kubernetes-csi/external-provisioner/blob/v6.4.1/pkg/controller/controller.go#L1198-L1285):
 
 - **Dynamic CSI driver with clone support**: works only for CSI drivers that implement volume cloning under dynamic provisioning.
-- **`Bound`, non-terminating source**: the provisioner requires the source PVC to be `Bound` and not deleting. Whether live cloning of a mounted PVC is allowed or consistent depends on the CSI driver and workload—stop or quiesce writers when your driver or app needs a quiet source.
+- **`Bound`, available (not in use) source**: the source PVC must be `Bound`, not terminating, and not mounted by a running Pod ([CSI Volume Cloning](https://v1-37.docs.kubernetes.io/docs/concepts/storage/volume-pvc-datasource/#introduction)).
 - **Same namespace by default**: cross-namespace cloning requires the same alpha `CrossNamespaceVolumeDataSource` + `ReferenceGrant` path as snapshots.
 - **Same CSI driver**: the destination can use the same or a different `StorageClass`, provided both map to the same CSI driver.
 - **Matching `volumeMode`**: source and clone must have the exact same `volumeMode` (`Filesystem` or `Block`). Because omitted `volumeMode` defaults to `Filesystem` ([Volume Mode](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#volume-mode)), cloning a `Block` PVC without setting `volumeMode: Block` fails provisioning.
@@ -392,8 +354,8 @@ For production databases, build a strategy around your recovery point objective 
 |---|---|---|---|
 | Historical point-in-time recovery | Yes | No (copies current state) | Yes (supports transaction-log replay) |
 | Fast same-namespace copy of healthy data | Extra snapshot object | Yes (one step) | Usually slower |
-| Cross-cluster or long-term archive | Only with `Retain` + backend replication/governance | No | Standard choice |
-| Transaction-consistent database backup | Needs quiesce hooks or paused replica | Needs stopped/quiesced source | Built for logical consistency |
+| Cross-cluster or long-term archive | Needs an independent backend copy (and `Retain` to protect the original) | No | Standard choice |
+| Transaction-consistent database backup | Needs quiesce hooks or paused replica | Needs unused (unmounted) source | Built for logical consistency |
 
 ---
 
@@ -417,7 +379,7 @@ kubectl logs -n <CONTROLLER_NAMESPACE> deploy/snapshot-controller --all-pods=tru
 | Restore PVC stays `Pending` with size error | `restoreSize` contract | Read `.status.restoreSize`, delete the `Pending` PVC, and recreate it with `storage >= restoreSize`. |
 | Restore PVC stays `Pending` on `WaitForFirstConsumer` | Binding mode / scheduling | Create a consuming Pod (without hard-coding `spec.nodeName`) and inspect Pod + PVC events. |
 | Restore PVC binds empty or with wrong data | Dropped data source or static PV match | Inspect stored `spec.dataSource`/`spec.dataSourceRef` and confirm dynamic provisioning rather than static binding to an `Available` PV. |
-| Clone PVC stays `Pending` or fails | Clone rules | Confirm same namespace, `Bound` source PVC, matching `volumeMode`, `storage >=` source PV capacity, same CSI driver, and driver clone support. |
+| Clone PVC stays `Pending` or fails | Clone rules | Confirm same namespace, `Bound` unused source PVC, matching `volumeMode`, `storage >=` source PV capacity, same CSI driver, and driver clone support. |
 
 ---
 
@@ -433,7 +395,7 @@ Restore from the snapshot. A direct clone copies the source PVC's current (alrea
 <details>
 <summary>Question 2: A VolumeSnapshot was accepted by the API server, yet stays at <code>readyToUse: false</code> with no bound VolumeSnapshotContent. <code>kubectl get volumesnapshotclass</code> returns no resources, even though AWS EBS PVCs work normally. What does this tell you?</summary>
 
-Because the `VolumeSnapshot` object was created, the snapshot CRDs are installed. Normal PVC provisioning through `ebs.csi.aws.com` does not mean a `VolumeSnapshotClass` exists or that `snapshot-controller` and `csi-snapshotter` are running. Verify both controllers are healthy and create a `VolumeSnapshotClass` with `driver: ebs.csi.aws.com`.
+Because the `VolumeSnapshot` object was created, the snapshot CRDs are installed. Normal PVC provisioning through `ebs.csi.aws.com` does not mean a `VolumeSnapshotClass` exists or that `snapshot-controller` and `csi-snapshotter` are running. Verify both controllers are healthy, then check the snapshot's `spec.volumeSnapshotClassName` and create a `VolumeSnapshotClass` with `driver: ebs.csi.aws.com` using that name—or mark it default if the snapshot omitted the class name.
 
 </details>
 
@@ -454,7 +416,7 @@ Delete the `Pending` PVC and recreate it requesting at least `100Gi`. Provisioni
 <details>
 <summary>Question 5: On a default Kubernetes {{exam-version cka}} cluster, a teammate submits a restore PVC with <code>spec.dataSourceRef.namespace: production</code> from namespace <code>staging</code>. The PVC immediately reaches <code>Bound</code>, yet the restored volume is completely empty. What happened?</summary>
 
-`CrossNamespaceVolumeDataSource` is an alpha feature gate and is disabled by default. When it is off on `kube-apiserver`, `DropDisabledFields` silently strips the entire `spec.dataSourceRef` field, so Kubernetes provisions an ordinary empty PVC instead of failing. Cross-namespace restore requires enabling the gate on `kube-apiserver`, `kube-controller-manager`, and `csi-provisioner`, installing the Gateway API `ReferenceGrant` CRD, granting `csi-provisioner` RBAC on `ReferenceGrant`, and creating a `ReferenceGrant` in `production`.
+`CrossNamespaceVolumeDataSource` is an alpha feature gate and is disabled by default. When it is off on `kube-apiserver`, `DropDisabledFields` silently strips the entire `spec.dataSourceRef` field, so Kubernetes provisions an ordinary empty PVC instead of failing. Confirm this on the stored PVC with `kubectl get pvc <PVC_NAME> -n staging -o jsonpath='{.spec.dataSourceRef}{"\n"}'`, which returns empty.
 
 </details>
 
@@ -469,7 +431,7 @@ Create two `VolumeSnapshotClass` objects for the same CSI driver (making at most
 
 ## Hands-On Exercise
 
-In this exercise you will spin up a disposable Kubernetes {{exam-version cka}} cluster on [`kind`](https://kind.sigs.k8s.io/) with [`external-snapshotter`](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.7.1) (`v8.7.1`) and [`csi-driver-host-path`](https://github.com/kubernetes-csi/csi-driver-host-path/releases/tag/v1.19.0) (`v1.19.0`), then practice snapshots, restores, direct cloning, restore failure diagnosis, and `Delete` vs `Retain` policies using ordinary `kubectl` commands.
+In this exercise you will spin up a disposable Kubernetes {{exam-version cka}} cluster on [`kind`](https://kind.sigs.k8s.io/) using the [`external-snapshotter`](https://github.com/kubernetes-csi/external-snapshotter/releases/tag/v8.7.1) (`v8.7.1`) and [`csi-driver-host-path`](https://github.com/kubernetes-csi/csi-driver-host-path/releases/tag/v1.19.0) (`v1.19.0`) manifest releases, then practice snapshots, restores, direct cloning, restore failure diagnosis, and `Delete` vs `Retain` policies using ordinary `kubectl` commands.
 
 ### Setup
 
@@ -541,11 +503,10 @@ EOF
 **Check:**
 
 ```bash
-kubectl get volumesnapshotclass csi-hostpath-snapclass \
-  -o custom-columns='NAME:.metadata.name,DRIVER:.driver,POLICY:.deletionPolicy,DEFAULT:.metadata.annotations.snapshot\.storage\.kubernetes\.io/is-default-class'
+kubectl get volumesnapshotclass csi-hostpath-snapclass -o yaml
 ```
 
-Shows `csi-hostpath-snapclass` with `DRIVER` set to `hostpath.csi.k8s.io`, `POLICY` set to `Delete`, and `DEFAULT` set to `true`. A wrong result returns `NotFound`, shows a different driver or policy, or shows anything other than `true` under `DEFAULT` (`false`, `True`, or `<none>` does not set a default class).
+Shows `driver: hostpath.csi.k8s.io`, `deletionPolicy: Delete`, and `snapshot.storage.kubernetes.io/is-default-class: "true"` under `metadata.annotations`. Watch for a misspelled annotation key or a non-lowercase value like `"True"`—Kubernetes ignores it and will not select the class as default.
 
 ---
 
@@ -613,7 +574,7 @@ kubectl get volumesnapshot source-snapshot
 kubectl exec data-writer -- cat /data/record.txt
 ```
 
-Shows `source-snapshot` with `READYTOUSE` `true`, `SOURCEPVC` `source-data`, `RESTORESIZE` `1Gi`, `SNAPSHOTCLASS` `csi-hostpath-snapclass`, a `snapcontent-...` name, and prints `original-v1`. A wrong result shows `READYTOUSE` `false` or blank, an empty class or content column, or file contents other than `original-v1`.
+Shows `source-snapshot` with `READYTOUSE` `true`, `SOURCEPVC` `source-data`, `RESTORESIZE` `1Gi`, `SNAPSHOTCLASS` `csi-hostpath-snapclass`, a `snapcontent-...` name, and prints `original-v1`. If `READYTOUSE` stays `false` or blank, run `kubectl describe volumesnapshot source-snapshot` to see whether the class, source PVC, or controller failed.
 
 ---
 
@@ -674,7 +635,7 @@ kubectl exec data-writer -- cat /data/record.txt
 kubectl exec data-reader -- cat /data/record.txt
 ```
 
-Shows both `source-data` and `restored-data` as `Bound`, followed by `corrupted-v2` from `data-writer` and `original-v1` from `data-reader`. A wrong result leaves `restored-data` `Pending`, or prints `corrupted-v2` or a missing-file error from `data-reader`.
+Shows both `source-data` and `restored-data` as `Bound`, followed by `corrupted-v2` from `data-writer` and `original-v1` from `data-reader`. If `data-reader` reports a missing file on a `Bound` PVC, inspect `restored-data`'s `spec.dataSource`—a mistyped `apiGroup` causes Kubernetes to drop it and provision an empty volume.
 
 ---
 
@@ -720,8 +681,8 @@ spec:
   volumes:
     - {name: data, persistentVolumeClaim: {claimName: cloned-data}}
 EOF
-kubectl wait --for=condition=Ready pod/clone-reader --timeout=120s
-kubectl delete pvc restored-data --wait=true --timeout=60s
+kubectl wait --for=condition=Ready pod/clone-reader --timeout=120s && \
+  kubectl delete pvc restored-data --wait=true --timeout=60s
 ```
 
 </details>
@@ -730,10 +691,11 @@ kubectl delete pvc restored-data --wait=true --timeout=60s
 
 ```bash
 kubectl get pvc
+kubectl get pvc cloned-data -o jsonpath='{.spec.dataSource.kind}/{.spec.dataSource.name}{"\n"}'
 kubectl exec clone-reader -- cat /data/record.txt
 ```
 
-Shows `cloned-data` and `source-data` as `Bound` (with `restored-data` gone) and prints `original-v1`. A wrong result still lists `restored-data`, shows `cloned-data` `Pending`, or fails to read `original-v1`.
+Shows `cloned-data` and `source-data` as `Bound` (with `restored-data` gone), prints `PersistentVolumeClaim/restored-data` for the clone's `dataSource`, and prints `original-v1`. If `dataSource` shows `VolumeSnapshot/source-snapshot`, you restored the snapshot again instead of cloning `restored-data`.
 
 ---
 
@@ -768,8 +730,15 @@ spec:
 EOF
 ```
 
+Wait a few seconds for the provisioner to report the size failure (repeat until `ProvisioningFailed` appears):
+
 ```bash
 kubectl events --for pvc/too-small-restore
+```
+
+Once you see `ProvisioningFailed`, confirm `kubectl patch` fails on the `Pending` claim, then delete it:
+
+```bash
 kubectl patch pvc too-small-restore --type=merge -p '{"spec":{"resources":{"requests":{"storage":"1Gi"}}}}'
 kubectl delete pvc too-small-restore --timeout=60s
 ```
@@ -782,7 +751,7 @@ kubectl delete pvc too-small-restore --timeout=60s
 kubectl get pvc
 ```
 
-The second block above shows a `Warning` `ProvisioningFailed` event (`less than the size`), rejects `kubectl patch` with `spec is immutable`, and deletes `too-small-restore`; `kubectl get pvc` then lists only `cloned-data` and `source-data`. A wrong result still lists `too-small-restore` or lets `kubectl patch` succeed on a `Pending` claim.
+Lists only `cloned-data` and `source-data` after the earlier blocks showed the `ProvisioningFailed` size error, the `spec is immutable` patch refusal, and deletion of `too-small-restore`. If `too-small-restore` is still listed as `Pending`, verify the delete step ran after inspecting the event.
 
 ---
 
@@ -818,8 +787,8 @@ spec:
   source:
     persistentVolumeClaimName: source-data
 EOF
-kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/retained-snapshot --timeout=120s
-kubectl delete volumesnapshot source-snapshot retained-snapshot --wait=true --timeout=60s
+kubectl wait --for=jsonpath='{.status.readyToUse}'=true volumesnapshot/retained-snapshot --timeout=120s && \
+  kubectl delete volumesnapshot source-snapshot retained-snapshot --wait=true --timeout=60s
 ```
 
 </details>
@@ -831,7 +800,7 @@ kubectl get volumesnapshot
 kubectl get volumesnapshotcontent
 ```
 
-Prints `No resources found in snapshot-lab namespace.` for `VolumeSnapshot` and lists a single surviving `VolumeSnapshotContent` whose `DELETIONPOLICY` is `Retain`, `VOLUMESNAPSHOTCLASS` is `csi-hostpath-retain`, and `READYTOUSE` is `true` (give the controller a moment if the `Delete`-policy content is still finishing removal). A wrong result still lists either `VolumeSnapshot`, still shows a `Delete`-policy content, or shows no surviving `Retain` content.
+Prints `No resources found in snapshot-lab namespace.` for `VolumeSnapshot` and lists one surviving `VolumeSnapshotContent` with `DELETIONPOLICY` `Retain`, `VOLUMESNAPSHOTCLASS` `csi-hostpath-retain`, and `READYTOUSE` `true`. If a `Delete`-policy content still appears right after deletion, wait a few seconds and rerun the command while the CSI driver finishes deleting the backend snapshot.
 
 ---
 
