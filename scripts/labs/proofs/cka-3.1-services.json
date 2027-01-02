@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md",
-  "page_sha256": "7b59cf9db233f6780d256f7d93d6eecba13d9f256a30091cfb69cde48c62944a",
+  "page_sha256": "c76ad90c24d43c217dcbaa410e9468ee02f1433adee190eb5b23084deeabfd07",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 1135,
       "lang": "bash",
-      "sha256": "41fb581ef3dc28766d28abfd7f85a24d136c0201cd6f7be23957a189b5294cda",
+      "sha256": "efead03e6059c99570e1f20381d752b3daf2fe4c66028ce666d74686e0863a16",
       "statements": 7,
       "run": "required",
       "expect_output": [
@@ -19,9 +19,9 @@
         "Server Version: v1.37.0"
       ],
       "verify": [
-        "[[ $SVCX_CREATED == true && $SVCX_READY == true && -f $SVCX_DIR/kubeconfig && $(<\"$SVCX_DIR/docker-id\") == \"$SVCX_DOCKER_ID\" ]]",
+        "[[ -n $SVCX_CREATED && $SVCX_CREATED == \"$SVCX_CLUSTER\" && $SVCX_READY == true && -f $SVCX_DIR/kubeconfig && $(<\"$SVCX_DIR/docker-id\") == \"$SVCX_DOCKER_ID\" ]]",
         "{ out=$(set +e; unset SVCX_READY; svcx get pods 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"Run the Setup block until it finishes cleanly first.\"* ]]; }",
-        "{ out=$(set +e; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"SVCX_CREATED=true\"* && -f $SVCX_DIR/kubeconfig ]]; } && { out=$(set +e; unset SVCX_CREATED SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"No incomplete Setup directory\"* ]]; } && { out=$(set +e; unset SVCX_CREATED; SVCX_DIR=/tmp/not-a-lab; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"No incomplete Setup directory\"* ]]; } && { tmpd=$(mktemp -d /tmp/cka-svcx.XXXXXXXX); trap 'rmdir \"$tmpd\" 2>/dev/null || true' EXIT; out=$(set +e; unset SVCX_CREATED; SVCX_DIR=$tmpd; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"No incomplete Setup directory\"* && -d $tmpd ]]; rmdir \"$tmpd\"; trap - EXIT; }",
+        "{ out=$(set +e; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"SVCX_CREATED=$SVCX_CLUSTER\"* && -f $SVCX_DIR/kubeconfig ]]; } && { out=$(set +e; unset SVCX_CREATED SVCX_DIR SVCX_CLUSTER SVCX_DOCKER_ID; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"No incomplete Setup directory\"* ]]; } && { out=$(set +e; unset SVCX_CREATED; SVCX_DIR=/tmp/not-a-lab; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"No incomplete Setup directory\"* ]]; } && { tmpd=$(mktemp -d /tmp/cka-svcx.XXXXXXXX); trap 'rmdir \"$tmpd\" 2>/dev/null || true' EXIT; out=$(set +e; unset SVCX_CREATED; SVCX_DIR=$tmpd; svcx_reset_failed_setup 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"No incomplete Setup directory\"* && -d $tmpd ]]; rmdir \"$tmpd\"; trap - EXIT; }",
         "badrc=$(mktemp) && trap 'rm -f \"$badrc\"' EXIT && printf 'not: [valid\\n' >\"$badrc\" && { out=$(set +e; KUBERC=\"$badrc\" command kubectl --kubeconfig \"$SVCX_DIR/kubeconfig\" --cache-dir \"$SVCX_DIR/cache\" --context \"kind-$SVCX_CLUSTER\" get ns services-lab -o name 2>&1); rc=$?; [[ $rc -ne 0 ]]; } && [[ $(KUBERC=\"$badrc\" svcx get ns services-lab -o name) == \"namespace/services-lab\" ]] && rm -f \"$badrc\" && trap - EXIT"
       ]
     },
@@ -50,10 +50,11 @@
       "heading": "Task 1: Workload, Clients, and a ClusterIP With a Named `targetPort`",
       "line": 1353,
       "lang": "bash",
-      "sha256": "87f3e1272164b94355c3c4af8f4b16f84b7ad27093ae15d5db4ea7d608b7a37b",
+      "sha256": "e0346fb9f03fc7b64f758c27e10efc03010cee413008f7fd51c2d4eba0c7f73c",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "PASS: web has 2 ready endpoints",
         "deployment.apps/web",
         "2/2",
         "TargetPort:",
@@ -61,13 +62,15 @@
         "<title>Welcome to nginx!</title>"
       ],
       "verify": [
-        "dep_rep=$(svcx get deployment web -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $dep_rep == \"2:2\" ]] && cw_node=$(svcx get pod client-worker -o jsonpath='{.spec.nodeName}') && [[ $cw_node == \"$SVCX_WORKER\" ]] && cp_node=$(svcx get pod client-cp -o jsonpath='{.spec.nodeName}') && [[ $cp_node == \"$SVCX_CP\" ]] && web_nodes=$(svcx get pods -l app=web -o jsonpath='{.items[*].spec.nodeName}') && { ok=true; n=0; for node in $web_nodes; do (( ++n )); [[ $node == \"$SVCX_WORKER\" ]] || ok=false; done; (( n == 2 )) && $ok; } && web_spec=$(svcx get svc web -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $web_spec == \"ClusterIP:80:http\" ]] && svcx_wait_ready web 2 >/dev/null && web_ip=$(svcx get svc web -o jsonpath='{.spec.clusterIP}') && [[ -n $web_ip ]] && dns_out=$(svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local.) && grep -Fx \"Address: $web_ip\" <<<\"$dns_out\" && ip_ref=$(svcx get ipaddresses \"$web_ip\" -o jsonpath='{.spec.parentRef.resource}/{.spec.parentRef.namespace}/{.spec.parentRef.name}') && [[ $ip_ref == \"services/services-lab/web\" ]]"
+        "dep_rep=$(svcx get deployment web -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $dep_rep == \"2:2\" ]] && cw_node=$(svcx get pod client-worker -o jsonpath='{.spec.nodeName}') && [[ $cw_node == \"$SVCX_WORKER\" ]] && cp_node=$(svcx get pod client-cp -o jsonpath='{.spec.nodeName}') && [[ $cp_node == \"$SVCX_CP\" ]] && web_nodes=$(svcx get pods -l app=web -o jsonpath='{.items[*].spec.nodeName}') && { ok=true; n=0; for node in $web_nodes; do (( ++n )); [[ $node == \"$SVCX_WORKER\" ]] || ok=false; done; (( n == 2 )) && $ok; } && web_spec=$(svcx get svc web -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $web_spec == \"ClusterIP:80:http\" ]] && svcx_wait_ready web 2 >/dev/null && web_ip=$(svcx get svc web -o jsonpath='{.spec.clusterIP}') && [[ -n $web_ip ]] && dns_out=$(svcx exec client-cp -- nslookup web.services-lab.svc.cluster.local.) && grep -Fx \"Address: $web_ip\" <<<\"$dns_out\" && ip_ref=$(svcx get ipaddresses \"$web_ip\" -o jsonpath='{.spec.parentRef.resource}/{.spec.parentRef.namespace}/{.spec.parentRef.name}') && [[ $ip_ref == \"services/services-lab/web\" ]] && pos_out=$(source \"$__lp_out/b3s1.sh\") && pos_cp=$(grep -E '^pod/client-cp[[:space:]]' <<<\"$pos_out\") && [[ $pos_cp == *\"$SVCX_CP\"* && $pos_cp != *\"$SVCX_WORKER\"* ]]",
+        "trap 'svcx patch svc web --type=json -p '\"'\"'[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":\"http\"}]'\"'\"' >/dev/null 2>&1 || true' EXIT && svcx patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]' >/dev/null && nm_out=$(source \"$__lp_out/b3s1.sh\") && grep -Eq 'TargetPort:[[:space:]]+80/TCP' <<<\"$nm_out\" && ! grep -Eq 'TargetPort:[[:space:]]+http/TCP' <<<\"$nm_out\" && svcx patch svc web --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":\"http\"}]' >/dev/null && trap - EXIT",
+        "restore_cp() { svcx delete pod client-cp --ignore-not-found --grace-period=1 --wait=true >/dev/null 2>&1 || true; printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: client-cp' 'spec:' '  nodeSelector:' \"    kubernetes.io/hostname: $SVCX_CP\" '  tolerations:' '  - key: node-role.kubernetes.io/control-plane' '    operator: Exists' '    effect: NoSchedule' '  containers:' '  - name: busybox' '    image: busybox:1.36' '    command: [\"sleep\", \"3600\"]' | svcx apply -f - >/dev/null && svcx wait --for=condition=Ready pod/client-cp --timeout=180s >/dev/null; } && trap 'restore_cp || true' EXIT && svcx delete pod client-cp --grace-period=1 --wait=true >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Pod' 'metadata:' '  name: client-cp' 'spec:' '  nodeSelector:' \"    kubernetes.io/hostname: $SVCX_WORKER\" '  containers:' '  - name: busybox' '    image: busybox:1.36' '    command: [\"sleep\", \"3600\"]' | svcx apply -f - >/dev/null && svcx wait --for=condition=Ready pod/client-cp --timeout=180s >/dev/null && nm_out=$(source \"$__lp_out/b3s1.sh\") && cp_line=$(grep -E '^pod/client-cp[[:space:]]' <<<\"$nm_out\") && [[ $cp_line == *\"$SVCX_WORKER\"* && $cp_line != *\"$SVCX_CP\"* ]] && restore_cp && [[ $(svcx get pod client-cp -o jsonpath='{.spec.nodeName}') == \"$SVCX_CP\" ]] && trap - EXIT"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 1375,
+      "line": 1376,
       "lang": "bash",
       "sha256": "cc08fa3a327f4ccf664d812e71d5959199f81bf8e757b7fa75ac8f70adf8b9c6",
       "statements": 1,
@@ -83,7 +86,7 @@
     {
       "n": 5,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 1383,
+      "line": 1384,
       "lang": "bash",
       "sha256": "751cdc9c5f62c4bdcafb4b79d5f11bb49ffaabd40ca850a25cabd9ec5389be28",
       "statements": 1,
@@ -102,7 +105,7 @@
     {
       "n": 6,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 1410,
+      "line": 1411,
       "lang": "bash",
       "sha256": "e9b943c3db5bcc8bd0f3f245185f9a40f979ae2b10b5b0afa7d9b88ba0dbb1b8",
       "statements": 1,
@@ -117,7 +120,7 @@
     {
       "n": 7,
       "heading": "Task 2: Break a Selector With `kubectl create service`, Then Repair It",
-      "line": 1418,
+      "line": 1419,
       "lang": "bash",
       "sha256": "ca4ed0030e5167df85e86b1637768fe66e3f633eefafdeb3b1aaea6242d08096",
       "statements": 1,
@@ -129,13 +132,14 @@
       ],
       "verify": [
         "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b5s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out != *\"PASS: Task 2A verified\"* ]]; }",
-        "broken_state=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}:{.spec.clusterIP}:{.spec.selector.app}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $broken_state == \"$SVCX_BROKEN_UID:$SVCX_BROKEN_IP:web:80:80\" ]] && svcx_wait_ready web-broken 2 >/dev/null"
+        "broken_state=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}:{.spec.clusterIP}:{.spec.selector.app}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $broken_state == \"$SVCX_BROKEN_UID:$SVCX_BROKEN_IP:web:80:80\" ]] && svcx_wait_ready web-broken 2 >/dev/null",
+        "pos_out=$(source \"$__lp_out/b7s1.sh\") && grep -Fq \"$SVCX_BROKEN_UID\" <<<\"$pos_out\" && grep -Fq \"$SVCX_BROKEN_IP\" <<<\"$pos_out\" && svcx delete svc web-broken >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Service' 'metadata:' '  name: web-broken' 'spec:' \"  clusterIP: $SVCX_BROKEN_IP\" '  selector:' '    app: web' '  ports:' '  - port: 80' '    targetPort: 80' | svcx apply -f - >/dev/null && svcx_wait_ready web-broken 2 >/dev/null && new_ip=$(svcx get svc web-broken -o jsonpath='{.spec.clusterIP}') && new_uid=$(svcx get svc web-broken -o jsonpath='{.metadata.uid}') && [[ $new_ip == \"$SVCX_BROKEN_IP\" && -n $new_uid && $new_uid != \"$SVCX_BROKEN_UID\" ]] && nm_out=$(source \"$__lp_out/b7s1.sh\") && grep -Fq \"$new_uid\" <<<\"$nm_out\" && ! grep -Fq \"$SVCX_BROKEN_UID\" <<<\"$nm_out\""
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: NodePort, Automatic and Fixed",
-      "line": 1440,
+      "line": 1441,
       "lang": "bash",
       "sha256": "41948cde11a6086ec2e3bb7d57daa063dac8f62200f7906a6374bfd764f0073c",
       "statements": 1,
@@ -151,25 +155,27 @@
     {
       "n": 9,
       "heading": "Task 3: NodePort, Automatic and Fixed",
-      "line": 1448,
+      "line": 1449,
       "lang": "bash",
-      "sha256": "2b1e3bf8b25b94f25e2a623816c5054f396f901c594ec425ace01dc830db7c0b",
+      "sha256": "b217093a5919f49d18f7614e15eb93d6c4a817465711d0dfd50fc47628968982",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "PASS: web-np has 2 ready endpoints",
         "Type:",
         "NodePort",
         "TargetPort:",
         "http/TCP"
       ],
       "verify": [
-        "np_spec=$(svcx get svc web-np -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $np_spec == \"NodePort:80:http\" ]] && dyn_np=$(svcx get svc web-np -o jsonpath='{.spec.ports[0].nodePort}') && [[ $dyn_np =~ ^[0-9]+$ ]] && (( dyn_np >= 30086 && dyn_np <= 32767 )) && svcx_wait_ready web-np 2 >/dev/null && [[ -n ${SVCX_NP_UID:-} && $SVCX_NP_UID == \"$(svcx get svc web-np -o jsonpath='{.metadata.uid}')\" ]]"
+        "np_spec=$(svcx get svc web-np -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $np_spec == \"NodePort:80:http\" ]] && dyn_np=$(svcx get svc web-np -o jsonpath='{.spec.ports[0].nodePort}') && [[ $dyn_np =~ ^[0-9]+$ ]] && (( dyn_np >= 30086 && dyn_np <= 32767 )) && svcx_wait_ready web-np 2 >/dev/null && [[ -n ${SVCX_NP_UID:-} && $SVCX_NP_UID == \"$(svcx get svc web-np -o jsonpath='{.metadata.uid}')\" ]]",
+        "orig_np=$(svcx get svc web-np -o jsonpath='{.spec.ports[0].nodePort}') && [[ -n $orig_np ]] && trap 'svcx patch svc web-np --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":\\\"http\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/nodePort\\\",\\\"value\\\":$orig_np}]\" >/dev/null 2>&1 || true' EXIT && pos_out=$(source \"$__lp_out/b9s1.sh\") && grep -Eq \"NodePort:[[:space:]]+.*${orig_np}/TCP\" <<<\"$pos_out\" && grep -Eq 'TargetPort:[[:space:]]+http/TCP' <<<\"$pos_out\" && svcx patch svc web-np --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/nodePort\",\"value\":30080}]' >/dev/null && nm1=$(source \"$__lp_out/b9s1.sh\") && grep -Eq 'NodePort:[[:space:]]+.*30080/TCP' <<<\"$nm1\" && ! grep -Fq \"${orig_np}/TCP\" <<<\"$nm1\" && svcx patch svc web-np --type=json -p \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/nodePort\\\",\\\"value\\\":$orig_np},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/ports/0/targetPort\\\",\\\"value\\\":80}]\" >/dev/null && nm2=$(source \"$__lp_out/b9s1.sh\") && grep -Eq 'TargetPort:[[:space:]]+80/TCP' <<<\"$nm2\" && ! grep -Eq 'TargetPort:[[:space:]]+http/TCP' <<<\"$nm2\" && svcx patch svc web-np --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":\"http\"}]' >/dev/null && trap - EXIT"
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: NodePort, Automatic and Fixed",
-      "line": 1467,
+      "line": 1469,
       "lang": "bash",
       "sha256": "747a488bfee131afc7762e01cd28ab363118c0b9bb5610ff8a238ebfb61d2d53",
       "statements": 1,
@@ -185,7 +191,7 @@
     {
       "n": 11,
       "heading": "Task 3: NodePort, Automatic and Fixed",
-      "line": 1475,
+      "line": 1477,
       "lang": "bash",
       "sha256": "926622c44beee6bf3c8d6fb786895576e264d3e4cbafc4c55425ae6d60c15da6",
       "statements": 1,
@@ -205,7 +211,7 @@
     {
       "n": 12,
       "heading": "Task 4: Headless Service and DNS",
-      "line": 1510,
+      "line": 1512,
       "lang": "bash",
       "sha256": "58bddc9d1c1fc5763e1de92c80a06f1d7b56ab80c3d41faa5319aa41b3f30850",
       "statements": 1,
@@ -221,7 +227,7 @@
     {
       "n": 13,
       "heading": "Task 4: Headless Service and DNS",
-      "line": 1518,
+      "line": 1520,
       "lang": "bash",
       "sha256": "f449f65b6979a8af89cc39c1deb8a3edc79c63a3147b1b3ac8ad9291dfd70d85",
       "statements": 1,
@@ -239,7 +245,7 @@
     {
       "n": 14,
       "heading": "Task 5: ExternalName as a DNS Alias",
-      "line": 1547,
+      "line": 1549,
       "lang": "bash",
       "sha256": "44a6c8d83a58fcb7cf739d56833cd3c3392307fd859fef4cc7ec48b4be685868",
       "statements": 1,
@@ -255,7 +261,7 @@
     {
       "n": 15,
       "heading": "Task 5: ExternalName as a DNS Alias",
-      "line": 1555,
+      "line": 1557,
       "lang": "bash",
       "sha256": "e85e03cbc3d35d79b728a5cd0fe5870e9cb05d0710238c8a6d12d0330604c6c5",
       "statements": 1,
@@ -274,7 +280,7 @@
     {
       "n": 16,
       "heading": "Task 6: `internalTrafficPolicy: Local`, Then Restore It",
-      "line": 1584,
+      "line": 1586,
       "lang": "bash",
       "sha256": "0342a7a186076a84be2a92e75290f852e21d4686a3886a7412fb5a9d86327a55",
       "statements": 1,
@@ -290,7 +296,7 @@
     {
       "n": 17,
       "heading": "Task 6: `internalTrafficPolicy: Local`, Then Restore It",
-      "line": 1592,
+      "line": 1594,
       "lang": "bash",
       "sha256": "23d6e23df3bfba49930d0b573779a1b90736f946fb2e9e9c1c37eb6b5c3f2153",
       "statements": 1,
@@ -305,7 +311,7 @@
     {
       "n": 18,
       "heading": "Task 6: `internalTrafficPolicy: Local`, Then Restore It",
-      "line": 1615,
+      "line": 1617,
       "lang": "bash",
       "sha256": "52130da83f7d069c52a9e222af7f718e29b40f8bb80ed1c57abf19818e07672e",
       "statements": 1,
@@ -321,7 +327,7 @@
     {
       "n": 19,
       "heading": "Task 6: `internalTrafficPolicy: Local`, Then Restore It",
-      "line": 1623,
+      "line": 1625,
       "lang": "bash",
       "sha256": "63d2ca8304fffce2194d516deee98510045e474e1372bd1bb6a2b1116e89f5fe",
       "statements": 1,
@@ -335,7 +341,7 @@
     {
       "n": 20,
       "heading": "Task 7: A LoadBalancer Without a Load-Balancer Controller",
-      "line": 1647,
+      "line": 1649,
       "lang": "bash",
       "sha256": "b58d781b793fe402bfa911e2485fccc61317b4fe4fc4b1eab46f5ac6aa10d8c9",
       "statements": 1,
@@ -351,7 +357,7 @@
     {
       "n": 21,
       "heading": "Task 7: A LoadBalancer Without a Load-Balancer Controller",
-      "line": 1655,
+      "line": 1657,
       "lang": "bash",
       "sha256": "2c5352a61e498028bdc972db346eec53b1931639d53aa3cff11ce5c1dd1b252a",
       "statements": 1,
@@ -370,7 +376,7 @@
     {
       "n": 22,
       "heading": "Task 7: A LoadBalancer Without a Load-Balancer Controller",
-      "line": 1681,
+      "line": 1683,
       "lang": "bash",
       "sha256": "7ccf1ead136a1c92170bd378be51473c0a825aa1001106c4cdd50a7b62cda5a1",
       "statements": 1,
@@ -386,7 +392,7 @@
     {
       "n": 23,
       "heading": "Task 7: A LoadBalancer Without a Load-Balancer Controller",
-      "line": 1689,
+      "line": 1691,
       "lang": "bash",
       "sha256": "f20f6dbc98f80b799b7be21f54e8e5d00ff1e26729a3988dce398611c69698c1",
       "statements": 1,
@@ -399,7 +405,7 @@
     {
       "n": 24,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1711,
+      "line": 1713,
       "lang": "bash",
       "sha256": "133d5715db2650384e62a00ff58625750666cf0f68514297308eeaf1449db0b4",
       "statements": 1,
@@ -417,30 +423,33 @@
     {
       "n": 25,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1721,
+      "line": 1723,
       "lang": "bash",
-      "sha256": "b022eaf8e9cdc7e5b738c07b66b6beb4cc020d8328db2a37bd4544ab5c210538",
+      "sha256": "5f7e65f8c3bccebfc69adde0ad3aa37c958ed4228e561757b5cdb500886f0420",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "PASS: challenge-app has 3 ready endpoints",
         "challenge-app",
         "3/3",
         "ClusterIP"
       ],
       "verify": [
-        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"3:3\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"ClusterIP:80:80\" ]] && svcx_wait_ready challenge-app 3 >/dev/null && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ $ch_id == ?*:?* ]] && printf '%s\\n' \"$ch_id\" > \"$__lp_out/challenge-id.txt\""
+        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"3:3\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"ClusterIP:80:80\" ]] && svcx_wait_ready challenge-app 3 >/dev/null && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ $ch_id == ?*:?* ]] && ch_uid=${ch_id%%:*} && ch_ip=${ch_id#*:} && printf '%s\\n' \"$ch_id\" > \"$__lp_out/challenge-id.txt\" && pos_out=$(source \"$__lp_out/b25s1.sh\") && grep -Fq \"PASS: challenge-app has 3 ready endpoints\" <<<\"$pos_out\" && grep -Fq \"$ch_uid\" <<<\"$pos_out\" && grep -Fq \"$ch_ip\" <<<\"$pos_out\" && grep -Fq \"ClusterIP\" <<<\"$pos_out\"",
+        "trap 'svcx patch svc challenge-app --type=json -p '\"'\"'[{\"op\":\"replace\",\"path\":\"/spec/type\",\"value\":\"ClusterIP\"},{\"op\":\"remove\",\"path\":\"/spec/ports/0/nodePort\"}]'\"'\"' >/dev/null 2>&1 || true' EXIT && svcx patch svc challenge-app -p '{\"spec\":{\"type\":\"NodePort\"}}' >/dev/null && nm_out=$(source \"$__lp_out/b25s1.sh\") && grep -Fq \"NodePort\" <<<\"$nm_out\" && ! grep -Fq \"ClusterIP\" <<<\"$nm_out\" && svcx patch svc challenge-app --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/type\",\"value\":\"ClusterIP\"},{\"op\":\"remove\",\"path\":\"/spec/ports/0/nodePort\"}]' >/dev/null && [[ $(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') == \"$(<\"$__lp_out/challenge-id.txt\")\" ]] && trap - EXIT"
       ]
     },
     {
       "n": 26,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1741,
+      "line": 1743,
       "lang": "bash",
       "sha256": "68d0d2c07f50c85c5a15de8416d6521b0da3beeaada95488023dc2f25c2a47a0",
       "statements": 1,
       "run": "required",
       "preconditions": [
-        "cur_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}') && cur_type=$(svcx get svc challenge-app -o jsonpath='{.spec.type}') && [[ $cur_rep == \"3\" && $cur_type == \"ClusterIP\" ]]"
+        "cur_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}') && cur_type=$(svcx get svc challenge-app -o jsonpath='{.spec.type}') && [[ $cur_rep == \"3\" && $cur_type == \"ClusterIP\" ]]",
+        "[[ -d $__lp_out ]] && { out=$(set +e; sleep() { :; }; source \"$__lp_out/b27s1.sh\" 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"FAIL: challenge-app did not reach 5 ready endpoints\"* && $out == *\"last ready count 3\"* ]]; }"
       ],
       "expect_output": [
         "deployment.apps/challenge-app scaled",
@@ -451,24 +460,27 @@
     {
       "n": 27,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1751,
+      "line": 1753,
       "lang": "bash",
-      "sha256": "535c760b0b11b2a629be8f4ad86f900b4207de03e19fc3dd29fbbf2b66fbd29f",
+      "sha256": "e31a264e6eb95264051440eda53cf9f1d8d20d10ed51cd6bd56b4091f94a2a58",
       "statements": 1,
       "run": "required",
       "expect_output": [
+        "PASS: challenge-app has 5 ready endpoints",
         "challenge-app",
         "5/5",
         "NodePort"
       ],
       "verify": [
-        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"5:5\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"NodePort:80:80\" ]] && saved_id=$(<\"$__lp_out/challenge-id.txt\") && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ -n $saved_id && $ch_id == \"$saved_id\" ]] && svcx_wait_ready challenge-app 5 >/dev/null && np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 ))"
+        "ch_rep=$(svcx get deployment challenge-app -o jsonpath='{.spec.replicas}:{.status.availableReplicas}') && [[ $ch_rep == \"5:5\" ]] && ch_spec=$(svcx get svc challenge-app -o jsonpath='{.spec.type}:{.spec.ports[0].port}:{.spec.ports[0].targetPort}') && [[ $ch_spec == \"NodePort:80:80\" ]] && saved_id=$(<\"$__lp_out/challenge-id.txt\") && saved_uid=${saved_id%%:*} && saved_ip=${saved_id#*:} && ch_id=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}:{.spec.clusterIP}') && [[ -n $saved_id && $ch_id == \"$saved_id\" ]] && svcx_wait_ready challenge-app 5 >/dev/null && np=$(svcx get svc challenge-app -o jsonpath='{.spec.ports[0].nodePort}') && [[ $np =~ ^[0-9]+$ ]] && (( np >= 30000 && np <= 32767 )) && pos_out=$(source \"$__lp_out/b27s1.sh\") && grep -Fq \"PASS: challenge-app has 5 ready endpoints\" <<<\"$pos_out\" && grep -Fq \"$saved_uid\" <<<\"$pos_out\" && grep -Fq \"$saved_ip\" <<<\"$pos_out\" && grep -Fq \"$np\" <<<\"$pos_out\"",
+        "trap 'svcx patch svc challenge-app -p '\"'\"'{\"spec\":{\"type\":\"NodePort\"}}'\"'\"' >/dev/null 2>&1 || true' EXIT && svcx patch svc challenge-app --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/type\",\"value\":\"ClusterIP\"},{\"op\":\"remove\",\"path\":\"/spec/ports/0/nodePort\"}]' >/dev/null && nm_out=$(source \"$__lp_out/b27s1.sh\") && grep -Fq \"ClusterIP\" <<<\"$nm_out\" && ! grep -Fq \"NodePort\" <<<\"$nm_out\" && svcx patch svc challenge-app -p '{\"spec\":{\"type\":\"NodePort\"}}' >/dev/null && trap - EXIT",
+        "saved_id=$(<\"$__lp_out/challenge-id.txt\") && saved_uid=${saved_id%%:*} && saved_ip=${saved_id#*:} && svcx delete svc challenge-app >/dev/null && printf '%s\\n' 'apiVersion: v1' 'kind: Service' 'metadata:' '  name: challenge-app' 'spec:' '  type: NodePort' \"  clusterIP: $saved_ip\" '  selector:' '    app: challenge-app' '  ports:' '  - port: 80' '    targetPort: 80' | svcx apply -f - >/dev/null && svcx_wait_ready challenge-app 5 >/dev/null && new_ip=$(svcx get svc challenge-app -o jsonpath='{.spec.clusterIP}') && new_uid=$(svcx get svc challenge-app -o jsonpath='{.metadata.uid}') && [[ $new_ip == \"$saved_ip\" && -n $new_uid && $new_uid != \"$saved_uid\" ]] && nm_out=$(source \"$__lp_out/b27s1.sh\") && grep -Fq \"PASS: challenge-app has 5 ready endpoints\" <<<\"$nm_out\" && grep -Fq \"$saved_ip\" <<<\"$nm_out\" && grep -Fq \"$new_uid\" <<<\"$nm_out\" && ! grep -Fq \"$saved_uid\" <<<\"$nm_out\""
       ]
     },
     {
       "n": 28,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1771,
+      "line": 1773,
       "lang": "bash",
       "sha256": "3f7610457c000e73425514d01430df48eff9c1e5c3185aa1ef00b6ee907757d5",
       "statements": 1,
@@ -485,7 +497,7 @@
     {
       "n": 29,
       "heading": "Task 8: Challenge \u2014 Scale, Count, and Switch Type",
-      "line": 1780,
+      "line": 1782,
       "lang": "bash",
       "sha256": "0af72dd126a9c5337b41840009ed77b9d512172d87f45335f8ba1f87cfa1cd40",
       "statements": 1,
@@ -502,15 +514,15 @@
         "svcx create namespace theory-check && trap 'svcx delete namespace theory-check --wait=false >/dev/null 2>&1 || true' EXIT && svcx -n theory-check create deployment portless --image=busybox:1.36 -- sleep 3600 && svcx_must_fail \"couldn't find port\" svcx -n theory-check expose deployment portless --dry-run=client -o yaml && svcx -n theory-check expose deployment portless --cluster-ip=None --dry-run=client -o yaml | grep -q \"clusterIP: None\" && svcx -n theory-check apply -f - <<<$'apiVersion: apps/v1\\nkind: Deployment\\nmetadata:\\n  name: expr-dep\\nspec:\\n  replicas: 0\\n  selector:\\n    matchLabels:\\n      tier: web\\n    matchExpressions:\\n    - key: app\\n      operator: In\\n      values: [\"expr\"]\\n  template:\\n    metadata:\\n      labels:\\n        tier: web\\n        app: expr\\n    spec:\\n      containers:\\n      - name: busybox\\n        image: busybox:1.36\\n        ports:\\n        - containerPort: 80\\n' && svcx_must_fail \"couldn't convert expressions\" svcx -n theory-check expose deployment expr-dep --port=80 --dry-run=client -o yaml && svcx_must_fail \"consecutive hyphens\" svcx -n theory-check apply --dry-run=server -f - <<<$'apiVersion: v1\\nkind: Service\\nmetadata:\\n  name: bad-port\\nspec:\\n  ports:\\n  - port: 80\\n    targetPort: http--api\\n' && svcx -n theory-check apply -f - <<<$'apiVersion: v1\\nkind: Service\\nmetadata:\\n  name: multi-port-svc\\nspec:\\n  selector:\\n    app: web\\n  ports:\\n  - name: http\\n    port: 80\\n    targetPort: 8080\\n  - name: https\\n    port: 443\\n    targetPort: 8443\\n  - name: metrics\\n    port: 9090\\n    targetPort: 9090\\n---\\napiVersion: v1\\nkind: Service\\nmetadata:\\n  name: external-service\\nspec:\\n  ports:\\n  - name: http\\n    port: 80\\n    targetPort: 80\\n---\\napiVersion: discovery.k8s.io/v1\\nkind: EndpointSlice\\nmetadata:\\n  name: external-service-1\\n  labels:\\n    kubernetes.io/service-name: external-service\\naddressType: IPv4\\nports:\\n- name: http\\n  protocol: TCP\\n  port: 80\\nendpoints:\\n- addresses: [\"192.168.1.100\"]\\n- addresses: [\"192.168.1.101\"]\\n---\\napiVersion: v1\\nkind: Service\\nmetadata:\\n  name: sticky-service\\nspec:\\n  selector:\\n    app: web\\n  sessionAffinity: ClientIP\\n  sessionAffinityConfig:\\n    clientIP:\\n      timeoutSeconds: 10800\\n  ports:\\n  - port: 80\\n---\\napiVersion: v1\\nkind: Service\\nmetadata:\\n  name: latency-sensitive\\nspec:\\n  selector:\\n    app: cache\\n  ports:\\n  - port: 6379\\n  trafficDistribution: PreferSameNode\\n---\\napiVersion: v1\\nkind: Service\\nmetadata:\\n  name: hl-selectorless\\nspec:\\n  clusterIP: None\\n  ports:\\n  - port: 80\\n' && [[ $(svcx -n theory-check get svc hl-selectorless -o jsonpath='{.spec.ipFamilyPolicy}') == \"RequireDualStack\" ]] && svcx_must_fail \"cannot attach\" svcx -n theory-check port-forward service/external-service 18080:80",
         "pc_warn=$(svcx -n services-lab apply --dry-run=server -f - 2>&1 <<<$'apiVersion: v1\\nkind: Service\\nmetadata:\\n  name: warn-pc\\nspec:\\n  selector:\\n    app: web\\n  ports:\\n  - port: 80\\n  trafficDistribution: PreferClose\\n') && printf \"%s\\n\" \"$pc_warn\" && grep -Fq \"PreferSameZone\" <<<\"$pc_warn\" && eip_warn=$(svcx -n services-lab apply --dry-run=server -f - 2>&1 <<<$'apiVersion: v1\\nkind: Service\\nmetadata:\\n  name: warn-eip\\nspec:\\n  selector:\\n    app: web\\n  externalIPs: [\"203.0.113.10\"]\\n  ports:\\n  - port: 80\\n') && printf \"%s\\n\" \"$eip_warn\" && grep -Fq \"spec.externalIPs is deprecated\" <<<\"$eip_warn\" && ep_warn=$(svcx get endpoints web 2>&1) && printf \"%s\\n\" \"$ep_warn\" && grep -Fq \"v1 Endpoints is deprecated in v1.33+\" <<<\"$ep_warn\"",
         "svcx get services >/dev/null && svcx get svc,endpointslices >/dev/null && svcx get svc web -o wide >/dev/null && svcx describe svc web >/dev/null && es_yaml=$(svcx get endpointslices -l kubernetes.io/service-name=web -o yaml) && grep -q \"ready: true\" <<<\"$es_yaml\" && grep -q \"serving: true\" <<<\"$es_yaml\" && grep -q \"terminating: false\" <<<\"$es_yaml\" && es_desc=$(svcx describe endpointslices -l kubernetes.io/service-name=web) && grep -q \"Ready:\" <<<\"$es_desc\" && grep -q \"TargetRef:\" <<<\"$es_desc\" && grep -q \"Addresses:\" <<<\"$es_desc\" && ! grep -q \"Serving:\" <<<\"$es_desc\" && ! grep -q \"Terminating:\" <<<\"$es_desc\" && WEB_POD=$(svcx get pod -l app=web -o jsonpath='{.items[0].metadata.name}') && svcx get pod \"$WEB_POD\" -o jsonpath='{.spec.containers[*].ports}{\"\\n\"}' | grep -q \"containerPort\" && run_out=$(svcx run svc-test --rm -i --image=busybox:1.36 --restart=Never -- wget -qO- --timeout=3 http://web) && grep -Fq \"<title>Welcome to nginx!</title>\" <<<\"$run_out\" && dbg_out=$(svcx debug -i \"${WEB_POD:?set WEB_POD first}\" --image=busybox:1.36 -- netstat -tln 2>&1) && printf \"%s\\n\" \"$dbg_out\" && grep -q \":80 \" <<<\"$dbg_out\"",
-        "web_ip=$(svcx get svc web -o jsonpath='{.spec.clusterIP}') && [[ -n $web_ip ]] && KUBERC=off command kubectl --kubeconfig \"$SVCX_DIR/kubeconfig\" --cache-dir \"$SVCX_DIR/cache\" --context \"kind-$SVCX_CLUSTER\" -n kube-system get configmap kube-proxy -o yaml | grep -q \"mode: iptables\" && ipt_w=$(docker exec \"$SVCX_WORKER\" iptables-save) && grep -F \"$web_ip/32\" <<<\"$ipt_w\" | grep -q \"KUBE-SVC-\" && grep -F \"services-lab/web\" <<<\"$ipt_w\" | grep -q \"DNAT --to-destination\" && svcx create service clusterip empty-ipt-check --tcp=80:80 && svcx_wait_ready empty-ipt-check 0 && EMPTY_IP=$(svcx get svc empty-ipt-check -o jsonpath='{.spec.clusterIP}') && svcx_wait_http client-cp http://empty-ipt-check refused \"$EMPTY_IP\" && docker exec \"$SVCX_WORKER\" iptables-save | grep -F \"services-lab/empty-ipt-check\" | grep -q \"has no endpoints\" && svcx delete svc empty-ipt-check && svcx patch svc web -p '{\"spec\":{\"internalTrafficPolicy\":\"Local\"}}' && svcx_wait_http client-cp http://web timeout && docker exec \"$SVCX_WORKER\" iptables-save | grep -F \"$web_ip/32\" | grep -q \"KUBE-SVL-\" && docker exec \"$SVCX_CP\" iptables-save | grep -F \"services-lab/web\" | grep -q \"has no local endpoints\" && svcx patch svc web -p '{\"spec\":{\"internalTrafficPolicy\":\"Cluster\"}}' && svcx_wait_http client-cp http://web"
+        "web_ip=$(svcx get svc web -o jsonpath='{.spec.clusterIP}') && [[ -n $web_ip ]] && KUBERC=off command kubectl --kubeconfig \"$SVCX_DIR/kubeconfig\" --cache-dir \"$SVCX_DIR/cache\" --context \"kind-$SVCX_CLUSTER\" -n kube-system get configmap kube-proxy -o yaml | grep -q \"mode: iptables\" && ipt_w=$(docker exec \"$SVCX_WORKER\" iptables-save) && grep -F \"$web_ip/32\" <<<\"$ipt_w\" | grep -q \"KUBE-SVC-\" && grep -F \"services-lab/web\" <<<\"$ipt_w\" | grep -q \"DNAT --to-destination\" && svcx create service clusterip empty-ipt-check --tcp=80:80 && svcx_wait_ready empty-ipt-check 0 && EMPTY_IP=$(svcx get svc empty-ipt-check -o jsonpath='{.spec.clusterIP}') && svcx_wait_http client-cp http://empty-ipt-check refused \"$EMPTY_IP\" && docker exec \"$SVCX_WORKER\" iptables-save | grep -F \"services-lab/empty-ipt-check\" | grep -q \"has no endpoints\" && svcx patch svc empty-ipt-check -p '{\"spec\":{\"internalTrafficPolicy\":\"Local\"}}' && svcx_wait_http client-cp http://empty-ipt-check refused \"$EMPTY_IP\" && docker exec \"$SVCX_WORKER\" iptables-save | grep -F \"services-lab/empty-ipt-check\" | grep -q \"has no endpoints\" && svcx delete svc empty-ipt-check && svcx patch svc web -p '{\"spec\":{\"internalTrafficPolicy\":\"Local\"}}' && svcx_wait_http client-cp http://web timeout && docker exec \"$SVCX_WORKER\" iptables-save | grep -F \"$web_ip/32\" | grep -q \"KUBE-SVL-\" && docker exec \"$SVCX_CP\" iptables-save | grep -F \"services-lab/web\" | grep -q \"has no local endpoints\" && svcx patch svc web -p '{\"spec\":{\"internalTrafficPolicy\":\"Cluster\"}}' && svcx_wait_http client-cp http://web"
       ]
     },
     {
       "n": 30,
       "heading": "Cleanup",
-      "line": 1838,
+      "line": 1840,
       "lang": "bash",
-      "sha256": "65c071aa249cee243b51323ba1001ef0ba64d70b7fc58f916debe3045813be35",
+      "sha256": "ecbda6c06e5168fada9b604f6b44bb4f33e3b5b0556f5e261d2663877f6322e6",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -520,7 +532,7 @@
         "[[ -z ${SVCX_CREATED+x} && -z ${SVCX_READY+x} && -z ${SVCX_CLUSTER+x} && -z ${SVCX_DIR+x} && -z ${SVCX_BROKEN_UID+x} && -z ${SVCX_NP_UID+x} ]] && ! declare -F svcx >/dev/null && ! declare -F svcx_reset_failed_setup >/dev/null && ! declare -F svcx_cleanup >/dev/null",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-svcx-\" <<<\"$clusters\" && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null",
         "[[ -d $__lp_out ]] && { out=$(set +e; source \"$__lp_out/b30s1.sh\" && source \"$__lp_out/b30s2.sh\" 2>&1); status=$?; printf \"repeat cleanup exit %s: %s\\n\" \"$status\" \"$out\"; [[ $status == 1 && $out == *\"This session did not create a lab cluster; nothing removed.\"* ]]; }",
-        "[[ -d $__lp_out ]] && run_setup_all() { local s; for s in 1 2 3 4 5 6 7; do source \"$__lp_out/b1s$s.sh\" || return $?; done; } && run_cleanup_all() { source \"$__lp_out/b30s1.sh\" && source \"$__lp_out/b30s2.sh\"; } && stubdir=$(mktemp -d) && nokind=$(mktemp -d) && trap 'rm -rf \"$stubdir\" \"$nokind\"; if [[ ${SVCX_CREATED:-} == true ]]; then run_cleanup_all >/dev/null 2>&1 || true; elif [[ -n ${SVCX_DIR:-} ]]; then svcx_reset_failed_setup >/dev/null 2>&1 || true; fi' EXIT && real_kubectl=$(command -v kubectl) && real_docker=$(command -v docker) && printf '#!/usr/bin/env bash\\necho \"Client Version: v1.34.0\"\\n' >\"$stubdir/kubectl\" && chmod +x \"$stubdir/kubectl\" && { out=$(set +e; PATH=\"$stubdir:$PATH\" run_setup_all 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"outside 1.36-1.38\"* ]]; } && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null && rm -f \"$stubdir/kubectl\" && for tool in bash env cat grep sed awk tr mktemp rm rmdir find sleep dirname basename; do t=$(command -v \"$tool\") && ln -sf \"$t\" \"$nokind/$tool\"; done && ln -sf \"$real_kubectl\" \"$nokind/kubectl\" && ln -sf \"$real_docker\" \"$nokind/docker\" && { out=$(set +e; PATH=\"$nokind\" run_setup_all 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"needs kind v0.33.0\"* ]]; } && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null && { out=$(set +e; DOCKER_HOST=unix:///tmp/no-such-docker.sock run_setup_all 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"running Docker daemon\"* ]]; } && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null && printf '#!/usr/bin/env bash\\necho \"ERROR: failed to create cluster: node(s) already exist\" >&2; exit 1\\n' >\"$stubdir/kind\" && chmod +x \"$stubdir/kind\" && ( set +e; old_path=$PATH; PATH=\"$stubdir:$old_path\"; run_setup_all >/dev/null 2>&1; rc=$?; PATH=$old_path; [[ $rc -ne 0 && -z ${SVCX_CREATED:-} && -z ${SVCX_READY:-} && -d ${SVCX_DIR:-} && -f $SVCX_DIR/docker-id ]] || exit 11; retry_out=$(run_setup_all 2>&1); retry_rc=$?; [[ $retry_rc -ne 0 && $retry_out == *\"already records lab cluster\"* ]] || exit 12; svcx_reset_failed_setup || exit 13; [[ -z ${SVCX_DIR+x} && -z ${SVCX_CLUSTER+x} && -z ${SVCX_DOCKER_ID+x} ]] || exit 14; ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null || exit 15 ) && rm -f \"$stubdir/kind\" && printf '#!/usr/bin/env bash\\nif [[ $* == *\"create namespace services-lab\"* ]]; then echo \"simulated namespace failure\" >&2; exit 1; fi\\nexec \"%s\" \"$@\"\\n' \"$real_kubectl\" >\"$stubdir/kubectl\" && chmod +x \"$stubdir/kubectl\" && old_path=$PATH && PATH=\"$stubdir:$old_path\" && { run_setup_all >\"$stubdir/postfail.log\" 2>&1; post_rc=$?; } && PATH=$old_path && [[ $post_rc -ne 0 && ${SVCX_CREATED:-} == true && -z ${SVCX_READY:-} && -d ${SVCX_DIR:-} ]] && { ready_out=$(set +e; svcx get pods 2>&1); ready_rc=$?; [[ $ready_rc -ne 0 && $ready_out == *\"Run the Setup block until it finishes cleanly first.\"* ]]; } && { refuse_out=$(set +e; svcx_reset_failed_setup 2>&1); refuse_rc=$?; [[ $refuse_rc -ne 0 && $refuse_out == *\"SVCX_CREATED=true\"* && -f $SVCX_DIR/kubeconfig ]]; } && run_cleanup_all && [[ -z ${SVCX_CREATED+x} && -z ${SVCX_READY+x} && -z ${SVCX_DIR+x} ]] && rm -f \"$stubdir/kubectl\" && run_setup_all >\"$stubdir/second.log\" 2>&1 && cat \"$stubdir/second.log\" && grep -Fq \"namespace/services-lab created\" \"$stubdir/second.log\" && grep -Fq \"Server Version: v1.37.0\" \"$stubdir/second.log\" && [[ ${SVCX_READY:-} == true ]] && run_cleanup_all && clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-svcx-\" <<<\"$clusters\" && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null"
+        "[[ -d $__lp_out ]] && run_setup_all() { local s; for s in 1 2 3 4 5 6 7; do source \"$__lp_out/b1s$s.sh\" || return $?; done; } && run_cleanup_all() { source \"$__lp_out/b30s1.sh\" && source \"$__lp_out/b30s2.sh\"; } && stubdir=$(mktemp -d) && nokind=$(mktemp -d) && trap 'rm -rf \"$stubdir\" \"$nokind\"; if [[ -n ${SVCX_CREATED:-} ]]; then run_cleanup_all >/dev/null 2>&1 || true; elif [[ -n ${SVCX_DIR:-} ]]; then svcx_reset_failed_setup >/dev/null 2>&1 || true; fi' EXIT && real_kubectl=$(command -v kubectl) && real_docker=$(command -v docker) && printf '#!/usr/bin/env bash\\necho \"Client Version: v1.34.0\"\\n' >\"$stubdir/kubectl\" && chmod +x \"$stubdir/kubectl\" && { out=$(set +e; PATH=\"$stubdir:$PATH\" run_setup_all 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"outside 1.36-1.38\"* ]]; } && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null && rm -f \"$stubdir/kubectl\" && for tool in bash env cat grep sed awk tr mktemp rm rmdir find sleep dirname basename; do t=$(command -v \"$tool\") && ln -sf \"$t\" \"$nokind/$tool\"; done && ln -sf \"$real_kubectl\" \"$nokind/kubectl\" && ln -sf \"$real_docker\" \"$nokind/docker\" && { out=$(set +e; PATH=\"$nokind\" run_setup_all 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"needs kind v0.33.0\"* ]]; } && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null && { out=$(set +e; DOCKER_HOST=unix:///tmp/no-such-docker.sock run_setup_all 2>&1); rc=$?; [[ $rc -ne 0 && $out == *\"running Docker daemon\"* ]]; } && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null && printf '#!/usr/bin/env bash\\nprintf \"%%s\\\\n\" \"$*\" >>\"%s/kind.log\"\\necho \"ERROR: failed to create cluster: node(s) already exist\" >&2; exit 1\\n' \"$stubdir\" >\"$stubdir/kind\" && chmod +x \"$stubdir/kind\" && del_line=$(grep -F 'kind delete cluster' \"$__lp_out/b30s1.sh\") && [[ -n $del_line ]] && ( set +e; old_path=$PATH; PATH=\"$stubdir:$old_path\"; run_setup_all >/dev/null 2>&1; rc=$?; PATH=$old_path; [[ $rc -ne 0 && -z ${SVCX_CREATED:-} && -z ${SVCX_READY:-} && -n ${SVCX_CLUSTER:-} && -d ${SVCX_DIR:-} && -f $SVCX_DIR/docker-id ]] || exit 11; del_out=$(PATH=\"$stubdir:$old_path\" eval \"$del_line\" 2>&1); del_rc=$?; [[ $del_rc -ne 0 && $del_out == *\"this lesson created no cluster\"* ]] || exit 16; ! grep -q \"delete\" \"$stubdir/kind.log\" || exit 17; cl_out=$(PATH=\"$stubdir:$old_path\" run_cleanup_all 2>&1); cl_rc=$?; [[ $cl_rc -ne 0 && $cl_out == *\"This session did not create a lab cluster; nothing removed.\"* ]] || exit 18; ! grep -q \"delete\" \"$stubdir/kind.log\" || exit 19; retry_out=$(run_setup_all 2>&1); retry_rc=$?; [[ $retry_rc -ne 0 && $retry_out == *\"already records lab cluster\"* ]] || exit 12; svcx_reset_failed_setup || exit 13; [[ -z ${SVCX_DIR+x} && -z ${SVCX_CLUSTER+x} && -z ${SVCX_DOCKER_ID+x} ]] || exit 14; ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null || exit 15 ) && rm -f \"$stubdir/kind\" \"$stubdir/kind.log\" && printf '#!/usr/bin/env bash\\nif [[ $* == *\"create namespace services-lab\"* ]]; then echo \"simulated namespace failure\" >&2; exit 1; fi\\nexec \"%s\" \"$@\"\\n' \"$real_kubectl\" >\"$stubdir/kubectl\" && chmod +x \"$stubdir/kubectl\" && old_path=$PATH && PATH=\"$stubdir:$old_path\" && { run_setup_all >\"$stubdir/postfail.log\" 2>&1; post_rc=$?; } && PATH=$old_path && [[ $post_rc -ne 0 && -n ${SVCX_CREATED:-} && ${SVCX_CREATED:-} == \"$SVCX_CLUSTER\" && -z ${SVCX_READY:-} && -d ${SVCX_DIR:-} ]] && { ready_out=$(set +e; svcx get pods 2>&1); ready_rc=$?; [[ $ready_rc -ne 0 && $ready_out == *\"Run the Setup block until it finishes cleanly first.\"* ]]; } && { refuse_out=$(set +e; svcx_reset_failed_setup 2>&1); refuse_rc=$?; [[ $refuse_rc -ne 0 && $refuse_out == *\"SVCX_CREATED=$SVCX_CLUSTER\"* && -f $SVCX_DIR/kubeconfig ]]; } && run_cleanup_all && [[ -z ${SVCX_CREATED+x} && -z ${SVCX_READY+x} && -z ${SVCX_DIR+x} ]] && rm -f \"$stubdir/kubectl\" && run_setup_all >\"$stubdir/second.log\" 2>&1 && cat \"$stubdir/second.log\" && grep -Fq \"namespace/services-lab created\" \"$stubdir/second.log\" && grep -Fq \"Server Version: v1.37.0\" \"$stubdir/second.log\" && [[ ${SVCX_READY:-} == true ]] && run_cleanup_all && clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && ! grep -q \"^cka-svcx-\" <<<\"$clusters\" && ! compgen -G \"/tmp/cka-svcx.*\" >/dev/null"
       ]
     }
   ]
