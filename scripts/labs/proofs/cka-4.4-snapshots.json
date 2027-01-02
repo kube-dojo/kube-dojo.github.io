@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.4-snapshots.md",
-  "page_sha256": "95a7656970ada8a024928013e1675b486a78616dda7c4b59d56b62af081dea46",
+  "page_sha256": "c147e9b5c921f256d4d684b2c1bd8391ee60421656beca0469aac318c0e2eb91",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -36,7 +36,7 @@
       "run": "required",
       "expect_output": [
         "deployment \"snapshot-controller\" successfully rolled out",
-        "statefulset rolling update complete",
+        "partitioned roll out complete: 1 new pods have been updated",
         "namespace/snapshot-lab created",
         "Context \"kind-kubedojo-cka44\" modified"
       ],

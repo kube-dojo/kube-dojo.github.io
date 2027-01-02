@@ -831,7 +831,7 @@ kubectl get volumesnapshot
 kubectl get volumesnapshotcontent
 ```
 
-Prints `No resources found in snapshot-lab namespace.` for `VolumeSnapshot` and lists a single surviving `VolumeSnapshotContent` whose `DELETIONPOLICY` is `Retain`, `SNAPSHOTCLASS` is `csi-hostpath-retain`, and `READYTOUSE` is `true` (give the controller a moment if the `Delete`-policy content is still finishing removal). A wrong result still lists either `VolumeSnapshot`, still shows a `Delete`-policy content, or shows no surviving `Retain` content.
+Prints `No resources found in snapshot-lab namespace.` for `VolumeSnapshot` and lists a single surviving `VolumeSnapshotContent` whose `DELETIONPOLICY` is `Retain`, `VOLUMESNAPSHOTCLASS` is `csi-hostpath-retain`, and `READYTOUSE` is `true` (give the controller a moment if the `Delete`-policy content is still finishing removal). A wrong result still lists either `VolumeSnapshot`, still shows a `Delete`-policy content, or shows no surviving `Retain` content.
 
 ---
 
