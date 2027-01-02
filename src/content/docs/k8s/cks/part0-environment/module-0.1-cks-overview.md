@@ -11,11 +11,11 @@ lab:
   difficulty: advanced
   environment: kubernetes
 ---
-> **Complexity**: `[MEDIUM]` - Long-form orientation module with exam-format analysis and study-plan design
+> **Complexity**: `[MEDIUM]` - Orientation module covering exam scope, domain weights, allowed resources, and a first cluster security audit
 >
 > **Time to Complete**: 20-25 minutes
 >
-> **Prerequisites**: CKA certification (must have passed CKA at any point before attempting CKS)
+> **Prerequisites**: CKA certification (must have taken and passed CKA before attempting CKS)
 
 ---
 
@@ -26,179 +26,137 @@ After completing this module, you will be able to:
 1. **Compare** CKA and CKS exam scope, domain weights, and operational expectations.
 2. **Evaluate** CKS readiness by mapping official prerequisites, exam format, allowed resources, and domain weights to your current skills.
 3. **Design** a CKS study plan that prioritizes high-weight security domains without ignoring Linux hardening.
-4. **Diagnose** security posture gaps in a Kubernetes 1.35+ practice cluster using CKS-style inspection commands.
+4. **Diagnose** security posture gaps in a Kubernetes {{exam-version cks}} practice cluster using CKS-style inspection commands.
 5. **Implement** a repeatable exam strategy for triaging quick wins, tool-heavy tasks, and complex security scenarios.
 
 ---
 
 ## Why This Module Matters
 
-Exercise scenario: you have just passed CKA, and your cluster administration habits are strong enough that you can repair a broken deployment, rotate a certificate, and recover a failed control plane. A product team now asks whether that same cluster would survive a compromised container image, a workload running with excessive host access, or a namespace with no network boundary. The CKS exam exists in that gap between "the platform runs" and "the platform resists abuse."
+Suppose you have just passed the Certified Kubernetes Administrator (CKA) exam. Your cluster operations habits are solid: you can repair a broken Deployment, rotate a certificate, and bring back a failed control plane. A product team then asks a harder question: would that same cluster survive a compromised container image, a workload running as `root` with an open network path, or a ServiceAccount token with broad API access? The Certified Kubernetes Security Specialist (CKS) exam lives in that gap between "the cluster runs" and "the cluster resists abuse."
 
-The Certified Kubernetes Security Specialist is not a second pass through CKA with different labels. It assumes you already know how kubeadm clusters, Pods, Services, RBAC, and troubleshooting fit together, then asks whether you can reduce attack surface across build, deployment, and runtime. That distinction matters because a workload can be perfectly available while still running as root, accepting traffic from every namespace, mounting secrets too broadly, or shipping from an image that should never have entered the cluster.
+CKS is not a harder replay of CKA. It assumes you already move comfortably through `kubeadm` clusters, Pods, Services, RBAC, and `kubectl` debugging, then tests whether you can shrink attack surface across build, deployment, and runtime. A Deployment can sit cleanly at `3/3` ready replicas while its Pods run as UID `0`, talk to every Pod in the cluster, mount an API token they never need, and pull an unscanned image.
 
-This module gives you the map before you start the climb. You will compare CKA and CKS expectations, read the exam format as an engineering constraint, translate domain weights into study priorities, and practice a first security posture inspection. Treat the module as calibration: if a topic feels familiar from CKA, ask what the attacker would do with that same mechanism.
+This module lays out the map before you install tools or harden nodes. You will see how CKS differs from CKA and KCSA, read the official exam rules and allowed resources as practical engineering constraints, translate the six domain weights into a study plan, learn a three-pass execution routine, and run your first posture audit on a practice cluster.
 
-The examples in this track are written for Kubernetes 1.35+ behavior where Kubernetes API semantics are stable, but exam candidates should always check the Linux Foundation CKS pages before scheduling because the published exam environment version can change independently of this curriculum. The safer habit is to separate two ideas: learn current Kubernetes security practice deeply, and verify the exact exam version and allowed resources close to your booking date.
+The CKS exam environment currently runs **Kubernetes {{exam-version cks}}** ([Linux Foundation FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment); [Exam version policy](/k8s/releases/exam-version-policy/)). Always re-verify the exam version and rules on the Linux Foundation pages close to your booking date, because the live exam environment updates roughly 4 to 8 weeks after a new Kubernetes minor release.
 
 ---
 
-## CKS vs CKA: From Operations to Security Judgment
+## CKS vs CKA: From Making It Work to Making It Resist Abuse
 
-CKA trains you to keep Kubernetes usable under pressure. You learn to create resources, repair cluster components, configure networking, and debug workloads that do not start. CKS keeps those skills in play, but it changes the question you ask after every successful command. The new question is not merely whether the object exists or the Pod reaches `Running`; it is whether the object narrows privilege, limits blast radius, and creates enough evidence for later investigation.
+CKA trains you to keep Kubernetes available under time pressure. You create workloads, wire networking, fix broken nodes, and restore failing control-plane components. CKS keeps every one of those operational skills active, but it changes the question you ask after `kubectl` reports success. Instead of stopping when a Pod reaches `Running`, you ask what that Pod could do if an attacker gained code execution inside it—and what evidence the cluster would leave behind.
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│              CKA → CKS PROGRESSION                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  CKA (Kubernetes Administrator)                            │
-│  ├── Build and maintain clusters                           │
-│  ├── Deploy and manage workloads                           │
-│  ├── Troubleshoot failures                                 │
-│  └── "Make it work"                                        │
-│                                                             │
-│            ↓ Foundation for ↓                              │
-│                                                             │
-│  CKS (Kubernetes Security Specialist)                      │
-│  ├── Harden clusters against attack                        │
-│  ├── Secure supply chain                                   │
-│  ├── Detect and respond to threats                         │
-│  └── "Make it secure"                                      │
-│                                                             │
-│  Key difference:                                           │
-│  CKA asks "Does it run?"                                   │
-│  CKS asks "Can it be compromised?"                         │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+That shift explains why CKA is a mandatory prerequisite rather than paperwork. Hardening means narrowing permissions, network paths, and kernel calls in systems you already understand. If you cannot tell whether a ServiceAccount token is mounted, whether a NetworkPolicy label selector actually matches a Pod, or where static Pod manifests live on a control-plane node, security work turns into guesswork.
 
-That progression is why the CKA prerequisite is meaningful rather than ceremonial. Security work is mostly about narrowing choices in systems you already understand. If you cannot tell whether a ServiceAccount token is used by a Pod, whether a NetworkPolicy selector actually matches traffic, or whether a kubelet setting came from a config file or a systemd drop-in, then the security layer becomes guesswork instead of analysis.
+CKS also adds two layers that CKA barely touches:
 
-The hardest mindset change is that CKS often treats success output as incomplete evidence. A green deployment tells you the scheduler accepted the Pod and the kubelet launched containers; it does not tell you whether the image was scanned, whether the Pod can escape into host namespaces, whether the workload has unnecessary capabilities, or whether suspicious behavior would be logged. You cannot secure what you do not understand, but once you do understand it, you must learn to distrust "it works" as the final answer.
+- **Below Kubernetes (host and kernel):** AppArmor profiles, seccomp syscall filters, host OS footprint, and container runtime isolation constrain what a process can do after the container starts.
+- **Before and after deployment (supply chain and runtime):** Image scanning, Software Bills of Materials (SBOMs), manifest static analysis, Kubernetes audit logs, and runtime threat detection (such as Falco) evaluate artifacts before admission and watch behavior once workloads run.
 
-CKS also introduces tools and operating-system concepts that Kubernetes administrators often postpone. AppArmor and seccomp shape what a process may do after it starts. Runtime detection tools inspect behavior that Kubernetes itself does not describe in a manifest. Supply chain checks ask whether an image, SBOM, signature, or static analysis result should be trusted before the workload ever reaches the API server.
+Pause and predict: when a previously healthy Pod stops starting right after you tighten security controls, what separates an application bug from a security control rejection? A CKA check starts with container logs and Pod events; a CKS check also asks *which* layer intervened—admission (Pod Security Admission or a validating webhook), container startup (`runAsNonRoot` or `readOnlyRootFilesystem`), kernel policy (AppArmor or seccomp), or network policy blocking DNS.
 
-Pause and predict: when a Pod fails only after you enable stricter security controls, what evidence would separate an application bug from an admission, policy, profile, or runtime enforcement problem? A strong CKA answer starts with events and logs, while a strong CKS answer also asks which security layer could have rejected the workload before or after container startup.
+### Choosing Between CKS, CKA, and KCSA
 
-That difference changes how you study. You still need speed with `kubectl`, YAML, and troubleshooting, but your mental checklist expands from resource state to attack path. For every cluster object, ask what privilege it grants, what network path it opens, what host surface it touches, what credential it exposes, and what signal it leaves behind if abused.
+Pick the certification track that matches the job you need next:
 
-The useful comparison is not "CKA is easy and CKS is hard." The useful comparison is that CKA mostly validates operational control, while CKS validates defensive judgment under the same time pressure. A candidate who can build clusters but cannot reason about least privilege, kernel restrictions, supply chain trust, or runtime evidence will feel the exam pulling them into unfamiliar territory.
+- **Start with CKS** when you have already passed CKA and want to prove hands-on, vendor-neutral Kubernetes security skills under terminal time pressure.
+- **Reinforce CKA first** if `kubectl` flags, YAML editing, RBAC debugging, or control-plane troubleshooting still feel slow—CKS stacks security controls directly on top of administration speed.
+- **Choose KCSA** ([Kubernetes and Cloud Native Security Associate](https://training.linuxfoundation.org/certification/kubernetes-and-cloud-native-security-associate-kcsa/)) when you need multiple-choice security concepts and vocabulary without CKA-level CLI speed.
 
 ---
 
 ## Exam Format, Rules, and Allowed Resources
 
-The CKS exam is performance-based, delivered online, and solved on the command line. That format rewards practical fluency more than memorization because the tasks require you to change real files, inspect real cluster state, and decide which evidence matters. You should expect the same physical pressure as CKA: a remote desktop, a browser inside the exam environment, a terminal, a timer, and little room for exploratory wandering.
+The CKS exam (launched for general availability on November 17, 2020; [CNCF announcement](https://www.cncf.io/announcements/2020/11/17/kubernetes-security-specialist-certification-now-available/)) is a two-hour, online, proctored, performance-based exam solved at the command line inside a remote Linux desktop ([Linux Foundation CKS page](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/)). Every detail in the table below implies an exam habit.
 
-| Aspect | Details |
-|--------|---------|
-| **Duration** | 2 hours (120 minutes) |
-| **Format** | Performance-based (CLI tasks) |
-| **Questions** | ~17 tasks (per current LF/Killer.sh simulator; verify LF Important Instructions before booking) |
-| **Passing Score** | 67% |
-| **Prerequisite** | CKA certification (passed before attempting CKS) |
-| **Environment** | Linux command line, Kubernetes clusters, current LF-published version |
-| **Validity** | 2 years |
+| Aspect | Official Specification | Source |
+|--------|------------------------|--------|
+| **Duration** | 2 hours (120 minutes) | [LF CKS page](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/) |
+| **Format** | Performance-based (hands-on CLI tasks) | [LF Important Instructions: CKS](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) |
+| **Questions** | 15–20 performance-based tasks | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) |
+| **Passing Score** | 67% | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) |
+| **Validity** | 2 years | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) |
+| **Prerequisite** | Must have taken and passed CKA prior to attempting CKS | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks) |
+| **Exam Environment** | Kubernetes v{{exam-version cks}} | [LF FAQ](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks#what-application-version-is-running-in-the-exam-environment) |
 
-The table is more than trivia because every row implies a behavior. A two-hour window for roughly seventeen performance tasks means you must budget time, record skipped work, and avoid turning one hard problem into the reason you lose several easier ones. Task counts can shift when the Linux Foundation updates the simulator, so treat the Important Instructions page as the source of truth close to your exam date. A 67% passing score means partial progress matters; if you can fix the RBAC part of a question but not the audit policy part, you should still do the fix you can prove.
+Fifteen to twenty hands-on tasks in 120 minutes averages 6 to 8 minutes per task, including reading the prompt, connecting to the task host, editing manifests, and verifying results. Save any verified work you complete on a task and move on rather than letting one unresolved step consume the clock.
 
-The prerequisite row should also shape your readiness test. The Linux Foundation states that CKS candidates must have taken and passed CKA before attempting CKS, and the CKS certification is designed for accomplished Kubernetes practitioners. That wording does not mean you must be a full-time security engineer, but it does mean the exam assumes CKA-level command speed while it evaluates security-specific tasks.
+### Remote Desktop Rules That Trip Candidates Up
 
-Allowed resources are a common source of wasted exam time. The CKS allowed-resource list is not identical to the CKA list, and it changes as exam tooling changes. As of the current Linux Foundation resources page, CKS candidates may use the in-VM browser for Kubernetes documentation, the Kubernetes blog, Falco documentation, Bom CLI documentation, etcd documentation, ingress-nginx configuration documentation, Cilium documentation, Istio documentation, and task-specific Quick Reference links supplied by the exam.
+Before exam day, read the [Important Instructions: CKS](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks) verbatim. Three practical constraints catch unprepared candidates:
 
-During the exam, you may access:
+- You must take the exam on a physical workstation (not inside a virtual machine) in a private, closed room with a clear desk.
+- Inside the remote desktop, do not reboot the `base` node, and avoid `Ctrl+W` (which closes the browser tab—use `Ctrl+Alt+W` inside terminal workflows where needed). The `Insert` key is disabled; use standard Vim/Nano commands such as `i`.
+- Complete each task on its designated SSH host (the `base` machine does not carry the exam tools): `ssh` from `base` to the host named in the task, verify your hostname and cluster context on that host before making changes, and `exit` back to `base` afterward.
 
-- Kubernetes Documentation: `https://kubernetes.io/docs/`
+### Official Allowed Resources
+
+CKS allows a wider documentation set than CKA, because security tasks span tools outside core Kubernetes. Per the official [Linux Foundation Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed) page, CKS candidates may use the **in-VM browser** to access:
+
+- Kubernetes Documentation: `https://kubernetes.io/docs/` (on-site search is allowed, but you must not open external search results)
 - Kubernetes Blog: `https://kubernetes.io/blog/`
-- Falco documentation: `https://falco.org/docs/`
-- Bom CLI reference: `https://kubernetes-sigs.github.io/bom/cli-reference/`
-- etcd documentation: `https://etcd.io/docs/`
-- NGINX Ingress Controller documentation: `https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/`
-- Cilium documentation: `https://docs.cilium.io/en/stable/`
-- Istio documentation: `https://istio.io/latest/docs/`
-- Task-specific Quick Reference links provided by the exam environment
+- Falco Documentation: `https://falco.org/docs/`
+- Bom CLI Reference: `https://kubernetes-sigs.github.io/bom/cli-reference/`
+- etcd Documentation: `https://etcd.io/docs/`
+- NGINX Ingress Controller Documentation: `https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/`
+- Cilium Documentation: `https://docs.cilium.io/`
+- Istio Documentation: `https://istio.io/latest/docs/`
+- Task-specific documentation linked in the exam's Quick Reference box
 
-The operational lesson is simple: practice with the allowed documents, not just with search engines and personal notes. If you learn Falco rule syntax by searching the open web, then you may be fast in your normal workstation and slow in the exam browser. If you bookmark the relevant navigation paths inside allowed documentation during practice, then the exam feels less like a memory test and more like a documentation lookup under pressure.
+Inside the exam terminal itself, candidates may also read the exam instructions, consult distribution documentation under `/usr/share` (such as man pages), and use packages that are part of the distribution.
 
-There is also a security lesson in the allowed-resource policy. The exam is testing independent work inside a controlled environment, so outside devices, unauthorized notes, and external research are not part of the workflow. You should design your preparation around reproducible commands and official documentation paths instead of private cheat sheets that cannot come with you.
+Notice what is **not** on the standalone browser list: Trivy docs, kube-bench docs, kubesec docs, and AppArmor wikis. Unless a specific task links them in its Quick Reference box, rely on `<tool> --help`, local man pages, and practiced command shapes rather than expecting open web search.
 
-Before running your first practice lab, decide which facts you will memorize and which facts you will look up. Memorize short command shapes, common field names, and where major topics live in the docs. Look up long policy examples, tool-specific syntax, and edge-case flags because copying a correct vendor example and adapting it carefully is usually safer than reconstructing it from memory.
-
-Make a documentation map during preparation, but keep it conceptual rather than a private cheat sheet. For each allowed site, write the topic you expect to find there and practice reaching that topic from the site's own navigation. For example, Kubernetes documentation is the natural home for Pod Security Standards, NetworkPolicies, RBAC, audit policy concepts, and workload security fields, while Falco documentation is the natural home for rule conditions, macros, lists, and event fields. This drill builds the exact navigation muscle the exam allows.
-
-The map also protects you from stale study material. If a blog post says one tool or domain split is current, but the Linux Foundation exam page and allowed-resource page say something different, trust the official pages for exam planning. If a lab uses a tool that is not in the general allowed list, treat that as practice for the underlying security workflow unless the exam task itself provides a Quick Reference link. That discipline keeps your study plan tied to primary sources instead of rumor.
+Build a mental navigation map during practice instead of a private cheat sheet you cannot bring into the exam. Memorize short commands and common YAML fields; look up long schemas (such as Audit Policy rules, Pod Security Admission labels, or Falco condition fields) directly inside the allowed docs so navigating them becomes muscle memory.
 
 ---
 
 ## Domain Weights and Study Economics
 
-The public CKS domains are the scoring map for your study plan. They tell you where the exam spends attention and where your existing CKA habits need security-specific depth. The current Linux Foundation domain list gives three large security-heavy domains 20% each, while Cluster Setup, Cluster Hardening, and System Hardening divide the remaining score.
+The official [CNCF CKS Curriculum](https://github.com/cncf/curriculum/blob/main/cks/README.md) divides the exam across six domains. Three domains account for **60% of the score**, while the remaining three split the other **40%**.
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│              CKS DOMAIN WEIGHTS                             │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  Cluster Setup                    ██████░░░░░░░░░░░░ 15%   │
-│  Network policies, CIS benchmarks, ingress security         │
-│                                                             │
-│  Cluster Hardening                ██████░░░░░░░░░░░░ 15%   │
-│  RBAC, ServiceAccounts, API security, upgrades              │
-│                                                             │
-│  System Hardening                 ████░░░░░░░░░░░░░░ 10%   │
-│  AppArmor, seccomp, host OS, kernel hardening               │
-│                                                             │
-│  Microservice Vulnerabilities     ████████░░░░░░░░░░ 20%   │
-│  Security contexts, Pod Security, secrets, sandboxing       │
-│                                                             │
-│  Supply Chain Security            ████████░░░░░░░░░░ 20%   │
-│  Image scanning, signing, SBOM, static analysis             │
-│                                                             │
-│  Monitoring & Runtime Security    ████████░░░░░░░░░░ 20%   │
-│  Falco, audit logs, immutable containers, incident response │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+Here is what each domain tests according to the CNCF curriculum competencies, and how it maps to KubeDojo's CKS track:
 
-The 20% domains deserve disproportionate practice because they combine new concepts with exam pressure. Microservice Vulnerabilities asks whether you can harden Pod and workload configuration, manage secrets, apply Pod Security Standards, and reason about isolation. Supply Chain Security moves earlier in the lifecycle, where you judge image footprint, SBOMs, artifact policy, and static analysis results before the workload enters the cluster.
+| Part | Official Domain | Weight | Core Competencies |
+|------|-----------------|--------|-------------------|
+| 0 | Environment Setup | — | Exam format, security lab setup, tool drills, exam strategy |
+| 1 | Cluster Setup | 15% | NetworkPolicies, CIS benchmark (`etcd`, `kubelet`, `kubedns`, `kube-apiserver`), Ingress with TLS, node metadata and endpoints, verifying platform binaries |
+| 2 | Cluster Hardening | 15% | Least-privilege RBAC, ServiceAccount hygiene (disable defaults, minimize permissions), restricting Kubernetes API access, upgrading Kubernetes |
+| 3 | System Hardening | 10% | Minimizing host OS footprint, least-privilege IAM, minimizing external network access, kernel hardening (AppArmor, seccomp) |
+| 4 | Minimize Microservice Vulnerabilities | 20% | Pod Security Standards & Admission, Secrets management, isolation and sandboxing (multi-tenancy, RuntimeClass/gVisor), Pod-to-Pod encryption (Cilium, Istio) |
+| 5 | Supply Chain Security | 20% | Minimizing base images, SBOMs and artifact repositories, permitted registries and image signing/validation, static analysis of workloads and images (Kubesec, KubeLinter) |
+| 6 | Monitoring, Logging and Runtime Security | 20% | Behavioral analytics (Falco), detecting threats across infrastructure/apps/networks/data/users, investigating attack phases, container immutability, Kubernetes audit logs |
 
-Monitoring, Logging, and Runtime Security completes the lifecycle by asking what happens after deployment. This domain is where audit logs, runtime detection, immutable containers, and incident investigation connect. It is also where candidates often discover that normal Kubernetes status output does not show enough; you need evidence about behavior, syscall patterns, API activity, and response workflow.
+### Turning Weights into a Study Plan
 
-The smaller domains are still essential because they support the larger ones. Cluster Setup includes network policies, ingress TLS, CIS benchmark review, node metadata protection, endpoint protection, and platform binary verification. Cluster Hardening includes RBAC, ServiceAccounts, API access, and upgrades. System Hardening includes host surface reduction, least-privilege identity, external access minimization, and kernel hardening with AppArmor and seccomp.
+The scoring economy creates a classic study trap: candidates over-practice what already feels comfortable from CKA. RBAC, upgrades, and basic NetworkPolicies feel familiar, so it is tempting to spend extra evenings polishing them while postponing SBOM generation, Falco rules, Pod-to-Pod encryption, or AppArmor profiles.
 
-The scoring economy creates a trap: candidates over-practice what feels familiar. If CKA made you comfortable with RBAC and cluster repair, you may spend too much time polishing those skills while neglecting SBOM generation, Falco rule structure, workload static analysis, or kernel profiles. Familiar domains are useful, but the CKS pass usually depends on converting unfamiliar security mechanisms into repeatable routines.
+Before you schedule study blocks, run a quick self-audit across all six domains and label each competency as:
 
-Pause and predict: if you had ten study sessions left, would you spend three of them on kubeadm cluster setup because it feels concrete, or would you reserve more time for supply chain and runtime tasks that have higher weight and less CKA overlap? The right answer depends on your gaps, but the decision must be based on domain weight and task novelty rather than comfort.
+1. **Can solve under time** (needs short maintenance reps only).
+2. **Can solve with allowed docs** (needs lookup speed and manifest practice).
+3. **Cannot solve yet** (needs dedicated lab sessions and intentional failure drills).
 
-A practical study plan should therefore start with a diagnostic inventory. Mark each domain as "can solve under time," "can solve with docs," or "cannot solve yet." Then allocate the most time to high-weight domains in the last category, keep short daily reps for command speed, and use spaced review for Linux security features because AppArmor and seccomp are easy to recognize in prose and harder to debug in a live cluster.
-
-Domain weights should not make you ignore low-percentage work. A single 10% domain can contain a task that blocks other work if you cannot interpret host-level security behavior. The point is to match effort to risk: review every domain, but invest the deepest practice where the score weight, novelty, and failure cost intersect.
+Put the largest share of your study hours into high-weight (20%) competencies in category 3—especially workload hardening, supply chain checks, Falco rules, and audit logging. Do not skip System Hardening just because it is 10%: AppArmor and seccomp errors are easy to recognize in prose and surprisingly slow to debug live unless you have practiced loading profiles and reading kernel/runtime rejections.
 
 ---
 
 ## Tooling Map and Security Mindset
 
-CKS tooling covers different phases of the software and cluster lifecycle. Some tools inspect artifacts before deployment, some check cluster configuration, and some detect behavior while workloads run. Treat the tool list as a map of where evidence comes from rather than a shopping list to memorize.
+CKS tools inspect different moments in a workload's life—before deployment, during cluster configuration, and while containers run. Think of this table as a map of **where security evidence comes from**, not a fixed list of binaries to memorize.
 
-| Tool | Purpose | Exam Use |
-|------|---------|----------|
-| **Trivy** | Image vulnerability scanning | Practice finding CVEs and remediation paths when image scanning is required |
-| **Falco** | Runtime threat detection | Write, modify, and reason about rules for suspicious workload behavior |
-| **kube-bench** | CIS benchmark checking | Audit cluster security against benchmark controls |
-| **kubesec** | Manifest static analysis | Score YAML security and identify risky workload fields |
-| **AppArmor** | Application access control | Create, load, and apply profiles that constrain process behavior |
-| **seccomp** | System call filtering | Restrict container syscalls through pod or runtime profiles |
-| **Bom** | Software bill of materials generation | Inspect image contents and supply chain metadata when SBOM work appears |
-| **Cilium / Istio** | Network and service-mesh security | Reason about encryption, identity, and policy when the task references those systems |
+| Lifecycle Phase | Tool | What It Inspects | Typical CKS Task |
+|-----------------|------|------------------|------------------|
+| **Build / Pre-deploy** | **Trivy** | Container images and filesystems | Scan images for critical/high CVEs and switch to a safer image |
+| **Build / Pre-deploy** | **Bom** | Container images and artifacts | Generate or inspect an SPDX SBOM for supply chain visibility |
+| **Build / Pre-deploy** | **Kubesec / KubeLinter** | YAML manifests | Run static analysis and fix flagged risky Pod fields |
+| **Cluster Setup** | **kube-bench** | Control-plane and node config | Audit components against the CIS Kubernetes Benchmark and remediate flags |
+| **Cluster / Network** | **Cilium / Istio** | Pod-to-Pod network traffic | Verify or enable in-cluster encryption and identity-based policy |
+| **Host / Kernel** | **AppArmor / seccomp** | Process file, capability, and syscall access | Load profiles onto nodes and attach them to Pod security contexts |
+| **Runtime** | **Falco** | Kernel syscalls and runtime events | Write or adjust rules, read alerts, and trace the offending container |
 
-The exact tools available in a task can vary by exam environment and Quick Reference instructions, so avoid building your study plan on one binary alone. The deeper pattern is portable: identify the security question, choose the evidence source, run the narrowest command that answers it, then change configuration only after you know which control is missing. That pattern works whether the task names Trivy, Bom, Kubesec, KubeLinter, Falco, Cilium, Istio, or a plain Kubernetes API object.
-
-Image and manifest analysis live before runtime. They help you decide whether a workload should be admitted to the cluster, whether the base image is unnecessarily large, whether sensitive fields are exposed, and whether an artifact has enough metadata to trust. These checks are easier to automate outside the exam, but the exam version usually asks you to interpret output and make a concrete fix.
-
-Runtime tools answer a different class of question. A manifest can say a container should run with a read-only root filesystem, but runtime observation tells you whether a process spawned a shell, touched a sensitive path, or made a suspicious network connection. Falco is important because it turns kernel and Kubernetes events into rule matches that security teams can use during investigation.
-
-Linux security controls are where many Kubernetes administrators feel the steepest curve. AppArmor and seccomp operate below the Kubernetes object model, yet Kubernetes exposes ways to request profiles for Pods. If a workload suddenly fails when a profile is applied, you must reason about process behavior, kernel mediation, container runtime support, and Pod events together.
+The exact tool named in an exam task can vary, so focus on the portable workflow: identify the security question, pick the narrowest command that produces evidence, apply the smallest defensible fix, and verify the specific control changed.
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
@@ -207,161 +165,75 @@ Linux security controls are where many Kubernetes administrators feel the steepe
 │                                                             │
 │  Administrator sees:          Security specialist sees:     │
 │  ─────────────────────────────────────────────────────────  │
-│  "Pod is running"             "Pod runs as root"            │
-│  "Service is accessible"      "Service has no NetworkPolicy"│
-│  "App deploys successfully"   "Image has many CVEs"         │
-│  "Cluster is operational"     "API server allows anonymous" │
-│  "Secrets are mounted"        "Secrets are data in etcd"    │
+│  "Pod is Running"             "Pod has no runAsNonRoot"     │
+│  "Service routes traffic"     "Namespace has no NetPol"     │
+│  "Deployment rolled out"      "Image has unpatched CVEs"    │
+│  "API server is healthy"      "Audit logging is off"        │
+│  "Secrets are mounted"        "Broad RBAC reads all Secrets"│
 │                                                             │
-│  Key insight:                                              │
-│  Working ≠ Secure                                          │
-│  Everything you built in CKA, CKS teaches you to harden    │
+│  Core habit: separate the CONTROL from the EVIDENCE.        │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-The diagram is intentionally blunt because CKS rewards a different kind of attention. A Pod in `Running` state may still violate least privilege. A Service that routes traffic may still lack an ingress or egress boundary. A secret mounted correctly may still be too widely readable, too long-lived, or stored without the protections your organization expects.
+Separating the **control** from the **evidence** prevents false confidence. For example:
 
-Before running this inspection, what output do you expect from a small practice cluster that has never been intentionally hardened? Most learners predict one or two issues, but the first scan often shows several classes of gaps at once: no NetworkPolicies, namespaces without Pod Security Admission labels, Pods missing `runAsNonRoot`, and containers with unset privilege fields. That surprise is useful because it teaches you not to confuse default cluster behavior with a hardened posture.
+- **Control:** [Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/) rejects new Pods that violate the [Restricted Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/).
+- **Evidence:** The namespace carries `pod-security.kubernetes.io/enforce=restricted`, *and* a dry-run creation of a non-compliant Pod returns `Forbidden` with `violates PodSecurity "restricted:latest"`.
+- **What that evidence does *not* prove:** Existing Pods created before the label was added keep running until replaced—admission checks creation and updates, not already-running containers.
 
-The security mindset is not paranoia; it is structured skepticism. You ask which boundary is supposed to protect the workload, whether that boundary is actually configured, how an attacker would move if it failed, and what log would prove the movement happened. Those questions let you read ordinary Kubernetes output as security evidence.
-
-When you practice, write down the control and the evidence separately. For example, "Pod Security Admission restricts unsafe workload fields" is the control, while "namespace label `pod-security.kubernetes.io/enforce=restricted`" is one piece of evidence. Keeping those ideas separate prevents a common mistake: seeing a label, command, or tool output and assuming the intended protection is complete.
+Practice breaking controls on purpose in your lab. Deploy a Pod that violates a `restricted` namespace, apply a NetworkPolicy that forgets DNS egress, or mount a read-only root filesystem on an app that writes to `/tmp`. Seeing the exact error message in practice makes exam troubleshooting dramatically faster.
 
 ---
 
-## Curriculum Structure and Study Strategy
+## Exam Execution: The Three-Pass Strategy
 
-The KubeDojo CKS track follows the exam domains so your study path mirrors the scoring map. Part 0 establishes the environment and exam habits, then later parts build from cluster controls to workload hardening, supply chain security, and runtime response. This order matters because each later domain uses assumptions from earlier domains.
-
-| Part | Domain | Weight | Modules |
-|------|--------|--------|---------|
-| 0 | Environment Setup | - | Exam prep, lab setup, tools |
-| 1 | Cluster Setup | 15% | Network policies, CIS, ingress |
-| 2 | Cluster Hardening | 15% | RBAC, ServiceAccounts, API |
-| 3 | System Hardening | 10% | AppArmor, seccomp, OS |
-| 4 | Microservice Vulnerabilities | 20% | Security contexts, PSA, secrets |
-| 5 | Supply Chain Security | 20% | Image analysis, signing, SBOM |
-| 6 | Runtime Security | 20% | Falco, audit, incidents |
-
-Part 1 is where CKA networking knowledge becomes security enforcement. A NetworkPolicy is not just a YAML object; it is the difference between a compromised frontend reaching every database and a compromised frontend being limited to known dependencies. Ingress hardening works the same way because TLS, controller configuration, and endpoint exposure determine what the outside world can touch.
-
-Part 2 tightens identity and API access. RBAC tasks often look familiar from CKA, but CKS asks for least privilege rather than mere functionality. The safer habit is to start from the verb, resource, namespace, and subject actually required, then add only the permission needed for the scenario.
-
-Part 3 moves below Kubernetes objects into host and kernel controls. AppArmor and seccomp can feel unrelated to Kubernetes until you see a Pod request a profile and then fail because the process attempted a blocked action. This part teaches you to connect workload behavior, runtime configuration, and operating-system policy.
-
-Part 4 focuses on microservice vulnerabilities inside the workload boundary. Security contexts, Pod Security Standards, secrets, sandboxing, and isolation techniques all shape what a compromised process can do next. The exam value here is not naming the field; it is choosing the field that reduces a realistic path of abuse without breaking the application unnecessarily.
-
-Part 5 shifts left into supply chain security. You evaluate base images, artifact provenance, SBOMs, allowed registries, signatures, and static analysis findings. This domain is high weight because many production compromises begin before Kubernetes ever schedules a Pod, and the cluster can only enforce what the delivery pipeline made visible.
-
-Part 6 closes the loop with monitoring, logging, and runtime security. Audit policies, Falco rules, container immutability, and incident response turn security from a pre-deployment checklist into an operating practice. In this part, a correct answer often combines detection, evidence collection, and a mitigation step.
-
-The three-pass strategy below is a time-management model, not a rigid exam script. It helps you avoid spending too long on one complex task while easier scoring opportunities remain open. Use it during practice so the habit is automatic before the real timer starts.
+CKS mixes two-minute configuration fixes with ten-minute investigations. Working strictly from question 1 to question 20 risks getting stuck on an early Falco or audit-log investigation while easy points sit untouched at the end of the exam. Use a three-pass routine during mock exams until it becomes automatic.
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │              CKS THREE-PASS STRATEGY                        │
 ├─────────────────────────────────────────────────────────────┤
 │                                                             │
-│  PASS 1: Quick Security Wins (1-3 min each)                │
-│  ├── Create NetworkPolicy                                  │
-│  ├── Apply existing AppArmor profile                       │
-│  ├── Fix obvious RBAC issue                                │
-│  └── Set runAsNonRoot: true                                │
+│  PASS 1: Quick Security Wins (1–3 min each)                 │
+│  ├── Add a default-deny or simple NetworkPolicy             │
+│  ├── Label a namespace for Pod Security Admission           │
+│  ├── Fix an obvious RBAC or ServiceAccount token issue      │
+│  └── Harden Pod securityContext fields                      │
 │                                                             │
-│  PASS 2: Tool-Based Tasks (4-6 min each)                   │
-│  ├── Scan image with Trivy, fix vulnerabilities            │
-│  ├── Create seccomp profile                                │
-│  ├── Configure Pod Security Admission                       │
-│  ├── Run kube-bench, fix findings                          │
-│  └── Configure audit policy (when task supplies manifest)  │
+│  PASS 2: Tool-Based Tasks (4–6 min each)                    │
+│  ├── Scan images with Trivy or generate an SBOM with Bom    │
+│  ├── Apply an AppArmor or seccomp profile                   │
+│  ├── Run kube-bench and fix targeted API/kubelet flags      │
+│  └── Edit an API server audit policy                        │
 │                                                             │
-│  PASS 3: Complex Scenarios (7+ min each)                   │
-│  ├── Write custom Falco rule                               │
-│  ├── Investigate runtime incident                          │
-│  ├── Multi-step hardening task                             │
-│  └── Complex NetworkPolicy scenarios                       │
+│  PASS 3: Complex Scenarios (7+ min each)                    │
+│  ├── Write or tune a custom Falco rule                      │
+│  ├── Investigate a live runtime incident and mitigate it    │
+│  ├── Multi-step supply chain or admission-webhook fixes     │
+│  └── Multi-namespace NetworkPolicy or mesh encryption tasks │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-The first pass should capture tasks whose success criteria are visible and narrow. A simple NetworkPolicy, a missing security context field, an obvious RoleBinding correction, or a namespace label can often be solved quickly if you have practiced the YAML shapes. These tasks are valuable because they build score and confidence without consuming the middle of the exam.
+As a pacing example, aim to finish **Pass 1** at minute 25 (flagging long log investigations, `kube-apiserver` static Pod edits, and custom Falco rules) and **Pass 2** at minute 75 (fixing only the exact scanner or benchmark finding the prompt asks for), leaving 45 minutes for **Pass 3**—and always verify control-plane Pods (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`) return `Ready` after any static manifest edit.
 
-The second pass is for tasks where a tool or documentation lookup is expected. You may need to run a scanner, read output, adjust a manifest, or adapt a vendor example. The danger here is over-reading: once the output identifies the finding the task cares about, make the targeted change and move on instead of chasing every warning.
-
-The third pass is for multi-step work that requires synthesis. A runtime investigation might ask you to interpret a rule, identify a process, preserve evidence, and apply a mitigation. A complex NetworkPolicy might require understanding labels, namespace selectors, DNS egress, and application dependencies. These are high-value tasks, but they can absorb too much time if attempted before easier work.
-
-Which approach would you choose here and why: a strict first-to-last exam flow, or a pass-based flow that intentionally skips unresolved tasks and returns later? The pass-based flow is usually safer for CKS because the exam mixes short control fixes with deeper investigations, and your score should not depend on the first hard scenario appearing early.
-
-Build your personal plan around feedback loops. After each practice session, record which domain the task belonged to, whether you solved it without docs, which command or document path slowed you down, and what kind of mistake occurred. Over a few sessions, that record becomes more useful than a generic study checklist because it shows your actual failure pattern.
+After every practice session, keep a tiny log of three items: which domain slowed you down, which doc page you needed, and what error caught you off guard. Two weeks of that feedback loop beats rereading generic checklists.
 
 ---
 
-## Worked Example: Turning One Running Pod into a Security Finding
+## Worked Example: Turning One Running Pod into Six Security Findings
 
-Exercise scenario: a namespace contains a web workload that is healthy from an operations perspective. The Deployment has the desired replicas, the Pods are in `Running`, the Service has endpoints, and an HTTP check returns success. A CKA-style review would probably move on after confirming logs, events, readiness, and routing. A CKS-style review keeps going because the security question is not whether the workload serves traffic, but what the workload could do after compromise.
+Consider a namespace running a healthy web Deployment. All Pods are `Running`, the Service routes HTTP traffic cleanly, and application logs show zero errors. A CKA check stops here. A CKS review walks through **six lenses** to turn that healthy workload into concrete findings:
 
-Start with identity because identity defines what the workload can ask the API server to do. If the Pod uses the default ServiceAccount, the finding is not automatically severe, but it is a prompt to inspect whether the namespace has default token behavior, whether any RoleBinding grants broad verbs to that account, and whether the workload actually needs API access. The study action is to practice reading ServiceAccount, Role, RoleBinding, ClusterRole, and ClusterRoleBinding objects as one privilege story instead of isolated YAML fragments.
+1. **Identity ([ServiceAccounts](https://kubernetes.io/docs/concepts/security/service-accounts/) and [RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)):** Does the Pod use the `default` ServiceAccount with auto-mounted tokens, or a dedicated ServiceAccount with `automountServiceAccountToken: false`? Does `kubectl auth can-i list secrets -n <ns> --as=system:serviceaccount:<ns>:<sa>` (or `--list`) reveal unexpected rights on Secrets or cluster resources?
+2. **Process privilege ([Security Contexts](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) and [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)):** Are `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile.type: RuntimeDefault`, and `readOnlyRootFilesystem: true` set? Leaving them unset leaves behavior to the relevant image, Kubernetes, and container runtime defaults.
+3. **Network reachability ([Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)):** By default in Kubernetes, Pods are non-isolated—all ingress and egress traffic is allowed unless a `NetworkPolicy` selects them (and a policy-enforcing CNI is installed). Ask whether ingress and egress are scoped to real dependencies, including DNS egress on UDP/TCP port 53 when egress is restricted.
+4. **Data exposure (Secrets):** Are Secrets mounted only into containers that need them, protected by least-privilege RBAC, and backed by encryption at rest in `etcd` where required?
+5. **Supply chain evidence:** Is the image pinned cleanly, minimal (no unneeded shell or package manager where avoidable), free of critical known CVEs in scope, and accompanied by an SBOM or signature when policy demands it?
+6. **Runtime and audit evidence ([Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/) and Falco):** If someone opens a session with `kubectl exec`, does `kube-apiserver` record the `pods/exec` API request in an audit log—and if a process inside the container spawns a shell or reads `/etc/shadow` without calling the Kubernetes API, does runtime monitoring flag it?
 
-Next inspect process privilege. A Pod that omits `runAsNonRoot`, allows privilege escalation, uses default capabilities, or mounts a writable root filesystem may still run without errors. The finding is that the manifest leaves too much behavior to image defaults and container runtime defaults. Your study action is to build a small matrix of security context fields, then deploy intentionally violating Pods so you can recognize the difference between admission rejection, container startup failure, and application-level failure.
-
-Now inspect network reachability. If the namespace has no NetworkPolicy, the Pod may initiate or receive traffic more broadly than the application requires, depending on the CNI and any external controls. The correct CKS question is not "does a policy object exist somewhere in the cluster" but "does a selected policy constrain this Pod's required ingress and egress paths." Your study action is to practice label matching and DNS egress because policies that block name resolution often look like application failures until you connect the symptom to the control.
-
-Then inspect data exposure. A workload can mount a secret correctly and still expose too much if the secret contains broad credentials, is mounted into unnecessary containers, or is readable by a ServiceAccount that too many subjects can use. CKS does not turn you into a secrets-management product specialist, but it does expect you to notice whether Kubernetes secret usage expands blast radius. Your study action is to trace which Pod consumes the secret, which account can read it, and whether the manifest could reduce the exposure.
-
-Supply chain evidence comes before you trust the image. If the image uses a large base, lacks useful metadata, carries known vulnerabilities, or arrives without an SBOM when the task asks for one, the running state proves very little. Your study action is to practice extracting the image reference, running the specified scanner or SBOM tool from the lab instructions, and separating task-relevant findings from noise. In a timed exam, you rarely need to fix every possible issue; you need to fix the issue the scenario asks you to evaluate.
-
-Runtime evidence completes the picture because some risks appear only after the process starts. A shell spawned inside a container, writes to an unexpected path, or calls a sensitive syscall may not change the Kubernetes status at all. Your study action is to practice reading Falco-style rule conditions and mapping an alert back to a namespace, Pod, container, process, and command. That mapping turns a detection event into an investigation path rather than a scary line of output.
-
-The worked example produces a compact decision record. Identity asks what the workload can request, process privilege asks what it can do locally, network policy asks where it can move, data exposure asks what it can read, supply chain checks ask whether the artifact should run, and runtime evidence asks what it actually did. Those six lenses give you a practical way to convert one healthy Pod into a set of CKS study tasks without inventing a production incident.
-
-If you repeat this example across several workloads, you will notice which lens you skip under time pressure. Some candidates forget identity because RBAC feels familiar; others forget runtime evidence because the workload looks quiet; others over-focus on scanners because tool output feels concrete. The value of the exercise is that it reveals your blind spot before the exam does.
-
----
-
-## Patterns & Anti-Patterns
-
-For an orientation module like this one, the most useful pattern is to connect every study activity to a concrete security decision. Reading about Pod Security Standards is helpful, but applying a namespace label, deploying a violating Pod, reading the rejection, and then fixing the manifest creates exam-ready memory. The same pattern works for Falco, SBOMs, RBAC, NetworkPolicies, and kernel profiles.
-
-Another reliable pattern is to keep a narrow evidence ladder for each domain. Start with the Kubernetes object, then check the controller or tool output, then inspect host or runtime evidence only when the task points there. This prevents random command wandering while still reminding you that not all security state is visible from one API response.
-
-Use failure as a practice tool. Intentionally deploy a Pod that violates a restricted Pod Security profile, apply a NetworkPolicy that blocks DNS, write a Falco rule with a bad condition, or configure a seccomp profile that denies a needed syscall. Breaking the control in a lab teaches you what the error looks like, which is exactly the recognition skill the exam rewards.
-
-The first anti-pattern is treating CKS as vocabulary acquisition. Memorizing that seccomp filters syscalls or that Falco detects runtime behavior does not help much unless you can apply, inspect, and repair those controls. CKS tasks are practical, so your study artifacts should be commands, manifests, rule edits, and observed outcomes.
-
-The second anti-pattern is assuming a secure setting is harmless because the application still starts. A container that runs as non-root is better than one that runs as root, but it may still have unnecessary capabilities, writable filesystems, broad egress, and a powerful ServiceAccount. Security is layered, and CKS often tests whether you can identify the missing layer rather than celebrate the layer already present.
-
-The third anti-pattern is over-trusting tool output. A scanner finding, benchmark result, or rule match is evidence, not judgment. You still need to decide whether the finding is in scope for the task, whether the recommended fix is safe for the workload, and whether the change actually satisfies the question. In practice, run the tool, isolate the relevant finding, make the smallest defensible fix, and verify the specific outcome.
-
-When this module does not apply is also worth naming. If you are preparing for KCSA, you need broader conceptual security coverage and less hands-on command speed. If you are preparing for CKA, you need deeper cluster operations practice before security specialization. If you are building a production security program, CKS is a useful baseline, but it is not a substitute for threat modeling, organizational policy, incident response drills, and continuous controls.
-
----
-
-## When You'd Use This vs Alternatives
-
-Use CKS preparation when your goal is to prove hands-on Kubernetes security competence under vendor-neutral exam constraints. It is especially relevant when you already administer clusters and want a structured path through workload hardening, supply chain controls, runtime detection, and incident investigation. The credential is narrow enough to be practical and broad enough to force you beyond one vendor's managed-service defaults.
-
-Use KCSA preparation when you need security literacy without assuming CKA-level administration. KCSA is a better fit for architects, managers, early-career engineers, and platform-adjacent contributors who need to understand cloud native security concepts but are not yet expected to solve cluster tasks under a terminal timer. It can also be a stepping stone before CKA and CKS.
-
-Use CKA reinforcement when your Kubernetes operations are not yet automatic. If YAML editing, context switching, RBAC inspection, service troubleshooting, or node-level debugging still feel slow, then CKS will amplify that friction. Security tasks stack on top of operational tasks, so weak administration fundamentals become expensive during the exam.
-
-Use vendor-specific security certifications when your daily work depends on a particular cloud provider or commercial platform. Those certifications may cover IAM integration, managed control planes, proprietary scanning, logging pipelines, or policy engines in more depth than CKS. They do not replace CKS because CKS tests portable Kubernetes security mechanisms, but they can complement it for production roles.
-
-Use internal production drills when your objective is organizational readiness rather than exam performance. A real security program needs ownership, alert routing, change review, exception handling, and incident communications. CKS can teach the technical controls, but production readiness requires the social and operational machinery around those controls.
-
-The decision rule is therefore straightforward: choose the path that matches the job you need to perform next. If you need to secure Kubernetes resources at the command line, CKS is the right target. If you need foundational vocabulary, choose KCSA. If you need cluster repair speed, choose CKA practice. If you need cloud-specific implementation detail, add the relevant vendor track after the portable Kubernetes model is strong.
-
----
-
-## Did You Know?
-
-- **CKS was announced as generally available on November 17, 2020.** The [CNCF GA announcement](https://www.cncf.io/announcements/2020/11/17/kubernetes-security-specialist-certification-now-available/) describes the launch as a performance-based exam for securing container workloads and Kubernetes platforms across build, deployment, and runtime.
-
-- **The CKS passing score is 67%, and the certification is valid for 2 years.** That combination means the exam expects practical competence, but it also expects candidates to refresh because Kubernetes security tooling and exam environments change over time.
-
-- **Three CKS domains account for 60% of the score.** Minimize Microservice Vulnerabilities, Supply Chain Security, and Monitoring, Logging, and Runtime Security each carry 20%, which is why study time should not be spread evenly across every topic.
-
-- **Supply chain security became critical** as a heavily tested CKS domain. The track covers two canonical incidents in depth: a [build-system compromise that pushed signed-but-malicious updates to thousands of downstream customers](/prerequisites/modern-devops/module-1.3-cicd-pipelines/) <!-- incident-xref: solarwinds-2020 --> and a [transitive Java logging library vulnerability that exposed any application accepting attacker-controlled input strings](/platform/disciplines/reliability-security/devsecops/module-4.4-supply-chain-security/) <!-- incident-xref: log4shell -->.
+Running those six lenses against one ordinary Pod is the core CKS habit. You will practice lenses 1, 2, 3, and 6 directly with plain `kubectl` in the Hands-On Exercise below, and build out lenses 4, 5, and full runtime tooling across Parts 1 through 6.
 
 ---
 
@@ -369,64 +241,63 @@ The decision rule is therefore straightforward: choose the path that matches the
 
 | Mistake | Why It Happens | How to Fix It |
 |---------|----------------|---------------|
-| Studying only Kubernetes API objects | CKA habits make RBAC, NetworkPolicy, and Pods feel like the whole exam | Add deliberate reps for AppArmor, seccomp, SBOMs, runtime rules, and audit evidence |
-| Treating domain weights as trivia | Candidates read the percentages once but still study whatever feels easiest | Allocate practice time by weight, novelty, and recent failure history |
-| Ignoring the official allowed-resource list | Search-engine practice hides how constrained the exam browser is | Practice navigation inside the exact allowed documentation domains |
-| Memorizing tool names without workflows | Tool recognition feels like progress until a task requires interpretation | Run each tool against a broken example, explain the relevant finding, and verify the fix |
-| Assuming `Running` means safe | Operational success is visible, while privilege and network exposure are quieter | Inspect security contexts, ServiceAccounts, policies, secrets, and runtime evidence separately |
-| Leaving Linux hardening until the end | AppArmor and seccomp feel smaller because System Hardening is lower weight | Schedule spaced practice because kernel-profile errors take time to recognize |
-| Spending too long on one complex scenario | Security investigations can expand into many possible paths | Use a three-pass strategy and return to complex work after collecting quick points |
+| Studying only familiar CKA objects | RBAC and Pods feel concrete while SBOMs, Falco, and AppArmor feel foreign | Weight study hours by the 20% domains and your weakest competencies |
+| Treating `Running` as proof of security | Availability is visible immediately; privilege and network gaps are silent | Inspect securityContext, ServiceAccounts, PSA labels, NetworkPolicies, and audit flags separately |
+| Assuming `NetworkPolicy` blocks traffic on every cluster | The API server accepts `NetworkPolicy` objects even if the CNI ignores them | Confirm your cluster runs a policy-enforcing CNI (such as Calico or Cilium) before relying on isolation |
+| Practicing only with open web search | Search engines hide the exam browser's domain allowlist | Navigate directly inside `kubernetes.io/docs/`, `falco.org/docs/`, and the other officially allowed sites |
+| Thinking a PSA `enforce` label kills existing bad Pods | Pod Security Admission evaluates new and updated Pods, not running ones | Test with `kubectl label --dry-run=server` first, then replace non-compliant workloads |
+| Spending 20 minutes on one early investigation | Complex Falco or audit tasks expand quickly under pressure | Follow the three-pass strategy: bank quick wins first, then return to multi-step scenarios |
 
 ---
 
 ## Quiz
 
 <details>
-<summary>1. Your colleague passed CKA several years ago and wants to register for CKS now. They plan to study only RBAC and NetworkPolicies because those were their strongest CKA topics. How would you evaluate their readiness?</summary>
+<summary>1. Your colleague passed CKA three years ago and wants to sit CKS next month, studying only RBAC and NetworkPolicies because those were their strongest CKA topics. How do you evaluate their readiness?</summary>
 
-They satisfy the CKS prerequisite if they have taken and passed CKA before attempting CKS, but their study plan is not ready for the exam. RBAC and NetworkPolicies matter, yet they cover only part of Cluster Hardening and Cluster Setup. They also need hands-on work with workload hardening, supply chain analysis, runtime detection, audit evidence, and Linux security controls. A better readiness judgment compares their skills against every CKS domain and gives extra time to high-weight areas with less CKA overlap.
-
-</details>
-
-<details>
-<summary>2. During practice, you solve every cluster setup task quickly but repeatedly fail SBOM and runtime detection tasks. The exam domain map gives several areas different weights. How should you redesign the study plan?</summary>
-
-You should shift more time toward Supply Chain Security and Monitoring, Logging, and Runtime Security because each is a high-weight domain and your practice evidence shows weakness there. Cluster setup still needs maintenance reps, but extra time there has lower return if you already solve those tasks under pressure. The redesigned plan should include tool-output interpretation, vendor documentation navigation, and broken-lab scenarios for SBOM and runtime evidence. Keep a short review loop for familiar domains so speed does not decay.
+They meet the CKA prerequisite (having taken and passed CKA prior to attempting CKS; they should still verify current recertification rules on the LF FAQ), but their study plan is not ready. RBAC and NetworkPolicies cover only portions of Cluster Hardening (15%) and Cluster Setup (15%). Sixty percent of the exam sits in Minimize Microservice Vulnerabilities (20%), Supply Chain Security (20%), and Monitoring, Logging and Runtime Security (20%), plus System Hardening (10%) for AppArmor and seccomp.
 
 </details>
 
 <details>
-<summary>3. A Pod reaches <code>Running</code>, its Service routes traffic, and application logs are clean. A CKS-style review still rejects the deployment. What security evidence would you inspect before disagreeing?</summary>
+<summary>2. In mock exams you finish Cluster Setup tasks quickly, but you repeatedly fail SBOM and runtime detection tasks. How should you rebalance your study plan?</summary>
 
-You should inspect the Pod security context, container security context, ServiceAccount, mounted secrets, namespace Pod Security Admission labels, and NetworkPolicies before treating the deployment as acceptable. A running Pod can still run as root, hold excessive capabilities, use a powerful token, accept broad network traffic, or mount sensitive data. You should also consider image and runtime evidence if the task points to supply chain or detection concerns. The CKS mindset is that availability is only one property, not proof of secure configuration.
-
-</details>
-
-<details>
-<summary>4. In the exam browser, you search Kubernetes documentation for Falco rule syntax and cannot find the macro example you need. What rule about allowed resources did you misunderstand?</summary>
-
-You misunderstood that CKS has a specific allowed-resource list beyond the core Kubernetes documentation. Falco documentation is a separate allowed domain for CKS, so the correct recovery is to navigate directly to the official Falco docs from inside the exam environment. The broader lesson is to practice with the allowed documentation set before the exam. If you rely on open web search during preparation, you may not know where official vendor examples live when the exam browser is constrained.
+Shift the bulk of your remaining sessions to Supply Chain Security (20%) and Monitoring, Logging and Runtime Security (20%). Those high-weight domains have little CKA overlap and are where your practice evidence shows real gaps. Keep short maintenance drills for Cluster Setup so speed stays sharp, and spend focused lab time generating SBOMs with `bom`, reading Falco rules, and debugging audit policies.
 
 </details>
 
 <details>
-<summary>5. Your first practice scan shows no NetworkPolicies, unset <code>runAsNonRoot</code> fields, and namespaces without Pod Security Admission labels. Why is this a useful diagnostic rather than just a list of failures?</summary>
+<summary>3. A Pod reaches <code>Running</code>, its Service routes traffic, and application logs are clean, yet a CKS review rejects the workload. What evidence should you check?</summary>
 
-It shows which security controls are absent from the current cluster posture and gives you a study map tied to real evidence. No NetworkPolicies suggest unrestricted pod-to-pod communication unless the CNI enforces other controls. Unset `runAsNonRoot` and missing Pod Security labels point to workload-hardening gaps that the CKS microservice domain tests heavily. Treating the scan as a diagnostic helps you convert observations into prioritized practice tasks.
-
-</details>
-
-<details>
-<summary>6. You are halfway through a timed mock exam and a runtime investigation has consumed too much time. Several short hardening tasks remain unanswered. What should your exam strategy be?</summary>
-
-You should mark the complex runtime investigation, capture any partial evidence or easy mitigation you already know, and move to the shorter tasks. The three-pass strategy exists because CKS mixes quick configuration fixes with deeper investigations. Finishing several narrow tasks can produce more reliable score than over-investing in one uncertain scenario. Return to the complex task after collecting the easier points.
+Inspect the Pod and container `securityContext` (`runAsNonRoot`, `allowPrivilegeEscalation`, dropped capabilities, `seccompProfile`, `readOnlyRootFilesystem`), the assigned `ServiceAccount` (`automountServiceAccountToken` and RBAC bindings via `kubectl auth can-i`), namespace Pod Security Admission labels, `NetworkPolicy` coverage, mounted Secrets, image provenance, and whether audit logging or runtime monitoring covers the workload. Operational health does not prove least privilege.
 
 </details>
 
 <details>
-<summary>7. A candidate says they will memorize every command instead of practicing documentation navigation because documentation lookup is slow. Why is that risky for CKS?</summary>
+<summary>4. During the exam, you need Falco rule field syntax and cannot find it in Kubernetes documentation. Which allowed-resource rule solves this, and what if you need Trivy flag syntax instead?</summary>
 
-It is risky because CKS includes tool-specific and security-specific tasks where exact syntax, examples, and supported fields matter. Memorization helps with common command shapes, but vendor docs are safer for detailed Falco rules, SBOM commands, policy examples, and edge-case configuration. The exam allows specific official resources because practical engineers are expected to use documentation well. A balanced strategy memorizes high-frequency patterns and practices fast lookup for details.
+Official Falco documentation (`https://falco.org/docs/`) is explicitly on the CKS browser allowlist, so navigate directly there inside the exam VM browser. By contrast, Trivy documentation is not on the standalone CKS browser allowlist; unless the task provides a Quick Reference link, use `trivy --help` (and subcommand `--help`) directly in the terminal.
+
+</details>
+
+<details>
+<summary>5. You label an existing namespace with <code>pod-security.kubernetes.io/enforce=restricted</code>, yet a previously deployed root Pod stays <code>Running</code>. Did Pod Security Admission fail?</summary>
+
+No. Pod Security Admission evaluates Pod creation and updates, not already-running Pods. Running `kubectl label --dry-run=server` beforehand emits a warning listing existing Pods that violate the new enforce level, and new non-compliant Pods are rejected immediately. To bring the namespace into compliance, replace or roll out hardened versions of the existing workloads.
+
+</details>
+
+<details>
+<summary>6. Halfway through the exam, a runtime investigation has already taken 15 minutes while several shorter hardening tasks remain untouched. What should you do?</summary>
+
+Record any verified work you already have, flag the task, and move immediately to Pass 1 and Pass 2 tasks. Moving on gives you more opportunities to finish tasks within the remaining time instead of sinking half the exam into one open-ended investigation. Return to the flagged task in Pass 3.
+
+</details>
+
+<details>
+<summary>7. You apply a default-deny ingress <code>NetworkPolicy</code> in a cluster and confirm it exists with <code>kubectl describe</code>. Does that alone prove Pod traffic is blocked at the packet level?</summary>
+
+No. The Kubernetes API server stores and validates `NetworkPolicy` objects regardless of which CNI plugin runs on the nodes. Even on a cluster with policy enforcement enabled (including current `kind` releases), `kubectl describe` only proves the API object exists, not that packets are actually blocked. Always separate "policy object exists" from a live traffic test.
 
 </details>
 
@@ -434,111 +305,255 @@ It is risky because CKS includes tool-specific and security-specific tasks where
 
 ## Hands-On Exercise
 
-Exercise scenario: use a Kubernetes 1.35+ practice cluster or lab environment to perform a first-pass security posture inspection. The goal is not to fully harden the cluster in this module; it is to learn how ordinary `kubectl` output becomes CKS evidence. If you do not have a cluster ready yet, read the commands now and run them after the lab setup module.
+In this exercise you will audit a fresh Kubernetes {{exam-version cks}} practice cluster using plain `kubectl` commands—turning ordinary cluster output into CKS security evidence—then harden a namespace and replace an unhardened Pod under `restricted` Pod Security Admission.
 
-Complete these tasks in order and write down the evidence you find. Each task builds from simple discovery toward a security judgment, so avoid fixing anything until you can explain what the current state means. That habit matters in CKS because premature changes can hide the exact evidence a task wanted you to inspect.
+### Setup
 
-- [ ] Identify whether the control plane exposes admission or audit configuration evidence.
-- [ ] Count NetworkPolicies across all namespaces and decide whether the cluster has a default network boundary.
-- [ ] Inspect workload-level `runAsNonRoot` settings and note namespaces where the field is unset.
-- [ ] Find privileged containers, if any, and record the namespace, Pod, and container context you would inspect next.
-- [ ] Review Pod Security Admission labels and decide which namespaces would reject restricted-policy violations.
+Create an isolated single-node `kind` cluster so every command stays strictly inside your practice environment.
 
 ```bash
-# Step 1: Check if your cluster has basic security features
-echo "=== Checking API Server Security ==="
-kubectl get pods -n kube-system | grep apiserver
-kubectl get pods -n kube-system -l component=kube-apiserver -o yaml 2>/dev/null | grep -E "enable-admission|audit" | head -5 || echo "Check on control plane node"
-
-# Step 2: Check for NetworkPolicies (most clusters have none by default)
-echo "=== NetworkPolicy Count ==="
-kubectl get networkpolicies -A
-NETPOL_COUNT=$(kubectl get networkpolicies -A --no-headers 2>/dev/null | wc -l)
-echo "Total NetworkPolicies: $NETPOL_COUNT"
-if [ "$NETPOL_COUNT" -eq 0 ]; then
-  echo "No NetworkPolicies found. Pods may communicate freely unless another control enforces policy."
-fi
-
-# Step 3: Check Pod-level runAsNonRoot (container-level fields are covered in later modules)
-echo "=== Pods Running as Root ==="
-kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}: runAsNonRoot={.spec.securityContext.runAsNonRoot}{"\n"}{end}' | head -10
-
-# Step 4: List privileged containers with namespace/Pod/container context (positives only)
-echo "=== Privileged Containers ==="
-kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}/{range .spec.containers[*]}{.name}: privileged={.securityContext.privileged}{"\n"}{end}{end}' | grep 'privileged=true'
-
-# Step 5: Check Pod Security Admission labels
-echo "=== Pod Security Standards ==="
-kubectl get namespaces -o jsonpath='{range .items[*]}{.metadata.name}: {.metadata.labels.pod-security\.kubernetes\.io/enforce}{"\n"}{end}' | grep -v ": $"
-
-# Step 6: Identify security improvements needed
-echo ""
-echo "=== Security Gaps Identified ==="
-echo "Review the output above. Common gaps include:"
-echo "- No NetworkPolicies (pods can talk to anything)"
-echo "- Pods running as root"
-echo "- No Pod Security Standards enforced"
-echo "- Missing audit logging"
+kind get clusters            # kubedojo-cks01 must not be in the list, otherwise run Cleanup first
+export KUBECONFIG="$HOME/kubedojo-cks01.yaml"    # this terminal talks only to the practice cluster
+kind create cluster --name kubedojo-cks01 --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 --wait 2m
+kubectl get nodes
 ```
 
-The API server check is intentionally conservative because managed clusters and local labs expose control-plane details differently. If the command cannot read static Pod manifests through the API, that does not prove admission or audit logging is absent. It means the next evidence source may be the control-plane node, the managed-service configuration interface, or the lab instructions.
+In another terminal, run the `export` line first.
 
-The NetworkPolicy count is a starting point, not a complete policy audit. A cluster with zero policies usually has no Kubernetes-native pod traffic boundary, but a cluster with several policies can still allow too much traffic if selectors are broad or egress is missing. In later modules, you will move from counting policies to proving which flows are allowed.
-
-The `runAsNonRoot` query checks the Pod-level security context, which is only one place the setting can appear. Container-level security context may override or complement Pod-level settings, and Pod Security Admission may enforce restrictions even when a manifest omits explicit fields. The point of this first pass is to notice unset posture, then learn the deeper rules in workload-hardening modules.
-
-The privileged-container query prints `namespace/pod/container: privileged=true` lines only, so you can record the exact context a CKS task would ask you to inspect next. If output appears, inspect the full Pod manifest and determine whether host namespaces, host paths, capabilities, or ServiceAccount permissions make the risk worse. If output is empty, you still need other controls, because "not privileged" is not the same as "least privilege."
-
-The Pod Security Admission label check tells you whether namespaces advertise an enforcement level such as `baseline` or `restricted`. Missing labels are common in practice clusters, and they give you a concrete improvement path for later modules. The labels are also a reminder that CKS often tests namespace-level policy and workload-level fields together.
-
-<details>
-<summary>Solution guidance for tasks 1-2</summary>
-
-For the API server task, record whether you saw admission or audit-related flags and where the evidence came from. For the NetworkPolicy task, record the count and at least one namespace that has no visible policy. A defensible answer distinguishes "I did not have access to that evidence through the API" from "the control is definitely absent."
-
-</details>
-
-<details>
-<summary>Solution guidance for tasks 3-5</summary>
-
-For `runAsNonRoot`, privileged containers, and Pod Security Admission labels, write down the exact field that was unset or configured. If the output is empty, note what the command actually checked and what it did not check. This prevents false confidence and prepares you for later modules where you will inspect container-level fields, namespace labels, and admission behavior together.
-
-</details>
-
-Success criteria:
-
-- [ ] You can compare CKA-style operational evidence with CKS-style security evidence from the same cluster.
-- [ ] You can evaluate whether your practice cluster has visible gaps in network policy, workload identity, and Pod Security Admission.
-- [ ] You can design the next three study actions based on the highest-risk gaps you observed.
-- [ ] You can diagnose at least one place where a successful workload state does not prove secure workload posture.
-- [ ] You can implement the three-pass exam strategy by labeling each finding as a quick win, tool-based task, or complex scenario.
+> **Warning:** Running cluster mutations with the wrong `KUBECONFIG` can affect real workloads, and `kind delete cluster` deletes the named local cluster. Keep `KUBECONFIG` pointed at `$HOME/kubedojo-cks01.yaml` and confirm the cluster name `kubedojo-cks01` before deleting it.
 
 ---
 
-## Learner check
+### Task 1: Inspect the API Server's Admission and Audit Posture
 
-> A two-hour window for roughly seventeen performance tasks means you must budget time, record skipped work, and avoid turning one hard problem into the reason you lose several easier ones. Task counts can shift when the Linux Foundation updates the simulator, so treat the Important Instructions page as the source of truth close to your exam date.
+**Goal:** Check the `kube-apiserver` static Pod in `kube-system` to see which authorization modes and additional admission plugins are explicitly configured, and verify whether API audit logging flags are configured. (Default admission plugins such as `PodSecurity` are active without appearing in `--enable-admission-plugins`.)
+
+**Hint:** Describe the Pod labeled `component=kube-apiserver` in `kube-system`, or list it and filter its container command flags for `--authorization-mode`, `--enable-admission-plugins`, and `--audit-`.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl describe pod -n kube-system -l component=kube-apiserver
+```
+
+</details>
+
+**Check:**
+
+```bash
+kubectl get pod -n kube-system -l component=kube-apiserver
+kubectl get pod -n kube-system -l component=kube-apiserver -o yaml | grep -E -- '--(authorization-mode|enable-admission-plugins|audit-)'
+```
+
+The Check lists `kube-apiserver-kubedojo-cks01-control-plane` as `1/1` `Running` and prints `--authorization-mode=Node,RBAC` and `--enable-admission-plugins=NodeRestriction` with no `--audit-` lines, confirming audit logging is disabled by default while default admission plugins like `PodSecurity` remain active. A wrong result prints `No resources found` (when `KUBECONFIG` points to the wrong cluster or a managed control plane hides static Pods) or omits the `--authorization-mode` and `--enable-admission-plugins` lines.
+
+---
+
+### Task 2: Audit NetworkPolicy Coverage and Add Default-Deny Ingress
+
+**Goal:** Verify that the fresh cluster starts with zero `NetworkPolicy` objects, create a `payments` namespace, and add a `default-deny-ingress` `NetworkPolicy` selecting all Pods in `payments`. This task checks the policy object; Module 1.1 tests live traffic blocking on a cluster with `NetworkPolicy` enforcement enabled.
+
+**Hint:** Check `kubectl get networkpolicies -A`, create the namespace, and apply a `networking.k8s.io/v1` `NetworkPolicy` with `podSelector: {}` and `policyTypes: [Ingress]`.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl get networkpolicies -A
+kubectl create namespace payments
+kubectl apply -n payments -f - <<'EOF'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+EOF
+```
+
+</details>
+
+**Check:**
+
+```bash
+kubectl get networkpolicies -A
+kubectl describe networkpolicy default-deny-ingress -n payments
+```
+
+The Check lists `default-deny-ingress` in `payments` and `describe` shows `PodSelector: <none>` (matching every Pod in the namespace), no allowed ingress traffic (`<none>`), and `Policy Types: Ingress`. A wrong result shows `No resources found` or displays a label under `PodSelector` that leaves other Pods in `payments` unselected.
+
+---
+
+### Task 3: Find Privileged Containers and Unset `runAsNonRoot` Fields
+
+**Goal:** Deploy an unhardened Pod named `legacy-api` (`busybox:1.36`, `sleep 3600`) in `payments`, then inspect both Pods with privileged regular containers across all namespaces and unset `runAsNonRoot` fields in `payments`.
+
+**Hint:** Use `kubectl run` and `kubectl wait --for=condition=Ready`, then query with single-quoted `-o 'custom-columns=...'` for `.spec.containers[*].securityContext.privileged` across `-A` and both Pod-level and container-level `runAsNonRoot` in `payments`.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl run legacy-api -n payments --image=busybox:1.36 --restart=Never -- sleep 3600
+kubectl wait -n payments --for=condition=Ready pod/legacy-api --timeout=60s
+kubectl get pods -A -o 'custom-columns=NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged' | grep true
+kubectl get pods -n payments -o 'custom-columns=POD:.metadata.name,POD_NONROOT:.spec.securityContext.runAsNonRoot,CTR_NONROOT:.spec.containers[*].securityContext.runAsNonRoot'
+```
+
+</details>
+
+**Check:**
+
+```bash
+kubectl get pod legacy-api -n payments -o 'custom-columns=STATUS:.status.phase,POD_NONROOT:.spec.securityContext.runAsNonRoot,CTR_NONROOT:.spec.containers[*].securityContext.runAsNonRoot'
+kubectl get pods -A -o 'custom-columns=NAMESPACE:.metadata.namespace,POD:.metadata.name,PRIVILEGED:.spec.containers[*].securityContext.privileged' | grep true
+```
+
+The first Check prints `Running`, `<none>`, and `<none>`—proving a `Running` Pod can omit non-root controls at both Pod and container levels—and the second Check lists `kube-system` and `kube-proxy-*` with `true`, identifying a Pod with a privileged regular container (this query checks regular containers only, not init or ephemeral containers). A wrong result shows `Pending` for `legacy-api`, or omits `kube-proxy-*` because you left off `-A`.
+
+---
+
+### Task 4: Test and Enforce `restricted` Pod Security Admission
+
+**Goal:** Inspect namespace Pod Security Admission labels, run a server-side dry run to see how `restricted` enforcement reacts to the running `legacy-api` Pod, then label `payments` with `enforce=restricted` and `warn=restricted`.
+
+**Hint:** Use `kubectl label --dry-run=server` first to preview warnings against existing Pods, then apply the labels for real and test a dry-run creation of an unhardened Pod.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl get namespaces -L pod-security.kubernetes.io/enforce
+kubectl label --dry-run=server namespace payments pod-security.kubernetes.io/enforce=restricted
+kubectl label namespace payments pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/warn=restricted
+```
+
+</details>
+
+**Check:**
+
+```bash
+kubectl get namespace payments -L pod-security.kubernetes.io/enforce,pod-security.kubernetes.io/warn
+kubectl run blocked-test -n payments --image=busybox:1.36 --restart=Never --dry-run=server -- sleep 3600
+```
+
+The dry-run label in the Solution emits a warning that existing Pod `legacy-api` violates `restricted:latest`; the Check shows `restricted` in both label columns and rejects `blocked-test` with `Forbidden` and `violates PodSecurity "restricted:latest"`. A wrong result lets `blocked-test` print `pod/blocked-test created (server dry run)`, which means the `enforce` label is missing or misspelled.
+
+---
+
+### Task 5: Lock Down ServiceAccount Token Exposure and Verify RBAC
+
+**Goal:** Create a dedicated ServiceAccount `payments-reader` in `payments` with automatic API token mounting disabled, then verify with `kubectl auth can-i` that it cannot list Secrets in `payments`.
+
+**Hint:** Use `kubectl create serviceaccount` and `kubectl patch` with `{"automountServiceAccountToken": false}`, then verify effective permissions with `kubectl auth can-i list secrets -n payments --as=system:serviceaccount:payments:payments-reader`.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl create serviceaccount payments-reader -n payments
+kubectl patch serviceaccount payments-reader -n payments -p '{"automountServiceAccountToken": false}'
+```
+
+</details>
+
+**Check:**
+
+```bash
+kubectl get serviceaccount payments-reader -n payments -o jsonpath='automount={.automountServiceAccountToken}{"\n"}'
+kubectl auth can-i list secrets -n payments --as=system:serviceaccount:payments:payments-reader
+```
+
+The Check prints `automount=false` and `no` (note that `kubectl auth can-i` exits `1` whenever the answer is `no`). A wrong result prints `automount=` (empty, leaving tokens auto-mounted by default) or `yes` (meaning an existing RoleBinding or ClusterRoleBinding grants Secret access to this identity).
+
+---
+
+### Challenge: Replace the Unhardened Pod Under `restricted` Enforcement
+
+**Goal:** Delete `legacy-api` from `payments` and deploy a replacement Pod named `hardened-api` (`busybox:1.36`, `sleep 3600`) that passes `restricted` Pod Security Admission, uses `serviceAccountName: payments-reader`, sets `runAsNonRoot: true`, `runAsUser: 1000`, and `seccompProfile.type: RuntimeDefault` in the Pod `securityContext`, and disables privilege escalation, drops `ALL` capabilities, and mounts its root filesystem read-only on the container.
+
+**Hint:** Place `runAsNonRoot`, `runAsUser`, and `seccompProfile` in Pod `spec.securityContext`, and place `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, and `capabilities.drop: ["ALL"]` in the container `securityContext`.
+
+<details>
+<summary>Solution</summary>
+
+```bash
+kubectl delete pod legacy-api -n payments
+kubectl apply -n payments -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hardened-api
+spec:
+  serviceAccountName: payments-reader
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sleep", "3600"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+EOF
+kubectl wait -n payments --for=condition=Ready pod/hardened-api --timeout=60s
+```
+
+</details>
+
+**Check:**
+
+```bash
+kubectl get pods -n payments -o 'custom-columns=POD:.metadata.name,STATUS:.status.phase,SA:.spec.serviceAccountName,NONROOT:.spec.securityContext.runAsNonRoot,SECCOMP:.spec.securityContext.seccompProfile.type,ROROOT:.spec.containers[0].securityContext.readOnlyRootFilesystem,DROP:.spec.containers[0].securityContext.capabilities.drop[*]'
+kubectl exec -n payments hardened-api -- id -u
+kubectl exec -n payments hardened-api -- ls /var/run/secrets/kubernetes.io/serviceaccount
+```
+
+The first Check lists `hardened-api` as the only Pod in `payments` with `Running`, `payments-reader`, `true`, `RuntimeDefault`, `true`, and `ALL` (if you placed `runAsNonRoot` or `seccompProfile` on the container instead of the Pod, `restricted` admission still accepts it and those two Pod-level columns print `<none>`); the second prints UID `1000`; and the third fails with `No such file or directory` because no ServiceAccount token was mounted. A wrong result still lists `legacy-api`, prints UID `0`, lists a `token` file under `/var/run/secrets/kubernetes.io/serviceaccount`, or leaves `ROROOT` or `DROP` as `<none>`.
+
+---
+
+### Cleanup
+
+Delete the practice cluster and its kubeconfig file when you finish.
+
+```bash
+kind delete cluster --name kubedojo-cks01
+rm -f "$HOME/kubedojo-cks01.yaml"
+```
+
+---
 
 ## Sources
 
-- https://www.cncf.io/announcements/2020/11/17/kubernetes-security-specialist-certification-now-available/
-- https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/
-- https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks
-- https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks
-- https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed
-- https://kubernetes.io/docs/
-- https://kubernetes.io/blog/
-- https://kubernetes.io/docs/concepts/security/pod-security-standards/
-- https://kubernetes.io/docs/concepts/services-networking/network-policies/
-- https://kubernetes.io/docs/reference/access-authn-authz/rbac/
-- https://falco.org/docs/
-- https://kubernetes-sigs.github.io/bom/cli-reference/
-- https://etcd.io/docs/
-- https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/
-- https://docs.cilium.io/en/stable/
-- https://istio.io/latest/docs/
-- https://trivy.dev/latest/docs/
-- https://github.com/kubernetes/kubernetes
+- [CNCF: Certified Kubernetes Security Specialist (CKS) Curriculum](https://github.com/cncf/curriculum/blob/main/cks/README.md)
+- [CNCF: CKS General Availability Announcement (November 17, 2020)](https://www.cncf.io/announcements/2020/11/17/kubernetes-security-specialist-certification-now-available/)
+- [Linux Foundation: Certified Kubernetes Security Specialist (CKS)](https://training.linuxfoundation.org/certification/certified-kubernetes-security-specialist/)
+- [Linux Foundation: Frequently Asked Questions (CKA, CKAD, CKS)](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks)
+- [Linux Foundation: Important Instructions — CKS](https://docs.linuxfoundation.org/tc-docs/certification/important-instructions-cks)
+- [Linux Foundation: Certification Resources Allowed](https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed)
+- [Kubernetes Documentation: Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
+- [Kubernetes Documentation: Pod Security Admission](https://kubernetes.io/docs/concepts/security/pod-security-admission/)
+- [Kubernetes Documentation: Configure a Security Context for a Pod or Container](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
+- [Kubernetes Documentation: Configure Service Accounts for Pods](https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/)
+- [Kubernetes Documentation: Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
+- [Kubernetes Documentation: Using RBAC Authorization](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
+- [Kubernetes Documentation: Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)
+- [Falco Documentation](https://falco.org/docs/)
+- [Bom CLI Reference](https://kubernetes-sigs.github.io/bom/cli-reference/)
+- [etcd Documentation](https://etcd.io/docs/)
+- [NGINX Ingress Controller Configuration](https://kubernetes.github.io/ingress-nginx/user-guide/nginx-configuration/)
+- [Cilium Documentation](https://docs.cilium.io/)
+- [Istio Documentation](https://istio.io/latest/docs/)
+- [Trivy Documentation](https://trivy.dev/latest/docs/)
 
 ## Next Module
 
