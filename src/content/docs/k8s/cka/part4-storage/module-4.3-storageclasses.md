@@ -257,15 +257,15 @@ standard (default)   rancher.io/local-path   Delete          WaitForFirstConsume
 
 ### Explicit Opt-Out and Static PV Binding
 
-Omitting `storageClassName` and setting `storageClassName: ""` mean different things ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)):
+Omitting `storageClassName` and setting `storageClassName: ""` mean different things when the legacy `volume.beta.kubernetes.io/storage-class` annotation is absent ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class-1)):
 
-| PVC `spec.storageClassName` | Kubernetes behavior |
-|-----------------------------|---------------------|
+| PVC `spec.storageClassName` | Kubernetes behavior (without the legacy beta annotation) |
+|-----------------------------|----------------------------------------------------------|
 | Omitted | Receives the default StorageClass (or waits for retroactive default assignment if none exists yet). |
-| `""` (empty string) | Requests no StorageClass (when `volume.beta.kubernetes.io/storage-class` is absent or empty); binds only to static PVs that also have no class; never updated retroactively. |
+| `""` (empty string) | Requests no StorageClass; binds only to static PVs that also have no class; never updated retroactively. |
 | `CLASS-NAME` | Requests PVs or dynamic provisioning for `CLASS-NAME`. |
 
-Kubernetes {{exam-version cka}} checks the legacy annotation `volume.beta.kubernetes.io/storage-class` before `spec.storageClassName`, so explicit opt-out works only when that annotation is absent or empty ([helpers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/helpers.go#L37-L49)).
+If present, the legacy annotation `volume.beta.kubernetes.io/storage-class` wins over `spec.storageClassName` in all three rows (including suppressing default assignment), so write new manifests without it ([helpers.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/component-helpers/storage/volume/helpers.go#L37-L49), [setdefault/admission.go](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/storage/storageclass/setdefault/admission.go)).
 
 To bind a PVC to a **static PV**, match the static PV's `storageClassName` on the PVC—use `storageClassName: ""` only when the static PV itself has no class ([Persistent Volumes — Class](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#class)). To bind to one specific PV, also set `spec.volumeName` on the PVC (and `spec.claimRef` on the PV if you need to reserve it exclusively) ([Reserving a PersistentVolume](https://v1-37.docs.kubernetes.io/docs/concepts/storage/persistent-volumes/#reserving-a-persistentvolume)).
 
@@ -558,8 +558,10 @@ sclab_drop_incomplete() {
 sclab_minor=$(KUBERC=off command kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
 sclab_kind_ver=$(kind version 2>/dev/null | sed -n 's/^kind v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p')
 if [[ -n ${SCLAB_CREATED:-} ]]; then
+  SCLAB_READY=
   echo "This shell already records lab cluster '${SCLAB_CLUSTER:-unknown}'; run Cleanup first." >&2; false
 elif [[ -n ${SCLAB_DIR:-} ]]; then
+  SCLAB_READY=
   echo "This shell records an incomplete Setup in '$SCLAB_DIR'; run sclab_drop_incomplete (or Cleanup if the cluster exists) before running Setup again." >&2; false
 elif ! command -v kind >/dev/null 2>&1; then
   echo 'This lab needs kind v0.33.0; install kind first.' >&2; false
@@ -699,20 +701,20 @@ EOF
 
 ```bash
 pvc_uid=$(sclab get pvc dynamic-pvc -o jsonpath='{.metadata.uid}') &&
-  sclab get pvc dynamic-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
+  sclab get pvc dynamic-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
   sclab get events --field-selector "involvedObject.uid=${pvc_uid:?missing PVC UID},reason=WaitForFirstConsumer" -o custom-columns='REASON:.reason,MESSAGE:.message'
 ```
 
 Expected output:
 
 ```text
-NAME          STATUS    CLASS        REQUEST   MODES           VOLUME
-dynamic-pvc   Pending   fast-local   1Gi       ReadWriteOnce   <none>
+NAME          STATUS    CLASS        BETA_CLASS   REQUEST   MODES           VOLUME
+dynamic-pvc   Pending   fast-local   <none>       1Gi       ReadWriteOnce   <none>
 REASON                 MESSAGE
 WaitForFirstConsumer   waiting for first consumer to be created before binding
 ```
 
-A wrong answer shows `Bound` or a non-empty `VOLUME`, a class other than `fast-local`, a requested size unequal to `1Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
+A wrong answer shows `Bound` or a non-empty `VOLUME`, a `CLASS` other than `fast-local` or a `BETA_CLASS` other than `<none>` (the legacy annotation overrides `CLASS`), a requested size unequal to `1Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
 
 ### Exercise 3: Attach a Pod and Verify End-to-End Dynamic Provisioning
 
@@ -773,7 +775,7 @@ dynamic-pod   True    storage   storage
 Dynamically provisioned!
 ```
 
-A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `PVC_VOL` and `APP_DATA_MOUNT` empty or different (meaning container `app` does not mount `dynamic-pvc` at `/data`), a PV without `fast-local` and `Delete`, or missing or wrong `/data/message` output.
+A wrong answer shows `Pending` instead of `Bound`, `READY` other than `True`, `APP_DATA_MOUNT` empty (`<none>`) or not one of the names in `PVC_VOL` (meaning container `app` does not mount `dynamic-pvc` at `/data`), a PV without `fast-local` and `Delete`, or missing or wrong `/data/message` output.
 
 ### Exercise 4: Test Default StorageClass, Duplicate Defaults, and Explicit Opt-Out
 
@@ -1060,20 +1062,20 @@ EOF
 
 ```bash
 pvc_uid=$(sclab get pvc drill-data-pvc -o jsonpath='{.metadata.uid}') &&
-  sclab get pvc drill-data-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
+  sclab get pvc drill-data-pvc -o custom-columns='NAME:.metadata.name,STATUS:.status.phase,CLASS:.spec.storageClassName,BETA_CLASS:.metadata.annotations.volume\.beta\.kubernetes\.io/storage-class,REQUEST:.spec.resources.requests.storage,MODES:.spec.accessModes[*],VOLUME:.spec.volumeName' &&
   sclab get events --field-selector "involvedObject.uid=${pvc_uid:?missing PVC UID},reason=WaitForFirstConsumer" -o custom-columns='REASON:.reason,MESSAGE:.message'
 ```
 
 Expected output:
 
 ```text
-NAME             STATUS    CLASS            REQUEST   MODES           VOLUME
-drill-data-pvc   Pending   archive-retain   2Gi       ReadWriteOnce   <none>
+NAME             STATUS    CLASS            BETA_CLASS   REQUEST   MODES           VOLUME
+drill-data-pvc   Pending   archive-retain   <none>       2Gi       ReadWriteOnce   <none>
 REASON                 MESSAGE
 WaitForFirstConsumer   waiting for first consumer to be created before binding
 ```
 
-A wrong answer shows `Bound` or a non-empty `VOLUME`, a class other than `archive-retain`, a requested size unequal to `2Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
+A wrong answer shows `Bound` or a non-empty `VOLUME`, a `CLASS` other than `archive-retain` or a `BETA_CLASS` other than `<none>` (the legacy annotation overrides `CLASS`), a requested size unequal to `2Gi`, an access mode other than `ReadWriteOnce`, or no `WaitForFirstConsumer` event.
 
 #### Drill 3: Mutate `allowVolumeExpansion` In Place on an Existing StorageClass
 
