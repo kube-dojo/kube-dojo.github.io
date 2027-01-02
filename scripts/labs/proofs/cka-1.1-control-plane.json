@@ -1,38 +1,44 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part1-cluster-architecture/module-1.1-control-plane.md",
-  "page_sha256": "2af65882136dfce60a0da68cd8425b80cd80978a71109fb336d56959af57a161",
+  "page_sha256": "794f2f8492870e2d56c2b3671c04d26f6bdfa8269f6007fae63595bdd089163c",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
     {
       "n": 1,
       "heading": "Setup",
-      "line": 813,
+      "line": 698,
       "lang": "bash",
-      "sha256": "32549a5ee68e340d21f94819d9567aa4422d8f8ee44eae069baf53979d7012c8",
-      "statements": 5,
+      "sha256": "3369934d7b528bf9ed4630f98c640b2ace1ad5491a0054d68099e9ddcf89199d",
+      "statements": 7,
       "run": "required",
       "expect_output": [
         "CPLAB_DIR=/tmp/cka-cplab.",
         "CPLAB_CLUSTER=cka-cplab-",
         "CPLAB_DOCKER_ID=",
         "CPLAB_NODE=",
-        "Server Version: v1.37.0"
+        "namespace/cplab-work created",
+        "Server Version: v1.37.0",
+        "Setup ready: cluster cka-cplab-"
       ],
       "verify": [
-        "[[ $CPLAB_CREATED == true && -f $CPLAB_DIR/kubeconfig && $(<\"$CPLAB_DIR/docker-id\") == \"$CPLAB_DOCKER_ID\" && -n $CPLAB_NODE ]]",
-        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$clusters\""
+        "[[ $CPLAB_CREATED == true && -f $CPLAB_DIR/kubeconfig && -d $CPLAB_DIR/answers && $(<\"$CPLAB_DIR/docker-id\") == \"$CPLAB_DOCKER_ID\" && -n $CPLAB_NODE ]]",
+        "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && grep -qx -- \"$CPLAB_CLUSTER\" <<<\"$clusters\"",
+        "test \"$(cplab get --raw=/readyz)\" = ok && test \"$(cplab get nodes -o jsonpath='{.items[0].status.conditions[?(@.type==\"Ready\")].status}')\" = True"
       ]
     },
     {
       "n": 2,
-      "heading": "Task 1: Map the Control Plane from the API and from the Node",
-      "line": 883,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 801,
       "lang": "bash",
-      "sha256": "3149144c302f1fe376321d24baf1426cc4b2b040834dbc9fbd3dbbeca01c5754",
-      "statements": 7,
+      "sha256": "2c833ffa13c8d4f290d9b786f5e8da4356d8c1042c8ee3dd1cee50ff295967ce",
+      "statements": 1,
       "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task1.env\""
+      ],
       "expect_output": [
         "v1.37.0",
         "etcd.yaml",
@@ -42,26 +48,52 @@
         "\"staticPodPath\": \"/etc/kubernetes/manifests\"",
         "\"fileCheckFrequency\": \"20s\"",
         "Node/",
-        "Running"
+        "v2.3.4",
+        "registry.k8s.io/etcd:3.7.0-0",
+        "--authorization-mode=Node,RBAC",
+        "--etcd-servers=https://127.0.0.1:2379",
+        "--secure-port=6443",
+        "mode:",
+        "Chain KUBE-SERVICES"
       ],
       "verify": [
         "status=$(cplab_node systemctl is-active kubelet containerd) && test \"$status\" = \"$(printf '%s\\n' active active)\"",
-        "manifests=$(cplab_node ls /etc/kubernetes/manifests/) && test \"$manifests\" = \"$(printf '%s\\n' etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml)\"",
-        "cplab wait --for=condition=Ready node/$CPLAB_NODE --timeout=180s && ready=$(cplab get nodes -o jsonpath='{.items[0].status.conditions[?(@.type==\"Ready\")].status}') && test \"$ready\" = True"
+        "manifests=$(cplab_node ls /etc/kubernetes/manifests/) && test \"$manifests\" = \"$(printf '%s\\n' etcd.yaml kube-apiserver.yaml kube-controller-manager.yaml kube-scheduler.yaml)\""
       ]
     },
     {
       "n": 3,
-      "heading": "Task 2: Read Health and Leadership",
-      "line": 918,
+      "heading": "Task 1: Map the Control Plane from the API and the Node",
+      "line": 832,
       "lang": "bash",
-      "sha256": "d66700ea48ae91afb059759e3d343cb88c887ced0e250aae2acc8946e9ba3edc",
-      "statements": 10,
+      "sha256": "3ae4b2121a81b62fabef5478a04218c4e71b68be25b72c511a1808d3bd78c0d9",
+      "statements": 1,
       "run": "required",
       "expect_output": [
+        "PASS: Task 1 verified (manifests=4, staticPodPath=/etc/kubernetes/manifests, runtime=containerd)."
+      ]
+    },
+    {
+      "n": 4,
+      "heading": "Task 2: Probe Health Endpoints, etcd, and Leader Election",
+      "line": 869,
+      "lang": "bash",
+      "sha256": "2324a9437752079d46058fb27c2e2325a0718062ce9f25d8ded58203c27508c2",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task2.env\""
+      ],
+      "expect_output": [
         "readyz check passed",
+        "livez check passed",
         "Warning: v1 ComponentStatus is deprecated in v1.19+",
-        "Healthy"
+        "Healthy",
+        "etcd /readyz: ok",
+        "is healthy",
+        "/registry/pods/kube-system/etcd-cka-cplab-",
+        "/registry/services/specs/default/kubernetes",
+        "scheduler lease:"
       ],
       "verify": [
         "test \"$(cplab get --raw=/livez/etcd)\" = ok && test \"$(cplab_node curl -s http://127.0.0.1:2381/readyz)\" = ok",
@@ -69,38 +101,58 @@
       ]
     },
     {
-      "n": 4,
-      "heading": "Task 3: Read Versions from the Artifacts",
-      "line": 953,
-      "lang": "bash",
-      "sha256": "6f7ee036311ab70ef191c7bcf0bd67fa4d42d93c452b0efe525b69132deae037",
-      "statements": 5,
-      "run": "required",
-      "expect_output": [
-        "Server Version: v1.37.0",
-        "v2.3.4",
-        "registry.k8s.io/etcd:3.7.0-0",
-        "--authorization-mode=Node,RBAC",
-        "--etcd-servers=https://127.0.0.1:2379",
-        "--secure-port=6443"
-      ],
-      "verify": [
-        "image=$(cplab -n kube-system get pod \"etcd-$CPLAB_NODE\" -o jsonpath='{.spec.containers[0].image}') && test \"$image\" = registry.k8s.io/etcd:3.7.0-0",
-        "ver=$(cplab_node crictl version | tr -s ' ') && printf '%s\\n' \"$ver\" | grep -q 'RuntimeName: containerd' && printf '%s\\n' \"$ver\" | grep -q 'v2.3.4'"
-      ]
-    },
-    {
       "n": 5,
-      "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 969,
+      "heading": "Task 2: Probe Health Endpoints, etcd, and Leader Election",
+      "line": 901,
       "lang": "bash",
-      "sha256": "18fa4a567f157a187c3da74b85f9fd7003826bd819f75e4e42174410ec559f02",
+      "sha256": "8f4134b589b30f4bed74eaf6eb9bbb3f09e8852b408384b81017773b86e20e2a",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "namespace/cplab-work created",
-        "pod/drill-pod created",
+        "PASS: Task 2 verified (etcd=ok,"
+      ]
+    },
+    {
+      "n": 6,
+      "heading": "Task 3: Preview and Watch a Deployment Rollout",
+      "line": 932,
+      "lang": "bash",
+      "sha256": "b13573222c822e2fdb1463db2f4d5cc17d9e2d2e9f5b6fc7250e36aee3a715b6",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "! cplab -n cplab-work get deployment watch-me >/dev/null 2>&1"
+      ],
+      "expect_output": [
+        "kind: Deployment",
+        "deployment.apps/watch-me created",
+        "deployment \"watch-me\" successfully rolled out",
+        "deployment.apps/watch-me scaled"
+      ]
+    },
+    {
+      "n": 7,
+      "heading": "Task 3: Preview and Watch a Deployment Rollout",
+      "line": 950,
+      "lang": "bash",
+      "sha256": "cb024e5434a44a34a5e2cc34b656aeba7601c240919db7622c12fa56a8af7dad",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 3 verified (deployment/watch-me has 3/3 ready replicas via its ReplicaSet)."
+      ]
+    },
+    {
+      "n": 8,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 970,
+      "lang": "bash",
+      "sha256": "e4fb15db325501a924f511883c0d2644d7641851e717cfb16fc1f81d19476c42",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
         "No resources found in kube-system namespace.",
+        "pod/drill-pod created",
         "Pending",
         "No resources found in cplab-work namespace."
       ],
@@ -109,13 +161,16 @@
       ]
     },
     {
-      "n": 6,
-      "heading": "Task 4: Remove the Scheduler and Restore It",
-      "line": 986,
+      "n": 9,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 996,
       "lang": "bash",
-      "sha256": "ec396d4981b74ad41d4d20b0ef87cf222689cd440cfddca523276adcb81b4a4e",
+      "sha256": "07a534556dc970fe570812e0d81e6d4939150c4d9a6499f5613ad142784127bf",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "! cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && test \"$(cplab -n cplab-work get pod drill-pod -o jsonpath='{.status.phase}{.spec.nodeName}')\" = Pending"
+      ],
       "expect_output": [
         "pod/kube-scheduler-",
         "pod/drill-pod condition met",
@@ -126,11 +181,23 @@
       ]
     },
     {
-      "n": 7,
-      "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1010,
+      "n": 10,
+      "heading": "Task 4: Break and Recover the Scheduler",
+      "line": 1012,
       "lang": "bash",
-      "sha256": "73cf2e4de88dfa0660e304e7c098153495688a6037bfe04eb21eb8000c8bf729",
+      "sha256": "900d9a640e5e1bc8df6525e70197d48c99605a1958921e8df0ff93af63cb654e",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 4 verified (kube-scheduler restored, drill-pod Running on"
+      ]
+    },
+    {
+      "n": 11,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1031,
+      "lang": "bash",
+      "sha256": "481c78f4b1509e7186bf2f3953107ea0330f1cb75d2222b0451e48c5a0fd0218",
       "statements": 1,
       "run": "required",
       "expect_output": [
@@ -144,185 +211,123 @@
       ]
     },
     {
-      "n": 8,
-      "heading": "Task 5: Remove the Controller Manager and Restore It",
-      "line": 1025,
+      "n": 12,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1056,
       "lang": "bash",
-      "sha256": "21e0e4dd34bfe172190bf1f676c6c6bb20e6f9e8e81621dd33cdedd7f1ffc5b5",
+      "sha256": "538856de116da0c8b6cacddc210d704dda6042b77f98fe713825bc4c3d5aee1b",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "! cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml && test -z \"$(cplab -n cplab-work get replicaset -l app=drill-deploy -o name 2>/dev/null)\""
+      ],
       "expect_output": [
         "condition met",
-        "successfully rolled out"
+        "deployment \"drill-deploy\" successfully rolled out"
       ],
       "verify": [
         "test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-deploy -o jsonpath='{.status.readyReplicas}')\" = 2"
       ]
     },
     {
-      "n": 9,
-      "heading": "Task 6: Restart the kubelet and See What Stays",
-      "line": 1047,
+      "n": 13,
+      "heading": "Task 5: Break and Recover the Controller Manager",
+      "line": 1072,
       "lang": "bash",
-      "sha256": "4a5e977bc6cbbdb4b8dfe9013c4846f9d2a9a26c3b036f036554df429e3e894b",
-      "statements": 5,
+      "sha256": "8ef350463edf24154ed223cf2c24968c00366a96bb8dd1cee4e3a67fbf60685c",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "condition met",
-        "before=",
-        "after="
-      ],
-      "verify": [
-        "test -n \"$cplab_before\" && test \"$cplab_before\" = \"$cplab_after\""
+        "PASS: Task 5 verified (kube-controller-manager restored, drill-deploy 2/2 ready)."
       ]
     },
     {
-      "n": 10,
-      "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1074,
+      "n": 14,
+      "heading": "Task 6: Contrast Restarting kubelet with Restarting a Static Pod",
+      "line": 1105,
       "lang": "bash",
-      "sha256": "9fe91e3c2f783385a3c697f65157db6fbc50285b3812c1bd43e95a472d094827",
+      "sha256": "f4d35d9c5a2d032e0cf55ce31f76019fbde06e6461b919ad2738fece1b15a2fa",
+      "statements": 1,
+      "run": "required",
+      "preconditions": [
+        "test ! -f \"$CPLAB_DIR/answers/task6.env\""
+      ],
+      "expect_output": [
+        "condition met",
+        "kube-apiserver before=",
+        "kube-scheduler before=",
+        "pod/recovery-test condition met",
+        "deleted"
+      ],
+      "verify": [
+        "test -n \"$cplab_api_before\" && test \"$cplab_api_before\" = \"$cplab_api_after\" && test -n \"$cplab_sched_before\" && test -n \"$cplab_sched_after\" && test \"$cplab_sched_before\" != \"$cplab_sched_after\""
+      ]
+    },
+    {
+      "n": 15,
+      "heading": "Task 6: Contrast Restarting kubelet with Restarting a Static Pod",
+      "line": 1135,
+      "lang": "bash",
+      "sha256": "7df16a6fe8eee52816ce6d8f58a509b539607b0903c0b9d2034a141c666a2bdc",
+      "statements": 1,
+      "run": "required",
+      "expect_output": [
+        "PASS: Task 6 verified (apiserver kept"
+      ]
+    },
+    {
+      "n": 16,
+      "heading": "Task 7: Diagnose and Repair an Unannounced Break",
+      "line": 1162,
+      "lang": "bash",
+      "sha256": "281463f7445ba19fbd7106b36d6405d81bbeeea2bc89e5e727fd7a45123f9f53",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "deployment.apps/drill-mystery created"
       ],
       "verify": [
-        "ok=0; for _try in $(seq 1 30); do files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && { test \"$files\" = kube-scheduler.yaml || test \"$files\" = kube-controller-manager.yaml; } && sched=$(cplab_node crictl ps --name kube-scheduler -q) && ctrl=$(cplab_node crictl ps --name kube-controller-manager -q) && s_api=$(cplab -n kube-system get pods -l component=kube-scheduler 2>&1 || true) && c_api=$(cplab -n kube-system get pods -l component=kube-controller-manager 2>&1 || true) && { if test \"$files\" = kube-scheduler.yaml; then test -z \"$sched\" && test -n \"$ctrl\" && [[ $s_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $c_api != *\"No resources found in kube-system namespace.\"* ]]; else test -n \"$sched\" && test -z \"$ctrl\" && [[ $c_api == *\"No resources found in kube-system namespace.\"* ]] && [[ $s_api != *\"No resources found in kube-system namespace.\"* ]]; fi; } && ok=1 && break; sleep 2; done; test \"$ok\" = 1 || { echo \"verify 1: moved component container or mirror Pod still present after 30 tries\" >&2; exit 1; }",
+        "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && { test \"$files\" = kube-scheduler.yaml || test \"$files\" = kube-controller-manager.yaml; }",
         "files=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && if test \"$files\" = kube-scheduler.yaml; then test -n \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name)\" && cplab -n cplab-work get pods -l app=drill-mystery -o json | jq -e '(.items | length) >= 1 and all(.items[]; .status.phase == \"Pending\" and ((.spec.nodeName // \"\") == \"\"))'; else test -z \"$(cplab -n cplab-work get replicaset -l app=drill-mystery -o name 2>/dev/null)\"; fi"
       ]
     },
     {
-      "n": 11,
-      "heading": "Task 7: Diagnose an Unannounced Break",
-      "line": 1143,
+      "n": 17,
+      "heading": "Task 7: Diagnose and Repair an Unannounced Break",
+      "line": 1230,
       "lang": "bash",
-      "sha256": "2537b7289449dd3db32fe22ee36cd2de333239ccfec0fd3f3047ebae2c5de013",
+      "sha256": "79072753c9d280df47823a088c26c2203ae67515e42767ca18dbb67b203cf603",
       "statements": 1,
       "run": "required",
+      "preconditions": [
+        "test -n \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" != 2"
+      ],
       "expect_output": [
         "condition met",
         "deployment \"drill-mystery\" successfully rolled out"
       ],
       "verify": [
-        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && backup=$(cplab_node ls -A /etc/kubernetes/cplab-backup/) && test -z \"$backup\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2",
-        "cplab_node test -f /etc/kubernetes/manifests/kube-scheduler.yaml && cplab_node test -f /etc/kubernetes/manifests/kube-controller-manager.yaml"
-      ]
-    },
-    {
-      "n": 12,
-      "heading": "Practice Drills",
-      "line": 1211,
-      "lang": "bash",
-      "sha256": "2741a2c24a1e27d6a5f64fee3f6eecb44fd5c6dbbafa13c4e90834664113f13c",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/drill-pod created",
-        "Pending"
-      ]
-    },
-    {
-      "n": 13,
-      "heading": "Practice Drills",
-      "line": 1246,
-      "lang": "bash",
-      "sha256": "4d8dbfa01c136ec1bd2c8dd5f95115a89cab909a87a3d79874fe6ff5991fd1f5",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/drill-pod condition met",
-        "Running",
-        "deleted"
-      ]
-    },
-    {
-      "n": 14,
-      "heading": "Practice Drills",
-      "line": 1270,
-      "lang": "bash",
-      "sha256": "4160e9dd4f75db63074b1360f000c744d6577c8d43c7c85d960ded199f822eb1",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/drill-deploy created",
-        "0/3"
-      ]
-    },
-    {
-      "n": 15,
-      "heading": "Practice Drills",
-      "line": 1303,
-      "lang": "bash",
-      "sha256": "ecb70fb3414a2c0cb73b3112ac40b7027c6c7422c07445ed3107ea8215e115eb",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "successfully rolled out",
-        "deleted"
-      ]
-    },
-    {
-      "n": 16,
-      "heading": "Practice Drills",
-      "line": 1323,
-      "lang": "bash",
-      "sha256": "bdfc702edfafe8406e83836d088893d72bcc8f10b1a975bf8240af7a5231a30f",
-      "statements": 7,
-      "run": "required",
-      "expect_output": [
-        "readyz check passed"
-      ]
-    },
-    {
-      "n": 17,
-      "heading": "Practice Drills",
-      "line": 1346,
-      "lang": "bash",
-      "sha256": "a67dec12c2195d94e1b61e0d73a1f906d500cff0347edec7b65385dca4f00a75",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "deployment.apps/watch-me created",
-        "scaled",
-        "deleted"
+        "test -n \"$(cplab_node crictl ps --name kube-scheduler -q)\" && test -n \"$(cplab_node crictl ps --name kube-controller-manager -q)\" && test -z \"$(cplab_node ls -A /etc/kubernetes/cplab-backup/)\" && test \"$(cplab -n cplab-work get deployment drill-mystery -o jsonpath='{.status.readyReplicas}')\" = 2"
       ]
     },
     {
       "n": 18,
-      "heading": "Practice Drills",
-      "line": 1364,
+      "heading": "Task 7: Diagnose and Repair an Unannounced Break",
+      "line": 1262,
       "lang": "bash",
-      "sha256": "d37f99e14f3ee47a1edd52b2ca718b6b6c038f4a628ae0cc66431fdd55471991",
-      "statements": 5,
+      "sha256": "a2ae70019d4519572659daf11b595028913e08a5e5659a56189f2267de311c88",
+      "statements": 1,
       "run": "required",
       "expect_output": [
-        "/registry/pods/kube-system/etcd-cka-cplab-",
-        "/registry/services/specs/default/kubernetes"
-      ],
-      "verify": [
-        "test \"$cplab_bytes\" -gt 0"
+        "PASS: Task 7 verified (both control plane manifests restored, drill-mystery 2/2 ready)."
       ]
     },
     {
       "n": 19,
-      "heading": "Practice Drills",
-      "line": 1396,
-      "lang": "bash",
-      "sha256": "82d560526751aa1a31e060d09f616496f2057380cac9e016fb6a7b4901ecf45e",
-      "statements": 1,
-      "run": "required",
-      "expect_output": [
-        "pod/recovery-test condition met",
-        "deleted"
-      ]
-    },
-    {
-      "n": 20,
       "heading": "Cleanup",
-      "line": 1482,
+      "line": 1371,
       "lang": "bash",
-      "sha256": "53b6927070a3588fb3b821a3e49e82116cf7a11b9198a9ebf2f336261bb0f730",
+      "sha256": "eda42e5db874a575f2e534dbeb5fb01b0a9e549fcf040588c926a83df238dbfd",
       "statements": 2,
       "run": "required",
       "expect_output": [
@@ -330,7 +335,7 @@
         "Removed kind cluster"
       ],
       "verify": [
-        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_before:-}${cplab_after:-}${cplab_bytes:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd"
+        "test -z \"${CPLAB_CREATED:-}${CPLAB_DIR:-}${CPLAB_CLUSTER:-}${CPLAB_DOCKER_ID:-}${CPLAB_NODE:-}${cplab_minor:-}${cplab_etcd_ready:-}${cplab_bytes:-}${cplab_holder:-}${cplab_renew:-}${cplab_api_before:-}${cplab_api_after:-}${cplab_sched_before:-}${cplab_sched_after:-}\" && ! declare -F cplab && ! declare -F cplab_node && ! declare -F cplab_guard && ! declare -F cplab_wait_static_pod && ! declare -F cplab_etcd"
       ]
     }
   ]
