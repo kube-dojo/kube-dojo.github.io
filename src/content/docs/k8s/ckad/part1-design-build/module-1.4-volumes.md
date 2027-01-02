@@ -1148,9 +1148,9 @@ vk delete pod report-stack-leak && check_step2 report-stack
 
 **Goal:** Prove three mount patterns side by side:
 
-1. Create ConfigMap `nginx-custom` (`custom.conf='# custom nginx include'`), then deploy `overlay-demo` (mounts `nginx-custom` over all of `/etc/nginx/conf.d`) and `subpath-demo` (mounts only `/etc/nginx/conf.d/custom.conf` with `subPath`).
-2. Deploy `projected-demo` (with label `app: projected-demo`) combining `report-config` (key `mode` at `config/mode`), `report-token` (key `token` at `secret/token`), and Downward API `metadata.labels` (at `pod/labels`) under `/projected`.
-3. Deploy `hostpath-demo` mounting the kind node's `/etc/hostname` as a read-only `hostPath` (`type: File`) at `/node-hostname`. (Works on this default kind cluster; remember the `Baseline` Pod Security Standard forbids `hostPath`.)
+1. Create ConfigMap `nginx-custom` (`custom.conf='# custom nginx include'`), then deploy `overlay-demo` (container `nginx`, mounting `nginx-custom` over all of `/etc/nginx/conf.d`) and `subpath-demo` (container `nginx`, mounting only `/etc/nginx/conf.d/custom.conf` with `subPath`).
+2. Deploy `projected-demo` (container `app`, with label `app: projected-demo`) combining `report-config` (key `mode` at `config/mode`), `report-token` (key `token` at `secret/token`), and Downward API `metadata.labels` (at `pod/labels`) under `/projected`.
+3. Deploy `hostpath-demo` (container `inspector`) mounting the kind node's `/etc/hostname` as a read-only `hostPath` (`type: File`) at `/node-hostname`. (Works on this default kind cluster; remember the `Baseline` Pod Security Standard forbids `hostPath`.)
 
 <details>
 <summary>Hint</summary>
@@ -1264,119 +1264,41 @@ spec:
 EOF
   vk apply -f "${vol_dir:?Run Setup first.}/mount-patterns.yaml" &&
   vk wait --for=condition=Ready pod/overlay-demo pod/subpath-demo pod/projected-demo pod/hostpath-demo --timeout=180s &&
-  vk exec overlay-demo -- ls -1 /etc/nginx/conf.d &&
-  vk exec subpath-demo -- ls -1 /etc/nginx/conf.d
+  vk exec overlay-demo -c nginx -- ls -1 /etc/nginx/conf.d &&
+  vk exec subpath-demo -c nginx -- ls -1 /etc/nginx/conf.d
 ```
 
 </details>
 
-**Check (try wrong Pods first, then `subpath-demo`, `projected-demo`, and `hostpath-demo`):** Expect `check_subpath overlay-demo` to print `FAIL` because the full-directory mount hid `default.conf` (`check_subpath` also verifies `custom.conf` uses `subPath: custom.conf` from ConfigMap `nginx-custom` without overlaying `/etc/nginx/conf.d`), and expect `check_projected_and_hostpath projected-demo hostpath-rw-demo` to print `FAIL` without modifying `/etc/hostname` (`check_projected_and_hostpath` also verifies that `/projected` comes from a single `projected` volume providing the required `report-config`, `report-token`, and `metadata.labels` paths, requires `hostPath.path: /etc/hostname` with `type: File`, and inspects the Pod spec and `/proc/self/mountinfo` read-only). Only when both passing checks succeed does the final command clean up the Step 3 Pods and ConfigMap. Observed output from the hosted kind run: `overlay-demo` lists only `custom.conf` and fails `check_subpath`, `hostpath-rw-demo` fails the read-only mount check without altering `/etc/hostname`, and `subpath-demo`, `projected-demo`, and `hostpath-demo` pass.
+**Check (inspect the mounted files, their content, and the Pod mount spec for each named container):**
 
 ```bash
-check_subpath() {
-  vol_ready || return 2
-  local pod=$1 status overlay vol sub cm
-  status=$(vk exec "$pod" -- sh -ec 'if test -r /etc/nginx/conf.d/default.conf && test -r /etc/nginx/conf.d/custom.conf; then echo both; else echo missing; fi') || {
-    echo "Cannot inspect /etc/nginx/conf.d on $pod" >&2
-    return 2
-  }
-  if [[ $status != both ]]; then
-    echo "FAIL: $pod hid default.conf or missed custom.conf" >&2
-    return 1
-  fi
-  overlay=$(vk get pod "$pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d")].name}') || return 2
-  vol=$(vk get pod "$pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/custom.conf")].name}') || return 2
-  sub=$(vk get pod "$pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/etc/nginx/conf.d/custom.conf")].subPath}') || return 2
-  if [[ -n $overlay || ! $vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ || $sub != custom.conf ]]; then
-    echo "FAIL: $pod does not mount /etc/nginx/conf.d/custom.conf via subPath: custom.conf without overlaying /etc/nginx/conf.d" >&2
-    return 1
-  fi
-  cm=$(vk get pod "$pod" -o jsonpath="{.spec.volumes[?(@.name==\"$vol\")].configMap.name}") || return 2
-  if [[ $cm != nginx-custom ]]; then
-    echo "FAIL: $pod custom.conf volume '$vol' configMap is '${cm:-none}', expected 'nginx-custom'" >&2
-    return 1
-  fi
-  echo "PASS: $pod keeps both default.conf and custom.conf via subPath from nginx-custom"
-}
-check_projected_and_hostpath() {
-  vol_ready || return 2
-  local proj_pod=${1:-projected-demo} hp_pod=${2:-hostpath-demo} proj_vol proj_src proj_out hp_vol hp_spec node host_file ro mountinfo
-  proj_vol=$(vk get pod "$proj_pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/projected")].name}') || return 2
-  if [[ ! $proj_vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
-    echo "FAIL: $proj_pod does not mount one volume at /projected" >&2
-    return 1
-  fi
-  proj_src=$(vk get pod "$proj_pod" -o go-template='{{range .spec.volumes}}{{$v := .name}}{{with .projected}}{{range .sources}}{{with .configMap}}{{$n := .name}}{{range .items}}{{$v}}|cm:{{$n}}:{{.key}}={{.path}}{{"\n"}}{{end}}{{end}}{{with .secret}}{{$n := .name}}{{range .items}}{{$v}}|sec:{{$n}}:{{.key}}={{.path}}{{"\n"}}{{end}}{{end}}{{with .downwardAPI}}{{range .items}}{{$p := .path}}{{with .fieldRef}}{{$v}}|da:{{.fieldPath}}={{$p}}{{"\n"}}{{end}}{{end}}{{end}}{{end}}{{end}}{{end}}') || return 2
-  if ! grep -Fxq "${proj_vol}|cm:report-config:mode=config/mode" <<<"$proj_src" ||
-     ! grep -Fxq "${proj_vol}|sec:report-token:token=secret/token" <<<"$proj_src" ||
-     ! grep -Fxq "${proj_vol}|da:metadata.labels=pod/labels" <<<"$proj_src"; then
-    echo "FAIL: $proj_pod /projected volume '$proj_vol' is missing a required projected source" >&2
-    return 1
-  fi
-  if ! proj_out=$(vk exec "$proj_pod" -- sh -ec '
-    test -r /projected/config/mode && test -r /projected/pod/labels && test -s /projected/secret/token || { echo missing; exit 0; }
-    printf "mode=%s\n" "$(cat /projected/config/mode)"
-    cat /projected/pod/labels
-  '); then
-    echo "Cannot inspect /projected on $proj_pod" >&2
-    return 2
-  fi
-  if [[ $proj_out == missing || $proj_out != *"mode=training"* || $proj_out != *'app="projected-demo"'* ]]; then
-    echo "FAIL: $proj_pod is missing required projected files or label" >&2
-    return 1
-  fi
-  hp_vol=$(vk get pod "$hp_pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/node-hostname")].name}') || return 2
-  if [[ ! $hp_vol =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
-    echo "FAIL: $hp_pod does not mount one volume at /node-hostname" >&2
-    return 1
-  fi
-  hp_spec=$(vk get pod "$hp_pod" -o jsonpath="{.spec.volumes[?(@.name==\"$hp_vol\")].hostPath.path},{.spec.volumes[?(@.name==\"$hp_vol\")].hostPath.type}") || return 2
-  if [[ $hp_spec != "/etc/hostname,File" ]]; then
-    echo "FAIL: $hp_pod /node-hostname volume '$hp_vol' hostPath is '${hp_spec:-none}', expected '/etc/hostname,File'" >&2
-    return 1
-  fi
-  node=$(vk get pod "$hp_pod" -o jsonpath='{.spec.nodeName}') || return 2
-  host_file=$(vk exec "$hp_pod" -- cat /node-hostname) || return 2
-  ro=$(vk get pod "$hp_pod" -o jsonpath='{.spec.containers[0].volumeMounts[?(@.mountPath=="/node-hostname")].readOnly}') || return 2
-  mountinfo=$(vk exec "$hp_pod" -- cat /proc/self/mountinfo) || return 2
-  if [[ $ro != true ]] || ! awk '$5=="/node-hostname"{found=1; if ($6 ~ /(^|,)ro(,|$)/) ro=1} END{exit(found && ro ? 0 : 1)}' <<<"$mountinfo"; then
-    echo "FAIL: $hp_pod /node-hostname is not mounted read-only" >&2
-    return 1
-  fi
-  if [[ $host_file == "$node" ]]; then
-    echo "PASS: projected sources present on $proj_pod and hostPath File on $hp_pod matches node $node read-only"
-    return 0
-  fi
-  echo "FAIL: hostPath content on $hp_pod does not match node $node" >&2
-  return 1
-}
-check_subpath overlay-demo
-vol_ready && cat > "${vol_dir:?Run Setup first.}/hostpath-rw-demo.yaml" <<'EOF' &&
-apiVersion: v1
-kind: Pod
-metadata:
-  name: hostpath-rw-demo
-spec:
-  automountServiceAccountToken: false
-  containers:
-  - name: inspector
-    image: busybox:1.36
-    command: ["sh", "-c", "sleep 3600"]
-    volumeMounts:
-    - name: node-hostname
-      mountPath: /node-hostname
-  volumes:
-  - name: node-hostname
-    hostPath:
-      path: /etc/hostname
-      type: File
-EOF
-  vk apply -f "${vol_dir:?Run Setup first.}/hostpath-rw-demo.yaml" &&
-  vk wait --for=condition=Ready pod/hostpath-rw-demo --timeout=180s
-check_projected_and_hostpath projected-demo hostpath-rw-demo
-vk delete pod hostpath-rw-demo &&
-  check_subpath subpath-demo && check_projected_and_hostpath &&
-  vk delete pod overlay-demo subpath-demo projected-demo hostpath-demo &&
+vk exec overlay-demo -c nginx -- ls -1 /etc/nginx/conf.d
+vk exec subpath-demo -c nginx -- ls -1 /etc/nginx/conf.d
+vk exec subpath-demo -c nginx -- grep '' /etc/nginx/conf.d/custom.conf
+vk exec subpath-demo -c nginx -- head -n 1 /etc/nginx/conf.d/default.conf
+vk get pod subpath-demo -o jsonpath='mount={.spec.containers[?(@.name=="nginx")].volumeMounts} vol={.spec.volumes}{"\n"}'
+vk exec projected-demo -c app -- ls -1 /projected/config /projected/secret /projected/pod
+vk exec projected-demo -c app -- grep '' /projected/config/mode /projected/pod/labels
+vk exec projected-demo -c app -- wc -c /projected/secret/token
+vk get pod projected-demo -o jsonpath='mount={.spec.containers[?(@.name=="app")].volumeMounts} vol={.spec.volumes}{"\n"}'
+vk exec hostpath-demo -c inspector -- cat /node-hostname
+vk exec hostpath-demo -c inspector -- grep ' /node-hostname ' /proc/self/mountinfo
+vk get pod hostpath-demo -o jsonpath='node={.spec.nodeName} mount={.spec.containers[?(@.name=="inspector")].volumeMounts} vol={.spec.volumes}{"\n"}'
+```
+
+Observed output from the hosted kind run (a right solution):
+
+- `overlay-demo` lists only `custom.conf`, while `subpath-demo` lists both `custom.conf` and `default.conf`, prints `# custom nginx include` and `server {`, and shows `"mountPath":"/etc/nginx/conf.d/custom.conf"` with `"subPath":"custom.conf"` (or an equivalent relative path such as `"./custom.conf"`) backed by `"name":"nginx-custom"`.
+- `projected-demo` (`-c app`) lists `mode`, `token`, and `labels`, prints `/projected/config/mode:training`, `/projected/pod/labels:app="projected-demo"`, and `13 /projected/secret/token`, and shows one `"mountPath":"/projected"` backed by a `"projected"` volume combining `report-config`, `report-token`, and `metadata.labels`.
+- `hostpath-demo` (`-c inspector`) prints the same node hostname as `node=`, shows `ro,` on the `/node-hostname` line of `/proc/self/mountinfo` (without writing to `/etc/hostname`), and shows `"readOnly":true` with `"hostPath":{"path":"/etc/hostname","type":"File"}`.
+
+How a wrong solution looks: a full-directory mount hides `default.conf` (missing file) or leaves an empty `default.conf` with no `"subPath"` on `/etc/nginx/conf.d/custom.conf`; a misconfigured projection misses a file, prints a different label key instead of `app="projected-demo"`, or shows separate volumes instead of one `"projected"` volume; and a writable or wrong-type `hostPath` shows `rw,` in `mountinfo` without `"readOnly":true` or shows `"type":"FileOrCreate"` instead of `"type":"File"`.
+
+Once your output matches, remove the Step 3 Pods and ConfigMap:
+
+```bash
+vk delete pod overlay-demo subpath-demo projected-demo hostpath-demo &&
   vk delete configmap nginx-custom
 ```
 
@@ -1593,7 +1515,7 @@ If `inspect_missing_pvc` fails, `uploads-api` stays intact so you can inspect `v
 - [ ] `report-audit-pvc` starts `Pending` under `WaitForFirstConsumer`, then transitions to `Bound` once `report-stack` schedules.
 - [ ] `web` serves `/index.html` over HTTP matching `/usr/share/nginx/html/index.html`, and its declared `volumeMounts` list contains only `generated-site` and `audit`.
 - [ ] `write-report` logs show both the symlink (`ls -l`) and target permissions (`ls -lL`, `-r--r-----` with numeric GID `1000`) for `/secret/token` without printing the token, and `/audit/runs.log` records `pod-uid=<UID>`.
-- [ ] `check_subpath` fails on `overlay-demo` and passes on `subpath-demo`, and `check_projected_and_hostpath` rejects writable `hostpath-rw-demo` without altering `/etc/hostname` before verifying all three projected sources and the read-only `hostPath` file.
+- [ ] Step 3 inspection shows `overlay-demo` hiding `default.conf`, `subpath-demo` keeping both `custom.conf` and NGINX's `default.conf` via `subPath`, `projected-demo` (`-c app`) serving all three sources from one `projected` volume, and `hostpath-demo` (`-c inspector`) mounting `/etc/hostname` (`type: File`) read-only (`ro,` in `mountinfo`).
 - [ ] `check_persistence` passes on `report-stack` (PVC) and fails with exit `1` on `report-stack-ephemeral` (`emptyDir`).
 - [ ] Both `FailedMount` (missing ConfigMap) and `FailedScheduling` (missing PVC) are observed by Pod UID before recovery brings both Pods to `Running` and `Ready`.
 
