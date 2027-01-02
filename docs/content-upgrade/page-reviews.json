@@ -242962,6 +242962,90 @@
           ]
         }
       }
+    },
+    {
+      "path": "k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
+      "page_digest": "sha256:c35cddeaa02913d6b5700280cffaaee2450fc1be484aa193753a6acac852d24a",
+      "disposition": "retain",
+      "reviewer_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/pull/5331#issuecomment-8306266816",
+        "Gemini 4 Neon High checked every fact in a separate reading. A second reader independently confirmed the four initially inaccessible references."
+      ],
+      "evidence_refs": [
+        "https://github.com/kube-dojo/kube-dojo.github.io/blob/aa5fe5fb69e0c8cf7868897ac1bb1e5659216760/src/content/docs/k8s/ckad/part0-environment/module-0.1-ckad-overview.md",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53295142374/job/165048140353",
+        "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53295142485/job/165048900639",
+        "https://kube-dojo.github.io/k8s/ckad/part0-environment/module-0.1-ckad-overview/ HTTP 200 on 2027-01-02 at 12:11 UTC. All 17 panels opened and closed at 390 and 1440 pixels."
+      ],
+      "independent_statuses": {
+        "page_presence": "pass", "structural_checks": "pass", "technical_source": "pass",
+        "editorial_review": "pass", "lab_execution": "pass", "deployed_smoke": "pass"
+      },
+      "source_acceptance": {
+        "schema": "kubedojo.source_acceptance.v2",
+        "schema_version": 2,
+        "page_digest": "sha256:c35cddeaa02913d6b5700280cffaaee2450fc1be484aa193753a6acac852d24a",
+        "version_taught": "CKAD 1.37. Kubernetes 1.37.0 on kind 0.33.0 with kubectl 1.37.3.",
+        "sources": [
+          "https://github.com/cncf/curriculum/blob/main/ckad/README.md",
+          "https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+          "https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+          "https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed",
+          "https://docs.linuxfoundation.org/tc-docs/certification/lf-handbook2/exam-user-interface/examui-performance-based-exams",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/init-containers/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/job/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/probes/",
+          "https://v1-37.docs.kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/service/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/endpoint-slices/",
+          "https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+          "https://raw.githubusercontent.com/kubernetes/kubernetes/v1.37.0/staging/src/k8s.io/endpointslice/utils.go",
+          "https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/configuration/configmap/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+          "https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/",
+          "https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+          "https://v1-37.docs.kubernetes.io/docs/concepts/storage/volumes/",
+          "https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks",
+          "https://kind.sigs.k8s.io/docs/user/quick-start/",
+          "https://github.com/kubernetes-sigs/kind/blob/v0.33.0/pkg/cluster/internal/providers/docker/provider.go#L113-L132",
+          "https://docs.docker.com/reference/cli/docker/container/ls/",
+          "https://github.com/kube-dojo/kubedojo-labs/blob/5963a46d6d3a76f3cf80cdc537188816c8a70015/ckad-0.1-ckad-overview/index.json"
+        ],
+        "author": {"model": "gpt-6.3-astra", "family": "openai"},
+        "checks": [
+          {"model": "gpt-6.3-astra", "checked": "Wrote the lesson and proof. Checked the target, failure cases, cleanup and deployed page."},
+          {"model": "gemini-4-neon-high", "checked": "Independently checked every claim, source, answer and observed result. Confirmed the precise curriculum heading, controller and kind code, and separate browser drill metadata. The separate drill was not run."}
+        ],
+        "faults": [
+          "Plain kubectl could use another cluster. Exercise checks assumed unspecified names. The opening showed its answer immediately."
+        ],
+        "repairs": [
+          "Export and verify the private kubeconfig. Specify resource names, show which namespace wins and hide the answer until requested."
+        ],
+        "verification": {
+          "outcome": "all_facts_verified",
+          "fresh_reader": true,
+          "reader": {"model": "gemini-4-neon-high", "family": "google"},
+          "evidence_ref": "https://github.com/kube-dojo/kube-dojo.github.io/pull/5331#issuecomment-8306266816"
+        },
+        "exercise": {
+          "status": "pass",
+          "run_url": "https://github.com/kube-dojo/kube-dojo.github.io/actions/runs/53293154500/job/165042001231",
+          "proof_path": "scripts/labs/proofs/ckad-0.1-ckad-overview.json",
+          "proof_sha256": "sha256:ca49e1088469c0bd6f0a62c1f90374d42063034e00180559e061c23cca88f798",
+          "result": "13/13 blocks, 31/31 statements. Plain and explicitly targeted kubectl saw the same node. Ready endpoints refused traffic on 8080. Restoring 80 returned orders practice to the client and a manual Job. Cleanup kept the draft."
+        }
+      },
+      "acceptance_refs": [
+        "English page lead acceptance, 2027-01-02 12:46 UTC. Reviewed revision aa5fe5fb69e0c8cf7868897ac1bb1e5659216760, independent findings resolved, isolated exercise passed and deployment verified. Daily Dojo is a separate completion check."
+      ]
     }
   ],
   "work": [
