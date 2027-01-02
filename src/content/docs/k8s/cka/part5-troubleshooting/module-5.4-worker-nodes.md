@@ -35,7 +35,7 @@ Use only your own practice cluster on a fresh disposable Linux VM with a dedicat
 
 ## Why This Module Matters
 
-Hypothetical scenario: a monitoring DaemonSet (a controller that runs one copy of a Pod on every node) begins leaking memory after a routine rollout. At first only one worker node runs low on memory, but because the agent runs everywhere, the same pattern spreads across the node pool. Each node's **kubelet** (the Kubernetes node agent that runs containers and reports host status) sets `MemoryPressure=True`, the control plane adds a taint that blocks new Pods from landing there, and the kubelet evicts Pods locally to keep the host alive. Those evicted Pods reschedule onto the remaining healthy nodes, increasing their memory use too. The outage starts at the node layer, not inside a single application.
+Hypothetical scenario: a monitoring DaemonSet (a controller that runs one copy of a Pod on every eligible node) begins leaking memory after a routine rollout. At first only one worker node runs low on memory, but because the agent runs everywhere, the same pattern spreads across the node pool. Each node's **kubelet** (the Kubernetes node agent that runs containers and reports host status) sets `MemoryPressure=True`, the control plane adds a taint that blocks new Pods from landing there, and the kubelet evicts Pods locally to keep the host alive. Those evicted Pods reschedule onto the remaining healthy nodes, increasing their memory use too. The outage starts at the node layer, not inside a single application.
 
 Worker nodes are the machines that actually run your containers. The control plane schedules Pods and stores cluster state, while each worker node supplies finite memory, disk space, filesystem **inodes** (metadata slots, one per file or directory), Linux process IDs, network routes, client certificates, and local daemons. The kubelet receives Pod assignments and asks the **container runtime** (such as `containerd` or `CRI-O`) to start and stop containers. If the kubelet stops reporting, the runtime stops answering, or a host resource runs out, workloads fail until the node is repaired or safely drained.
 
@@ -71,7 +71,7 @@ A Node's `.status.conditions` list reports structured health checks ([Node Statu
 
 Pressure conditions operate alongside `Ready` without flipping `Ready` to `False` ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/), [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). `MemoryPressure=True`, `DiskPressure=True`, or `PIDPressure=True` means the kubelet crossed an eviction threshold for memory, disk space or inodes, or process IDs. The node can stay `Ready=True` while under pressure. Meanwhile, the control plane adds a matching **taint** (a node marker that repels Pods unless they declare a matching **toleration**) with the `NoSchedule` effect: `node.kubernetes.io/memory-pressure`, `node.kubernetes.io/disk-pressure`, or `node.kubernetes.io/pid-pressure` ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)).
 
-The scheduler checks taints, not conditions, so it keeps every new Pod without a matching toleration off the pressured node ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). DaemonSet Pods receive those tolerations automatically from the DaemonSet controller. The [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) guide summarizes the control plane as adding a `node.kubernetes.io/memory-pressure:NoSchedule` toleration to Pods whose **Quality of Service (QoS) class** (`Guaranteed`, `Burstable`, or `BestEffort`, explained in detail under Resource Pressure below; `BestEffort` means no CPU or memory requests or limits) is not `BestEffort`. In Kubernetes {{exam-version cka}} source, that QoS-based toleration is added only by the optional alpha `PodTolerationRestriction` admission plugin ([`podtolerationrestriction/admission.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podtolerationrestriction/admission.go#L102-L108), [Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#podtolerationrestriction)), which is off by default ([default admission plugins](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go#L164-L194)), and kubeadm enables only `NodeRestriction` beyond the API server defaults ([kubeadm manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go)).
+The scheduler checks taints, not conditions, so it keeps every new Pod without a matching toleration off the pressured node ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). DaemonSet Pods receive those tolerations automatically from the DaemonSet controller (regardless of QoS class) ([`daemonset_util.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/daemon/util/daemonset_util.go#L69-L86)). The [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) guide summarizes the control plane as adding a `node.kubernetes.io/memory-pressure:NoSchedule` toleration to Pods whose **Quality of Service (QoS) class** (`Guaranteed`, `Burstable`, or `BestEffort`, explained in detail under Resource Pressure below; `BestEffort` means no CPU or memory requests or limits) is not `BestEffort`. In Kubernetes {{exam-version cka}} source, that QoS-based toleration is added only by the optional alpha `PodTolerationRestriction` admission plugin ([`podtolerationrestriction/admission.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podtolerationrestriction/admission.go#L102-L108), [Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#podtolerationrestriction)), which is off by default ([default admission plugins](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go#L164-L194)), and kubeadm enables only `NodeRestriction` beyond the API server defaults ([kubeadm manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go)).
 
 At the kubelet's own admission check, **critical Pods** (Pods with `system-node-critical` or `system-cluster-critical` priority or static Pods required for node stability) always pass even under resource pressure ([eviction manager admission](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go)). Under memory pressure alone, the kubelet also admits non-`BestEffort` Pods and `BestEffort` Pods that tolerate `node.kubernetes.io/memory-pressure:NoSchedule`. Under disk or PID pressure, it rejects every non-critical Pod. Separately, `NetworkUnavailable=True` indicates that the node's network is not configured; it is set by a cloud route controller or some network plugins, so on many clusters the condition is absent ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/)).
 
@@ -117,23 +117,23 @@ This split explains why symptoms can look contradictory during a partition. A cl
 
 ## Taints, Evictions, and Node Failure Timing
 
-When a node's `Ready` condition stays `False` or `Unknown`, the node lifecycle controller adds taints ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/), [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). It adds `node.kubernetes.io/not-ready` when `Ready=False` and `node.kubernetes.io/unreachable` when `Ready=Unknown`. Normally it applies both `NoSchedule` (block new untolerating Pods) and `NoExecute` (evict existing untolerating Pods), unless cluster-wide full disruption halts eviction and removes `NoExecute` taints (explained below).
+When a node's `Ready` condition stays `False` or `Unknown`, the node lifecycle controller adds taints ([Node Status](https://v1-37.docs.kubernetes.io/docs/reference/node/node-status/), [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). It adds `node.kubernetes.io/not-ready` when `Ready=False` and `node.kubernetes.io/unreachable` when `Ready=Unknown`. Normally it applies both `NoSchedule` (block new untolerating Pods) and `NoExecute` (evict existing untolerating Pods), unless cluster-wide full disruption stops the controller from adding those two `NoExecute` taints and attempts to remove them (explained below).
 
 Unless a Pod or its controller sets its own tolerations, the default-on `DefaultTolerationSeconds` admission plugin adds `NoExecute` tolerations for both `node.kubernetes.io/not-ready` and `node.kubernetes.io/unreachable` with `tolerationSeconds: 300` ([Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#defaulttolerationseconds), [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)). Ordinary Pods therefore stay bound to an unhealthy node for 5 minutes after the `NoExecute` taint appears, on top of the 50-second grace period before `Ready` turns `Unknown`. DaemonSet Pods receive the same tolerations with no time limit, so they are not evicted for those two taints. That delay prevents brief network blips from triggering unnecessary cluster-wide churn.
 
-Since Kubernetes v1.29, a separate `taint-eviction-controller` inside `kube-controller-manager` performs taint-based eviction (the `SeparateTaintEvictionController` feature gate is GA and locked on in 1.37, and retired in 1.38) ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [v1.37 feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), [v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L230)). To disable it, append `,-taint-eviction-controller` to the existing `--controllers` flag rather than replacing the list, and keep `*` so default controllers keep running ([controller helper](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/controller-manager/app/helper.go)). With kubeadm's default controller list, the value is `--controllers=*,bootstrapsigner,tokencleaner,-taint-eviction-controller` ([kubeadm manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go)). <!-- exam-version-literal: historical 1.29 1.37 1.38 -->
+Since Kubernetes v1.29, a separate `taint-eviction-controller` inside `kube-controller-manager` performs taint-based eviction (the `SeparateTaintEvictionController` feature gate is GA and locked on in 1.37, and retired in 1.38) ([Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/), [v1.37 feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go), [v1.38 changelog](https://github.com/kubernetes/kubernetes/blob/5a0d3e2fd9a437f38c0243f8f8c0dc8c726d3086/CHANGELOG/CHANGELOG-1.38.md#L230)). To disable it, replace any explicit `taint-eviction-controller` entry in `--controllers` with `-taint-eviction-controller` (or add `-taint-eviction-controller` if it is not listed explicitly) while preserving the rest of the list—including `*` if it is already present—because the controller helper stops at the first explicit match ([controller helper](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/controller-manager/app/helper.go#L59-L79)). With kubeadm's default controller list, the value is `--controllers=*,bootstrapsigner,tokencleaner,-taint-eviction-controller` ([kubeadm manifests](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go)). <!-- exam-version-literal: historical 1.29 1.37 1.38 -->
 
 The node lifecycle controller also throttles `NoExecute` tainting during large outages so evictions do not overwhelm healthy nodes ([kube-controller-manager](https://v1-37.docs.kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/), [node lifecycle controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go)):
 
 - **Normal zone**: applies `NoExecute` taints at `--node-eviction-rate` (`0.1` nodes per second by default).
 - **Partial disruption** (some nodes in the zone are still Ready, more than 2 nodes are not Ready, and at least `--unhealthy-zone-threshold` = `0.55` of the zone is not Ready): drops the rate to `--secondary-node-eviction-rate` (`0.01` nodes per second), or to `0` if that zone (or a single-zone cluster) has `--large-cluster-size-threshold` (`50`) nodes or fewer.
 - **Full disruption in one zone** (zero Ready nodes in that zone while at least one other zone still has Ready nodes): restores the normal eviction rate so workloads move out of the failed zone.
-- **Full disruption in all zones** (zero Ready nodes anywhere in the cluster): enters master disruption mode, stops all evictions, and removes its `NoExecute` taints so a control-plane partition does not wipe out the whole cluster.
+- **Full disruption in all monitored zones** (zero Ready nodes in every zone counted by the controller; nodes carrying the `node.kubernetes.io/exclude-disruption` label are excluded from the calculation): enters master disruption mode, stops adding the `node.kubernetes.io/not-ready:NoExecute` and `node.kubernetes.io/unreachable:NoExecute` taints, and attempts to remove those two `NoExecute` taints so a control-plane partition does not wipe out the cluster (other `NoExecute` taints and local kubelet evictions are unaffected) ([node lifecycle controller](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go#L1049-L1107)).
 
 | Failure signal | Kubernetes reaction | Why it matters during diagnosis |
 |----------------|---------------------|---------------------------------|
-| `Ready=False` | `node.kubernetes.io/not-ready` taint (`NoSchedule`, plus `NoExecute` unless master disruption stops evictions) | The kubelet is still alive and reporting a fault; read its condition message and events. |
-| `Ready=Unknown` | `node.kubernetes.io/unreachable` taint (`NoSchedule`, plus `NoExecute` unless master disruption stops evictions); Pods marked not ready | The control plane has no current heartbeat; test host reachability and local services. |
+| `Ready=False` | `node.kubernetes.io/not-ready` taint (`NoSchedule`, plus `NoExecute` unless master disruption pauses that `NoExecute` taint) | The kubelet is still alive and reporting a fault; read its condition message and events. |
+| `Ready=Unknown` | `node.kubernetes.io/unreachable` taint (`NoSchedule`, plus `NoExecute` unless master disruption pauses that `NoExecute` taint); Pods marked not ready | The control plane has no current heartbeat; test host reachability and local services. |
 | Default `tolerationSeconds: 300` | Ordinary Pods remain bound for 5 minutes after `NoExecute` appears | Delayed replacement is normal behavior, not a stuck scheduler. |
 | Custom tolerations | Pods with longer or unbounded tolerations stay longer | Check each Pod's `.spec.tolerations` before assuming eviction broke. |
 | Node-pressure condition | `NoSchedule` pressure taint; kubelet may evict locally | Local emergency host protection, not a voluntary disruption. |
@@ -207,7 +207,7 @@ sudo systemctl is-enabled kubelet
 sudo systemctl status kubelet
 ```
 
-On a kubeadm worker node, kubelet configuration comes from several files ([Configuring each kubelet using kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/), [`cmd/kubeadm/app/phases/kubelet/config.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go)). kubeadm downloads the cluster-wide `kubelet-config` ConfigMap, applies any kubelet config patches plus `/var/lib/kubelet/instance-config.yaml` (where kubeadm writes the node's local `containerRuntimeEndpoint` instead of passing `--container-runtime-endpoint`, since 1.34 / GA in 1.36), and writes the merged configuration to `/var/lib/kubelet/config.yaml` ([v1.34 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md), [v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md)). Thus `/var/lib/kubelet/config.yaml` already contains the local endpoint and can differ from the cluster ConfigMap. `/var/lib/kubelet/kubeadm-flags.env` supplies remaining kubeadm flags, and the systemd drop-in `10-kubeadm.conf` (typically under `/usr/lib/systemd/system/kubelet.service.d/`) builds the command line. Remember to run `sudo systemctl daemon-reload` after editing any systemd unit or drop-in before restarting kubelet. <!-- exam-version-literal: historical 1.34 1.36 -->
+On a kubeadm worker node, kubelet configuration comes from several files ([Configuring each kubelet using kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/), [`cmd/kubeadm/app/phases/kubelet/config.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go)). kubeadm downloads the cluster-wide `kubelet-config` ConfigMap, applies any kubelet config patches plus `/var/lib/kubelet/instance-config.yaml` (where kubeadm writes the node's local `containerRuntimeEndpoint` instead of passing `--container-runtime-endpoint`, since 1.34 / GA in 1.36), and writes the merged configuration to `/var/lib/kubelet/config.yaml` ([v1.34 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.34.md), [v1.36 changelog](https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md)). Thus `/var/lib/kubelet/config.yaml` already contains the local endpoint and can differ from the cluster ConfigMap. `/var/lib/kubelet/kubeadm-flags.env` supplies remaining kubeadm flags, and the systemd drop-in `10-kubeadm.conf` (typically under `/usr/lib/systemd/system/kubelet.service.d/`) builds the command line. Remember to reload systemd manager configuration (the [systemd `daemon-reload`](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) action) after editing any systemd unit or drop-in before restarting kubelet. <!-- exam-version-literal: historical 1.34 1.36 -->
 
 The kubelet also supports its own `--config-dir` drop-in directory, reading `*.conf` files in lexical order so later files override earlier fields ([Set Kubelet Parameters Via A Configuration File](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/)). Precedence order is strict: command-line `--feature-gates` has the **lowest** precedence (config files and drop-ins override CLI feature gates), while all other command-line flags have the **highest** precedence (overriding every file). Because the active settings can come from multiple files and flags, read the running kubelet's effective configuration directly via `/proxy/configz` instead of guessing ([Set Kubelet Parameters Via A Configuration File](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/)).
 
@@ -229,8 +229,8 @@ kubectl get --raw "/api/v1/nodes/PRACTICE_NODE/proxy/configz" | jq '.kubeletconf
 kubeadm configures automatic kubelet client certificate rotation so `/etc/kubernetes/kubelet.conf` points to the symlink `/var/lib/kubelet/pki/kubelet-client-current.pem`, which the kubelet rotates before expiry ([Troubleshooting kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/#kubelet-client-cert), [Certificate Management with kubeadm](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/)). Because the kubelet manages its own client certificate, `kubeadm certs renew` does not renew `kubelet.conf`. If rotation breaks and you see `x509: certificate has expired or is not yet valid`, follow the documented kubeadm repair instead of resetting the node:
 
 1. Back up and remove `/etc/kubernetes/kubelet.conf` and `/var/lib/kubelet/pki/kubelet-client*` on the failed node.
-2. Generate a new `kubelet.conf` for that node on a control plane node with `kubeadm kubeconfig user --org system:nodes --client-name system:node:PRACTICE_NODE` (adjusting the cluster name and server endpoint or passing `--config`) and copy it to `/etc/kubernetes/kubelet.conf` on the worker.
-3. Restart the kubelet (`sudo systemctl restart kubelet`) and **wait** until `/var/lib/kubelet/pki/kubelet-client-current.pem` is recreated.
+2. Generate a new `kubelet.conf` for that node on a control plane node (syntax: `kubeadm kubeconfig user --org system:nodes --client-name system:node:PRACTICE_NODE`, adjusting the cluster name and server endpoint or passing `--config`) and copy it to `/etc/kubernetes/kubelet.conf` on the worker.
+3. Restart the kubelet service on the affected worker (following the [kubeadm client certificate repair procedure](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/#kubelet-client-cert)) and **wait** until `/var/lib/kubelet/pki/kubelet-client-current.pem` is recreated.
 4. Edit `/etc/kubernetes/kubelet.conf` so both `client-certificate` and `client-key` point to `/var/lib/kubelet/pki/kubelet-client-current.pem`.
 5. Restart the kubelet a second time and verify the node becomes `Ready`.
 
@@ -307,7 +307,7 @@ mindmap
       Check: pid_max, threads-max, and /proc/loadavg
 ```
 
-Node-pressure eviction is different from control-plane eviction after a node goes `NotReady` and from a voluntary `kubectl drain` ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). Because node-pressure eviction is local emergency host protection, the kubelet ignores **PodDisruptionBudgets (PDBs)** (policies limiting concurrent voluntary Pod disruptions) and ignores the Pod's `terminationGracePeriodSeconds`. For a **soft** threshold (which waits for `evictionSoftGracePeriod` before acting), the kubelet caps termination at `evictionMaxPodGracePeriod`. For a **hard** threshold, there is no waiting period before eviction begins; the docs summarize hard eviction as immediate (0s grace), while the Kubernetes {{exam-version cka}} kubelet eviction manager passes a 1-second override (`immediateEvictionGracePeriodSeconds = 1`) and the container runtime path enforces a 2-second minimum container stop timeout (`minimumGracePeriodInSeconds = 2`) ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [`kuberuntime_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go), [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go)).
+Node-pressure eviction is different from control-plane eviction after a node goes `NotReady` and from a voluntary `kubectl drain` ([Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)). Because node-pressure eviction is local emergency host protection, the kubelet ignores **PodDisruptionBudgets (PDBs)** (policies limiting concurrent voluntary Pod disruptions). For a **soft** threshold (which waits for `evictionSoftGracePeriod` before acting), the kubelet uses the smaller of `evictionMaxPodGracePeriod` and the Pod's `terminationGracePeriodSeconds` (when the Pod sets one) ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go#L428-L447)). For a **hard** threshold, the kubelet does not use the Pod's `terminationGracePeriodSeconds` and there is no waiting period before eviction begins; the docs summarize hard eviction as immediate (0s grace), while the Kubernetes {{exam-version cka}} kubelet eviction manager passes a 1-second override (`immediateEvictionGracePeriodSeconds = 1`) and the container runtime path enforces a 2-second minimum container stop timeout (`minimumGracePeriodInSeconds = 2`) ([`eviction_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [`kuberuntime_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go), [`kuberuntime_container.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go)).
 
 ### Default Hard Thresholds and the Partial-Override Trap
 
@@ -465,7 +465,7 @@ Workers connect **outbound** to the control plane on TCP port `6443` (API server
 
 ### Graceful and Non-Graceful Node Shutdown
 
-**Graceful node shutdown** lets the kubelet detect an OS shutdown and terminate Pods cleanly ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)). On Linux, `GracefulNodeShutdown` has been Beta and enabled by default since v1.21 (using systemd inhibitor locks); on Windows, `WindowsGracefulNodeShutdown` has been Beta and enabled by default since v1.34; and priority-based shutdown (`GracefulNodeShutdownBasedOnPodPriority`) has been Beta and enabled by default since v1.24 ([feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go)). Enabled does not mean active: check `shutdownGracePeriodByPodPriority` first. A non-empty `shutdownGracePeriodByPodPriority` list activates graceful shutdown even when `shutdownGracePeriod` and `shutdownGracePeriodCriticalPods` are zero ([`nodeshutdown_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodeshutdown/nodeshutdown_manager.go)). Only when `shutdownGracePeriodByPodPriority` is empty and `shutdownGracePeriod` is `0s` is graceful shutdown inactive. When active, the kubelet sets `Ready=False` (`KubeletNotReady`, message `"node is shutting down"`), rejects new Pods, and terminates regular Pods before critical Pods with message `"Pod was terminated in response to imminent node shutdown."` ([`nodeshutdown_manager_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodeshutdown/nodeshutdown_manager_linux.go)). <!-- exam-version-literal: historical 1.21 1.24 1.34 -->
+**Graceful node shutdown** lets the kubelet detect an OS shutdown and terminate Pods cleanly ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)). On Linux, `GracefulNodeShutdown` has been Beta and enabled by default since v1.21 (using systemd inhibitor locks); on Windows, `WindowsGracefulNodeShutdown` has been Beta and enabled by default since v1.34; and priority-based shutdown (`GracefulNodeShutdownBasedOnPodPriority`) has been Beta and enabled by default since v1.24 ([feature gates](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go)). Enabled does not mean active: check `shutdownGracePeriodByPodPriority` first. A non-empty `shutdownGracePeriodByPodPriority` list activates graceful shutdown even when `shutdownGracePeriod` and `shutdownGracePeriodCriticalPods` are zero ([`nodeshutdown_manager.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodeshutdown/nodeshutdown_manager.go)). With the feature gate enabled, graceful shutdown is inactive when both `shutdownGracePeriodByPodPriority` is empty and `shutdownGracePeriod` is `0s`. When active, the kubelet sets `Ready=False` (`KubeletNotReady`, message `"node is shutting down"`), rejects new Pods, and terminates regular Pods before critical Pods with message `"Pod was terminated in response to imminent node shutdown."` ([`nodeshutdown_manager_linux.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodeshutdown/nodeshutdown_manager_linux.go)). <!-- exam-version-literal: historical 1.21 1.24 1.34 -->
 
 **Non-graceful node shutdown** occurs when a host powers off without kubelet detecting it, leaving StatefulSet Pods stuck `Terminating` with volumes still attached ([Node Shutdowns](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/node-shutdown/)). The `node.kubernetes.io/out-of-service` recovery taint has been Stable since Kubernetes 1.28: <!-- exam-version-literal: historical 1.28 -->
 
@@ -522,7 +522,7 @@ Before rebuilding a kubeadm worker, back up needed `emptyDir` and node-local vol
    kubectl get pods -A -o wide
    ```
 
-   Confirm needed local data is saved and replacement Pods are healthy elsewhere before proceeding. If a live drain times out because the kubelet is stopped and evicted Pods stay `Terminating`, continue after those same checks for workloads that can move now; Pods that require the old Pod to be removed first (such as StatefulSet Pods with the same name) can be replaced only after the old Node object is deleted and Pod garbage collection removes the orphaned Pods. Resolve any other drain blockers, such as a PodDisruptionBudget, before moving on.
+   Confirm needed local data is saved and replacement Pods are healthy elsewhere before proceeding. If a live drain times out because the kubelet is stopped and evicted Pods stay `Terminating`, continue after those same checks for workloads that can move now; Pods that require the old Pod identity to be removed first (such as StatefulSet Pods with the same name) wait until the old Pod is gone—in this rebuild, deleting the old Node object in step 4 triggers orphan Pod garbage collection (alternatively, if the node is not being rebuilt, the old Pod clears once kubelet recovers or, for a confirmed powered-off node, through the `node.kubernetes.io/out-of-service` recovery path above). Resolve any other drain blockers, such as a PodDisruptionBudget, before moving on.
 
 2. **Plan the join command (control plane).** Inspect `kubeadm token create --help` to review `--print-join-command` (endpoint, token, and CA hash) before resetting the worker, without generating credentials prematurely.
 
@@ -536,7 +536,7 @@ Before rebuilding a kubeadm worker, back up needed `emptyDir` and node-local vol
    kubeadm reset --help
    ```
 
-4. **Control plane — delete the old Node object and wait for bound Pods to clear.** Deleting a Node object does more than remove metadata: after waiting briefly (40 seconds by default) to confirm the Node is still missing, the Pod garbage collector deletes orphaned Pods bound to that Node, letting controllers (including StatefulSets) create replacements ([`gc_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podgc/gc_controller.go#L49-L51), [Force Delete StatefulSet Pods](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/)). Wait until no Pods remain bound to `$NODE` before reusing its name.
+4. **Control plane — delete the old Node object and wait for bound Pods to clear.** Deleting the old Node clears any previous cordon and removes any lingering `Ready` status that would make `kubeadm join` reject a same-name rejoin ([`join/kubelet.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/phases/join/kubelet.go#L171-L185)). After waiting briefly (40 seconds by default) to confirm the Node is still missing, the Pod garbage collector deletes orphaned Pods bound to that Node, letting controllers (including StatefulSets) create replacements ([`gc_controller.go`](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/podgc/gc_controller.go#L49-L51), [Force Delete StatefulSet Pods](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/)). Wait until no Pods remain bound to `$NODE` before reusing its name.
 
    ```bash
    # Preview node deletion only
@@ -574,7 +574,7 @@ Before rebuilding a kubeadm worker, back up needed `emptyDir` and node-local vol
    kubectl taint node "$NODE" pool=batch:NoSchedule --dry-run=client
    ```
 
-Lesson advice. After any node recovery, verify more than `Ready=True`: confirm labels, taints, kubelet `configz`, DaemonSet Pods, and a test Pod that schedules and resolves cluster DNS.
+Lesson advice. After any node recovery or rebuild, verify more than `Ready=True`: compare labels, taints, container runtime version, CNI configuration, kubelet `configz`, and allocatable resources against the rest of the worker pool; confirm DaemonSet Pods and storage plugins (such as CSI node daemons) are healthy before scheduling volume-backed workloads; and run a small test Pod that schedules onto the worker and resolves cluster DNS.
 
 ## Patterns & Anti-Patterns
 
@@ -595,7 +595,7 @@ Lesson advice. Repeatable diagnostic habits preserve evidence and limit blast ra
 | Reading only `kubectl get nodes` `STATUS` | `NotReady` hides `False` vs `Unknown`, and pressure never appears there | Read the `Ready` status, reason, and message plus pressure conditions. |
 | Treating `cordon` as complete isolation or evacuation | Existing Pods keep running, and tolerating or `nodeName`-bound Pods can still land | Use `drain` to evict eligible Pods before maintenance. |
 | Deleting a `NotReady` Node immediately | Triggers orphan Pod GC and replacement before you verify host or volume state | Drain when reachable, check power/storage impact, then delete only when replacing. |
-| Overriding one `evictionHard` signal alone | Every unlisted default signal drops to zero | List all five signals or set `mergeDefaultEvictionSettings: true`, then verify via `configz`. |
+| Overriding one `evictionHard` signal alone | Every unlisted default signal drops to zero (unless `mergeDefaultEvictionSettings: true` is set) | List all five signals or set `mergeDefaultEvictionSettings: true`, then verify via `configz`. |
 | Running `rm -rf` in `/var/lib/containerd` or bulk `crictl rm` | Corrupts runtime state or deletes previous-container logs | Let kubelet handle container/image GC and use journald for system logs. |
 | Assuming pressure eviction honors PDBs | Node-pressure eviction is emergency host protection and ignores PDBs | Separate pressure eviction from voluntary `kubectl drain`. |
 
@@ -647,10 +647,10 @@ flowchart TD
 | Treating `NotReady` as one fault | `kubectl get nodes` prints `NotReady` for both `Ready=False` and `Ready=Unknown`. | Read `Ready` status, reason, and message with `kubectl describe node` or custom columns. |
 | Missing pressure conditions | `kubectl get nodes` never prints `MemoryPressure`, `DiskPressure`, or `PIDPressure`. | Inspect all Node conditions, taints, and recent events. |
 | Deleting a reachable Node before draining | Deleting the API object feels faster, but triggers orphan Pod GC without orderly eviction. | Drain reachable nodes with `kubectl drain`, reset if rebuilding, and delete only when replacing. |
-| Forgetting `--ignore-daemonsets` on drain | DaemonSet Pods are recreated immediately if deleted and block plain `kubectl drain`. | Pass `--ignore-daemonsets` and add `--delete-emptydir-data` only when local ephemeral data can be lost. |
+| Forgetting `--ignore-daemonsets` on drain | DaemonSet Pods are recreated by the DaemonSet controller if deleted and block plain `kubectl drain`. | Pass `--ignore-daemonsets` and add `--delete-emptydir-data` only when local ephemeral data can be lost. |
 | Restarting kubelet for a dead runtime | Kubelet logs show CRI errors, making the runtime failure look like a kubelet bug. | Check `systemctl status containerd`, the CRI socket, and `sudo crictl info` first. |
 | Checking only disk bytes or only processes | Exhausted inodes block writes with gigabytes free, and Linux threads consume PIDs alongside processes. | Check both `df -h` and `df -i`, and compare `pid_max`, `threads-max`, and `/proc/loadavg` task totals. |
-| Skipping `systemctl daemon-reload` | Edited systemd unit files and drop-ins are not loaded until systemd reloads them. | Run `sudo systemctl daemon-reload` before restarting kubelet. |
+| Skipping systemd unit reload | Edited systemd unit files and drop-ins are not loaded until systemd reloads them. | Reload systemd unit files (see [`systemctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html)) before restarting kubelet. |
 | Ignoring network direction and bind addresses | SSH works while port 6443 or 10250 is blocked, or engineers probe loopback-bound 10257/10259 from a worker. | Test outbound `6443` from the worker, verify `10250` from the control plane, and check CNI and routes. |
 
 ## Quiz
@@ -674,7 +674,7 @@ flowchart TD
 3. Assume the Pod image is invalid because `Pending` always means an image pull error.
 4. Restart `kube-apiserver` because node pressure is computed inside etcd.
 
-**Answer:** Option 1 is correct. With `MemoryPressure=True`, the control plane adds `node.kubernetes.io/memory-pressure:NoSchedule`, and the scheduler keeps untolerating Pods off that node (in Kubernetes {{exam-version cka}} source, DaemonSets receive that toleration from their controller, while ordinary non-`BestEffort` Pods receive it only if the optional default-off `PodTolerationRestriction` admission plugin is enabled; `BestEffort` Pods do not receive it in either case). Because the Kubernetes {{exam-version cka}} scheduler aggregates filter failures into the generic `FailedScheduling` message `node(s) had untolerated taint(s)` without naming the node or taint key—and because `Pending` also covers container image download time after scheduling—check the Pod's `PodScheduled` condition and compare the node's taints against the Pod's tolerations. Option 2 is destructive. Option 3 confuses scheduling failure with image pull errors. Option 4 blames the control plane for a condition reported by the kubelet.
+**Answer:** Option 1 is correct. With `MemoryPressure=True`, the control plane adds `node.kubernetes.io/memory-pressure:NoSchedule`, and the scheduler keeps untolerating Pods off that node (in Kubernetes {{exam-version cka}} source, DaemonSet Pods receive that toleration from the DaemonSet controller regardless of QoS class, while ordinary non-`BestEffort` Pods receive it only if the optional default-off `PodTolerationRestriction` admission plugin is enabled—ordinary `BestEffort` Pods do not receive QoS-based admission defaulting). Because the Kubernetes {{exam-version cka}} scheduler aggregates filter failures into the generic `FailedScheduling` message `node(s) had untolerated taint(s)` without naming the node or taint key—and because `Pending` also covers container image download time after scheduling—check the Pod's `PodScheduled` condition and compare the node's taints against the Pod's tolerations. Option 2 is destructive. Option 3 confuses scheduling failure with image pull errors. Option 4 blames the control plane for a condition reported by the kubelet.
 </details>
 
 <details>
@@ -753,21 +753,25 @@ Exercise scenario: you are on call for a two-node cluster with one control plane
 
 This exercise runs in a disposable two-node [kind](https://kind.sigs.k8s.io/docs/user/configuration/) cluster created for this run only. You need Docker with a running, empty local daemon (node commands run with `docker exec` inside the kind worker container, never on your own machine), kind v0.33.0, `jq`, and a `kubectl` client from 1.36 to 1.38 (within the one-minor [version skew policy](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) for Kubernetes 1.37). Use a host with cgroup v2 because the 1.37 kubelet sets `failCgroupV1: true` by default and kind v0.33.0 does not override it. Run the entire exercise in one Bash session. <!-- exam-version-literal: example 1.36 1.37 1.38 -->
 
-Setup refuses to run if this shell already records a lab cluster, if `kubectl` is outside 1.36–1.38, if `kind`, `jq`, or Docker is unavailable, or if Docker already holds other containers. Check Setup's exit status before continuing (in a script, run with `set -e` or chain steps with `&&`, because a plain Bash script continues past a non-zero status unless told to stop). Setup creates a private directory under `/tmp` with `mktemp -d`, records the Docker daemon ID in `$LAB_DIR/docker-id` before creating the cluster, creates the two-node cluster with the digest-pinned `kindest/node:v1.37.0` image from [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) (matching `docs/pins/kubernetes.yaml`), stores the kubeconfig only inside `$LAB_DIR`, verifies the worker container's kind labels and identity before setting `LAB_CREATED=true`, and waits until both nodes are `Ready` and CoreDNS is running. Setup defines five helpers for the tasks below: `lab` runs `kubectl` against the lab cluster, `lab_node` runs a command inside `$LAB_WORKER` (both verify the original session, Docker daemon, container inventory, and kubeconfig checksum first—so a command copied alone into another shell fails immediately and touches nothing), `lab_wait_for_taints <key>` waits until both `NoSchedule` and `NoExecute` effects appear on `$LAB_WORKER`, `lab_wait_web_ready <True|False> [count]` waits until `count` `web` Pods report that `Ready` condition status, and `lab_must_fail '<text>' <command...>` runs an expected-failure command and checks that its error includes `<text>`. <!-- exam-version-literal: example 1.36 1.38 -->
+Setup refuses to run if this shell already records a lab cluster, if `kubectl` is outside 1.36–1.38, if `kind`, `jq`, or Docker is unavailable, or if Docker already holds other containers. Check Setup's exit status before continuing (in a script, run with `set -e` or chain steps with `&&`, because a plain Bash script continues past a non-zero status unless told to stop). Setup creates a private directory under `/tmp` with `mktemp -d`, records the Docker daemon ID in `$LAB_DIR/docker-id` before creating the cluster, creates the two-node cluster with the digest-pinned `kindest/node:v1.37.0` image from [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0) (matching `docs/pins/kubernetes.yaml`), stores the kubeconfig only inside `$LAB_DIR`, verifies the worker container's kind labels and identity before setting `LAB_CREATED=true` (for Cleanup ownership), waits until both nodes are `Ready`, CoreDNS is running, and `kubectl version` succeeds, and only then sets `LAB_READY=true` to unlock the task helpers. Setup defines five helpers for the tasks below: `lab` runs `kubectl` against the lab cluster, `lab_node` runs a command inside `$LAB_WORKER` (both require `LAB_READY=true` and verify the original session, Docker daemon, container inventory, and kubeconfig checksum first—so a command copied alone into another shell or run after an incomplete Setup fails immediately and touches nothing), `lab_wait_for_taints <key>` waits until both `NoSchedule` and `NoExecute` effects appear on `$LAB_WORKER`, `lab_wait_web_ready <True|False> [count]` waits until `count` `web` Pods report that `Ready` condition status, and `lab_must_fail '<text>' <command...>` runs an expected-failure command and checks that its error includes `<text>`. <!-- exam-version-literal: example 1.36 1.38 -->
 
 ```bash
 lab_nodes() { docker ps -a --no-trunc --format '{{.ID}} {{.Names}}'; }
 lab_identity() { docker info --format '{{.ID}}' && lab_nodes && sha256sum "${LAB_DIR:?}/kubeconfig"; }
-lab_check() {
+lab_check_created() {
   local current
   [[ ${LAB_CREATED:-} == true && ${LAB_DELETING:-} != "${LAB_DIR:?}" && ${LAB_WORKER:-} == "${LAB_CLUSTER:?}-worker" ]] &&
     current=$(lab_identity) && [[ $current == "${LAB_IDENTITY:-}" ]] && return 0
   echo 'Check the original session, Docker daemon, containers and kubeconfig.' >&2; return 1
 }
+lab_check() {
+  [[ ${LAB_READY:-} == true ]] || { echo 'Setup has not completed; finish Setup (or run Cleanup and retry Setup) first.' >&2; return 1; }
+  lab_check_created
+}
 lab() {
   lab_check || return 1
   command kubectl --kubeconfig "${LAB_DIR:?run the Setup block first}/kubeconfig" \
-    --cache-dir "$LAB_DIR/cache" \
+    --cache-dir "${LAB_DIR:?run the Setup block first}/cache" \
     --context "kind-${LAB_CLUSTER:?run the Setup block first}" "$@"
 }
 lab_node() {
@@ -816,7 +820,7 @@ lab_must_fail() {  # usage: lab_must_fail '<text the error must contain>' <comma
   printf 'Failed as expected: %s\n' "$out"
 }
 lab_minor=$(kubectl version --client 2>/dev/null | sed -n 's/^Client Version: v1\.\([0-9][0-9]*\)\..*/\1/p')
-if [[ -n ${LAB_CREATED:-} || -n ${LAB_STARTED:-} || -n ${LAB_DIR:-} ]]; then
+if [[ -n ${LAB_READY:-} || -n ${LAB_CREATED:-} || -n ${LAB_STARTED:-} || -n ${LAB_DIR:-} ]]; then
   echo "This shell already records lab cluster '${LAB_CLUSTER:-unknown}'; run the Cleanup block first." >&2; false
 elif [[ -z $lab_minor || $lab_minor -lt 36 || $lab_minor -gt 38 ]]; then
   echo "kubectl client minor '${lab_minor:-unknown}' is outside 1.36-1.38; install a supported client first." >&2; false
@@ -830,26 +834,27 @@ elif ! existing=$(docker ps -aq) || [[ -n $existing ]]; then
   unset LAB_DOCKER_ID; false
 elif ! LAB_DIR=$(mktemp -d /tmp/cka-nodes.XXXXXXXX); then
   unset LAB_DIR LAB_DOCKER_ID; false
-elif ! printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id"; then
-  rmdir -- "$LAB_DIR" 2>/dev/null || true
+elif ! { [[ -d ${LAB_DIR:-} && -n ${LAB_DOCKER_ID:-} ]] && printf '%s\n' "$LAB_DOCKER_ID" > "$LAB_DIR/docker-id"; }; then
+  rmdir -- "${LAB_DIR:?}" 2>/dev/null || true
   unset LAB_DIR LAB_DOCKER_ID; false
 else
   LAB_CLUSTER=cka-nodes-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]') &&
     LAB_STARTED=true &&
     printf 'LAB_DIR=%s\nLAB_CLUSTER=%s\nLAB_DOCKER_ID=%s\n' "$LAB_DIR" "$LAB_CLUSTER" "$LAB_DOCKER_ID" &&
     printf '%s\n' 'kind: Cluster' 'apiVersion: kind.x-k8s.io/v1alpha4' 'nodes:' \
-      '- role: control-plane' '- role: worker' >"$LAB_DIR/kind.yaml" &&
-    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "$LAB_CLUSTER" \
-      --kubeconfig "$LAB_DIR/kubeconfig" --config "$LAB_DIR/kind.yaml" \
+      '- role: control-plane' '- role: worker' >"${LAB_DIR:?}/kind.yaml" &&
+    KIND_EXPERIMENTAL_PROVIDER=docker kind create cluster --name "${LAB_CLUSTER:?}" \
+      --kubeconfig "${LAB_DIR:?}/kubeconfig" --config "${LAB_DIR:?}/kind.yaml" \
       --image kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5 &&
-    [[ $(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.cluster" }}/{{ index .Config.Labels "io.x-k8s.kind.role" }}' "$LAB_CLUSTER-worker") == "$LAB_CLUSTER/worker" ]] &&
+    [[ $(docker inspect --format '{{ index .Config.Labels "io.x-k8s.kind.cluster" }}/{{ index .Config.Labels "io.x-k8s.kind.role" }}' "${LAB_CLUSTER:?}-worker") == "${LAB_CLUSTER:?}/worker" ]] &&
     LAB_IDENTITY=$(lab_identity) &&
-    LAB_WORKER=$LAB_CLUSTER-worker &&
+    LAB_WORKER=${LAB_CLUSTER:?}-worker &&
     LAB_CREATED=true &&
-    lab wait --for=condition=Ready node --all --timeout=180s &&
-    lab -n kube-system rollout status deployment/coredns --timeout=180s &&
-    printf 'LAB_WORKER=%s\n' "$LAB_WORKER" &&
-    lab version
+    command kubectl --kubeconfig "${LAB_DIR:?}/kubeconfig" --cache-dir "${LAB_DIR:?}/cache" --context "kind-${LAB_CLUSTER:?}" wait --for=condition=Ready node --all --timeout=180s &&
+    command kubectl --kubeconfig "${LAB_DIR:?}/kubeconfig" --cache-dir "${LAB_DIR:?}/cache" --context "kind-${LAB_CLUSTER:?}" -n kube-system rollout status deployment/coredns --timeout=180s &&
+    command kubectl --kubeconfig "${LAB_DIR:?}/kubeconfig" --cache-dir "${LAB_DIR:?}/cache" --context "kind-${LAB_CLUSTER:?}" version &&
+    LAB_READY=true &&
+    printf 'LAB_WORKER=%s\n' "$LAB_WORKER"
 fi
 ```
 
@@ -869,28 +874,37 @@ Use `lab get node "$LAB_WORKER" -o jsonpath=...` to inspect `.status.conditions`
 <summary>Solution</summary>
 
 ```bash
-lab get nodes -o wide
-lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
-lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}{"\n"}'
-lab get lease "$LAB_WORKER" -n kube-node-lease -o jsonpath='{.spec.renewTime}{"\n"}' && date -u +%Y-%m-%dT%H:%M:%SZ
-lab create deployment web --image=busybox:1.37 --replicas=2 -- sleep 3600
-lab rollout status deployment/web --timeout=180s
-pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') && printf '%s\n' "$pods" | sort > "$LAB_DIR/baseline-pods.txt"
-lab get pods -l app=web -o wide
+(
+  set -euo pipefail
+  lab get nodes -o wide
+  lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
+  lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}{"\n"}'
+  lab get lease "$LAB_WORKER" -n kube-node-lease -o jsonpath='{.spec.renewTime}{"\n"}'
+  date -u +%Y-%m-%dT%H:%M:%SZ
+  lab create deployment web --image=busybox:1.37 --replicas=2 -- sleep 3600
+  lab rollout status deployment/web --timeout=180s
+  pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  printf '%s\n' "$pods" | sed '/^$/d' | sort > "${LAB_DIR:?run Setup first}/baseline-pods.txt"
+  lab get pods -l app=web -o wide
+)
 ```
 
 </details>
 
-**Check:** Verify `deployment/web` has two `Ready` Pods on `$LAB_WORKER` and `$LAB_DIR/baseline-pods.txt` records both names.
+**Check:** Verify `deployment/web` has exactly two `Ready` Pods on `$LAB_WORKER` and `$LAB_DIR/baseline-pods.txt` records both names.
 
 ```bash
 (
   set -euo pipefail
-  [[ -s "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or empty." >&2; exit 1; }
+  [[ -r "$LAB_DIR/baseline-pods.txt" && -s "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or empty." >&2; exit 1; }
   ready=$(lab get deployment web -o jsonpath='{.status.readyReplicas}')
   [[ $ready == 2 ]] || { echo "FAIL: deployment/web has ${ready:-0} ready replicas, expected 2." >&2; exit 1; }
-  pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
-  printf '%s\n' "$pods" | sort | diff -q "$LAB_DIR/baseline-pods.txt" - >/dev/null || { echo "FAIL: $LAB_DIR/baseline-pods.txt does not match the sorted running web pod names." >&2; exit 1; }
+  pods_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  pods=$(printf '%s\n' "$pods_raw" | sed '/^$/d' | sort)
+  [[ -n $pods && $(wc -l <<<"$pods") -eq 2 ]] || { echo "FAIL: expected exactly 2 pods matching app=web." >&2; exit 1; }
+  diff -q "$LAB_DIR/baseline-pods.txt" - <<<"$pods" >/dev/null || { echo "FAIL: $LAB_DIR/baseline-pods.txt does not match the sorted running web pod names." >&2; exit 1; }
+  statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
+  [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected both web pods to have Ready=True." >&2; exit 1; }
   nodes=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u)
   [[ $nodes == "$LAB_WORKER" ]] || { echo "FAIL: web pods are not all running on $LAB_WORKER." >&2; exit 1; }
   echo "PASS: Task 1 baseline recorded on $LAB_WORKER."
@@ -919,21 +933,26 @@ Stop `kubelet` with `lab_node systemctl stop kubelet`, wait on `condition=Ready=
 <summary>Solution</summary>
 
 ```bash
-lab_node systemctl stop kubelet && date -u +%H:%M:%S
-lab wait --for=condition=Ready=Unknown node/"$LAB_WORKER" --timeout=180s && date -u +%H:%M:%S
-lab get nodes
-lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
-lab_wait_for_taints node.kubernetes.io/unreachable
-lab_wait_web_ready False 2
-lab_must_fail '10250' lab logs deployment/web
-lab_must_fail inactive lab_node systemctl is-active kubelet
-lab_node journalctl -u kubelet --no-pager -n 5
-lab_node crictl ps --label io.kubernetes.pod.namespace=default
+(
+  set -euo pipefail
+  lab_node systemctl stop kubelet
+  date -u +%H:%M:%S
+  lab wait --for=condition=Ready=Unknown node/"$LAB_WORKER" --timeout=180s
+  date -u +%H:%M:%S
+  lab get nodes
+  lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[*]}{.type}{"="}{.status}{" ("}{.reason}{")"}{"\n"}{end}'
+  lab_wait_for_taints node.kubernetes.io/unreachable
+  lab_wait_web_ready False 2
+  lab_must_fail '10250' lab logs deployment/web
+  lab_must_fail inactive lab_node systemctl is-active kubelet
+  lab_node journalctl -u kubelet --no-pager -n 5
+  lab_node crictl ps --label io.kubernetes.pod.namespace=default
+)
 ```
 
 </details>
 
-**Check (Part A):** Confirm the worker is `Ready=Unknown` with both `unreachable` taints, `kubelet` is `inactive`, and both `web` containers are still running in `containerd`.
+**Check (Part A):** Confirm the worker is `Ready=Unknown` with both `unreachable` taints, `kubelet` is `inactive`, both baseline `web` Pods report `Ready=False`, and their containers are still running in `containerd`.
 
 ```bash
 (
@@ -943,10 +962,18 @@ lab_node crictl ps --label io.kubernetes.pod.namespace=default
   taints=$(lab get node "$LAB_WORKER" -o jsonpath='{range .spec.taints[*]}{.key}{":"}{.effect}{"\n"}{end}')
   grep -Fxq 'node.kubernetes.io/unreachable:NoSchedule' <<<"$taints" || { echo "FAIL: missing unreachable:NoSchedule taint." >&2; exit 1; }
   grep -Fxq 'node.kubernetes.io/unreachable:NoExecute' <<<"$taints" || { echo "FAIL: missing unreachable:NoExecute taint." >&2; exit 1; }
-  [[ $(lab_node systemctl is-active kubelet || true) == inactive ]] || { echo "FAIL: kubelet is still active." >&2; exit 1; }
-  running=$(lab_node crictl ps --label io.kubernetes.pod.namespace=default -q | wc -l)
-  [[ $running -ge 2 ]] || { echo "FAIL: expected at least 2 running containers in default, got $running." >&2; exit 1; }
-  echo "PASS: Task 2a confirmed Ready=Unknown while containers kept running."
+  kstate=$(lab_node systemctl is-active kubelet) || true
+  [[ $kstate == inactive ]] || { echo "FAIL: kubelet is '${kstate:-unknown}', expected inactive." >&2; exit 1; }
+  [[ -r "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or unreadable." >&2; exit 1; }
+  base_pods=$(sed '/^$/d' "$LAB_DIR/baseline-pods.txt" | sort -u)
+  [[ -n $base_pods && $(wc -l <<<"$base_pods") -eq 2 ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt must contain 2 distinct baseline pod names." >&2; exit 1; }
+  while IFS= read -r pod; do
+    pready=$(lab get pod "$pod" -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+    [[ $pready == False ]] || { echo "FAIL: pod/$pod Ready condition is '${pready:-empty}', expected False." >&2; exit 1; }
+    cid=$(lab_node crictl ps --state running --label io.kubernetes.pod.namespace=default --label "io.kubernetes.pod.name=$pod" -q)
+    [[ -n $cid ]] || { echo "FAIL: no running container in containerd for baseline pod/$pod." >&2; exit 1; }
+  done <<<"$base_pods"
+  echo "PASS: Task 2a confirmed Ready=Unknown, baseline web pods Ready=False, and their containers still running."
 )
 ```
 
@@ -966,18 +993,22 @@ Start `kubelet` with `lab_node systemctl start kubelet`, wait on `condition=Read
 <summary>Solution</summary>
 
 ```bash
-lab_node systemctl start kubelet
-lab wait --for=condition=Ready node/"$LAB_WORKER" --timeout=180s
-cleared=false
-deadline=$((SECONDS + 45))
-while (( SECONDS < deadline )); do
-  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}') || break
-  if [[ -z $taints ]]; then cleared=true; break; fi
-  sleep 1
-done
-[[ $cleared == true ]] || { echo "Timed out waiting for taints to clear on $LAB_WORKER." >&2; false; }
-lab_wait_web_ready True 2
-pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') && printf '%s\n' "$pods" | sort | diff -u "$LAB_DIR/baseline-pods.txt" -
+(
+  set -euo pipefail
+  lab_node systemctl start kubelet
+  lab wait --for=condition=Ready node/"$LAB_WORKER" --timeout=180s
+  cleared=false
+  deadline=$((SECONDS + 45))
+  while (( SECONDS < deadline )); do
+    taints=$(lab get node "$LAB_WORKER" --request-timeout=5s -o jsonpath='{.spec.taints}')
+    if [[ -z $taints ]]; then cleared=true; break; fi
+    sleep 1
+  done
+  [[ $cleared == true ]] || { echo "Timed out waiting for taints to clear on $LAB_WORKER." >&2; exit 1; }
+  lab_wait_web_ready True 2
+  pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  printf '%s\n' "$pods" | sed '/^$/d' | sort | diff -u "${LAB_DIR:?run Setup first}/baseline-pods.txt" -
+)
 ```
 
 </details>
@@ -991,8 +1022,13 @@ pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\
   [[ $ready == True ]] || { echo "FAIL: Ready is '${ready:-empty}', expected True." >&2; exit 1; }
   taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}')
   [[ -z $taints ]] || { echo "FAIL: taints still present: $taints" >&2; exit 1; }
-  pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
-  printf '%s\n' "$pods" | sort | diff -q "$LAB_DIR/baseline-pods.txt" - >/dev/null || { echo "FAIL: web pod names differ from baseline." >&2; exit 1; }
+  [[ -r "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or unreadable." >&2; exit 1; }
+  base_pods=$(sed '/^$/d' "$LAB_DIR/baseline-pods.txt" | sort -u)
+  [[ -n $base_pods && $(wc -l <<<"$base_pods") -eq 2 ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt must contain 2 distinct baseline pod names." >&2; exit 1; }
+  pods_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  pods=$(printf '%s\n' "$pods_raw" | sed '/^$/d' | sort)
+  [[ -n $pods && $(wc -l <<<"$pods") -eq 2 ]] || { echo "FAIL: expected exactly 2 web pods." >&2; exit 1; }
+  diff -q "$LAB_DIR/baseline-pods.txt" - <<<"$pods" >/dev/null || { echo "FAIL: web pod names differ from baseline." >&2; exit 1; }
   statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
   [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected 2 web pods with Ready=True." >&2; exit 1; }
   echo "PASS: Task 2b confirmed kubelet and original web pods recovered."
@@ -1019,13 +1055,17 @@ Stop `containerd` with `lab_node systemctl stop containerd`, test `crictl info` 
 <summary>Solution</summary>
 
 ```bash
-lab_node systemctl stop containerd
-lab_must_fail '/run/containerd/containerd.sock' lab_node crictl info
-lab wait --for=condition=Ready=False node/"$LAB_WORKER" --timeout=180s
-lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status}{" "}{.reason}{": "}{.message}{"\n"}{end}'
-lab_node systemctl is-active kubelet
-lab_node journalctl -u kubelet --no-pager --since "3 min ago" | grep -m 3 'sanity check failed'
-lab_wait_for_taints node.kubernetes.io/not-ready
+(
+  set -euo pipefail
+  lab_node systemctl stop containerd
+  lab_must_fail '/run/containerd/containerd.sock' lab_node crictl info
+  lab wait --for=condition=Ready=False node/"$LAB_WORKER" --timeout=180s
+  lab get node "$LAB_WORKER" -o jsonpath='{range .status.conditions[?(@.type=="Ready")]}{.status}{" "}{.reason}{": "}{.message}{"\n"}{end}'
+  lab_node systemctl is-active kubelet
+  jlog=$(lab_node journalctl -u kubelet --no-pager --since "3 min ago")
+  grep -m 3 'sanity check failed' <<<"$jlog"
+  lab_wait_for_taints node.kubernetes.io/not-ready
+)
 ```
 
 </details>
@@ -1043,7 +1083,8 @@ lab_wait_for_taints node.kubernetes.io/not-ready
   grep -Fxq 'node.kubernetes.io/not-ready:NoSchedule' <<<"$taints" || { echo "FAIL: missing not-ready:NoSchedule taint." >&2; exit 1; }
   grep -Fxq 'node.kubernetes.io/not-ready:NoExecute' <<<"$taints" || { echo "FAIL: missing not-ready:NoExecute taint." >&2; exit 1; }
   [[ $(lab_node systemctl is-active kubelet) == active ]] || { echo "FAIL: kubelet is not active." >&2; exit 1; }
-  [[ $(lab_node systemctl is-active containerd || true) == inactive ]] || { echo "FAIL: containerd is still active." >&2; exit 1; }
+  cstate=$(lab_node systemctl is-active containerd) || true
+  [[ $cstate == inactive ]] || { echo "FAIL: containerd is '${cstate:-unknown}', expected inactive." >&2; exit 1; }
   echo "PASS: Task 3a confirmed Ready=False with active kubelet and stopped containerd."
 )
 ```
@@ -1064,19 +1105,22 @@ Start `containerd` with `lab_node systemctl start containerd`, wait on `conditio
 <summary>Solution</summary>
 
 ```bash
-lab_node systemctl start containerd
-lab wait --for=condition=Ready node/"$LAB_WORKER" --timeout=180s
-cleared=false
-deadline=$((SECONDS + 45))
-while (( SECONDS < deadline )); do
-  taints=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.taints}') || break
-  if [[ -z $taints ]]; then cleared=true; break; fi
-  sleep 1
-done
-[[ $cleared == true ]] || { echo "Timed out waiting for taints to clear on $LAB_WORKER." >&2; false; }
-lab_wait_web_ready True 2
-lab_node crictl ps --label io.kubernetes.pod.namespace=default
-lab get pods -l app=web -o wide
+(
+  set -euo pipefail
+  lab_node systemctl start containerd
+  lab wait --for=condition=Ready node/"$LAB_WORKER" --timeout=180s
+  cleared=false
+  deadline=$((SECONDS + 45))
+  while (( SECONDS < deadline )); do
+    taints=$(lab get node "$LAB_WORKER" --request-timeout=5s -o jsonpath='{.spec.taints}')
+    if [[ -z $taints ]]; then cleared=true; break; fi
+    sleep 1
+  done
+  [[ $cleared == true ]] || { echo "Timed out waiting for taints to clear on $LAB_WORKER." >&2; exit 1; }
+  lab_wait_web_ready True 2
+  lab_node crictl ps --label io.kubernetes.pod.namespace=default
+  lab get pods -l app=web -o wide
+)
 ```
 
 </details>
@@ -1119,27 +1163,31 @@ Query `lab get --raw "/api/v1/nodes/$LAB_WORKER/proxy/configz"` and filter `.kub
 <summary>Solution</summary>
 
 ```bash
-lab_node systemctl cat kubelet
-raw=$(lab get --raw "/api/v1/nodes/$LAB_WORKER/proxy/configz") &&
-  jq '.kubeletconfig | {containerRuntimeEndpoint, failSwapOn, failCgroupV1, evictionHard, mergeDefaultEvictionSettings, shutdownGracePeriod, shutdownGracePeriodCriticalPods, shutdownGracePeriodByPodPriority, nodeLeaseDurationSeconds, nodeStatusUpdateFrequency, nodeStatusReportFrequency}' <<<"$raw" > "$LAB_DIR/configz.json" &&
+(
+  set -euo pipefail
+  lab_node systemctl cat kubelet
+  raw=$(lab get --raw "/api/v1/nodes/$LAB_WORKER/proxy/configz")
+  jq '.kubeletconfig | {containerRuntimeEndpoint, failSwapOn, failCgroupV1, evictionHard, mergeDefaultEvictionSettings, shutdownGracePeriod, shutdownGracePeriodCriticalPods, shutdownGracePeriodByPodPriority, nodeLeaseDurationSeconds, nodeStatusUpdateFrequency, nodeStatusReportFrequency}' <<<"$raw" > "${LAB_DIR:?run Setup first}/configz.json"
   cat "$LAB_DIR/configz.json"
-lab_node sh -c 'set -eu; df -h /var/lib/containerd; df -i /var/lib/containerd; printf "pid_max=%s threads-max=%s tasks=%s\n" "$(cat /proc/sys/kernel/pid_max)" "$(cat /proc/sys/kernel/threads-max)" "$(awk '\''{split($4,a,"/"); print a[2]}'\'' /proc/loadavg)"'
-lab describe node "$LAB_WORKER" | sed -n '/^Non-terminated Pods:/,/^Events:/p'
+  lab_node sh -c 'set -eu; df -h /var/lib/containerd; df -i /var/lib/containerd; printf "pid_max=%s threads-max=%s tasks=%s\n" "$(cat /proc/sys/kernel/pid_max)" "$(cat /proc/sys/kernel/threads-max)" "$(awk '\''{split($4,a,"/"); print a[2]}'\'' /proc/loadavg)"'
+  lab describe node "$LAB_WORKER" | sed -n '/^Non-terminated Pods:/,/^Events:/p'
+)
 ```
 
 </details>
 
-**Check:** Verify `$LAB_DIR/configz.json` captures kind's effective settings (including no `memory.available` threshold and inactive graceful shutdown).
+**Check:** Verify `$LAB_DIR/configz.json` captures kind's effective settings (including kind's three `0%` `evictionHard` thresholds with no `memory.available` key, and inactive graceful shutdown).
 
 ```bash
 (
   set -euo pipefail
-  [[ -s "$LAB_DIR/configz.json" ]] || { echo "FAIL: $LAB_DIR/configz.json is missing or empty." >&2; exit 1; }
+  [[ -r "$LAB_DIR/configz.json" && -s "$LAB_DIR/configz.json" ]] || { echo "FAIL: $LAB_DIR/configz.json is missing or empty." >&2; exit 1; }
   jq -e '
     .containerRuntimeEndpoint == "unix:///run/containerd/containerd.sock" and
+    .failSwapOn == false and
     .failCgroupV1 == true and
     .mergeDefaultEvictionSettings == false and
-    (.evictionHard | has("memory.available") | not) and
+    .evictionHard == {"imagefs.available":"0%","nodefs.available":"0%","nodefs.inodesFree":"0%"} and
     (.shutdownGracePeriod == "0s" or .shutdownGracePeriod == null) and
     (.shutdownGracePeriodByPodPriority == null or (.shutdownGracePeriodByPodPriority | length) == 0) and
     .nodeLeaseDurationSeconds == 40
@@ -1168,38 +1216,48 @@ Cordon `$LAB_WORKER`, create `pod/probe` with `--restart=Never`, poll for its `F
 <summary>Solution</summary>
 
 ```bash
-lab cordon "$LAB_WORKER"
-lab get node "$LAB_WORKER"
-lab run probe --image=busybox:1.37 --restart=Never -- sleep 600
-ev=''
-deadline=$((SECONDS + 30))
-while (( SECONDS < deadline )); do
-  ev=$(lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling -o name) || break
-  [[ -n $ev ]] && break
-  sleep 1
-done
-[[ -n $ev ]] || { echo 'Timed out waiting for FailedScheduling event on pod/probe.' >&2; false; }
-lab get pod probe -o wide
-lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling
-lab drain "$LAB_WORKER" --ignore-daemonsets --timeout=180s
-lab get pods -o wide
-lab uncordon "$LAB_WORKER"
-lab wait --for=condition=PodScheduled pod/probe --timeout=120s
-replaced=false
-deadline=$((SECONDS + 120))
-while (( SECONDS < deadline )); do
-  raw_pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}') || break
-  new_pods=$(printf '%s\n' "$raw_pods" | sed '/^$/d' | sort)
-  if [[ $(wc -l <<<"$new_pods") -eq 2 ]] && ! grep -Fxf "$LAB_DIR/baseline-pods.txt" <<<"$new_pods" >/dev/null; then
-    replaced=true
-    break
-  fi
-  sleep 2
-done
-[[ $replaced == true ]] || { echo 'Timed out waiting for two replacement web pods.' >&2; false; }
-lab_wait_web_ready True 2
-lab get pods -o wide
-lab delete pod probe --wait=true
+(
+  set -euo pipefail
+  lab cordon "$LAB_WORKER"
+  lab get node "$LAB_WORKER"
+  lab run probe --image=busybox:1.37 --restart=Never -- sleep 600
+  ev=''
+  deadline=$((SECONDS + 30))
+  while (( SECONDS < deadline )); do
+    ev=$(lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling --request-timeout=5s -o name)
+    [[ -n $ev ]] && break
+    sleep 1
+  done
+  [[ -n $ev ]] || { echo 'Timed out waiting for FailedScheduling event on pod/probe.' >&2; exit 1; }
+  lab get pod probe -o wide
+  lab get events --field-selector involvedObject.name=probe,reason=FailedScheduling
+  lab drain "$LAB_WORKER" --ignore-daemonsets --timeout=180s
+  lab get pods -o wide
+  lab uncordon "$LAB_WORKER"
+  lab wait --for=condition=PodScheduled pod/probe --timeout=120s
+  [[ -r "${LAB_DIR:?run Setup first}/baseline-pods.txt" ]] || { echo "Missing $LAB_DIR/baseline-pods.txt." >&2; exit 1; }
+  replaced=false
+  deadline=$((SECONDS + 120))
+  while (( SECONDS < deadline )); do
+    raw_pods=$(lab get pods -l app=web --request-timeout=5s -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+    new_pods=$(printf '%s\n' "$raw_pods" | sed '/^$/d' | sort)
+    if [[ -n $new_pods && $(wc -l <<<"$new_pods") -eq 2 ]]; then
+      rc=0
+      grep -Fxf "$LAB_DIR/baseline-pods.txt" <<<"$new_pods" >/dev/null || rc=$?
+      if [[ $rc -eq 1 ]]; then
+        replaced=true
+        break
+      elif [[ $rc -gt 1 ]]; then
+        echo "Failed to read $LAB_DIR/baseline-pods.txt." >&2; exit 1
+      fi
+    fi
+    sleep 2
+  done
+  [[ $replaced == true ]] || { echo 'Timed out waiting for two replacement web pods.' >&2; exit 1; }
+  lab_wait_web_ready True 2
+  lab get pods -o wide
+  lab delete pod probe --wait=true
+)
 ```
 
 </details>
@@ -1211,16 +1269,25 @@ lab delete pod probe --wait=true
   set -euo pipefail
   unsched=$(lab get node "$LAB_WORKER" -o jsonpath='{.spec.unschedulable}')
   [[ -z $unsched || $unsched == false ]] || { echo "FAIL: $LAB_WORKER is still cordoned." >&2; exit 1; }
-  if lab get pod probe >/dev/null 2>&1; then
-    echo "FAIL: bare pod/probe still exists; delete it before Drill 7." >&2; exit 1
-  fi
-  cur_pods=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | sort)
-  [[ $(wc -l <<<"$cur_pods") -eq 2 ]] || { echo "FAIL: expected 2 running web pods." >&2; exit 1; }
-  if grep -Fxf "$LAB_DIR/baseline-pods.txt" <<<"$cur_pods" >/dev/null; then
+  probe_out=$(lab get pod probe --ignore-not-found -o name)
+  [[ -z $probe_out ]] || { echo "FAIL: bare pod/probe still exists ($probe_out); delete it before Drill 7." >&2; exit 1; }
+  [[ -r "$LAB_DIR/baseline-pods.txt" ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt is missing or unreadable." >&2; exit 1; }
+  base_pods=$(sed '/^$/d' "$LAB_DIR/baseline-pods.txt" | sort -u)
+  [[ -n $base_pods && $(wc -l <<<"$base_pods") -eq 2 ]] || { echo "FAIL: $LAB_DIR/baseline-pods.txt must contain 2 distinct baseline pod names." >&2; exit 1; }
+  cur_raw=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  cur_pods=$(printf '%s\n' "$cur_raw" | sed '/^$/d' | sort)
+  [[ -n $cur_pods && $(wc -l <<<"$cur_pods") -eq 2 ]] || { echo "FAIL: expected 2 running web pods." >&2; exit 1; }
+  rc=0
+  grep -Fxf "$LAB_DIR/baseline-pods.txt" <<<"$cur_pods" >/dev/null || rc=$?
+  if [[ $rc -eq 0 ]]; then
     echo "FAIL: web still runs an original baseline pod; drain did not replace both pods." >&2; exit 1
+  elif [[ $rc -ne 1 ]]; then
+    echo "FAIL: could not compare current web pods against $LAB_DIR/baseline-pods.txt." >&2; exit 1
   fi
   statuses=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}')
   [[ $statuses == $'True\nTrue' ]] || { echo "FAIL: expected 2 replacement web pods with Ready=True." >&2; exit 1; }
+  nodes=$(lab get pods -l app=web -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u)
+  [[ $nodes == "$LAB_WORKER" ]] || { echo "FAIL: replacement web pods are not all running on $LAB_WORKER." >&2; exit 1; }
   echo "PASS: Task 5 confirmed drain replaced both web pods, worker is uncordoned, and probe is deleted."
 )
 ```
@@ -1309,7 +1376,7 @@ Run Cleanup in the original shell (also after a failed Setup that printed `LAB_D
 
 ```bash
 lab_cleanup() {
-  local clusters daemon recorded extra
+  local clusters daemon recorded extra verified=false
   [[ -n ${LAB_CLUSTER:-} && -d ${LAB_DIR:-} && -n ${LAB_DOCKER_ID:-} && ( ${LAB_CREATED:-} == true || ${LAB_STARTED:-} == true ) ]] || {
     echo 'This session did not create a lab cluster; nothing removed.' >&2; return 1;
   }
@@ -1324,7 +1391,7 @@ lab_cleanup() {
     echo "Docker is not answering from the daemon Setup used ($recorded); point Docker back at it and run the Cleanup block again." >&2; return 1
   fi
   if [[ ${LAB_CREATED:-} == true ]]; then
-    [[ ${LAB_DELETING:-} == "$LAB_DIR" && -n ${LAB_IDENTITY:-} ]] || lab_check || return 1
+    [[ ${LAB_DELETING:-} == "$LAB_DIR" && -n ${LAB_IDENTITY:-} ]] || lab_check_created || return 1
     local remaining node
     remaining=$(lab_nodes) || { echo 'Cannot read Docker inventory.' >&2; return 1; }
     while IFS= read -r node; do
@@ -1340,17 +1407,22 @@ lab_cleanup() {
     done <<<"$cids"
   fi
   LAB_DELETING=$LAB_DIR
-  KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "$LAB_CLUSTER" --kubeconfig "$LAB_DIR/kubeconfig" || return
+  verified=true
+  [[ $verified == true && ${LAB_DIR:-} =~ ^/tmp/cka-nodes\.[[:alnum:]]{8}$ && ${LAB_CLUSTER:-} == "cka-nodes-$(printf %s "${LAB_DIR##*.}" | LC_ALL=C tr '[:upper:]' '[:lower:]')" && ${LAB_DELETING:-} == "${LAB_DIR:?run Setup first}" && -n ${recorded:-} && $(docker info --format '{{.ID}}' 2>/dev/null) == "$recorded" ]] && KIND_EXPERIMENTAL_PROVIDER=docker kind delete cluster --name "${LAB_CLUSTER:?run Setup first}" --kubeconfig "${LAB_DIR:?run Setup first}/kubeconfig" || return
   if ! clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters); then
     echo "Cannot list kind clusters; kept $LAB_DIR until deletion of $LAB_CLUSTER is confirmed." >&2; return 1
   fi
   if [[ $'\n'$clusters$'\n' == *$'\n'"$LAB_CLUSTER"$'\n'* ]]; then
     echo "kind still lists $LAB_CLUSTER; run the Cleanup block again." >&2; return 1
   fi
-  rm -rf -- "$LAB_DIR/cache" && rm -f -- "$LAB_DIR/kubeconfig" "$LAB_DIR/kind.yaml" "$LAB_DIR/baseline-pods.txt" "$LAB_DIR/configz.json" && if ! extra=$(find "$LAB_DIR" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1; fi && rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; } || return
+  [[ $verified == true && ${LAB_DIR:-} =~ ^/tmp/cka-nodes\.[[:alnum:]]{8}$ && ${LAB_DELETING:-} == "${LAB_DIR:?run Setup first}" ]] && rm -rf -- "${LAB_DIR:?run Setup first}/cache" && rm -f -- "${LAB_DIR:?run Setup first}/kubeconfig" "${LAB_DIR:?run Setup first}/kind.yaml" "${LAB_DIR:?run Setup first}/baseline-pods.txt" "${LAB_DIR:?run Setup first}/configz.json" || return
+  if ! extra=$(find "${LAB_DIR:?run Setup first}" -mindepth 1 -maxdepth 1 ! -name docker-id -print -quit) || [[ -n $extra ]]; then
+    echo "Cluster is gone, but $LAB_DIR holds files this lab did not create (${extra:-unreadable}); move them out and run the Cleanup block again." >&2; return 1
+  fi
+  [[ $verified == true && ${LAB_DIR:-} =~ ^/tmp/cka-nodes\.[[:alnum:]]{8}$ && ${LAB_DELETING:-} == "${LAB_DIR:?run Setup first}" && -n ${recorded:-} ]] && { rm -f -- "$LAB_DIR/docker-id" && rmdir -- "$LAB_DIR" || { printf '%s\n' "$recorded" > "$LAB_DIR/docker-id"; false; }; } || return
   echo "Removed kind cluster $LAB_CLUSTER and $LAB_DIR."
-  unset LAB_STARTED LAB_DELETING LAB_IDENTITY; unset -f lab_nodes lab_identity lab_check
-  unset LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID LAB_WORKER lab_minor
+  unset LAB_STARTED LAB_DELETING LAB_IDENTITY; unset -f lab_nodes lab_identity lab_check_created lab_check
+  unset LAB_READY LAB_CREATED LAB_CLUSTER LAB_DIR LAB_DOCKER_ID LAB_WORKER lab_minor
   unset -f lab lab_node lab_wait_for_taints lab_wait_web_ready lab_must_fail
 }
 if ! lab_cleanup; then
@@ -1410,7 +1482,7 @@ Every Kubernetes claim in this lesson was checked against the Kubernetes 1.37 do
 - [Admission Controllers](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#defaulttolerationseconds), [PodTolerationRestriction](https://v1-37.docs.kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#podtolerationrestriction), and [`podtolerationrestriction/admission.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/plugin/pkg/admission/podtolerationrestriction/admission.go#L102-L108) — default `DefaultTolerationSeconds` plugin vs optional alpha `PodTolerationRestriction` (including its non-`BestEffort` `node.kubernetes.io/memory-pressure` toleration injection). <!-- exam-version-literal: example 1.37 -->
 - [Default kube-apiserver admission plugins, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubeapiserver/options/plugins.go), [kubeadm control-plane manifests, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/controlplane/manifests.go), and [controller-manager helper, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/controller-manager/app/helper.go) — default admission plugins, kubeadm `--controllers=*,bootstrapsigner,tokencleaner`, and kubeadm `127.0.0.1` bind addresses for scheduler and controller-manager. <!-- exam-version-literal: example 1.37 -->
 - [kubelet eviction manager, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/eviction_manager.go), [eviction helpers, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/helpers.go), [kuberuntime manager, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_manager.go), and [kuberuntime container, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kuberuntime/kuberuntime_container.go) — critical Pods always admitted under pressure, memory-pressure QoS admission check, filesystem-dependent disk reclaim, Pod eviction ranking, 1-second eviction override, and 2-second minimum container stop timeout. <!-- exam-version-literal: example 1.37 -->
-- [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) — built-in node taints, 300-second default tolerations, DaemonSet tolerations, and `taint-eviction-controller`.
+- [Taints and Tolerations](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/) and [`daemonset_util.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/daemon/util/daemonset_util.go#L69-L86) — built-in node taints, 300-second default tolerations, DaemonSet QoS-independent pressure tolerations, and `taint-eviction-controller`. <!-- exam-version-literal: example 1.37 -->
 - [Scheduler TaintToleration plugin, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/scheduler/framework/plugins/tainttoleration/taint_toleration.go) and [Pod Lifecycle](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) — generic aggregated `node(s) had untolerated taint(s)` message and `Pending` phase including image pull time. <!-- exam-version-literal: example 1.37 -->
 - [Node-pressure Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/) and [default hard eviction thresholds, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/eviction/defaults_linux.go) — eviction signals, default hard thresholds, zeroing of unlisted signals, `mergeDefaultEvictionSettings`, Pod ranking, and PDB behavior. <!-- exam-version-literal: example 1.37 -->
 - [Pod Quality of Service Classes](https://v1-37.docs.kubernetes.io/docs/concepts/workloads/pods/pod-qos/) — `Guaranteed`, `Burstable`, and `BestEffort` definitions including Pod-level resources.
@@ -1421,9 +1493,9 @@ Every Kubernetes claim in this lesson was checked against the Kubernetes 1.37 do
 - [Configuring each kubelet using kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/) and [kubeadm kubelet config writer, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/phases/kubelet/config.go) — kubeadm merging `instance-config.yaml` into `/var/lib/kubelet/config.yaml`. <!-- exam-version-literal: example 1.37 -->
 - [Troubleshooting kubeadm](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm/#kubelet-client-cert) and [Certificate Management with kubeadm](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/) — kubelet client certificate rotation repair steps and `kubelet-client-current.pem`.
 - [Swap memory management](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/swap-memory-management/), [About cgroup v2](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/cgroups/), and [kubelet swap check, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/cm/container_manager_linux.go) — `failSwapOn`, `failCgroupV1`, and cgroup v2 requirements. <!-- exam-version-literal: example 1.37 -->
-- [Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/), [Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/), [Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/), [Garbage Collection](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/garbage-collection/), and [`journalctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html) — CRI/OCI layers, `crictl`, log retention, and garbage collection.
+- [Container Runtimes](https://v1-37.docs.kubernetes.io/docs/setup/production-environment/container-runtimes/), [Debugging Kubernetes nodes with crictl](https://v1-37.docs.kubernetes.io/docs/tasks/debug/debug-cluster/crictl/), [Logging Architecture](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/logging/), [Garbage Collection](https://v1-37.docs.kubernetes.io/docs/concepts/architecture/garbage-collection/), [`journalctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html), and [`systemctl(1)`](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) — CRI/OCI layers, `crictl`, log retention, unit reload, and garbage collection.
 - [System Logs: Log query](https://v1-37.docs.kubernetes.io/docs/concepts/cluster-administration/system-logs/#log-query), [Kubernetes API health endpoints](https://v1-37.docs.kubernetes.io/docs/reference/using-api/health-checks/), and [Ports and Protocols](https://v1-37.docs.kubernetes.io/docs/reference/networking/ports-and-protocols/) — node log query, `/livez`/`/readyz`, and control-plane/worker ports.
-- [Safely Drain a Node](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/), [kubectl drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/), [API-initiated Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/), [`kubeadm reset`](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-reset/), and [Force Delete StatefulSet Pods](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/) — cordon/drain behavior, reset effects, and orphan Pod cleanup.
+- [Safely Drain a Node](https://v1-37.docs.kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/), [kubectl drain](https://v1-37.docs.kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/), [API-initiated Eviction](https://v1-37.docs.kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/), [`kubeadm reset`](https://v1-37.docs.kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-reset/), [`join/kubelet.go` v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/cmd/kubeadm/app/cmd/phases/join/kubelet.go#L171-L185), and [Force Delete StatefulSet Pods](https://v1-37.docs.kubernetes.io/docs/tasks/run-application/force-delete-stateful-set-pod/) — cordon/drain behavior, reset effects, same-name join rejection while `Ready`, and orphan Pod cleanup. <!-- exam-version-literal: example 1.37 -->
 - [Version Skew Policy: kubectl](https://v1-37.docs.kubernetes.io/releases/version-skew-policy/#kubectl) — supported `kubectl` minor versions (`1.36`–`1.38` for `1.37`).
 - [kubectl node printer, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go), [kubelet node registration, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet_node_status.go), [node create strategy, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/registry/core/node/strategy.go), and [node lifecycle controller, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/controller/nodelifecycle/node_lifecycle_controller.go) — `printNode`, initial `Ready` status on self-registration, `NodeStatusNeverUpdated`, partial vs full vs cluster-wide zone disruption modes. <!-- exam-version-literal: example 1.37 -->
 - [kubelet runtime state, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/runtime.go), [kubelet, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/kubelet.go), [node status setters, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/nodestatus/setters.go), [kubelet defaults, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/kubelet/apis/config/v1beta1/defaults.go), [kubelet config types, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/kubelet/config/v1beta1/types.go), and [feature gates, v1.37.0](https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/features/kube_features.go) — runtime 30-second threshold, condition reasons, defaults, and feature-gate states. <!-- exam-version-literal: example 1.37 -->

@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md",
-  "page_sha256": "29ed90ed7723831aa855f5ba4229a91b1de8871bb2c6ede55a462a84b8c052b9",
+  "page_sha256": "c7093e40f7a3e6fa703da2468b1935d96baee038d6f611c0a2c81c48d256a510",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -10,12 +10,12 @@
       "heading": "Setup",
       "line": 759,
       "lang": "bash",
-      "sha256": "3858b30ebf63829de9a613755e82cc69054bf2e373214c5c29108bf4fb1e4f8d",
-      "statements": 10,
+      "sha256": "2f8944af11ad4da522e9eb352b8ed2a27225537617838eb4cea9a1648d213126",
+      "statements": 11,
       "run": "required",
       "preconditions": [
-        "[[ -z ${LAB_CREATED:-} && -z ${LAB_STARTED:-} && -z ${LAB_DIR:-} ]]",
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nsetup_script=$(sed -n '759,853p' \"$page\")\ncleanup_script=$(sed -n '1311,1359p' \"$page\")\n\n# Case 1a: Setup fails when kind is missing, leaving no /tmp/cka-nodes.* directory.\nno_kind=$(mktemp -d)\ntrap 'rm -rf -- \"$no_kind\"' EXIT\nbash_bin=$(command -v bash)\nfor tool in kubectl sed jq docker; do\n  tpath=$(command -v \"$tool\") && ln -s \"$tpath\" \"$no_kind/$tool\"\ndone\nif out=$(PATH=\"$no_kind\" \"$bash_bin\" -c \"$setup_script\" 2>&1); then\n  echo \"UNEXPECTED: Setup passed without kind\" >&2; exit 1\nfi\ngrep -Fq -- 'This lab needs kind, jq, and a running Docker daemon' <<<\"$out\" || { printf 'Wrong missing-kind error:\\n%s\\n' \"$out\" >&2; exit 1; }\n! compgen -G \"/tmp/cka-nodes.*\" >/dev/null || { echo \"UNEXPECTED: missing-kind Setup left /tmp/cka-nodes.*\" >&2; exit 1; }\necho \"Confirmed failed-Setup (missing kind): $out\"\n\n# Case 1b: Setup fails when kubectl minor is outside 1.36-1.38.\nif out=$(bash -c 'kubectl() { echo \"Client Version: v1.35.0\"; }; eval \"$1\"' _ \"$setup_script\" 2>&1); then\n  echo \"UNEXPECTED: Setup passed with kubectl 1.35\" >&2; exit 1\nfi\ngrep -Fq -- 'outside 1.36-1.38' <<<\"$out\" || { printf 'Wrong kubectl-minor error:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed failed-Setup (kubectl 1.35): $out\"\n\n# Case 1c: Setup fails when Docker is non-empty and unsets LAB_DOCKER_ID.\nout=$(bash -c 'docker() { if [[ $1 == ps && $2 == -aq ]]; then echo deadbeef1234; else command docker \"$@\"; fi; }; rc=0; eval \"$1\" || rc=$?; printf \"RC=%s POST_DOCKER_ID=%s\\n\" \"$rc\" \"${LAB_DOCKER_ID:-unset}\"' _ \"$setup_script\" 2>&1)\ngrep -Fq -- 'Use an empty, dedicated Docker daemon.' <<<\"$out\" || { printf 'Wrong non-empty Docker error:\\n%s\\n' \"$out\" >&2; exit 1; }\ngrep -Fq -- 'RC=1 POST_DOCKER_ID=unset' <<<\"$out\" || { printf 'Wrong exit or LAB_DOCKER_ID stayed set:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed failed-Setup (non-empty Docker): $out\"\n\n# Case 1d: kind create cluster fails before LAB_CREATED=true -> lab refuses -> retry Setup directs to Cleanup block -> Cleanup refuses unrelated container -> Cleanup clears partial run.\n(\n  set -eo pipefail\n  log=$(mktemp)\n  trap 'rm -f -- \"$log\"' EXIT\n  kind() {\n    if [[ $1 == create ]]; then\n      echo \"simulated kind create failure\" >&2\n      return 1\n    fi\n    command kind \"$@\"\n  }\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: Setup succeeded when kind create failed\" >&2; exit 1\n  fi\n  [[ ${LAB_STARTED:-} == true && -z ${LAB_CREATED:-} && -d ${LAB_DIR:-} ]] || { echo \"Expected LAB_STARTED=true, LAB_CREATED unset, LAB_DIR existing\" >&2; cat \"$log\" >&2; exit 1; }\n  if lab get nodes >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: lab worked after failed Setup\" >&2; exit 1\n  fi\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: second Setup succeeded before Cleanup\" >&2; exit 1\n  fi\n  grep -Fq -- 'run the Cleanup block first' \"$log\" || { echo \"Retry Setup did not direct learner to Cleanup block:\" >&2; cat \"$log\" >&2; exit 1; }\n  (\n    docker() {\n      if [[ $1 == ps && $2 == -aq ]]; then echo fake-other-id\n      elif [[ $1 == inspect ]]; then echo other-cluster\n      else command docker \"$@\"; fi\n    }\n    if eval \"$cleanup_script\" >\"$log\" 2>&1; then\n      echo \"UNEXPECTED: Cleanup accepted an unrelated container\" >&2; exit 1\n    fi\n    grep -Fq -- 'Unexpected Docker container.' \"$log\" || { echo \"Wrong unrelated-container Cleanup error:\" >&2; cat \"$log\" >&2; exit 1; }\n  )\n  unset -f kind\n  eval \"$cleanup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Removed kind cluster cka-nodes-' \"$log\" || { echo \"Cleanup after failed Setup failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  [[ -z ${LAB_STARTED+x} && -z ${LAB_CREATED+x} && -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} ]] || { echo \"Cleanup left LAB_* variables set\" >&2; exit 1; }\n  ! compgen -G \"/tmp/cka-nodes.*\" >/dev/null || { echo \"Cleanup left /tmp/cka-nodes.*\" >&2; exit 1; }\n  echo \"Confirmed failed-Setup (kind create failed) -> Cleanup block -> clean reset\"\n)"
+        "[[ -z ${LAB_READY:-} && -z ${LAB_CREATED:-} && -z ${LAB_STARTED:-} && -z ${LAB_DIR:-} ]]",
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nsetup_script=$(sed -n '759,858p' \"$page\")\ncleanup_script=$(sed -n '1378,1431p' \"$page\")\n\n# Case 1a: Setup fails when kind is missing, leaving no /tmp/cka-nodes.* directory.\nno_kind=$(mktemp -d)\ntrap 'rm -rf -- \"$no_kind\"' EXIT\nbash_bin=$(command -v bash)\nfor tool in kubectl sed jq docker; do\n  tpath=$(command -v \"$tool\") && ln -s \"$tpath\" \"$no_kind/$tool\"\ndone\nif out=$(PATH=\"$no_kind\" \"$bash_bin\" -c \"$setup_script\" 2>&1); then\n  echo \"UNEXPECTED: Setup passed without kind\" >&2; exit 1\nfi\ngrep -Fq -- 'This lab needs kind, jq, and a running Docker daemon' <<<\"$out\" || { printf 'Wrong missing-kind error:\\n%s\\n' \"$out\" >&2; exit 1; }\n! compgen -G \"/tmp/cka-nodes.*\" >/dev/null || { echo \"UNEXPECTED: missing-kind Setup left /tmp/cka-nodes.*\" >&2; exit 1; }\necho \"Confirmed failed-Setup (missing kind): $out\"\n\n# Case 1b: Setup fails when kubectl minor is outside 1.36-1.38.\nif out=$(bash -c 'kubectl() { echo \"Client Version: v1.35.0\"; }; eval \"$1\"' _ \"$setup_script\" 2>&1); then\n  echo \"UNEXPECTED: Setup passed with kubectl 1.35\" >&2; exit 1\nfi\ngrep -Fq -- 'outside 1.36-1.38' <<<\"$out\" || { printf 'Wrong kubectl-minor error:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed failed-Setup (kubectl 1.35): $out\"\n\n# Case 1c: Setup fails when Docker is non-empty and unsets LAB_DOCKER_ID.\nout=$(bash -c 'docker() { if [[ $1 == ps && $2 == -aq ]]; then echo deadbeef1234; else command docker \"$@\"; fi; }; rc=0; eval \"$1\" || rc=$?; printf \"RC=%s POST_DOCKER_ID=%s\\n\" \"$rc\" \"${LAB_DOCKER_ID:-unset}\"' _ \"$setup_script\" 2>&1)\ngrep -Fq -- 'Use an empty, dedicated Docker daemon.' <<<\"$out\" || { printf 'Wrong non-empty Docker error:\\n%s\\n' \"$out\" >&2; exit 1; }\ngrep -Fq -- 'RC=1 POST_DOCKER_ID=unset' <<<\"$out\" || { printf 'Wrong exit or LAB_DOCKER_ID stayed set:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed failed-Setup (non-empty Docker): $out\"\n\n# Case 1d: kind create cluster fails before LAB_CREATED=true -> lab refuses -> retry Setup directs to Cleanup block -> Cleanup refuses unrelated container -> Cleanup clears partial run.\n(\n  set -eo pipefail\n  log=$(mktemp)\n  trap 'rm -f -- \"$log\"' EXIT\n  kind() {\n    if [[ $1 == create ]]; then\n      echo \"simulated kind create failure\" >&2\n      return 1\n    fi\n    command kind \"$@\"\n  }\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: Setup succeeded when kind create failed\" >&2; exit 1\n  fi\n  [[ ${LAB_STARTED:-} == true && -z ${LAB_CREATED:-} && -z ${LAB_READY:-} && -d ${LAB_DIR:-} ]] || { echo \"Expected LAB_STARTED=true, LAB_CREATED/LAB_READY unset, LAB_DIR existing\" >&2; cat \"$log\" >&2; exit 1; }\n  if lab get nodes >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: lab worked after failed Setup\" >&2; exit 1\n  fi\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: second Setup succeeded before Cleanup\" >&2; exit 1\n  fi\n  grep -Fq -- 'run the Cleanup block first' \"$log\" || { echo \"Retry Setup did not direct learner to Cleanup block:\" >&2; cat \"$log\" >&2; exit 1; }\n  (\n    docker() {\n      if [[ $1 == ps && $2 == -aq ]]; then echo fake-other-id\n      elif [[ $1 == inspect ]]; then echo other-cluster\n      else command docker \"$@\"; fi\n    }\n    if eval \"$cleanup_script\" >\"$log\" 2>&1; then\n      echo \"UNEXPECTED: Cleanup accepted an unrelated container\" >&2; exit 1\n    fi\n    grep -Fq -- 'Unexpected Docker container.' \"$log\" || { echo \"Wrong unrelated-container Cleanup error:\" >&2; cat \"$log\" >&2; exit 1; }\n  )\n  unset -f kind\n  eval \"$cleanup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Removed kind cluster cka-nodes-' \"$log\" || { echo \"Cleanup after failed Setup failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  [[ -z ${LAB_STARTED+x} && -z ${LAB_CREATED+x} && -z ${LAB_READY+x} && -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} ]] || { echo \"Cleanup left LAB_* variables set\" >&2; exit 1; }\n  ! compgen -G \"/tmp/cka-nodes.*\" >/dev/null || { echo \"Cleanup left /tmp/cka-nodes.*\" >&2; exit 1; }\n  echo \"Confirmed failed-Setup (kind create failed) -> Cleanup block -> clean reset\"\n)\n\n# Case 1e: Standalone Cleanup destructive lines copied with no Setup state never invoke kind or rm.\n(\n  set -eo pipefail\n  stubs=$(mktemp -d)\n  trap 'rm -rf -- \"$stubs\"' EXIT\n  printf '#!/usr/bin/env bash\\necho \"UNEXPECTED_KIND_INVOKED: $*\" >&2\\nexit 99\\n' >\"$stubs/kind\"\n  printf '#!/usr/bin/env bash\\necho \"UNEXPECTED_RM_INVOKED: $*\" >&2\\nexit 99\\n' >\"$stubs/rm\"\n  chmod +x \"$stubs/kind\" \"$stubs/rm\"\n  del_line=$(grep -F 'kind delete cluster' <<<\"$cleanup_script\")\n  del_tail=${del_line##*&& }\n  rm_cache_line=$(grep -F 'rm -rf --' <<<\"$cleanup_script\")\n  rm_cache_tail=\"rm -rf${rm_cache_line#*rm -rf}\"\n  rm_id_line=$(grep -F 'rm -f -- \"$LAB_DIR/docker-id\"' <<<\"$cleanup_script\")\n  for snippet in \"$del_line\" \"$del_tail\" \"$rm_cache_line\" \"$rm_cache_tail\" \"$rm_id_line\"; do\n    [[ -n $snippet ]] || { echo \"Missing expected destructive line in Cleanup\" >&2; exit 1; }\n    if out=$(env -i PATH=\"$stubs:$PATH\" \"$bash_bin\" --noprofile --norc -c \"$snippet\" 2>&1); then\n      printf 'UNEXPECTED: standalone Cleanup line exited 0:\\n%s\\n%s\\n' \"$snippet\" \"$out\" >&2; exit 1\n    fi\n    if grep -Eq 'UNEXPECTED_(KIND|RM)_INVOKED' <<<\"$out\"; then\n      printf 'UNEXPECTED: standalone Cleanup line invoked kind/rm:\\n%s\\n%s\\n' \"$snippet\" \"$out\" >&2; exit 1\n    fi\n  done\n  echo \"Confirmed standalone Cleanup destructive lines fail closed without invoking kind or rm\"\n)"
       ],
       "expect_output": [
         "LAB_DIR=/tmp/cka-nodes.",
@@ -23,22 +23,23 @@
         "Server Version: v1.37.0"
       ],
       "verify": [
-        "[[ $LAB_CREATED == true && $LAB_STARTED == true && -s \"$LAB_DIR/kubeconfig\" && $(<\"$LAB_DIR/docker-id\") == \"$LAB_DOCKER_ID\" ]]",
+        "[[ $LAB_READY == true && $LAB_CREATED == true && $LAB_STARTED == true && -s \"$LAB_DIR/kubeconfig\" && $(<\"$LAB_DIR/docker-id\") == \"$LAB_DOCKER_ID\" ]]",
         "lab get nodes --no-headers | awk '$2==\"Ready\"{c++} END{exit(c==2?0:1)}'",
+        "( unset LAB_READY; ! lab get nodes >/dev/null 2>&1 && ! lab_node true >/dev/null 2>&1 )",
         "( unset LAB_CREATED; ! lab get nodes >/dev/null 2>&1 )",
-        "set -eo pipefail\nsetup_script=$(sed -n '759,853p' \"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\")\nif out=$(eval \"$setup_script\" 2>&1); then\n  echo \"UNEXPECTED: Setup passed when cluster already active\" >&2; exit 1\nfi\ngrep -Fq -- 'run the Cleanup block first' <<<\"$out\" || { printf 'Wrong repeat-Setup error:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed active-session Setup refusal: $out\""
+        "set -eo pipefail\nsetup_script=$(sed -n '759,858p' \"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\")\nif out=$(eval \"$setup_script\" 2>&1); then\n  echo \"UNEXPECTED: Setup passed when cluster already active\" >&2; exit 1\nfi\ngrep -Fq -- 'run the Cleanup block first' <<<\"$out\" || { printf 'Wrong repeat-Setup error:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed active-session Setup refusal: $out\""
       ]
     },
     {
       "n": 2,
       "heading": "Task 1: Record a Healthy Baseline",
-      "line": 872,
+      "line": 877,
       "lang": "bash",
-      "sha256": "0a13d388366cf070e8db5e0a6075de3bc343efa8a95e1b862bd4d209c72f0bfa",
-      "statements": 8,
+      "sha256": "bb34193257e319b79d9c57f8db6b458fa9335f24b7394b434020696b1dcd1552",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '887,897p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 3 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 3 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 3 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '897,911p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 3 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 3 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 3 fails on wrong state: $out\""
       ],
       "expect_output": [
         "KubeletReady",
@@ -49,28 +50,28 @@
     {
       "n": 3,
       "heading": "Task 1: Record a Healthy Baseline",
-      "line": 887,
+      "line": 897,
       "lang": "bash",
-      "sha256": "0ef264d8b25c64a54c473f516b6012266cb60d9d6f447d787e17f4f14e0aa0ab",
+      "sha256": "6c288a723a70be36a8da5c7b7180b75d1af1316e804e5816c9b0e3be1c6075fd",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Task 1 baseline recorded on "
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '887,897p' \"$page\")\ntmp=$(mktemp -d)\ncp -- \"$LAB_DIR/baseline-pods.txt\" \"$tmp/orig\"\ntrap 'cp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"; rm -rf -- \"$tmp\"' EXIT\nprintf 'wrong-pod-1\\nwrong-pod-2\\n' > \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 1 Check passed with mismatched 2-line baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Task 1 Check failed without FAIL::\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed Task 1 Check rejects mismatched baseline-pods.txt: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '897,911p' \"$page\")\ntmp=$(mktemp -d)\ncp -- \"$LAB_DIR/baseline-pods.txt\" \"$tmp/orig\"\ntrap 'cp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"; rm -rf -- \"$tmp\"' EXIT\nprintf 'wrong-pod-1\\nwrong-pod-2\\n' > \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 1 Check passed with mismatched 2-line baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Task 1 Check failed without FAIL::\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed Task 1 Check rejects mismatched baseline-pods.txt: $out\"\n\n# Near miss: 3 pods selected (2 Ready, 1 False) matching a 3-line baseline while readyReplicas=2.\nprintf 'web-a\\nweb-b\\nweb-c\\n' > \"$LAB_DIR/baseline-pods.txt\"\n(\n  lab() {\n    if [[ $1 == get && $2 == deployment ]]; then echo 2; return 0; fi\n    if [[ $1 == get && $2 == pods && $* == *metadata.name* ]]; then printf 'web-a\\nweb-b\\nweb-c\\n'; return 0; fi\n    if [[ $1 == get && $2 == pods && $* == *Ready* ]]; then printf 'True\\nTrue\\nFalse\\n'; return 0; fi\n    if [[ $1 == get && $2 == pods && $* == *nodeName* ]]; then printf '%s\\n%s\\n%s\\n' \"$LAB_WORKER\" \"$LAB_WORKER\" \"$LAB_WORKER\"; return 0; fi\n    return 1\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 1 Check passed with 3-pod baseline\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: expected exactly 2 pods' <<<\"$out\" || { printf 'Wrong 3-pod rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n  echo \"Confirmed Task 1 Check rejects 3-pod baseline: $out\"\n)"
       ]
     },
     {
       "n": 4,
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
-      "line": 922,
+      "line": 936,
       "lang": "bash",
-      "sha256": "1ae0f8298abb8e073eb609348cd889f1561cab606dc3b08ec9812a02cc992c01",
-      "statements": 10,
+      "sha256": "84276aee9e6d62a181a2bf5303d5ba718a3b9da57f83f08c149180637ea10ee4",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '939,950p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 5 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 5 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 5 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '958,977p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 5 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 5 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 5 fails on wrong state: $out\""
       ],
       "expect_output": [
         "NotReady",
@@ -85,25 +86,28 @@
     {
       "n": 5,
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
-      "line": 939,
+      "line": 958,
       "lang": "bash",
-      "sha256": "e2ff0a747e85d4370efbf7a887833c841f57c4247ff8cb4b150d0c4b84c7b8f7",
+      "sha256": "d09841113f838a42ed623ee455ecb6bd9938f85f022ad179139c5a899581d9f3",
       "statements": 1,
       "run": "required",
       "expect_output": [
-        "PASS: Task 2a confirmed Ready=Unknown while containers kept running."
+        "PASS: Task 2a confirmed Ready=Unknown, baseline web pods Ready=False, and their containers still running."
+      ],
+      "verify": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '958,977p' \"$page\")\n# Near miss 5a: expected Node state and running containers, but a baseline Pod is still Ready=True.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod ]]; then echo True; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 2a Check passed with still-Ready baseline Pod\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: pod/' <<<\"$out\" && grep -Fq -- 'expected False' <<<\"$out\" || { printf 'Wrong still-Ready rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n  echo \"Confirmed Task 2a Check rejects still-Ready baseline Pod: $out\"\n)\n# Near miss 5b: expected Node state and Ready=False Pods, but crictl finds no running container for a baseline Pod.\n(\n  orig_node=$(declare -f lab_node)\n  eval \"${orig_node/lab_node ()/real_lab_node ()}\"\n  lab_node() {\n    if [[ $1 == crictl ]]; then return 0; fi\n    real_lab_node \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 2a Check passed without matching CRI container\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: no running container in containerd for baseline pod/' <<<\"$out\" || { printf 'Wrong missing-CRI-container rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n  echo \"Confirmed Task 2a Check rejects missing baseline CRI container: $out\"\n)"
       ]
     },
     {
       "n": 6,
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
-      "line": 969,
+      "line": 996,
       "lang": "bash",
-      "sha256": "e3ea777428e384b651c52dd862c0f5e187f4fd10fde417c6736e5b4c617a0b0b",
-      "statements": 8,
+      "sha256": "b0e9d81151b3ccb312049191039be51c8f74e0cdb882f1d6b3a44db10bc8b62c",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '988,999p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 7 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 7 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 7 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1019,1035p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 7 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 7 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 7 fails on wrong state: $out\""
       ],
       "expect_output": [
         "condition met"
@@ -112,25 +116,28 @@
     {
       "n": 7,
       "heading": "Task 2: Stop the kubelet and Watch the Heartbeat Expire",
-      "line": 988,
+      "line": 1019,
       "lang": "bash",
-      "sha256": "f6953fe679e191d769c10c99dfbc1a0c664339fed735faa84bfc2461a972a0ce",
+      "sha256": "5d49d24d03f302e2601f7b69efa1fedc918686f6f74f9439a6cb516aba293b61",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Task 2b confirmed kubelet and original web pods recovered."
+      ],
+      "verify": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nsol_script=$(sed -n '996,1011p' \"$page\")\nchk_script=$(sed -n '1019,1035p' \"$page\")\n# Near miss: missing baseline-pods.txt fails closed.\ntmp=$(mktemp -d)\nmv -- \"$LAB_DIR/baseline-pods.txt\" \"$tmp/orig\"\ntrap 'mv -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"; rm -rf -- \"$tmp\"' EXIT\nif out=$(eval \"$chk_script\" 2>&1); then\n  echo \"UNEXPECTED: Task 2b Check passed without baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Task 2b Check failed without FAIL::\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed Task 2b Check rejects missing baseline-pods.txt: $out\"\n\n# Solution timeout test: taint-clear timeout stops before lab_wait_web_ready.\n(\n  lab_node() { return 0; }\n  lab() {\n    if [[ $1 == wait ]]; then return 0; fi\n    if [[ $1 == get && $2 == node ]]; then echo '[{\"key\":\"node.kubernetes.io/unreachable\"}]'; return 0; fi\n    echo \"UNEXPECTED_CALL: lab $*\" >&2; return 99\n  }\n  lab_wait_web_ready() { echo \"UNEXPECTED_WAIT_WEB_READY\" >&2; return 99; }\n  sleep() { SECONDS=$((SECONDS + 50)); }\n  if out=$(eval \"$sol_script\" 2>&1); then\n    echo \"UNEXPECTED: Task 2b Solution exited 0 on taint timeout\" >&2; exit 1\n  fi\n  grep -Fq -- 'Timed out waiting for taints to clear' <<<\"$out\" || { printf 'Wrong taint-timeout error:\\n%s\\n' \"$out\" >&2; exit 1; }\n  ! grep -Fq -- 'UNEXPECTED_WAIT_WEB_READY' <<<\"$out\" || { echo \"UNEXPECTED: Task 2b Solution continued past taint timeout\" >&2; exit 1; }\n  echo \"Confirmed Task 2b Solution stops on taint-clear timeout: $out\"\n)"
       ]
     },
     {
       "n": 8,
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
-      "line": 1022,
+      "line": 1058,
       "lang": "bash",
-      "sha256": "99d120759ff9c329660c0f6392a3399482c3fa2dbcc0b6bcbfa80e103f9a641a",
-      "statements": 7,
+      "sha256": "4e0f235fbbbcd8bcf965c7f422bbab06330d694cc61304c77c85ae82e29f2898",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1036,1048p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 9 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 9 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 9 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1076,1089p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 9 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 9 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 9 fails on wrong state: $out\""
       ],
       "expect_output": [
         "Failed as expected:",
@@ -146,25 +153,28 @@
     {
       "n": 9,
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
-      "line": 1036,
+      "line": 1076,
       "lang": "bash",
-      "sha256": "58b4eab3e978e4553044c36b5447b170336c94ef20bb6bb86d96d364d8ce156b",
+      "sha256": "c0de0e4e6637ac291fb3205e1bae180ae71cd49e8ae41d62b2780c72074befcc",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Task 3a confirmed Ready=False with active kubelet and stopped containerd."
+      ],
+      "verify": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1076,1089p' \"$page\")\n# Near miss: Ready=False and both taints present, but message is not container runtime is down.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == node && $* == *.message* ]]; then echo 'network plugin is not ready'; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 3a Check passed with wrong Ready message\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: Ready message does not say container runtime is down' <<<\"$out\" || { printf 'Wrong message rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n  echo \"Confirmed Task 3a Check rejects wrong Ready=False message: $out\"\n)"
       ]
     },
     {
       "n": 10,
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
-      "line": 1067,
+      "line": 1108,
       "lang": "bash",
-      "sha256": "62611695623445b4ad17a3117f58275f9f20ad0f58d901891634b8a26a0fdaa3",
-      "statements": 9,
+      "sha256": "15b2ed3f9821428c64d446d1132555b221ef70055e09c2b063b9a9b01dbd8065",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1087,1099p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 11 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 11 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 11 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1131,1143p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 11 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 11 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 11 fails on wrong state: $out\""
       ],
       "expect_output": [
         "condition met",
@@ -174,7 +184,7 @@
     {
       "n": 11,
       "heading": "Task 3: Stop the Container Runtime and Read the Fingerprint",
-      "line": 1087,
+      "line": 1131,
       "lang": "bash",
       "sha256": "9ed5ec070ca9b746cacb4f4450be706dbddb68977dda9ab910ca559ec8d134f5",
       "statements": 1,
@@ -183,19 +193,19 @@
         "PASS: Task 3b confirmed containerd and node recovered."
       ],
       "verify": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1087,1099p' \"$page\")\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == deployment && $3 == web ]]; then echo 1; return 0; fi\n    if [[ $1 == get && $2 == pods && $3 == -l && $4 == app=web ]]; then echo True; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 3b Check passed with only 1 web pod\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Task 3b Check failed without FAIL::\\n%s\\n' \"$out\" >&2; exit 1; }\n  echo \"Confirmed Task 3b Check rejects single-pod state: $out\"\n)"
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1131,1143p' \"$page\")\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == deployment && $3 == web ]]; then echo 1; return 0; fi\n    if [[ $1 == get && $2 == pods && $3 == -l && $4 == app=web ]]; then echo True; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 3b Check passed with only 1 web pod\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Task 3b Check failed without FAIL::\\n%s\\n' \"$out\" >&2; exit 1; }\n  echo \"Confirmed Task 3b Check rejects single-pod state: $out\"\n)"
       ]
     },
     {
       "n": 12,
       "heading": "Task 4: Read the Effective kubelet Configuration and Resource Evidence",
-      "line": 1122,
+      "line": 1166,
       "lang": "bash",
-      "sha256": "3cd7afb9048a3055ec087e1f113f9b82c740b6225251070408184d5155c77879",
-      "statements": 4,
+      "sha256": "037c1ca7e25724f086876f54136b6af986e992bba0816ff14dc2fbeffe7489f9",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1135,1148p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 13 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 13 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 13 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1182,1196p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 13 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL:\" <<<\"$out\" || { printf \"Check block 13 failed without FAIL::\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 13 fails on wrong state: $out\""
       ],
       "expect_output": [
         "unix:///run/containerd/containerd.sock",
@@ -210,28 +220,29 @@
     {
       "n": 13,
       "heading": "Task 4: Read the Effective kubelet Configuration and Resource Evidence",
-      "line": 1135,
+      "line": 1182,
       "lang": "bash",
-      "sha256": "8f19140a8727be93fbdc9ec01b5db451535b22adf11bfceddcee58219aa5c42f",
+      "sha256": "0b4dd79b5c8bf69a6b647d9835b0a82cb25ff989455c7117bb3785fbe59f195d",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Task 4 verified effective kubelet configz."
       ],
       "verify": [
-        "set -eo pipefail\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\nprintf '{\"containerRuntimeEndpoint\":\"wrong\"}\\n' > \"$tmp/configz.json\"\nscript=$(sed -n '1135,1148p' \"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\")\nif out=$(LAB_DIR=\"$tmp\" eval \"$script\" 2>&1); then echo \"UNEXPECTED: bad configz passed\" >&2; exit 1; fi\ngrep -Fq \"FAIL:\" <<<\"$out\""
+        "set -eo pipefail\nscript=$(sed -n '1182,1196p' \"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\")\ntmp=$(mktemp -d)\ntrap 'rm -rf -- \"$tmp\"' EXIT\n# Near miss 13a: valid endpoint, booleans, and lease duration, but empty evictionHard map.\njq '.evictionHard = {}' \"$LAB_DIR/configz.json\" > \"$tmp/configz.json\"\nif out=$(LAB_DIR=\"$tmp\" eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 4 Check passed with empty evictionHard\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Wrong empty-evictionHard rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n# Near miss 13b: valid endpoint and keys, but altered threshold value.\njq '.evictionHard[\"nodefs.available\"] = \"10%\"' \"$LAB_DIR/configz.json\" > \"$tmp/configz.json\"\nif out=$(LAB_DIR=\"$tmp\" eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 4 Check passed with altered evictionHard value\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" || { printf 'Wrong altered-evictionHard rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\necho \"Confirmed Task 4 Check rejects empty and altered evictionHard maps\""
       ]
     },
     {
       "n": 14,
       "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
-      "line": 1171,
+      "line": 1219,
       "lang": "bash",
-      "sha256": "be8ff6a28236e65e35535020e42f37629aa8fec8a5ccf56a463c8f652a3793b9",
-      "statements": 20,
+      "sha256": "8e7d7ddd4f2823206b116e4387cd84484fb6934ac311d4f90ec163d84983cb90",
+      "statements": 1,
       "run": "required",
       "preconditions": [
-        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1210,1225p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 15 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL: web still runs an original baseline pod\" <<<\"$out\" || { printf \"Check block 15 failed without FAIL: web still runs an original baseline pod:\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 15 fails on wrong state: $out\""
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1268,1292p' \"$page\")\nif out=$(eval \"$script\" 2>&1); then\n  printf \"UNEXPECTED: check block 15 passed on wrong state:\\n%s\\n\" \"$out\" >&2; exit 1\nfi\ngrep -Fq -- \"FAIL: web still runs an original baseline pod\" <<<\"$out\" || { printf \"Check block 15 failed without FAIL: web still runs an original baseline pod:\\n%s\\n\" \"$out\" >&2; exit 1; }\necho \"Confirmed check block 15 fails on wrong state: $out\"",
+        "set -eo pipefail\n# Solution timeout test: FailedScheduling timeout must stop and never reach drain.\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nsol_script=$(sed -n '1219,1260p' \"$page\")\n(\n  lab() {\n    case \"$1\" in\n      cordon|run) return 0 ;;\n      get)\n        if [[ $2 == events ]]; then return 0; fi\n        return 0\n        ;;\n      drain) echo \"UNEXPECTED_DRAIN_REACHED\" >&2; return 99 ;;\n      *) echo \"UNEXPECTED_LAB_CALL: $*\" >&2; return 99 ;;\n    esac\n  }\n  sleep() { SECONDS=$((SECONDS + 35)); }\n  if out=$(eval \"$sol_script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Solution exited 0 on FailedScheduling timeout\" >&2; exit 1\n  fi\n  grep -Fq -- 'Timed out waiting for FailedScheduling event on pod/probe.' <<<\"$out\" || { printf 'Wrong FailedScheduling timeout error:\\n%s\\n' \"$out\" >&2; exit 1; }\n  ! grep -Fq -- 'UNEXPECTED_DRAIN_REACHED' <<<\"$out\" || { echo \"UNEXPECTED: Task 5 Solution reached drain after scheduling-event timeout\" >&2; exit 1; }\n  echo \"Confirmed Task 5 Solution stops on FailedScheduling timeout without reaching drain: $out\"\n)"
       ],
       "expect_output": [
         "SchedulingDisabled",
@@ -244,19 +255,22 @@
     {
       "n": 15,
       "heading": "Task 5: Cordon, Drain, and Uncordon Safely",
-      "line": 1210,
+      "line": 1268,
       "lang": "bash",
-      "sha256": "6edc442ccce54dbdfb48e3ca2de78f020e2b5c657f63c99ce822a87dc2e397d8",
+      "sha256": "9231275eb9db21514112d123386252f602dddb4098f010a9053b0aeb40b4efd1",
       "statements": 1,
       "run": "required",
       "expect_output": [
         "PASS: Task 5 confirmed drain replaced both web pods, worker is uncordoned, and probe is deleted."
+      ],
+      "verify": [
+        "set -eo pipefail\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nscript=$(sed -n '1268,1292p' \"$page\")\ntmp=$(mktemp -d)\ncp -- \"$LAB_DIR/baseline-pods.txt\" \"$tmp/orig\"\ntrap 'cp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"; rm -rf -- \"$tmp\"' EXIT\n\n# Near miss 15a: missing baseline-pods.txt must fail closed.\nrm -f -- \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 5 Check passed without baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" && grep -Fq -- 'missing or unreadable' <<<\"$out\" || { printf 'Wrong missing-baseline rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n\n# Near miss 15b: single-line baseline-pods.txt must fail closed.\nprintf 'only-one-pod\\n' > \"$LAB_DIR/baseline-pods.txt\"\nif out=$(eval \"$script\" 2>&1); then\n  echo \"UNEXPECTED: Task 5 Check passed with 1-line baseline-pods.txt\" >&2; exit 1\nfi\ngrep -Fq -- 'FAIL:' <<<\"$out\" && grep -Fq -- '2 distinct baseline pod names' <<<\"$out\" || { printf 'Wrong 1-line baseline rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\ncp -- \"$tmp/orig\" \"$LAB_DIR/baseline-pods.txt\"\n\n# Near miss 15c: error reading pod/probe must not count as absence.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod && $3 == probe ]]; then echo 'simulated API error' >&2; return 1; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Check passed when probe lookup errored\" >&2; exit 1\n  fi\n  ! grep -Fq -- 'PASS:' <<<\"$out\" || { printf 'Task 5 Check printed PASS despite probe lookup error:\\n%s\\n' \"$out\" >&2; exit 1; }\n)\n\n# Near miss 15d: existing pod/probe must fail.\n(\n  orig_lab=$(declare -f lab)\n  eval \"${orig_lab/lab ()/real_lab ()}\"\n  lab() {\n    if [[ $1 == get && $2 == pod && $3 == probe ]]; then echo 'pod/probe'; return 0; fi\n    real_lab \"$@\"\n  }\n  if out=$(eval \"$script\" 2>&1); then\n    echo \"UNEXPECTED: Task 5 Check passed while pod/probe existed\" >&2; exit 1\n  fi\n  grep -Fq -- 'FAIL: bare pod/probe still exists' <<<\"$out\" || { printf 'Wrong existing-probe rejection:\\n%s\\n' \"$out\" >&2; exit 1; }\n)\necho \"Confirmed Task 5 Check fails closed on missing/short baseline, probe read error, and existing probe\""
       ]
     },
     {
       "n": 16,
       "heading": "Practice Drills",
-      "line": 1249,
+      "line": 1316,
       "lang": "bash",
       "sha256": "cb960b34a0197d034c4131d9f68d99bf69f314ea6c2947b95b237ef6d09ed382",
       "statements": 1,
@@ -268,7 +282,7 @@
     {
       "n": 17,
       "heading": "Practice Drills",
-      "line": 1256,
+      "line": 1323,
       "lang": "bash",
       "sha256": "68cbdae059ba056a6ff8f3881e826ba8954a8e0407ed64824caac9fcc74eba60",
       "statements": 1,
@@ -280,7 +294,7 @@
     {
       "n": 18,
       "heading": "Practice Drills",
-      "line": 1263,
+      "line": 1330,
       "lang": "bash",
       "sha256": "5fc8a3fcbfa6d49ee12464bb70d03eafbe15134ac478f0e89f9fde9d095f5756",
       "statements": 1,
@@ -292,7 +306,7 @@
     {
       "n": 19,
       "heading": "Practice Drills",
-      "line": 1270,
+      "line": 1337,
       "lang": "bash",
       "sha256": "e24d8bddd4bb6578426b5e7b56ebfc3d98dd5e840d9feb2ec5496f9fbbc280af",
       "statements": 1,
@@ -304,7 +318,7 @@
     {
       "n": 20,
       "heading": "Practice Drills",
-      "line": 1277,
+      "line": 1344,
       "lang": "bash",
       "sha256": "0e00e09d5e8b328ce8b1f15c3eacd054c4b7eb8a1e0826d05e4374d05abbcd4e",
       "statements": 2,
@@ -317,7 +331,7 @@
     {
       "n": 21,
       "heading": "Practice Drills",
-      "line": 1285,
+      "line": 1352,
       "lang": "bash",
       "sha256": "ca69a9412541b092163b0a9606d8ee12dad1891c3fde0ba2e25a8b52abd7bff7",
       "statements": 2,
@@ -330,7 +344,7 @@
     {
       "n": 22,
       "heading": "Practice Drills",
-      "line": 1293,
+      "line": 1360,
       "lang": "bash",
       "sha256": "7e3089cc3c670b0f872b2d57df210b618d931800a544619ecd82b73e3499f3cc",
       "statements": 1,
@@ -343,7 +357,7 @@
     {
       "n": 23,
       "heading": "Practice Drills",
-      "line": 1301,
+      "line": 1368,
       "lang": "bash",
       "sha256": "828736b3c6890628c1b9004adfdf74c3205c0b4e0998a690f25ca8ff616d89dd",
       "statements": 2,
@@ -356,19 +370,19 @@
     {
       "n": 24,
       "heading": "Cleanup",
-      "line": 1311,
+      "line": 1378,
       "lang": "bash",
-      "sha256": "b1c23d2b264b6dba91e1a953a4424397c29630bd82d1341151f0b11ca61206fa",
+      "sha256": "feead220eb2345edad9af4f2c8a40b33b11fb5730312f369ab8ea58e11022cc0",
       "statements": 2,
       "run": "required",
       "expect_output": [
         "Removed kind cluster cka-nodes-"
       ],
       "verify": [
-        "[[ -z ${LAB_STARTED+x} && -z ${LAB_CREATED+x} && -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_WORKER+x} && -z ${LAB_DOCKER_ID+x} ]] && ! declare -F lab >/dev/null && ! declare -F lab_node >/dev/null",
+        "[[ -z ${LAB_STARTED+x} && -z ${LAB_CREATED+x} && -z ${LAB_READY+x} && -z ${LAB_DIR+x} && -z ${LAB_CLUSTER+x} && -z ${LAB_WORKER+x} && -z ${LAB_DOCKER_ID+x} ]] && ! declare -F lab >/dev/null && ! declare -F lab_node >/dev/null && ! declare -F lab_check_created >/dev/null",
         "clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $clusters != *cka-nodes-* ]] && ! compgen -G \"/tmp/cka-nodes.*\" >/dev/null",
         "! lab_cleanup >/dev/null 2>&1",
-        "set -eo pipefail\n# End-to-end post-LAB_CREATED Setup failure -> Cleanup block -> working second Setup -> Cleanup block.\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nsetup_script=$(sed -n '759,853p' \"$page\")\ncleanup_script=$(sed -n '1311,1359p' \"$page\")\nlog=$(mktemp)\nfail_once=$(mktemp -d)\ntrap 'rm -rf -- \"$log\" \"$fail_once\"' EXIT\n(\n  set -eo pipefail\n  # Intercept kubectl rollout status once to simulate a Setup failure after LAB_CREATED=true.\n  cat >\"$fail_once/kubectl\" <<EOF\n#!/usr/bin/env bash\nif [[ \\$* == *\"rollout status\"* ]]; then\n  echo \"simulated coredns rollout failure\" >&2\n  exit 1\nfi\nexec $(command -v kubectl) \"\\$@\"\nEOF\n  chmod +x \"$fail_once/kubectl\"\n  orig_path=$PATH\n  PATH=\"$fail_once:$orig_path\"\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    PATH=$orig_path\n    echo \"UNEXPECTED: Setup passed despite simulated rollout failure\" >&2; exit 1\n  fi\n  PATH=$orig_path\n  [[ ${LAB_CREATED:-} == true && -d ${LAB_DIR:-} ]] || { echo \"Expected LAB_CREATED=true after rollout failure\" >&2; cat \"$log\" >&2; exit 1; }\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: retry Setup passed before Cleanup\" >&2; exit 1\n  fi\n  grep -Fq -- 'run the Cleanup block first' \"$log\" || { echo \"Retry Setup did not direct to Cleanup:\" >&2; cat \"$log\" >&2; exit 1; }\n  eval \"$cleanup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Removed kind cluster cka-nodes-' \"$log\" || { echo \"Cleanup after rollout failure failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  [[ -z ${LAB_STARTED+x} && -z ${LAB_CREATED+x} && -z ${LAB_DIR+x} ]] || { echo \"Cleanup left vars set\" >&2; exit 1; }\n  # Now run a clean second try of Setup and verify it succeeds, then clean up.\n  eval \"$setup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Server Version: v1.37.0' \"$log\" || { echo \"Second Setup try failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  eval \"$cleanup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Removed kind cluster cka-nodes-' \"$log\" || { echo \"Final Cleanup failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $clusters != *cka-nodes-* ]] && ! compgen -G \"/tmp/cka-nodes.*\" >/dev/null\n  echo \"Confirmed end-to-end failed-Setup (post-LAB_CREATED) -> Cleanup -> working second Setup -> Cleanup\"\n)"
+        "set -eo pipefail\n# End-to-end post-LAB_CREATED Setup failure -> task refusal -> Cleanup block -> working second Setup -> Cleanup block.\npage=\"$GITHUB_WORKSPACE/src/content/docs/k8s/cka/part5-troubleshooting/module-5.4-worker-nodes.md\"\nsetup_script=$(sed -n '759,858p' \"$page\")\ncleanup_script=$(sed -n '1378,1431p' \"$page\")\nlog=$(mktemp)\nfail_once=$(mktemp -d)\ntrap 'rm -rf -- \"$log\" \"$fail_once\"' EXIT\n(\n  set -eo pipefail\n  # Intercept kubectl rollout status once to simulate a Setup failure after LAB_CREATED=true.\n  cat >\"$fail_once/kubectl\" <<EOF\n#!/usr/bin/env bash\nif [[ \\$* == *\"rollout status\"* ]]; then\n  echo \"simulated coredns rollout failure\" >&2\n  exit 1\nfi\nexec $(command -v kubectl) \"\\$@\"\nEOF\n  chmod +x \"$fail_once/kubectl\"\n  orig_path=$PATH\n  PATH=\"$fail_once:$orig_path\"\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    PATH=$orig_path\n    echo \"UNEXPECTED: Setup passed despite simulated rollout failure\" >&2; exit 1\n  fi\n  PATH=$orig_path\n  [[ ${LAB_CREATED:-} == true && -z ${LAB_READY:-} && -d ${LAB_DIR:-} ]] || { echo \"Expected LAB_CREATED=true and LAB_READY unset after rollout failure\" >&2; cat \"$log\" >&2; exit 1; }\n  # Task helpers must refuse until Setup succeeds.\n  if out=$(lab get nodes 2>&1); then\n    echo \"UNEXPECTED: lab succeeded after failed CoreDNS rollout\" >&2; exit 1\n  fi\n  grep -Fq -- 'Setup has not completed' <<<\"$out\" || { printf 'Wrong incomplete-Setup lab refusal:\\n%s\\n' \"$out\" >&2; exit 1; }\n  if out=$(lab_node true 2>&1); then\n    echo \"UNEXPECTED: lab_node succeeded after failed CoreDNS rollout\" >&2; exit 1\n  fi\n  grep -Fq -- 'Setup has not completed' <<<\"$out\" || { printf 'Wrong incomplete-Setup lab_node refusal:\\n%s\\n' \"$out\" >&2; exit 1; }\n  if eval \"$setup_script\" >\"$log\" 2>&1; then\n    echo \"UNEXPECTED: retry Setup passed before Cleanup\" >&2; exit 1\n  fi\n  grep -Fq -- 'run the Cleanup block first' \"$log\" || { echo \"Retry Setup did not direct to Cleanup:\" >&2; cat \"$log\" >&2; exit 1; }\n  eval \"$cleanup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Removed kind cluster cka-nodes-' \"$log\" || { echo \"Cleanup after rollout failure failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  [[ -z ${LAB_STARTED+x} && -z ${LAB_CREATED+x} && -z ${LAB_READY+x} && -z ${LAB_DIR+x} ]] || { echo \"Cleanup left vars set\" >&2; exit 1; }\n  # Now run a clean second try of Setup and verify it succeeds and unlocks lab, then clean up.\n  eval \"$setup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Server Version: v1.37.0' \"$log\" || { echo \"Second Setup try failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  [[ ${LAB_READY:-} == true ]] || { echo \"Expected LAB_READY=true after clean Setup\" >&2; exit 1; }\n  lab get nodes >/dev/null || { echo \"Expected lab get nodes to work after clean Setup\" >&2; exit 1; }\n  eval \"$cleanup_script\" >\"$log\" 2>&1\n  grep -Fq -- 'Removed kind cluster cka-nodes-' \"$log\" || { echo \"Final Cleanup failed:\" >&2; cat \"$log\" >&2; exit 1; }\n  clusters=$(KIND_EXPERIMENTAL_PROVIDER=docker kind get clusters) && [[ $clusters != *cka-nodes-* ]] && ! compgen -G \"/tmp/cka-nodes.*\" >/dev/null\n  echo \"Confirmed end-to-end failed-Setup (post-LAB_CREATED) -> task refusal -> Cleanup -> working second Setup -> Cleanup\"\n)"
       ]
     }
   ]
