@@ -893,8 +893,8 @@ pvl_setup() {
       --context "kind-${PVL_CREATED:?this lesson created no cluster}" create namespace pv-lab &&
     KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
       --context "kind-${PVL_CREATED:?this lesson created no cluster}" create namespace pv-other &&
-    [[ $(KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
-      --context "kind-${PVL_CREATED:?this lesson created no cluster}" version -o jsonpath='{.serverVersion.gitVersion}') == v1.37.0 ]] &&
+    KUBERC=off KUBECTL_KUBERC=false command kubectl --kubeconfig "${PVL_DIR:?run the Setup block first}/kubeconfig" --cache-dir "${PVL_DIR:?run the Setup block first}/cache" \
+      --context "kind-${PVL_CREATED:?this lesson created no cluster}" version | grep -qx 'Server Version: v1\.37\.0' &&
     PVL_READY=true &&
     pvl version &&
     echo "Practice cluster ready ($PVL_CREATED on worker $PVL_WORKER)"

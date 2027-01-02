@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part4-storage/module-4.2-pv-pvc.md",
-  "page_sha256": "3694037076cb9206562bcaa47ee8e2a6da794afbd3f28a687963550892216532",
+  "page_sha256": "7cb1827cbb67cdce474e679e7bdeb2694813d8463f3ff34cd86d569c15da323a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 1200,
   "blocks": [
@@ -10,7 +10,7 @@
       "heading": "Setup",
       "line": 747,
       "lang": "bash",
-      "sha256": "5c95b7a98b32728bcab4d2f057690ade3e52434d008fce17d22801964ae14fe4",
+      "sha256": "4e452e6a5fd5d78c540938d1cd3d2936d71dca29368ce919e7143b39e38ce67a",
       "statements": 7,
       "run": "required",
       "preconditions": [
