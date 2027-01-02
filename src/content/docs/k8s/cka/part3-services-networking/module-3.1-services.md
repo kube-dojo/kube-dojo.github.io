@@ -1350,12 +1350,12 @@ svcx wait --for=condition=Ready pod/client-worker pod/client-cp --timeout=180s
 **Check**: inspect `deployment/web`, Pod placement, Service `web` (`ClusterIP`, `targetPort: http`, and resolved endpoints), and HTTP reachability from `client-cp`:
 
 ```bash
-svcx get deploy/web,pods -o wide &&
+svcx get deploy,pods -o wide &&
 svcx describe svc web &&
 svcx_wait_http client-cp http://web
 ```
 
-Expected: `deployment.apps/web` shows `2/2` ready (`nginx:1.30`, `app=web`), both `web` Pods and `client-worker` run on `$SVCX_WORKER` while `client-cp` runs on `$SVCX_CP`, `describe svc web` shows `Type: ClusterIP`, `Port: web 80/TCP`, `TargetPort: http/TCP`, and two `:80` endpoints, and `svcx_wait_http` prints `<title>Welcome to nginx!</title>`. A wrong answer omits `deployment.apps/web` (or shows `not found`), places a Pod on the wrong `NODE`, shows `TargetPort: 80/TCP` instead of `http/TCP`, or leaves `Endpoints: <none>` and fails `wget`.
+Expected: `deployment.apps/web` shows `2/2` ready (`nginx:1.30`, `app=web`), both `web` Pods and `client-worker` run on `$SVCX_WORKER` while `client-cp` runs on `$SVCX_CP`, `describe svc web` shows `Type: ClusterIP`, `Port: web 80/TCP`, `TargetPort: http/TCP`, and two `:80` endpoints, and `svcx_wait_http` prints `<title>Welcome to nginx!</title>`. A wrong answer omits `deployment.apps/web`, places a Pod on the wrong `NODE`, shows `TargetPort: 80/TCP` instead of `http/TCP`, or leaves `Endpoints: <none>` and fails `wget`.
 
 ### Task 2: Break a Selector With `kubectl create service`, Then Repair It
 

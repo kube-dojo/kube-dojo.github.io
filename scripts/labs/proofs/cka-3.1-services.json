@@ -1,7 +1,7 @@
 {
   "schema": "kubedojo-lab-proof/1",
   "page": "src/content/docs/k8s/cka/part3-services-networking/module-3.1-services.md",
-  "page_sha256": "dbbbd70a2249a159a17405be56c51431588a1309aefffabb69028ebc71823095",
+  "page_sha256": "7b59cf9db233f6780d256f7d93d6eecba13d9f256a30091cfb69cde48c62944a",
   "section": "## Hands-On Exercise",
   "timeout_seconds": 900,
   "blocks": [
@@ -50,7 +50,7 @@
       "heading": "Task 1: Workload, Clients, and a ClusterIP With a Named `targetPort`",
       "line": 1353,
       "lang": "bash",
-      "sha256": "d080187579231721de16d045a8f188cd8ded59eaf9d1c4085b0f6e727783cd3e",
+      "sha256": "87f3e1272164b94355c3c4af8f4b16f84b7ad27093ae15d5db4ea7d608b7a37b",
       "statements": 1,
       "run": "required",
       "expect_output": [
